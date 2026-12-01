@@ -2,7 +2,7 @@
 .tr {
   --mo-spring: cubic-bezier(.34, 1.56, .64, 1);
   --mo-out: cubic-bezier(.22, .8, .25, 1);
-  --glass-bg: rgb(255 255 255 / 62%);
+  --glass-bg: #fff;
   --glass-rim: inset 0 1px 0 rgb(255 255 255 / 92%), inset 0 0 0 1px rgb(255 255 255 / 55%), inset 0 -1px 0 rgb(32 40 56 / 6%);
   --glass-shadow: 0 10px 30px rgb(32 40 56 / 10%), 0 2px 6px rgb(32 40 56 / 6%);
 }
@@ -10,8 +10,8 @@
 /* Общий материал Liquid Glass для новых плашек. */
 .tr .lg-glass {
   background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(18px) saturate(1.7);
-  backdrop-filter: blur(18px) saturate(1.7);
+
+
   box-shadow: var(--glass-rim), var(--glass-shadow);
 }
 

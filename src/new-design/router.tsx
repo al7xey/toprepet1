@@ -12,7 +12,7 @@ import { LoadingList, ToastProvider } from './ui';
 import './tr.css';
 import './home.css';
 import './ui/kit.css';
-import { LiquidGlassEffects } from './ui/liquid-glass';
+import './ui/surfaces.css';
 import './ui/liquid-motion.css';
 import './ui/motion.css';
 import './ui/redesign.css';
@@ -64,10 +64,9 @@ export function NewApp() {
   return (
     <SessionProvider>
       <div className="tr">
-        <LiquidGlassEffects />
         <ToastProvider>
-          <ScrollToTop />
           <Suspense fallback={<div className="trk-route-loading"><LoadingList rows={3} height={88} /></div>}>
+            <ScrollToTop />
             <Routes>
               {publicRoutes}
               {authRoutes}

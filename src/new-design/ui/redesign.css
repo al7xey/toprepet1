@@ -180,7 +180,7 @@
 
 /* Переписка: стеклянная закреплённая шапка и панель отправки. */
 @media (min-width: 761px) { .tr .tg.open { position: relative; } }
-.tr .tg-head { position: sticky; top: 0; z-index: 5; margin: 8px 8px 0; border: 0 !important; border-radius: var(--r-pill); background: var(--glass-bg) !important; -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); box-shadow: var(--glass-rim), var(--glass-shadow); }
+.tr .tg-head { position: sticky; top: 0; z-index: 5; margin: 8px 8px 0; border: 0 !important; border-radius: var(--r-pill); background: var(--glass-bg) !important; box-shadow: var(--glass-rim), var(--glass-shadow); }
 .tr .tg.open .tg-main { position: relative; }
 .tr .tg-thread { padding-bottom: 12px; }
 .tr .tg-msg { padding-right: 12px; }
@@ -195,11 +195,11 @@
 @media (hover: none) { .tr .tg-msg-more { display: none; } }
 .tr .tg-quote { display: block; margin: 2px 0 6px; padding: 4px 10px; border-left: 3px solid var(--accent); border-radius: 4px 12px 12px 4px; background: rgb(255 255 255 / 60%); font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tr .tg-compose { position: sticky; bottom: 0; z-index: 5; padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)) !important; }
-.tr .tg-compose-row { background: var(--glass-bg) !important; -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); box-shadow: var(--glass-rim), var(--glass-shadow) !important; border-radius: 30px !important; padding: 6px !important; align-items: flex-end; }
+.tr .tg-compose-row { background: var(--glass-bg) !important; box-shadow: var(--glass-rim), var(--glass-shadow) !important; border-radius: 30px !important; padding: 6px !important; align-items: flex-end; }
 .tr .tg-send { background: var(--accent) !important; }
 .tr .tg-send .i { --icon-ink: #fff; }
 .tr .tg-send:disabled { background: #f3c9b3 !important; }
-.tr .tg-reply { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 6px 6px 14px; border-radius: 22px; background: var(--glass-bg); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: var(--glass-rim); }
+.tr .tg-reply { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 6px 6px 14px; border-radius: 22px; background: var(--glass-bg); box-shadow: var(--glass-rim); }
 .tr .tg-reply > .i { --icon-ink: var(--accent); }
 .tr .tg-reply > span { display: grid; min-width: 0; font-size: 14px; }
 .tr .tg-reply > span > span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -304,8 +304,8 @@
 /* The dock and segmented controls use the same frosted track and indicator. */
 .tr .trk-tabs.trk-seg {
   padding: 5px;
-  background: rgb(247 248 250 / 85%);
-  backdrop-filter: blur(12px) saturate(1.25);
+  background: #f4f5f7;
+
   touch-action: pan-y;
   user-select: none;
 }
@@ -314,7 +314,7 @@
 .tr .trk-tabs.trk-seg button.on { color: var(--ink); font-weight: 800; }
 .tr .trk-tabs.trk-seg:not(.has-pill) button.on,
 .tr .trk-seg-pill {
-  background: linear-gradient(155deg, rgb(255 255 255 / 86%), rgb(237 241 246 / 72%));
+  background: var(--accent-soft);
   box-shadow: none;
 }
 
@@ -413,7 +413,7 @@
 .tr .trk-calc > .mo-stat { padding: 16px; }
 .tr .tg-compose-row.has-draft { border-color: var(--accent); }
 .tr .tg-compose-row { transition: border-color 220ms var(--mo-out); }
-.tr .trk-tabs.trk-seg { -webkit-backdrop-filter: blur(12px) saturate(1.25); }
+.tr .trk-tabs.trk-seg { }
 
 @media (prefers-reduced-motion: no-preference) {
   .tr .trk-refresh.spinning .i { animation: motion-spin 780ms linear infinite; }
@@ -431,11 +431,11 @@
 @keyframes trk-like-burst { 0% { scale: .8; } 55% { scale: 1.2; } 100% { scale: 1; } }
 @keyframes trk-island-in { from { opacity: .8; scale: .86 .94; } to { opacity: 1; scale: 1; } }
 
-/* Rubber Dock: the same glass on navigation, tabs and calendar controls. */
+/* Shared surfaces for navigation and segmented controls. */
 .tr {
-  --rubber-track: rgb(247 248 250 / 85%);
-  --rubber-pillow: linear-gradient(155deg, rgb(255 255 255 / 92%), rgb(235 239 245 / 78%));
-  --rubber-rim: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --rubber-track: #f4f5f7;
+  --rubber-pillow: var(--accent-soft);
+  --rubber-rim: inset 0 0 0 1px #eac2ad;
 }
 .tr :is(.trk-tabbar, .trk-tabbar.five, .trk-tabs.trk-seg) {
   background: var(--rubber-track);
@@ -507,9 +507,6 @@
 .tr .tg-row { padding-inline: 0 !important; }
 .tr .trk-profile-layout { display: grid; gap: 32px; min-width: 0; align-items: start; }
 .tr .trk-profile-identity { display: flex; align-items: center; gap: 20px; min-width: 0; }
-.tr .trk-profile-avatar { position: relative; flex: 0 0 80px; width: 80px; height: 80px; }
-.tr .trk-profile-avatar > .trk-iconbtn { position: absolute; right: -8px; bottom: -4px; background: white; width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
-.tr .trk-profile-avatar > .trk-iconbtn .i { width: 18px; height: 18px; }
 .tr .trk-profile-contact { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
 .tr .trk-profile-contact h2 { margin: 0; font-size: 24px; line-height: 1.2; letter-spacing: -.025em; }
 .tr .trk-profile-sections { display: grid; background: white; border-radius: var(--r-card); min-width: 0; }
@@ -518,4 +515,33 @@
 .tr .trk-profile-sections .trk-navrow .i { color: var(--ink); --icon-ink: var(--ink); }
 @media (min-width: 1100px) {
   .tr .trk-profile-layout { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 48px; }
+}
+
+/* Shared page rhythm and solid navigation surfaces. */
+.tr .trk-app { overflow-anchor: none; }
+.tr .trk-tabbar, .tr .trk-tabbar.five {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #dadee4, 0 4px 16px rgb(26 33 45 / 9%);
+}
+.tr .trk-tabs.trk-seg { box-shadow: inset 0 0 0 1px #dadee4; }
+.tr .trk-tabs.trk-seg button { min-height: 44px; font-size: 15px; }
+.tr .trk-tabs.trk-seg button.on { color: #242a34; font-weight: 750; }
+.tr .trk-tabbar .tab.cur { color: #242a34; }
+.tr .trk-profile-identity > .ava { flex: 0 0 64px; }
+.tr .trk-profile-contact { flex: 1; }
+.tr .trk-profile-identity > .trk-iconbtn { flex: none; margin-inline-start: auto; }
+.tr .trk-profile-sections .trk-navrow { min-height: 52px; }
+.tr .trk-settings-group { display: grid; gap: 12px; }
+.tr .trk-settings-group .trk-cardtitle { font-size: var(--tr-section-title); }
+.tr .trk-settings-switches { display: grid; }
+.tr .trk-settings-switches .trk-switch-row { padding-block: 12px; gap: 16px; }
+.tr .trk-settings-switches .trk-switch-row + .trk-switch-row { border-top: 1px solid #eef0f2; }
+.tr .trk-switch-row .switch { background: #c9cdd4; }
+.tr .trk-switch-row .switch.on { background: var(--accent); }
+.tr .trk-switch-row .switch::after { background: #fff; box-shadow: none; }
+
+@media (max-width: 760px) {
+  .tr .trk-app { padding-block-start: calc(32px + env(safe-area-inset-top, 0px)); }
+  .tr .trk-app .trh-main { row-gap: 24px; }
+  .tr .trk-settings-group .trk-cardtitle { font-size: 20px; }
 }

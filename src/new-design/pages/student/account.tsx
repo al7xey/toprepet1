@@ -32,14 +32,12 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
       <PageHeader title="Профиль" actions={<IconButton icon="settings" label="Настройки" to={settings} />} />
       <div className="trk-profile-layout">
         <section className="trk-profile-identity" aria-label="Личные данные">
-          <div className="trk-profile-avatar">
-            <Avatar name={user?.name ?? '•'} photo={user?.photo} size={80} />
-            <IconButton icon="pen" label="Изменить фото и личные данные" to={settings + '?section=data'} state={{ from: pathname }} />
-          </div>
+          <Avatar name={user?.name ?? '•'} photo={user?.photo} size={64} />
           <div className="trk-profile-contact">
             <h2>{user?.name}</h2>
             <span className="muted">{user?.email}</span>
           </div>
+          <IconButton icon="pen" label="Изменить фото и личные данные" to={settings + '?section=data'} state={{ from: pathname }} />
         </section>
         <nav className="trk-profile-sections" aria-label="Разделы кабинета">
           {sections.map((section) => (

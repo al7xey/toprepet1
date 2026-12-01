@@ -27,12 +27,7 @@
   }
 }
 
-/* Keep the scrolling showcase independent of SVG backdrop compositing. */
+/* Isolate the horizontally scrolling showcase. */
 .tr .trh-teachers {
   isolation: isolate;
-}
-
-.tr .trh-teachers .tc .pl {
-  -webkit-backdrop-filter: blur(8px) saturate(1.25);
-  backdrop-filter: blur(8px) saturate(1.25);
 }

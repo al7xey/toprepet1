@@ -120,25 +120,21 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   return (
     <AppLayout role={role} narrow>
       <PageHeader title="Настройки" back={{ to: profileTo, label: 'Профиль' }} />
-      <Card>
-        <div className="trk-settings-who">
-          <FilePick accept="image/*" loading={photo.pending} onPick={(file) => void changePhoto(file)} preview={<Avatar name={user?.name ?? '•'} photo={user?.photo} size={64} />}>Изменить фото</FilePick>
-          <div className="trk-account-who"><h2 className="trk-account-name">{user?.name}</h2><span className="muted">{user?.email}</span></div>
+      <section className="trk-settings-group" aria-labelledby="account-settings-title">
+        <h2 className="trk-cardtitle" id="account-settings-title">Аккаунт</h2>
+        <div className="trk-profile-sections">
+          <NavigationRow icon="pen" onClick={openData}>Личные данные</NavigationRow>
+          <NavigationRow icon="lock" onClick={openPassword}>Сменить пароль</NavigationRow>
         </div>
-        <FormError error={photo.error} />
-      </Card>
-      <div className="trk-navlist">
-        <NavigationRow icon="pen" onClick={openData}>Личные данные</NavigationRow>
-        <NavigationRow icon="lock" onClick={openPassword}>Сменить пароль</NavigationRow>
-      </div>
-      <Card>
-        <div className="trk-form">
-          <h2 className="trk-cardtitle">Уведомления на почту</h2>
+      </section>
+      <section className="trk-settings-group" aria-labelledby="email-settings-title">
+        <h2 className="trk-cardtitle" id="email-settings-title">Уведомления на почту</h2>
+        <div className="trk-settings-switches">
           {PREFS.map((p) => <Switch key={p.key} checked={prefs[p.key]} onChange={(v) => void setPref(p.key, v)} title={p.title} text={p.text} disabled={pref.pending} />)}
-          <FormError error={pref.error} />
         </div>
-      </Card>
-      <Button variant="line" size="lg" onClick={() => { exit.reset(); setConfirmExit(true); }}>Выйти</Button>
+        <FormError error={pref.error} />
+      </section>
+      <Button variant="line" onClick={() => { exit.reset(); setConfirmExit(true); }}>Выйти</Button>
       <ConfirmDialog open={confirmExit} onClose={() => setConfirmExit(false)} onConfirm={() => { void exit.run(); }} title="Выйти из аккаунта?" text="Чтобы войти снова, понадобятся почта и пароль." confirmLabel="Выйти" pending={exit.pending} error={exit.error} />
     </AppLayout>
   );
