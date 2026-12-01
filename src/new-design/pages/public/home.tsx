@@ -2,13 +2,12 @@ import { api, staticTutors } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
-import { Button, Faq, Icon, IconButton, Section, Steps, WordRoll } from '../../ui';
+import { Button, Faq, Icon, IconButton, Section, Steps } from '../../ui';
 import { TutorShowcase } from '../../ui/tutor-showcase';
 import { HOW_STEPS, STUDENT_FAQ } from './content';
 import { publicAssetPath, publicAssetSrcSet } from '../../../shared/lib/public-assets';
 import './home-visual.css';
 
-const GOALS = ['Подготовка к экзаменам', 'Помощь с домашними заданиями', 'Подготовка к контрольной'];
 
 export default function HomePage() {
   const { user } = useSession();
@@ -23,7 +22,6 @@ export default function HomePage() {
             <span className="trh-ln"><span>Топ репет —</span></span>
             <span className="trh-ln trh-ln2"><span className="trh-shine">топ результат</span></span>
           </h1>
-          <div className="trh-home-goals"><WordRoll words={GOALS} /></div>
           <p className="trh-hero-lead">Индивидуальные занятия с репетиторами онлайн: удобный график и быстрый результат.</p>
           <div className="trh-hero-btns">
             <Button to="/teachers" size="lg" className="trh-cta">Найти репетитора</Button>

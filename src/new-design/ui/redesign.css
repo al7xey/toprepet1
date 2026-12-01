@@ -370,10 +370,6 @@
 }
 
 /* Motion adapted from DesignBookmark. Keep the existing white and orange theme. */
-.tr .trh-home-goals { color: var(--accent); font-weight: 700; min-width: 0; }
-.tr .trh-home-goals :is(.mo-roll, .mo-roll-box) { max-width: 100%; }
-.tr .trh-home-goals .mo-roll-word { white-space: normal; }
-@media (max-width: 760px) { .tr .trh-home-goals { order: 3; } }
 
 .tr .trk-date-range { align-self: start; width: min(100%, 560px); }
 .tr .trk-date-range > summary { width: fit-content; }
