@@ -1,7 +1,7 @@
 /* Сгенерировано из макетов (tr.css): все селекторы ограничены классом .tr, чтобы не влиять на остальные страницы. */
 /* TopRepet mockups. Tokens come from the live site (ink, accent, surface, line), the form language from the UI kit.
    White page. Separation by whitespace first, hairline second, warm tint third. Flat: no blur, no gradients, no drop shadows. */
-.tr{--bg:#fff;--ink:#202838;--muted:#6f6461;--accent:#f26a2e;--accent-press:#202838;--accent-soft:#fdece3;--accent-tint:#fff;--surface:#fff;--line:#f0e2d8;--highlight:#ffd66e;--fill:rgb(32 40 56 / 6%);--fill-strong:rgb(32 40 56 / 11%);--ok:#1f7a4d;--ok-soft:#e6f5ec;--font:'Manrope Variable','Manrope',-apple-system,'Segoe UI',Arial,sans-serif}
+.tr{--bg:#fff;--ink:#202838;--muted:#354467;--accent:#f26a2e;--accent-press:#202838;--accent-soft:#fdece3;--accent-tint:#fff;--surface:#fff;--line:#f0e2d8;--highlight:#ffd66e;--fill:rgb(32 40 56 / 6%);--fill-strong:rgb(32 40 56 / 11%);--ok:#1f7a4d;--ok-soft:#e6f5ec;--font:'Manrope Variable','Manrope',-apple-system,'Segoe UI',Arial,sans-serif}
 .tr *{box-sizing:border-box}
 .tr{margin:0;background:var(--bg);color:var(--ink);font:450 17px/1.55 var(--font);-webkit-font-smoothing:antialiased}
 .tr h1,.tr h2,.tr h3,.tr h4,.tr p,.tr dl,.tr dd,.tr ul,.tr ol{margin:0;padding:0}
@@ -676,7 +676,7 @@
 .tr .hdr nav{gap:2px}
 .tr .hdr nav a,.tr .hdr nav a:hover,.tr .hdr nav a.cur{background:none;border-radius:0;padding:8px 14px}
 .tr .hdr nav a{color:var(--ink);font-weight:600;font-size:15px}
-.tr .hdr nav a:hover,.tr .hdr nav a.cur{color:#c8460f}
+.tr .hdr nav a:hover,.tr .hdr nav a.cur{color:var(--accent)}
 .tr .hdr .trh-actions{display:flex;align-items:center;gap:8px}
 .tr .btn-icon,.tr .trk-iconbtn,.tr .trk-app .trk-hdr-ic{background:transparent;box-shadow:none}
 .tr .btn-icon:hover,.tr .trk-iconbtn:hover{background:var(--fill)}
@@ -686,7 +686,7 @@
 .tr .seg a,.tr .trk-tabs button{border-radius:0;padding:0 14px;min-height:44px;color:var(--muted);background:none;box-shadow:none}
 .tr .seg a.on,.tr .trk-tabs button.on{background:none;color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent)}
 .tr .tab,.tr .tab.cur{background:none;border-radius:16px}
-.tr .tab.cur{color:#c8460f}
+.tr .tab.cur{color:var(--accent)}
 .tr .trk-choice-mark{display:none}
 .tr .trk-choice-text{padding-right:0}
 @media (max-width:760px){

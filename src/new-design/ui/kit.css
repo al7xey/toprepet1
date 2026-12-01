@@ -303,7 +303,7 @@
 .tr .trk-legal-list strong{font-size:18px}
 .tr .trk-legal-list span{grid-column:1;color:var(--muted);font-size:15px}
 .tr .trk-legal-list svg{grid-column:2;grid-row:1 / span 2;width:18px;height:18px}
-.tr .trk-legal-list a:hover strong{color:#c8460f}
+.tr .trk-legal-list a:hover strong{color:var(--accent)}
 @media(max-width:760px){.tr .trk-legal{gap:22px}.tr .trk-legal h2{font-size:20px}.tr .trk-legal p{font-size:16px}}
 
 /* Заголовок карточки: 22 / 20 */
@@ -315,7 +315,7 @@
 .tr .trk-blog-crumbs a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .tr .trk-blog-rubrics{display:flex;flex-wrap:wrap;gap:8px 20px}
 .tr .trk-blog-rubrics a{display:inline-flex;align-items:center;min-height:40px;font-weight:600;color:var(--ink)}
-.tr .trk-blog-rubrics a:hover{color:#c8460f}
+.tr .trk-blog-rubrics a:hover{color:var(--accent)}
 .tr .trk-blog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px}
 .tr .trk-blog-card{display:grid;gap:12px;align-content:start;min-width:0}
 .tr .trk-blog-media{display:block;aspect-ratio:16/10;border-radius:24px;overflow:hidden;background:#fff}
@@ -324,7 +324,7 @@
 .tr .trk-blog-cat{font-size:14px;font-weight:700;color:var(--ink)}
 .tr .trk-blog-title{margin:0;font-size:22px;line-height:1.25;letter-spacing:-0.02em}
 .tr .trk-blog-title a{color:var(--ink)}
-.tr .trk-blog-title a:hover{color:#c8460f}
+.tr .trk-blog-title a:hover{color:var(--accent)}
 .tr .trk-blog-excerpt{margin:0;font-size:16px;line-height:1.5;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .tr .trk-blog-meta{margin:0;font-size:14px;color:var(--muted)}
 .tr .trk-blog-article{display:grid;gap:24px;max-width:760px;min-width:0}
@@ -342,7 +342,7 @@
 .tr .trk-blog-body-text ul{list-style:disc;padding-inline-start:1.4em}
 .tr .trk-blog-body-text ol{list-style:decimal;padding-inline-start:1.4em}
 .tr .trk-blog-body-text li+li{margin-top:.35em}
-.tr .trk-blog-body-text blockquote{border-left:3px solid #c8460f;padding:.2em 0 .2em 1em}
+.tr .trk-blog-body-text blockquote{border-left:3px solid var(--accent);padding:.2em 0 .2em 1em}
 .tr .trk-blog-body-text hr{border:0;border-top:1px solid #ececec}
 .tr .trk-blog-body-text figure{margin:1.6em 0}
 .tr .trk-blog-body-text img{max-width:100%;height:auto;border-radius:20px}
@@ -411,7 +411,7 @@
 .tr .btn:active,.tr .opt:active,.tr .chipf:active,.tr .tab:active,.tr .gbtn:active,.tr .icbtn:active{transform:none}
 /* шапка: жирнее, выбранный и наведённый пункт — ярко-оранжевый */
 .tr .hdr nav a{font-weight:700}
-.tr .hdr nav a:hover,.tr .hdr nav a.cur,.tr .hdr .trh-nav a:hover,.tr .hdr .trh-nav a:focus-visible{color:#c8460f}
+.tr .hdr nav a:hover,.tr .hdr nav a.cur,.tr .hdr .trh-nav a:hover,.tr .hdr .trh-nav a:focus-visible{color:var(--accent)}
 .tr .hdr .btn{font-weight:800}
 /* уведомления и сообщения: круглые кнопки с рамкой */
 .tr .trk-app .trk-hdr-ic{width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
@@ -463,7 +463,7 @@
 .tr .tg-msg.in{justify-self:start;background:#fff;box-shadow:inset 0 0 0 1px var(--line);border-bottom-left-radius:6px}
 .tr .tg-msg.out{justify-self:end;background:#fdece3;border-bottom-right-radius:6px}
 .tr .tg-text{flex:1 1 auto;min-width:0}
-.tr .tg-msg small{display:inline-flex;align-items:center;gap:2px;font-size:12px;color:#6f6461;margin-left:auto}
+.tr .tg-msg small{display:inline-flex;align-items:center;gap:2px;font-size:12px;color:var(--muted);margin-left:auto}
 .tr .tg-msg small .i{width:13px;height:13px;color:var(--accent)}
 .tr .tg-compose{display:grid;gap:6px;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));background:transparent}
 .tr .tg-compose-row{display:flex;align-items:flex-end;gap:8px}
@@ -698,12 +698,12 @@ html{overflow-y:scroll}
 .tr .trk-month-day::after{content:"";position:absolute;bottom:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:transparent}
 .tr .trk-month-day.m-regular::after{background:#1f7a4d}
 .tr .trk-month-day.m-extra::after{background:var(--accent)}
-.tr .trk-month-day.m-off::after{background:#6f6461}
+.tr .trk-month-day.m-off::after{background:var(--muted)}
 .tr .trk-month-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
 .tr .trk-month-legend li{display:flex;align-items:center;gap:8px}
 .tr .trk-month-key{width:10px;height:10px;border-radius:50%;background:#1f7a4d}
 .tr .trk-month-key.m-extra{background:var(--accent)}
-.tr .trk-month-key.m-off{background:#6f6461}
+.tr .trk-month-key.m-off{background:var(--muted)}
 
 /* v33: единые размеры и стили. Без анимаций появления и наведения, компактные карточки и кнопки, понятные кнопки и подписи */
 .tr .trh-hero-h .trh-ln>span,.tr .trh-hero-lead,.tr .trh-hero-btns,.tr .trh-benefits,.tr .trh-hero-media>img,.tr .tcg>*,.tr .tab.cur .i,.tr .tab .dot,.tr .cnt2,.tr .side .cnt{animation:none!important}

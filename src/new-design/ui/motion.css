@@ -38,7 +38,7 @@
 .tr .mo-stat b { font-size: clamp(26px, 2.6vw, 34px); letter-spacing: -0.04em; line-height: 1.05; }
 .tr .mo-stat > span:last-child { color: var(--muted); font-size: 15px; line-height: 1.35; }
 .tr .mo-stat-ic { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--accent-soft); margin-bottom: 6px; }
-.tr .mo-stat-ic .i { width: 22px; height: 22px; --icon-ink: #c8460f; }
+.tr .mo-stat-ic .i { width: 22px; height: 22px; --icon-ink: var(--accent); }
 @media (hover: hover) { .tr .mo-stat:hover { box-shadow: inset 0 0 0 1.5px #f6c6ab, 0 14px 30px rgb(242 106 46 / 10%); transform: translateY(-2px); } }
 
 /* ---------- Marquee ---------- */
@@ -104,7 +104,7 @@
 .tr .mo-chat-body { grid-row: 1 / 3; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 76px 14px 78px; overflow: hidden; }
 .tr .mo-chat-msg { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 10px; max-width: 82%; padding: 8px 12px 6px 14px; border-radius: 20px; font-size: 14.5px; line-height: 1.4; }
 .tr .mo-chat-msg span { flex: 1 1 auto; }
-.tr .mo-chat-msg small { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 11px; color: #6f6461; }
+.tr .mo-chat-msg small { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 11px; color: var(--muted); }
 .tr .mo-chat-msg small .i { width: 13px; height: 13px; --icon-ink: var(--accent); }
 .tr .mo-chat-msg.in { align-self: flex-start; background: #f7f3f1; border-bottom-left-radius: 6px; }
 .tr .mo-chat-msg.out { align-self: flex-end; background: #fdece3; border-bottom-right-radius: 6px; }
@@ -143,13 +143,13 @@
 .tr .mo-steps i .i { width: 18px; height: 18px; --icon-ink: #fff; }
 .tr .mo-steps li.done i { background: var(--accent); box-shadow: none; color: #fff; }
 .tr .mo-steps li.cur { color: var(--ink); }
-.tr .mo-steps li.cur i { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 6px rgb(242 106 46 / 14%); color: #c8460f; }
+.tr .mo-steps li.cur i { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 6px rgb(242 106 46 / 14%); color: var(--accent); }
 
 /* ---------- Slide to confirm ---------- */
 .tr .mo-slide { --x: 0px; --p: 0; position: relative; display: flex; align-items: center; justify-content: center; height: 64px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; user-select: none; touch-action: pan-y; }
 .tr .mo-slide-fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--x) + 64px); border-radius: inherit; background: var(--accent); }
 .tr .mo-slide:not(.drag) .mo-slide-fill, .tr .mo-slide:not(.drag) .mo-slide-knob { transition: width 420ms var(--mo-spring), transform 420ms var(--mo-spring); }
-.tr .mo-slide-label { position: relative; z-index: 1; padding-left: 56px; font-size: 19px; font-weight: 800; color: #c8460f; opacity: calc(1 - var(--p) * 1.4); }
+.tr .mo-slide-label { position: relative; z-index: 1; padding-left: 56px; font-size: 19px; font-weight: 800; color: var(--accent); opacity: calc(1 - var(--p) * 1.4); }
 .tr .mo-slide.done .mo-slide-label { opacity: 1; color: #fff; padding-left: 0; }
 .tr .mo-slide.done .mo-slide-fill { width: 100%; }
 .tr .mo-slide-knob { position: absolute; z-index: 2; left: 4px; top: 4px; width: 56px; height: 56px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 4px 14px rgb(32 40 56 / 16%); cursor: grab; transform: translateX(var(--x)); touch-action: none; }

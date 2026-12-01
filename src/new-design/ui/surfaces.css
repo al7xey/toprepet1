@@ -178,7 +178,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
   padding: 5px;
   gap: 0;
   border-radius: 29px;
-  background: #f4f5f7;
+  background: #fff;
   box-shadow: none;
   touch-action: pan-y;
   user-select: none;
