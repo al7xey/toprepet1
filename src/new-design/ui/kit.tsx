@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import type { Query } from '../api/hooks';
 import { initial } from '../lib/format';
 import { Icon } from './icon';
+import { useSlidingIndicator } from './motion';
 
 export { Icon };
 
@@ -243,7 +244,7 @@ export interface StepItem { title: ReactNode; text?: ReactNode; state?: 'done' |
  * Нумерованные шаги с линией (главная, «Для репетиторов», «Что будет дальше»).
  * size="s" — компактный вариант для карточек.
  */
-export function Steps({ items, size = 'md', revealOnScroll = true }: { items: StepItem[]; size?: 'md' | 's'; revealOnScroll?: boolean }) {
+export function Steps({ items, size = 'md', revealOnScroll = true, layout = 'list', icons }: { items: StepItem[]; size?: 'md' | 's'; revealOnScroll?: boolean; /** cards — карточки в ряд на компьютере, список на телефоне. */ layout?: 'list' | 'cards'; icons?: string[] }) {
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
     if (!revealOnScroll || !list.current || typeof IntersectionObserver === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -260,10 +261,11 @@ export function Steps({ items, size = 'md', revealOnScroll = true }: { items: St
     return () => observer.disconnect();
   }, [revealOnScroll]);
   return (
-    <ol ref={list} className={cx('tl trh-steps', size === 's' && 's')}>
+    <ol ref={list} className={cx('tl trh-steps', size === 's' && 's', layout === 'cards' && 'trh-steps-cards')}>
       {items.map((item, index) => (
         <li key={index} className={item.state && item.state !== 'current' ? item.state : undefined} style={{ '--i': index } as CSSProperties}>
           <i>{index + 1}</i>
+          {icons?.[index] && <span className="trh-step-ic" aria-hidden="true"><Icon name={icons[index]} /></span>}
           <div><h3>{item.title}</h3>{item.text && <p>{item.text}</p>}</div>
         </li>
       ))}
@@ -301,16 +303,31 @@ export function onChoiceTabKey(event: KeyboardEvent<HTMLButtonElement>) {
   tabs[next].click();
 }
 
-/** Сегментный переключатель вкладок. */
+/** Сегментный переключатель: одна форма для всех пар состояний. Выбранный сегмент — переезжающая подложка. */
 export function Tabs<T extends string>({ items, value, onChange, wide }: { items: { value: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void; wide?: boolean }) {
+  const host = useRef<HTMLDivElement>(null);
+  const indicator = useSlidingIndicator(host, 'button[aria-selected="true"]', [value, items.length]);
   return (
-    <div className={cx('seg trk-tabs', wide && 'wide')} role="tablist">
+    <div ref={host} className={cx('seg trk-tabs trk-seg', wide && 'wide', indicator && 'has-pill')} role="tablist" style={indicator}>
+      <span className="trk-seg-pill" aria-hidden="true" />
       {items.map((item) => (
         <button key={item.value} type="button" role="tab" aria-selected={item.value === value} tabIndex={item.value === value ? 0 : -1} className={item.value === value ? 'on' : undefined} onKeyDown={onChoiceTabKey} onClick={() => onChange(item.value)}>
           {item.label}{item.count ? <span className="cnt2">{item.count}</span> : null}
         </button>
       ))}
     </div>
+  );
+}
+
+/** Общее поле поиска: значок, поле и, если нужно, кнопка «Найти». Одно на каталог, сообщения и списки. */
+export function SearchField({ value, onChange, onSubmit, placeholder, label, submitLabel, className }: { value: string; onChange: (v: string) => void; onSubmit?: (v: string) => void; placeholder: string; label: string; submitLabel?: string; className?: string }) {
+  return (
+    <form className={cx('search trk-search', className)} onSubmit={(e) => { e.preventDefault(); onSubmit?.(value.trim()); }}>
+      <Icon name="search" />
+      <input className="ym-disable-keys trh-search-input" type="search" autoComplete="off" name="query" aria-label={label} placeholder={placeholder} maxLength={200} value={value} onChange={(e) => onChange(e.target.value)} />
+      {value && !submitLabel && <button type="button" className="trk-search-clear" aria-label="Очистить" onClick={() => onChange('')}><Icon name="x" /></button>}
+      {submitLabel && <Button type="submit" size="s">{submitLabel}</Button>}
+    </form>
   );
 }
 

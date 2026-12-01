@@ -4,7 +4,7 @@ import { api, LESSON_MINUTES, staticTutors, type Card as PayCard, type Tutor } f
 import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { minutes, rub, whenLabel } from '../../lib/format';
-import { AddCardModal, Button, Card, Checkbox, CardTitle, EmptyState, FormError, IconButton, PageHeader, QueryView, Rows, Section, SelectField, SlotPicker } from '../../ui';
+import { AddCardModal, Card, Checkbox, CardTitle, EmptyState, FormError, Icon, IconButton, PageHeader, QueryView, Rows, Section, SelectField, SlideToConfirm, SlotPicker, StepProgress } from '../../ui';
 
 /** Запись на урок или бесплатное знакомство: проверить сводку, выбрать карту и подтвердить. */
 export default function BookPage() {
@@ -12,7 +12,7 @@ export default function BookPage() {
   const initial = useMemo(() => staticTutors().find((t) => t.id === id), [id]);
   const tutor = useQuery(`tutor-${id}`, () => api.getTutor(id), initial);
   return (
-    <AppLayout role="student" narrow>
+    <AppLayout role="student">
       <QueryView query={tutor} empty={() => null}>
         {(t) => <BookForm key={id} tutor={t} />}
       </QueryView>
@@ -49,14 +49,22 @@ function BookForm({ tutor }: { tutor: Tutor }) {
   const total = kind === 'intro' ? 0 : Math.round((response?.price ?? tutor.studentPrice) * duration / 60);
   const list = cards.data ?? [];
   const card = list.find((c) => c.id === cardId) ?? list.find((c) => c.primary) ?? list[0] ?? null;
-  const needCard = kind === 'regular';
+  // в демо карта не нужна: оплата имитируется, деньги не списываются
+  const demoPay = api.mode === 'mock';
+  const needCard = kind === 'regular' && !demoPay;
   const problems = { start: !start, card: needCard && !card, agree: !agree };
+  const step = !start ? 0 : !agree ? 1 : 2;
 
   const submit = async () => {
     setShowErrors(true);
     if (problems.start || problems.card || problems.agree || !start) return;
     if (requestId && !response) return;
-    const input = { tutorId: tutor.id, kind, start, durationMin: duration, subject, cardId: card?.id, requestId };
+    let cardIdToUse: string | undefined = card?.id;
+    if (kind === 'regular' && demoPay && !cardIdToUse) {
+      const demo = await api.addCard({ number: '4000000000000002', expiry: '12/30', cvc: '000' }).catch(() => null);
+      cardIdToUse = demo?.id;
+    }
+    const input = { tutorId: tutor.id, kind, start, durationMin: duration, subject, cardId: cardIdToUse, requestId };
     const signature = JSON.stringify(input);
     if (attempt.current?.signature !== signature) attempt.current = { signature, key: crypto.randomUUID() };
     const lesson = await book.run({ ...input, idempotencyKey: attempt.current.key });
@@ -66,6 +74,9 @@ function BookForm({ tutor }: { tutor: Tutor }) {
   return (
     <>
       <PageHeader title={kind === 'intro' ? 'Запись на знакомство' : 'Запись на урок'} back={{ to: `/teachers/${tutor.id}/`, label: 'К анкете' }} lead={`${tutor.name} · ${tutor.cardSubjects}`} />
+      <StepProgress steps={['Время', 'Детали', 'Подтверждение']} current={step} />
+      <div className="trk-book">
+      <div className="trk-book-main">
       {kind === 'regular' && durations.length > 1 && <SelectField label="Длительность занятия" value={regularDuration} onChange={(e) => { setRegularDuration(Number(e.target.value)); setStart(null); }} options={durations.map((d) => ({ value: String(d), label: minutes(d) }))} />}
       <Section title="Когда">
         <Card>
@@ -76,8 +87,9 @@ function BookForm({ tutor }: { tutor: Tutor }) {
         </Card>
       </Section>
       {tutor.subjects.length > 1 && <SelectField label="Предмет" value={subject} onChange={(e) => setSubject(e.target.value)} options={tutor.subjects} />}
+      </div>
 
-      <Section title="Итог">
+      <Section title="Итог" className="trk-book-side">
         <Card className="trk-summary">
           <Rows boxed rows={[
             ['Репетитор', tutor.name],
@@ -86,7 +98,13 @@ function BookForm({ tutor }: { tutor: Tutor }) {
             ['Длительность', minutes(duration)],
           ]} />
           <div className="trk-total"><span>К оплате</span><b className="tn trk-price-xl">{kind === 'intro' ? 'Бесплатно' : rub(total)}</b></div>
-          {kind === 'regular' && (
+          {kind === 'regular' && demoPay && (
+            <div className="trk-demo-pay">
+              <span className="trk-demo-pay-card" aria-hidden="true"><Icon name="card" /><span className="tn">•••• 0002</span></span>
+              <span><b>Демо-оплата</b><span className="muted sm">Карта не нужна, деньги не списываются. В рабочем сервисе сумма заморозится до подтверждения урока.</span></span>
+            </div>
+          )}
+          {kind === 'regular' && !demoPay && (
             <>
               <div className="trk-pay-head"><CardTitle>Способ оплаты</CardTitle><IconButton icon="plus" label="Добавить способ оплаты" onClick={() => setCardOpen(true)} className="trk-addbtn" /></div>
               <QueryView query={cards} loading={<span className="muted">Загружаем карты…</span>}>
@@ -105,9 +123,11 @@ function BookForm({ tutor }: { tutor: Tutor }) {
             {showErrors && problems.agree && <span className="trk-error">Подтвердите согласие</span>}
           </div>
           <FormError error={book.error ?? responses.error ?? (requestId && !responses.loading && !response ? 'Отклик больше недоступен. Вернитесь к заявке.' : null)} />
-          <Button size="lg" block onClick={submit} disabled={Boolean(requestId && (!response || responses.loading))} loading={book.pending}>{kind === 'intro' ? 'Записаться на знакомство' : 'Записаться'}</Button>
+          <SlideToConfirm label={kind === 'intro' ? 'Проведите, чтобы записаться' : `Проведите, чтобы оплатить ${rub(total)}`} doneLabel="Записываем…" onConfirm={submit} pending={book.pending} disabled={Boolean(requestId && (!response || responses.loading))} />
+          {step < 2 && <p className="muted sm trk-slide-hint">{!start ? 'Сначала выберите время.' : 'Отметьте согласие с правилами, чтобы продолжить.'}</p>}
         </Card>
       </Section>
+      </div>
       <AddCardModal open={cardOpen} onClose={() => setCardOpen(false)} onAdded={(c) => { setCardId(c.id); cards.reload(); setCardOpen(false); }} />
     </>
   );

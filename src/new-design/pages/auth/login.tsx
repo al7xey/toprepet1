@@ -43,6 +43,7 @@ export default function LoginPage() {
     <AuthLayout>
       <PageHeader title="Вход" center />
       <AuthCard>
+        <DemoHint pending={login.pending ? email : null} onPick={async (e, p) => { setEmail(e); setPassword(p); setErrors({}); finish(await login.run(e, p)); }} />
         <form className="trk-form" onSubmit={submit} noValidate>
           <TextField label="Почта" type="email" name="email" autoComplete="username" inputMode="email" placeholder="name@mail.ru" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
           <PasswordField label="Пароль" name="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} labelAction={<Link className="acc sm" to="/reset-password">Забыли пароль?</Link>} />
@@ -51,7 +52,6 @@ export default function LoginPage() {
         </form>
         <Divider>или</Divider>
         <Button variant="line" size="lg" block icon="user" loading={yandex.pending} onClick={async () => finish(await yandex.run())}>Войти через Яндекс ID</Button>
-        <DemoHint onPick={(e, p) => { setEmail(e); setPassword(p); setErrors({}); }} />
         <p className="muted trk-auth-foot">Нет аккаунта? <Link className="acc" to={`/signup${query}`}>Зарегистрироваться</Link></p>
       </AuthCard>
     </AuthLayout>

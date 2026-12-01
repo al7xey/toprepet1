@@ -4,7 +4,7 @@ import { api } from '../api';
 import { useMutation, useQuery } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
 import type { Role } from '../api/types';
-import { Avatar, Button, FormError, Icon, IconButton } from '../ui';
+import { Avatar, Button, FormError, Icon, IconButton, useSlidingIndicator } from '../ui';
 
 const cx = (...p: (string | false | undefined)[]) => p.filter(Boolean).join(' ');
 
@@ -352,11 +352,11 @@ const ready = (to: string) => READY.some((p) => to === p || to.startsWith(`${p}/
 
 const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
   student: {
-    top: [{ label: 'Найти репетитора', to: '/teachers', icon: 'search' }, { label: 'Мои уроки', to: '/me/lessons', icon: 'cal' }, { label: 'Заявки', to: '/me/requests', icon: 'list' }, { label: 'Платежи', to: '/me/payments', icon: 'card' }],
+    top: [{ label: 'Найти репетитора', to: '/teachers', icon: 'search' }, { label: 'Мои уроки', to: '/me/lessons', icon: 'cal' }, { label: 'Заявки и отклики', to: '/me/requests', icon: 'list' }, { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' }, { label: 'Сообщения', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Платежи', to: '/me/payments', icon: 'card' }, { label: 'Профиль', to: '/me/account', icon: 'user' }],
     tabs: [{ label: 'Поиск', to: '/teachers', icon: 'search' }, { label: 'Занятия', to: '/me/lessons', icon: 'book' }, { label: 'Чаты', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/tutors', '/me/requests', '/me/payments', '/me/notifications'] }],
   },
   tutor: {
-    top: [{ label: 'Уроки', to: '/tutor/lessons', icon: 'cal' }, { label: 'Расписание', to: '/tutor/schedule', icon: 'clock' }, { label: 'Ученики', to: '/tutor/students', icon: 'person-plus' }, { label: 'Заявки', to: '/tutor/requests', icon: 'list' }, { label: 'Финансы', to: '/tutor/finance', icon: 'wallet' }, { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' }, { label: 'Анкета', to: '/tutor/profile', icon: 'user' }],
+    top: [{ label: 'Уроки', to: '/tutor/lessons', icon: 'cal' }, { label: 'Расписание', to: '/tutor/schedule', icon: 'clock' }, { label: 'Заявки и отклики', to: '/tutor/requests', icon: 'list' }, { label: 'Сообщения', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Ученики', to: '/tutor/students', icon: 'person-plus' }, { label: 'Финансы', to: '/tutor/finance', icon: 'wallet' }, { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' }, { label: 'Анкета', to: '/tutor/profile', icon: 'pen' }, { label: 'Профиль', to: '/tutor/account', icon: 'user' }],
     tabs: [{ label: 'Заявки', to: '/tutor/requests', icon: 'circle-check' }, { label: 'Занятия', to: '/tutor/lessons', icon: 'book', also: ['/tutor/schedule'] }, { label: 'Чаты', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/tutor/account', icon: 'user', also: ['/tutor/documents', '/tutor/profile', '/tutor/finance', '/tutor/students', '/tutor/reviews', '/tutor/notifications'] }],
   },
   admin: {
@@ -377,12 +377,16 @@ export function AppLayout({ role, children, narrow, chat }: { role: Role; childr
   const top = nav.top.filter((item) => ready(item.to));
   const tabs = nav.tabs.filter((t) => ready(t.to)).map((t) => (t.icon === 'chat-bubble' ? { ...t, badge: counters.chats } : t));
   const accountTo = role === 'admin' ? '/admin/disputes' : `${counters.prefix}/account`;
+  const { pathname } = useLocation();
+  const sideNav = useRef<HTMLElement>(null);
+  const sidePill = useSlidingIndicator(sideNav, '.trk-sidebar-link.cur', [pathname, top.length]);
   return (
     <div className={cx('wash trh-page trh-tight trk-app', `tabs-${tabs.length}`, chat && `trk-chat-${chat}`)} style={{ '--n': tabs.length } as CSSProperties}>
       <aside className="trk-sidebar" aria-label="Кабинет">
         <Logo />
-        <nav className="trk-sidebar-nav" aria-label="Разделы кабинета">
-          {top.map((item) => <NavLink key={item.to} to={item.to} className={({ isActive }) => cx('trk-sidebar-link', isActive && 'cur')}><Icon name={item.icon} /><span>{item.label}</span></NavLink>)}
+        <nav ref={sideNav} className={cx('trk-sidebar-nav', sidePill && 'has-pill')} aria-label="Разделы кабинета" style={sidePill}>
+          <span className="trk-side-pill" aria-hidden="true" />
+          {top.map((item) => <NavLink key={item.to} to={item.to} className={({ isActive }) => cx('trk-sidebar-link', isActive && 'cur')}><Icon name={item.icon} /><span>{item.label}</span>{item.icon === 'chat-bubble' && counters.chats > 0 && <span className="trk-side-count">{counters.chats}</span>}</NavLink>)}
         </nav>
       </aside>
       <div className="trk-app-content">

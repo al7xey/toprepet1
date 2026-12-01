@@ -80,7 +80,7 @@ function Profile({ tutor }: { tutor: Tutor }) {
   return (
     <PublicLayout tight bareMobile>
       <TutorMetadata tutor={tutor} />
-      <div className="trh-pf-backwrap"><BackLink to={fromChat ?? '/teachers'}>{fromChat && /^\/(me|tutor)\/chats/.test(fromChat) ? 'К сообщениям' : 'Все преподаватели'}</BackLink></div>
+      <div className="trh-pf-backwrap"><BackLink to={fromChat ?? '/teachers'}>{fromChat && /^\/(me|tutor)\/chats/.test(fromChat) ? 'К сообщениям' : 'Все преподаватели'}</BackLink><IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share-top" /></div>
       <div className="trh-pf">
         <div className="trh-pf-main">
           <section className="trh-pf-top" aria-labelledby="tutor-name">
@@ -98,6 +98,11 @@ function Profile({ tutor }: { tutor: Tutor }) {
                   {tutor.introMinutes > 0 && <span className="trh-pf-intro-tag"><Icon name="gift" />Бесплатное знакомство</span>}
                 </div>
               </div>
+              <ul className="trh-pf-facts" aria-label="Коротко">
+                <li><b className="tn">{rub(lessonPrice)}</b><span>занятие, {minutes(lessonMinutes)}</span></li>
+                {tutor.introMinutes > 0 && <li><b>0 ₽</b><span>знакомство, {minutes(tutor.introMinutes)}</span></li>}
+                <li><b>{tutor.subjects.length}</b><span>{tutor.subjects.length === 1 ? 'предмет' : tutor.subjects.length < 5 ? 'предмета' : 'предметов'}</span></li>
+              </ul>
               <p className="trh-pf-intro">{tutor.intro}</p>
             </div>
           </section>
