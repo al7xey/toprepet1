@@ -2,12 +2,14 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
+import { useNow } from '../../lib/useNow';
 import { minutes, rub, whenLabel } from '../../lib/format';
 import { Button, Card, PageHeader, QueryView, Rows, Section, LessonStatus, Steps } from '../../ui';
 
 /** «Запись отправлена»: что будет дальше. */
 export default function BookDonePage() {
   const { id = '' } = useParams();
+  const now = useNow();
   const [params] = useSearchParams();
   const lessonId = params.get('lesson') ?? '';
   const lesson = useQuery(lessonId ? `lesson-${lessonId}` : null, () => api.getLesson(lessonId));
@@ -27,9 +29,9 @@ export default function BookDonePage() {
             </Card>
             <Section title="Что дальше">
               <Steps items={[
-                { title: 'Запись отправлена', text: l.payment === 'hold' ? 'Деньги заморожены на карте, пока репетитор не ответит.' : 'Знакомство бесплатное, оплата не нужна.', state: 'done' },
-                { title: 'Репетитор подтверждает', text: l.confirmBy ? `Ответ ожидается до ${whenLabel(l.confirmBy)}. Если репетитор не ответит, запись отменится, а деньги вернутся.` : 'Мы сообщим, как только репетитор ответит.', state: 'current' },
-                { title: 'Ссылка на урок', text: 'Она появится в карточке урока за 10 минут до начала.', state: 'todo' },
+                { title: 'Запись отправлена', text: l.kind === 'intro' ? 'Знакомство бесплатное, оплата не нужна.' : l.payment === 'hold' ? 'Деньги заморожены на карте, пока репетитор не ответит.' : 'Запись создана, стоимость занятия указана выше.', state: 'done' },
+                { title: l.status === 'pending' ? 'Репетитор подтверждает' : l.status === 'confirmed' || l.status === 'completed' ? 'Репетитор подтвердил' : 'Статус записи обновлён', text: l.status === 'pending' ? (l.confirmBy ? `Ответ ожидается до ${whenLabel(l.confirmBy)}. Если репетитор не ответит, запись отменится.` : 'Мы сообщим, как только репетитор ответит.') : 'Подробности и актуальный статус доступны в карточке урока.', state: l.status === 'pending' ? 'current' : ['confirmed', 'completed'].includes(l.status) ? 'done' : 'bad' },
+                { title: 'Ссылка на урок', text: l.status === 'completed' ? 'Занятие завершено.' : l.status === 'confirmed' && l.meetingUrl && now >= new Date(l.start).getTime() - 600_000 ? 'Ссылка доступна в карточке урока.' : 'Она появится в карточке урока за 10 минут до начала.', state: l.status === 'completed' ? 'done' : 'todo' },
               ]} />
             </Section>
             <div className="trk-actions">
