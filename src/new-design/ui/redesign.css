@@ -541,3 +541,22 @@
   .tr .trk-app .trh-main { row-gap: 24px; }
   .tr .trk-settings-group .trk-cardtitle { font-size: 20px; }
 }
+
+/* Shared text size for all action buttons, including account and sign-in. */
+.tr.tr .hdr .trh-actions .btn {
+  font-size: var(--tr-button-label);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.tr .btn.btn-lg { min-height: var(--tr-button-large); }
+@media (max-width: 760px) {
+  .tr .trh-hero-btns { width: 100%; }
+  .tr .trh-hero-btns > .btn,
+  .tr .trh-sec > .btn-block,
+  .tr .trk-actions > .btn,
+  .tr .trk-pagehead-actions > .btn {
+    width: 100%;
+    flex: 1 1 100%;
+    justify-self: stretch;
+  }
+}
