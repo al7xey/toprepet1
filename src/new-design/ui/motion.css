@@ -106,7 +106,7 @@
 .tr .mo-chat-msg span { flex: 1 1 auto; }
 .tr .mo-chat-msg small { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 11px; color: var(--muted); }
 .tr .mo-chat-msg small .i { width: 13px; height: 13px; --icon-ink: var(--accent); }
-.tr .mo-chat-msg.in { align-self: flex-start; background: #f7f3f1; border-bottom-left-radius: 6px; }
+.tr .mo-chat-msg.in { align-self: flex-start; background: #fff; border-bottom-left-radius: 6px; }
 .tr .mo-chat-msg.out { align-self: flex-end; background: #fdece3; border-bottom-right-radius: 6px; }
 .tr .mo-chat-typing { padding: 10px 14px; }
 .tr .mo-chat-compose { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: 10px; display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 6px 20px; border-radius: 999px; color: var(--muted); font-size: 15px; }

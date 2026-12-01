@@ -105,7 +105,7 @@
 .tr .trk-choice-text{display:grid;gap:6px;padding-right:28px}
 .tr .trk-choice-text b{font-size:20px;font-weight:700;letter-spacing:-0.02em;line-height:1.25}
 .tr .trk-choice-text span{color:var(--muted);font-size:16px;line-height:1.5}
-.tr .trk-choice-mark{position:absolute;top:22px;right:22px;width:24px;height:24px;border-radius:50%;border:1.5px solid #c9bdb5;background:#fff}
+.tr .trk-choice-mark{position:absolute;top:22px;right:22px;width:24px;height:24px;border-radius:50%;border:1.5px solid #e3bda5;background:#fff}
 .tr .trk-choice.on .trk-choice-mark{border-color:var(--accent);background:var(--accent) 0 6px}
 
 /* Урок */
@@ -343,7 +343,7 @@
 .tr .trk-blog-body-text ol{list-style:decimal;padding-inline-start:1.4em}
 .tr .trk-blog-body-text li+li{margin-top:.35em}
 .tr .trk-blog-body-text blockquote{border-left:3px solid var(--accent);padding:.2em 0 .2em 1em}
-.tr .trk-blog-body-text hr{border:0;border-top:1px solid #ececec}
+.tr .trk-blog-body-text hr{border:0;border-top:1px solid var(--line)}
 .tr .trk-blog-body-text figure{margin:1.6em 0}
 .tr .trk-blog-body-text img{max-width:100%;height:auto;border-radius:20px}
 .tr .trk-blog-body-text figcaption{margin-top:.5em;color:var(--muted);font-size:14px;text-align:center}
@@ -353,7 +353,7 @@
 .tr .trk-blog-body-text .article-image--medium{max-width:480px}
 .tr .trk-blog-body-text .article-image--large{max-width:640px}
 .tr .trk-blog-body-text table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;font-size:15px}
-.tr .trk-blog-body-text th,.tr .trk-blog-body-text td{border:1px solid #ececec;padding:8px 12px;text-align:left;vertical-align:top}
+.tr .trk-blog-body-text th,.tr .trk-blog-body-text td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
 .tr .trk-blog-body-text pre{overflow-x:auto;font-size:14px}
 .tr .trk-blog-cta{display:grid;gap:10px;justify-items:start;max-width:760px}
 .tr .trk-blog-cta p{margin:0}
@@ -872,7 +872,7 @@ html{overflow-y:scroll}
 .tr .trk-modal-foot .btn{width:100%}
 .tr .trk-round,.tr .trk-round:hover{width:44px;height:44px;min-width:44px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.5px #f0d9c8;color:var(--ink)}
 .tr .trk-round .i{width:22px;height:22px}
-.tr .chk > i{border-color:#c9bdb5}
+.tr .chk > i{border-color:#e3bda5}
 .tr .chk > i .i{display:none;width:16px;height:16px}
 .tr .chk.on > i .i{display:block}
 .tr .trk-eye .i{width:22px;height:22px}
