@@ -1,7 +1,7 @@
 import { teachers } from '../../entities/teacher';
 import { PRICE } from '../../shared/config/site';
 import teacherPhotos from '../../shared/config/teacher-photos.json';
-import { publicAssetSrcSet } from '../../shared/lib/public-assets';
+import { publicAssetPath, publicAssetSrcSet } from '../../shared/lib/public-assets';
 import { optimizeImage } from '../lib/images';
 import { ApiError, type Api } from './contract';
 import type {
@@ -234,6 +234,9 @@ function load(): State {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         state = JSON.parse(raw) as State;
+        // Keep saved demo media valid when Pages moves from /preview/ to the repository root.
+        const relocate = (value: string): string => value.replace(/\/toprepet1\/preview\/images\//g, publicAssetPath('/images/'));
+        state = JSON.parse(relocate(JSON.stringify(state))) as State;
         // состояние из старых версий: у анкет нет отметки о проверке документов
         state.tutors = state.tutors.map((t) => ({ ...t, documentsVerified: t.documentsVerified ?? true }));
         for (const tutor of state.tutors) {

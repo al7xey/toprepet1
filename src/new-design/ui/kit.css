@@ -1110,3 +1110,25 @@ html{overflow-y:scroll}
   .tr .trk-app .trk-app-content{display:contents;}
   .tr .trk-app .trk-app-hdr{display:none;}
 }
+
+/* Shared content gutters and resilient wrapping on narrow screens. */
+.tr .trk-app .trh-main > * { min-width: 0; max-width: 100%; }
+.tr .tg-list-title { padding-inline: 0; }
+.tr .tg-row-text { min-width: 0; }
+.tr .tg-head { flex-shrink: 0; }
+.tr .tg-head-text { min-width: 0; }
+.tr .tg-msg { min-width: 0; }
+.tr .tg-msg small { flex: 0 0 auto; white-space: nowrap; }
+.tr .tg-compose-row > * { min-width: 0; }
+.tr .trk-pagehead-actions { max-width: 100%; }
+@media (min-width:761px) and (max-width:1100px) {
+  .tr .tg { grid-template-columns: minmax(220px, .8fr) minmax(0, 1fr); }
+}
+@media (max-width:760px) {
+  .tr .trk-pagehead-row { align-items: center; }
+  .tr .trk-pagehead-actions { flex-wrap: wrap; }
+  .tr .trk-pagehead-actions > .btn { flex: 1 1 180px; white-space: normal; text-align: center; }
+  .tr .tg-thread { padding-inline: 12px; }
+  .tr .tg-compose { padding-inline: 8px; }
+  .tr .tg { width: 100%; min-width: 0; }
+}
