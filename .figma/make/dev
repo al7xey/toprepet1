@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Frontend runs on the built-in mock API in dev mode; no backend required.
+exec pnpm exec vite --port "$PORT" --strictPort --host 0.0.0.0

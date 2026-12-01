@@ -4,7 +4,7 @@ import { rub } from '../lib/format';
 import { Icon } from './icon';
 
 /** Выпадающее меню фильтра из белого стекла. */
-export function Dropdown<T extends string | number>({ label, icon, value, options, onChange, allLabel, align, iconOnly }: { iconOnly?: boolean; label: string; icon?: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T | null) => void; allLabel?: string; align?: 'right' }) {
+export function Dropdown<T extends string | number>({ label, icon, value, options, onChange, allLabel, align, iconOnly, compact }: { iconOnly?: boolean; /** Подпись видна на компьютере, на телефоне — только значок. */ compact?: boolean; label: string; icon?: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T | null) => void; allLabel?: string; align?: 'right' }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const outside = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) ref.current?.removeAttribute('open'); };
@@ -27,8 +27,8 @@ export function Dropdown<T extends string | number>({ label, icon, value, option
   const current = options.find((o) => o.value === value);
   return (
     <details className="trh-drop" ref={ref}>
-      <summary className={`chipf${value !== null && allLabel ? ' on' : ''}${iconOnly ? ' ico' : ''}`} aria-label={iconOnly && current ? `${label}: ${current.label}` : label} title={label}>
-        {icon && <Icon name={icon} />}{iconOnly ? null : <>{current?.label ?? label}<Icon name="down" /></>}
+      <summary className={`chipf${value !== null && allLabel ? ' on' : ''}${iconOnly ? ' ico' : ''}${compact ? ' trh-chip-compact' : ''}`} aria-label={(iconOnly || compact) && current ? `${label}: ${current.label}` : label} title={label}>
+        {icon && <Icon name={icon} />}{iconOnly ? null : compact ? <span className="trh-chip-text">{current?.label ?? label}</span> : <>{current?.label ?? label}<Icon name="down" /></>}
       </summary>
       <div className={`trh-drop-menu surf-strong${align === 'right' ? ' right' : ''}`}>
         {allLabel && <button type="button" className={value === null ? 'on' : undefined} onClick={() => pick(null)}>{allLabel}</button>}
@@ -124,16 +124,16 @@ export function FilterMenu({ subject, price, bonus, onReset, active }: {
           </div>
         </div>
       </div>
-      {active && <div className="trh-fpage-foot">
-        <button type="button" className="btn btn-line btn-lg" onClick={() => { onReset(); dialog.current?.querySelector<HTMLButtonElement>('.trh-fpage-head button')?.focus(); }}>Сбросить</button>
+      <div className="trh-fpage-foot">
+        {active && <button type="button" className="btn btn-line btn-lg" onClick={() => { onReset(); dialog.current?.querySelector<HTMLButtonElement>('.trh-fpage-head button')?.focus(); }}>Сбросить</button>}
         <button type="button" className="btn btn-primary btn-lg" onClick={() => setOpen(false)}>Показать</button>
-      </div>}
+      </div>
     </dialog>
   );
   return (
     <>
-      <button type="button" className="chipf ico trh-filters" aria-label="Фильтры" title="Фильтры" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-        <Icon name="filter" />{active && <span className="trh-filters-dot" aria-hidden="true" />}
+      <button type="button" className="chipf ico trh-filters trh-chip-compact" aria-label="Фильтры" title="Фильтры" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+        <Icon name="filter" /><span className="trh-chip-text" aria-hidden="true">Фильтры</span>{active && <span className="trh-filters-dot" aria-hidden="true" />}
       </button>
       {page && createPortal(page, document.querySelector('.tr') ?? document.body)}
     </>

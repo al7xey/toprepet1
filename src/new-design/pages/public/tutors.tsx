@@ -4,7 +4,7 @@ import { homeFor, useSession } from '../../api/session';
 import { useQuery } from '../../api/hooks';
 import { PublicLayout } from '../../layout/layouts';
 import { rub } from '../../lib/format';
-import { Button, Faq, IconButton, Panel, Section, Steps, Ticks } from '../../ui';
+import { Button, Faq, IconButton, Panel, Section, StatCard, Steps, Ticks } from '../../ui';
 import { TutorShowcase } from '../../ui/tutor-showcase';
 import { TUTOR_FAQ, TUTOR_STEPS } from './content';
 import { publicAssetPath, publicAssetSrcSet } from '../../../shared/lib/public-assets';
@@ -22,7 +22,7 @@ function PriceCalc() {
       <input type="range" min={500} max={5000} step={100} value={price} onChange={(e) => setPrice(Number(e.target.value))} aria-label="Цена занятия" className="trk-range" />
       <div className="fr fb md"><span>Вы получаете</span><b className="tn">{rub(price)}</b></div>
       <div className="fr fb md"><span><span>Сервисный сбор 10%</span></span><b className="tn">{rub(student - price)}</b></div>
-      <div className="fr fb trk-calc-total"><span>Ученик заплатит</span><b className="tn">{rub(student)}</b></div>
+      <StatCard value={student} label="Ученик заплатит за занятие" format={rub} />
     </div>
   );
 }

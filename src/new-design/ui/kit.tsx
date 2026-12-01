@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import type { Query } from '../api/hooks';
 import { initial } from '../lib/format';
 import { Icon } from './icon';
+import { useSlidingIndicator } from './motion';
 
 export { Icon };
 
@@ -243,7 +244,7 @@ export interface StepItem { title: ReactNode; text?: ReactNode; state?: 'done' |
  * Нумерованные шаги с линией (главная, «Для репетиторов», «Что будет дальше»).
  * size="s" — компактный вариант для карточек.
  */
-export function Steps({ items, size = 'md', revealOnScroll = true }: { items: StepItem[]; size?: 'md' | 's'; revealOnScroll?: boolean }) {
+export function Steps({ items, size = 'md', revealOnScroll = true, layout = 'list', icons }: { items: StepItem[]; size?: 'md' | 's'; revealOnScroll?: boolean; /** cards — карточки в ряд на компьютере, список на телефоне. */ layout?: 'list' | 'cards'; icons?: string[] }) {
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
     if (!revealOnScroll || !list.current || typeof IntersectionObserver === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -260,10 +261,11 @@ export function Steps({ items, size = 'md', revealOnScroll = true }: { items: St
     return () => observer.disconnect();
   }, [revealOnScroll]);
   return (
-    <ol ref={list} className={cx('tl trh-steps', size === 's' && 's')}>
+    <ol ref={list} className={cx('tl trh-steps', size === 's' && 's', layout === 'cards' && 'trh-steps-cards')}>
       {items.map((item, index) => (
         <li key={index} className={item.state && item.state !== 'current' ? item.state : undefined} style={{ '--i': index } as CSSProperties}>
           <i>{index + 1}</i>
+          {icons?.[index] && <span className="trh-step-ic" aria-hidden="true"><Icon name={icons[index]} /></span>}
           <div><h3>{item.title}</h3>{item.text && <p>{item.text}</p>}</div>
         </li>
       ))}
@@ -301,10 +303,60 @@ export function onChoiceTabKey(event: KeyboardEvent<HTMLButtonElement>) {
   tabs[next].click();
 }
 
-/** Сегментный переключатель вкладок. */
+/** Сегментный переключатель: одна форма для всех пар состояний. Выбранный сегмент — переезжающая подложка. */
 export function Tabs<T extends string>({ items, value, onChange, wide }: { items: { value: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void; wide?: boolean }) {
+  const host = useRef<HTMLDivElement>(null);
+  const indicator = useSlidingIndicator(host, 'button[aria-selected="true"]', [value, items.length]);
+  const gesture = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const [offset, setOffset] = useState<number | null>(null);
   return (
-    <div className={cx('seg trk-tabs', wide && 'wide')} role="tablist">
+    <div
+      ref={host}
+      className={cx('seg trk-tabs trk-seg', wide && 'wide', indicator && 'has-pill', offset !== null && 'is-dragging')}
+      role="tablist"
+      style={offset === null ? indicator : { ...indicator, '--drag-offset': `${offset}px` } as CSSProperties}
+      onPointerDown={(event) => {
+        suppressClick.current = false;
+        if (event.pointerType !== 'touch' || !event.isPrimary) return;
+        gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+      }}
+      onPointerMove={(event) => {
+        const drag = gesture.current;
+        if (!drag || drag.id !== event.pointerId) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (!drag.moved && Math.abs(dx) < Math.max(8, Math.abs(dy))) return;
+        drag.moved = true;
+        const active = event.currentTarget.querySelector<HTMLElement>('[aria-selected="true"]');
+        if (active) {
+          const left = 5 - active.offsetLeft;
+          const right = event.currentTarget.scrollWidth - active.offsetLeft - active.offsetWidth - 5;
+          setOffset(Math.max(left, Math.min(dx, Math.max(left, right))));
+        }
+      }}
+      onPointerUp={(event) => {
+        const drag = gesture.current;
+        if (!drag || drag.id !== event.pointerId) return;
+        gesture.current = null;
+        setOffset(null);
+        if (!drag.moved) return;
+        suppressClick.current = true;
+        const dx = event.clientX - drag.x;
+        if (Math.abs(dx) < 24) return;
+        const index = items.findIndex((item) => item.value === value);
+        const next = items[index + (dx > 0 ? 1 : -1)];
+        if (next) onChange(next.value);
+      }}
+      onPointerCancel={() => { gesture.current = null; setOffset(null); }}
+      onClickCapture={(event) => {
+        if (!suppressClick.current || event.detail === 0) return;
+        suppressClick.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+    >
+      <span className="trk-seg-pill" aria-hidden="true" />
       {items.map((item) => (
         <button key={item.value} type="button" role="tab" aria-selected={item.value === value} tabIndex={item.value === value ? 0 : -1} className={item.value === value ? 'on' : undefined} onKeyDown={onChoiceTabKey} onClick={() => onChange(item.value)}>
           {item.label}{item.count ? <span className="cnt2">{item.count}</span> : null}
@@ -314,13 +366,25 @@ export function Tabs<T extends string>({ items, value, onChange, wide }: { items
   );
 }
 
+/** Общее поле поиска: значок, поле и, если нужно, кнопка «Найти». Одно на каталог, сообщения и списки. */
+export function SearchField({ value, onChange, onSubmit, placeholder, label, submitLabel, className }: { value: string; onChange: (v: string) => void; onSubmit?: (v: string) => void; placeholder: string; label: string; submitLabel?: string; className?: string }) {
+  return (
+    <form className={cx('search trk-search', className)} onSubmit={(e) => { e.preventDefault(); onSubmit?.(value.trim()); }}>
+      <Icon name="search" />
+      <input className="ym-disable-keys trh-search-input" type="search" autoComplete="off" name="query" aria-label={label} placeholder={placeholder} maxLength={200} value={value} onChange={(e) => onChange(e.target.value)} />
+      {value && !submitLabel && <button type="button" className="trk-search-clear" aria-label="Очистить" onClick={() => onChange('')}><Icon name="x" /></button>}
+      {submitLabel && <Button type="submit" size="s">{submitLabel}</Button>}
+    </form>
+  );
+}
+
 /** Прогресс многошагового мастера. */
 export function WizardProgress({ step, total, label }: { step: number; total: number; label?: string }) {
   return (
     <div className="trk-progress">
       <progress className="trk-sr" aria-label={label ?? 'Заполнение формы'} value={step} max={total} aria-valuetext={`Шаг ${step} из ${total}`} />
       {label && <span className="mini">{label}</span>}
-      <div className="prog" aria-hidden="true">{Array.from({ length: total }, (_, i) => <i key={i} className={i < step ? 'on' : undefined} />)}</div>
+      <div className="prog" aria-hidden="true">{Array.from({ length: total }, (_, i) => <i key={i} className={i < step ? 'on' : undefined}>{i < step - 1 && <Icon name="check" />}</i>)}</div>
     </div>
   );
 }
@@ -354,12 +418,22 @@ export function TextField({ label, hint, error, right, labelAction, id, ...input
 
 export function PasswordField(props: FieldShell & InputHTMLAttributes<HTMLInputElement>) {
   const [shown, setShown] = useState(false);
+  const value = typeof props.value === 'string' ? props.value : '';
+  const showStrength = props.autoComplete === 'new-password' && value.length > 0;
+  const score = value.length < 8 ? 1 : value.length < 12 ? 2 : 3 + Number(new Set(value).size >= 8 && /[^\p{L}\s]/u.test(value));
+  const strength = ['Короткий пароль', 'Можно сделать длиннее', 'Длинный пароль', 'Длинный пароль с разными символами'][score - 1];
   return (
-    <TextField
-      {...props}
-      type={shown ? 'text' : 'password'}
-      right={<button type="button" className="trk-eye" onPointerDown={(e) => e.preventDefault()} onClick={() => setShown((v) => !v)} aria-label={shown ? 'Скрыть пароль' : 'Показать пароль'} aria-pressed={shown}><Icon name={shown ? 'eye-off' : 'eye'} /></button>}
-    />
+    <div className="trk-password">
+      <TextField
+        {...props}
+        type={shown ? 'text' : 'password'}
+        right={<button type="button" className="trk-eye" onPointerDown={(e) => e.preventDefault()} onClick={() => setShown((v) => !v)} aria-label={shown ? 'Скрыть пароль' : 'Показать пароль'} aria-pressed={shown}><Icon name={shown ? 'eye-off' : 'eye'} /></button>}
+      />
+      {showStrength && <div className="trk-password-strength">
+        <meter min={0} max={4} value={score} aria-label="Стойкость пароля" aria-valuetext={strength} />
+        <span className="muted sm">{strength}</span>
+      </div>}
+    </div>
   );
 }
 

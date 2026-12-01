@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# No API backend in Make: publish the explicit demo build (mock API, committed blog snapshot).
+pnpm run build:e2e
+[[ -d "dist" ]] || {
+  echo "Expected build output at dist" >&2
+  exit 1
+}
+figma make deploy --build-dir "dist"
