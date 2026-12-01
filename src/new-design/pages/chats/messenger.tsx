@@ -7,7 +7,7 @@ import { useSession } from '../../api/session';
 import type { Conversation, Message, Role } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { timeLabel } from '../../lib/format';
-import { Avatar, BackLink, Button, Checkbox, EmptyState, FormError, Icon, IconButton, Modal, OptionChips, Rows, SearchField, useToast, UnreadDot } from '../../ui';
+import { Avatar, BackLink, Button, Checkbox, ConfirmDialog, EmptyState, FormError, Icon, IconButton, Modal, OptionChips, Rows, SearchField, useToast, UnreadDot } from '../../ui';
 
 type Side = Extract<Role, 'student' | 'tutor'>;
 
@@ -164,6 +164,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
   const remove = useMutation(async (m: Message) => { await api.deleteMessage(conversation.id, m.id); return true; });
   const [menu, setMenu] = useState<{ m: Message; x: number; y: number } | null>(null);
   const [reply, setReply] = useState<{ author: string; text: string } | null>(null);
+  const [removing, setRemoving] = useState<Message | null>(null);
   const [vanishing, setVanishing] = useState<string[]>([]);
   const menuRef = useRef<HTMLDivElement>(null);
   // долгое нажатие или правая кнопка мыши открывает меню сообщения, как в Telegram
@@ -293,10 +294,24 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
         <div ref={menuRef} className="tg-menu lg-glass" role="menu" aria-label="Действия с сообщением" style={{ left: menu.x, top: menu.y }}>
           {!conversation.blocked && <button type="button" role="menuitem" onClick={() => doReply(menu.m)}><Icon name="quote" />Ответить</button>}
           {menu.m.text && <button type="button" role="menuitem" onClick={() => doCopy(menu.m)}><Icon name="copy" />Копировать</button>}
-          {menu.m.authorId === user?.id && <button type="button" role="menuitem" className="danger" onClick={() => void doRemove(menu.m)}><Icon name="trash" />Удалить</button>}
+          {menu.m.authorId === user?.id && <button type="button" role="menuitem" className="danger" onClick={() => { setRemoving(menu.m); setMenu(null); }}><Icon name="trash" />Удалить</button>}
         </div>
       )}
       {remove.error && <FormError error={remove.error} />}
+      <ConfirmDialog
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        onConfirm={() => {
+          if (!removing) return;
+          const message = removing;
+          setRemoving(null);
+          void doRemove(message);
+        }}
+        title="Удалить сообщение?"
+        text="Оно исчезнет у вас и у собеседника."
+        confirmLabel="Удалить"
+        variant="danger"
+      />
       {conversation.blocked ? <p className="tg-blocked">Диалог заблокирован: писать в него нельзя.</p> : (
         <form className="tg-compose" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           {(send.error || sendPhoto.error) && <FormError error={send.error ?? sendPhoto.error} />}
