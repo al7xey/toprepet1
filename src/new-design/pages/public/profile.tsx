@@ -7,10 +7,9 @@ import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
 import { minutes, rub } from '../../lib/format';
-import { BackLink, Button, ErrorState, Icon, IconButton, LoadingList, Note, PageHeader, Section, SelectField, SlotPicker, Status, Tags, useToast } from '../../ui';
+import { BackLink, Button, ErrorState, Icon, IconButton, LoadingList, Note, PageHeader, Section, SelectField, SlotPicker, Status, Tags } from '../../ui';
 import { NotFoundBody } from './notfound';
 import './profile.css';
-import { toggleSavedTutor, useSavedTutorIds } from '../../lib/saved-tutors';
 import { achievementIcon } from '../../ui/icon';
 
 
@@ -31,16 +30,6 @@ export default function ProfilePage() {
 function Profile({ tutor }: { tutor: Tutor }) {
   const navigate = useNavigate();
   const { user } = useSession();
-  const saved = useSavedTutorIds().includes(tutor.id);
-  const toast = useToast();
-  const toggleSaved = () => {
-    try {
-      const added = toggleSavedTutor(tutor.id);
-      toast(added ? 'Репетитор сохранён' : 'Репетитор удалён из сохранённых');
-    } catch {
-      toast('Не удалось сохранить выбор', 'bad');
-    }
-  };
   const lessonMinutes = tutor.durations?.includes(LESSON_MINUTES) ? LESSON_MINUTES : tutor.durations?.[0] ?? LESSON_MINUTES;
   const lessonPrice = Math.round(tutor.studentPrice * lessonMinutes / 60);
   const [start, setStart] = useState<string | null>(null);
@@ -104,7 +93,6 @@ function Profile({ tutor }: { tutor: Tutor }) {
               <div className="trh-sec">
                 <div className="trk-profile-name-row">
                   <h1 className="trh-h1" id="tutor-name">{tutor.name}</h1>
-                  {user?.role === 'student' && <button className="btn btn-icon trk-save-tutor" type="button" aria-pressed={saved} aria-label="Сохранить репетитора" onClick={toggleSaved}><Icon name="heart" /></button>}
                 </div>
                 <p className="muted trh-pf-role">{tutor.headline}</p>
                 <div className="fr fw u-gap8">
@@ -112,11 +100,6 @@ function Profile({ tutor }: { tutor: Tutor }) {
                   {tutor.introMinutes > 0 && <span className="trh-pf-intro-tag"><Icon name="gift" />Бесплатное знакомство</span>}
                 </div>
               </div>
-              <ul className="trh-pf-facts" aria-label="Коротко">
-                <li><b className="tn">{rub(lessonPrice)}</b><span>занятие, {minutes(lessonMinutes)}</span></li>
-                {tutor.introMinutes > 0 && <li><b>0 ₽</b><span>знакомство, {minutes(tutor.introMinutes)}</span></li>}
-                <li><b>{tutor.subjects.length}</b><span>{tutor.subjects.length === 1 ? 'предмет' : tutor.subjects.length < 5 ? 'предмета' : 'предметов'}</span></li>
-              </ul>
               <p className="trh-pf-intro">{tutor.intro}</p>
             </div>
           </section>
