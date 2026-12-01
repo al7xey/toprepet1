@@ -624,3 +624,8 @@
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .tr.tr .tc.s .pl { background: Canvas; backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
+
+@media (hover: hover) {
+  .tr .trk-tabbar .tab:hover .i,
+  .tr .trk-tabs.trk-seg button:hover .i { stroke-width: 2.6; }
+}
