@@ -6,12 +6,12 @@
 .tr .trh-foot-cap{font-size:17px}
 
 /* Герой */
-.tr .trh-hero{display:flex;flex-wrap:wrap;gap:56px;align-items:center}
-.tr .trh-hero-text{flex:1 1 520px;min-width:0;max-width:580px;display:grid;gap:32px}
+.tr .trh-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:center}
+.tr .trh-hero-text{min-width:0;max-width:580px;display:grid;gap:32px}
 .tr .trh-hero-h{font-size:40px}
 .tr .trh-hero-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:14px}
 .tr .trh-hero-btns .btn{width:100%;white-space:normal;text-align:center}
-.tr .trh-hero-media{position:relative;flex:1 1 520px;min-width:0}
+.tr .trh-hero-media{position:relative;min-width:0}
 .tr .trh-hero-media>img{width:100%;height:auto;display:block;border-radius:40px}
 .tr .trh-badge{position:absolute;border-radius:999px;display:flex;align-items:center;font-weight:700;font-size:15px}
 .tr .trh-badge-a{left:4%;top:10%;padding:9px 16px 9px 10px;gap:10px}
@@ -51,7 +51,7 @@
   .tr .trh-burger{display:inline-flex}
   .tr .trh-foot-cap{font-size:15px}
 
-  .tr .trh-hero{display:grid;gap:24px}
+  .tr .trh-hero{grid-template-columns:minmax(0,1fr);gap:24px}
   .tr .trh-hero-text{display:contents}
   .tr .trh-hero-h{order:1;font-size:30px}
   .tr .trh-hero-media{order:2}

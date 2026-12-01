@@ -248,7 +248,6 @@ export function Steps({ items, size = 'md', revealOnScroll = true }: { items: St
   useEffect(() => {
     if (!revealOnScroll || !list.current || typeof IntersectionObserver === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const element = list.current;
-    element.setAttribute('data-step-reveal', '');
     const threshold = .22;
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -257,8 +256,8 @@ export function Steps({ items, size = 'md', revealOnScroll = true }: { items: St
         observer.unobserve(entry.target);
       }
     }, { threshold });
-    for (const step of list.current.children) observer.observe(step);
-    return () => { observer.disconnect(); element.removeAttribute('data-step-reveal'); };
+    for (const step of element.children) observer.observe(step);
+    return () => observer.disconnect();
   }, [revealOnScroll]);
   return (
     <ol ref={list} className={cx('tl trh-steps', size === 's' && 's')}>
