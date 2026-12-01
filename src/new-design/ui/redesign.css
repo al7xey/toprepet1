@@ -37,7 +37,7 @@
 .tr .trh-drop-menu > button.on { color: var(--accent-ink); background: #fff; box-shadow: inset 0 0 0 2px var(--accent); }
 
 /* ---------- Сегментный переключатель (одна форма) ---------- */
-.tr .trk-tabs.trk-seg { position: relative; display: inline-flex; gap: 0; width: max-content; max-width: 100%; padding: 4px; border-radius: var(--r-pill); background: #fff; box-shadow: none; overflow-x: auto; scrollbar-width: none; }
+.tr .trk-tabs.trk-seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; width: 100%; max-width: 100%; padding: 4px; border-radius: var(--r-pill); background: #fff; box-shadow: none; overflow-x: auto; scrollbar-width: none; }
 .tr .trk-tabs.trk-seg.wide { display: grid; width: 100%; }
 .tr .trk-tabs.trk-seg button { position: relative; z-index: 1; min-height: 44px; padding: 0 22px; border-radius: var(--r-pill); background: transparent; color: var(--muted); font-weight: 700; white-space: nowrap; box-shadow: none; transition: color 260ms var(--mo-out); }
 .tr .trk-tabs.trk-seg button.on { color: var(--accent-ink); background: transparent; box-shadow: none; }
@@ -48,7 +48,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .tr .trk-seg-pill { transition: transform 460ms var(--mo-spring), width 460ms var(--mo-spring); }
 }
-@media (max-width: 760px) { .tr .trk-tabs.trk-seg { width: min(100%, 320px); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; } .tr .trk-tabs.trk-seg button { padding: 0 12px; } }
+@media (max-width: 760px) { .tr .trk-tabs.trk-seg { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; } .tr .trk-tabs.trk-seg button { padding: 0 12px; } }
 
 /* ---------- Общее поле поиска ---------- */
 .tr .trk-search { position: relative; }
@@ -433,8 +433,8 @@
 /* Shared surfaces for navigation and segmented controls. */
 .tr {
   --rubber-track: #fff;
-  --rubber-pillow: var(--accent);
-  --rubber-rim: none;
+  --rubber-pillow: rgb(242 106 46 / 7%);
+  --rubber-rim: inset 0 0 0 1.5px var(--accent);
 }
 .tr .trk-tabs.trk-seg { background: var(--rubber-track); border-radius: var(--r-pill); }
 .tr :is(.trk-tabbar .tabpill, .trk-seg-pill),
