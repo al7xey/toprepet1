@@ -130,7 +130,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
     host.setPointerCapture(e.pointerId);
     const index = Math.round(posAt(e.clientX, active));
     active.offset = e.clientX - active.bounds.left - (cells[index].left + cells[index].width / 2) * (active.bounds.width / host.offsetWidth);
-    if (target >= 0) setDragIndex(target);
+    setDragIndex(index);
   };
   const onPointerMove = (e: PointerEvent) => {
     const g = gesture.current;

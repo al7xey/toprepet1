@@ -626,6 +626,8 @@
 }
 
 @media (hover: hover) {
-  .tr .trk-tabbar .tab:hover .i,
   .tr .trk-tabs.trk-seg button:hover .i { stroke-width: 2.6; }
 }
+
+/* The dock responds to mouse hover and touch preview with weight only. */
+.tr .trk-tabbar .tab:is(:hover, :active, .cur) .i { stroke-width: 2.6; }
