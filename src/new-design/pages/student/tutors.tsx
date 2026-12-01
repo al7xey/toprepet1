@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { savedTutorIds } from '../../lib/saved-tutors';
+import { useSavedTutorIds } from '../../lib/saved-tutors';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
@@ -17,8 +16,7 @@ import {
 import { whenLabel } from '../../lib/format';
 export default function MyTutorsPage() {
   const tutors = useQuery('my-tutors', () => api.listMyTutors());
-  const [ids, setIds] = useState<string[]>([]);
-  useEffect(() => setIds(savedTutorIds()), []);
+  const ids = useSavedTutorIds();
   const saved = useQuery(ids.length ? `saved-tutors-${JSON.stringify(ids)}` : null, async () => {
     const results = await Promise.allSettled(ids.map((id) => api.getTutor(id)));
     return results.flatMap((result) => result.status === 'fulfilled' && result.value ? [result.value] : []);
