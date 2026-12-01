@@ -9,18 +9,16 @@ import { Avatar, Button, FormError, Icon, IconButton, rubberPillFrames, useSlidi
 const cx = (...p: (string | false | undefined)[]) => p.filter(Boolean).join(' ');
 
 const DRAG_PX = 6; // на сколько сдвинуть палец, чтобы нажатие стало перетаскиванием
-const MOVE_MS = 340;
+const MOVE_MS = 440;
 
 // Keep the indicator position across route layouts that remount the tab bar.
 let lastPill: { left: number; cellWidth: number; tabs: string } | null = null;
 
 /** Положение и ширина каждого пункта относительно внутреннего края панели. Берём из вёрстки, поэтому слева и справа всё симметрично. */
 function cellsOf(host: HTMLElement) {
-  const box = host.getBoundingClientRect();
-  return Array.from(host.querySelectorAll<HTMLElement>('a.tab'), (tab) => {
-    const r = tab.getBoundingClientRect();
-    return { left: r.left - box.left, width: r.width };
-  });
+  return Array.from(host.querySelectorAll<HTMLElement>('a.tab'), (tab) => ({
+    left: tab.offsetLeft, width: tab.offsetWidth,
+  }));
 }
 
 /** Нижняя панель с плавно перемещающейся подложкой. При горизонтальном жесте он следует за пальцем, вкладка открывается при отпускании. */
@@ -43,7 +41,10 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
   // палец в долях пункта: 0 — первый пункт, n−1 — последний
   const posAt = (clientX: number, { bounds, cells }: NonNullable<typeof gesture.current>) => {
     if (cells.length < 2) return 0;
-    const x = clientX - bounds.left;
+    const host = bar.current;
+    const liveBounds = host?.getBoundingClientRect() ?? bounds;
+    const scale = host ? liveBounds.width / host.offsetWidth : 1;
+    const x = (clientX - liveBounds.left) / scale;
     const step = cells[1].left - cells[0].left;
     return Math.min(Math.max((x - cells[0].left - cells[0].width / 2) / step, 0), cells.length - 1);
   };
@@ -56,7 +57,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
     if (motion.current?.dest === dest && motion.current.width === w) return;
     const bounds = placed.current && Math.abs(parseFloat(el.style.width) - w) < .1 ? el.getBoundingClientRect() : null;
     const previous = !placed.current && lastPill?.tabs === tabSet && lastPill.cellWidth === w ? lastPill : null;
-    const live = bounds ? bounds.left - host.getBoundingClientRect().left : previous?.left ?? dest;
+    const live = bounds ? (bounds.left - host.getBoundingClientRect().left) / (host.getBoundingClientRect().width / host.offsetWidth) : previous?.left ?? dest;
     const at = (left: number) => ({ transform: `translateX(${left}px)` });
     motion.current?.animation.cancel();
     motion.current = null;
@@ -66,7 +67,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
     lastPill = { left: dest, cellWidth: w, tabs: tabSet };
     if (Math.abs(live - dest) < 1 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const dist = Math.abs(dest - live);
-    const duration = Math.round(Math.min(MOVE_MS, 215 + dist * .6));
+    const duration = Math.round(Math.min(MOVE_MS, 300 + dist * .6));
     const anim = el.animate(
       rubberPillFrames(dest - live, dist).map((frame) => ({
         ...frame,
@@ -128,7 +129,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
     gesture.current = active;
     host.setPointerCapture(e.pointerId);
     const index = Math.round(posAt(e.clientX, active));
-    active.offset = e.clientX - active.bounds.left - cells[index].left - cells[index].width / 2;
+    active.offset = e.clientX - active.bounds.left - (cells[index].left + cells[index].width / 2) * (active.bounds.width / host.offsetWidth);
     if (target >= 0) setDragIndex(target);
   };
   const onPointerMove = (e: PointerEvent) => {

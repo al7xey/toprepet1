@@ -318,7 +318,7 @@ export function Tabs<T extends string>({ items, value, onChange, wide }: { items
     if (!element || previous < 0 || index < 0 || previous === index || reducedMotion()) return;
     const distance = Math.abs(index - previous) * element.offsetWidth;
     const animation = element.animate(rubberPillFrames(index - previous, distance), {
-      duration: 340, easing: 'cubic-bezier(.22,.65,.25,1)',
+      duration: 420, easing: 'cubic-bezier(.22,.65,.25,1)',
     });
     return () => animation.cancel();
   }, [index]);
