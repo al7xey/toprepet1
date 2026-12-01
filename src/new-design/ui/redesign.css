@@ -341,3 +341,30 @@
   .tr .trk-sidebar-link.cur { font-weight: 800; }
   .tr .trk-side-dot { margin-inline-start: auto; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--accent); }
 }
+
+/* Motion patterns: Springy input, Expand card and Morph popover. */
+@media (prefers-reduced-motion: no-preference) {
+  .tr .trk-search {
+    transition: box-shadow 240ms var(--mo-out), border-color 240ms var(--mo-out);
+  }
+  .tr .faq details[open] > p {
+    animation: trk-expand-answer 300ms var(--mo-out) both;
+  }
+  .tr .tg-reply {
+    transform-origin: bottom center;
+    animation: trk-reply-in 300ms var(--mo-out) both;
+  }
+  .tr .trh-applied-chip {
+    animation: trk-reply-in 240ms var(--mo-out) both;
+  }
+}
+
+@keyframes trk-expand-answer {
+  from { opacity: .8; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes trk-reply-in {
+  from { opacity: .8; transform: translateY(4px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
