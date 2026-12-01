@@ -3,7 +3,7 @@ import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { minutes, rub, whenLabel } from '../../lib/format';
-import { Button, Card, PageHeader, QueryView, Rows, Section, Status, Steps } from '../../ui';
+import { Button, Card, PageHeader, QueryView, Rows, Section, LessonStatus, Steps } from '../../ui';
 
 /** «Запись отправлена»: что будет дальше. */
 export default function BookDonePage() {
@@ -16,7 +16,7 @@ export default function BookDonePage() {
       <QueryView query={lesson} empty={() => null}>
         {(l) => (
           <>
-            <PageHeader title="Запись отправлена" lead={<>Мы передали запись репетитору <b>{l.tutorName}</b>.</>} actions={<Status tone="wait" icon="clock">Ждёт подтверждения</Status>} />
+            <div className="trk-book-done-heading"><PageHeader title="Запись отправлена" lead={<>Мы передали запись репетитору <b>{l.tutorName}</b>.</>} /><LessonStatus lesson={l} role="student" /></div>
             <Card>
               <Rows rows={[
                 ['Когда', whenLabel(l.start)],

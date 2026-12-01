@@ -250,6 +250,7 @@ export function Steps({ items, size = 'md', revealOnScroll = true, layout = 'lis
   useEffect(() => {
     if (!revealOnScroll || !list.current || typeof IntersectionObserver === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const element = list.current;
+    element.setAttribute('data-step-reveal', '');
     const threshold = .22;
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -387,7 +388,7 @@ export function SearchField({ value, onChange, onSubmit, placeholder, label, sub
     <form className={cx('search trk-search', className)} onSubmit={(e) => { e.preventDefault(); onSubmit?.(value.trim()); }}>
       <Icon name="search" />
       <input className="ym-disable-keys trh-search-input" type="search" autoComplete="off" name="query" aria-label={label} placeholder={placeholder} maxLength={200} value={value} onChange={(e) => onChange(e.target.value)} />
-      {value && !submitLabel && <button type="button" className="trk-search-clear" aria-label="Очистить" onClick={() => onChange('')}><Icon name="x" /></button>}
+      {value && <button type="button" className="trk-search-clear" aria-label="Очистить" onClick={() => { onChange(''); onSubmit?.(''); }}><Icon name="x" /></button>}
       {submitLabel && <Button type="submit" size="s">{submitLabel}</Button>}
     </form>
   );
