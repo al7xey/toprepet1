@@ -38,6 +38,7 @@ export default function HomePage() {
 
       <Section
         title="Топ репеты"
+        reveal={false}
         action={<IconButton icon="arrow" label="Все репетиторы" to="/teachers" />}
       >
         <TutorShowcase query={tutors} />

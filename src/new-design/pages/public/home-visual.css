@@ -26,3 +26,13 @@
     --tr-action-padding: 8px 12px;
   }
 }
+
+/* Keep the scrolling showcase independent of SVG backdrop compositing. */
+.tr .trh-teachers {
+  isolation: isolate;
+}
+
+.tr .trh-teachers .tc .pl {
+  -webkit-backdrop-filter: blur(8px) saturate(1.25);
+  backdrop-filter: blur(8px) saturate(1.25);
+}
