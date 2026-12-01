@@ -437,10 +437,7 @@
   --rubber-pillow: var(--accent-soft);
   --rubber-rim: inset 0 0 0 1px #eac2ad;
 }
-.tr :is(.trk-tabbar, .trk-tabbar.five, .trk-tabs.trk-seg) {
-  background: var(--rubber-track);
-  border-radius: var(--r-pill);
-}
+.tr .trk-tabs.trk-seg { background: var(--rubber-track); border-radius: var(--r-pill); }
 .tr :is(.trk-tabbar .tabpill, .trk-seg-pill),
 .tr .trk-tabs.trk-seg:not(.has-pill) button.on {
   background: var(--rubber-pillow);
