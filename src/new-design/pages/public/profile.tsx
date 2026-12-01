@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, LESSON_MINUTES, staticTutors, type Tutor } from '../../api';
 import { trackGoal } from '../../../shared/lib/analytics';
@@ -10,7 +10,7 @@ import { minutes, rub } from '../../lib/format';
 import { BackLink, Button, ErrorState, Icon, IconButton, LoadingList, Note, PageHeader, Section, SelectField, SlotPicker, Status, Tags, useToast } from '../../ui';
 import { NotFoundBody } from './notfound';
 import './profile.css';
-import { savedTutorIds, toggleSavedTutor } from '../../lib/saved-tutors';
+import { toggleSavedTutor, useSavedTutorIds } from '../../lib/saved-tutors';
 import { achievementIcon } from '../../ui/icon';
 
 
@@ -31,13 +31,11 @@ export default function ProfilePage() {
 function Profile({ tutor }: { tutor: Tutor }) {
   const navigate = useNavigate();
   const { user } = useSession();
-  const [saved, setSaved] = useState(false);
+  const saved = useSavedTutorIds().includes(tutor.id);
   const toast = useToast();
-  useEffect(() => setSaved(savedTutorIds().includes(tutor.id)), [tutor.id]);
   const toggleSaved = () => {
     try {
       const added = toggleSavedTutor(tutor.id);
-      setSaved(added);
       toast(added ? 'Репетитор сохранён' : 'Репетитор удалён из сохранённых');
     } catch {
       toast('Не удалось сохранить выбор', 'bad');
