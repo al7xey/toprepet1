@@ -645,3 +645,14 @@
     overscroll-behavior: contain;
   }
 }
+
+/* Search and segmented navigation share the same 52px control envelope. */
+.tr { --tr-control-height: 52px; }
+.tr.tr .search.trk-search {
+  width: 100%; max-width: 100%; min-width: 0;
+  height: var(--tr-control-height); min-height: var(--tr-control-height);
+  box-sizing: border-box; padding: 4px 4px 4px 18px;
+  border-radius: var(--r-pill);
+}
+.tr .trk-tabs.trk-seg, .tr .trk-tabs.trk-seg.wide { min-height: var(--tr-control-height); box-sizing: border-box; }
+.tr .trk-tabbar .tab .avatar { border-radius: 50%; outline: 1.5px solid #111; outline-offset: 2px; }
