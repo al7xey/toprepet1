@@ -75,10 +75,11 @@ export function FilterMenu({ subject, price, bonus, onReset, active }: {
 }) {
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const element = dialog.current;
     if (!open || !element) return;
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previous = trigger.current;
     const overflowBefore = document.documentElement.style.overflow;
     // Native modal semantics keep focus inside and make the page underneath inert.
     element.showModal();
@@ -86,7 +87,7 @@ export function FilterMenu({ subject, price, bonus, onReset, active }: {
     return () => {
       element.close();
       document.documentElement.style.overflow = overflowBefore;
-      if (previous?.isConnected) previous.focus();
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
   }, [open]);
   const page = open && (
@@ -132,7 +133,7 @@ export function FilterMenu({ subject, price, bonus, onReset, active }: {
   );
   return (
     <>
-      <button type="button" className="chipf ico trh-filters trh-chip-compact" aria-label="Фильтры" title="Фильтры" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+      <button ref={trigger} type="button" className="chipf ico trh-filters trh-chip-compact" aria-label="Фильтры" title="Фильтры" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         <Icon name="filter" /><span className="trh-chip-text" aria-hidden="true">Фильтры</span>{active && <span className="trh-filters-dot" aria-hidden="true" />}
       </button>
       {page && createPortal(page, document.querySelector('.tr') ?? document.body)}

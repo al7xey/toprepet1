@@ -43,7 +43,7 @@ function ScrollToTop() {
     const saved = scrollPositions.get(location.key);
     const pathChanged = lastPath.current !== location.pathname;
     lastPath.current = location.pathname;
-    if (type === 'POP' && saved !== undefined) {
+    if (pathChanged && type === 'POP' && saved !== undefined) {
       // список может догружаться: пробуем, пока страница не станет достаточно длинной
       let tries = 0;
       let frame = 0;

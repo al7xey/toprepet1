@@ -173,7 +173,7 @@
 .tr .tg-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0 12px; }
 .tr .tg-rows { padding: 0 !important; }
 .tr .tg-row { grid-template-columns: 56px minmax(0, 1fr) auto auto; padding: 12px 8px !important; border-radius: 24px; transition: background-color 200ms; }
-.tr .tg-row:hover { background: #faf5f2; }
+@media (hover: hover) { .tr .tg-row:hover { background: #f7f8fa; } }
 .tr .tg-row + .tg-row::before { left: 84px !important; right: 8px !important; }
 .tr .tg-row-time { font-size: 13px; color: var(--muted); white-space: nowrap; }
 @media (max-width: 760px) { .tr .tg-tools { grid-template-columns: minmax(0, 1fr); } .tr .tg-title { font-size: 26px; } }
@@ -496,4 +496,26 @@
 @media (prefers-reduced-motion: no-preference) {
   .tr .trk-period-trigger .i:last-child { transition: rotate 260ms var(--mo-out); }
   .tr .trk-tracked-steps li.done[data-step-visible] > i .i { animation: trk-like-burst 320ms var(--mo-spring) both; }
+}
+
+/* Page structure has no interaction focus ring. Individual controls retain keyboard focus. */
+.tr .trh-main:focus-visible { outline: none; }
+.tr .tg-row.on { background: transparent; }
+.tr .tg-list-title { padding-bottom: 16px; }
+.tr .tg-tools { padding-top: 0; padding-bottom: 16px; }
+.tr .tg-rows { padding-inline: 0; }
+.tr .tg-row { padding-inline: 0 !important; }
+.tr .trk-profile-layout { display: grid; gap: 32px; min-width: 0; align-items: start; }
+.tr .trk-profile-identity { display: flex; align-items: center; gap: 20px; min-width: 0; }
+.tr .trk-profile-avatar { position: relative; flex: 0 0 80px; width: 80px; height: 80px; }
+.tr .trk-profile-avatar > .trk-iconbtn { position: absolute; right: -8px; bottom: -4px; background: white; width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+.tr .trk-profile-avatar > .trk-iconbtn .i { width: 18px; height: 18px; }
+.tr .trk-profile-contact { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.tr .trk-profile-contact h2 { margin: 0; font-size: 24px; line-height: 1.2; letter-spacing: -.025em; }
+.tr .trk-profile-sections { display: grid; background: white; border-radius: var(--r-card); min-width: 0; }
+.tr .trk-profile-sections .trk-navrow { padding-inline: 0; gap: 16px; min-height: 60px; border: 0; }
+.tr .trk-profile-sections .trk-navrow + .trk-navrow { border-top: 1px solid #eef0f2; }
+.tr .trk-profile-sections .trk-navrow .i { color: var(--ink); --icon-ink: var(--ink); }
+@media (min-width: 1100px) {
+  .tr .trk-profile-layout { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 48px; }
 }

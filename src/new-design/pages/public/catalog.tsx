@@ -16,8 +16,9 @@ const SORTS = [{ value: 'recommended', label: 'Рекомендуемые' }, { 
 export default function CatalogPage() {
   const { user } = useSession();
   const [params, setParams] = useSearchParams();
-  const filter = useMemo(() => readCatalogFilter(params, SUBJECTS), [params]);
-  const setFilter = (next: TutorFilter) => setParams(writeCatalogFilter(params, next));
+  const search = params.toString();
+  const filter = useMemo(() => readCatalogFilter(new URLSearchParams(search), SUBJECTS), [search]);
+  const setFilter = (next: TutorFilter) => setParams(writeCatalogFilter(params, next), { replace: true });
   const [attempt, setAttempt] = useState(0);
   const [searchReset, setSearchReset] = useState(0);
   const [list, dispatch] = useReducer(listReducer, undefined, (): ListState => ({ key: '', items: staticTutors().slice(0, PAGE), total: null, cursor: null, more: false, error: null }));
