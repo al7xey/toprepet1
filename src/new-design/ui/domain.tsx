@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api';
 import { useMutation } from '../api/hooks';
 import type { Card as PayCard, Lesson, Role, Slot, Tutor } from '../api/types';
-import { dayLabel, fromRub, minutes, rub, timeLabel, until, whenLabel } from '../lib/format';
+import { count, dayLabel, fromRub, minutes, rub, timeLabel, until, whenLabel } from '../lib/format';
 import { useNow } from '../lib/useNow';
 import { Icon } from './icon';
 import { Modal } from './overlay';
@@ -19,9 +19,10 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick
     <Link state={back ? { back } : undefined} className="tc s" to={`/teachers/${tutor.id}/`} aria-label={`${tutor.name}, ${tutor.cardSubjects}`} draggable={false}>
       <img src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 280px, 50vw" alt="" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding="async" draggable={false} />
       <span className="pl">
-        <b><span className="trh-tutor-name">{tutor.name}</span></b>
+        <b><span className="trh-tutor-name">{tutor.name}</span>{tutor.reviewsCount > 0 && tutor.rating != null && <span className="rt" aria-label={`Оценка ${tutor.rating} из 5`}>{tutor.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1 })}<Icon name="star" /></span>}</b>
         <span>{tutor.cardSubjects}</span>
         <span className="trh-price">{fromRub(tutor.studentPrice)}</span>
+        <span className="trh-card-reviews">{tutor.reviewsCount > 0 ? count(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов') : 'Пока нет отзывов'}</span>
       </span>
     </Link>
   );

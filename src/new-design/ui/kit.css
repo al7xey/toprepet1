@@ -1012,7 +1012,7 @@ html{overflow-y:scroll}
 
 /* Shared scale for actions and page headings. */
 .tr {
-  --tr-button-label: 16px;
+  --tr-button-label: 17px;
   --tr-button-height: 48px;
   --tr-button-small: 44px;
   --tr-button-large: 52px;
