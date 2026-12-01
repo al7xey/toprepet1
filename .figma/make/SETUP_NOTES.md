@@ -1,18 +1,11 @@
 # Setup notes
 
-## Blocker: package.json and pnpm-lock.yaml out of sync
+## Lockfile sync
 
-During initial setup, `package.json` was changed (outside this setup work) from
-`vite` 8.3.5 to 8.3.7. `pnpm-lock.yaml` still pins 8.3.5, so
-`.figma/make/install` (`pnpm install --frozen-lockfile`) fails with
-`ERR_PNPM_OUTDATED_LOCKFILE`.
-
-Setup left both files untouched. To fix it, do one of these:
-- Keep 8.3.7: run `pnpm install` locally and commit the updated `pnpm-lock.yaml`.
-- Revert `package.json` to `"vite": "8.3.5"`.
-
-Then rerun `figma make verify-bootstrap`, `figma make verify-deploy`, and
-`figma make verify-deploy-preview`.
+`package.json` pins `vite` 8.3.7, but `pnpm-lock.yaml` still pinned 8.3.5, so
+the frozen-lockfile install failed. Setup ran `pnpm install --lockfile-only` to
+bring the lockfile in line with the committed manifest. Only vite and its
+bundled rolldown changed.
 
 ## Environment variables
 
