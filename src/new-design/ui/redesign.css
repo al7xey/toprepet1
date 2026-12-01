@@ -434,3 +434,70 @@
 }
 @keyframes trk-like-burst { 0% { scale: .8; } 55% { scale: 1.2; } 100% { scale: 1; } }
 @keyframes trk-island-in { from { opacity: .8; scale: .86 .94; } to { opacity: 1; scale: 1; } }
+
+/* Rubber Dock: the same glass on navigation, tabs and calendar controls. */
+.tr {
+  --rubber-track: rgb(247 248 250 / 85%);
+  --rubber-pillow: linear-gradient(155deg, rgb(255 255 255 / 92%), rgb(235 239 245 / 78%));
+  --rubber-rim: inset 0 1px 0 rgb(255 255 255 / 80%);
+}
+.tr :is(.trk-tabbar, .trk-tabbar.five, .trk-tabs.trk-seg) {
+  background: var(--rubber-track);
+  border-radius: var(--r-pill);
+}
+.tr :is(.trk-tabbar .tabpill, .trk-seg-pill),
+.tr .trk-tabs.trk-seg:not(.has-pill) button.on {
+  background: var(--rubber-pillow);
+  box-shadow: var(--rubber-rim);
+}
+.tr .trk-tabs.trk-seg { isolation: isolate; }
+
+.tr .trk-lessons-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+.tr .trk-lessons-tools .trk-date-range { width: auto; justify-self: end; }
+@media (min-width: 761px) {
+  .tr .trk-lessons-tools .trk-date-range { position: relative; }
+  .tr .trk-lessons-tools .trk-date-range-fields {
+    position: absolute;
+    z-index: 20;
+    inset-inline-end: 0;
+    top: 100%;
+    width: min(440px, 52vw);
+    padding: 16px;
+    background: white;
+    border-radius: var(--r-card);
+    box-shadow: inset 0 0 0 1px var(--line), var(--glass-shadow);
+  }
+}
+.tr .trk-period-trigger { list-style: none; display: inline-flex; cursor: pointer; gap: 8px; }
+.tr .trk-period-trigger::-webkit-details-marker { display: none; }
+.tr .trk-period-trigger .i { width: 18px; height: 18px; }
+.tr .trk-period-trigger .i:last-child { width: 14px; height: 14px; }
+.tr .trk-date-range[open] .trk-period-trigger .i:last-child { rotate: 180deg; }
+.tr .trk-period-mark { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+@media (max-width: 760px) {
+  .tr .trk-lessons-tools { grid-template-columns: minmax(0, 1fr); }
+  .tr .trk-lessons-tools .trk-date-range { justify-self: start; }
+}
+
+/* Step Progress for actual statuses, with a green rail and completed checks. */
+.tr .trk-tracked-steps {
+  --step-done: #1a8056;
+  --step-rail: #e4e9e7;
+}
+.tr .trk-tracked-steps li:not(:last-child)::before { background: var(--step-rail); }
+.tr .trk-tracked-steps li.done:not(:last-child)::before { background: var(--step-done); }
+.tr .trk-tracked-steps li.done > i { background: var(--step-done); }
+.tr .trk-tracked-steps li.done > i .i { --icon-ink: white; width: 24px; height: 24px; }
+.tr .trk-tracked-steps li.current > i { color: var(--ink); background: white; box-shadow: inset 0 0 0 2px var(--step-done); animation: none; }
+.tr .trk-tracked-steps li.todo > i { background: #f3f5f4; color: var(--muted); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tr .trk-period-trigger .i:last-child { transition: rotate 260ms var(--mo-out); }
+  .tr .trk-tracked-steps li.done[data-step-visible] > i .i { animation: trk-like-burst 320ms var(--mo-spring) both; }
+}

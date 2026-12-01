@@ -4,7 +4,7 @@ import { api } from '../api';
 import { useMutation, useQuery } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
 import type { Role } from '../api/types';
-import { Avatar, Button, FormError, Icon, IconButton, useSlidingIndicator } from '../ui';
+import { Avatar, Button, FormError, Icon, IconButton, rubberPillFrames, useSlidingIndicator } from '../ui';
 
 const cx = (...p: (string | false | undefined)[]) => p.filter(Boolean).join(' ');
 
@@ -68,7 +68,10 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
     const dist = Math.abs(dest - live);
     const duration = Math.round(Math.min(MOVE_MS, 215 + dist * .6));
     const anim = el.animate(
-      [at(live), at(dest)],
+      rubberPillFrames(dest - live, dist).map((frame) => ({
+        ...frame,
+        ...at(live + (dest - live) * (frame.offset ?? 0)),
+      })),
       { duration, easing: 'cubic-bezier(.22,.65,.25,1)', fill: 'both' },
     );
     anim.pause();

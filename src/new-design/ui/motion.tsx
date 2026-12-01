@@ -391,3 +391,15 @@ export function useRevealOnScroll(key: string) {
     return () => { cancelAnimationFrame(frame); io.disconnect(); mo.disconnect(); };
   }, [key]);
 }
+
+/** Rubber Dock: the leading edge stretches during travel and settles on the new item. */
+export function rubberPillFrames(direction: number, travel: number): Keyframe[] {
+  const edge = direction > 0 ? 'left center' : 'right center';
+  const stretch = Math.min(.25, travel / 420);
+  return [
+    { scale: '1 1', transformOrigin: edge, offset: 0 },
+    { scale: `${1 + stretch} .95`, transformOrigin: edge, offset: .32 },
+    { scale: '.985 1.015', transformOrigin: edge, offset: .78 },
+    { scale: '1 1', transformOrigin: edge, offset: 1 },
+  ];
+}

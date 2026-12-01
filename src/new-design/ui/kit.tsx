@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { Query } from '../api/hooks';
 import { initial } from '../lib/format';
 import { Icon } from './icon';
-import { useSlidingIndicator } from './motion';
+import { reducedMotion, rubberPillFrames, useSlidingIndicator } from './motion';
 
 export { Icon };
 
@@ -246,6 +246,7 @@ export interface StepItem { title: ReactNode; text?: ReactNode; state?: 'done' |
  */
 export function Steps({ items, size = 'md', revealOnScroll = true, layout = 'list', icons }: { items: StepItem[]; size?: 'md' | 's'; revealOnScroll?: boolean; /** cards — карточки в ряд на компьютере, список на телефоне. */ layout?: 'list' | 'cards'; icons?: string[] }) {
   const list = useRef<HTMLOListElement>(null);
+  const tracked = items.some((item) => item.state != null);
   useEffect(() => {
     if (!revealOnScroll || !list.current || typeof IntersectionObserver === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const element = list.current;
@@ -261,10 +262,10 @@ export function Steps({ items, size = 'md', revealOnScroll = true, layout = 'lis
     return () => observer.disconnect();
   }, [revealOnScroll]);
   return (
-    <ol ref={list} className={cx('tl trh-steps', size === 's' && 's', layout === 'cards' && 'trh-steps-cards')}>
+    <ol ref={list} className={cx('tl trh-steps', tracked && 'trk-tracked-steps', size === 's' && 's', layout === 'cards' && 'trh-steps-cards')}>
       {items.map((item, index) => (
-        <li key={index} className={item.state && item.state !== 'current' ? item.state : undefined} style={{ '--i': index } as CSSProperties}>
-          <i>{index + 1}</i>
+        <li key={index} className={item.state} aria-current={item.state === 'current' ? 'step' : undefined} style={{ '--i': index } as CSSProperties}>
+          <i aria-hidden="true">{item.state === 'done' ? <Icon name="check" /> : index + 1}</i>
           {icons?.[index] && <span className="trh-step-ic" aria-hidden="true"><Icon name={icons[index]} /></span>}
           <div><h3>{item.title}</h3>{item.text && <p>{item.text}</p>}</div>
         </li>
@@ -307,6 +308,20 @@ export function onChoiceTabKey(event: KeyboardEvent<HTMLButtonElement>) {
 export function Tabs<T extends string>({ items, value, onChange, wide }: { items: { value: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void; wide?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const indicator = useSlidingIndicator(host, 'button[aria-selected="true"]', [value, items.length]);
+  const pill = useRef<HTMLSpanElement>(null);
+  const previousIndex = useRef(items.findIndex((item) => item.value === value));
+  const index = items.findIndex((item) => item.value === value);
+  useLayoutEffect(() => {
+    const previous = previousIndex.current;
+    previousIndex.current = index;
+    const element = pill.current;
+    if (!element || previous < 0 || index < 0 || previous === index || reducedMotion()) return;
+    const distance = Math.abs(index - previous) * element.offsetWidth;
+    const animation = element.animate(rubberPillFrames(index - previous, distance), {
+      duration: 340, easing: 'cubic-bezier(.22,.65,.25,1)',
+    });
+    return () => animation.cancel();
+  }, [index]);
   const gesture = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
   const [offset, setOffset] = useState<number | null>(null);
@@ -356,7 +371,7 @@ export function Tabs<T extends string>({ items, value, onChange, wide }: { items
         event.stopPropagation();
       }}
     >
-      <span className="trk-seg-pill" aria-hidden="true" />
+      <span ref={pill} className="trk-seg-pill" aria-hidden="true" />
       {items.map((item) => (
         <button key={item.value} type="button" role="tab" aria-selected={item.value === value} tabIndex={item.value === value ? 0 : -1} className={item.value === value ? 'on' : undefined} onKeyDown={onChoiceTabKey} onClick={() => onChange(item.value)}>
           {item.label}{item.count ? <span className="cnt2">{item.count}</span> : null}
