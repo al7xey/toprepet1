@@ -1,6 +1,6 @@
 /* Раскладка главной по макетам: компьютер (d-home, 1280 px) и телефон (m-home, 390 px). Всё внутри .tr. */
 .tr .trh-page{width:100%;margin:0;min-height:100vh;padding:16px max(48px,calc((100% - 1184px) / 2)) 56px;display:flex;flex-direction:column;gap:64px}
-.tr .trh-main{display:contents}
+.tr .trh-main{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;min-width:0;gap:inherit}
 .tr .trh-main:focus{outline:none}
 .tr .trh-burger{display:none;border:0;cursor:pointer}
 .tr .trh-foot-cap{font-size:17px}
@@ -126,6 +126,7 @@
 /* Заголовок страницы и каталог */
 .tr .trh-h1{font-size:40px;letter-spacing:-0.04em;line-height:1.08;font-weight:700}
 .tr .trh-tools{gap:16px}
+.tr .trh-main:has(> .trh-tools) { row-gap: 24px; }
 .tr .search .trh-search-input{flex:1;min-width:0;border:0;background:transparent;outline:0;font-weight:500;color:var(--ink);font-size:17px;-webkit-appearance:none;appearance:none}
 .tr .search .trh-search-input::placeholder{color:var(--muted)}
 .tr .search .trh-search-input::-webkit-search-cancel-button{display:none}
@@ -271,21 +272,3 @@
 .tr.trh-mock .trh-mock-main[data-v=m] .wash{max-width:none}
 .tr.trh-mock .anim>*{animation:none}
 .tr .hero-h .trh-ln:not(.trh-ln2)>span{color:var(--ink)}
-
-@media (min-width: 761px) {
-  .tr .trh-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: clamp(24px, 4vw, 56px);
-  }
-  .tr .trh-hero-btns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .tr .trh-hero-btns .btn {
-    min-width: 0;
-    height: auto;
-    min-height: 52px;
-    padding: 8px clamp(8px, 1.5vw, 20px);
-    line-height: 1.25;
-  }
-}

@@ -1,4 +1,4 @@
-import { api } from '../../api';
+import { api, staticTutors } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
@@ -10,7 +10,8 @@ import './home-visual.css';
 
 export default function HomePage() {
   const { user } = useSession();
-  const tutors = useQuery('home-tutors', () => api.listTutors({ limit: 6 }).then((p) => p.items));
+  const first = staticTutors().slice(0, 6);
+  const tutors = useQuery('home-tutors', () => api.listTutors({ limit: 6 }).then((p) => p.items), first);
 
   return (
     <PublicLayout>
@@ -54,8 +55,22 @@ export default function HomePage() {
         <Button to="/teachers?intro=1" size="lg" block>Бесплатное знакомство</Button>
       </Section>
 
-      <Section className="p-home-trust" title="100% гарантия возврата средств">
-          <p className="cap">Если оплаченное занятие не состоялось, вернём деньги полностью. Оплата списывается после подтверждения записи, а репетитор получает её после занятия. В спорной ситуации поможет поддержка.</p>
+      <Section className="p-home-trust" reveal>
+        <div className="p-home-trust-panel">
+          <img
+            className="p-home-trust-art"
+            src={publicAssetPath('/images/payment-trust.webp')}
+            alt="Ученик спокойно читает книгу рядом с большим замком — символ безопасной оплаты"
+            width={1536}
+            height={1024}
+            loading="lazy"
+          />
+          <div className="p-home-trust-copy">
+            <h2 className="h2 trh-h2">100% гарантия возврата средств</h2>
+            <p className="cap">Если оплаченное занятие не состоялось, вернём деньги полностью.</p>
+            <p className="muted">TopRepet выступает посредником между вами и репетитором: деньги не перечисляются преподавателю сразу, а выплачиваются только после проведённого занятия. В других спорных ситуациях поддержка поможет разобраться и при наличии оснований оформить возврат.</p>
+          </div>
+        </div>
       </Section>
 
       <Section title="Вы репетитор? Найдём для вас учеников" className="trh-recruit" reveal>

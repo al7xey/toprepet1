@@ -7,7 +7,7 @@ import { homeFor, useSession } from '../../api/session';
 import { AuthLayout } from '../../layout/layouts';
 import { safeNext } from '../../lib/safeNext';
 import { Button, Divider, FormError, PageHeader, PasswordField, TextField } from '../../ui';
-import { AuthCard, emailValid } from './shared';
+import { AuthCard, DemoHint, emailValid } from './shared';
 
 /** Вход: почта и пароль или Яндекс ID. После входа возвращает туда, откуда пришли (?next=). */
 export default function LoginPage() {
@@ -51,6 +51,7 @@ export default function LoginPage() {
         </form>
         <Divider>или</Divider>
         <Button variant="line" size="lg" block icon="user" loading={yandex.pending} onClick={async () => finish(await yandex.run())}>Войти через Яндекс ID</Button>
+        <DemoHint onPick={(e, p) => { setEmail(e); setPassword(p); setErrors({}); }} />
         <p className="muted trk-auth-foot">Нет аккаунта? <Link className="acc" to={`/signup${query}`}>Зарегистрироваться</Link></p>
       </AuthCard>
     </AuthLayout>

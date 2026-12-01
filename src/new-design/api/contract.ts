@@ -9,7 +9,7 @@ import type {
  * Рядом с методом указан REST-адрес, по которому его ждёт http-клиент.
  */
 export interface Api {
-  features(): Promise<{ testPayments: boolean }>;
+  mode: 'mock' | 'http';
 
   // Авторизация
   me(): Promise<User | null>; // GET /auth/me

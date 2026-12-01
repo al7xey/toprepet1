@@ -379,25 +379,28 @@ export function AppLayout({ role, children, narrow, chat }: { role: Role; childr
   const accountTo = role === 'admin' ? '/admin/disputes' : `${counters.prefix}/account`;
   return (
     <div className={cx('wash trh-page trh-tight trk-app', `tabs-${tabs.length}`, chat && `trk-chat-${chat}`)} style={{ '--n': tabs.length } as CSSProperties}>
-      <header className="hdr surf trh-hdr trk-app-hdr">
+      <aside className="trk-sidebar" aria-label="Кабинет">
         <Logo />
-        <nav className="trh-nav" aria-label="Разделы кабинета">
-          {top.map((item) => <NavLink key={item.to} to={item.to} className={({ isActive }) => (isActive ? 'cur' : undefined)}>{item.label}</NavLink>)}
+        <nav className="trk-sidebar-nav" aria-label="Разделы кабинета">
+          {top.map((item) => <NavLink key={item.to} to={item.to} className={({ isActive }) => cx('trk-sidebar-link', isActive && 'cur')}><Icon name={item.icon} /><span>{item.label}</span></NavLink>)}
         </nav>
-        {role !== 'admin' && (
-          <span className="icons">
-            {ready(`${counters.prefix}/notifications`) && <IconButton icon="bell" label="Уведомления" to={`${counters.prefix}/notifications`} badge={counters.notifications} className="trk-hdr-ic" />}
-            {ready(`${counters.prefix}/chats`) && <IconButton icon="chat" label="Сообщения" to={`${counters.prefix}/chats`} badge={counters.chats || false} className="trk-hdr-ic" />}
-            <Link className="trk-ava-link" to={accountTo} aria-label="Профиль"><Avatar name={user?.name ?? '•'} size={44} /></Link>
-          </span>
-        )}
-      </header>
-      <main id="main" tabIndex={-1} className={cx('trh-main', narrow && 'trk-narrow')}>
-        {role === 'admin' && <div className="trk-admin-tools"><details className="trh-drop"><summary className="chipf" aria-label="Меню администратора"><Icon name="settings" />Администратор</summary><div className="trh-drop-menu right"><Button size="s" variant="line" loading={exit.pending} onClick={() => { void exit.run(); }}>Выйти</Button></div></details></div>}
-        <FormError error={exit.error} />
-        {children}
-
-      </main>
+      </aside>
+      <div className="trk-app-content">
+        <header className="hdr surf trh-hdr trk-app-hdr">
+          {role !== 'admin' && (
+            <span className="icons">
+              {ready(`${counters.prefix}/notifications`) && <IconButton icon="bell" label="Уведомления" to={`${counters.prefix}/notifications`} badge={counters.notifications} className="trk-hdr-ic" />}
+              {ready(`${counters.prefix}/chats`) && <IconButton icon="chat" label="Сообщения" to={`${counters.prefix}/chats`} badge={counters.chats || false} className="trk-hdr-ic" />}
+              <Link className="trk-ava-link" to={accountTo} aria-label="Профиль"><Avatar name={user?.name ?? '•'} size={44} /></Link>
+            </span>
+          )}
+        </header>
+        <main id="main" tabIndex={-1} className={cx('trh-main', narrow && 'trk-narrow')}>
+          {role === 'admin' && <div className="trk-admin-tools"><details className="trh-drop"><summary className="chipf" aria-label="Меню администратора"><Icon name="settings" />Администратор</summary><div className="trh-drop-menu right"><Button size="s" variant="line" loading={exit.pending} onClick={() => { void exit.run(); }}>Выйти</Button></div></details></div>}
+          <FormError error={exit.error} />
+          {children}
+        </main>
+      </div>
       <TabBar tabs={tabs} />
     </div>
   );
