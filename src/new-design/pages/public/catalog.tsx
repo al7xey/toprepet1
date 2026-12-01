@@ -8,7 +8,7 @@ import { readCatalogFilter, writeCatalogFilter } from '../../lib/catalog-filter'
 import { useSession } from '../../api/session';
 import { CatalogMetadata } from '../../../app/catalog-metadata';
 import { CATALOG_PAGE_SIZE as PAGE, listReducer, type ListState } from '../../lib/catalog-list';
-import { Button, Dropdown, EmptyState, ErrorState, FilterMenu, Icon, PageHeader, SearchField, Skeleton, TutorGrid } from '../../ui';
+import { Button, Dropdown, EmptyState, ErrorState, FilterMenu, Icon, PageHeader, SearchField, TutorGrid } from '../../ui';
 import { rub } from '../../lib/format';
 
 const SUBJECTS = subjects.filter((s) => s !== 'Другой предмет');
@@ -18,7 +18,7 @@ export default function CatalogPage() {
   const [params, setParams] = useSearchParams();
   const search = params.toString();
   const filter = useMemo(() => readCatalogFilter(new URLSearchParams(search), SUBJECTS), [search]);
-  const setFilter = (next: TutorFilter) => setParams(writeCatalogFilter(params, next), { replace: true });
+  const setFilter = (next: TutorFilter, replace = true) => setParams(writeCatalogFilter(params, next), { replace });
   const [attempt, setAttempt] = useState(0);
   const [searchReset, setSearchReset] = useState(0);
   const [list, dispatch] = useReducer(listReducer, undefined, (): ListState => ({ key: '', items: staticTutors().slice(0, PAGE), total: null, cursor: null, more: false, error: null }));
@@ -71,7 +71,7 @@ export default function CatalogPage() {
       <PageHeader title="Топ репеты" />
 
       <search className="trh-sec trh-tools">
-        <CatalogSearch key={JSON.stringify([filter.query ?? '', searchReset])} query={filter.query ?? ''} onSearch={(query) => { set({ query: query || undefined }); trackGoal('teacher_search', { has_query: Boolean(query) }); }} />
+        <CatalogSearch key={JSON.stringify([filter.query ?? '', searchReset])} query={filter.query ?? ''} onSearch={(query) => { if (query !== (filter.query ?? '')) setFilter({ ...filter, query: query || undefined }, false); trackGoal('teacher_search', { has_query: Boolean(query) }); }} />
         <div className="trh-chips">
           <FilterMenu
             active={Boolean(filter.subject || filter.priceMin || filter.priceMax || filter.hasIntro)}
@@ -92,7 +92,7 @@ export default function CatalogPage() {
             actions={<><Button onClick={reset}>Показать всех</Button>{user?.role === 'student' && <Button to="/me/requests/new" variant="line">Создать заявку</Button>}</>} />
         ) : (
           <TutorGrid tutors={visibleItems}>
-            {((!fresh && !initialUnfiltered) || (loading && cursor)) && Array.from({ length: 4 }, (_, i) => <Skeleton key={i} height={360} radius={36} />)}
+            {((!fresh && !initialUnfiltered) || (loading && cursor)) && Array.from({ length: 4 }, (_, i) => <span key={i} className="skel tutor-card-skeleton" aria-hidden="true" />)}
 
           </TutorGrid>
         )}

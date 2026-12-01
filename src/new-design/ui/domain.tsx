@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api';
 import { useMutation } from '../api/hooks';
 import type { Card as PayCard, Lesson, Role, Slot, Tutor } from '../api/types';
-import { count, dayLabel, fromRub, minutes, rub, timeLabel, until, whenLabel } from '../lib/format';
+import { count, dayLabel, minutes, rub, timeLabel, until, whenLabel } from '../lib/format';
 import { useNow } from '../lib/useNow';
 import { Icon } from './icon';
 import { Modal } from './overlay';
@@ -11,18 +11,34 @@ import { Button, FormError, Note, onChoiceTabKey, Person, Status, TextField, typ
 
 /* ---------- Репетиторы ---------- */
 
-/** Карточка репетитора: фото, имя, предметы, цена третьей строкой. Одна на главной, в каталоге и в подборках. */
-export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick<Tutor, 'id' | 'name' | 'photo' | 'photoSrcSet' | 'cardSubjects' | 'studentPrice' | 'rating' | 'reviewsCount'>}) {
+/** Одна карточка для каталога и витрин: предмет, преподаватель, стоимость и отзывы. */
+export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick<Tutor, 'id' | 'name' | 'photo' | 'photoSrcSet' | 'cardSubjects' | 'studentPrice' | 'rating' | 'reviewsCount'> }) {
   const { pathname, search } = useLocation();
   const back = /^\/teachers\/?$/.test(pathname) ? pathname + search : undefined;
+  const hasReviews = tutor.reviewsCount > 0;
+  const rating = hasReviews && tutor.rating != null
+    ? tutor.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    : null;
+
   return (
-    <Link state={back ? { back } : undefined} className="tc s" to={`/teachers/${tutor.id}/`} aria-label={`${tutor.name}, ${tutor.cardSubjects}`} draggable={false}>
-      <img src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 280px, 50vw" alt="" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding="async" draggable={false} />
-      <span className="pl">
-        <b><span className="trh-tutor-name">{tutor.name}</span></b>
-        <span>{tutor.cardSubjects}</span>
-        <span className="trh-price">{fromRub(tutor.studentPrice)}</span>
-        <span className="trh-card-reviews">{tutor.reviewsCount > 0 && tutor.rating != null && <span className="rt" aria-label={`Оценка ${tutor.rating} из 5`}>{tutor.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1 })}<Icon name="star" /></span>}{tutor.reviewsCount > 0 ? count(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов') : 'Пока нет отзывов'}</span>
+    <Link state={back ? { back } : undefined} className="tc s tutor-card" to={`/teachers/${tutor.id}/`} draggable={false}>
+      <span className="tutor-card-photo" aria-hidden="true">
+        {tutor.photo ? (
+          <img src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 1280px) 280px, (min-width: 761px) 25vw, 50vw" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
+        ) : <Icon name="user" size={32} />}
+      </span>
+      <span className="tutor-card-info">
+        <strong className="tutor-card-subject" title={tutor.cardSubjects}>{tutor.cardSubjects}</strong>
+        <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
+        <span className="tutor-card-details">
+          <span className="trh-price"><span>от</span> {rub(tutor.studentPrice)}</span>
+          {hasReviews && (
+            <span className="trh-card-reviews">
+              {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}>{rating}<Icon name="star" size={12} /></span>}
+              <span>{count(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>
+            </span>
+          )}
+        </span>
       </span>
     </Link>
   );

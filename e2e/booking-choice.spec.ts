@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { login } from './helpers';
 
-test('публичные отзывы скрыты, запись на знакомство выбирается одним селектом', async ({ page }) => {
+test('отзывы видны в каталоге, запись на знакомство выбирается одним селектом', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/teachers');
   await expect(page.locator('a.tc').first()).toBeVisible();
-  await expect(page.locator('a.tc .rt')).toHaveCount(0);
+  await expect(page.locator('a.tc[href$="/english/"] .rt')).toHaveText('5,0');
   await page.locator('a.tc').first().click();
   await expect(page.locator('#reviews,.trh-pf-rating')).toHaveCount(0);
   await expect(page.getByLabel('Тема занятия', { exact: true })).toHaveCount(0);
