@@ -437,7 +437,7 @@
   --rubber-rim: inset 0 0 0 1.5px var(--accent);
 }
 .tr .trk-tabs.trk-seg { background: var(--rubber-track); border-radius: var(--r-pill); }
-.tr :is(.trk-tabbar .tabpill, .trk-seg-pill),
+.tr .trk-seg-pill,
 .tr .trk-tabs.trk-seg:not(.has-pill) button.on {
   background: var(--rubber-pillow);
   box-shadow: var(--rubber-rim);
@@ -517,7 +517,7 @@
 .tr .trk-app { overflow-anchor: none; }
 .tr .trk-tabbar, .tr .trk-tabbar.five {
   background: #fff;
-  box-shadow: inset 0 0 0 1px var(--line), 0 4px 16px rgb(26 33 45 / 9%);
+  box-shadow: 0 6px 32px rgb(0 0 0 / 8%);
 }
 .tr .trk-tabs.trk-seg { box-shadow: inset 0 0 0 1px var(--line); }
 .tr .trk-tabs.trk-seg button { min-height: 44px; font-size: 15px; }
@@ -586,10 +586,9 @@
   .tr.tr .tc.s .pl .trh-price { font-size: 16px; }
 }
 /* Orange indicates an outline, never a fill, in the dock and tab controls. */
-.tr.tr :is(.trk-tabbar .tabpill, .trk-seg-pill),
+.tr.tr .trk-seg-pill,
 .tr.tr .trk-tabs.trk-seg:not(.has-pill) button.on { background: transparent; box-shadow: var(--rubber-rim); }
 @media (hover: hover) {
-  .tr.tr .trk-tabbar .tab:hover,
   .tr.tr .trk-tabs.trk-seg button:hover { background: transparent; box-shadow: var(--rubber-rim); }
 }
 .tr .trk-pagehead { margin: 0; }

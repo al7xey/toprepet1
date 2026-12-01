@@ -168,7 +168,7 @@
   .tr .trk-modal-foot .btn{width:100%}
   .tr .trk-app{padding-bottom:110px}
   .tr .trk-app .trk-app-hdr{display:none}
-  .tr .trk-app .trk-tabbar{display:grid;position:fixed;inset:auto 0 calc(14px + env(safe-area-inset-bottom,0px));margin-inline:auto;width:min(318px,calc(100% - 32px));z-index:50}
+  .tr .trk-app .trk-tabbar{display:grid;position:fixed;inset:auto 0 calc(14px + env(safe-area-inset-bottom,0px));margin-inline:auto;width:min(400px,calc(100% - 32px));z-index:50}
   .tr .trk-pagehead-actions{width:100%}
 }
 .tr .trk-split{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px}

@@ -177,7 +177,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
   height: 58px;
   padding: 5px;
   gap: 0;
-  border-radius: 29px;
+  border-radius: var(--r-pill);
   background: #fff;
   box-shadow: none;
   touch-action: pan-y;
@@ -195,7 +195,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
   background: transparent;
 }
 
-.tr .trk-tabbar .tab .i { width: 28px; height: 28px; }
+.tr .trk-tabbar .tab .i { width: 26px; height: 26px; --icon-ink: #111; }
 .tr .trk-tabbar .tab.cur { color: var(--lg-active-ink); }
 .tr .trk-tabbar .tab.cur .i { background: none; }
 .tr .trk-tabbar .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -213,11 +213,12 @@ html:has(.tr) { scrollbar-gutter: stable; }
   inset: 5px auto 5px 0;
   pointer-events: none;
   border-radius: 999px;
-  background: var(--accent-soft);
+  background: #e9e9e9;
+  box-shadow: none;
 }
 
 @media (hover: hover) {
-  .tr .trk-tabbar:not(.press) .tab:not(.cur):hover { background: #fff; }
+  .tr .trk-tabbar:not(.press) .tab:not(.cur):hover { background: #f5f5f5; box-shadow: none; }
 }
 
 .tr :is(.tc.s, .trh-teachers .tc) .pl {
