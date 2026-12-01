@@ -67,7 +67,7 @@ export default function CatalogPage() {
   return (
     <PublicLayout tight>
       <CatalogMetadata tutors={visibleItems} />
-      <PageHeader title="Топ репеты" lead="Сравните анкеты и выберите время. Знакомство с большинством репетиторов бесплатное." />
+      <PageHeader title="Топ репеты" />
 
       <search className="trh-sec trh-tools">
         <CatalogSearch key={JSON.stringify([filter.query ?? '', searchReset])} query={filter.query ?? ''} onSearch={(query) => { set({ query: query || undefined }); trackGoal('teacher_search', { has_query: Boolean(query) }); }} />
@@ -81,7 +81,7 @@ export default function CatalogPage() {
             onReset={() => setFilter({ sort: filter.sort, query: filter.query })}
           />
           <span className="trh-count" aria-live="polite">{fresh && total != null ? `${total} ${plural(total)}` : '\u00a0'}</span>
-          <Dropdown label="Сортировка" icon="sort" value={filter.sort ?? 'recommended'} options={SORTS.map((s) => ({ ...s }))} onChange={(v) => set({ sort: (v ?? 'recommended') as TutorFilter['sort'] })} align="right" compact />
+          <Dropdown label="Сортировка" icon="sort" value={filter.sort ?? 'recommended'} options={SORTS.map((s) => ({ ...s }))} onChange={(v) => set({ sort: (v ?? 'recommended') as TutorFilter['sort'] })} align="right" iconOnly />
         </div>
         <AppliedFilters filter={filter} onRemove={(patch) => set(patch)} onClear={() => setFilter({ sort: filter.sort, query: filter.query })} />
       </search>
@@ -94,14 +94,7 @@ export default function CatalogPage() {
         ) : (
           <TutorGrid tutors={visibleItems}>
             {((!fresh && !initialUnfiltered) || (loading && cursor)) && Array.from({ length: 4 }, (_, i) => <Skeleton key={i} height={360} radius={36} />)}
-            {fresh && !cursor && !loading && visibleItems.length > 0 && user?.role !== 'tutor' && (
-              <div className="trh-grid-promo">
-                <span className="trh-grid-promo-ic"><Icon name="list" /></span>
-                <b>Не нашли подходящего?</b>
-                <span>Опишите задачу в заявке, и репетиторы откликнутся сами.</span>
-                <Button to="/me/requests/new" variant="line">Создать заявку</Button>
-              </div>
-            )}
+
           </TutorGrid>
         )}
         {cursor && <div ref={sentinel} className="trh-sentinel" aria-hidden="true" />}

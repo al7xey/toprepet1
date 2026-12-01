@@ -7,7 +7,6 @@ import { dayLabel, fromRub, minutes, rub, timeLabel, until, whenLabel } from '..
 import { useNow } from '../lib/useNow';
 import { Icon } from './icon';
 import { Modal } from './overlay';
-import { useTilt } from './motion';
 import { Button, FormError, Note, onChoiceTabKey, Person, Status, TextField, type Tone } from './kit';
 
 /* ---------- Репетиторы ---------- */
@@ -16,9 +15,8 @@ import { Button, FormError, Note, onChoiceTabKey, Person, Status, TextField, typ
 export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick<Tutor, 'id' | 'name' | 'photo' | 'photoSrcSet' | 'cardSubjects' | 'studentPrice' | 'rating' | 'reviewsCount'>}) {
   const { pathname, search } = useLocation();
   const back = /^\/teachers\/?$/.test(pathname) ? pathname + search : undefined;
-  const tilt = useTilt<HTMLAnchorElement>(5);
   return (
-    <Link ref={tilt} state={back ? { back } : undefined} className="tc s" to={`/teachers/${tutor.id}/`} aria-label={`${tutor.name}, ${tutor.cardSubjects}`} draggable={false}>
+    <Link state={back ? { back } : undefined} className="tc s" to={`/teachers/${tutor.id}/`} aria-label={`${tutor.name}, ${tutor.cardSubjects}`} draggable={false}>
       <img src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 280px, 50vw" alt="" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding="async" draggable={false} />
       <span className="pl">
         <b><span className="trh-tutor-name">{tutor.name}</span></b>

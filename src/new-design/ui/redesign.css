@@ -6,7 +6,7 @@
 .tr {
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
   --r-card: 32px; --r-card-lg: 40px; --r-pill: 999px;
-  --accent-ink: #c8460f;
+  --accent-ink: var(--accent);
 }
 
 /* ---------- Общее: ссылки меню, фокус, текст в кнопках ---------- */
@@ -121,16 +121,6 @@
 }
 @media (hover: hover) { .tr .trh-steps-cards li:hover { box-shadow: inset 0 0 0 1.5px #f6c6ab, 0 18px 36px rgb(242 106 46 / 10%); transform: translateY(-3px); } }
 @media (max-width: 760px) { .tr .trh-step-ic { display: none; } }
-
-/* Подборка репетиторов: наклон и блик карточки (Parallax tilt). */
-.tr .tcg > .tc { animation-fill-mode: backwards !important; }
-.tr .tc.s { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 520ms var(--mo-out), box-shadow 400ms; will-change: transform; }
-.tr .tc.s[data-tilt] { transition: transform 90ms linear, box-shadow 400ms; box-shadow: 0 22px 44px rgb(32 40 56 / 14%); }
-.tr .tc.s::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 0%), rgb(255 255 255 / 30%), transparent 45%); opacity: 0; transition: opacity 300ms; pointer-events: none; z-index: 1; }
-.tr .tc.s[data-tilt]::after { opacity: 1; }
-.tr .tc.s .pl { z-index: 2; }
-.tr .tc.s img { transition: transform 700ms var(--mo-out); }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) { .tr .tc.s:hover img { transform: scale(1.04); } }
 
 /* Знакомство: две колонки, справа живая переписка. */
 .tr .hm-intro { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(32px, 5vw, 80px); align-items: center; padding: clamp(28px, 4vw, 56px); border-radius: var(--r-card-lg); background: linear-gradient(180deg, #fff 0%, #fff8f3 100%); box-shadow: inset 0 0 0 1.5px var(--line); }
