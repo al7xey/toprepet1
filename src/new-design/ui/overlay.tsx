@@ -41,7 +41,7 @@ export function Modal({ open, onClose, title, children, footer, width = 520 }: {
       document.removeEventListener('keydown', onKey);
       document.documentElement.style.overflow = overflowBefore;
       siblings.forEach((node, i) => { node.inert = inertBefore[i]; });
-      previous?.focus?.();
+      previous?.focus?.({ preventScroll: true });
     };
   }, [open]);
   // на телефоне окно-шторку можно смахнуть вниз: жест начинается, только когда содержимое прокручено до верха

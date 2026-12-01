@@ -6,8 +6,6 @@ import { Avatar, IconButton, NavigationRow, PageHeader } from '../../ui';
 const STUDENT_SECTIONS = [
   { label: 'Мои заявки', to: '/me/requests', icon: 'list' },
   { label: 'Мои репетиторы', to: '/me/tutors', icon: 'book' },
-  { label: 'Занятия', to: '/me/lessons', icon: 'clock' },
-  { label: 'Сообщения', to: '/me/chats', icon: 'chat' },
   { label: 'Уведомления', to: '/me/notifications', icon: 'bell' },
   { label: 'Платежи', to: '/me/payments', icon: 'card' },
 ];
@@ -15,7 +13,6 @@ const TUTOR_SECTIONS = [
   { label: 'Моя анкета', to: '/tutor/profile', icon: 'user' },
   { label: 'Расписание', to: '/tutor/schedule', icon: 'cal' },
   { label: 'Ученики', to: '/tutor/students', icon: 'person-plus' },
-  { label: 'Сообщения', to: '/tutor/chats', icon: 'chat' },
   { label: 'Уведомления', to: '/tutor/notifications', icon: 'bell' },
   { label: 'Доход и выплаты', to: '/tutor/finance', icon: 'wallet' },
   { label: 'Документы', to: '/tutor/documents', icon: 'doc' },

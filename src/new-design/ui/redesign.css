@@ -634,3 +634,14 @@
 
 /* SVG artwork has its own stroke attributes: inherit the dock state on every shape. */
 .tr .trk-tabbar .i :is(g, path, circle, rect, line, polyline, polygon, ellipse) { stroke-width: inherit; }
+
+/* Bottom sheets meet the viewport edge; only their top corners are rounded. */
+@media (max-width: 760px) {
+  .tr.trk-modal-root { padding: 0; align-items: end; }
+  .tr dialog.trk-modal {
+    border-radius: var(--r-card) var(--r-card) 0 0;
+    max-height: calc(100dvh - 16px);
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    overscroll-behavior: contain;
+  }
+}
