@@ -631,3 +631,6 @@
 
 /* The dock responds to mouse hover and touch preview with weight only. */
 .tr .trk-tabbar .tab:is(:hover, :active, .cur) .i { stroke-width: 2.6; }
+
+/* SVG artwork has its own stroke attributes: inherit the dock state on every shape. */
+.tr .trk-tabbar .i :is(g, path, circle, rect, line, polyline, polygon, ellipse) { stroke-width: inherit; }
