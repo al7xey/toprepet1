@@ -1,10 +1,9 @@
 import type { CSSProperties } from 'react';
 import { iconAliases, iconArtwork } from './icon-artwork';
 import './icon.css';
-import { solidIconArtwork } from './icon-solid-artwork';
 
 /** Shared minimal monochrome SVGs for navigation, forms and the editor. */
-export function Icon({ name, style, size, className = '', solid = false }: { solid?: boolean; name: string; style?: CSSProperties; size?: number; className?: string }) {
+export function Icon({ name, style, size, className = '' }: { name: string; style?: CSSProperties; size?: number; className?: string }) {
   const canonical = iconAliases[name] ?? name;
   return (
     <svg
@@ -22,7 +21,7 @@ export function Icon({ name, style, size, className = '', solid = false }: { sol
       strokeLinejoin="round"
       style={size ? { ...style, width: size, height: size } : style}
     >
-      {(solid ? solidIconArtwork[canonical] : undefined) ?? iconArtwork[canonical] ?? iconArtwork.help}
+      {iconArtwork[canonical] ?? iconArtwork.help}
     </svg>
   );
 }

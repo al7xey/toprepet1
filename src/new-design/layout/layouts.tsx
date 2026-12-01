@@ -208,7 +208,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
       <span ref={pill} className="tabpill" hidden={shown < 0} aria-hidden="true" />
       {tabs.map((t, i) => (
         <Link key={t.to} to={t.to} draggable={false} aria-current={i === target ? 'page' : undefined} className={cx('tab', i === shown && 'cur')}>
-          {t.icon === 'user' && user ? <Avatar name={user.name} photo={user.photo} size={28} /> : <Icon name={t.icon} solid={i === shown && t.icon !== 'search'} />}
+          {t.icon === 'user' && user ? <Avatar name={user.name} photo={user.photo} size={28} /> : <Icon name={t.icon} />}
           <span className="trk-sr">{t.label}{t.badge ? ', есть новые' : ''}</span>{t.badge ? <span className="dot" aria-hidden="true" /> : null}
         </Link>
       ))}

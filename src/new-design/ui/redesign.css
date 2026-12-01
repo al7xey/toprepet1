@@ -321,7 +321,7 @@
   .tr .trk-tabbar .tab .i { transition: stroke-width 220ms var(--mo-out); }
 }
 
-.tr .trk-tabbar .tab.cur .i { --icon-ink: #111; stroke-width: 2.6; }
+.tr .trk-tabbar .tab.cur .i { --icon-ink: #111; stroke-width: 2.1; }
 .tr .trk-tabbar .tab.cur .ava { box-shadow: none; outline: none; }
 .tr .tg-tools { grid-template-columns: minmax(0, 1fr); }
 .tr .tg-title { font-size: var(--tr-page-title); line-height: 1.14; letter-spacing: -.035em; min-height: 44px; margin: 0; }
@@ -602,7 +602,7 @@
 /* Shared elastic response without layout shifts or colour flashes. */
 .tr :is(.trk-tabbar, .trk-tabs.trk-seg) { transform-origin: center; }
 .tr .trk-tabs.trk-seg .i { stroke-width: 1.7; }
-.tr .trk-tabs.trk-seg button.on .i { stroke-width: 2.6; }
+.tr .trk-tabs.trk-seg button.on .i { stroke-width: 2.1; }
 @media (prefers-reduced-motion: no-preference) {
   .tr :is(.trk-tabbar, .trk-tabs.trk-seg) { transition: scale 460ms cubic-bezier(.22,.75,.3,1), box-shadow 350ms ease; }
   .tr .trk-tabbar.press,
@@ -626,11 +626,11 @@
 }
 
 @media (hover: hover) {
-  .tr .trk-tabs.trk-seg button:hover .i { stroke-width: 2.6; }
+  .tr .trk-tabs.trk-seg button:hover .i { stroke-width: 2.1; }
 }
 
 /* The dock responds to mouse hover and touch preview with weight only. */
-.tr .trk-tabbar .tab:is(:hover, :active, .cur) .i { stroke-width: 2.6; }
+.tr .trk-tabbar .tab:is(:hover, :active, .cur) .i { stroke-width: 2.1; }
 
 /* SVG artwork has its own stroke attributes: inherit the dock state on every shape. */
 .tr .trk-tabbar .i :is(g, path, circle, rect, line, polyline, polygon, ellipse) { stroke-width: inherit; }
@@ -655,4 +655,4 @@
   border-radius: var(--r-pill);
 }
 .tr .trk-tabs.trk-seg, .tr .trk-tabs.trk-seg.wide { min-height: var(--tr-control-height); box-sizing: border-box; }
-.tr .trk-tabbar .tab .avatar { border-radius: 50%; outline: 1.5px solid #111; outline-offset: 2px; }
+.tr .trk-tabbar .tab .avatar { border-radius: 50%; outline: 1.5px solid #111; outline-offset: 0; border: 0; box-shadow: none; }
