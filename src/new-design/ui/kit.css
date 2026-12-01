@@ -4,8 +4,7 @@
 .tr .trk-stack{display:grid;gap:16px}
 .tr .trk-narrow{width:100%;max-width:520px;margin:0 auto;display:grid;gap:24px;align-content:start}
 .tr .trk-narrow>*{min-width:0}
-.tr .trh-main{display:contents}
-.tr .trk-narrow.trh-main{display:grid}
+.tr .trk-narrow.trh-main{gap:24px}
 
 /* Заголовки */
 .tr .trk-pagehead{display:grid;gap:12px}
@@ -1096,22 +1095,23 @@ html{overflow-y:scroll}
   .tr .trk-app-content{grid-column:2;grid-row:1;display:flex;flex-direction:column;min-width:0;min-height:calc(100vh - 68px);}
   .tr .trk-app .hdr.surf.trk-app-hdr{position:static;display:flex;justify-content:flex-end;width:100%;height:60px;min-height:60px;padding:0 0 12px;border-radius:0;background:transparent;box-shadow:none;clip-path:none;z-index:auto;}
   .tr .trk-app .trk-app-hdr .icons{margin-left:auto;}
-  .tr .trk-app .trh-main{display:block;width:100%;max-width:none;margin:0;padding:20px 0 36px;min-width:0;}
+  .tr .trk-app .trh-main{width:100%;max-width:none;margin:0;padding:20px 0 36px;}
   .tr .trk-app .trh-main.trk-narrow{display:grid;width:100%;max-width:520px;margin-inline:auto;}
-  .tr .trk-app .trk-chat-thread .trh-main{padding:0;}
 }
 @media (max-width:1000px) and (min-width:761px){
   .tr .trk-app{grid-template-columns:208px minmax(0,1fr);column-gap:24px;padding-inline:24px;}
   .tr .trk-sidebar-link{gap:10px;padding-inline:10px;font-size:15px;}
 }
 @media (max-width:760px){
-  .tr .trk-app{display:flex;flex-direction:column;gap:0;padding:32px 16px 110px;}
+  .tr .trk-app{display:flex;flex-direction:column;gap:0;padding:32px 16px calc(110px + env(safe-area-inset-bottom, 0px));}
   .tr .trk-app .trk-sidebar{display:none;}
   .tr .trk-app .trk-app-content{display:contents;}
   .tr .trk-app .trk-app-hdr{display:none;}
 }
 
-/* Shared content gutters and resilient wrapping on narrow screens. */
+.tr .trk-app .trh-main { gap: 24px; }
+
+/* Allow page content to shrink within its column. */
 .tr .trk-app .trh-main > * { min-width: 0; max-width: 100%; }
 .tr .tg-list-title { padding-inline: 0; }
 .tr .tg-row-text { min-width: 0; }
