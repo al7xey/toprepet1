@@ -678,6 +678,6 @@
 .tr .trk-tracked-steps li:is(.current,.todo) > i { color: var(--ink); background: white; box-shadow: inset 0 0 0 1.5px #111; }
 @media (prefers-reduced-motion: no-preference) {
   .tr .trh-steps[data-step-reveal]:not(.trk-tracked-steps) > li:not([data-step-visible]) > i { opacity: 0; }
-  .tr .trh-steps:not(.trk-tracked-steps) > li[data-step-visible] > i { animation: trk-number-reveal 600ms cubic-bezier(.22,.75,.3,1) both; }
+  .tr.tr .tl.trh-steps:not(.trk-tracked-steps) > li[data-step-visible] > i { animation: trk-number-reveal 600ms cubic-bezier(.22,.75,.3,1) both; }
 }
 @keyframes trk-number-reveal { from { opacity: 0; transform: translateY(12px) scale(.8); } to { opacity: 1; transform: none; } }
