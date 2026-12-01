@@ -133,7 +133,7 @@
   .tr .trh-pf-backwrap { display: none; }
   .tr .trh-pf-share-top { display: none; }
   /* Тонкая ручка на панели анкеты: текст поднимается поверх неподвижной фотографии. */
-  .tr .trh-pf-top .trh-pf-sheet { position: relative; z-index: 2; box-shadow: 0 -10px 30px rgb(32 40 56 / 8%); }
+  .tr .trh-pf-top .trh-pf-sheet { position: relative; z-index: 2; box-shadow: 0 -4px 18px rgb(32 40 56 / 6%); }
   .tr .trh-pf-top .trh-pf-sheet::before { content: ''; position: absolute; top: 9px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: rgb(32 40 56 / 16%); }
   .tr .trh-pf-main > :not(.trh-pf-top) { position: relative; z-index: 2; background: #fff; }
 }
@@ -305,7 +305,7 @@
   user-select: none;
 }
 
-.tr .trk-tabs.trk-seg button { min-height: 48px; }
+.tr .trk-tabs.trk-seg button { min-height: 44px; }
 .tr .trk-tabs.trk-seg button.on { color: var(--ink); font-weight: 800; }
 .tr .trk-tabs.trk-seg:not(.has-pill) button.on,
 .tr .trk-seg-pill {
@@ -512,10 +512,10 @@
 .tr .trk-app { overflow-anchor: none; }
 .tr .trk-tabbar, .tr .trk-tabbar.five {
   background: #fff;
-  box-shadow: 0 6px 32px rgb(0 0 0 / 8%);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 7%);
 }
-.tr .trk-tabs.trk-seg { box-shadow: 0 6px 32px rgb(0 0 0 / 8%); }
-.tr .trk-tabs.trk-seg button { min-height: 48px; font-size: 15px; }
+.tr .trk-tabs.trk-seg { box-shadow: 0 4px 18px rgb(0 0 0 / 7%); }
+.tr .trk-tabs.trk-seg button { min-height: 44px; font-size: 15px; }
 .tr .trk-tabs.trk-seg button.on { color: var(--ink); font-weight: 800; }
 .tr .trk-tabbar .tab.cur { color: #242a34; }
 .tr .trk-profile-identity > .ava { flex: 0 0 64px; }
@@ -609,14 +609,14 @@
   .tr .trk-tabbar:has(.tab:active),
   .tr .trk-tabs.trk-seg:is(.is-dragging, :has(button:active)) {
     scale: 1.012;
-    box-shadow: 0 8px 36px rgb(0 0 0 / 12%);
+    box-shadow: 0 5px 22px rgb(0 0 0 / 10%);
   }
   .tr .trk-tabbar .tab > :is(.i,.ava),
   .tr .trk-tabs.trk-seg button .i { transition: stroke-width 220ms ease; }
 }
 
-/* Compact segmented tracks; the dock retains its full mobile width. */
-.tr .trk-tabs.trk-seg, .tr .trk-tabs.trk-seg.wide { width: min(100%, 320px); }
+/* Full-width segmented tracks with a compact height. */
+.tr .trk-tabs.trk-seg, .tr .trk-tabs.trk-seg.wide { width: 100%; padding: 4px; }
 .tr.tr .trh-pf-photo .trk-iconbtn,
 .tr.tr .trh-pf-backwrap .trk-iconbtn { background: #fff; opacity: 1; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .tr .trh-pf-actions .btn { opacity: 1; }
