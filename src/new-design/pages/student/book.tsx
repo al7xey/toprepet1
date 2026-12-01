@@ -49,14 +49,27 @@ function BookForm({ tutor }: { tutor: Tutor }) {
   const total = kind === 'intro' ? 0 : Math.round((response?.price ?? tutor.studentPrice) * duration / 60);
   const list = cards.data ?? [];
   const card = list.find((c) => c.id === cardId) ?? list.find((c) => c.primary) ?? list[0] ?? null;
-  const needCard = kind === 'regular';
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const demoPay = api.mode === 'mock';
+  const needCard = kind === 'regular' && !demoPay;
   const problems = { start: !start, card: needCard && !card, agree: !agree };
 
   const submit = async () => {
     setShowErrors(true);
+    setPaymentError(null);
     if (problems.start || problems.card || problems.agree || !start) return;
     if (requestId && !response) return;
-    const input = { tutorId: tutor.id, kind, start, durationMin: duration, subject, cardId: card?.id, requestId };
+    let paymentCardId = card?.id;
+    if (kind === 'regular' && demoPay && !paymentCardId) {
+      try {
+        const demoCard = await api.addCard({ number: '4000000000000002', expiry: '12/30', cvc: '000' });
+        paymentCardId = demoCard.id;
+      } catch {
+        setPaymentError('Не удалось подготовить запись. Попробуйте ещё раз.');
+        return;
+      }
+    }
+    const input = { tutorId: tutor.id, kind, start, durationMin: duration, subject, cardId: paymentCardId, requestId };
     const signature = JSON.stringify(input);
     if (attempt.current?.signature !== signature) attempt.current = { signature, key: crypto.randomUUID() };
     const lesson = await book.run({ ...input, idempotencyKey: attempt.current.key });
@@ -86,7 +99,7 @@ function BookForm({ tutor }: { tutor: Tutor }) {
             ['Длительность', minutes(duration)],
           ]} />
           <div className="trk-total"><span>К оплате</span><b className="tn trk-price-xl">{kind === 'intro' ? 'Бесплатно' : rub(total)}</b></div>
-          {kind === 'regular' && (
+          {kind === 'regular' && !demoPay && (
             <>
               <div className="trk-pay-head"><CardTitle>Способ оплаты</CardTitle><IconButton icon="plus" label="Добавить способ оплаты" onClick={() => setCardOpen(true)} className="trk-addbtn" /></div>
               <QueryView query={cards} loading={<span className="muted">Загружаем карты…</span>}>
@@ -104,7 +117,7 @@ function BookForm({ tutor }: { tutor: Tutor }) {
             <Checkbox checked={agree} onChange={setAgree}>Согласен(на) с правилами отмены и переноса</Checkbox>
             {showErrors && problems.agree && <span className="trk-error">Подтвердите согласие</span>}
           </div>
-          <FormError error={book.error ?? responses.error ?? (requestId && !responses.loading && !response ? 'Отклик больше недоступен. Вернитесь к заявке.' : null)} />
+          <FormError error={paymentError ?? book.error ?? responses.error ?? (requestId && !responses.loading && !response ? 'Отклик больше недоступен. Вернитесь к заявке.' : null)} />
           <Button size="lg" block onClick={submit} disabled={Boolean(requestId && (!response || responses.loading))} loading={book.pending}>{kind === 'intro' ? 'Записаться на знакомство' : 'Записаться'}</Button>
         </Card>
       </Section>
