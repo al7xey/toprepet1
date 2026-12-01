@@ -66,9 +66,7 @@ export function PriceRange({ min, max, onChange, limit = PRICE_HI, label = 'Це
 }
 
 /** Кнопка фильтров: значок с ползунками открывает страницу фильтров на весь экран. Точка на значке — фильтр включён. */
-export function FilterMenu({ subject, price, bonus, onReset, active, count }: {
-  /** Сколько репетиторов подходит под фильтры: показываем на кнопке «Показать». */
-  count?: number | null;
+export function FilterMenu({ subject, price, bonus, onReset, active }: {
   subject: { value: string | null; options: string[]; onChange: (v: string | null) => void };
   price: { min: number; max: number; onChange: (min: number | null, max: number | null) => void };
   bonus: { label: string; on: boolean; onToggle: () => void };
@@ -128,7 +126,7 @@ export function FilterMenu({ subject, price, bonus, onReset, active, count }: {
       </div>
       <div className="trh-fpage-foot">
         {active && <button type="button" className="btn btn-line btn-lg" onClick={() => { onReset(); dialog.current?.querySelector<HTMLButtonElement>('.trh-fpage-head button')?.focus(); }}>Сбросить</button>}
-        <button type="button" className="btn btn-primary btn-lg" onClick={() => setOpen(false)}>{count == null ? 'Показать' : count === 0 ? 'Ничего не найдено' : `Показать ${count}`}</button>
+        <button type="button" className="btn btn-primary btn-lg" onClick={() => setOpen(false)}>Показать</button>
       </div>
     </dialog>
   );

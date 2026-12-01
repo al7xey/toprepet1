@@ -307,8 +307,55 @@ export function onChoiceTabKey(event: KeyboardEvent<HTMLButtonElement>) {
 export function Tabs<T extends string>({ items, value, onChange, wide }: { items: { value: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void; wide?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const indicator = useSlidingIndicator(host, 'button[aria-selected="true"]', [value, items.length]);
+  const gesture = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const [offset, setOffset] = useState<number | null>(null);
   return (
-    <div ref={host} className={cx('seg trk-tabs trk-seg', wide && 'wide', indicator && 'has-pill')} role="tablist" style={indicator}>
+    <div
+      ref={host}
+      className={cx('seg trk-tabs trk-seg', wide && 'wide', indicator && 'has-pill', offset !== null && 'is-dragging')}
+      role="tablist"
+      style={offset === null ? indicator : { ...indicator, '--drag-offset': `${offset}px` } as CSSProperties}
+      onPointerDown={(event) => {
+        suppressClick.current = false;
+        if (event.pointerType !== 'touch' || !event.isPrimary) return;
+        gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+      }}
+      onPointerMove={(event) => {
+        const drag = gesture.current;
+        if (!drag || drag.id !== event.pointerId) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (!drag.moved && Math.abs(dx) < Math.max(8, Math.abs(dy))) return;
+        drag.moved = true;
+        const active = event.currentTarget.querySelector<HTMLElement>('[aria-selected="true"]');
+        if (active) {
+          const left = 5 - active.offsetLeft;
+          const right = event.currentTarget.scrollWidth - active.offsetLeft - active.offsetWidth - 5;
+          setOffset(Math.max(left, Math.min(dx, Math.max(left, right))));
+        }
+      }}
+      onPointerUp={(event) => {
+        const drag = gesture.current;
+        if (!drag || drag.id !== event.pointerId) return;
+        gesture.current = null;
+        setOffset(null);
+        if (!drag.moved) return;
+        suppressClick.current = true;
+        const dx = event.clientX - drag.x;
+        if (Math.abs(dx) < 24) return;
+        const index = items.findIndex((item) => item.value === value);
+        const next = items[index + (dx > 0 ? 1 : -1)];
+        if (next) onChange(next.value);
+      }}
+      onPointerCancel={() => { gesture.current = null; setOffset(null); }}
+      onClickCapture={(event) => {
+        if (!suppressClick.current || event.detail === 0) return;
+        suppressClick.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+    >
       <span className="trk-seg-pill" aria-hidden="true" />
       {items.map((item) => (
         <button key={item.value} type="button" role="tab" aria-selected={item.value === value} tabIndex={item.value === value ? 0 : -1} className={item.value === value ? 'on' : undefined} onKeyDown={onChoiceTabKey} onClick={() => onChange(item.value)}>

@@ -68,19 +68,16 @@
   .tr .trk-sidebar-nav:not(.has-pill) .trk-side-pill { display: none; }
   .tr .trk-sidebar-link.cur { color: var(--accent-ink); }
   .tr .trk-sidebar-link.cur .i { --icon-ink: var(--accent); }
-  .tr .trk-side-count { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: var(--r-pill); background: var(--accent); color: #fff; font-size: 12px; font-weight: 800; }
   .tr .trk-sidebar { overflow-y: auto; scrollbar-width: none; }
 }
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
   .tr .trk-side-pill { transition: transform 480ms var(--mo-spring), height 300ms var(--mo-out), width 300ms var(--mo-out); }
 }
 /* Нижнее меню: активный значок оранжевый. */
-.tr .trk-tabbar .tab.cur .i { --icon-ink: var(--accent); }
 
 /* ---------- Каталог ---------- */
 .tr .trh-tools { display: grid; gap: 14px; }
 .tr .trh-chips { display: flex; align-items: center; gap: 12px; }
-.tr .trh-count { margin-right: auto; color: var(--muted); font-weight: 650; font-size: 15px; }
 .tr .trh-chips .trh-filters { order: -1; }
 @media (min-width: 761px) {
   .tr .trh-chips .chipf.trh-chip-compact { width: auto !important; padding: 0 20px 0 16px !important; gap: 10px; font-weight: 700; }
@@ -245,7 +242,7 @@
 
 /* Контент виден сразу: никакой из новых анимаций не прячет блок до старта. */
 @media (prefers-reduced-motion: reduce) {
-  .tr .tc.s, .tr .tc.s img, .tr .mo-ticket, .tr .trk-seg-pill, .tr .trk-side-pill { transition: none !important; transform: none !important; }
+  .tr .tc.s, .tr .tc.s img, .tr .mo-ticket { transition: none !important; transform: none !important; }
 }
 
 /* Новые сообщения появляются мягко, но никогда не невидимыми. */
@@ -303,3 +300,44 @@
 .tr .trk-request .rowline { min-height: 44px; }
 @media (hover: hover) { .tr .trk-request { transition: box-shadow 260ms var(--mo-out); } .tr .trk-request:hover { box-shadow: inset 0 0 0 1.5px #f6c6ab, 0 16px 32px rgb(242 106 46 / 8%); } }
 .tr .trk-admin-row .st { justify-self: start; }
+
+/* The dock and segmented controls use the same frosted track and indicator. */
+.tr .trk-tabs.trk-seg {
+  padding: 5px;
+  background: rgb(247 248 250 / 85%);
+  backdrop-filter: blur(12px) saturate(1.25);
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.tr .trk-tabs.trk-seg button { min-height: 48px; }
+.tr .trk-tabs.trk-seg button.on { color: var(--ink); font-weight: 800; }
+.tr .trk-tabs.trk-seg:not(.has-pill) button.on,
+.tr .trk-seg-pill {
+  background: linear-gradient(155deg, rgb(255 255 255 / 86%), rgb(237 241 246 / 72%));
+  box-shadow: none;
+}
+
+.tr .trk-seg-pill { transform: translate(calc(var(--ix, 0px) + var(--drag-offset, 0px)), var(--iy, 0px)); }
+.tr .trk-seg.is-dragging .trk-seg-pill { transition: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tr .trk-seg-pill { transition: transform 320ms cubic-bezier(.22,.65,.25,1), width 320ms cubic-bezier(.22,.65,.25,1); }
+  .tr .trk-tabbar .tab .i { transition: stroke-width 220ms var(--mo-out); }
+}
+
+.tr .trk-tabbar .tab.cur .i { --icon-ink: var(--ink); stroke-width: 2.2; }
+.tr .trk-tabbar .tab.cur .ava { box-shadow: none; outline: none; }
+.tr .tg-tools { grid-template-columns: minmax(0, 1fr); }
+.tr .tg-title { font-size: var(--tr-page-title); line-height: 1.14; letter-spacing: -.035em; min-height: 44px; margin: 0; }
+.tr .trk-account { gap: 24px; }
+.tr .trk-account > :is(.trk-account-hero, .trk-navlist) { box-shadow: none; border: 0; }
+.tr .trk-account-hero { padding-inline: 0; }
+.tr .trk-account .trk-navrow { padding-inline: 0; }
+.tr :is(.card, .lesson, .trk-navlist, .trk-account-hero, .trk-modal) { border-radius: var(--r-card); }
+
+@media (min-width: 761px) {
+  .tr .trk-sidebar { border-inline-end: 1px solid var(--line); padding-inline-end: 16px; }
+  .tr .trk-sidebar-link.cur { font-weight: 800; }
+  .tr .trk-side-dot { margin-inline-start: auto; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--accent); }
+}

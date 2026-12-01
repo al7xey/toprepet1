@@ -74,13 +74,11 @@ export default function CatalogPage() {
         <div className="trh-chips">
           <FilterMenu
             active={Boolean(filter.subject || filter.priceMin || filter.priceMax || filter.hasIntro)}
-            count={fresh ? total : null}
             subject={{ value: filter.subject ?? null, options: SUBJECTS, onChange: (v) => { set({ subject: v }); trackGoal('teacher_filter', { subject: v ? safeChoice(v) : 'all' }); } }}
             price={{ min: filter.priceMin ?? 0, max: filter.priceMax ?? 5000, onChange: (min, max) => set({ priceMin: min, priceMax: max }) }}
             bonus={{ label: 'Бесплатное знакомство', on: Boolean(filter.hasIntro), onToggle: () => set({ hasIntro: !filter.hasIntro || undefined }) }}
             onReset={() => setFilter({ sort: filter.sort, query: filter.query })}
           />
-          <span className="trh-count" aria-live="polite">{fresh && total != null ? `${total} ${plural(total)}` : '\u00a0'}</span>
           <Dropdown label="Сортировка" icon="sort" value={filter.sort ?? 'recommended'} options={SORTS.map((s) => ({ ...s }))} onChange={(v) => set({ sort: (v ?? 'recommended') as TutorFilter['sort'] })} align="right" iconOnly />
         </div>
         <AppliedFilters filter={filter} onRemove={(patch) => set(patch)} onClear={() => setFilter({ sort: filter.sort, query: filter.query })} />
@@ -108,13 +106,6 @@ function CatalogSearch({ query, onSearch }: { query: string; onSearch: (query: s
   const [input, setInput] = useState(query);
   return <SearchField value={input} onChange={setInput} onSubmit={onSearch} label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет или имя" submitLabel="Найти" />;
 }
-
-const plural = (n: number) => {
-  const a = n % 10; const b = n % 100;
-  if (a === 1 && b !== 11) return 'репетитор';
-  if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return 'репетитора';
-  return 'репетиторов';
-};
 
 /** Применённые фильтры капсулами: каждый снимается отдельно. */
 function AppliedFilters({ filter, onRemove, onClear }: { filter: TutorFilter; onRemove: (patch: Partial<TutorFilter>) => void; onClear: () => void }) {

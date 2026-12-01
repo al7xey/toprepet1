@@ -7,7 +7,7 @@ import { useSession } from '../../api/session';
 import type { Conversation, Message, Role } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { timeLabel } from '../../lib/format';
-import { Avatar, BackLink, Button, Checkbox, EmptyState, FormError, Icon, IconButton, Modal, OptionChips, Rows, SearchField, Tabs, useToast, UnreadDot } from '../../ui';
+import { Avatar, BackLink, Button, Checkbox, EmptyState, FormError, Icon, IconButton, Modal, OptionChips, Rows, SearchField, useToast, UnreadDot } from '../../ui';
 
 type Side = Extract<Role, 'student' | 'tutor'>;
 
@@ -46,10 +46,8 @@ export function Messenger({ role }: { role: Side }) {
   usePolling(reloadChats, LIST_POLL_MS);
   const all = chats.data ?? [];
   const [query, setQuery] = useState('');
-  const [scope, setScope] = useState<'all' | 'unread'>('all');
   const q = query.trim().toLowerCase();
-  const list = all.filter((c) => (scope === 'all' || c.unread > 0) && (!q || c.peerName.toLowerCase().includes(q) || (c.lastMessage ?? '').toLowerCase().includes(q)));
-  const unread = all.filter((c) => c.unread > 0).length;
+  const list = all.filter((c) => !q || c.peerName.toLowerCase().includes(q) || (c.lastMessage ?? '').toLowerCase().includes(q));
   return (
     <AppLayout role={role} chat={id ? 'thread' : 'list'}>
       <div className={`tg${id ? ' open' : ''}`}>
@@ -60,10 +58,9 @@ export function Messenger({ role }: { role: Side }) {
           {all.length > 0 && (
             <div className="tg-tools">
               <SearchField value={query} onChange={setQuery} label="Поиск по сообщениям" placeholder="Поиск по имени или тексту" />
-              <Tabs items={[{ value: 'all', label: 'Все' }, { value: 'unread', label: 'Непрочитанные', count: unread }]} value={scope} onChange={setScope} />
             </div>
           )}
-          {chats.data && all.length > 0 && list.length === 0 && <p className="muted tg-pad">{scope === 'unread' && !q ? 'Все сообщения прочитаны.' : 'Ничего не нашлось.'}</p>}
+          {chats.data && all.length > 0 && list.length === 0 && <p className="muted tg-pad">Диалоги не найдены.</p>}
           {chats.data && all.length === 0 && (
             <div className="tg-pad">
               <EmptyState icon="chat" title="Сообщений пока нет"
@@ -314,7 +311,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
             <IconButton className="tg-attach" icon="attach" label="Прикрепить фото" disabled={sendPhoto.pending} onClick={() => fileInput.current?.click()} />
             <textarea ref={input} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               aria-label="Сообщение" placeholder="Сообщение" className="tg-input" />
-            <IconButton type="submit" className="tg-send" icon="send" label="Отправить" disabled={!text.trim() || send.pending} />
+            <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={!text.trim() || send.pending} />
           </div>
         </form>
       )}
