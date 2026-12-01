@@ -368,3 +368,69 @@
   from { opacity: .8; transform: translateY(4px) scale(.98); }
   to { opacity: 1; transform: none; }
 }
+
+/* Motion adapted from DesignBookmark. Keep the existing white and orange theme. */
+.tr .trh-home-goals { color: var(--accent); font-weight: 700; min-width: 0; }
+.tr .trh-home-goals :is(.mo-roll, .mo-roll-box) { max-width: 100%; }
+.tr .trh-home-goals .mo-roll-word { white-space: normal; }
+@media (max-width: 760px) { .tr .trh-home-goals { order: 3; } }
+
+.tr .trk-date-range { align-self: start; width: min(100%, 560px); }
+.tr .trk-date-range > summary { width: fit-content; }
+.tr .trk-date-range-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  align-items: end;
+  gap: 12px;
+  margin-top: 12px;
+}
+.tr .trk-date-range-fields > * { min-width: 0; }
+.tr .trk-refresh-list { min-width: 0; min-height: 120px; }
+.tr .trk-password { min-width: 0; display: grid; gap: 8px; }
+.tr .trk-password-strength { display: grid; gap: 4px; }
+.tr .trk-password-strength meter { width: 100%; height: 8px; }
+.tr .trk-password-strength meter::-webkit-meter-bar { background: #f0f2f5; border: 0; border-radius: 999px; }
+.tr .trk-password-strength meter::-webkit-meter-optimum-value { background: var(--accent); border-radius: 999px; }
+.tr .trk-password-strength meter::-moz-meter-bar { background: var(--accent); border-radius: 999px; }
+
+.tr .trk-progress .prog { min-height: 18px; align-items: center; }
+.tr .trk-progress .prog i { position: relative; }
+.tr .trk-progress .prog i > .i {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--accent);
+  --icon-ink: white;
+  transform: translateY(-50%);
+}
+
+.tr .trk-profile-name-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tr .trk-profile-name-row h1 { min-width: 0; overflow-wrap: anywhere; }
+.tr .trk-save-tutor { flex-shrink: 0; }
+.tr .trk-save-tutor[aria-pressed=true] .i { fill: var(--accent); --icon-ink: var(--accent); }
+.tr .trk-cookie-result { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+.tr .trk-cookie-result .i { width: 18px; height: 18px; }
+.tr .trk-calc > .mo-stat { padding: 16px; }
+.tr .tg-compose-row.has-draft { border-color: var(--accent); }
+.tr .tg-compose-row { transition: border-color 220ms var(--mo-out); }
+.tr .trk-tabs.trk-seg { -webkit-backdrop-filter: blur(12px) saturate(1.25); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tr .trk-refresh.spinning .i { animation: motion-spin 780ms linear infinite; }
+  .tr .trk-date-range[open] .trk-date-range-fields { animation: trk-expand-answer 240ms var(--mo-out) both; }
+  .tr .trk-save-tutor[aria-pressed=true] .i { animation: trk-like-burst 360ms var(--mo-spring) both; }
+  .tr .trk-cookie-result .i { animation: trk-like-burst 280ms var(--mo-spring) both; }
+  .tr .trk-morph-island { transform-origin: bottom center; animation: trk-island-in 320ms var(--mo-spring) both; }
+  .tr .trk-check input:checked + i .i { animation: trk-like-burst 250ms var(--mo-spring) both; }
+  .tr .trk-switch-row .switch::after { transition-timing-function: var(--mo-spring); }
+  .tr .trk-range::-webkit-slider-thumb { transition: scale 200ms var(--mo-spring); }
+  .tr .trk-range::-moz-range-thumb { transition: scale 200ms var(--mo-spring); }
+  .tr .trk-range:active::-webkit-slider-thumb { scale: 1.16 .92; }
+  .tr .trk-range:active::-moz-range-thumb { scale: 1.16 .92; }
+}
+@keyframes trk-like-burst { 0% { scale: .8; } 55% { scale: 1.2; } 100% { scale: 1; } }
+@keyframes trk-island-in { from { opacity: .8; scale: .86 .94; } to { opacity: 1; scale: 1; } }

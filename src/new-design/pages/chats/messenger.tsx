@@ -193,9 +193,10 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
   const doRemove = async (m: Message) => {
     setMenu(null);
     setVanishing((v) => [...v, m.id]);
-    const [ok] = await Promise.all([remove.run(m), new Promise((r) => window.setTimeout(r, 560))]);
+    const [ok] = await Promise.all([remove.run(m), new Promise((r) => window.setTimeout(r, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 560))]);
     setVanishing((v) => v.filter((x) => x !== m.id));
     if (ok) onRemoved(m.id);
+    else toast('Не удалось удалить сообщение', 'bad');
   };
   const fileInput = useRef<HTMLInputElement>(null);
   // фото сжимаем в браузере до отправки: не больше 1600 px по длинной стороне и около 0,8 МБ
@@ -306,7 +307,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
               <IconButton icon="x" label="Отменить ответ" onClick={() => setReply(null)} />
             </div>
           )}
-          <div className="tg-compose-row">
+          <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''}`}>
             <input ref={fileInput} type="file" accept="image/*" className="trk-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => void pickPhoto(e.target.files?.[0])} />
             <IconButton className="tg-attach" icon="attach" label="Прикрепить фото" disabled={sendPhoto.pending} onClick={() => fileInput.current?.click()} />
             <textarea ref={input} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}

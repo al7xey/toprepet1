@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, LESSON_MINUTES, staticTutors, type Tutor } from '../../api';
 import { trackGoal } from '../../../shared/lib/analytics';
@@ -7,9 +7,10 @@ import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
 import { minutes, rub } from '../../lib/format';
-import { BackLink, Button, ErrorState, Icon, IconButton, LoadingList, Note, PageHeader, Section, SelectField, SlotPicker, Status, Tags } from '../../ui';
+import { BackLink, Button, ErrorState, Icon, IconButton, LoadingList, Note, PageHeader, Section, SelectField, SlotPicker, Status, Tags, useToast } from '../../ui';
 import { NotFoundBody } from './notfound';
 import './profile.css';
+import { savedTutorIds, toggleSavedTutor } from '../../lib/saved-tutors';
 import { achievementIcon } from '../../ui/icon';
 
 
@@ -30,6 +31,18 @@ export default function ProfilePage() {
 function Profile({ tutor }: { tutor: Tutor }) {
   const navigate = useNavigate();
   const { user } = useSession();
+  const [saved, setSaved] = useState(false);
+  const toast = useToast();
+  useEffect(() => setSaved(savedTutorIds().includes(tutor.id)), [tutor.id]);
+  const toggleSaved = () => {
+    try {
+      const added = toggleSavedTutor(tutor.id);
+      setSaved(added);
+      toast(added ? 'Репетитор сохранён' : 'Репетитор удалён из сохранённых');
+    } catch {
+      toast('Не удалось сохранить выбор', 'bad');
+    }
+  };
   const lessonMinutes = tutor.durations?.includes(LESSON_MINUTES) ? LESSON_MINUTES : tutor.durations?.[0] ?? LESSON_MINUTES;
   const lessonPrice = Math.round(tutor.studentPrice * lessonMinutes / 60);
   const [start, setStart] = useState<string | null>(null);
@@ -91,7 +104,10 @@ function Profile({ tutor }: { tutor: Tutor }) {
             </div>
             <div className="trh-pf-sheet">
               <div className="trh-sec">
-                <h1 className="trh-h1" id="tutor-name">{tutor.name}</h1>
+                <div className="trk-profile-name-row">
+                  <h1 className="trh-h1" id="tutor-name">{tutor.name}</h1>
+                  {user?.role === 'student' && <button className="btn btn-icon trk-save-tutor" type="button" aria-pressed={saved} aria-label="Сохранить репетитора" onClick={toggleSaved}><Icon name="heart" /></button>}
+                </div>
                 <p className="muted trh-pf-role">{tutor.headline}</p>
                 <div className="fr fw u-gap8">
                   {tutor.documentsVerified && <Status tone="ok" icon="shield">Документы проверены</Status>}

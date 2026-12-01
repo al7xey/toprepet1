@@ -144,7 +144,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="trk-toasts" aria-live="polite">
         {items.map((t) => (
-          <div key={t.id} className={`toast surf trk-toast ${t.tone}`}>
+          <div key={t.id} className={`toast surf trk-toast trk-morph-island ${t.tone}`}>
             <Icon name={t.tone === 'bad' ? 'alert' : t.tone === 'info' ? 'info' : 'check'} />
             <span>{t.text}</span>
           </div>

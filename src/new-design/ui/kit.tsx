@@ -384,7 +384,7 @@ export function WizardProgress({ step, total, label }: { step: number; total: nu
     <div className="trk-progress">
       <progress className="trk-sr" aria-label={label ?? 'Заполнение формы'} value={step} max={total} aria-valuetext={`Шаг ${step} из ${total}`} />
       {label && <span className="mini">{label}</span>}
-      <div className="prog" aria-hidden="true">{Array.from({ length: total }, (_, i) => <i key={i} className={i < step ? 'on' : undefined} />)}</div>
+      <div className="prog" aria-hidden="true">{Array.from({ length: total }, (_, i) => <i key={i} className={i < step ? 'on' : undefined}>{i < step - 1 && <Icon name="check" />}</i>)}</div>
     </div>
   );
 }
@@ -418,12 +418,22 @@ export function TextField({ label, hint, error, right, labelAction, id, ...input
 
 export function PasswordField(props: FieldShell & InputHTMLAttributes<HTMLInputElement>) {
   const [shown, setShown] = useState(false);
+  const value = typeof props.value === 'string' ? props.value : '';
+  const showStrength = props.autoComplete === 'new-password' && value.length > 0;
+  const score = value.length < 8 ? 1 : value.length < 12 ? 2 : 3 + Number(new Set(value).size >= 8 && /[^\p{L}\s]/u.test(value));
+  const strength = ['Короткий пароль', 'Можно сделать длиннее', 'Длинный пароль', 'Длинный пароль с разными символами'][score - 1];
   return (
-    <TextField
-      {...props}
-      type={shown ? 'text' : 'password'}
-      right={<button type="button" className="trk-eye" onPointerDown={(e) => e.preventDefault()} onClick={() => setShown((v) => !v)} aria-label={shown ? 'Скрыть пароль' : 'Показать пароль'} aria-pressed={shown}><Icon name={shown ? 'eye-off' : 'eye'} /></button>}
-    />
+    <div className="trk-password">
+      <TextField
+        {...props}
+        type={shown ? 'text' : 'password'}
+        right={<button type="button" className="trk-eye" onPointerDown={(e) => e.preventDefault()} onClick={() => setShown((v) => !v)} aria-label={shown ? 'Скрыть пароль' : 'Показать пароль'} aria-pressed={shown}><Icon name={shown ? 'eye-off' : 'eye'} /></button>}
+      />
+      {showStrength && <div className="trk-password-strength">
+        <meter min={0} max={4} value={score} aria-label="Стойкость пароля" aria-valuetext={strength} />
+        <span className="muted sm">{strength}</span>
+      </div>}
+    </div>
   );
 }
 

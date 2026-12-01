@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { COOKIE_CONSENT_EVENT, cookieChoice, saveCookieChoice, type CookieChoice } from '../../../shared/lib/cookie-consent';
-import { Button } from '../../ui';
+import { Button, Icon } from '../../ui';
 
 /** Переключатель аналитики на странице о cookies. */
 export function CookieChoiceControls() {
@@ -22,7 +22,7 @@ export function CookieChoiceControls() {
         <Button variant={off ? 'line' : 'primary'} onClick={() => saveCookieChoice('all')}>Включить аналитику</Button>
         <Button variant={off ? 'primary' : 'line'} onClick={() => saveCookieChoice('necessary')}>Отключить аналитику</Button>
       </div>
-      <output className="muted sm" aria-live="polite">{off ? 'Аналитика отключена.' : 'Аналитика включена.'}</output>
+      <output className="trk-cookie-result muted sm" aria-live="polite"><Icon key={choice ?? 'initial'} name={off ? 'lock' : 'check'} />{off ? 'Аналитика отключена.' : 'Аналитика включена.'}</output>
     </div>
   );
 }
