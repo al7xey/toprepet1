@@ -4,7 +4,8 @@
 .blog-root .site-header { --muted:#667085; --line:#f0e3dc; --surface:#fff; background:rgb(255 255 255 / 76%); }
 .blog-root .footer { --muted:#667085; --line:#f0e3dc; }
 .blog-root .blog-container { width:min(1184px,calc(100% - 64px)); margin-inline:auto; }
-.blog-root .blog-button { min-height:52px; border:1px solid transparent; border-radius:16px; padding:14px 22px; display:inline-flex; align-items:center; justify-content:center; gap:8px; background:var(--orange); color:#fff; font-size:19px; line-height:1.4; font-weight:700; text-align:center; cursor:pointer; }
+.blog-root .blog-button { min-height:52px; border:1px solid transparent; border-radius:16px; padding:14px 22px; display:inline-flex; align-items:center; justify-content:center; gap:8px; background:var(--orange); color:#fff; font-size:.94rem; line-height:1.4; font-weight:700; text-align:center; cursor:pointer; }
+.blog-root .blog-button:hover { background:#f7874f; color:#fff; }
 .blog-root .blog-button:disabled { opacity:.55; cursor:not-allowed; }
 .blog-root .blog-admin-header { position:sticky; top:0; z-index:1000; background:rgb(255 255 255 / 94%);  }
 .blog-root .blog-admin-header > div { min-height:62px; display:flex; align-items:center; gap:18px; }
@@ -31,7 +32,7 @@
 .blog-root .blog-admin-form input,.blog-root .blog-admin-form textarea,.blog-root .blog-admin-form select,.blog-root .blog-login input { width:100%; min-width:0; min-height:46px; padding:12px 14px; border:1px solid #dcd6d0; border-radius:11px; background:#fff; color:var(--ink); font:inherit; }
 .blog-root .blog-admin-form textarea { min-height:85px; }
 .blog-root .blog-actions,.blog-root .blog-preview-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
-.blog-root .blog-actions button:not(.blog-button),.blog-root .blog-preview-actions button { min-height:44px; padding:10px 16px; border:1px solid transparent; border-radius:13px; background:var(--orange); color:#fff; font-size:19px; font-weight:700; }
+.blog-root .blog-actions button:not(.blog-button),.blog-root .blog-preview-actions button { min-height:44px; padding:10px 16px; border:1px solid var(--line); border-radius:13px; background:#fff; color:var(--ink); }
 .blog-root .blog-error { color:#9c2f18; }
 .blog-root .blog-notice { display:block; padding:14px 16px; border:1px solid #efc9b6; border-radius:14px; background:var(--surface); }
 .blog-root .blog-cover-preview { max-width:320px; max-height:200px; object-fit:contain; }
