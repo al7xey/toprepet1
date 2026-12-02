@@ -334,7 +334,7 @@ export function Tabs<T extends string>({ items, value, onChange, wide }: { items
       style={offset === null ? indicator : { ...indicator, '--drag-offset': `${offset}px` } as CSSProperties}
       onPointerDown={(event) => {
         suppressClick.current = false;
-        if (event.pointerType !== 'touch' || !event.isPrimary) return;
+        if (!event.isPrimary || event.button !== 0) return;
         gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
       }}
       onPointerMove={(event) => {
@@ -343,11 +343,13 @@ export function Tabs<T extends string>({ items, value, onChange, wide }: { items
         const dx = event.clientX - drag.x;
         const dy = event.clientY - drag.y;
         if (!drag.moved && Math.abs(dx) < Math.max(8, Math.abs(dy))) return;
+        if (!drag.moved) event.currentTarget.setPointerCapture(event.pointerId);
         drag.moved = true;
         const active = event.currentTarget.querySelector<HTMLElement>('[aria-selected="true"]');
         if (active) {
-          const left = 5 - active.offsetLeft;
-          const right = event.currentTarget.scrollWidth - active.offsetLeft - active.offsetWidth - 5;
+          const padding = parseFloat(getComputedStyle(event.currentTarget).paddingLeft);
+          const left = padding - active.offsetLeft;
+          const right = event.currentTarget.clientWidth - active.offsetLeft - active.offsetWidth - padding;
           setOffset(Math.max(left, Math.min(dx, Math.max(left, right))));
         }
       }}
