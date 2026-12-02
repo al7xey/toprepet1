@@ -45,13 +45,11 @@
   background: #fff6ef;
 }
 .tr .p-home-request { justify-items: center; gap: 16px; text-align: center; }
-.tr .p-home-request > .sec-h { justify-content: center; }
+.tr.tr .p-home-request > .sec-h { justify-content: center; }
+.tr.tr .p-home-request > :is(p, .btn) { justify-self: center; }
 .tr .p-home-request > p { max-width: 46ch; margin: 0; }
 @media (max-width: 760px) {
-  .tr .trh-hero-btns > .btn,
-  .tr .trh-intro > .btn,
-  .tr .p-home-request > .btn,
-  .tr .trh-recruit > .btn {
+  .tr.tr :is(.trh-hero-btns, .trh-intro, .p-home-request, .trh-recruit) > .btn {
     width: 100%;
     max-width: 420px;
     justify-self: center;
