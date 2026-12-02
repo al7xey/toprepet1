@@ -8,7 +8,7 @@ import { readCatalogFilter, writeCatalogFilter } from '../../lib/catalog-filter'
 import { useSession } from '../../api/session';
 import { CatalogMetadata } from '../../../app/catalog-metadata';
 import { CATALOG_PAGE_SIZE as PAGE, listReducer, type ListState } from '../../lib/catalog-list';
-import { Button, Dropdown, EmptyState, ErrorState, FilterMenu, Icon, PageHeader, SearchField, TutorGrid } from '../../ui';
+import { Button, Dropdown, EmptyState, ErrorState, FilterMenu, PageHeader, SearchField, TutorGrid } from '../../ui';
 
 const SUBJECTS = subjects.filter((s) => s !== 'Другой предмет');
 const SORTS = [{ value: 'recommended', label: 'Рекомендуемые' }, { value: 'price_asc', label: 'Сначала дешевле' }, { value: 'price_desc', label: 'Сначала дороже' }] as const;
@@ -83,7 +83,6 @@ export default function CatalogPage() {
           />
           <Dropdown label="Сортировка" icon="sort" value={filter.sort ?? 'recommended'} options={SORTS.map((s) => ({ ...s }))} onChange={(v) => set({ sort: (v ?? 'recommended') as TutorFilter['sort'] })} align="right" fixedLabel />
         </div>
-        <AppliedFilters active={filterCount > 0} filter={filter} onRemove={(patch) => set(patch)} onClear={clearFilters} />
       </search>
 
       <section className="trh-sec" aria-label="Преподаватели" aria-busy={loading}>
@@ -108,20 +107,4 @@ export default function CatalogPage() {
 function CatalogSearch({ query, onSearch }: { query: string; onSearch: (query: string) => void }) {
   const [input, setInput] = useState(query);
   return <SearchField value={input} onChange={setInput} onSubmit={onSearch} label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет или имя" submitLabel="Найти" />;
-}
-
-/** Применённые фильтры капсулами: каждый снимается отдельно. */
-function AppliedFilters({ active, filter, onRemove, onClear }: { active: boolean; filter: TutorFilter; onRemove: (patch: Partial<TutorFilter>) => void; onClear: () => void }) {
-  const chips: { key: string; label: string; patch: Partial<TutorFilter> }[] = [];
-  if (filter.subject) chips.push({ key: 'subject', label: filter.subject, patch: { subject: undefined } });
-  if (filter.hasIntro) chips.push({ key: 'intro', label: 'Бесплатное знакомство', patch: { hasIntro: undefined } });
-  if (!active) return null;
-  return (
-    <ul className="trh-applied" aria-label="Выбранные фильтры">
-      {chips.map((c) => (
-        <li key={c.key}><button type="button" className="trh-applied-chip" onClick={() => onRemove(c.patch)} aria-label={`Убрать фильтр: ${c.label}`}>{c.label}<Icon name="x" /></button></li>
-      ))}
-      <li><button type="button" className="trh-applied-clear" onClick={onClear}>Сбросить все</button></li>
-    </ul>
-  );
 }

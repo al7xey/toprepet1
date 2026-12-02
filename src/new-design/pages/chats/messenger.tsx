@@ -7,11 +7,10 @@ import { useSession } from '../../api/session';
 import type { Conversation, Message, Role } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { timeLabel } from '../../lib/format';
-import { Avatar, BackLink, Button, Checkbox, ConfirmDialog, EmptyState, FormError, Icon, IconButton, Modal, OptionChips, PageHeader, Rows, SearchField, useToast, UnreadDot } from '../../ui';
+import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, FormError, Icon, IconButton, PageHeader, Rows, SearchField, useToast, UnreadDot } from '../../ui';
 
 type Side = Extract<Role, 'student' | 'tutor'>;
 
-const REASONS = ['Спам или реклама', 'Просит общаться вне сервиса', 'Грубость или оскорбления', 'Другое'];
 const LIST_POLL_MS = 10_000;
 const THREAD_POLL_MS = 5_000;
 
@@ -47,19 +46,25 @@ export function Messenger({ role }: { role: Side }) {
   const all = chats.data ?? [];
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
+  useLayoutEffect(() => {
+    if (!id) return;
+    const root = document.documentElement;
+    root.classList.add('trk-conversation-open');
+    return () => { root.classList.remove('trk-conversation-open'); };
+  }, [id]);
   const list = all.filter((c) => !q || c.peerName.toLowerCase().includes(q) || (c.lastMessage ?? '').toLowerCase().includes(q));
   return (
     <AppLayout role={role} chat={id ? 'thread' : 'list'}>
       <div className={`tg${id ? ' open' : ''}`}>
         <aside className="tg-list" aria-label="Диалоги">
-          <PageHeader title="Сообщения" back={!id && profileBack ? { to: profileBack, label: 'Профиль' } : undefined} />
-          {chats.error && <FormError error={chats.error} />}
-          {chats.loading && !chats.data && <p className="muted tg-pad">Загружаем…</p>}
-          {all.length > 0 && (
+          <div className="tg-list-head">
+            <PageHeader title="Сообщения" back={!id && profileBack ? { to: profileBack, label: 'Профиль' } : undefined} />
             <div className="tg-tools">
               <SearchField value={query} onChange={setQuery} label="Поиск по сообщениям" placeholder="Поиск по имени или тексту" />
             </div>
-          )}
+          </div>
+          {chats.error && <FormError error={chats.error} />}
+          {chats.loading && !chats.data && <p className="muted tg-pad">Загружаем…</p>}
           {chats.data && all.length > 0 && list.length === 0 && <p className="muted tg-pad">Диалоги не найдены.</p>}
           {chats.data && all.length === 0 && (
             <div className="tg-pad">
@@ -70,20 +75,26 @@ export function Messenger({ role }: { role: Side }) {
           )}
           <nav className="tg-rows">
             {list.map((c) => (
-              <NavLink key={c.id} to={`${base}/${c.id}`} className={({ isActive }) => `tg-row${isActive ? ' on' : ''}`}>
-                <Avatar name={c.peerName} photo={c.peerPhoto} size={52} />
-                <span className="tg-row-text">
-                  <b>{c.peerName}</b>
-                  <span>{c.lastMessage || 'Диалог пока пуст'}</span>
-                </span>
-                {c.updatedAt && <time className="tg-row-time" dateTime={c.updatedAt}>{rowTime(c.updatedAt)}</time>}
-                {c.unread > 0 && <UnreadDot label="Непрочитано" />}
-              </NavLink>
+              <div key={c.id} className={`tg-row${c.id === id ? ' on' : ''}`}>
+                {role === 'student' && c.tutorId ? (
+                  <Link className="tg-row-avatar" to={`/teachers/${c.tutorId}/`} state={{ back: base }} aria-label={`Анкета: ${c.peerName}`}>
+                    <Avatar name={c.peerName} photo={c.peerPhoto} size={52} />
+                  </Link>
+                ) : <Avatar name={c.peerName} photo={c.peerPhoto} size={52} />}
+                <NavLink className="tg-row-link" to={`${base}/${c.id}`}>
+                  <span className="tg-row-text">
+                    <b>{c.peerName}</b>
+                    <span>{c.lastMessage || 'Диалог пока пуст'}</span>
+                  </span>
+                  {c.updatedAt && <time className="tg-row-time" dateTime={c.updatedAt}>{rowTime(c.updatedAt)}</time>}
+                  {c.unread > 0 && <UnreadDot label="Непрочитано" />}
+                </NavLink>
+              </div>
             ))}
           </nav>
         </aside>
         <section className="tg-main">
-          {id ? <Dialog key={id} id={id} role={role} base={base} onRead={reloadChats} /> : (
+          {id ? <Dialog key={id} id={id} role={role} base={base} initial={all.find((c) => c.id === id)} onRead={reloadChats} /> : (
             <div className="tg-placeholder"><Icon name="chat" /><span>Выберите диалог слева</span></div>
           )}
         </section>
@@ -92,8 +103,14 @@ export function Messenger({ role }: { role: Side }) {
   );
 }
 
-function Dialog({ id, role, base, onRead }: { id: string; role: Side; base: string; onRead: () => void }) {
-  const conversation = useQuery(`chat-${id}`, () => api.getConversation(id));
+function Dialog({ id, role, base, initial, onRead }: { id: string; role: Side; base: string; initial?: Conversation; onRead: () => void }) {
+  const conversation = useQuery(`chat-${id}`, () => api.getConversation(id), initial);
+  const c = conversation.data ?? initial;
+  const tutorId = role === 'student' ? c?.tutorId : undefined;
+  const tutor = useQuery(tutorId ? `chat-peer-${tutorId}` : null, () => api.getTutor(tutorId!));
+  const subjects = tutor.data?.subjects?.join(' · ') || tutor.data?.cardSubjects;
+  const profile = tutorId ? `/teachers/${tutorId}/` : undefined;
+  const profileState = { back: `${base}/${id}` };
   const messages = useQuery(`messages-${id}`, () => api.listMessages(id));
   const [older, setOlder] = useState<Message[]>([]);
   const [hasOlder, setHasOlder] = useState(true);
@@ -127,25 +144,28 @@ function Dialog({ id, role, base, onRead }: { id: string; role: Side; base: stri
     setHasOlder(page.length === 100);
   });
   const list = [...new Map([...older, ...(messages.data ?? [])].map((m) => [m.id, m])).values()].sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
-  const c = conversation.data;
-  if (conversation.error && !c) return <div className="tg-placeholder"><span>{conversation.error}</span></div>;
-  if (!c) return <div className="tg-placeholder"><span className="muted">Открываем диалог…</span></div>;
+  if (!c) return (
+    <>
+      <header className="tg-head"><BackLink to={base} className="tg-back">Назад к списку</BackLink><b>Сообщения</b></header>
+      <div className="tg-placeholder">
+        <span>{conversation.error || 'Открываем диалог…'}</span>
+        {conversation.error && <Button variant="line" onClick={conversation.reload}>Повторить</Button>}
+      </div>
+    </>
+  );
   return (
     <>
       <header className="tg-head">
         <BackLink to={base} className="tg-back">Назад к списку</BackLink>
-        {role === 'student' ? (
-          <Link className="tg-peer" to={`/teachers/${c.tutorId}`} state={{ back: `${base}/${c.id}` }} aria-label={`Анкета: ${c.peerName}`}>
-            <span className="tg-head-text"><b>{c.peerName}</b><small>Репетитор</small></span>
+        {profile ? (
+          <Link className="tg-peer" to={profile} state={profileState} aria-label={`Анкета: ${c.peerName}`}>
+            <span className="tg-head-text"><b>{c.peerName}</b>{subjects && <small title={subjects}>{subjects}</small>}</span>
           </Link>
         ) : (
-          <span className="tg-peer">
-            <span className="tg-head-text"><b>{c.peerName}</b><small>Ученик</small></span>
-          </span>
+          <span className="tg-peer"><span className="tg-head-text"><b>{c.peerName}</b><small>Ученик</small></span></span>
         )}
-        <ReportButton conversation={c} onBlocked={() => conversation.reload()} />
-        {role === 'student'
-          ? <Link className="tg-peer-avatar" to={`/teachers/${c.tutorId}`} state={{ back: `${base}/${c.id}` }} aria-label={`Профиль: ${c.peerName}`}><Avatar name={c.peerName} photo={c.peerPhoto} size={44} /></Link>
+        {profile
+          ? <Link className="tg-peer-avatar" to={profile} state={profileState} aria-label={`Профиль: ${c.peerName}`}><Avatar name={c.peerName} photo={c.peerPhoto} size={44} /></Link>
           : <Avatar name={c.peerName} photo={c.peerPhoto} size={44} />}
       </header>
       {(messages.error || history.error || mark.error) && <FormError error={messages.error ?? history.error ?? mark.error} />}
@@ -204,7 +224,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
     return () => { document.removeEventListener('keydown', close); document.removeEventListener('pointerdown', close); window.removeEventListener('resize', close); };
   }, [menu]);
   const authorName = (m: Message) => (m.authorId === user?.id ? 'Вы' : conversation.peerName);
-  const doReply = (m: Message) => { setReply({ author: authorName(m), text: splitReply(m.text ?? '').body || 'Фото' }); setMenu(null); input.current?.focus(); };
+  const doReply = (m: Message) => { setReply({ author: authorName(m), text: splitReply(m.text ?? '').body || 'Фото' }); setMenu(null); input.current?.focus({ preventScroll: true }); };
   const doCopy = (m: Message) => { void navigator.clipboard?.writeText(splitReply(m.text ?? '').body).then(() => toast('Текст скопирован'), () => toast('Не удалось скопировать')); setMenu(null); };
   const doRemove = async (m: Message) => {
     setMenu(null);
@@ -221,6 +241,8 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
   });
 
   const preservingScroll = useRef(false);
+  const followLatest = useRef(true);
+  const latestMessage = list.at(-1)?.id;
   const previousPage = async () => {
     const node = scroller.current;
     if (!node) return;
@@ -230,22 +252,42 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
     requestAnimationFrame(() => { node.scrollTop = top + node.scrollHeight - height; preservingScroll.current = false; });
   };
   useLayoutEffect(() => {
-    if (preservingScroll.current) return;
+    if (preservingScroll.current || !followLatest.current) return;
     const node = scroller.current;
     if (node) node.scrollTop = node.scrollHeight;
-  }, [list.length]);
+  }, [list.length, latestMessage]);
 
-  // экранная клавиатура уменьшает видимую область: держим поле ввода над ней
+  // The keyboard may shrink and offset the visual viewport on iOS.
+  // Ignore normal visual viewport scrolling so it cannot move the composer.
   useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const root = document.documentElement;
-    const update = () => { root.style.setProperty('--vvh', `${vv.height}px`); root.style.setProperty('--vvt', `${vv.offsetTop}px`); };
-    update();
-    vv.addEventListener('resize', update);
-    vv.addEventListener('scroll', update);
-    return () => { vv.removeEventListener('resize', update); vv.removeEventListener('scroll', update); root.style.removeProperty('--vvh'); root.style.removeProperty('--vvt'); };
-  }, []);
+    const viewport = window.visualViewport;
+    const composer = input.current;
+    const frame = composer?.closest<HTMLElement>('.tg');
+    if (!viewport || !composer || !frame) return;
+    const update = () => {
+      const isTyping = document.activeElement === composer;
+      const keyboardOpen = isTyping && window.innerHeight - viewport.height > 100;
+      if (keyboardOpen) {
+        frame.style.setProperty('--chat-height', `${viewport.height}px`);
+        frame.style.setProperty('--chat-top', `${viewport.offsetTop}px`);
+      } else {
+        frame.style.removeProperty('--chat-height');
+        frame.style.removeProperty('--chat-top');
+      }
+    };
+    viewport.addEventListener('resize', update);
+    viewport.addEventListener('scroll', update);
+    composer.addEventListener('focus', update);
+    composer.addEventListener('blur', update);
+    return () => {
+      viewport.removeEventListener('resize', update);
+      viewport.removeEventListener('scroll', update);
+      composer.removeEventListener('focus', update);
+      composer.removeEventListener('blur', update);
+      frame.style.removeProperty('--chat-height');
+      frame.style.removeProperty('--chat-top');
+    };
+  }, [conversation.blocked]);
   const grow = () => {
     const node = input.current;
     if (!node) return;
@@ -259,12 +301,12 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
     if (!value || send.pending) return;
     const quote = reply ? `${REPLY}${reply.author}: ${reply.text.replace(/\s+/g, ' ').slice(0, 90)}\n` : '';
     const sent = await send.run(quote + value);
-    if (sent) { setText(''); setReply(null); onSent(sent); input.current?.focus(); }
+    if (sent) { followLatest.current = true; setText(''); setReply(null); onSent(sent); input.current?.focus({ preventScroll: true }); }
   };
   const pickPhoto = async (file: File | undefined) => {
     if (!file) return;
     const sent = await sendPhoto.run(file);
-    if (sent) { setText(''); onSent(sent); }
+    if (sent) { followLatest.current = true; setText(''); onSent(sent); }
     if (fileInput.current) fileInput.current.value = '';
   };
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -274,7 +316,10 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
 
   return (
     <>
-      <div className="tg-thread" ref={scroller} aria-live="polite">
+      <div className="tg-thread" ref={scroller} aria-live="polite" onScroll={(event) => {
+        const node = event.currentTarget;
+        followLatest.current = node.scrollHeight - node.clientHeight - node.scrollTop < 80;
+      }}>
         {older && <Button variant="line" size="s" loading={loadingOlder} onClick={() => void previousPage()}>Предыдущие сообщения</Button>}
         {loading && <p className="muted tg-note">Загружаем сообщения…</p>}
         {!loading && list.length === 0 && <p className="tg-note">Напишите первое сообщение: представьтесь и расскажите, чем нужна помощь.</p>}
@@ -351,28 +396,6 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
           </div>
         </form>
       )}
-    </>
-  );
-}
-
-function ReportButton({ conversation, onBlocked }: { conversation: Conversation; onBlocked: () => void }) {
-  const toast = useToast();
-  const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState<string | null>(null);
-  const [block, setBlock] = useState(true);
-  const report = useMutation(async (input: { reason: string; block: boolean }) => { await api.reportConversation(conversation.id, input.reason, input.block); return true; });
-  const submit = async () => {
-    if (!reason) return;
-    if (await report.run({ reason, block })) { setOpen(false); toast('Жалоба отправлена'); if (block) onBlocked(); }
-  };
-  return (
-    <>
-      <IconButton icon="more" label="Пожаловаться" onClick={() => setOpen(true)} />
-      <Modal open={open} onClose={() => setOpen(false)} title="Жалоба на диалог" footer={<><Button variant="fill" onClick={() => setOpen(false)}>Отмена</Button><Button onClick={submit} disabled={!reason} loading={report.pending}>Отправить</Button></>}>
-        <OptionChips options={REASONS} value={reason} onChange={setReason} label="Что не так" />
-        <Checkbox checked={block} onChange={setBlock}>Заблокировать диалог</Checkbox>
-        <FormError error={report.error} />
-      </Modal>
     </>
   );
 }

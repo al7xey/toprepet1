@@ -9,6 +9,7 @@ test('фильтры: клавиатура остаётся в окне, Escape 
   const dialog = page.getByRole('dialog', { name: 'Фильтры' });
   await expect(dialog).toBeVisible();
   await expect(page.locator('dialog:modal')).toHaveCount(1);
+  await expect(dialog.getByRole('button', { name: 'Сбросить', exact: true })).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Показать', exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
   const originalViewport = page.viewportSize();
@@ -53,9 +54,11 @@ test('фильтры сохраняют черновик только по кн�
   await dialog.getByRole('button', { name: 'Показать', exact: true }).click();
   await expect(page).toHaveURL(/subject=.*priceMax=3500/);
   await expect(trigger).toHaveAccessibleName('Фильтры: 2');
+  await expect(page.getByRole('list', { name: 'Выбранные фильтры' })).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await trigger.click();
   await dialog.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Сбросить', exact: true })).toHaveCount(0);
   await expect(page).toHaveURL(/priceMax=3500/);
   await dialog.getByRole('button', { name: 'Показать', exact: true }).click();
   await expect(page).not.toHaveURL(/subject=|priceMax=/);

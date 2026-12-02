@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api';
 import { useMutation } from '../api/hooks';
 import type { Card as PayCard, Lesson, Role, Slot, Tutor } from '../api/types';
-import { count, dayLabel, minutes, rub, timeLabel, until, whenLabel } from '../lib/format';
+import { dayLabel, minutes, rub, timeLabel, until, whenLabel } from '../lib/format';
 import { useNow } from '../lib/useNow';
 import { Icon } from './icon';
 import { Modal } from './overlay';
@@ -15,8 +15,7 @@ import { Button, FormError, Note, onChoiceTabKey, Person, Status, TextField, typ
 export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick<Tutor, 'id' | 'name' | 'photo' | 'photoSrcSet' | 'subjects' | 'cardSubjects' | 'studentPrice' | 'rating' | 'reviewsCount'> }) {
   const { pathname, search } = useLocation();
   const back = /^\/teachers\/?$/.test(pathname) ? pathname + search : undefined;
-  const hasReviews = tutor.reviewsCount > 0;
-  const rating = hasReviews && tutor.rating != null
+  const rating = tutor.reviewsCount > 0 && tutor.rating != null
     ? tutor.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
     : null;
 
@@ -36,13 +35,12 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick
         </span>
         <span className="trh-price" aria-label={`От ${rub(tutor.studentPrice)} за урок`}><span>от</span> {rub(tutor.studentPrice)}</span>
         <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
-        {hasReviews && (
-          <span className="trh-card-reviews">
-            {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}>{rating}<Icon name="star" size={12} /></span>}
-            <span>{count(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>
-          </span>
-        )}
       </span>
+      {rating && (
+        <span className="trh-card-reviews">
+          <span className="rt" aria-label={`Оценка ${rating} из 5`}>{rating}<Icon name="star" size={12} /></span>
+        </span>
+      )}
     </Link>
   );
 }

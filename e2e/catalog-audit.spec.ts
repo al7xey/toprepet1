@@ -67,7 +67,7 @@ test('длинные данные анкеты не создают горизо�
     const card = page.locator('a.tc').first();
     await expect(card).toContainText('А'.repeat(100));
     const name = card.locator('.trh-tutor-name');
-    await expect(card.locator('.rt')).toHaveText('4,9');
+    await expect(card.locator('.trh-card-reviews')).toHaveText('4,9');
     await expect(name).toHaveAttribute('title', 'А'.repeat(100));
     const layout = await card.evaluate((element) => {
       const subject = element.querySelector<HTMLElement>('.tutor-card-subject')!;
@@ -79,7 +79,7 @@ test('длинные данные анкеты не создают горизо�
       return {
         subjectFirst: subject.offsetTop < name.offsetTop,
         nameFits: name.getBoundingClientRect().right <= element.getBoundingClientRect().right,
-        reviewsOnRight: reviewsBox.right <= element.getBoundingClientRect().right && reviewsBox.bottom < priceBox.top && reviewsBox.right > priceBox.left,
+        reviewsOnRight: reviewsBox.right <= element.getBoundingClientRect().right && reviewsBox.top - element.getBoundingClientRect().top <= 12 && reviewsBox.right > priceBox.left,
       };
     });
     expect(layout).toEqual({ subjectFirst: true, nameFits: true, reviewsOnRight: true });

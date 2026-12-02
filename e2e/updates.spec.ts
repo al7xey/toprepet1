@@ -45,7 +45,9 @@ test('из диалога имя и фото ведут на анкету, ст�
   await page.goto('/me/chats/new?tutor=english');
   await expect(page).toHaveURL(/\/me\/chats\/(?!new)[^/?]+$/);
   const chatUrl = page.url();
-  await page.locator('a.tg-peer').click();
+  await expect(page.locator('.tg-head-text small')).toHaveText('Английский · История');
+  await expect(page.getByRole('button', { name: 'Пожаловаться', exact: true })).toHaveCount(0);
+  await page.locator('a.tg-peer-avatar').click();
   await expect(page).toHaveURL(/\/teachers\/english/);
   await page.getByRole('link', { name: /К сообщениям/ }).or(page.getByRole('button', { name: /Назад/ })).first().click();
   await expect(page).toHaveURL(chatUrl);

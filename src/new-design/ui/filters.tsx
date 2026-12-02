@@ -101,6 +101,8 @@ export function FilterMenu({ value, options, count, onApply }: {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
   const valid = validPriceRange(draft.priceMin, draft.priceMax);
+  const canReset = Boolean(draft.subject || draft.hasIntro || draft.priceMin !== null || draft.priceMax !== null);
+  const pointerReturn = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -114,11 +116,15 @@ export function FilterMenu({ value, options, count, onApply }: {
     return () => {
       element.close();
       document.documentElement.style.overflow = overflowBefore;
-      if (previous?.isConnected) previous.focus({ preventScroll: true });
+      if (previous?.isConnected) {
+        previous.toggleAttribute('data-pointer-return', pointerReturn.current);
+        previous.focus({ preventScroll: true });
+      }
     };
   }, [open]);
   const page = open && (
     <dialog ref={dialog} className="trh-fpage" aria-modal="true" aria-label="Фильтры" onCancel={(event) => { event.preventDefault(); setOpen(false); }} onKeyDown={(event) => {
+      pointerReturn.current = false;
       if (event.key !== 'Tab') return;
       const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('button,input,select,textarea,a[href],[tabindex]')]
         .filter((node) => node.tabIndex >= 0 && !node.matches(':disabled') && node.getClientRects().length > 0);
@@ -154,14 +160,20 @@ export function FilterMenu({ value, options, count, onApply }: {
         </div>
       </div>
       <div className="trh-fpage-foot">
-        <button type="button" className="btn btn-line btn-lg" onClick={() => setDraft(emptyFilters)}>Сбросить</button>
+        {canReset && <button type="button" className="btn btn-line btn-lg" onClick={() => {
+          dialog.current?.querySelector<HTMLButtonElement>('.trh-fpage-head button')?.focus();
+          setDraft(emptyFilters);
+        }}>Сбросить</button>}
         <button type="button" className="btn btn-primary btn-lg" disabled={!valid} onClick={() => { onApply(draft); setOpen(false); }}>Показать</button>
       </div>
     </dialog>
   );
   return (
     <>
-      <button ref={trigger} type="button" className="chipf trh-filters trh-filter-trigger" aria-label={count ? `Фильтры: ${count}` : 'Фильтры'} aria-haspopup="dialog" aria-expanded={open} onClick={() => { setDraft(value); setOpen(true); }}>
+      <button ref={trigger} type="button" className="chipf trh-filters trh-filter-trigger" aria-label={count ? `Фильтры: ${count}` : 'Фильтры'} aria-haspopup="dialog" aria-expanded={open}
+        onBlur={(event) => event.currentTarget.removeAttribute('data-pointer-return')}
+        onKeyDown={(event) => event.currentTarget.removeAttribute('data-pointer-return')}
+        onClick={(event) => { pointerReturn.current = event.detail > 0; setDraft(value); setOpen(true); }}>
         Фильтры<Icon name="filter" />{count > 0 && <span className="trh-filter-count" aria-hidden="true">{count}</span>}
       </button>
       {page && createPortal(page, document.querySelector('.tr') ?? document.body)}
