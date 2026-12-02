@@ -43,13 +43,14 @@ test.describe('репетитор и администратор', () => {
     await expect(page).toHaveURL(/\/tutor\/profile$/);
     await logout(page);
 
-    // администратор публикует анкету
+    // Администратор видит уже опубликованную анкету.
     await login(page, 'admin');
     await page.goto('/admin/profiles');
-    await expect(page.getByText('Ирина Тестова').first()).toBeVisible();
-    await page.getByRole('button', { name: 'Оставить анкету' }).first().click();
-    // Published profiles can remain in this queue while their documents await review.
-    await expect(page.getByText('Ирина Тестова', { exact: true })).toBeVisible();
+    const entry = page.getByRole('button', { name: 'Открыть анкету: Ирина Тестова' });
+    await expect(entry).toContainText('В каталоге');
+    await entry.click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Оставить в каталоге' })).toBeVisible();
     await logout(page);
 
     // анкета появилась в каталоге

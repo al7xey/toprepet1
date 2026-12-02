@@ -31,7 +31,7 @@ test('нижняя панель: пилюлю можно тянуть, откр�
   });
   const restingIndicator = await indicator();
   expect(restingIndicator).toMatchObject({ lens: 'none' });
-  await expect(bar).toHaveCSS('box-shadow', 'none');
+  const restingShadow = await bar.evaluate((node) => getComputedStyle(node).boxShadow);
   const restingBar = await bar.boundingBox();
   const from = await tabs.nth(2).boundingBox();
   const to = await tabs.nth(3).boundingBox();
@@ -40,6 +40,7 @@ test('нижняя панель: пилюлю можно тянуть, откр�
   await page.mouse.down();
   // Индикатор сохраняет размер во время жеста, страница открывается при отпускании.
   await expect(bar).toHaveClass(/press/);
+  await expect(bar).toHaveCSS('box-shadow', restingShadow);
   expect(await indicator()).toEqual(restingIndicator);
   expect(await bar.boundingBox()).toEqual(restingBar);
   await page.mouse.move(to.x + to.width / 2, from.y + from.height / 2, { steps: 12 });

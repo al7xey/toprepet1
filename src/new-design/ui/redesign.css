@@ -752,12 +752,12 @@
 /* Search text, icon and action share a single vertical centre. */
 .tr.tr .search.trk-search { display: flex; align-items: center; gap: 10px; }
 .tr.tr .search.trk-search .trh-search-input {
-  display: block; align-self: center; height: 32px; min-height: 0;
-  box-sizing: border-box; padding: 0; margin: 0; line-height: 32px;
+  display: block; align-self: center; height: 40px; min-height: 0;
+  box-sizing: border-box; padding: 0; margin: 0; line-height: 40px;
   appearance: none; -webkit-appearance: none;
 }
 .tr.tr .search.trk-search > .i { flex: 0 0 22px; }
-.tr .trk-search-clear { flex: 0 0 28px; width: 28px; height: 28px; margin: 0; }
+.tr .trk-search-clear { flex: 0 0 40px; width: 40px; height: 40px; margin: 0; }
 .tr .tg-list > .trk-pagehead { margin-bottom: 24px; }
 .tr .tg-tools { padding-top: 0; }
 .tr .trk-book-done-heading { display: grid; gap: 12px; }
