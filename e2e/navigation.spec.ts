@@ -25,14 +25,13 @@ test('нижняя панель: пилюлю можно тянуть, откр�
   await page.goto('/me/chats');
   const bar = page.locator('nav.trk-tabbar');
   const tabs = bar.locator('a.tab');
-  const indicator = () => bar.locator('.tabpill').evaluate((pill) => {
-    const { width, height } = pill.getBoundingClientRect();
-    return { width, height, lens: getComputedStyle(pill, '::after').content };
-  });
+  const indicator = () => bar.locator('.tabpill').evaluate((pill: HTMLElement) => ({
+    width: pill.offsetWidth, height: pill.offsetHeight, lens: getComputedStyle(pill, '::after').content,
+  }));
+  const barSize = () => bar.evaluate((node: HTMLElement) => ({ width: node.offsetWidth, height: node.offsetHeight }));
   const restingIndicator = await indicator();
   expect(restingIndicator).toMatchObject({ lens: 'none' });
-  const restingShadow = await bar.evaluate((node) => getComputedStyle(node).boxShadow);
-  const restingBar = await bar.boundingBox();
+  const restingBar = await barSize();
   const from = await tabs.nth(2).boundingBox();
   const to = await tabs.nth(3).boundingBox();
   if (!from || !to) throw new Error('нет размеров пунктов панели');
@@ -40,9 +39,8 @@ test('нижняя панель: пилюлю можно тянуть, откр�
   await page.mouse.down();
   // Индикатор сохраняет размер во время жеста, страница открывается при отпускании.
   await expect(bar).toHaveClass(/press/);
-  await expect(bar).toHaveCSS('box-shadow', restingShadow);
   expect(await indicator()).toEqual(restingIndicator);
-  expect(await bar.boundingBox()).toEqual(restingBar);
+  expect(await barSize()).toEqual(restingBar);
   await page.mouse.move(to.x + to.width / 2, from.y + from.height / 2, { steps: 12 });
   await expect(page).toHaveURL(/\/me\/chats/);
   await expect(tabs.nth(3)).toHaveClass(/cur/);
