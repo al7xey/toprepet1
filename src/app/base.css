@@ -12,6 +12,9 @@
   --accent: #f26a2e;
   --accent-hover: #f7874f;
   --surface: #fff;
+  --action-min-height: 44px;
+  --action-font: 700 15px/1.2 'Manrope Variable', Arial, sans-serif;
+  --action-padding: 6px 14px;
   --line: #f0e2d8;
 }
 * { box-sizing: border-box; }

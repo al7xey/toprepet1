@@ -22,7 +22,7 @@ async function check(page: import('@playwright/test').Page, url: string) {
 }
 
 test.describe('качество: доступность и вёрстка', () => {
-  test('белые кнопки и белые подписи на оранжевых кнопках и ценах', async ({ page }) => {
+  test('белые кнопки, яркий акцент и единый размер действий', async ({ page }) => {
     const white = 'rgb(255, 255, 255)';
     const orange = 'rgb(242, 106, 46)';
     await page.goto('/');
@@ -32,6 +32,19 @@ test.describe('качество: доступность и вёрстка', () =
     await expect(request).toHaveCSS('background-color', orange);
     await expect(request).toHaveCSS('color', white);
     await expect(catalog).toHaveCSS('background-color', white);
+    const expectActionSize = async (control: import('@playwright/test').Locator) => {
+      await expect(control).toHaveCSS('height', '44px');
+      await expect(control).toHaveCSS('font-size', '15px');
+      await expect(control).toHaveCSS('font-weight', '700');
+    };
+    for (const control of [page.locator('.trh-actions .btn'), request, catalog]) {
+      await expectActionSize(control);
+    }
+    if (isPhone(page)) {
+      const rowWidth = await hero.locator('.trh-hero-btns').evaluate((row) => row.clientWidth);
+      await expect(request).toHaveCSS('width', `${rowWidth}px`);
+      await expect(catalog).toHaveCSS('width', `${rowWidth}px`);
+    }
 
     await page.goto('/teachers/');
     const price = page.locator('a.tutor-card .trh-price').first();
@@ -40,12 +53,20 @@ test.describe('качество: доступность и вёрстка', () =
     await expect(price.locator('span')).toHaveCSS('color', white);
     const filter = page.getByRole('button', { name: 'Фильтры', exact: true });
     await expect(filter).toHaveCSS('background-color', white);
-    await expect(page.locator('summary[title="Сортировка"]')).toHaveCSS('background-color', white);
+    const sort = page.locator('summary[title="Сортировка"]');
+    await expect(sort).toHaveCSS('background-color', white);
+    for (const control of [filter, sort, page.getByRole('button', { name: 'Найти', exact: true })]) {
+      await expectActionSize(control);
+    }
     await filter.click();
     const dialog = page.getByRole('dialog', { name: 'Фильтры' });
     await dialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
-    await expect(dialog.getByRole('button', { name: 'Сбросить', exact: true })).toHaveCSS('background-color', white);
-    await expect(dialog.getByRole('button', { name: 'Показать', exact: true })).toHaveCSS('color', white);
+    const reset = dialog.getByRole('button', { name: 'Сбросить', exact: true });
+    const apply = dialog.getByRole('button', { name: 'Показать', exact: true });
+    await expect(reset).toHaveCSS('background-color', white);
+    await expect(apply).toHaveCSS('color', white);
+    await expectActionSize(reset);
+    await expectActionSize(apply);
   });
 
   test('гостевые страницы: 0 нарушений axe, нет горизонтальной прокрутки', async ({ page }) => {

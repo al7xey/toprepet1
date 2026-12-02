@@ -20,13 +20,6 @@
   }
 }
 
-@media (min-width: 761px) and (max-width: 1000px) {
-  .tr .trh-hero-btns > .btn {
-    --tr-button-label: 16px;
-    --tr-action-padding: 8px 12px;
-  }
-}
-
 /* Isolate the horizontally scrolling showcase. */
 .tr .trh-teachers {
   isolation: isolate;

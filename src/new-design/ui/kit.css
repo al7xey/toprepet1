@@ -1013,9 +1013,6 @@ html{overflow-y:scroll}
 /* Shared scale for actions and page headings. */
 .tr {
   --tr-button-label: 16px;
-  --tr-button-height: 48px;
-  --tr-button-small: 44px;
-  --tr-button-large: 52px;
   --tr-page-title: 34px;
   --tr-section-title: 26px;
 }
@@ -1027,18 +1024,6 @@ html{overflow-y:scroll}
 .tr .trh-pf-text,
 .tr .trh-pf-intro { font-size: 16px; line-height: 1.6; }
 
-.tr .btn.btn-s { --tr-action-height: var(--tr-button-small); --tr-action-padding: 0 14px; }
-.tr .btn.btn-lg { --tr-action-height: var(--tr-button-large); --tr-action-padding: 8px 18px; }
-.tr :is(.btn:not(.btn-icon), .hdr .btn:not(.btn-icon), main .btn:not(.btn-icon):not(.search .btn), .trk-modal-foot .btn, .trh-fpage-foot .btn) {
-  min-height: var(--tr-action-height, var(--tr-button-height));
-  height: auto;
-  padding: var(--tr-action-padding, 0 16px);
-  font-size: var(--tr-button-label);
-  line-height: 1.2;
-  font-weight: 700;
-  max-width: 100%;
-}
-.tr .trh-tools .search .btn { --tr-action-height: 44px; --tr-action-padding: 0 16px; }
 .tr .btn.btn-primary, .tr .btn.btn-primary:hover:not(:disabled) { background: var(--accent); }
 .tr .btn:not(.btn-block, .btn-icon) { justify-self: start; }
 
@@ -1052,7 +1037,6 @@ html{overflow-y:scroll}
   }
   .tr .trh-public-nav > .hdr .logo { justify-self: start; }
   .tr .trh-public-nav > .hdr .trh-actions { grid-column: 2; grid-row: 1; }
-  .tr .trh-public-nav > .hdr.surf:not(.m) .trh-actions .btn { min-height: 46px; padding-inline: 14px; }
   .tr .trh-public-nav > .hdr.surf:not(.m) .trh-burger {
     grid-column: 3;
     grid-row: 1;
@@ -1063,7 +1047,7 @@ html{overflow-y:scroll}
     margin-left: 0;
     border-radius: 50%;
   }
-  .tr .trh-pf-cta-slot { min-height: var(--tr-button-height); }
+  .tr .trh-pf-cta-slot { min-height: var(--action-min-height); }
   .tr .trh-pf-cta .btn { width: 100%; }
 }
 

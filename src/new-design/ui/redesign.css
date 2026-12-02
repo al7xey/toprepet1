@@ -12,17 +12,22 @@
 /* ---------- Общее: ссылки меню, фокус, текст в кнопках ---------- */
 .tr .hdr .trh-nav a { text-decoration: none !important; }
 .tr.tr .hdr .trh-nav a:is(.cur, :hover) { color: var(--accent-ink); }
-/* The bright orange action retains contrast with a bold 19px label. */
-.tr.tr .btn.btn-primary {
-  --tr-button-label: 19px;
-  color: #fff;
-}
+.tr.tr .btn.btn-primary { color: #fff; }
 .tr.tr .btn.btn-primary .i { --icon-ink: #fff; }
 .tr.tr .btn.btn-primary:not(:disabled),
 .tr.tr .btn.btn-primary:hover:not(:disabled) { background: var(--accent); }
 .tr :is(a, button, summary, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .tr :is(.btn, .chipf, .opt, .trk-tabs button, .slot, .date) { text-align: center; justify-content: center; }
-.tr .btn { white-space: normal; }
+/* Text actions share one scale even inside legacy headers, forms and sheets. */
+.tr .btn:not(.btn-icon),
+.tr .trh-filter-trigger {
+  min-height: var(--action-min-height) !important;
+  height: auto !important;
+  padding: var(--action-padding) !important;
+  font: var(--action-font) !important;
+  max-width: 100%;
+  white-space: normal;
+}
 
 /* Колокольчик с непрочитанным слегка качается (Bell button). */
 @media (prefers-reduced-motion: no-preference) {
@@ -540,13 +545,6 @@
   .tr .trk-settings-group .trk-cardtitle { font-size: 20px; }
 }
 
-/* Shared text size for all action buttons, including account and sign-in. */
-.tr.tr .hdr .trh-actions .btn {
-  font-size: var(--tr-button-label);
-  font-weight: 700;
-  line-height: 1.2;
-}
-.tr .btn.btn-lg { min-height: var(--tr-button-large); }
 @media (max-width: 760px) {
   .tr .trh-hero-btns { width: 100%; }
   .tr .trh-hero-btns > .btn,
@@ -804,10 +802,8 @@
 .tr.tr .trh-chips .trh-filter-trigger {
   display: inline-flex;
   width: auto;
-  min-height: 44px;
   gap: 6px;
-  padding-inline: 12px;
-  font-size: 14px;
+  white-space: nowrap;
   border-radius: 999px;
 }
 .tr .trh-filter-count {
