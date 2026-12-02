@@ -642,7 +642,7 @@
   background: var(--accent);
   color: #fff;
   font-size: 19px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -661,7 +661,7 @@
   font-size: 11px;
   line-height: 1.2;
 }
-.tr .tutor-card .rt { display: inline-flex; align-items: center; gap: 3px; font-weight: 800; }
+.tr .tutor-card .rt { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; }
 .tr .tutor-card .rt .i { --icon-ink: var(--accent); }
 .tr .tutor-card-extra-mobile { display: none; }
 @container (max-width: 210px) {
