@@ -25,7 +25,6 @@ export default function MyTutorsPage() {
     <AppLayout role="student">
       <PageHeader
         title="Мои репетиторы"
-        back={{ to: '/me/account', label: 'Профиль' }}
       />
       {saved.data?.length ? <Section title="Сохранённые репетиторы" reveal={false}><TutorGrid tutors={saved.data} /></Section> : null}
       <QueryView

@@ -34,6 +34,11 @@
 
 .tr .p-home-steps { scroll-margin-block-start: calc(92px + env(safe-area-inset-top)); }
 .tr .p-home-steps .trh-steps { display: grid; gap: 24px; }
+.tr .p-home-steps .trh-steps > li { min-height: 0; }
+.tr .p-home-steps .trh-steps > li:not(:last-child)::before { bottom: -16px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tr.tr .p-home-steps .trh-steps > li[data-step-visible] > i { animation-delay: calc(var(--i) * 55ms); }
+}
 .tr .p-home-trust-panel,
 .tr .p-home-request {
   padding: clamp(24px, 4vw, 48px);

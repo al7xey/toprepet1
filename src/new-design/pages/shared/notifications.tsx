@@ -43,7 +43,7 @@ export default function NotificationsPage() {
               const body = (
                 <>
                   <span className="trk-note-ic"><Icon name={ICON[n.kind]} /></span>
-                  <span className="trk-note-text"><b>{n.title}{!n.read && <><UnreadDot /><span className="trk-sr">, непрочитанное</span></>}</b><span>{n.text}</span><small>{ago(n.at)}</small></span>
+                  <span className="trk-note-text"><b>{n.title}{!n.read && <UnreadDot label="Непрочитанное" />}</b><span>{n.text}</span><small>{ago(n.at)}</small></span>
                 </>
               );
               return <Card key={n.id} pad="sm">{n.link ? <Link className="trk-note-row" to={n.link} state={{ from: pathname }} onClick={() => open(n)}>{body}</Link> : <div className="trk-note-row">{body}</div>}</Card>;

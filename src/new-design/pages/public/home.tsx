@@ -35,7 +35,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <Section title="Как всё устроено" id="how" className="p-home-steps">
+      <Section title="Как всё устроено" id="how" className="p-home-steps" reveal={false}>
         <Steps items={HOW_STEPS} revealOnScroll />
       </Section>
 
@@ -47,7 +47,7 @@ export default function HomePage() {
         <TutorShowcase query={tutors} />
       </Section>
 
-      <Section title="Познакомьтесь до первого занятия" className="trh-intro">
+      <Section title="Познакомьтесь до первого занятия" className="trh-intro" reveal={false}>
         <ol className="g16">
           {([['target', 'Определим цель', 'Разберёмся, с чем нужна помощь.'], ['cal', 'Согласуем формат', 'Обсудим график и удобный темп.'], ['route', 'Составим план', 'Определим, с чего начать занятия.']] as const).map(([icon, title, text]) => (
             <li key={title} className="fr p-home-intro-step">

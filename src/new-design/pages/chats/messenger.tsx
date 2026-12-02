@@ -168,15 +168,30 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
   const [vanishing, setVanishing] = useState<string[]>([]);
   const menuRef = useRef<HTMLDivElement>(null);
   // долгое нажатие или правая кнопка мыши открывает меню сообщения, как в Telegram
-  const hold = useRef<number | null>(null);
-  const stopHold = () => { if (hold.current !== null) { window.clearTimeout(hold.current); hold.current = null; } };
+  const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const stopHold = () => {
+    if (hold.current) window.clearTimeout(hold.current.timer);
+    hold.current = null;
+  };
+  useEffect(() => stopHold, []);
   const openMenu = (m: Message, x: number, y: number) => {
     const w = 220; const h = 170;
     setMenu({ m, x: Math.max(8, Math.min(x, window.innerWidth - w - 8)), y: Math.max(8, Math.min(y, window.innerHeight - h - 8)) });
   };
   const holdProps = (m: Message) => ({
-    onPointerDown: (e: { clientX: number; clientY: number; pointerType: string }) => { if (e.pointerType === 'mouse') return; stopHold(); const { clientX, clientY } = e; hold.current = window.setTimeout(() => { hold.current = null; openMenu(m, clientX, clientY); }, 450); },
-    onPointerUp: stopHold, onPointerLeave: stopHold, onPointerCancel: stopHold, onPointerMove: stopHold,
+    onPointerDown: (event: { clientX: number; clientY: number; pointerType: string; isPrimary: boolean }) => {
+      if (!event.isPrimary || event.pointerType === 'mouse') return;
+      stopHold();
+      const { clientX: x, clientY: y } = event;
+      hold.current = { x, y, timer: window.setTimeout(() => { hold.current = null; openMenu(m, x, y); }, 450) };
+    },
+    onPointerUp: stopHold,
+    onPointerLeave: stopHold,
+    onPointerCancel: stopHold,
+    onPointerMove: (event: { clientX: number; clientY: number }) => {
+      const touch = hold.current;
+      if (touch && Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > 10) stopHold();
+    },
     onContextMenu: (e: { preventDefault: () => void; clientX: number; clientY: number }) => { e.preventDefault(); stopHold(); openMenu(m, e.clientX, e.clientY); },
   });
   useEffect(() => {
@@ -283,7 +298,12 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
                       </div>
                     ) : m.text && (() => { const { quote, body } = splitReply(m.text); return <span className="tg-text">{quote && <span className="tg-quote">{quote}</span>}{body}</span>; })()}
                     <small>{timeLabel(m.at)}{mine && <Icon name={m.read ? 'ticks' : 'tick'} />}</small>
-                    <button type="button" className="tg-msg-more" aria-label="Действия с сообщением" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu(m, r.left, r.bottom + 4); }}><Icon name="more" /></button>
+                    <button type="button" className="tg-msg-more" aria-label="Действия с сообщением" onKeyDown={(event) => {
+                      if (event.key === 'Delete' && mine) {
+                        event.preventDefault();
+                        setRemoving(m);
+                      }
+                    }} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu(m, r.left, r.bottom + 4); }}><Icon name="more" /></button>
                   </div>
                 )}
             </div>
@@ -291,7 +311,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
         })}
       </div>
       {menu && (
-        <div ref={menuRef} className="tg-menu lg-glass" role="menu" aria-label="Действия с сообщением" style={{ left: menu.x, top: menu.y }}>
+        <div ref={menuRef} className="tg-menu" role="menu" aria-label="Действия с сообщением" style={{ left: menu.x, top: menu.y }}>
           {!conversation.blocked && <button type="button" role="menuitem" onClick={() => doReply(menu.m)}><Icon name="quote" />Ответить</button>}
           {menu.m.text && <button type="button" role="menuitem" onClick={() => doCopy(menu.m)}><Icon name="copy" />Копировать</button>}
           {menu.m.authorId === user?.id && <button type="button" role="menuitem" className="danger" onClick={() => { setRemoving(menu.m); setMenu(null); }}><Icon name="trash" />Удалить</button>}

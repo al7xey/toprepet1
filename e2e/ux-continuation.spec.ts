@@ -23,10 +23,10 @@ test('сообщение удаляется с клавиатуры', async ({ p
   await page.getByRole('textbox', { name: 'Сообщение', exact: true }).fill('Проверка клавиатуры');
   await page.getByRole('button', { name: 'Отправить', exact: true }).click();
   const message = page.locator('.tg-msg.out').filter({ hasText: 'Проверка клавиатуры' });
-  const action = message.getByRole('button', { name: 'Удалить своё сообщение' });
+  const action = message.getByRole('button', { name: 'Действия с сообщением' });
   await action.focus();
   await expect.poll(() => action.evaluate((node) => getComputedStyle(node).opacity)).toBe('1');
-  await action.press('Enter');
+  await action.press('Delete');
   await page.getByRole('dialog').getByRole('button', { name: 'Удалить', exact: true }).press('Enter');
   await expect(message).toHaveCount(0);
   await expectNoHorizontalScroll(page);

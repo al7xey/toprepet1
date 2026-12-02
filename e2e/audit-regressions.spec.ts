@@ -5,21 +5,21 @@ for (const width of [768, 1024]) for (const role of ['student', 'tutor', 'admin'
   test(`меню ${role}: ${width}px без наложения`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await login(page, role);
-    const header = page.locator('.trk-app-hdr');
-    await expect(header).toBeVisible();
-    const hits = await header.locator('nav a').evaluateAll((links) => links.map((link) => {
+    const sidebar = page.getByRole('navigation', { name: 'Разделы кабинета', exact: true });
+    const main = page.locator('#main');
+    await expect(sidebar).toBeVisible();
+    await expect(main).toBeVisible();
+    const nav = await sidebar.boundingBox();
+    const content = await main.boundingBox();
+    expect(nav!.x + nav!.width).toBeLessThanOrEqual(content!.x);
+    const hits = await sidebar.locator('a').evaluateAll((links) => links.map((link) => {
       const r = link.getBoundingClientRect();
       return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('a') === link;
     }));
+    expect(hits.length).toBeGreaterThan(0);
     expect(hits.every(Boolean)).toBe(true);
-    const boxes = await header.evaluate((h) => ['.logo', 'nav', '.icons'].map((selector) => h.querySelector(selector)).filter((node): node is Element => node !== null).map((node) => {
-      const r = node.getBoundingClientRect();
-      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-    }));
-    const [logo, nav, icons] = boxes;
-    for (const control of [logo, icons].filter(Boolean)) expect(nav.right <= control.left || nav.left >= control.right || nav.bottom <= control.top || nav.top >= control.bottom).toBe(true);
     await expectNoHorizontalScroll(page);
-    if (role === 'tutor' && width === 768) await header.screenshot({ path: testInfo.outputPath('tablet-navigation.png') });
+    if (role === 'tutor' && width === 768) await sidebar.screenshot({ path: testInfo.outputPath('tablet-navigation.png') });
   });
 }
 

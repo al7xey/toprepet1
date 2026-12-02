@@ -88,10 +88,10 @@ test('профиль: сводка по заявкам, настройки от�
   await expect(page).not.toHaveURL(/\/me\/account/);
 });
 
-test('профиль: карточка с именем открывает настройки', async ({ page }) => {
+test('профиль: карандаш открывает редактирование личных данных', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/me/account');
-  await page.getByRole('link', { name: 'Настройки профиля' }).click();
+  await page.getByRole('link', { name: 'Изменить фото и личные данные' }).click();
   await expect(page).toHaveURL(/\/me\/account\/settings/);
 });
 

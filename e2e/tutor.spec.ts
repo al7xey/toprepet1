@@ -54,7 +54,8 @@ test.describe('репетитор и администратор', () => {
 
     // анкета появилась в каталоге
     await page.goto('/teachers/');
-    await page.getByRole('searchbox').or(page.locator('input[type=search], input.trh-search-input')).first().fill('Ирина');
+    await page.getByRole('searchbox').fill('Ирина');
+    await page.getByRole('searchbox').press('Enter');
     await expect(page.locator('a.tc', { hasText: 'Ирина' }).first()).toBeVisible();
   });
 

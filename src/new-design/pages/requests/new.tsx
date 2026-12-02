@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { subjects as allSubjects } from '../../../entities/lesson';
 import { api } from '../../api';
 import { useMutation } from '../../api/hooks';
+import { validPriceRange } from '../../ui/filters';
 import { AppLayout } from '../../layout/layouts';
 import { Button, Card, CardTitle, FormError, OptionChips, PageHeader, PriceRange, TextArea, TextField, WizardProgress, useToast } from '../../ui';
 
@@ -21,7 +22,7 @@ export function RequestWizard({ onDone, embedded }: { onDone: (id: string) => vo
   const [custom, setCustom] = useState('');
   const [level, setLevel] = useState<string | null>(null);
   const [goal, setGoal] = useState<string | null>(null);
-  const [budget, setBudget] = useState<[number, number]>([0, BUDGET_LIMIT]);
+  const [[budgetMin, budgetMax], setBudget] = useState<[number | null, number | null]>([null, null]);
   const publishing = useRef(false);
   const wrap = useRef<HTMLDivElement>(null);
   const [schedule, setSchedule] = useState<string[]>([]);
@@ -39,6 +40,7 @@ export function RequestWizard({ onDone, embedded }: { onDone: (id: string) => vo
       if (!goal) found.goal = 'Выберите цель';
     } else {
       if (!schedule.length) found.schedule = 'Выберите хотя бы одно удобное время';
+      if (!validPriceRange(budgetMin, budgetMax, BUDGET_LIMIT)) found.budget = 'Укажите суммы от 0 до 10 000 ₽. Нижняя граница не должна превышать верхнюю';
       if (!description.trim()) found.description = 'Опишите задачу';
     }
     setErrors(found);
@@ -48,8 +50,6 @@ export function RequestWizard({ onDone, embedded }: { onDone: (id: string) => vo
   const next = async () => {
     if (publishing.current || !check()) return;
     if (step === 1) { setStep(2); return; }
-    const budgetMin = budget[0] > 0 ? budget[0] : null;
-    const budgetMax = budget[1] < BUDGET_LIMIT ? budget[1] : null;
     publishing.current = true;
     const created = await create.run({
       subjects: picked.filter((s) => s !== OTHER), customSubject: hasOther ? custom.trim() : '',
@@ -106,7 +106,8 @@ export function RequestWizard({ onDone, embedded }: { onDone: (id: string) => vo
             <Card>
               <div className="trk-form">
                 <CardTitle>Бюджет за урок</CardTitle>
-                <PriceRange key={`${budget[0]}-${budget[1]}`} min={budget[0]} max={budget[1]} limit={BUDGET_LIMIT} label="Бюджет" onChange={(lo, hi) => setBudget([lo, hi])} />
+                <PriceRange min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" onChange={(lo, hi) => setBudget([lo, hi])} />
+                {errors.budget && <output className="trk-error">{errors.budget}</output>}
               </div>
             </Card>
             <div className="trk-account-wide">

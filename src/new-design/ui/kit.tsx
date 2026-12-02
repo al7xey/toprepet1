@@ -360,13 +360,16 @@ export function Tabs<T extends string>({ items, value, onChange, wide }: { items
         setOffset(null);
         if (!drag.moved) return;
         suppressClick.current = true;
+        const bounds = event.currentTarget.getBoundingClientRect();
         const dx = event.clientX - drag.x;
-        if (Math.abs(dx) < 24) return;
+        if (Math.abs(dx) < 24 || event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) return;
         const index = items.findIndex((item) => item.value === value);
         const next = items[index + (dx > 0 ? 1 : -1)];
         if (next) onChange(next.value);
       }}
       onPointerCancel={() => { gesture.current = null; setOffset(null); }}
+      onLostPointerCapture={() => { gesture.current = null; setOffset(null); }}
+      onPointerLeave={() => { if (!gesture.current?.moved) gesture.current = null; }}
       onClickCapture={(event) => {
         if (!suppressClick.current || event.detail === 0) return;
         suppressClick.current = false;

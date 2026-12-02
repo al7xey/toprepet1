@@ -2,23 +2,14 @@ import { expect, test } from '@playwright/test';
 import { login } from './helpers';
 
 test.describe('ученик', () => {
-  test('запись на урок с оплатой картой, затем отмена', async ({ page }) => {
+  test('демо-запись на урок с тестовой оплатой, затем отмена', async ({ page }) => {
     await login(page, 'student');
     await page.goto('/teachers/english/');
     await page.locator('.slot:not([disabled])').first().click();
     await page.getByRole('link', { name: 'Записаться' }).first().click();
     await expect(page).toHaveURL(/\/book\/english/);
-    await expect(page.getByText('Способ оплаты')).toBeVisible();
-    await page.waitForLoadState('networkidle');
+    await expect(page.getByText('В демо оплата тестовая. Деньги не списываются.')).toBeVisible();
 
-    // если у ученика нет карты, добавляем тестовую
-    if (await page.getByText('Карты пока нет').count()) {
-      await page.getByRole('button', { name: 'Добавить карту' }).first().click();
-      await page.locator('input[autocomplete=cc-number]').fill('4000 0000 0000 0002');
-      await page.locator('input[autocomplete=cc-exp]').fill('12/30');
-      await page.locator('input[autocomplete=cc-csc]').fill('123');
-      await page.getByRole('button', { name: 'Сохранить карту' }).click();
-    }
     await page.getByText('Согласен(на) с правилами').click();
     // на загруженной машине клик может прийти до того, как форма дорисовалась: повторяем, пока запись не уйдёт
     await expect(async () => {
@@ -49,6 +40,7 @@ test.describe('ученик', () => {
     await expect(page.locator('.tg-thread').getByText('Хочу заниматься английским перед экзаменом.')).toBeVisible();
     // своё сообщение удаляется по долгому нажатию (на компьютере правой кнопкой) после подтверждения
     await page.locator('.tg-msg.out').last().click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Удалить', exact: true }).click();
     await page.getByRole('dialog', { name: 'Удалить сообщение?' }).getByRole('button', { name: 'Удалить' }).click();
     await expect(page.locator('.tg-thread').getByText('Хочу заниматься английским перед экзаменом.')).toHaveCount(0);
   });

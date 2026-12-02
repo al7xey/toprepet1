@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { rub } from '../lib/format';
 import { Icon } from './icon';
 
 /** Выпадающее меню фильтра из белого стекла. */
@@ -49,17 +48,36 @@ export const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => vo
 const PRICE_HI = 5000; // правая граница ползунка в фильтрах: «5 000 ₽ и дороже»
 const PRICE_STEP = 100;
 
-/** Цена «от и до»: два движка на одной шкале. Значение применяется, когда палец отпущен. */
-export function PriceRange({ min, max, onChange, limit = PRICE_HI, label = 'Цена' }: { min: number; max: number; onChange: (min: number, max: number) => void; limit?: number; label?: string }) {
-  const [lo, setLo] = useState(min);
-  const [hi, setHi] = useState(max);
-  const commit = () => onChange(lo, hi);
+export function validPriceRange(min: number | null, max: number | null, limit = 1_000_000) {
+  return [min, max].every((price) => price === null || (Number.isSafeInteger(price) && price >= 0 && price <= limit))
+    && (min === null || max === null || min <= max);
+}
+
+export function PriceRange({ min, max, onChange, limit = PRICE_HI, ceiling = 1_000_000, label = 'Цена' }: {
+  min: number | null;
+  max: number | null;
+  onChange: (min: number | null, max: number | null) => void;
+  limit?: number;
+  ceiling?: number;
+  label?: string;
+}) {
+  const lower = Math.max(0, Math.min(min ?? 0, limit));
+  const upper = Math.max(0, Math.min(max ?? limit, limit));
   return (
     <div className="trh-range">
-      <div className="trh-range-vals"><span>от <b>{rub(lo)}</b></span><span>{hi >= limit ? <>больше <b>{rub(limit)}</b></> : <>до <b>{rub(hi)}</b></>}</span></div>
-      <div className="trh-range-track" style={{ '--a': `${(lo / limit) * 100}%`, '--b': `${(hi / limit) * 100}%` } as CSSProperties}>
-        <input type="range" aria-label={`${label} от`} min={0} max={limit} step={PRICE_STEP} value={lo} onChange={(e) => setLo(Math.min(Number(e.target.value), hi - PRICE_STEP))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
-        <input type="range" aria-label={`${label} до`} min={0} max={limit} step={PRICE_STEP} value={hi} onChange={(e) => setHi(Math.max(Number(e.target.value), lo + PRICE_STEP))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
+      <div className="trh-filter-prices">
+        <label>От, ₽<input type="number" min={0} max={ceiling} value={min ?? ''} placeholder="0" onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value), max)} /></label>
+        <label>До, ₽<input type="number" min={0} max={ceiling} value={max ?? ''} placeholder="Без лимита" onChange={(e) => onChange(min, e.target.value === '' ? null : Number(e.target.value))} /></label>
+      </div>
+      <div className="trh-range-track" style={{ '--a': `${lower / limit * 100}%`, '--b': `${upper / limit * 100}%` } as CSSProperties}>
+        <input type="range" aria-label={`${label} от`} min={0} max={limit} step={PRICE_STEP} value={lower} onChange={(e) => {
+          const price = Math.min(Number(e.target.value), Math.max(0, max ?? limit));
+          onChange(price === 0 ? null : price, max);
+        }} />
+        <input type="range" aria-label={`${label} до`} min={0} max={limit} step={PRICE_STEP} value={upper} onChange={(e) => {
+          const price = Number(e.target.value);
+          if (price >= limit || price >= (min ?? 0)) onChange(min, price === limit ? null : price);
+        }} />
       </div>
     </div>
   );
@@ -82,11 +100,7 @@ export function FilterMenu({ value, options, count, onApply }: {
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
-  const { priceMin, priceMax } = draft;
-  const valid = [priceMin, priceMax].every((price) => price === null || (Number.isSafeInteger(price) && price >= 0 && price <= 1_000_000))
-    && (priceMin === null || priceMax === null || priceMin <= priceMax);
-  const changePrice = (key: 'priceMin' | 'priceMax', value: string) =>
-    setDraft((current) => ({ ...current, [key]: value === '' ? null : Number(value) }));
+  const valid = validPriceRange(draft.priceMin, draft.priceMax);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -129,20 +143,7 @@ export function FilterMenu({ value, options, count, onApply }: {
         </div>
         <div className="trh-fpage-group">
           <b>Цена за урок</b>
-          <div className="trh-filter-prices">
-            <label>От, ₽<input type="number" min={0} max={1_000_000} value={priceMin ?? ''} placeholder="0" onChange={(e) => changePrice('priceMin', e.target.value)} /></label>
-            <label>До, ₽<input type="number" min={0} max={1_000_000} value={priceMax ?? ''} placeholder="Без лимита" onChange={(e) => changePrice('priceMax', e.target.value)} /></label>
-          </div>
-          <div className="trh-range-track" style={{ '--a': `${Math.min(100, (priceMin ?? 0) / PRICE_HI * 100)}%`, '--b': `${Math.min(100, (priceMax ?? PRICE_HI) / PRICE_HI * 100)}%` } as CSSProperties}>
-            <input type="range" aria-label="Минимальная цена" min={0} max={PRICE_HI} step={PRICE_STEP} value={Math.min(PRICE_HI, priceMin ?? 0)} onChange={(e) => {
-              const price = Math.min(Number(e.target.value), priceMax ?? PRICE_HI);
-              setDraft({ ...draft, priceMin: price === 0 ? null : price });
-            }} />
-            <input type="range" aria-label="Максимальная цена" min={0} max={PRICE_HI} step={PRICE_STEP} value={Math.min(PRICE_HI, priceMax ?? PRICE_HI)} onChange={(e) => {
-              const price = Number(e.target.value);
-              if (price >= PRICE_HI || price >= (priceMin ?? 0)) setDraft({ ...draft, priceMax: price >= PRICE_HI ? null : price });
-            }} />
-          </div>
+          <PriceRange min={draft.priceMin} max={draft.priceMax} onChange={(priceMin, priceMax) => setDraft({ ...draft, priceMin, priceMax })} />
           {!valid && <output className="trk-error">Введите целые суммы от 0 до 1 000 000 ₽. Цена «От» не должна превышать цену «До».</output>}
         </div>
         <div className="trh-fpage-group">

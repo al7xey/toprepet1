@@ -13,6 +13,7 @@ const MOVE_MS = 440;
 
 // Keep the indicator position across route layouts that remount the tab bar.
 let lastPill: { left: number; cellWidth: number; tabs: string } | null = null;
+const lastSidebar = new Map<Role, { pathname: string; top: string; width: number }>();
 
 /** Положение и ширина каждого пункта относительно внутреннего края панели. Берём из вёрстки, поэтому слева и справа всё симметрично. */
 function cellsOf(host: HTMLElement) {
@@ -145,7 +146,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
   const onPointerUp = (e: PointerEvent) => {
     const g = gesture.current;
     if (g?.id !== e.pointerId) return;
-    if (e.clientY < g.bounds.top - 20 || e.clientY > g.bounds.bottom + 20) { onCancel(e); return; }
+    if (e.clientX < g.bounds.left || e.clientX > g.bounds.right || e.clientY < g.bounds.top - 20 || e.clientY > g.bounds.bottom + 20) { onCancel(e); return; }
     const index = Math.round(posAt(e.clientX - (g.moved ? g.offset : 0), g));
     const to = tabs[index];
     finish();
@@ -418,6 +419,7 @@ function useSidebarDrag(items: NavItem[]) {
         drag.moved = true;
         nav.setPointerCapture(event.pointerId);
         nav.setAttribute('data-dragging', '');
+        nav.querySelector('.trk-side-pill')?.getAnimations().forEach((animation) => animation.cancel());
       }
       nav.style.setProperty('--side-drag-y', `${Math.min(last.offsetTop, Math.max(first.offsetTop, drag.top + difference))}px`);
     },
@@ -450,6 +452,20 @@ export function AppLayout({ role, children, narrow, chat }: { role: Role; childr
   const sideNav = useRef<HTMLElement>(null);
   const sideDrag = useSidebarDrag(top);
   const sidePill = useSlidingIndicator(sideNav, '.trk-sidebar-link.cur', [pathname, top.length]);
+  const sideTop = (sidePill as Record<string, string> | undefined)?.['--iy'];
+  useLayoutEffect(() => {
+    const nav = sideNav.current;
+    const indicator = nav?.querySelector('.trk-side-pill');
+    if (!nav || !indicator || !sideTop || !nav.offsetWidth) return;
+    const previous = lastSidebar.get(role);
+    lastSidebar.set(role, { pathname, top: sideTop, width: nav.offsetWidth });
+    if (!previous || previous.pathname === pathname || previous.top === sideTop || previous.width !== nav.offsetWidth || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const animation = indicator.animate([
+      { transform: `translate(var(--ix, 0), ${previous.top})` },
+      { transform: `translate(var(--ix, 0), ${sideTop})` },
+    ], { duration: 340, easing: 'cubic-bezier(.22,.65,.25,1)' });
+    return () => animation.cancel();
+  }, [role, pathname, sideTop]);
   return (
     <div className={cx('wash trh-page trh-tight trk-app', `tabs-${tabs.length}`, chat && `trk-chat-${chat}`, isSection && 'trk-primary-section')} style={{ '--n': tabs.length } as CSSProperties}>
       <aside className="trk-sidebar" aria-label="Кабинет">

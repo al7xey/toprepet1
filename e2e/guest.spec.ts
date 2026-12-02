@@ -57,8 +57,9 @@ test.describe('гость', () => {
   test('заявки учеников скрыты от гостя, /requests ведёт на вход', async ({ page }) => {
     await page.goto('/');
     // кнопка на главной есть, но гостя ведёт на вход
-    await page.getByRole('link', { name: 'Создать заявку' }).click();
+    await page.locator('.p-home-request').getByRole('link', { name: 'Создать заявку' }).click();
     await expect(page).toHaveURL(/\/login/);
+    expect(new URL(page.url()).searchParams.get('next')).toBe('/me/requests/new');
     await page.goto('/requests');
     await expect(page).toHaveURL(/\/login/);
   });

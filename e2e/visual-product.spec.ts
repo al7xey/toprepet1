@@ -28,7 +28,7 @@ test('главная: шаги появляются при прокрутке, �
   const steps = page.locator('#how .trh-steps > li');
   for (const step of await steps.all()) {
     await step.scrollIntoViewIfNeeded();
-    await expect(step).toHaveCSS('animation-name', 'tr-step-arrive');
+    await expect(step.locator(':scope > i')).toHaveCSS('animation-name', 'trk-number-reveal');
   }
   const heading = page.getByRole('heading', { name: 'Познакомьтесь до первого занятия', exact: true });
   await heading.scrollIntoViewIfNeeded();

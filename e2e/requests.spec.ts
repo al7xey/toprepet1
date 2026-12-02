@@ -3,7 +3,8 @@ import { login, logout } from './helpers';
 
 test('заявка ученика → отклик репетитора → запись по отклику', async ({ page }) => {
   await login(page, 'student');
-  await page.goto('/me/requests/new');
+  await page.goto('/');
+  await page.locator('.p-home-request').getByRole('link', { name: 'Создать заявку' }).click();
   await page.getByRole('button', { name: 'Английский язык', exact: true }).click();
   await page.getByRole('button', { name: '5–9 класс', exact: true }).click();
   await page.getByRole('button', { name: 'Подготовка к ОГЭ или ЕГЭ' }).click();
@@ -47,16 +48,16 @@ test('заявка ученика → отклик репетитора → за
 test('заявка со своим предметом видна репетитору, а несколько предметов выбираются сразу', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/me/requests/new');
-  await page.getByRole('button', { name: 'Физика', exact: true }).click();
+  const physics = page.getByRole('button', { name: 'Физика', exact: true });
+  await physics.click();
+  await expect(physics).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Другой предмет', exact: true }).click();
   await page.getByLabel('Какой предмет').fill('Шахматы');
   await page.getByRole('button', { name: 'Студент', exact: true }).click();
   await page.getByRole('button', { name: 'Домашние задания' }).click();
   await page.getByRole('button', { name: 'Дальше' }).click();
   await page.getByRole('button', { name: 'Выходные' }).click();
-  // бюджет выбирается линией «от и до»
-  await page.getByLabel('Бюджет до').fill('900');
-  await page.getByLabel('Бюджет до').dispatchEvent('pointerup');
+  await page.getByLabel('До, ₽').fill('900');
   await page.getByLabel('Описание задачи').fill('Хочу научиться играть');
   await page.getByRole('button', { name: /Опубликовать/ }).click();
   await expect(page).toHaveURL(/\/me\/requests\/(?!new)[^/]+$/);

@@ -31,7 +31,7 @@ function BookForm({ tutor }: { tutor: Tutor }) {
   const response = responses.data?.find((r) => r.tutorId === tutor.id);
   const [start, setStart] = useState<string | null>(() => {
     const value = params.get('start');
-    return value && Number.isFinite(Date.parse(value)) && Date.parse(value) > Date.now() ? value : null;
+    return value && Number.isFinite(Date.parse(value)) ? value : null;
   });
   const [subject, setSubject] = useState(tutor.subjects.includes(params.get('subject') ?? '') ? params.get('subject')! : tutor.subjects[0] ?? '');
   const [agree, setAgree] = useState(false);
@@ -43,34 +43,30 @@ function BookForm({ tutor }: { tutor: Tutor }) {
   const duration = kind === 'intro' ? tutor.introMinutes : regularDuration;
   const from = useMemo(() => new Date().toISOString(), []);
   const slots = useQuery(`slots-${tutor.id}-${duration}`, () => api.getTutorSlots(tutor.id, from, 14, duration));
-  const selectedStart = start && slots.data?.find((slot) => slot.available && Date.parse(slot.start) === Date.parse(start))?.start;
+  const selectedStart = start && Date.parse(start) > Date.now() ? slots.data?.find((slot) => slot.available && Date.parse(slot.start) === Date.parse(start))?.start : null;
   const cards = useQuery('cards', () => api.listCards());
-  const book = useMutation((input: Parameters<typeof api.createBooking>[0]) => api.createBooking(input));
+  const demoPay = api.mode === 'mock';
+  const demoCardId = useRef<string | undefined>(undefined);
+  const book = useMutation(async (input: Parameters<typeof api.createBooking>[0]) => {
+    if (input.kind !== 'regular' || !demoPay || input.cardId) return api.createBooking(input);
+    if (!demoCardId.current) {
+      const demoCard = await api.addCard({ number: '4000000000000002', expiry: '12/35', cvc: '000' });
+      demoCardId.current = demoCard.id;
+    }
+    return api.createBooking({ ...input, cardId: demoCardId.current });
+  });
 
   const total = kind === 'intro' ? 0 : Math.round((response?.price ?? tutor.studentPrice) * duration / 60);
   const list = cards.data ?? [];
   const card = list.find((c) => c.id === cardId) ?? list.find((c) => c.primary) ?? list[0] ?? null;
-  const [paymentError, setPaymentError] = useState<string | null>(null);
-  const demoPay = api.mode === 'mock';
   const needCard = kind === 'regular' && !demoPay;
   const problems = { start: !selectedStart, card: needCard && !card, agree: !agree };
 
   const submit = async () => {
     setShowErrors(true);
-    setPaymentError(null);
     if (problems.start || problems.card || problems.agree || !selectedStart || slots.loading || slots.error || book.pending) return;
     if (requestId && !response) return;
-    let paymentCardId = card?.id;
-    if (kind === 'regular' && demoPay && !paymentCardId) {
-      try {
-        const demoCard = await api.addCard({ number: '4000000000000002', expiry: '12/30', cvc: '000' });
-        paymentCardId = demoCard.id;
-      } catch {
-        setPaymentError('Не удалось подготовить запись. Попробуйте ещё раз.');
-        return;
-      }
-    }
-    const input = { tutorId: tutor.id, kind, start: selectedStart, durationMin: duration, subject, cardId: paymentCardId, requestId };
+    const input = { tutorId: tutor.id, kind, start: selectedStart, durationMin: duration, subject, cardId: card?.id, requestId };
     const signature = JSON.stringify(input);
     if (attempt.current?.signature !== signature) attempt.current = { signature, key: crypto.randomUUID() };
     const lesson = await book.run({ ...input, idempotencyKey: attempt.current.key });
@@ -119,7 +115,7 @@ function BookForm({ tutor }: { tutor: Tutor }) {
             <Checkbox checked={agree} onChange={setAgree}>Согласен(на) с правилами отмены и переноса</Checkbox>
             {showErrors && problems.agree && <span className="trk-error">Подтвердите согласие</span>}
           </div>
-          <FormError error={paymentError ?? book.error ?? responses.error ?? (requestId && !responses.loading && !response ? 'Отклик больше недоступен. Вернитесь к заявке.' : null)} />
+          <FormError error={book.error ?? responses.error ?? (requestId && !responses.loading && !response ? 'Отклик больше недоступен. Вернитесь к заявке.' : null)} />
           <Button size="lg" block onClick={submit} disabled={slots.loading || Boolean(slots.error || (requestId && (!response || responses.loading)))} loading={book.pending}>{kind === 'intro' ? 'Записаться на знакомство' : 'Записаться'}</Button>
         </Card>
       </Section>
