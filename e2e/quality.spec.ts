@@ -33,8 +33,8 @@ test.describe('качество: доступность и вёрстка', () =
     await expect(request).toHaveCSS('color', white);
     await expect(catalog).toHaveCSS('background-color', white);
     const expectActionSize = async (control: import('@playwright/test').Locator) => {
-      await expect(control).toHaveCSS('height', '44px');
-      await expect(control).toHaveCSS('font-size', '15px');
+      await expect(control).toHaveCSS('height', '48px');
+      await expect(control).toHaveCSS('font-size', '16px');
       await expect(control).toHaveCSS('font-weight', '700');
     };
     for (const control of [page.locator('.trh-actions .btn'), request, catalog]) {
