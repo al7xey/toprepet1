@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { api, staticTutors } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
@@ -56,7 +55,7 @@ export default function HomePage() {
             </li>
           ))}
         </ol>
-        <Button to="/teachers?intro=1" variant="line">Найти репетитора со знакомством</Button>
+        <Button to="/teachers?intro=1" size="lg" block>Бесплатное знакомство</Button>
       </Section>
 
       <Section className="p-home-trust" reveal>
@@ -70,16 +69,11 @@ export default function HomePage() {
             loading="lazy"
           />
           <div className="p-home-trust-copy">
-            <h2 className="h2 trh-h2">Если урок не состоялся</h2>
+            <h2 className="h2 trh-h2">100% гарантия возврата средств</h2>
             <p className="cap">Если оплаченное занятие не состоялось, вернём деньги полностью.</p>
-            <p className="muted">Откройте карточку урока и нажмите «Сообщить о проблеме» в течение 24 часов после его начала.</p>
-            <Link className="acc" to="/legal/payment-refund/">Условия оплаты и возврата</Link>
+            <p className="muted">TopRepet выступает посредником между вами и репетитором: деньги не перечисляются преподавателю сразу, а выплачиваются только после проведённого занятия. В других спорных ситуациях поддержка поможет разобраться и при наличии оснований оформить возврат.</p>
           </div>
         </div>
-      </Section>
-
-      <Section title="Вопросы и ответы">
-        <Faq items={STUDENT_FAQ} />
       </Section>
 
       {canRequest && (
@@ -88,6 +82,14 @@ export default function HomePage() {
           <Button to="/me/requests/new" size="lg">Создать заявку</Button>
         </Section>
       )}
+
+      <Section title="Вопросы и ответы">
+        <Faq items={STUDENT_FAQ} />
+      </Section>
+
+      <Section title="Вы репетитор? Найдём для вас учеников" className="trh-recruit" reveal>
+        <Button to="/for-repetitor/" size="lg" block>Стать топ-репетом</Button>
+      </Section>
     </PublicLayout>
   );
 }

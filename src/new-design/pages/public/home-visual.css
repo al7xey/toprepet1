@@ -39,16 +39,23 @@
 @media (prefers-reduced-motion: no-preference) {
   .tr.tr .p-home-steps .trh-steps > li[data-step-visible] > i { animation-delay: calc(var(--i) * 55ms); }
 }
-.tr .p-home-trust-panel,
 .tr .p-home-request {
   padding: clamp(24px, 4vw, 48px);
   border-radius: var(--r-card);
   background: #fff6ef;
 }
-.tr .p-home-request { align-items: start; gap: 16px; }
+.tr .p-home-request { justify-items: center; gap: 16px; text-align: center; }
+.tr .p-home-request > .sec-h { justify-content: center; }
 .tr .p-home-request > p { max-width: 46ch; margin: 0; }
-.tr .p-home-request > .btn,
-.tr .trh-intro > .btn { justify-self: start; }
 @media (max-width: 760px) {
-  .tr .p-home-request > .btn { justify-self: stretch; }
+  .tr .trh-hero-btns > .btn,
+  .tr .trh-intro > .btn,
+  .tr .p-home-request > .btn,
+  .tr .trh-recruit > .btn {
+    width: 100%;
+    max-width: 420px;
+    justify-self: center;
+  }
+  .tr .trh-recruit { text-align: center; }
+  .tr .trh-recruit > .sec-h { justify-content: center; }
 }

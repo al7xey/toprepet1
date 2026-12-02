@@ -3,7 +3,7 @@ import { expectNoHorizontalScroll, login, logout } from './helpers';
 
 test('главная: знакомство сохраняет условие', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Найти репетитора со знакомством', exact: true }).click();
+  await page.getByRole('link', { name: 'Бесплатное знакомство', exact: true }).click();
   await expect(page).toHaveURL(/intro=1/);
   await expect(page.locator('a.tc').first()).toBeVisible();
 });
@@ -40,8 +40,18 @@ test('главная: шаги появляются при прокрутке, �
     return false;
   });
   expect(animations).toBe(false);
-  await expect(page.locator('main > section').last().getByRole('link', { name: 'Создать заявку' })).toHaveAttribute('href', /\/me\/requests\/new$/);
-  await expect(page.getByRole('link', { name: 'Условия оплаты и возврата' })).toBeVisible();
+  const request = page.getByRole('region', { name: 'Расскажите, какая помощь нужна' });
+  await expect(request.getByRole('link', { name: 'Создать заявку' })).toHaveAttribute('href', /\/me\/requests\/new$/);
+  const faq = page.getByRole('region', { name: 'Вопросы и ответы' });
+  const tutors = page.getByRole('region', { name: 'Вы репетитор? Найдём для вас учеников' });
+  await expect(tutors.getByRole('link', { name: 'Стать топ-репетом' })).toBeVisible();
+  expect((await request.boundingBox())!.y).toBeLessThan((await faq.boundingBox())!.y);
+  expect((await faq.boundingBox())!.y).toBeLessThan((await tutors.boundingBox())!.y);
+  for (const section of [request, ...(page.viewportSize()!.width <= 760 ? [tutors, page.locator('.trh-intro')] : [])]) {
+    const bounds = (await section.boundingBox())!;
+    const button = (await section.locator('.btn').boundingBox())!;
+    expect(Math.abs(bounds.x + bounds.width / 2 - button.x - button.width / 2)).toBeLessThan(2);
+  }
   await expectNoHorizontalScroll(page);
 });
 
@@ -52,7 +62,7 @@ for (const width of [320, 768, 1440]) {
     await page.goto('/');
     const trust = page.locator('.p-home-trust');
     await trust.scrollIntoViewIfNeeded();
-    await expect(trust.getByRole('heading')).toHaveText('Если урок не состоялся');
+    await expect(trust.getByRole('heading')).toHaveText('100% гарантия возврата средств');
     await expect(trust.locator('img')).toHaveCount(1);
     const bounds = await trust.evaluateAll((elements) => elements.map((element) => {
       const box = element.getBoundingClientRect();
