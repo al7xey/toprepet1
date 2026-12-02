@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { api } from '../../api';
-import { Card, Icon } from '../../ui';
+import { Button, Card } from '../../ui';
 
 /** Рамка форм входа и регистрации: карточка по центру. */
 export function AuthCard({ children }: { children: ReactNode }) {
@@ -22,10 +22,12 @@ export function DemoHint({ onPick, pending }: { onPick: (email: string, password
       <div className="trk-demo-head"><b id="demo-title">Быстрый демо-вход</b><span className="muted sm">Данные хранятся в вашем браузере, пароль — demo</span></div>
       <div className="trk-demo-roles">
         {DEMO_ACCOUNTS.map((a) => (
-          <button key={a.email} type="button" className="trk-demo-role" aria-busy={pending === a.email || undefined} onClick={() => onPick(a.email, 'demo')}>
-            <span className="trk-demo-ic"><Icon name={pending === a.email ? 'clock' : a.icon} /></span>
-            <b>{a.label}</b><span>{a.text}</span>
-          </button>
+          <div key={a.email} className="trk-demo-option">
+            <Button icon={a.icon} block loading={pending === a.email} disabled={Boolean(pending)} onClick={() => onPick(a.email, 'demo')}>
+              {a.label}
+            </Button>
+            <span className="muted">{a.text}</span>
+          </div>
         ))}
       </div>
     </section>

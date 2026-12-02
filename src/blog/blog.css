@@ -115,11 +115,7 @@
 .blog-root .article-cta p { margin:7px 0 0; color:var(--muted); font-size:.9rem; line-height:1.55; }
 .blog-root .article-cta .button-primary { flex:none; }
 
-.blog-root .button-primary,.blog-root .button-outline { min-height:52px; border:1px solid transparent; border-radius:16px; padding:14px 22px; display:inline-flex; align-items:center; justify-content:center; gap:8px; font-size:.94rem; line-height:1.4; font-weight:700; text-align:center; transition:background .18s,border-color .18s; }
-.blog-root .button-primary { background:var(--orange); color:#fff; }
-.blog-root .button-primary:hover { background:#f7874f; }
-.blog-root .button-outline { background:#fff; border:1px solid var(--line); color:var(--ink); }
-.blog-root .button-outline:hover { border-color:var(--orange); }
+.blog-root :is(.button-primary, .button-outline) { min-height:52px; border:1px solid transparent; border-radius:16px; padding:14px 22px; display:inline-flex; align-items:center; justify-content:center; gap:8px; background:var(--orange); color:#fff; font-size:19px; line-height:1.4; font-weight:700; text-align:center; }
 .blog-root .button-primary:disabled,.blog-root .button-outline:disabled { opacity:.55; cursor:not-allowed; }
 .blog-root .text-link { display:inline-flex; align-items:center; gap:7px; color:var(--ink); font-size:.89rem; font-weight:800; }
 .blog-root .text-link:hover { color:var(--ink); }
@@ -204,7 +200,7 @@
 .blog-root .preview-toolbar { position:sticky; top:0; z-index:1100; display:flex; align-items:center; gap:18px; padding:10px max(16px,calc((100vw - 1184px) / 2)); background:rgb(255 255 255 / 94%); box-shadow:none;  font-size:.82rem; }
 .blog-root .preview-toolbar > span { color:var(--muted); }
 .blog-root .preview-toolbar > div { display:flex; gap:8px; margin-left:auto; }
-.blog-root .preview-toolbar .button-primary,.blog-root .preview-toolbar .button-outline { min-height:40px; padding:8px 13px; border-radius:12px; font-size:.8rem; }
+.blog-root .preview-toolbar .button-primary,.blog-root .preview-toolbar .button-outline { min-height:40px; padding:8px 13px; border-radius:12px; }
 .blog-root .admin-page-heading { display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:20px; padding-bottom:27px; border-bottom:1px solid var(--line); }
 .blog-root .admin-page-heading h1 { margin-top:8px; font-size:clamp(2rem,3vw,2.8rem); font-weight:800; letter-spacing:-.055em; line-height:1.12; }
 .blog-root .admin-page-heading p:not(.eyebrow) { margin-top:8px; color:var(--muted); font-size:.88rem; line-height:1.6; }
