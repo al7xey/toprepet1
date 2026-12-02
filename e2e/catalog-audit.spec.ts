@@ -19,9 +19,9 @@ test('JSON-LD каталога соответствует карточкам п�
   await assertSchema();
   await page.getByRole('searchbox').fill('несуществующий-преподаватель-123456789');
   await page.getByRole('button', { name: 'Найти', exact: true }).click();
-  await expect(page.getByText('По вашему запросу преподавателей не нашлось', { exact: true })).toBeVisible();
+  await expect(page.getByText('Репетиторы не найдены', { exact: true })).toBeVisible();
   await assertSchema();
-  await page.getByRole('button', { name: 'Показать всех' }).click();
+  await page.getByRole('button', { name: 'Очистить поиск' }).click();
   await expect(page.locator('a.tc').first()).toBeVisible();
   await assertSchema();
 });
@@ -30,7 +30,7 @@ test('пустой каталог предлагает создать заявк
   for (const role of ['student', 'tutor', 'admin'] as const) {
     await login(page, role);
     await page.goto('/teachers?query=несуществующий-преподаватель-123456789');
-    await expect(page.getByText('По вашему запросу преподавателей не нашлось', { exact: true })).toBeVisible();
+    await expect(page.getByText('Репетиторы не найдены', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Создать заявку', exact: true })).toHaveCount(role === 'student' ? 1 : 0);
     await logout(page);
   }
@@ -79,7 +79,7 @@ test('длинные данные анкеты не создают горизо�
       return {
         subjectFirst: subject.offsetTop < name.offsetTop,
         nameFits: name.getBoundingClientRect().right <= element.getBoundingClientRect().right,
-        reviewsOnRight: reviewsBox.left >= priceBox.right && reviewsBox.top < priceBox.bottom,
+        reviewsOnRight: reviewsBox.right <= element.getBoundingClientRect().right && reviewsBox.bottom < priceBox.top && reviewsBox.right > priceBox.left,
       };
     });
     expect(layout).toEqual({ subjectFirst: true, nameFits: true, reviewsOnRight: true });

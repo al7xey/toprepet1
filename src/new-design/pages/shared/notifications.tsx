@@ -34,7 +34,7 @@ export default function NotificationsPage() {
   };
   return (
     <AppLayout role={role}>
-      <PageHeader title="Уведомления" back={{ to: role === 'tutor' ? '/tutor/account' : '/me/account', label: 'Профиль' }} actions={unread ? <IconButton icon="checks" label="Прочитать все" disabled={readAll.pending} onClick={() => void markAll()} /> : undefined} />
+      <PageHeader title="Уведомления" actions={unread ? <IconButton icon="checks" label="Прочитать все" disabled={readAll.pending} onClick={() => void markAll()} /> : undefined} />
       <FormError error={readAll.error} />
       <QueryView query={list} empty={(items) => items.length === 0 ? <EmptyState icon="bell" title="Пока тихо" text="Здесь появятся ответы на заявки, подтверждения уроков и сообщения." /> : null}>
         {(items) => (
@@ -43,7 +43,7 @@ export default function NotificationsPage() {
               const body = (
                 <>
                   <span className="trk-note-ic"><Icon name={ICON[n.kind]} /></span>
-                  <span className="trk-note-text"><b>{n.title}{!n.read && <UnreadDot />}</b><span>{n.text}</span><small>{ago(n.at)}</small></span>
+                  <span className="trk-note-text"><b>{n.title}{!n.read && <><UnreadDot /><span className="trk-sr">, непрочитанное</span></>}</b><span>{n.text}</span><small>{ago(n.at)}</small></span>
                 </>
               );
               return <Card key={n.id} pad="sm">{n.link ? <Link className="trk-note-row" to={n.link} state={{ from: pathname }} onClick={() => open(n)}>{body}</Link> : <div className="trk-note-row">{body}</div>}</Card>;

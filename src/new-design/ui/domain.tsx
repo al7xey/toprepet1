@@ -12,7 +12,7 @@ import { Button, FormError, Note, onChoiceTabKey, Person, Status, TextField, typ
 /* ---------- Репетиторы ---------- */
 
 /** Одна карточка для каталога и витрин: предмет, преподаватель, стоимость и отзывы. */
-export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick<Tutor, 'id' | 'name' | 'photo' | 'photoSrcSet' | 'cardSubjects' | 'studentPrice' | 'rating' | 'reviewsCount'> }) {
+export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick<Tutor, 'id' | 'name' | 'photo' | 'photoSrcSet' | 'subjects' | 'cardSubjects' | 'studentPrice' | 'rating' | 'reviewsCount'> }) {
   const { pathname, search } = useLocation();
   const back = /^\/teachers\/?$/.test(pathname) ? pathname + search : undefined;
   const hasReviews = tutor.reviewsCount > 0;
@@ -20,6 +20,7 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick
     ? tutor.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
     : null;
 
+  const topics = tutor.subjects.length ? tutor.subjects : tutor.cardSubjects.split(' / ').filter(Boolean);
   return (
     <Link state={back ? { back } : undefined} className="tc s tutor-card" to={`/teachers/${tutor.id}/`} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
@@ -28,17 +29,19 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick
         ) : <Icon name="user" size={32} />}
       </span>
       <span className="tutor-card-info">
-        <strong className="tutor-card-subject" title={tutor.cardSubjects}>{tutor.cardSubjects}</strong>
-        <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
-        <span className="tutor-card-details">
-          <span className="trh-price"><span>от</span> {rub(tutor.studentPrice)}</span>
-          {hasReviews && (
-            <span className="trh-card-reviews">
-              {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}>{rating}<Icon name="star" size={12} /></span>}
-              <span>{count(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>
-            </span>
-          )}
+        <span className="tutor-card-subject" aria-label={topics.join(', ')}>
+          {topics.slice(0, 2).map((topic) => <strong key={topic} title={topic}>{topic}</strong>)}
+          {topics.length > 1 && <span className="tutor-card-extra-mobile" aria-hidden="true">+{topics.length - 1}</span>}
+          {topics.length > 2 && <span className="tutor-card-extra" aria-hidden="true">+{topics.length - 2}</span>}
         </span>
+        <span className="trh-price" aria-label={`От ${rub(tutor.studentPrice)} за урок`}><span>от</span> {rub(tutor.studentPrice)}</span>
+        <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
+        {hasReviews && (
+          <span className="trh-card-reviews">
+            {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}>{rating}<Icon name="star" size={12} /></span>}
+            <span>{count(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>
+          </span>
+        )}
       </span>
     </Link>
   );
@@ -96,7 +99,7 @@ export function LessonCard({ lesson, role, actions }: { lesson: Lesson; role: Ro
   return (
     <article className="lesson trk-lesson">
       <Link className="trk-lesson-link" to={lessonHref(lesson, role)} aria-label={`${lessonTitle(lesson)}, ${whenLabel(lesson.start)}`} />
-      <div className="lesson-when"><b className="tn">{whenLabel(lesson.start)}</b><span>{lessonTitle(lesson)} · {minutes(lesson.durationMin)}</span></div>
+      <div className="lesson-when"><b className="tn">{whenLabel(lesson.start)}</b><span>{lesson.subject} · {minutes(lesson.durationMin)}{lesson.kind === 'intro' && ' · Бесплатное знакомство'}</span></div>
       <Person name={who.name} photo={who.photo} sub={lesson.status === 'pending' && lesson.confirmBy && role === 'tutor' ? `Ответьте ${until(lesson.confirmBy)}` : lesson.kind === 'intro' ? 'Знакомство бесплатно' : rub(role === 'tutor' ? lesson.tutorPrice : lesson.price)} />
       <div className="trk-lesson-status"><LessonStatus lesson={lesson} role={role} /></div>
       {actions && <div className="trk-lesson-actions">{actions}</div>}

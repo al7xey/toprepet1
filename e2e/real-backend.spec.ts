@@ -49,7 +49,7 @@ test('Django: ошибка нового поиска скрывает стары
   await expect(page.locator('a.tc')).toHaveCount(0);
   await page.unroute(endpoint);
   await page.getByRole('button', { name: 'Повторить', exact: true }).click();
-  await expect(page.getByText('По вашему запросу преподавателей не нашлось', { exact: true })).toBeVisible();
+  await expect(page.getByText('Репетиторы не найдены', { exact: true })).toBeVisible();
   await expect(page.locator('a.tc')).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveCount(0);
   await page.getByRole('searchbox').fill('Алексей');

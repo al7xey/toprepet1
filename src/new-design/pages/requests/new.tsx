@@ -22,6 +22,7 @@ export function RequestWizard({ onDone, embedded }: { onDone: (id: string) => vo
   const [level, setLevel] = useState<string | null>(null);
   const [goal, setGoal] = useState<string | null>(null);
   const [budget, setBudget] = useState<[number, number]>([0, BUDGET_LIMIT]);
+  const publishing = useRef(false);
   const wrap = useRef<HTMLDivElement>(null);
   const [schedule, setSchedule] = useState<string[]>([]);
   const [description, setDescription] = useState('');
@@ -45,14 +46,15 @@ export function RequestWizard({ onDone, embedded }: { onDone: (id: string) => vo
   };
 
   const next = async () => {
-    if (!check()) return;
+    if (publishing.current || !check()) return;
     if (step === 1) { setStep(2); return; }
     const budgetMin = budget[0] > 0 ? budget[0] : null;
     const budgetMax = budget[1] < BUDGET_LIMIT ? budget[1] : null;
+    publishing.current = true;
     const created = await create.run({
       subjects: picked.filter((s) => s !== OTHER), customSubject: hasOther ? custom.trim() : '',
       goal: goal ?? '', level: level ?? '', budgetMin, budgetMax, schedule, description: description.trim(),
-    });
+    }).finally(() => { publishing.current = false; });
     if (created) { toast('Заявка опубликована'); onDone(created.id); }
   };
 
@@ -119,8 +121,8 @@ export function RequestWizard({ onDone, embedded }: { onDone: (id: string) => vo
         )}
       </div>
       <FormError error={create.error} />
-      <div className="trk-actions">
-        {step === 2 && <Button variant="fill" size="lg" onClick={() => setStep(1)}>Назад</Button>}
+      <div className="trk-actions trk-wizard-actions">
+        {step === 2 && <Button variant="fill" size="lg" disabled={create.pending} onClick={() => setStep(1)}>Назад</Button>}
         <Button size="lg" onClick={next} loading={create.pending}>{step === 1 ? 'Дальше' : 'Опубликовать заявку'}</Button>
       </div>
     </div>

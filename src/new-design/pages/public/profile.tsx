@@ -33,44 +33,37 @@ function Profile({ tutor }: { tutor: Tutor }) {
   const lessonMinutes = tutor.durations?.includes(LESSON_MINUTES) ? LESSON_MINUTES : tutor.durations?.[0] ?? LESSON_MINUTES;
   const lessonPrice = Math.round(tutor.studentPrice * lessonMinutes / 60);
   const [start, setStart] = useState<string | null>(null);
-  const [subject, setSubject] = useState(tutor.subjects[0] ?? '');
-  const kind = subject === '__intro__' && tutor.introMinutes > 0 ? 'intro' : 'regular';
-  const duration = kind === 'intro' ? tutor.introMinutes : lessonMinutes;
-  const price = kind === 'intro' ? 0 : lessonPrice;
-  const subjects = [
-    ...tutor.subjects.map((value) => ({ value, label: value })),
-    ...(tutor.introMinutes > 0 ? [{ value: '__intro__', label: 'Бесплатное знакомство' }] : []),
-  ];
-  const from = useMemo(() => new Date().toISOString(), []);
-  const slots = useQuery(`profile-slots-${tutor.id}-${lessonMinutes}-${tutor.introMinutes}`, async () => {
-    const regularRequest = api.getTutorSlots(tutor.id, from, 14, lessonMinutes);
-    const introRequest = tutor.introMinutes > 0 && tutor.introMinutes !== lessonMinutes
-      ? api.getTutorSlots(tutor.id, from, 14, tutor.introMinutes) : regularRequest;
-    const [regular, intro] = await Promise.all([regularRequest, introRequest]);
-    return { regular, intro };
-  });
-  const isTutorAccount = user?.role === 'tutor' || user?.role === 'admin';
   const location = useLocation();
+  const requestedSubject = new URLSearchParams(location.search).get('subject');
+  const [subject, setSubject] = useState(requestedSubject && tutor.subjects.includes(requestedSubject) ? requestedSubject : tutor.subjects[0] ?? '');
+  const from = useMemo(() => new Date().toISOString(), []);
+  const slots = useQuery(`profile-slots-${tutor.id}-${lessonMinutes}`, () => api.getTutorSlots(tutor.id, from, 14, lessonMinutes));
+  const selectedStart = start && slots.data?.some((slot) => slot.available && slot.start === start) ? start : null;
+  const isTutorAccount = user?.role === 'tutor' || user?.role === 'admin';
   const fromChat = (location.state as { back?: string } | null)?.back;
   // назад — по истории, если она есть; иначе к каталогу
-  const close = () => { if (location.key !== 'default') void navigate(-1); else void navigate('/teachers'); };
+  const close = () => { if (location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1); else void navigate(fromChat ?? '/teachers'); };
   const share = () => {
     const url = window.location.href;
     if (navigator.share) void navigator.share({ title: tutor.name, url }).catch(() => undefined);
     else void navigator.clipboard?.writeText(url).catch(() => undefined);
   };
 
-  const bookHref = `/book/${tutor.id}?kind=${kind}&subject=${encodeURIComponent(kind === 'intro' ? tutor.subjects[0] ?? '' : subject)}${start ? `&start=${encodeURIComponent(start)}` : ''}`;
+  const bookHref = `/book/${tutor.id}?kind=regular&subject=${encodeURIComponent(subject)}${selectedStart ? `&start=${encodeURIComponent(selectedStart)}` : ''}`;
+  const introHref = `/book/${tutor.id}?kind=intro&subject=${encodeURIComponent(subject)}`;
   const write = () => navigate(`/me/chats/new?tutor=${tutor.id}`);
 
 
   const booking = (
     <div className="trh-sec trh-pf-booking">
-      <SelectField label="Предмет" value={subject} onChange={(event) => { const next = event.target.value; const nextKind = next === '__intro__' ? 'intro' : 'regular'; if (start && !slots.data?.[nextKind].some((slot) => slot.available && slot.start === start)) setStart(null); setSubject(next); }} options={subjects} />
-      <div className="fr fb"><span>{kind === 'intro' ? `Знакомство, ${minutes(duration)}` : `Занятие, ${minutes(duration)}`}</span><b className="tn trk-price-xl">{kind === 'intro' ? 'Бесплатно' : rub(price)}</b></div>
+      {tutor.subjects.length > 1
+        ? <SelectField label="Предмет" value={subject} onChange={(event) => setSubject(event.target.value)} options={tutor.subjects} />
+        : <div className="g4"><span className="sm muted">Предмет</span><b>{subject}</b></div>}
+      <div className="fr fb"><span>Урок, {minutes(lessonMinutes)}</span><b className="tn trk-price-xl">{rub(lessonPrice)}</b></div>
       {isTutorAccount ? <Note tone="plain">Записываться могут ученики. Войдите в аккаунт ученика.</Note> : (
         <div className="trh-pf-actions">
-          <Button to={bookHref} size="lg" block disabled={!start} onClick={() => trackGoal('book_start', { kind })}>Записаться</Button>
+          <Button to={bookHref} size="lg" block disabled={!selectedStart || !subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
+          {tutor.introMinutes > 0 && subject && <Button to={introHref} variant="line" onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство · {minutes(tutor.introMinutes)}</Button>}
           <Button variant="line" size="lg" block onClick={write}>Написать</Button>
         </div>
       )}
@@ -85,7 +78,7 @@ function Profile({ tutor }: { tutor: Tutor }) {
         <div className="trh-pf-main">
           <section className="trh-pf-top" aria-labelledby="tutor-name">
             <div className="trh-pf-photo">
-              <img src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 300px, 100vw" alt={`Фото: ${tutor.name}`} fetchPriority="high" decoding="async" />
+              {tutor.photo ? <img src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 300px, 100vw" alt={`Фото: ${tutor.name}`} fetchPriority="high" decoding="async" /> : <Icon name="user" size={40} />}
               <IconButton icon="back" label="Назад" onClick={close} className="trh-pf-back" />
               <IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share" />
             </div>
@@ -138,7 +131,7 @@ function Profile({ tutor }: { tutor: Tutor }) {
             <div className="trh-pf-calendar">
               <Section title="Свободное время">
                 <span className="sm trk-tz"><Icon name="globe" />Москва · МСК (UTC+3)</span>
-                {slots.error ? <Note tone="bad">{slots.error}</Note> : <SlotPicker slots={slots.data?.[kind] ?? []} loading={slots.loading && !slots.data} value={start} onChange={setStart} showTimezone={false} />}
+                {slots.error ? <Note tone="bad">{slots.error}</Note> : <SlotPicker slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={setStart} showTimezone={false} />}
               </Section>
             </div>
             {booking}

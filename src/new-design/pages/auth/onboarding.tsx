@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { subjects } from '../../../entities/lesson';
 import { api } from '../../api';
@@ -13,44 +13,47 @@ const FOR_WHOM = ['Для себя', 'Для ребёнка'] as const;
 const GOALS = ['Подтянуть школьную программу', 'Подготовиться к экзамену', 'Разговорная практика', 'Работа и карьера', 'Другое'];
 const SUBJECTS = subjects.filter((s) => s !== 'Другой предмет');
 
-/** Онбординг ученика: три коротких вопроса, чтобы открыть каталог с нужным предметом. Можно пропустить. */
+/** Онбординг ученика: три коротких вопроса, чтобы открыть каталог с нужным предметом. Ответы необязательны. */
 export default function OnboardingPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { setUser } = useSession();
   const [step, setStep] = useState(1);
+  const title = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    title.current?.focus({ preventScroll: true });
+  }, [step]);
   const [forWhom, setForWhom] = useState<(typeof FOR_WHOM)[number] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [goal, setGoal] = useState<string | null>(null);
   const save = useMutation((input: { forWhom: string; subjects: string[]; goal: string }) => api.completeOnboarding(input));
 
-  const finish = async (skip: boolean) => {
-    const user = await save.run(skip ? { forWhom: '', subjects: [], goal: '' } : { forWhom: forWhom ?? '', subjects: picked, goal: goal ?? '' });
+  const finish = async () => {
+    const user = await save.run({ forWhom: forWhom ?? '', subjects: picked, goal: goal ?? '' });
     if (!user) return;
     setUser(user);
-    const fallback = !skip && picked[0] ? `/teachers?subject=${encodeURIComponent(picked[0])}` : '/teachers';
+    const fallback = picked[0] ? `/teachers?subject=${encodeURIComponent(picked[0])}` : '/teachers';
     const next = safeNext(params.get('next'), fallback);
     void navigate(next.startsWith('/onboarding') ? fallback : next, { replace: true });
   };
 
   const titles = ['Для кого занятия?', 'Какие предметы нужны?', 'Какая цель?'];
-  const next = () => (step < 3 ? setStep(step + 1) : finish(false));
-  const ready = step === 1 ? forWhom !== null : step === 2 ? picked.length > 0 : goal !== null;
+  const next = () => (step < 3 ? setStep(step + 1) : finish());
 
   return (
     <AuthLayout>
       <WizardProgress step={step} total={3} />
-      <PageHeader title={titles[step - 1]} center />
+      <div ref={title} tabIndex={-1}><PageHeader title={titles[step - 1]} /></div>
       <AuthCard>
-        <div className="trk-form">
+        <div className="trk-form trk-onboarding-form">
           {step === 1 && <ChoiceCards value={forWhom} onChange={setForWhom} label="Для кого занятия" options={FOR_WHOM.map((v) => ({ value: v, title: v, icon: v === 'Для себя' ? 'user' : 'school' }))} />}
           {step === 2 && <OptionChips multiple options={SUBJECTS} value={picked} onChange={setPicked} label="Предметы" />}
           {step === 3 && <OptionChips options={GOALS} value={goal} onChange={setGoal} label="Цель" />}
           <FormError error={save.error} />
-          <div className="trk-actions">
+          <div className="trk-actions trk-wizard-actions">
             {step > 1 && <Button variant="fill" onClick={() => setStep(step - 1)}>Назад</Button>}
-            <Button onClick={next} disabled={!ready} loading={save.pending && step === 3}>{step < 3 ? 'Дальше' : 'Готово'}</Button>
-            <Button variant="line" onClick={() => finish(true)} loading={save.pending && step < 3}>Пропустить</Button>
+            <Button onClick={next} loading={save.pending && step === 3}>{step < 3 ? 'Дальше' : 'Готово'}</Button>
           </div>
         </div>
       </AuthCard>

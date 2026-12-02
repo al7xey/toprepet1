@@ -4,7 +4,7 @@ import { rub } from '../lib/format';
 import { Icon } from './icon';
 
 /** Выпадающее меню фильтра из белого стекла. */
-export function Dropdown<T extends string | number>({ label, icon, value, options, onChange, allLabel, align, iconOnly, compact }: { iconOnly?: boolean; /** Подпись видна на компьютере, на телефоне — только значок. */ compact?: boolean; label: string; icon?: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T | null) => void; allLabel?: string; align?: 'right' }) {
+export function Dropdown<T extends string | number>({ label, icon, value, options, onChange, allLabel, align, iconOnly, compact, fixedLabel }: { fixedLabel?: boolean; iconOnly?: boolean; /** Подпись видна на компьютере, на телефоне — только значок. */ compact?: boolean; label: string; icon?: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T | null) => void; allLabel?: string; align?: 'right' }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const outside = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) ref.current?.removeAttribute('open'); };
@@ -27,8 +27,8 @@ export function Dropdown<T extends string | number>({ label, icon, value, option
   const current = options.find((o) => o.value === value);
   return (
     <details className="trh-drop" ref={ref}>
-      <summary className={`chipf${value !== null && allLabel ? ' on' : ''}${iconOnly ? ' ico' : ''}${compact ? ' trh-chip-compact' : ''}`} aria-label={(iconOnly || compact) && current ? `${label}: ${current.label}` : label} title={label}>
-        {icon && <Icon name={icon} />}{iconOnly ? null : compact ? <span className="trh-chip-text">{current?.label ?? label}</span> : <>{current?.label ?? label}<Icon name="down" /></>}
+      <summary className={`chipf${value !== null && allLabel ? ' on' : ''}${iconOnly ? ' ico' : ''}${compact ? ' trh-chip-compact' : ''}${fixedLabel ? ' trh-filter-trigger' : ''}`} aria-label={(iconOnly || compact || fixedLabel) && current ? `${label}: ${current.label}` : label} title={label}>
+        {fixedLabel ? <>{label}{icon && <Icon name={icon} />}</> : <>{icon && <Icon name={icon} />}{iconOnly ? null : compact ? <span className="trh-chip-text">{current?.label ?? label}</span> : <>{current?.label ?? label}<Icon name="down" /></>}</>}
       </summary>
       <div className={`trh-drop-menu surf-strong${align === 'right' ? ' right' : ''}`}>
         {allLabel && <button type="button" className={value === null ? 'on' : undefined} onClick={() => pick(null)}>{allLabel}</button>}
@@ -65,15 +65,28 @@ export function PriceRange({ min, max, onChange, limit = PRICE_HI, label = 'Це
   );
 }
 
-/** Кнопка фильтров: значок с ползунками открывает страницу фильтров на весь экран. Точка на значке — фильтр включён. */
-export function FilterMenu({ subject, price, bonus, onReset, active }: {
-  subject: { value: string | null; options: string[]; onChange: (v: string | null) => void };
-  price: { min: number; max: number; onChange: (min: number | null, max: number | null) => void };
-  bonus: { label: string; on: boolean; onToggle: () => void };
-  onReset: () => void;
-  active: boolean;
+type CatalogFilters = {
+  subject: string | null;
+  priceMin: number | null;
+  priceMax: number | null;
+  hasIntro: boolean;
+};
+
+const emptyFilters: CatalogFilters = { subject: null, priceMin: null, priceMax: null, hasIntro: false };
+
+export function FilterMenu({ value, options, count, onApply }: {
+  value: CatalogFilters;
+  options: string[];
+  count: number;
+  onApply: (value: CatalogFilters) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const { priceMin, priceMax } = draft;
+  const valid = [priceMin, priceMax].every((price) => price === null || (Number.isSafeInteger(price) && price >= 0 && price <= 1_000_000))
+    && (priceMin === null || priceMax === null || priceMin <= priceMax);
+  const changePrice = (key: 'priceMin' | 'priceMax', value: string) =>
+    setDraft((current) => ({ ...current, [key]: value === '' ? null : Number(value) }));
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -108,33 +121,47 @@ export function FilterMenu({ subject, price, bonus, onReset, active }: {
         <div className="trh-fpage-group">
           <b>Предмет</b>
           <div className="trh-fpage-opts">
-            <button type="button" className={`opt${subject.value === null ? ' on' : ''}`} aria-pressed={subject.value === null} onClick={() => subject.onChange(null)}>Все предметы</button>
-            {subject.options.map((o) => (
-              <button type="button" key={o} className={`opt${o === subject.value ? ' on' : ''}`} aria-pressed={o === subject.value} onClick={() => subject.onChange(o)}>{o}</button>
+            <button type="button" className={`opt${draft.subject === null ? ' on' : ''}`} aria-pressed={draft.subject === null} onClick={() => setDraft({ ...draft, subject: null })}>Все предметы</button>
+            {options.map((o) => (
+              <button type="button" key={o} className={`opt${o === draft.subject ? ' on' : ''}`} aria-pressed={o === draft.subject} onClick={() => setDraft({ ...draft, subject: o })}>{o}</button>
             ))}
           </div>
         </div>
         <div className="trh-fpage-group">
           <b>Цена за урок</b>
-          <PriceRange key={`${price.min}-${price.max}`} min={price.min} max={price.max} onChange={(lo, hi) => price.onChange(lo > 0 ? lo : null, hi < PRICE_HI ? hi : null)} />
+          <div className="trh-filter-prices">
+            <label>От, ₽<input type="number" min={0} max={1_000_000} value={priceMin ?? ''} placeholder="0" onChange={(e) => changePrice('priceMin', e.target.value)} /></label>
+            <label>До, ₽<input type="number" min={0} max={1_000_000} value={priceMax ?? ''} placeholder="Без лимита" onChange={(e) => changePrice('priceMax', e.target.value)} /></label>
+          </div>
+          <div className="trh-range-track" style={{ '--a': `${Math.min(100, (priceMin ?? 0) / PRICE_HI * 100)}%`, '--b': `${Math.min(100, (priceMax ?? PRICE_HI) / PRICE_HI * 100)}%` } as CSSProperties}>
+            <input type="range" aria-label="Минимальная цена" min={0} max={PRICE_HI} step={PRICE_STEP} value={Math.min(PRICE_HI, priceMin ?? 0)} onChange={(e) => {
+              const price = Math.min(Number(e.target.value), priceMax ?? PRICE_HI);
+              setDraft({ ...draft, priceMin: price === 0 ? null : price });
+            }} />
+            <input type="range" aria-label="Максимальная цена" min={0} max={PRICE_HI} step={PRICE_STEP} value={Math.min(PRICE_HI, priceMax ?? PRICE_HI)} onChange={(e) => {
+              const price = Number(e.target.value);
+              if (price >= PRICE_HI || price >= (priceMin ?? 0)) setDraft({ ...draft, priceMax: price >= PRICE_HI ? null : price });
+            }} />
+          </div>
+          {!valid && <output className="trk-error">Введите целые суммы от 0 до 1 000 000 ₽. Цена «От» не должна превышать цену «До».</output>}
         </div>
         <div className="trh-fpage-group">
-          <b>Бонус</b>
+          <b>Формат</b>
           <div className="trh-fpage-opts">
-            <button type="button" className={`opt${bonus.on ? ' on' : ''}`} aria-pressed={bonus.on} onClick={bonus.onToggle}>{bonus.label}</button>
+            <button type="button" className={`opt${draft.hasIntro ? ' on' : ''}`} aria-pressed={draft.hasIntro} onClick={() => setDraft({ ...draft, hasIntro: !draft.hasIntro })}>Бесплатное знакомство</button>
           </div>
         </div>
       </div>
       <div className="trh-fpage-foot">
-        {active && <button type="button" className="btn btn-line btn-lg" onClick={() => { onReset(); dialog.current?.querySelector<HTMLButtonElement>('.trh-fpage-head button')?.focus(); }}>Сбросить</button>}
-        <button type="button" className="btn btn-primary btn-lg" onClick={() => setOpen(false)}>Показать</button>
+        <button type="button" className="btn btn-line btn-lg" onClick={() => setDraft(emptyFilters)}>Сбросить</button>
+        <button type="button" className="btn btn-primary btn-lg" disabled={!valid} onClick={() => { onApply(draft); setOpen(false); }}>Показать</button>
       </div>
     </dialog>
   );
   return (
     <>
-      <button ref={trigger} type="button" className="chipf ico trh-filters trh-chip-compact" aria-label="Фильтры" title="Фильтры" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-        <Icon name="filter" /><span className="trh-chip-text" aria-hidden="true">Фильтры</span>{active && <span className="trh-filters-dot" aria-hidden="true" />}
+      <button ref={trigger} type="button" className="chipf trh-filters trh-filter-trigger" aria-label={count ? `Фильтры: ${count}` : 'Фильтры'} aria-haspopup="dialog" aria-expanded={open} onClick={() => { setDraft(value); setOpen(true); }}>
+        Фильтры<Icon name="filter" />{count > 0 && <span className="trh-filter-count" aria-hidden="true">{count}</span>}
       </button>
       {page && createPortal(page, document.querySelector('.tr') ?? document.body)}
     </>

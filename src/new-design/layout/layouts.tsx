@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useMutation, useQuery } from '../api/hooks';
@@ -369,6 +369,70 @@ const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
   },
 };
 
+function useSidebarDrag(items: NavItem[]) {
+  const navigate = useNavigate();
+  const gesture = useRef<{ pointer: number; y: number; top: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+
+  const end = (event: ReactPointerEvent<HTMLElement>, commit = false) => {
+    const drag = gesture.current;
+    if (drag?.pointer !== event.pointerId) return;
+    gesture.current = null;
+    const nav = event.currentTarget;
+    nav.style.removeProperty('--side-drag-y');
+    nav.removeAttribute('data-dragging');
+    if (!drag.moved) return;
+    suppressClick.current = true;
+    window.setTimeout(() => { suppressClick.current = false; }, 0);
+    if (!commit) return;
+
+    const bounds = nav.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) return;
+    const rows = [...nav.querySelectorAll<HTMLAnchorElement>('.trk-sidebar-link')];
+    const y = drag.top + event.clientY - drag.y;
+    const target = rows.reduce<HTMLAnchorElement | null>((nearest, row) =>
+      !nearest || Math.abs(row.offsetTop - y) < Math.abs(nearest.offsetTop - y) ? row : nearest, null);
+    if (target && !target.classList.contains('cur')) {
+      const item = items[rows.indexOf(target)];
+      if (item) void navigate(item.to);
+    }
+  };
+
+  return {
+    onPointerDown(event: ReactPointerEvent<HTMLElement>) {
+      if (!event.isPrimary || event.pointerType !== 'mouse' || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const row = (event.target as Element).closest<HTMLAnchorElement>('.trk-sidebar-link');
+      if (row) gesture.current = { pointer: event.pointerId, y: event.clientY, top: row.offsetTop, moved: false };
+    },
+    onPointerMove(event: ReactPointerEvent<HTMLElement>) {
+      const drag = gesture.current;
+      if (drag?.pointer !== event.pointerId || event.buttons !== 1) return;
+      const difference = event.clientY - drag.y;
+      if (!drag.moved && Math.abs(difference) < DRAG_PX) return;
+      const nav = event.currentTarget;
+      const rows = nav.querySelectorAll<HTMLElement>('.trk-sidebar-link');
+      const first = rows[0];
+      const last = rows[rows.length - 1];
+      if (!first || !last) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        nav.setPointerCapture(event.pointerId);
+        nav.setAttribute('data-dragging', '');
+      }
+      nav.style.setProperty('--side-drag-y', `${Math.min(last.offsetTop, Math.max(first.offsetTop, drag.top + difference))}px`);
+    },
+    onPointerUp: (event: ReactPointerEvent<HTMLElement>) => end(event, true),
+    onPointerCancel: (event: ReactPointerEvent<HTMLElement>) => end(event),
+    onLostPointerCapture: (event: ReactPointerEvent<HTMLElement>) => end(event),
+    onPointerLeave(event: ReactPointerEvent<HTMLElement>) {
+      if (!gesture.current?.moved) end(event);
+    },
+    onClickCapture(event: React.MouseEvent<HTMLElement>) {
+      if (suppressClick.current) event.preventDefault();
+    },
+  };
+}
+
 /**
  * Кабинет ученика, репетитора или администратора.
  * Компьютер: стеклянная шапка с разделами и значками. Телефон: без закреплённой шапки, снизу стеклянная панель вкладок.
@@ -384,14 +448,15 @@ export function AppLayout({ role, children, narrow, chat }: { role: Role; childr
   const { pathname } = useLocation();
   const isSection = top.some((item) => item.to === pathname.replace(/\/$/, ''));
   const sideNav = useRef<HTMLElement>(null);
+  const sideDrag = useSidebarDrag(top);
   const sidePill = useSlidingIndicator(sideNav, '.trk-sidebar-link.cur', [pathname, top.length]);
   return (
     <div className={cx('wash trh-page trh-tight trk-app', `tabs-${tabs.length}`, chat && `trk-chat-${chat}`, isSection && 'trk-primary-section')} style={{ '--n': tabs.length } as CSSProperties}>
       <aside className="trk-sidebar" aria-label="Кабинет">
         <Logo />
-        <nav ref={sideNav} className={cx('trk-sidebar-nav', sidePill && 'has-pill')} aria-label="Разделы кабинета" style={sidePill}>
+        <nav ref={sideNav} className={cx('trk-sidebar-nav', sidePill && 'has-pill')} aria-label="Разделы кабинета" style={sidePill} {...sideDrag}>
           <span className="trk-side-pill" aria-hidden="true" />
-          {top.map((item) => <NavLink key={item.to} to={item.to} className={({ isActive }) => cx('trk-sidebar-link', isActive && 'cur')}><Icon name={item.icon} /><span>{item.label}</span>{item.icon === 'chat-bubble' && counters.chats > 0 && <span className="trk-side-dot"><span className="trk-sr">, есть непрочитанные</span></span>}</NavLink>)}
+          {top.map((item) => <NavLink key={item.to} to={item.to} draggable={false} className={({ isActive }) => cx('trk-sidebar-link', isActive && 'cur')}><Icon name={item.icon} /><span>{item.label}</span>{item.icon === 'chat-bubble' && counters.chats > 0 && <span className="trk-side-dot"><span className="trk-sr">, есть непрочитанные</span></span>}</NavLink>)}
         </nav>
       </aside>
       <div className="trk-app-content">

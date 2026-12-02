@@ -22,16 +22,17 @@ export default function BookDonePage() {
             <Card>
               <Rows rows={[
                 ['Когда', whenLabel(l.start)],
-                ['Предмет', l.kind === 'intro' ? 'Бесплатное знакомство' : l.subject],
+                ['Предмет', l.subject],
+                ['Формат', l.kind === 'intro' ? 'Бесплатное знакомство' : 'Урок'],
                 ['Длительность', minutes(l.durationMin)],
                 ['Стоимость', l.price ? rub(l.price) : 'Бесплатно'],
               ]} />
             </Card>
             <Section title="Что дальше">
               <Steps items={[
-                { title: 'Запись отправлена', text: l.kind === 'intro' ? 'Знакомство бесплатное, оплата не нужна.' : l.payment === 'hold' ? 'Деньги заморожены на карте, пока репетитор не ответит.' : 'Запись создана, стоимость занятия указана выше.', state: 'done' },
+                { title: 'Запись отправлена', text: l.kind === 'intro' ? 'Знакомство бесплатное, оплата не нужна.' : api.mode === 'mock' ? 'Деньги не списывались. Это тестовая запись.' : l.payment === 'hold' ? 'Деньги заморожены на карте, пока репетитор не ответит.' : 'Запись создана, стоимость занятия указана выше.', state: 'done' },
                 { title: l.status === 'pending' ? 'Репетитор подтверждает' : l.status === 'confirmed' || l.status === 'completed' ? 'Репетитор подтвердил' : 'Статус записи обновлён', text: l.status === 'pending' ? (l.confirmBy ? `Ответ ожидается до ${whenLabel(l.confirmBy)}. Если репетитор не ответит, запись отменится.` : 'Мы сообщим, как только репетитор ответит.') : 'Подробности и актуальный статус доступны в карточке урока.', state: l.status === 'pending' ? 'current' : ['confirmed', 'completed'].includes(l.status) ? 'done' : 'bad' },
-                { title: 'Ссылка на урок', text: l.status === 'completed' ? 'Занятие завершено.' : l.status === 'confirmed' && l.meetingUrl && now >= new Date(l.start).getTime() - 600_000 ? 'Ссылка доступна в карточке урока.' : 'Она появится в карточке урока за 10 минут до начала.', state: l.status === 'completed' ? 'done' : 'todo' },
+                { title: 'Ссылка на урок', text: l.status === 'completed' ? 'Занятие завершено.' : l.status === 'confirmed' && l.meetingUrl && now >= new Date(l.start).getTime() - 600_000 ? 'Ссылка доступна в карточке урока.' : l.status === 'pending' || l.status === 'confirmed' ? 'После подтверждения ссылка появится в карточке урока за 10 минут до начала.' : 'Ссылка недоступна для этой записи.', state: l.status === 'completed' ? 'done' : 'todo' },
               ]} />
             </Section>
             <div className="trk-actions">

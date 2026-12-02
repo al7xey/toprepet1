@@ -31,3 +31,19 @@
 .tr .trh-teachers {
   isolation: isolate;
 }
+
+.tr .p-home-steps { scroll-margin-block-start: calc(92px + env(safe-area-inset-top)); }
+.tr .p-home-steps .trh-steps { display: grid; gap: 24px; }
+.tr .p-home-trust-panel,
+.tr .p-home-request {
+  padding: clamp(24px, 4vw, 48px);
+  border-radius: var(--r-card);
+  background: #fff6ef;
+}
+.tr .p-home-request { align-items: start; gap: 16px; }
+.tr .p-home-request > p { max-width: 46ch; margin: 0; }
+.tr .p-home-request > .btn,
+.tr .trh-intro > .btn { justify-self: start; }
+@media (max-width: 760px) {
+  .tr .p-home-request > .btn { justify-self: stretch; }
+}

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { api, staticTutors } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
@@ -11,6 +12,7 @@ import './home-visual.css';
 
 export default function HomePage() {
   const { user } = useSession();
+  const canRequest = !user || user.role === 'student';
   const first = staticTutors().slice(0, 6);
   const tutors = useQuery('home-tutors', () => api.listTutors({ limit: 6 }).then((p) => p.items), first);
 
@@ -22,10 +24,10 @@ export default function HomePage() {
             <span className="trh-ln"><span>Топ репет —</span></span>
             <span className="trh-ln trh-ln2"><span className="trh-shine">топ результат</span></span>
           </h1>
-          <p className="trh-hero-lead">Индивидуальные занятия с репетиторами онлайн: удобный график и быстрый результат.</p>
+          <p className="trh-hero-lead">Расскажите о своей задаче и получите предложения от репетиторов. Или выберите преподавателя в каталоге и запишитесь сами.</p>
           <div className="trh-hero-btns">
-            <Button to="/teachers" size="lg" className="trh-cta">Найти репетитора</Button>
-            {(!user || user.role === 'student') && <Button to="/me/requests/new" variant="warm" size="lg">Создать заявку</Button>}
+            {canRequest && <Button to="/me/requests/new" size="lg" className="trh-cta">Создать заявку</Button>}
+            <Button to="/teachers" variant={canRequest ? "line" : "primary"} size="lg">Найти репетитора</Button>
           </div>
         </div>
         <div className="trh-hero-media">
@@ -33,7 +35,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <Section title="Как всё устроено" id="how">
+      <Section title="Как всё устроено" id="how" className="p-home-steps">
         <Steps items={HOW_STEPS} revealOnScroll />
       </Section>
 
@@ -54,7 +56,7 @@ export default function HomePage() {
             </li>
           ))}
         </ol>
-        <Button to="/teachers?intro=1" size="lg" block>Бесплатное знакомство</Button>
+        <Button to="/teachers?intro=1" variant="line">Найти репетитора со знакомством</Button>
       </Section>
 
       <Section className="p-home-trust" reveal>
@@ -68,20 +70,24 @@ export default function HomePage() {
             loading="lazy"
           />
           <div className="p-home-trust-copy">
-            <h2 className="h2 trh-h2">100% гарантия возврата средств</h2>
+            <h2 className="h2 trh-h2">Если урок не состоялся</h2>
             <p className="cap">Если оплаченное занятие не состоялось, вернём деньги полностью.</p>
-            <p className="muted">TopRepet выступает посредником между вами и репетитором: деньги не перечисляются преподавателю сразу, а выплачиваются только после проведённого занятия. В других спорных ситуациях поддержка поможет разобраться и при наличии оснований оформить возврат.</p>
+            <p className="muted">Откройте карточку урока и нажмите «Сообщить о проблеме» в течение 24 часов после его начала.</p>
+            <Link className="acc" to="/legal/payment-refund/">Условия оплаты и возврата</Link>
           </div>
         </div>
-      </Section>
-
-      <Section title="Вы репетитор? Найдём для вас учеников" className="trh-recruit" reveal>
-        <Button to="/for-repetitor/" size="lg" block>Стать топ-репетом</Button>
       </Section>
 
       <Section title="Вопросы и ответы">
         <Faq items={STUDENT_FAQ} />
       </Section>
+
+      {canRequest && (
+        <Section title="Расскажите, какая помощь нужна" className="p-home-request">
+          <p>Подходящие репетиторы откликнутся на вашу заявку и предложат время и стоимость занятий.</p>
+          <Button to="/me/requests/new" size="lg">Создать заявку</Button>
+        </Section>
+      )}
     </PublicLayout>
   );
 }

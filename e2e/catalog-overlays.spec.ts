@@ -9,7 +9,7 @@ test('фильтры: клавиатура остаётся в окне, Escape 
   const dialog = page.getByRole('dialog', { name: 'Фильтры' });
   await expect(dialog).toBeVisible();
   await expect(page.locator('dialog:modal')).toHaveCount(1);
-  await expect(dialog.getByRole('button', { name: 'Показать', exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Показать', exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
   const originalViewport = page.viewportSize();
   for (const width of [320, 390]) {
@@ -36,23 +36,30 @@ test('фильтры: клавиатура остаётся в окне, Escape 
   expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('');
 });
 
-test('фильтры: выбор предмета и сброс работают внутри модального окна', async ({ page }) => {
-  await page.goto('/teachers');
-  const trigger = page.getByRole('button', { name: 'Фильтры', exact: true });
-  await trigger.click();
+test('фильтры сохраняют черновик только по кнопке «Показать»', async ({ page }) => {
+  await page.goto('/teachers?query=Анна');
+  const trigger = page.getByRole('button', { name: /^Фильтры/ });
   const dialog = page.getByRole('dialog', { name: 'Фильтры' });
-  await dialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
-  await expect(page).toHaveURL(/subject=/);
-  await dialog.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await trigger.click();
+  const english = dialog.getByRole('button', { name: 'Английский язык', exact: true });
+  await english.click();
   await expect(page).not.toHaveURL(/subject=/);
-  await expect(dialog.getByRole('button', { name: 'Показать', exact: true })).toHaveCount(0);
-  await expect(dialog.getByRole('button', { name: 'Закрыть фильтры' })).toBeFocused();
-  await dialog.getByRole('button', { name: 'Закрыть фильтры' }).click();
+  await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   await trigger.click();
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole('button', { name: 'Закрыть фильтры' }).click();
+  await expect(english).toHaveAttribute('aria-pressed', 'false');
+  await english.click();
+  await dialog.getByLabel('До, ₽').fill('3500');
+  await dialog.getByRole('button', { name: 'Показать', exact: true }).click();
+  await expect(page).toHaveURL(/subject=.*priceMax=3500/);
+  await expect(trigger).toHaveAccessibleName('Фильтры: 2');
   await expect(trigger).toBeFocused();
+  await trigger.click();
+  await dialog.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await expect(page).toHaveURL(/priceMax=3500/);
+  await dialog.getByRole('button', { name: 'Показать', exact: true }).click();
+  await expect(page).not.toHaveURL(/subject=|priceMax=/);
+  await expect(page.getByRole('searchbox')).toHaveValue('Анна');
 });
 
 test('сортировка: выбранное значение озвучивается, фокус возвращается после выбора и Escape', async ({ page }) => {
