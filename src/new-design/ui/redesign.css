@@ -731,7 +731,7 @@
   .tr.tr :is(.trh-grid, .trh-teachers) { gap: 8px; }
 }
 
-/* One uninterrupted portrait, with a scrim that grows with the card details. */
+/* The portrait fades into a separate panel colored from the photo. */
 .tr .tc.s.tutor-card,
 .tr .tutor-card-skeleton {
   position: relative;
@@ -743,19 +743,24 @@
 }
 .tr .tc.s.tutor-card {
   display: grid;
+  --portrait-tint: #ad856d;
+  --portrait-panel: #40302c;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(76px, 1fr) auto;
   aspect-ratio: auto;
   container-type: inline-size;
-  background: #46362f;
+  background: var(--portrait-panel);
+  box-shadow: 0 4px 12px rgb(34 23 19 / 9%);
   color: #fff;
   text-decoration: none;
 }
 /* Let unusually long names grow the card without clipping its last row. */
 .tr .tc.s.tutor-card::before {
   content: '';
-  grid-area: 1 / 1;
+  grid-area: 1 / 1 / 3 / 2;
   align-self: start;
   aspect-ratio: 3 / 4;
+  pointer-events: none;
 }
 @media (min-width: 761px) {
   .tr .trh-teachers > .tutor-card:nth-child(n+5) { display: none; }
@@ -764,32 +769,35 @@
   .tr .trh-teachers > .tutor-card-skeleton { flex: 0 0 236px; scroll-snap-align: start; }
 }
 .tr .tutor-card-photo {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
+  position: relative;
   display: grid;
-  place-items: start center;
-  background: radial-gradient(ellipse at 48% 16%, #f8dcc4, #ba8261);
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 48% 16%, #f8dcc4, var(--portrait-tint));
   color: #533524;
 }
-.tr .tutor-card-photo > .i { position: absolute; top: 28%; }
-.tr .tutor-card .tutor-card-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; }
-.tr .tutor-card-info {
-  --scrim-fade: 50px;
-  position: relative;
-  isolation: isolate;
-  grid-area: 1 / 1;
-  align-self: end;
-  display: grid;
-  gap: 3px;
-  margin-top: 64px;
-  padding: 10px 16px 14px;
-}
-.tr .tutor-card-info::before {
+.tr .tutor-card-photo::after {
   content: '';
   position: absolute;
-  z-index: -1;
-  inset: calc(-1 * var(--scrim-fade)) 0 0;
-  background: linear-gradient(to bottom, transparent, rgb(29 20 18 / 85%) calc(var(--scrim-fade) + 4px), rgb(29 20 18 / 97%));
+  inset: auto 0 0;
+  height: clamp(24px, 37%, 88px);
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--portrait-panel) 22%, transparent) 42%,
+    color-mix(in srgb, var(--portrait-panel) 72%, transparent) 76%,
+    var(--portrait-panel)
+  );
+  pointer-events: none;
+}
+.tr .tutor-card .tutor-card-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 24%; }
+.tr .tutor-card-info {
+  grid-area: 2 / 1;
+  display: grid;
+  gap: 4px;
+  padding: 7px 16px 15px;
+  background: linear-gradient(to bottom, var(--portrait-panel), color-mix(in srgb, var(--portrait-panel) 58%, #14131a));
 }
 .tr .tutor-card-subject {
   display: flex;
@@ -850,13 +858,12 @@
   .tr .tutor-card-info { padding-inline: 12px; }
 }
 @container (max-width: 180px) {
-  .tr .tutor-card-info { --scrim-fade: 30px; gap: 2px; padding-block: 6px 11px; }
+  .tr .tutor-card-info { gap: 2px; padding-block: 6px 11px; }
   .tr .tutor-card-subject { font-size: 15px; }
   .tr .tutor-card .trh-tutor-name { font-size: 13px; }
   .tr .tutor-card .trh-price { font-size: 14px; }
 }
 @container (max-width: 145px) {
-  .tr .tutor-card-info { --scrim-fade: 20px; }
   .tr .tutor-card-subject { font-size: 14px; }
 }
 @media (hover: hover) {

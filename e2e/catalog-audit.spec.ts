@@ -90,3 +90,24 @@ test('длинные данные анкеты не создают горизо�
     await expectNoHorizontalScroll(page);
   }
 });
+
+test('градиент карточки меняется с фотографией и остаётся при ошибке загрузки', async ({ page }) => {
+  await page.goto('/teachers');
+  const card = page.locator('.tutor-card').first();
+  const photo = card.locator('img');
+
+  for (const [fill, channels] of [['#266ce0', '38 108 224'], ['#80c03e', '128 192 62']]) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="160"><rect width="100" height="160" fill="${fill}"/></svg>`;
+    await photo.evaluate((img: HTMLImageElement, src) => {
+      img.removeAttribute('srcset');
+      img.src = src;
+    }, `data:image/svg+xml,${encodeURIComponent(svg)}`);
+    await expect.poll(() => card.evaluate((element) => element.style.getPropertyValue('--portrait-tint')))
+      .toBe(`rgb(${channels})`);
+  }
+
+  await photo.evaluate((img: HTMLImageElement) => { img.src = 'data:image/png;base64,invalid'; });
+  await expect(photo).toHaveCount(0);
+  await expect(card.locator('.tutor-card-photo .i')).toBeVisible();
+  await expect(card.locator('.tutor-card-info')).toHaveCSS('background-image', /^linear-gradient/);
+});

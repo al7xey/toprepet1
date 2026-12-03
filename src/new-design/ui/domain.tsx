@@ -8,6 +8,7 @@ import { useNow } from '../lib/useNow';
 import { Icon } from './icon';
 import { Modal } from './overlay';
 import { Button, FormError, Note, onChoiceTabKey, Person, Status, TextField, type Tone } from './kit';
+import { useTutorPortrait } from './tutor-portrait';
 
 /* ---------- Репетиторы ---------- */
 
@@ -19,12 +20,13 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick
     ? tutor.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
     : null;
 
+  const { imageRef, failed, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
   const topics = tutor.subjects.length ? tutor.subjects : tutor.cardSubjects.split(' / ').filter(Boolean);
   return (
-    <Link state={back ? { back } : undefined} className="tc s tutor-card" to={`/teachers/${tutor.id}/`} draggable={false}>
+    <Link state={back ? { back } : undefined} className="tc s tutor-card" to={`/teachers/${tutor.id}/`} style={style} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
-        {tutor.photo ? (
-          <img src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 1280px) 280px, (min-width: 761px) 25vw, 50vw" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
+        {tutor.photo && !failed ? (
+          <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 1280px) 280px, (min-width: 761px) 25vw, 50vw" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
         ) : <Icon name="user" size={32} />}
       </span>
       <span className="tutor-card-info">

@@ -159,11 +159,17 @@ test('быстрые фильтры открывают свои разделы, 
   await expect(card.locator('.tutor-card-review-label')).toHaveText('1 отзыв');
   await expect(card.locator('.trh-tutor-name')).toHaveCSS('font-weight', '500');
   const info = card.locator('.tutor-card-info');
-  await expect(info).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  const photoBounds = (await card.locator('.tutor-card-photo img').boundingBox())!;
-  for (const edge of ['x', 'y', 'width', 'height'] as const) {
-    expect(Math.abs(photoBounds[edge] - bounds![edge])).toBeLessThan(1);
+  await expect(info).toHaveCSS('background-image', /^linear-gradient/);
+  const [photoBounds, infoBounds] = await Promise.all([
+    card.locator('.tutor-card-photo img').boundingBox(),
+    info.boundingBox(),
+  ]);
+  for (const edge of ['x', 'y', 'width'] as const) {
+    expect(Math.abs(photoBounds![edge] - bounds![edge])).toBeLessThan(1);
   }
+  expect(Math.abs(photoBounds!.y + photoBounds!.height - infoBounds!.y)).toBeLessThan(1);
+  expect(infoBounds!.height).toBeGreaterThan(0);
+  await expect(card.getByRole('button')).toHaveCount(0);
   await expect(card.locator('.tutor-card-subject strong').first()).toHaveCSS('font-weight', '750');
   const newCard = page.locator('.tutor-card').filter({ hasText: 'New' }).first();
   const newBounds = (await newCard.boundingBox())!;
