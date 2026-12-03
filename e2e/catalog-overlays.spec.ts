@@ -158,7 +158,7 @@ test('быстрые фильтры открывают свои разделы, 
   expect(Math.abs(bounds!.height - bounds!.width * 4 / 3)).toBeLessThan(1);
   await expect(card.locator('.rt .i path')).toHaveCSS('fill', 'rgb(242, 106, 46)');
   await expect(card.locator('.tutor-card-review-label')).toHaveText('1 отзыв');
-  await expect(card.locator('.trh-tutor-name')).toHaveCSS('font-weight', '500');
+  await expect(card.locator('.trh-tutor-name')).toHaveCSS('font-weight', '750');
   const info = card.locator('.tutor-card-info');
   await expect(info).toHaveCSS('background-image', /^linear-gradient/);
   const [photoBounds, infoBounds] = await Promise.all([
@@ -171,14 +171,14 @@ test('быстрые фильтры открывают свои разделы, 
   expect(Math.abs(photoBounds!.y + photoBounds!.height - infoBounds!.y)).toBeLessThan(1);
   expect(infoBounds!.height).toBeGreaterThan(0);
   await expect(card.getByRole('button')).toHaveCount(0);
-  await expect(card.locator('.tutor-card-subject strong').first()).toHaveCSS('font-weight', '750');
+  await expect(card.locator('.tutor-card-subject')).toHaveCSS('white-space', 'nowrap');
   const newCard = page.locator('.tutor-card').filter({ hasText: 'New' }).first();
   const newBounds = (await newCard.boundingBox())!;
   expect(Math.abs(newBounds.height - bounds!.height)).toBeLessThan(1);
   await expect(page.locator('.trh-grid')).toHaveCSS('gap', '8px');
-  await expect(card.locator('.tutor-card-subject strong').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(card.locator('.tutor-card-subject')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   const [subject, name] = await Promise.all(['.tutor-card-subject', '.trh-tutor-name'].map((selector) => card.locator(selector).boundingBox()));
-  expect(subject!.y + subject!.height).toBeLessThan(name!.y);
+  expect(name!.y + name!.height).toBeLessThan(subject!.y);
 
   await bar.getByRole('button', { name: 'Цена', exact: true }).click();
   const price = page.getByRole('dialog', { name: 'Цена', exact: true });
@@ -337,7 +337,7 @@ test('«Отмена» закрывает черновик, нижняя кно�
 });
 
 
-test('каталог на телефоне: целое фото, названия предметов и плотные фильтры', async ({ page }) => {
+test('каталог на телефоне: целое фото, один предмет, белая цена и плотные фильтры', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/teachers/?sort=price_desc');
   await expect(page.getByRole('searchbox')).toHaveCSS('font-size', '16px');
@@ -347,7 +347,11 @@ test('каталог на телефоне: целое фото, названи�
   await expect(card).toBeVisible();
   await expect(card.locator('img')).toHaveCSS('object-fit', 'contain');
   await expect(card.locator('img')).toHaveCSS('object-position', '50% 50%');
-  await expect(card.locator('.tutor-card-subject')).toHaveText('География · Биология');
+  await expect(card.locator('.tutor-card-subject')).toHaveText('География');
+  await expect(card.locator('.tutor-card-subject')).toHaveCSS('white-space', 'nowrap');
+  await expect(card.locator('.trh-price')).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(card.locator('.trh-price')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.36)');
+  await expect(card.locator('.trh-price')).toHaveCSS('border-radius', '999px');
 
   await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Фильтры', exact: true });

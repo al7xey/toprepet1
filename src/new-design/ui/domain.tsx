@@ -21,7 +21,7 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick
     : null;
 
   const { imageRef, failed, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
-  const topics = tutor.subjects.length ? tutor.subjects : tutor.cardSubjects.split(' / ').filter(Boolean);
+  const subject = tutor.subjects[0] || tutor.cardSubjects.split(' / ')[0];
   return (
     <Link state={back ? { back } : undefined} className="tc s tutor-card" to={`/teachers/${tutor.id}/`} style={style} draggable={false}>
       <span className={tutor.id === 'grigory-demo' ? "tutor-card-photo tutor-card-photo--contain" : "tutor-card-photo"} aria-hidden="true">
@@ -30,11 +30,9 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick
         ) : <Icon name="user" size={32} />}
       </span>
       <span className="tutor-card-info">
-        <span className="tutor-card-subject" aria-label={topics.join(', ')}>
-          <strong>{topics.join(' · ')}</strong>
-        </span>
-        <span className="trh-price" aria-label={`От ${rub(tutor.studentPrice)} за урок`}><span>от</span> {rub(tutor.studentPrice)}</span>
         <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
+        <span className="tutor-card-subject" title={subject}>{subject}</span>
+        <span className="trh-price" aria-label={`От ${rub(tutor.studentPrice)} за урок`}><span>от</span> {rub(tutor.studentPrice)}</span>
         <span className="trh-card-reviews">
           {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={13} />{rating}</span>}
           <span className={tutor.reviewsCount > 0 ? "tutor-card-review-label" : "tutor-card-review-label tutor-card-new"} aria-label={tutor.reviewsCount > 0 ? undefined : 'Новый репетитор, пока нет отзывов'}>

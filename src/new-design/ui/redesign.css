@@ -780,7 +780,7 @@
   .tr.tr :is(.trh-grid, .trh-teachers) { gap: 8px; }
 }
 
-/* The portrait fades into a separate panel colored from the photo. */
+/* A portrait-led card: the image fades into a dark surface tinted from its edges. */
 .tr .tc.s.tutor-card,
 .tr .tutor-card-skeleton {
   position: relative;
@@ -792,19 +792,18 @@
 }
 .tr .tc.s.tutor-card {
   display: grid;
-  --portrait-tint: var(--accent-soft);
-  --portrait-panel: color-mix(in srgb, var(--accent) 15%, #fff);
-  --portrait-base: color-mix(in srgb, var(--accent) 8%, #fff);
-  --portrait-ink: var(--ink);
-  --portrait-muted: var(--muted);
-  --portrait-badge: rgb(32 40 56 / 10%);
+  --portrait-tint: #928676;
+  --portrait-panel: color-mix(in srgb, var(--portrait-tint) 34%, #151923);
+  --portrait-base: color-mix(in srgb, var(--portrait-tint) 22%, #151923);
+  --portrait-muted: #e8ebf0;
+  border-radius: clamp(20px, 5vw, 30px);
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(76px, 1fr) auto;
   aspect-ratio: auto;
   container-type: inline-size;
   background: var(--portrait-panel);
-  box-shadow: 0 4px 12px rgb(32 40 56 / 9%);
-  color: var(--portrait-ink);
+  box-shadow: 0 8px 20px rgb(32 40 56 / 16%);
+  color: #fff;
   text-decoration: none;
 }
 @media (max-width: 360px) {
@@ -830,14 +829,14 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: radial-gradient(ellipse at 48% 16%, var(--accent-soft), var(--portrait-tint));
-  color: var(--muted);
+  background: radial-gradient(ellipse at 48% 16%, var(--portrait-tint), var(--portrait-panel));
+  color: var(--portrait-muted);
 }
 .tr .tutor-card-photo::after {
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: clamp(24px, 37%, 88px);
+  height: clamp(22px, 40%, 92px);
   background: linear-gradient(
     to bottom,
     transparent,
@@ -852,43 +851,57 @@
 .tr .tutor-card-info {
   grid-area: 2 / 1;
   display: grid;
-  gap: 4px;
-  padding: 7px 16px 15px;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  grid-template-areas: "name price" "subject subject" "reviews reviews";
+  align-items: center;
+  gap: 5px 8px;
+  min-width: 0;
+  padding: 2px 15px 14px;
   background: linear-gradient(to bottom, var(--portrait-panel), var(--portrait-base));
 }
 .tr .tutor-card-subject {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  grid-area: subject;
   min-width: 0;
-  font-size: 17px;
-  line-height: 1.25;
-}
-.tr .tutor-card-subject strong {
-  min-width: 0;
-  font-weight: 750;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  color: var(--portrait-muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tr .tutor-card .trh-tutor-name {
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.25;
+  grid-area: name;
+  color: #fff;
+  font-size: clamp(15px, 8cqi, 23px);
+  font-weight: 750;
+  line-height: 1.28;
   overflow-wrap: anywhere;
 }
 .tr .tutor-card .trh-price {
-  color: var(--accent);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.2;
+  grid-area: price;
+  justify-self: end;
+  display: inline-flex;
+  align-items: baseline;
+  gap: .28em;
+  padding: 4px 9px;
+  border-radius: var(--r-pill);
+  background: rgb(0 0 0 / 36%);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.15;
+  white-space: nowrap;
 }
-.tr .tutor-card .trh-price > span { font-size: .85em; font-weight: 600; }
+.tr .tutor-card .trh-price > span { font-size: .82em; font-weight: 600; }
 .tr .tutor-card .trh-card-reviews {
+  grid-area: reviews;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-height: 16px;
   min-width: 0;
-  color: var(--portrait-ink);
+  color: #fff;
   font-size: 12px;
   line-height: 16px;
 }
@@ -899,20 +912,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tr .tutor-card-new { padding-inline: 6px; border-radius: var(--r-pill); color: var(--portrait-ink); background: var(--portrait-badge); font-size: 11px; font-weight: 650; }
+.tr .tutor-card-new { padding-inline: 7px; border-radius: var(--r-pill); color: #fff; background: rgb(255 255 255 / 14%); font-size: 11px; font-weight: 650; }
 .tr .tutor-card .rt { display: inline-flex; flex: none; align-items: center; gap: 3px; font-weight: 600; }
 .tr .tutor-card .rt .i { --icon-ink: var(--accent); }
-@container (max-width: 250px) {
-  .tr .tutor-card-info { padding-inline: 12px; }
+@container (max-width: 218px) {
+  .tr .tutor-card-info {
+    grid-template-areas: "name name" "subject subject" "reviews price";
+    gap: 4px 4px;
+    padding-inline: 11px;
+  }
 }
-@container (max-width: 180px) {
-  .tr .tutor-card-info { gap: 2px; padding-block: 6px 11px; }
-  .tr .tutor-card-subject { font-size: 15px; }
-  .tr .tutor-card .trh-tutor-name { font-size: 13px; }
-  .tr .tutor-card .trh-price { font-size: 14px; }
-}
-@container (max-width: 145px) {
-  .tr .tutor-card-subject { font-size: 14px; }
+@container (max-width: 150px) {
+  .tr .tutor-card-info { padding: 1px 9px 10px; }
+  .tr .tutor-card-subject { font-size: 12px; }
+  .tr .tutor-card .trh-price { padding-inline: 6px; font-size: 12px; }
 }
 @media (hover: hover) {
   .tr .tc.s.tutor-card:hover { outline: 1px solid var(--accent); outline-offset: -1px; }

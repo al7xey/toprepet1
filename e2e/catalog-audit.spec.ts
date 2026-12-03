@@ -75,6 +75,8 @@ test('длинные данные анкеты не создают горизо�
       const reviews = element.querySelector<HTMLElement>('.trh-card-reviews')!;
       const nameBox = name.getBoundingClientRect();
       const reviewsBox = reviews.getBoundingClientRect();
+      const priceBox = price.getBoundingClientRect();
+      const cardBox = element.getBoundingClientRect();
       const range = document.createRange();
       range.selectNodeContents(name);
       return {
@@ -82,11 +84,13 @@ test('длинные данные анкеты не создают горизо�
         nameFits: [...range.getClientRects()].every((rect) =>
           rect.right <= nameBox.right + 1 && rect.bottom <= nameBox.bottom + 1),
         reviewsFit: reviewsBox.left === nameBox.left && reviewsBox.top >= nameBox.bottom
-          && reviewsBox.bottom <= element.getBoundingClientRect().bottom
-          && price.getBoundingClientRect().bottom <= nameBox.top,
+          && reviewsBox.bottom <= cardBox.bottom
+          && (priceBox.bottom <= reviewsBox.top || reviewsBox.right <= priceBox.left),
+        priceFits: priceBox.right <= cardBox.right && priceBox.bottom <= cardBox.bottom
+          && (nameBox.right <= priceBox.left || nameBox.bottom <= priceBox.top),
       };
     });
-    expect(layout).toEqual({ nameWraps: true, nameFits: true, reviewsFit: true });
+    expect(layout).toEqual({ nameWraps: true, nameFits: true, reviewsFit: true, priceFits: true });
     await expectNoHorizontalScroll(page);
   }
 });
@@ -113,15 +117,18 @@ test('градиент карточки меняется с фотографие
     }, { background, subject });
   };
   const tint = () => card.evaluate((element) => element.style.getPropertyValue('--portrait-tint'));
-  const subject = card.locator('.tutor-card-subject strong').first();
+  const subject = card.locator('.tutor-card-subject');
 
   await setPhoto('#266ce0');
   await expect.poll(tint).toBe('rgb(38 108 224)');
-  await expect(subject).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(subject).toHaveCSS('color', 'rgb(232, 235, 240)');
 
   await setPhoto('#eac7a5', '#12131a');
-  await expect.poll(tint).toMatch(/color-mix\(in srgb, var\(--accent\) \d+%, #fff\)/);
-  await expect(subject).toHaveCSS('color', 'rgb(32, 40, 56)');
+  await expect.poll(async () => {
+    const [red, green, blue] = ((await tint()).match(/\d+/g) ?? []).map(Number);
+    return red > 175 && green > 145 && blue > 110 && red > green && green > blue;
+  }).toBe(true);
+  await expect(subject).toHaveCSS('color', 'rgb(232, 235, 240)');
 
   await photo.evaluate((img: HTMLImageElement) => { img.src = 'data:image/png;base64,invalid'; });
   await expect(photo).toHaveCount(0);
