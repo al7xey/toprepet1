@@ -146,54 +146,13 @@ const SORTS = [
 ] as const;
 const SORT_TABS = SORTS.map(({ value, tab }) => ({ value, label: tab }));
 type FilterSection = typeof SECTIONS[number]['key'];
-// Place short chips beside the wider labels so they fill the available space.
-const POPULAR_SUBJECTS = [
-  'Математика', 'Русский язык', 'Физика',
-  'Английский язык', 'История', 'Химия',
-  'Информатика', 'Биология', 'География',
+// Mandatory subjects first, then the federal ranking of elective ЕГЭ subjects (2026).
+// https://t.me/s/rosobrnadzor_official/2644
+const EXAM_SUBJECTS = [
+  'Математика', 'Русский язык', 'Обществознание', 'Информатика', 'Физика', 'Биология',
+  'Химия', 'История', 'Английский язык', 'Литература', 'География',
 ];
-function SubjectPreview({ subjects, selected, onToggle }: {
-  subjects: string[];
-  selected: string[];
-  onToggle: (subject: string, checked: boolean) => void;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState<string[]>([]);
-  useLayoutEffect(() => {
-    const box = ref.current;
-    if (!box) return;
-    const pack = () => {
-      if (!box.clientWidth) return;
-      const gap = parseFloat(getComputedStyle(box).columnGap) || 0;
-      const buttons = new Map([...box.querySelectorAll('button')].map((button) => [button.dataset.subject, button]));
-      const rows = Array.from({ length: 3 }, () => ({ used: 0, subjects: [] as string[] }));
-      for (const subject of subjects) {
-        const button = buttons.get(subject);
-        if (!button) continue;
-        const width = Math.ceil(parseFloat(getComputedStyle(button).width));
-        const row = rows.find((row) => row.used + (row.used ? gap : 0) + width <= box.clientWidth);
-        if (!row) continue;
-        row.used += (row.used ? gap : 0) + width;
-        row.subjects.push(subject);
-      }
-      const next = rows.flatMap((row) => row.subjects);
-      setVisible((current) => current.join('|') === next.join('|') ? current : next);
-    };
-    const observer = new ResizeObserver(pack);
-    observer.observe(box);
-    box.querySelectorAll('button').forEach((button) => observer.observe(button));
-    pack();
-    return () => observer.disconnect();
-  }, [subjects]);
-  return <div ref={ref} className="trh-fpage-opts trh-subject-preview">
-    {[...visible.filter((subject) => subjects.includes(subject)), ...subjects.filter((subject) => !visible.includes(subject))].map((subject) => {
-      const checked = selected.includes(subject);
-      return <button type="button" key={subject} className={checked ? 'opt on' : 'opt'} aria-pressed={checked}
-        data-subject={subject} data-overflow={!visible.includes(subject) || undefined}
-        onClick={() => onToggle(subject, !checked)}>{subject}</button>;
-    })}
-  </div>;
-}
+const SUBJECT_PREVIEW_COUNT = 9;
 type Panel = 'all' | 'sort' | FilterSection;
 
 function sameSubjects(left: string[], right: string[]) {
@@ -226,8 +185,8 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   );
   const filtersChanged = priceChanged || draft.hasIntro !== value.hasIntro || !sameSubjects(draft.subjects, value.subjects);
   const changed = inSubjectList ? !sameSubjects(subjectDraft, draft.subjects) : panel === 'sort' ? draftSort !== sort : filtersChanged;
-  const shownSubjects = [...new Set([...draft.subjects, ...POPULAR_SUBJECTS, ...options])]
-    .filter((subject) => options.includes(subject));
+  const orderedSubjects = [...new Set([...EXAM_SUBJECTS, ...options])].filter((subject) => options.includes(subject));
+  const shownSubjects = orderedSubjects.filter((subject, index) => index < SUBJECT_PREVIEW_COUNT || draft.subjects.includes(subject));
   const selectedSubjects = subjectDraft ?? draft.subjects;
   const setSubjectChecked = (option: string, checked: boolean) => {
     const subjects = checked ? [...selectedSubjects, option] : selectedSubjects.filter((subject) => subject !== option);
@@ -284,7 +243,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   };
   const clearPointerReturn = (event: { currentTarget: HTMLButtonElement }) =>
     event.currentTarget.removeAttribute('data-pointer-return');
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
     if (!panel || !element) return;
     const previous = trigger.current;
@@ -296,12 +255,12 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
     const themeBefore = themeColor?.content;
     // Native modal semantics keep focus inside and make the page underneath inert.
     element.toggleAttribute('data-pointer-open', pointerReturn.current);
-    element.showModal();
     document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
     document.documentElement.style.backgroundColor = '#fff';
     document.body.style.backgroundColor = '#fff';
     if (themeColor) themeColor.content = '#ffffff';
+    element.showModal();
     return () => {
       swipe.current = null;
       sortApplyTap.current = null;
@@ -384,7 +343,13 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
               setSubjectDraft(draft.subjects);
             }}>Все</button>
           </div>
-          <SubjectPreview subjects={shownSubjects} selected={draft.subjects} onToggle={setSubjectChecked} />
+          <div className="trh-fpage-opts trh-subject-preview">
+            {shownSubjects.map((subject) => {
+              const selected = draft.subjects.includes(subject);
+              return <button type="button" className={selected ? 'opt on' : 'opt'} key={subject} aria-pressed={selected}
+                onClick={() => setSubjectChecked(subject, !selected)}>{subject}</button>;
+            })}
+          </div>
         </div>}
         {panel === 'all' && !inSubjectList && <div className="trh-fpage-group">
           <b>Формат</b>
@@ -395,7 +360,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         </div>}
         {inSubjectList && <div className="trh-fpage-group">
           <div className="trh-subject-choices">
-            {options.map((option) => (
+            {orderedSubjects.map((option) => (
               <label key={option} className="trh-subject-choice">
                 <span>{option}</span>
                 <input type="checkbox" checked={selectedSubjects.includes(option)}

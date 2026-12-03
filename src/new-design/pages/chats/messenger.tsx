@@ -75,21 +75,19 @@ export function Messenger({ role }: { role: Side }) {
           )}
           <nav className="tg-rows">
             {list.map((c) => (
-              <div key={c.id} className={`tg-row${c.id === id ? ' on' : ''}`}>
-                {role === 'student' && c.tutorId ? (
-                  <Link className="tg-row-avatar" to={`/teachers/${c.tutorId}/`} state={{ back: base }} aria-label={`Анкета: ${c.peerName}`}>
-                    <Avatar name={c.peerName} photo={c.peerPhoto} size={52} />
-                  </Link>
-                ) : <Avatar name={c.peerName} photo={c.peerPhoto} size={52} />}
-                <NavLink className="tg-row-link" to={`${base}/${c.id}`}>
+              <NavLink key={c.id} className={`tg-row${c.id === id ? ' on' : ''}`} to={`${base}/${c.id}`}>
+                <span className="tg-row-avatar" aria-hidden="true">
+                  <Avatar name={c.peerName} photo={c.peerPhoto} size={52} />
+                </span>
+                <span className="tg-row-link">
                   <span className="tg-row-text">
                     <b>{c.peerName}</b>
                     <span>{c.lastMessage || 'Диалог пока пуст'}</span>
                   </span>
                   {c.updatedAt && <time className="tg-row-time" dateTime={c.updatedAt}>{rowTime(c.updatedAt)}</time>}
                   {c.unread > 0 && <UnreadDot label="Непрочитано" />}
-                </NavLink>
-              </div>
+                </span>
+              </NavLink>
             ))}
           </nav>
         </aside>

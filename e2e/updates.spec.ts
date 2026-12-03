@@ -47,11 +47,14 @@ test('колокольчик показывает непрочитанное м�
   expect(box?.width ?? 99).toBeLessThanOrEqual(12);
 });
 
-test('из диалога имя и фото ведут на анкету, стрелка возвращает к сообщениям', async ({ page }) => {
+test('аватар в списке открывает переписку, аватар внутри ведёт в анкету', async ({ page }) => {
   await login(page, 'student');
-  await page.goto('/me/chats/new?tutor=english');
+  await page.goto('/me/chats');
+  await page.locator('.tg-row').filter({ hasText: 'Анастасия' }).locator('.tg-row-avatar').click();
   await expect(page).toHaveURL(/\/me\/chats\/(?!new)[^/?]+$/);
   const chatUrl = page.url();
+  await expect(page.locator('.tg-head')).toHaveCSS('box-shadow', 'none');
+  await expect(page.locator('.tg-compose-row')).toHaveCSS('box-shadow', 'none');
   await expect(page.locator('.tg-head-text small')).toHaveText('Английский · История');
   await expect(page.getByRole('button', { name: 'Пожаловаться', exact: true })).toHaveCount(0);
   await page.locator('a.tg-peer-avatar').click();

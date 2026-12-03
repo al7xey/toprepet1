@@ -75,3 +75,23 @@ for (const width of [320, 768, 1440]) {
     await page.screenshot({ path: testInfo.outputPath(`home-${width}.png`), fullPage: true });
   });
 }
+
+test('перезагрузка и переход между страницами возвращают верх документа', async ({ page }) => {
+  await page.goto('/teachers/');
+  await expect(page.locator('.tutor-card').first()).toBeVisible();
+  const scroll = () => page.evaluate(() => window.scrollY);
+  await page.evaluate(() => window.scrollTo({ top: 350, behavior: 'instant' }));
+  await expect.poll(scroll).toBeGreaterThan(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Топ репеты' })).toBeVisible();
+  await expect.poll(scroll).toBe(0);
+  const card = page.locator('.tutor-card').last();
+  await card.scrollIntoViewIfNeeded();
+  await expect.poll(scroll).toBeGreaterThan(0);
+  await card.click();
+  await expect(page).toHaveURL(/teachers\/[^/]+/);
+  await expect.poll(scroll).toBe(0);
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Топ репеты' })).toBeVisible();
+  await expect.poll(scroll).toBe(0);
+});

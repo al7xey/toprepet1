@@ -201,7 +201,7 @@ test('быстрые фильтры открывают свои разделы, 
   const chips = subjectDialog.locator('.trh-subject-preview button:visible');
   await expect.poll(() => chips.count()).toBeGreaterThan(6);
   const chipBoxes = await chips.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()));
-  expect(new Set(chipBoxes.map((box) => box.top)).size).toBeLessThanOrEqual(3);
+  expect(chipBoxes.every((box) => box.right <= 320)).toBe(true);
   expect(chipBoxes[1].top).toBe(chipBoxes[0].top);
   expect(chipBoxes[1].left - chipBoxes[0].right).toBe(8);
   await subjectDialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
@@ -356,14 +356,14 @@ test('каталог на телефоне: целое фото, один пре
   await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Фильтры', exact: true });
   await expect(dialog.getByLabel('От, ₽')).toHaveCSS('font-size', '16px');
-  const positions = await dialog.locator('.trh-subject-preview button:visible').evaluateAll(async (buttons) => {
-    await document.fonts.ready;
-    return Object.fromEntries(buttons.map((button) => [button.textContent, button.getBoundingClientRect().top]));
-  });
-  expect(positions['Физика']).toBe(positions['Математика']);
-  const rows = [...new Set(Object.values(positions))].sort((a, b) => a - b);
-  expect(rows).toHaveLength(3);
-  expect(Object.values(positions).filter((top) => top === rows[2]).length).toBeGreaterThanOrEqual(3);
+  const chips = dialog.locator('.trh-subject-preview button');
+  await expect(chips).toHaveText([
+    'Математика', 'Русский язык', 'Обществознание', 'Информатика', 'Физика',
+    'Биология', 'Химия', 'История', 'Английский язык',
+  ]);
+  const fits = await chips.evaluateAll((buttons) =>
+    buttons.every((button) => button.getBoundingClientRect().right <= innerWidth));
+  expect(fits).toBe(true);
   await expect(dialog.locator('.trh-fpage-foot')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#ffffff');
 });

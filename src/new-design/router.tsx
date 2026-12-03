@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
-import { Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { SessionProvider } from './api/session';
 import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
@@ -20,43 +20,20 @@ import { useRevealOnScroll } from './ui/motion';
 
 const NotFoundPage = lazy(() => import('./pages/public/notfound'));
 
-const scrollPositions = new Map<string, number>();
-
-/**
- * Новая страница открывается сверху. При возврате назад (например, из анкеты в каталог)
- * восстанавливаем место, где пользователь остановился.
- */
+/** Reset the document at mount and on page changes, without jumping on filter edits. */
 function ScrollToTop() {
-  const location = useLocation();
-  const type = useNavigationType();
-  const current = useRef(location.key);
-  const lastPath = useRef(location.pathname);
-  useRevealOnScroll(location.pathname);
+  const { pathname } = useLocation();
+  useRevealOnScroll(pathname);
   useEffect(() => {
-    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    const save = () => scrollPositions.set(current.current, window.scrollY);
-    window.addEventListener('scroll', save, { passive: true });
-    return () => window.removeEventListener('scroll', save);
+    const resetOnRestore = (event: PageTransitionEvent) => {
+      if (event.persisted) window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+    window.addEventListener('pageshow', resetOnRestore);
+    return () => window.removeEventListener('pageshow', resetOnRestore);
   }, []);
   useLayoutEffect(() => {
-    current.current = location.key;
-    const saved = scrollPositions.get(location.key);
-    const pathChanged = lastPath.current !== location.pathname;
-    lastPath.current = location.pathname;
-    if (pathChanged && type === 'POP' && saved !== undefined) {
-      // список может догружаться: пробуем, пока страница не станет достаточно длинной
-      let tries = 0;
-      let frame = 0;
-      const restore = () => {
-        window.scrollTo({ top: saved, behavior: 'instant' });
-        if (Math.abs(window.scrollY - saved) > 2 && tries++ < 60) frame = requestAnimationFrame(restore);
-      };
-      restore();
-      return () => cancelAnimationFrame(frame);
-    }
-    if (pathChanged) window.scrollTo({ top: 0, behavior: 'instant' });
-    return undefined;
-  }, [location.key, location.pathname, type]);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
   return null;
 }
 
