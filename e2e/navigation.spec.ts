@@ -1,6 +1,17 @@
 import { expect, test } from '@playwright/test';
 import { login } from './helpers';
 
+test('имя и аватар открывают личные данные', async ({ page }) => {
+  await login(page, 'student');
+  await page.goto('/me/account');
+  const identity = page.getByRole('link', { name: /Редактировать профиль/ });
+  await identity.locator('.avatar').click();
+  await expect(page.getByRole('heading', { name: 'Личные данные' })).toBeVisible();
+  await page.getByRole('link', { name: 'Назад в профиль' }).click();
+  await identity.getByRole('heading', { level: 2 }).click();
+  await expect(page.getByRole('heading', { name: 'Личные данные' })).toBeVisible();
+});
+
 test('стрелка в разделах профиля зависит от пути перехода', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/me/tutors');

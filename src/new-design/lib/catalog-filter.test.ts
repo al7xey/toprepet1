@@ -15,3 +15,13 @@ it.each(['-1', 'NaN', '1.5', '1000001', 'Infinity', ''])('rejects invalid price 
   expect(filter.subject).toBeUndefined();
   expect(filter.sort).toBe('recommended');
 });
+
+it('preserves multiple supported subjects and removes duplicates from the URL', () => {
+  const subjects = ['Английский язык', 'Физика'];
+  const params = writeCatalogFilter(new URLSearchParams(), { subjects });
+  params.append('subject', subjects[0]);
+  params.append('subject', 'unknown');
+  const filter = readCatalogFilter(params, subjects);
+  expect(filter.subjects).toEqual(subjects);
+  expect(writeCatalogFilter(params, filter).getAll('subject')).toEqual(subjects);
+});

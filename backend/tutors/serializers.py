@@ -99,6 +99,7 @@ class ProfilePatchIn(serializers.Serializer):
 class TutorQueryIn(serializers.Serializer):
     query = serializers.CharField(max_length=200, allow_blank=True, required=False, default='')
     subject = serializers.CharField(max_length=120, allow_blank=True, required=False)
+    subjects = serializers.ListField(child=serializers.CharField(max_length=120), max_length=20, required=False)
     priceMin = serializers.IntegerField(min_value=0, max_value=1000000, required=False)
     priceMax = serializers.IntegerField(min_value=0, max_value=1000000, required=False)
     limit = serializers.IntegerField(min_value=1, max_value=50, required=False, default=8)

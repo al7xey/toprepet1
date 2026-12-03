@@ -67,15 +67,11 @@ test.describe('качество: доступность и вёрстка', () =
     await expect(page.locator('.trh-tools .trk-search')).toHaveCSS('height', '52px');
     await filter.click();
     const dialog = page.getByRole('dialog', { name: 'Фильтры' });
-    await dialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
-    const reset = dialog.getByRole('button', { name: 'Сбросить', exact: true });
-    const apply = dialog.getByRole('button', { name: 'Показать', exact: true });
-    await expect(reset).toHaveCSS('background-color', white);
+    await dialog.getByRole('checkbox', { name: 'Английский язык', exact: true }).check();
+    const apply = dialog.getByRole('button', { name: 'Применить', exact: true });
     await expect(apply).toHaveCSS('color', white);
-    for (const action of [reset, apply]) {
-      await expect(action).toHaveCSS('height', '42px');
-      await expect(action).toHaveCSS('font-size', '15px');
-    }
+    await expect(apply).toHaveCSS('height', '42px');
+    await expect(apply).toHaveCSS('font-size', '15px');
     await page.keyboard.press('Escape');
     const field = page.getByRole('searchbox');
     const find = page.getByRole('button', { name: 'Найти', exact: true });

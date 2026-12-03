@@ -62,8 +62,8 @@ function Profile({ tutor }: { tutor: Tutor }) {
       <div className="fr fb"><span>Урок, {minutes(lessonMinutes)}</span><b className="tn trk-price-xl">{rub(lessonPrice)}</b></div>
       {isTutorAccount ? <Note tone="plain">Записываться могут ученики. Войдите в аккаунт ученика.</Note> : (
         <div className="trh-pf-actions">
-          <Button to={bookHref} size="lg" block disabled={!selectedStart || !subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
-          {tutor.introMinutes > 0 && subject && <Button to={introHref} variant="line" onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство · {minutes(tutor.introMinutes)}</Button>}
+          <Button to={bookHref} size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
+          {tutor.introMinutes > 0 && subject && <Button to={introHref} variant="line" className="trh-pf-intro-action" block onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство</Button>}
           <Button variant="line" size="lg" block onClick={write}>Написать</Button>
         </div>
       )}

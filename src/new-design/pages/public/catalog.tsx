@@ -27,7 +27,7 @@ export default function CatalogPage() {
   const error = fresh ? list.error : null;
   // The build snapshot is valid only for the unfiltered catalogue. Never let a
   // quick click on stale results open an unrelated tutor while filters load.
-  const initialUnfiltered = list.key === '' && !filter.query && !filter.subject && filter.priceMin == null && filter.priceMax == null && !filter.hasIntro && filter.sort === 'recommended';
+  const initialUnfiltered = list.key === '' && !filter.query && !filter.subject && !filter.subjects?.length && filter.priceMin == null && filter.priceMax == null && !filter.hasIntro && filter.sort === 'recommended';
   const visibleItems = fresh || initialUnfiltered ? items : [];
 
   // первая страница при смене фильтров
@@ -60,7 +60,7 @@ export default function CatalogPage() {
   }, [cursor, fresh, filter]);
 
   const set = (patch: Partial<TutorFilter>) => setFilter({ ...filter, ...patch, cursor: null });
-  const filterCount = Number(Boolean(filter.subject)) + Number(filter.priceMin != null || filter.priceMax != null) + Number(Boolean(filter.hasIntro));
+  const filterCount = Number(Boolean(filter.subject || filter.subjects?.length)) + Number(filter.priceMin != null || filter.priceMax != null) + Number(Boolean(filter.hasIntro));
   const clearFilters = () => setFilter({ sort: filter.sort, query: filter.query });
 
   return (
@@ -74,11 +74,11 @@ export default function CatalogPage() {
           <FilterMenu
             sort={filter.sort ?? 'recommended'}
             onSort={(sort) => set({ sort })}
-            value={{ subject: filter.subject ?? null, priceMin: filter.priceMin ?? null, priceMax: filter.priceMax ?? null, hasIntro: Boolean(filter.hasIntro) }}
+            value={{ subjects: filter.subjects ?? (filter.subject ? [filter.subject] : []), priceMin: filter.priceMin ?? null, priceMax: filter.priceMax ?? null, hasIntro: Boolean(filter.hasIntro) }}
             options={SUBJECTS}
             onApply={(draft) => {
-              set({ ...draft, hasIntro: draft.hasIntro || undefined });
-              trackGoal('teacher_filter', { subject: draft.subject ? safeChoice(draft.subject) : 'all' });
+              set({ ...draft, subject: undefined, hasIntro: draft.hasIntro || undefined });
+              trackGoal('teacher_filter', { subject: draft.subjects.length > 1 ? 'multiple' : draft.subjects[0] ? safeChoice(draft.subjects[0]) : 'all' });
             }}
           />
         </section>

@@ -43,7 +43,11 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     uploadMyPhoto: async (file) => { const form = new FormData(); form.set('file', await optimizeImage(file)); return post('/me/photo', form); },
     changePassword: async (input) => { await post('/me/password', input); },
 
-    listTutors: (filter) => get(`/tutors${q({ ...filter })}`),
+    listTutors: ({ subjects, ...filter }) => {
+      const search = new URLSearchParams(q(filter));
+      for (const subject of subjects ?? []) search.append('subjects', subject);
+      return get(search.size ? `/tutors?${search}` : '/tutors');
+    },
     getTutor: (id) => get(`/tutors/${id}`),
     getTutorSlots: (id, from, days, durationMin) => get(`/tutors/${id}/slots${q({ from, days, durationMin })}`),
     getTutorReviews: (id) => get(`/tutors/${id}/reviews`),

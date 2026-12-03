@@ -86,18 +86,18 @@ export function PriceRange({ min, max, onChange, limit = PRICE_HI, ceiling = 1_0
 }
 
 type CatalogFilters = {
-  subject: string | null;
+  subjects: string[];
   priceMin: number | null;
   priceMax: number | null;
   hasIntro: boolean;
 };
 
-const emptyFilters: CatalogFilters = { subject: null, priceMin: null, priceMax: null, hasIntro: false };
+const emptyFilters: CatalogFilters = { subjects: [], priceMin: null, priceMax: null, hasIntro: false };
 
 const SECTIONS = [
   { key: 'price', label: 'Цена', reset: { priceMin: null, priceMax: null } },
   { key: 'intro', label: 'Бесплатное знакомство', reset: { hasIntro: false } },
-  { key: 'subject', label: 'Предмет', reset: { subject: null } },
+  { key: 'subject', label: 'Предмет', reset: { subjects: [] as string[] } },
 ] as const;
 const PRICE_PRESETS = [
   { label: 'До 1 000 ₽', min: null, max: 1000 },
@@ -111,13 +111,14 @@ const SORTS = [
 ] as const;
 const SORT_TABS = SORTS.map(({ value, tab }) => ({ value, label: tab }));
 type FilterSection = typeof SECTIONS[number]['key'];
+const POPULAR_SUBJECTS = ['Математика', 'Русский язык', 'Английский язык', 'Информатика'];
 type Panel = 'all' | 'sort' | FilterSection;
 
 function activeSections(filters: CatalogFilters) {
   return {
     price: filters.priceMin !== null || filters.priceMax !== null,
     intro: filters.hasIntro,
-    subject: Boolean(filters.subject),
+    subject: filters.subjects.length > 0,
   };
 }
 
@@ -131,21 +132,39 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [draft, setDraft] = useState(value);
   const [draftSort, setDraftSort] = useState(sort);
+  const [allSubjects, setAllSubjects] = useState(false);
   const active = activeSections(value);
-  const count = Object.values(active).filter(Boolean).length;
-  const draftActive = activeSections(draft);
+  const filtersActive = Object.values(active).some(Boolean);
   const section = SECTIONS.find(({ key }) => key === panel);
   const title = panel === 'sort' ? 'Сортировка' : section?.label ?? 'Фильтры';
   const sortLabel = SORTS.find(({ value }) => value === sort)?.label;
   const valid = validPriceRange(draft.priceMin, draft.priceMax);
-  const canReset = section ? draftActive[section.key] : Object.values(draftActive).some(Boolean);
+  const filtersChanged = draft.priceMin !== value.priceMin || draft.priceMax !== value.priceMax
+    || draft.hasIntro !== value.hasIntro || draft.subjects.length !== value.subjects.length
+    || draft.subjects.some((subject) => !value.subjects.includes(subject));
+  const changed = panel === 'sort' ? draftSort !== sort : filtersChanged;
+  const showingAllSubjects = panel === 'subject' || allSubjects;
+  const displayedSubjects = showingAllSubjects ? options : options.filter((option) => POPULAR_SUBJECTS.includes(option) || draft.subjects.includes(option));
+  const setSubjectChecked = (option: string, checked: boolean) => {
+    setDraft((current) => ({ ...current, subjects: checked ? [...current.subjects, option] : current.subjects.filter((subject) => subject !== option) }));
+  };
   const pointerReturn = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const sortApplyTap = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const applyPanel = () => {
-    if (panel === 'sort') onSort(draftSort);
-    else onApply(draft);
+    if (changed) {
+      if (panel === 'sort') onSort(draftSort);
+      else onApply(draft);
+    }
+    setPanel(null);
+  };
+  const cancelPanel = () => {
+    if (panel === 'sort') { setPanel(null); return; }
+    if (section ? active[section.key] : filtersActive) {
+      setDraft(section ? { ...value, ...section.reset } : emptyFilters);
+      return;
+    }
     setPanel(null);
   };
   const swipe = useRef<{ pointerId: number; top: number } | null>(null);
@@ -158,6 +177,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
     pointerReturn.current = event.detail > 0;
     setDraft(value);
     setDraftSort(sort);
+    setAllSubjects(false);
     setPanel(next);
   };
   const clearPointerReturn = (event: { currentTarget: HTMLButtonElement }) =>
@@ -215,10 +235,10 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         onLostPointerCapture={(event) => { if (event.target === event.currentTarget) endSwipe(); }}
       >
         <h2>{title}</h2>
-        <button type="button" className="trk-iconbtn trk-round" aria-label={panel === 'all' ? 'Закрыть фильтры' : 'Закрыть'} onClick={() => setPanel(null)}><Icon name="x" /></button>
+        <button type="button" className="trh-fpage-text-action" onClick={cancelPanel}>Отменить</button>
       </div>
       <div className="trh-fpage-body">
-        {panel === 'sort' && <Tabs items={SORT_TABS} value={draftSort} onChange={setDraftSort} wide />}
+        {panel === 'sort' && <Tabs items={SORT_TABS} value={draftSort} onChange={setDraftSort} vertical wide />}
         {(panel === 'all' || panel === 'price') && <div className="trh-fpage-group">
           {panel === 'all' && <b>Цена за урок</b>}
           <PriceRange min={draft.priceMin} max={draft.priceMax} onChange={(priceMin, priceMax) => setDraft({ ...draft, priceMin, priceMax })} />
@@ -237,21 +257,26 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
           </div>
         </div>}
         {(panel === 'all' || panel === 'subject') && <div className="trh-fpage-group">
-          {panel === 'all' && <b>Предмет</b>}
-          <div className="trh-fpage-opts">
-            <button type="button" className={`opt${draft.subject === null ? ' on' : ''}`} aria-pressed={draft.subject === null} onClick={() => setDraft({ ...draft, subject: null })}>Все предметы</button>
-            {options.map((option) => (
-              <button type="button" key={option} className={`opt${option === draft.subject ? ' on' : ''}`} aria-pressed={option === draft.subject} onClick={() => setDraft({ ...draft, subject: option })}>{option}</button>
+          {panel === 'all' && <div className="trh-fpage-group-title">
+            <b>Предмет</b>
+            <button type="button" className="trh-fpage-text-action" aria-expanded={allSubjects} onClick={() => setAllSubjects(!allSubjects)}>
+              {allSubjects ? 'Свернуть' : 'Все'}
+            </button>
+          </div>}
+          <div className="trh-subject-choices">
+            {displayedSubjects.map((option) => (
+              <label key={option} className="trh-subject-choice">
+                <span>{option}</span>
+                <input type="checkbox" checked={draft.subjects.includes(option)}
+                  onChange={(event) => setSubjectChecked(option, event.currentTarget.checked)} />
+                <span className="trh-subject-check" aria-hidden="true"><Icon name="check" size={13} /></span>
+              </label>
             ))}
           </div>
         </div>}
       </div>
       <div className="trh-fpage-foot">
-        {panel !== 'sort' && canReset && <button type="button" className="btn btn-line btn-lg" onClick={() => {
-          dialog.current?.querySelector<HTMLButtonElement>('.trh-fpage-head button')?.focus();
-          setDraft(section ? { ...draft, ...section.reset } : emptyFilters);
-        }}>Сбросить</button>}
-        <button type="button" className="btn btn-primary btn-lg" disabled={panel !== 'sort' && !valid} onClick={applyPanel}
+        <button type="button" className="btn btn-primary btn-lg" disabled={panel !== 'sort' && changed && !valid} onClick={applyPanel}
           onPointerDown={(event) => {
             if (panel !== 'sort' || event.pointerType !== 'touch' || !event.isPrimary) return;
             event.preventDefault();
@@ -265,22 +290,22 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
             const bounds = event.currentTarget.getBoundingClientRect();
             if (event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= bounds.top && event.clientY <= bounds.bottom) applyPanel();
           }}
-        >Показать</button>
+        >{changed ? 'Применить' : 'Закрыть'}</button>
       </div>
     </dialog>
   );
   return (
     <>
-      <button type="button" className="chipf ico trh-filters" title="Фильтры" aria-label={count ? `Фильтры: ${count}` : 'Фильтры'} aria-haspopup="dialog" aria-expanded={panel === 'all'}
+      <button type="button" className={`chipf ico trh-filters${filtersActive ? ' on' : ''}`} title="Фильтры" aria-label="Фильтры" data-active={filtersActive || undefined} aria-haspopup="dialog" aria-expanded={panel === 'all'}
         onBlur={clearPointerReturn} onKeyDown={clearPointerReturn} onClick={(event) => openPanel('all', event)}>
-        <Icon name="filter" />{count > 0 && <span className="trh-filter-count" aria-hidden="true">{count}</span>}
+        <Icon name="filter" />
       </button>
-      <button type="button" className={`chipf ico${sort !== 'recommended' ? ' on' : ''}`} title="Сортировка" aria-label={`Сортировка: ${sortLabel}`} aria-haspopup="dialog" aria-expanded={panel === 'sort'}
+      <button type="button" className="chipf ico" title="Сортировка" aria-label={`Сортировка: ${sortLabel}`} aria-haspopup="dialog" aria-expanded={panel === 'sort'}
         onBlur={clearPointerReturn} onKeyDown={clearPointerReturn} onClick={(event) => openPanel('sort', event)}>
         <Icon name="sort" />
       </button>
       {SECTIONS.map(({ key, label }) => (
-        <button key={key} type="button" className={`chipf${active[key] ? ' on' : ''}`} aria-haspopup="dialog" aria-expanded={panel === key}
+        <button key={key} type="button" className="chipf" aria-haspopup="dialog" aria-expanded={panel === key}
           onBlur={clearPointerReturn} onKeyDown={clearPointerReturn} onClick={(event) => openPanel(key, event)}>
           {label}
         </button>

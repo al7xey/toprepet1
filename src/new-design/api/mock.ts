@@ -436,10 +436,11 @@ export function createMockApi(): Api {
     },
 
     async listTutors(filter) {
+      const subjects = filter.subjects ?? (filter.subject ? [filter.subject] : []);
       const s = load();
       const query = filter.query ? norm(filter.query) : '';
       let items = s.tutors.filter((t) => t.status === 'published')
-        .filter((t) => !filter.subject || t.helpTopics.includes(filter.subject) || t.subjects.some((x) => filter.subject?.startsWith(x)))
+        .filter((t) => !subjects.length || subjects.some((subject) => t.helpTopics.includes(subject) || t.subjects.some((x) => subject.startsWith(x))))
         .filter((t) => filter.priceMax == null || t.studentPrice <= filter.priceMax)
         .filter((t) => filter.priceMin == null || t.studentPrice >= filter.priceMin)
         .filter((t) => !filter.hasIntro || t.introMinutes > 0)

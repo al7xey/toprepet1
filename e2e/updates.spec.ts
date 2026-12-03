@@ -12,7 +12,14 @@ test('анкета: знакомство доступно отдельно, ча
   await page.goto('/teachers/english');
   await expect(page.locator('.trh-pf-cta')).toHaveCount(0);
   const booking = page.locator('.trh-pf-booking');
-  await expect(booking.getByRole('link', { name: /Бесплатное знакомство/ })).toHaveAttribute('href', /kind=intro/);
+  const intro = booking.getByRole('link', { name: 'Бесплатное знакомство', exact: true });
+  const lesson = booking.getByRole('link', { name: 'Записаться на урок', exact: true });
+  await expect(intro).toHaveAttribute('href', /kind=intro/);
+  await expect(lesson).toHaveAttribute('href', /kind=regular/);
+  if (!isPhone(page)) {
+    const [actions, introBox] = await Promise.all([booking.locator('.trh-pf-actions').boundingBox(), intro.boundingBox()]);
+    expect(Math.abs(actions!.width - introBox!.width)).toBeLessThan(1);
+  }
   await page.locator('.slot:not([disabled])').first().click();
   await expect(booking.getByRole('link', { name: 'Записаться на урок', exact: true })).toHaveAttribute('href', /kind=regular/);
   await expect(booking.getByRole('button', { name: 'Написать', exact: true })).toBeVisible();

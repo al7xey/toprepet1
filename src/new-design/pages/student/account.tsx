@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
 import { Avatar, IconButton, NavigationRow, PageHeader } from '../../ui';
@@ -23,18 +23,21 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
   const { user } = useSession();
   const { pathname } = useLocation();
   const settings = role === 'tutor' ? '/tutor/account/settings' : '/me/account/settings';
+  const edit = settings + '?section=data';
   const sections = role === 'tutor' ? TUTOR_SECTIONS : STUDENT_SECTIONS;
   return (
     <AppLayout role={role}>
       <PageHeader title="Профиль" actions={<IconButton icon="settings" label="Настройки" to={settings} />} />
       <div className="trk-profile-layout">
         <section className="trk-profile-identity" aria-label="Личные данные">
-          <Avatar name={user?.name ?? '•'} photo={user?.photo} size={64} />
-          <div className="trk-profile-contact">
-            <h2>{user?.name}</h2>
-            <span className="muted">{user?.email}</span>
-          </div>
-          <IconButton icon="pen" label="Изменить фото и личные данные" to={settings + '?section=data'} state={{ from: pathname }} />
+          <Link className="trk-profile-edit-identity" to={edit} state={{ from: pathname }} aria-label={`Редактировать профиль ${user?.name ?? ''}`.trim()}>
+            <Avatar name={user?.name ?? '•'} photo={user?.photo} size={64} />
+            <div className="trk-profile-contact">
+              <h2>{user?.name}</h2>
+              <span className="muted">{user?.email}</span>
+            </div>
+          </Link>
+          <IconButton icon="pen" label="Изменить фото и личные данные" to={edit} state={{ from: pathname }} />
         </section>
         <nav className="trk-profile-sections" aria-label="Разделы кабинета">
           {sections.map((section) => (

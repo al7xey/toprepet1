@@ -64,14 +64,14 @@ test.describe('гость', () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
-  test('поиск: под полем только две кнопки с иконками, фильтр работает', async ({ page }) => {
+  test('поиск: под полем две кнопки с иконками и быстрые фильтры', async ({ page }) => {
     await page.goto('/teachers/');
-    await expect(page.locator('.trh-tools .chipf')).toHaveCount(2);
+    await expect(page.locator('.trh-tools .chipf.ico')).toHaveCount(2);
     await expect(page.getByText('Найдено')).toHaveCount(0);
     const before = await page.locator('a.tc').count();
-    await page.getByLabel('Фильтры').click();
-    await page.getByRole('button', { name: 'Английский язык' }).click();
-    await page.getByRole('button', { name: 'Показать' }).click();
+    await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Английский язык' }).check();
+    await page.getByRole('button', { name: 'Применить' }).click();
     await expect.poll(() => page.locator('a.tc').count()).toBeLessThan(before);
   });
 

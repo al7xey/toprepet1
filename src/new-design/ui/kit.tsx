@@ -293,14 +293,17 @@ export function Ticks({ items }: { items: ReactNode[] }) {
 }
 
 export function onChoiceTabKey(event: KeyboardEvent<HTMLButtonElement>) {
-  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
   const list = event.currentTarget.closest('[role="tablist"]');
   if (!list) return;
+  const vertical = list.getAttribute('aria-orientation') === 'vertical';
+  const previous = vertical ? 'ArrowUp' : 'ArrowLeft';
+  const following = vertical ? 'ArrowDown' : 'ArrowRight';
   const tabs = Array.from(list.querySelectorAll<HTMLButtonElement>('button[role="tab"]:not(:disabled)'));
   const index = tabs.indexOf(event.currentTarget);
   if (index < 0) return;
-  const next = event.key === 'ArrowLeft' ? (index - 1 + tabs.length) % tabs.length
-    : event.key === 'ArrowRight' ? (index + 1) % tabs.length
+  const next = event.key === previous ? (index - 1 + tabs.length) % tabs.length
+    : event.key === following ? (index + 1) % tabs.length
     : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
   if (next < 0) return;
   event.preventDefault();
@@ -309,7 +312,7 @@ export function onChoiceTabKey(event: KeyboardEvent<HTMLButtonElement>) {
 }
 
 /** Сегментный переключатель: одна форма для всех пар состояний. Выбранный сегмент — переезжающая подложка. */
-export function Tabs<T extends string>({ items, value, onChange, wide }: { items: { value: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void; wide?: boolean }) {
+export function Tabs<T extends string>({ items, value, onChange, wide, vertical }: { items: { value: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void; wide?: boolean; vertical?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const indicator = useSlidingIndicator(host, 'button[aria-selected="true"]', [value, items.length]);
   const pill = useRef<HTMLSpanElement>(null);
@@ -319,21 +322,22 @@ export function Tabs<T extends string>({ items, value, onChange, wide }: { items
     const previous = previousIndex.current;
     previousIndex.current = index;
     const element = pill.current;
-    if (!element || previous < 0 || index < 0 || previous === index || reducedMotion()) return;
+    if (!element || previous < 0 || index < 0 || previous === index || vertical || reducedMotion()) return;
     const distance = Math.abs(index - previous) * element.offsetWidth;
     const animation = element.animate(rubberPillFrames(index - previous, distance), {
       duration: 420, easing: 'cubic-bezier(.22,.65,.25,1)',
     });
     return () => animation.cancel();
-  }, [index]);
+  }, [index, vertical]);
   const gesture = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
   const [offset, setOffset] = useState<number | null>(null);
   return (
     <div
       ref={host}
-      className={cx('seg trk-tabs trk-seg', wide && 'wide', indicator && 'has-pill', offset !== null && 'is-dragging')}
+      className={cx('seg trk-tabs trk-seg', wide && 'wide', vertical && 'vertical', indicator && 'has-pill', offset !== null && 'is-dragging')}
       role="tablist"
+      aria-orientation={vertical ? "vertical" : undefined}
       style={offset === null ? indicator : { ...indicator, '--drag-offset': `${offset}px` } as CSSProperties}
       onPointerDown={(event) => {
         suppressClick.current = false;
@@ -345,15 +349,21 @@ export function Tabs<T extends string>({ items, value, onChange, wide }: { items
         if (!drag || drag.id !== event.pointerId) return;
         const dx = event.clientX - drag.x;
         const dy = event.clientY - drag.y;
-        if (!drag.moved && Math.abs(dx) < Math.max(8, Math.abs(dy))) return;
+        const delta = vertical ? dy : dx;
+        const cross = vertical ? dx : dy;
+        if (!drag.moved && Math.abs(delta) < Math.max(8, Math.abs(cross))) return;
         if (!drag.moved) event.currentTarget.setPointerCapture(event.pointerId);
         drag.moved = true;
         const active = event.currentTarget.querySelector<HTMLElement>('[aria-selected="true"]');
         if (active) {
-          const padding = parseFloat(getComputedStyle(event.currentTarget).paddingLeft);
-          const left = padding - active.offsetLeft;
-          const right = event.currentTarget.clientWidth - active.offsetLeft - active.offsetWidth - padding;
-          setOffset(Math.max(left, Math.min(dx, Math.max(left, right))));
+          const style = getComputedStyle(event.currentTarget);
+          const padding = parseFloat(vertical ? style.paddingTop : style.paddingLeft);
+          const start = vertical ? active.offsetTop : active.offsetLeft;
+          const size = vertical ? active.offsetHeight : active.offsetWidth;
+          const limit = vertical ? event.currentTarget.clientHeight : event.currentTarget.clientWidth;
+          const min = padding - start;
+          const max = limit - start - size - padding;
+          setOffset(Math.max(min, Math.min(delta, Math.max(min, max))));
         }
       }}
       onPointerUp={(event) => {
@@ -364,10 +374,16 @@ export function Tabs<T extends string>({ items, value, onChange, wide }: { items
         if (!drag.moved) return;
         suppressClick.current = true;
         const bounds = event.currentTarget.getBoundingClientRect();
-        const dx = event.clientX - drag.x;
-        if (Math.abs(dx) < 24 || event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) return;
+        const delta = vertical ? event.clientY - drag.y : event.clientX - drag.x;
+        if (Math.abs(delta) < (vertical ? 16 : 24) || event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) return;
         const index = items.findIndex((item) => item.value === value);
-        const next = items[index + (dx > 0 ? 1 : -1)];
+        const target = vertical
+          ? Array.from(event.currentTarget.querySelectorAll('button')).findIndex((button) => {
+            const row = button.getBoundingClientRect();
+            return event.clientY >= row.top && event.clientY <= row.bottom;
+          })
+          : index + (delta > 0 ? 1 : -1);
+        const next = items[target];
         if (next) onChange(next.value);
       }}
       onPointerCancel={() => { gesture.current = null; setOffset(null); }}

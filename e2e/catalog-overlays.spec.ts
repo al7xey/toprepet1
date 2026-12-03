@@ -10,8 +10,8 @@ test('фильтры: клавиатура остаётся в окне, Escape 
   await expect(dialog).toBeVisible();
   await expect(page.locator('dialog:modal')).toHaveCount(1);
   await expect(dialog.getByRole('button', { name: 'Сбросить', exact: true })).toHaveCount(0);
-  await expect(dialog.getByRole('button', { name: 'Показать', exact: true })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Закрыть', exact: true })).toBeVisible();
+  await dialog.getByRole('checkbox', { name: 'Английский язык', exact: true }).click();
   const originalViewport = page.viewportSize();
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
@@ -20,14 +20,14 @@ test('фильтры: клавиатура остаётся в окне, Escape 
       range.selectNodeContents(button);
       return range.getClientRects().length;
     }));
-    expect(lines, `подписи кнопок на ${width} px`).toEqual([1, 1]);
+    expect(lines, `подписи кнопок на ${width} px`).toEqual([1]);
   }
   if (originalViewport) await page.setViewportSize(originalViewport);
-  await dialog.getByRole('button', { name: 'Показать', exact: true }).focus();
+  await dialog.getByRole('button', { name: 'Применить', exact: true }).focus();
   await page.keyboard.press('Tab');
-  await expect(dialog.getByRole('button', { name: 'Закрыть фильтры' })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Отменить' })).toBeFocused();
   await page.keyboard.press('Shift+Tab');
-  await expect(dialog.getByRole('button', { name: 'Показать', exact: true })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Применить', exact: true })).toBeFocused();
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(result.violations.map((item) => item.id)).toEqual([]);
   await page.keyboard.press('Escape');
@@ -37,35 +37,36 @@ test('фильтры: клавиатура остаётся в окне, Escape 
   expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('');
 });
 
-test('фильтры сохраняют черновик только по кнопке «Показать»', async ({ page }) => {
+test('фильтры сохраняют черновик только по кнопке «Применить»', async ({ page }) => {
   await page.goto('/teachers?query=Анна');
   const trigger = page.getByRole('button', { name: /^Фильтры/ });
   const dialog = page.getByRole('dialog', { name: 'Фильтры' });
   await trigger.click();
-  const english = dialog.getByRole('button', { name: 'Английский язык', exact: true });
+  const english = dialog.getByRole('checkbox', { name: 'Английский язык', exact: true });
   await english.click();
   await expect(page).not.toHaveURL(/subject=/);
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   await trigger.click();
-  await expect(english).toHaveAttribute('aria-pressed', 'false');
+  await expect(english).not.toBeChecked();
   await english.click();
   await dialog.getByLabel('До, ₽').fill('3500');
-  await dialog.getByRole('button', { name: 'Показать', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Применить', exact: true }).click();
   await expect(page).toHaveURL(/subject=.*priceMax=3500/);
-  await expect(trigger).toHaveAccessibleName('Фильтры: 2');
+  await expect(trigger).toHaveAttribute('data-active', 'true');
+  await expect(trigger).toHaveAccessibleName('Фильтры');
   await expect(page.getByRole('list', { name: 'Выбранные фильтры' })).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await trigger.click();
-  await dialog.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Отменить', exact: true }).click();
   await expect(dialog.getByRole('button', { name: 'Сбросить', exact: true })).toHaveCount(0);
   await expect(page).toHaveURL(/priceMax=3500/);
-  await dialog.getByRole('button', { name: 'Показать', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Применить', exact: true }).click();
   await expect(page).not.toHaveURL(/subject=|priceMax=/);
   await expect(page.getByRole('searchbox')).toHaveValue('Анна');
 });
 
-test('сортировка: серый переключатель перетаскивается, фокус возвращается после применения и Escape', async ({ page, browserName }, testInfo) => {
+test('сортировка: вертикальный переключатель перетаскивается, фокус возвращается после применения и Escape', async ({ page, browserName }, testInfo) => {
   await page.goto('/teachers');
   const trigger = page.locator('button[title="Сортировка"]');
   await trigger.click();
@@ -74,16 +75,19 @@ test('сортировка: серый переключатель перетас
   const bounds = (await selected.boundingBox())!;
   const x = bounds.x + bounds.width / 2;
   const y = bounds.y + bounds.height / 2;
+  const cheaperBox = (await panel.getByRole('tab', { name: 'Дешевле', exact: true }).boundingBox())!;
+  const distance = cheaperBox.y + cheaperBox.height / 2 - y;
+  await expect(panel.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical');
   const touch = testInfo.project.use.hasTouch && browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
   if (touch) {
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-    for (const delta of [8, 16, 24, 32, 45]) {
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + delta, y }] });
+    for (const delta of [8, 16, 24, 32, distance]) {
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + delta }] });
     }
   } else {
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x + 45, y, { steps: 6 });
+    await page.mouse.move(x, y + distance, { steps: 6 });
   }
   await expect(panel.locator('.trk-seg')).toHaveClass(/is-dragging/);
   if (touch) {
@@ -93,7 +97,7 @@ test('сортировка: серый переключатель перетас
   const cheaper = panel.getByRole('tab', { name: 'Дешевле', exact: true });
   await expect(cheaper).toHaveAttribute('aria-selected', 'true');
   await expect(page).not.toHaveURL(/sort=price_asc/);
-  const apply = panel.getByRole('button', { name: 'Показать', exact: true });
+  const apply = panel.getByRole('button', { name: 'Применить', exact: true });
   if (touch) await apply.tap();
   else await apply.click();
   await expect(page).toHaveURL(/sort=price_asc/);
@@ -101,7 +105,7 @@ test('сортировка: серый переключатель перетас
   await expect(trigger).toHaveAttribute('aria-label', 'Сортировка: Сначала дешевле');
   await page.keyboard.press('Enter');
   await cheaper.focus();
-  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
   await expect(panel.getByRole('tab', { name: 'Дороже', exact: true })).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
@@ -115,8 +119,8 @@ test('нижняя панель закрывается движением вни
   const trigger = page.getByRole('button', { name: 'Цена', exact: true });
   await trigger.click();
   const panel = page.getByRole('dialog', { name: 'Цена', exact: true });
-  const close = panel.getByRole('button', { name: 'Закрыть', exact: true });
-  await expect(close).toHaveCSS('outline-style', 'none');
+  const cancel = panel.getByRole('button', { name: 'Отменить', exact: true });
+  await expect(cancel).toHaveCSS('outline-style', 'none');
   const head = panel.locator('.trh-fpage-head');
   const bounds = (await head.boundingBox())!;
   const x = bounds.x + bounds.width / 2;
@@ -156,7 +160,7 @@ test('быстрые фильтры открывают свои разделы, 
   expect(photoBounds!.y + photoBounds!.height - panelBounds!.y).toBeGreaterThanOrEqual(19.5);
   await expect(card.locator('.tutor-card-info')).toHaveCSS('border-top-width', '1px');
   await expect(card.locator('.tutor-card-subject strong').first()).toHaveCSS('font-weight', '750');
-  const newCard = page.locator('.tutor-card').filter({ hasText: 'Новый репетитор' }).first();
+  const newCard = page.locator('.tutor-card').filter({ hasText: 'Нет отзывов' }).first();
   const newBounds = (await newCard.boundingBox())!;
   expect(Math.abs(newBounds.height - bounds!.height)).toBeLessThan(1);
   await expect(page.locator('.trh-grid')).toHaveCSS('gap', '8px');
@@ -167,27 +171,28 @@ test('быстрые фильтры открывают свои разделы, 
   await bar.getByRole('button', { name: 'Цена', exact: true }).click();
   const price = page.getByRole('dialog', { name: 'Цена', exact: true });
   await expect(price.getByLabel('До, ₽')).toHaveCSS('font-size', '16px');
-  await expect(price.getByRole('button', { name: 'Английский язык', exact: true })).toHaveCount(0);
+  await expect(price.getByRole('checkbox', { name: 'Английский язык', exact: true })).toHaveCount(0);
   await price.getByRole('button', { name: 'До 1 000 ₽' }).click();
-  await price.getByRole('button', { name: 'Показать', exact: true }).click();
+  await price.getByRole('button', { name: 'Применить', exact: true }).click();
   await expect(page).toHaveURL(/priceMax=1000/);
 
   await bar.getByRole('button', { name: 'Бесплатное знакомство', exact: true }).click();
   const intro = page.getByRole('dialog', { name: 'Бесплатное знакомство', exact: true });
   await expect(intro.getByLabel('До, ₽')).toHaveCount(0);
   await intro.getByRole('button', { name: 'Только с бесплатным знакомством' }).click();
-  await intro.getByRole('button', { name: 'Показать', exact: true }).click();
+  await intro.getByRole('button', { name: 'Применить', exact: true }).click();
   await expect(page).toHaveURL(/intro=1/);
 
   await bar.getByRole('button', { name: 'Предмет', exact: true }).click();
   const subjectDialog = page.getByRole('dialog', { name: 'Предмет', exact: true });
   await expect(subjectDialog.getByLabel('До, ₽')).toHaveCount(0);
-  await subjectDialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
-  await subjectDialog.getByRole('button', { name: 'Показать', exact: true }).click();
+  await subjectDialog.getByRole('checkbox', { name: 'Английский язык', exact: true }).click();
+  await subjectDialog.getByRole('button', { name: 'Применить', exact: true }).click();
   await expect(page).toHaveURL(/subject=/);
   await expect(page).toHaveURL(/priceMax=1000/);
   await expect(page).toHaveURL(/intro=1/);
-  await expect(filter).toHaveAccessibleName('Фильтры: 3');
+  await expect(filter).toHaveAttribute('data-active', 'true');
+  await expect(filter).toHaveText('');
 
   await bar.evaluate((node) => { node.scrollLeft = node.scrollWidth; });
   const barBox = (await bar.boundingBox())!;
@@ -196,4 +201,23 @@ test('быстрые фильтры открывают свои разделы, 
     expect(box.x + box.width).toBeLessThanOrEqual(barBox.x + 1);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('общие фильтры показывают популярные предметы и применяют несколько предметов сразу', async ({ page }) => {
+  await page.goto('/teachers');
+  const trigger = page.getByRole('button', { name: 'Фильтры', exact: true });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Фильтры' });
+  await expect(dialog.getByRole('checkbox')).toHaveCount(4);
+  await dialog.getByRole('checkbox', { name: 'Английский язык', exact: true }).check();
+  await dialog.getByRole('button', { name: 'Все', exact: true }).click();
+  await dialog.getByRole('checkbox', { name: 'Физика', exact: true }).check();
+  await dialog.getByRole('button', { name: 'Применить', exact: true }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.getAll('subject')).toEqual(['Английский язык', 'Физика']);
+  await expect(page.getByRole('region', { name: 'Преподаватели', exact: true })).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('.tutor-card').filter({ hasText: 'Анастасия' }).first()).toBeVisible();
+  await expect(page.locator('.tutor-card').filter({ hasText: 'Физика' }).first()).toBeVisible();
+  await trigger.click();
+  await expect(dialog.getByRole('checkbox', { name: 'Физика', exact: true })).toBeChecked();
+  await expect(dialog.getByRole('button', { name: 'Закрыть', exact: true })).toBeVisible();
 });

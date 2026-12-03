@@ -36,6 +36,12 @@ def test_catalog_filters_sorting_and_pagination(api, demo):
     prices = [t['studentPrice'] for t in api.get_ok('/tutors', {'sort': 'price_desc', 'limit': 50})['items']]
     assert prices == sorted(prices, reverse=True)
     assert api.call('get', '/tutors', {'limit': 'abc'}).status_code == 400
+    subjects = ['Английский язык', 'Физика']
+    combined = api.get_ok('/tutors', {'subjects': subjects, 'limit': 50})
+    separate = [api.get_ok('/tutors', {'subject': subject, 'limit': 50}) for subject in subjects]
+    expected_ids = {t['id'] for result in separate for t in result['items']}
+    assert len(expected_ids) > 1
+    assert {t['id'] for t in combined['items']} == expected_ids
 
 
 def test_draft_profile_is_not_public_but_visible_to_its_owner(api, demo):

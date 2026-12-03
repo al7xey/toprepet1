@@ -40,18 +40,18 @@ class TutorListView(PublicAPIView):
         parsed.is_valid(raise_exception=True)
         q = parsed.validated_data
         query = norm(q['query'])
-        subject = q.get('subject') or None
+        subjects = q.get('subjects') or ([q['subject']] if q.get('subject') else [])
         price_max, price_min = q.get('priceMax'), q.get('priceMin')
         limit, start = q['limit'], q['cursor']
         items = Tutor.objects.filter(status='published').annotate(
             documents_verified=Exists(TutorDocument.objects.filter(tutor_id=OuterRef('pk'), status='approved')),
             student_amount=Cast((Cast('price', output_field=IntegerField()) * 11 + 5) / 10, output_field=IntegerField()),
         )
-        if subject:
-            items = items.annotate(
-                subject_match=ArraySubjectMatches(F('subjects'), Value(subject)),
-                topic_match=ArrayIncludes(F('help_topics'), Value(subject)),
-            ).filter(Q(subject_match=True) | Q(topic_match=True))
+        if subjects:
+            matches = Q()
+            for subject in subjects:
+                matches |= Q(ArraySubjectMatches(F('subjects'), Value(subject))) | Q(ArrayIncludes(F('help_topics'), Value(subject)))
+            items = items.filter(matches)
         if price_max is not None:
             items = items.filter(student_amount__lte=price_max)
         if price_min is not None:

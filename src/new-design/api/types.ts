@@ -61,6 +61,7 @@ export interface Tutor {
 export interface TutorFilter {
   query?: string;
   subject?: string | null;
+  subjects?: string[];
   priceMin?: number | null;
   priceMax?: number | null;
   hasIntro?: boolean;
