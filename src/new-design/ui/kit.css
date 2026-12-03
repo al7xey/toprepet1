@@ -73,7 +73,7 @@
 .tr .trk-input-box:focus-within{box-shadow:inset 0 0 0 2px var(--accent);background:#fff}
 .tr .has-error .trk-input-box{box-shadow:inset 0 0 0 2px var(--bad)}
 .tr .trk-input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:17px;color:var(--ink);padding:0;align-self:stretch}
-.tr .trk-input::placeholder{color:#a89d97}
+.tr .trk-input::placeholder{color:#697284}
 /* browser autofill must not paint its own rectangle inside the rounded field */
 .tr .trk-input:-webkit-autofill,.tr .trk-input:-webkit-autofill:hover,.tr .trk-input:-webkit-autofill:focus{-webkit-text-fill-color:var(--ink);caret-color:var(--ink);-webkit-box-shadow:0 0 0 60px #fff inset;box-shadow:0 0 0 60px #fff inset;border-radius:12px;transition:background-color 600000s 0s,color 600000s 0s}
 .tr .trk-input:autofill{background-color:#fff;color:var(--ink);box-shadow:0 0 0 60px #fff inset}
@@ -105,7 +105,7 @@
 .tr .trk-choice-text{display:grid;gap:6px;padding-right:28px}
 .tr .trk-choice-text b{font-size:20px;font-weight:700;letter-spacing:-0.02em;line-height:1.25}
 .tr .trk-choice-text span{color:var(--muted);font-size:16px;line-height:1.5}
-.tr .trk-choice-mark{position:absolute;top:22px;right:22px;width:24px;height:24px;border-radius:50%;border:1.5px solid #e3bda5;background:#fff}
+.tr .trk-choice-mark{position:absolute;top:22px;right:22px;width:24px;height:24px;border-radius:50%;border:1.5px solid #cbd1db;background:#fff}
 .tr .trk-choice.on .trk-choice-mark{border-color:var(--accent);background:var(--accent) 0 6px}
 
 /* Урок */
@@ -117,7 +117,7 @@
 /* Выбор времени */
 .tr .trk-slots{display:grid;gap:14px}
 .tr .trk-slots .date{cursor:pointer;font:inherit;color:inherit;padding:0}
-.tr .trk-slots .date.trk-off{background:#f6f2ef;color:#6a5f5c}
+.tr .trk-slots .date.trk-off{background:#f6f2ef;color:var(--muted)}
 .tr .trk-slots .slot{cursor:pointer;font:inherit;font-weight:650;color:inherit}
 .tr .trk-slots .slot.off{cursor:not-allowed}
 .tr .trk-tz{display:flex;gap:8px;align-items:center}
@@ -205,7 +205,7 @@
 .tr .u-gap8{gap:8px}
 .tr .u-ink{color:var(--ink)}
 .tr .u-ok{color:var(--ok)}
-.tr .u-peach{color:#f2b08f}
+.tr .u-peach{color:var(--accent)}
 .tr .logo.logo-l{font-size:22px}
 .tr .logo-l .logo-mark{width:30px;height:30px}
 .tr .trh-actions{gap:8px}
@@ -228,7 +228,7 @@
 .tr .trk-cardrow.on{box-shadow:inset 0 0 0 2px var(--accent);background:var(--accent-soft)}
 .tr .trk-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tr .trk-list{display:grid;gap:14px}
-.tr .trk-error{color:#c0341d;font-size:14px;font-weight:600}
+.tr .trk-error{color:#b42318;font-size:14px;font-weight:600}
 /* Ссылки-акценты: тёмнее фирменного оранжевого, чтобы текст читался (контраст ≥ 4,5:1) */
 .tr a.acc{color:var(--ink)}
 
@@ -264,7 +264,7 @@
 .tr .trk-stars .i{width:16px;height:16px}
 .tr .trk-stars b{margin-left:6px;color:var(--ink);font-size:15px}
 .tr .trk-rating{display:flex;align-items:center;gap:4px}
-.tr .trk-rating-star{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;color:#cdbfb7;cursor:pointer}
+.tr .trk-rating-star{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;color:#bdc5d3;cursor:pointer}
 .tr .trk-rating-star.on{color:var(--accent)}
 .tr .trk-rating-star .i{width:30px;height:30px}
 .tr .trk-rating-star input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
@@ -419,7 +419,7 @@
 .tr .trk-app .trk-hdr-ic .i{width:22px;height:22px}
 .tr .trk-app .trk-badge{top:-2px;right:-2px}
 /* список в рамке тёмного цвета */
-.tr .trh-drop-menu{box-shadow:inset 0 0 0 1.5px #f0d9c8,0 12px 28px rgb(32 40 56 / 10%)}
+.tr .trh-drop-menu{box-shadow:inset 0 0 0 1.5px var(--line),0 12px 28px rgb(32 40 56 / 10%)}
 /* поиск крупнее */
 .tr .trh-tools .search{min-height:58px;padding-left:22px}
 .tr .search .trh-search-input{font-size:18px;min-height:56px}
@@ -512,8 +512,8 @@
   /* справа от «Войти»: круг с тёмной обводкой, без заливки */
   .tr .hdr.surf:not(.m) .trh-actions{order:2;margin-left:auto;flex-shrink:0}
   .tr .hdr.surf:not(.m){gap:0}
-  .tr .hdr.surf:not(.m) .trh-burger{order:3;margin-left:6px;width:46px;min-width:46px;height:46px;border-radius:50%;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px #f0d9c8;padding:0}
-  .tr .hdr.surf:not(.m) .trh-burger:hover{background:#fff;box-shadow:inset 0 0 0 1.5px #f0d9c8}
+  .tr .hdr.surf:not(.m) .trh-burger{order:3;margin-left:6px;width:46px;min-width:46px;height:46px;border-radius:50%;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line);padding:0}
+  .tr .hdr.surf:not(.m) .trh-burger:hover{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
   .tr .hdr.surf:not(.m) .trh-burger .i{width:24px;height:24px;color:var(--ink)}
   /* анкета без «назад» и без своей шапки: шапка общая */
   .tr .trh-pf-backwrap{display:none}
@@ -692,7 +692,7 @@ html{overflow-y:scroll}
 .tr .trk-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px 4px}
 .tr .trk-month-wd{text-align:center;font-size:13px;font-weight:700;color:var(--muted);padding-bottom:4px}
 .tr .trk-month-day{position:relative;aspect-ratio:1;min-height:44px;border:0;border-radius:50%;background:transparent;color:var(--ink);font:inherit;font-size:16px;font-weight:600;display:grid;place-items:center;cursor:pointer}
-.tr .trk-month-day:disabled{color:#b9afa9;cursor:default}
+.tr .trk-month-day:disabled{color:#a5adba;cursor:default}
 .tr .trk-month-day.today{box-shadow:inset 0 0 0 1.5px var(--line)}
 .tr .trk-month-day.on{background:#fdece3;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .tr .trk-month-day::after{content:"";position:absolute;bottom:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:transparent}
@@ -844,7 +844,7 @@ html{overflow-y:scroll}
 .tr .trk-navrow{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;text-align:left;cursor:pointer}
 
 /* Значок выбранной вкладки выделен более плотным штрихом. */
-.tr .trk-back,.tr .trk-back:hover{width:44px;height:44px;min-width:44px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.5px #f0d9c8;color:var(--ink)}
+.tr .trk-back,.tr .trk-back:hover{width:44px;height:44px;min-width:44px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink)}
 .tr .trk-back .i{width:22px;height:22px}
 .tr .trk-pagehead{gap:12px}
 
@@ -869,9 +869,9 @@ html{overflow-y:scroll}
 .tr .trk-modal-body p,.tr .trk-modal-body .cap{margin:0;text-align:left}
 .tr .trk-modal-foot{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;justify-content:stretch}
 .tr .trk-modal-foot .btn{width:100%}
-.tr .trk-round,.tr .trk-round:hover{width:44px;height:44px;min-width:44px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.5px #f0d9c8;color:var(--ink)}
+.tr .trk-round,.tr .trk-round:hover{width:44px;height:44px;min-width:44px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink)}
 .tr .trk-round .i{width:22px;height:22px}
-.tr .chk > i{border-color:#e3bda5}
+.tr .chk > i{border-color:#cbd1db}
 .tr .chk > i .i{display:none;width:16px;height:16px}
 .tr .chk.on > i .i{display:block}
 .tr .trk-eye .i{width:22px;height:22px}
@@ -924,13 +924,13 @@ html{overflow-y:scroll}
 
 /* v50: анкета репетитора: теги-таблетки в стиле проекта, круглые белые кнопки с обводкой на фото */
 .tr .trk-tags{display:flex;flex-wrap:wrap;gap:8px}
-.tr .trk-tags .tag,.tr .trk-tags .tag+.tag{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border:0;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px #f0d9c8;font-size:15px;font-weight:600;color:var(--ink)}
+.tr .trk-tags .tag,.tr .trk-tags .tag+.tag{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border:0;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font-size:15px;font-weight:600;color:var(--ink)}
 .tr .trk-tags .tag::before,.tr .trk-tags .tag+.tag::before{content:none;margin:0}
-.tr .trk-iconbtn.surf.trh-pf-back,.tr .trk-iconbtn.surf.trh-pf-share{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px #f0d9c8}
+.tr .trk-iconbtn.surf.trh-pf-back,.tr .trk-iconbtn.surf.trh-pf-share{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
 .tr .trk-iconbtn.surf.trh-pf-back:hover,.tr .trk-iconbtn.surf.trh-pf-share:hover{background:#fff}
 
 /* v51: верхние кнопки анкеты — ровно как остальные круглые кнопки проекта */
-.tr .trk-iconbtn.trk-round.trh-pf-back,.tr .trk-iconbtn.trk-round.trh-pf-share,.tr .trk-iconbtn.trk-round.trh-pf-back:hover,.tr .trk-iconbtn.trk-round.trh-pf-share:hover{width:44px;min-width:44px;height:44px;border-radius:50%;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px #f0d9c8}
+.tr .trk-iconbtn.trk-round.trh-pf-back,.tr .trk-iconbtn.trk-round.trh-pf-share,.tr .trk-iconbtn.trk-round.trh-pf-back:hover,.tr .trk-iconbtn.trk-round.trh-pf-share:hover{width:44px;min-width:44px;height:44px;border-radius:50%;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
 .tr .trk-iconbtn.trh-pf-back .i,.tr .trk-iconbtn.trh-pf-share .i{width:22px;height:22px;color:var(--ink)}
 
 /* админка на телефоне: шапки нет, кнопка «Выйти» стоит внизу страницы */
@@ -970,7 +970,7 @@ html{overflow-y:scroll}
 .tr .tg-card .trk-rows.boxed{background:#fff}
 .tr .rowline.block p{white-space:pre-line}
 .tr .trk-chosen{display:flex;flex-wrap:wrap;gap:8px}
-.tr .trk-chosen-chip{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 12px 0 16px;border:0;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px #f0d9c8;color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.tr .trk-chosen-chip{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 12px 0 16px;border:0;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
 .tr .trk-chosen-chip .i{width:16px;height:16px}
 .tr .trk-timetable{display:grid}
 .tr .trk-tt-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:start;padding:14px 4px;border-top:1px solid var(--line)}
@@ -980,7 +980,7 @@ html{overflow-y:scroll}
 .tr .trk-tt-day span{font-size:13px;color:var(--muted)}
 .tr .trk-tt-row.today{background:#fdece3;border-radius:20px;padding-left:14px;padding-right:14px;margin:0 -10px;border-top-color:transparent}
 .tr .trk-tt-items{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.tr .trk-tt-item{display:inline-grid;gap:1px;padding:8px 14px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1.5px #f0d9c8;color:var(--ink);text-decoration:none}
+.tr .trk-tt-item{display:inline-grid;gap:1px;padding:8px 14px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink);text-decoration:none}
 .tr .trk-tt-item b{font-size:15px}
 .tr .trk-tt-item span{font-size:13px;color:var(--muted)}
 .tr .trk-tt-item.pending{box-shadow:inset 0 0 0 1.5px var(--accent)}

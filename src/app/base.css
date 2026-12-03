@@ -8,9 +8,10 @@
   font-weight: 450;
   scroll-behavior: smooth;
   --ink: #202838;
-  --muted: #756a68;
-  --accent: #f26a2e;
-  --accent-hover: #f7874f;
+  --muted: #626977;
+  --brand-orange: #f26a2e;
+  --accent: var(--brand-orange);
+  --accent-hover: var(--brand-orange);
   --surface: #fff;
   --action-min-height: 48px;
   --action-font: 700 17px/1.2 'Manrope Variable', Arial, sans-serif;

@@ -33,18 +33,21 @@ function readPortraitTint(image: HTMLImageElement): CSSProperties | undefined {
     }
     if (!totalWeight) return;
     const edge = channels.map((channel) => Math.round(channel / totalWeight));
-    const light = edge[0] * 0.2126 + edge[1] * 0.7152 + edge[2] * 0.0722 >= 118;
+    const [red, green, blue] = edge;
+    const warm = red >= green && green >= blue && red - blue > 8;
+    const light = warm || red * 0.2126 + green * 0.7152 + blue * 0.0722 >= 118;
     const tone = light ? 255 : 22;
     const blend = (amount: number) => `rgb(${edge.map((channel) => Math.round(channel + (tone - channel) * amount)).join(' ')})`;
+    const brandTint = (amount: number) => `color-mix(in srgb, var(--accent) ${amount}%, #fff)`;
+    const warmth = Math.min(20, 10 + Math.round((red - blue) / 8));
 
     return {
-      '--portrait-tint': `rgb(${edge.join(' ')})`,
-      '--portrait-panel': blend(light ? 0.24 : 0.22),
-      '--portrait-base': blend(light ? 0.46 : 0.45),
-      '--portrait-ink': light ? '#2b211b' : '#fff',
-      '--portrait-muted': light ? '#514037' : '#e8e1de',
-      '--portrait-price': light ? '#a23c11' : '#ffa174',
-      '--portrait-badge': light ? 'rgb(75 42 21 / 10%)' : 'rgb(255 255 255 / 13%)',
+      '--portrait-tint': warm ? brandTint(warmth + 5) : `rgb(${edge.join(' ')})`,
+      '--portrait-panel': warm ? brandTint(warmth) : blend(light ? 0.24 : 0.22),
+      '--portrait-base': warm ? brandTint(Math.round(warmth / 2)) : blend(light ? 0.46 : 0.45),
+      '--portrait-ink': light ? 'var(--ink)' : '#fff',
+      '--portrait-muted': light ? 'var(--muted)' : '#e1e6ee',
+      '--portrait-badge': light ? 'rgb(32 40 56 / 10%)' : 'rgb(255 255 255 / 13%)',
     } as CSSProperties;
   } catch {
     // A cross-origin image might display normally but block canvas access.

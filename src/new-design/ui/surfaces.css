@@ -415,6 +415,6 @@ html:has(.tr) { scrollbar-gutter: stable; }
   .tr.tr .hdr .trh-nav a { white-space:nowrap; padding:8px; }
 }
 @media (hover:hover) {
-  .tr.tr .hdr nav a:hover,.tr.tr .hdr .trh-nav a:hover,.tr.tr .trk-sidebar-link:hover { color:#ff6828; background:transparent; box-shadow:none; text-decoration:none; transform:none; }
+  .tr.tr .hdr nav a:hover,.tr.tr .hdr .trh-nav a:hover,.tr.tr .trk-sidebar-link:hover { color:var(--accent); background:transparent; box-shadow:none; text-decoration:none; transform:none; }
   .tr.tr .hdr nav a:hover::after,.tr.tr .hdr nav a:hover::before { background:transparent; box-shadow:none; }
 }

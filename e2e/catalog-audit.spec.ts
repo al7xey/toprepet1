@@ -115,19 +115,13 @@ test('градиент карточки меняется с фотографие
   const tint = () => card.evaluate((element) => element.style.getPropertyValue('--portrait-tint'));
   const subject = card.locator('.tutor-card-subject strong').first();
 
-  await expect(card).toHaveAttribute('style', /--portrait-tint/);
-  const originalTint = await tint();
-  await setPhoto('#eac7a5', '#12131a');
-  await expect.poll(async () => {
-    const sampled = await tint();
-    const [red, green, blue] = sampled.match(/\d+/g)?.map(Number) ?? [];
-    return sampled !== originalTint && red >= 185 && red - green >= 22 && green - blue >= 20;
-  }).toBe(true);
-  await expect(subject).toHaveCSS('color', 'rgb(43, 33, 27)');
-
   await setPhoto('#266ce0');
   await expect.poll(tint).toBe('rgb(38 108 224)');
   await expect(subject).toHaveCSS('color', 'rgb(255, 255, 255)');
+
+  await setPhoto('#eac7a5', '#12131a');
+  await expect.poll(tint).toMatch(/color-mix\(in srgb, var\(--accent\) \d+%, #fff\)/);
+  await expect(subject).toHaveCSS('color', 'rgb(32, 40, 56)');
 
   await photo.evaluate((img: HTMLImageElement) => { img.src = 'data:image/png;base64,invalid'; });
   await expect(photo).toHaveCount(0);
