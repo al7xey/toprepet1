@@ -83,7 +83,7 @@ test('длинные данные анкеты не создают горизо�
         nameWraps: range.getClientRects().length > 1,
         nameFits: [...range.getClientRects()].every((rect) =>
           rect.right <= nameBox.right + 1 && rect.bottom <= nameBox.bottom + 1),
-        reviewsFit: reviewsBox.left >= nameBox.left && reviewsBox.right < price.getBoundingClientRect().left,
+        reviewsFit: reviewsBox.left === nameBox.left && reviewsBox.top >= nameBox.bottom && price.getBoundingClientRect().bottom <= nameBox.top,
       };
     });
     expect(layout).toEqual({ nameBelowPhoto: true, nameWraps: true, nameFits: true, reviewsFit: true });

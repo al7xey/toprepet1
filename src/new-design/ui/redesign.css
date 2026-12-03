@@ -652,13 +652,6 @@
   border-radius: 20px 20px var(--r-card) var(--r-card);
   background: #fff;
 }
-.tr .tutor-card-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-}
 .tr .tutor-card-subject {
   display: flex;
   align-items: center;
@@ -685,26 +678,17 @@
   overflow-wrap: anywhere;
 }
 .tr .tutor-card .trh-price {
-  margin-inline-start: auto;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 650;
+  color: var(--accent-ink);
+  font-size: 15px;
+  font-weight: 700;
   line-height: 1.2;
-  min-width: 0;
-  white-space: nowrap;
-  text-align: center;
 }
+.tr .tutor-card .trh-price > span { font-size: .85em; font-weight: 600; }
 .tr .tutor-card .trh-card-reviews {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  padding: 4px 6px;
-  border-radius: var(--r-pill);
-  background: #fff8f1;
   color: var(--ink);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.2;
 }
 .tr .tutor-card .rt { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; }
@@ -718,11 +702,7 @@
 }
 @container (max-width: 180px) {
   .tr .tutor-card .trh-tutor-name { font-size: 13px; }
-  .tr .tutor-card .trh-price { font-size: 13px; padding-inline: 6px; }
-}
-@container (max-width: 155px) {
-  .tr .tutor-card .trh-price { font-size: 12px; padding-inline: 5px; }
-  .tr .tutor-card .trh-card-reviews { padding-inline: 4px; }
+  .tr .tutor-card .trh-price { font-size: 14px; }
 }
 @media (hover: hover) {
   .tr .tc.s.tutor-card:hover { outline: 1px solid var(--accent); outline-offset: -1px; }

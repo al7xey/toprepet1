@@ -48,11 +48,11 @@ test.describe('качество: доступность и вёрстка', () =
 
     await page.goto('/teachers/');
     const price = page.locator('a.tutor-card .trh-price').first();
-    await expect(price).toHaveCSS('background-color', orange);
-    await expect(price).toHaveCSS('color', white);
-    await expect(price.locator('span')).toHaveCSS('color', white);
-    await expect(price).toHaveCSS('font-size', /^(12|13|14)px$/);
-    await expect(price).toHaveCSS('font-weight', '650');
+    await expect(price).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(price).toHaveCSS('color', 'rgb(185, 62, 12)');
+    await expect(price.locator('span')).toHaveCSS('color', 'rgb(185, 62, 12)');
+    await expect(price).toHaveCSS('font-size', /^(14|15)px$/);
+    await expect(price).toHaveCSS('font-weight', '700');
     await expect(page.locator('a.tutor-card .trh-card-reviews .rt').first()).toHaveCSS('font-weight', '600');
     const filter = page.getByRole('button', { name: 'Фильтры', exact: true });
     await expect(filter).toHaveCSS('background-color', white);
