@@ -93,7 +93,9 @@ test('сортировка: серый переключатель перетас
   const cheaper = panel.getByRole('tab', { name: 'Дешевле', exact: true });
   await expect(cheaper).toHaveAttribute('aria-selected', 'true');
   await expect(page).not.toHaveURL(/sort=price_asc/);
-  await panel.getByRole('button', { name: 'Показать', exact: true }).click();
+  const apply = panel.getByRole('button', { name: 'Показать', exact: true });
+  if (touch) await apply.tap();
+  else await apply.click();
   await expect(page).toHaveURL(/sort=price_asc/);
   await expect(trigger).toBeFocused();
   await expect(trigger).toHaveAttribute('aria-label', 'Сортировка: Сначала дешевле');

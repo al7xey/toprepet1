@@ -142,6 +142,12 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   const pointerReturn = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const sortApplyTap = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const applyPanel = () => {
+    if (panel === 'sort') onSort(draftSort);
+    else onApply(draft);
+    setPanel(null);
+  };
   const swipe = useRef<{ pointerId: number; top: number } | null>(null);
   const endSwipe = () => {
     swipe.current = null;
@@ -167,6 +173,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
     document.documentElement.style.overflow = 'hidden';
     return () => {
       swipe.current = null;
+      sortApplyTap.current = null;
       element.close();
       document.documentElement.style.overflow = overflowBefore;
       if (previous?.isConnected) {
@@ -244,11 +251,21 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
           dialog.current?.querySelector<HTMLButtonElement>('.trh-fpage-head button')?.focus();
           setDraft(section ? { ...draft, ...section.reset } : emptyFilters);
         }}>Сбросить</button>}
-        <button type="button" className="btn btn-primary btn-lg" disabled={panel !== 'sort' && !valid} onClick={() => {
-          if (panel === 'sort') onSort(draftSort);
-          else onApply(draft);
-          setPanel(null);
-        }}>Показать</button>
+        <button type="button" className="btn btn-primary btn-lg" disabled={panel !== 'sort' && !valid} onClick={applyPanel}
+          onPointerDown={(event) => {
+            if (panel !== 'sort' || event.pointerType !== 'touch' || !event.isPrimary) return;
+            event.preventDefault();
+            sortApplyTap.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+          }}
+          onPointerCancel={() => { sortApplyTap.current = null; }}
+          onPointerUp={(event) => {
+            const tap = sortApplyTap.current;
+            sortApplyTap.current = null;
+            if (!tap || tap.pointerId !== event.pointerId || Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 8) return;
+            const bounds = event.currentTarget.getBoundingClientRect();
+            if (event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= bounds.top && event.clientY <= bounds.bottom) applyPanel();
+          }}
+        >Показать</button>
       </div>
     </dialog>
   );
