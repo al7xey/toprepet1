@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { TutorFilter } from '../api/types';
 import { Icon } from './icon';
-import { Tabs } from './kit';
+import { IconButton, Tabs } from './kit';
 
 /** Выпадающее меню фильтра из белого стекла. */
 export function Dropdown<T extends string | number>({ label, icon, value, options, onChange, allLabel, align, iconOnly, compact }: { iconOnly?: boolean; /** Подпись видна на компьютере, на телефоне — только значок. */ compact?: boolean; label: string; icon?: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T | null) => void; allLabel?: string; align?: 'right' }) {
@@ -92,12 +92,10 @@ type CatalogFilters = {
   hasIntro: boolean;
 };
 
-const emptyFilters: CatalogFilters = { subjects: [], priceMin: null, priceMax: null, hasIntro: false };
-
 const SECTIONS = [
-  { key: 'price', label: 'Цена', reset: { priceMin: null, priceMax: null } },
-  { key: 'intro', label: 'Бесплатное знакомство', reset: { hasIntro: false } },
-  { key: 'subject', label: 'Предмет', reset: { subjects: [] as string[] } },
+  { key: 'price', label: 'Цена' },
+  { key: 'intro', label: 'Бесплатное знакомство' },
+  { key: 'subject', label: 'Предмет' },
 ] as const;
 const PRICE_PRESETS = [
   { label: 'До 1 000 ₽', min: null, max: 1000 },
@@ -114,12 +112,8 @@ type FilterSection = typeof SECTIONS[number]['key'];
 const POPULAR_SUBJECTS = ['Математика', 'Русский язык', 'Английский язык', 'Информатика'];
 type Panel = 'all' | 'sort' | FilterSection;
 
-function activeSections(filters: CatalogFilters) {
-  return {
-    price: filters.priceMin !== null || filters.priceMax !== null,
-    intro: filters.hasIntro,
-    subject: filters.subjects.length > 0,
-  };
+function sameSubjects(left: string[], right: string[]) {
+  return left.length === right.length && left.every((subject) => right.includes(subject));
 }
 
 export function FilterMenu({ value, options, sort, onSort, onApply }: {
@@ -132,36 +126,55 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [draft, setDraft] = useState(value);
   const [draftSort, setDraftSort] = useState(sort);
-  const [allSubjects, setAllSubjects] = useState(false);
-  const active = activeSections(value);
-  const filtersActive = Object.values(active).some(Boolean);
+  const [subjectDraft, setSubjectDraft] = useState<string[] | null>(null);
+  const inSubjectList = subjectDraft !== null;
+  const filtersActive = value.priceMin !== null || value.priceMax !== null || value.hasIntro || value.subjects.length > 0;
   const section = SECTIONS.find(({ key }) => key === panel);
-  const title = panel === 'sort' ? 'Сортировка' : section?.label ?? 'Фильтры';
+  const title = inSubjectList ? 'Предмет' : panel === 'sort' ? 'Сортировка' : section?.label ?? 'Фильтры';
   const sortLabel = SORTS.find(({ value }) => value === sort)?.label;
   const valid = validPriceRange(draft.priceMin, draft.priceMax);
   const filtersChanged = draft.priceMin !== value.priceMin || draft.priceMax !== value.priceMax
-    || draft.hasIntro !== value.hasIntro || draft.subjects.length !== value.subjects.length
-    || draft.subjects.some((subject) => !value.subjects.includes(subject));
-  const changed = panel === 'sort' ? draftSort !== sort : filtersChanged;
-  const showingAllSubjects = panel === 'subject' || allSubjects;
-  const displayedSubjects = showingAllSubjects ? options : options.filter((option) => POPULAR_SUBJECTS.includes(option) || draft.subjects.includes(option));
+    || draft.hasIntro !== value.hasIntro || !sameSubjects(draft.subjects, value.subjects);
+  const changed = inSubjectList ? !sameSubjects(subjectDraft, draft.subjects) : panel === 'sort' ? draftSort !== sort : filtersChanged;
+  const popularSubjects = options.filter((option) => POPULAR_SUBJECTS.includes(option) || draft.subjects.includes(option));
+  const selectedSubjects = subjectDraft ?? draft.subjects;
   const setSubjectChecked = (option: string, checked: boolean) => {
-    setDraft((current) => ({ ...current, subjects: checked ? [...current.subjects, option] : current.subjects.filter((subject) => subject !== option) }));
+    const subjects = checked ? [...selectedSubjects, option] : selectedSubjects.filter((subject) => subject !== option);
+    if (inSubjectList) setSubjectDraft(subjects);
+    else setDraft((current) => ({ ...current, subjects }));
   };
   const pointerReturn = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const panelBody = useRef<HTMLDivElement>(null);
+  const allSubjectsButton = useRef<HTMLButtonElement>(null);
+  const filtersScroll = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (inSubjectList) {
+      if (panelBody.current) panelBody.current.scrollTop = 0;
+      dialog.current?.querySelector<HTMLButtonElement>('.trh-fpage-back')?.focus({ preventScroll: true });
+    } else if (filtersScroll.current !== null && panelBody.current) {
+      panelBody.current.scrollTop = filtersScroll.current;
+      filtersScroll.current = null;
+      allSubjectsButton.current?.focus({ preventScroll: true });
+    }
+  }, [inSubjectList]);
   const sortApplyTap = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const applyPanel = () => {
+    if (subjectDraft !== null) {
+      setDraft((current) => ({ ...current, subjects: subjectDraft }));
+      setSubjectDraft(null);
+      return;
+    }
     if (changed) {
       if (panel === 'sort') onSort(draftSort);
       else onApply(draft);
     }
     setPanel(null);
   };
-  const cancelPanel = () => {
-    if (panel === 'sort') setDraftSort('recommended');
-    else setDraft((current) => section ? { ...current, ...section.reset } : emptyFilters);
+  const dismissPanel = () => {
+    if (inSubjectList) setSubjectDraft(null);
+    else setPanel(null);
   };
   const swipe = useRef<{ pointerId: number; top: number } | null>(null);
   const endSwipe = () => {
@@ -173,7 +186,8 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
     pointerReturn.current = event.detail > 0;
     setDraft(value);
     setDraftSort(sort);
-    setAllSubjects(false);
+    filtersScroll.current = null;
+    setSubjectDraft(null);
     setPanel(next);
   };
   const clearPointerReturn = (event: { currentTarget: HTMLButtonElement }) =>
@@ -212,7 +226,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
     };
   }, [panel]);
   const page = panel && (
-    <dialog ref={dialog} className="trh-fpage" data-panel={panel} aria-modal="true" aria-label={title} onCancel={(event) => { event.preventDefault(); setPanel(null); }} onKeyDown={(event) => {
+    <dialog ref={dialog} className="trh-fpage" data-panel={panel} aria-modal="true" aria-label={title} onCancel={(event) => { event.preventDefault(); dismissPanel(); }} onKeyDown={(event) => {
       pointerReturn.current = false;
       event.currentTarget.removeAttribute('data-pointer-open');
       if (event.key !== 'Tab') return;
@@ -243,12 +257,13 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         onPointerCancel={endSwipe}
         onLostPointerCapture={(event) => { if (event.target === event.currentTarget) endSwipe(); }}
       >
+        {inSubjectList && <IconButton icon="back" label="Назад к фильтрам" className="trh-fpage-back" onClick={dismissPanel} />}
         <h2>{title}</h2>
-        <button type="button" className="trh-fpage-text-action" onClick={cancelPanel}>Отменить</button>
+        {!inSubjectList && <button type="button" className="trh-fpage-text-action trh-fpage-cancel" onClick={dismissPanel}>Отменить</button>}
       </div>
-      <div className="trh-fpage-body">
+      <div className="trh-fpage-body" ref={panelBody}>
         {panel === 'sort' && <Tabs items={SORT_TABS} value={draftSort} onChange={setDraftSort} vertical wide />}
-        {(panel === 'all' || panel === 'price') && <div className="trh-fpage-group">
+        {!inSubjectList && (panel === 'all' || panel === 'price') && <div className="trh-fpage-group">
           {panel === 'all' && <b>Цена за урок</b>}
           <PriceRange min={draft.priceMin} max={draft.priceMax} onChange={(priceMin, priceMax) => setDraft({ ...draft, priceMin, priceMax })} />
           <div className="trh-fpage-opts">
@@ -259,24 +274,34 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
           </div>
           {!valid && <output className="trk-error">Введите целые суммы от 0 до 1 000 000 ₽. Цена «От» не должна превышать цену «До».</output>}
         </div>}
-        {(panel === 'all' || panel === 'intro') && <div className="trh-fpage-group">
+        {!inSubjectList && (panel === 'all' || panel === 'intro') && <div className="trh-fpage-group">
           {panel === 'all' && <b>Формат</b>}
           <div className="trh-fpage-opts">
             <button type="button" className={`opt${draft.hasIntro ? ' on' : ''}`} aria-pressed={draft.hasIntro} onClick={() => setDraft({ ...draft, hasIntro: !draft.hasIntro })}>{panel === 'all' ? 'Бесплатное знакомство' : 'Только с бесплатным знакомством'}</button>
           </div>
         </div>}
-        {(panel === 'all' || panel === 'subject') && <div className="trh-fpage-group">
-          {panel === 'all' && <div className="trh-fpage-group-title">
+        {panel === 'all' && !inSubjectList && <div className="trh-fpage-group">
+          <div className="trh-fpage-group-title">
             <b>Предмет</b>
-            <button type="button" className="trh-fpage-text-action" aria-expanded={allSubjects} onClick={() => setAllSubjects(!allSubjects)}>
-              {allSubjects ? 'Свернуть' : 'Все'}
-            </button>
-          </div>}
+            <button type="button" ref={allSubjectsButton} className="trh-fpage-text-action" onClick={() => {
+              filtersScroll.current = panelBody.current?.scrollTop ?? 0;
+              setSubjectDraft(draft.subjects);
+            }}>Все</button>
+          </div>
+          <div className="trh-fpage-opts">
+            {popularSubjects.map((subject) => {
+              const selected = draft.subjects.includes(subject);
+              return <button type="button" key={subject} className={selected ? 'opt on' : 'opt'} aria-pressed={selected}
+                onClick={() => setSubjectChecked(subject, !selected)}>{subject}</button>;
+            })}
+          </div>
+        </div>}
+        {(panel === 'subject' || inSubjectList) && <div className="trh-fpage-group">
           <div className="trh-subject-choices">
-            {displayedSubjects.map((option) => (
+            {options.map((option) => (
               <label key={option} className="trh-subject-choice">
                 <span>{option}</span>
-                <input type="checkbox" checked={draft.subjects.includes(option)}
+                <input type="checkbox" checked={selectedSubjects.includes(option)}
                   onChange={(event) => setSubjectChecked(option, event.currentTarget.checked)} />
                 <span className="trh-subject-check" aria-hidden="true"><Icon name="check" size={13} /></span>
               </label>
@@ -285,7 +310,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         </div>}
       </div>
       <div className="trh-fpage-foot">
-        <button type="button" className="btn btn-primary btn-lg" disabled={panel !== 'sort' && changed && !valid} onClick={applyPanel}
+        <button type="button" className="btn btn-primary btn-lg" disabled={inSubjectList ? !changed : panel !== 'sort' && changed && !valid} onClick={applyPanel}
           onPointerDown={(event) => {
             if (panel !== 'sort' || event.pointerType !== 'touch' || !event.isPrimary) return;
             event.preventDefault();
@@ -299,7 +324,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
             const bounds = event.currentTarget.getBoundingClientRect();
             if (event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= bounds.top && event.clientY <= bounds.bottom) applyPanel();
           }}
-        >{changed ? 'Применить' : 'Закрыть'}</button>
+        >{inSubjectList || changed ? 'Применить' : 'Закрыть'}</button>
       </div>
     </dialog>
   );

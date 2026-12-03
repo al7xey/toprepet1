@@ -11,7 +11,7 @@ test('фильтры: клавиатура остаётся в окне, Escape 
   await expect(page.locator('dialog:modal')).toHaveCount(1);
   await expect(dialog.getByRole('button', { name: 'Сбросить', exact: true })).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Закрыть', exact: true })).toBeVisible();
-  await dialog.getByRole('checkbox', { name: 'Английский язык', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
   const originalViewport = page.viewportSize();
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
@@ -29,12 +29,12 @@ test('фильтры: клавиатура остаётся в окне, Escape 
   await page.keyboard.press('Shift+Tab');
   await expect(dialog.getByRole('button', { name: 'Применить', exact: true })).toBeFocused();
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-  expect(result.violations.map((item) => item.id)).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('');
+  expect(result.violations.map((item) => item.id)).toEqual([]);
 });
 
 test('фильтры сохраняют черновик только по кнопке «Применить»', async ({ page }) => {
@@ -42,13 +42,13 @@ test('фильтры сохраняют черновик только по кн�
   const trigger = page.getByRole('button', { name: /^Фильтры/ });
   const dialog = page.getByRole('dialog', { name: 'Фильтры' });
   await trigger.click();
-  const english = dialog.getByRole('checkbox', { name: 'Английский язык', exact: true });
+  const english = dialog.getByRole('button', { name: 'Английский язык', exact: true });
   await english.click();
   await expect(page).not.toHaveURL(/subject=/);
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   await trigger.click();
-  await expect(english).not.toBeChecked();
+  await expect(english).toHaveAttribute('aria-pressed', 'false');
   await english.click();
   await dialog.getByLabel('До, ₽').fill('3500');
   await dialog.getByRole('button', { name: 'Применить', exact: true }).click();
@@ -58,9 +58,18 @@ test('фильтры сохраняют черновик только по кн�
   await expect(page.getByRole('list', { name: 'Выбранные фильтры' })).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await trigger.click();
+  await english.click();
+  await dialog.getByLabel('До, ₽').fill('');
   await dialog.getByRole('button', { name: 'Отменить', exact: true }).click();
-  await expect(dialog.getByRole('button', { name: 'Сбросить', exact: true })).toHaveCount(0);
-  await expect(page).toHaveURL(/priceMax=3500/);
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(page).toHaveURL(/subject=.*priceMax=3500/);
+
+  await trigger.click();
+  await expect(english).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByLabel('До, ₽')).toHaveValue('3500');
+  await english.click();
+  await dialog.getByLabel('До, ₽').fill('');
   await dialog.getByRole('button', { name: 'Применить', exact: true }).click();
   await expect(page).not.toHaveURL(/subject=|priceMax=/);
   await expect(page.getByRole('searchbox')).toHaveValue('Анна');
@@ -199,58 +208,82 @@ test('быстрые фильтры открывают свои разделы, 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
-test('общие фильтры показывают популярные предметы и применяют несколько предметов сразу', async ({ page }) => {
+test('популярные предметы выбираются чипами, «Все» открывает отдельный список', async ({ page }) => {
   await page.goto('/teachers');
   const trigger = page.getByRole('button', { name: 'Фильтры', exact: true });
   await trigger.click();
-  const dialog = page.getByRole('dialog', { name: 'Фильтры' });
-  await expect(dialog.getByRole('checkbox')).toHaveCount(4);
-  await dialog.getByRole('checkbox', { name: 'Английский язык', exact: true }).check();
-  await dialog.getByRole('button', { name: 'Все', exact: true }).click();
-  await dialog.getByRole('checkbox', { name: 'Физика', exact: true }).check();
+  const dialog = page.getByRole('dialog', { name: 'Фильтры', exact: true });
+  const all = dialog.getByRole('button', { name: 'Все', exact: true });
+  await expect(dialog.getByRole('checkbox')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Физика', exact: true })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
+  await dialog.getByRole('button', { name: 'До 1 000 ₽', exact: true }).click();
+  await all.click();
+
+  const subjectList = page.getByRole('dialog', { name: 'Предмет', exact: true });
+  const physics = subjectList.getByRole('checkbox', { name: 'Физика', exact: true });
+  const applySubjects = subjectList.getByRole('button', { name: 'Применить', exact: true });
+  await expect(subjectList.getByLabel('До, ₽')).toHaveCount(0);
+  await expect(subjectList.getByRole('checkbox', { name: 'Английский язык', exact: true })).toBeChecked();
+  await expect(applySubjects).toBeDisabled();
+  await physics.check();
+  await subjectList.getByRole('button', { name: 'Назад к фильтрам' }).click();
+  await expect(all).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Физика', exact: true })).toHaveCount(0);
+  await all.click();
+  await expect(physics).not.toBeChecked();
+  await physics.check();
+  await applySubjects.click();
+
+  await expect(dialog.getByRole('button', { name: 'Физика', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByLabel('До, ₽')).toHaveValue('1000');
+  await expect(page).not.toHaveURL(/subject=|priceMax=/);
   await dialog.getByRole('button', { name: 'Применить', exact: true }).click();
   await expect.poll(() => new URL(page.url()).searchParams.getAll('subject')).toEqual(['Английский язык', 'Физика']);
-  await expect(page.getByRole('region', { name: 'Преподаватели', exact: true })).toHaveAttribute('aria-busy', 'false');
-  await expect(page.locator('.tutor-card').filter({ hasText: 'Анастасия' }).first()).toBeVisible();
-  await expect(page.locator('.tutor-card').filter({ hasText: 'Физика' }).first()).toBeVisible();
+  await expect(page).toHaveURL(/priceMax=1000/);
   await trigger.click();
-  await expect(dialog.getByRole('checkbox', { name: 'Физика', exact: true })).toBeChecked();
+  await expect(dialog.getByRole('button', { name: 'Физика', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(dialog.getByRole('button', { name: 'Закрыть', exact: true })).toBeVisible();
 });
 
-test('отмена сбрасывает свежий черновик, нижняя кнопка закреплена на белом фоне', async ({ page }) => {
+test('«Отменить» закрывает черновик, нижняя кнопка закреплена на белом фоне', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/teachers');
   const bar = page.getByRole('region', { name: 'Фильтры каталога' });
-  await bar.getByRole('button', { name: 'Фильтры', exact: true }).click();
+  const filter = bar.getByRole('button', { name: 'Фильтры', exact: true });
+  await filter.click();
   const panel = page.getByRole('dialog', { name: 'Фильтры', exact: true });
-  const english = panel.getByRole('checkbox', { name: 'Английский язык', exact: true });
-  await english.check();
+  const english = panel.getByRole('button', { name: 'Английский язык', exact: true });
+  await english.click();
   await panel.getByRole('button', { name: 'Отменить', exact: true }).click();
-  await expect(panel).toBeVisible();
-  await expect(english).not.toBeChecked();
+  await expect(panel).toHaveCount(0);
+  await expect(page.locator('body')).toHaveCSS('overflow-y', 'visible');
+
+  await filter.click();
+  await expect(english).toHaveAttribute('aria-pressed', 'false');
   await expect(panel.getByRole('button', { name: 'Закрыть', exact: true })).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Сбросить', exact: true })).toHaveCount(0);
   const preset = panel.getByRole('button', { name: 'До 1 000 ₽', exact: true });
   const radius = await preset.evaluate((node) => getComputedStyle(node).borderRadius);
   await preset.click();
   await expect(preset).toHaveCSS('border-radius', radius);
-  await panel.getByRole('button', { name: 'Все', exact: true }).click();
   await panel.locator('.trh-fpage-body').evaluate((node) => { node.scrollTop = node.scrollHeight; });
   const footer = panel.locator('.trh-fpage-foot');
   await expect(footer).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(footer).toHaveCSS('border-top-width', '0px');
   const [dialogBox, footerBox, buttonBox] = await Promise.all([
     panel.boundingBox(), footer.boundingBox(), panel.getByRole('button', { name: 'Применить', exact: true }).boundingBox(),
   ]);
   expect(Math.abs(footerBox!.y + footerBox!.height - dialogBox!.y - dialogBox!.height)).toBeLessThan(1);
   expect(footerBox!.y + footerBox!.height - buttonBox!.y - buttonBox!.height).toBeGreaterThanOrEqual(24);
   await page.keyboard.press('Escape');
-  await expect(page.locator('body')).toHaveCSS('overflow-y', 'visible');
 
-  await bar.getByRole('button', { name: 'Сортировка: Рекомендуемые', exact: true }).click();
+  const sort = bar.getByRole('button', { name: 'Сортировка: Рекомендуемые', exact: true });
+  await sort.click();
   const sortPanel = page.getByRole('dialog', { name: 'Сортировка', exact: true });
   await sortPanel.getByRole('tab', { name: 'Дороже', exact: true }).click();
   await sortPanel.getByRole('button', { name: 'Отменить', exact: true }).click();
-  await expect(sortPanel.getByRole('tab', { name: 'По умолчанию', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(sortPanel.getByRole('button', { name: 'Закрыть', exact: true })).toBeVisible();
+  await expect(sortPanel).toHaveCount(0);
+  await expect(page).not.toHaveURL(/sort=/);
+  await expect(sort).toBeFocused();
 });
