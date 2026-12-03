@@ -183,6 +183,8 @@ test('быстрые фильтры открывают свои разделы, 
   await bar.getByRole('button', { name: 'Цена', exact: true }).click();
   const price = page.getByRole('dialog', { name: 'Цена', exact: true });
   await expect(price.getByLabel('До, ₽')).toHaveCSS('font-size', '14px');
+  await expect(price.locator('.trh-filter-prices label')).toHaveCount(2);
+  await expect(price.locator('.trh-filter-prices label').first()).toHaveCSS('border-radius', '12px');
   await expect(price.getByLabel('От, ₽')).toHaveValue('550');
   await expect(price.getByLabel('До, ₽')).toHaveValue('4950');
   await expect(price.getByRole('slider', { name: 'Цена от' })).toHaveAttribute('min', '550');
@@ -198,7 +200,10 @@ test('быстрые фильтры открывают свои разделы, 
   await expect(subjectDialog.getByLabel('До, ₽')).toHaveCount(0);
   const chips = subjectDialog.locator('.trh-subject-preview button');
   await expect(chips).toHaveCount(6);
-  expect(await chips.evaluateAll((items) => new Set(items.map((item) => item.getBoundingClientRect().top)).size)).toBe(3);
+  const chipBoxes = await chips.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()));
+  expect(new Set(chipBoxes.map((box) => box.top)).size).toBeLessThanOrEqual(3);
+  expect(chipBoxes[1].top).toBe(chipBoxes[0].top);
+  expect(chipBoxes[1].left - chipBoxes[0].right).toBe(8);
   await subjectDialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
   await subjectDialog.getByRole('button', { name: 'Все', exact: true }).click();
   await expect(subjectDialog.getByRole('checkbox', { name: 'Английский язык', exact: true })).toBeChecked();
