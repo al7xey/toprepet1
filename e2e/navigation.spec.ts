@@ -1,6 +1,26 @@
 import { expect, test } from '@playwright/test';
 import { login } from './helpers';
 
+test('стрелка в разделах профиля зависит от пути перехода', async ({ page }) => {
+  await login(page, 'student');
+  await page.goto('/me/tutors');
+  const heading = page.getByRole('heading', { name: 'Мои репетиторы' });
+  await expect(heading).toBeVisible();
+  await expect(heading).toHaveCSS('text-align', 'start');
+  await expect(page.locator('.trk-pagehead .trk-back')).toHaveCount(0);
+
+  await page.goto('/me/account');
+  const sections = page.getByRole('navigation', { name: 'Разделы кабинета' }).filter({ has: page.getByRole('link', { name: 'Мои заявки', exact: true }) });
+  for (const section of ['Мои репетиторы', 'Мои заявки', 'Уведомления', 'Платежи']) {
+    await sections.getByRole('link', { name: section, exact: true }).click();
+    const back = page.getByRole('link', { name: 'Назад в профиль' });
+    await expect(back).toBeVisible();
+    await expect(page.getByRole('heading', { name: section, exact: true })).toHaveCSS('text-align', 'start');
+    await back.click();
+    await expect(page).toHaveURL(/\/me\/account$/);
+  }
+});
+
 test('нижняя панель ученика: Поиск, Занятия, Чаты, Профиль; заявки живут в профиле', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 1440) > 600, 'нижняя панель только на телефоне');
   await login(page, 'student');

@@ -448,7 +448,6 @@ export function AppLayout({ role, children, narrow, chat }: { role: Role; childr
   const tabs = nav.tabs.filter((t) => ready(t.to)).map((t) => (t.icon === 'chat-bubble' ? { ...t, badge: counters.chats } : t));
   const accountTo = role === 'admin' ? '/admin/disputes' : `${counters.prefix}/account`;
   const { pathname } = useLocation();
-  const isSection = top.some((item) => item.to === pathname.replace(/\/$/, ''));
   const sideNav = useRef<HTMLElement>(null);
   const sideDrag = useSidebarDrag(top);
   const sidePill = useSlidingIndicator(sideNav, '.trk-sidebar-link.cur', [pathname, top.length]);
@@ -467,7 +466,7 @@ export function AppLayout({ role, children, narrow, chat }: { role: Role; childr
     return () => animation.cancel();
   }, [role, pathname, sideTop]);
   return (
-    <div className={cx('wash trh-page trh-tight trk-app', `tabs-${tabs.length}`, chat && `trk-chat-${chat}`, isSection && 'trk-primary-section')} style={{ '--n': tabs.length } as CSSProperties}>
+    <div className={cx('wash trh-page trh-tight trk-app', `tabs-${tabs.length}`, chat && `trk-chat-${chat}`)} style={{ '--n': tabs.length } as CSSProperties}>
       <aside className="trk-sidebar" aria-label="Кабинет">
         <Logo />
         <nav ref={sideNav} className={cx('trk-sidebar-nav', sidePill && 'has-pill')} aria-label="Разделы кабинета" style={sidePill} {...sideDrag}>

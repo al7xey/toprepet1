@@ -79,11 +79,14 @@ export function BackLink({ to, children, className }: { to: string; children: Re
 export function PageHeader({ title, lead, back, actions, center }: { title: ReactNode; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string }; actions?: ReactNode; center?: boolean }) {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
-  if (!back && from && /^\/(me|tutor)\/account(?:\?|$)/.test(from) && from !== location.pathname) back = { to: from, label: 'Профиль' };
+  const profileBack = from && /^\/(me|tutor)\/account\/?(?:\?|$)/.test(from) && from.split('?')[0].replace(/\/$/, '') !== location.pathname.replace(/\/$/, '')
+    ? { to: from, label: 'Назад в профиль' }
+    : undefined;
+  const destination: typeof back = profileBack ?? back;
   return (
-    <header className={cx('trk-pagehead', center && 'center', back && 'has-back')}>
+    <header className={cx('trk-pagehead', center && 'center', destination && 'has-back', profileBack && 'from-profile')}>
       <div className="trk-pagehead-row">
-        {back && (back.to ? <BackLink to={back.to}>{back.label}</BackLink> : <IconButton icon="back" label={back.label} onClick={back.onClick} className="trk-back" />)}
+        {destination && (destination.to ? <BackLink to={destination.to}>{destination.label}</BackLink> : <IconButton icon="back" label={destination.label} onClick={destination.onClick} className="trk-back" />)}
         <div className="trk-pagehead-text">
           <h1 className="trh-h1">{title}</h1>
           {lead && <p className="lead">{lead}</p>}

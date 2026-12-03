@@ -34,7 +34,7 @@ test.describe('качество: доступность и вёрстка', () =
     await expect(catalog).toHaveCSS('background-color', white);
     const expectActionSize = async (control: import('@playwright/test').Locator) => {
       await expect(control).toHaveCSS('height', '48px');
-      await expect(control).toHaveCSS('font-size', '16px');
+      await expect(control).toHaveCSS('font-size', '17px');
       await expect(control).toHaveCSS('font-weight', '700');
     };
     for (const control of [page.locator('.trh-actions .btn'), request, catalog]) {
@@ -51,7 +51,8 @@ test.describe('качество: доступность и вёрстка', () =
     await expect(price).toHaveCSS('background-color', orange);
     await expect(price).toHaveCSS('color', white);
     await expect(price.locator('span')).toHaveCSS('color', white);
-    await expect(price).toHaveCSS('font-weight', '700');
+    await expect(price).toHaveCSS('font-size', '14px');
+    await expect(price).toHaveCSS('font-weight', '650');
     await expect(page.locator('a.tutor-card .trh-card-reviews .rt').first()).toHaveCSS('font-weight', '600');
     const filter = page.getByRole('button', { name: 'Фильтры', exact: true });
     await expect(filter).toHaveCSS('background-color', white);
@@ -69,6 +70,21 @@ test.describe('качество: доступность и вёрстка', () =
     await expect(apply).toHaveCSS('color', white);
     await expectActionSize(reset);
     await expectActionSize(apply);
+    await page.keyboard.press('Escape');
+    const field = page.getByRole('searchbox');
+    const find = page.getByRole('button', { name: 'Найти', exact: true });
+    const insets = await find.evaluate((button) => {
+      const field = button.closest('form')!.getBoundingClientRect();
+      const bounds = button.getBoundingClientRect();
+      return [bounds.top - field.top, field.right - bounds.right, field.bottom - bounds.bottom];
+    });
+    expect(insets.every((inset) => Math.abs(inset - 7) < 1)).toBe(true);
+    await field.fill('Анастасия');
+    await find.click();
+    await expect(page).toHaveURL(/query=/);
+    await expect(page.locator('.tutor-card').first()).toContainText('Анастасия');
+    await page.getByRole('button', { name: 'Очистить', exact: true }).click();
+    await expect(field).toHaveValue('');
   });
 
   test('гостевые страницы: 0 нарушений axe, нет горизонтальной прокрутки', async ({ page }) => {
