@@ -614,13 +614,17 @@
   }
 }
 
+@media (max-width: 760px) {
+  .tr.tr :is(.trh-grid, .trh-teachers) { gap: 8px; }
+}
+
 /* The rounded information panel joins the portrait at its lower edge. */
 .tr .tc.s.tutor-card,
 .tr .tutor-card-skeleton {
   position: relative;
   min-width: 0;
   height: auto;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 3 / 4;
   border-radius: var(--r-card);
   overflow: hidden;
 }
@@ -660,12 +664,7 @@
   font-size: 13px;
   line-height: 1.25;
 }
-.tr .tutor-card-subject > * {
-  min-width: 0;
-  padding: 4px 7px;
-  border-radius: var(--r-pill);
-  background: #fff8f1;
-}
+.tr .tutor-card-subject > span { flex: none; color: var(--muted); }
 .tr .tutor-card-subject strong {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -678,7 +677,7 @@
   overflow-wrap: anywhere;
 }
 .tr .tutor-card .trh-price {
-  color: var(--accent-ink);
+  color: #d24700;
   font-size: 15px;
   font-weight: 700;
   line-height: 1.2;
@@ -687,11 +686,21 @@
 .tr .tutor-card .trh-card-reviews {
   display: flex;
   align-items: center;
+  gap: 6px;
+  min-height: 16px;
+  min-width: 0;
   color: var(--ink);
   font-size: 12px;
-  line-height: 1.2;
+  line-height: 16px;
 }
-.tr .tutor-card .rt { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; }
+.tr .tutor-card-review-label {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tr .tutor-card .rt { display: inline-flex; flex: none; align-items: center; gap: 3px; font-weight: 600; }
 .tr .tutor-card .rt .i { --icon-ink: var(--accent); }
 .tr .tutor-card-extra-mobile { display: none; }
 @container (max-width: 210px) {

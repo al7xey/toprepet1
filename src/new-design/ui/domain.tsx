@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { api } from '../api';
 import { useMutation } from '../api/hooks';
 import type { Card as PayCard, Lesson, Role, Slot, Tutor } from '../api/types';
-import { dayLabel, minutes, rub, timeLabel, until, whenLabel } from '../lib/format';
+import { dayLabel, minutes, plural, rub, timeLabel, until, whenLabel } from '../lib/format';
 import { useNow } from '../lib/useNow';
 import { Icon } from './icon';
 import { Modal } from './overlay';
@@ -35,11 +35,14 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick
         </span>
         <span className="trh-price" aria-label={`От ${rub(tutor.studentPrice)} за урок`}><span>от</span> {rub(tutor.studentPrice)}</span>
         <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
-        {rating && (
-          <span className="trh-card-reviews">
-            <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={13} />{rating}</span>
+        <span className="trh-card-reviews">
+          {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={13} />{rating}</span>}
+          <span className="tutor-card-review-label">
+            {tutor.reviewsCount > 0
+              ? `${tutor.reviewsCount.toLocaleString('ru-RU')} ${plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}`
+              : 'Новый репетитор'}
           </span>
-        )}
+        </span>
       </span>
     </Link>
   );

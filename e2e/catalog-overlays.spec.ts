@@ -91,9 +91,15 @@ test('быстрые фильтры открывают свои разделы, 
 
   const card = page.locator('.tutor-card').first();
   const bounds = await card.boundingBox();
-  expect(Math.abs(bounds!.height - bounds!.width * 1.25)).toBeLessThan(1);
+  expect(Math.abs(bounds!.height - bounds!.width * 4 / 3)).toBeLessThan(1);
   await expect(card.locator('.tutor-card-info')).toHaveCSS('border-top-left-radius', '20px');
   await expect(card.locator('.rt .i path')).toHaveCSS('fill', 'rgb(242, 106, 46)');
+  await expect(card.locator('.tutor-card-review-label')).toHaveText('1 отзыв');
+  const newCard = page.locator('.tutor-card').filter({ hasText: 'Новый репетитор' }).first();
+  const newBounds = (await newCard.boundingBox())!;
+  expect(Math.abs(newBounds.height - bounds!.height)).toBeLessThan(1);
+  await expect(page.locator('.trh-grid')).toHaveCSS('gap', '8px');
+  await expect(card.locator('.tutor-card-subject strong').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   const [subject, name] = await Promise.all(['.tutor-card-subject', '.trh-tutor-name'].map((selector) => card.locator(selector).boundingBox()));
   expect(subject!.y + subject!.height).toBeLessThan(name!.y);
 

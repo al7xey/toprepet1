@@ -67,7 +67,7 @@ test('длинные данные анкеты не создают горизо�
     const card = page.locator('a.tc').first();
     await expect(card).toContainText('А'.repeat(100));
     const name = card.locator('.trh-tutor-name');
-    await expect(card.locator('.trh-card-reviews')).toHaveText('4,9');
+    await expect(card.locator('.trh-card-reviews .rt')).toHaveText('4,9');
     await expect(name).toHaveAttribute('title', 'А'.repeat(100));
     const layout = await card.evaluate((element) => {
       const photo = element.querySelector<HTMLElement>('.tutor-card-photo')!;
