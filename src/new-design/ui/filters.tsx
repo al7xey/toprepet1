@@ -146,8 +146,12 @@ const SORTS = [
 ] as const;
 const SORT_TABS = SORTS.map(({ value, tab }) => ({ value, label: tab }));
 type FilterSection = typeof SECTIONS[number]['key'];
-const POPULAR_SUBJECTS = ['Математика', 'Русский язык', 'Английский язык', 'Информатика', 'Физика', 'Химия'];
-const SUBJECT_PREVIEW_SIZE = 6;
+// Place short chips beside the wider labels so they fill the available space.
+const POPULAR_SUBJECTS = [
+  'Математика', 'Русский язык', 'Физика',
+  'Английский язык', 'История', 'Химия',
+  'Информатика', 'Биология', 'География',
+];
 type Panel = 'all' | 'sort' | FilterSection;
 
 function sameSubjects(left: string[], right: string[]) {
@@ -180,9 +184,8 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   );
   const filtersChanged = priceChanged || draft.hasIntro !== value.hasIntro || !sameSubjects(draft.subjects, value.subjects);
   const changed = inSubjectList ? !sameSubjects(subjectDraft, draft.subjects) : panel === 'sort' ? draftSort !== sort : filtersChanged;
-  const previewSubjects = [...new Set([...draft.subjects, ...POPULAR_SUBJECTS])]
-    .filter((subject) => options.includes(subject)).slice(0, SUBJECT_PREVIEW_SIZE);
-  const shownSubjects = options.filter((subject) => previewSubjects.includes(subject));
+  const shownSubjects = [...new Set([...POPULAR_SUBJECTS, ...draft.subjects])]
+    .filter((subject) => options.includes(subject));
   const selectedSubjects = subjectDraft ?? draft.subjects;
   const setSubjectChecked = (option: string, checked: boolean) => {
     const subjects = checked ? [...selectedSubjects, option] : selectedSubjects.filter((subject) => subject !== option);

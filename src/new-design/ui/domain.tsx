@@ -24,20 +24,14 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick
   const topics = tutor.subjects.length ? tutor.subjects : tutor.cardSubjects.split(' / ').filter(Boolean);
   return (
     <Link state={back ? { back } : undefined} className="tc s tutor-card" to={`/teachers/${tutor.id}/`} style={style} draggable={false}>
-      <span className="tutor-card-photo" aria-hidden="true">
+      <span className={tutor.id === 'grigory-demo' ? "tutor-card-photo tutor-card-photo--contain" : "tutor-card-photo"} aria-hidden="true">
         {tutor.photo && !failed ? (
           <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 1280px) 280px, (min-width: 761px) 25vw, 50vw" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
         ) : <Icon name="user" size={32} />}
       </span>
       <span className="tutor-card-info">
         <span className="tutor-card-subject" aria-label={topics.join(', ')}>
-          {topics[0] && <strong title={topics[0]}>{topics[0]}</strong>}
-          {topics[1] && <>
-            <span className="tutor-card-topic-divider" aria-hidden="true">·</span>
-            <strong title={topics[1]}>{topics[1]}</strong>
-          </>}
-          {topics.length > 1 && <span className="tutor-card-extra-mobile" aria-hidden="true">+{topics.length - 1}</span>}
-          {topics.length > 2 && <span className="tutor-card-extra" aria-hidden="true">+{topics.length - 2}</span>}
+          <strong>{topics.join(' · ')}</strong>
         </span>
         <span className="trh-price" aria-label={`От ${rub(tutor.studentPrice)} за урок`}><span>от</span> {rub(tutor.studentPrice)}</span>
         <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>

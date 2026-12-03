@@ -182,7 +182,7 @@ test('быстрые фильтры открывают свои разделы, 
 
   await bar.getByRole('button', { name: 'Цена', exact: true }).click();
   const price = page.getByRole('dialog', { name: 'Цена', exact: true });
-  await expect(price.getByLabel('До, ₽')).toHaveCSS('font-size', '14px');
+  await expect(price.getByLabel('До, ₽')).toHaveCSS('font-size', '16px');
   await expect(price.locator('.trh-filter-prices label')).toHaveCount(2);
   await expect(price.locator('.trh-filter-prices label').first()).toHaveCSS('border-radius', '12px');
   await expect(price.getByLabel('От, ₽')).toHaveValue('550');
@@ -199,7 +199,7 @@ test('быстрые фильтры открывают свои разделы, 
   const subjectDialog = page.getByRole('dialog', { name: 'Предмет', exact: true });
   await expect(subjectDialog.getByLabel('До, ₽')).toHaveCount(0);
   const chips = subjectDialog.locator('.trh-subject-preview button');
-  await expect(chips).toHaveCount(6);
+  await expect(chips).toHaveCount(9);
   const chipBoxes = await chips.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()));
   expect(new Set(chipBoxes.map((box) => box.top)).size).toBeLessThanOrEqual(3);
   expect(chipBoxes[1].top).toBe(chipBoxes[0].top);
@@ -262,7 +262,7 @@ test('популярные предметы выбираются чипами, �
   const dialog = page.getByRole('dialog', { name: 'Фильтры', exact: true });
   const all = dialog.getByRole('button', { name: 'Все', exact: true });
   await expect(dialog.getByRole('checkbox')).toHaveCount(0);
-  await expect(dialog.locator('.trh-subject-preview button')).toHaveCount(6);
+  await expect(dialog.locator('.trh-subject-preview button')).toHaveCount(9);
   await expect(dialog.getByRole('button', { name: 'Литература', exact: true })).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
   await dialog.getByRole('button', { name: 'До 1 000 ₽', exact: true }).click();
@@ -334,4 +334,32 @@ test('«Отмена» закрывает черновик, нижняя кно�
   await expect(sortPanel).toHaveCount(0);
   await expect(page).not.toHaveURL(/sort=/);
   await expect(sort).toBeFocused();
+});
+
+
+test('каталог на телефоне: целое фото, названия предметов и плотные фильтры', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/teachers/?sort=price_desc');
+  await expect(page.getByRole('searchbox')).toHaveCSS('font-size', '16px');
+  await page.getByRole('searchbox').fill('Григорий');
+  await page.getByRole('searchbox').press('Enter');
+  const card = page.locator('.tutor-card').filter({ hasText: 'Григорий' });
+  await expect(card).toBeVisible();
+  await expect(card.locator('img')).toHaveCSS('object-fit', 'contain');
+  await expect(card.locator('img')).toHaveCSS('object-position', '50% 50%');
+  await expect(card.locator('.tutor-card-subject')).toHaveText('География · Биология');
+
+  await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Фильтры', exact: true });
+  await expect(dialog.getByLabel('От, ₽')).toHaveCSS('font-size', '16px');
+  const positions = await dialog.locator('.trh-subject-preview button').evaluateAll(async (buttons) => {
+    await document.fonts.ready;
+    return Object.fromEntries(buttons.map((button) => [button.textContent, button.getBoundingClientRect().top]));
+  });
+  expect(positions['Физика']).toBe(positions['Математика']);
+  const rows = [...new Set(Object.values(positions))].sort((a, b) => a - b);
+  expect(rows).toHaveLength(3);
+  expect(Object.values(positions).filter((top) => top === rows[2]).length).toBeGreaterThanOrEqual(3);
+  await expect(dialog.locator('.trh-fpage-foot')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#ffffff');
 });
