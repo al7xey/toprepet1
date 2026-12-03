@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Icon } from './icon';
 
 /** Выпадающее меню фильтра из белого стекла. */
-export function Dropdown<T extends string | number>({ label, icon, value, options, onChange, allLabel, align, iconOnly, compact, fixedLabel }: { fixedLabel?: boolean; iconOnly?: boolean; /** Подпись видна на компьютере, на телефоне — только значок. */ compact?: boolean; label: string; icon?: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T | null) => void; allLabel?: string; align?: 'right' }) {
+export function Dropdown<T extends string | number>({ label, icon, value, options, onChange, allLabel, align, iconOnly, compact }: { iconOnly?: boolean; /** Подпись видна на компьютере, на телефоне — только значок. */ compact?: boolean; label: string; icon?: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T | null) => void; allLabel?: string; align?: 'right' }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const outside = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) ref.current?.removeAttribute('open'); };
@@ -26,8 +26,8 @@ export function Dropdown<T extends string | number>({ label, icon, value, option
   const current = options.find((o) => o.value === value);
   return (
     <details className="trh-drop" ref={ref}>
-      <summary className={`chipf${value !== null && allLabel ? ' on' : ''}${iconOnly ? ' ico' : ''}${compact ? ' trh-chip-compact' : ''}${fixedLabel ? ' trh-filter-trigger' : ''}`} aria-label={(iconOnly || compact || fixedLabel) && current ? `${label}: ${current.label}` : label} title={label}>
-        {fixedLabel ? <>{label}{icon && <Icon name={icon} />}</> : <>{icon && <Icon name={icon} />}{iconOnly ? null : compact ? <span className="trh-chip-text">{current?.label ?? label}</span> : <>{current?.label ?? label}<Icon name="down" /></>}</>}
+      <summary className={`chipf${value !== null && allLabel ? ' on' : ''}${iconOnly ? ' ico' : ''}${compact ? ' trh-chip-compact' : ''}`} aria-label={(iconOnly || compact) && current ? `${label}: ${current.label}` : label} title={label}>
+        {icon && <Icon name={icon} />}{iconOnly ? null : compact ? <span className="trh-chip-text">{current?.label ?? label}</span> : <>{current?.label ?? label}<Icon name="down" /></>}
       </summary>
       <div className={`trh-drop-menu surf-strong${align === 'right' ? ' right' : ''}`}>
         {allLabel && <button type="button" className={value === null ? 'on' : undefined} onClick={() => pick(null)}>{allLabel}</button>}
@@ -170,11 +170,11 @@ export function FilterMenu({ value, options, count, onApply }: {
   );
   return (
     <>
-      <button ref={trigger} type="button" className="chipf trh-filters trh-filter-trigger" aria-label={count ? `Фильтры: ${count}` : 'Фильтры'} aria-haspopup="dialog" aria-expanded={open}
+      <button ref={trigger} type="button" className="chipf ico trh-filters" title="Фильтры" aria-label={count ? `Фильтры: ${count}` : 'Фильтры'} aria-haspopup="dialog" aria-expanded={open}
         onBlur={(event) => event.currentTarget.removeAttribute('data-pointer-return')}
         onKeyDown={(event) => event.currentTarget.removeAttribute('data-pointer-return')}
         onClick={(event) => { pointerReturn.current = event.detail > 0; setDraft(value); setOpen(true); }}>
-        Фильтры<Icon name="filter" />{count > 0 && <span className="trh-filter-count" aria-hidden="true">{count}</span>}
+        <Icon name="filter" />{count > 0 && <span className="trh-filter-count" aria-hidden="true">{count}</span>}
       </button>
       {page && createPortal(page, document.querySelector('.tr') ?? document.body)}
     </>

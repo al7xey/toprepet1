@@ -38,7 +38,7 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick
       </span>
       {rating && (
         <span className="trh-card-reviews">
-          <span className="rt" aria-label={`Оценка ${rating} из 5`}>{rating}<Icon name="star" size={12} /></span>
+          <span className="rt" aria-label={`Оценка ${rating} из 5`}>{rating}<Icon name="star-on" size={12} /></span>
         </span>
       )}
     </Link>

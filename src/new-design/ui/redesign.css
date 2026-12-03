@@ -19,8 +19,7 @@
 .tr :is(a, button, summary, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .tr :is(.btn, .chipf, .opt, .trk-tabs button, .slot, .date) { text-align: center; justify-content: center; }
 /* Text actions share one scale even inside legacy headers, forms and sheets. */
-.tr .btn:not(.btn-icon),
-.tr .trh-filter-trigger {
+.tr .btn:not(.btn-icon) {
   min-height: var(--action-min-height) !important;
   height: auto !important;
   padding: var(--action-padding) !important;
@@ -89,8 +88,28 @@
 
 /* ---------- Каталог ---------- */
 .tr .trh-tools { display: grid; gap: 14px; }
-.tr .trh-chips { display: flex; align-items: center; gap: 12px; }
-.tr .trh-chips .trh-filters { order: -1; }
+.tr .trh-chips { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-width: 0; }
+.tr .trh-chips > :is(.trh-filters, .trh-drop) { flex: none; }
+.tr.tr .trh-chips .chipf.ico { width: 48px; height: 48px; }
+.tr .trh-quick-filters {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 4px;
+  margin: -4px;
+  scrollbar-width: none;
+}
+.tr .trh-quick-filters .chipf {
+  flex: none;
+  min-height: 48px;
+  font-size: 14px;
+}
+.tr.tr .trh-quick-filters .chipf.on {
+  color: var(--ink);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
 @media (min-width: 761px) {
   .tr .trh-chips .chipf.trh-chip-compact { width: auto !important; padding: 0 20px 0 16px !important; gap: 10px; font-weight: 700; }
 }
@@ -592,14 +611,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
   align-items: center;
-  gap: 6px 8px;
-  padding: 8px;
-  border-radius: 22px;
-  background: #fff8f1;
-  box-shadow: 0 2px 6px rgb(26 18 11 / 12%);
-}
-@supports (backdrop-filter: blur(8px)) {
-  .tr .tutor-card-info { background: rgb(255 249 243 / 86%); backdrop-filter: blur(8px); }
+  gap: 4px;
 }
 .tr .tutor-card-subject {
   grid-column: 1 / -1;
@@ -610,29 +622,30 @@
   font-size: 13px;
   line-height: 1.25;
 }
-.tr .tutor-card-subject > * {
+.tr .tutor-card-subject > *,
+.tr .tutor-card .trh-tutor-name {
   min-width: 0;
-  padding: 3px 6px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 80%);
+  padding: 4px 7px;
+  border-radius: var(--r-pill);
+  background: #fff8f1;
 }
 .tr .tutor-card-subject strong {
-  display: -webkit-box;
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow-wrap: normal;
-  word-break: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tr .tutor-card .trh-tutor-name {
   grid-column: 1;
   grid-row: 2;
+  justify-self: start;
   display: block;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
   font-weight: 700;
+  line-height: 1.25;
 }
 .tr .tutor-card .trh-price {
   grid-column: 2;
@@ -645,7 +658,7 @@
   font-weight: 650;
   line-height: 1.2;
   min-width: 0;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
   text-align: center;
 }
 .tr .tutor-card .trh-card-reviews {
@@ -668,12 +681,14 @@
   .tr .tutor-card-subject strong:nth-child(2),
   .tr .tutor-card-extra { display: none; }
   .tr .tutor-card-extra-mobile { display: inline; }
-  .tr .tutor-card-info { inset-inline: 6px; padding-inline: 7px; }
+  .tr .tutor-card-info { inset: auto 6px 8px; }
 }
 @container (max-width: 180px) {
-  .tr .tutor-card-info { row-gap: 4px; }
-  .tr .tutor-card .trh-tutor-name { grid-column: 1 / -1; }
-  .tr .tutor-card .trh-price { grid-column: 1 / -1; grid-row: 3; justify-self: end; }
+  .tr .tutor-card .trh-tutor-name { font-size: 12px; padding-inline: 5px; }
+  .tr .tutor-card .trh-price { font-size: 13px; padding-inline: 6px; }
+}
+@container (max-width: 155px) {
+  .tr .tutor-card .trh-price { font-size: 12px; }
 }
 @media (hover: hover) {
   .tr .tc.s.tutor-card:hover { outline: 1px solid var(--accent); outline-offset: -1px; }
@@ -805,21 +820,19 @@
   .tr .trh-pf-top .trh-pf-photo { position: sticky; top: 0; }
 }
 
-.tr.tr .trh-chips .trh-filter-trigger {
-  display: inline-flex;
-  width: auto;
-  gap: 6px;
-  white-space: nowrap;
-  border-radius: 999px;
-}
 .tr .trh-filter-count {
-  min-width: 20px;
-  padding-inline: 4px;
-  border-radius: 999px;
-  background: #eae8e6;
+  position: absolute;
+  inset: 0 0 auto auto;
+  min-width: 16px;
+  min-height: 16px;
+  padding-inline: 3px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--ink);
   text-align: center;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 700;
 }
 .tr .trh-filter-prices {
   display: grid;

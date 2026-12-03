@@ -79,3 +79,41 @@ test('сортировка: выбранное значение озвучива
   await expect(trigger).toBeFocused();
   await expect(page.locator('.trh-drop[open]')).toHaveCount(0);
 });
+
+test('быстрые фильтры и отдельные плашки карточки помещаются на узком экране', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/teachers');
+  const filter = page.getByRole('button', { name: /^Фильтры/ });
+  const sort = page.locator('summary[title="Сортировка"]');
+  const quick = page.getByRole('region', { name: 'Быстрые фильтры' });
+  const card = page.locator('.tutor-card').first();
+  const bounds = await Promise.all([filter, sort, quick].map((control) => control.boundingBox()));
+  expect(bounds[0]!.x + bounds[0]!.width).toBeLessThan(bounds[1]!.x);
+  expect(bounds[1]!.x + bounds[1]!.width).toBeLessThan(bounds[2]!.x);
+  await expect(card.locator('.tutor-card-info')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(page.locator('.tutor-card .rt .i path').first()).toHaveCSS('fill', 'rgb(242, 106, 46)');
+  const [subject, name, price] = await Promise.all(
+    ['.tutor-card-subject', '.trh-tutor-name', '.trh-price'].map((selector) => card.locator(selector).boundingBox()),
+  );
+  expect(subject!.y + subject!.height).toBeLessThan(name!.y);
+  expect(Math.abs(name!.y + name!.height / 2 - price!.y - price!.height / 2)).toBeLessThan(1);
+  expect(name!.x + name!.width).toBeLessThan(price!.x);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  const english = quick.getByRole('button', { name: 'Английский', exact: true });
+  await english.click();
+  await expect(page).toHaveURL(/subject=/);
+  await expect(english).toHaveAttribute('aria-pressed', 'true');
+  await expect(filter).toHaveAccessibleName('Фильтры: 1');
+  await filter.click();
+  const dialog = page.getByRole('dialog', { name: 'Фильтры' });
+  await expect(dialog.getByRole('button', { name: 'Английский язык', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await english.click();
+  await expect(page).not.toHaveURL(/subject=/);
+
+  const intro = quick.getByRole('button', { name: 'Бесплатное знакомство', exact: true });
+  await intro.click();
+  await expect(page).toHaveURL(/intro=1/);
+  await expect(intro).toHaveAttribute('aria-pressed', 'true');
+});

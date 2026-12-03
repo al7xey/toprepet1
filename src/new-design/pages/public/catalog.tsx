@@ -8,9 +8,13 @@ import { readCatalogFilter, writeCatalogFilter } from '../../lib/catalog-filter'
 import { useSession } from '../../api/session';
 import { CatalogMetadata } from '../../../app/catalog-metadata';
 import { CATALOG_PAGE_SIZE as PAGE, listReducer, type ListState } from '../../lib/catalog-list';
-import { Button, Dropdown, EmptyState, ErrorState, FilterMenu, PageHeader, SearchField, TutorGrid } from '../../ui';
+import { Button, Chip, Dropdown, EmptyState, ErrorState, FilterMenu, PageHeader, SearchField, TutorGrid } from '../../ui';
 
 const SUBJECTS = subjects.filter((s) => s !== 'Другой предмет');
+const QUICK_SUBJECTS = [
+  { value: 'Английский язык', label: 'Английский' },
+  { value: 'Математика', label: 'Математика' },
+] as const;
 const SORTS = [{ value: 'recommended', label: 'Рекомендуемые' }, { value: 'price_asc', label: 'Сначала дешевле' }, { value: 'price_desc', label: 'Сначала дороже' }] as const;
 export default function CatalogPage() {
   const { user } = useSession();
@@ -81,7 +85,17 @@ export default function CatalogPage() {
               trackGoal('teacher_filter', { subject: draft.subject ? safeChoice(draft.subject) : 'all' });
             }}
           />
-          <Dropdown label="Сортировка" icon="sort" value={filter.sort ?? 'recommended'} options={SORTS.map((s) => ({ ...s }))} onChange={(v) => set({ sort: (v ?? 'recommended') as TutorFilter['sort'] })} align="right" fixedLabel />
+          <Dropdown label="Сортировка" icon="sort" value={filter.sort ?? 'recommended'} options={SORTS.map((s) => ({ ...s }))} onChange={(v) => set({ sort: v ?? 'recommended' })} iconOnly />
+          <section className="trh-quick-filters" aria-label="Быстрые фильтры">
+            {QUICK_SUBJECTS.map(({ value, label }) => (
+              <Chip key={value} on={filter.subject === value} onClick={() => {
+                const subject = filter.subject === value ? undefined : value;
+                set({ subject });
+                trackGoal('teacher_filter', { subject: subject ? safeChoice(subject) : 'all' });
+              }}>{label}</Chip>
+            ))}
+            <Chip on={Boolean(filter.hasIntro)} onClick={() => set({ hasIntro: filter.hasIntro ? undefined : true })}>Бесплатное знакомство</Chip>
+          </section>
         </div>
       </search>
 

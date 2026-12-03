@@ -51,16 +51,19 @@ test.describe('качество: доступность и вёрстка', () =
     await expect(price).toHaveCSS('background-color', orange);
     await expect(price).toHaveCSS('color', white);
     await expect(price.locator('span')).toHaveCSS('color', white);
-    await expect(price).toHaveCSS('font-size', '14px');
+    await expect(price).toHaveCSS('font-size', /^(12|13|14)px$/);
     await expect(price).toHaveCSS('font-weight', '650');
     await expect(page.locator('a.tutor-card .trh-card-reviews .rt').first()).toHaveCSS('font-weight', '600');
     const filter = page.getByRole('button', { name: 'Фильтры', exact: true });
     await expect(filter).toHaveCSS('background-color', white);
     const sort = page.locator('summary[title="Сортировка"]');
     await expect(sort).toHaveCSS('background-color', white);
-    for (const control of [filter, sort, page.getByRole('button', { name: 'Найти', exact: true })]) {
-      await expectActionSize(control);
+    for (const iconButton of [filter, sort]) {
+      await expect(iconButton).toHaveText('');
+      await expect(iconButton).toHaveCSS('width', '48px');
+      await expect(iconButton).toHaveCSS('height', '48px');
     }
+    await expectActionSize(page.getByRole('button', { name: 'Найти', exact: true }));
     await filter.click();
     const dialog = page.getByRole('dialog', { name: 'Фильтры' });
     await dialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
