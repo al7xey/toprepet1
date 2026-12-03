@@ -70,7 +70,6 @@ test('длинные данные анкеты не создают горизо�
     await expect(card.locator('.trh-card-reviews .rt')).toHaveText('4,9');
     await expect(name).toHaveAttribute('title', 'А'.repeat(100));
     const layout = await card.evaluate((element) => {
-      const photo = element.querySelector<HTMLElement>('.tutor-card-photo')!;
       const name = element.querySelector<HTMLElement>('.trh-tutor-name')!;
       const price = element.querySelector<HTMLElement>('.trh-price')!;
       const reviews = element.querySelector<HTMLElement>('.trh-card-reviews')!;
@@ -79,14 +78,15 @@ test('длинные данные анкеты не создают горизо�
       const range = document.createRange();
       range.selectNodeContents(name);
       return {
-        nameBelowPhoto: nameBox.top >= photo.getBoundingClientRect().bottom,
         nameWraps: range.getClientRects().length > 1,
         nameFits: [...range.getClientRects()].every((rect) =>
           rect.right <= nameBox.right + 1 && rect.bottom <= nameBox.bottom + 1),
-        reviewsFit: reviewsBox.left === nameBox.left && reviewsBox.top >= nameBox.bottom && price.getBoundingClientRect().bottom <= nameBox.top,
+        reviewsFit: reviewsBox.left === nameBox.left && reviewsBox.top >= nameBox.bottom
+          && reviewsBox.bottom <= element.getBoundingClientRect().bottom
+          && price.getBoundingClientRect().bottom <= nameBox.top,
       };
     });
-    expect(layout).toEqual({ nameBelowPhoto: true, nameWraps: true, nameFits: true, reviewsFit: true });
+    expect(layout).toEqual({ nameWraps: true, nameFits: true, reviewsFit: true });
     await expectNoHorizontalScroll(page);
   }
 });

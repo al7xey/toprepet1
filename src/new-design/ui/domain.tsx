@@ -29,7 +29,11 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick
       </span>
       <span className="tutor-card-info">
         <span className="tutor-card-subject" aria-label={topics.join(', ')}>
-          {topics.slice(0, 2).map((topic) => <strong key={topic} title={topic}>{topic}</strong>)}
+          {topics[0] && <strong title={topics[0]}>{topics[0]}</strong>}
+          {topics[1] && <>
+            <span className="tutor-card-topic-divider" aria-hidden="true">·</span>
+            <strong title={topics[1]}>{topics[1]}</strong>
+          </>}
           {topics.length > 1 && <span className="tutor-card-extra-mobile" aria-hidden="true">+{topics.length - 1}</span>}
           {topics.length > 2 && <span className="tutor-card-extra" aria-hidden="true">+{topics.length - 2}</span>}
         </span>
