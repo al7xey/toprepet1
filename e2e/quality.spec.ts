@@ -48,7 +48,7 @@ test.describe('качество: доступность и вёрстка', () =
 
     await page.goto('/teachers/');
     const price = page.locator('a.tutor-card .trh-price').first();
-    await expect(price).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.36)');
+    await expect(price).toHaveCSS('background-color', 'rgb(242, 106, 46)');
     await expect(price).toHaveCSS('border-radius', '999px');
     await expect(price).toHaveCSS('color', white);
     await expect(price.locator('span')).toHaveCSS('color', white);

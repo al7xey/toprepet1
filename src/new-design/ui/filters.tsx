@@ -152,6 +152,48 @@ const POPULAR_SUBJECTS = [
   'Английский язык', 'История', 'Химия',
   'Информатика', 'Биология', 'География',
 ];
+function SubjectPreview({ subjects, selected, onToggle }: {
+  subjects: string[];
+  selected: string[];
+  onToggle: (subject: string, checked: boolean) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState<string[]>([]);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const pack = () => {
+      if (!box.clientWidth) return;
+      const gap = parseFloat(getComputedStyle(box).columnGap) || 0;
+      const buttons = new Map([...box.querySelectorAll('button')].map((button) => [button.dataset.subject, button]));
+      const rows = Array.from({ length: 3 }, () => ({ used: 0, subjects: [] as string[] }));
+      for (const subject of subjects) {
+        const button = buttons.get(subject);
+        if (!button) continue;
+        const width = Math.ceil(parseFloat(getComputedStyle(button).width));
+        const row = rows.find((row) => row.used + (row.used ? gap : 0) + width <= box.clientWidth);
+        if (!row) continue;
+        row.used += (row.used ? gap : 0) + width;
+        row.subjects.push(subject);
+      }
+      const next = rows.flatMap((row) => row.subjects);
+      setVisible((current) => current.join('|') === next.join('|') ? current : next);
+    };
+    const observer = new ResizeObserver(pack);
+    observer.observe(box);
+    box.querySelectorAll('button').forEach((button) => observer.observe(button));
+    pack();
+    return () => observer.disconnect();
+  }, [subjects]);
+  return <div ref={ref} className="trh-fpage-opts trh-subject-preview">
+    {[...visible.filter((subject) => subjects.includes(subject)), ...subjects.filter((subject) => !visible.includes(subject))].map((subject) => {
+      const checked = selected.includes(subject);
+      return <button type="button" key={subject} className={checked ? 'opt on' : 'opt'} aria-pressed={checked}
+        data-subject={subject} data-overflow={!visible.includes(subject) || undefined}
+        onClick={() => onToggle(subject, !checked)}>{subject}</button>;
+    })}
+  </div>;
+}
 type Panel = 'all' | 'sort' | FilterSection;
 
 function sameSubjects(left: string[], right: string[]) {
@@ -184,7 +226,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   );
   const filtersChanged = priceChanged || draft.hasIntro !== value.hasIntro || !sameSubjects(draft.subjects, value.subjects);
   const changed = inSubjectList ? !sameSubjects(subjectDraft, draft.subjects) : panel === 'sort' ? draftSort !== sort : filtersChanged;
-  const shownSubjects = [...new Set([...POPULAR_SUBJECTS, ...draft.subjects])]
+  const shownSubjects = [...new Set([...draft.subjects, ...POPULAR_SUBJECTS, ...options])]
     .filter((subject) => options.includes(subject));
   const selectedSubjects = subjectDraft ?? draft.subjects;
   const setSubjectChecked = (option: string, checked: boolean) => {
@@ -342,13 +384,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
               setSubjectDraft(draft.subjects);
             }}>Все</button>
           </div>
-          <div className="trh-fpage-opts trh-subject-preview">
-            {shownSubjects.map((subject) => {
-              const selected = draft.subjects.includes(subject);
-              return <button type="button" key={subject} className={selected ? 'opt on' : 'opt'} aria-pressed={selected}
-                onClick={() => setSubjectChecked(subject, !selected)}>{subject}</button>;
-            })}
-          </div>
+          <SubjectPreview subjects={shownSubjects} selected={draft.subjects} onToggle={setSubjectChecked} />
         </div>}
         {panel === 'all' && !inSubjectList && <div className="trh-fpage-group">
           <b>Формат</b>
