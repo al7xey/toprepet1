@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { api } from '../api';
+import { useQuery } from '../api/hooks';
 import type { TutorFilter } from '../api/types';
 import { Icon } from './icon';
 import { IconButton, Tabs } from './kit';
@@ -55,34 +57,70 @@ export function validPriceRange(min: number | null, max: number | null, limit = 
     && (min === null || max === null || min <= max);
 }
 
-export function PriceRange({ min, max, onChange, limit = PRICE_HI, ceiling = 1_000_000, label = 'Цена' }: {
+type PriceBounds = { min: number; max: number };
+
+export function PriceRange({ min, max, onChange, limit = PRICE_HI, ceiling = 1_000_000, label = 'Цена', bounds }: {
   min: number | null;
   max: number | null;
   onChange: (min: number | null, max: number | null) => void;
   limit?: number;
   ceiling?: number;
   label?: string;
+  bounds?: PriceBounds | null;
 }) {
-  const lower = Math.max(0, Math.min(min ?? 0, limit));
-  const upper = Math.max(0, Math.min(max ?? limit, limit));
+  const compact = bounds !== undefined;
+  const [editing, setEditing] = useState<'min' | 'max' | null>(null);
+  const floor = bounds?.min ?? 0;
+  const top = bounds?.max ?? limit;
+  const lower = Math.max(floor, Math.min(min ?? floor, top));
+  const upper = Math.max(floor, Math.min(max ?? top, top));
+  const span = top - floor;
+  const inputs = [
+    { key: 'min', prefix: 'От', value: min, fallback: bounds?.min, placeholder: compact ? '' : '0' },
+    { key: 'max', prefix: 'До', value: max, fallback: bounds?.max, placeholder: compact ? '' : 'Без лимита' },
+  ] as const;
   return (
-    <div className="trh-range">
+    <div className={compact ? 'trh-range trh-range-compact' : 'trh-range'}>
       <div className="trh-filter-prices">
-        <label>От, ₽<input type="number" min={0} max={ceiling} value={min ?? ''} placeholder="0" onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value), max)} /></label>
-        <label>До, ₽<input type="number" min={0} max={ceiling} value={max ?? ''} placeholder="Без лимита" onChange={(e) => onChange(min, e.target.value === '' ? null : Number(e.target.value))} /></label>
+        {inputs.map(({ key, prefix, value, fallback, placeholder }) => (
+          <label key={key}>
+            <span>{prefix}{compact ? '' : ', ₽'}</span>
+            <input type="number" inputMode="numeric" aria-label={`${prefix}, ₽`} min={floor} max={bounds?.max ?? ceiling}
+              value={value ?? (editing !== key ? fallback : undefined) ?? ''}
+              placeholder={fallback !== undefined ? String(fallback) : placeholder}
+              onFocus={() => setEditing(key)} onBlur={() => setEditing(null)}
+              onChange={(event) => {
+                const entered = event.target.value === '' ? null : Number(event.target.value);
+                const next = entered === fallback ? null : entered;
+                if (key === 'min') onChange(next, max);
+                else onChange(min, next);
+              }}
+            />
+          </label>
+        ))}
       </div>
-      <div className="trh-range-track" style={{ '--a': `${lower / limit * 100}%`, '--b': `${upper / limit * 100}%` } as CSSProperties}>
-        <input type="range" aria-label={`${label} от`} min={0} max={limit} step={PRICE_STEP} value={lower} onChange={(e) => {
-          const price = Math.min(Number(e.target.value), Math.max(0, max ?? limit));
-          onChange(price === 0 ? null : price, max);
+      {(bounds || !compact) && <div className="trh-range-track" style={{ '--a': `${span ? (lower - floor) / span * 100 : 0}%`, '--b': `${span ? (upper - floor) / span * 100 : 100}%` } as CSSProperties}>
+        <input type="range" aria-label={`${label} от`} min={floor} max={top} step={compact ? 1 : PRICE_STEP} value={lower} disabled={!span} onChange={(event) => {
+          const price = Math.min(Number(event.target.value), upper);
+          onChange(price === floor ? null : price, max);
         }} />
-        <input type="range" aria-label={`${label} до`} min={0} max={limit} step={PRICE_STEP} value={upper} onChange={(e) => {
-          const price = Number(e.target.value);
-          if (price >= limit || price >= (min ?? 0)) onChange(min, price === limit ? null : price);
+        <input type="range" aria-label={`${label} до`} min={floor} max={top} step={compact ? 1 : PRICE_STEP} value={upper} disabled={!span} onChange={(event) => {
+          const price = Number(event.target.value);
+          if (price >= lower) onChange(min, price === top ? null : price);
         }} />
-      </div>
+      </div>}
     </div>
   );
+}
+
+async function catalogPriceBounds(): Promise<PriceBounds | null> {
+  const [ascending, descending] = await Promise.all([
+    api.listTutors({ limit: 1, sort: 'price_asc' }),
+    api.listTutors({ limit: 1, sort: 'price_desc' }),
+  ]);
+  const min = ascending.items[0]?.studentPrice;
+  const max = descending.items[0]?.studentPrice;
+  return min !== undefined && max !== undefined && min <= max ? { min, max } : null;
 }
 
 type CatalogFilters = {
@@ -94,7 +132,6 @@ type CatalogFilters = {
 
 const SECTIONS = [
   { key: 'price', label: 'Цена' },
-  { key: 'intro', label: 'Бесплатное знакомство' },
   { key: 'subject', label: 'Предмет' },
 ] as const;
 const PRICE_PRESETS = [
@@ -109,7 +146,8 @@ const SORTS = [
 ] as const;
 const SORT_TABS = SORTS.map(({ value, tab }) => ({ value, label: tab }));
 type FilterSection = typeof SECTIONS[number]['key'];
-const POPULAR_SUBJECTS = ['Математика', 'Русский язык', 'Английский язык', 'Информатика'];
+const POPULAR_SUBJECTS = ['Математика', 'Русский язык', 'Английский язык', 'Информатика', 'Физика', 'Химия'];
+const SUBJECT_PREVIEW_SIZE = 6;
 type Panel = 'all' | 'sort' | FilterSection;
 
 function sameSubjects(left: string[], right: string[]) {
@@ -127,16 +165,24 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   const [draft, setDraft] = useState(value);
   const [draftSort, setDraftSort] = useState(sort);
   const [subjectDraft, setSubjectDraft] = useState<string[] | null>(null);
+  const [loadPrices, setLoadPrices] = useState(false);
+  const prices = useQuery(loadPrices ? 'catalog-price-bounds' : null, catalogPriceBounds);
+  const bounds = prices.data ?? null;
   const inSubjectList = subjectDraft !== null;
   const filtersActive = value.priceMin !== null || value.priceMax !== null || value.hasIntro || value.subjects.length > 0;
   const section = SECTIONS.find(({ key }) => key === panel);
   const title = inSubjectList ? 'Предмет' : panel === 'sort' ? 'Сортировка' : section?.label ?? 'Фильтры';
   const sortLabel = SORTS.find(({ value }) => value === sort)?.label;
-  const valid = validPriceRange(draft.priceMin, draft.priceMax);
-  const filtersChanged = draft.priceMin !== value.priceMin || draft.priceMax !== value.priceMax
-    || draft.hasIntro !== value.hasIntro || !sameSubjects(draft.subjects, value.subjects);
+  const priceChanged = draft.priceMin !== value.priceMin || draft.priceMax !== value.priceMax;
+  const valid = !priceChanged || (
+    validPriceRange(draft.priceMin, draft.priceMax, bounds?.max)
+    && (!bounds || [draft.priceMin, draft.priceMax].every((price) => price === null || price >= bounds.min))
+  );
+  const filtersChanged = priceChanged || draft.hasIntro !== value.hasIntro || !sameSubjects(draft.subjects, value.subjects);
   const changed = inSubjectList ? !sameSubjects(subjectDraft, draft.subjects) : panel === 'sort' ? draftSort !== sort : filtersChanged;
-  const popularSubjects = options.filter((option) => POPULAR_SUBJECTS.includes(option) || draft.subjects.includes(option));
+  const previewSubjects = [...new Set([...draft.subjects, ...POPULAR_SUBJECTS])]
+    .filter((subject) => options.includes(subject)).slice(0, SUBJECT_PREVIEW_SIZE);
+  const shownSubjects = options.filter((subject) => previewSubjects.includes(subject));
   const selectedSubjects = subjectDraft ?? draft.subjects;
   const setSubjectChecked = (option: string, checked: boolean) => {
     const subjects = checked ? [...selectedSubjects, option] : selectedSubjects.filter((subject) => subject !== option);
@@ -186,6 +232,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
     pointerReturn.current = event.detail > 0;
     setDraft(value);
     setDraftSort(sort);
+    if (next === 'all' || next === 'price') setLoadPrices(true);
     filtersScroll.current = null;
     setSubjectDraft(null);
     setPanel(next);
@@ -259,44 +306,55 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
       >
         {inSubjectList && <IconButton icon="back" label="Назад к фильтрам" className="trh-fpage-back" onClick={dismissPanel} />}
         <h2>{title}</h2>
-        {!inSubjectList && <button type="button" className="trh-fpage-text-action trh-fpage-cancel" onClick={dismissPanel}>Отменить</button>}
+        {!inSubjectList && <button type="button" className="trh-fpage-text-action trh-fpage-cancel" onClick={dismissPanel}>Отмена</button>}
       </div>
       <div className="trh-fpage-body" ref={panelBody}>
         {panel === 'sort' && <Tabs items={SORT_TABS} value={draftSort} onChange={setDraftSort} vertical wide />}
         {!inSubjectList && (panel === 'all' || panel === 'price') && <div className="trh-fpage-group">
           {panel === 'all' && <b>Цена за урок</b>}
-          <PriceRange min={draft.priceMin} max={draft.priceMax} onChange={(priceMin, priceMax) => setDraft({ ...draft, priceMin, priceMax })} />
+          <PriceRange min={draft.priceMin} max={draft.priceMax} bounds={bounds}
+            onChange={(priceMin, priceMax) => setDraft((current) => ({ ...current, priceMin, priceMax }))} />
+          {prices.loading && <output className="trh-price-status">Загружаем цены…</output>}
+          {prices.error && <div className="trh-price-status">Не удалось загрузить диапазон. <button type="button" className="trh-fpage-text-action" onClick={prices.reload}>Повторить</button></div>}
           <div className="trh-fpage-opts">
             {PRICE_PRESETS.map(({ label, min, max }) => {
-              const selected = draft.priceMin === min && draft.priceMax === max;
-              return <button type="button" key={label} className={`opt${selected ? ' on' : ''}`} aria-pressed={selected} onClick={() => setDraft({ ...draft, priceMin: min, priceMax: max })}>{label}</button>;
+              if (bounds && ((max !== null && max < bounds.min) || (min !== null && min > bounds.max))) return null;
+              const priceMin = bounds && min !== null && min <= bounds.min ? null : min;
+              const priceMax = bounds && max !== null && max >= bounds.max ? null : max;
+              if (priceMin === null && priceMax === null) return null;
+              const selected = draft.priceMin === priceMin && draft.priceMax === priceMax;
+              return <button type="button" key={label} className={selected ? 'opt on' : 'opt'} aria-pressed={selected}
+                onClick={() => setDraft((current) => ({
+                  ...current, priceMin: selected ? null : priceMin, priceMax: selected ? null : priceMax,
+                }))}>{label}</button>;
             })}
           </div>
-          {!valid && <output className="trk-error">Введите целые суммы от 0 до 1 000 000 ₽. Цена «От» не должна превышать цену «До».</output>}
+          {!valid && <output className="trk-error">Укажите целые суммы от {(bounds?.min ?? 0).toLocaleString('ru-RU')} до {(bounds?.max ?? 1_000_000).toLocaleString('ru-RU')} ₽. Цена «От» не должна превышать цену «До».</output>}
         </div>}
-        {!inSubjectList && (panel === 'all' || panel === 'intro') && <div className="trh-fpage-group">
-          {panel === 'all' && <b>Формат</b>}
-          <div className="trh-fpage-opts">
-            <button type="button" className={`opt${draft.hasIntro ? ' on' : ''}`} aria-pressed={draft.hasIntro} onClick={() => setDraft({ ...draft, hasIntro: !draft.hasIntro })}>{panel === 'all' ? 'Бесплатное знакомство' : 'Только с бесплатным знакомством'}</button>
-          </div>
-        </div>}
-        {panel === 'all' && !inSubjectList && <div className="trh-fpage-group">
+        {(panel === 'all' || panel === 'subject') && !inSubjectList && <div className="trh-fpage-group">
           <div className="trh-fpage-group-title">
-            <b>Предмет</b>
+            <b>{panel === 'all' ? 'Предмет' : 'Популярные предметы'}</b>
             <button type="button" ref={allSubjectsButton} className="trh-fpage-text-action" onClick={() => {
               filtersScroll.current = panelBody.current?.scrollTop ?? 0;
               setSubjectDraft(draft.subjects);
             }}>Все</button>
           </div>
-          <div className="trh-fpage-opts">
-            {popularSubjects.map((subject) => {
+          <div className="trh-fpage-opts trh-subject-preview">
+            {shownSubjects.map((subject) => {
               const selected = draft.subjects.includes(subject);
               return <button type="button" key={subject} className={selected ? 'opt on' : 'opt'} aria-pressed={selected}
                 onClick={() => setSubjectChecked(subject, !selected)}>{subject}</button>;
             })}
           </div>
         </div>}
-        {(panel === 'subject' || inSubjectList) && <div className="trh-fpage-group">
+        {panel === 'all' && !inSubjectList && <div className="trh-fpage-group">
+          <b>Формат</b>
+          <div className="trh-fpage-opts">
+            <button type="button" className={draft.hasIntro ? 'opt on' : 'opt'} aria-pressed={draft.hasIntro}
+              onClick={() => setDraft((current) => ({ ...current, hasIntro: !current.hasIntro }))}>Бесплатное знакомство</button>
+          </div>
+        </div>}
+        {inSubjectList && <div className="trh-fpage-group">
           <div className="trh-subject-choices">
             {options.map((option) => (
               <label key={option} className="trh-subject-choice">
@@ -344,6 +402,8 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
           {label}
         </button>
       ))}
+      <button type="button" className={value.hasIntro ? 'chipf on' : 'chipf'} aria-pressed={value.hasIntro}
+        onClick={() => onApply({ ...value, hasIntro: !value.hasIntro })}>Бесплатное знакомство</button>
       {page && createPortal(page, document.querySelector('.tr') ?? document.body)}
     </>
   );

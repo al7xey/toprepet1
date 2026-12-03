@@ -598,7 +598,7 @@
 
 /* ---- v16: фильтры на весь экран ---- */
 .tr dialog.trh-fpage{position:fixed;inset:0;z-index:80;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#fff;color:inherit;display:flex;flex-direction:column}
-.tr .trh-fpage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px;min-height:64px;border-bottom:1.5px solid var(--line)}
+.tr .trh-fpage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px;min-height:64px}
 .tr .trh-fpage-head h2{margin:0;font-size:24px;letter-spacing:-0.03em}
 .tr .trh-fpage-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:20px 16px 24px;display:grid;gap:28px;align-content:start;max-width:720px;width:100%;margin:0 auto}
 .tr .trh-fpage-group{display:grid;gap:12px}
