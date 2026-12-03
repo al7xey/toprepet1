@@ -160,6 +160,7 @@
   min-height: 36px;
   height: auto;
   padding: 6px 12px;
+  border-radius: var(--r-pill);
   font-size: 14px;
   line-height: 1.3;
 }
@@ -262,7 +263,9 @@
   display: block;
   flex: none;
   margin-top: auto;
-  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  position: relative;
+  z-index: 1;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   background: #fff;
 }
 .tr.tr .trh-fpage-foot .btn { width: 100%; margin: 0; }
@@ -814,7 +817,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tr .tutor-card-new { padding-inline: 6px; border-radius: var(--r-pill); color: var(--muted); background: #f3f1ef; }
+.tr .tutor-card-new { padding-inline: 6px; border-radius: var(--r-pill); color: var(--accent-ink); background: #fff3ec; font-size: 11px; font-weight: 650; }
 .tr .tutor-card .rt { display: inline-flex; flex: none; align-items: center; gap: 3px; font-weight: 600; }
 .tr .tutor-card .rt .i { --icon-ink: var(--accent); }
 .tr .tutor-card-extra-mobile { display: none; }

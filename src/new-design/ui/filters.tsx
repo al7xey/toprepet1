@@ -160,12 +160,8 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
     setPanel(null);
   };
   const cancelPanel = () => {
-    if (panel === 'sort') { setPanel(null); return; }
-    if (section ? active[section.key] : filtersActive) {
-      setDraft(section ? { ...value, ...section.reset } : emptyFilters);
-      return;
-    }
-    setPanel(null);
+    if (panel === 'sort') setDraftSort('recommended');
+    else setDraft((current) => section ? { ...current, ...section.reset } : emptyFilters);
   };
   const swipe = useRef<{ pointerId: number; top: number } | null>(null);
   const endSwipe = () => {
@@ -187,15 +183,28 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
     if (!panel || !element) return;
     const previous = trigger.current;
     const overflowBefore = document.documentElement.style.overflow;
+    const bodyOverflowBefore = document.body.style.overflow;
+    const canvasBefore = document.documentElement.style.backgroundColor;
+    const bodyBackgroundBefore = document.body.style.backgroundColor;
+    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const themeBefore = themeColor?.content;
     // Native modal semantics keep focus inside and make the page underneath inert.
     element.toggleAttribute('data-pointer-open', pointerReturn.current);
     element.showModal();
     document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.backgroundColor = '#fff';
+    document.body.style.backgroundColor = '#fff';
+    if (themeColor) themeColor.content = '#ffffff';
     return () => {
       swipe.current = null;
       sortApplyTap.current = null;
       element.close();
       document.documentElement.style.overflow = overflowBefore;
+      document.body.style.overflow = bodyOverflowBefore;
+      document.documentElement.style.backgroundColor = canvasBefore;
+      document.body.style.backgroundColor = bodyBackgroundBefore;
+      if (themeColor && themeBefore !== undefined) themeColor.content = themeBefore;
       if (previous?.isConnected) {
         previous.toggleAttribute('data-pointer-return', pointerReturn.current);
         previous.focus({ preventScroll: true });

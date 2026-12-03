@@ -160,7 +160,7 @@ test('быстрые фильтры открывают свои разделы, 
   expect(photoBounds!.y + photoBounds!.height - panelBounds!.y).toBeGreaterThanOrEqual(19.5);
   await expect(card.locator('.tutor-card-info')).toHaveCSS('border-top-width', '1px');
   await expect(card.locator('.tutor-card-subject strong').first()).toHaveCSS('font-weight', '750');
-  const newCard = page.locator('.tutor-card').filter({ hasText: 'Нет отзывов' }).first();
+  const newCard = page.locator('.tutor-card').filter({ hasText: 'New' }).first();
   const newBounds = (await newCard.boundingBox())!;
   expect(Math.abs(newBounds.height - bounds!.height)).toBeLessThan(1);
   await expect(page.locator('.trh-grid')).toHaveCSS('gap', '8px');
@@ -220,4 +220,41 @@ test('общие фильтры показывают популярные пре
   await trigger.click();
   await expect(dialog.getByRole('checkbox', { name: 'Физика', exact: true })).toBeChecked();
   await expect(dialog.getByRole('button', { name: 'Закрыть', exact: true })).toBeVisible();
+});
+
+test('отмена сбрасывает свежий черновик, нижняя кнопка закреплена на белом фоне', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/teachers');
+  const bar = page.getByRole('region', { name: 'Фильтры каталога' });
+  await bar.getByRole('button', { name: 'Фильтры', exact: true }).click();
+  const panel = page.getByRole('dialog', { name: 'Фильтры', exact: true });
+  const english = panel.getByRole('checkbox', { name: 'Английский язык', exact: true });
+  await english.check();
+  await panel.getByRole('button', { name: 'Отменить', exact: true }).click();
+  await expect(panel).toBeVisible();
+  await expect(english).not.toBeChecked();
+  await expect(panel.getByRole('button', { name: 'Закрыть', exact: true })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Сбросить', exact: true })).toHaveCount(0);
+  const preset = panel.getByRole('button', { name: 'До 1 000 ₽', exact: true });
+  const radius = await preset.evaluate((node) => getComputedStyle(node).borderRadius);
+  await preset.click();
+  await expect(preset).toHaveCSS('border-radius', radius);
+  await panel.getByRole('button', { name: 'Все', exact: true }).click();
+  await panel.locator('.trh-fpage-body').evaluate((node) => { node.scrollTop = node.scrollHeight; });
+  const footer = panel.locator('.trh-fpage-foot');
+  await expect(footer).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  const [dialogBox, footerBox, buttonBox] = await Promise.all([
+    panel.boundingBox(), footer.boundingBox(), panel.getByRole('button', { name: 'Применить', exact: true }).boundingBox(),
+  ]);
+  expect(Math.abs(footerBox!.y + footerBox!.height - dialogBox!.y - dialogBox!.height)).toBeLessThan(1);
+  expect(footerBox!.y + footerBox!.height - buttonBox!.y - buttonBox!.height).toBeGreaterThanOrEqual(24);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('body')).toHaveCSS('overflow-y', 'visible');
+
+  await bar.getByRole('button', { name: 'Сортировка: Рекомендуемые', exact: true }).click();
+  const sortPanel = page.getByRole('dialog', { name: 'Сортировка', exact: true });
+  await sortPanel.getByRole('tab', { name: 'Дороже', exact: true }).click();
+  await sortPanel.getByRole('button', { name: 'Отменить', exact: true }).click();
+  await expect(sortPanel.getByRole('tab', { name: 'По умолчанию', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(sortPanel.getByRole('button', { name: 'Закрыть', exact: true })).toBeVisible();
 });
