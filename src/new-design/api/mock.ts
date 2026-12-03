@@ -34,6 +34,7 @@ const DEMO_PRICES: Record<string, number> = {
   history: 500,
   chemistry: 3000,
   'russian-literature-math': 4500,
+  'grigory-demo': 1400,
 };
 const demoPrice = (id: string, index: number) => DEMO_PRICES[id] ?? 5000 + index * 500;
 
@@ -75,7 +76,7 @@ function seedTutors(variedPrices = true): Tutor[] {
     reviewsCount: 0,
     status: 'published',
     timezone: 'Europe/Moscow',
-    documentsVerified: true,
+    documentsVerified: t.id !== 'grigory-demo',
   }));
 }
 
@@ -243,6 +244,13 @@ function load(): State {
           if (tutor.status !== 'review') continue;
           tutor.status = 'published';
           if (state.profiles[tutor.id]) state.profiles[tutor.id].status = 'published';
+        }
+        if (!state.tutors.some((tutor) => tutor.id === 'grigory-demo')) {
+          const grigory = seedTutors().find((tutor) => tutor.id === 'grigory-demo');
+          if (grigory) {
+            state.tutors.push(grigory);
+            save();
+          }
         }
         addDemoReviews(state);
         if (!state.demoPricesSeeded) {
