@@ -743,15 +743,20 @@
 }
 .tr .tc.s.tutor-card {
   display: grid;
-  --portrait-tint: #ad856d;
-  --portrait-panel: #40302c;
+  --portrait-tint: #dac2ac;
+  --portrait-panel: #e5d1be;
+  --portrait-base: #f3e7dd;
+  --portrait-ink: #2b211b;
+  --portrait-muted: #514037;
+  --portrait-price: #a23c11;
+  --portrait-badge: rgb(75 42 21 / 10%);
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(76px, 1fr) auto;
   aspect-ratio: auto;
   container-type: inline-size;
   background: var(--portrait-panel);
   box-shadow: 0 4px 12px rgb(34 23 19 / 9%);
-  color: #fff;
+  color: var(--portrait-ink);
   text-decoration: none;
 }
 /* Let unusually long names grow the card without clipping its last row. */
@@ -797,7 +802,7 @@
   display: grid;
   gap: 4px;
   padding: 7px 16px 15px;
-  background: linear-gradient(to bottom, var(--portrait-panel), color-mix(in srgb, var(--portrait-panel) 58%, #14131a));
+  background: linear-gradient(to bottom, var(--portrait-panel), var(--portrait-base));
 }
 .tr .tutor-card-subject {
   display: flex;
@@ -807,7 +812,7 @@
   font-size: 17px;
   line-height: 1.25;
 }
-.tr .tutor-card-subject > span { flex: none; color: #e6dcd5; }
+.tr .tutor-card-subject > span { flex: none; color: var(--portrait-muted); }
 .tr .tutor-card-subject strong {
   min-width: 0;
   font-weight: 750;
@@ -823,7 +828,7 @@
   overflow-wrap: anywhere;
 }
 .tr .tutor-card .trh-price {
-  color: #ffa174;
+  color: var(--portrait-price);
   font-size: 16px;
   font-weight: 700;
   line-height: 1.2;
@@ -835,20 +840,20 @@
   gap: 6px;
   min-height: 16px;
   min-width: 0;
-  color: #fff;
+  color: var(--portrait-ink);
   font-size: 12px;
   line-height: 16px;
 }
 .tr .tutor-card-review-label {
   min-width: 0;
   overflow: hidden;
-  color: #e6dcd5;
+  color: var(--portrait-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tr .tutor-card-new { padding-inline: 6px; border-radius: var(--r-pill); color: #ffe4d6; background: rgb(255 255 255 / 13%); font-size: 11px; font-weight: 650; }
+.tr .tutor-card-new { padding-inline: 6px; border-radius: var(--r-pill); color: var(--portrait-ink); background: var(--portrait-badge); font-size: 11px; font-weight: 650; }
 .tr .tutor-card .rt { display: inline-flex; flex: none; align-items: center; gap: 3px; font-weight: 600; }
-.tr .tutor-card .rt .i { --icon-ink: #ffa174; }
+.tr .tutor-card .rt .i { --icon-ink: var(--accent); }
 .tr .tutor-card-extra-mobile { display: none; }
 @container (max-width: 250px) {
   .tr .tutor-card-subject strong:nth-of-type(2),

@@ -10,25 +10,41 @@ function readPortraitTint(image: HTMLImageElement): CSSProperties | undefined {
 
   try {
     const { naturalWidth, naturalHeight } = image;
-    context.drawImage(image, 0, naturalHeight * 0.4, naturalWidth, naturalHeight * 0.5, 0, 0, size, size);
+    const stripWidth = naturalWidth * 0.18;
+    const stripTop = naturalHeight * 0.4;
+    const stripHeight = naturalHeight * 0.5;
+    const half = size / 2;
+    // Sample both sides separately so the subject in the middle cannot tint the backdrop.
+    context.drawImage(image, 0, stripTop, stripWidth, stripHeight, 0, 0, half, size);
+    context.drawImage(image, naturalWidth - stripWidth, stripTop, stripWidth, stripHeight, half, 0, half, size);
     const { data } = context.getImageData(0, 0, size, size);
     const channels = [0, 0, 0];
-    let weight = 0;
+    let totalWeight = 0;
     for (let index = 0; index < data.length; index += 4) {
-      const alpha = data[index + 3] / 255;
-      channels[0] += data[index] * alpha;
-      channels[1] += data[index + 1] * alpha;
-      channels[2] += data[index + 2] * alpha;
-      weight += alpha;
+      const red = data[index];
+      const green = data[index + 1];
+      const blue = data[index + 2];
+      const brightness = (red * 0.2126 + green * 0.7152 + blue * 0.0722) / 255;
+      const weight = (data[index + 3] / 255) * (0.15 + brightness);
+      channels[0] += red * weight;
+      channels[1] += green * weight;
+      channels[2] += blue * weight;
+      totalWeight += weight;
     }
-    if (!weight) return;
-    const edge = channels.map((channel) => Math.round(channel / weight));
-    // Keep the hue, with a ceiling on brightness behind white and orange text.
-    const shade = Math.min(0.72, 60 / Math.max(...edge, 1));
-    const panel = edge.map((channel) => Math.round(channel * shade + 8));
+    if (!totalWeight) return;
+    const edge = channels.map((channel) => Math.round(channel / totalWeight));
+    const light = edge[0] * 0.2126 + edge[1] * 0.7152 + edge[2] * 0.0722 >= 118;
+    const tone = light ? 255 : 22;
+    const blend = (amount: number) => `rgb(${edge.map((channel) => Math.round(channel + (tone - channel) * amount)).join(' ')})`;
+
     return {
       '--portrait-tint': `rgb(${edge.join(' ')})`,
-      '--portrait-panel': `rgb(${panel.join(' ')})`,
+      '--portrait-panel': blend(light ? 0.24 : 0.22),
+      '--portrait-base': blend(light ? 0.46 : 0.45),
+      '--portrait-ink': light ? '#2b211b' : '#fff',
+      '--portrait-muted': light ? '#514037' : '#e8e1de',
+      '--portrait-price': light ? '#a23c11' : '#ffa174',
+      '--portrait-badge': light ? 'rgb(75 42 21 / 10%)' : 'rgb(255 255 255 / 13%)',
     } as CSSProperties;
   } catch {
     // A cross-origin image might display normally but block canvas access.

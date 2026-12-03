@@ -155,7 +155,7 @@ test('быстрые фильтры открывают свои разделы, 
   const card = page.locator('.tutor-card').first();
   const bounds = await card.boundingBox();
   expect(Math.abs(bounds!.height - bounds!.width * 4 / 3)).toBeLessThan(1);
-  await expect(card.locator('.rt .i path')).toHaveCSS('fill', 'rgb(255, 161, 116)');
+  await expect(card.locator('.rt .i path')).toHaveCSS('fill', 'rgb(242, 106, 46)');
   await expect(card.locator('.tutor-card-review-label')).toHaveText('1 отзыв');
   await expect(card.locator('.trh-tutor-name')).toHaveCSS('font-weight', '500');
   const info = card.locator('.tutor-card-info');

@@ -96,15 +96,38 @@ test('градиент карточки меняется с фотографие
   const card = page.locator('.tutor-card').first();
   const photo = card.locator('img');
 
-  for (const [fill, channels] of [['#266ce0', '38 108 224'], ['#80c03e', '128 192 62']]) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="160"><rect width="100" height="160" fill="${fill}"/></svg>`;
-    await photo.evaluate((img: HTMLImageElement, src) => {
+  const setPhoto = async (background: string, subject?: string) => {
+    await photo.evaluate((img: HTMLImageElement, colors) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 100;
+      canvas.height = 160;
+      const paint = canvas.getContext('2d')!;
+      paint.fillStyle = colors.background;
+      paint.fillRect(0, 0, canvas.width, canvas.height);
+      if (colors.subject) {
+        paint.fillStyle = colors.subject;
+        paint.fillRect(22, 0, 56, canvas.height);
+      }
       img.removeAttribute('srcset');
-      img.src = src;
-    }, `data:image/svg+xml,${encodeURIComponent(svg)}`);
-    await expect.poll(() => card.evaluate((element) => element.style.getPropertyValue('--portrait-tint')))
-      .toBe(`rgb(${channels})`);
-  }
+      img.src = canvas.toDataURL();
+    }, { background, subject });
+  };
+  const tint = () => card.evaluate((element) => element.style.getPropertyValue('--portrait-tint'));
+  const subject = card.locator('.tutor-card-subject strong').first();
+
+  await expect(card).toHaveAttribute('style', /--portrait-tint/);
+  const originalTint = await tint();
+  await setPhoto('#eac7a5', '#12131a');
+  await expect.poll(async () => {
+    const sampled = await tint();
+    const [red, green, blue] = sampled.match(/\d+/g)?.map(Number) ?? [];
+    return sampled !== originalTint && red >= 185 && red - green >= 22 && green - blue >= 20;
+  }).toBe(true);
+  await expect(subject).toHaveCSS('color', 'rgb(43, 33, 27)');
+
+  await setPhoto('#266ce0');
+  await expect.poll(tint).toBe('rgb(38 108 224)');
+  await expect(subject).toHaveCSS('color', 'rgb(255, 255, 255)');
 
   await photo.evaluate((img: HTMLImageElement) => { img.src = 'data:image/png;base64,invalid'; });
   await expect(photo).toHaveCount(0);
