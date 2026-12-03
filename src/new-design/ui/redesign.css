@@ -648,13 +648,14 @@
 }
 .tr .tutor-card .tutor-card-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; }
 .tr .tutor-card-info {
+  --tutor-panel-radius: 20px;
   position: relative;
   display: grid;
   gap: 3px;
-  margin-top: -12px;
-  padding: 10px 12px 9px;
+  margin-top: calc(-1 * var(--tutor-panel-radius));
+  padding: 10px 12px 9px 14px;
   border-top: 1px solid rgb(242 106 46 / 14%);
-  border-radius: 20px 20px var(--r-card) var(--r-card);
+  border-radius: var(--tutor-panel-radius) var(--tutor-panel-radius) var(--r-card) var(--r-card);
   background: #fff;
 }
 .tr .tutor-card-subject {
@@ -675,7 +676,7 @@
 }
 .tr .tutor-card .trh-tutor-name {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -696,13 +697,6 @@
   font-size: 12px;
   line-height: 16px;
 }
-.tr .tutor-card .trh-card-reviews > .i {
-  margin-inline-start: 2px;
-}
-.tr .tutor-card .trh-card-reviews > .i path {
-  fill: var(--muted);
-  stroke: none;
-}
 .tr .tutor-card-review-label {
   min-width: 0;
   overflow: hidden;
@@ -717,7 +711,7 @@
   .tr .tutor-card-subject strong:nth-child(2),
   .tr .tutor-card-extra { display: none; }
   .tr .tutor-card-extra-mobile { display: inline; }
-  .tr .tutor-card-info { padding-inline: 10px; }
+  .tr .tutor-card-info { padding-inline: 12px 10px; }
 }
 @container (max-width: 180px) {
   .tr .tutor-card .trh-tutor-name { font-size: 13px; }
