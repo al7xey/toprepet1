@@ -88,24 +88,31 @@
 
 /* ---------- Каталог ---------- */
 .tr .trh-tools { display: grid; gap: 14px; }
-.tr .trh-chips { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-width: 0; }
-.tr .trh-chips > :is(.trh-filters, .trh-drop) { flex: none; }
-.tr.tr .trh-chips .chipf.ico { width: 48px; height: 48px; }
-.tr .trh-quick-filters {
+.tr.tr .trh-tools .trh-chips {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
   min-width: 0;
   overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
   padding: 4px;
   margin: -4px;
-  scrollbar-width: none;
 }
-.tr .trh-quick-filters .chipf {
+.tr.tr .trh-chips .chipf {
   flex: none;
-  min-height: 48px;
-  font-size: 14px;
+  min-height: 36px;
+  font-size: 13px;
+  padding-inline: 12px;
 }
-.tr.tr .trh-quick-filters .chipf.on {
+.tr.tr .trh-chips .chipf.ico {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+.tr.tr .trh-chips .chipf.ico .i { width: 18px; height: 18px; }
+.tr.tr .trh-chips .chipf.on {
   color: var(--ink);
   background: var(--accent-soft);
   box-shadow: inset 0 0 0 1px var(--accent);
@@ -125,9 +132,30 @@
 @media (max-width: 760px) { .tr .trh-grid-promo { grid-column: 1 / -1; padding: 20px; border-radius: 32px; } .tr .trh-grid-promo-ic { margin-bottom: 8px; } }
 
 /* Панель фильтров: на компьютере — боковая панель с затемнением, на телефоне — экран снизу. */
+.tr.tr .trh-fpage-head .trk-iconbtn:is(:hover, :active) {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--lg-rim);
+  transform: none;
+}
+.tr .trh-fpage .trh-filter-prices input { font-size: 16px; }
+.tr .trh-fpage[data-panel="sort"] .trh-fpage-opts { flex-direction: column; align-items: stretch; }
+@media (max-width: 760px) {
+  .tr.tr dialog.trh-fpage {
+    inset: auto 0 0;
+    height: auto;
+    max-height: 85dvh;
+    border-radius: var(--r-card) var(--r-card) 0 0;
+  }
+  .tr .trh-fpage-head { padding-top: 12px; }
+  .tr .trh-fpage[data-panel="sort"] .trh-fpage-body {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+}
 .tr dialog.trh-fpage::backdrop { background: rgb(20 24 32 / 38%); }
 .tr .trh-fpage-foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .tr .trh-fpage-foot .btn:last-child { grid-column: 2; margin-left: 0; }
+.tr .trh-fpage-foot .btn:only-child { grid-column: 1 / -1; width: 100%; }
 @media (min-width: 761px) {
   .tr dialog.trh-fpage { inset: 12px 12px 12px auto !important; width: min(460px, calc(100vw - 24px)) !important; border-radius: var(--r-card-lg); box-shadow: 0 30px 80px rgb(20 24 32 / 22%); overflow: hidden; }
   .tr .trh-fpage-body, .tr .trh-fpage-foot { max-width: none !important; padding-inline: 24px !important; }
@@ -584,37 +612,52 @@
   }
 }
 
-/* Cards reserve the same portrait area in the catalogue and on the landing page. */
+/* The rounded information panel joins the portrait at its lower edge. */
 .tr .tc.s.tutor-card,
 .tr .tutor-card-skeleton {
   position: relative;
-  display: block;
   min-width: 0;
   height: auto;
   aspect-ratio: 4 / 5;
   border-radius: var(--r-card);
   overflow: hidden;
+}
+.tr .tc.s.tutor-card {
+  display: grid;
+  grid-template-rows: minmax(55px, 1fr) auto;
+  min-height: min-content;
+  container-type: inline-size;
+  background: #fff;
   color: var(--ink);
   text-decoration: none;
 }
-.tr .tc.s.tutor-card { container-type: inline-size; background: var(--accent-soft); }
+@media (min-width: 761px) {
+  .tr .trh-teachers > .tutor-card:nth-child(n+5) { display: none; }
+}
 .tr .tutor-card-photo {
-  position: absolute;
-  inset: 0;
+  position: relative;
   display: grid;
   place-items: center;
+  background: var(--accent-soft);
 }
 .tr .tutor-card .tutor-card-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; }
 .tr .tutor-card-info {
-  position: absolute;
-  inset: auto 8px 8px;
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  gap: 3px;
+  margin-top: -12px;
+  padding: 7px 10px 8px;
+  border-radius: 20px 20px var(--r-card) var(--r-card);
+  background: #fff;
+}
+.tr .tutor-card-footer {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 4px;
 }
 .tr .tutor-card-subject {
-  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -622,8 +665,7 @@
   font-size: 13px;
   line-height: 1.25;
 }
-.tr .tutor-card-subject > *,
-.tr .tutor-card .trh-tutor-name {
+.tr .tutor-card-subject > * {
   min-width: 0;
   padding: 4px 7px;
   border-radius: var(--r-pill);
@@ -635,21 +677,13 @@
   white-space: nowrap;
 }
 .tr .tutor-card .trh-tutor-name {
-  grid-column: 1;
-  grid-row: 2;
-  justify-self: start;
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 .tr .tutor-card .trh-price {
-  grid-column: 2;
-  grid-row: 2;
+  margin-inline-start: auto;
   padding: 4px 8px;
   border-radius: 999px;
   background: var(--accent);
@@ -662,13 +696,10 @@
   text-align: center;
 }
 .tr .tutor-card .trh-card-reviews {
-  position: absolute;
-  inset: 10px 10px auto auto;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 7px;
-  border-radius: 999px;
+  padding: 4px 6px;
+  border-radius: var(--r-pill);
   background: #fff8f1;
   color: var(--ink);
   font-size: 11px;
@@ -681,14 +712,15 @@
   .tr .tutor-card-subject strong:nth-child(2),
   .tr .tutor-card-extra { display: none; }
   .tr .tutor-card-extra-mobile { display: inline; }
-  .tr .tutor-card-info { inset: auto 6px 8px; }
+  .tr .tutor-card-info { padding-inline: 8px; }
 }
 @container (max-width: 180px) {
-  .tr .tutor-card .trh-tutor-name { font-size: 12px; padding-inline: 5px; }
+  .tr .tutor-card .trh-tutor-name { font-size: 13px; }
   .tr .tutor-card .trh-price { font-size: 13px; padding-inline: 6px; }
 }
 @container (max-width: 155px) {
-  .tr .tutor-card .trh-price { font-size: 12px; }
+  .tr .tutor-card .trh-price { font-size: 12px; padding-inline: 5px; }
+  .tr .tutor-card .trh-card-reviews { padding-inline: 4px; }
 }
 @media (hover: hover) {
   .tr .tc.s.tutor-card:hover { outline: 1px solid var(--accent); outline-offset: -1px; }
@@ -919,7 +951,7 @@
   box-shadow: inset 0 0 0 1px var(--lg-rim);
   transform: none;
 }
-.tr.tr .trh-filters[data-pointer-return]:focus-visible { outline: none; }
+.tr.tr .trh-chips [data-pointer-return]:focus-visible { outline: none; }
 .tr.tr .trh-fpage .trh-fpage-opts .opt:not(.on),
 .tr.tr .trh-fpage .trh-fpage-opts .opt:not(.on):hover { color: var(--ink); background: #fff; box-shadow: inset 0 0 0 1px var(--line); transform: none; }
 .tr.tr .trh-fpage .trh-fpage-opts .opt.on,

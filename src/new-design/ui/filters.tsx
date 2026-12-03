@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import type { TutorFilter } from '../api/types';
 import { Icon } from './icon';
 
 /** Выпадающее меню фильтра из белого стекла. */
@@ -92,22 +93,63 @@ type CatalogFilters = {
 
 const emptyFilters: CatalogFilters = { subject: null, priceMin: null, priceMax: null, hasIntro: false };
 
-export function FilterMenu({ value, options, count, onApply }: {
+const SECTIONS = [
+  { key: 'price', label: 'Цена', reset: { priceMin: null, priceMax: null } },
+  { key: 'intro', label: 'Бесплатное знакомство', reset: { hasIntro: false } },
+  { key: 'subject', label: 'Предмет', reset: { subject: null } },
+] as const;
+const PRICE_PRESETS = [
+  { label: 'До 1 000 ₽', min: null, max: 1000 },
+  { label: '1 000–2 000 ₽', min: 1000, max: 2000 },
+  { label: 'От 2 000 ₽', min: 2000, max: null },
+] as const;
+const SORTS = [
+  { value: 'recommended', label: 'Рекомендуемые' },
+  { value: 'price_asc', label: 'Сначала дешевле' },
+  { value: 'price_desc', label: 'Сначала дороже' },
+] as const;
+type FilterSection = typeof SECTIONS[number]['key'];
+type Panel = 'all' | 'sort' | FilterSection;
+
+function activeSections(filters: CatalogFilters) {
+  return {
+    price: filters.priceMin !== null || filters.priceMax !== null,
+    intro: filters.hasIntro,
+    subject: Boolean(filters.subject),
+  };
+}
+
+export function FilterMenu({ value, options, sort, onSort, onApply }: {
   value: CatalogFilters;
   options: string[];
-  count: number;
+  sort: NonNullable<TutorFilter['sort']>;
+  onSort: (sort: NonNullable<TutorFilter['sort']>) => void;
   onApply: (value: CatalogFilters) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [panel, setPanel] = useState<Panel | null>(null);
   const [draft, setDraft] = useState(value);
+  const active = activeSections(value);
+  const count = Object.values(active).filter(Boolean).length;
+  const draftActive = activeSections(draft);
+  const section = SECTIONS.find(({ key }) => key === panel);
+  const title = panel === 'sort' ? 'Сортировка' : section?.label ?? 'Фильтры';
+  const sortLabel = SORTS.find(({ value }) => value === sort)?.label;
   const valid = validPriceRange(draft.priceMin, draft.priceMax);
-  const canReset = Boolean(draft.subject || draft.hasIntro || draft.priceMin !== null || draft.priceMax !== null);
+  const canReset = section ? draftActive[section.key] : Object.values(draftActive).some(Boolean);
   const pointerReturn = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const openPanel = (next: Panel, event: MouseEvent<HTMLButtonElement>) => {
+    trigger.current = event.currentTarget;
+    pointerReturn.current = event.detail > 0;
+    setDraft(value);
+    setPanel(next);
+  };
+  const clearPointerReturn = (event: { currentTarget: HTMLButtonElement }) =>
+    event.currentTarget.removeAttribute('data-pointer-return');
   useEffect(() => {
     const element = dialog.current;
-    if (!open || !element) return;
+    if (!panel || !element) return;
     const previous = trigger.current;
     const overflowBefore = document.documentElement.style.overflow;
     // Native modal semantics keep focus inside and make the page underneath inert.
@@ -121,9 +163,9 @@ export function FilterMenu({ value, options, count, onApply }: {
         previous.focus({ preventScroll: true });
       }
     };
-  }, [open]);
-  const page = open && (
-    <dialog ref={dialog} className="trh-fpage" aria-modal="true" aria-label="Фильтры" onCancel={(event) => { event.preventDefault(); setOpen(false); }} onKeyDown={(event) => {
+  }, [panel]);
+  const page = panel && (
+    <dialog ref={dialog} className="trh-fpage" data-panel={panel} aria-modal="true" aria-label={title} onCancel={(event) => { event.preventDefault(); setPanel(null); }} onKeyDown={(event) => {
       pointerReturn.current = false;
       if (event.key !== 'Tab') return;
       const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('button,input,select,textarea,a[href],[tabindex]')]
@@ -134,48 +176,69 @@ export function FilterMenu({ value, options, count, onApply }: {
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     }}>
       <div className="trh-fpage-head">
-        <h2>Фильтры</h2>
-        <button type="button" className="trk-iconbtn trk-round" aria-label="Закрыть фильтры" onClick={() => setOpen(false)}><Icon name="x" /></button>
+        <h2>{title}</h2>
+        <button type="button" className="trk-iconbtn trk-round" aria-label={panel === 'all' ? 'Закрыть фильтры' : 'Закрыть'} onClick={() => setPanel(null)}><Icon name="x" /></button>
       </div>
       <div className="trh-fpage-body">
-        <div className="trh-fpage-group">
-          <b>Предмет</b>
+        {panel === 'sort' && <div className="trh-fpage-opts">
+          {SORTS.map(({ value, label }) => (
+            <button type="button" className={`opt${sort === value ? ' on' : ''}`} key={value} aria-pressed={sort === value} onClick={() => { onSort(value); setPanel(null); }}>
+              {label}
+            </button>
+          ))}
+        </div>}
+        {(panel === 'all' || panel === 'price') && <div className="trh-fpage-group">
+          {panel === 'all' && <b>Цена за урок</b>}
+          <PriceRange min={draft.priceMin} max={draft.priceMax} onChange={(priceMin, priceMax) => setDraft({ ...draft, priceMin, priceMax })} />
+          <div className="trh-fpage-opts">
+            {PRICE_PRESETS.map(({ label, min, max }) => {
+              const selected = draft.priceMin === min && draft.priceMax === max;
+              return <button type="button" key={label} className={`opt${selected ? ' on' : ''}`} aria-pressed={selected} onClick={() => setDraft({ ...draft, priceMin: min, priceMax: max })}>{label}</button>;
+            })}
+          </div>
+          {!valid && <output className="trk-error">Введите целые суммы от 0 до 1 000 000 ₽. Цена «От» не должна превышать цену «До».</output>}
+        </div>}
+        {(panel === 'all' || panel === 'intro') && <div className="trh-fpage-group">
+          {panel === 'all' && <b>Формат</b>}
+          <div className="trh-fpage-opts">
+            <button type="button" className={`opt${draft.hasIntro ? ' on' : ''}`} aria-pressed={draft.hasIntro} onClick={() => setDraft({ ...draft, hasIntro: !draft.hasIntro })}>{panel === 'all' ? 'Бесплатное знакомство' : 'Только с бесплатным знакомством'}</button>
+          </div>
+        </div>}
+        {(panel === 'all' || panel === 'subject') && <div className="trh-fpage-group">
+          {panel === 'all' && <b>Предмет</b>}
           <div className="trh-fpage-opts">
             <button type="button" className={`opt${draft.subject === null ? ' on' : ''}`} aria-pressed={draft.subject === null} onClick={() => setDraft({ ...draft, subject: null })}>Все предметы</button>
-            {options.map((o) => (
-              <button type="button" key={o} className={`opt${o === draft.subject ? ' on' : ''}`} aria-pressed={o === draft.subject} onClick={() => setDraft({ ...draft, subject: o })}>{o}</button>
+            {options.map((option) => (
+              <button type="button" key={option} className={`opt${option === draft.subject ? ' on' : ''}`} aria-pressed={option === draft.subject} onClick={() => setDraft({ ...draft, subject: option })}>{option}</button>
             ))}
           </div>
-        </div>
-        <div className="trh-fpage-group">
-          <b>Цена за урок</b>
-          <PriceRange min={draft.priceMin} max={draft.priceMax} onChange={(priceMin, priceMax) => setDraft({ ...draft, priceMin, priceMax })} />
-          {!valid && <output className="trk-error">Введите целые суммы от 0 до 1 000 000 ₽. Цена «От» не должна превышать цену «До».</output>}
-        </div>
-        <div className="trh-fpage-group">
-          <b>Формат</b>
-          <div className="trh-fpage-opts">
-            <button type="button" className={`opt${draft.hasIntro ? ' on' : ''}`} aria-pressed={draft.hasIntro} onClick={() => setDraft({ ...draft, hasIntro: !draft.hasIntro })}>Бесплатное знакомство</button>
-          </div>
-        </div>
+        </div>}
       </div>
-      <div className="trh-fpage-foot">
+      {panel !== 'sort' && <div className="trh-fpage-foot">
         {canReset && <button type="button" className="btn btn-line btn-lg" onClick={() => {
           dialog.current?.querySelector<HTMLButtonElement>('.trh-fpage-head button')?.focus();
-          setDraft(emptyFilters);
+          setDraft(section ? { ...draft, ...section.reset } : emptyFilters);
         }}>Сбросить</button>}
-        <button type="button" className="btn btn-primary btn-lg" disabled={!valid} onClick={() => { onApply(draft); setOpen(false); }}>Показать</button>
-      </div>
+        <button type="button" className="btn btn-primary btn-lg" disabled={!valid} onClick={() => { onApply(draft); setPanel(null); }}>Показать</button>
+      </div>}
     </dialog>
   );
   return (
     <>
-      <button ref={trigger} type="button" className="chipf ico trh-filters" title="Фильтры" aria-label={count ? `Фильтры: ${count}` : 'Фильтры'} aria-haspopup="dialog" aria-expanded={open}
-        onBlur={(event) => event.currentTarget.removeAttribute('data-pointer-return')}
-        onKeyDown={(event) => event.currentTarget.removeAttribute('data-pointer-return')}
-        onClick={(event) => { pointerReturn.current = event.detail > 0; setDraft(value); setOpen(true); }}>
+      <button type="button" className="chipf ico trh-filters" title="Фильтры" aria-label={count ? `Фильтры: ${count}` : 'Фильтры'} aria-haspopup="dialog" aria-expanded={panel === 'all'}
+        onBlur={clearPointerReturn} onKeyDown={clearPointerReturn} onClick={(event) => openPanel('all', event)}>
         <Icon name="filter" />{count > 0 && <span className="trh-filter-count" aria-hidden="true">{count}</span>}
       </button>
+      <button type="button" className={`chipf ico${sort !== 'recommended' ? ' on' : ''}`} title="Сортировка" aria-label={`Сортировка: ${sortLabel}`} aria-haspopup="dialog" aria-expanded={panel === 'sort'}
+        onBlur={clearPointerReturn} onKeyDown={clearPointerReturn} onClick={(event) => openPanel('sort', event)}>
+        <Icon name="sort" />
+      </button>
+      {SECTIONS.map(({ key, label }) => (
+        <button key={key} type="button" className={`chipf${active[key] ? ' on' : ''}`} aria-haspopup="dialog" aria-expanded={panel === key}
+          onBlur={clearPointerReturn} onKeyDown={clearPointerReturn} onClick={(event) => openPanel(key, event)}>
+          {label}
+        </button>
+      ))}
       {page && createPortal(page, document.querySelector('.tr') ?? document.body)}
     </>
   );

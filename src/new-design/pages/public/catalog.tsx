@@ -8,14 +8,9 @@ import { readCatalogFilter, writeCatalogFilter } from '../../lib/catalog-filter'
 import { useSession } from '../../api/session';
 import { CatalogMetadata } from '../../../app/catalog-metadata';
 import { CATALOG_PAGE_SIZE as PAGE, listReducer, type ListState } from '../../lib/catalog-list';
-import { Button, Chip, Dropdown, EmptyState, ErrorState, FilterMenu, PageHeader, SearchField, TutorGrid } from '../../ui';
+import { Button, EmptyState, ErrorState, FilterMenu, PageHeader, SearchField, TutorGrid } from '../../ui';
 
 const SUBJECTS = subjects.filter((s) => s !== 'Другой предмет');
-const QUICK_SUBJECTS = [
-  { value: 'Английский язык', label: 'Английский' },
-  { value: 'Математика', label: 'Математика' },
-] as const;
-const SORTS = [{ value: 'recommended', label: 'Рекомендуемые' }, { value: 'price_asc', label: 'Сначала дешевле' }, { value: 'price_desc', label: 'Сначала дороже' }] as const;
 export default function CatalogPage() {
   const { user } = useSession();
   const [params, setParams] = useSearchParams();
@@ -75,9 +70,10 @@ export default function CatalogPage() {
 
       <search className="trh-sec trh-tools">
         <CatalogSearch key={filter.query ?? ''} query={filter.query ?? ''} onSearch={(query) => { if (query !== (filter.query ?? '')) setFilter({ ...filter, query: query || undefined }, false); trackGoal('teacher_search', { has_query: Boolean(query) }); }} />
-        <div className="trh-chips">
+        <section className="trh-chips" aria-label="Фильтры каталога">
           <FilterMenu
-            count={filterCount}
+            sort={filter.sort ?? 'recommended'}
+            onSort={(sort) => set({ sort })}
             value={{ subject: filter.subject ?? null, priceMin: filter.priceMin ?? null, priceMax: filter.priceMax ?? null, hasIntro: Boolean(filter.hasIntro) }}
             options={SUBJECTS}
             onApply={(draft) => {
@@ -85,18 +81,7 @@ export default function CatalogPage() {
               trackGoal('teacher_filter', { subject: draft.subject ? safeChoice(draft.subject) : 'all' });
             }}
           />
-          <Dropdown label="Сортировка" icon="sort" value={filter.sort ?? 'recommended'} options={SORTS.map((s) => ({ ...s }))} onChange={(v) => set({ sort: v ?? 'recommended' })} iconOnly />
-          <section className="trh-quick-filters" aria-label="Быстрые фильтры">
-            {QUICK_SUBJECTS.map(({ value, label }) => (
-              <Chip key={value} on={filter.subject === value} onClick={() => {
-                const subject = filter.subject === value ? undefined : value;
-                set({ subject });
-                trackGoal('teacher_filter', { subject: subject ? safeChoice(subject) : 'all' });
-              }}>{label}</Chip>
-            ))}
-            <Chip on={Boolean(filter.hasIntro)} onClick={() => set({ hasIntro: filter.hasIntro ? undefined : true })}>Бесплатное знакомство</Chip>
-          </section>
-        </div>
+        </section>
       </search>
 
       <section className="trh-sec" aria-label="Преподаватели" aria-busy={loading}>

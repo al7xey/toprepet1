@@ -67,7 +67,7 @@ test('фильтры сохраняют черновик только по кн�
 
 test('сортировка: выбранное значение озвучивается, фокус возвращается после выбора и Escape', async ({ page }) => {
   await page.goto('/teachers');
-  const trigger = page.locator('summary[title="Сортировка"]');
+  const trigger = page.locator('button[title="Сортировка"]');
   await trigger.click();
   await page.getByRole('button', { name: 'Сначала дешевле', exact: true }).click();
   await expect(page).toHaveURL(/sort=price_asc/);
@@ -77,43 +77,56 @@ test('сортировка: выбранное значение озвучива
   await page.getByRole('button', { name: 'Сначала дороже', exact: true }).focus();
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
-  await expect(page.locator('.trh-drop[open]')).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Сортировка' })).toHaveCount(0);
 });
 
-test('быстрые фильтры и отдельные плашки карточки помещаются на узком экране', async ({ page }) => {
+test('быстрые фильтры открывают свои разделы, а панель прокручивается целиком', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/teachers');
-  const filter = page.getByRole('button', { name: /^Фильтры/ });
-  const sort = page.locator('summary[title="Сортировка"]');
-  const quick = page.getByRole('region', { name: 'Быстрые фильтры' });
+  const bar = page.getByRole('region', { name: 'Фильтры каталога' });
+  const filter = bar.getByRole('button', { name: /^Фильтры/ });
+  const sort = bar.getByRole('button', { name: /^Сортировка/ });
+  await expect(bar.getByRole('button')).toHaveText(['', '', 'Цена', 'Бесплатное знакомство', 'Предмет']);
+  await expect(filter).toHaveCSS('width', '36px');
+
   const card = page.locator('.tutor-card').first();
-  const bounds = await Promise.all([filter, sort, quick].map((control) => control.boundingBox()));
-  expect(bounds[0]!.x + bounds[0]!.width).toBeLessThan(bounds[1]!.x);
-  expect(bounds[1]!.x + bounds[1]!.width).toBeLessThan(bounds[2]!.x);
-  await expect(card.locator('.tutor-card-info')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await expect(page.locator('.tutor-card .rt .i path').first()).toHaveCSS('fill', 'rgb(242, 106, 46)');
-  const [subject, name, price] = await Promise.all(
-    ['.tutor-card-subject', '.trh-tutor-name', '.trh-price'].map((selector) => card.locator(selector).boundingBox()),
-  );
+  const bounds = await card.boundingBox();
+  expect(Math.abs(bounds!.height - bounds!.width * 1.25)).toBeLessThan(1);
+  await expect(card.locator('.tutor-card-info')).toHaveCSS('border-top-left-radius', '20px');
+  await expect(card.locator('.rt .i path')).toHaveCSS('fill', 'rgb(242, 106, 46)');
+  const [subject, name] = await Promise.all(['.tutor-card-subject', '.trh-tutor-name'].map((selector) => card.locator(selector).boundingBox()));
   expect(subject!.y + subject!.height).toBeLessThan(name!.y);
-  expect(Math.abs(name!.y + name!.height / 2 - price!.y - price!.height / 2)).toBeLessThan(1);
-  expect(name!.x + name!.width).toBeLessThan(price!.x);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
-  const english = quick.getByRole('button', { name: 'Английский', exact: true });
-  await english.click();
-  await expect(page).toHaveURL(/subject=/);
-  await expect(english).toHaveAttribute('aria-pressed', 'true');
-  await expect(filter).toHaveAccessibleName('Фильтры: 1');
-  await filter.click();
-  const dialog = page.getByRole('dialog', { name: 'Фильтры' });
-  await expect(dialog.getByRole('button', { name: 'Английский язык', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.keyboard.press('Escape');
-  await english.click();
-  await expect(page).not.toHaveURL(/subject=/);
+  await bar.getByRole('button', { name: 'Цена', exact: true }).click();
+  const price = page.getByRole('dialog', { name: 'Цена', exact: true });
+  await expect(price.getByLabel('До, ₽')).toHaveCSS('font-size', '16px');
+  await expect(price.getByRole('button', { name: 'Английский язык', exact: true })).toHaveCount(0);
+  await price.getByRole('button', { name: 'До 1 000 ₽' }).click();
+  await price.getByRole('button', { name: 'Показать', exact: true }).click();
+  await expect(page).toHaveURL(/priceMax=1000/);
 
-  const intro = quick.getByRole('button', { name: 'Бесплатное знакомство', exact: true });
-  await intro.click();
+  await bar.getByRole('button', { name: 'Бесплатное знакомство', exact: true }).click();
+  const intro = page.getByRole('dialog', { name: 'Бесплатное знакомство', exact: true });
+  await expect(intro.getByLabel('До, ₽')).toHaveCount(0);
+  await intro.getByRole('button', { name: 'Только с бесплатным знакомством' }).click();
+  await intro.getByRole('button', { name: 'Показать', exact: true }).click();
   await expect(page).toHaveURL(/intro=1/);
-  await expect(intro).toHaveAttribute('aria-pressed', 'true');
+
+  await bar.getByRole('button', { name: 'Предмет', exact: true }).click();
+  const subjectDialog = page.getByRole('dialog', { name: 'Предмет', exact: true });
+  await expect(subjectDialog.getByLabel('До, ₽')).toHaveCount(0);
+  await subjectDialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
+  await subjectDialog.getByRole('button', { name: 'Показать', exact: true }).click();
+  await expect(page).toHaveURL(/subject=/);
+  await expect(page).toHaveURL(/priceMax=1000/);
+  await expect(page).toHaveURL(/intro=1/);
+  await expect(filter).toHaveAccessibleName('Фильтры: 3');
+
+  await bar.evaluate((node) => { node.scrollLeft = node.scrollWidth; });
+  const barBox = (await bar.boundingBox())!;
+  for (const control of [filter, sort]) {
+    const box = (await control.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(barBox.x + 1);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

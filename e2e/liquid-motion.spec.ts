@@ -4,7 +4,7 @@ test('pressing a control leaves its fill and the surrounding layout unchanged on
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/teachers');
   const button = page.getByRole('button', { name: 'Фильтры', exact: true });
-  const sort = page.locator('summary[title="Сортировка"]');
+  const sort = page.locator('button[title="Сортировка"]');
   await expect(button).toBeVisible();
   await expect(page.locator('.trh-tools .search')).toHaveCSS('border-top-width', '1px');
   await page.evaluate(() => document.fonts.ready);

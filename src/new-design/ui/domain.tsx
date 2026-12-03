@@ -33,14 +33,16 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick
           {topics.length > 1 && <span className="tutor-card-extra-mobile" aria-hidden="true">+{topics.length - 1}</span>}
           {topics.length > 2 && <span className="tutor-card-extra" aria-hidden="true">+{topics.length - 2}</span>}
         </span>
-        <span className="trh-price" aria-label={`От ${rub(tutor.studentPrice)} за урок`}><span>от</span> {rub(tutor.studentPrice)}</span>
         <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
-      </span>
-      {rating && (
-        <span className="trh-card-reviews">
-          <span className="rt" aria-label={`Оценка ${rating} из 5`}>{rating}<Icon name="star-on" size={12} /></span>
+        <span className="tutor-card-footer">
+          {rating && (
+            <span className="trh-card-reviews">
+              <span className="rt" aria-label={`Оценка ${rating} из 5`}>{rating}<Icon name="star-on" size={12} /></span>
+            </span>
+          )}
+          <span className="trh-price" aria-label={`От ${rub(tutor.studentPrice)} за урок`}><span>от</span> {rub(tutor.studentPrice)}</span>
         </span>
-      )}
+      </span>
     </Link>
   );
 }

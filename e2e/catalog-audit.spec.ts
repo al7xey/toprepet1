@@ -70,19 +70,23 @@ test('длинные данные анкеты не создают горизо�
     await expect(card.locator('.trh-card-reviews')).toHaveText('4,9');
     await expect(name).toHaveAttribute('title', 'А'.repeat(100));
     const layout = await card.evaluate((element) => {
-      const subject = element.querySelector<HTMLElement>('.tutor-card-subject')!;
+      const photo = element.querySelector<HTMLElement>('.tutor-card-photo')!;
       const name = element.querySelector<HTMLElement>('.trh-tutor-name')!;
       const price = element.querySelector<HTMLElement>('.trh-price')!;
       const reviews = element.querySelector<HTMLElement>('.trh-card-reviews')!;
-      const priceBox = price.getBoundingClientRect();
+      const nameBox = name.getBoundingClientRect();
       const reviewsBox = reviews.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(name);
       return {
-        subjectFirst: subject.offsetTop < name.offsetTop,
-        nameFits: name.getBoundingClientRect().right <= element.getBoundingClientRect().right,
-        reviewsOnRight: reviewsBox.right <= element.getBoundingClientRect().right && reviewsBox.top - element.getBoundingClientRect().top <= 12 && reviewsBox.right > priceBox.left,
+        nameBelowPhoto: nameBox.top >= photo.getBoundingClientRect().bottom,
+        nameWraps: range.getClientRects().length > 1,
+        nameFits: [...range.getClientRects()].every((rect) =>
+          rect.right <= nameBox.right + 1 && rect.bottom <= nameBox.bottom + 1),
+        reviewsFit: reviewsBox.left >= nameBox.left && reviewsBox.right < price.getBoundingClientRect().left,
       };
     });
-    expect(layout).toEqual({ subjectFirst: true, nameFits: true, reviewsOnRight: true });
+    expect(layout).toEqual({ nameBelowPhoto: true, nameWraps: true, nameFits: true, reviewsFit: true });
     await expectNoHorizontalScroll(page);
   }
 });
