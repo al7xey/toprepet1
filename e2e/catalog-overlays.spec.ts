@@ -65,7 +65,7 @@ test('фильтры сохраняют черновик только по кн�
   await expect(page.getByRole('searchbox')).toHaveValue('Анна');
 });
 
-test('сортировка: серый переключатель перетаскивается, фокус возвращается после применения и Escape', async ({ page }) => {
+test('сортировка: серый переключатель перетаскивается, фокус возвращается после применения и Escape', async ({ page, browserName }, testInfo) => {
   await page.goto('/teachers');
   const trigger = page.locator('button[title="Сортировка"]');
   await trigger.click();
@@ -74,11 +74,22 @@ test('сортировка: серый переключатель перетас
   const bounds = (await selected.boundingBox())!;
   const x = bounds.x + bounds.width / 2;
   const y = bounds.y + bounds.height / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + 45, y, { steps: 6 });
+  const touch = testInfo.project.use.hasTouch && browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
+  if (touch) {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (const delta of [8, 16, 24, 32, 45]) {
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + delta, y }] });
+    }
+  } else {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 45, y, { steps: 6 });
+  }
   await expect(panel.locator('.trk-seg')).toHaveClass(/is-dragging/);
-  await page.mouse.up();
+  if (touch) {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await touch.detach();
+  } else await page.mouse.up();
   const cheaper = panel.getByRole('tab', { name: 'Дешевле', exact: true });
   await expect(cheaper).toHaveAttribute('aria-selected', 'true');
   await expect(page).not.toHaveURL(/sort=price_asc/);

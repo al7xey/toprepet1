@@ -371,7 +371,11 @@ export function Tabs<T extends string>({ items, value, onChange, wide }: { items
         if (next) onChange(next.value);
       }}
       onPointerCancel={() => { gesture.current = null; setOffset(null); }}
-      onLostPointerCapture={() => { gesture.current = null; setOffset(null); }}
+      onLostPointerCapture={(event) => {
+        if (event.target !== event.currentTarget) return;
+        gesture.current = null;
+        setOffset(null);
+      }}
       onPointerLeave={() => { if (!gesture.current?.moved) gesture.current = null; }}
       onClickCapture={(event) => {
         if (!suppressClick.current || event.detail === 0) return;

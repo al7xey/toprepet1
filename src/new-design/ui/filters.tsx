@@ -204,7 +204,8 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
           endSwipe();
           if (event.clientY - start.top >= 64) setPanel(null);
         }}
-        onPointerCancel={endSwipe} onLostPointerCapture={endSwipe}
+        onPointerCancel={endSwipe}
+        onLostPointerCapture={(event) => { if (event.target === event.currentTarget) endSwipe(); }}
       >
         <h2>{title}</h2>
         <button type="button" className="trk-iconbtn trk-round" aria-label={panel === 'all' ? 'Закрыть фильтры' : 'Закрыть'} onClick={() => setPanel(null)}><Icon name="x" /></button>
