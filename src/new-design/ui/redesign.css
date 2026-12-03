@@ -102,13 +102,13 @@
 }
 .tr.tr .trh-chips .chipf {
   flex: none;
-  min-height: 36px;
-  font-size: 13px;
+  min-height: 40px;
+  font-size: 14px;
   padding-inline: 12px;
 }
 .tr.tr .trh-chips .chipf.ico {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   padding: 0;
 }
 .tr.tr .trh-chips .chipf.ico .i { width: 18px; height: 18px; }
@@ -143,13 +143,13 @@
 .tr .trh-fpage .trh-filter-prices input { font-size: 16px; }
 .tr .trh-fpage[data-panel="sort"] .trh-fpage-opts { flex-direction: column; align-items: stretch; }
 @media (max-width: 760px) {
-  .tr.tr dialog.trh-fpage {
+  .tr.tr dialog.trh-fpage:not([data-panel="all"]) {
     inset: auto 0 0;
     height: auto;
     max-height: 85dvh;
     border-radius: var(--r-card) var(--r-card) 0 0;
   }
-  .tr .trh-fpage-head { padding-top: 12px; }
+  .tr .trh-fpage:not([data-panel="all"]) .trh-fpage-head { padding-top: 12px; }
   .tr .trh-fpage[data-panel="sort"] .trh-fpage-body {
     padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   }
@@ -652,7 +652,8 @@
   display: grid;
   gap: 3px;
   margin-top: -12px;
-  padding: 7px 10px 8px;
+  padding: 10px 12px 9px;
+  border-top: 1px solid rgb(242 106 46 / 14%);
   border-radius: 20px 20px var(--r-card) var(--r-card);
   background: #fff;
 }
@@ -661,11 +662,13 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.25;
 }
 .tr .tutor-card-subject > span { flex: none; color: var(--muted); }
 .tr .tutor-card-subject strong {
+  min-width: 0;
+  font-weight: 750;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -677,7 +680,7 @@
   overflow-wrap: anywhere;
 }
 .tr .tutor-card .trh-price {
-  color: #d24700;
+  color: var(--accent);
   font-size: 15px;
   font-weight: 700;
   line-height: 1.2;
@@ -693,6 +696,13 @@
   font-size: 12px;
   line-height: 16px;
 }
+.tr .tutor-card .trh-card-reviews > .i {
+  margin-inline-start: 2px;
+}
+.tr .tutor-card .trh-card-reviews > .i path {
+  fill: var(--muted);
+  stroke: none;
+}
 .tr .tutor-card-review-label {
   min-width: 0;
   overflow: hidden;
@@ -707,7 +717,7 @@
   .tr .tutor-card-subject strong:nth-child(2),
   .tr .tutor-card-extra { display: none; }
   .tr .tutor-card-extra-mobile { display: inline; }
-  .tr .tutor-card-info { padding-inline: 8px; }
+  .tr .tutor-card-info { padding-inline: 10px; }
 }
 @container (max-width: 180px) {
   .tr .tutor-card .trh-tutor-name { font-size: 13px; }
@@ -792,13 +802,12 @@
 
 /* Search text, icon and action share a single vertical centre. */
 .tr.tr .search.trk-search { display: flex; align-items: center; gap: 10px; }
-.tr.tr .search.trk-search:has(> .btn) {
-  height: auto;
-  min-height: calc(var(--action-min-height) + 14px);
-  padding: 6px 6px 6px 16px;
-  gap: 8px;
+.tr.tr .search.trk-search:has(> .btn) { padding: 3px 3px 3px 16px; gap: 8px; }
+.tr.tr .search.trk-search > .btn {
+  min-height: 44px !important;
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
-.tr.tr .search.trk-search > .btn { flex: 0 0 auto; white-space: nowrap; }
 .tr.tr .search.trk-search .trh-search-input {
   display: block; align-self: center; height: 40px; min-height: 0;
   box-sizing: border-box; padding: 0; margin: 0; font-size: 16px; line-height: 40px;

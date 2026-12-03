@@ -37,6 +37,7 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick
         <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
         <span className="trh-card-reviews">
           {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={13} />{rating}</span>}
+          {tutor.reviewsCount > 0 && <Icon name="chat" size={13} />}
           <span className="tutor-card-review-label">
             {tutor.reviewsCount > 0
               ? `${tutor.reviewsCount.toLocaleString('ru-RU')} ${plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}`

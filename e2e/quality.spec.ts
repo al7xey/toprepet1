@@ -49,8 +49,8 @@ test.describe('качество: доступность и вёрстка', () =
     await page.goto('/teachers/');
     const price = page.locator('a.tutor-card .trh-price').first();
     await expect(price).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    await expect(price).toHaveCSS('color', 'rgb(210, 71, 0)');
-    await expect(price.locator('span')).toHaveCSS('color', 'rgb(210, 71, 0)');
+    await expect(price).toHaveCSS('color', 'rgb(242, 106, 46)');
+    await expect(price.locator('span')).toHaveCSS('color', 'rgb(242, 106, 46)');
     await expect(price).toHaveCSS('font-size', /^(14|15)px$/);
     await expect(price).toHaveCSS('font-weight', '700');
     await expect(page.locator('a.tutor-card .trh-card-reviews .rt').first()).toHaveCSS('font-weight', '600');
@@ -60,10 +60,11 @@ test.describe('качество: доступность и вёрстка', () =
     await expect(sort).toHaveCSS('background-color', white);
     for (const iconButton of [filter, sort]) {
       await expect(iconButton).toHaveText('');
-      await expect(iconButton).toHaveCSS('width', '36px');
-      await expect(iconButton).toHaveCSS('height', '36px');
+      await expect(iconButton).toHaveCSS('width', '40px');
+      await expect(iconButton).toHaveCSS('height', '40px');
     }
-    await expectActionSize(page.getByRole('button', { name: 'Найти', exact: true }));
+    await expect(page.getByRole('button', { name: 'Найти', exact: true })).toHaveCSS('height', '44px');
+    await expect(page.locator('.trh-tools .trk-search')).toHaveCSS('height', '52px');
     await filter.click();
     const dialog = page.getByRole('dialog', { name: 'Фильтры' });
     await dialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
@@ -81,7 +82,7 @@ test.describe('качество: доступность и вёрстка', () =
       const bounds = button.getBoundingClientRect();
       return [bounds.top - field.top, field.right - bounds.right, field.bottom - bounds.bottom];
     });
-    expect(insets.every((inset) => Math.abs(inset - 7) < 1)).toBe(true);
+    expect(insets.every((inset) => Math.abs(inset - 4) < 1)).toBe(true);
     await field.fill('Анастасия');
     await find.click();
     await expect(page).toHaveURL(/query=/);
