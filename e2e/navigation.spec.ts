@@ -15,7 +15,7 @@ test('стрелка в разделах профиля зависит от пу
     await sections.getByRole('link', { name: section, exact: true }).click();
     const back = page.getByRole('link', { name: 'Назад в профиль' });
     await expect(back).toBeVisible();
-    await expect(page.getByRole('heading', { name: section, exact: true })).toHaveCSS('text-align', 'start');
+    await expect(page.getByRole('heading', { name: section, exact: true })).toHaveCSS('text-align', 'center');
     await back.click();
     await expect(page).toHaveURL(/\/me\/account$/);
   }

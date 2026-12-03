@@ -72,8 +72,10 @@ test.describe('качество: доступность и вёрстка', () =
     const apply = dialog.getByRole('button', { name: 'Показать', exact: true });
     await expect(reset).toHaveCSS('background-color', white);
     await expect(apply).toHaveCSS('color', white);
-    await expectActionSize(reset);
-    await expectActionSize(apply);
+    for (const action of [reset, apply]) {
+      await expect(action).toHaveCSS('height', '42px');
+      await expect(action).toHaveCSS('font-size', '15px');
+    }
     await page.keyboard.press('Escape');
     const field = page.getByRole('searchbox');
     const find = page.getByRole('button', { name: 'Найти', exact: true });

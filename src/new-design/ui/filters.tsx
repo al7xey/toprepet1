@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type 
 import { createPortal } from 'react-dom';
 import type { TutorFilter } from '../api/types';
 import { Icon } from './icon';
+import { Tabs } from './kit';
 
 /** Выпадающее меню фильтра из белого стекла. */
 export function Dropdown<T extends string | number>({ label, icon, value, options, onChange, allLabel, align, iconOnly, compact }: { iconOnly?: boolean; /** Подпись видна на компьютере, на телефоне — только значок. */ compact?: boolean; label: string; icon?: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T | null) => void; allLabel?: string; align?: 'right' }) {
@@ -104,10 +105,11 @@ const PRICE_PRESETS = [
   { label: 'От 2 000 ₽', min: 2000, max: null },
 ] as const;
 const SORTS = [
-  { value: 'recommended', label: 'Рекомендуемые' },
-  { value: 'price_asc', label: 'Сначала дешевле' },
-  { value: 'price_desc', label: 'Сначала дороже' },
+  { value: 'recommended', label: 'Рекомендуемые', tab: 'По умолчанию' },
+  { value: 'price_asc', label: 'Сначала дешевле', tab: 'Дешевле' },
+  { value: 'price_desc', label: 'Сначала дороже', tab: 'Дороже' },
 ] as const;
+const SORT_TABS = SORTS.map(({ value, tab }) => ({ value, label: tab }));
 type FilterSection = typeof SECTIONS[number]['key'];
 type Panel = 'all' | 'sort' | FilterSection;
 
@@ -128,6 +130,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
 }) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [draft, setDraft] = useState(value);
+  const [draftSort, setDraftSort] = useState(sort);
   const active = activeSections(value);
   const count = Object.values(active).filter(Boolean).length;
   const draftActive = activeSections(draft);
@@ -139,10 +142,16 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   const pointerReturn = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const swipe = useRef<{ pointerId: number; top: number } | null>(null);
+  const endSwipe = () => {
+    swipe.current = null;
+    dialog.current?.style.removeProperty('translate');
+  };
   const openPanel = (next: Panel, event: MouseEvent<HTMLButtonElement>) => {
     trigger.current = event.currentTarget;
     pointerReturn.current = event.detail > 0;
     setDraft(value);
+    setDraftSort(sort);
     setPanel(next);
   };
   const clearPointerReturn = (event: { currentTarget: HTMLButtonElement }) =>
@@ -153,9 +162,11 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
     const previous = trigger.current;
     const overflowBefore = document.documentElement.style.overflow;
     // Native modal semantics keep focus inside and make the page underneath inert.
+    element.toggleAttribute('data-pointer-open', pointerReturn.current);
     element.showModal();
     document.documentElement.style.overflow = 'hidden';
     return () => {
+      swipe.current = null;
       element.close();
       document.documentElement.style.overflow = overflowBefore;
       if (previous?.isConnected) {
@@ -167,6 +178,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   const page = panel && (
     <dialog ref={dialog} className="trh-fpage" data-panel={panel} aria-modal="true" aria-label={title} onCancel={(event) => { event.preventDefault(); setPanel(null); }} onKeyDown={(event) => {
       pointerReturn.current = false;
+      event.currentTarget.removeAttribute('data-pointer-open');
       if (event.key !== 'Tab') return;
       const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('button,input,select,textarea,a[href],[tabindex]')]
         .filter((node) => node.tabIndex >= 0 && !node.matches(':disabled') && node.getClientRects().length > 0);
@@ -175,18 +187,30 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     }}>
-      <div className="trh-fpage-head">
+      <div className="trh-fpage-head"
+        onPointerDown={(event) => {
+          if (panel === 'all' || !matchMedia('(max-width: 760px)').matches || !event.isPrimary || event.button !== 0 || (event.target as Element).closest('button')) return;
+          swipe.current = { pointerId: event.pointerId, top: event.clientY };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          const start = swipe.current;
+          if (!start || start.pointerId !== event.pointerId || !dialog.current) return;
+          dialog.current.style.translate = `0 ${Math.max(0, event.clientY - start.top)}px`;
+        }}
+        onPointerUp={(event) => {
+          const start = swipe.current;
+          if (!start || start.pointerId !== event.pointerId) return;
+          endSwipe();
+          if (event.clientY - start.top >= 64) setPanel(null);
+        }}
+        onPointerCancel={endSwipe} onLostPointerCapture={endSwipe}
+      >
         <h2>{title}</h2>
         <button type="button" className="trk-iconbtn trk-round" aria-label={panel === 'all' ? 'Закрыть фильтры' : 'Закрыть'} onClick={() => setPanel(null)}><Icon name="x" /></button>
       </div>
       <div className="trh-fpage-body">
-        {panel === 'sort' && <div className="trh-fpage-opts">
-          {SORTS.map(({ value, label }) => (
-            <button type="button" className={`opt${sort === value ? ' on' : ''}`} key={value} aria-pressed={sort === value} onClick={() => { onSort(value); setPanel(null); }}>
-              {label}
-            </button>
-          ))}
-        </div>}
+        {panel === 'sort' && <Tabs items={SORT_TABS} value={draftSort} onChange={setDraftSort} wide />}
         {(panel === 'all' || panel === 'price') && <div className="trh-fpage-group">
           {panel === 'all' && <b>Цена за урок</b>}
           <PriceRange min={draft.priceMin} max={draft.priceMax} onChange={(priceMin, priceMax) => setDraft({ ...draft, priceMin, priceMax })} />
@@ -214,13 +238,17 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
           </div>
         </div>}
       </div>
-      {panel !== 'sort' && <div className="trh-fpage-foot">
-        {canReset && <button type="button" className="btn btn-line btn-lg" onClick={() => {
+      <div className="trh-fpage-foot">
+        {panel !== 'sort' && canReset && <button type="button" className="btn btn-line btn-lg" onClick={() => {
           dialog.current?.querySelector<HTMLButtonElement>('.trh-fpage-head button')?.focus();
           setDraft(section ? { ...draft, ...section.reset } : emptyFilters);
         }}>Сбросить</button>}
-        <button type="button" className="btn btn-primary btn-lg" disabled={!valid} onClick={() => { onApply(draft); setPanel(null); }}>Показать</button>
-      </div>}
+        <button type="button" className="btn btn-primary btn-lg" disabled={panel !== 'sort' && !valid} onClick={() => {
+          if (panel === 'sort') onSort(draftSort);
+          else onApply(draft);
+          setPanel(null);
+        }}>Показать</button>
+      </div>
     </dialog>
   );
   return (

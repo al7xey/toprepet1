@@ -65,19 +65,56 @@ test('фильтры сохраняют черновик только по кн�
   await expect(page.getByRole('searchbox')).toHaveValue('Анна');
 });
 
-test('сортировка: выбранное значение озвучивается, фокус возвращается после выбора и Escape', async ({ page }) => {
+test('сортировка: серый переключатель перетаскивается, фокус возвращается после применения и Escape', async ({ page }) => {
   await page.goto('/teachers');
   const trigger = page.locator('button[title="Сортировка"]');
   await trigger.click();
-  await page.getByRole('button', { name: 'Сначала дешевле', exact: true }).click();
+  const panel = page.getByRole('dialog', { name: 'Сортировка' });
+  const selected = panel.getByRole('tab', { name: 'По умолчанию', exact: true });
+  const bounds = (await selected.boundingBox())!;
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 45, y, { steps: 6 });
+  await expect(panel.locator('.trk-seg')).toHaveClass(/is-dragging/);
+  await page.mouse.up();
+  const cheaper = panel.getByRole('tab', { name: 'Дешевле', exact: true });
+  await expect(cheaper).toHaveAttribute('aria-selected', 'true');
+  await expect(page).not.toHaveURL(/sort=price_asc/);
+  await panel.getByRole('button', { name: 'Показать', exact: true }).click();
   await expect(page).toHaveURL(/sort=price_asc/);
   await expect(trigger).toBeFocused();
   await expect(trigger).toHaveAttribute('aria-label', 'Сортировка: Сначала дешевле');
   await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: 'Сначала дороже', exact: true }).focus();
+  await cheaper.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(panel.getByRole('tab', { name: 'Дороже', exact: true })).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
-  await expect(page.getByRole('dialog', { name: 'Сортировка' })).toHaveCount(0);
+  await expect(panel).toHaveCount(0);
+  await expect(page).toHaveURL(/sort=price_asc/);
+});
+
+test('нижняя панель закрывается движением вниз за ручку', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/teachers');
+  const trigger = page.getByRole('button', { name: 'Цена', exact: true });
+  await trigger.click();
+  const panel = page.getByRole('dialog', { name: 'Цена', exact: true });
+  const close = panel.getByRole('button', { name: 'Закрыть', exact: true });
+  await expect(close).toHaveCSS('outline-style', 'none');
+  const head = panel.locator('.trh-fpage-head');
+  const bounds = (await head.boundingBox())!;
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + 10;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 85, { steps: 8 });
+  await expect(panel).toHaveCSS('translate', '0px 85px');
+  await page.mouse.up();
+  await expect(panel).toHaveCount(0);
+  await expect(trigger).toBeFocused();
 });
 
 test('быстрые фильтры открывают свои разделы, а панель прокручивается целиком', async ({ page }) => {
@@ -96,14 +133,14 @@ test('быстрые фильтры открывают свои разделы, 
   await expect(card.locator('.tutor-card-review-label')).toHaveText('1 отзыв');
   await expect(card.locator('.trh-tutor-name')).toHaveCSS('font-weight', '500');
   const panel = card.locator('.tutor-card-info');
-  const radius = await panel.evaluate((node) => getComputedStyle(node).borderBottomLeftRadius);
-  await expect(panel).toHaveCSS('border-top-left-radius', radius);
-  await expect(panel).toHaveCSS('border-top-right-radius', radius);
-  await expect(panel).toHaveCSS('border-bottom-right-radius', radius);
+  await expect(panel).toHaveCSS('border-top-left-radius', '20px');
+  await expect(panel).toHaveCSS('border-top-right-radius', '20px');
+  await expect(panel).toHaveCSS('border-bottom-left-radius', '32px');
+  await expect(panel).toHaveCSS('border-bottom-right-radius', '32px');
   const [photoBounds, panelBounds] = await Promise.all([card.locator('.tutor-card-photo img').boundingBox(), panel.boundingBox()]);
   expect(Math.abs(photoBounds!.x - bounds!.x)).toBeLessThan(1);
   expect(Math.abs(photoBounds!.width - bounds!.width)).toBeLessThan(1);
-  expect(photoBounds!.y + photoBounds!.height - panelBounds!.y).toBeGreaterThanOrEqual(parseFloat(radius) - 0.5);
+  expect(photoBounds!.y + photoBounds!.height - panelBounds!.y).toBeGreaterThanOrEqual(19.5);
   await expect(card.locator('.tutor-card-info')).toHaveCSS('border-top-width', '1px');
   await expect(card.locator('.tutor-card-subject strong').first()).toHaveCSS('font-weight', '750');
   const newCard = page.locator('.tutor-card').filter({ hasText: 'Новый репетитор' }).first();
