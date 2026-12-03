@@ -87,7 +87,7 @@ test('длинные данные анкеты не создают горизо�
           && reviewsBox.bottom <= cardBox.bottom
           && (priceBox.bottom <= reviewsBox.top || reviewsBox.right <= priceBox.left),
         priceFits: priceBox.right <= cardBox.right && priceBox.bottom <= cardBox.bottom
-          && (nameBox.right <= priceBox.left || nameBox.bottom <= priceBox.top),
+          && (nameBox.right <= priceBox.left || nameBox.bottom <= priceBox.top || priceBox.bottom <= nameBox.top),
       };
     });
     expect(layout).toEqual({ nameWraps: true, nameFits: true, reviewsFit: true, priceFits: true });
@@ -121,14 +121,20 @@ test('градиент карточки меняется с фотографие
 
   await setPhoto('#266ce0');
   await expect.poll(tint).toBe('rgb(38 108 224)');
-  await expect(subject).toHaveCSS('color', 'rgb(232, 235, 240)');
+  await expect(subject).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(card).toHaveCSS('background-color', 'rgb(38, 108, 224)');
+
+  await setPhoto('#fff');
+  await expect.poll(tint).toBe('rgb(255 255 255)');
+  await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(subject).toHaveCSS('color', 'rgb(8, 8, 8)');
 
   await setPhoto('#eac7a5', '#12131a');
   await expect.poll(async () => {
     const [red, green, blue] = ((await tint()).match(/\d+/g) ?? []).map(Number);
     return red > 175 && green > 145 && blue > 110 && red > green && green > blue;
   }).toBe(true);
-  await expect(subject).toHaveCSS('color', 'rgb(232, 235, 240)');
+  await expect(subject).toHaveCSS('color', 'rgb(8, 8, 8)');
 
   await photo.evaluate((img: HTMLImageElement) => { img.src = 'data:image/png;base64,invalid'; });
   await expect(photo).toHaveCount(0);

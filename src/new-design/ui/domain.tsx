@@ -30,8 +30,8 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick
         ) : <Icon name="user" size={32} />}
       </span>
       <span className="tutor-card-info">
-        <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
         <span className="tutor-card-subject" title={subject}>{subject}</span>
+        <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
         <span className="trh-price" aria-label={`От ${rub(tutor.studentPrice)} за урок`}><span>от</span> {rub(tutor.studentPrice)}</span>
         <span className="trh-card-reviews">
           {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={13} />{rating}</span>}

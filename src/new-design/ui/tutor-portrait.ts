@@ -33,7 +33,17 @@ function readPortraitTint(image: HTMLImageElement): CSSProperties | undefined {
     }
     if (!totalWeight) return;
     const edge = channels.map((channel) => Math.round(channel / totalWeight));
-    return { '--portrait-tint': `rgb(${edge.join(' ')})` } as CSSProperties;
+    const linear = edge.map((channel) => {
+      const srgb = channel / 255;
+      return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+    });
+    const luminance = linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+    const light = luminance >= 0.184;
+    return {
+      '--portrait-tint': `rgb(${edge.join(' ')})`,
+      '--portrait-ink': light ? '#080808' : '#fff',
+      '--portrait-base': light ? 'color-mix(in srgb, var(--portrait-tint) 88%, white)' : 'var(--portrait-tint)',
+    } as CSSProperties;
   } catch {
     // A cross-origin image might display normally but block canvas access.
     return undefined;

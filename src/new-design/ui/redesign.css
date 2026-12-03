@@ -794,18 +794,19 @@
 }
 .tr .tc.s.tutor-card {
   display: grid;
-  --portrait-tint: #928676;
-  --portrait-panel: color-mix(in srgb, var(--portrait-tint) 34%, #151923);
-  --portrait-base: color-mix(in srgb, var(--portrait-tint) 22%, #151923);
-  --portrait-muted: #e8ebf0;
+  --portrait-tint: #f0f2f5;
+  --portrait-panel: var(--portrait-tint);
+  --portrait-base: color-mix(in srgb, var(--portrait-tint) 88%, white);
+  --portrait-ink: #080808;
+  --portrait-muted: var(--portrait-ink);
   border-radius: clamp(20px, 5vw, 30px);
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(76px, 1fr) auto;
   aspect-ratio: auto;
   container-type: inline-size;
   background: var(--portrait-panel);
-  box-shadow: 0 8px 20px rgb(32 40 56 / 16%);
-  color: #fff;
+  box-shadow: 0 4px 14px rgb(32 40 56 / 12%);
+  color: var(--portrait-ink);
   text-decoration: none;
 }
 @media (max-width: 360px) {
@@ -855,7 +856,7 @@
   grid-area: 2 / 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content;
-  grid-template-areas: "name price" "subject subject" "reviews reviews";
+  grid-template-areas: "subject price" "name name" "reviews reviews";
   align-items: center;
   gap: 5px 8px;
   min-width: 0;
@@ -867,17 +868,17 @@
   min-width: 0;
   overflow: hidden;
   color: var(--portrait-muted);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: clamp(14px, 7cqi, 19px);
+  font-weight: 750;
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .tr .tutor-card .trh-tutor-name {
   grid-area: name;
-  color: #fff;
-  font-size: clamp(15px, 8cqi, 23px);
-  font-weight: 750;
+  color: var(--portrait-ink);
+  font-size: clamp(13px, 6cqi, 16px);
+  font-weight: 600;
   line-height: 1.28;
   overflow-wrap: anywhere;
 }
@@ -904,7 +905,7 @@
   gap: 5px;
   min-height: 16px;
   min-width: 0;
-  color: #fff;
+  color: var(--portrait-ink);
   font-size: 12px;
   line-height: 16px;
 }
@@ -915,19 +916,19 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tr .tutor-card-new { padding-inline: 7px; border-radius: var(--r-pill); color: #fff; background: rgb(255 255 255 / 14%); font-size: 11px; font-weight: 650; }
+.tr .tutor-card-new { padding-inline: 7px; border-radius: var(--r-pill); color: var(--portrait-ink); background: color-mix(in srgb, var(--portrait-ink) 12%, transparent); font-size: 11px; font-weight: 650; }
 .tr .tutor-card .rt { display: inline-flex; flex: none; align-items: center; gap: 3px; font-weight: 600; }
 .tr .tutor-card .rt .i { --icon-ink: var(--accent); }
 @container (max-width: 218px) {
   .tr .tutor-card-info {
-    grid-template-areas: "name name" "subject subject" "reviews price";
+    grid-template-areas: "subject subject" "name name" "reviews price";
     gap: 4px 4px;
     padding-inline: 11px;
   }
 }
 @container (max-width: 150px) {
   .tr .tutor-card-info { padding: 1px 9px 10px; }
-  .tr .tutor-card-subject { font-size: 12px; }
+  .tr .tutor-card-subject { font-size: 14px; }
   .tr .tutor-card .trh-price { padding-inline: 6px; font-size: 12px; }
 }
 @media (hover: hover) {

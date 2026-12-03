@@ -158,7 +158,7 @@ test('быстрые фильтры открывают свои разделы, 
   expect(Math.abs(bounds!.height - bounds!.width * 4 / 3)).toBeLessThan(1);
   await expect(card.locator('.rt .i path')).toHaveCSS('fill', 'rgb(242, 106, 46)');
   await expect(card.locator('.tutor-card-review-label')).toHaveText('1 отзыв');
-  await expect(card.locator('.trh-tutor-name')).toHaveCSS('font-weight', '750');
+  await expect(card.locator('.trh-tutor-name')).toHaveCSS('font-weight', '600');
   const info = card.locator('.tutor-card-info');
   await expect(info).toHaveCSS('background-image', /^linear-gradient/);
   const [photoBounds, infoBounds] = await Promise.all([
@@ -178,7 +178,7 @@ test('быстрые фильтры открывают свои разделы, 
   await expect(page.locator('.trh-grid')).toHaveCSS('gap', '8px');
   await expect(card.locator('.tutor-card-subject')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   const [subject, name] = await Promise.all(['.tutor-card-subject', '.trh-tutor-name'].map((selector) => card.locator(selector).boundingBox()));
-  expect(name!.y + name!.height).toBeLessThan(subject!.y);
+  expect(subject!.y + subject!.height).toBeLessThan(name!.y);
 
   await bar.getByRole('button', { name: 'Цена', exact: true }).click();
   const price = page.getByRole('dialog', { name: 'Цена', exact: true });
