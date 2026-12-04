@@ -20,7 +20,7 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Tuto
     ? tutor.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
     : null;
   const subjects = tutor.subjects.filter((subject) => subject.trim()).map((subject) => subject.trim());
-  const subjectLine = [...new Set(subjects.length ? subjects : tutor.cardSubjects.split(' / ').filter(Boolean))].join(', ');
+  const cardSubjects = [...new Set(subjects.length ? subjects : tutor.cardSubjects.split(' / ').filter(Boolean))];
   const { imageRef, failed, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
 
   return (
@@ -31,11 +31,12 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Tuto
         ) : <Icon name="user" size={24} />}
       </span>
       <span className="tutor-card-info">
-        {subjectLine && <span className="tutor-card-subject">{subjectLine}</span>}
+        {cardSubjects.length > 0 && <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}</span>}
         <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
         {tutor.experience && <span className="tutor-card-detail">Опыт {tutor.experience.toLocaleLowerCase('ru-RU')}</span>}
         {tutor.introMinutes > 0 && <span className="tutor-card-intro"><Icon name="gift" size={14} />Бесплатное знакомство</span>}
       </span>
+      {tutor.intro?.trim() && <span className="tutor-card-description">{tutor.intro}</span>}
       <span className="tutor-card-footer">
         <span className="trh-card-reviews">
           {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={13} />{rating}</span>}

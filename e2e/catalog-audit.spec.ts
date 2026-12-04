@@ -70,7 +70,7 @@ test('длинные данные анкеты не создают горизо�
     const name = card.locator('.trh-tutor-name');
     await expect(card.locator('.trh-card-reviews .rt')).toHaveText('4,9');
     await expect(name).toHaveAttribute('title', 'А'.repeat(100));
-    await expect(card.locator('.tutor-card-subject')).toHaveText(`Английский, История, Основы сравнительно-исторического языкознания, Информатика, ${'Б'.repeat(55)}`);
+    await expect(card.locator('.tutor-card-subject-tag')).toHaveText(['Английский', 'История', 'Основы сравнительно-исторического языкознания', 'Информатика', 'Б'.repeat(55)]);
     const layout = await card.evaluate((element) => {
       const name = element.querySelector<HTMLElement>('.trh-tutor-name')!;
       const subject = element.querySelector<HTMLElement>('.tutor-card-subject')!;
