@@ -138,29 +138,42 @@
   /* Левое меню: равные отступы, подписи целиком. */
   .tr.tr.tr .trk-sidebar { gap: 28px; padding: 12px 14px 12px 6px; }
   .tr.tr.tr .trk-app { grid-template-columns: 244px minmax(0, 1fr); }
-  /* Подписи пунктов не обрезаются многоточием. */
   .tr.tr.tr .trk-sidebar-link span { overflow: visible; text-overflow: clip; white-space: normal; line-height: 1.25; }
   .tr.tr .trk-sidebar > .logo { padding-inline: 14px; margin-bottom: 6px; }
   .tr.tr .trk-sidebar-nav { margin-inline: 0; }
   .tr.tr .trk-sidebar-link { padding-inline: 14px; }
 
+  /* Одинаковое положение и размер заголовка на всех страницах: чуть выше и меньше. */
+  .tr.tr.tr .trh-h1 { font-size: 28px; line-height: 1.2; }
+  .tr.tr.tr .trk-app .trh-h1 { min-height: 44px; }
+  .tr.tr.tr .trk-app-hdr { height: 52px; min-height: 52px; }
+  .tr.tr.tr .trk-app .trh-main { padding-top: 0; }
+  .tr.tr.tr .trh-page.trh-tight { gap: 24px; }
+  /* Каталог для гостя не отличается от остальных страниц отступом и высотой шапки. */
+  .tr.tr.tr .trh-page:has(.trh-tools):not(.trk-app) { padding-top: 16px; }
+  .tr.tr.tr .trh-page:has(.trh-tools):not(.trk-app) .trh-public-nav > .hdr { min-height: 68px; }
+
+  /* Значки непрочитанного как в соцсетях: маленькая точка на самом значке, без числа и без покачивания.
+     Дубль в левом меню убран: «Сообщения» и так показаны точкой в шапке. */
+  .tr.tr.tr .trk-side-dot { display: none; }
+  .tr.tr.tr .trk-hdr-ic .trk-badge:empty { top: 9px; right: 10px; width: 8px; height: 8px; min-width: 8px; padding: 0; box-shadow: 0 0 0 2px #fff; animation: none; }
+  .tr.tr.tr .trk-iconbtn:has(.trk-badge) .i-bell { animation: none; }
+
+  /* Уведомления: иконка по центру строки, читаемый текст, время в той же строке справа. */
+  .tr.tr .trk-note-row { align-items: center; gap: 16px; padding: 4px 4px; }
+  .tr.tr .trk-note-ic { width: 44px; height: 44px; border-radius: 50%; }
+  .tr.tr .trk-note-ic .i { width: 22px; height: 22px; }
+  .tr.tr .trk-note-row .trk-note-text b { font-size: 16px; }
+  .tr.tr .trk-note-row .trk-note-text span { font-size: 15px; }
+  .tr.tr .trk-note-row .trk-note-text small { font-size: 13px; }
+
   /* Вкладки и кнопка действия в одной строке. */
   .tr.tr .trk-tabs-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .tr.tr .trk-tabs-row > .btn { flex: none; }
 
-  /* Профиль: только данные и короткая статистика. */
+  /* Профиль: данные и короткая статистика. */
   .tr.tr .trk-profile-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-  .tr.tr .trk-profile-stat {
-    display: grid;
-    justify-items: start;
-    gap: 6px;
-    padding: 22px;
-    border-radius: 28px;
-    background: #fff;
-    box-shadow: inset 0 0 0 1px var(--line);
-    transition: translate .3s var(--dk-spring), box-shadow .3s var(--dk-ease);
-  }
-  .tr.tr .trk-profile-stat:hover { translate: 0 -3px; box-shadow: inset 0 0 0 1px #d6d9de, var(--dk-shadow); }
+  .tr.tr .trk-profile-stat { display: grid; justify-items: start; gap: 6px; padding: 22px; border-radius: 28px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
   .tr.tr .trk-profile-stat b { font-size: 32px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
   .tr.tr .trk-profile-stat-ic { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 6px; border-radius: 16px; background: var(--accent-soft); }
   .tr.tr .trk-profile-stat-ic .i { width: 22px; height: 22px; --icon-ink: var(--accent); color: var(--accent); }
@@ -177,19 +190,12 @@
   /* «Назад» слева, «Поделиться» справа — не рядом. */
   .tr.tr .trh-pf-backwrap { justify-content: space-between; }
   .tr.tr .trh-pf-top .trh-pf-photo { border-radius: 36px; overflow: hidden; }
-  .tr.tr .trh-pf-top .trh-pf-photo img { transition: scale .6s var(--dk-ease); }
-  .tr.tr .trh-pf-top .trh-pf-photo:hover img { scale: 1.03; }
   /* Кнопки записи не растягиваются на всю ширину экрана. */
   .tr.tr.tr .trh-pf-actions { display: flex; flex-wrap: wrap; gap: 12px; }
   .tr.tr.tr .trh-pf-actions > .btn { flex: 0 1 auto; width: auto; }
 }
 @media (761px <= width <= 1080px) {
-  .tr.tr .trh-pf-details > .trh-pf-scheduling {
-    max-width: 640px;
-    padding: 24px;
-    border-radius: 32px;
-    box-shadow: inset 0 0 0 1.5px var(--line);
-  }
+  .tr.tr .trh-pf-details > .trh-pf-scheduling { max-width: 640px; padding: 24px; border-radius: 32px; box-shadow: inset 0 0 0 1.5px var(--line); }
 }
 @media (min-width: 1081px) {
   /* В липкой колонке кнопки идут столбиком одинаковой ширины. */
@@ -199,226 +205,134 @@
 
 /* ---------- Home page, desktop ---------- */
 @media (min-width: 761px) {
-  /* How it works: four cards in a row with a connecting line */
-  .tr.tr .p-home-steps .trh-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; counter-reset: none; }
-  .tr.tr .p-home-steps .trh-steps > li {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    justify-items: start;
-    gap: 16px;
-    padding: 24px;
-    border: 1px solid var(--line);
-    border-radius: 32px;
-    background: #fff;
-    transition: translate .35s var(--dk-spring), box-shadow .35s var(--dk-ease);
-  }
-  .tr.tr .p-home-steps .trh-steps > li:hover { translate: 0 -4px; box-shadow: var(--dk-shadow); }
-  .tr.tr .p-home-steps .trh-steps > li::before { display: none; }
-  .tr.tr .p-home-steps .trh-steps > li:not(:last-child)::after {
+  /* «Познакомьтесь до первого занятия»: цепочка из трёх шагов со связующей линией. */
+  .tr.tr .trh-intro-road { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; position: relative; margin: 4px 0 8px; }
+  .tr.tr .trh-intro-road .p-home-intro-step { position: relative; align-items: flex-start; gap: 16px; }
+  .tr.tr .trh-intro-road .p-home-intro-step:not(:last-child)::after {
     content: '';
     position: absolute;
-    top: 47px;
-    right: -21px;
-    width: 22px;
-    height: 2px;
-    background: var(--line);
+    top: 26px;
+    left: 68px;
+    right: -20px;
+    border-top: 2px dashed var(--line);
   }
-  .tr.tr .p-home-steps .trh-steps > li > i { position: static; width: 46px; height: 46px; font-size: 18px; }
-  .tr.tr .p-home-steps .trh-steps h3 { font-size: 19px; }
+  .tr.tr .trh-intro-road .ic-sq { flex: none; width: 52px; height: 52px; border-radius: 18px; position: relative; z-index: 1; }
+  .tr.tr .trh-intro-road .p-home-intro-step[data-tone="accent"] .ic-sq { background: var(--accent-soft); --icon-ink: var(--accent); color: var(--accent); }
+  .tr.tr .trh-intro-road .p-home-intro-step[data-tone="ink"] .ic-sq { background: rgb(32 40 56 / 8%); --icon-ink: var(--ink); color: var(--ink); }
+  .tr.tr .trh-intro-road .p-home-intro-step[data-tone="ok"] .ic-sq { background: var(--ok-soft); --icon-ink: var(--ok); color: var(--ok); }
 
-  /* Intro call: illustration on the left, road map on the right */
-  .tr.tr .trh-intro {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: 'art head' 'art lead' 'art road' 'art btn';
-    grid-template-rows: auto auto auto 1fr;
-    align-items: start;
-    column-gap: 56px;
-    row-gap: 18px;
-    padding: 40px;
-    border-radius: 40px;
-    background: #fff;
-    border: 1px solid var(--line);
-  }
-  .tr.tr .trh-intro > .sec-h { grid-area: head; }
-  .tr.tr .trh-intro-lead { grid-area: lead; margin: 0; color: var(--muted); font-size: 17px; line-height: 1.55; }
-  .tr.tr .trh-intro-art { grid-area: art; align-self: center; width: 100%; height: auto; }
-  .tr.tr .trh-intro-road { grid-area: road; position: relative; gap: 22px; margin: 8px 0; }
-  .tr.tr .trh-intro-road::before {
-    content: '';
-    position: absolute;
-    left: 25px;
-    top: 30px;
-    bottom: 30px;
-    border-left: 2px dashed #f5b996;
-  }
-  .tr.tr .trh-intro-road .ic-sq { position: relative; z-index: 1; width: 52px; height: 52px; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); }
-  .tr.tr .trh-intro-road .p-home-intro-step { align-items: center; transition: translate .3s var(--dk-spring); }
-  .tr.tr .trh-intro-road .p-home-intro-step:hover { translate: 6px 0; }
-  .tr.tr .trh-intro > .btn { grid-area: btn; align-self: start; justify-self: start; }
-
-  /* Request: text and points on the left, illustration on the right */
+  /* «Расскажите, какая помощь нужна»: текст слева, рисунок справа. */
   .tr.tr .p-home-request {
-    grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
-    grid-template-areas: 'head art' 'text art' 'points art' 'btn art';
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, .8fr);
+    grid-template-areas: 'head art' 'text art' 'btn art';
+    grid-template-rows: auto auto 1fr;
     justify-items: start;
     align-items: start;
     column-gap: 48px;
-    row-gap: 18px;
-    padding: 48px;
+    row-gap: 16px;
+    padding: 40px 48px;
     text-align: left;
-    border-radius: 40px;
-    background: linear-gradient(135deg, #fff6ef, #ffe9dc);
   }
   .tr.tr .p-home-request > .sec-h { grid-area: head; justify-content: flex-start; }
-  .tr.tr.tr .p-home-request > p { grid-area: text; justify-self: start; max-width: 44ch; margin: 0; font-size: 17px; line-height: 1.55; }
-  .tr.tr.tr .p-home-request > .btn { grid-area: btn; justify-self: start; }
-  .tr.tr .trh-request-points { grid-area: points; display: grid; gap: 12px; margin: 4px 0 8px; padding: 0; list-style: none; }
-  .tr.tr .trh-request-points li { display: flex; align-items: center; gap: 12px; font-weight: 600; }
-  .tr.tr .trh-request-points li::before { content: none; }
-  .tr.tr .trh-request-points .i { flex: none; width: 20px; height: 20px; color: var(--accent); --icon-ink: var(--accent); }
-  .tr.tr .trh-request-art { grid-area: art; align-self: center; width: 100%; height: auto; }
+  .tr.tr.tr .p-home-request > p { grid-area: text; justify-self: start; max-width: 44ch; margin: 0; }
+  .tr.tr.tr .p-home-request > .btn { grid-area: btn; justify-self: start; align-self: start; }
+  .tr.tr .trh-request-art { grid-area: art; align-self: center; justify-self: center; width: min(100%, 380px); height: auto; }
 
-  /* Recruit banner: art, text, button on the right */
+  /* «Вы репетитор?»: рисунок, заголовок и кнопка справа. */
   .tr.tr .trh-recruit {
-    grid-template-columns: 200px minmax(0, 1fr) auto;
-    grid-template-areas: 'art head btn' 'art lead btn';
+    grid-template-columns: 180px minmax(0, 1fr) auto;
+    grid-template-areas: 'art head btn';
     align-items: center;
-    column-gap: 36px;
-    row-gap: 8px;
-    padding: 28px 40px 28px 28px;
-    border-radius: 40px;
+    column-gap: 32px;
+    padding: 24px 36px 24px 24px;
+    border-radius: var(--r-card);
     background: #fdece3;
   }
-  .tr.tr .trh-recruit > .sec-h { grid-area: head; align-self: end; }
-  .tr.tr .trh-recruit-lead { grid-area: lead; align-self: start; margin: 0; color: var(--muted); font-size: 16px; line-height: 1.5; }
-  .tr.tr .trh-recruit-art { grid-area: art; width: 200px; height: auto; }
+  .tr.tr .trh-recruit > .sec-h { grid-area: head; }
+  .tr.tr .trh-recruit-art { grid-area: art; width: 180px; height: auto; }
   .tr.tr .trh-recruit > .btn { grid-area: btn; width: auto; justify-self: end; }
-
-  /* Illustrations float gently */
-  @media (prefers-reduced-motion: no-preference) {
-    .tr.tr :is(.trh-intro-art, .trh-request-art, .trh-recruit-art) { animation: dk-float 7s ease-in-out infinite; }
-  }
-}
-@keyframes dk-float {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -8px; }
 }
 
 @media (min-width: 761px) {
-  /* ---------- Header: search in the middle, «Войти» stays on the right ---------- */
-  /* Шапка — парящая пилюля из «жидкого стекла». */
-  .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) {
-    height: 64px;
-    padding: 0 8px 0 20px;
-    border-radius: 999px;
-    background: rgb(255 255 255 / 64%);
-    backdrop-filter: blur(22px) saturate(180%);
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 95%), inset 0 0 0 1px rgb(32 40 56 / 7%), 0 12px 32px rgb(32 40 56 / 6%);
-  }
-  .tr.tr .trh-public-nav > .hdr > :is(.trh-hsearch, .trh-hsearch-gap) { grid-column: 2; grid-row: 1; justify-self: center; width: min(420px, 100%); }
-  .tr.tr.tr .trh-hsearch .search {
-    min-height: 44px;
-    height: 44px;
-    margin: 0;
-    padding: 0 4px 0 14px;
-    border: 0;
-    border-radius: 999px;
-    background: rgb(32 40 56 / 5%);
-    box-shadow: none;
-    transition: background-color .25s, box-shadow .25s var(--dk-ease);
-  }
-  .tr.tr.tr .trh-hsearch .search:focus-within { background: #fff; box-shadow: inset 0 0 0 1.5px var(--accent), 0 6px 18px rgb(242 106 46 / 12%); }
+  /* ---------- Header: белая, поиск по центру, «Войти» справа ---------- */
+  .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .tr.tr .trh-public-nav > .hdr > :is(.trh-hsearch, .trh-hsearch-gap) { grid-column: 2; grid-row: 1; justify-self: center; width: min(400px, 100%); }
+  /* Поле как поиск каталога: белое, серая обводка. */
+  .tr.tr.tr .trh-hsearch .search { min-height: 44px; height: 44px; margin: 0; padding: 0 14px; background: var(--lg-button, #fff); border: 1px solid var(--line); box-shadow: none; }
+  .tr.tr.tr .trh-hsearch .search:focus-within { border-color: var(--accent); }
   .tr.tr.tr .trh-hsearch .search input { font-size: 15px; }
-  .tr.tr.tr .trh-hsearch .search .i { width: 18px; height: 18px; }
-  /* 19 px жирным — крупный текст по WCAG: белый на оранжевом проходит контраст. */
-  .tr.tr.tr .trh-hsearch .search .btn { min-height: 36px; height: 36px; padding-inline: 16px; font-size: 19px !important; font-weight: 800 !important; }
 
-  /* ---------- Auth: role switch reads icon → text ---------- */
+  /* ---------- Auth: переключатель роли, иконка слева от текста ---------- */
   .tr.tr.tr .trk-auth-card .trk-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .tr.tr.tr .trk-auth-card .trk-seg button { flex-direction: row; justify-content: center; gap: 8px; min-height: 48px; }
   .tr.tr.tr .trk-auth-card .trk-seg button .i { width: 20px; height: 20px; margin: 0; }
 
-  /* ---------- Buttons: gentle grow on hover ---------- */
-  .tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter, .trk-demo-role) {
-    transition: scale .28s var(--dk-pop), box-shadow .25s var(--dk-ease), background-color .25s, color .2s;
-  }
-  .tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter):not(:disabled):hover { scale: 1.04; }
-  .tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter):not(:disabled):active { scale: .97; transition-duration: .12s; }
-  .tr.tr .btn.btn-lg:not(:disabled):hover { scale: 1.025; }
-  .tr.tr .btn-primary:not(:disabled):hover { box-shadow: 0 10px 24px rgb(242 106 46 / 26%); }
+  /* ---------- Кнопки: едва заметный отклик на наведение, без свечения ---------- */
+  .tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter) { transition: scale .2s var(--dk-ease), box-shadow .2s var(--dk-ease), background-color .2s, color .2s; }
+  .tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter):not(:disabled):hover { scale: 1.012; }
+  .tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter):not(:disabled):active { scale: .985; }
 
-  /* ---------- Filters dialog: compact centred card ---------- */
-  .tr.tr .trh-fpage[open] {
-    height: auto;
-    max-height: min(760px, calc(100vh - 64px));
-    animation: dk-dialog-in .38s var(--dk-spring) backwards;
+  /* ---------- Карточка преподавателя: горизонтальная, цена справа ---------- */
+  .tr.tr .trh-sec > .tcg.trh-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .tr.tr .tc.s.tutor-card {
+    grid-template-columns: 112px minmax(0, 1fr) auto;
+    grid-template-areas: 'photo info price' 'photo desc price' 'photo facts price';
+    align-items: start;
+    gap: 8px 24px;
+    min-height: 0;
+    padding: 20px 24px 20px 20px;
+    border-radius: 32px;
   }
+  .tr.tr .tutor-card .tutor-card-photo { grid-area: photo; width: 112px; border-radius: 26px; }
+  .tr.tr .tutor-card-info { grid-area: info; }
+  .tr.tr .tutor-card .trh-tutor-name { order: 2; margin-top: 4px; font-size: 16px; font-weight: 650; }
+  .tr.tr .tutor-card-description { grid-area: desc; grid-column: auto; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 15px; }
+  .tr.tr .tutor-card-facts { grid-area: facts; grid-column: auto; gap: 8px; margin-top: 4px; }
+  .tr.tr :is(.tutor-card-detail, .tutor-card-intro) { padding: 5px 12px; font-size: 13px; font-weight: 600; }
+  .tr.tr .tutor-card-detail { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+  .tr.tr .tutor-card-footer {
+    grid-area: price;
+    grid-column: auto;
+    display: grid;
+    grid-template-columns: none;
+    justify-items: end;
+    align-self: stretch;
+    align-content: space-between;
+    gap: 10px;
+    min-width: 132px;
+    padding-left: 22px;
+    border-left: 1px solid var(--line);
+  }
+  .tr.tr .tutor-card .trh-price { order: -1; justify-items: end; padding: 0; background: transparent; font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+  .tr.tr .tutor-card .trh-price > span { font-size: 13px; }
+  .tr.tr .tutor-card .trh-card-reviews { justify-items: end; padding: 0; background: transparent; }
+  .tr.tr .tutor-card--compact { grid-template-columns: 64px minmax(0, 1fr); grid-template-areas: 'photo info' 'photo price'; }
+  .tr.tr .tutor-card--compact .tutor-card-photo { width: 64px; border-radius: 20px; }
+  .tr.tr .tutor-card--compact .tutor-card-footer { border: 0; padding: 0; justify-items: start; min-width: 0; }
+
+  /* ---------- Окно фильтров: компактная карточка по центру ---------- */
+  .tr.tr .trh-fpage[open] { height: auto; max-height: min(760px, calc(100vh - 64px)); }
   .tr.tr .trh-fpage .trh-fpage-body { flex: 0 1 auto; }
 }
 
-/* transform, а не translate: свайп панели пишет translate в style и не должен конфликтовать с анимацией. */
-@keyframes dk-dialog-in {
-  from { opacity: 0; transform: translateY(18px) scale(.97); }
-  to { opacity: 1; transform: none; }
-}
+/* ---------- Предметы в карточке — отдельные окошки на всех экранах ---------- */
+.tr.tr .tutor-card-subject-tag { background: #fff; box-shadow: inset 0 0 0 1px var(--line); padding: 4px 12px; font-size: 14px; font-weight: 700; }
+.tr.tr .tutor-card-subject-tag + .tutor-card-subject-tag::before { content: none; }
 
-/* Без движения: убираем анимации и рост при наведении, но не трогаем translate — им двигают панели жестом. */
+/* ---------- Календарь: выбранный день мягко «щёлкает» (Jelly slider / Tab pill) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .tr .trk-month-day.on, .tr .trk-slots .date.sel { animation: dk-select .32s var(--dk-pop); }
+}
+@keyframes dk-select { 0% { scale: .94; } 60% { scale: 1.05; } 100% { scale: 1; } }
+
+/* ---------- Переключатели: выбранный вариант в сортировке — яркая оранжевая обводка ---------- */
+.tr.tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill,
+.tr.tr.tr .trh-fpage .trk-seg.vertical:not(.has-pill) button.on { background: #fff; box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* Без движения: никакого роста при наведении. */
 @media (prefers-reduced-motion: reduce) {
   .tr.tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter):not(:disabled):is(:hover, :active) { scale: none; }
-  .tr.tr :is(.tc.s.tutor-card, .trk-lesson, .trk-request, .trk-profile-stat, .p-home-steps .trh-steps > li):hover { translate: none; }
 }
 
-/* ---------- Hero trust chips: liquid glass, appear one by one ---------- */
-@media (min-width: 761px) {
-  .tr.tr .trh-hero-trust { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 0; padding: 0; list-style: none; }
-  .tr.tr .trh-hero-trust li {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 14px 8px 10px;
-    border-radius: 999px;
-    background: rgb(255 255 255 / 60%);
-    backdrop-filter: blur(14px) saturate(170%);
-    -webkit-backdrop-filter: blur(14px) saturate(170%);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 90%), inset 0 0 0 1px rgb(32 40 56 / 8%);
-    color: var(--ink);
-    font-size: 14px;
-    font-weight: 650;
-  }
-  .tr.tr .trh-hero-trust li::before { content: none; }
-  .tr.tr .trh-hero-trust .i { --icon-ink: var(--accent); color: var(--accent); }
-  @media (prefers-reduced-motion: no-preference) {
-    .tr.tr .trh-hero-trust li { animation: dk-rise .6s var(--dk-spring) both; }
-    .tr.tr .trh-hero-trust li:nth-child(1) { animation-delay: .35s; }
-    .tr.tr .trh-hero-trust li:nth-child(2) { animation-delay: .45s; }
-    .tr.tr .trh-hero-trust li:nth-child(3) { animation-delay: .55s; }
-    .tr.tr .trk-profile-stat { animation: dk-rise .55s var(--dk-spring) backwards; }
-    .tr.tr .trk-profile-stat:nth-child(2) { animation-delay: .07s; }
-    .tr.tr .trk-profile-stat:nth-child(3) { animation-delay: .14s; }
-  }
-}
-
-/* ---------- Lists in the account: one card language, gentle lift ---------- */
-@media (min-width: 761px) {
-  .tr.tr :is(.trk-lesson, .trk-request, .trk-navrow) {
-    border-radius: 28px;
-    transition: translate .4s var(--dk-spring), box-shadow .4s var(--dk-ease), border-color .25s;
-  }
-  .tr.tr .trk-lesson { padding: 18px 22px; }
-  .tr.tr .trk-lesson .lesson-when b { font-size: 18px; }
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .tr.tr :is(.trk-lesson, .trk-request):hover { translate: 0 -3px; box-shadow: 0 16px 36px rgb(32 40 56 / 8%); }
-    .tr.tr .trk-navrow:hover { translate: 4px 0; }
-  }
-  /* Каскадное появление списков */
-  @media (prefers-reduced-motion: no-preference) {
-    .tr.tr :is(.trk-list, .lessons, .trk-lessons) > :is(.trk-lesson, .trk-request) { animation: dk-rise .5s var(--dk-spring) backwards; }
-    .tr.tr :is(.trk-list, .lessons, .trk-lessons) > :nth-child(2) { animation-delay: .05s; }
-    .tr.tr :is(.trk-list, .lessons, .trk-lessons) > :nth-child(3) { animation-delay: .1s; }
-    .tr.tr :is(.trk-list, .lessons, .trk-lessons) > :nth-child(n+4) { animation-delay: .15s; }
-  }
-}
+/* Нет задержки двойного касания на кнопках и ссылках; жесты переключателей остаются на своих правилах. */
+.tr :is(.btn, .chipf, .opt, .trk-iconbtn, a.tc) { touch-action: manipulation; }

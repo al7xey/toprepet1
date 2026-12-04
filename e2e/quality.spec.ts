@@ -97,12 +97,12 @@ test.describe('качество: доступность и вёрстка', () =
     });
   }
 
-  test('размеры заголовков: 34/24 у страницы, 26/23 у раздела', async ({ page }) => {
+  test('размеры заголовков: 28/24 у страницы, 26/23 у раздела', async ({ page }) => {
     const phone = isPhone(page);
     for (const url of ['/teachers/', '/help/', '/legal/terms/', '/login']) {
       await page.goto(url);
       const h1 = await page.locator('h1').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-      expect(h1, `${url} h1`).toBe(phone ? 24 : 34);
+      expect(h1, `${url} h1`).toBe(phone ? 24 : 28);
     }
     await page.goto('/help/');
     const h2 = await page.locator('h2.trh-h2').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));

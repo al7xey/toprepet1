@@ -28,11 +28,6 @@ export default function HomePage() {
             {canRequest && <Button to="/me/requests/new" size="lg" className="trh-cta">Создать заявку</Button>}
             <Button to="/teachers" variant={canRequest ? "line" : "primary"} size="lg">Найти репетитора</Button>
           </div>
-          <ul className="trh-dk-only trh-hero-trust" aria-label="Почему TopRepet">
-            <li><Icon name="shield" size={18} />Документы проверены</li>
-            <li><Icon name="gift" size={18} />Знакомство бесплатно</li>
-            <li><Icon name="card" size={18} />Возврат, если урок не состоялся</li>
-          </ul>
         </div>
         <div className="trh-hero-media">
           <img src={publicAssetPath('/images/hero-slide-3-1200.webp')} srcSet={publicAssetSrcSet('/images/hero-slide-3-640.webp 640w, /images/hero-slide-3-1200.webp 1200w')} sizes="(min-width:1440px) 640px, (min-width:761px) 46vw, calc(100vw - 32px)" alt="Ученица занимается за ноутбуком" width={1200} height={900} fetchPriority="high" />
@@ -52,11 +47,9 @@ export default function HomePage() {
       </Section>
 
       <Section title="Познакомьтесь до первого занятия" className="trh-intro" reveal={false}>
-        <p className="trh-dk-only trh-intro-lead">20 минут по видеосвязи, бесплатно. Поймёте, подходит ли вам репетитор, ещё до оплаты.</p>
-        <img className="trh-dk-only trh-intro-art" src={publicAssetPath('/images/intro-call.svg')} alt="" width={560} height={440} loading="lazy" decoding="async" />
         <ol className="g16 trh-intro-road">
-          {([['target', 'Определим цель', 'Разберёмся, с чем нужна помощь.'], ['cal', 'Согласуем формат', 'Обсудим график и удобный темп.'], ['route', 'Составим план', 'Определим, с чего начать занятия.']] as const).map(([icon, title, text]) => (
-            <li key={title} className="fr p-home-intro-step">
+          {([['target', 'Определим цель', 'Разберёмся, с чем нужна помощь.', 'accent'], ['cal', 'Согласуем формат', 'Обсудим график и удобный темп.', 'ink'], ['route', 'Составим план', 'Определим, с чего начать занятия.', 'ok']] as const).map(([icon, title, text, tone]) => (
+            <li key={title} className="fr p-home-intro-step" data-tone={tone}>
               <span className="ic-sq"><Icon name={icon} /></span>
               <div className="g4"><b className="u-fs18">{title}</b><span className="muted">{text}</span></div>
             </li>
@@ -86,11 +79,6 @@ export default function HomePage() {
       {canRequest && (
         <Section title="Расскажите, какая помощь нужна" className="p-home-request">
           <p>Подходящие репетиторы откликнутся на вашу заявку и предложат время и стоимость занятий.</p>
-          <ul className="trh-dk-only trh-request-points">
-            <li><Icon name="check" size={18} />Заявка бесплатная и занимает пару минут</li>
-            <li><Icon name="check" size={18} />Отклики приходят в чат с ценой и временем</li>
-            <li><Icon name="check" size={18} />Выбираете сами, без обязательств</li>
-          </ul>
           <Button to="/me/requests/new" size="lg">Создать заявку</Button>
           <img className="trh-dk-only trh-request-art" src={publicAssetPath('/images/request-offers.svg')} alt="" width={520} height={400} loading="lazy" decoding="async" />
         </Section>
@@ -102,7 +90,6 @@ export default function HomePage() {
 
       <Section title="Вы репетитор? Найдём для вас учеников" className="trh-recruit" reveal>
         <img className="trh-dk-only trh-recruit-art" src={publicAssetPath('/images/recruit-tutor.svg')} alt="" width={360} height={260} loading="lazy" decoding="async" />
-        <p className="trh-dk-only trh-recruit-lead">Заявки учеников по вашим предметам, удобное расписание и выплаты после каждого занятия.</p>
         <Button to="/for-repetitor/" size="lg" block>Стать топ-репетом</Button>
       </Section>
     </PublicLayout>

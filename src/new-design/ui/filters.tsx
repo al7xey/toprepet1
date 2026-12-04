@@ -296,7 +296,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         onPointerDown={(event) => {
           if (panel === 'all' || !matchMedia('(max-width: 760px)').matches || !event.isPrimary || event.button !== 0 || (event.target as Element).closest('button')) return;
           swipe.current = { pointerId: event.pointerId, top: event.clientY };
-          event.currentTarget.setPointerCapture(event.pointerId);
+          try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* указатель уже отпущен */ }
         }}
         onPointerMove={(event) => {
           const start = swipe.current;

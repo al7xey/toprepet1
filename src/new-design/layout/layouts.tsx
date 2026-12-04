@@ -128,7 +128,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
     if (!cells.length) return;
     const active = { id: e.pointerId, x: e.clientX, offset: 0, moved: false, bounds: host.getBoundingClientRect(), cells };
     gesture.current = active;
-    host.setPointerCapture(e.pointerId);
+    try { host.setPointerCapture(e.pointerId); } catch { /* указатель уже отпущен */ }
     const index = Math.round(posAt(e.clientX, active));
     active.offset = e.clientX - active.bounds.left - (cells[index].left + cells[index].width / 2) * (active.bounds.width / host.offsetWidth);
     setDragIndex(index);
@@ -247,7 +247,7 @@ function HeaderSearch() {
   const [query, setQuery] = useState('');
   return (
     <search className="trh-hsearch">
-      <SearchField value={query} onChange={setQuery} submitLabel="Найти" label="Поиск репетитора" placeholder="Предмет, задача или имя репетитора"
+      <SearchField value={query} onChange={setQuery} label="Поиск репетитора" placeholder="Предмет, задача или имя репетитора"
         onSubmit={(value) => { void navigate(value ? `/teachers?query=${encodeURIComponent(value)}` : '/teachers'); }} />
     </search>
   );
@@ -426,7 +426,7 @@ function useSidebarDrag(items: NavItem[]) {
       if (!first || !last) return;
       if (!drag.moved) {
         drag.moved = true;
-        nav.setPointerCapture(event.pointerId);
+        try { nav.setPointerCapture(event.pointerId); } catch { /* указатель уже отпущен */ }
         nav.setAttribute('data-dragging', '');
         nav.querySelector('.trk-side-pill')?.getAnimations().forEach((animation) => animation.cancel());
       }

@@ -352,7 +352,7 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical 
         const delta = vertical ? dy : dx;
         const cross = vertical ? dx : dy;
         if (!drag.moved && Math.abs(delta) < Math.max(8, Math.abs(cross))) return;
-        if (!drag.moved) event.currentTarget.setPointerCapture(event.pointerId);
+        if (!drag.moved) { try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* указатель уже отпущен */ } }
         drag.moved = true;
         const active = event.currentTarget.querySelector<HTMLElement>('[aria-selected="true"]');
         if (active) {

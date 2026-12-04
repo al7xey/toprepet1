@@ -283,7 +283,7 @@ export function SlideToConfirm({ label, doneLabel = 'Готово', onConfirm, d
   };
   const down = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (disabled || pending || done) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* указатель уже отпущен */ }
     setRange(max());
     setDrag({ id: e.pointerId, start: e.clientX - x });
   };

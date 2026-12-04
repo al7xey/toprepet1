@@ -17,7 +17,6 @@ import './ui/liquid-motion.css';
 import './ui/motion.css';
 import './ui/redesign.css';
 import './ui/desktop.css';
-import './ui/tutor-card.css';
 import { useRevealOnScroll } from './ui/motion';
 
 const NotFoundPage = lazy(() => import('./pages/public/notfound'));
