@@ -45,13 +45,13 @@ export function TutorCard({ tutor, priority, compact = false }: { priority?: boo
         {tutor.photo && !failed ? (
           <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 120px, 72px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
         ) : <Icon name="user" size={24} />}
-        {!compact && tutor.introMinutes > 0 && <span className="tutor-card-photo-badge"><Icon name="gift" size={13} />{tutor.introMinutes} мин бесплатно</span>}
       </span>
+      {!compact && tutor.introMinutes > 0 && <span className="tutor-card-photo-badge" aria-hidden="true"><Icon name="gift" size={13} />{tutor.introMinutes} мин бесплатно</span>}
       <span className="tutor-card-info">
         {cardSubjects.length > 0 && <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}</span>}
         <span className="tutor-card-meta">
           <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
-          {!compact && tutor.experience && <span className="tutor-card-detail">опыт {tutor.experience.toLocaleLowerCase('ru-RU')}</span>}
+          {!compact && tutor.experience && <span className="tutor-card-detail">Опыт {tutor.experience.toLocaleLowerCase('ru-RU')}</span>}
         </span>
       </span>
       {!compact && description && <span className="tutor-card-description">{description}</span>}

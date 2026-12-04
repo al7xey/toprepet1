@@ -67,13 +67,15 @@ test('профиль: сводка по заявкам, настройки от�
   await login(page, 'student');
   await page.goto('/me/account');
   const main = page.locator('#main');
-  // Все разделы ученика собраны в одном навигационном блоке.
-  await expect(main.getByRole('navigation', { name: 'Разделы кабинета' }).getByRole('link', { name: 'Мои заявки' })).toBeVisible();
-  await expect(main.getByRole('navigation', { name: 'Разделы кабинета' }).getByRole('link', { name: 'Уведомления' })).toBeVisible();
-  await expect(main.getByRole('navigation', { name: 'Разделы кабинета' }).getByRole('link', { name: 'Платежи' })).toBeVisible();
+  // Все разделы ученика собраны в одном навигационном блоке: на телефоне в профиле, на компьютере в левом меню.
+  const sections = (isPhone(page) ? main : page).getByRole('navigation', { name: 'Разделы кабинета' });
+  await expect(sections.getByRole('link', { name: 'Мои заявки' })).toBeVisible();
+  await expect(sections.getByRole('link', { name: 'Уведомления' })).toBeVisible();
+  await expect(sections.getByRole('link', { name: 'Платежи' })).toBeVisible();
+  if (!isPhone(page)) await expect(main.locator('.trk-profile-stats')).toBeVisible();
   await expect(main.getByRole('button', { name: 'Сменить пароль' })).toHaveCount(0);
   await expect(main.getByRole('button', { name: 'Новая заявка' })).toHaveCount(0);
-  await main.getByRole('link', { name: 'Мои заявки', exact: true }).click();
+  await sections.getByRole('link', { name: 'Мои заявки', exact: true }).click();
   await page.getByRole('link', { name: 'Новая заявка', exact: true }).click();
   await expect(page).toHaveURL(/me\/requests\/new/);
   await page.goto('/me/account');

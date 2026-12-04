@@ -114,7 +114,9 @@ test.describe('ученик', () => {
     await page.getByRole('button', { name: 'Отправить', exact: true }).click();
     const sent = page.locator('.tg-msg.out').last();
     await expect(sent).toContainText('Проверка ответа и пересылки');
-    await expect(sent.locator('.tg-quote')).toHaveCSS('border-top-style', 'solid');
+    // Цитата без цветной полоски: имя автора сверху, текст ниже.
+    await expect(sent.locator('.tg-quote .tg-quote-author')).toBeVisible();
+    await expect(sent.locator('.tg-quote')).toHaveCSS('border-left-style', 'none');
     await sent.click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Переслать', exact: true }).click();
     const forward = page.getByRole('dialog', { name: 'Переслать сообщение', exact: true });
@@ -125,7 +127,8 @@ test.describe('ученик', () => {
     await expect(page.locator('.tg-msg.out').last().locator('.tg-forwarded')).toContainText('Ольга');
     await expect(page.locator('.tg-msg.out').last()).toContainText('Проверка ответа и пересылки');
     await page.goto('/me/chats', { waitUntil: 'networkidle' });
-    await expect(page.locator('.tg-last-message').first().locator('.i-forward')).toBeVisible();
+    // В списке переписок пересланное подписано автором, без стрелки.
+    await expect(page.locator('.tg-last-message').first()).toContainText('Переслано от');
     await expect(page.locator('.tg-last-message').first()).not.toContainText('⇢');
   });
 

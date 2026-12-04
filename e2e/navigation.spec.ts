@@ -13,6 +13,7 @@ test('имя и аватар открывают личные данные', asyn
 });
 
 test('стрелка в разделах профиля зависит от пути перехода', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1440) > 760, 'на компьютере разделы открываются из левого меню, в профиле их нет');
   await login(page, 'student');
   await page.goto('/me/tutors');
   const heading = page.getByRole('heading', { name: 'Мои репетиторы' });

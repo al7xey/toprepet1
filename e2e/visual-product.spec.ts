@@ -47,7 +47,8 @@ test('главная: шаги появляются при прокрутке, �
   await expect(tutors.getByRole('link', { name: 'Стать топ-репетом' })).toBeVisible();
   expect((await request.boundingBox())!.y).toBeLessThan((await faq.boundingBox())!.y);
   expect((await faq.boundingBox())!.y).toBeLessThan((await tutors.boundingBox())!.y);
-  for (const section of [request, ...(page.viewportSize()!.width <= 760 ? [tutors, page.locator('.trh-intro')] : [])]) {
+  // На телефоне кнопки этих блоков по центру; на компьютере блоки разложены колонками с кнопкой у текста.
+  for (const section of page.viewportSize()!.width <= 760 ? [request, tutors, page.locator('.trh-intro')] : []) {
     const bounds = (await section.boundingBox())!;
     const button = (await section.locator('.btn').boundingBox())!;
     expect(Math.abs(bounds.x + bounds.width / 2 - button.x - button.width / 2)).toBeLessThan(2);

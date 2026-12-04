@@ -335,7 +335,7 @@
   .tr.tr.tr .trh-hsearch .search input { font-size: 15px; }
   .tr.tr.tr .trh-hsearch .search .i { width: 18px; height: 18px; }
   /* 19 px жирным — крупный текст по WCAG: белый на оранжевом проходит контраст. */
-  .tr.tr.tr .trh-hsearch .search .btn { min-height: 36px; height: 36px; padding-inline: 16px; font-size: 19px; font-weight: 800; }
+  .tr.tr.tr .trh-hsearch .search .btn { min-height: 36px; height: 36px; padding-inline: 16px; font-size: 19px !important; font-weight: 800 !important; }
 
   /* ---------- Auth: role switch reads icon → text ---------- */
   .tr.tr.tr .trk-auth-card .trk-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
@@ -355,18 +355,21 @@
   .tr.tr .trh-fpage[open] {
     height: auto;
     max-height: min(760px, calc(100vh - 64px));
-    animation: dk-dialog-in .38s var(--dk-spring) both;
+    animation: dk-dialog-in .38s var(--dk-spring) backwards;
   }
   .tr.tr .trh-fpage .trh-fpage-body { flex: 0 1 auto; }
 }
 
+/* transform, а не translate: свайп панели пишет translate в style и не должен конфликтовать с анимацией. */
 @keyframes dk-dialog-in {
-  from { opacity: 0; translate: 0 18px; scale: .97; }
-  to { opacity: 1; translate: 0 0; scale: 1; }
+  from { opacity: 0; transform: translateY(18px) scale(.97); }
+  to { opacity: 1; transform: none; }
 }
 
+/* Без движения: убираем анимации и рост при наведении, но не трогаем translate — им двигают панели жестом. */
 @media (prefers-reduced-motion: reduce) {
-  .tr.tr * { scale: none !important; translate: none !important; animation-duration: .01ms !important; }
+  .tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter):hover { scale: none; }
+  .tr.tr :is(.tc.s.tutor-card, .trk-lesson, .trk-request, .trk-profile-stat, .p-home-steps .trh-steps > li):hover { translate: none; }
 }
 
 /* ---------- Hero trust chips: liquid glass, appear one by one ---------- */
@@ -393,7 +396,7 @@
     .tr.tr .trh-hero-trust li:nth-child(1) { animation-delay: .35s; }
     .tr.tr .trh-hero-trust li:nth-child(2) { animation-delay: .45s; }
     .tr.tr .trh-hero-trust li:nth-child(3) { animation-delay: .55s; }
-    .tr.tr .trk-profile-stat { animation: dk-rise .55s var(--dk-spring) both; }
+    .tr.tr .trk-profile-stat { animation: dk-rise .55s var(--dk-spring) backwards; }
     .tr.tr .trk-profile-stat:nth-child(2) { animation-delay: .07s; }
     .tr.tr .trk-profile-stat:nth-child(3) { animation-delay: .14s; }
   }
@@ -413,7 +416,7 @@
   }
   /* Каскадное появление списков */
   @media (prefers-reduced-motion: no-preference) {
-    .tr.tr :is(.trk-list, .lessons, .trk-lessons) > :is(.trk-lesson, .trk-request) { animation: dk-rise .5s var(--dk-spring) both; }
+    .tr.tr :is(.trk-list, .lessons, .trk-lessons) > :is(.trk-lesson, .trk-request) { animation: dk-rise .5s var(--dk-spring) backwards; }
     .tr.tr :is(.trk-list, .lessons, .trk-lessons) > :nth-child(2) { animation-delay: .05s; }
     .tr.tr :is(.trk-list, .lessons, .trk-lessons) > :nth-child(3) { animation-delay: .1s; }
     .tr.tr :is(.trk-list, .lessons, .trk-lessons) > :nth-child(n+4) { animation-delay: .15s; }

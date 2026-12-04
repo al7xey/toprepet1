@@ -121,11 +121,10 @@ async function catalogPriceBounds(): Promise<PriceBounds | null> {
   const min = ascending.items[0]?.studentPrice;
   const max = descending.items[0]?.studentPrice;
   if (min === undefined || max === undefined || min > max) return null;
-  // Round the range outwards so the slider always has room to move,
-  // even when every tutor currently has the same price.
+  if (min < max) return { min, max };
+  // Every tutor has the same price: widen the range so the slider still moves.
   const floor = Math.floor(min / 500) * 500;
-  const top = Math.max(Math.ceil(max / 500) * 500, floor + 2000);
-  return { min: floor, max: top };
+  return { min: floor, max: floor + 2000 };
 }
 
 type CatalogFilters = {
