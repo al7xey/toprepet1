@@ -16,7 +16,7 @@ export function budgetText(request: Pick<StudyRequest, 'budgetMin' | 'budgetMax'
   if (min && max) return `от ${rub(min)} до ${rub(max)}`;
   if (max) return `до ${rub(max)}`;
   if (min) return `от ${rub(min)}`;
-  return 'Не указан';
+  return 'Бюджет обсудим';
 }
 
 /**

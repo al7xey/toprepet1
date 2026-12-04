@@ -126,5 +126,5 @@ export default function CatalogPage() {
 
 function CatalogSearch({ query, onSearch }: { query: string; onSearch: (query: string) => void }) {
   const [input, setInput] = useState(query);
-  return <SearchField value={input} onChange={setInput} onSubmit={onSearch} label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет, задача или имя репетитора" />;
+  return <SearchField value={input} onChange={setInput} onSubmit={onSearch} submitLabel="Найти" className="desktop-catalog-search" label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет, задача или имя репетитора" />;
 }

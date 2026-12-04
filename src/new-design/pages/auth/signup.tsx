@@ -44,7 +44,7 @@ export default function SignupPage() {
     if (created) {
       trackGoal('signup_submit', { role }); setUser(created);
       const next = safeNext(params.get('next'), '');
-      void navigate(created.emailVerified ? (next || homeFor(created.role)) : '/verify-email?sent=1' + (next ? `&next=${encodeURIComponent(next)}` : ''), { replace: true });
+      void navigate(created.emailVerified ? (next || (created.role === 'tutor' ? '/tutor/profile/edit' : homeFor(created.role))) : '/verify-email?sent=1' + (next ? `&next=${encodeURIComponent(next)}` : ''), { replace: true });
     }
   };
 

@@ -7,7 +7,7 @@ from services.private_storage import PrivateDocumentStorage
 
 def student_price(price: int) -> int:
     """Цена для ученика = цена репетитора + 10 %, округление «от половины вверх» (как Math.round во фронтенде)."""
-    return (price * 11 + 5) // 10
+    return price if settings.DIRECT_LESSON_PAYMENTS else (price * 11 + 5) // 10
 
 
 class Tutor(models.Model):

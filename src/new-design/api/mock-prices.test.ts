@@ -50,7 +50,7 @@ it('старое демо получает новые цены без сброс
   const reloaded = await freshApi();
   expect((await reloaded.me())?.email).toBe('olga@mail.ru');
   expect((await reloaded.getTutor('english')).price).toBe(1700);
-  expect((await reloaded.getTutor('russian-literature')).studentPrice).toBe(825);
+  expect((await reloaded.getTutor('russian-literature')).studentPrice).toBe(750);
   const migrated = JSON.parse(storage.get(key)!);
   expect(migrated.demoPricesSeeded).toBe(true);
   expect(migrated.profiles.english.price).toBe(1700);

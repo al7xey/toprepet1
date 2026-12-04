@@ -1,5 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useSession } from '../../api/session';
+import { api } from '../../api';
+import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { Avatar, IconButton, NavigationRow, PageHeader } from '../../ui';
 
@@ -22,6 +24,8 @@ const TUTOR_SECTIONS = [
 export function AccountView({ role }: { role: 'student' | 'tutor' }) {
   const { user } = useSession();
   const { pathname } = useLocation();
+  const lessons = useQuery('profile-lessons', () => api.listLessons('upcoming'));
+  const chats = useQuery('profile-chats', () => api.listConversations());
   const settings = role === 'tutor' ? '/tutor/account/settings' : '/me/account/settings';
   const edit = settings + '?section=data';
   const sections = role === 'tutor' ? TUTOR_SECTIONS : STUDENT_SECTIONS;
@@ -39,6 +43,7 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
           </Link>
           <IconButton icon="pen" label="Изменить фото и личные данные" to={edit} state={{ from: pathname }} />
         </section>
+        <div className="desktop-profile-stats"><div><b>{lessons.data?.length ?? '—'}</b><span>Предстоящих занятий</span></div><div><b>{chats.data?.length ?? '—'}</b><span>Диалогов</span></div></div>
         <nav className="trk-profile-sections" aria-label="Разделы кабинета">
           {sections.map((section) => (
             <NavigationRow key={section.to} icon={section.icon} to={section.to}>

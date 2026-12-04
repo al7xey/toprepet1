@@ -401,7 +401,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         <Icon name="sort" />
       </button>
       {SECTIONS.map(({ key, label }) => (
-        <button key={key} type="button" className="chipf" aria-haspopup="dialog" aria-expanded={panel === key}
+        <button key={key} type="button" className={`chipf${(key === 'price' ? value.priceMin !== null || value.priceMax !== null : value.subjects.length > 0) ? ' on' : ''}`} aria-haspopup="dialog" aria-expanded={panel === key}
           onBlur={clearPointerReturn} onKeyDown={clearPointerReturn} onClick={(event) => openPanel(key, event)}>
           {label}
         </button>

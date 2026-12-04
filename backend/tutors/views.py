@@ -1,7 +1,8 @@
+from django.conf import settings
 import os
 
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Q, CharField, IntegerField, Value, F
+from django.db.models import F, Exists, OuterRef, Q, CharField, IntegerField, Value, F
 from django.db.models.functions import Cast, Concat, Replace
 from core.expressions import UnicodeLower, JsonText, ArraySubjectMatches, ArrayIncludes
 from django.utils import timezone
@@ -45,7 +46,7 @@ class TutorListView(PublicAPIView):
         limit, start = q['limit'], q['cursor']
         items = Tutor.objects.filter(status='published').annotate(
             documents_verified=Exists(TutorDocument.objects.filter(tutor_id=OuterRef('pk'), status='approved')),
-            student_amount=Cast((Cast('price', output_field=IntegerField()) * 11 + 5) / 10, output_field=IntegerField()),
+            student_amount=F('price') if settings.DIRECT_LESSON_PAYMENTS else Cast((Cast('price', output_field=IntegerField()) * 11 + 5) / 10, output_field=IntegerField()),
         )
         if subjects:
             matches = Q()

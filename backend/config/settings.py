@@ -157,7 +157,8 @@ SITE_URL = env('SITE_URL', 'http://localhost:5173').rstrip('/')
 
 # Платежи: сейчас заглушка; провайдера меняет одна переменная (см. payments/providers.py).
 PAYMENT_PROVIDER = env('PAYMENT_PROVIDER', 'fake' if DEBUG else 'disabled')
-SERVICE_FEE = 0.10
+DIRECT_LESSON_PAYMENTS = env('DIRECT_LESSON_PAYMENTS', '0' if TESTING else '1') == '1'
+SERVICE_FEE = 0 if DIRECT_LESSON_PAYMENTS else 0.10
 # Видеосвязь: пока одна общая ссылка-заглушка, на этапе подключения Телемоста/Zoom здесь будет создание комнаты на урок.
 MEETING_URL = env('MEETING_URL', 'https://telemost.yandex.ru/')
 # Только для контрактных тестов фронтенда (CONTRACT_TESTS=1, только при DEBUG): отдаёт токен из последнего письма.

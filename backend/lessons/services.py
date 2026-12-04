@@ -1,3 +1,4 @@
+from django.conf import settings
 import hashlib
 import json
 from datetime import timedelta, timezone as dt_timezone
@@ -106,7 +107,7 @@ def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
         price = round_half_up(response.price * duration / 60)
         tutor_price = round_half_up(response.tutor_price * duration / 60)
     card = None
-    if price:
+    if price and not settings.DIRECT_LESSON_PAYMENTS:
         cards = user.cards.all()
         card = cards.filter(id=data['cardId']).first() if data.get('cardId') else (cards.filter(primary=True).first() or cards.first())
         if card is None:

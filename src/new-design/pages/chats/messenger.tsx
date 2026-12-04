@@ -410,7 +410,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
                           <b>{m.card.title}</b>
                           <Rows boxed rows={m.card.rows.map(([k, v]) => (k === 'Сообщение' || v.includes('\n') ? [k, v, 'block'] as [string, string, 'block'] : [k, v] as [string, string]))} />
                         </div>
-                      ) : m.text && (() => { const { quote, forwarded, body } = splitReply(m.text); return <span className="tg-text">{quote && <span className="tg-quote">{quote}</span>}{forwarded && <span className="tg-forwarded"><Icon name="forward" />{forwarded}</span>}{body}</span>; })()}
+                      ) : m.text && (() => { const { quote, forwarded, body } = splitReply(m.text); return <span className="tg-text">{quote && <span className="tg-quote">{quote}</span>}{forwarded && <span className="tg-forwarded"><span className="tg-forward-label">Переслано от</span>{forwarded}</span>}{body}</span>; })()}
                       <small>{timeLabel(m.at)}{mine && <span className="tg-receipt" title={m.read ? 'Прочитано' : 'Отправлено'}><Icon name={m.read ? 'ticks' : 'tick'} /><span className="trk-sr">{m.read ? 'Прочитано' : 'Отправлено'}</span></span>}</small>
                     </div>
                     <button type="button" className="tg-msg-more" aria-label="Действия с сообщением" onKeyDown={(event) => {
