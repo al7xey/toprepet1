@@ -5,7 +5,7 @@ import { PublicLayout } from '../../layout/layouts';
 import { Button, Faq, Icon, IconButton, Section, Steps } from '../../ui';
 import { TutorShowcase } from '../../ui/tutor-showcase';
 import { HOW_STEPS, STUDENT_FAQ } from './content';
-import { publicAssetPath } from '../../../shared/lib/public-assets';
+import { publicAssetPath, publicAssetSrcSet } from '../../../shared/lib/public-assets';
 import './home-visual.css';
 
 
@@ -30,13 +30,12 @@ export default function HomePage() {
           </div>
         </div>
         <div className="trh-hero-media">
-          <img src={publicAssetPath('/illustrations/learning.svg')} alt="Ученица занимается за ноутбуком" width={640} height={480} fetchPriority="high" />
+          <img src={publicAssetPath('/images/hero-slide-3-1200.webp')} srcSet={publicAssetSrcSet('/images/hero-slide-3-640.webp 640w, /images/hero-slide-3-1200.webp 1200w')} alt="Ученица занимается за ноутбуком" width={640} height={480} fetchPriority="high" />
         </div>
       </section>
 
       <Section title="Как всё устроено" id="how" className="p-home-steps" reveal={false}>
         <Steps items={HOW_STEPS} revealOnScroll />
-        <img className="home-block-art" src={publicAssetPath('/illustrations/request.svg')} alt="От цели к подходящему преподавателю" width={640} height={480} loading="lazy" />
       </Section>
 
       <Section
@@ -56,7 +55,6 @@ export default function HomePage() {
             </li>
           ))}
         </ol>
-        <img className="home-block-art" src={publicAssetPath('/illustrations/meeting.svg')} alt="Знакомство ученика с репетитором онлайн" width={640} height={480} loading="lazy" />
         <Button to="/teachers?intro=1" size="lg" block>Бесплатное знакомство</Button>
       </Section>
 
@@ -64,7 +62,7 @@ export default function HomePage() {
         <div className="p-home-trust-panel">
           <img
             className="p-home-trust-art"
-            src={publicAssetPath('/illustrations/guarantee.svg')}
+            src={publicAssetPath('/images/payment-trust.webp')}
             alt="Ученик спокойно читает книгу рядом с большим замком — символ безопасной оплаты"
             width={1536}
             height={1024}
@@ -80,19 +78,16 @@ export default function HomePage() {
 
       {canRequest && (
         <Section title="Расскажите, какая помощь нужна" className="p-home-request">
-          <img className="home-block-art" src={publicAssetPath('/illustrations/request.svg')} alt="Ученик составляет заявку" width={640} height={480} loading="lazy" />
           <p>Подходящие репетиторы откликнутся на вашу заявку и предложат время и стоимость занятий.</p>
           <Button to="/me/requests/new" size="lg">Создать заявку</Button>
         </Section>
       )}
 
       <Section title="Вопросы и ответы" className="home-faq">
-        <img className="home-block-art" src={publicAssetPath('/illustrations/support.svg')} alt="Поддержка отвечает на вопросы" width={640} height={480} loading="lazy" />
         <Faq items={STUDENT_FAQ} />
       </Section>
 
       <Section title="Вы репетитор? Найдём для вас учеников" className="trh-recruit" reveal>
-        <img className="home-block-art" src={publicAssetPath('/illustrations/profile.svg')} alt="Преподаватель создаёт анкету" width={640} height={480} loading="lazy" />
         <Button to="/for-repetitor/" size="lg" block>Стать топ-репетом</Button>
       </Section>
     </PublicLayout>

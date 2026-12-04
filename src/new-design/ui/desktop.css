@@ -265,21 +265,3 @@
 /* Нет задержки двойного касания на кнопках и ссылках; жесты переключателей остаются на своих правилах. */
 .tr :is(.btn, .chipf, .opt, .trk-iconbtn, a.tc) { touch-action: manipulation; }
 
-/* Original SVG scenes requested for the direct-payment model. */
-.tr .home-block-art { display: block; width: min(100%, 300px); height: auto; margin-inline: auto; }
-@media (min-width: 761px) {
- .tr.tr .trh-intro { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); column-gap: 48px; padding: 32px; border: 1px solid var(--line); border-radius: 32px; }
- .tr .trh-intro > .sec-h, .tr .trh-intro > ol, .tr .trh-intro > .btn { grid-column: 1; }
- .tr .trh-intro > .home-block-art { grid-column: 2; grid-row: 1 / span 3; width: 100%; max-width: 440px; }
- .tr.tr :is(.p-home-request,.trh-recruit) { display: grid; grid-template-columns: 220px minmax(0,1fr) auto; gap: 20px 32px; padding: 32px; border: 1px solid var(--line); border-radius: 32px; }
- .tr :is(.p-home-request,.trh-recruit) > .home-block-art { grid-column: 1; grid-row: 1 / span 3; width: 220px; }
- .tr :is(.p-home-request,.trh-recruit) > .sec-h, .tr .p-home-request > p { grid-column: 2; }
- .tr.tr :is(.p-home-request,.trh-recruit) > .btn { grid-column: 3; grid-row: 1 / span 3; width: auto; align-self: center; }
- .tr .home-faq { display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 24px 48px; }
- .tr .home-faq > .sec-h, .tr .home-faq > .faq { grid-column: 1; }
- .tr .home-faq > img { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
- .tr .p-home-steps { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); column-gap: 48px; }
- .tr .p-home-steps > .sec-h, .tr .p-home-steps > .steps { grid-column: 1; }
- .tr .p-home-steps > img { grid-column: 2; grid-row: 1 / span 2; align-self: center; width: 100%; max-width: 420px; }
-}
-

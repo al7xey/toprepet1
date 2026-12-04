@@ -37,7 +37,7 @@ export function TutorCard({ tutor, priority, compact = false }: { priority?: boo
   if (!compact) return (
     <Link state={back ? { back } : undefined} className="tc s tutor-card tutor-card--sketch" to={`/teachers/${tutor.id}/`} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
-        {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 1100px) 170px, (min-width: 761px) 140px, 100px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
+        {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 152px, 96px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
       </span>
       <span className="tutor-card-content">
         <span className="tutor-card-heading">
