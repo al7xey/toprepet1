@@ -4,7 +4,7 @@ import { api } from '../api';
 import { useMutation, useQuery } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
 import type { Role } from '../api/types';
-import { Avatar, Button, FormError, Icon, IconButton, rubberPillFrames, useSlidingIndicator } from '../ui';
+import { Avatar, Button, FormError, Icon, IconButton, SearchField, rubberPillFrames, useSlidingIndicator } from '../ui';
 
 const cx = (...p: (string | false | undefined)[]) => p.filter(Boolean).join(' ');
 
@@ -241,6 +241,18 @@ function Footer() {
 
 const PUBLIC_NAV: [string, string][] = [['Репетиторы', '/teachers'], ['Для репетиторов', '/for-repetitor'], ['Блог', '/blog']];
 
+/** Поиск в шапке на компьютере вместо меню: ведёт в каталог с запросом. */
+function HeaderSearch() {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  return (
+    <search className="trh-hsearch">
+      <SearchField value={query} onChange={setQuery} submitLabel="Найти" label="Поиск репетитора" placeholder="Предмет, задача или имя репетитора"
+        onSubmit={(value) => { void navigate(value ? `/teachers?query=${encodeURIComponent(value)}` : '/teachers'); }} />
+    </search>
+  );
+}
+
 /** Правая часть шапки: войти/регистрация или вход в кабинет. */
 function SessionActions({ block }: { block?: boolean }) {
   const { user } = useSession();
@@ -300,9 +312,7 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
           {menu && <div className="trh-menu-scrim" aria-hidden="true" onClick={() => setMenu(false)} />}
           <header ref={header} className="hdr surf trh-hdr">
             <Logo />
-            <nav className="trh-nav" aria-label="Основная навигация">
-              {PUBLIC_NAV.map(([label, to]) => <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'cur' : undefined)}>{label}</NavLink>)}
-            </nav>
+            {/^\/teachers\/?$/.test(pathname) ? <span className="trh-hsearch-gap" aria-hidden="true" /> : <HeaderSearch />}
             {!hideSignIn && <span className="fr trh-actions"><SessionActions /></span>}
             <button ref={menuButton} type="button" className="btn btn-icon trh-burger" aria-label={menu ? 'Закрыть меню' : 'Открыть меню'} aria-expanded={menu} aria-controls={menu ? 'public-menu' : undefined} onClick={() => setMenu(!menu)}><Icon name={menu ? 'x' : 'menu'} /></button>
           </header>

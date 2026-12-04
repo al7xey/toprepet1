@@ -27,7 +27,7 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
   };
 
   describe(title, () => {
-    const { api, verifyToken, resetToken } = make();
+    const { api, resetToken } = make();
     const freeSlot = freeSlotOf(api);
     let tutor: Tutor;
     beforeAll(async () => {
@@ -95,11 +95,11 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       expect(confirmed.payment).toBe('captured');
     });
 
-    it('новый ученик: регистрация, подтверждение почты, онбординг, запись на знакомство и отмена', async () => {
+    it('новый ученик: регистрация без подтверждения почты, онбординг, запись на знакомство и отмена', async () => {
       const created = await api.signup({ role: 'student', name: 'Мария', email: 'maria.test@mail.ru', password: 'Strong-local-test-42!' });
-      expect(created.emailVerified).toBe(false);
+      // Подтверждение почты кодом отключено: аккаунт сразу активен.
+      expect(created.emailVerified).toBe(true);
       expect(created.onboarded).toBe(false);
-      expect((await api.verifyEmail(await verifyToken('maria.test@mail.ru'))).emailVerified).toBe(true);
       expect((await api.completeOnboarding({ forWhom: 'Для себя', subjects: ['Математика'], goal: 'Экзамен' })).onboarded).toBe(true);
       await expect(api.signup({ role: 'student', name: 'Мария', email: 'MARIA.test@mail.ru', password: 'Strong-local-test-42!' })).rejects.toThrow(/уже есть/);
       const candidates = (await api.listTutors({ limit: 20 })).items.filter((t) => t.introMinutes > 0);

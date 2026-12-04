@@ -72,8 +72,8 @@ export default function CatalogPage() {
     })),
     ...(filter.priceMin != null || filter.priceMax != null ? [{
       label: filter.priceMin != null && filter.priceMax != null
-        ? `${rub(filter.priceMin)}–${rub(filter.priceMax)}`
-        : filter.priceMin != null ? `От ${rub(filter.priceMin)}` : `До ${rub(filter.priceMax!)}`,
+        ? `Цена: ${rub(filter.priceMin)}–${rub(filter.priceMax)}`
+        : filter.priceMin != null ? `Цена: от ${rub(filter.priceMin)}` : `Цена: до ${rub(filter.priceMax!)}`,
       remove: () => set({ priceMin: undefined, priceMax: undefined }),
     }] : []),
     ...(filter.hasIntro ? [{ label: 'Бесплатное знакомство', remove: () => set({ hasIntro: undefined }) }] : []),
@@ -101,7 +101,7 @@ export default function CatalogPage() {
           />
         </section>
         {appliedFilters.length > 0 && <div className="trh-applied-filters" aria-label="Применённые фильтры">
-          {appliedFilters.map((item) => <button key={item.label} className="trh-applied-filter" type="button" onClick={item.remove} aria-label={`Убрать фильтр: ${item.label}`}>{item.label}<Icon name="x" /></button>)}
+          {appliedFilters.map((item) => <button key={item.label} className="trh-applied-filter" type="button" onClick={item.remove} aria-label={`Убрать фильтр: ${item.label}`}>{item.label}<span className="trh-applied-x" aria-hidden="true"><Icon name="x" size={12} /></span></button>)}
         </div>}
       </section>
 
@@ -126,5 +126,5 @@ export default function CatalogPage() {
 
 function CatalogSearch({ query, onSearch }: { query: string; onSearch: (query: string) => void }) {
   const [input, setInput] = useState(query);
-  return <SearchField value={input} onChange={setInput} onSubmit={onSearch} label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет, задача или имя репетитора" />;
+  return <SearchField value={input} onChange={setInput} onSubmit={onSearch} submitLabel="Найти" label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет, задача или имя репетитора" />;
 }

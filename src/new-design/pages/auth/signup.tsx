@@ -26,15 +26,15 @@ export default function SignupPage() {
   const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string; repeat?: string; agree?: string }>({});
   const signup = useMutation((input: Parameters<typeof api.signup>[0]) => api.signup(input));
 
-  if (user && user.emailVerified) return <Navigate to={homeFor(user.role)} replace />;
-  if (user) return <Navigate to="/verify-email" replace />;
+  // Подтверждение почты пока отключено: после регистрации сразу открывается кабинет.
+  if (user) return <Navigate to={homeFor(user.role)} replace />;
 
   const submit = async (e: SyntheticEvent) => {
     e.preventDefault();
     const found = {
       name: name.trim().length >= 2 ? undefined : 'Введите имя',
       email: emailValid(email) ? undefined : 'Введите почту, например name@mail.ru',
-      password: password.length >= 8 ? undefined : 'Не короче 8 символов',
+      password: password ? undefined : 'Введите пароль',
       repeat: repeat === password ? undefined : 'Пароли не совпадают',
       agree: agree ? undefined : 'Нужно согласие, чтобы создать аккаунт',
     };
@@ -44,7 +44,7 @@ export default function SignupPage() {
     if (created) {
       trackGoal('signup_submit', { role }); setUser(created);
       const next = safeNext(params.get('next'), '');
-      void navigate(created.emailVerified ? (next || homeFor(created.role)) : '/verify-email?sent=1' + (next ? `&next=${encodeURIComponent(next)}` : ''), { replace: true });
+      void navigate(next || homeFor(created.role), { replace: true });
     }
   };
 

@@ -120,7 +120,12 @@ async function catalogPriceBounds(): Promise<PriceBounds | null> {
   ]);
   const min = ascending.items[0]?.studentPrice;
   const max = descending.items[0]?.studentPrice;
-  return min !== undefined && max !== undefined && min <= max ? { min, max } : null;
+  if (min === undefined || max === undefined || min > max) return null;
+  // Round the range outwards so the slider always has room to move,
+  // even when every tutor currently has the same price.
+  const floor = Math.floor(min / 500) * 500;
+  const top = Math.max(Math.ceil(max / 500) * 500, floor + 2000);
+  return { min: floor, max: top };
 }
 
 type CatalogFilters = {
@@ -401,7 +406,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         <Icon name="sort" />
       </button>
       {SECTIONS.map(({ key, label }) => (
-        <button key={key} type="button" className="chipf" aria-haspopup="dialog" aria-expanded={panel === key}
+        <button key={key} type="button" className={(key === 'price' ? value.priceMin !== null || value.priceMax !== null : value.subjects.length > 0) ? 'chipf on' : 'chipf'} aria-haspopup="dialog" aria-expanded={panel === key}
           onBlur={clearPointerReturn} onKeyDown={clearPointerReturn} onClick={(event) => openPanel(key, event)}>
           {label}
         </button>
