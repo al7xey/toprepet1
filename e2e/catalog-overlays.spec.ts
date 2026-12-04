@@ -168,13 +168,13 @@ test('быстрые фильтры открывают свои разделы, 
   await expect(card.locator('.tutor-card-review-label')).toHaveText('1 отзыв');
   await expect(card.locator('.tutor-card-subject-tag')).toHaveText(['Английский', 'История']);
   await expect(card.locator('.tutor-card-intro')).toHaveText('Бесплатное знакомство');
-  await expect(card.locator('.trh-price')).toHaveText('1 320 ₽ за 60 мин');
+  await expect(card.locator('.trh-price')).toHaveText('от 1 320 ₽ за 60 мин');
   const [photo, subject, name] = await Promise.all(
     ['.tutor-card-photo img', '.tutor-card-subject', '.trh-tutor-name'].map((selector) => card.locator(selector).boundingBox()),
   );
   expect(photo!.width).toBeLessThan(bounds.width / 3);
   expect(photo!.x + photo!.width).toBeLessThan(subject!.x);
-  expect(subject!.y + subject!.height).toBeLessThan(name!.y);
+  expect(name!.y + name!.height).toBeLessThanOrEqual(subject!.y + 1);
   await expect(card.getByRole('button')).toHaveCount(0);
   await expect(cards.filter({ hasText: 'Пока нет отзывов' }).first()).toBeVisible();
 

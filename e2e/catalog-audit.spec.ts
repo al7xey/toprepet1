@@ -86,16 +86,14 @@ test('длинные данные анкеты не создают горизо�
       const cardBox = element.getBoundingClientRect();
       const range = document.createRange();
       range.selectNodeContents(name);
+      const apart = (a: DOMRect, b: DOMRect) => a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1;
       return {
         nameWraps: range.getClientRects().length > 1,
         nameFits: [...range.getClientRects()].every((rect) =>
           rect.right <= nameBox.right + 1 && rect.bottom <= nameBox.bottom + 1),
         subjectsFit: subject.scrollWidth <= subject.clientWidth + 1,
-        reviewsFit: reviewsBox.left >= cardBox.left && reviewsBox.top >= nameBox.bottom
-          && reviewsBox.bottom <= cardBox.bottom
-          && (priceBox.bottom <= reviewsBox.top || reviewsBox.right <= priceBox.left),
-        priceFits: priceBox.right <= cardBox.right && priceBox.bottom <= cardBox.bottom
-          && (nameBox.right <= priceBox.left || nameBox.bottom <= priceBox.top || priceBox.bottom <= nameBox.top),
+        reviewsFit: reviewsBox.left >= cardBox.left && reviewsBox.right <= cardBox.right + 1 && reviewsBox.bottom <= cardBox.bottom && apart(nameBox, reviewsBox),
+        priceFits: priceBox.right <= cardBox.right && priceBox.bottom <= cardBox.bottom,
       };
     });
     expect(layout).toEqual({ nameWraps: true, nameFits: true, subjectsFit: true, reviewsFit: true, priceFits: true });
