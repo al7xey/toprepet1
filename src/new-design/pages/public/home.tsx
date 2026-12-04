@@ -28,6 +28,11 @@ export default function HomePage() {
             {canRequest && <Button to="/me/requests/new" size="lg" className="trh-cta">Создать заявку</Button>}
             <Button to="/teachers" variant={canRequest ? "line" : "primary"} size="lg">Найти репетитора</Button>
           </div>
+          <ul className="trh-dk-only trh-hero-trust" aria-label="Почему TopRepet">
+            <li><Icon name="shield" size={18} />Документы проверены</li>
+            <li><Icon name="gift" size={18} />Знакомство бесплатно</li>
+            <li><Icon name="card" size={18} />Возврат, если урок не состоялся</li>
+          </ul>
         </div>
         <div className="trh-hero-media">
           <img src={publicAssetPath('/images/hero-slide-3-1200.webp')} srcSet={publicAssetSrcSet('/images/hero-slide-3-640.webp 640w, /images/hero-slide-3-1200.webp 1200w')} sizes="(min-width:1440px) 640px, (min-width:761px) 46vw, calc(100vw - 32px)" alt="Ученица занимается за ноутбуком" width={1200} height={900} fetchPriority="high" />

@@ -478,13 +478,6 @@ export function AppLayout({ role, children, narrow, chat }: { role: Role; childr
     <div className={cx('wash trh-page trh-tight trk-app', `tabs-${tabs.length}`, chat && `trk-chat-${chat}`)} style={{ '--n': tabs.length } as CSSProperties}>
       <aside className="trk-sidebar" aria-label="Кабинет">
         <Logo />
-        {role !== 'admin' && user && (
-          <Link className="trk-side-profile" to={accountTo}>
-            <Avatar name={user.name} photo={user.photo} size={40} />
-            <span className="trk-side-profile-text"><b>{user.name}</b><span>Профиль</span></span>
-            <Icon name="right" />
-          </Link>
-        )}
         <nav ref={sideNav} className={cx('trk-sidebar-nav', sidePill && 'has-pill')} aria-label="Разделы кабинета" style={sidePill} {...sideDrag}>
           <span className="trk-side-pill" aria-hidden="true" />
           {top.map((item) => <NavLink key={item.to} to={item.to} draggable={false} className={({ isActive }) => cx('trk-sidebar-link', isActive && 'cur')}><Icon name={item.icon} /><span>{item.label}</span>{item.icon === 'chat-bubble' && counters.chats > 0 && <span className="trk-side-dot"><span className="trk-sr">, есть непрочитанные</span></span>}</NavLink>)}
