@@ -93,3 +93,25 @@ def test_plain_removes_latex_and_markdown():
     text = plain('### Ответ:\n$$ x = \frac{-b \pm \sqrt{D}}{2a} $$ **готово**')
     assert text == 'Ответ:\n x = (-b ± √(D))/(2a)  готово'.replace('\n x', '\nx').replace('  готово', ' готово') or text
     assert '$' not in text and '\' not in text and '#' not in text and '**' not in text
+
+
+def test_plain_handles_real_model_output():
+    from assistant.views import plain
+    sample = '### Шаг 2\n$$ x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a} $$\nОтвет: $x_1 = 2, \\quad x_2 = 3$ \\( \\cdot \\) **готово**\n---'
+    text = plain(sample)
+    assert 'x_1,2 = (-b ± √(D))/(2a)' in text and 'x_1 = 2, x_2 = 3' in ' '.join(text.split())
+    assert not any(mark in text for mark in ('$', '\\', '#', '**', '---'))
+
+
+def test_photo_requires_a_real_image_and_a_student(world):
+    from io import BytesIO
+    from PIL import Image
+    olga, tutor = world['olga'], world['tutor']
+    thread = olga.post_ok('/assistant/threads', status=201)['thread']
+    path = f"/assistant/threads/{thread['id']}/photo"
+    bad = BytesIO(b'not an image'); bad.name = 'x.jpg'
+    assert olga.post(path, {'file': bad}, format='multipart').status_code == 400
+    good = BytesIO(); Image.new('RGB', (40, 40), 'white').save(good, 'PNG'); good.seek(0); good.name = 'task.png'
+    answer = olga.post(path, {'file': good}, format='multipart')
+    assert answer.status_code == 200 and answer.json()['messages'][0]['text'] == 'Фото задания'
+    assert tutor.post(path, {'file': good}, format='multipart').status_code == 403

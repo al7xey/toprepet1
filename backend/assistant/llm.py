@@ -60,10 +60,10 @@ def _access_token() -> str:
         return token
 
 
-def complete(messages: list[dict], max_tokens: int = 500, temperature: float = 0.4) -> str:
+def complete(messages: list[dict], max_tokens: int = 500, temperature: float = 0.4, model: str | None = None) -> str:
     if not configured():
         raise LlmUnavailable('ключ не задан')
-    payload = json.dumps({'model': settings.GIGACHAT_MODEL, 'messages': messages, 'max_tokens': max_tokens, 'temperature': temperature}).encode()
+    payload = json.dumps({'model': model or settings.GIGACHAT_MODEL, 'messages': messages, 'max_tokens': max_tokens, 'temperature': temperature}).encode()
     for attempt in (1, 2):
         request = urllib.request.Request(CHAT_URL, data=payload, method='POST', headers={
             'Authorization': f'Bearer {_access_token()}', 'Content-Type': 'application/json', 'Accept': 'application/json'})
@@ -81,3 +81,21 @@ def complete(messages: list[dict], max_tokens: int = 500, temperature: float = 0
     if not text:
         raise LlmUnavailable('пустой ответ модели')
     return text
+
+
+FILES_URL = 'https://gigachat.devices.sberbank.ru/api/v1/files'
+
+
+def upload_image(data: bytes, filename: str = 'task.jpg', mime: str = 'image/jpeg') -> str:
+    """Загружает картинку в GigaChat и возвращает id файла. Разбирать фото умеют только модели Pro и Max."""
+    if not configured():
+        raise LlmUnavailable('ключ не задан')
+    boundary = uuid.uuid4().hex
+    body = (f'--{boundary}\r\nContent-Disposition: form-data; name="purpose"\r\n\r\ngeneral\r\n'
+            f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\nContent-Type: {mime}\r\n\r\n').encode() + data + f'\r\n--{boundary}--\r\n'.encode()
+    request = urllib.request.Request(FILES_URL, data=body, method='POST', headers={
+        'Authorization': f'Bearer {_access_token()}', 'Content-Type': f'multipart/form-data; boundary={boundary}', 'Accept': 'application/json'})
+    file_id = _call(request, 40).get('id')
+    if not file_id:
+        raise LlmUnavailable('GigaChat не принял файл')
+    return file_id

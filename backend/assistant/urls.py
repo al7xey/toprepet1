@@ -7,6 +7,7 @@ urlpatterns = [
     path('assistant/threads', views.ThreadsView.as_view()),
     path('assistant/threads/<str:thread_id>', views.ThreadView.as_view()),
     path('assistant/threads/<str:thread_id>/messages', views.MessagesView.as_view()),
+    path('assistant/threads/<str:thread_id>/photo', views.PhotoView.as_view()),
     path('assistant/threads/<str:thread_id>/request', views.ThreadRequestView.as_view()),
     path('assistant/lesson-plan', views.LessonPlanView.as_view()),
 ]

@@ -110,6 +110,7 @@ export interface Api {
   getAssistantThread(id: Id): Promise<AssistantThreadDetail>; // GET /assistant/threads/:id
   deleteAssistantThread(id: Id): Promise<void>; // DELETE /assistant/threads/:id
   sendAssistantMessage(id: Id, text: string): Promise<{ messages: AssistantMessage[]; thread: AssistantThread }>; // POST /assistant/threads/:id/messages
+  sendAssistantPhoto(id: Id, file: File, text?: string): Promise<{ messages: AssistantMessage[]; thread: AssistantThread }>; // POST /assistant/threads/:id/photo (multipart)
   createRequestFromAssistant(id: Id): Promise<StudyRequest>; // POST /assistant/threads/:id/request { confirm: true }
   draftLessonPlan(input: { subject: string; topic: string; studentNote?: string; minutes?: number }): Promise<{ text: string; source: AssistantSource }>; // POST /assistant/lesson-plan (репетитор)
 

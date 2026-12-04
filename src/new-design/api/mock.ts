@@ -968,6 +968,13 @@ export function createMockApi(): Api {
       t.state = state; t.updatedAt = reply.at; t.lastText = reply.text.slice(0, 140); t.matchedCount = new Set(store.messages.filter((m) => m.threadId === id).flatMap((m) => m.matches.map((x) => x.tutorId))).size;
       save(); return delay({ messages: [assistantMessageView(userMessage), assistantMessageView(reply)], thread: threadView(t) }, 500);
     },
+    async sendAssistantPhoto(id, file) {
+      const t = myThread(id); const store = assistantOf(); if (!file.type.startsWith('image/')) fail('Это не похоже на фото. Пришлите JPG, PNG или WEBP');
+      const userMessage = { id: nextId('am'), threadId: id, role: 'user' as const, text: 'Фото задания', at: iso(Date.now()), source: null, draft: null, matches: [] };
+      const offline = { id: nextId('am'), threadId: id, role: 'assistant' as const, text: 'Сейчас не получается разобрать фото. Попробуйте ещё раз чуть позже или напишите задание текстом.', at: iso(Date.now() + 1), source: 'rules' as const, draft: null, matches: [] };
+      store.messages.push(userMessage, offline); t.updatedAt = offline.at; t.lastText = offline.text; save();
+      return delay({ messages: [assistantMessageView(userMessage), assistantMessageView(offline)], thread: threadView(t) }, 500);
+    },
     async createRequestFromAssistant(id) {
       const t = myThread(id); const s = load();
       const existing = t.requestId && s.requests.find((r) => r.id === t.requestId);

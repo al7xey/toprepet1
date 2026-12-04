@@ -2,6 +2,7 @@ import json
 import re
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.response import Response
@@ -99,14 +100,22 @@ class ThreadView(APIView):
 
 def plain(text: str) -> str:
     """Убирает остатки LaTeX и Markdown, чтобы формулы читались в обычном чате."""
-    text = re.sub(r'\frac\{([^{}]*)\}\{([^{}]*)\}', r'(\1)/(\2)', text)
-    text = re.sub(r'\sqrt\{([^{}]*)\}', r'√(\1)', text)
-    for tex, char in (('\pm', '±'), ('\cdot', '·'), ('\times', '×'), ('\leq', '≤'), ('\geq', '≥'), ('\neq', '≠'), ('\\', '\n')):
-        text = text.replace(tex, char)
+    for _ in range(3):
+        text = re.sub(r'\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}', r'(\1)/(\2)', text)
+        text = re.sub(r'\\sqrt\{([^{}]*)\}', r'√(\1)', text)
+        text = re.sub(r'\\(?:text|mathrm|mathbf|operatorname)\{([^{}]*)\}', r'\1', text)
+    text = re.sub(r'\^\{([^{}]*)\}', r'^\1', text)
     text = re.sub(r'_\{([^{}]*)\}', r'_\1', text)
+    for tex, char in (('\\pm', '±'), ('\\cdot', '·'), ('\\times', '×'), ('\\leq', '≤'), ('\\le ', '≤ '), ('\\geq', '≥'), ('\\ge ', '≥ '), ('\\neq', '≠'), ('\\approx', '≈'),
+                      ('\\infty', '∞'), ('\\Rightarrow', '⇒'), ('\\rightarrow', '→'), ('\\left', ''), ('\\right', ''), ('\\quad', ' '), ('\\,', ' '), ('\;', ' '), ('\\ ', ' '),
+                      ('\\(', ''), ('\\)', ''), ('\\[', ''), ('\\]', ''), ('\\\\', '\n')):
+        text = text.replace(tex, char)
+    text = re.sub(r'\\([a-zA-Z]+)', r'\1', text)
     text = re.sub(r'\$+', '', text)
     text = re.sub(r'^#{1,6}\s*', '', text, flags=re.M)
-    return text.replace('**', '').strip()
+    text = re.sub(r'^\s*---+\s*$', '', text, flags=re.M)
+    text = text.replace('**', '').replace('`', '')
+    return re.sub(r'\n{3,}', '\n\n', re.sub(r'[ \t]+\n', '\n', text)).strip()
 
 
 def _history(thread, limit=6):
@@ -186,6 +195,60 @@ class MessagesView(APIView):
         assistant = AssistantMessage.objects.create(thread=thread, role='assistant', text=reply, payload={'source': source})
         if thread.title == 'Новый подбор':
             thread.title = user_message.text[:60]
+        thread.save()
+        return Response({'messages': [message_json(user_message), message_json(assistant)], 'thread': thread_json(thread, assistant)})
+
+
+MAX_PHOTO = 8 * 1024 * 1024
+
+
+def prepare_photo(upload) -> bytes:
+    """Проверяет, что это настоящая картинка, уменьшает её и отдаёт как JPEG."""
+    from io import BytesIO
+    from PIL import Image, UnidentifiedImageError
+    if upload.size > MAX_PHOTO:
+        raise ApiError('Фото слишком большое: до 8 МБ')
+    try:
+        image = Image.open(upload)
+        image.verify()
+        upload.seek(0)
+        image = Image.open(upload).convert('RGB')
+    except (UnidentifiedImageError, OSError, ValueError):
+        raise ApiError('Это не похоже на фото. Пришлите JPG, PNG или WEBP')
+    image.thumbnail((1600, 1600))
+    out = BytesIO()
+    image.save(out, 'JPEG', quality=85)
+    return out.getvalue()
+
+
+class PhotoView(APIView):
+    """Фото задания: Ai-репет читает его и объясняет решение. Само фото на сервере не хранится."""
+
+    def post(self, request, thread_id):
+        user = student_user(request)
+        thread = own_thread(user, thread_id)
+        upload = request.FILES.get('file')
+        if upload is None:
+            raise ApiError('Выберите фото')
+        caption = str(request.data.get('text', '')).strip()[:500]
+        since = timezone.now() - timedelta(hours=1)
+        if AssistantMessage.objects.filter(thread__user=user, role='user', created_at__gte=since).count() >= HOURLY_LIMIT:
+            raise ApiError('Слишком много сообщений за час. Попробуйте чуть позже.', 429, 'throttled')
+        data = prepare_photo(upload)
+        label = f'Фото задания. {caption}' if caption else 'Фото задания'
+        user_message = AssistantMessage.objects.create(thread=thread, role='user', text=label, payload={'photo': True})
+        try:
+            file_id = llm.upload_image(data)
+            history = [m for m in _history(thread, 8)[:-1]]
+            ask = caption or 'Прочитай задание на фото и помоги его решить: объясни ход решения по шагам.'
+            reply = plain(llm.complete([{'role': 'system', 'content': HELP_SYSTEM}, *history, {'role': 'user', 'content': ask, 'attachments': [file_id]}],
+                                       max_tokens=900, temperature=0.4, model=settings.GIGACHAT_VISION_MODEL))
+            source = 'gigachat'
+        except llm.LlmUnavailable:
+            reply, source = 'Сейчас не получается разобрать фото. Попробуйте ещё раз чуть позже или напишите задание текстом.', 'rules'
+        assistant = AssistantMessage.objects.create(thread=thread, role='assistant', text=reply, payload={'source': source})
+        if thread.title == 'Новый подбор':
+            thread.title = 'Фото задания'
         thread.save()
         return Response({'messages': [message_json(user_message), message_json(assistant)], 'thread': thread_json(thread, assistant)})
 

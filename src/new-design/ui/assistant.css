@@ -34,7 +34,7 @@
 }
 .tr.tr .tg-head.as-head{grid-template-columns:40px minmax(0,1fr) 40px}
 .tr .as-head-actions{display:flex;gap:4px}
-.tr.tr.tr .as-compose .tg-compose-row{grid-template-columns:minmax(0,1fr) 44px;padding-left:12px}
+.tr.tr.tr .as-compose .tg-compose-row{grid-template-columns:40px minmax(0,1fr) 44px}
 
 /* Итог занятия и план */
 .tr .lr-section{margin-top:20px}

@@ -143,6 +143,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     getAssistantThread: (id) => get(`/assistant/threads/${encodeURIComponent(id)}`),
     deleteAssistantThread: (id) => request('DELETE', `/assistant/threads/${encodeURIComponent(id)}`),
     sendAssistantMessage: (id, text) => post(`/assistant/threads/${encodeURIComponent(id)}/messages`, { text }),
+    sendAssistantPhoto: async (id, file, text) => { const form = new FormData(); form.set('file', await optimizeImage(file)); if (text) form.set('text', text); return post(`/assistant/threads/${encodeURIComponent(id)}/photo`, form); },
     createRequestFromAssistant: (id) => post(`/assistant/threads/${encodeURIComponent(id)}/request`, { confirm: true }),
     draftLessonPlan: (input) => post('/assistant/lesson-plan', input),
 
