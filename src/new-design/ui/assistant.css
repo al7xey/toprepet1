@@ -96,3 +96,8 @@
   .tr.tr .trh-teachers>.tutor-card{flex:none;width:100%}
   .tr.tr .trh-teachers>.tutor-card:nth-child(n+5){display:none}
 }
+
+/* Список чатов: аватары и текст строго под заголовком и полем поиска */
+.tr.tr.tr .tg-row{padding-left:0 !important;padding-right:0 !important}
+.tr.tr.tr .tg-row:hover,.tr.tr.tr .tg-row.on{box-shadow:0 0 0 8px var(--hover-bg,#f3f4f6)}
+.tr.tr.tr .tg-row.on{box-shadow:0 0 0 8px var(--accent-soft)}
