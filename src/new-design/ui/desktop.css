@@ -146,6 +146,7 @@
   /* Одинаковое положение и размер заголовка на всех страницах: чуть выше и меньше. */
   .tr.tr.tr .trh-h1 { font-size: 28px; line-height: 1.2; }
   .tr.tr.tr .trk-app .trh-h1 { min-height: 44px; }
+  .tr.tr.tr .trk-book-flow .trh-h1 { font-size: 26px; }
   .tr.tr.tr .trk-app-hdr { height: 52px; min-height: 52px; }
   .tr.tr.tr .trk-app .trh-main { padding-top: 0; }
   .tr.tr.tr .trh-page.trh-tight { gap: 24px; }
@@ -303,7 +304,7 @@
     padding-left: 22px;
     border-left: 1px solid var(--line);
   }
-  .tr.tr .tutor-card .trh-price { order: -1; justify-items: end; padding: 0; background: transparent; font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+  .tr.tr .tutor-card .trh-price { order: -1; justify-items: end; padding: 0; background: transparent; font-size: 24px; font-weight: 750; letter-spacing: -.02em; }
   .tr.tr .tutor-card .trh-price > span { font-size: 13px; }
   .tr.tr .tutor-card .trh-card-reviews { justify-items: end; padding: 0; background: transparent; }
   .tr.tr .tutor-card--compact { grid-template-columns: 64px minmax(0, 1fr); grid-template-areas: 'photo info' 'photo price'; }
