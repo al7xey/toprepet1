@@ -19,7 +19,7 @@ const rowTime = (iso: string) => {
   return d.toDateString() === new Date().toDateString() ? timeLabel(iso) : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
 };
 function presenceLabel(c: Conversation) {
-  return c.peerOnline ? 'Онлайн' : 'Не в сети';
+  return c.peerOnline ? 'онлайн' : 'не в сети';
 }
 const REPLY = '↩ ';
 /** Ответ хранится в тексте первой строкой: «↩ Имя: цитата». */
