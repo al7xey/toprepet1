@@ -95,3 +95,29 @@ test('перезагрузка и переход между страницами
   await expect(page.getByRole('heading', { name: 'Топ репеты' })).toBeVisible();
   await expect.poll(scroll).toBe(0);
 });
+
+
+test('мобильные шапки: аватар профиля и единый отступ до поиска', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, 'student');
+  const positions: number[] = [];
+  const gaps: number[] = [];
+  for (const route of ['/teachers/', '/me/chats', '/me/lessons', '/me/payments', '/me/notifications', '/me/account']) {
+    await page.goto(route);
+    const heading = page.locator('.trk-pagehead').first();
+    await expect(heading.locator('h1')).toHaveCSS('font-size', '22px');
+    await expect(heading.getByRole('link', { name: 'Перейти в профиль' })).toBeVisible();
+    const box = (await heading.boundingBox())!;
+    positions.push(box.y);
+    if (route === '/teachers/' || route === '/me/chats') {
+      const search = (await page.getByRole('searchbox').boundingBox())!;
+      const surface = (await page.locator('.trk-search').boundingBox())!;
+      expect(search.y).toBeGreaterThanOrEqual(surface.y);
+      gaps.push(surface.y - box.y - box.height);
+    }
+  }
+  expect(positions.every((top) => Math.abs(top - positions[0]) < 1)).toBe(true);
+  expect(gaps).toEqual([12, 12]);
+  await page.getByRole('link', { name: 'Перейти в профиль' }).click();
+  await expect(page).toHaveURL(/me\/account/);
+});
