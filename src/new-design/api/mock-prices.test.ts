@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const storage = new Map<string, string>();
-const key = 'toprepet-mock-v3';
+const key = 'toprepet-mock-v4';
 const freshApi = async () => {
   vi.resetModules();
   return (await import('./mock')).createMockApi();

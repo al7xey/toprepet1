@@ -17,7 +17,7 @@ import { LESSON_MINUTES } from './types';
  * Состояние хранится в localStorage, сбросить: localStorage.removeItem('toprepet-mock').
  */
 
-const KEY = 'toprepet-mock-v3';
+const KEY = 'toprepet-mock-v4';
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const FEE = 0;
