@@ -18,7 +18,7 @@ export default function BookDonePage() {
       <QueryView query={lesson} empty={() => null}>
         {(l) => (
           <div className="trk-book-flow trk-book-result">
-            <div className="trk-book-done-heading"><PageHeader title="Запись отправлена" lead={<>Мы передали запись репетитору <b>{l.tutorName}</b>.</>} /><LessonStatus lesson={l} role="student" /></div>
+            <div className="trk-book-done-heading"><PageHeader title="Запись отправлена" /><LessonStatus lesson={l} role="student" /></div>
             <Card>
               <Rows rows={[
                 ['Когда', whenLabel(l.start)],

@@ -4,7 +4,7 @@ import { api, LESSON_MINUTES, staticTutors, type Card as PayCard, type Tutor } f
 import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { minutes, rub, whenLabel } from '../../lib/format';
-import { AddCardModal, Button, Card, Checkbox, CardTitle, EmptyState, FormError, IconButton, PageHeader, QueryView, Rows, Section, SelectField, SlotPicker } from '../../ui';
+import { AddCardModal, Button, Card, Checkbox, CardTitle, EmptyState, FormError, IconButton, PageHeader, QueryView, Rows, Section, SelectField, SlotPicker, TutorCard } from '../../ui';
 
 /** Запись на урок или бесплатное знакомство: проверить сводку, выбрать карту и подтвердить. */
 export default function BookPage() {
@@ -75,7 +75,9 @@ function BookForm({ tutor }: { tutor: Tutor }) {
 
   return (
     <div className="trk-book-flow">
-      <PageHeader title={kind === 'intro' ? 'Запись на знакомство' : 'Запись на урок'} back={{ to: `/teachers/${tutor.id}/?subject=${encodeURIComponent(subject)}`, label: 'К анкете' }} lead={`${tutor.name} · ${subject}`} />
+      <PageHeader title={kind === 'intro' ? 'Запись на знакомство' : 'Запись на урок'} back={{ to: `/teachers/${tutor.id}/?subject=${encodeURIComponent(subject)}`, label: 'К анкете' }} />
+      <TutorCard tutor={tutor} compact />
+      {tutor.subjects.length > 1 && <SelectField label="Предмет" value={subject} onChange={(e) => setSubject(e.target.value)} options={tutor.subjects} />}
       {kind === 'regular' && durations.length > 1 && <SelectField label="Длительность занятия" value={regularDuration} onChange={(e) => setRegularDuration(Number(e.target.value))} options={durations.map((d) => ({ value: String(d), label: minutes(d) }))} />}
       <Section title="Когда">
         <Card>
@@ -85,7 +87,7 @@ function BookForm({ tutor }: { tutor: Tutor }) {
           {start && !selectedStart && !slots.loading && !slots.error ? <output className="muted">Это время больше недоступно. Выберите другое.</output> : showErrors && problems.start && <span className="trk-error">Выберите время</span>}
         </Card>
       </Section>
-      {tutor.subjects.length > 1 && <SelectField label="Предмет" value={subject} onChange={(e) => setSubject(e.target.value)} options={tutor.subjects} />}
+
 
       <Section title="Итог">
         <Card className="trk-summary">

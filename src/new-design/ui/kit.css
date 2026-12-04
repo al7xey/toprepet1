@@ -18,10 +18,10 @@
 /* Кнопки */
 .tr .btn{cursor:pointer;font-family:inherit;text-decoration:none}
 .tr .btn:disabled,.tr .btn[aria-disabled=true]{opacity:.55;cursor:not-allowed;transform:none!important;box-shadow:none}
-.tr .btn:focus-visible,.tr .trk-iconbtn:focus-visible,.tr .trk-choice:has(input:focus-visible),.tr .opt:focus-visible,.tr .date:focus-visible,.tr .slot:focus-visible,.tr .tab:focus-visible,.tr a:focus-visible{outline:3px solid rgb(242 106 46 / 45%);outline-offset:2px}
+.tr .btn:focus-visible,.tr .trk-iconbtn:focus-visible,.tr .trk-choice:has(input:focus-visible),.tr .opt:focus-visible,.tr .date:focus-visible,.tr .slot:focus-visible,.tr .tab:focus-visible,.tr a:focus-visible{outline:3px solid var(--line);outline-offset:2px}
 .tr .trk-loading{position:relative;color:transparent!important}
 .tr .trk-loading::after{content:'';position:absolute;inset:0;margin:auto;width:20px;height:20px;border-radius:50%;border:2.5px solid rgb(255 255 255 / 55%);border-top-color:#fff;animation:trk-spin .8s linear infinite;display:block!important;background:none!important;transform:none!important}
-.tr .btn-line.trk-loading::after,.tr .btn-fill.trk-loading::after,.tr .btn-warm.trk-loading::after,.tr .btn-soft.trk-loading::after{border-color:rgb(32 40 56 / 18%);border-top-color:var(--accent)}
+.tr .btn-line.trk-loading::after,.tr .btn-fill.trk-loading::after,.tr .btn-warm.trk-loading::after,.tr .btn-soft.trk-loading::after{border-color:rgb(32 40 56 / 18%);border-top-color:var(--line)}
 @keyframes trk-spin{to{transform:rotate(360deg)}}
 .tr .trk-iconbtn{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;color:var(--ink);border:0;background:rgb(32 40 56 / 6%);cursor:pointer;transition:transform .3s var(--spring),background .2s}
 .tr .trk-iconbtn:hover{background:rgb(32 40 56 / 10%)}
@@ -70,7 +70,7 @@
 .tr .trk-label-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .tr .trk-label-row a,.tr .trk-label-row button{font-size:15px;font-weight:650;color:var(--accent-press)}
 .tr .trk-input-box{transition:box-shadow .2s,background .2s}
-.tr .trk-input-box:focus-within{box-shadow:inset 0 0 0 2px var(--accent);background:#fff}
+.tr .trk-input-box:focus-within{box-shadow:inset 0 0 0 2px var(--line);background:#fff}
 .tr .has-error .trk-input-box{box-shadow:inset 0 0 0 2px var(--bad)}
 .tr .trk-input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:17px;color:var(--ink);padding:0;align-self:stretch}
 .tr .trk-input::placeholder{color:#697284}
@@ -99,14 +99,14 @@
 .tr .trk-choices.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .tr .trk-choices.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .tr .trk-choice{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:14px;text-align:left;padding:24px;border:0;border-radius:32px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);font:inherit;color:inherit;cursor:pointer;transition:transform .3s var(--spring),box-shadow .25s,background .25s}
-.tr .trk-choice.on{background:#fff;box-shadow:inset 0 0 0 2px var(--accent)}
+.tr .trk-choice.on{background:#fff;box-shadow:inset 0 0 0 2px var(--line)}
 .tr .trk-choice .ic-sq{width:48px;height:48px;border-radius:16px}
 .tr .trk-choice .ic-sq .i{width:24px;height:24px}
 .tr .trk-choice-text{display:grid;gap:6px;padding-right:28px}
 .tr .trk-choice-text b{font-size:20px;font-weight:700;letter-spacing:-0.02em;line-height:1.25}
 .tr .trk-choice-text span{color:var(--muted);font-size:16px;line-height:1.5}
 .tr .trk-choice-mark{position:absolute;top:22px;right:22px;width:24px;height:24px;border-radius:50%;border:1.5px solid #cbd1db;background:#fff}
-.tr .trk-choice.on .trk-choice-mark{border-color:var(--accent);background:var(--accent) 0 6px}
+.tr .trk-choice.on .trk-choice-mark{border-color:var(--line);background:var(--accent) 0 6px}
 
 /* Урок */
 .tr .trk-lesson{position:relative;transition:transform .3s var(--spring),box-shadow .25s}
@@ -186,7 +186,7 @@
 .tr .trk-route-loading{min-height:100vh}
 .tr .trk-range{-webkit-appearance:none;appearance:none;height:6px;border-radius:6px;background:var(--fill-strong);outline:0}
 .tr .trk-range::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--accent);cursor:pointer}
-.tr .trk-range::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--accent);cursor:pointer}
+.tr .trk-range::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--line);cursor:pointer}
 .tr .trh-drop-menu.right{left:auto;right:0}
 
 /* fieldset и radio внутри карточек выбора */
@@ -225,7 +225,7 @@
 .tr .trk-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid var(--line);padding-top:16px}
 .tr .trk-cards-list{display:grid;gap:10px}
 .tr .trk-cardrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-radius:24px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer}
-.tr .trk-cardrow.on{box-shadow:inset 0 0 0 2px var(--accent);background:var(--accent-soft)}
+.tr .trk-cardrow.on{box-shadow:inset 0 0 0 2px var(--line);background:var(--accent-soft)}
 .tr .trk-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tr .trk-list{display:grid;gap:14px}
 .tr .trk-error{color:#b42318;font-size:14px;font-weight:600}
@@ -242,7 +242,7 @@
 .tr .trk-interval{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 4px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
 .tr .trk-hour select{border:0;background:transparent;font:inherit;font-weight:650;padding:8px 6px;border-radius:999px;cursor:pointer;color:var(--ink)}
 .tr .trk-filepick{cursor:pointer}
-.tr .trk-filepick:has(input:focus-visible){outline:3px solid rgb(242 106 46 / 45%);outline-offset:2px}
+.tr .trk-filepick:has(input:focus-visible){outline:3px solid var(--line);outline-offset:2px}
 @media (max-width:760px){.tr .trk-weekday{grid-template-columns:1fr;gap:8px}}
 
 .tr .trk-photo{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
@@ -268,7 +268,7 @@
 .tr .trk-rating-star.on{color:var(--accent)}
 .tr .trk-rating-star .i{width:30px;height:30px}
 .tr .trk-rating-star input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
-.tr .trk-rating-star:has(input:focus-visible){outline:3px solid rgb(242 106 46 / 45%);outline-offset:1px}
+.tr .trk-rating-star:has(input:focus-visible){outline:3px solid var(--line);outline-offset:1px}
 .tr .trk-rating-word{margin-left:10px;font-weight:650;color:var(--muted)}
 
 .tr .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
@@ -342,7 +342,7 @@
 .tr .trk-blog-body-text ul{list-style:disc;padding-inline-start:1.4em}
 .tr .trk-blog-body-text ol{list-style:decimal;padding-inline-start:1.4em}
 .tr .trk-blog-body-text li+li{margin-top:.35em}
-.tr .trk-blog-body-text blockquote{border-left:3px solid var(--accent);padding:.2em 0 .2em 1em}
+.tr .trk-blog-body-text blockquote{border-left:3px solid var(--line);padding:.2em 0 .2em 1em}
 .tr .trk-blog-body-text hr{border:0;border-top:1px solid var(--line)}
 .tr .trk-blog-body-text figure{margin:1.6em 0}
 .tr .trk-blog-body-text img{max-width:100%;height:auto;border-radius:20px}
@@ -376,7 +376,7 @@
 .tr .chipf{min-height:36px;padding:0 14px;font-size:14px;gap:6px}
 .tr .chipf.ico{width:40px;min-height:40px;padding:0;justify-content:center}
 .tr .trh-sort{margin-left:auto}
-.tr .trh-drop-menu{background:#fff;box-shadow:inset 0 0 0 1.5px var(--accent),0 12px 28px rgb(32 40 56 / 10%);border:0;width:260px}
+.tr .trh-drop-menu{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line),0 12px 28px rgb(32 40 56 / 10%);border:0;width:260px}
 @media(max-width:760px){
   .tr .trh-chips{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
   .tr .trh-drop-menu{position:absolute;left:0;right:auto;top:calc(100% + 8px);bottom:auto;width:min(260px,calc(100vw - 32px));max-height:50vh;border-radius:28px}
@@ -415,7 +415,7 @@
 .tr .hdr .btn{font-weight:800}
 /* уведомления и сообщения: круглые кнопки с рамкой */
 .tr .trk-app .trk-hdr-ic{width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
-.tr .trk-app .trk-hdr-ic:hover{box-shadow:inset 0 0 0 1.5px var(--accent);background:#fff}
+.tr .trk-app .trk-hdr-ic:hover{box-shadow:inset 0 0 0 1.5px var(--line);background:#fff}
 .tr .trk-app .trk-hdr-ic .i{width:22px;height:22px}
 .tr .trk-app .trk-badge{top:-2px;right:-2px}
 /* список в рамке тёмного цвета */
@@ -502,7 +502,7 @@
 .tr .trk-input-box{position:relative;box-shadow:none;transition:none}
 .tr .trk-input-box::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line);pointer-events:none;transition:box-shadow .2s}
 .tr .trk-input-box:hover::after{box-shadow:inset 0 0 0 1.5px rgb(242 106 46 / 55%)}
-.tr .trk-input-box:focus-within::after{box-shadow:inset 0 0 0 2px var(--accent)}
+.tr .trk-input-box:focus-within::after{box-shadow:inset 0 0 0 2px var(--line)}
 .tr .has-error .trk-input-box::after{box-shadow:inset 0 0 0 2px var(--bad)}
 
 /* ---- v9: телефон — шапка, кнопки, анкета ---- */
@@ -799,9 +799,9 @@ html{overflow-y:scroll}
 .tr .trh-range-track::after{content:'';position:absolute;top:14px;height:4px;border-radius:2px;background:var(--accent);left:var(--a);right:calc(100% - var(--b))}
 .tr .trh-range-track input{position:absolute;inset:0;width:100%;height:32px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
 .tr .trh-range-track input::-webkit-slider-runnable-track{height:32px;background:transparent}
-.tr .trh-range-track input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:28px;height:28px;margin-top:2px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:0 2px 6px rgb(32 40 56 / 18%);cursor:grab;position:relative;z-index:2}
+.tr .trh-range-track input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:28px;height:28px;margin-top:2px;border-radius:50%;background:#fff;border:2px solid var(--line);box-shadow:0 2px 6px rgb(32 40 56 / 18%);cursor:grab;position:relative;z-index:2}
 .tr .trh-range-track input::-moz-range-track{height:32px;background:transparent}
-.tr .trh-range-track input::-moz-range-thumb{pointer-events:auto;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--accent);cursor:grab}
+.tr .trh-range-track input::-moz-range-thumb{pointer-events:auto;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--line);cursor:grab}
 .tr .trh-pf-intro-tag{min-height:28px;padding:0 12px;font-size:13px}
 .tr .trh-pf-intro-tag .i{width:14px;height:14px}
 .tr .trk-rows.boxed{background:#fff;border-radius:16px}
@@ -908,9 +908,9 @@ html{overflow-y:scroll}
 .tr .trk-choice .ic-sq,.tr .trk-choice:hover .ic-sq,.tr .trk-choice:active .ic-sq{background:#fdece3;transition:none}
 .tr .trk-choice,.tr .trk-choice *{filter:none;opacity:1}
 .tr .trk-choice:hover{box-shadow:inset 0 0 0 1px var(--line)}
-.tr .trk-choice.on:hover,.tr .trk-choice.on:active{box-shadow:inset 0 0 0 2px var(--accent)}
+.tr .trk-choice.on:hover,.tr .trk-choice.on:active{box-shadow:inset 0 0 0 2px var(--line)}
 .tr .trk-choice:active{box-shadow:inset 0 0 0 1px var(--line)}
-.tr .trk-choice.on:active{box-shadow:inset 0 0 0 2px var(--accent)}
+.tr .trk-choice.on:active{box-shadow:inset 0 0 0 2px var(--line)}
 
 /* v47: точки пароля тоньше и мельче */
 .tr input.trk-input[type=password]{font-weight:400;font-size:17px;letter-spacing:normal}
@@ -983,7 +983,7 @@ html{overflow-y:scroll}
 .tr .trk-tt-item{display:inline-grid;gap:1px;padding:8px 14px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink);text-decoration:none}
 .tr .trk-tt-item b{font-size:15px}
 .tr .trk-tt-item span{font-size:13px;color:var(--muted)}
-.tr .trk-tt-item.pending{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.tr .trk-tt-item.pending{box-shadow:inset 0 0 0 1.5px var(--line)}
 .tr .trk-tt-empty{color:var(--muted);font-size:14px}
 
 .tr .trk-filepick-preview{display:grid;flex:none;border-radius:50%}

@@ -1,6 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useSession } from '../api/session';
 import type { Query } from '../api/hooks';
 import { initial } from '../lib/format';
 import { Icon } from './icon';
@@ -78,7 +77,6 @@ export function BackLink({ to, children, className }: { to: string; children: Re
 
 /** Заголовок страницы: 32 px на компьютере, 26 px на телефоне. Одна h1 на странице. */
 export function PageHeader({ title, lead, back, actions, center }: { title: ReactNode; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string }; actions?: ReactNode; center?: boolean }) {
-  const { user } = useSession();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
   const profileBack = from && /^\/(me|tutor)\/account\/?(?:\?|$)/.test(from) && from.split('?')[0].replace(/\/$/, '') !== location.pathname.replace(/\/$/, '')
@@ -88,9 +86,6 @@ export function PageHeader({ title, lead, back, actions, center }: { title: Reac
   return (
     <header className={cx('trk-pagehead', center && 'center', destination && 'has-back', profileBack && 'from-profile')}>
       <div className="trk-pagehead-row">
-        {!destination && <Link className="trk-pagehead-avatar" to={user ? user.role === 'tutor' ? '/tutor/account' : user.role === 'admin' ? '/admin' : '/me/account' : '/login'} aria-label={user ? 'Перейти в профиль' : 'Войти в профиль'}>
-          <Avatar name={user?.name ?? ''} photo={user?.photo} size={36} />
-        </Link>}
         {destination && (destination.to ? <BackLink to={destination.to}>{destination.label}</BackLink> : <IconButton icon="back" label={destination.label} onClick={destination.onClick} className="trk-back" />)}
         <div className="trk-pagehead-text">
           <h1 className="trh-h1">{title}</h1>

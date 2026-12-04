@@ -131,7 +131,7 @@ function Profile({ tutor }: { tutor: Tutor }) {
             <div className="trh-pf-scheduling">
               <div className="trh-pf-calendar">
                 <Section title="Свободное время">
-                  <span className="sm trk-tz"><Icon name="globe" />Москва · МСК (UTC+3)</span>
+                  <span className="sm trk-tz"><Icon name="globe" />Время по МСК</span>
                   {slots.error ? <Note tone="bad">{slots.error}</Note> : <SlotPicker slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={setStart} showTimezone={false} />}
                 </Section>
               </div>

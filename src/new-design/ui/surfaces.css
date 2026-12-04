@@ -59,7 +59,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
   box-shadow: none;
 }
 .tr .field.trk-input-box::after { box-shadow: inset 0 0 0 1px var(--line); }
-.tr .field.trk-input-box:focus-within::after { box-shadow: inset 0 0 0 2px var(--accent); }
+.tr .field.trk-input-box:focus-within::after { box-shadow: inset 0 0 0 2px var(--line); }
 .tr .has-error .field.trk-input-box::after { box-shadow: inset 0 0 0 2px var(--bad); }
 .tr .trk-input::placeholder { color: var(--muted); }
 .tr.tr .field.trk-input-box select.trk-input {
@@ -115,7 +115,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
 .tr .trh-fpage-foot .btn:last-child { margin-left: auto; }
 .tr.tr .trh-fpage .opt.on {
   background: #fff4ed;
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--line);
 }
 
 @media (hover: hover) {
@@ -141,7 +141,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
 .tr.tr .trk-slots :is(.date, .slot).sel,
 .tr.tr .trk-month-day.on {
   background: #fff4ed;
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--line);
 }
 .tr .trk-month-day { border-radius: 999px; }
 .tr .trk-month-day.today:not(.on) { color: var(--lg-active-ink); box-shadow: inset 0 0 0 1px var(--line); }
@@ -235,7 +235,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
   border-radius: var(--lg-control-radius);
   background: #fff;
 }
-.tr .tg-compose-row:focus-within { border-color: var(--accent); }
+.tr .tg-compose-row:focus-within { border-color: var(--line); }
 .tr.tr .tg-send.trk-iconbtn:not(:disabled) { background: var(--accent); color: white; box-shadow: none; }
 
 .tr :is(.trk-modal.surf-strong, dialog.trh-fpage, .trh-menu, .trh-drop-menu) {
@@ -291,7 +291,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
 .tr.tr .trk-progress { position: static; display: grid; gap: 10px; margin: 0 0 8px; }
 .tr.tr .trk-progress .prog { position: static; width: 100%; }
 .tr.tr .trk-progress .prog .on { background: var(--accent); }
-.tr.tr .opt.on { color: var(--accent); background: #fff4ed; box-shadow: inset 0 0 0 1px var(--accent); }
+.tr.tr .opt.on { color: var(--accent); background: #fff4ed; box-shadow: inset 0 0 0 1px var(--line); }
 .tr.tr .trk-calc-row { align-items: center; color: var(--ink); }
 .tr.tr .trk-calc .trk-range { height: 32px; background: transparent; margin-block: 4px; }
 .tr.tr .trk-calc .trk-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: var(--line); }
@@ -321,7 +321,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
 .tr.tr .trh-pf-rating .i { color: var(--accent); width: 16px; height: 16px; }
 .tr.tr .trk-week-day { min-width: 0; }
 
-.tr.tr .trk-fieldset .opt.on { color: var(--accent); background: #fff4ed; box-shadow: inset 0 0 0 1px var(--accent); }
+.tr.tr .trk-fieldset .opt.on { color: var(--accent); background: #fff4ed; box-shadow: inset 0 0 0 1px var(--line); }
 .tr.tr .trk-weekday-body { min-width: 0; }
 .tr.tr .trk-interval { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) 44px; max-width: 100%; padding: 4px 8px; border-radius: 24px; background: var(--lg-button); }
 .tr.tr .trk-hour { min-width: 0; }
@@ -372,7 +372,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
 .tr.tr .trk-calc-row > span { flex: 1; }
 .tr.tr .trk-calc-price { font-size: 28px; white-space: nowrap; }
 .tr.tr .trh-fpage .opt { animation: none !important; transition: none !important; transform: none !important; }
-.tr.tr .trh-drop .trh-drop-menu button.on { --lg-control-rim: var(--accent); background: var(--lg-button); color: var(--ink); box-shadow: inset 0 0 0 2px var(--accent); }
+.tr.tr .trh-drop .trh-drop-menu button.on { --lg-control-rim: var(--accent); background: var(--lg-button); color: var(--ink); box-shadow: inset 0 0 0 2px var(--line); }
 .tr.tr .hdr.surf .trh-burger,
 .tr.tr .hdr.surf .trh-burger:is(:hover, :active, :focus) { --lg-control-fill: var(--lg-button); --lg-control-rim: var(--lg-rim); color: var(--ink); background: var(--lg-button); box-shadow: inset 0 0 0 1px var(--lg-rim); transition: none; }
 .tr.tr .hdr.surf .trh-burger:focus:not(:focus-visible) { outline: none; }

@@ -8,7 +8,8 @@ import { readCatalogFilter, writeCatalogFilter } from '../../lib/catalog-filter'
 import { useSession } from '../../api/session';
 import { CatalogMetadata } from '../../../app/catalog-metadata';
 import { CATALOG_PAGE_SIZE as PAGE, listReducer, type ListState } from '../../lib/catalog-list';
-import { Button, EmptyState, ErrorState, FilterMenu, PageHeader, SearchField, TutorGrid } from '../../ui';
+import { rub } from '../../lib/format';
+import { Icon, Button, EmptyState, ErrorState, FilterMenu, PageHeader, SearchField, TutorGrid } from '../../ui';
 
 const SUBJECTS = subjects.filter((s) => s !== 'Другой предмет');
 export default function CatalogPage() {
@@ -63,6 +64,21 @@ export default function CatalogPage() {
   const filterCount = Number(Boolean(filter.subject || filter.subjects?.length)) + Number(filter.priceMin != null || filter.priceMax != null) + Number(Boolean(filter.hasIntro));
   const clearFilters = () => setFilter({ sort: filter.sort, query: filter.query });
 
+  const selectedSubjects = filter.subjects ?? (filter.subject ? [filter.subject] : []);
+  const appliedFilters = [
+    ...selectedSubjects.map((subject) => ({
+      label: subject,
+      remove: () => set({ subject: undefined, subjects: selectedSubjects.filter((value) => value !== subject) }),
+    })),
+    ...(filter.priceMin != null || filter.priceMax != null ? [{
+      label: filter.priceMin != null && filter.priceMax != null
+        ? `${rub(filter.priceMin)}–${rub(filter.priceMax)}`
+        : filter.priceMin != null ? `От ${rub(filter.priceMin)}` : `До ${rub(filter.priceMax!)}`,
+      remove: () => set({ priceMin: undefined, priceMax: undefined }),
+    }] : []),
+    ...(filter.hasIntro ? [{ label: 'Бесплатное знакомство', remove: () => set({ hasIntro: undefined }) }] : []),
+  ];
+
   return (
     <PublicLayout tight>
       <CatalogMetadata tutors={visibleItems} />
@@ -84,6 +100,9 @@ export default function CatalogPage() {
             }}
           />
         </section>
+        {appliedFilters.length > 0 && <div className="trh-applied-filters" aria-label="Применённые фильтры">
+          {appliedFilters.map((item) => <button key={item.label} className="trh-applied-filter" type="button" onClick={item.remove} aria-label={`Убрать фильтр: ${item.label}`}>{item.label}<Icon name="x" /></button>)}
+        </div>}
       </section>
 
       <section className="trh-sec" aria-label="Преподаватели" aria-busy={loading}>
@@ -107,5 +126,5 @@ export default function CatalogPage() {
 
 function CatalogSearch({ query, onSearch }: { query: string; onSearch: (query: string) => void }) {
   const [input, setInput] = useState(query);
-  return <SearchField value={input} onChange={setInput} onSubmit={onSearch} label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет или имя" />;
+  return <SearchField value={input} onChange={setInput} onSubmit={onSearch} label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет, задача или имя репетитора" />;
 }

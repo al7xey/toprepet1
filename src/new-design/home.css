@@ -237,7 +237,7 @@
 /* Фильтры: белое стекло */
 .tr .trh-chips .chipf,.tr .trh-chips summary.chipf{background:#fff;border:0;box-shadow:inset 0 0 0 1.5px var(--line);transition:transform .3s var(--spring),box-shadow .25s}
 
-.tr .trh-chips .chipf.on{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.tr .trh-chips .chipf.on{box-shadow:inset 0 0 0 1.5px var(--line)}
 .tr .trh-chips .chipf.gray{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
 .tr .trh-tools{display:grid;width:max-content;max-width:100%}
 .tr .trh-tools .search{min-height:48px}

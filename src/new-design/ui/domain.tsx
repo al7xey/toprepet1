@@ -23,7 +23,7 @@ function tutorCardDescription(tutor: Tutor) {
 }
 
 /** Карточка для сравнения репетиторов в каталоге и на витринах. */
-export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Tutor }) {
+export function TutorCard({ tutor, priority, compact = false }: { priority?: boolean; compact?: boolean; tutor: Tutor }) {
   const { pathname, search } = useLocation();
   const back = /^\/teachers\/?$/.test(pathname) ? pathname + search : undefined;
   const rating = tutor.reviewsCount > 0 && tutor.rating != null
@@ -35,7 +35,7 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Tuto
   const { imageRef, failed, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
 
   return (
-    <Link state={back ? { back } : undefined} className="tc s tutor-card" to={`/teachers/${tutor.id}/`} style={style} draggable={false}>
+    <Link state={back ? { back } : undefined} className={`tc s tutor-card${compact ? ' tutor-card--compact' : ''}`} to={`/teachers/${tutor.id}/`} style={style} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
         {tutor.photo && !failed ? (
           <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="84px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
@@ -45,8 +45,8 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Tuto
         {cardSubjects.length > 0 && <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}</span>}
         <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
       </span>
-      {description && <span className="tutor-card-description">{description}</span>}
-      {(tutor.experience || tutor.introMinutes > 0) && (
+      {!compact && description && <span className="tutor-card-description">{description}</span>}
+      {!compact && (tutor.experience || tutor.introMinutes > 0) && (
         <span className="tutor-card-facts">
           {tutor.experience && <span className="tutor-card-detail">Опыт {tutor.experience.toLocaleLowerCase('ru-RU')}</span>}
           {tutor.introMinutes > 0 && <span className="tutor-card-intro"><Icon name="gift" size={14} />Бесплатное знакомство</span>}
@@ -61,7 +61,7 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Tuto
               : 'Пока нет отзывов'}
           </span>
         </span>
-        <span className="trh-price">{rub(tutor.studentPrice)} <span>за {LESSON_MINUTES} мин</span></span>
+        {!compact && <span className="trh-price">{rub(tutor.studentPrice)} <span>за {LESSON_MINUTES} мин</span></span>}
       </span>
     </Link>
   );
@@ -173,7 +173,7 @@ export function SlotPicker({ slots, value, values, onChange, days = 7, loading, 
           </button>
         ))}
       </div>
-      {showTimezone && <span className="sm trk-tz"><Icon name="globe" />Москва · МСК (UTC+3)</span>}
+      {showTimezone && <span className="sm trk-tz"><Icon name="globe" />Время по МСК</span>}
     </div>
   );
 }
