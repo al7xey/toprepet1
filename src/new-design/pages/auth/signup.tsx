@@ -4,7 +4,7 @@ import { api } from '../../api';
 import { trackGoal } from '../../../shared/lib/analytics';
 import { useMutation } from '../../api/hooks';
 import type { Role } from '../../api/types';
-import { homeFor, useSession } from '../../api/session';
+import { useSession } from '../../api/session';
 import { AuthLayout } from '../../layout/layouts';
 import { Button, Tabs, Checkbox, FormError, PageHeader, PasswordField, TextField } from '../../ui';
 import { AuthCard, emailValid } from './shared';
@@ -26,8 +26,8 @@ export default function SignupPage() {
   const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string; repeat?: string; agree?: string }>({});
   const signup = useMutation((input: Parameters<typeof api.signup>[0]) => api.signup(input));
 
-  // Подтверждение почты пока отключено: после регистрации сразу открывается кабинет.
-  if (user) return <Navigate to={homeFor(user.role)} replace />;
+  // Подтверждение почты пока отключено: новый аккаунт сразу ведём в онбординг или анкету, остальных — в кабинет.
+  if (user) return <Navigate to={afterVerify(user, params.get('next'))} replace />;
 
   const submit = async (e: SyntheticEvent) => {
     e.preventDefault();

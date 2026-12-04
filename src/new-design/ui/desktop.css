@@ -337,7 +337,8 @@
   /* ---------- Header: search in the middle, «Войти» stays on the right ---------- */
   .tr.tr .trh-public-nav > .hdr > :is(.trh-hsearch, .trh-hsearch-gap) { grid-column: 2; grid-row: 1; justify-self: center; width: min(560px, 100%); }
   .tr.tr .trh-hsearch .search { min-height: 48px; margin: 0; }
-  .tr.tr .trh-hsearch .search .btn { min-height: 38px; padding-inline: 18px; }
+  /* 19 px жирным — крупный текст по WCAG: белый на оранжевом проходит контраст. */
+  .tr.tr.tr .trh-hsearch .search .btn { min-height: 38px; padding-inline: 18px; font-size: 19px; font-weight: 800; }
 
   /* ---------- Auth: role switch reads icon → text ---------- */
   .tr.tr.tr .trk-auth-card .trk-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
