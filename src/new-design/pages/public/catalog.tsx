@@ -99,6 +99,7 @@ export default function CatalogPage() {
               trackGoal('teacher_filter', { subject: draft.subjects.length > 1 ? 'multiple' : draft.subjects[0] ? safeChoice(draft.subjects[0]) : 'all' });
             }}
           />
+          <Button to="/ready" variant="line" size="s">Готовы помочь сейчас</Button>
         </section>
         {appliedFilters.length > 0 && <div className="trh-applied-filters" aria-label="Применённые фильтры">
           {appliedFilters.map((item) => <button key={item.label} className="trh-applied-filter" type="button" onClick={item.remove} aria-label={`Убрать фильтр: ${item.label}`}>{item.label}<span className="trh-applied-x" aria-hidden="true"><Icon name="x" size={12} /></span></button>)}

@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     'notifications',
     'adminpanel',
     'assistant',
+    'learning',
 ]
 
 MIDDLEWARE = [

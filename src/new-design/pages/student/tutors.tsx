@@ -1,4 +1,3 @@
-import { useSavedTutorIds } from '../../lib/saved-tutors';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
@@ -16,17 +15,14 @@ import {
 import { whenLabel } from '../../lib/format';
 export default function MyTutorsPage() {
   const tutors = useQuery('my-tutors', () => api.listMyTutors());
-  const ids = useSavedTutorIds();
-  const saved = useQuery(ids.length ? `saved-tutors-${JSON.stringify(ids)}` : null, async () => {
-    const results = await Promise.allSettled(ids.map((id) => api.getTutor(id)));
-    return results.flatMap((result) => result.status === 'fulfilled' && result.value ? [result.value] : []);
-  });
+  const saved = useQuery('favorites', () => api.listFavorites());
   return (
     <AppLayout role="student">
       <PageHeader
         title="Мои репетиторы"
+        actions={<Button to="/me/favorites" variant="line" size="s">Избранные</Button>}
       />
-      {saved.data?.length ? <Section title="Сохранённые репетиторы" reveal={false}><TutorGrid tutors={saved.data} /></Section> : null}
+      {saved.data?.length ? <Section title="Избранные репетиторы" reveal={false}><TutorGrid tutors={saved.data} /></Section> : null}
       <QueryView
         query={tutors}
         empty={(items) =>

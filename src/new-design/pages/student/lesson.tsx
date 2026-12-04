@@ -6,6 +6,7 @@ import type { Lesson } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { useNow } from '../../lib/useNow';
 import { minutes, rub, until, whenLabel } from '../../lib/format';
+import { StudentRecordCard } from '../shared/lesson-record';
 import { Button, Card, FormError, LessonStatus, Modal, Note, OptionChips, PageHeader, Person, QueryView, Rows, SlotPicker, TextArea, lessonTitle, useToast } from '../../ui';
 
 const HOUR = 3_600_000;
@@ -86,6 +87,8 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
       {lesson.disputeId
         ? <Note tone="plain" icon="flag" action={<Button size="s" variant="line" to={`/me/disputes/${lesson.disputeId}`}>Открыть спор</Button>}>По этому уроку открыт спор с поддержкой.</Note>
         : problemOpen && <Note tone="plain" icon="flag" action={<Button size="s" variant="line" to={`/me/lessons/${lesson.id}/problem`}>Сообщить о проблеме</Button>}>Что-то пошло не так? Расскажите, и поддержка разберётся.</Note>}
+
+      {(lesson.status === 'completed' || lesson.status === 'confirmed') && lesson.kind === 'regular' && <StudentRecordCard lesson={lesson} />}
 
       <CancelModal lesson={lesson} late={late} open={cancelOpen} onClose={() => setCancelOpen(false)} onDone={(l) => { onChange(l); setCancelOpen(false); toast('Урок отменён'); }} />
       <MoveModal lesson={lesson} open={moveOpen} onClose={() => setMoveOpen(false)} onDone={(l) => { onChange(l); setMoveOpen(false); toast('Предложение отправлено репетитору'); }} />

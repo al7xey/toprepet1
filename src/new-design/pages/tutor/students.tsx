@@ -2,14 +2,14 @@ import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { whenLabel } from '../../lib/format';
-import { Card, EmptyState, PageHeader, Person, QueryView, Rows } from '../../ui';
+import { Button, Card, EmptyState, PageHeader, Person, QueryView, Rows } from '../../ui';
 
 /** Ученики: с кем были уроки и когда следующий. */
 export default function TutorStudentsPage() {
   const students = useQuery('my-students', () => api.listMyStudents());
   return (
     <AppLayout role="tutor">
-      <PageHeader title="Ученики" />
+      <PageHeader title="Ученики" actions={<><Button to="/tutor/history" variant="line" size="s">Истории учеников</Button><Button to="/tutor/materials" variant="line" size="s">Материалы</Button></>} />
       <QueryView query={students} empty={(items) => (items.length ? null : <EmptyState icon="person-plus" title="Учеников пока нет" text="Когда кто-то запишется на урок или знакомство, он появится здесь." />)}>
         {(items) => (
           <div className="trk-list">

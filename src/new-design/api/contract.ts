@@ -1,5 +1,5 @@
 import type {
-  AdminCancellation, AdminProfile, AssistantSource, AssistantStatus, AssistantThread, AssistantThreadDetail, AssistantMessage, Card, Conversation, CreateBookingInput, CreateRequestInput, Dispute, Finance, Id, IsoDate, Lesson,
+  AdminCancellation, AdminProfile, AssistantSource, AssistantStatus, AssistantThread, AssistantThreadDetail, AssistantMessage, Card, HistoryShare, LearningHistory, LearningSummary, LessonRecord, LessonRecordInput, ReadyTutor, SharedStudentHistory, TutorMaterial, Conversation, CreateBookingInput, CreateRequestInput, Dispute, Finance, Id, IsoDate, Lesson,
   Message, Notification, Page, PaymentRecord, PayoutSettings, ProblemInput, RequestResponse, Review, Role, ScheduleException,
   Slot, StudentSummary, StudyRequest, Tutor, TutorDocument, TutorFilter, TutorProfileDraft, TutorSummary, User, WeekSchedule,
 } from './types';
@@ -112,6 +112,32 @@ export interface Api {
   sendAssistantMessage(id: Id, text: string): Promise<{ messages: AssistantMessage[]; thread: AssistantThread }>; // POST /assistant/threads/:id/messages
   createRequestFromAssistant(id: Id): Promise<StudyRequest>; // POST /assistant/threads/:id/request { confirm: true }
   draftLessonPlan(input: { subject: string; topic: string; studentNote?: string; minutes?: number }): Promise<{ text: string; source: AssistantSource }>; // POST /assistant/lesson-plan (репетитор)
+
+  // Учебная история
+  getLessonRecord(lessonId: Id): Promise<LessonRecord | null>; // GET /lessons/:id/record (участники занятия)
+  saveLessonRecord(lessonId: Id, input: LessonRecordInput): Promise<LessonRecord>; // PUT /lessons/:id/record (репетитор, занятие завершено)
+  answerLessonTask(lessonId: Id, text: string): Promise<LessonRecord>; // POST /lessons/:id/record/answer (ученик)
+  reviewLessonTask(lessonId: Id, accept: boolean, feedback: string): Promise<LessonRecord>; // POST /lessons/:id/record/review (репетитор)
+  saveLessonPlan(lessonId: Id, text: string, share: boolean): Promise<LessonRecord>; // PUT /lessons/:id/plan (репетитор, после проверки текста)
+  getLearningHistory(subject?: string | null): Promise<LearningHistory>; // GET /me/learning-history
+  getLearningSummary(): Promise<LearningSummary>; // GET /me/learning-summary
+  listHistoryShares(): Promise<HistoryShare[]>; // GET /me/history-shares
+  shareHistory(tutorId: Id, recordIds: Id[]): Promise<HistoryShare>; // POST /me/history-shares
+  revokeHistoryShare(id: Id): Promise<void>; // DELETE /me/history-shares/:id
+  listSharedHistory(): Promise<SharedStudentHistory[]>; // GET /tutor/shared-history
+
+  // Избранное, «готов помочь сейчас», материалы
+  listFavorites(): Promise<Tutor[]>; // GET /me/favorites
+  addFavorite(tutorId: Id): Promise<void>; // PUT /me/favorites/:id
+  removeFavorite(tutorId: Id): Promise<void>; // DELETE /me/favorites/:id
+  getReady(): Promise<{ until: IsoDate | null }>; // GET /tutor/ready
+  setReady(minutes: 30 | 60 | 120): Promise<{ until: IsoDate | null }>; // POST /tutor/ready
+  clearReady(): Promise<{ until: IsoDate | null }>; // DELETE /tutor/ready
+  listReadyTutors(): Promise<ReadyTutor[]>; // GET /ready-tutors
+  listMyMaterials(): Promise<TutorMaterial[]>; // GET /tutor/materials
+  addMaterial(input: { title: string; subject: string; body: string }): Promise<TutorMaterial>; // POST /tutor/materials
+  removeMaterial(id: Id): Promise<void>; // DELETE /tutor/materials/:id
+  listTutorMaterials(tutorId: Id): Promise<TutorMaterial[]>; // GET /tutors/:id/materials
 
   // Администратор
   adminDocuments(cursor?: string): Promise<{ items: (TutorDocument & { tutorName: string })[]; nextCursor: string | null }>;

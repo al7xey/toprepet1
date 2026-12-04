@@ -9,6 +9,7 @@ const HelpPage = lazy(() => import('../pages/public/help'));
 const LegalPage = lazy(() => import('../pages/public/legal'));
 const BlogPage = lazy(() => import('../pages/public/blog'));
 const AssistantEntryPage = lazy(() => import('../pages/public/assistant'));
+const ReadyTutorsPage = lazy(() => import('../pages/public/ready'));
 const TutorsLandingPage = lazy(() => import('../../pages/for-tutors/for-tutors-page'));
 
 function TeacherRedirect() {
@@ -23,6 +24,7 @@ export const publicRoutes = (
     <Route path="/teachers" element={<CatalogPage />} />
     <Route path="/teachers/:id" element={<ProfilePage />} />
     <Route path="/for-repetitor" element={<TutorsLandingPage />} />
+    <Route path="/ready" element={<ReadyTutorsPage />} />
     <Route path="/assistant" element={<AssistantEntryPage />} />
     <Route path="/help" element={<HelpPage />} />
     <Route path="/lessons" element={<Navigate to="/teachers" replace />} />

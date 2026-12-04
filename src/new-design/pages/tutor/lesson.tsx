@@ -8,6 +8,7 @@ import { minutes, rub, until, whenLabel } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
 import { Button, Card, FormError, LessonStatus, Modal, Note, OptionChips, PageHeader, QueryView, Rows, SlotPicker, StudentCard, lessonTitle, useToast } from '../../ui';
 import { DeclineModal } from './lessons';
+import { TutorRecordCard } from '../shared/lesson-record';
 
 const CANCEL_REASONS = ['Не получается в это время', 'Заболел(а)', 'Другая причина'];
 
@@ -69,6 +70,7 @@ function View({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => v
         {ended && <><Button size="lg" onClick={() => run(mark.run('happened'), 'Урок отмечен как состоявшийся')} loading={mark.pending}>Урок состоялся</Button><Button size="lg" variant="fill" onClick={() => run(mark.run('no_show_student'), 'Отметили: ученик не пришёл')}>Ученик не пришёл</Button></>}
         {lesson.status === 'confirmed' && !ended && <><Button size="lg" variant="line" icon="repeat" onClick={() => setMoveOpen(true)}>Предложить перенос</Button><Button size="lg" variant="danger" onClick={() => setCancelOpen(true)}>Отменить урок</Button></>}
       </div>
+      {lesson.kind === 'regular' && <TutorRecordCard lesson={lesson} />}
       <DeclineModal lesson={lesson} open={declineOpen} onClose={() => setDeclineOpen(false)} onDone={(l) => { onChange(l); setDeclineOpen(false); toast('Запись отклонена'); }} />
       <CancelModal lesson={lesson} open={cancelOpen} onClose={() => setCancelOpen(false)} onDone={(l) => { onChange(l); setCancelOpen(false); toast('Урок отменён, ученику вернутся деньги'); }} />
       <MoveModal lesson={lesson} open={moveOpen} onClose={() => setMoveOpen(false)} onDone={(l) => { onChange(l); setMoveOpen(false); toast('Предложение отправлено ученику'); }} />

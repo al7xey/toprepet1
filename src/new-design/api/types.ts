@@ -341,3 +341,42 @@ export interface AssistantThread {
 }
 export interface AssistantThreadDetail { thread: AssistantThread; messages: AssistantMessage[] }
 export interface AssistantStatus { ai: boolean; provider: string | null }
+
+/** Учебная история. */
+export type TaskStatus = 'none' | 'assigned' | 'submitted' | 'checked' | 'revision';
+export interface LessonRecord {
+  id: Id;
+  lessonId: Id;
+  subject: string;
+  lessonStart: IsoDate;
+  tutorId: Id;
+  tutorName: string;
+  covered: string;
+  difficulties: string;
+  nextTask: string;
+  taskStatus: TaskStatus;
+  studentAnswer: string;
+  tutorFeedback: string;
+  plan: string;
+  planShared: boolean;
+  updatedAt: IsoDate;
+}
+export interface LessonRecordInput { covered: string; difficulties: string; nextTask: string }
+export interface LearningHistory { subjects: string[]; items: LessonRecord[] }
+export interface LearningSummary {
+  completedLessons: number;
+  bySubject: { subject: string; lessons: number; topics: string[] }[];
+  tasks: { assigned: number; submitted: number; checked: number; revision: number };
+  openTasks: { lessonId: Id; subject: string; nextTask: string; status: TaskStatus }[];
+  difficulties: string[];
+}
+export interface HistoryShare { id: Id; tutorId: Id; tutorName: string; tutorPhoto: string; recordIds: Id[]; createdAt: IsoDate }
+export interface SharedStudentHistory {
+  shareId: Id;
+  studentId: Id;
+  studentName: string;
+  sharedAt: IsoDate;
+  records: { id: Id; subject: string; lessonStart: IsoDate; tutorName: string; covered: string; difficulties: string; nextTask: string; taskStatus: TaskStatus }[];
+}
+export interface ReadyTutor { tutor: Tutor; until: IsoDate }
+export interface TutorMaterial { id: Id; title: string; subject: string; body: string; createdAt: IsoDate }

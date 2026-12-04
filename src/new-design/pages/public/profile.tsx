@@ -7,6 +7,7 @@ import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
 import { minutes, rub } from '../../lib/format';
+import { FavoriteButton, MaterialsSection } from './profile-extras';
 import { BackLink, Button, ErrorState, Icon, IconButton, LoadingList, Note, PageHeader, Section, SelectField, SlotPicker, Status, Tags } from '../../ui';
 import { NotFoundBody } from './notfound';
 import './profile.css';
@@ -65,6 +66,7 @@ function Profile({ tutor }: { tutor: Tutor }) {
           <Button to={bookHref} size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
           {tutor.introMinutes > 0 && subject && <Button to={introHref} variant="line" className="trh-pf-intro-action" block onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство</Button>}
           <Button variant="line" size="lg" block onClick={write}>Написать</Button>
+          <FavoriteButton tutorId={tutor.id} />
         </div>
       )}
     </div>
@@ -115,6 +117,8 @@ function Profile({ tutor }: { tutor: Tutor }) {
 
             <hr className="rule" />
             <Section title="С чем поможет"><div><Tags items={tutor.helpTopics} /></div></Section>
+
+            <MaterialsSection tutorId={tutor.id} />
 
             <hr className="rule" />
             <Section title="Как проходят занятия"><p className="cap trh-pf-text">{tutor.approach}</p></Section>

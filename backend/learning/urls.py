@@ -1,0 +1,22 @@
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path('lessons/<str:lesson_id>/record', views.LessonRecordView.as_view()),
+    path('lessons/<str:lesson_id>/record/answer', views.RecordAnswerView.as_view()),
+    path('lessons/<str:lesson_id>/record/review', views.RecordReviewView.as_view()),
+    path('lessons/<str:lesson_id>/plan', views.LessonPlanSaveView.as_view()),
+    path('me/learning-history', views.LearningHistoryView.as_view()),
+    path('me/learning-summary', views.LearningSummaryView.as_view()),
+    path('me/history-shares', views.HistorySharesView.as_view()),
+    path('me/history-shares/<str:share_id>', views.HistoryShareRevokeView.as_view()),
+    path('tutor/shared-history', views.SharedHistoryView.as_view()),
+    path('me/favorites', views.FavoritesView.as_view()),
+    path('me/favorites/<str:tutor_id>', views.FavoriteView.as_view()),
+    path('tutor/ready', views.ReadyView.as_view()),
+    path('ready-tutors', views.ReadyTutorsView.as_view()),
+    path('tutor/materials', views.MyMaterialsView.as_view()),
+    path('tutor/materials/<str:material_id>', views.MyMaterialView.as_view()),
+    path('tutors/<str:tutor_id>/materials', views.TutorMaterialsView.as_view()),
+]

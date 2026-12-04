@@ -38,3 +38,49 @@
 .tr.tr .tg-head.as-head{grid-template-columns:40px minmax(0,1fr) auto}
 .tr .as-head-actions{display:flex;gap:4px}
 .tr.tr.tr .as-compose .tg-compose-row{grid-template-columns:minmax(0,1fr) 44px;padding-left:12px}
+
+/* Итог занятия и план */
+.tr .lr-section{margin-top:20px}
+.tr .lr-text{display:grid;gap:4px;margin-bottom:14px}
+.tr .lr-text b{font-size:14px;color:var(--muted);font-weight:600}
+.tr .lr-text p,.tr .lr-plan{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tr .lr-form{display:grid;gap:12px;margin-top:8px}
+.tr .lr-status{display:inline-block;margin:0 0 12px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;font-weight:600;background:#fff}
+.tr .lr-status.lr-revision{border-color:var(--accent);color:var(--accent)}
+@media (max-width:760px){.tr .lr-form .btn,.tr .lr-form .trk-actions .btn{width:100%}}
+.tr .pf-materials{display:grid;gap:8px}
+.tr .pf-material{border:1px solid var(--line);border-radius:22px;background:#fff;padding:0}
+.tr .pf-material summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:14px 18px;cursor:pointer;list-style:none}
+.tr .pf-material summary::-webkit-details-marker{display:none}
+.tr .pf-material p{margin:0;padding:0 18px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* История обучения */
+.tr .lh-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.tr .lh-stats div{display:grid;gap:2px;padding:14px;border:1px solid var(--line);border-radius:22px;background:#fff}
+.tr .lh-stats b{font-size:26px;line-height:1.1}
+.tr .lh-stats span{font-size:13px;color:var(--muted)}
+.tr .lh-subjects{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.tr .lh-subjects li{display:grid;gap:2px;padding:12px 16px;border:1px solid var(--line);border-radius:22px;background:#fff}
+.tr .lh-subjects span{font-size:14px;color:var(--muted)}
+.tr .lh-open{display:grid;gap:6px;margin-top:12px}
+.tr .lh-open a{display:grid;gap:2px;padding:12px 16px;border:1px solid var(--line);border-radius:22px;background:#fff;color:inherit;text-decoration:none}
+.tr .lh-open small{color:var(--muted)}
+.tr .lh-list{display:grid;gap:12px;margin-top:12px}
+.tr .lh-record{display:grid;gap:6px;justify-items:start}
+.tr .lh-record p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tr .lh-pick{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);cursor:pointer}
+.tr .lh-share{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.tr .lh-bar{position:sticky;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 16px;border:1px solid var(--line);border-radius:26px;background:#fff}
+@media (max-width:760px){
+  .tr .lh-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tr .lh-bar{flex-direction:column;align-items:stretch}
+  .tr .lh-bar .btn,.tr .lh-share .btn{width:100%}
+}
+
+/* Готов помочь сейчас */
+.tr .ready-card{display:grid;gap:12px;margin-bottom:16px}
+.tr .ready-head{display:grid;gap:2px}
+.tr .ready-list{display:grid;gap:16px;margin:0;padding:0;list-style:none}
+.tr .ready-list li{display:grid;gap:8px}
+.tr .ready-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:0 6px}
+@media (max-width:760px){.tr .ready-row .btn,.tr .ready-card .trk-actions .btn{width:100%}}

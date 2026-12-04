@@ -6,7 +6,7 @@ import { optimizeImage } from '../lib/images';
 import * as helper from '../lib/assistant-rules';
 import { ApiError, type Api } from './contract';
 import type {
-  AdminProfile, AssistantMessage, AssistantThread, Card, Conversation, Dispute, Id, Lesson, Message, Notification, PaymentRecord, PayoutSettings, Review,
+  AdminProfile, AssistantMessage, AssistantThread, Card, HistoryShare, LessonRecord, ReadyTutor, SharedStudentHistory, TutorMaterial, LearningSummary, Conversation, Dispute, Id, Lesson, Message, Notification, PaymentRecord, PayoutSettings, Review,
   ScheduleException, StudyRequest, RequestResponse, Tutor, TutorDocument, TutorProfileDraft, User, WeekSchedule,
 } from './types';
 import { LESSON_MINUTES } from './types';
@@ -105,6 +105,8 @@ interface State {
   profiles: Record<Id, TutorProfileDraft>;
   payouts: Record<Id, PayoutSettings>;
   seq: number;
+  /** Учебная история, избранное, «готов сейчас» и материалы. */
+  learning?: { records: (LessonRecord & { studentId: Id })[]; shares: (HistoryShare & { studentId: Id; revoked?: boolean })[]; favorites: { userId: Id; tutorId: Id }[]; ready: Record<Id, string>; materials: Record<Id, TutorMaterial[]> };
   /** Разговоры с помощником: у каждого ученика свои. */
   assistant?: { threads: (AssistantThread & { userId: Id; state: helper.AssistantState })[]; messages: (Omit<AssistantMessage, 'tutors'> & { threadId: Id; matches: helper.Match[] })[] };
   /** Для какой почты запрошено письмо со сбросом пароля (в моке письма нет). */
@@ -314,6 +316,17 @@ const assistantMessageView = (m: StoredAssistantMessage): AssistantMessage => {
   return { ...rest, tutors: matches.flatMap((x) => { const tutor = published.find((t) => t.id === x.tutorId && t.status === 'published'); return tutor ? [{ tutor: tutor as Tutor, reasons: x.reasons }] : []; }) };
 };
 const messagesOf = (threadId: Id) => assistantOf().messages.filter((m) => m.threadId === threadId).map(assistantMessageView);
+const learningOf = () => { const s = load(); s.learning ??= { records: [], shares: [], favorites: [], ready: {}, materials: {} }; return s.learning; };
+const LONG = 3000;
+const need = (value: string, limit = LONG, required = false) => { const v = (value ?? '').trim(); if (required && !v) fail('Заполните обязательное поле'); if (v.length > limit) fail(`Слишком длинный текст: до ${limit} символов`); return v; };
+/** Занятие для участника: чужие выглядят как несуществующие. */
+const lessonFor = (id: Id) => { const u = me(); const l = load().lessons.find((x) => x.id === id); const isStudent = l?.studentId === u.id; const isTutor = !!l && !!u.tutorId && l.tutorId === u.tutorId; if (!l || (!isStudent && !isTutor)) fail('Занятие не найдено', 404); return { lesson: l as Lesson, isStudent, isTutor, user: u }; };
+const recordView = (r: LessonRecord & { studentId?: Id }, viewer: 'student' | 'tutor'): LessonRecord => { const { studentId: _s, ...rest } = r; return { ...rest, plan: viewer === 'tutor' || r.planShared ? r.plan : '' }; };
+const blankRecord = (l: Lesson): LessonRecord & { studentId: Id } => ({ id: nextId('lr'), lessonId: l.id, subject: l.subject, lessonStart: l.start, tutorId: l.tutorId, tutorName: l.tutorName, covered: '', difficulties: '', nextTask: '', taskStatus: 'none', studentAnswer: '', tutorFeedback: '', plan: '', planShared: false, updatedAt: iso(Date.now()), studentId: l.studentId });
+const recordOf = (lessonId: Id) => learningOf().records.find((r) => r.lessonId === lessonId);
+const myRecords = () => { const u = me(); return learningOf().records.filter((r) => r.studentId === u.id && r.covered).sort((a, b) => b.lessonStart.localeCompare(a.lessonStart)); };
+const readyUntil = (tutorId: Id) => { const until = learningOf().ready[tutorId]; return until && new Date(until).getTime() > Date.now() ? until : null; };
+const shareView = (s: HistoryShare & { studentId?: Id; revoked?: boolean }): HistoryShare => ({ id: s.id, tutorId: s.tutorId, tutorName: s.tutorName, tutorPhoto: s.tutorPhoto, recordIds: s.recordIds, createdAt: s.createdAt });
 const findLesson = (id: Id) => { const l = load().lessons.find((x) => x.id === id); if (!l) fail('Урок не найден', 404); return l as Lesson; };
 /** Урок глазами текущего пользователя: ученик не видит цену репетитора, репетитор — цену ученика (как у сервера). */
 const viewOf = (l: Lesson): Lesson => {
@@ -815,6 +828,98 @@ export function createMockApi(): Api {
       load().lessons.filter((l) => l.tutorId === t.id).forEach((l) => byStudent.set(l.studentId, [...(byStudent.get(l.studentId) ?? []), l]));
       return delay([...byStudent.entries()].map(([id, ls]) => ({ id, name: ls[0].studentName, note: ls[0].subject, lessonsCount: ls.filter((l) => l.status === 'completed').length, nextLesson: ls.filter((l) => new Date(l.start).getTime() > Date.now() && ['pending', 'confirmed'].includes(l.status)).map((l) => l.start).sort()[0] ?? null })));
     },
+    async getLessonRecord(lessonId) {
+      const { lesson, isStudent } = lessonFor(lessonId); const r = recordOf(lesson.id);
+      if (!r || (!r.covered && !(r.plan && (r.planShared || !isStudent)))) return delay(null);
+      return delay(recordView(r, isStudent ? 'student' : 'tutor'));
+    },
+    async saveLessonRecord(lessonId, input) {
+      const { lesson, isTutor } = lessonFor(lessonId); if (!isTutor) fail('Итог занятия заполняет его репетитор', 403);
+      if (lesson.status !== 'completed') fail('Итог можно записать после завершённого занятия');
+      const covered = need(input.covered, LONG, true); const store = learningOf();
+      let r = recordOf(lessonId); if (!r) { r = blankRecord(lesson); store.records.push(r); }
+      r.covered = covered; r.difficulties = need(input.difficulties); r.nextTask = need(input.nextTask);
+      if (r.nextTask && r.taskStatus === 'none') r.taskStatus = 'assigned'; else if (!r.nextTask) { r.taskStatus = 'none'; r.studentAnswer = ''; r.tutorFeedback = ''; }
+      r.updatedAt = iso(Date.now()); notify(lesson.studentId, { kind: 'lesson', title: 'Итог занятия готов', text: `${lesson.tutorName}: что разобрали и следующее задание`, link: `/me/lessons/${lesson.id}` }); save();
+      return delay(recordView(r, 'tutor'));
+    },
+    async answerLessonTask(lessonId, text) {
+      const { lesson, isStudent } = lessonFor(lessonId); const r = recordOf(lessonId);
+      if (!isStudent || !r || !r.nextTask) fail('Для этого занятия нет задания');
+      const rec = r as NonNullable<typeof r>;
+      if (!['assigned', 'revision', 'submitted'].includes(rec.taskStatus)) fail('Задание уже проверено');
+      rec.studentAnswer = need(text, LONG, true); rec.taskStatus = 'submitted'; rec.updatedAt = iso(Date.now());
+      const tutorUser = load().users.find((x) => x.tutorId === lesson.tutorId); if (tutorUser) notify(tutorUser.id, { kind: 'lesson', title: 'Ученик ответил на задание', text: `${lesson.studentName}: ${lesson.subject}`, link: `/tutor/lessons/${lesson.id}` });
+      save(); return delay(recordView(rec, 'student'));
+    },
+    async reviewLessonTask(lessonId, accept, feedback) {
+      const { lesson, isTutor } = lessonFor(lessonId); const r = recordOf(lessonId);
+      if (!isTutor || !r || r.taskStatus !== 'submitted') fail('Нет ответа ученика для проверки');
+      const rec = r as NonNullable<typeof r>; rec.tutorFeedback = need(feedback, LONG, !accept); rec.taskStatus = accept ? 'checked' : 'revision'; rec.updatedAt = iso(Date.now());
+      notify(lesson.studentId, { kind: 'lesson', title: accept ? 'Задание проверено' : 'Задание нужно доработать', text: `${lesson.tutorName}: ${lesson.subject}`, link: `/me/lessons/${lesson.id}` }); save();
+      return delay(recordView(rec, 'tutor'));
+    },
+    async saveLessonPlan(lessonId, text, share) {
+      const { lesson, isTutor } = lessonFor(lessonId);
+      if (!isTutor || !['confirmed', 'completed'].includes(lesson.status)) fail('План можно сохранить для подтверждённого или завершённого занятия');
+      const plan = need(text, LONG, true); const store = learningOf();
+      let r = recordOf(lessonId); if (!r) { r = blankRecord(lesson); store.records.push(r); }
+      r.plan = plan; r.planShared = share; r.updatedAt = iso(Date.now());
+      if (share) notify(lesson.studentId, { kind: 'lesson', title: 'План занятия', text: `${lesson.tutorName} подготовил план занятия`, link: `/me/lessons/${lesson.id}` });
+      save(); return delay(recordView(r, 'tutor'));
+    },
+    async getLearningHistory(subject) {
+      const records = myRecords();
+      return delay({ subjects: [...new Set(records.map((r) => r.subject))].sort(), items: records.filter((r) => !subject || r.subject === subject).map((r) => recordView(r, 'student')) });
+    },
+    async getLearningSummary() {
+      const u = me(); const records = myRecords();
+      const done = load().lessons.filter((l) => l.studentId === u.id && l.status === 'completed' && l.kind === 'regular');
+      const by = new Map<string, { subject: string; lessons: number; topics: string[] }>();
+      for (const l of done) { const e = by.get(l.subject) ?? { subject: l.subject, lessons: 0, topics: [] }; e.lessons += 1; by.set(l.subject, e); }
+      for (const r of records) { const e = by.get(r.subject) ?? { subject: r.subject, lessons: 0, topics: [] }; const topic = r.covered.split('\n')[0].slice(0, 120); if (topic && e.topics.length < 3) e.topics.push(topic); by.set(r.subject, e); }
+      const tasks = { assigned: 0, submitted: 0, checked: 0, revision: 0 };
+      for (const r of records) if (r.taskStatus in tasks) tasks[r.taskStatus as keyof typeof tasks] += 1;
+      const summary: LearningSummary = { completedLessons: done.length, bySubject: [...by.values()].sort((a, b) => b.lessons - a.lessons), tasks,
+        openTasks: records.filter((r) => r.taskStatus === 'assigned' || r.taskStatus === 'revision').slice(0, 5).map((r) => ({ lessonId: r.lessonId, subject: r.subject, nextTask: r.nextTask.slice(0, 200), status: r.taskStatus })),
+        difficulties: records.filter((r) => r.difficulties).slice(0, 3).map((r) => r.difficulties.slice(0, 160)) };
+      return delay(summary);
+    },
+    async listHistoryShares() { const u = me(); return delay(learningOf().shares.filter((x) => x.studentId === u.id && !x.revoked).map(shareView)); },
+    async shareHistory(tutorId, recordIds) {
+      const u = me(); const tutor = load().tutors.find((t) => t.id === tutorId && t.status === 'published'); if (!tutor) fail('Репетитор не найден', 404);
+      const own = myRecords().filter((r) => recordIds.includes(r.id));
+      if (!recordIds.length) fail('Выберите записи, которые хотите передать'); if (own.length !== new Set(recordIds).size) fail('Некоторые записи не найдены');
+      const store = learningOf(); let share = store.shares.find((x) => x.studentId === u.id && x.tutorId === tutorId && !x.revoked);
+      if (!share) { share = { id: nextId('hs'), studentId: u.id, tutorId, tutorName: (tutor as Tutor).name, tutorPhoto: (tutor as Tutor).photo, recordIds: [], createdAt: iso(Date.now()) }; store.shares.push(share); }
+      share.recordIds = [...new Set([...share.recordIds, ...own.map((r) => r.id)])];
+      const tutorUser = load().users.find((x) => x.tutorId === tutorId); if (tutorUser) notify(tutorUser.id, { kind: 'lesson', title: 'Ученик поделился историей занятий', text: u.name, link: '/tutor/history' });
+      save(); return delay(shareView(share), 300);
+    },
+    async revokeHistoryShare(id) { const u = me(); const x = learningOf().shares.find((s) => s.id === id && s.studentId === u.id && !s.revoked); if (!x) fail('Доступ не найден', 404); (x as NonNullable<typeof x>).revoked = true; save(); return delay(undefined); },
+    async listSharedHistory() {
+      const u = me(); if (u.role !== 'tutor' || !u.tutorId) fail('Раздел для репетиторов', 403); const store = learningOf();
+      const result: SharedStudentHistory[] = store.shares.filter((x) => x.tutorId === u.tutorId && !x.revoked).map((x) => ({
+        shareId: x.id, studentId: x.studentId, studentName: load().users.find((y) => y.id === x.studentId)?.name ?? 'Ученик', sharedAt: x.createdAt,
+        records: store.records.filter((r) => x.recordIds.includes(r.id)).sort((a, b) => b.lessonStart.localeCompare(a.lessonStart)).map((r) => ({ id: r.id, subject: r.subject, lessonStart: r.lessonStart, tutorName: r.tutorName, covered: r.covered, difficulties: r.difficulties, nextTask: r.nextTask, taskStatus: r.taskStatus })) }));
+      return delay(result);
+    },
+    async listFavorites() { const u = me(); if (u.role !== 'student') fail('Раздел для учеников', 403); const ids = learningOf().favorites.filter((f) => f.userId === u.id).map((f) => f.tutorId); return delay(ids.flatMap((id) => load().tutors.filter((t) => t.id === id && t.status === 'published')) as Tutor[]); },
+    async addFavorite(tutorId) { const u = me(); if (u.role !== 'student') fail('Раздел для учеников', 403); if (!load().tutors.some((t) => t.id === tutorId && t.status === 'published')) fail('Анкета не найдена', 404); const s = learningOf(); if (!s.favorites.some((f) => f.userId === u.id && f.tutorId === tutorId)) s.favorites.unshift({ userId: u.id, tutorId }); save(); return delay(undefined, 100); },
+    async removeFavorite(tutorId) { const u = me(); const s = learningOf(); s.favorites = s.favorites.filter((f) => !(f.userId === u.id && f.tutorId === tutorId)); save(); return delay(undefined, 100); },
+    async getReady() { const t = myTutor(); return delay({ until: readyUntil(t.id) }); },
+    async setReady(minutes) { const t = myTutor(); if (t.status !== 'published') fail('Анкета ещё не опубликована'); if (![30, 60, 120].includes(minutes)) fail('Выберите срок: 30, 60 или 120 минут'); const until = iso(Date.now() + minutes * 60_000); learningOf().ready[t.id] = until; save(); return delay({ until }); },
+    async clearReady() { const t = myTutor(); delete learningOf().ready[t.id]; save(); return delay({ until: null }); },
+    async listReadyTutors() { return delay(load().tutors.filter((t) => t.status === 'published' && readyUntil(t.id)).map((t): ReadyTutor => ({ tutor: t as Tutor, until: readyUntil(t.id)! })).sort((a, b) => a.until.localeCompare(b.until))); },
+    async listMyMaterials() { const t = myTutor(); return delay(learningOf().materials[t.id] ?? []); },
+    async addMaterial(input) {
+      const t = myTutor(); const title = need(input.title, 120, true); const body = need(input.body, 4000, true); const subject = need(input.subject, 80);
+      if (hasContacts(title) || hasContacts(body)) fail(CONTACTS_MESSAGE);
+      const list = learningOf().materials[t.id] ??= []; if (list.length >= 20) fail('Можно добавить до 20 материалов', 409);
+      const m: TutorMaterial = { id: nextId('tm'), title, subject, body, createdAt: iso(Date.now()) }; list.unshift(m); save(); return delay(m);
+    },
+    async removeMaterial(id) { const t = myTutor(); const store = learningOf(); const list = store.materials[t.id] ?? []; if (!list.some((m) => m.id === id)) fail('Материал не найден', 404); store.materials[t.id] = list.filter((m) => m.id !== id); save(); return delay(undefined); },
+    async listTutorMaterials(tutorId) { if (!load().tutors.some((t) => t.id === tutorId && t.status === 'published')) fail('Анкета не найдена', 404); return delay(learningOf().materials[tutorId] ?? []); },
     async assistantStatus() { me(); return delay({ ai: false, provider: null }); },
     async listAssistantThreads() { const u = me(); return delay(assistantOf().threads.filter((t) => t.userId === u.id).map(threadView)); },
     async createAssistantThread() {
