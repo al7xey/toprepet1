@@ -68,8 +68,10 @@ export default function CatalogPage() {
       <CatalogMetadata tutors={visibleItems} />
       <PageHeader title="Топ репеты" />
 
-      <search className="trh-sec trh-tools">
+      <search className="trh-catalog-search">
         <CatalogSearch key={filter.query ?? ''} query={filter.query ?? ''} onSearch={(query) => { if (query !== (filter.query ?? '')) setFilter({ ...filter, query: query || undefined }, false); trackGoal('teacher_search', { has_query: Boolean(query) }); }} />
+      </search>
+      <section className="trh-sec trh-tools">
         <section className="trh-chips" aria-label="Фильтры каталога">
           <FilterMenu
             sort={filter.sort ?? 'recommended'}
@@ -82,7 +84,7 @@ export default function CatalogPage() {
             }}
           />
         </section>
-      </search>
+      </section>
 
       <section className="trh-sec" aria-label="Преподаватели" aria-busy={loading}>
         {error ? <ErrorState text={error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
@@ -105,5 +107,5 @@ export default function CatalogPage() {
 
 function CatalogSearch({ query, onSearch }: { query: string; onSearch: (query: string) => void }) {
   const [input, setInput] = useState(query);
-  return <SearchField value={input} onChange={setInput} onSubmit={onSearch} label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет или имя" submitLabel="Найти" />;
+  return <SearchField value={input} onChange={setInput} onSubmit={onSearch} label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет или имя" />;
 }

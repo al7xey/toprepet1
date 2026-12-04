@@ -14,11 +14,11 @@ test('JSON-LD каталога соответствует карточкам п�
   };
   await assertSchema();
   await page.getByRole('searchbox').fill('Анна');
-  await page.getByRole('button', { name: 'Найти', exact: true }).click();
+  await page.getByRole('searchbox').press('Enter');
   await expect(page.locator('a.tc').first()).toContainText('Анна');
   await assertSchema();
   await page.getByRole('searchbox').fill('несуществующий-преподаватель-123456789');
-  await page.getByRole('button', { name: 'Найти', exact: true }).click();
+  await page.getByRole('searchbox').press('Enter');
   await expect(page.getByText('Репетиторы не найдены', { exact: true })).toBeVisible();
   await assertSchema();
   await page.getByRole('button', { name: 'Очистить поиск' }).click();

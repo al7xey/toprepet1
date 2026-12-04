@@ -10,7 +10,7 @@ test('каталог сохраняет поиск в ссылке и при в�
   expect(new URL(page.url()).searchParams.get('query')).toBe('Анастасия');
   await expect(page.getByRole('searchbox')).toHaveValue('Анастасия');
   await page.getByRole('searchbox').fill('Анна');
-  await page.getByRole('button', { name: 'Найти', exact: true }).click();
+  await page.getByRole('searchbox').press('Enter');
   await expect.poll(() => new URL(page.url()).searchParams.get('query')).toBe('Анна');
   await expect(page.locator('a.tc').first()).toContainText('Анна');
   await page.goBack();

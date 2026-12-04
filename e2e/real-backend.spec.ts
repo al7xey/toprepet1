@@ -44,7 +44,7 @@ test('Django: ошибка нового поиска скрывает стары
   const endpoint = (url: URL) => url.pathname === '/tutors' && url.searchParams.get('query') === failedQuery;
   await page.route(endpoint, (route) => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ message: 'Поиск временно недоступен' }) }));
   await page.getByRole('searchbox').fill(failedQuery);
-  await page.getByRole('button', { name: 'Найти', exact: true }).click();
+  await page.getByRole('searchbox').press('Enter');
   await expect(page.getByRole('alert')).toContainText('Поиск временно недоступен');
   await expect(page.locator('a.tc')).toHaveCount(0);
   await page.unroute(endpoint);
@@ -53,7 +53,7 @@ test('Django: ошибка нового поиска скрывает стары
   await expect(page.locator('a.tc')).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveCount(0);
   await page.getByRole('searchbox').fill('Алексей');
-  await page.getByRole('button', { name: 'Найти', exact: true }).click();
+  await page.getByRole('searchbox').press('Enter');
   await expect(page.locator('a.tc').first()).toContainText('Алексей');
 });
 
