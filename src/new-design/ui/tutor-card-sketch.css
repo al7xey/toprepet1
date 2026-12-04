@@ -13,7 +13,7 @@
 .tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-description { grid-area: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14px; line-height: 1.5; color: var(--muted); margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
 .tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-footer { grid-area: auto; width: 100%; align-self: stretch; flex-direction: row; display: flex; align-items: end; justify-content: space-between; gap: 12px; padding: 8px 0 0; margin-top: auto; border: 0; grid-column: auto; }
 .tr .tutor-card-experience { display: inline-flex; align-items: center; padding: 6px 12px; border: 1px solid var(--line); border-radius: 14px; font-size: 13px; line-height: 1.3; color: var(--ink); }
-.tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .trh-price { display: grid; justify-items: end; gap: 3px; font-size: 21px; line-height: 1.2; font-weight: 750; padding: 0; margin: 0; background: transparent; border: 0; border-radius: 0; white-space: nowrap; }
+.tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .trh-price { display: grid; justify-items: end; gap: 3px; font-size: 21px; line-height: 1.2; font-weight: 750; padding: 0; margin: 0 0 0 auto; background: transparent; border: 0; border-radius: 0; white-space: nowrap; }
 .tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-price-value { font: inherit; color: var(--ink); }
 .tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .trh-price small { font-size: 12px; line-height: 1.3; font-weight: 400; color: var(--muted); }
 @media (max-width: 760px) {
