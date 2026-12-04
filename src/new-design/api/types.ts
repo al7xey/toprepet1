@@ -191,6 +191,9 @@ export interface Conversation {
   peerName: string;
   peerPhoto: string | null;
   peerRole: Role;
+  /** Присутствие передаётся сервером, если пользователь разрешил его показывать. */
+  peerOnline?: boolean;
+  peerLastSeenAt?: IsoDate | null;
   lastMessage: string;
   updatedAt: IsoDate;
   unread: number;

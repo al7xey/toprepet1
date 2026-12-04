@@ -18,6 +18,15 @@ const rowTime = (iso: string) => {
   const d = new Date(iso);
   return d.toDateString() === new Date().toDateString() ? timeLabel(iso) : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
 };
+function presenceLabel(c: Conversation) {
+  if (c.peerOnline) return 'В сети';
+  const seen = c.peerLastSeenAt ? new Date(c.peerLastSeenAt) : null;
+  if (!seen || Number.isNaN(seen.getTime())) return 'Время посещения неизвестно';
+  const date = seen.toDateString() === new Date().toDateString()
+    ? 'сегодня'
+    : seen.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
+  return `Последний визит: ${date} в ${timeLabel(c.peerLastSeenAt!)}`;
+}
 const REPLY = '↩ ';
 /** Ответ хранится в тексте первой строкой: «↩ Имя: цитата». */
 function splitReply(text: string) {
@@ -105,8 +114,6 @@ function Dialog({ id, role, base, initial, onRead }: { id: string; role: Side; b
   const conversation = useQuery(`chat-${id}`, () => api.getConversation(id), initial);
   const c = conversation.data ?? initial;
   const tutorId = role === 'student' ? c?.tutorId : undefined;
-  const tutor = useQuery(tutorId ? `chat-peer-${tutorId}` : null, () => api.getTutor(tutorId!));
-  const subjects = tutor.data?.subjects?.join(' · ') || tutor.data?.cardSubjects;
   const profile = tutorId ? `/teachers/${tutorId}/` : undefined;
   const profileState = { back: `${base}/${id}` };
   const messages = useQuery(`messages-${id}`, () => api.listMessages(id));
@@ -157,10 +164,10 @@ function Dialog({ id, role, base, initial, onRead }: { id: string; role: Side; b
         <BackLink to={base} className="tg-back">Назад к списку</BackLink>
         {profile ? (
           <Link className="tg-peer" to={profile} state={profileState} aria-label={`Анкета: ${c.peerName}`}>
-            <span className="tg-head-text"><b>{c.peerName}</b>{subjects && <small title={subjects}>{subjects}</small>}</span>
+            <span className="tg-head-text"><b>{c.peerName}</b><small>{presenceLabel(c)}</small></span>
           </Link>
         ) : (
-          <span className="tg-peer"><span className="tg-head-text"><b>{c.peerName}</b><small>Ученик</small></span></span>
+          <span className="tg-peer"><span className="tg-head-text"><b>{c.peerName}</b><small>{presenceLabel(c)}</small></span></span>
         )}
         {profile
           ? <Link className="tg-peer-avatar" to={profile} state={profileState} aria-label={`Профиль: ${c.peerName}`}><Avatar name={c.peerName} photo={c.peerPhoto} size={44} /></Link>

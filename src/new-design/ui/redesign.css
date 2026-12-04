@@ -382,8 +382,8 @@
 .tr .tg-title { padding: 0 !important; font-size: 32px; }
 .tr .tg-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0 12px; }
 .tr .tg-rows { padding: 0 !important; }
-.tr .tg-row { grid-template-columns: 56px minmax(0, 1fr); padding: 12px 8px !important; border-radius: 24px; transition: background-color 200ms; }
-@media (hover: hover) { .tr .tg-row:hover { background: #fff4ed; } }
+.tr .tg-row { grid-template-columns: 56px minmax(0, 1fr); padding: 12px 8px !important; border-radius: var(--r-card); transition: background-color 200ms; }
+@media (hover: hover) { .tr .tg-row:hover { background: #f3f4f6; } }
 .tr .tg-row + .tg-row::before { left: 84px !important; right: 8px !important; }
 .tr .tg-list-head { position: sticky; z-index: 3; top: 0; background: #fff; }
 .tr .tg-row-avatar { display: grid; justify-self: start; border-radius: 50%; }
@@ -392,9 +392,14 @@
 .tr .tg-row-time { font-size: 13px; color: var(--muted); white-space: nowrap; }
 @media (max-width: 760px) { .tr .tg-tools { grid-template-columns: minmax(0, 1fr); } .tr .tg-title { font-size: 26px; } }
 
-/* Переписка: стеклянная закреплённая шапка и панель отправки. */
+/* Переписка: округлая шапка и компактная панель отправки без теней. */
 @media (min-width: 761px) { .tr .tg.open { position: relative; } }
-.tr .tg-head { position: relative; z-index: 5; margin: 8px 8px 0; border: 0 !important; border-radius: var(--r-pill); background: var(--glass-bg) !important; box-shadow: none; }
+.tr.tr .tg-head { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; position: relative; z-index: 5; margin: 8px 8px 0; padding: 6px; border: 1px solid var(--line); border-radius: var(--r-pill); background: #fff; box-shadow: none; }
+.tr.tr .tg-peer { display: grid; margin: 0; text-align: center; }
+.tr.tr .tg-head-text { display: grid; gap: 2px; margin: 0; text-align: center; }
+.tr.tr .tg-head > b { text-align: center; }
+.tr.tr .tg-peer-avatar { justify-self: end; border-radius: 50%; }
+.tr.tr .tg-head .tg-back { display: grid; width: 44px; height: 44px; }
 .tr .tg.open .tg-main { position: relative; }
 .tr .tg-thread { padding-bottom: 12px; overscroll-behavior-y: contain; }
 .tr .tg-fragment { flex: 0 0 auto; }
@@ -413,7 +418,9 @@
 }
 .tr .tg-quote { display: block; margin: 2px 0 6px; padding: 4px 10px; border-left: 3px solid var(--line); border-radius: 4px 12px 12px 4px; background: rgb(255 255 255 / 60%); font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tr .tg-compose { position: relative; flex-shrink: 0; z-index: 5; padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)) !important; }
-.tr .tg-compose-row { background: #fff !important; box-shadow: none !important; border-radius: 30px !important; padding: 6px !important; align-items: flex-end; }
+.tr.tr .tg-compose-row { grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: end; background: #fff; box-shadow: none; border-radius: 28px; padding: 6px; }
+.tr.tr .tg-compose-row .trk-iconbtn.trk-round:not(.trk-addbtn) { width: 40px; min-width: 40px; height: 40px; min-height: 40px; border-radius: 50%; }
+.tr.tr .tg-input { min-height: 40px; padding: 9px 6px; line-height: 22px; border-radius: 0; box-shadow: none; }
 .tr .tg-send { background: var(--accent) !important; }
 .tr .tg-send .i { --icon-ink: #fff; }
 .tr .tg-send:disabled { background: var(--accent-soft) !important; }
@@ -717,7 +724,8 @@
 .tr .tg-list-title { padding-bottom: 16px; }
 .tr .tg-tools { padding-top: 0; padding-bottom: 16px; }
 .tr .tg-rows { padding-inline: 0; }
-.tr .tg-row { padding-inline: 0 !important; }
+.tr .tg-row { padding-inline: 8px !important; }
+.tr .tg-row:focus-visible { background: #f3f4f6; }
 .tr .trk-profile-layout { display: grid; gap: 32px; min-width: 0; align-items: start; }
 .tr .trk-profile-identity { display: flex; align-items: center; gap: 20px; min-width: 0; }
 .tr .trk-profile-contact { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
