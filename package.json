@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite",
     "dev:all": "pnpm dev",
+    "dev:ai": "node scripts/dev-real.mjs",
     "build": "node scripts/sync-blog.mjs && tsc --noEmit && node scripts/verify-analytics.mjs && vite build && vite build --ssr src/app/entry-server.tsx --outDir dist-server && node scripts/prerender.mjs && node scripts/verify-seo.mjs",
     "start": "vite preview --host 127.0.0.1",
     "test": "vitest run",

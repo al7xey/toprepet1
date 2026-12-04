@@ -21,8 +21,13 @@ from .models import AssistantMessage, AssistantThread
 
 HOURLY_LIMIT = 40
 FORCE = re.compile(r'подбери|покажи|давай\s+анкет|хватит\s+вопрос|сразу\s+подбор', re.I)
-GREETING = 'Здравствуйте! Я помощник TopRepet. Расскажите, с чем нужна помощь: предмет, класс и что получается хуже всего. Я задам несколько вопросов и подберу репетиторов из анкет на сайте.'
-SYSTEM = ('Ты помощник сервиса TopRepet, который подбирает репетиторов. Пиши по-русски, дружелюбно и коротко, не больше четырёх предложений, без эмодзи и без списков. '
+GREETING = 'Привет! Я Ai-репет. Помогу разобраться с заданием по школьному предмету или подобрать репетитора. С чего начнём?'
+SEARCH = re.compile(r'репетитор|подбер|подобр|преподавател|заниматься|занятия по|найти учител|найти урок', re.I)
+HELP_SYSTEM = ('Ты Ai-репет, добрый и терпеливый репетитор сервиса TopRepet. Помогай ученику разобраться с заданием: объясняй по шагам, показывай ход решения, задавай наводящие вопросы и проверяй его решение. '
+               'Если просят готовый ответ на контрольную или экзамен, объясни метод и разбери пример, но не пиши работу за ученика целиком. Пиши по-русски, ясно и коротко, без эмодзи. '
+               'Не используй LaTeX и разметку Markdown: формулы пиши обычным текстом, например x^2 - 5x + 6 = 0. Если ученику нужен живой репетитор, предложи написать «подбери репетитора».')
+UNAVAILABLE = 'Сейчас не получается связаться с нейросетью. Попробуйте написать чуть позже.'
+SYSTEM = ('Ты Ai-репет, помощник сервиса TopRepet, который подбирает репетиторов. Пиши по-русски, дружелюбно и коротко, не больше четырёх предложений, без эмодзи и без списков. '
           'Не выдумывай репетиторов, цены, результаты и обещания: используй только данные из блока «Данные». Не обещай рост знаний или баллов. Не утверждай, что расписание репетитора подходит ученику: оно не проверялось. Не проси телефон, почту и ссылки.')
 
 
@@ -92,6 +97,18 @@ class ThreadView(APIView):
         return Response(status=204)
 
 
+def plain(text: str) -> str:
+    """Убирает остатки LaTeX и Markdown, чтобы формулы читались в обычном чате."""
+    text = re.sub(r'\frac\{([^{}]*)\}\{([^{}]*)\}', r'(\1)/(\2)', text)
+    text = re.sub(r'\sqrt\{([^{}]*)\}', r'√(\1)', text)
+    for tex, char in (('\pm', '±'), ('\cdot', '·'), ('\times', '×'), ('\leq', '≤'), ('\geq', '≥'), ('\neq', '≠'), ('\\', '\n')):
+        text = text.replace(tex, char)
+    text = re.sub(r'_\{([^{}]*)\}', r'_\1', text)
+    text = re.sub(r'\$+', '', text)
+    text = re.sub(r'^#{1,6}\s*', '', text, flags=re.M)
+    return text.replace('**', '').strip()
+
+
 def _history(thread, limit=6):
     rows = list(thread.messages.order_by('-created_at')[:limit])[::-1]
     return [{'role': m.role, 'content': m.text} for m in rows]
@@ -123,6 +140,9 @@ class MessagesView(APIView):
             raise ApiError('Слишком много сообщений помощнику за час. Попробуйте чуть позже.', 429, 'throttled')
         user_message = AssistantMessage.objects.create(thread=thread, role='user', text=text)
         state = dict(thread.state or {})
+        if not state.get('searching') and not SEARCH.search(text):
+            return self._help(thread, user_message, state)
+        state['searching'] = True
         found = rules.extract(text, state.get('awaiting'))
         if state.get('awaiting') == 'goal' and 'goal' not in found:
             found['goal'] = text[:120]
@@ -146,12 +166,26 @@ class MessagesView(APIView):
             reply = rules.rule_reply(state, matches, names, question)
         payload = {'source': source}
         if not question:
+            state['searching'] = False
             payload['matches'] = matches
             payload['draft'] = rules.draft_request(state)
         assistant = AssistantMessage.objects.create(thread=thread, role='assistant', text=reply, payload=payload)
         if thread.title == 'Новый подбор':
             thread.title = (', '.join(state['subjects']) + (f", {state['goal'][0].lower()}{state['goal'][1:]}" if state.get('goal') else '')) if state.get('subjects') else text[:60]
         thread.state = state
+        thread.save()
+        return Response({'messages': [message_json(user_message), message_json(assistant)], 'thread': thread_json(thread, assistant)})
+
+
+    def _help(self, thread, user_message, state):
+        """Обычный вопрос по предмету: отвечает Ai-репет, подбор не запускается."""
+        try:
+            reply, source = plain(llm.complete([{'role': 'system', 'content': HELP_SYSTEM}, *_history(thread, 10)], max_tokens=800, temperature=0.5)), 'gigachat'
+        except llm.LlmUnavailable:
+            reply, source = UNAVAILABLE, 'rules'
+        assistant = AssistantMessage.objects.create(thread=thread, role='assistant', text=reply, payload={'source': source})
+        if thread.title == 'Новый подбор':
+            thread.title = user_message.text[:60]
         thread.save()
         return Response({'messages': [message_json(user_message), message_json(assistant)], 'thread': thread_json(thread, assistant)})
 

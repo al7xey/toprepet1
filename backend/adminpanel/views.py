@@ -114,7 +114,7 @@ class Metrics(APIView):
         from django.utils import timezone
         from accounts.models import User
         from assistant.models import AssistantMessage, AssistantThread
-        from learning.models import Favorite, HistoryShare, LessonRecord, ReadyStatus
+        from learning.models import HistoryShare, LessonRecord, ReadyStatus
         from lessons.models import Lesson
         from requests_board.models import StudyRequest
         from tutors.models import Tutor
@@ -131,5 +131,4 @@ class Metrics(APIView):
                           'withMatches': AssistantThread.objects.filter(messages__payload__has_key='matches').distinct().count()},
             'learning': {'records': LessonRecord.objects.exclude(covered='').count(), 'tasks': {k: tasks.get(k, 0) for k in ('assigned', 'submitted', 'checked', 'revision')},
                          'activeShares': HistoryShare.objects.filter(revoked_at__isnull=True).count()},
-            'favorites': Favorite.objects.count(),
         })

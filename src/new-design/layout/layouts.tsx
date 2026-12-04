@@ -210,7 +210,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
       {tabs.map((t, i) => (
         <Link key={t.to} to={t.to} draggable={false} aria-current={i === target ? 'page' : undefined} className={cx('tab', i === shown && 'cur')}>
           {t.icon === 'user' && user ? <Avatar name={user.name} photo={user.photo} size={28} /> : <Icon name={t.icon} />}
-          <span className="trk-sr">{t.label}{t.badge ? ', есть новые' : ''}</span>{t.badge ? <span className="dot" aria-hidden="true" /> : null}
+          <span className="trk-sr">{t.label}{t.badge ? ', есть новые' : ''}</span>
         </Link>
       ))}
     </nav>
@@ -319,7 +319,7 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
           {menu && (
             <div id="public-menu" ref={menuPanel} className="trh-menu">
               <nav className="trh-menu-list" aria-label="Меню">
-                {[...PUBLIC_NAV, ...(user?.role === 'tutor' ? [] : [['Помощник', '/assistant']]), ...(user ? [['Заявки учеников', '/requests']] : []), ['Помощь', '/help'], ...(user ? [] : [['Регистрация', '/signup']])].map(([label, to]) => <Link key={to} to={to} onClick={() => setMenu(false)}>{label}<Icon name="right" /></Link>)}
+                {[...PUBLIC_NAV, ...(user?.role === 'tutor' ? [] : [['Ai-репет', '/assistant']]), ...(user ? [['Заявки учеников', '/requests']] : []), ['Помощь', '/help'], ...(user ? [] : [['Регистрация', '/signup']])].map(([label, to]) => <Link key={to} to={to} onClick={() => setMenu(false)}>{label}<Icon name="right" /></Link>)}
               </nav>
               <div className="g10 u-mt-auto"><SessionActions block /></div>
             </div>
@@ -361,12 +361,12 @@ function useCounters(role: Role) {
  * Разделы кабинета, у которых уже есть страницы. Остальных в меню нет, чтобы ни одна кнопка не вела на 404.
  * По мере сборки страниц сюда добавляются адреса (заявки, чаты, платежи, уведомления, админка).
  */
-const READY = ['/me/tutors', '/admin/metrics', '/me/history', '/me/favorites', '/tutor/history', '/tutor/materials', '/tutor/documents', '/teachers', '/me/lessons', '/me/account', '/me/requests', '/me/chats', '/tutor/requests', '/tutor/chats', '/tutor/lessons', '/tutor/schedule', '/tutor/finance', '/tutor/profile', '/tutor/students', '/tutor/account', '/me/notifications', '/tutor/notifications', '/tutor/reviews', '/admin'];
+const READY = ['/me/tutors', '/admin/metrics', '/me/history', '/tutor/history', '/tutor/materials', '/tutor/documents', '/teachers', '/me/lessons', '/me/account', '/me/requests', '/me/chats', '/tutor/requests', '/tutor/chats', '/tutor/lessons', '/tutor/schedule', '/tutor/finance', '/tutor/profile', '/tutor/students', '/tutor/account', '/me/notifications', '/tutor/notifications', '/tutor/reviews', '/admin'];
 const ready = (to: string) => READY.some((p) => to === p || to.startsWith(`${p}/`));
 
 const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
   student: {
-    top: [{ label: 'Найти репетитора', to: '/teachers', icon: 'search' }, { label: 'Помощник', to: '/me/chats/assistant', icon: 'chat-round' }, { label: 'Мои уроки', to: '/me/lessons', icon: 'cal' }, { label: 'История обучения', to: '/me/history', icon: 'chart' }, { label: 'Мои заявки', to: '/me/requests', icon: 'list' }, { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' }, { label: 'Сообщения', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Уведомления', to: '/me/notifications', icon: 'bell' }, { label: 'Профиль', to: '/me/account', icon: 'user' }],
+    top: [{ label: 'Найти репетитора', to: '/teachers', icon: 'search' }, { label: 'Ai-репет', to: '/me/chats/assistant', icon: 'chat-round' }, { label: 'Мои уроки', to: '/me/lessons', icon: 'cal' }, { label: 'История обучения', to: '/me/history', icon: 'chart' }, { label: 'Мои заявки', to: '/me/requests', icon: 'list' }, { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' }, { label: 'Сообщения', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Уведомления', to: '/me/notifications', icon: 'bell' }, { label: 'Профиль', to: '/me/account', icon: 'user' }],
     tabs: [{ label: 'Поиск', to: '/teachers', icon: 'search' }, { label: 'Занятия', to: '/me/lessons', icon: 'book' }, { label: 'Чаты', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/tutors', '/me/requests', '/me/notifications'] }],
   },
   tutor: {

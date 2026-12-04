@@ -3,6 +3,7 @@ import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
 import { Button, Faq, Icon, IconButton, Section, Steps } from '../../ui';
+import { AiArt } from './ai-art';
 import { TutorShowcase } from '../../ui/tutor-showcase';
 import { HOW_STEPS, STUDENT_FAQ } from './content';
 import { publicAssetPath, publicAssetSrcSet } from '../../../shared/lib/public-assets';
@@ -39,9 +40,15 @@ export default function HomePage() {
       </Section>
 
       {canRequest && (
-        <Section title="Не знаете, кого выбрать?" className="p-home-assistant" reveal={false}>
-          <p className="cap">Расскажите помощнику о задаче. Он уточнит предмет, цель и удобное время, предложит анкеты и объяснит, почему они подходят.</p>
-          <Button to="/assistant" size="lg" variant="line">Открыть помощника</Button>
+        <Section className="p-home-assistant-wrap" reveal={false}>
+          <div className="p-home-assistant">
+            <div className="as-copy">
+              <h2 className="h2 trh-h2">Ai-репет поможет с заданием</h2>
+              <p className="cap">Спросите, как решить задачу или разобрать тему: Ai-репет объяснит по шагам. А если нужен живой репетитор, он подберёт анкеты и объяснит, почему они подходят.</p>
+              <Button to="/assistant" size="lg" variant="line">Открыть Ai-репета</Button>
+            </div>
+            <AiArt />
+          </div>
         </Section>
       )}
 

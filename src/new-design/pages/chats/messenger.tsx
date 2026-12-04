@@ -8,7 +8,7 @@ import type { Conversation, Message, Role } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { AssistantPanel, AssistantRow } from './assistant';
 import { timeLabel } from '../../lib/format';
-import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, FormError, Icon, IconButton, Modal, PageHeader, Rows, SearchField, useToast, UnreadDot } from '../../ui';
+import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, FormError, Icon, IconButton, Modal, PageHeader, Rows, SearchField, useToast } from '../../ui';
 
 type Side = Extract<Role, 'student' | 'tutor'>;
 
@@ -107,7 +107,6 @@ export function Messenger({ role }: { role: Side }) {
                     <span className="tg-last-message"><MessagePreview text={c.lastMessage || ''} /></span>
                   </span>
                   {c.updatedAt && <time className="tg-row-time" dateTime={c.updatedAt}>{rowTime(c.updatedAt)}</time>}
-                  {c.unread > 0 && <UnreadDot label="Непрочитано" />}
                 </span>
               </NavLink>
             ))}

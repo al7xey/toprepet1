@@ -9,15 +9,15 @@ export default function AssistantEntryPage() {
   if (user?.role === 'student') return <Navigate to="/me/chats/assistant" replace />;
   return (
     <PublicLayout tight>
-      <PageHeader title="Помощник по подбору" />
+      <PageHeader title="Ai-репет" />
       {!checking && !user && (
-        <EmptyState icon="chat-round" title="Войдите, чтобы пользоваться помощником"
-          text="Помощник сохраняет историю разговоров и подборов, поэтому ему нужен ваш аккаунт ученика."
+        <EmptyState icon="chat-round" title="Войдите, чтобы поговорить с Ai-репетом"
+          text="Ai-репет помнит ваш разговор, поэтому ему нужен аккаунт ученика."
           actions={<><Button to="/login">Войти</Button><Button to="/signup" variant="line">Зарегистрироваться</Button></>} />
       )}
       {user && (
-        <EmptyState icon="chat-round" title="Подбор доступен ученикам"
-          text="Репетиторы и администраторы пользуются разделом уроков. Репетитор может составить план занятия с помощником в карточке завершённого урока."
+        <EmptyState icon="chat-round" title="Ai-репет доступен ученикам"
+          text="Репетиторы и администраторы пользуются разделом уроков. Репетитор может составить план занятия с Ai-репетом в карточке завершённого урока."
           actions={<Button to="/tutor/lessons">К урокам</Button>} />
       )}
     </PublicLayout>

@@ -128,9 +128,6 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     revokeHistoryShare: (id) => request('DELETE', `/me/history-shares/${encodeURIComponent(id)}`),
     listSharedHistory: () => get('/tutor/shared-history'),
 
-    listFavorites: () => get('/me/favorites'),
-    addFavorite: (tutorId) => request('PUT', `/me/favorites/${encodeURIComponent(tutorId)}`, {}),
-    removeFavorite: (tutorId) => request('DELETE', `/me/favorites/${encodeURIComponent(tutorId)}`),
     getReady: () => get('/tutor/ready'),
     setReady: (minutes) => post('/tutor/ready', { minutes }),
     clearReady: () => request('DELETE', '/tutor/ready'),

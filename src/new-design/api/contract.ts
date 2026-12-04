@@ -126,10 +126,7 @@ export interface Api {
   revokeHistoryShare(id: Id): Promise<void>; // DELETE /me/history-shares/:id
   listSharedHistory(): Promise<SharedStudentHistory[]>; // GET /tutor/shared-history
 
-  // Избранное, «готов помочь сейчас», материалы
-  listFavorites(): Promise<Tutor[]>; // GET /me/favorites
-  addFavorite(tutorId: Id): Promise<void>; // PUT /me/favorites/:id
-  removeFavorite(tutorId: Id): Promise<void>; // DELETE /me/favorites/:id
+  // «Готов помочь сейчас», материалы
   getReady(): Promise<{ until: IsoDate | null }>; // GET /tutor/ready
   setReady(minutes: 30 | 60 | 120): Promise<{ until: IsoDate | null }>; // POST /tutor/ready
   clearReady(): Promise<{ until: IsoDate | null }>; // DELETE /tutor/ready

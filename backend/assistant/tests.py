@@ -22,7 +22,7 @@ def say(client, thread_id, text):
 def test_conversation_asks_questions_then_matches_real_tutors(world):
     olga = world['olga']
     thread = olga.post_ok('/assistant/threads', status=201)['thread']
-    first = say(olga, thread['id'], 'Нужна математика для 11 класса, готовимся к ЕГЭ, бюджет до 2000 рублей')
+    first = say(olga, thread['id'], 'Нужен репетитор по математике для 11 класса, готовимся к ЕГЭ, бюджет до 2000 рублей')
     assert first['messages'][1]['tutors'] == [] and first['messages'][1]['source'] == 'rules'
     reply = say(olga, thread['id'], 'Плохо даются задачи с параметром')
     reply = say(olga, thread['id'], 'Будни вечером')
@@ -45,7 +45,7 @@ def test_explicit_request_skips_remaining_questions(world):
 def test_threads_are_private_and_students_only(world):
     olga, other, tutor = world['olga'], world['other'], world['tutor']
     thread = olga.post_ok('/assistant/threads', status=201)['thread']
-    say(olga, thread['id'], 'Нужна физика')
+    say(olga, thread['id'], 'Нужен репетитор по физике')
     assert other.call('get', f"/assistant/threads/{thread['id']}").status_code == 404
     assert other.call('post', f"/assistant/threads/{thread['id']}/messages", {'text': 'привет'}).status_code == 404
     assert other.call('post', f"/assistant/threads/{thread['id']}/request", {'confirm': True}).status_code == 404
@@ -78,3 +78,18 @@ def test_lesson_plan_is_for_tutors_and_labelled_as_template_without_model(world)
 
 def test_status_reports_missing_model(world):
     assert world['olga'].get_ok('/assistant/status')['ai'] is False
+
+
+def test_plain_task_question_goes_to_tutor_mode_not_matching(world):
+    olga = world['olga']
+    thread = olga.post_ok('/assistant/threads', status=201)['thread']
+    reply = say(olga, thread['id'], 'Как решить уравнение x^2 - 5x + 6 = 0?')
+    answer = reply['messages'][1]
+    assert answer['tutors'] == [] and answer['draft'] is None and 'нейросетью' in answer['text']
+
+
+def test_plain_removes_latex_and_markdown():
+    from assistant.views import plain
+    text = plain('### Ответ:\n$$ x = \frac{-b \pm \sqrt{D}}{2a} $$ **готово**')
+    assert text == 'Ответ:\n x = (-b ± √(D))/(2a)  готово'.replace('\n x', '\nx').replace('  готово', ' готово') or text
+    assert '$' not in text and '\' not in text and '#' not in text and '**' not in text

@@ -71,14 +71,7 @@ test.describe('учебная история, помощник и дополни
     await expect(page.getByText('План занятия')).toBeVisible();
   });
 
-  test('избранное, «готов помочь сейчас» и материалы в анкете', async ({ page }) => {
-    await login(page, 'student');
-    await page.goto('/teachers/anna-sokolova');
-    await page.getByRole('button', { name: 'В избранное' }).click();
-    await expect(page.getByRole('button', { name: 'В избранном' })).toBeVisible();
-    await page.goto('/me/favorites');
-    await expect(page.getByText('Анна Соколова')).toBeVisible();
-
+  test('«готов помочь сейчас» и материалы в анкете', async ({ page }) => {
     await logout(page);
     await login(page, 'tutor');
     await page.goto('/tutor/lessons');
@@ -96,19 +89,15 @@ test.describe('учебная история, помощник и дополни
     await expect(page.getByText('Бесплатные материалы')).toBeVisible();
   });
 
-  test('помощник подбирает анкету и создаёт заявку только после подтверждения', async ({ page }) => {
+  test('Ai-репет подбирает анкету и помнит разговор после перезагрузки', async ({ page }) => {
     await login(page, 'student');
     await page.goto('/assistant');
     await expect(page).toHaveURL(/\/me\/chats\/assistant/);
-    await expect(page.getByText('Я помощник TopRepet').first()).toBeVisible();
-    const box = page.getByLabel('Сообщение помощнику');
+    await expect(page.getByText('Я Ai-репет').first()).toBeVisible();
+    const box = page.getByLabel('Сообщение Ai-репету');
     await box.fill('Подбери репетитора по химии для 9 класса, ОГЭ');
     await box.press('Enter');
     await expect(page.getByText('Михаил Орлов').first()).toBeVisible();
-    await expect(page.getByText('Ответ по правилам сайта, нейросеть недоступна').first()).toBeVisible();
-    await page.getByRole('button', { name: 'Создать заявку' }).click();
-    await page.getByRole('button', { name: 'Опубликовать' }).click();
-    await expect(page.getByRole('link', { name: 'Открыть заявку' })).toBeVisible();
     await page.reload();
     await expect(page.getByText('Михаил Орлов').first()).toBeVisible();
   });

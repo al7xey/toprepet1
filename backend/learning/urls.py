@@ -12,8 +12,6 @@ urlpatterns = [
     path('me/history-shares', views.HistorySharesView.as_view()),
     path('me/history-shares/<str:share_id>', views.HistoryShareRevokeView.as_view()),
     path('tutor/shared-history', views.SharedHistoryView.as_view()),
-    path('me/favorites', views.FavoritesView.as_view()),
-    path('me/favorites/<str:tutor_id>', views.FavoriteView.as_view()),
     path('tutor/ready', views.ReadyView.as_view()),
     path('ready-tutors', views.ReadyTutorsView.as_view()),
     path('tutor/materials', views.MyMaterialsView.as_view()),

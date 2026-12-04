@@ -15,7 +15,7 @@ from services.contacts import CONTACTS_MESSAGE, has_contacts
 from tutors.models import Tutor
 from tutors.serializers import tutor_json
 
-from .models import Favorite, HistoryShare, LessonRecord, ReadyStatus, TutorMaterial
+from .models import HistoryShare, LessonRecord, ReadyStatus, TutorMaterial
 
 MAX_TEXT = 3000
 
@@ -240,27 +240,6 @@ class SharedHistoryView(APIView):
                            'records': [{'id': r.id, 'subject': r.lesson.subject, 'lessonStart': iso(r.lesson.start), 'tutorName': r.lesson.tutor.name,
                                         'covered': r.covered, 'difficulties': r.difficulties, 'nextTask': r.next_task, 'taskStatus': r.task_status} for r in records]})
         return Response(result)
-
-
-class FavoritesView(APIView):
-    def get(self, request):
-        user = require_role(request, 'student')
-        return Response([tutor_json(f.tutor) for f in Favorite.objects.filter(user=user, tutor__status='published').select_related('tutor')])
-
-
-class FavoriteView(APIView):
-    def put(self, request, tutor_id):
-        user = require_role(request, 'student')
-        tutor = Tutor.objects.filter(id=tutor_id, status='published').first()
-        if tutor is None:
-            raise not_found('Анкета не найдена')
-        Favorite.objects.get_or_create(user=user, tutor=tutor)
-        return Response(status=204)
-
-    def delete(self, request, tutor_id):
-        user = require_role(request, 'student')
-        Favorite.objects.filter(user=user, tutor_id=tutor_id).delete()
-        return Response(status=204)
 
 
 READY_MINUTES = (30, 60, 120)

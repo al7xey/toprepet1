@@ -81,17 +81,6 @@ def test_plan_is_saved_by_tutor_and_visible_to_student_only_after_sending(world)
     assert olga.get_ok('/lessons/l-1/record')['plan'].startswith('1. Повторение')
 
 
-def test_favorites_are_private_to_students(world):
-    olga, other = world['olga'], world['other']
-    olga.call('put', '/me/favorites/anna-sokolova', None, 204)
-    assert [t['id'] for t in olga.get_ok('/me/favorites')] == ['anna-sokolova']
-    assert other.get_ok('/me/favorites') == []
-    assert world['tutor'].call('get', '/me/favorites').status_code == 403
-    assert olga.call('put', '/me/favorites/nope', None).status_code == 404
-    olga.call('delete', '/me/favorites/anna-sokolova', None, 204)
-    assert olga.get_ok('/me/favorites') == []
-
-
 def test_ready_now_has_expiry_and_lists_only_active_published_tutors(world):
     tutor, olga = world['tutor'], world['olga']
     assert Api().get_ok('/ready-tutors') == []

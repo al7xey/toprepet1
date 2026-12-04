@@ -6,7 +6,7 @@ import type { CreateRequestInput, Tutor } from '../api/types';
 
 export interface AssistantState {
   subjects?: string[]; goal?: string; level?: string; difficulty?: string; schedule?: string[]; budgetMax?: number;
-  awaiting?: string; asked?: string[]; requestId?: string;
+  awaiting?: string; asked?: string[]; requestId?: string; searching?: boolean;
 }
 export interface Match { tutorId: string; reasons: string[] }
 

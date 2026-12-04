@@ -1,6 +1,6 @@
 /* Помощник: чат внутри мессенджера, карточки подбора, история. Только нейтральные обводки и оранжевый акцент. */
-.tr .as-row .as-avatar{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--accent);color:#fff}
-.tr .as-row .as-avatar .i{width:26px;height:26px}
+.tr .as-avatar{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--accent)}
+.tr .as-online{color:var(--accent)}
 .tr .as-head .trk-iconbtn{flex:none}
 .tr .as-thread{display:flex;flex-direction:column;gap:6px}
 .tr .as-item{display:grid;gap:8px;justify-items:start}
@@ -32,10 +32,7 @@
   .tr .as-actions .btn,.tr .as-actions a{flex:1 1 100%}
   .tr .as-draft .btn,.tr .as-draft a{width:100%}
 }
-.tr .p-home-assistant{display:grid;gap:14px;justify-items:start}
-.tr .p-home-assistant .cap{max-width:640px;margin:0}
-@media (max-width:760px){.tr .p-home-assistant .btn{width:100%}}
-.tr.tr .tg-head.as-head{grid-template-columns:40px minmax(0,1fr) auto}
+.tr.tr .tg-head.as-head{grid-template-columns:40px minmax(0,1fr) 40px}
 .tr .as-head-actions{display:flex;gap:4px}
 .tr.tr.tr .as-compose .tg-compose-row{grid-template-columns:minmax(0,1fr) 44px;padding-left:12px}
 
@@ -84,3 +81,18 @@
 .tr .ready-list li{display:grid;gap:8px}
 .tr .ready-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:0 6px}
 @media (max-width:760px){.tr .ready-row .btn,.tr .ready-card .trk-actions .btn{width:100%}}
+
+/* Ai-репет на главной */
+.tr .p-home-assistant{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);align-items:center;gap:24px;padding:28px;border:1px solid var(--line);border-radius:32px;background:#fff}
+.tr .p-home-assistant .as-copy{display:grid;gap:14px;justify-items:start}
+.tr .p-home-assistant .as-art{width:100%;height:auto}
+@media (max-width:760px){
+  .tr .p-home-assistant{grid-template-columns:minmax(0,1fr);padding:20px}
+  .tr .p-home-assistant .as-art{order:-1;max-width:320px;margin:0 auto}
+}
+/* Карточки на главной: на телефоне обычным списком, без тесной горизонтальной ленты */
+@media (max-width:760px){
+  .tr.tr .trh-teachers{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;overflow:visible;margin:0;padding:0;scroll-snap-type:none}
+  .tr.tr .trh-teachers>.tutor-card{flex:none;width:100%}
+  .tr.tr .trh-teachers>.tutor-card:nth-child(n+5){display:none}
+}

@@ -388,5 +388,4 @@ export interface AdminMetrics {
   requests: { open: number; total: number };
   assistant: { threads: number; userMessages: number; withMatches: number };
   learning: { records: number; tasks: { assigned: number; submitted: number; checked: number; revision: number }; activeShares: number };
-  favorites: number;
 }

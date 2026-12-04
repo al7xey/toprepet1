@@ -18,7 +18,7 @@ describe('помощник в моке', () => {
     const api = await freshApi();
     await api.login('olga@mail.ru', 'demo');
     const { thread } = await api.createAssistantThread();
-    const first = await api.sendAssistantMessage(thread.id, 'Нужна математика для 11 класса, готовимся к ЕГЭ, бюджет до 2000 рублей');
+    const first = await api.sendAssistantMessage(thread.id, 'Нужен репетитор по математике для 11 класса, готовимся к ЕГЭ, бюджет до 2000 рублей');
     expect(first.messages[1].tutors).toEqual([]);
     await api.sendAssistantMessage(thread.id, 'Плохо даются задачи с параметром');
     const last = (await api.sendAssistantMessage(thread.id, 'Будни вечером')).messages[1];
@@ -27,6 +27,15 @@ describe('помощник в моке', () => {
     expect(last.tutors[0].reasons.length).toBeGreaterThan(0);
     expect(last.draft?.subjects).toEqual(['Математика']);
     expect((await api.listAssistantThreads())[0].matchedCount).toBe(1);
+  });
+
+  it('обычный вопрос по заданию не запускает подбор', async () => {
+    const api = await freshApi();
+    await api.login('olga@mail.ru', 'demo');
+    const { thread } = await api.createAssistantThread();
+    const reply = (await api.sendAssistantMessage(thread.id, 'Как решить x^2 - 5x + 6 = 0?')).messages[1];
+    expect(reply.tutors).toEqual([]);
+    expect(reply.draft).toBeNull();
   });
 
   it('создаёт заявку один раз и только в своём разговоре', async () => {

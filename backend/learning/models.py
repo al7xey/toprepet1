@@ -34,16 +34,6 @@ class HistoryShare(models.Model):
         ordering = ['-created_at']
 
 
-class Favorite(models.Model):
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='favorites')
-    tutor = models.ForeignKey('tutors.Tutor', on_delete=models.CASCADE, related_name='favorited')
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        unique_together = [('user', 'tutor')]
-        ordering = ['-created_at']
-
-
 class ReadyStatus(models.Model):
     """«Готов помочь сейчас»: действует до указанного времени и сам выключается."""
     tutor = models.OneToOneField('tutors.Tutor', on_delete=models.CASCADE, related_name='ready')

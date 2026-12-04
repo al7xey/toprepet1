@@ -106,7 +106,7 @@ interface State {
   payouts: Record<Id, PayoutSettings>;
   seq: number;
   /** Учебная история, избранное, «готов сейчас» и материалы. */
-  learning?: { records: (LessonRecord & { studentId: Id })[]; shares: (HistoryShare & { studentId: Id; revoked?: boolean })[]; favorites: { userId: Id; tutorId: Id }[]; ready: Record<Id, string>; materials: Record<Id, TutorMaterial[]> };
+  learning?: { records: (LessonRecord & { studentId: Id })[]; shares: (HistoryShare & { studentId: Id; revoked?: boolean })[]; ready: Record<Id, string>; materials: Record<Id, TutorMaterial[]> };
   /** Разговоры с помощником: у каждого ученика свои. */
   assistant?: { threads: (AssistantThread & { userId: Id; state: helper.AssistantState })[]; messages: (Omit<AssistantMessage, 'tutors'> & { threadId: Id; matches: helper.Match[] })[] };
   /** Для какой почты запрошено письмо со сбросом пароля (в моке письма нет). */
@@ -305,7 +305,9 @@ function me(): User & { password: string } {
 }
 const publicUser = (u: User & { password?: string }): User => { const { password: _p, ...rest } = u; return rest; };
 const myTutor = () => { const u = me(); const t = load().tutors.find((x) => x.id === u.tutorId); if (!t) fail('Анкета не найдена', 404); return t as Tutor; };
-const ASSISTANT_GREETING = 'Здравствуйте! Я помощник TopRepet. Расскажите, с чем нужна помощь: предмет, класс и что получается хуже всего. Я задам несколько вопросов и подберу репетиторов из анкет на сайте.';
+const ASSISTANT_GREETING = 'Привет! Я Ai-репет. Помогу разобраться с заданием по школьному предмету или подобрать репетитора. С чем начнём?';
+const ASSISTANT_SEARCH = /репетитор|подбер|подобр|преподавател|заниматься|занятия по|найти учител|найти урок/i;
+const ASSISTANT_OFFLINE = 'Сейчас не получается связаться с нейросетью. Попробуйте написать чуть позже.';
 const assistantOf = () => { const s = load(); s.assistant ??= { threads: [], messages: [] }; return s.assistant; };
 const threadView = (t: AssistantThread & { state?: unknown; userId?: Id }): AssistantThread => ({ id: t.id, title: t.title, createdAt: t.createdAt, updatedAt: t.updatedAt, lastText: t.lastText, matchedCount: t.matchedCount, requestId: t.requestId });
 const myThread = (id: Id) => { const u = me(); const t = assistantOf().threads.find((x) => x.id === id && x.userId === u.id); if (!t) fail('Разговор не найден', 404); return t as NonNullable<typeof t>; };
@@ -316,7 +318,7 @@ const assistantMessageView = (m: StoredAssistantMessage): AssistantMessage => {
   return { ...rest, tutors: matches.flatMap((x) => { const tutor = published.find((t) => t.id === x.tutorId && t.status === 'published'); return tutor ? [{ tutor: tutor as Tutor, reasons: x.reasons }] : []; }) };
 };
 const messagesOf = (threadId: Id) => assistantOf().messages.filter((m) => m.threadId === threadId).map(assistantMessageView);
-const learningOf = () => { const s = load(); s.learning ??= { records: [], shares: [], favorites: [], ready: {}, materials: {} }; return s.learning; };
+const learningOf = () => { const s = load(); s.learning ??= { records: [], shares: [], ready: {}, materials: {} }; return s.learning; };
 const LONG = 3000;
 const need = (value: string, limit = LONG, required = false) => { const v = (value ?? '').trim(); if (required && !v) fail('Заполните обязательное поле'); if (v.length > limit) fail(`Слишком длинный текст: до ${limit} символов`); return v; };
 /** Занятие для участника: чужие выглядят как несуществующие. */
@@ -904,9 +906,6 @@ export function createMockApi(): Api {
         records: store.records.filter((r) => x.recordIds.includes(r.id)).sort((a, b) => b.lessonStart.localeCompare(a.lessonStart)).map((r) => ({ id: r.id, subject: r.subject, lessonStart: r.lessonStart, tutorName: r.tutorName, covered: r.covered, difficulties: r.difficulties, nextTask: r.nextTask, taskStatus: r.taskStatus })) }));
       return delay(result);
     },
-    async listFavorites() { const u = me(); if (u.role !== 'student') fail('Раздел для учеников', 403); const ids = learningOf().favorites.filter((f) => f.userId === u.id).map((f) => f.tutorId); return delay(ids.flatMap((id) => load().tutors.filter((t) => t.id === id && t.status === 'published')) as Tutor[]); },
-    async addFavorite(tutorId) { const u = me(); if (u.role !== 'student') fail('Раздел для учеников', 403); if (!load().tutors.some((t) => t.id === tutorId && t.status === 'published')) fail('Анкета не найдена', 404); const s = learningOf(); if (!s.favorites.some((f) => f.userId === u.id && f.tutorId === tutorId)) s.favorites.unshift({ userId: u.id, tutorId }); save(); return delay(undefined, 100); },
-    async removeFavorite(tutorId) { const u = me(); const s = learningOf(); s.favorites = s.favorites.filter((f) => !(f.userId === u.id && f.tutorId === tutorId)); save(); return delay(undefined, 100); },
     async getReady() { const t = myTutor(); return delay({ until: readyUntil(t.id) }); },
     async setReady(minutes) { const t = myTutor(); if (t.status !== 'published') fail('Анкета ещё не опубликована'); if (![30, 60, 120].includes(minutes)) fail('Выберите срок: 30, 60 или 120 минут'); const until = iso(Date.now() + minutes * 60_000); learningOf().ready[t.id] = until; save(); return delay({ until }); },
     async clearReady() { const t = myTutor(); delete learningOf().ready[t.id]; save(); return delay({ until: null }); },
@@ -931,7 +930,6 @@ export function createMockApi(): Api {
         requests: { open: s.requests.filter((r) => r.status === 'open').length, total: s.requests.length },
         assistant: { threads: a.threads.length, userMessages: a.messages.filter((m) => m.role === 'user').length, withMatches: a.threads.filter((t) => a.messages.some((m) => m.threadId === t.id && m.matches.length)).length },
         learning: { records: l.records.filter((r) => r.covered).length, tasks, activeShares: l.shares.filter((x) => !x.revoked).length },
-        favorites: l.favorites.length,
       };
       return delay(metrics);
     },
@@ -950,7 +948,12 @@ export function createMockApi(): Api {
       const t = myThread(id); const text = input.trim(); const store = assistantOf();
       if (!text) fail('Напишите сообщение'); if (text.length > 1500) fail('Сообщение слишком длинное: до 1500 символов');
       const userMessage = { id: nextId('am'), threadId: id, role: 'user' as const, text, at: iso(Date.now()), source: null, draft: null, matches: [] };
-      let state = t.state; const found = helper.extract(text, state.awaiting);
+      if (!t.state.searching && !ASSISTANT_SEARCH.test(text)) {
+        const offline = { id: nextId('am'), threadId: id, role: 'assistant' as const, text: ASSISTANT_OFFLINE, at: iso(Date.now() + 1), source: 'rules' as const, draft: null, matches: [] };
+        store.messages.push(userMessage, offline); if (t.title === 'Новый подбор') t.title = text.slice(0, 60);
+        t.updatedAt = offline.at; t.lastText = offline.text; save(); return delay({ messages: [assistantMessageView(userMessage), assistantMessageView(offline)], thread: threadView(t) }, 500);
+      }
+      let state = t.state; state.searching = true; const found = helper.extract(text, state.awaiting);
       if (state.awaiting === 'goal' && !found.goal) found.goal = text.slice(0, 120);
       state = helper.merge(state, found); delete state.awaiting;
       const question = helper.FORCE.test(text) && state.subjects?.length ? null : helper.nextQuestion(state);
@@ -958,6 +961,7 @@ export function createMockApi(): Api {
       const published = load().tutors.filter((x) => x.status === 'published');
       const matches = question ? [] : helper.match(state, published);
       const names = Object.fromEntries(published.map((x) => [x.id, x.name]));
+      if (!question) state.searching = false;
       const reply = { id: nextId('am'), threadId: id, role: 'assistant' as const, text: helper.ruleReply(state, matches, names, question), at: iso(Date.now() + 1), source: 'rules' as const, draft: question ? null : helper.draftRequest(state), matches };
       store.messages.push(userMessage, reply);
       if (t.title === 'Новый подбор') t.title = state.subjects?.length ? state.subjects.join(', ') + (state.goal ? `, ${state.goal[0].toLowerCase()}${state.goal.slice(1)}` : '') : text.slice(0, 60);

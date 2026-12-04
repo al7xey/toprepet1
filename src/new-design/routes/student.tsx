@@ -13,7 +13,6 @@ const ChatsPage = lazy(() => import('../pages/chats/list'));
 const ChatPage = lazy(() => import('../pages/chats/view'));
 const NewChatPage = lazy(() => import('../pages/chats/new'));
 const HistoryPage = lazy(() => import('../pages/student/history'));
-const FavoritesPage = lazy(() => import('../pages/student/favorites'));
 const ReviewPage = lazy(() => import('../pages/student/review'));
 const ProblemPage = lazy(() => import('../pages/student/problem'));
 const StudentDisputePage = lazy(() => import('../pages/student/dispute'));
@@ -25,7 +24,6 @@ const student = (page: React.ReactNode) => <RequireRole role="student">{page}</R
 export const studentRoutes = (
   <>
     <Route path="/me/history" element={student(<HistoryPage />)} />
-    <Route path="/me/favorites" element={student(<FavoritesPage />)} />
     <Route path="/me/tutors" element={student(<MyTutorsPage />)} />
     <Route path="/book/:id" element={student(<BookPage />)} />
     <Route path="/book/:id/done" element={student(<BookDonePage />)} />
