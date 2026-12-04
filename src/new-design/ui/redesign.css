@@ -1211,15 +1211,15 @@
 }
 .tr.tr .search.trk-search > .i { flex-basis: 20px; width: 20px; height: 20px; }
 .tr.tr .search.trk-search .trk-search-clear { flex-basis: 32px; width: 32px; height: 32px; }
-.tr.tr .trh-main:has(> .trh-tools) { row-gap: 16px; }
-.tr.tr .trh-main:has(> .trh-catalog-search) .trh-tools { gap: 8px; }
+.tr.tr .trh-main:has(> .trh-tools) { row-gap: var(--page-content-gap); }
+.tr.tr .trh-main:has(> .trh-catalog-search) .trh-tools { gap: 12px; }
 
 .tr.tr .trh-main:has(> .trh-catalog-search) { row-gap: var(--page-content-gap); }
 
 /* One rhythm for page headings and section introductions. */
 .tr {
-  --page-content-gap: 16px;
-  --heading-content-gap: 12px;
+  --page-content-gap: 20px;
+  --heading-content-gap: 20px;
   --page-top-space: 16px;
 }
 .tr.tr .trh-page { row-gap: 24px; }
@@ -1247,7 +1247,7 @@
 .tr.tr .tg-list-head > .trk-pagehead { margin: 0; }
 .tr.tr .tg-list-head .tg-tools { padding-top: 0; }
 @media (max-width: 760px) {
-  .tr { --page-top-space: 8px; --page-content-gap: 12px; }
+  .tr { --page-top-space: 8px; --page-content-gap: 20px; }
   .tr.tr .trk-pagehead .trk-pagehead-row,
   .tr.tr .trk-pagehead.has-back.from-profile .trk-pagehead-row {
     display: flex;
@@ -1278,7 +1278,7 @@
 .tr { --line: #e3e5e8; --lg-rim: var(--line); }
 .tr.tr .field.trk-input-box:is(:hover, :focus-within)::after { box-shadow: inset 0 0 0 1px var(--line); }
 .tr.tr .field:is(:hover, :focus-within) { box-shadow: none; }
-.tr.tr .trh-catalog-search { margin-bottom: -6px; }
+.tr.tr .trh-catalog-search { margin-bottom: 0; }
 .tr .trh-applied-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .tr .trh-applied-filter {
   display: inline-flex; align-items: center; gap: 6px;
@@ -1307,4 +1307,14 @@
   .tr.tr .trk-book-flow .trk-pagehead.has-back .trk-pagehead-row { display: flex; gap: 8px; }
   .tr.tr .trk-book-flow .trk-pagehead .trh-h1 { font-size: clamp(18px, 5.5vw, 22px); }
   .tr.tr .trk-book-flow .trk-pagehead .trk-pagehead-text { text-align: left; justify-items: start; }
+}
+
+@media (max-width: 760px) {
+  .tr.tr .trh-main .btn:not(.btn-icon) {
+    width: 100%;
+    max-width: none;
+    justify-self: stretch;
+    text-align: center;
+  }
+  .tr.tr .trk-actions { width: 100%; }
 }

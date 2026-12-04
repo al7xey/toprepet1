@@ -44,9 +44,20 @@
 @media (max-width: 760px) {
   .tr.tr :is(.trh-hero-btns, .trh-intro, .p-home-request, .trh-recruit) > .btn {
     width: 100%;
-    max-width: 420px;
+    max-width: none;
     justify-self: center;
   }
   .tr .trh-recruit { text-align: center; }
   .tr .trh-recruit > .sec-h { justify-content: center; }
+}
+
+/* Landing content needs more separation than account forms. */
+.tr.tr .trh-main:has(> .trh-hero) { row-gap: 48px; }
+.tr.tr .trh-main:has(> .trh-hero) > .trh-sec { row-gap: 24px; }
+.tr.tr .p-home-trust-copy { gap: 20px; }
+@media (max-width: 760px) {
+  .tr.tr .trh-main:has(> .trh-hero) { row-gap: 40px; }
+  .tr.tr .trh-hero { row-gap: 32px; }
+  .tr.tr .trh-hero-btns { max-width: none; gap: 12px; }
+  .tr.tr .trh-intro > ol { gap: 24px; }
 }

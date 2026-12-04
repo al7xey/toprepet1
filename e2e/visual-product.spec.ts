@@ -118,5 +118,5 @@ test('мобильные шапки: компактные заголовки и 
     }
   }
   expect(positions.every((top) => Math.abs(top - positions[0]) < 1)).toBe(true);
-  expect(gaps).toEqual([12, 12]);
+  expect(gaps).toEqual([20, 20]);
 });
