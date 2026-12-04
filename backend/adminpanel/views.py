@@ -102,3 +102,34 @@ class DocumentQueue(APIView):
             query = query.filter(pk__gt=cursor)
         docs = list(query.order_by('pk')[:101])
         return Response({'items': [{**document_json(doc, request), 'tutorName': doc.tutor.name} for doc in docs[:100]], 'nextCursor': docs[99].pk if len(docs) > 100 else None})
+
+
+class Metrics(APIView):
+    """Простые метрики из базы: сколько что есть. Без денег, платежей и оценок знаний."""
+
+    def get(self, request):
+        require_role(request, 'admin')
+        from datetime import timedelta
+        from django.db.models import Count
+        from django.utils import timezone
+        from accounts.models import User
+        from assistant.models import AssistantMessage, AssistantThread
+        from learning.models import Favorite, HistoryShare, LessonRecord, ReadyStatus
+        from lessons.models import Lesson
+        from requests_board.models import StudyRequest
+        from tutors.models import Tutor
+        now = timezone.now()
+        month = now - timedelta(days=30)
+        lessons = {row['status']: row['n'] for row in Lesson.objects.filter(start__gte=month, start__lte=now + timedelta(days=30)).values('status').annotate(n=Count('id'))}
+        tasks = {row['task_status']: row['n'] for row in LessonRecord.objects.exclude(task_status='none').values('task_status').annotate(n=Count('id'))}
+        return Response({
+            'users': {'students': User.objects.filter(role='student').count(), 'tutors': User.objects.filter(role='tutor').count()},
+            'tutors': {'published': Tutor.objects.filter(status='published').count(), 'readyNow': ReadyStatus.objects.filter(until__gt=now).count()},
+            'lessons': {'completed': lessons.get('completed', 0), 'confirmed': lessons.get('confirmed', 0), 'cancelled': lessons.get('cancelled', 0), 'pending': lessons.get('pending', 0)},
+            'requests': {'open': StudyRequest.objects.filter(status='open', expires_at__gt=now).count(), 'total': StudyRequest.objects.count()},
+            'assistant': {'threads': AssistantThread.objects.count(), 'userMessages': AssistantMessage.objects.filter(role='user').count(),
+                          'withMatches': AssistantThread.objects.filter(messages__payload__has_key='matches').distinct().count()},
+            'learning': {'records': LessonRecord.objects.exclude(covered='').count(), 'tasks': {k: tasks.get(k, 0) for k in ('assigned', 'submitted', 'checked', 'revision')},
+                         'activeShares': HistoryShare.objects.filter(revoked_at__isnull=True).count()},
+            'favorites': Favorite.objects.count(),
+        })

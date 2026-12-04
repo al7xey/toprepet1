@@ -118,3 +118,12 @@ def test_materials_are_public_but_only_owner_manages_them(world):
     assert world['olga'].call('post', '/tutor/materials', {'title': 'x', 'body': 'y'}).status_code == 403
     tutor.call('delete', f"/tutor/materials/{made['id']}", None, 204)
     assert Api().get_ok('/tutors/ekaterina-morozova/materials') == []
+
+
+def test_admin_metrics_are_for_admins_only_and_have_no_money(world):
+    assert world['olga'].call('get', '/admin/metrics').status_code == 403
+    assert world['tutor'].call('get', '/admin/metrics').status_code == 403
+    world['tutor'].call('put', '/lessons/l-4/record', RECORD, 200)
+    data = world['admin'].get_ok('/admin/metrics')
+    assert data['tutors']['published'] == 10 and data['learning']['records'] == 1 and data['learning']['tasks']['assigned'] == 1
+    assert data['users']['students'] >= 1 and 'payments' not in data and 'revenue' not in data

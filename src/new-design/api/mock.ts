@@ -6,7 +6,7 @@ import { optimizeImage } from '../lib/images';
 import * as helper from '../lib/assistant-rules';
 import { ApiError, type Api } from './contract';
 import type {
-  AdminProfile, AssistantMessage, AssistantThread, Card, HistoryShare, LessonRecord, ReadyTutor, SharedStudentHistory, TutorMaterial, LearningSummary, Conversation, Dispute, Id, Lesson, Message, Notification, PaymentRecord, PayoutSettings, Review,
+  AdminProfile, AdminMetrics, AssistantMessage, AssistantThread, Card, HistoryShare, LessonRecord, ReadyTutor, SharedStudentHistory, TutorMaterial, LearningSummary, Conversation, Dispute, Id, Lesson, Message, Notification, PaymentRecord, PayoutSettings, Review,
   ScheduleException, StudyRequest, RequestResponse, Tutor, TutorDocument, TutorProfileDraft, User, WeekSchedule,
 } from './types';
 import { LESSON_MINUTES } from './types';
@@ -920,6 +920,21 @@ export function createMockApi(): Api {
     },
     async removeMaterial(id) { const t = myTutor(); const store = learningOf(); const list = store.materials[t.id] ?? []; if (!list.some((m) => m.id === id)) fail('Материал не найден', 404); store.materials[t.id] = list.filter((m) => m.id !== id); save(); return delay(undefined); },
     async listTutorMaterials(tutorId) { if (!load().tutors.some((t) => t.id === tutorId && t.status === 'published')) fail('Анкета не найдена', 404); return delay(learningOf().materials[tutorId] ?? []); },
+    async adminMetrics() {
+      const u = me(); if (u.role !== 'admin') fail('Раздел для администратора', 403);
+      const s = load(); const l = learningOf(); const a = assistantOf(); const count = (status: string) => s.lessons.filter((x) => x.status === status).length;
+      const tasks = { assigned: 0, submitted: 0, checked: 0, revision: 0 }; for (const r of l.records) if (r.taskStatus in tasks) tasks[r.taskStatus as keyof typeof tasks] += 1;
+      const metrics: AdminMetrics = {
+        users: { students: s.users.filter((x) => x.role === 'student').length, tutors: s.users.filter((x) => x.role === 'tutor').length },
+        tutors: { published: s.tutors.filter((t) => t.status === 'published').length, readyNow: s.tutors.filter((t) => readyUntil(t.id)).length },
+        lessons: { completed: count('completed'), confirmed: count('confirmed'), cancelled: count('cancelled'), pending: count('pending') },
+        requests: { open: s.requests.filter((r) => r.status === 'open').length, total: s.requests.length },
+        assistant: { threads: a.threads.length, userMessages: a.messages.filter((m) => m.role === 'user').length, withMatches: a.threads.filter((t) => a.messages.some((m) => m.threadId === t.id && m.matches.length)).length },
+        learning: { records: l.records.filter((r) => r.covered).length, tasks, activeShares: l.shares.filter((x) => !x.revoked).length },
+        favorites: l.favorites.length,
+      };
+      return delay(metrics);
+    },
     async assistantStatus() { me(); return delay({ ai: false, provider: null }); },
     async listAssistantThreads() { const u = me(); return delay(assistantOf().threads.filter((t) => t.userId === u.id).map(threadView)); },
     async createAssistantThread() {

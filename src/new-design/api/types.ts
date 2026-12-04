@@ -380,3 +380,13 @@ export interface SharedStudentHistory {
 }
 export interface ReadyTutor { tutor: Tutor; until: IsoDate }
 export interface TutorMaterial { id: Id; title: string; subject: string; body: string; createdAt: IsoDate }
+
+export interface AdminMetrics {
+  users: { students: number; tutors: number };
+  tutors: { published: number; readyNow: number };
+  lessons: { completed: number; confirmed: number; cancelled: number; pending: number };
+  requests: { open: number; total: number };
+  assistant: { threads: number; userMessages: number; withMatches: number };
+  learning: { records: number; tasks: { assigned: number; submitted: number; checked: number; revision: number }; activeShares: number };
+  favorites: number;
+}

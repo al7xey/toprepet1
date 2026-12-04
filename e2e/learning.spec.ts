@@ -112,4 +112,12 @@ test.describe('учебная история, помощник и дополни
     await page.reload();
     await expect(page.getByText('Михаил Орлов').first()).toBeVisible();
   });
+
+  test('администратор видит простые метрики без денег', async ({ page }) => {
+    await login(page, 'admin');
+    await page.goto('/admin/metrics');
+    await expect(page.getByRole('heading', { name: 'Метрики' })).toBeVisible();
+    await expect(page.getByText('анкет опубликовано')).toBeVisible();
+    await expect(page.getByText(/Оно не показывает, выросли ли знания/)).toBeVisible();
+  });
 });

@@ -149,6 +149,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     createRequestFromAssistant: (id) => post(`/assistant/threads/${encodeURIComponent(id)}/request`, { confirm: true }),
     draftLessonPlan: (input) => post('/assistant/lesson-plan', input),
 
+    adminMetrics: () => get('/admin/metrics'),
     adminCancellations: () => get('/admin/cancellations'),
     adminDisputes: () => get('/admin/disputes'),
     adminResolveDispute: (id, outcome) => post(`/admin/disputes/${id}/resolve`, { outcome }),

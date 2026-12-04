@@ -6,6 +6,7 @@ const DocumentsPage = lazy(() => import('../pages/admin/documents'));
 const DisputesPage = lazy(() => import('../pages/admin/disputes'));
 const CancellationsPage = lazy(() => import('../pages/admin/cancellations'));
 const ReviewsPage = lazy(() => import('../pages/admin/reviews'));
+const MetricsPage = lazy(() => import('../pages/admin/metrics'));
 const ProfilesPage = lazy(() => import('../pages/admin/profiles'));
 
 const admin = (page: React.ReactNode) => <RequireRole role="admin">{page}</RequireRole>;
@@ -18,6 +19,7 @@ export const adminRoutes = (
     <Route path="/admin/disputes" element={admin(<DisputesPage />)} />
     <Route path="/admin/cancellations" element={admin(<CancellationsPage />)} />
     <Route path="/admin/reviews" element={admin(<ReviewsPage />)} />
+    <Route path="/admin/metrics" element={admin(<MetricsPage />)} />
     <Route path="/admin/profiles" element={admin(<ProfilesPage />)} />
   </>
 );
