@@ -337,7 +337,7 @@ test('«Отмена» закрывает черновик, нижняя кно�
 });
 
 
-test('каталог на телефоне: целое фото, один предмет, белая цена и плотные фильтры', async ({ page }) => {
+test('каталог на телефоне: фото без полей, один предмет, белая цена и плотные фильтры', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/teachers/?sort=price_desc');
   await expect(page.getByRole('searchbox')).toHaveCSS('font-size', '16px');
@@ -345,7 +345,7 @@ test('каталог на телефоне: целое фото, один пре
   await page.getByRole('searchbox').press('Enter');
   const card = page.locator('.tutor-card').filter({ hasText: 'Григорий' });
   await expect(card).toBeVisible();
-  await expect(card.locator('img')).toHaveCSS('object-fit', 'contain');
+  await expect(card.locator('img')).toHaveCSS('object-fit', 'cover');
   await expect(card.locator('img')).toHaveCSS('object-position', '50% 50%');
   await expect(card.locator('.tutor-card-subject')).toHaveText('География');
   await expect(card.locator('.tutor-card-subject')).toHaveCSS('white-space', 'nowrap');

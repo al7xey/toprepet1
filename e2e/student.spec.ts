@@ -17,6 +17,12 @@ test.describe('ученик', () => {
       await expect(page).toHaveURL(/\/done/, { timeout: 3000 });
     }).toPass({ timeout: 20_000 });
     await expect(page.getByRole('heading', { level: 1, name: 'Запись отправлена' })).toBeVisible();
+    const steps = page.locator('.trk-tracked-steps');
+    await expect(steps.locator('li.current > i')).toBeVisible();
+    const railColor = await steps.locator('li.current').evaluate((el) => getComputedStyle(el, '::before').backgroundColor);
+    for (const marker of await steps.locator('li:is(.current, .todo) > i').all()) {
+      expect(await marker.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(railColor);
+    }
 
     await page.getByRole('link', { name: 'Открыть запись' }).click();
     await page.getByRole('button', { name: 'Отменить урок' }).click();

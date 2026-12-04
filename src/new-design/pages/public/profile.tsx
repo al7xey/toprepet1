@@ -97,44 +97,46 @@ function Profile({ tutor }: { tutor: Tutor }) {
             </div>
           </section>
 
-          <hr className="rule" />
-          <Section title="Образование и достижения">
-            <ul className="ach">
-              {tutor.achievements.filter((item) => item.title.trim() || item.text.trim()).map((item) => (
-                <li key={item.title}>
-                  <span className="trh-pf-ach-icon"><Icon name={achievementIcon(item.title)} /></span>
-                  <div>{item.title.trim() && <b>{item.title}</b>}{item.text.trim() && <span className="d">{item.text}</span>}</div>
-                </li>
-              ))}
-            </ul>
-          </Section>
+          <div className="trh-pf-details">
+            <hr className="rule" />
+            <Section title="Образование и достижения">
+              <ul className="ach">
+                {tutor.achievements.filter((item) => item.title.trim() || item.text.trim()).map((item) => (
+                  <li key={item.title}>
+                    <span className="trh-pf-ach-icon"><Icon name={achievementIcon(item.title)} /></span>
+                    <div>{item.title.trim() && <b>{item.title}</b>}{item.text.trim() && <span className="d">{item.text}</span>}</div>
+                  </li>
+                ))}
+              </ul>
+            </Section>
 
-          <hr className="rule" />
-          <Section title="Опыт"><div><Tags items={[tutor.experience]} /></div></Section>
+            <hr className="rule" />
+            <Section title="Опыт"><div><Tags items={[tutor.experience]} /></div></Section>
 
-          <hr className="rule" />
-          <Section title="С чем поможет"><div><Tags items={tutor.helpTopics} /></div></Section>
+            <hr className="rule" />
+            <Section title="С чем поможет"><div><Tags items={tutor.helpTopics} /></div></Section>
 
-          <hr className="rule" />
-          <Section title="Как проходят занятия"><p className="cap trh-pf-text">{tutor.approach}</p></Section>
+            <hr className="rule" />
+            <Section title="Как проходят занятия"><p className="cap trh-pf-text">{tutor.approach}</p></Section>
 
-          <hr className="rule" />
-          <Section title="Цены">
-            <div>
-              {tutor.introMinutes > 0 && <div className="rowline"><span><b>Знакомство</b><br /><span className="muted">{minutes(tutor.introMinutes)}, один раз</span></span><b className="u-ok">бесплатно</b></div>}
-              <div className="rowline"><span><b>Занятие</b><br /><span className="muted">{minutes(lessonMinutes)}</span></span><b className="tn">{rub(lessonPrice)}</b></div>
+            <hr className="rule" />
+            <Section title="Цены">
+              <div>
+                {tutor.introMinutes > 0 && <div className="rowline"><span><b>Знакомство</b><br /><span className="muted">{minutes(tutor.introMinutes)}, один раз</span></span><b className="u-ok">бесплатно</b></div>}
+                <div className="rowline"><span><b>Занятие</b><br /><span className="muted">{minutes(lessonMinutes)}</span></span><b className="tn">{rub(lessonPrice)}</b></div>
+              </div>
+            </Section>
+
+            <hr className="rule" />
+            <div className="trh-pf-scheduling">
+              <div className="trh-pf-calendar">
+                <Section title="Свободное время">
+                  <span className="sm trk-tz"><Icon name="globe" />Москва · МСК (UTC+3)</span>
+                  {slots.error ? <Note tone="bad">{slots.error}</Note> : <SlotPicker slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={setStart} showTimezone={false} />}
+                </Section>
+              </div>
+              {booking}
             </div>
-          </Section>
-
-          <hr className="rule" />
-          <div className="trh-pf-scheduling">
-            <div className="trh-pf-calendar">
-              <Section title="Свободное время">
-                <span className="sm trk-tz"><Icon name="globe" />Москва · МСК (UTC+3)</span>
-                {slots.error ? <Note tone="bad">{slots.error}</Note> : <SlotPicker slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={setStart} showTimezone={false} />}
-              </Section>
-            </div>
-            {booking}
           </div>
         </div>
       </div>

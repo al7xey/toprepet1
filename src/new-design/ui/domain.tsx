@@ -24,7 +24,7 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick
   const subject = tutor.subjects[0] || tutor.cardSubjects.split(' / ')[0];
   return (
     <Link state={back ? { back } : undefined} className="tc s tutor-card" to={`/teachers/${tutor.id}/`} style={style} draggable={false}>
-      <span className={tutor.id === 'grigory-demo' ? "tutor-card-photo tutor-card-photo--contain" : "tutor-card-photo"} aria-hidden="true">
+      <span className="tutor-card-photo" aria-hidden="true">
         {tutor.photo && !failed ? (
           <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 1280px) 280px, (min-width: 761px) 25vw, 50vw" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
         ) : <Icon name="user" size={32} />}

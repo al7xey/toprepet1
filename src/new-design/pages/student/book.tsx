@@ -74,7 +74,7 @@ function BookForm({ tutor }: { tutor: Tutor }) {
   };
 
   return (
-    <>
+    <div className="trk-book-flow">
       <PageHeader title={kind === 'intro' ? 'Запись на знакомство' : 'Запись на урок'} back={{ to: `/teachers/${tutor.id}/?subject=${encodeURIComponent(subject)}`, label: 'К анкете' }} lead={`${tutor.name} · ${subject}`} />
       {kind === 'regular' && durations.length > 1 && <SelectField label="Длительность занятия" value={regularDuration} onChange={(e) => setRegularDuration(Number(e.target.value))} options={durations.map((d) => ({ value: String(d), label: minutes(d) }))} />}
       <Section title="Когда">
@@ -120,7 +120,7 @@ function BookForm({ tutor }: { tutor: Tutor }) {
         </Card>
       </Section>
       <AddCardModal open={cardOpen} onClose={() => setCardOpen(false)} onAdded={(c) => { setCardId(c.id); cards.reload(); setCardOpen(false); }} />
-    </>
+    </div>
   );
 }
 
