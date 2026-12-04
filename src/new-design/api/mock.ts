@@ -396,7 +396,7 @@ export function createMockApi(): Api {
     async signup({ role, name, email, password }) {
       const s = load();
       if (s.users.some((u) => u.email === email.trim().toLowerCase())) fail('Аккаунт с этой почтой уже есть. Войдите или восстановите пароль.');
-      const user = { id: nextId('u'), role, name: name.trim(), email: email.trim().toLowerCase(), emailVerified: false, timezone: 'Europe/Moscow', onboarded: false, password } as User & { password: string };
+      const user = { id: nextId('u'), role, name: name.trim(), email: email.trim().toLowerCase(), emailVerified: true, timezone: 'Europe/Moscow', onboarded: false, password } as User & { password: string };
       if (role === 'tutor') {
         const tutorId = nextId('t');
         user.tutorId = tutorId;

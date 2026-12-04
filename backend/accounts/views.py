@@ -29,6 +29,9 @@ class MeView(APIView):
     def get(self, request):
         if not request.user or not request.user.is_authenticated:
             raise ApiError('Войдите, чтобы продолжить', 401, 'unauthorized')
+        if not settings.EMAIL_VERIFICATION_REQUIRED and not request.user.email_verified:
+            request.user.email_verified = True
+            request.user.save(update_fields=['email_verified'])
         return Response(user_json(request.user))
 
     @transaction.atomic
@@ -103,6 +106,9 @@ class LoginView(Throttled):
         user = authenticate(request._request, username=data.validated_data['email'].strip().lower(), password=data.validated_data['password'])
         if user is None or not user.is_active:
             raise ApiError('Неверная почта или пароль')
+        if not settings.EMAIL_VERIFICATION_REQUIRED and not user.email_verified:
+            user.email_verified = True
+            user.save(update_fields=['email_verified'])
         login(request._request, user)
         return Response(user_json(user))
 
@@ -125,7 +131,7 @@ class SignupView(Throttled):
             raise ApiError('Укажите имя')
         try:
             with transaction.atomic():
-                user = User.objects.create_user(email, v['password'], name=name, role=v['role'])
+                user = User.objects.create_user(email, v['password'], name=name, role=v['role'], email_verified=not settings.EMAIL_VERIFICATION_REQUIRED)
         except IntegrityError:
             if User.objects.filter(email=email).exists():
                 raise ApiError('Аккаунт с этой почтой уже есть. Войдите или восстановите пароль.', 409, 'exists')
@@ -133,7 +139,8 @@ class SignupView(Throttled):
         if user.role == 'tutor':
             from tutors.services import create_draft_profile
             create_draft_profile(user)
-        send_verification(user, EmailToken.issue(user, EmailToken.VERIFY, 24))
+        if settings.EMAIL_VERIFICATION_REQUIRED:
+            send_verification(user, EmailToken.issue(user, EmailToken.VERIFY, 24))
         login(request._request, user)
         return Response(user_json(user), status=201)
 

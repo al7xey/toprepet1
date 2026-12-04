@@ -1,7 +1,23 @@
+import pytest
 from django.core import mail
 
 from accounts.models import User
 from conftest import Api
+
+
+@pytest.fixture(autouse=True)
+def verification_mode(settings):
+    settings.EMAIL_VERIFICATION_REQUIRED = True
+
+
+def test_signup_without_code_is_immediately_usable(api, settings):
+    settings.EMAIL_VERIFICATION_REQUIRED = False
+    response = signup(api)
+    assert response.status_code == 201
+    assert response.json()['emailVerified'] is True
+    assert api.get_ok('/auth/me')['emailVerified'] is True
+    assert len(mail.outbox) == 0
+    assert api.call('get', '/me/lessons').status_code == 200
 
 
 def signup(api, **kw):

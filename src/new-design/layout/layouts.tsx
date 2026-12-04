@@ -325,8 +325,7 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
 
 /** Вход, регистрация, восстановление: публичная шапка и узкая колонка по центру. */
 export function AuthLayout({ children }: { children: ReactNode }) {
-  // на экранах входа и регистрации кнопка «Войти» в шапке не нужна
-  return <PublicLayout tight narrow hideSignIn>{children}</PublicLayout>;
+  return <PublicLayout tight narrow>{children}</PublicLayout>;
 }
 
 interface NavItem { label: string; to: string; icon: string; badge?: number; /** Другие адреса, которые подсвечивают этот пункт. */ also?: string[] }

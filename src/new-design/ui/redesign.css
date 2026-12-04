@@ -1393,3 +1393,8 @@
   .tr.tr .trk-modal.tg-actions-modal { align-self: center; justify-self: center; width: min(320px, calc(100vw - 32px)); max-width: 320px !important; padding: 0; border-radius: 28px; max-height: calc(100dvh - 32px); margin: 0; }
   .tr .trk-modal-root:has(.tg-actions-modal) .trk-scrim { backdrop-filter: blur(6px); }
 }
+
+.tr .trk-auth-card .trk-tabs button { display: flex; align-items: center; justify-content: center; gap: 8px; padding-inline: 12px; min-width: 0; white-space: normal; }
+.tr .trk-auth-card .trk-tabs .i { width: 20px; height: 20px; flex-shrink: 0; }
+.tr .trk-auth-card .trk-tabs { width: 100%; }
+@media (max-width: 400px) { .tr .trk-auth-card .trk-tabs button { font-size: 13px; padding-inline: 8px; gap: 6px; } }

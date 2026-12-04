@@ -7,7 +7,7 @@ import type { Role } from '../../api/types';
 import { homeFor, useSession } from '../../api/session';
 import { AuthLayout } from '../../layout/layouts';
 import { safeNext } from '../../lib/safeNext';
-import { Button, ChoiceCards, Checkbox, FormError, PageHeader, PasswordField, TextField } from '../../ui';
+import { Button, Tabs, Checkbox, FormError, PageHeader, PasswordField, TextField } from '../../ui';
 import { AuthCard, emailValid } from './shared';
 
 type SignupRole = Exclude<Role, 'admin'>;
@@ -21,8 +21,9 @@ export default function SignupPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [repeat, setRepeat] = useState('');
   const [agree, setAgree] = useState(false);
-  const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string; agree?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string; repeat?: string; agree?: string }>({});
   const signup = useMutation((input: Parameters<typeof api.signup>[0]) => api.signup(input));
 
   if (user && user.emailVerified) return <Navigate to={homeFor(user.role)} replace />;
@@ -34,6 +35,7 @@ export default function SignupPage() {
       name: name.trim().length >= 2 ? undefined : 'Введите имя',
       email: emailValid(email) ? undefined : 'Введите почту, например name@mail.ru',
       password: password.length >= 8 ? undefined : 'Не короче 8 символов',
+      repeat: repeat === password ? undefined : 'Пароли не совпадают',
       agree: agree ? undefined : 'Нужно согласие, чтобы создать аккаунт',
     };
     setErrors(found);
@@ -42,7 +44,7 @@ export default function SignupPage() {
     if (created) {
       trackGoal('signup_submit', { role }); setUser(created);
       const next = safeNext(params.get('next'), '');
-      void navigate('/verify-email?sent=1' + (next ? `&next=${encodeURIComponent(next)}` : ''), { replace: true });
+      void navigate(created.emailVerified ? (next || homeFor(created.role)) : '/verify-email?sent=1' + (next ? `&next=${encodeURIComponent(next)}` : ''), { replace: true });
     }
   };
 
@@ -51,13 +53,14 @@ export default function SignupPage() {
       <PageHeader title="Регистрация" center />
       <AuthCard>
         <form className="trk-form" onSubmit={submit} noValidate>
-          <ChoiceCards<SignupRole> label="Кто вы" value={role} onChange={setRole} options={[
-            { value: 'student', title: 'Хочу учиться', text: 'Для себя или для ребёнка', icon: 'book' },
-            { value: 'tutor', title: 'Хочу преподавать', text: 'Для работы со своими учениками', icon: 'school' },
+          <Tabs<SignupRole> wide value={role} onChange={setRole} items={[
+            { value: 'student', label: 'Хочу учиться', icon: 'book' },
+            { value: 'tutor', label: 'Хочу преподавать', icon: 'school' },
           ]} />
           <TextField label="Имя" name="name" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} />
           <TextField label="Почта" type="email" name="email" autoComplete="email" inputMode="email" placeholder="name@mail.ru" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
-          <PasswordField label="Пароль" name="password" autoComplete="new-password" hint="Не короче 8 символов" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
+          <PasswordField label="Пароль" name="password" autoComplete="new-password" placeholder="Введите пароль" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
+          <PasswordField label="Повторите пароль" autoComplete="new-password" placeholder="Введите пароль ещё раз" value={repeat} onChange={(e) => setRepeat(e.target.value)} error={errors.repeat} />
           <div>
             <Checkbox checked={agree} onChange={setAgree}>
               Принимаю <Link className="acc" to="/legal/" target="_blank">условия использования</Link> и согласен(на) на обработку персональных данных

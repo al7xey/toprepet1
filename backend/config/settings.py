@@ -150,6 +150,7 @@ elif DEBUG or TESTING:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.dummy.EmailBackend'
+EMAIL_VERIFICATION_REQUIRED = env('EMAIL_VERIFICATION_REQUIRED', '0') == '1'
 EMAIL_CONFIGURED = bool(_email) or DEBUG or TESTING
 DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', 'TopRepet <noreply@toprepet.ru>')
 SITE_URL = env('SITE_URL', 'http://localhost:5173').rstrip('/')
