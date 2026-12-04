@@ -56,7 +56,10 @@ function Cards() {
     if (await remove.run(removing.id)) { setRemoving(null); cards.reload(); toast('Карта удалена'); }
   };
   return (
-    <Section title="Мои карты" action={<IconButton icon="plus" label="Добавить карту" onClick={() => setOpen(true)} className="trk-addbtn" />}>
+    <Section title="Мои карты" action={<>
+      <span className="trh-mb-only"><IconButton icon="plus" label="Добавить карту" onClick={() => setOpen(true)} className="trk-addbtn" /></span>
+      <Button icon="plus" variant="line" className="trh-dk-only" onClick={() => setOpen(true)}>Добавить карту</Button>
+    </>}>
       <QueryView query={cards} empty={(items) => items.length === 0 ? <EmptyState icon="card" title="Карт пока нет" text="Добавьте карту, чтобы записываться на платные уроки." actions={<Button onClick={() => setOpen(true)}>Добавить карту</Button>} /> : null}>
         {(items) => (
           <div className="trk-list">

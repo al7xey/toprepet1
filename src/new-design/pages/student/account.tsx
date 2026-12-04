@@ -1,7 +1,9 @@
 import { Link, useLocation } from 'react-router-dom';
+import { api } from '../../api';
+import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
-import { Avatar, IconButton, NavigationRow, PageHeader } from '../../ui';
+import { Avatar, Icon, IconButton, NavigationRow, PageHeader } from '../../ui';
 
 const STUDENT_SECTIONS = [
   { label: 'Мои заявки', to: '/me/requests', icon: 'list' },
@@ -18,6 +20,30 @@ const TUTOR_SECTIONS = [
   { label: 'Документы', to: '/tutor/documents', icon: 'doc' },
   { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' },
 ];
+
+/** Короткая статистика профиля на компьютере: разделы кабинета там уже есть в левом меню. */
+function ProfileStats({ role }: { role: 'student' | 'tutor' }) {
+  const upcoming = useQuery('lessons-upcoming', () => api.listLessons('upcoming'));
+  const past = useQuery('lessons-past', () => api.listLessons('past'));
+  const people = useQuery(role === 'tutor' ? 'my-students' : 'my-tutors', () => (role === 'tutor' ? api.listMyStudents() : api.listMyTutors()));
+  const count = (list: unknown[] | undefined) => (list ? list.length.toLocaleString('ru-RU') : '—');
+  const items: [string, string, string][] = [
+    ['cal', count(upcoming.data), 'Предстоящие занятия'],
+    ['circle-check', count(past.data), 'Проведено занятий'],
+    [role === 'tutor' ? 'person-plus' : 'school', count(people.data), role === 'tutor' ? 'Ученики' : 'Репетиторы'],
+  ];
+  return (
+    <section className="trh-dk-only trk-profile-stats" aria-label="Статистика">
+      {items.map(([icon, value, label]) => (
+        <div key={label} className="trk-profile-stat">
+          <span className="trk-profile-stat-ic" aria-hidden="true"><Icon name={icon} /></span>
+          <b>{value}</b>
+          <span className="muted">{label}</span>
+        </div>
+      ))}
+    </section>
+  );
+}
 
 export function AccountView({ role }: { role: 'student' | 'tutor' }) {
   const { user } = useSession();
@@ -39,7 +65,8 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
           </Link>
           <IconButton icon="pen" label="Изменить фото и личные данные" to={edit} state={{ from: pathname }} />
         </section>
-        <nav className="trk-profile-sections" aria-label="Разделы кабинета">
+        <ProfileStats role={role} />
+        <nav className="trk-profile-sections trh-mb-only" aria-label="Разделы кабинета">
           {sections.map((section) => (
             <NavigationRow key={section.to} icon={section.icon} to={section.to}>
               {section.label}
