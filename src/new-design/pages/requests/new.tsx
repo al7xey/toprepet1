@@ -5,23 +5,28 @@ import { api } from '../../api';
 import { useMutation } from '../../api/hooks';
 import { validPriceRange } from '../../ui/filters';
 import { AppLayout } from '../../layout/layouts';
-import { Button, Card, CardTitle, FormError, OptionChips, PageHeader, PriceRange, TextArea, TextField, WizardProgress, useToast } from '../../ui';
+import { Button, Card, CardTitle, FormError, Icon, OptionChips, PageHeader, PriceRange, TextArea, TextField } from '../../ui';
 
 const OTHER = 'Другой предмет';
 const SUBJECTS = allSubjects.filter((s) => s !== OTHER);
 const LEVELS = ['Дошкольник', '1–4 класс', '5–9 класс', '10–11 класс', 'Студент', 'Взрослый'];
-const GOALS = ['Подтянуть школьную программу', 'Подготовка к ОГЭ или ЕГЭ', 'Домашние задания', 'Разговорная практика', 'Работа и карьера', 'Другое'];
+const OTHER_GOAL = 'Другое';
+const GOALS = ['Подтянуть школьную программу', 'Подготовка к ОГЭ или ЕГЭ', 'Домашние задания', 'Разговорная практика', 'Работа и карьера', OTHER_GOAL];
+// Самые частые предметы показываем сразу, остальные — по кнопке «Все».
+const POPULAR = ['Математика', 'Русский язык', 'Английский язык', 'Обществознание', 'Информатика', 'Физика', 'Химия', 'Биология'];
 const SCHEDULE = ['Будни утром', 'Будни днём', 'Будни вечером', 'Выходные'];
 const BUDGET_LIMIT = 10000; // правый край ползунка бюджета: «10 000 ₽ и больше»
 
 /** Новая заявка: два шага. Репетиторы по этим предметам увидят заявку и откликнутся сами. Один мастер для страницы и для окна в профиле. */
 export function RequestWizard({ onDone, embedded }: { onDone: (id: string) => void; embedded?: boolean }) {
-  const toast = useToast();
   const [step, setStep] = useState(1);
   const [picked, setPicked] = useState<string[]>([]);
   const [custom, setCustom] = useState('');
+  const [allSubjects, setAllSubjects] = useState(false);
   const [level, setLevel] = useState<string | null>(null);
-  const [goal, setGoal] = useState<string | null>(null);
+  const [goals, setGoals] = useState<string[]>([]);
+  const [customGoal, setCustomGoal] = useState('');
+  const [published, setPublished] = useState<string | null>(null);
   const [[budgetMin, budgetMax], setBudget] = useState<[number | null, number | null]>([null, null]);
   const publishing = useRef(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -30,6 +35,10 @@ export function RequestWizard({ onDone, embedded }: { onDone: (id: string) => vo
   const [errors, setErrors] = useState<Record<string, string>>({});
   const create = useMutation((input: Parameters<typeof api.createRequest>[0]) => api.createRequest(input));
   const hasOther = picked.includes(OTHER);
+  const hasOtherGoal = goals.includes(OTHER_GOAL);
+  const popular = POPULAR.filter((subject) => (SUBJECTS as readonly string[]).includes(subject));
+  const subjectOptions = allSubjects ? [...SUBJECTS, OTHER] : [...new Set([...popular, ...picked.filter((s) => s !== OTHER)]), OTHER];
+  const goalText = [...goals.filter((g) => g !== OTHER_GOAL), ...(hasOtherGoal && customGoal.trim() ? [customGoal.trim()] : [])].join(', ');
 
   const check = () => {
     const found: Record<string, string> = {};
@@ -37,7 +46,8 @@ export function RequestWizard({ onDone, embedded }: { onDone: (id: string) => vo
       if (!picked.length) found.subjects = 'Выберите хотя бы один предмет';
       if (hasOther && !custom.trim()) found.custom = 'Напишите, какой предмет нужен';
       if (!level) found.level = 'Укажите, кто будет заниматься';
-      if (!goal) found.goal = 'Выберите цель';
+      if (!goals.length) found.goal = 'Выберите хотя бы одну цель';
+      if (hasOtherGoal && !customGoal.trim()) found.customGoal = 'Напишите свою цель';
     } else {
       if (!schedule.length) found.schedule = 'Выберите хотя бы одно удобное время';
       if (!validPriceRange(budgetMin, budgetMax, BUDGET_LIMIT)) found.budget = 'Укажите суммы от 0 до 10 000 ₽. Нижняя граница не должна превышать верхнюю';
@@ -53,10 +63,19 @@ export function RequestWizard({ onDone, embedded }: { onDone: (id: string) => vo
     publishing.current = true;
     const created = await create.run({
       subjects: picked.filter((s) => s !== OTHER), customSubject: hasOther ? custom.trim() : '',
-      goal: goal ?? '', level: level ?? '', budgetMin, budgetMax, schedule, description: description.trim(),
+      goal: goalText, level: level ?? '', budgetMin, budgetMax, schedule, description: description.trim(),
     }).finally(() => { publishing.current = false; });
-    if (created) { toast('Заявка опубликована'); onDone(created.id); }
+    if (created) setPublished(created.id);
   };
+
+  // Зелёная галочка по центру, затем переход к заявке.
+  const doneRef = useRef(onDone);
+  useEffect(() => { doneRef.current = onDone; });
+  useEffect(() => {
+    if (!published) return;
+    const timer = window.setTimeout(() => doneRef.current(published), 1500);
+    return () => window.clearTimeout(timer);
+  }, [published]);
 
   // при переходе между шагами список начинается сверху: и в окне, и на странице
   useEffect(() => {
@@ -66,15 +85,17 @@ export function RequestWizard({ onDone, embedded }: { onDone: (id: string) => vo
 
   return (
     <div ref={wrap} className="trk-wizard">
-      <WizardProgress step={step} total={2} />
       {!embedded && <PageHeader title={step === 1 ? 'Какая помощь нужна' : 'Расскажите подробнее'} back={{ to: '/me/requests', label: 'Мои заявки' }} />}
-      <div className="trk-account">
+      <div className="trk-account trk-account-single">
         {step === 1 ? (
           <>
             <Card>
               <div className="trk-form">
-                <CardTitle>Предметы</CardTitle>
-                <OptionChips multiple options={[...SUBJECTS, OTHER]} value={picked} onChange={setPicked} />
+                <div className="trk-card-head">
+                  <CardTitle>{allSubjects ? 'Все предметы' : 'Популярные предметы'}</CardTitle>
+                  <button type="button" className="trh-fpage-text-action" aria-expanded={allSubjects} onClick={() => setAllSubjects((v) => !v)}>{allSubjects ? 'Свернуть' : 'Все'}</button>
+                </div>
+                <OptionChips multiple options={subjectOptions} value={picked} onChange={setPicked} />
                 {errors.subjects && <span className="trk-error">{errors.subjects}</span>}
                 {hasOther && <TextField label="Какой предмет" value={custom} onChange={(e) => setCustom(e.target.value)} error={errors.custom} placeholder="Например, шахматы" maxLength={120} hint="Заявку со своим предметом увидят все репетиторы" />}
               </div>
@@ -89,8 +110,10 @@ export function RequestWizard({ onDone, embedded }: { onDone: (id: string) => vo
             <Card>
               <div className="trk-form">
                 <CardTitle>Цель</CardTitle>
-                <OptionChips options={GOALS} value={goal} onChange={setGoal} />
+                <span className="muted sm">Можно выбрать несколько</span>
+                <OptionChips multiple options={GOALS} value={goals} onChange={setGoals} />
                 {errors.goal && <span className="trk-error">{errors.goal}</span>}
+                {hasOtherGoal && <TextField label="Своя цель" value={customGoal} onChange={(e) => setCustomGoal(e.target.value)} error={errors.customGoal} placeholder="Например, подготовка к олимпиаде" maxLength={120} />}
               </div>
             </Card>
           </>
@@ -106,7 +129,7 @@ export function RequestWizard({ onDone, embedded }: { onDone: (id: string) => vo
             <Card>
               <div className="trk-form">
                 <CardTitle>Бюджет за урок</CardTitle>
-                <PriceRange min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" onChange={(lo, hi) => setBudget([lo, hi])} />
+                <PriceRange min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => setBudget([lo, hi])} />
                 {errors.budget && <output className="trk-error">{errors.budget}</output>}
               </div>
             </Card>
@@ -124,8 +147,17 @@ export function RequestWizard({ onDone, embedded }: { onDone: (id: string) => vo
       <FormError error={create.error} />
       <div className="trk-actions trk-wizard-actions">
         {step === 2 && <Button variant="fill" size="lg" disabled={create.pending} onClick={() => setStep(1)}>Назад</Button>}
-        <Button size="lg" onClick={next} loading={create.pending}>{step === 1 ? 'Дальше' : 'Опубликовать заявку'}</Button>
+        <Button size="lg" onClick={next} loading={create.pending}>{step === 1 ? 'Дальше' : 'Опубликовать'}</Button>
       </div>
+      {published && (
+        <output className="trk-success" aria-live="polite">
+          <div className="trk-success-card">
+            <span className="trk-success-ring" aria-hidden="true"><Icon name="check" /></span>
+            <b>Заявка опубликована</b>
+            <span className="muted">Репетиторы скоро откликнутся</span>
+          </div>
+        </output>
+      )}
     </div>
   );
 }

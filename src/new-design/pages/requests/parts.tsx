@@ -10,13 +10,13 @@ export const REQUEST_STATUS: Record<RequestStatus, { tone: 'wait' | 'ok' | 'neut
   closed: { tone: 'neutral', icon: 'x', text: 'Закрыта' },
 };
 
-/** Бюджет заявки словами: «от 1 000 ₽ до 2 500 ₽», «до 2 000 ₽» или «Не указан». */
+/** Бюджет заявки словами: «от 1 000 ₽ до 2 500 ₽», «до 2 000 ₽». Без бюджета — пустая строка, и цену не показываем. */
 export function budgetText(request: Pick<StudyRequest, 'budgetMin' | 'budgetMax'>) {
   const { budgetMin: min, budgetMax: max } = request;
   if (min && max) return `от ${rub(min)} до ${rub(max)}`;
   if (max) return `до ${rub(max)}`;
   if (min) return `от ${rub(min)}`;
-  return 'Не указан';
+  return '';
 }
 
 /**
@@ -29,7 +29,7 @@ export function RequestCard({ request, actions, showStatus = true }: { request: 
     <Card as="article" className="trk-request">
       <div className="trk-request-head">
         <div className="g4"><h2>{request.subject}</h2><p>{request.goal} · {request.level}</p></div>
-        <strong className="trk-request-price">{budgetText(request)}</strong>
+        {budgetText(request) && <strong className="trk-request-price">{budgetText(request)}</strong>}
       </div>
       <p className="trk-request-text">{request.description}</p>
       {request.schedule.length > 0 && <div className="trk-request-time"><span>Удобное время</span><strong>{request.schedule.join(', ')}</strong></div>}
