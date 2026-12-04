@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { api } from '../api';
+import { api, LESSON_MINUTES } from '../api';
 import { useMutation } from '../api/hooks';
 import type { Card as PayCard, Lesson, Role, Slot, Tutor } from '../api/types';
 import { dayLabel, minutes, plural, rub, timeLabel, until, whenLabel } from '../lib/format';
@@ -12,42 +12,47 @@ import { useTutorPortrait } from './tutor-portrait';
 
 /* ---------- Репетиторы ---------- */
 
-/** Одна карточка для каталога и витрин: предмет, преподаватель, стоимость и отзывы. */
-export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Pick<Tutor, 'id' | 'name' | 'photo' | 'photoSrcSet' | 'subjects' | 'cardSubjects' | 'studentPrice' | 'rating' | 'reviewsCount'> }) {
+/** Карточка для сравнения репетиторов в каталоге и на витринах. */
+export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Tutor }) {
   const { pathname, search } = useLocation();
   const back = /^\/teachers\/?$/.test(pathname) ? pathname + search : undefined;
   const rating = tutor.reviewsCount > 0 && tutor.rating != null
     ? tutor.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
     : null;
-
+  const subjects = tutor.subjects.filter((subject) => subject.trim()).map((subject) => subject.trim());
+  const subjectLine = [...new Set(subjects.length ? subjects : tutor.cardSubjects.split(' / ').filter(Boolean))].join(', ');
   const { imageRef, failed, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
-  const subject = tutor.subjects[0] || tutor.cardSubjects.split(' / ')[0];
+
   return (
     <Link state={back ? { back } : undefined} className="tc s tutor-card" to={`/teachers/${tutor.id}/`} style={style} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
         {tutor.photo && !failed ? (
-          <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 1280px) 280px, (min-width: 761px) 25vw, 50vw" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
-        ) : <Icon name="user" size={32} />}
+          <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="84px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
+        ) : <Icon name="user" size={24} />}
       </span>
       <span className="tutor-card-info">
-        <span className="tutor-card-subject" title={subject}>{subject}</span>
+        {subjectLine && <span className="tutor-card-subject">{subjectLine}</span>}
         <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
-        <span className="trh-price" aria-label={`От ${rub(tutor.studentPrice)} за урок`}><span>от</span> {rub(tutor.studentPrice)}</span>
+        {tutor.experience && <span className="tutor-card-detail">Опыт {tutor.experience.toLocaleLowerCase('ru-RU')}</span>}
+        {tutor.introMinutes > 0 && <span className="tutor-card-intro"><Icon name="gift" size={14} />Бесплатное знакомство</span>}
+      </span>
+      <span className="tutor-card-footer">
         <span className="trh-card-reviews">
           {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={13} />{rating}</span>}
-          <span className={tutor.reviewsCount > 0 ? "tutor-card-review-label" : "tutor-card-review-label tutor-card-new"} aria-label={tutor.reviewsCount > 0 ? undefined : 'Новый репетитор, пока нет отзывов'}>
+          <span className="tutor-card-review-label">
             {tutor.reviewsCount > 0
               ? `${tutor.reviewsCount.toLocaleString('ru-RU')} ${plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}`
-              : 'New'}
+              : 'Пока нет отзывов'}
           </span>
         </span>
+        <span className="trh-price">{rub(tutor.studentPrice)} <span>/ {LESSON_MINUTES} мин</span></span>
       </span>
     </Link>
   );
 }
 
-/** Сетка карточек: grid — 4 в ряд (2 на телефоне), row — лента с прокруткой на телефоне. */
-export function TutorGrid({ tutors, layout = 'grid', children }: { tutors: Parameters<typeof TutorCard>[0]['tutor'][]; layout?: 'grid' | 'row'; children?: ReactNode }) {
+/** Каталог и прокручиваемая витрина используют одну карточку. */
+export function TutorGrid({ tutors, layout = 'grid', children }: { tutors: Tutor[]; layout?: 'grid' | 'row'; children?: ReactNode }) {
   return (
     <div className={layout === 'row' ? 'tcg trh-teachers' : 'tcg trh-grid'}>
       {tutors.map((t, index) => <TutorCard key={t.id} tutor={t} priority={layout === 'row' || index < 8} />)}

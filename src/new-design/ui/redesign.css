@@ -768,169 +768,127 @@
   }
 }
 
-/* Let the catalogue lose a column when the account sidebar narrows it. */
-@media (min-width: 761px) {
-  .tr .trh-grid {
-    column-gap: 24px;
-    grid-template-columns: repeat(auto-fill, minmax(max(148px, calc((100% - 72px) / 4)), 1fr));
-  }
-}
-
-@media (max-width: 760px) {
-  .tr.tr :is(.trh-grid, .trh-teachers) { gap: 8px; }
-}
-
-/* A portrait-led card: the image fades into a dark surface tinted from its edges. */
-.tr .tc.s.tutor-card,
-.tr .tutor-card-skeleton {
-  position: relative;
-  min-width: 0;
-  height: auto;
-  aspect-ratio: 3 / 4;
-  border-radius: var(--r-card);
-  overflow: hidden;
-}
-.tr .tc.s.tutor-card {
-  display: grid;
-  --portrait-tint: #f0f2f5;
-  --portrait-panel: var(--portrait-tint);
-  --portrait-base: color-mix(in srgb, var(--portrait-tint) 88%, white);
-  --portrait-ink: #080808;
-  --portrait-muted: var(--portrait-ink);
-  border-radius: clamp(20px, 5vw, 30px);
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(76px, 1fr) auto;
-  aspect-ratio: auto;
-  container-type: inline-size;
-  background: var(--portrait-panel);
-  box-shadow: 0 4px 14px rgb(32 40 56 / 12%);
-  color: var(--portrait-ink);
-  text-decoration: none;
-}
-@media (max-width: 360px) {
-  .tr .tc.s.tutor-card { grid-template-rows: minmax(64px, 1fr) auto; }
-}
-/* Let unusually long names grow the card without clipping its last row. */
-.tr .tc.s.tutor-card::before {
-  content: '';
-  grid-area: 1 / 1 / 3 / 2;
-  align-self: start;
-  aspect-ratio: 3 / 4;
-  pointer-events: none;
+.tr .trh-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(320px, calc((100% - 16px) / 2))), 1fr));
+  gap: 16px;
 }
 @media (min-width: 761px) {
+  .tr .trh-teachers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .tr .trh-teachers > .tutor-card:nth-child(n+5) { display: none; }
 }
 @media (max-width: 760px) {
-  .tr .trh-teachers > .tutor-card-skeleton { flex: 0 0 236px; scroll-snap-align: start; }
+  .tr .trh-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .tr .trh-teachers > :is(.tutor-card, .tutor-card-skeleton) {
+    flex: 0 0 min(320px, 100%);
+    scroll-snap-align: start;
+  }
+}
+
+.tr .tc.s.tutor-card,
+.tr .tutor-card-skeleton {
+  min-width: 0;
+  min-height: 146px;
+  height: auto;
+  aspect-ratio: auto;
+  border-radius: 24px;
+}
+.tr .tc.s.tutor-card {
+  --portrait-tint: #e4d7cc;
+  --card-tint: color-mix(in srgb, white 83%, var(--portrait-tint));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-items: start;
+  gap: 10px 12px;
+  padding: clamp(12px, 2vw, 16px);
+  border: 1px solid color-mix(in srgb, var(--ink) 9%, white);
+  background: linear-gradient(110deg, var(--card-tint), #fff 76%);
+  box-shadow: 0 3px 10px rgb(32 40 56 / 5%);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color .2s, box-shadow .2s;
 }
 .tr .tutor-card-photo {
-  grid-area: 1 / 1;
   position: relative;
   display: grid;
   place-items: center;
+  width: clamp(54px, 17vw, 84px);
+  aspect-ratio: 1;
   overflow: hidden;
-  background: radial-gradient(ellipse at 48% 16%, var(--portrait-tint), var(--portrait-panel));
-  color: var(--portrait-muted);
+  border-radius: 16px;
+  background: color-mix(in srgb, white 58%, var(--portrait-tint));
+  color: var(--muted);
 }
-.tr .tutor-card-photo::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: clamp(22px, 40%, 92px);
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    color-mix(in srgb, var(--portrait-panel) 22%, transparent) 42%,
-    color-mix(in srgb, var(--portrait-panel) 72%, transparent) 76%,
-    var(--portrait-panel)
-  );
-  pointer-events: none;
-}
-.tr .tutor-card .tutor-card-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.tr .tutor-card .tutor-card-photo img { object-position: center; }
 .tr .tutor-card-info {
-  grid-area: 2 / 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
-  grid-template-areas: "subject price" "name name" "reviews reviews";
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tr .tutor-card-subject {
+  font-size: clamp(16px, 2.2vw, 20px);
+  font-weight: 750;
+  line-height: 1.24;
+  letter-spacing: -.02em;
+}
+.tr .tutor-card .trh-tutor-name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.tr .tutor-card-detail,
+.tr .tutor-card-intro {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.tr .tutor-card-intro { display: flex; align-items: center; gap: 5px; }
+.tr .tutor-card-intro .i { flex: none; --icon-ink: var(--accent); }
+.tr .tutor-card-footer {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
   gap: 5px 8px;
   min-width: 0;
-  padding: 2px 15px 14px;
-  background: linear-gradient(to bottom, var(--portrait-panel), var(--portrait-base));
-}
-.tr .tutor-card-subject {
-  grid-area: subject;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--portrait-muted);
-  font-size: clamp(14px, 7cqi, 19px);
-  font-weight: 750;
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tr .tutor-card .trh-tutor-name {
-  grid-area: name;
-  color: var(--portrait-ink);
-  font-size: clamp(13px, 6cqi, 16px);
-  font-weight: 600;
-  line-height: 1.28;
-  overflow-wrap: anywhere;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
 }
 .tr .tutor-card .trh-price {
-  grid-area: price;
-  justify-self: end;
+  margin-inline-start: auto;
   display: inline-flex;
   align-items: baseline;
-  gap: .28em;
-  padding: 4px 9px;
+  gap: .3em;
+  padding: 5px 9px;
   border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--portrait-ink) 9%, var(--portrait-panel));
-  color: var(--portrait-ink);
-  font-size: 13px;
+  background: color-mix(in srgb, var(--card-tint), var(--ink) 6%);
+  color: var(--ink);
+  font-size: 14px;
   font-weight: 750;
-  line-height: 1.15;
+  line-height: 1.2;
   white-space: nowrap;
 }
-.tr .tutor-card .trh-price > span { font-size: .82em; font-weight: 600; }
+.tr .tutor-card .trh-price > span { color: var(--muted); font-size: 11px; font-weight: 600; }
 .tr .tutor-card .trh-card-reviews {
-  grid-area: reviews;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
-  min-height: 16px;
+  gap: 2px 6px;
   min-width: 0;
-  color: var(--portrait-ink);
+  color: var(--muted);
   font-size: 12px;
-  line-height: 16px;
 }
-.tr .tutor-card-review-label {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--portrait-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tr .tutor-card-new { padding-inline: 7px; border-radius: var(--r-pill); color: var(--portrait-ink); background: color-mix(in srgb, var(--portrait-ink) 12%, transparent); font-size: 11px; font-weight: 650; }
-.tr .tutor-card .rt { display: inline-flex; flex: none; align-items: center; gap: 3px; font-weight: 600; }
+.tr .tutor-card .rt { color: var(--ink); font-size: 13px; font-weight: 600; }
 .tr .tutor-card .rt .i { --icon-ink: var(--accent); }
-@container (max-width: 218px) {
-  .tr .tutor-card-info {
-    grid-template-areas: "subject subject" "name name" "reviews price";
-    gap: 4px 4px;
-    padding-inline: 11px;
-  }
-}
-@container (max-width: 150px) {
-  .tr .tutor-card-info { padding: 1px 9px 10px; }
-  .tr .tutor-card-subject { font-size: 14px; }
-  .tr .tutor-card .trh-price { padding-inline: 6px; font-size: 12px; }
-}
+.tr .tc.s.tutor-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 @media (hover: hover) {
-  .tr .tc.s.tutor-card:hover { outline: 1px solid var(--accent); outline-offset: -1px; }
+  .tr .tc.s.tutor-card:hover {
+    border-color: color-mix(in srgb, var(--ink) 20%, white);
+    box-shadow: 0 5px 14px rgb(32 40 56 / 9%);
+  }
   .tr .tutor-card:hover img { transform: none; }
-  .tr .tc.tutor-card:hover .trh-tutor-name { color: inherit; }
 }
 
 /* Segmented controls share the dock’s neutral selected surface. */

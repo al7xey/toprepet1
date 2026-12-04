@@ -153,32 +153,30 @@ test('быстрые фильтры открывают свои разделы, 
   await expect(bar.getByRole('button')).toHaveText(['', '', 'Цена', 'Предмет', 'Бесплатное знакомство']);
   await expect(filter).toHaveCSS('width', '40px');
 
-  const card = page.locator('.tutor-card').first();
-  const bounds = await card.boundingBox();
-  expect(Math.abs(bounds!.height - bounds!.width * 4 / 3)).toBeLessThan(1);
+  const cards = page.locator('.tutor-card');
+  const card = cards.first();
+  await expect(card).toBeVisible();
+  const bounds = (await card.boundingBox())!;
+  const second = (await cards.nth(1).boundingBox())!;
+  expect(bounds.width).toBeGreaterThan(bounds.height);
+  expect(second.x).toBeCloseTo(bounds.x, 0);
+  expect(second.width).toBeCloseTo(bounds.width, 0);
+  expect(second.y).toBeGreaterThan(bounds.y + bounds.height);
+
   await expect(card.locator('.rt .i path')).toHaveCSS('fill', 'rgb(242, 106, 46)');
   await expect(card.locator('.tutor-card-review-label')).toHaveText('1 отзыв');
-  await expect(card.locator('.trh-tutor-name')).toHaveCSS('font-weight', '600');
-  const info = card.locator('.tutor-card-info');
-  await expect(info).toHaveCSS('background-image', /^linear-gradient/);
-  const [photoBounds, infoBounds] = await Promise.all([
-    card.locator('.tutor-card-photo img').boundingBox(),
-    info.boundingBox(),
-  ]);
-  for (const edge of ['x', 'y', 'width'] as const) {
-    expect(Math.abs(photoBounds![edge] - bounds![edge])).toBeLessThan(1);
-  }
-  expect(Math.abs(photoBounds!.y + photoBounds!.height - infoBounds!.y)).toBeLessThan(1);
-  expect(infoBounds!.height).toBeGreaterThan(0);
-  await expect(card.getByRole('button')).toHaveCount(0);
-  await expect(card.locator('.tutor-card-subject')).toHaveCSS('white-space', 'nowrap');
-  const newCard = page.locator('.tutor-card').filter({ hasText: 'New' }).first();
-  const newBounds = (await newCard.boundingBox())!;
-  expect(Math.abs(newBounds.height - bounds!.height)).toBeLessThan(1);
-  await expect(page.locator('.trh-grid')).toHaveCSS('gap', '8px');
-  await expect(card.locator('.tutor-card-subject')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  const [subject, name] = await Promise.all(['.tutor-card-subject', '.trh-tutor-name'].map((selector) => card.locator(selector).boundingBox()));
+  await expect(card.locator('.tutor-card-subject')).toHaveText('Английский, История');
+  await expect(card.locator('.tutor-card-detail')).toHaveText('Опыт 3–5 лет');
+  await expect(card.locator('.tutor-card-intro')).toHaveText('Бесплатное знакомство');
+  await expect(card.locator('.trh-price')).toHaveText('1 320 ₽ / 60 мин');
+  const [photo, subject, name] = await Promise.all(
+    ['.tutor-card-photo img', '.tutor-card-subject', '.trh-tutor-name'].map((selector) => card.locator(selector).boundingBox()),
+  );
+  expect(photo!.width).toBeLessThan(bounds.width / 3);
+  expect(photo!.x + photo!.width).toBeLessThan(subject!.x);
   expect(subject!.y + subject!.height).toBeLessThan(name!.y);
+  await expect(card.getByRole('button')).toHaveCount(0);
+  await expect(cards.filter({ hasText: 'Пока нет отзывов' }).first()).toBeVisible();
 
   await bar.getByRole('button', { name: 'Цена', exact: true }).click();
   const price = page.getByRole('dialog', { name: 'Цена', exact: true });
@@ -337,7 +335,7 @@ test('«Отмена» закрывает черновик, нижняя кно�
 });
 
 
-test('каталог на телефоне: фото без полей, один предмет, адаптивная цена и плотные фильтры', async ({ page }) => {
+test('каталог на телефоне: небольшое фото, все предметы, адаптивная цена и плотные фильтры', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/teachers/?sort=price_desc');
   await expect(page.getByRole('searchbox')).toHaveCSS('font-size', '16px');
@@ -347,8 +345,7 @@ test('каталог на телефоне: фото без полей, один
   await expect(card).toBeVisible();
   await expect(card.locator('img')).toHaveCSS('object-fit', 'cover');
   await expect(card.locator('img')).toHaveCSS('object-position', '50% 50%');
-  await expect(card.locator('.tutor-card-subject')).toHaveText('География');
-  await expect(card.locator('.tutor-card-subject')).toHaveCSS('white-space', 'nowrap');
+  await expect(card.locator('.tutor-card-subject')).toHaveText('География, Биология');
   await expect(card.locator('.trh-price')).not.toHaveCSS('background-color', 'rgb(242, 106, 46)');
   await expect(card.locator('.trh-price')).toHaveCSS('border-radius', '999px');
 

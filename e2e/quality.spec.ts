@@ -48,11 +48,10 @@ test.describe('качество: доступность и вёрстка', () =
 
     await page.goto('/teachers/');
     const price = page.locator('a.tutor-card .trh-price').first();
-    await expect(price).toHaveCSS('background-color', 'rgb(242, 106, 46)');
+    await expect(price).not.toHaveCSS('background-color', orange);
     await expect(price).toHaveCSS('border-radius', '999px');
-    await expect(price).toHaveCSS('color', white);
-    await expect(price.locator('span')).toHaveCSS('color', white);
-    await expect(price).toHaveCSS('font-size', /^(12|13)px$/);
+    await expect(price).toHaveCSS('color', 'rgb(32, 40, 56)');
+    await expect(price.locator('span')).toHaveText('/ 60 мин');
     await expect(price).toHaveCSS('font-weight', '750');
     await expect(page.locator('a.tutor-card .trh-card-reviews .rt').first()).toHaveCSS('font-weight', '600');
     const filter = page.getByRole('button', { name: 'Фильтры', exact: true });

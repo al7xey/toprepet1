@@ -48,6 +48,7 @@ test('длинные данные анкеты не создают горизо�
     const tutor = state.tutors.find((item: { id: string }) => item.id === 'english');
     tutor.name = 'А'.repeat(100);
     tutor.headline = 'Преподаватель' + 'Б'.repeat(150);
+    tutor.subjects = ['Английский', 'История', 'Основы сравнительно-исторического языкознания', 'Информатика', 'Б'.repeat(55)];
     tutor.intro = 'В'.repeat(300);
     tutor.rating = 4.9;
     localStorage.setItem(key, JSON.stringify(state));
@@ -69,8 +70,10 @@ test('длинные данные анкеты не создают горизо�
     const name = card.locator('.trh-tutor-name');
     await expect(card.locator('.trh-card-reviews .rt')).toHaveText('4,9');
     await expect(name).toHaveAttribute('title', 'А'.repeat(100));
+    await expect(card.locator('.tutor-card-subject')).toHaveText(`Английский, История, Основы сравнительно-исторического языкознания, Информатика, ${'Б'.repeat(55)}`);
     const layout = await card.evaluate((element) => {
       const name = element.querySelector<HTMLElement>('.trh-tutor-name')!;
+      const subject = element.querySelector<HTMLElement>('.tutor-card-subject')!;
       const price = element.querySelector<HTMLElement>('.trh-price')!;
       const reviews = element.querySelector<HTMLElement>('.trh-card-reviews')!;
       const nameBox = name.getBoundingClientRect();
@@ -83,14 +86,15 @@ test('длинные данные анкеты не создают горизо�
         nameWraps: range.getClientRects().length > 1,
         nameFits: [...range.getClientRects()].every((rect) =>
           rect.right <= nameBox.right + 1 && rect.bottom <= nameBox.bottom + 1),
-        reviewsFit: reviewsBox.left === nameBox.left && reviewsBox.top >= nameBox.bottom
+        subjectsFit: subject.scrollWidth <= subject.clientWidth + 1,
+        reviewsFit: reviewsBox.left >= cardBox.left && reviewsBox.top >= nameBox.bottom
           && reviewsBox.bottom <= cardBox.bottom
           && (priceBox.bottom <= reviewsBox.top || reviewsBox.right <= priceBox.left),
         priceFits: priceBox.right <= cardBox.right && priceBox.bottom <= cardBox.bottom
           && (nameBox.right <= priceBox.left || nameBox.bottom <= priceBox.top || priceBox.bottom <= nameBox.top),
       };
     });
-    expect(layout).toEqual({ nameWraps: true, nameFits: true, reviewsFit: true, priceFits: true });
+    expect(layout).toEqual({ nameWraps: true, nameFits: true, subjectsFit: true, reviewsFit: true, priceFits: true });
     await expectNoHorizontalScroll(page);
   }
 });
@@ -121,23 +125,24 @@ test('градиент карточки меняется с фотографие
 
   await setPhoto('#266ce0');
   await expect.poll(tint).toBe('rgb(38 108 224)');
-  await expect(subject).toHaveCSS('color', 'rgb(255, 255, 255)');
-  await expect(card).toHaveCSS('background-color', 'rgb(38, 108, 224)');
+  await expect(subject).toHaveCSS('color', 'rgb(32, 40, 56)');
+  const blueGradient = await card.evaluate((el) => getComputedStyle(el).backgroundImage);
+  expect(blueGradient).toMatch(/^linear-gradient/);
 
   await setPhoto('#fff');
   await expect.poll(tint).toBe('rgb(255 255 255)');
-  await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  await expect(subject).toHaveCSS('color', 'rgb(8, 8, 8)');
+  await expect.poll(() => card.evaluate((el) => getComputedStyle(el).backgroundImage)).not.toBe(blueGradient);
+  await expect(subject).toHaveCSS('color', 'rgb(32, 40, 56)');
 
   await setPhoto('#eac7a5', '#12131a');
   await expect.poll(async () => {
     const [red, green, blue] = ((await tint()).match(/\d+/g) ?? []).map(Number);
     return red > 175 && green > 145 && blue > 110 && red > green && green > blue;
   }).toBe(true);
-  await expect(subject).toHaveCSS('color', 'rgb(8, 8, 8)');
+  await expect(subject).toHaveCSS('color', 'rgb(32, 40, 56)');
 
   await photo.evaluate((img: HTMLImageElement) => { img.src = 'data:image/png;base64,invalid'; });
   await expect(photo).toHaveCount(0);
   await expect(card.locator('.tutor-card-photo .i')).toBeVisible();
-  await expect(card.locator('.tutor-card-info')).toHaveCSS('background-image', /^linear-gradient/);
+  await expect(card).toHaveCSS('background-image', /^linear-gradient/);
 });
