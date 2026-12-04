@@ -47,7 +47,9 @@ export default function HomePage() {
       </Section>
 
       <Section title="Познакомьтесь до первого занятия" className="trh-intro" reveal={false}>
-        <ol className="g16">
+        <p className="trh-dk-only trh-intro-lead">20 минут по видеосвязи, бесплатно. Поймёте, подходит ли вам репетитор, ещё до оплаты.</p>
+        <img className="trh-dk-only trh-intro-art" src={publicAssetPath('/images/intro-call.svg')} alt="" width={560} height={440} loading="lazy" decoding="async" />
+        <ol className="g16 trh-intro-road">
           {([['target', 'Определим цель', 'Разберёмся, с чем нужна помощь.'], ['cal', 'Согласуем формат', 'Обсудим график и удобный темп.'], ['route', 'Составим план', 'Определим, с чего начать занятия.']] as const).map(([icon, title, text]) => (
             <li key={title} className="fr p-home-intro-step">
               <span className="ic-sq"><Icon name={icon} /></span>
@@ -79,7 +81,13 @@ export default function HomePage() {
       {canRequest && (
         <Section title="Расскажите, какая помощь нужна" className="p-home-request">
           <p>Подходящие репетиторы откликнутся на вашу заявку и предложат время и стоимость занятий.</p>
+          <ul className="trh-dk-only trh-request-points">
+            <li><Icon name="check" size={18} />Заявка бесплатная и занимает пару минут</li>
+            <li><Icon name="check" size={18} />Отклики приходят в чат с ценой и временем</li>
+            <li><Icon name="check" size={18} />Выбираете сами, без обязательств</li>
+          </ul>
           <Button to="/me/requests/new" size="lg">Создать заявку</Button>
+          <img className="trh-dk-only trh-request-art" src={publicAssetPath('/images/request-offers.svg')} alt="" width={520} height={400} loading="lazy" decoding="async" />
         </Section>
       )}
 
@@ -88,6 +96,8 @@ export default function HomePage() {
       </Section>
 
       <Section title="Вы репетитор? Найдём для вас учеников" className="trh-recruit" reveal>
+        <img className="trh-dk-only trh-recruit-art" src={publicAssetPath('/images/recruit-tutor.svg')} alt="" width={360} height={260} loading="lazy" decoding="async" />
+        <p className="trh-dk-only trh-recruit-lead">Заявки учеников по вашим предметам, удобное расписание и выплаты после каждого занятия.</p>
         <Button to="/for-repetitor/" size="lg" block>Стать топ-репетом</Button>
       </Section>
     </PublicLayout>

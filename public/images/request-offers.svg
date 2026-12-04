@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 400" fill="none">
+  <title>Заявка и отклики репетиторов</title>
+  <circle cx="260" cy="200" r="180" fill="#FFE7D9"/>
+  <circle cx="452" cy="60" r="9" fill="#FFD66E"/>
+  <path d="M70 70l8 8m0-8-8 8" stroke="#F26A2E" stroke-width="3" stroke-linecap="round"/>
+  <!-- request card -->
+  <g transform="rotate(-5 170 190)">
+    <rect x="70" y="86" width="210" height="232" rx="28" fill="#fff" stroke="#E3E5E8" stroke-width="2"/>
+    <rect x="94" y="112" width="96" height="12" rx="6" fill="#202838"/>
+    <rect x="94" y="136" width="150" height="9" rx="4.5" fill="#C9CDD3"/>
+    <rect x="94" y="168" width="70" height="28" rx="14" fill="#FDECE3"/>
+    <rect x="172" y="168" width="84" height="28" rx="14" fill="#fff" stroke="#E3E5E8" stroke-width="2"/>
+    <rect x="94" y="206" width="92" height="28" rx="14" fill="#fff" stroke="#E3E5E8" stroke-width="2"/>
+    <rect x="94" y="252" width="162" height="6" rx="3" fill="#E3E5E8"/>
+    <rect x="94" y="252" width="98" height="6" rx="3" fill="#F26A2E"/>
+    <rect x="94" y="276" width="162" height="22" rx="11" fill="#F26A2E"/>
+  </g>
+  <!-- offers -->
+  <g>
+    <rect x="262" y="70" width="210" height="70" rx="24" fill="#fff" stroke="#E3E5E8" stroke-width="2"/>
+    <circle cx="298" cy="105" r="18" fill="#F26A2E"/>
+    <rect x="326" y="94" width="70" height="9" rx="4.5" fill="#202838"/>
+    <rect x="326" y="110" width="50" height="8" rx="4" fill="#C9CDD3"/>
+    <rect x="410" y="94" width="46" height="22" rx="11" fill="#FDECE3"/>
+  </g>
+  <g>
+    <rect x="290" y="160" width="210" height="70" rx="24" fill="#fff" stroke="#E3E5E8" stroke-width="2"/>
+    <circle cx="326" cy="195" r="18" fill="#202838"/>
+    <rect x="354" y="184" width="70" height="9" rx="4.5" fill="#202838"/>
+    <rect x="354" y="200" width="56" height="8" rx="4" fill="#C9CDD3"/>
+    <rect x="438" y="184" width="46" height="22" rx="11" fill="#FDECE3"/>
+  </g>
+  <g>
+    <rect x="262" y="250" width="210" height="70" rx="24" fill="#fff" stroke="#E3E5E8" stroke-width="2"/>
+    <circle cx="298" cy="285" r="18" fill="#FFB98F"/>
+    <rect x="326" y="274" width="70" height="9" rx="4.5" fill="#202838"/>
+    <rect x="326" y="290" width="44" height="8" rx="4" fill="#C9CDD3"/>
+    <rect x="410" y="274" width="46" height="22" rx="11" fill="#FDECE3"/>
+  </g>
+  <circle cx="470" cy="330" r="24" fill="#1F7A4D"/>
+  <path d="M459 330l8 8 14-15" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

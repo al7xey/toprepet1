@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" fill="none">
+  <title>Бесплатное знакомство с репетитором по видеосвязи</title>
+  <circle cx="290" cy="220" r="190" fill="#FFF3EC"/>
+  <circle cx="470" cy="70" r="10" fill="#FFD66E"/>
+  <circle cx="90" cy="360" r="7" fill="#F26A2E" opacity=".5"/>
+  <path d="M60 120c10-6 22-6 32 0" stroke="#F26A2E" stroke-width="4" stroke-linecap="round"/>
+  <!-- laptop -->
+  <rect x="120" y="96" width="320" height="214" rx="26" fill="#202838"/>
+  <rect x="134" y="110" width="292" height="186" rx="16" fill="#fff"/>
+  <path d="M84 318h392c0 14-12 26-26 26H110c-14 0-26-12-26-26Z" fill="#E3E5E8"/>
+  <rect x="246" y="318" width="68" height="8" rx="4" fill="#C9CDD3"/>
+  <!-- tutor tile -->
+  <rect x="146" y="122" width="170" height="162" rx="14" fill="#FDECE3"/>
+  <circle cx="231" cy="186" r="30" fill="#F26A2E"/>
+  <path d="M201 180c0-22 14-36 30-36s30 14 30 36c-6-10-16-14-30-14s-24 4-30 14Z" fill="#202838"/>
+  <path d="M181 284c4-36 24-56 50-56s46 20 50 56Z" fill="#202838"/>
+  <rect x="158" y="262" width="54" height="14" rx="7" fill="#fff"/>
+  <!-- student tile -->
+  <rect x="324" y="122" width="90" height="76" rx="12" fill="#FFF8E1"/>
+  <circle cx="369" cy="152" r="16" fill="#FFB98F"/>
+  <path d="M341 198c3-18 14-28 28-28s25 10 28 28Z" fill="#F26A2E"/>
+  <rect x="324" y="206" width="90" height="78" rx="12" fill="#F6F7F9"/>
+  <rect x="336" y="220" width="58" height="8" rx="4" fill="#202838"/>
+  <rect x="336" y="236" width="44" height="8" rx="4" fill="#C9CDD3"/>
+  <rect x="336" y="252" width="66" height="8" rx="4" fill="#C9CDD3"/>
+  <!-- speech bubble -->
+  <g>
+    <rect x="352" y="40" width="150" height="58" rx="22" fill="#fff" stroke="#E3E5E8" stroke-width="2"/>
+    <path d="M384 96l-6 18 24-18Z" fill="#fff"/>
+    <rect x="372" y="58" width="76" height="8" rx="4" fill="#202838"/>
+    <rect x="372" y="74" width="110" height="8" rx="4" fill="#C9CDD3"/>
+  </g>
+  <!-- calendar badge -->
+  <g>
+    <rect x="44" y="190" width="112" height="104" rx="26" fill="#fff" stroke="#E3E5E8" stroke-width="2"/>
+    <rect x="44" y="190" width="112" height="32" rx="16" fill="#F26A2E"/>
+    <rect x="44" y="206" width="112" height="16" fill="#F26A2E"/>
+    <text x="100" y="266" text-anchor="middle" font-family="Manrope, Arial, sans-serif" font-size="34" font-weight="800" fill="#202838">20</text>
+    <text x="100" y="284" text-anchor="middle" font-family="Manrope, Arial, sans-serif" font-size="12" font-weight="700" fill="#6B7280">минут</text>
+  </g>
+  <!-- check -->
+  <circle cx="440" cy="330" r="34" fill="#1F7A4D"/>
+  <path d="M424 330l11 11 21-22" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
