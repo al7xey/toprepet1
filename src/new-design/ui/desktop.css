@@ -368,7 +368,7 @@
 
 /* Без движения: убираем анимации и рост при наведении, но не трогаем translate — им двигают панели жестом. */
 @media (prefers-reduced-motion: reduce) {
-  .tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter):hover { scale: none; }
+  .tr.tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter):not(:disabled):is(:hover, :active) { scale: none; }
   .tr.tr :is(.tc.s.tutor-card, .trk-lesson, .trk-request, .trk-profile-stat, .p-home-steps .trh-steps > li):hover { translate: none; }
 }
 
