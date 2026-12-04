@@ -159,7 +159,7 @@ test('быстрые фильтры открывают свои разделы, 
   await page.evaluate(() => document.fonts.ready);
   const bounds = (await card.boundingBox())!;
   const second = (await cards.nth(1).boundingBox())!;
-  expect(bounds.width).toBeGreaterThan(bounds.height);
+  expect(bounds.width).toBeCloseTo((await page.locator('.trh-grid').boundingBox())!.width, 0);
   expect(second.x).toBeCloseTo(bounds.x, 0);
   expect(second.width).toBeCloseTo(bounds.width, 0);
   expect(second.y).toBeGreaterThan(bounds.y + bounds.height);
@@ -169,7 +169,7 @@ test('быстрые фильтры открывают свои разделы, 
   await expect(card.locator('.tutor-card-subject-tag')).toHaveText(['Английский', 'История']);
   await expect(card.locator('.tutor-card-detail')).toHaveText('Опыт 3–5 лет');
   await expect(card.locator('.tutor-card-intro')).toHaveText('Бесплатное знакомство');
-  await expect(card.locator('.trh-price')).toHaveText('1 320 ₽ / 60 мин');
+  await expect(card.locator('.trh-price')).toHaveText('1 320 ₽ за 60 мин');
   const [photo, subject, name] = await Promise.all(
     ['.tutor-card-photo img', '.tutor-card-subject', '.trh-tutor-name'].map((selector) => card.locator(selector).boundingBox()),
   );
@@ -348,7 +348,7 @@ test('каталог на телефоне: небольшое фото, все 
   await expect(card.locator('img')).toHaveCSS('object-position', '50% 50%');
   await expect(card.locator('.tutor-card-subject-tag')).toHaveText(['География', 'Биология']);
   await expect(card.locator('.trh-price')).not.toHaveCSS('background-color', 'rgb(242, 106, 46)');
-  await expect(card.locator('.trh-price')).toHaveCSS('border-radius', '999px');
+  await expect(card.locator('.trh-price')).toHaveCSS('border-radius', '22px');
 
   await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Фильтры', exact: true });

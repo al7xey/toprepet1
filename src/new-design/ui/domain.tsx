@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { api, LESSON_MINUTES } from '../api';
+import { api, LESSON_MINUTES, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
 import { useMutation } from '../api/hooks';
 import type { Card as PayCard, Lesson, Role, Slot, Tutor } from '../api/types';
 import { dayLabel, minutes, plural, rub, timeLabel, until, whenLabel } from '../lib/format';
@@ -12,6 +12,16 @@ import { useTutorPortrait } from './tutor-portrait';
 
 /* ---------- Репетиторы ---------- */
 
+function tutorCardDescription(tutor: Tutor) {
+  const text = (tutor.headline?.trim() || tutor.intro?.trim() || '').replace(/\s+/gu, ' ');
+  const characters = Array.from(text);
+  if (characters.length <= TUTOR_HEADLINE_MAX_LENGTH) return text;
+
+  const preview = characters.slice(0, TUTOR_HEADLINE_MAX_LENGTH - 1).join('');
+  const wordBoundary = preview.lastIndexOf(' ');
+  return `${wordBoundary > preview.length * 0.7 ? preview.slice(0, wordBoundary) : preview.trimEnd()}…`;
+}
+
 /** Карточка для сравнения репетиторов в каталоге и на витринах. */
 export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Tutor }) {
   const { pathname, search } = useLocation();
@@ -21,6 +31,7 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Tuto
     : null;
   const subjects = tutor.subjects.filter((subject) => subject.trim()).map((subject) => subject.trim());
   const cardSubjects = [...new Set(subjects.length ? subjects : tutor.cardSubjects.split(' / ').filter(Boolean))];
+  const description = tutorCardDescription(tutor);
   const { imageRef, failed, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
 
   return (
@@ -33,10 +44,14 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Tuto
       <span className="tutor-card-info">
         {cardSubjects.length > 0 && <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}</span>}
         <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
-        {tutor.experience && <span className="tutor-card-detail">Опыт {tutor.experience.toLocaleLowerCase('ru-RU')}</span>}
-        {tutor.introMinutes > 0 && <span className="tutor-card-intro"><Icon name="gift" size={14} />Бесплатное знакомство</span>}
       </span>
-      {tutor.intro?.trim() && <span className="tutor-card-description">{tutor.intro}</span>}
+      {description && <span className="tutor-card-description">{description}</span>}
+      {(tutor.experience || tutor.introMinutes > 0) && (
+        <span className="tutor-card-facts">
+          {tutor.experience && <span className="tutor-card-detail">Опыт {tutor.experience.toLocaleLowerCase('ru-RU')}</span>}
+          {tutor.introMinutes > 0 && <span className="tutor-card-intro"><Icon name="gift" size={14} />Бесплатное знакомство</span>}
+        </span>
+      )}
       <span className="tutor-card-footer">
         <span className="trh-card-reviews">
           {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={13} />{rating}</span>}
@@ -46,7 +61,7 @@ export function TutorCard({ tutor, priority }: { priority?: boolean; tutor: Tuto
               : 'Пока нет отзывов'}
           </span>
         </span>
-        <span className="trh-price">{rub(tutor.studentPrice)} <span>/ {LESSON_MINUTES} мин</span></span>
+        <span className="trh-price">{rub(tutor.studentPrice)} <span>за {LESSON_MINUTES} мин</span></span>
       </span>
     </Link>
   );

@@ -68,6 +68,10 @@ test('длинные данные анкеты не создают горизо�
     const card = page.locator('a.tc').first();
     await expect(card).toContainText('А'.repeat(100));
     const name = card.locator('.trh-tutor-name');
+    const description = card.locator('.tutor-card-description');
+    await expect(description).toHaveText(/^ПреподавательБ+…$/);
+    expect(Array.from(await description.innerText())).toHaveLength(120);
+    expect(await description.evaluate((element) => element.scrollHeight <= element.clientHeight + 1)).toBe(true);
     await expect(card.locator('.trh-card-reviews .rt')).toHaveText('4,9');
     await expect(name).toHaveAttribute('title', 'А'.repeat(100));
     await expect(card.locator('.tutor-card-subject-tag')).toHaveText(['Английский', 'История', 'Основы сравнительно-исторического языкознания', 'Информатика', 'Б'.repeat(55)]);

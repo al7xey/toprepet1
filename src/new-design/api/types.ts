@@ -29,6 +29,7 @@ export type TutorStatus = 'draft' | 'review' | 'published' | 'hidden';
 
 /** Длительность стандартного урока: все цены в контракте указаны за него. */
 export const LESSON_MINUTES = 60;
+export const TUTOR_HEADLINE_MAX_LENGTH = 120;
 
 export interface Tutor {
   durations?: number[];

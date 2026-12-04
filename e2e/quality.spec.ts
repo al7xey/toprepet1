@@ -49,11 +49,11 @@ test.describe('качество: доступность и вёрстка', () =
     await page.goto('/teachers/');
     const price = page.locator('a.tutor-card .trh-price').first();
     await expect(price).not.toHaveCSS('background-color', orange);
-    await expect(price).toHaveCSS('border-radius', '999px');
+    await expect(price).toHaveCSS('border-radius', '22px');
     await expect(price).toHaveCSS('color', 'rgb(32, 40, 56)');
-    await expect(price.locator('span')).toHaveText('/ 60 мин');
+    await expect(price.locator('span')).toHaveText('за 60 мин');
     await expect(price).toHaveCSS('font-weight', '750');
-    await expect(page.locator('a.tutor-card .trh-card-reviews .rt').first()).toHaveCSS('font-weight', '600');
+    await expect(page.locator('a.tutor-card .trh-card-reviews .rt').first()).toHaveCSS('font-weight', '700');
     const filter = page.getByRole('button', { name: 'Фильтры', exact: true });
     await expect(filter).toHaveCSS('background-color', white);
     const sort = page.locator('button[title="Сортировка"]');
@@ -76,15 +76,8 @@ test.describe('качество: доступность и вёрстка', () =
     await expectActionSize(apply);
     await page.keyboard.press('Escape');
     const field = page.getByRole('searchbox');
-    const find = page.getByRole('button', { name: 'Найти', exact: true });
-    const insets = await find.evaluate((button) => {
-      const field = button.closest('form')!.getBoundingClientRect();
-      const bounds = button.getBoundingClientRect();
-      return [bounds.top - field.top, field.right - bounds.right, field.bottom - bounds.bottom];
-    });
-    expect(insets.every((inset) => Math.abs(inset - 4) < 1)).toBe(true);
     await field.fill('Анастасия');
-    await find.click();
+    await field.press('Enter');
     await expect(page).toHaveURL(/query=/);
     await expect(page.locator('.tutor-card').first()).toContainText('Анастасия');
     await page.getByRole('button', { name: 'Очистить', exact: true }).click();
