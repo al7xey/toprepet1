@@ -282,3 +282,4 @@
  .tr .p-home-steps > .sec-h, .tr .p-home-steps > .steps { grid-column: 1; }
  .tr .p-home-steps > img { grid-column: 2; grid-row: 1 / span 2; align-self: center; width: 100%; max-width: 420px; }
 }
+

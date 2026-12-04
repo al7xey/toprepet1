@@ -34,6 +34,28 @@ export function TutorCard({ tutor, priority, compact = false }: { priority?: boo
   const description = tutorCardDescription(tutor);
   const { imageRef, failed, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
 
+  if (!compact) return (
+    <Link state={back ? { back } : undefined} className="tc s tutor-card tutor-card--sketch" to={`/teachers/${tutor.id}/`} draggable={false}>
+      <span className="tutor-card-photo" aria-hidden="true">
+        {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 1100px) 170px, (min-width: 761px) 140px, 100px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
+      </span>
+      <span className="tutor-card-content">
+        <span className="tutor-card-heading">
+          <span className="trh-tutor-name">{tutor.name}</span>
+          <span className="trh-card-reviews">
+            {rating ? <><span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={15} />{rating}</span><span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span></> : <span className="tutor-card-review-label">Пока нет отзывов</span>}
+          </span>
+        </span>
+        <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}</span>
+        {description && <span className="tutor-card-description">{description}</span>}
+        <span className="tutor-card-footer">
+          <span className="tutor-card-experience">{tutor.experience ? `Опыт ${tutor.experience.toLocaleLowerCase('ru-RU')}` : 'Начинающий репетитор'}</span>
+          <span className="trh-price"><span className="tutor-card-price-value">от {rub(tutor.studentPrice)}</span><small>за {LESSON_MINUTES} мин</small></span>
+        </span>
+      </span>
+    </Link>
+  );
+
   // Простая белая карточка: фото, предметы окошками, имя, описание, внизу рейтинг и цена.
   return (
     <Link state={back ? { back } : undefined} className={`tc s tutor-card${compact ? ' tutor-card--compact' : ''}`} to={`/teachers/${tutor.id}/`} style={style} draggable={false}>
