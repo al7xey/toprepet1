@@ -112,7 +112,7 @@ test('мобильные шапки: компактные заголовки и 
     const title = (await heading.locator('h1').boundingBox())!;
     positions.push(title.y);
     const menuAvatar = page.locator('.trk-tabbar .tab .avatar');
-    const profileTab = page.locator('.trk-tabbar .tab').filter({ has: menuAvatar });
+    const profileTab = page.locator('.trk-tabbar .tab:has(.avatar)');
     const active = await profileTab.getAttribute('aria-current') === 'page';
     await expect(menuAvatar).toHaveCSS('outline-style', active ? 'solid' : 'none');
     if (route === '/teachers/' || route === '/me/chats') {
