@@ -983,7 +983,8 @@
   border-radius: var(--r-pill);
 }
 .tr .trk-tabs.trk-seg, .tr .trk-tabs.trk-seg.wide { min-height: var(--tr-control-height); box-sizing: border-box; }
-.tr .trk-tabbar .tab .avatar { border-radius: 50%; outline: 1.5px solid #111; outline-offset: 0; border: 0; box-shadow: none; }
+.tr .trk-tabbar .tab .avatar { border-radius: 50%; outline: none; outline-offset: 0; border: 0; box-shadow: none; }
+.tr .trk-tabbar .tab[aria-current="page"] .avatar { outline: 1.5px solid #111; }
 
 /* Search text, icon and action share a single vertical centre. */
 .tr.tr .search.trk-search { display: flex; align-items: center; gap: 10px; }
@@ -1317,4 +1318,10 @@
     text-align: center;
   }
   .tr.tr .trk-actions { width: 100%; }
+}
+
+/* A header action must not move its neighbouring title down. */
+@media (max-width: 760px) {
+  .tr.tr .trk-pagehead .trk-pagehead-row { min-height: 44px; }
+  .tr.tr .trk-pagehead .trh-h1 { min-height: 44px; }
 }

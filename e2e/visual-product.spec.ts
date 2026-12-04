@@ -109,7 +109,12 @@ test('мобильные шапки: компактные заголовки и 
     await expect(heading.locator('.trk-pagehead-avatar')).toHaveCount(0);
     await expect(heading).toBeVisible();
     const box = (await heading.boundingBox())!;
-    positions.push(box.y);
+    const title = (await heading.locator('h1').boundingBox())!;
+    positions.push(title.y);
+    const menuAvatar = page.locator('.trk-tabbar .tab .avatar');
+    const profileTab = page.locator('.trk-tabbar .tab').filter({ has: menuAvatar });
+    const active = await profileTab.getAttribute('aria-current') === 'page';
+    await expect(menuAvatar).toHaveCSS('outline-style', active ? 'solid' : 'none');
     if (route === '/teachers/' || route === '/me/chats') {
       const search = (await page.getByRole('searchbox').boundingBox())!;
       const surface = (await page.locator('.trk-search').boundingBox())!;
