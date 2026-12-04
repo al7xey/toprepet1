@@ -25,7 +25,7 @@ const TUTOR_SECTIONS = [
 function ProfileStats({ role }: { role: 'student' | 'tutor' }) {
   const upcoming = useQuery('lessons-upcoming', () => api.listLessons('upcoming'));
   const past = useQuery('lessons-past', () => api.listLessons('past'));
-  const people = useQuery(role === 'tutor' ? 'my-students' : 'my-tutors', () => (role === 'tutor' ? api.listMyStudents() : api.listMyTutors()));
+  const people = useQuery<unknown[]>(role === 'tutor' ? 'my-students' : 'my-tutors', () => (role === 'tutor' ? api.listMyStudents() : api.listMyTutors()));
   const count = (list: unknown[] | undefined) => (list ? list.length.toLocaleString('ru-RU') : '—');
   const items: [string, string, string][] = [
     ['cal', count(upcoming.data), 'Предстоящие занятия'],
