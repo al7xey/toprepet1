@@ -7,7 +7,7 @@ import { useSession } from '../../api/session';
 import type { Conversation, Message, Role } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { timeLabel } from '../../lib/format';
-import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, FormError, Icon, IconButton, PageHeader, Rows, SearchField, useToast, UnreadDot } from '../../ui';
+import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, FormError, Icon, IconButton, Modal, PageHeader, Rows, SearchField, useToast, UnreadDot } from '../../ui';
 
 type Side = Extract<Role, 'student' | 'tutor'>;
 
@@ -181,49 +181,71 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
   const send = useMutation((value: string) => api.sendMessage(conversation.id, value));
   const toast = useToast();
   const remove = useMutation(async (m: Message) => { await api.deleteMessage(conversation.id, m.id); return true; });
-  const [menu, setMenu] = useState<{ m: Message; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ m: Message; x: number; y: number; mobile: boolean } | null>(null);
   const [reply, setReply] = useState<{ author: string; text: string } | null>(null);
   const [removing, setRemoving] = useState<Message | null>(null);
   const [vanishing, setVanishing] = useState<string[]>([]);
   const menuRef = useRef<HTMLDivElement>(null);
   // долгое нажатие или правая кнопка мыши открывает меню сообщения, как в Telegram
-  const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const hold = useRef<{ timer: number; x: number; y: number; ready: boolean } | null>(null);
+  const recentTouch = useRef(0);
+  const releaseClickGuard = useRef<(() => void) | null>(null);
+  const guardReleaseClick = () => {
+    releaseClickGuard.current?.();
+    const clear = () => {
+      document.removeEventListener('click', swallow, true);
+      document.removeEventListener('pointerdown', clear, true);
+      window.clearTimeout(timer);
+      releaseClickGuard.current = null;
+    };
+    const swallow = (event: MouseEvent) => { event.preventDefault(); event.stopImmediatePropagation(); clear(); };
+    const timer = window.setTimeout(clear, 700);
+    document.addEventListener('click', swallow, true);
+    document.addEventListener('pointerdown', clear, true);
+    releaseClickGuard.current = clear;
+  };
+  const [pressedMessage, setPressedMessage] = useState<string | null>(null);
   const stopHold = () => {
     if (hold.current) window.clearTimeout(hold.current.timer);
     hold.current = null;
+    setPressedMessage(null);
   };
-  useEffect(() => stopHold, []);
+  useEffect(() => () => { stopHold(); releaseClickGuard.current?.(); }, []);
   const openMenu = (m: Message, x: number, y: number) => {
     const w = 220; const h = 170;
-    setMenu({ m, x: Math.max(8, Math.min(x, window.innerWidth - w - 8)), y: Math.max(8, Math.min(y, window.innerHeight - h - 8)) });
+    setMenu({ m, mobile: window.matchMedia('(max-width: 760px), (pointer: coarse)').matches, x: Math.max(8, Math.min(x, window.innerWidth - w - 8)), y: Math.max(8, Math.min(y, window.innerHeight - h - 8)) });
   };
   const holdProps = (m: Message) => ({
     onPointerDown: (event: { clientX: number; clientY: number; pointerType: string; isPrimary: boolean }) => {
-      if (!event.isPrimary || event.pointerType === 'mouse') return;
+      if (!event.isPrimary || event.pointerType === 'mouse' || menu) return;
+      recentTouch.current = Date.now();
       stopHold();
       const { clientX: x, clientY: y } = event;
-      hold.current = { x, y, timer: window.setTimeout(() => { hold.current = null; openMenu(m, x, y); }, 450) };
+      hold.current = { x, y, ready: false, timer: window.setTimeout(() => { if (hold.current) { hold.current.ready = true; setPressedMessage(m.id); } }, 350) };
     },
-    onPointerUp: stopHold,
+    onPointerUp: () => {
+      const touch = hold.current;
+      if (touch?.ready) { guardReleaseClick(); openMenu(m, touch.x, touch.y); }
+      stopHold();
+    },
     onPointerLeave: stopHold,
     onPointerCancel: stopHold,
     onPointerMove: (event: { clientX: number; clientY: number }) => {
       const touch = hold.current;
       if (touch && Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > 10) stopHold();
     },
-    onContextMenu: (e: { preventDefault: () => void; clientX: number; clientY: number }) => { e.preventDefault(); stopHold(); openMenu(m, e.clientX, e.clientY); },
+    onContextMenu: (e: { preventDefault: () => void; clientX: number; clientY: number }) => { e.preventDefault(); if (Date.now() - recentTouch.current < 1000) return; stopHold(); openMenu(m, e.clientX, e.clientY); },
   });
   useEffect(() => {
-    if (!menu) return;
-    menuRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
+    if (!menu || menu.mobile) return;
+    menuRef.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
     const close = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === 'Escape' : !menuRef.current?.contains(e.target as Node)) setMenu(null); };
     document.addEventListener('keydown', close);
     document.addEventListener('pointerdown', close);
-    window.addEventListener('resize', close);
-    return () => { document.removeEventListener('keydown', close); document.removeEventListener('pointerdown', close); window.removeEventListener('resize', close); };
+    return () => { document.removeEventListener('keydown', close); document.removeEventListener('pointerdown', close); };
   }, [menu]);
   const authorName = (m: Message) => (m.authorId === user?.id ? 'Вы' : conversation.peerName);
-  const doReply = (m: Message) => { setReply({ author: authorName(m), text: splitReply(m.text ?? '').body || 'Фото' }); setMenu(null); input.current?.focus({ preventScroll: true }); };
+  const doReply = (m: Message) => { setReply({ author: authorName(m), text: splitReply(m.text ?? '').body || 'Фото' }); setMenu(null); requestAnimationFrame(() => input.current?.focus({ preventScroll: true })); };
   const doCopy = (m: Message) => { void navigator.clipboard?.writeText(splitReply(m.text ?? '').body).then(() => toast('Текст скопирован'), () => toast('Не удалось скопировать')); setMenu(null); };
   const doRemove = async (m: Message) => {
     setMenu(null);
@@ -329,6 +351,13 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); }
   };
 
+  const menuActions = menu && (
+    <>
+      {!conversation.blocked && <button type="button" role="menuitem" onClick={() => doReply(menu.m)}><Icon name="quote" />Ответить</button>}
+      {menu.m.text && <button type="button" role="menuitem" onClick={() => doCopy(menu.m)}><Icon name="copy" />Копировать</button>}
+      {menu.m.authorId === user?.id && <button type="button" role="menuitem" className="danger" onClick={() => { setRemoving(menu.m); setMenu(null); }}><Icon name="trash" />Удалить</button>}
+    </>
+  );
   return (
     <>
       <div className="tg-thread" ref={scroller} aria-live="polite" onScroll={(event) => {
@@ -349,7 +378,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
               {m.kind === 'event'
                 ? <div className="tg-sys">{m.text}</div>
                 : (
-                  <div className={`tg-msg ${mine ? 'out' : 'in'}${joined ? ' joined' : ''}${m.imageUrl ? ' has-photo' : ''}${m.text || m.card ? ' has-caption' : ''}${vanishing.includes(m.id) ? ' dust' : ''}`} {...holdProps(m)}>
+                  <div className={`tg-msg ${mine ? 'out' : 'in'}${joined ? ' joined' : ''}${menu?.m.id === m.id || pressedMessage === m.id ? ' selected' : ''}${m.imageUrl ? ' has-photo' : ''}${m.text || m.card ? ' has-caption' : ''}${vanishing.includes(m.id) ? ' dust' : ''}`} {...holdProps(m)}>
                     {m.imageUrl && <img className="tg-photo" src={m.imageUrl} crossOrigin="use-credentials" alt="Фото в сообщении" loading="lazy" onLoad={() => { if (followLatest.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight; }} />}
                     <div className="tg-message-body">
                       {m.card ? (
@@ -372,13 +401,16 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
           );
         })}
       </div>
-      {menu && (
+      {menu && (menu.mobile ? (
+        <Modal open onClose={() => setMenu(null)} title="Действия с сообщением" width={360}>
+          <div className="tg-action-preview"><b>{authorName(menu.m)}</b><span>{splitReply(menu.m.text || '').body || (menu.m.imageUrl ? 'Фото' : menu.m.card?.title || 'Сообщение')}</span></div>
+          <div className="tg-menu tg-menu-sheet" role="menu" aria-label="Действия с сообщением">{menuActions}</div>
+        </Modal>
+      ) : (
         <div ref={menuRef} className="tg-menu" role="menu" aria-label="Действия с сообщением" style={{ left: menu.x, top: menu.y }}>
-          {!conversation.blocked && <button type="button" role="menuitem" onClick={() => doReply(menu.m)}><Icon name="quote" />Ответить</button>}
-          {menu.m.text && <button type="button" role="menuitem" onClick={() => doCopy(menu.m)}><Icon name="copy" />Копировать</button>}
-          {menu.m.authorId === user?.id && <button type="button" role="menuitem" className="danger" onClick={() => { setRemoving(menu.m); setMenu(null); }}><Icon name="trash" />Удалить</button>}
+          {menuActions}
         </div>
-      )}
+      ))}
       {remove.error && <FormError error={remove.error} />}
       <ConfirmDialog
         open={removing !== null}

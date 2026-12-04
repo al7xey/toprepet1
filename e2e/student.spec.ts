@@ -51,6 +51,58 @@ test.describe('ученик', () => {
     await expect(page.locator('.tg-thread').getByText('Хочу заниматься английским перед экзаменом.')).toHaveCount(0);
   });
 
+  test('чат: мобильное удержание открывает устойчивое меню после отпускания', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 1440) > 760, 'Жест на телефоне');
+    await login(page, 'student');
+    await page.goto('/me/chats/c-1', { waitUntil: 'networkidle' });
+    const message = page.locator('.tg-msg.out').last();
+    const sheet = page.getByRole('dialog', { name: 'Действия с сообщением', exact: true });
+    const touch = { pointerType: 'touch', isPrimary: true, pointerId: 1, clientX: 200, clientY: 300 };
+    await message.dispatchEvent('pointerdown', touch);
+    await message.dispatchEvent('pointermove', { ...touch, clientY: 330 });
+    await page.waitForTimeout(420);
+    await message.dispatchEvent('pointerup', touch);
+    await expect(sheet).toHaveCount(0);
+    await message.dispatchEvent('pointerdown', touch);
+    await expect(message).toHaveClass(/selected/);
+    await expect(sheet).toHaveCount(0);
+    await message.dispatchEvent('contextmenu', { clientX: 200, clientY: 300 });
+    await message.dispatchEvent('pointerup', touch);
+    await expect(sheet).toBeVisible();
+    // Клик после отпускания и изменение viewport не должны закрывать шторку.
+    await message.dispatchEvent('click');
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+    await expect(sheet).toBeVisible();
+    const reply = sheet.getByRole('menuitem', { name: 'Ответить', exact: true });
+    await reply.focus();
+    await expect(reply).toHaveCSS('background-color', 'rgb(243, 244, 246)');
+    await reply.click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.locator('.tg-reply')).toBeVisible();
+    await expect(page.getByLabel('Сообщение', { exact: true })).toBeFocused();
+    await message.dispatchEvent('pointerdown', touch);
+    await expect(message).toHaveClass(/selected/);
+    await message.dispatchEvent('pointerup', touch);
+    await sheet.getByRole('menuitem', { name: 'Удалить', exact: true }).click();
+    const confirmation = page.getByRole('dialog', { name: 'Удалить сообщение?', exact: true });
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Не сейчас' }).click();
+    await expect(message).toBeVisible();
+    // Настоящий touchend создаёт дополнительный click по уже открытой шторке.
+    await page.evaluate(async () => { await document.fonts.ready; });
+    const bounds = await message.boundingBox();
+    if (!bounds) throw new Error('Сообщение не найдено');
+    const touchSession = await page.context().newCDPSession(page);
+    await touchSession.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }] });
+    await expect(message).toHaveClass(/selected/);
+    await touchSession.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(sheet).toBeVisible();
+    await page.waitForTimeout(800);
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('button', { name: 'Закрыть', exact: true }).click();
+    await expect(sheet).toHaveCount(0);
+  });
+
   test('сброс пароля: письмо → новый пароль → вход', async ({ page }) => {
     await page.goto('/reset-password');
     await page.locator('input[type=email]').fill('olga@mail.ru');
