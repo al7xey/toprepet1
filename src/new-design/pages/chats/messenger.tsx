@@ -256,29 +256,32 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
     if (node) node.scrollTop = node.scrollHeight;
   }, [list.length, latestMessage]);
 
-  // The keyboard may shrink and offset the visual viewport on iOS.
-  // Ignore normal visual viewport scrolling so it cannot move the composer.
+  // Keep the floating composer above the iOS keyboard, including viewport panning.
   useEffect(() => {
     const viewport = window.visualViewport;
     const composer = input.current;
     const frame = composer?.closest<HTMLElement>('.tg');
     if (!viewport || !composer || !frame) return;
+    let raf = 0;
     const update = () => {
-      const isTyping = document.activeElement === composer;
-      const keyboardOpen = isTyping && window.innerHeight - viewport.height > 100;
-      if (keyboardOpen) {
-        frame.style.setProperty('--chat-height', `${viewport.height}px`);
-        frame.style.setProperty('--chat-top', `${viewport.offsetTop}px`);
-      } else {
-        frame.style.removeProperty('--chat-height');
-        frame.style.removeProperty('--chat-top');
-      }
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        if (document.activeElement === composer && viewport.scale === 1) {
+          frame.style.setProperty('--chat-height', `${viewport.height}px`);
+          frame.style.setProperty('--chat-top', `${viewport.offsetTop}px`);
+        } else {
+          frame.style.removeProperty('--chat-height');
+          frame.style.removeProperty('--chat-top');
+        }
+        if (followLatest.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+      });
     };
     viewport.addEventListener('resize', update);
     viewport.addEventListener('scroll', update);
     composer.addEventListener('focus', update);
     composer.addEventListener('blur', update);
     return () => {
+      cancelAnimationFrame(raf);
       viewport.removeEventListener('resize', update);
       viewport.removeEventListener('scroll', update);
       composer.removeEventListener('focus', update);
@@ -286,6 +289,19 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
       frame.style.removeProperty('--chat-height');
       frame.style.removeProperty('--chat-top');
     };
+  }, [conversation.blocked]);
+  useLayoutEffect(() => {
+    const form = input.current?.closest('form');
+    const main = form?.closest<HTMLElement>('.tg-main');
+    if (!form || !main) return;
+    const resize = () => {
+      main.style.setProperty('--chat-composer-height', `${form.getBoundingClientRect().height}px`);
+      if (followLatest.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(form);
+    resize();
+    return () => { observer.disconnect(); main.style.removeProperty('--chat-composer-height'); };
   }, [conversation.blocked]);
   const grow = () => {
     const node = input.current;
@@ -334,7 +350,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
                 ? <div className="tg-sys">{m.text}</div>
                 : (
                   <div className={`tg-msg ${mine ? 'out' : 'in'}${joined ? ' joined' : ''}${vanishing.includes(m.id) ? ' dust' : ''}`} {...holdProps(m)}>
-                    {m.imageUrl && <img className="tg-photo" src={m.imageUrl} crossOrigin="use-credentials" alt="Фото в сообщении" loading="lazy" />}
+                    {m.imageUrl && <img className="tg-photo" src={m.imageUrl} crossOrigin="use-credentials" alt="Фото в сообщении" loading="lazy" onLoad={() => { if (followLatest.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight; }} />}
                     {m.card ? (
                       <div className="tg-card">
                         <b>{m.card.title}</b>

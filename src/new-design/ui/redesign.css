@@ -389,7 +389,7 @@
 }
 .tr .tg-row:focus-visible::before, .tr .tg-row:focus-visible + .tg-row::before { opacity: 0; }
 .tr .tg-row + .tg-row::before { left: 84px !important; right: 8px !important; }
-.tr .tg-list-head { position: sticky; z-index: 3; top: 0; background: #fff; }
+.tr .tg-list-head { position: static; z-index: auto; background: #fff; }
 .tr .tg-row-avatar { display: grid; justify-self: start; border-radius: 50%; }
 .tr .tg-row-link { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) auto auto; min-height: 52px; gap: 8px; color: inherit; text-decoration: none; }
 .tr .tg-head-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1171,11 +1171,10 @@
 .tr.tr .trh-fpage .trh-fpage-opts .opt.on,
 .tr.tr .trh-fpage .trh-fpage-opts .opt.on:hover { color: var(--ink); background: #fff3ec; box-shadow: inset 0 0 0 1px var(--line); transform: none; }
 
-/* Only the search remains visible while the catalogue scrolls. */
+/* Search scrolls together with the catalogue. */
 .tr .trh-catalog-search {
-  position: sticky;
-  top: env(safe-area-inset-top, 0px);
-  z-index: 90;
+  position: static;
+  z-index: auto;
   min-width: 0;
   width: 100%;
   padding-block: 0;
@@ -1338,4 +1337,19 @@
 @media (max-width: 760px) {
   .tr.tr .trk-pagehead .trk-pagehead-row { min-height: 44px; }
   .tr.tr .trk-pagehead .trh-h1 { min-height: 44px; }
+}
+
+/* Floating chat controls leave the message list visible around their rounded edges. */
+.tr.tr .tg.open .tg-main { position: relative; }
+.tr.tr .tg-head { position: absolute; inset: 8px 8px auto; margin: 0; }
+.tr.tr .tg-compose { position: absolute; inset: auto 0 0; background: transparent; }
+.tr.tr .tg-thread { padding-top: 78px; padding-bottom: calc(var(--chat-composer-height, 76px) + 12px); }
+.tr.tr .tg-msg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px; max-width: min(86%, 560px); }
+.tr.tr .tg-msg small { justify-self: end; align-self: auto; margin: 0; padding: 0; }
+.tr.tr .tg-photo { display: block; width: auto; height: auto; max-width: 100%; max-height: 320px; object-fit: contain; margin: 0; border-radius: 12px; }
+.tr.tr .tg-card { min-width: 0; }
+@media (max-width: 760px) {
+  html.trk-conversation-open body { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .tr.tr .trk-chat-thread .tg-head { top: max(8px, env(safe-area-inset-top)); margin: 0; }
+  .tr.tr .tg-thread { padding-top: calc(70px + max(8px, env(safe-area-inset-top))); }
 }
