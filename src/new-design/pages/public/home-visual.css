@@ -26,11 +26,28 @@
 }
 
 .tr .p-home-steps { scroll-margin-block-start: calc(92px + env(safe-area-inset-top)); }
-.tr .p-home-steps .trh-steps { display: grid; gap: 24px; }
-.tr .p-home-steps .trh-steps > li { min-height: 0; }
-.tr .p-home-steps .trh-steps > li:not(:last-child)::before { bottom: -16px; }
-@media (prefers-reduced-motion: no-preference) {
-  .tr.tr .p-home-steps .trh-steps > li[data-step-visible] > i { animation-delay: calc(var(--i) * 55ms); }
+.tr .p-home-journey-art {
+  display: block;
+  width: 100%;
+  max-width: 1080px;
+  height: auto;
+  margin-inline: auto;
+}
+.tr .p-home-journey-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.tr .p-home-journey-steps > li { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.tr .p-home-journey-steps h3 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.4; }
+.tr .p-home-journey-steps p { margin: 0; color: var(--muted); line-height: 1.6; }
+@media (max-width: 760px) {
+  .tr .p-home-journey-steps { grid-template-columns: 1fr; gap: 24px; }
+  .tr .p-home-journey-steps > li { gap: 8px; }
+  .tr .p-home-journey-steps h3 { font-size: 18px; }
 }
 .tr .p-home-request {
   padding: clamp(24px, 4vw, 48px);

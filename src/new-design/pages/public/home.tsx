@@ -2,7 +2,7 @@ import { api, staticTutors } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
-import { Button, Faq, Icon, IconButton, Section, Steps } from '../../ui';
+import { Button, Faq, Icon, IconButton, Section } from '../../ui';
 import { TutorShowcase } from '../../ui/tutor-showcase';
 import { HOW_STEPS, STUDENT_FAQ } from './content';
 import { publicAssetPath, publicAssetSrcSet } from '../../../shared/lib/public-assets';
@@ -35,7 +35,23 @@ export default function HomePage() {
       </section>
 
       <Section title="Как всё устроено" id="how" className="p-home-steps" reveal={false}>
-        <Steps items={HOW_STEPS} revealOnScroll />
+        <img
+          className="p-home-journey-art"
+          src={publicAssetPath('/images/learning-journey.svg')}
+          alt="Ученик выбирает репетитора, занимается онлайн и радуется своему результату"
+          width={1536}
+          height={720}
+          loading="lazy"
+          decoding="async"
+        />
+        <ol className="p-home-journey-steps">
+          {HOW_STEPS.map((step) => (
+            <li key={step.title}>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </li>
+          ))}
+        </ol>
       </Section>
 
       <Section
