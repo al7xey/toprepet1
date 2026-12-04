@@ -19,13 +19,7 @@ const rowTime = (iso: string) => {
   return d.toDateString() === new Date().toDateString() ? timeLabel(iso) : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
 };
 function presenceLabel(c: Conversation) {
-  if (c.peerOnline) return 'В сети';
-  const seen = c.peerLastSeenAt ? new Date(c.peerLastSeenAt) : null;
-  if (!seen || Number.isNaN(seen.getTime())) return 'Время посещения неизвестно';
-  const date = seen.toDateString() === new Date().toDateString()
-    ? 'сегодня'
-    : seen.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
-  return `Последний визит: ${date} в ${timeLabel(c.peerLastSeenAt!)}`;
+  return c.peerOnline ? 'Онлайн' : 'Не в сети';
 }
 const REPLY = '↩ ';
 /** Ответ хранится в тексте первой строкой: «↩ Имя: цитата». */
@@ -170,8 +164,8 @@ function Dialog({ id, role, base, initial, onRead }: { id: string; role: Side; b
           <span className="tg-peer"><span className="tg-head-text"><b>{c.peerName}</b><small>{presenceLabel(c)}</small></span></span>
         )}
         {profile
-          ? <Link className="tg-peer-avatar" to={profile} state={profileState} aria-label={`Профиль: ${c.peerName}`}><Avatar name={c.peerName} photo={c.peerPhoto} size={44} /></Link>
-          : <Avatar name={c.peerName} photo={c.peerPhoto} size={44} />}
+          ? <Link className="tg-peer-avatar" to={profile} state={profileState} aria-label={`Профиль: ${c.peerName}`}><Avatar name={c.peerName} photo={c.peerPhoto} size={40} /></Link>
+          : <Avatar name={c.peerName} photo={c.peerPhoto} size={40} />}
       </header>
       {(messages.error || history.error || mark.error) && <FormError error={messages.error ?? history.error ?? mark.error} />}
       <Thread conversation={c} list={list} older={hasOlder && Boolean(older.length || messages.data?.length === 100)} loadingOlder={history.pending} loadOlder={history.run} loading={messages.loading && !messages.data} onSent={(m) => { messages.setData((prev) => [...(prev ?? []), m]); onRead(); }} onRemoved={(removed) => { setOlder((prev) => prev.filter((m) => m.id !== removed)); messages.setData((prev) => (prev ?? []).filter((m) => m.id !== removed)); }} />

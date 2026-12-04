@@ -383,7 +383,11 @@
 .tr .tg-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 0 12px; }
 .tr .tg-rows { padding: 0 !important; }
 .tr .tg-row { grid-template-columns: 56px minmax(0, 1fr); padding: 12px 8px !important; border-radius: var(--r-card); transition: background-color 200ms; }
-@media (hover: hover) { .tr .tg-row:hover { background: #f3f4f6; } }
+@media (hover: hover) {
+  .tr .tg-row:hover { background: #f3f4f6; }
+  .tr .tg-row:hover::before, .tr .tg-row:hover + .tg-row::before { opacity: 0; }
+}
+.tr .tg-row:focus-visible::before, .tr .tg-row:focus-visible + .tg-row::before { opacity: 0; }
 .tr .tg-row + .tg-row::before { left: 84px !important; right: 8px !important; }
 .tr .tg-list-head { position: sticky; z-index: 3; top: 0; background: #fff; }
 .tr .tg-row-avatar { display: grid; justify-self: start; border-radius: 50%; }
@@ -394,12 +398,14 @@
 
 /* Переписка: округлая шапка и компактная панель отправки без теней. */
 @media (min-width: 761px) { .tr .tg.open { position: relative; } }
-.tr.tr .tg-head { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; position: relative; z-index: 5; margin: 8px 8px 0; padding: 6px; border: 1px solid var(--line); border-radius: var(--r-pill); background: #fff; box-shadow: none; }
+.tr.tr .tg-head { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 8px; position: relative; z-index: 5; margin: 8px 8px 0; padding: 6px; border: 1px solid var(--line); border-radius: var(--r-pill); background: #fff; box-shadow: none; }
 .tr.tr .tg-peer { display: grid; margin: 0; text-align: center; }
-.tr.tr .tg-head-text { display: grid; gap: 2px; margin: 0; text-align: center; }
+.tr.tr .tg-head-text { display: grid; gap: 0; margin: 0; text-align: center; }
+.tr .tg-head-text b { line-height: 22px; }
+.tr .tg-head-text small { line-height: 16px; }
 .tr.tr .tg-head > b { text-align: center; }
 .tr.tr .tg-peer-avatar { justify-self: end; border-radius: 50%; }
-.tr.tr .tg-head .tg-back { display: grid; width: 44px; height: 44px; }
+.tr.tr .tg-head .tg-back.trk-round:not(.trk-addbtn) { display: grid; width: 40px; min-width: 40px; height: 40px; min-height: 40px; }
 .tr .tg.open .tg-main { position: relative; }
 .tr .tg-thread { padding-bottom: 12px; overscroll-behavior-y: contain; }
 .tr .tg-fragment { flex: 0 0 auto; }
