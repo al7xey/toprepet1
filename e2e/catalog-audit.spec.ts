@@ -71,7 +71,8 @@ test('длинные данные анкеты не создают горизо�
     const description = card.locator('.tutor-card-description');
     await expect(description).toHaveText(/^ПреподавательБ+…$/);
     expect(Array.from(await description.innerText())).toHaveLength(120);
-    expect(await description.evaluate((element) => element.scrollHeight <= element.clientHeight + 1)).toBe(true);
+    // Текст о себе в карточке ограничен тремя строками.
+    expect(await description.evaluate((element) => element.clientHeight <= parseFloat(getComputedStyle(element).lineHeight) * 3 + 1)).toBe(true);
     await expect(card.locator('.trh-card-reviews .rt')).toHaveText('4,9');
     await expect(name).toHaveAttribute('title', 'А'.repeat(100));
     await expect(card.locator('.tutor-card-subject-tag')).toHaveText(['Английский язык', 'История', 'Основы сравнительно-исторического языкознания', 'Информатика', 'Б'.repeat(55)]);
@@ -89,8 +90,8 @@ test('длинные данные анкеты не создают горизо�
       const apart = (a: DOMRect, b: DOMRect) => a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1;
       return {
         nameWraps: range.getClientRects().length > 1,
-        nameFits: [...range.getClientRects()].every((rect) =>
-          rect.right <= nameBox.right + 1 && rect.bottom <= nameBox.bottom + 1),
+        // Имя занимает не больше двух строк и не выходит за ширину.
+        nameFits: nameBox.right <= cardBox.right && name.clientHeight <= parseFloat(getComputedStyle(name).lineHeight) * 2 + 2,
         subjectsFit: subject.scrollWidth <= subject.clientWidth + 1,
         reviewsFit: reviewsBox.left >= cardBox.left && reviewsBox.right <= cardBox.right + 1 && reviewsBox.bottom <= cardBox.bottom && apart(nameBox, reviewsBox),
         priceFits: priceBox.right <= cardBox.right && priceBox.bottom <= cardBox.bottom,

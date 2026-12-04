@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
 import { useMutation } from '../api/hooks';
@@ -37,19 +37,9 @@ export function TutorCard({ tutor, priority, compact = false }: { priority?: boo
   const cardSubjects = [...new Set(subjects.length ? subjects : tutor.cardSubjects.split(' / ').filter(Boolean))];
   const description = tutorCardDescription(tutor);
   const { imageRef, failed, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
-  const link = useRef<HTMLAnchorElement>(null);
-  // В узкой карточке (меньше 620 px) сведения и цена уходят под фото, иначе они не помещаются.
-  const [narrow, setNarrow] = useState(false);
-  useLayoutEffect(() => {
-    const element = link.current;
-    if (!element || typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(([entry]) => setNarrow(entry.contentRect.width < 620));
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
 
   if (!compact) return (
-    <Link ref={link} state={back ? { back } : undefined} className={`tc s tutor-card tutor-card--sketch${narrow ? ' is-narrow' : ''}`} to={`/teachers/${tutor.id}/`} draggable={false}>
+    <Link state={back ? { back } : undefined} className="tc s tutor-card tutor-card--sketch" to={`/teachers/${tutor.id}/`} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
         {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 150px, 88px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
       </span>

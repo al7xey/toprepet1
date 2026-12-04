@@ -174,7 +174,9 @@ test('быстрые фильтры открывают свои разделы, 
   const [photo, subject, name] = await Promise.all(
     ['.tutor-card-photo img', '.tutor-card-subject', '.trh-tutor-name'].map((selector) => card.locator(selector).boundingBox()),
   );
-  expect(photo!.width).toBeLessThan(bounds.width / 3);
+  // Фото всегда 3:4 и одного размера на любой ширине экрана.
+  expect(photo!.width).toBeCloseTo(144, 0);
+  expect(photo!.height).toBeCloseTo(192, 0);
   expect(photo!.x + photo!.width).toBeLessThan(subject!.x);
   expect(name!.y + name!.height).toBeLessThanOrEqual(subject!.y + 1);
   await expect(card.getByRole('button')).toHaveCount(0);
