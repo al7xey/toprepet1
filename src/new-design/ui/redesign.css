@@ -1182,11 +1182,11 @@
 
 
 
-/* Shared compact search surface across catalogue and account pages. */
+/* Shared search surface across catalogue and account pages. */
 .tr.tr .search.trk-search {
-  height: 44px;
-  min-height: 44px;
-  padding: 3px 8px 3px 14px;
+  height: var(--tr-control-height);
+  min-height: var(--tr-control-height);
+  padding: 4px 8px 4px 16px;
   gap: 8px;
   border: 1px solid var(--line);
   background: #fff;
@@ -1203,8 +1203,8 @@
   transform: none;
 }
 .tr.tr .search.trk-search .trh-search-input {
-  height: 36px;
-  line-height: 36px;
+  height: 40px;
+  line-height: 40px;
   font-size: 16px;
   outline: none;
   box-shadow: none;
@@ -1214,4 +1214,30 @@
 .tr.tr .trh-main:has(> .trh-tools) { row-gap: 16px; }
 .tr.tr .trh-main:has(> .trh-catalog-search) .trh-tools { gap: 8px; }
 
-.tr.tr .trh-main:has(> .trh-catalog-search) { row-gap: 12px; }
+.tr.tr .trh-main:has(> .trh-catalog-search) { row-gap: var(--page-content-gap); }
+
+/* One rhythm for page headings and section introductions. */
+.tr {
+  --page-content-gap: 16px;
+  --heading-content-gap: 12px;
+  --page-top-space: 16px;
+}
+.tr.tr .trh-page { row-gap: 24px; }
+.tr.tr .trh-page > .trh-main,
+.tr.tr .trk-app .trh-main,
+.tr.tr .trk-book-flow { row-gap: var(--page-content-gap); }
+.tr.tr .trh-sec { row-gap: var(--heading-content-gap); }
+.tr.tr .trk-pagehead,
+.tr.tr .trk-pagehead-text { row-gap: 6px; }
+.tr.tr .sec-h,
+.tr.tr .sec-h > :is(h1, h2, h3) { margin-block: 0; }
+.tr.tr .tg-list-head > .trk-pagehead { margin-bottom: var(--page-content-gap); }
+.tr.tr .trk-app:not(:has(.trk-chat-thread, .trh-pf)) {
+  padding-top: calc(var(--page-top-space) + env(safe-area-inset-top, 0px));
+}
+@media (min-width: 761px) {
+  .tr.tr .trk-app .trh-main { padding-top: 8px; }
+}
+@media (max-width: 760px) {
+  .tr.tr .trh-page { row-gap: var(--page-content-gap); }
+}

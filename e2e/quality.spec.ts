@@ -64,7 +64,7 @@ test.describe('качество: доступность и вёрстка', () =
       await expect(iconButton).toHaveCSS('height', '40px');
     }
     await expect(page.getByRole('button', { name: 'Найти', exact: true })).toHaveCount(0);
-    await expect(page.locator('.trh-catalog-search .trk-search')).toHaveCSS('height', '44px');
+    await expect(page.locator('.trh-catalog-search .trk-search')).toHaveCSS('height', '52px');
     await filter.click();
     const dialog = page.getByRole('dialog', { name: 'Фильтры' });
     await expect(dialog.getByRole('button', { name: 'Все', exact: true })).toHaveCSS('color', orange);
