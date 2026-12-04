@@ -1,6 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { api, LESSON_MINUTES, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
+import { api, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
 import { useMutation } from '../api/hooks';
 import type { Card as PayCard, Lesson, Role, Slot, Tutor } from '../api/types';
 import { dayLabel, minutes, plural, rub, timeLabel, until, whenLabel } from '../lib/format';
@@ -22,6 +22,10 @@ function tutorCardDescription(tutor: Tutor) {
   return `${wordBoundary > preview.length * 0.7 ? preview.slice(0, wordBoundary) : preview.trimEnd()}…`;
 }
 
+const SUBJECT_NAMES = ['Математика', 'Русский язык', 'Английский язык', 'Информатика', 'Физика', 'Химия', 'Биология', 'История', 'Обществознание', 'География', 'Литература'];
+/** Предмет в том же написании, что в фильтрах: «Английский» → «Английский язык». */
+const canonicalSubject = (name: string) => SUBJECT_NAMES.find((full) => full.toLowerCase() === name.toLowerCase()) ?? SUBJECT_NAMES.find((full) => full.toLowerCase().startsWith(`${name.toLowerCase()} `)) ?? name;
+
 /** Карточка для сравнения репетиторов в каталоге и на витринах. */
 export function TutorCard({ tutor, priority, compact = false }: { priority?: boolean; compact?: boolean; tutor: Tutor }) {
   const { pathname, search } = useLocation();
@@ -33,31 +37,41 @@ export function TutorCard({ tutor, priority, compact = false }: { priority?: boo
   const cardSubjects = [...new Set(subjects.length ? subjects : tutor.cardSubjects.split(' / ').filter(Boolean))];
   const description = tutorCardDescription(tutor);
   const { imageRef, failed, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
+  const link = useRef<HTMLAnchorElement>(null);
+  // В узкой карточке (меньше 620 px) сведения и цена уходят под фото, иначе они не помещаются.
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
+    const element = link.current;
+    if (!element || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(([entry]) => setNarrow(entry.contentRect.width < 620));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   if (!compact) return (
-    <Link state={back ? { back } : undefined} className="tc s tutor-card tutor-card--sketch" to={`/teachers/${tutor.id}/`} draggable={false}>
+    <Link ref={link} state={back ? { back } : undefined} className={`tc s tutor-card tutor-card--sketch${narrow ? ' is-narrow' : ''}`} to={`/teachers/${tutor.id}/`} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
         {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 150px, 88px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
       </span>
       <span className="tutor-card-content">
         <span className="tutor-card-heading">
-          <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
+          <span className="tutor-card-title">
+            <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
+          </span>
           {tutor.reviewsCount > 0 && (
             <span className="trh-card-reviews">
               <span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>
-              {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={15} />{rating}</span>}
+              {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={19} />{rating}</span>}
             </span>
           )}
         </span>
-        <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}</span>
+        <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{canonicalSubject(subject)}</span>)}</span>
         {description && <span className="tutor-card-description">{description}</span>}
         <span className="tutor-card-footer">
           <span className="tutor-card-facts">
             <span className="tutor-card-experience">{tutor.experience ? `Опыт ${tutor.experience.toLocaleLowerCase('ru-RU')}` : 'Начинающий репетитор'}</span>
-            {tutor.documentsVerified && <span className="tutor-card-verified"><Icon name="shield" size={14} />Документы проверены</span>}
-            {tutor.introMinutes > 0 && <span className="tutor-card-intro"><Icon name="gift" size={14} />Бесплатное знакомство</span>}
           </span>
-          <span className="trh-price"><b className="tutor-card-price-value">{rub(tutor.studentPrice)}</b><small>за {LESSON_MINUTES} мин</small></span>
+          <span className="trh-price">от {rub(tutor.studentPrice)}</span>
         </span>
       </span>
     </Link>
@@ -79,7 +93,7 @@ export function TutorCard({ tutor, priority, compact = false }: { priority?: boo
             {tutor.reviewsCount > 0 && <span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>}
           </span>
         </span>
-        {cardSubjects.length > 0 && <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}</span>}
+        {cardSubjects.length > 0 && <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{canonicalSubject(subject)}</span>)}</span>}
       </span>
     </Link>
   );

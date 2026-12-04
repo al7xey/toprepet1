@@ -4,13 +4,13 @@
  * внизу сведения и цена. Белая, тонкая серая обводка, при наведении темнеет только рамка.
  */
 .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) {
-  --tc-w: 150px;
+  --tc-w: 132px;
   --tc-pad: 16px;
   display: grid;
   grid-template-columns: var(--tc-w) minmax(0, 1fr);
   grid-template-areas: none;
   grid-template-rows: auto;
-  align-items: start;
+  align-items: center;
   gap: 0 22px;
   min-height: 0;
   height: auto;
@@ -27,13 +27,14 @@
 .tr.tr.tr .tc.s.tutor-card--sketch:hover { border-color: #c9ced6; box-shadow: none; }
 
 /* Фото строго 3:4 */
-.tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-photo { grid-area: auto; grid-column: 1; grid-row: 1; width: var(--tc-w); height: auto; min-height: 0; aspect-ratio: 3 / 4; border-radius: 22px; background: #f3efeb; overflow: hidden; }
+.tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-photo { grid-area: auto; grid-column: 1; grid-row: 1; align-self: center; width: var(--tc-w); height: auto; min-height: 0; aspect-ratio: 3 / 4; border-radius: 22px; background: #f3efeb; overflow: hidden; }
 .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; transform: none; }
 
 /* Правая часть: высота равна высоте фото, чтобы отступы сверху и снизу были одинаковыми */
 .tr .tutor-card-content { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; min-height: calc(var(--tc-w) * 4 / 3); }
+.tr .tutor-card-title { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; }
 .tr .tutor-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-width: 0; }
-.tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .trh-tutor-name { display: block; min-width: 0; flex: 1 1 auto; font-size: 22px; line-height: 1.3; font-weight: 800; color: var(--ink); white-space: normal; overflow-wrap: anywhere; }
+.tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .trh-tutor-name { display: block; min-width: 0; flex: 1 1 auto; font-size: 18px; line-height: 1.3; font-weight: 650; color: var(--ink); white-space: normal; overflow-wrap: anywhere; }
 .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .trh-card-reviews { flex: none; display: inline-flex; align-items: center; gap: 10px; margin: 2px 0 0; padding: 0; background: transparent; border: 0; border-radius: 0; }
 .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-review-label { font-size: 13px; line-height: 1.3; color: var(--muted); font-weight: 500; white-space: nowrap; }
 .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .rt { display: inline-flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 700; color: var(--ink); }
@@ -41,26 +42,25 @@
 
 /* Предметы — главный акцент */
 .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-subject { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-subject-tag { display: inline-flex; min-width: 0; max-width: 100%; padding: 7px 15px; font-size: 15px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: 18px; background: #f3f5f8; color: var(--ink); }
+.tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-subject-tag { display: inline-flex; min-width: 0; max-width: 100%; padding: 7px 15px; font-size: 15px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; border: 0; border-radius: 18px; background: var(--accent-soft); color: var(--ink); }
 
-.tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-description { display: block; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-description { display: block; margin: 0; padding: 10px 14px; border: 0; border-radius: 18px; background: #f5f6f8; font-size: 14px; line-height: 1.5; color: var(--muted); }
 
 /* Сведения и цена */
-.tr .tutor-card-footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: auto; padding: 0; border: 0; }
+.tr .tutor-card-footer { width: 100%; align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: auto; padding: 0; border: 0; }
 .tr .tutor-card-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.tr.tr.tr .tutor-card--sketch :is(.tutor-card-experience, .tutor-card-intro) { white-space: nowrap; }
 .tr.tr.tr .tutor-card--sketch .tutor-card-experience { display: inline-flex; align-items: center; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 13px; line-height: 1.3; font-weight: 600; color: var(--ink); }
-.tr.tr.tr .tutor-card--sketch .tutor-card-verified { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px 6px 9px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-size: 13px; line-height: 1.3; font-weight: 700; }
-.tr.tr.tr .tutor-card--sketch .tutor-card-verified .i { --icon-ink: var(--ok); color: var(--ok); }
 /* «Бесплатное знакомство» — отметка с пунктирной рамкой, не кнопка */
-.tr.tr.tr .tutor-card--sketch .tutor-card-intro { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px 5px 9px; border: 1.5px dashed rgb(242 106 46 / 55%); border-radius: 999px; background: #fff; color: var(--ink); font-size: 13px; line-height: 1.3; font-weight: 700; }
-.tr.tr.tr .tutor-card--sketch .tutor-card-intro .i { --icon-ink: var(--accent); color: var(--accent); }
-/* Цена: компактная плашка «1 200 ₽ за 60 мин» мягкого бирюзового цвета */
-.tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .trh-price { flex: none; display: inline-flex; align-items: baseline; gap: 6px; margin: 0 0 0 auto; padding: 9px 14px; border: 0; border-radius: 22px; background: #e4f0ee; color: var(--ink); white-space: nowrap; }
-.tr.tr.tr .tutor-card--sketch .tutor-card-price-value { font-size: 17px; font-weight: 800; line-height: 1.2; color: var(--ink); }
-.tr.tr.tr .tutor-card--sketch .trh-price small { font-size: 13px; line-height: 1.2; font-weight: 600; color: var(--muted); }
+/* «Бесплатное знакомство» — отметка с бирюзовой обводкой, не кнопка */
+.tr.tr.tr .tutor-card--sketch .tutor-card-intro { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px 7px 11px; border: 1.5px solid #3a9d95; border-radius: 999px; background: #fff; color: var(--ink); font-size: 14px; line-height: 1.2; font-weight: 700; white-space: nowrap; }
+.tr.tr.tr .tutor-card--sketch .tutor-card-intro .i { --icon-ink: #3a9d95; color: #3a9d95; }
+/* Цена: «от 1 200 ₽» в серой плашке */
+.tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .trh-price { flex: none; display: inline-flex; align-items: center; margin: 0 0 0 auto; padding: 9px 16px; border: 0; border-radius: 22px; background: #eceef1; color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
 
 /* Витрина на главной: карточки по две */
 @media (min-width: 761px) {
+  .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   .tr.tr.tr .trh-teachers .tc.s.tutor-card--sketch:not(.tutor-card--compact) { --tc-w: 120px; gap: 0 18px; }
   .tr.tr.tr .trh-teachers .tutor-card--sketch .tutor-card-description { display: none; }
 }
@@ -77,4 +77,38 @@
   .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-subject-tag { padding: 6px 11px; font-size: 13.5px; }
   .tr .tutor-card--sketch .tutor-card-description { grid-column: 2; grid-row: 3; align-self: start; }
   .tr .tutor-card--sketch .tutor-card-footer { grid-column: 1 / -1; grid-row: 4; flex-wrap: wrap; align-items: center; }
+}
+
+
+/* То же самое для узкой карточки на широком экране (например, рядом с левым меню) */
+  .tr.tr.tr .tc.s.tutor-card--sketch.is-narrow:not(.tutor-card--compact) { --tc-w: 86px; --tc-pad: 12px; grid-template-columns: var(--tc-w) minmax(0, 1fr); gap: 10px 12px; border-radius: 28px; }
+  .tr .tutor-card--sketch.is-narrow .tutor-card-content { display: contents; }
+  .tr.tr.tr .tc.s.tutor-card--sketch.is-narrow:not(.tutor-card--compact) .tutor-card-photo { grid-row: 1 / span 3; }
+  .tr .tutor-card--sketch.is-narrow .tutor-card-heading { grid-column: 2; grid-row: 1; flex-direction: column; gap: 4px; }
+  .tr.tr.tr .tc.s.tutor-card--sketch.is-narrow:not(.tutor-card--compact) .trh-tutor-name { font-size: 18px; }
+  .tr.tr.tr .tc.s.tutor-card--sketch.is-narrow:not(.tutor-card--compact) .trh-card-reviews { margin: 0; }
+  .tr .tutor-card--sketch.is-narrow .tutor-card-subject { grid-column: 2; grid-row: 2; align-self: start; }
+  .tr.tr.tr .tc.s.tutor-card--sketch.is-narrow:not(.tutor-card--compact) .tutor-card-subject-tag { padding: 6px 11px; font-size: 13.5px; }
+  .tr .tutor-card--sketch.is-narrow .tutor-card-description { grid-column: 2; grid-row: 3; align-self: start; }
+  .tr .tutor-card--sketch.is-narrow .tutor-card-footer { grid-column: 1 / -1; grid-row: 4; flex-wrap: wrap; align-items: center; }
+
+.tr .tutor-card-exp { color: var(--muted); font-size: 13px; line-height: 1.3; font-weight: 500; white-space: nowrap; }
+.tr .tutor-card-title { flex-wrap: wrap; gap: 2px 10px; }
+.tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .rt { font-size: 16px; gap: 5px; }
+.tr.tr.tr .tutor-card--sketch .rt .i { width: 19px; height: 19px; }
+@media (min-width: 761px) {
+  .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-description { -webkit-line-clamp: 2; }
+}
+
+/* Опыт — белая плашка с серой обводкой слева внизу, как в эскизе */
+.tr.tr.tr .tutor-card--sketch .tutor-card-experience { padding: 7px 14px; font-size: 14px; }
+.tr.tr.tr .tutor-card--sketch .tutor-card-exp, .tr.tr.tr .tutor-card--sketch .tutor-card-intro { display: none; }
+
+/* Наведение на карточку: небольшой подъём и мягкая тень */
+@media (hover: hover) {
+  .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) { transition: border-color .2s, box-shadow .2s, translate .2s; }
+  .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact):hover { border-color: #c9ced6; box-shadow: 0 12px 28px rgb(32 40 56 / 10%); translate: 0 -3px; }
+}
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact):hover { translate: none; }
 }

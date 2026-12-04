@@ -166,9 +166,11 @@ test('быстрые фильтры открывают свои разделы, 
 
   await expect(card.locator('.rt .i path')).toHaveCSS('fill', 'rgb(242, 106, 46)');
   await expect(card.locator('.tutor-card-review-label')).toHaveText('1 отзыв');
-  await expect(card.locator('.tutor-card-subject-tag')).toHaveText(['Английский', 'История']);
-  await expect(card.locator('.tutor-card-intro')).toHaveText('Бесплатное знакомство');
-  await expect(card.locator('.trh-price')).toHaveText(/^\d[\d\s]*₽\s*за 60 мин$/);
+  await expect(card.locator('.tutor-card-subject-tag')).toHaveText(['Английский язык', 'История']);
+  // В карточке нет отметки «Бесплатное знакомство»: она есть только в фильтрах и в анкете.
+  await expect(card.locator('.tutor-card-intro')).toHaveCount(0);
+  await expect(card.locator('.tutor-card-experience')).toHaveText('Опыт 3–5 лет');
+  await expect(card.locator('.trh-price')).toHaveText(/^от\s+\d[\d\s]*₽$/);
   const [photo, subject, name] = await Promise.all(
     ['.tutor-card-photo img', '.tutor-card-subject', '.trh-tutor-name'].map((selector) => card.locator(selector).boundingBox()),
   );

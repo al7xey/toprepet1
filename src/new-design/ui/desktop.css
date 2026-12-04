@@ -156,8 +156,8 @@
   /* Верхняя панель кабинета (уведомления, сообщения, аватар) убрана: всё это есть в левом меню. */
   .tr.tr.tr .trk-app .hdr.surf.trk-app-hdr { display: none; }
   .tr.tr.tr .trk-app-content { padding-top: 4px; }
-  /* Непрочитанное в левом меню: маленькая точка справа, как в соцсетях. */
-  .tr.tr.tr .trk-sidebar-link .trk-side-dot { margin-inline-start: auto; width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--accent); }
+  /* Значки непрочитанного в левом меню убраны. */
+  .tr.tr.tr .trk-sidebar-link .trk-side-dot { display: none; }
 
   /* Уведомления: иконка по центру строки, читаемый текст, время в той же строке справа. */
   .tr.tr .trk-note-row { align-items: center; gap: 16px; padding: 4px 4px; }
@@ -237,17 +237,16 @@
 
   /* ---------- Кнопки: наведение почти незаметно, текст не двигается и не бледнеет ---------- */
   .tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter) { transition: box-shadow .15s var(--dk-ease), color .15s; }
-  /* Основная кнопка «вырастает» на 2 px за счёт кольца того же цвета: форма чуть больше, текст на месте. */
-  .tr.tr.tr .btn-primary:not(:disabled):hover { box-shadow: 0 0 0 2px var(--accent); }
-  /* Остальные: рамка чуть темнее, фон не меняется. */
+  /* Ничего не расширяется: при наведении лёгкое затемнение, как при обработке нажатия. */
+  .tr.tr.tr .btn-primary:not(:disabled):hover { box-shadow: inset 0 0 0 999px rgb(32 40 56 / 7%); }
   .tr.tr.tr .btn:not(.btn-primary, .btn-icon, .btn-danger):not(:disabled):hover { box-shadow: inset 0 0 0 1.5px #aeb4bf; }
   .tr.tr.tr :is(.chipf, .opt):not(.on):hover { box-shadow: inset 0 0 0 1.5px #aeb4bf; }
   .tr.tr.tr .trk-iconbtn:not(.trk-addbtn):hover, .tr.tr.tr .btn-icon:hover { background: #fff; box-shadow: inset 0 0 0 1.5px #aeb4bf; }
-  .tr.tr.tr .trk-addbtn:hover { box-shadow: 0 0 0 2px var(--accent); }
+  .tr.tr.tr .trk-addbtn:hover { box-shadow: inset 0 0 0 999px rgb(32 40 56 / 7%); }
 
   /* ---------- Окно фильтров: компактная карточка по центру ---------- */
-  .tr.tr .trh-fpage[open] { height: auto; max-height: min(760px, calc(100vh - 64px)); }
-  .tr.tr .trh-fpage .trh-fpage-body { flex: 0 1 auto; }
+  .tr.tr .trh-fpage[open] { height: min(720px, calc(100vh - 64px)); }
+  .tr.tr .trh-fpage .trh-fpage-body { flex: 1 1 auto; }
 }
 
 /* ---------- Календарь: выбранный день мягко «щёлкает» (Jelly slider / Tab pill) ---------- */
@@ -270,3 +269,14 @@
 .tr.tr.tr .search input:focus, .tr.tr.tr .search input:focus-visible { outline: none; box-shadow: none; }
 .tr.tr.tr .search { --search-h: 52px; padding-inline-end: 0; }
 .tr.tr.tr .search .trk-search-clear { flex: 0 0 28px; width: 28px; height: 28px; margin: 0 calc((var(--search-h) - 28px) / 2 - 1px) 0 8px; }
+
+.tr.tr.tr .search .trk-search-clear { background: #e1e4e9; color: var(--ink); }
+.tr.tr.tr .search .trk-search-clear .i { width: 16px; height: 16px; color: var(--ink); --icon-ink: var(--ink); stroke-width: 2.2; }
+.tr.tr.tr .search .trk-search-clear:hover { background: #d5d9df; }
+
+/* ---------- Шапка в общем стиле: поиск как в каталоге, кнопка «Войти» той же высоты ---------- */
+@media (min-width: 761px) {
+  .tr.tr.tr .trh-hsearch .search input { font-size: 16px; }
+  .tr.tr.tr .trh-hsearch .search > .i { width: 20px; height: 20px; }
+  .tr.tr.tr .trh-public-nav .trh-actions .btn { min-height: 48px; height: 48px; }
+}

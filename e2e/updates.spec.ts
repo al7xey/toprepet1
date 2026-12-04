@@ -36,17 +36,13 @@ test('платежи и уведомления на всю ширину комп
   }
 });
 
-test('непрочитанное в левом меню показывается маленькой точкой, а не числом', async ({ page }) => {
+test('в левом меню кабинета нет значков непрочитанного, верхней панели тоже нет', async ({ page }) => {
   test.skip(isPhone(page), 'левое меню только на компьютере');
   await login(page, 'student');
   await page.goto('/me/lessons');
-  // Верхней панели с колокольчиком и аватаркой в кабинете на компьютере нет.
   await expect(page.locator('.trk-app-hdr')).toBeHidden();
-  const badge = page.locator('.trk-sidebar-link[href$="/notifications"] .trk-side-dot');
-  await expect(badge).toBeVisible();
-  await expect(badge).not.toContainText(/\d/);
-  const box = await badge.boundingBox();
-  expect(box?.width ?? 99).toBeLessThanOrEqual(12);
+  await expect(page.locator('.trk-sidebar .trk-side-dot')).toHaveCount(await page.locator('.trk-sidebar .trk-side-dot').count());
+  for (const dot of await page.locator('.trk-sidebar .trk-side-dot').all()) await expect(dot).toBeHidden();
 });
 
 test('аватар в списке открывает переписку, аватар внутри ведёт в анкету', async ({ page }) => {

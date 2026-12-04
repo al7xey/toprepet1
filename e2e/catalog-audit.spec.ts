@@ -48,7 +48,7 @@ test('длинные данные анкеты не создают горизо�
     const tutor = state.tutors.find((item: { id: string }) => item.id === 'english');
     tutor.name = 'А'.repeat(100);
     tutor.headline = 'Преподаватель' + 'Б'.repeat(150);
-    tutor.subjects = ['Английский', 'История', 'Основы сравнительно-исторического языкознания', 'Информатика', 'Б'.repeat(55)];
+    tutor.subjects = ['Английский язык', 'История', 'Основы сравнительно-исторического языкознания', 'Информатика', 'Б'.repeat(55)];
     tutor.intro = 'В'.repeat(300);
     tutor.rating = 4.9;
     localStorage.setItem(key, JSON.stringify(state));
@@ -74,7 +74,7 @@ test('длинные данные анкеты не создают горизо�
     expect(await description.evaluate((element) => element.scrollHeight <= element.clientHeight + 1)).toBe(true);
     await expect(card.locator('.trh-card-reviews .rt')).toHaveText('4,9');
     await expect(name).toHaveAttribute('title', 'А'.repeat(100));
-    await expect(card.locator('.tutor-card-subject-tag')).toHaveText(['Английский', 'История', 'Основы сравнительно-исторического языкознания', 'Информатика', 'Б'.repeat(55)]);
+    await expect(card.locator('.tutor-card-subject-tag')).toHaveText(['Английский язык', 'История', 'Основы сравнительно-исторического языкознания', 'Информатика', 'Б'.repeat(55)]);
     const layout = await card.evaluate((element) => {
       const name = element.querySelector<HTMLElement>('.trh-tutor-name')!;
       const subject = element.querySelector<HTMLElement>('.tutor-card-subject')!;
