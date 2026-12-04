@@ -349,15 +349,17 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
               {m.kind === 'event'
                 ? <div className="tg-sys">{m.text}</div>
                 : (
-                  <div className={`tg-msg ${mine ? 'out' : 'in'}${joined ? ' joined' : ''}${vanishing.includes(m.id) ? ' dust' : ''}`} {...holdProps(m)}>
+                  <div className={`tg-msg ${mine ? 'out' : 'in'}${joined ? ' joined' : ''}${m.imageUrl ? ' has-photo' : ''}${m.text || m.card ? ' has-caption' : ''}${vanishing.includes(m.id) ? ' dust' : ''}`} {...holdProps(m)}>
                     {m.imageUrl && <img className="tg-photo" src={m.imageUrl} crossOrigin="use-credentials" alt="Фото в сообщении" loading="lazy" onLoad={() => { if (followLatest.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight; }} />}
-                    {m.card ? (
-                      <div className="tg-card">
-                        <b>{m.card.title}</b>
-                        <Rows boxed rows={m.card.rows.map(([k, v]) => (k === 'Сообщение' || v.includes('\n') ? [k, v, 'block'] as [string, string, 'block'] : [k, v] as [string, string]))} />
-                      </div>
-                    ) : m.text && (() => { const { quote, body } = splitReply(m.text); return <span className="tg-text">{quote && <span className="tg-quote">{quote}</span>}{body}</span>; })()}
-                    <small>{timeLabel(m.at)}{mine && <Icon name={m.read ? 'ticks' : 'tick'} />}</small>
+                    <div className="tg-message-body">
+                      {m.card ? (
+                        <div className="tg-card">
+                          <b>{m.card.title}</b>
+                          <Rows boxed rows={m.card.rows.map(([k, v]) => (k === 'Сообщение' || v.includes('\n') ? [k, v, 'block'] as [string, string, 'block'] : [k, v] as [string, string]))} />
+                        </div>
+                      ) : m.text && (() => { const { quote, body } = splitReply(m.text); return <span className="tg-text">{quote && <span className="tg-quote">{quote}</span>}{body}</span>; })()}
+                      <small>{timeLabel(m.at)}{mine && <Icon name={m.read ? 'ticks' : 'tick'} />}</small>
+                    </div>
                     <button type="button" className="tg-msg-more" aria-label="Действия с сообщением" onKeyDown={(event) => {
                       if (event.key === 'Delete' && mine) {
                         event.preventDefault();
