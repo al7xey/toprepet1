@@ -9,7 +9,7 @@
 1. Прочитай: README.md, src/new-design/README.md, docs/architecture-plan.md, docs/design-update.md, docs/requirements.md (если есть в ветках feature/new-service или release/mvp — `git show origin/<ветка>:docs/requirements.md`), CLAUDE.md (если есть).
 2. `git status`, `git log --oneline -20`, `git branch -a`: зафиксируй, что закоммичено, что лежит в дереве, какие ветки существуют (в т.ч. feature/new-service и mvp/* с реализацией на Supabase).
 3. Установи зависимости и проверь базовое здоровье: `pnpm install --frozen-lockfile`, `pnpm exec tsc --noEmit`, `pnpm lint`, сборка (шаги pnpm build без sync-blog, если нет доступа к сети), `node scripts/verify-seo.mjs`. Результаты запиши как факты.
-4. Подними сайт: `pnpm exec vite --port 5200 --strictPort` и/или собери dist и раздай его с запасным index.html для адресов кабинетов (см. vercel.json). Запомни логины мока: olga@mail.ru (ученик), anastasia@toprepet.ru (репетитор), admin@toprepet.ru (админ), пароль demo.
+4. Подними сайт: `pnpm exec vite --port 5200 --strictPort` и/или собери dist и раздай его с запасным index.html для адресов кабинетов (см. vercel.json). Запомни логины мока: olga@mail.ru (ученик), ekaterina@toprepet.ru (репетитор), admin@toprepet.ru (админ), пароль demo.
 
 ## Этап 1. Скиллы и инструменты (сделай до анализа)
 1. Найди и поставь недостающие скиллы. Используй ListSkills, SearchSkills, SuggestSkills, SearchPlugins/SuggestPluginInstall. Нужны по темам: доступность (WCAG), UX-копирайт, дизайн-система, frontend-дизайн, производительность/Lighthouse, SEO, безопасность, работа с Word (docx), визуализация данных (dataviz), глубокий поиск (deep-research), браузерная проверка (built-in-browser или chrome-browser), ревью кода (code-review, security-review, simplify).

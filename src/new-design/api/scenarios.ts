@@ -31,7 +31,7 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
     const freeSlot = freeSlotOf(api);
     let tutor: Tutor;
     beforeAll(async () => {
-      tutor = (await api.listTutors({ limit: 20 })).items[0];
+      tutor = (await api.listTutors({ limit: 20 })).items.find((t) => t.id === 'ekaterina-morozova')!;
     });
 
     it('цена для ученика равна цене репетитора', () => {
@@ -89,7 +89,7 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
     it('подтверждение репетитором не списывает деньги', async () => {
       const slot = await freeSlot(tutor, 7);
       const lesson = await api.createBooking({ tutorId: tutor.id, kind: 'regular', subject: tutor.subjects[0], start: slot.start, durationMin: 60 });
-      await api.login('anastasia@toprepet.ru', 'demo');
+      await api.login('ekaterina@toprepet.ru', 'demo');
       const confirmed = await api.confirmLesson(lesson.id);
       expect(confirmed.status).toBe('confirmed');
       expect(confirmed.payment).toBe('none');
@@ -133,7 +133,7 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
     });
 
     it('исключения расписания закрывают и открывают слоты', async () => {
-      await api.login('anastasia@toprepet.ru', 'demo');
+      await api.login('ekaterina@toprepet.ru', 'demo');
       const tutorId = (await api.me())?.tutorId as string;
       const from = new Date(Date.now() + 2 * 24 * HOUR);
       const slots = await api.getTutorSlots(tutorId, from.toISOString(), 1);
@@ -151,7 +151,7 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       await expect(api.createRequest({ subjects: ['Математика'], customSubject: '', goal: 'ОГЭ', level: '9 класс', budgetMax: null, schedule: ['Будни вечером'], description: '   ' })).rejects.toThrow(/Опишите задачу/);
       const request = await api.createRequest({ subjects: ['Английский язык'], customSubject: '', goal: 'Разговорный английский', level: 'Взрослый, A2', budgetMax: 2000, schedule: ['Будни вечером'], description: 'Нужна разговорная практика.' });
       expect(request.status).toBe('open');
-      await api.login('anastasia@toprepet.ru', 'demo');
+      await api.login('ekaterina@toprepet.ru', 'demo');
       expect((await api.listOpenRequests()).some((r) => r.id === request.id)).toBe(true);
       await expect(api.respondToRequest(request.id, { price: 1500, message: 'Позвоните мне +7 912 345 67 89, всё обсудим', slots: [] })).rejects.toThrow(/запрещены/);
       const slotTime = (await api.getTutorSlots((await api.me())?.tutorId as string, new Date().toISOString(), 14)).find((x) => x.available)?.start as string;
@@ -169,7 +169,7 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
 
     it('чужую заявку и чужой диалог открыть нельзя; контакты в чате запрещены; блок закрывает диалог', async () => {
       await api.login('olga@mail.ru', 'demo');
-      const chat = await api.openConversation('english');
+      const chat = await api.openConversation('ekaterina-morozova');
       await expect(api.sendMessage(chat.id, 'Мой телефон 8 (912) 345-67-89')).rejects.toThrow(/запрещены/);
       await expect(api.sendMessage(chat.id, 'Пишите в t.me/someone')).rejects.toThrow(/запрещены/);
       const sent = await api.sendMessage(chat.id, 'Здравствуйте! Есть время в среду?');
@@ -194,7 +194,7 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       await api.adminModerateReview(review.id, true);
       expect((await api.getTutorReviews(review.tutorId)).some((r) => r.id === review.id)).toBe(true);
       expect((await api.getTutor(review.tutorId)).rating).toBe(5);
-      await api.login('anastasia@toprepet.ru', 'demo');
+      await api.login('ekaterina@toprepet.ru', 'demo');
       expect((await api.replyReview(review.id, 'Спасибо!')).reply).toBe('Спасибо!');
     });
 
@@ -203,7 +203,7 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       await expect(api.reportProblem({ lessonId: 'l-5', reason: 'Не было связи', text: 'Давно было' })).rejects.toThrow(/24 часов/);
       const dispute = await api.reportProblem({ lessonId: 'l-7', reason: 'Не пришёл репетитор', text: 'Ждали 20 минут, никто не вышел на связь.' });
       expect((await api.getLesson('l-7')).status).toBe('disputed');
-      await api.login('anastasia@toprepet.ru', 'demo');
+      await api.login('ekaterina@toprepet.ru', 'demo');
       expect((await api.listNotifications()).some((n) => n.link === `/tutor/disputes/${dispute.id}`)).toBe(true);
       expect((await api.replyDispute(dispute.id, 'Была на связи, ученик не подключился.')).status).toBe('tutor_replied');
       await api.login('admin@toprepet.ru', 'demo');

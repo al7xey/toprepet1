@@ -15,12 +15,12 @@ def demo(db):
 
 
 def test_false_boolean_does_not_approve_profile(demo):
-    Tutor.objects.filter(pk='english').update(status='review')
+    Tutor.objects.filter(pk='ekaterina-morozova').update(status='review')
     client = Api()
     client.login_as('admin@toprepet.ru')
-    assert client.post_ok('/admin/profiles/english', {'approve': 'false', 'note': 'Исправьте описание'})['status'] == 'hidden'
-    Tutor.objects.filter(pk='english').update(status='review')
-    assert client.call('post', '/admin/profiles/english', {'approve': {'x': 1}}).status_code == 400
+    assert client.post_ok('/admin/profiles/ekaterina-morozova', {'approve': 'false', 'note': 'Исправьте описание'})['status'] == 'hidden'
+    Tutor.objects.filter(pk='ekaterina-morozova').update(status='review')
+    assert client.call('post', '/admin/profiles/ekaterina-morozova', {'approve': {'x': 1}}).status_code == 400
 
 
 def test_origin_compares_scheme_as_well_as_host(demo):
@@ -39,15 +39,15 @@ def test_catalog_query_count_is_bounded(demo):
 
 def test_catalog_cyrillic_and_zero_price_filter(demo):
     client = Api()
-    assert client.get_ok('/tutors', {'query': 'АНАСТАСИЯ'})['items']
-    assert client.get_ok('/tutors', {'subject': 'Английский'})['items']
+    assert client.get_ok('/tutors', {'query': 'ЕКАТЕРИНА'})['items']
+    assert client.get_ok('/tutors', {'subject': 'Английский язык'})['items']
     assert client.get_ok('/tutors', {'priceMax': 0})['total'] == 0
 
 
 @pytest.mark.parametrize('end', ['24:01', '24:59', '25:00'])
 def test_invalid_midnight_is_rejected(demo, end):
     client = Api()
-    client.login_as('anastasia@toprepet.ru')
+    client.login_as('ekaterina@toprepet.ru')
     assert client.call('put', '/tutor/schedule', {'days': [{'weekday': 1, 'intervals': [{'from': '23:00', 'to': end}]}]}).status_code == 400
 
 

@@ -51,7 +51,7 @@ def test_expiry_rechecks_changed_deadline_under_lock(demo):
 def test_late_confirmation_rejected_before_capture(demo):
     Lesson.objects.filter(pk='l-2').update(confirm_by=timezone.now() - timedelta(seconds=1))
     tutor = Api()
-    tutor.login_as('anastasia@toprepet.ru')
+    tutor.login_as('ekaterina@toprepet.ru')
     with patch('payments.service.capture') as capture:
         response = tutor.call('post', '/lessons/l-2/confirm', {})
     assert response.status_code == 409

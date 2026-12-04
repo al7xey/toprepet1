@@ -18,7 +18,7 @@ from tutors.models import Tutor
 @pytest.fixture
 def booking(db):
     call_command('seed_demo', verbosity=0)
-    tutor = Tutor.objects.get(pk='english')
+    tutor = Tutor.objects.get(pk='ekaterina-morozova')
     Lesson.objects.filter(tutor=tutor).update(status='cancelled')
     tutor.timezone = 'UTC'
     tutor.week = [{'weekday': d, 'intervals': [{'from': '10:30', 'to': '14:30'}]} for d in range(1, 8)]
@@ -83,7 +83,7 @@ def test_concurrent_retries_use_one_booking():
     if connection.vendor != 'postgresql':
         pytest.skip('PostgreSQL row-lock test runs in Backend CI')
     call_command('seed_demo', verbosity=0)
-    tutor = Tutor.objects.get(pk='english')
+    tutor = Tutor.objects.get(pk='ekaterina-morozova')
     Lesson.objects.filter(tutor=tutor).update(status='cancelled')
     tutor.timezone = 'UTC'
     tutor.week = [{'weekday': d, 'intervals': [{'from': '10:00', 'to': '18:00'}]} for d in range(1, 8)]

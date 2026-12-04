@@ -140,7 +140,7 @@ def test_login_rotates_session_and_logout_revokes_it(world):
     old_key = world.cookies['toprepet_session'].value
     old = Api()
     old.cookies = copy.deepcopy(world.cookies)
-    world.post_ok('/auth/login', {'email': 'anastasia@toprepet.ru', 'password': 'demo'})
+    world.post_ok('/auth/login', {'email': 'ekaterina@toprepet.ru', 'password': 'demo'})
     assert world.cookies['toprepet_session'].value != old_key
     assert old.call('get', '/auth/me').status_code == 401
     current = Api()

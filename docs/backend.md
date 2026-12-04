@@ -10,14 +10,14 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
 export DEBUG=1
 python manage.py migrate
-python manage.py seed_demo          # демо-данные: olga@mail.ru, anastasia@toprepet.ru, admin@toprepet.ru, пароль demo
+python manage.py seed_demo          # демо-данные: olga@mail.ru, ekaterina@toprepet.ru, admin@toprepet.ru, пароль demo
 python manage.py runserver 8000
 # в другом терминале, в корне репозитория:
 VITE_API_URL=http://127.0.0.1:8000 pnpm dev
 ```
 
 Тесты: `cd backend && python -m pytest`. Контрактные тесты (те же сценарии, что у мока, но против сервера на чистой базе): `bash backend/scripts/contract.sh` из корня репозитория.
-Демо-каталог выгружается из фронтенда командой `pnpm exec tsx scripts/export-demo.mjs` (файл `backend/tutors/fixtures/demo_tutors.json`).
+Демо-каталог выгружается из фронтенда командой `EXPORT_DEMO=1 pnpm exec vitest run src/new-design/api/export-demo.test.ts` (файл `backend/tutors/fixtures/demo_tutors.json`).
 
 ## Переменные окружения
 

@@ -22,20 +22,20 @@ def student(db):
 
 def test_hold_history_uses_selected_card(student):
     card = student.post_ok('/me/cards', {'number': '2200000000002222', 'expiry': '12/30', 'cvc': '123'}, 201)
-    slots = student.get_ok('/tutors/english/slots', {'days': 14})
+    slots = student.get_ok('/tutors/ekaterina-morozova/slots', {'days': 14})
     start = next(s['start'] for s in slots if s['available'])
-    lesson = student.post_ok('/bookings', {'tutorId': 'english', 'kind': 'regular', 'subject': 'Английский', 'start': start, 'durationMin': 60, 'cardId': card['id']}, 201)
+    lesson = student.post_ok('/bookings', {'tutorId': 'ekaterina-morozova', 'kind': 'regular', 'subject': 'Английский язык', 'start': start, 'durationMin': 60, 'cardId': card['id']}, 201)
     assert PaymentRecord.objects.get(lesson_id=lesson['id'], kind='hold').card_last4 == '2222'
     student.call('delete', f'/me/cards/{card["id"]}', status=204)
     tutor = Api()
-    tutor.login_as('anastasia@toprepet.ru')
+    tutor.login_as('ekaterina@toprepet.ru')
     tutor.post_ok(f'/lessons/{lesson["id"]}/confirm')
     assert PaymentRecord.objects.get(lesson_id=lesson['id'], kind='charge').card_last4 == '2222'
 
 
 def test_finance_excludes_refunded_lessons(student):
     tutor = Api()
-    tutor.login_as('anastasia@toprepet.ru')
+    tutor.login_as('ekaterina@toprepet.ru')
     before = tutor.get_ok('/tutor/finance')['pending']
     lesson = Lesson.objects.get(id='l-1')
     student.post_ok('/lessons/l-1/cancel', {'reason': 'Отмена заранее'})

@@ -24,12 +24,12 @@ def test_student_price_matches_frontend_rounding():
 
 def test_catalog_filters_sorting_and_pagination(api, demo):
     page = api.get_ok('/tutors', {'limit': 4})
-    assert page['total'] == 11 and len(page['items']) == 4 and page['nextCursor'] == '4'
-    assert page['items'][0]['id'] == 'english' and page['items'][0]['studentPrice'] == 1320
+    assert page['total'] == 10 and len(page['items']) == 4 and page['nextCursor'] == '4'
+    assert page['items'][0]['id'] == 'anna-sokolova' and page['items'][0]['studentPrice'] == 1650
     second = api.get_ok('/tutors', {'limit': 4, 'cursor': page['nextCursor']})
     assert second['items'][0]['id'] != page['items'][0]['id']
     assert api.get_ok('/tutors', {'query': 'АНГЛИЙСК', 'limit': 50})['total'] >= 1
-    assert api.get_ok('/tutors', {'priceMax': 1000, 'limit': 50})['total'] == 0
+    assert api.get_ok('/tutors', {'priceMax': 800, 'limit': 50})['total'] == 0
     assert api.get_ok('/tutors', {'priceMin': 100000, 'limit': 50})['total'] == 0
     assert api.get_ok('/tutors', {'priceMin': 1, 'limit': 50})['total'] > 0
     assert all(t['introMinutes'] > 0 for t in api.get_ok('/tutors', {'hasIntro': 'true', 'limit': 50})['items'])
@@ -55,20 +55,20 @@ def test_draft_profile_is_not_public_but_visible_to_its_owner(api, demo):
 
 
 def test_slots_follow_week_exceptions_and_booked_lessons(api, demo):
-    api.login_as('anastasia@toprepet.ru')
-    slots = api.get_ok('/tutors/english/slots', {'from': timezone.now().isoformat(), 'days': 14})
+    api.login_as('ekaterina@toprepet.ru')
+    slots = api.get_ok('/tutors/ekaterina-morozova/slots', {'from': timezone.now().isoformat(), 'days': 14})
     free = [s for s in slots if s['available']]
     assert free and all(s['start'].endswith('Z') for s in slots)
     day = free[0]['start'][:10]
     assert api.call('put', f'/tutor/schedule/exceptions/{day}', {'kind': 'off', 'intervals': []}, 200)
-    after = api.get_ok('/tutors/english/slots', {'from': free[0]['start'], 'days': 1})
+    after = api.get_ok('/tutors/ekaterina-morozova/slots', {'from': free[0]['start'], 'days': 1})
     assert [s for s in after if s['start'][:10] == day and s['available']] == []
     api.call('delete', f'/tutor/schedule/exceptions/{day}', status=200)
-    assert len(api.get_ok('/tutors/english/slots', {'from': free[0]['start'], 'days': 1})) >= 1
+    assert len(api.get_ok('/tutors/ekaterina-morozova/slots', {'from': free[0]['start'], 'days': 1})) >= 1
 
 
 def test_week_validation_and_normalisation(api, demo):
-    api.login_as('anastasia@toprepet.ru')
+    api.login_as('ekaterina@toprepet.ru')
     bad = api.call('put', '/tutor/schedule', {'days': [{'weekday': 1, 'intervals': [{'from': '21:00', 'to': '18:00'}]}]})
     assert bad.status_code == 400
     ok = api.call('put', '/tutor/schedule', {'days': [{'weekday': 2, 'intervals': [{'from': '10:00', 'to': '12:00'}]}]}, 200).json()
@@ -76,15 +76,15 @@ def test_week_validation_and_normalisation(api, demo):
 
 
 def test_profile_edit_rejects_contacts_and_stays_public(api, demo):
-    api.login_as('anastasia@toprepet.ru')
+    api.login_as('ekaterina@toprepet.ru')
     assert api.call('patch', '/tutor/profile', {'about': 'Пишите мне в t.me/anastasia'}).status_code == 400
     profile = api.call('patch', '/tutor/profile', {'headline': 'Английский для школьников', 'price': 1500, 'introMinutes': 15, 'subjects': ['Английский', 'История']}, 200).json()
     assert profile['status'] == 'published' and profile['price'] == 1500
-    assert Api().call('get', '/tutors/english').status_code == 200
+    assert Api().call('get', '/tutors/ekaterina-morozova').status_code == 200
     admin = Api()
     admin.login_as('admin@toprepet.ru')
-    admin.post_ok('/admin/profiles/english', {'approve': True})
-    card = api.get_ok('/tutors/english')
+    admin.post_ok('/admin/profiles/ekaterina-morozova', {'approve': True})
+    card = api.get_ok('/tutors/ekaterina-morozova')
     assert card['studentPrice'] == 1650 and card['cardSubjects'] == 'Английский / История' and card['introMinutes'] == 15
 
 
@@ -112,7 +112,7 @@ def png(size=(20, 20)):
 
 def test_photo_and_document_upload_rules(api, demo, settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path
-    api.login_as('anastasia@toprepet.ru')
+    api.login_as('ekaterina@toprepet.ru')
     ok = api.post('/tutor/photo', {'file': SimpleUploadedFile('a.png', png(), 'image/png')}, format='multipart')
     assert ok.status_code == 200 and ok.json()['url'].endswith('.png')
     fake = api.post('/tutor/photo', {'file': SimpleUploadedFile('a.png', b'not an image', 'image/png')}, format='multipart')
@@ -141,12 +141,12 @@ def test_overlapping_week_and_extra_intervals_give_each_slot_once(api, demo):
 def test_admin_can_hide_published_profile_and_owner_cannot_republish(api, demo):
     from tutors.models import Tutor
     api.login_as('admin@toprepet.ru')
-    assert any(item['tutorId'] == 'english' for item in api.get_ok('/admin/profiles'))
-    assert api.post_ok('/admin/profiles/english', {'approve': False, 'note': 'Проверьте данные'})['status'] == 'hidden'
-    assert Api().call('get', '/tutors/english').status_code == 404
-    api.login_as('anastasia@toprepet.ru')
+    assert any(item['tutorId'] == 'ekaterina-morozova' for item in api.get_ok('/admin/profiles'))
+    assert api.post_ok('/admin/profiles/ekaterina-morozova', {'approve': False, 'note': 'Проверьте данные'})['status'] == 'hidden'
+    assert Api().call('get', '/tutors/ekaterina-morozova').status_code == 404
+    api.login_as('ekaterina@toprepet.ru')
     assert api.call('post', '/tutor/profile/submit').status_code == 400
-    assert Tutor.objects.get(pk='english').status == 'hidden'
+    assert Tutor.objects.get(pk='ekaterina-morozova').status == 'hidden'
     api.login_as('admin@toprepet.ru')
-    assert api.post_ok('/admin/profiles/english', {'approve': True})['status'] == 'published'
-    assert Api().call('get', '/tutors/english').status_code == 200
+    assert api.post_ok('/admin/profiles/ekaterina-morozova', {'approve': True})['status'] == 'published'
+    assert Api().call('get', '/tutors/ekaterina-morozova').status_code == 200

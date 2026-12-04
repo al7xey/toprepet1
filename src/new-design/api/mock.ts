@@ -23,19 +23,19 @@ const FEE = 0;
 
 // Distinct demo prices make range filters and sorting useful across subjects.
 const DEMO_PRICES: Record<string, number> = {
-  english: 1200,
-  'russian-literature': 750,
-  'chemistry-biology': 1800,
-  informatics: 3500,
-  russian: 900,
-  mathematics: 1500,
-  'physics-mathematics': 2600,
-  'english-elizaveta': 2200,
-  history: 500,
-  chemistry: 3000,
-  'russian-literature-math': 4500,
-  'grigory-demo': 1400,
+  'anna-sokolova': 1500,
+  'dmitry-volkov': 1800,
+  'ekaterina-morozova': 1200,
+  'alexander-kuznetsov': 2200,
+  'maria-lebedeva': 1400,
+  'mikhail-orlov': 1600,
+  'viktoria-pavlova': 1900,
+  'artem-nikitin': 1100,
+  'olga-vasilyeva': 1300,
+  'sofia-alekseeva': 900,
 };
+/** Вход тестового репетитора: имя в латинице из id анкеты, пароль demo. */
+export const demoLogin = (id: string) => `${id.split('-')[0]}@toprepet.ru`;
 const demoPrice = (id: string, index: number) => DEMO_PRICES[id] ?? 5000 + index * 500;
 
 /** Недельное расписание по умолчанию: будни вечером и суббота днём. Другие репетиторы в демо работают по нему же. */
@@ -76,7 +76,7 @@ function seedTutors(variedPrices = true): Tutor[] {
     reviewsCount: 0,
     status: 'published',
     timezone: 'Europe/Moscow',
-    documentsVerified: t.id !== 'grigory-demo',
+    documentsVerified: true,
   }));
 }
 
@@ -120,9 +120,9 @@ const at = (days: number, hour: number) => {
 function seed(): State {
   const now = Date.now();
   const tutors = seedTutors();
-  const anastasia = tutors[0];
+  const anastasia = tutors.find((t) => t.id === 'ekaterina-morozova')!;
   const student: User & { password: string } = { id: 'u-student', role: 'student', name: 'Ольга', email: 'olga@mail.ru', emailVerified: true, timezone: 'Europe/Moscow', onboarded: true, password: 'demo' };
-  const tutor: User & { password: string } = { id: 'u-tutor', role: 'tutor', name: anastasia.name, email: 'anastasia@toprepet.ru', emailVerified: true, timezone: 'Europe/Moscow', tutorId: anastasia.id, onboarded: true, password: 'demo' };
+  const tutor: User & { password: string } = { id: 'u-tutor', role: 'tutor', name: anastasia.name, email: 'ekaterina@toprepet.ru', emailVerified: true, timezone: 'Europe/Moscow', tutorId: anastasia.id, onboarded: true, password: 'demo' };
   const admin: User & { password: string } = { id: 'u-admin', role: 'admin', name: 'Поддержка', email: 'admin@toprepet.ru', emailVerified: true, timezone: 'Europe/Moscow', onboarded: true, password: 'demo' };
   const lesson = (id: string, t: Tutor, start: number, status: Lesson['status'], extra: Partial<Lesson> = {}): Lesson => ({
     id, kind: 'regular', tutorId: t.id, tutorName: t.name, tutorPhoto: t.photo, studentId: student.id, studentName: student.name,
@@ -169,7 +169,7 @@ function seed(): State {
     slots: [iso(at(2, 18)), iso(at(4, 18))], status: 'sent', createdAt: iso(now - ago),
   });
   const ervan = tutors.find((t) => t.subjects.includes('Математика')) ?? tutors[0];
-  const daria = tutors.find((t) => t.id.startsWith('physics')) ?? tutors[1];
+  const daria = tutors.find((t) => t.id === 'alexander-kuznetsov') ?? tutors[1];
   const responses = [
     resp('rr-1', ervan, 'Готовлю к ОГЭ третий год. Начнём с диагностики и составим план по геометрии.', 20 * HOUR),
     resp('rr-2', daria, 'Могу два раза в неделю вечером. Разберём вторую часть на примерах прошлых лет.', 6 * HOUR),
@@ -178,7 +178,8 @@ function seed(): State {
     ({ id, userId, kind, title, text, at: iso(now - ago), read, link });
   return {
     sessionUserId: null,
-    users: [student, tutor, admin],
+    users: [student, tutor, admin, ...tutors.filter((t) => t.id !== anastasia.id).map((t): User & { password: string } => (
+      { id: `u-${t.id}`, role: 'tutor', name: t.name, email: demoLogin(t.id), emailVerified: true, timezone: 'Europe/Moscow', tutorId: t.id, onboarded: true, password: 'demo' }))],
     tutors,
     lessons,
     requests: openRequests,
@@ -215,8 +216,8 @@ const hasStorage = () => typeof window !== 'undefined' && typeof localStorage !=
 function addDemoReviews(data: State) {
   if (data.demoReviewsSeeded) return;
   const examples = [
-    ['english', 'Марина', 'После занятий стало легче говорить по-английски. Разбираем темы спокойно и много практикуемся.'],
-    ['russian-literature', 'Сергей', 'Понятные объяснения и подробная обратная связь по сочинениям. Удалось разобраться со сложными темами.'],
+    ['ekaterina-morozova', 'Марина', 'После занятий стало легче говорить по-английски. Разбираем темы спокойно и много практикуемся.'],
+    ['maria-lebedeva', 'Сергей', 'Понятные объяснения и подробная обратная связь по сочинениям. Удалось разобраться со сложными темами.'],
   ];
   for (const [tutorId, author, text] of examples) {
     if (!data.tutors.some((tutor) => tutor.id === tutorId)) continue;

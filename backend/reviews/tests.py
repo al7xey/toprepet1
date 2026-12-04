@@ -8,7 +8,7 @@ from conftest import Api
 def world(db):
     call_command('seed_demo', verbosity=0)
     clients = {}
-    for key, email in (('olga', 'olga@mail.ru'), ('tutor', 'anastasia@toprepet.ru'), ('admin', 'admin@toprepet.ru')):
+    for key, email in (('olga', 'olga@mail.ru'), ('tutor', 'ekaterina@toprepet.ru'), ('admin', 'admin@toprepet.ru')):
         clients[key] = Api()
         clients[key].login_as(email)
     return clients
@@ -21,16 +21,16 @@ def test_review_goes_through_moderation_and_changes_rating(world):
     olga, tutor, admin = world['olga'], world['tutor'], world['admin']
     review = olga.post_ok('/lessons/l-4/review', {'rating': 5, 'text': TEXT}, 201)
     assert review['status'] == 'pending'
-    assert olga.get_ok('/tutors/english/reviews') == []
+    assert olga.get_ok('/tutors/ekaterina-morozova/reviews') == []
     assert tutor.get_ok('/me/reviews') == []
     assert [r['id'] for r in admin.get_ok('/admin/reviews')] == [review['id']]
     assert admin.post_ok(f'/admin/reviews/{review["id"]}', {'approve': True})['status'] == 'published'
-    assert olga.get_ok('/tutors/english/reviews')[0]['text'] == TEXT
-    card = olga.get_ok('/tutors/english')
+    assert olga.get_ok('/tutors/ekaterina-morozova/reviews')[0]['text'] == TEXT
+    card = olga.get_ok('/tutors/ekaterina-morozova')
     assert card['rating'] == 5.0 and card['reviewsCount'] == 1
     other = olga.post_ok('/lessons/l-5/review', {'rating': 4, 'text': 'Хорошо, но хотелось бы больше практики.'}, 201)
     admin.post_ok(f'/admin/reviews/{other["id"]}', {'approve': True})
-    assert olga.get_ok('/tutors/english')['rating'] == 4.5
+    assert olga.get_ok('/tutors/ekaterina-morozova')['rating'] == 4.5
     assert admin.call('post', f'/admin/reviews/{other["id"]}', {'approve': False}).status_code == 400
 
 
@@ -50,7 +50,7 @@ def test_rejected_review_stays_hidden_and_tutor_replies_once(world):
     review = olga.post_ok('/lessons/l-4/review', {'rating': 1, 'text': 'Ужасный урок, не советую никому.'}, 201)
     assert tutor.call('post', f'/reviews/{review["id"]}/reply', {'text': 'Спасибо'}).status_code == 400  # ещё не опубликован
     admin.post_ok(f'/admin/reviews/{review["id"]}', {'approve': False})
-    assert olga.get_ok('/tutors/english/reviews') == [] and Api().call('get', f'/reviews/{review["id"]}').status_code == 404
+    assert olga.get_ok('/tutors/ekaterina-morozova/reviews') == [] and Api().call('get', f'/reviews/{review["id"]}').status_code == 404
     other = olga.post_ok('/lessons/l-5/review', {'rating': 5, 'text': 'Всё отлично, заниматься одно удовольствие.'}, 201)
     admin.post_ok(f'/admin/reviews/{other["id"]}', {'approve': True})
     assert tutor.post_ok(f'/reviews/{other["id"]}/reply', {'text': 'Спасибо большое!'})['reply'] == 'Спасибо большое!'

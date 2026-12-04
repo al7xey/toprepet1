@@ -27,17 +27,17 @@ def olga(demo):
 @pytest.fixture
 def anastasia(demo):
     api = Api()
-    api.login_as('anastasia@toprepet.ru')
+    api.login_as('ekaterina@toprepet.ru')
     return api
 
 
-def free_slot(api, tutor='english', skip=0, lead_hours=6):
+def free_slot(api, tutor='ekaterina-morozova', skip=0, lead_hours=6):
     slots = api.get_ok(f'/tutors/{tutor}/slots', {'from': (timezone.now() + timedelta(hours=lead_hours)).isoformat(), 'days': 14})
     free = [s for s in slots if s['available']]
     return free[skip]['start']
 
 
-def book(api, start, tutor='english', kind='regular', **extra):
+def book(api, start, tutor='ekaterina-morozova', kind='regular', **extra):
     return api.call('post', '/bookings', {'tutorId': tutor, 'kind': kind, 'subject': api.get_ok(f'/tutors/{tutor}')["subjects"][0], 'start': start, 'durationMin': 60, **extra})
 
 
@@ -68,8 +68,8 @@ def test_same_slot_cannot_be_booked_twice(olga):
 
 def test_booking_is_idempotent_with_key(olga):
     start = free_slot(olga)
-    first = olga.call('post', '/bookings', {'tutorId': 'english', 'kind': 'regular', 'subject': 'Английский', 'start': start, 'durationMin': 60}, HTTP_IDEMPOTENCY_KEY='abc123')
-    again = olga.call('post', '/bookings', {'tutorId': 'english', 'kind': 'regular', 'subject': 'Английский', 'start': start, 'durationMin': 60}, HTTP_IDEMPOTENCY_KEY='abc123')
+    first = olga.call('post', '/bookings', {'tutorId': 'ekaterina-morozova', 'kind': 'regular', 'subject': 'Английский язык', 'start': start, 'durationMin': 60}, HTTP_IDEMPOTENCY_KEY='abc123')
+    again = olga.call('post', '/bookings', {'tutorId': 'ekaterina-morozova', 'kind': 'regular', 'subject': 'Английский язык', 'start': start, 'durationMin': 60}, HTTP_IDEMPOTENCY_KEY='abc123')
     assert first.json()['id'] == again.json()['id']
     assert Lesson.objects.filter(idempotency_key='abc123').count() == 1
 
@@ -85,13 +85,13 @@ def test_paid_lesson_needs_a_card_and_declined_card_is_reported(olga):
 
 
 def test_free_intro_is_one_per_pair_and_uses_tutor_duration(olga):
-    tutor = olga.get_ok('/tutors/chemistry-biology')
+    tutor = olga.get_ok('/tutors/mikhail-orlov')
     assert tutor['introMinutes'] > 0
-    first = book(olga, free_slot(olga, 'chemistry-biology'), 'chemistry-biology', 'intro')
+    first = book(olga, free_slot(olga, 'mikhail-orlov'), 'mikhail-orlov', 'intro')
     assert first.status_code == 201
     lesson = first.json()
     assert lesson['payment'] == 'none' and lesson['price'] == 0 and lesson['durationMin'] == tutor['introMinutes']
-    again = book(olga, free_slot(olga, 'chemistry-biology', 4), 'chemistry-biology', 'intro')
+    again = book(olga, free_slot(olga, 'mikhail-orlov', 4), 'mikhail-orlov', 'intro')
     assert again.status_code == 409 and 'уже было' in again.json()['message']
     assert not PaymentRecord.objects.filter(lesson_id=lesson['id']).exists()
 
@@ -129,7 +129,7 @@ def test_access_to_foreign_lessons_is_closed(olga, anastasia):
     assert stranger.call('get', '/lessons/l-1').status_code == 404
     assert stranger.call('post', '/lessons/l-1/cancel', {'reason': 'x'}).status_code == 404
     other_tutor = Api()
-    other_tutor.login_as('anastasia@toprepet.ru')
+    other_tutor.login_as('ekaterina@toprepet.ru')
     assert other_tutor.call('get', '/lessons/l-3').status_code == 404  # урок к другому репетитору
 
 
@@ -197,7 +197,7 @@ def test_lists_students_and_tutors_and_lesson_scopes(olga, anastasia):
     assert [l['id'] for l in upcoming] == ['l-1', 'l-2', 'l-3']
     assert {l['id'] for l in past} == {'l-4', 'l-5', 'l-6', 'l-7'}
     assert anastasia.get_ok('/tutor/students')[0]['name'] == 'Ольга'
-    assert olga.get_ok('/me/tutors')[0]['name'] in ('Анастасия', 'Ерлан', 'Анна')
+    assert olga.get_ok('/me/tutors')[0]['name'] in ('Екатерина Морозова', 'Анна Соколова')
     assert olga.call('get', '/tutor/students').status_code == 403
 
 
@@ -205,7 +205,7 @@ def test_direct_booking_does_not_collect_or_charge_card(olga, anastasia, setting
     settings.DIRECT_LESSON_PAYMENTS = True
     start = free_slot(olga)
     before = PaymentRecord.objects.count()
-    response = olga.call('post', '/bookings', {'tutorId': 'english', 'kind': 'regular', 'subject': 'Английский', 'start': start, 'durationMin': 60})
+    response = olga.call('post', '/bookings', {'tutorId': 'ekaterina-morozova', 'kind': 'regular', 'subject': 'Английский язык', 'start': start, 'durationMin': 60})
     assert response.status_code == 201, response.content
     lesson = Lesson.objects.get(pk=response.json()['id'])
     assert lesson.payment == 'none'

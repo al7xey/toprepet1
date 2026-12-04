@@ -8,7 +8,7 @@ from conftest import Api
 def world(db):
     call_command('seed_demo', verbosity=0)
     clients = {}
-    for key, email in (('olga', 'olga@mail.ru'), ('tutor', 'anastasia@toprepet.ru')):
+    for key, email in (('olga', 'olga@mail.ru'), ('tutor', 'ekaterina@toprepet.ru')):
         clients[key] = Api()
         clients[key].login_as(email)
     return clients
@@ -17,7 +17,7 @@ def world(db):
 def test_each_side_sees_the_other_as_peer(world):
     olga, tutor = world['olga'], world['tutor']
     mine = olga.get_ok('/me/conversations')
-    assert mine[0]['peerName'] == 'Анастасия' and mine[0]['peerRole'] == 'tutor' and mine[0]['unread'] == 1
+    assert mine[0]['peerName'] == 'Екатерина Морозова' and mine[0]['peerRole'] == 'tutor' and mine[0]['unread'] == 1
     theirs = tutor.get_ok('/me/conversations')
     assert theirs[0]['peerName'] == 'Ольга' and theirs[0]['peerRole'] == 'student' and theirs[0]['peerPhoto'] is None
 
@@ -53,11 +53,11 @@ def test_foreign_dialogs_are_hidden(world):
 
 def test_open_conversation_is_idempotent_and_needs_a_published_tutor(world):
     olga = world['olga']
-    first = olga.post_ok('/conversations', {'tutorId': 'history'})
-    again = olga.post_ok('/conversations', {'tutorId': 'history'})
+    first = olga.post_ok('/conversations', {'tutorId': 'sofia-alekseeva'})
+    again = olga.post_ok('/conversations', {'tutorId': 'sofia-alekseeva'})
     assert first['id'] == again['id'] and first['peerRole'] == 'tutor'
     assert olga.call('post', '/conversations', {'tutorId': 'nope'}).status_code == 404
-    assert world['tutor'].call('post', '/conversations', {'tutorId': 'history'}).status_code == 403
+    assert world['tutor'].call('post', '/conversations', {'tutorId': 'sofia-alekseeva'}).status_code == 403
 
 
 def test_report_with_block_stops_the_dialog(world):

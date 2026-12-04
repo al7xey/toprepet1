@@ -51,7 +51,7 @@ class Command(BaseCommand):
                 model.objects.all().delete()
         now = timezone.now()
         student = User.objects.create_user('olga@mail.ru', 'demo', id='u-student', name='Ольга', role='student', email_verified=True, onboarded=True)
-        tutor_user = User.objects.create_user('anastasia@toprepet.ru', 'demo', id='u-tutor', name='Анастасия', role='tutor', email_verified=True, onboarded=True)
+        tutor_user = User.objects.create_user('ekaterina@toprepet.ru', 'demo', id='u-tutor', name='Екатерина Морозова', role='tutor', email_verified=True, onboarded=True)
         User.objects.create_user('admin@toprepet.ru', 'demo', id='u-admin', name='Поддержка', role='admin', email_verified=True, onboarded=True, is_staff=True)
         other = [User.objects.create_user('irina.demo@mail.ru', 'demo', id='u-other', name='Ирина', role='student', email_verified=True, onboarded=True),
                  User.objects.create_user('sergey.demo@mail.ru', 'demo', id='u-other2', name='Сергей', role='student', email_verified=True, onboarded=True)]
@@ -65,15 +65,15 @@ class Command(BaseCommand):
                 intro_minutes=item['introMinutes'], status='published', timezone=item['timezone'], week=DEFAULT_WEEK, sort_order=item['sortOrder'],
                 durations=[60],
             ))
-        anastasia = tutors[0]
+        anastasia = next(t for t in tutors if t.id == 'ekaterina-morozova')
         anastasia.user = tutor_user
         anastasia.save(update_fields=['user'])
-        for tutor in tutors[1:]:  # у остальных демо-репетиторов есть аккаунты без пароля: им приходят уведомления и сообщения
-            tutor.user = User.objects.create_user(f'{tutor.id}@demo.toprepet.ru', None, id=f'u-{tutor.id}', name=tutor.name, role='tutor', email_verified=True, onboarded=True)
+        for tutor in (t for t in tutors if t is not anastasia):  # у каждого тестового репетитора свой вход: <имя>@toprepet.ru, пароль demo
+            tutor.user = User.objects.create_user(f'{tutor.id.split("-")[0]}@toprepet.ru', 'demo', id=f'u-{tutor.id}', name=tutor.name, role='tutor', email_verified=True, onboarded=True)
             tutor.save(update_fields=['user'])
         TutorDocument.objects.create(id='d-1', tutor=anastasia, title='Диплом бакалавра', status='approved')
         TutorDocument.objects.create(id='d-2', tutor=anastasia, title='Сертификат Cambridge FCE', status='checking')
-        for tutor in tutors[1:]:  # у остальных демо-репетиторов проверен диплом: на анкете видна метка «Документы проверены»
+        for tutor in (t for t in tutors if t is not anastasia):  # у остальных проверен диплом: на анкете видна метка «Документы проверены»
             TutorDocument.objects.create(id=f'd-{tutor.id}', tutor=tutor, title='Диплом', status='approved')
 
         def lesson(pk, tutor, start, status, **extra):
@@ -124,7 +124,7 @@ class Command(BaseCommand):
         for pk, ago in (('r-1', 2 * DAY), ('r-2', DAY), ('r-3', 5 * HOUR)):
             set_time(StudyRequest, pk, created_at=now - ago)
         ervan = next((t for t in tutors if 'Математика' in t.subjects), tutors[0])
-        daria = next((t for t in tutors if t.id.startswith('physics')), tutors[1])
+        daria = next((t for t in tutors if t.id == 'alexander-kuznetsov'), tutors[1])
         for pk, tutor, text, ago in (('rr-1', ervan, 'Готовлю к ОГЭ третий год. Начнём с диагностики и составим план по геометрии.', 20 * HOUR),
                                      ('rr-2', daria, 'Могу два раза в неделю вечером. Разберём вторую часть на примерах прошлых лет.', 6 * HOUR)):
             RequestResponse.objects.create(id=pk, request_id='r-1', tutor=tutor, price=tutor.student_price, tutor_price=tutor.price, message=text, slots=[at(2, 18).isoformat(), at(4, 18).isoformat()])
@@ -139,4 +139,4 @@ class Command(BaseCommand):
         ):
             Notification.objects.create(id=pk, user=user, kind=kind, title=title, text=text, link=link, read=read)
             set_time(Notification, pk, at=now - ago)
-        self.stdout.write(self.style.SUCCESS('Демо-данные созданы: olga@mail.ru, anastasia@toprepet.ru, admin@toprepet.ru (пароль demo).'))
+        self.stdout.write(self.style.SUCCESS('Демо-данные созданы: olga@mail.ru (ученик), ekaterina@toprepet.ru и ещё 9 репетиторов <имя>@toprepet.ru, admin@toprepet.ru (пароль demo).'))

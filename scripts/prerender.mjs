@@ -328,9 +328,7 @@ const sitemapEntry = url => previousLastmod
   ? `  <url><loc>${url}</loc><lastmod>${lastmod[url].date}</lastmod></url>`
   : `  <url><loc>${url}</loc></url>`;
 
-const demoProfileRoutes = teacherCatalog.some((teacher) => teacher.id === 'grigory-demo')
-  ? ['/teachers/grigory-demo']
-  : [];
+const demoProfileRoutes = [];
 for (const route of [...routes, ...demoProfileRoutes]) {
   const appHtml = await render(route);
   trackLastmod(canonicalForRoute(route), appHtml, titles[route], descriptions[route]);

@@ -27,8 +27,8 @@ it('демоцены различаются, фильтр включает гр�
   expect(expected.length).toBeGreaterThan(1);
   expect(expected.length).toBeLessThan(all.length);
   const filter = { priceMin: expected[0].studentPrice, priceMax: expected.at(-1)!.studentPrice };
-  const ascending = (await api.listTutors({ ...filter, sort: 'price_asc' })).items;
-  const descending = (await api.listTutors({ ...filter, sort: 'price_desc' })).items;
+  const ascending = (await api.listTutors({ ...filter, sort: 'price_asc', limit: 100 })).items;
+  const descending = (await api.listTutors({ ...filter, sort: 'price_desc', limit: 100 })).items;
   expect(ascending.map(tutor => tutor.id)).toEqual(expected.map(tutor => tutor.id));
   expect(descending.map(tutor => tutor.id)).toEqual(expected.map(tutor => tutor.id).reverse());
 });
@@ -42,19 +42,19 @@ it('старое демо получает новые цены без сброс
     tutor.price = 1200;
     tutor.studentPrice = 1320;
   }
-  legacy.tutors.find((tutor: { id: string }) => tutor.id === 'english').price = 1700;
-  legacy.tutors.find((tutor: { id: string }) => tutor.id === 'english').studentPrice = 1870;
-  legacy.profiles.english.price = 1700;
-  legacy.profiles['russian-literature'] = { ...legacy.profiles.english, price: 1200 };
+  legacy.tutors.find((tutor: { id: string }) => tutor.id === 'ekaterina-morozova').price = 1700;
+  legacy.tutors.find((tutor: { id: string }) => tutor.id === 'ekaterina-morozova').studentPrice = 1870;
+  legacy.profiles['ekaterina-morozova'].price = 1700;
+  legacy.profiles['maria-lebedeva'] = { ...legacy.profiles['ekaterina-morozova'], price: 1200 };
   storage.set(key, JSON.stringify(legacy));
   const reloaded = await freshApi();
   expect((await reloaded.me())?.email).toBe('olga@mail.ru');
-  expect((await reloaded.getTutor('english')).price).toBe(1700);
-  expect((await reloaded.getTutor('russian-literature')).studentPrice).toBe(750);
+  expect((await reloaded.getTutor('ekaterina-morozova')).price).toBe(1700);
+  expect((await reloaded.getTutor('maria-lebedeva')).studentPrice).toBe(1400);
   const migrated = JSON.parse(storage.get(key)!);
   expect(migrated.demoPricesSeeded).toBe(true);
-  expect(migrated.profiles.english.price).toBe(1700);
-  expect(migrated.profiles['russian-literature'].price).toBe(750);
+  expect(migrated.profiles['ekaterina-morozova'].price).toBe(1700);
+  expect(migrated.profiles['maria-lebedeva'].price).toBe(1400);
   for (const field of ['users', 'lessons', 'messages', 'requests', 'responses']) {
     expect(migrated[field]).toEqual(legacy[field]);
   }

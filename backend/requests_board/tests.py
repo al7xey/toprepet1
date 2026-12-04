@@ -11,7 +11,7 @@ from requests_board.models import StudyRequest
 def world(db):
     call_command('seed_demo', verbosity=0)
     clients = {}
-    for key, email in (('olga', 'olga@mail.ru'), ('tutor', 'anastasia@toprepet.ru'), ('admin', 'admin@toprepet.ru')):
+    for key, email in (('olga', 'olga@mail.ru'), ('tutor', 'ekaterina@toprepet.ru'), ('admin', 'admin@toprepet.ru')):
         clients[key] = Api()
         clients[key].login_as(email)
     return clients
@@ -48,7 +48,7 @@ def test_tutor_responds_once_and_student_sees_price_with_fee(world):
     tutor, olga = world['tutor'], world['olga']
     body = {'price': 1600, 'message': 'Готова заниматься по вечерам, начнём с диагностики уровня.', 'slots': [(timezone.now() + timedelta(days=2)).isoformat()]}
     response = tutor.post_ok('/requests/r-3/responses', body, 201)
-    assert response['price'] == 1760 and response['tutorName'] == 'Анастасия'
+    assert response['price'] == 1760 and response['tutorName'] == 'Екатерина Морозова'
     assert tutor.call('post', '/requests/r-3/responses', body).status_code == 409
     assert tutor.call('post', '/requests/r-3/responses', {**body, 'price': 100}).status_code == 400
     assert tutor.call('post', '/requests/r-2/responses', {**body, 'message': 'Пишите в t.me/anastasia, там отвечу быстрее'}).status_code == 400
@@ -71,12 +71,12 @@ def test_expired_and_closed_requests_do_not_accept_responses(world):
 
 def test_booking_from_a_response_closes_the_request(world):
     olga = world['olga']
-    slots = olga.get_ok('/tutors/mathematics/slots', {'from': (timezone.now() + timedelta(hours=6)).isoformat(), 'days': 14})
+    slots = olga.get_ok('/tutors/anna-sokolova/slots', {'from': (timezone.now() + timedelta(hours=6)).isoformat(), 'days': 14})
     start = next(s['start'] for s in slots if s['available'])
-    lesson = olga.post_ok('/bookings', {'tutorId': 'mathematics', 'kind': 'regular', 'subject': 'Математика', 'start': start, 'durationMin': 60, 'requestId': 'r-1'}, 201)
+    lesson = olga.post_ok('/bookings', {'tutorId': 'anna-sokolova', 'kind': 'regular', 'subject': 'Математика', 'start': start, 'durationMin': 60, 'requestId': 'r-1'}, 201)
     assert olga.get_ok('/requests/r-1')['status'] == 'booked'
     statuses = {x['tutorId']: x['status'] for x in olga.get_ok('/requests/r-1/responses')}
-    assert statuses['mathematics'] == 'accepted' and [v for k, v in statuses.items() if k != 'mathematics'] == ['closed']
+    assert statuses['anna-sokolova'] == 'accepted' and [v for k, v in statuses.items() if k != 'anna-sokolova'] == ['closed']
     assert lesson['status'] == 'pending'
 
 

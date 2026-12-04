@@ -48,7 +48,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-По умолчанию сайт работает на моке API с данными в `localStorage`. Демо-аккаунты (пароль у всех `demo`): ученик `olga@mail.ru`, репетитор `anastasia@toprepet.ru`, администратор `admin@toprepet.ru`.
+По умолчанию сайт работает на моке API с данными в `localStorage`. Демо-аккаунты (пароль у всех `demo`): ученик `olga@mail.ru`, репетитор `ekaterina@toprepet.ru`, администратор `admin@toprepet.ru`.
 
 Чтобы открыть блог по адресу `http://127.0.0.1:5173/blog`, держите репозиторий `toprepet-blog` в соседней папке (`npm ci`) и запустите `pnpm dev:all`. Supabase нужен для существующих статей и входа в админку блога; переменные задаются в `../toprepet-blog/.env.local`.
 

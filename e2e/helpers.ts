@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 export const ACCOUNTS = {
   student: 'olga@mail.ru',
-  tutor: 'anastasia@toprepet.ru',
+  tutor: 'ekaterina@toprepet.ru',
   admin: 'admin@toprepet.ru',
 } as const;
 

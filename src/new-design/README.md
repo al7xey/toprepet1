@@ -28,7 +28,7 @@
 
 ## Демо-доступ (мок)
 
-`olga@mail.ru` — ученик, `anastasia@toprepet.ru` — репетитор, `admin@toprepet.ru` — администратор; пароль `demo`. Состояние мока хранится в `localStorage` (`toprepet-mock-v3`), сбросить — удалить этот ключ.
+`olga@mail.ru` — ученик, `ekaterina@toprepet.ru` — репетитор, `admin@toprepet.ru` — администратор; пароль `demo`. Состояние мока хранится в `localStorage` (`toprepet-mock-v3`), сбросить — удалить этот ключ.
 
 ## Подключение бэкенда
 
@@ -50,7 +50,7 @@
 - Tutor: `/tutor/reviews` (one reply per published review), `/tutor/disputes/:id`, `/tutor/notifications`; a new profile goes to moderation (`TutorStatus 'review'`), a returned one carries `moderationNote`.
 - Admin: `/admin/disputes` (refund or pay out), `/admin/cancellations`, `/admin/reviews`, `/admin/profiles` (`adminProfileQueue`, `adminModerateProfile`).
 - The mock writes notifications for the other party on every step (`note()` in `api/mock.ts`); the header bell refreshes on the `tr:notes` window event.
-- Demo data: lesson `l-4` can be reviewed, `l-7` finished three hours ago and can be disputed. Accounts: `olga@mail.ru`, `anastasia@toprepet.ru`, `admin@toprepet.ru`, password `demo`.
+- Demo data: lesson `l-4` can be reviewed, `l-7` finished three hours ago and can be disputed. Accounts: `olga@mail.ru`, `ekaterina@toprepet.ru`, `admin@toprepet.ru`, password `demo`.
 
 ## Backend
 

@@ -9,7 +9,7 @@ export function AuthCard({ children }: { children: ReactNode }) {
 
 export const DEMO_ACCOUNTS = [
   { label: 'Ученик', email: 'olga@mail.ru', icon: 'book', text: 'Уроки, заявки, чаты' },
-  { label: 'Репетитор', email: 'anastasia@toprepet.ru', icon: 'school', text: 'Расписание и отклики' },
+  { label: 'Репетитор', email: 'ekaterina@toprepet.ru', icon: 'school', text: 'Расписание и отклики' },
   { label: 'Админ', email: 'admin@toprepet.ru', icon: 'shield', text: 'Модерация анкет' },
 ];
 

@@ -18,7 +18,7 @@ def documents(db, settings, tmp_path):
     settings.PRIVATE_MEDIA_ROOT = tmp_path / 'private'
     call_command('seed_demo', verbosity=0)
     tutor = Api()
-    tutor.login_as('anastasia@toprepet.ru')
+    tutor.login_as('ekaterina@toprepet.ru')
     return tutor
 
 
@@ -41,7 +41,7 @@ def test_private_file_has_owner_admin_access_only(documents, settings):
     stranger.login_as('olga@mail.ru')
     assert stranger.call('get', path).status_code == 404
     foreign_tutor = Api()
-    foreign_tutor.force_login(User.objects.get(email='mathematics@demo.toprepet.ru'))
+    foreign_tutor.force_login(User.objects.get(email='anna@toprepet.ru'))
     assert foreign_tutor.call('get', path).status_code == 404
     for client in [documents, stranger]:
         if client is stranger:
@@ -109,7 +109,7 @@ def test_owner_deletion_is_private_and_cleans_file_after_commit(documents, djang
     doc = TutorDocument.objects.get(pk=doc_id)
     filename = Path(doc.file.path)
     stranger = Api()
-    stranger.force_login(User.objects.get(email='mathematics@demo.toprepet.ru'))
+    stranger.force_login(User.objects.get(email='anna@toprepet.ru'))
     assert stranger.call('delete', '/tutor/documents/' + doc_id).status_code == 404
     assert Api().call('delete', '/tutor/documents/' + doc_id).status_code == 401
     with django_capture_on_commit_callbacks(execute=True):
@@ -133,15 +133,15 @@ def test_deleting_shared_legacy_path_keeps_other_document_file(documents, django
 
 
 def test_deletion_releases_quota_and_revokes_last_verification(documents):
-    tutor = User.objects.get(email='anastasia@toprepet.ru').tutor
+    tutor = User.objects.get(email='ekaterina@toprepet.ru').tutor
     tutor.documents.all().delete()
     docs = [TutorDocument(tutor=tutor, title='Old', status='approved') for _ in range(20)]
     TutorDocument.objects.bulk_create(docs)
     assert upload(documents).status_code == 409
-    assert Api().get_ok('/tutors/english')['documentsVerified']
+    assert Api().get_ok('/tutors/ekaterina-morozova')['documentsVerified']
     for doc in docs:
         documents.call('delete', '/tutor/documents/' + doc.pk, status=204)
-    assert not Api().get_ok('/tutors/english')['documentsVerified']
+    assert not Api().get_ok('/tutors/ekaterina-morozova')['documentsVerified']
     assert upload(documents).status_code == 201
 
 
