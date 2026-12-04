@@ -29,7 +29,7 @@
 .tr .p-home-journey-art {
   display: block;
   width: 100%;
-  max-width: 1080px;
+  max-width: 520px;
   height: auto;
   margin-inline: auto;
 }
@@ -45,6 +45,7 @@
 .tr .p-home-journey-steps h3 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.4; }
 .tr .p-home-journey-steps p { margin: 0; color: var(--muted); line-height: 1.6; }
 @media (max-width: 760px) {
+  .tr .p-home-journey-art { max-width: 280px; }
   .tr .p-home-journey-steps { grid-template-columns: 1fr; gap: 24px; }
   .tr .p-home-journey-steps > li { gap: 8px; }
   .tr .p-home-journey-steps h3 { font-size: 18px; }
@@ -71,6 +72,7 @@
 /* Landing content needs more separation than account forms. */
 .tr.tr .trh-main:has(> .trh-hero) { row-gap: 48px; }
 .tr.tr .trh-main:has(> .trh-hero) > .trh-sec { row-gap: 24px; }
+.tr.tr .trh-main > .trh-sec.p-home-steps { row-gap: 16px; }
 .tr.tr .p-home-trust-copy { gap: 20px; }
 @media (max-width: 760px) {
   .tr.tr .trh-main:has(> .trh-hero) { row-gap: 40px; }
