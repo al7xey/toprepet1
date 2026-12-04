@@ -206,52 +206,20 @@
 
 /* ---------- Home page, desktop ---------- */
 @media (min-width: 761px) {
-  /* «Познакомьтесь до первого занятия»: цепочка из трёх шагов со связующей линией. */
-  .tr.tr .trh-intro-road { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; position: relative; margin: 4px 0 8px; }
-  .tr.tr .trh-intro-road .p-home-intro-step { position: relative; align-items: flex-start; gap: 16px; }
-  .tr.tr .trh-intro-road .p-home-intro-step:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    top: 26px;
-    left: 68px;
-    right: -20px;
-    border-top: 2px dashed var(--line);
-  }
+  /* «Познакомьтесь до первого занятия»: вертикальный список, который идёт «змейкой». */
+  .tr.tr .trh-snake { position: relative; width: min(100%, 560px); }
+  .tr.tr .trh-snake-line { position: absolute; left: 0; top: 0; width: 240px; height: 240px; color: var(--line); pointer-events: none; }
+  .tr.tr .trh-snake .trh-intro-road { position: relative; display: grid; grid-auto-rows: 88px; gap: 16px; margin: 0; padding: 0; list-style: none; }
+  .tr.tr .trh-intro-road .p-home-intro-step { align-items: flex-start; gap: 16px; }
+  .tr.tr .trh-intro-road .p-home-intro-step:nth-child(2) { margin-left: 120px; }
   .tr.tr .trh-intro-road .ic-sq { flex: none; width: 52px; height: 52px; border-radius: 18px; position: relative; z-index: 1; }
   .tr.tr .trh-intro-road .p-home-intro-step[data-tone="accent"] .ic-sq { background: var(--accent-soft); --icon-ink: var(--accent); color: var(--accent); }
-  .tr.tr .trh-intro-road .p-home-intro-step[data-tone="ink"] .ic-sq { background: rgb(32 40 56 / 8%); --icon-ink: var(--ink); color: var(--ink); }
+  .tr.tr .trh-intro-road .p-home-intro-step[data-tone="ink"] .ic-sq { background: #eceef1; --icon-ink: var(--ink); color: var(--ink); }
   .tr.tr .trh-intro-road .p-home-intro-step[data-tone="ok"] .ic-sq { background: var(--ok-soft); --icon-ink: var(--ok); color: var(--ok); }
 
-  /* «Расскажите, какая помощь нужна»: текст слева, рисунок справа. */
-  .tr.tr .p-home-request {
-    grid-template-columns: minmax(0, 1fr) minmax(0, .8fr);
-    grid-template-areas: 'head art' 'text art' 'btn art';
-    grid-template-rows: auto auto 1fr;
-    justify-items: start;
-    align-items: start;
-    column-gap: 48px;
-    row-gap: 16px;
-    padding: 40px 48px;
-    text-align: left;
-  }
-  .tr.tr .p-home-request > .sec-h { grid-area: head; justify-content: flex-start; }
-  .tr.tr.tr .p-home-request > p { grid-area: text; justify-self: start; max-width: 44ch; margin: 0; }
-  .tr.tr.tr .p-home-request > .btn { grid-area: btn; justify-self: start; align-self: start; }
-  .tr.tr .trh-request-art { grid-area: art; align-self: center; justify-self: center; width: min(100%, 380px); height: auto; }
-
-  /* «Вы репетитор?»: рисунок, заголовок и кнопка справа. */
-  .tr.tr .trh-recruit {
-    grid-template-columns: 180px minmax(0, 1fr) auto;
-    grid-template-areas: 'art head btn';
-    align-items: center;
-    column-gap: 32px;
-    padding: 24px 36px 24px 24px;
-    border-radius: var(--r-card);
-    background: #fdece3;
-  }
-  .tr.tr .trh-recruit > .sec-h { grid-area: head; }
-  .tr.tr .trh-recruit-art { grid-area: art; width: 180px; height: auto; }
-  .tr.tr .trh-recruit > .btn { grid-area: btn; width: auto; justify-self: end; }
+  /* «Расскажите, какая помощь нужна» и «Вы репетитор?» — прежний вид без картинок. */
+  .tr.tr .trh-recruit { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 32px; padding: 28px 36px; border-radius: var(--r-card); background: #fdece3; }
+  .tr.tr .trh-recruit > .btn { width: auto; justify-self: end; }
 }
 
 @media (min-width: 761px) {
@@ -259,7 +227,10 @@
   .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .tr.tr .trh-public-nav > .hdr > :is(.trh-hsearch, .trh-hsearch-gap) { grid-column: 2; grid-row: 1; justify-self: center; width: min(400px, 100%); }
   /* Поле как поиск каталога: белое, серая обводка. */
-  .tr.tr.tr .trh-hsearch .search { min-height: 44px; height: 44px; margin: 0; padding: 0 14px; background: var(--lg-button, #fff); border: 1px solid var(--line); box-shadow: none; }
+  .tr.tr.tr .trh-hsearch .search { min-height: 48px; height: 48px; margin: 0; padding: 0 5px 0 16px; background: var(--lg-button, #fff); border: 1px solid var(--line); box-shadow: none; }
+  .tr.tr.tr .trh-hsearch .search .btn { min-height: 38px; height: 38px; padding: 0 18px; }
+  /* Крестик очистки: серый круг с одинаковым отступом со всех сторон. */
+  .tr.tr.tr .search .trk-search-clear { flex: 0 0 28px; width: 28px; height: 28px; margin: 0 8px; }
   .tr.tr.tr .trh-hsearch .search:focus-within { border-color: var(--accent); }
   .tr.tr.tr .trh-hsearch .search input { font-size: 15px; }
 
@@ -273,52 +244,10 @@
   .tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter):not(:disabled):hover { scale: 1.012; }
   .tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter):not(:disabled):active { scale: .985; }
 
-  /* ---------- Карточка преподавателя: горизонтальная, цена справа ---------- */
-  .tr.tr .trh-sec > .tcg.trh-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .tr.tr .tc.s.tutor-card {
-    grid-template-columns: 112px minmax(0, 1fr) auto;
-    grid-template-areas: 'photo info price' 'photo desc price' 'photo facts price';
-    align-items: start;
-    gap: 8px 24px;
-    min-height: 0;
-    padding: 20px 24px 20px 20px;
-    border-radius: 32px;
-  }
-  .tr.tr .tutor-card .tutor-card-photo { grid-area: photo; width: 112px; border-radius: 26px; }
-  .tr.tr .tutor-card-info { grid-area: info; }
-  .tr.tr .tutor-card .trh-tutor-name { order: 2; margin-top: 4px; font-size: 16px; font-weight: 650; }
-  .tr.tr .tutor-card-description { grid-area: desc; grid-column: auto; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 15px; }
-  .tr.tr .tutor-card-facts { grid-area: facts; grid-column: auto; gap: 8px; margin-top: 4px; }
-  .tr.tr :is(.tutor-card-detail, .tutor-card-intro) { padding: 5px 12px; font-size: 13px; font-weight: 600; }
-  .tr.tr .tutor-card-detail { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
-  .tr.tr .tutor-card-footer {
-    grid-area: price;
-    grid-column: auto;
-    display: grid;
-    grid-template-columns: none;
-    justify-items: end;
-    align-self: stretch;
-    align-content: space-between;
-    gap: 10px;
-    min-width: 132px;
-    padding-left: 22px;
-    border-left: 1px solid var(--line);
-  }
-  .tr.tr .tutor-card .trh-price { order: -1; justify-items: end; padding: 0; background: transparent; font-size: 24px; font-weight: 750; letter-spacing: -.02em; }
-  .tr.tr .tutor-card .trh-price > span { font-size: 13px; }
-  .tr.tr .tutor-card .trh-card-reviews { justify-items: end; padding: 0; background: transparent; }
-  .tr.tr .tutor-card--compact { grid-template-columns: 64px minmax(0, 1fr); grid-template-areas: 'photo info' 'photo price'; }
-  .tr.tr .tutor-card--compact .tutor-card-photo { width: 64px; border-radius: 20px; }
-  .tr.tr .tutor-card--compact .tutor-card-footer { border: 0; padding: 0; justify-items: start; min-width: 0; }
-
   /* ---------- Окно фильтров: компактная карточка по центру ---------- */
   .tr.tr .trh-fpage[open] { height: auto; max-height: min(760px, calc(100vh - 64px)); }
   .tr.tr .trh-fpage .trh-fpage-body { flex: 0 1 auto; }
 }
-
-/* ---------- Предметы в карточке — отдельные окошки на всех экранах ---------- */
-.tr.tr .tutor-card-subject-tag { background: #fff; box-shadow: inset 0 0 0 1px var(--line); padding: 4px 12px; font-size: 14px; font-weight: 700; }
-.tr.tr .tutor-card-subject-tag + .tutor-card-subject-tag::before { content: none; }
 
 /* ---------- Календарь: выбранный день мягко «щёлкает» (Jelly slider / Tab pill) ---------- */
 @media (prefers-reduced-motion: no-preference) {

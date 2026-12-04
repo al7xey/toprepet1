@@ -47,6 +47,10 @@ export default function HomePage() {
       </Section>
 
       <Section title="Познакомьтесь до первого занятия" className="trh-intro" reveal={false}>
+        <div className="trh-snake">
+          <svg className="trh-dk-only trh-snake-line" viewBox="0 0 240 240" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <path d="M26 26 C 26 86, 146 70, 146 130 C 146 190, 26 174, 26 234" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="5 6" strokeLinecap="round" />
+          </svg>
         <ol className="g16 trh-intro-road">
           {([['target', 'Определим цель', 'Разберёмся, с чем нужна помощь.', 'accent'], ['cal', 'Согласуем формат', 'Обсудим график и удобный темп.', 'ink'], ['route', 'Составим план', 'Определим, с чего начать занятия.', 'ok']] as const).map(([icon, title, text, tone]) => (
             <li key={title} className="fr p-home-intro-step" data-tone={tone}>
@@ -55,6 +59,7 @@ export default function HomePage() {
             </li>
           ))}
         </ol>
+        </div>
         <Button to="/teachers?intro=1" size="lg" block>Бесплатное знакомство</Button>
       </Section>
 
@@ -80,7 +85,6 @@ export default function HomePage() {
         <Section title="Расскажите, какая помощь нужна" className="p-home-request">
           <p>Подходящие репетиторы откликнутся на вашу заявку и предложат время и стоимость занятий.</p>
           <Button to="/me/requests/new" size="lg">Создать заявку</Button>
-          <img className="trh-dk-only trh-request-art" src={publicAssetPath('/images/request-offers.svg')} alt="" width={520} height={400} loading="lazy" decoding="async" />
         </Section>
       )}
 
@@ -89,7 +93,6 @@ export default function HomePage() {
       </Section>
 
       <Section title="Вы репетитор? Найдём для вас учеников" className="trh-recruit" reveal>
-        <img className="trh-dk-only trh-recruit-art" src={publicAssetPath('/images/recruit-tutor.svg')} alt="" width={360} height={260} loading="lazy" decoding="async" />
         <Button to="/for-repetitor/" size="lg" block>Стать топ-репетом</Button>
       </Section>
     </PublicLayout>

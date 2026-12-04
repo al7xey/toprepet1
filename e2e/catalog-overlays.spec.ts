@@ -167,7 +167,6 @@ test('быстрые фильтры открывают свои разделы, 
   await expect(card.locator('.rt .i path')).toHaveCSS('fill', 'rgb(242, 106, 46)');
   await expect(card.locator('.tutor-card-review-label')).toHaveText('1 отзыв');
   await expect(card.locator('.tutor-card-subject-tag')).toHaveText(['Английский', 'История']);
-  await expect(card.locator('.tutor-card-detail')).toHaveText('Опыт 3–5 лет');
   await expect(card.locator('.tutor-card-intro')).toHaveText('Бесплатное знакомство');
   await expect(card.locator('.trh-price')).toHaveText('1 320 ₽ за 60 мин');
   const [photo, subject, name] = await Promise.all(

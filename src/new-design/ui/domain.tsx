@@ -34,11 +34,12 @@ export function TutorCard({ tutor, priority, compact = false }: { priority?: boo
   const description = tutorCardDescription(tutor);
   const { imageRef, failed, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
 
+  // Простая белая карточка: фото, предметы окошками, имя, описание, внизу рейтинг и цена.
   return (
     <Link state={back ? { back } : undefined} className={`tc s tutor-card${compact ? ' tutor-card--compact' : ''}`} to={`/teachers/${tutor.id}/`} style={style} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
         {tutor.photo && !failed ? (
-          <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="84px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
+          <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 112px, 80px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
         ) : <Icon name="user" size={24} />}
       </span>
       <span className="tutor-card-info">
@@ -46,20 +47,11 @@ export function TutorCard({ tutor, priority, compact = false }: { priority?: boo
         <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
       </span>
       {!compact && description && <span className="tutor-card-description">{description}</span>}
-      {!compact && (tutor.experience || tutor.introMinutes > 0) && (
-        <span className="tutor-card-facts">
-          {tutor.experience && <span className="tutor-card-detail">Опыт {tutor.experience.toLocaleLowerCase('ru-RU')}</span>}
-          {tutor.introMinutes > 0 && <span className="tutor-card-intro"><Icon name="gift" size={14} />Бесплатное знакомство</span>}
-        </span>
-      )}
+      {!compact && tutor.introMinutes > 0 && <span className="tutor-card-facts"><span className="tutor-card-intro"><Icon name="gift" size={14} />Бесплатное знакомство</span></span>}
       <span className="tutor-card-footer">
         <span className="trh-card-reviews">
           {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={13} />{rating}</span>}
-          <span className="tutor-card-review-label">
-            {tutor.reviewsCount > 0
-              ? `${tutor.reviewsCount.toLocaleString('ru-RU')} ${plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}`
-              : 'Пока нет отзывов'}
-          </span>
+          <span className="tutor-card-review-label">{tutor.reviewsCount > 0 ? `${tutor.reviewsCount.toLocaleString('ru-RU')} ${plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}` : 'Пока нет отзывов'}</span>
         </span>
         {!compact && <span className="trh-price">{rub(tutor.studentPrice)} <span>за {LESSON_MINUTES} мин</span></span>}
       </span>
