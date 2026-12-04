@@ -74,6 +74,31 @@
   .tr .trh-hsearch, .tr .trh-hsearch-gap, .tr .trh-dk-only { display: none !important; }
 }
 
+/* ---------- Tutor profile, desktop ---------- */
+@media (min-width: 761px) {
+  /* «Назад» слева, «Поделиться» справа — не рядом. */
+  .tr.tr .trh-pf-backwrap { justify-content: space-between; }
+  .tr.tr .trh-pf-top .trh-pf-photo { border-radius: 36px; overflow: hidden; }
+  .tr.tr .trh-pf-top .trh-pf-photo img { transition: scale .6s var(--dk-ease); }
+  .tr.tr .trh-pf-top .trh-pf-photo:hover img { scale: 1.03; }
+  /* Кнопки записи не растягиваются на всю ширину экрана. */
+  .tr.tr.tr .trh-pf-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .tr.tr.tr .trh-pf-actions > .btn { flex: 0 1 auto; width: auto; }
+}
+@media (761px <= width <= 1080px) {
+  .tr.tr .trh-pf-details > .trh-pf-scheduling {
+    max-width: 640px;
+    padding: 24px;
+    border-radius: 32px;
+    box-shadow: inset 0 0 0 1.5px var(--line);
+  }
+}
+@media (min-width: 1081px) {
+  /* В липкой колонке кнопки идут столбиком одинаковой ширины. */
+  .tr.tr.tr .trh-pf-details > .trh-pf-scheduling .trh-pf-actions { display: grid; }
+  .tr.tr.tr .trh-pf-details > .trh-pf-scheduling .trh-pf-actions > .btn { width: 100%; }
+}
+
 /* ---------- Home page, desktop ---------- */
 @media (min-width: 761px) {
   /* How it works: four cards in a row with a connecting line */
