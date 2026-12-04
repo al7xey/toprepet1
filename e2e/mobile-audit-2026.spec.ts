@@ -37,29 +37,15 @@ test('старое уведомление репетитора ведёт к р�
   await expect(page.getByRole('tab', { name: 'Новые заявки' })).toBeVisible();
 });
 
-test('неверный код не подтверждает почту, правильный открывает онбординг', async ({ page }) => {
+test('регистрация без кода из письма сразу открывает онбординг', async ({ page }) => {
   await page.goto('/signup');
-  await page.getByLabel('Имя', { exact: true }).fill('Проверка кода');
+  await page.getByLabel('Имя', { exact: true }).fill('Проверка входа');
   await page.getByLabel('Почта', { exact: true }).fill('code-test@example.invalid');
   await page.getByLabel('Пароль', { exact: true }).fill('Strong-local-test-42!');
+  await page.getByLabel('Повторите пароль', { exact: true }).fill('Strong-local-test-42!');
   await page.getByText(/Принимаю/).click();
   await page.getByRole('button', { name: 'Создать аккаунт', exact: true }).click();
-  await expect(page).toHaveURL(/verify-email/);
-  await page.goto('/me/account');
-  await expect(page).toHaveURL(/verify-email\?next=/);
-  const submit = page.getByRole('button', { name: 'Подтвердить почту', exact: true });
-  await expect(submit).toBeDisabled();
-  await page.getByLabel('Код из письма', { exact: true }).fill('000000');
-  await submit.click();
-  await expect(page.getByRole('alert')).toBeVisible();
-  await expect(page).toHaveURL(/verify-email/);
-  await page.getByLabel('Код из письма', { exact: true }).fill('123 456');
-  await expect(page.getByLabel('Код из письма', { exact: true })).toHaveValue('123456');
-  await submit.click();
   await expect(page).toHaveURL(/\/onboarding/);
-  const next = page.getByRole('button', { name: 'Дальше', exact: true });
-  await next.click();
-  await next.click();
-  await page.getByRole('button', { name: 'Готово', exact: true }).click();
-  await expect(page).toHaveURL(/\/me\/account$/);
+  await page.goto('/verify-email');
+  await expect(page).not.toHaveURL(/verify-email/);
 });

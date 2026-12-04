@@ -7,12 +7,11 @@ test.describe('репетитор и администратор', () => {
     await page.getByText('Хочу преподавать').click();
     await page.locator('input:not([type]), input[autocomplete=name]').first().fill('Ирина Тестова');
     await page.locator('input[type=email]').fill('irina.tutor@mail.ru');
-    await page.locator('input[type=password]').fill('Strong-local-test-42!');
+    await page.getByLabel('Пароль', { exact: true }).fill('Strong-local-test-42!');
+    await page.getByLabel('Повторите пароль', { exact: true }).fill('Strong-local-test-42!');
     await page.getByText(/Принимаю/).click();
     await page.getByRole('button', { name: 'Создать аккаунт' }).click();
-    await expect(page).toHaveURL(/verify-email/);
-    await page.getByLabel('Код из письма', { exact: true }).fill('123456');
-    await page.getByRole('button', { name: /Подтвердить почту/ }).click();
+    // Подтверждение почты отключено: новый репетитор сразу попадает в анкету.
     await expect(page).toHaveURL(/\/tutor\/profile\/edit/);
 
     // шаг 1: пустые поля не пропускают дальше

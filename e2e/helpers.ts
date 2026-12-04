@@ -12,7 +12,7 @@ export async function login(page: Page, role: keyof typeof ACCOUNTS | string) {
   await page.goto('/login');
   await page.locator('input[type=email]').fill(email);
   await page.locator('input[type=password]').fill('demo');
-  await page.locator('button[type=submit]').click();
+  await page.locator('main button[type=submit]').click();
   await expect(page).not.toHaveURL(/\/login/);
 }
 

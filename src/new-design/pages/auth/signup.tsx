@@ -6,9 +6,9 @@ import { useMutation } from '../../api/hooks';
 import type { Role } from '../../api/types';
 import { homeFor, useSession } from '../../api/session';
 import { AuthLayout } from '../../layout/layouts';
-import { safeNext } from '../../lib/safeNext';
 import { Button, Tabs, Checkbox, FormError, PageHeader, PasswordField, TextField } from '../../ui';
 import { AuthCard, emailValid } from './shared';
+import { afterVerify } from './verify';
 
 type SignupRole = Exclude<Role, 'admin'>;
 
@@ -43,8 +43,8 @@ export default function SignupPage() {
     const created = await signup.run({ role, name: name.trim(), email: email.trim(), password });
     if (created) {
       trackGoal('signup_submit', { role }); setUser(created);
-      const next = safeNext(params.get('next'), '');
-      void navigate(next || homeFor(created.role), { replace: true });
+      // Без подтверждения почты: сразу онбординг ученика или анкета репетитора.
+      void navigate(afterVerify(created, params.get('next')), { replace: true });
     }
   };
 

@@ -144,10 +144,10 @@ test.describe('ученик', () => {
     await expect(page).toHaveURL(/\/login/);
     await page.locator('input[type=email]').fill('olga@mail.ru');
     await page.locator('input[type=password]').fill('wrong-pass-1');
-    await page.locator('button[type=submit]').click();
+    await page.locator('main button[type=submit]').click();
     await expect(page.getByText(/Неверн/)).toBeVisible();
     await page.locator('input[type=password]').fill('new-password-1');
-    await page.locator('button[type=submit]').click();
+    await page.locator('main button[type=submit]').click();
     await expect(page).not.toHaveURL(/\/login/);
   });
 

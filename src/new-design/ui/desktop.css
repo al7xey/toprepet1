@@ -72,6 +72,8 @@
 /* Header search replaces the desktop menu; phones keep the burger menu. */
 @media (max-width: 760px) {
   .tr .trh-hsearch, .tr .trh-hsearch-gap, .tr .trh-dk-only { display: none !important; }
+  /* На телефоне поиск каталога остаётся как был: без кнопки «Найти». */
+  .tr.tr .trh-catalog-search .search > .btn { display: none; }
 }
 
 /* ---------- Chat: quotes without the orange strip, forwards show the author ---------- */
