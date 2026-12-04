@@ -99,8 +99,34 @@ test.describe('ученик', () => {
     await expect(sheet).toBeVisible();
     await page.waitForTimeout(800);
     await expect(sheet).toBeVisible();
-    await sheet.getByRole('button', { name: 'Закрыть', exact: true }).click();
+    await page.keyboard.press('Escape');
     await expect(sheet).toHaveCount(0);
+  });
+
+  test('чат: обводка ответа, пересылка и иконка вместо служебного символа', async ({ page }) => {
+    await login(page, 'student');
+    await page.goto('/me/chats/c-1', { waitUntil: 'networkidle' });
+    await page.locator('.tg-msg.out').last().click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Ответить', exact: true }).click();
+    await expect(page.locator('.tg-compose')).toHaveCSS('border-top-style', 'solid');
+    await expect(page.locator('.tg-reply .i-reply')).toBeVisible();
+    await page.getByLabel('Сообщение', { exact: true }).fill('Проверка ответа и пересылки');
+    await page.getByRole('button', { name: 'Отправить', exact: true }).click();
+    const sent = page.locator('.tg-msg.out').last();
+    await expect(sent).toContainText('Проверка ответа и пересылки');
+    await expect(sent.locator('.tg-quote')).toHaveCSS('border-top-style', 'solid');
+    await sent.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Переслать', exact: true }).click();
+    const forward = page.getByRole('dialog', { name: 'Переслать сообщение', exact: true });
+    await forward.locator('.tg-forward-targets button').last().click();
+    await forward.getByRole('button', { name: 'Переслать', exact: true }).click();
+    await expect(forward).toHaveCount(0);
+    await page.goto('/me/chats/c-2', { waitUntil: 'networkidle' });
+    await expect(page.locator('.tg-msg.out').last().locator('.tg-forwarded')).toContainText('Ольга');
+    await expect(page.locator('.tg-msg.out').last()).toContainText('Проверка ответа и пересылки');
+    await page.goto('/me/chats', { waitUntil: 'networkidle' });
+    await expect(page.locator('.tg-last-message').first().locator('.i-forward')).toBeVisible();
+    await expect(page.locator('.tg-last-message').first()).not.toContainText('⇢');
   });
 
   test('сброс пароля: письмо → новый пароль → вход', async ({ page }) => {

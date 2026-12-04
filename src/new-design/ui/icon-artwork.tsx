@@ -68,6 +68,8 @@ export const iconArtwork: Record<string, ReactNode> = {
   'bold': <><g fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h7a4.5 4.5 0 0 1 0 9H6Zm0 9h8a4.5 4.5 0 0 1 0 9H6Z" /></g></>,
   'italic': <><g fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10 3h9M5 21h9M15 3 9 21" /></g></>,
   'strikethrough': <><g fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 5q-2-3-5-2-5 1-4 5 .5 2 4 3M8 18q2 4 6 3 4-1 3-5M3 12h18" /></g></>,
+  'reply': <path d="M10 5 3 11l7 6v-4c5 0 8 2 11 6-1-8-4-10-11-10V5Z" />,
+  'forward': <path d="m14 5 7 6-7 6v-4c-5 0-8 2-11 6C4 11 7 9 14 9V5Z" />,
   'quote': <><g fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h6v7H4q0 5 4 7M14 5h6v7h-6q0 5 4 7" /></g></>,
   'table': <><g fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3h18v18H3ZM3 9h18M3 15h18M9 3v18M15 3v18" /></g></>,
   'image-plus': <><g fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12v8H3V4h10M3 16l5-5 5 5 3-3 4 4" /><path d="M19 2v7M15.5 5.5h7" stroke="var(--icon-ink,#202020)" fill="none" /><circle cx="8" cy="8" r="1" /></g></>,

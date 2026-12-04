@@ -1369,3 +1369,27 @@
 .tr .tg-menu.tg-menu-sheet { position: static; min-width: 0; width: 100%; padding: 0; border-radius: 20px; box-shadow: none; animation: none; }
 .tr .tg-menu-sheet button { width: 100%; min-height: 48px; border-radius: 18px; }
 @media (hover: none) { .tr .tg-msg, .tr .tg-msg * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+
+/* Reply and keyboard positioning share the same neutral composer surface. */
+.tr.tr .tg-compose { bottom: var(--chat-keyboard-inset, 0px); }
+.tr.tr .tg-thread { padding-bottom: calc(var(--chat-composer-height, 76px) + var(--chat-keyboard-inset, 0px) + 12px); }
+.tr.tr .tg-main.keyboard-open .tg-compose { padding-bottom: 6px !important; }
+.tr.tr .tg-compose.replying { inset-inline: 10px; width: calc(100% - 20px); bottom: calc(var(--chat-keyboard-inset, 0px) + 10px + env(safe-area-inset-bottom, 0px)); padding: 6px !important; border: 1px solid var(--line); border-radius: 28px; background: #fff; gap: 4px; }
+.tr.tr .tg-main.keyboard-open .tg-compose.replying { bottom: calc(var(--chat-keyboard-inset, 0px) + 6px); }
+.tr.tr .tg-compose.replying .tg-compose-row { border: 0; padding: 0; }
+.tr.tr .tg-reply { background: #f3f4f6; border: 1px solid var(--line); box-shadow: none; padding: 8px 8px 8px 12px; border-radius: 20px; animation: none; }
+.tr .tg-reply > span { border-inline-start: 2px solid var(--accent); padding-inline-start: 10px; }
+.tr.tr .tg-quote { border: 1px solid var(--line); border-inline-start: 3px solid var(--accent); border-radius: 12px; background: rgb(255 255 255 / 65%); padding: 6px 10px; white-space: normal; }
+.tr .tg-forwarded { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+.tr .tg-forwarded .i, .tr .tg-last-message .i { width: 16px; height: 16px; flex-shrink: 0; }
+.tr .tg-last-message { display: flex; align-items: center; gap: 5px; }
+.tr .tg-receipt { display: inline-flex; align-items: center; }
+.tr .tg-forward-targets { display: grid; gap: 6px; }
+.tr .tg-forward-targets button { display: grid; grid-template-columns: 40px minmax(0, 1fr) 22px; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 22px; color: var(--ink); background: #fff; text-align: left; font: inherit; cursor: pointer; }
+.tr .tg-forward-targets button:is(.on,:hover) { background: #f3f4f6; }
+.tr .trk-modal.tg-actions-modal .trk-modal-head, .tr .trk-modal.tg-actions-modal .trk-grab { display: none; }
+.tr .trk-modal.tg-actions-modal .trk-modal-body { padding: 12px; gap: 8px; }
+@media (max-width: 760px) {
+  .tr.tr .trk-modal.tg-actions-modal { align-self: center; justify-self: center; width: min(320px, calc(100vw - 32px)); max-width: 320px !important; padding: 0; border-radius: 28px; max-height: calc(100dvh - 32px); margin: 0; }
+  .tr .trk-modal-root:has(.tg-actions-modal) .trk-scrim { backdrop-filter: blur(6px); }
+}

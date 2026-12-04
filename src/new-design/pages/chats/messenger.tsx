@@ -23,10 +23,18 @@ function presenceLabel(c: Conversation) {
 }
 const REPLY = '↩ ';
 /** Ответ хранится в тексте первой строкой: «↩ Имя: цитата». */
-function splitReply(text: string) {
-  if (!text.startsWith(REPLY)) return { quote: null, body: text };
+const FORWARD = '⇢ ';
+function splitReply(value: string) {
+  const text = value.replace(/^↩\uFE0F? /, REPLY);
+  const kind = text.startsWith(REPLY) ? 'quote' : text.startsWith(FORWARD) ? 'forwarded' : null;
+  if (!kind) return { quote: null, forwarded: null, body: text };
   const cut = text.indexOf('\n');
-  return cut < 0 ? { quote: text.slice(REPLY.length), body: '' } : { quote: text.slice(REPLY.length, cut), body: text.slice(cut + 1) };
+  const header = text.slice(2, cut < 0 ? undefined : cut);
+  return { quote: kind === 'quote' ? header : null, forwarded: kind === 'forwarded' ? header : null, body: cut < 0 ? '' : text.slice(cut + 1) };
+}
+function MessagePreview({ text }: { text: string }) {
+  const { quote, forwarded, body } = splitReply(text);
+  return <>{(quote || forwarded) && <Icon name={quote ? 'reply' : 'forward'} />}{body || (forwarded ? 'Пересланное сообщение' : quote ? 'Ответ на сообщение' : 'Диалог пока пуст')}</>;
 }
 const dayKey = (iso: string) => new Date(iso).toDateString();
 function dayLabel(iso: string) {
@@ -85,7 +93,7 @@ export function Messenger({ role }: { role: Side }) {
                 <span className="tg-row-link">
                   <span className="tg-row-text">
                     <b>{c.peerName}</b>
-                    <span>{c.lastMessage || 'Диалог пока пуст'}</span>
+                    <span className="tg-last-message"><MessagePreview text={c.lastMessage || ''} /></span>
                   </span>
                   {c.updatedAt && <time className="tg-row-time" dateTime={c.updatedAt}>{rowTime(c.updatedAt)}</time>}
                   {c.unread > 0 && <UnreadDot label="Непрочитано" />}
@@ -182,6 +190,9 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
   const toast = useToast();
   const remove = useMutation(async (m: Message) => { await api.deleteMessage(conversation.id, m.id); return true; });
   const [menu, setMenu] = useState<{ m: Message; x: number; y: number; mobile: boolean } | null>(null);
+  const [forwarding, setForwarding] = useState<Message | null>(null);
+  const [forwardTarget, setForwardTarget] = useState('');
+  const destinations = useQuery(forwarding ? 'forward-chats' : null, () => api.listConversations());
   const [reply, setReply] = useState<{ author: string; text: string } | null>(null);
   const [removing, setRemoving] = useState<Message | null>(null);
   const [vanishing, setVanishing] = useState<string[]>([]);
@@ -258,7 +269,8 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
   const fileInput = useRef<HTMLInputElement>(null);
   // фото сжимаем в браузере до отправки: не больше 1600 px по длинной стороне и около 0,8 МБ
   const sendPhoto = useMutation(async (file: File) => {
-    return api.sendPhoto(conversation.id, file, text.trim() || undefined);
+    const quote = reply ? `${REPLY}${reply.author}: ${reply.text.replace(/\s+/g, ' ').slice(0, 90)}\n` : '';
+    return api.sendPhoto(conversation.id, file, quote + text.trim() || undefined);
   });
 
   const preservingScroll = useRef(false);
@@ -278,38 +290,34 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
     if (node) node.scrollTop = node.scrollHeight;
   }, [list.length, latestMessage]);
 
-  // Keep the floating composer above the iOS keyboard, including viewport panning.
+  // Move only the composer: resizing the entire thread during iOS focus pans causes jumps.
   useEffect(() => {
     const viewport = window.visualViewport;
-    const composer = input.current;
-    const frame = composer?.closest<HTMLElement>('.tg');
-    if (!viewport || !composer || !frame) return;
+    const main = input.current?.closest<HTMLElement>('.tg-main');
+    if (!viewport || !main) return;
     let raf = 0;
     const update = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        if (document.activeElement === composer && viewport.scale === 1) {
-          frame.style.setProperty('--chat-height', `${viewport.height}px`);
-          frame.style.setProperty('--chat-top', `${viewport.offsetTop}px`);
-        } else {
-          frame.style.removeProperty('--chat-height');
-          frame.style.removeProperty('--chat-top');
-        }
+        if (viewport.scale !== 1) return;
+        const bottom = main.getBoundingClientRect().bottom;
+        const inset = window.matchMedia('(max-width: 760px)').matches ? Math.max(0, bottom - viewport.offsetTop - viewport.height) : 0;
+        main.style.setProperty('--chat-keyboard-inset', `${inset}px`);
+        main.classList.toggle('keyboard-open', inset > 80);
         if (followLatest.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
       });
     };
     viewport.addEventListener('resize', update);
     viewport.addEventListener('scroll', update);
-    composer.addEventListener('focus', update);
-    composer.addEventListener('blur', update);
+    window.addEventListener('resize', update);
+    update();
     return () => {
       cancelAnimationFrame(raf);
       viewport.removeEventListener('resize', update);
       viewport.removeEventListener('scroll', update);
-      composer.removeEventListener('focus', update);
-      composer.removeEventListener('blur', update);
-      frame.style.removeProperty('--chat-height');
-      frame.style.removeProperty('--chat-top');
+      window.removeEventListener('resize', update);
+      main.style.removeProperty('--chat-keyboard-inset');
+      main.classList.remove('keyboard-open');
     };
   }, [conversation.blocked]);
   useLayoutEffect(() => {
@@ -343,7 +351,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
   const pickPhoto = async (file: File | undefined) => {
     if (!file) return;
     const sent = await sendPhoto.run(file);
-    if (sent) { followLatest.current = true; setText(''); onSent(sent); }
+    if (sent) { followLatest.current = true; setText(''); setReply(null); onSent(sent); }
     if (fileInput.current) fileInput.current.value = '';
   };
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -351,9 +359,25 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); }
   };
 
+  const forwardMessage = useMutation(async () => {
+    if (!forwarding || !forwardTarget) return;
+    const content = splitReply(forwarding.text || '').body || (forwarding.card ? `${forwarding.card.title}\n${forwarding.card.rows.map(([k, v]) => `${k}: ${v}`).join('\n')}` : '');
+    const value = `${FORWARD}${forwarding.authorId === user?.id ? user.name : conversation.peerName}\n${content}`;
+    let sent: Message;
+    if (forwarding.imageUrl) {
+      const response = await fetch(forwarding.imageUrl, { credentials: 'include' });
+      if (!response.ok) throw new Error('Не удалось загрузить фото');
+      const blob = await response.blob();
+      sent = await api.sendPhoto(forwardTarget, new File([blob], 'forwarded-photo.jpg', { type: blob.type }), value);
+    } else sent = await api.sendMessage(forwardTarget, value);
+    if (forwardTarget === conversation.id) onSent(sent);
+    setForwarding(null);
+    toast('Сообщение переслано');
+  });
   const menuActions = menu && (
     <>
-      {!conversation.blocked && <button type="button" role="menuitem" onClick={() => doReply(menu.m)}><Icon name="quote" />Ответить</button>}
+      {!conversation.blocked && <button type="button" role="menuitem" onClick={() => doReply(menu.m)}><Icon name="reply" />Ответить</button>}
+      {!conversation.blocked && <button type="button" role="menuitem" onClick={() => { setForwarding(menu.m); setForwardTarget(''); forwardMessage.reset(); setMenu(null); }}><Icon name="forward" />Переслать</button>}
       {menu.m.text && <button type="button" role="menuitem" onClick={() => doCopy(menu.m)}><Icon name="copy" />Копировать</button>}
       {menu.m.authorId === user?.id && <button type="button" role="menuitem" className="danger" onClick={() => { setRemoving(menu.m); setMenu(null); }}><Icon name="trash" />Удалить</button>}
     </>
@@ -386,8 +410,8 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
                           <b>{m.card.title}</b>
                           <Rows boxed rows={m.card.rows.map(([k, v]) => (k === 'Сообщение' || v.includes('\n') ? [k, v, 'block'] as [string, string, 'block'] : [k, v] as [string, string]))} />
                         </div>
-                      ) : m.text && (() => { const { quote, body } = splitReply(m.text); return <span className="tg-text">{quote && <span className="tg-quote">{quote}</span>}{body}</span>; })()}
-                      <small>{timeLabel(m.at)}{mine && <Icon name={m.read ? 'ticks' : 'tick'} />}</small>
+                      ) : m.text && (() => { const { quote, forwarded, body } = splitReply(m.text); return <span className="tg-text">{quote && <span className="tg-quote">{quote}</span>}{forwarded && <span className="tg-forwarded"><Icon name="forward" />{forwarded}</span>}{body}</span>; })()}
+                      <small>{timeLabel(m.at)}{mine && <span className="tg-receipt" title={m.read ? 'Прочитано' : 'Отправлено'}><Icon name={m.read ? 'ticks' : 'tick'} /><span className="trk-sr">{m.read ? 'Прочитано' : 'Отправлено'}</span></span>}</small>
                     </div>
                     <button type="button" className="tg-msg-more" aria-label="Действия с сообщением" onKeyDown={(event) => {
                       if (event.key === 'Delete' && mine) {
@@ -402,7 +426,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
         })}
       </div>
       {menu && (menu.mobile ? (
-        <Modal open onClose={() => setMenu(null)} title="Действия с сообщением" width={360}>
+        <Modal open onClose={() => setMenu(null)} title="Действия с сообщением" width={320} className="tg-actions-modal">
           <div className="tg-action-preview"><b>{authorName(menu.m)}</b><span>{splitReply(menu.m.text || '').body || (menu.m.imageUrl ? 'Фото' : menu.m.card?.title || 'Сообщение')}</span></div>
           <div className="tg-menu tg-menu-sheet" role="menu" aria-label="Действия с сообщением">{menuActions}</div>
         </Modal>
@@ -411,6 +435,13 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
           {menuActions}
         </div>
       ))}
+      <Modal open={forwarding !== null} onClose={() => { if (!forwardMessage.pending) setForwarding(null); }} title="Переслать сообщение" footer={<Button disabled={!forwardTarget} loading={forwardMessage.pending} onClick={() => void forwardMessage.run()}>Переслать</Button>}>
+        <FormError error={destinations.error || forwardMessage.error} />
+        {destinations.loading && <p className="muted">Загружаем диалоги…</p>}
+        <div className="tg-forward-targets">
+          {(destinations.data || []).filter((c) => !c.blocked).map((c) => <button type="button" className={forwardTarget === c.id ? 'on' : ''} key={c.id} onClick={() => setForwardTarget(c.id)} aria-pressed={forwardTarget === c.id}><Avatar name={c.peerName} photo={c.peerPhoto} size={40} /><span>{c.peerName}</span><Icon name={forwardTarget === c.id ? 'tick' : 'right'} /></button>)}
+        </div>
+      </Modal>
       {remove.error && <FormError error={remove.error} />}
       <ConfirmDialog
         open={removing !== null}
@@ -427,11 +458,11 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
         variant="danger"
       />
       {conversation.blocked ? <p className="tg-blocked">Диалог заблокирован: писать в него нельзя.</p> : (
-        <form className="tg-compose" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+        <form className={`tg-compose${reply ? ' replying' : ''}`} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           {(send.error || sendPhoto.error) && <FormError error={send.error ?? sendPhoto.error} />}
           {reply && (
             <div className="tg-reply">
-              <Icon name="quote" />
+              <Icon name="reply" />
               <span><b>{reply.author}</b><span>{reply.text}</span></span>
               <IconButton icon="x" label="Отменить ответ" onClick={() => setReply(null)} />
             </div>
