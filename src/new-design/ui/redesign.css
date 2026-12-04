@@ -886,8 +886,8 @@
   gap: .28em;
   padding: 4px 9px;
   border-radius: var(--r-pill);
-  background: var(--accent);
-  color: #fff;
+  background: color-mix(in srgb, var(--portrait-ink) 9%, var(--portrait-panel));
+  color: var(--portrait-ink);
   font-size: 13px;
   font-weight: 750;
   line-height: 1.15;
