@@ -63,8 +63,8 @@ test.describe('качество: доступность и вёрстка', () =
       await expect(iconButton).toHaveCSS('width', '40px');
       await expect(iconButton).toHaveCSS('height', '40px');
     }
-    // На компьютере в поиске каталога есть кнопка «Найти», на телефоне её нет.
-    await expect(page.locator('.trh-catalog-search').getByRole('button', { name: 'Найти', exact: true })).toHaveCount(isPhone(page) ? 0 : 1);
+    // Кнопки «Найти» нет нигде: поиск отправляется клавишей Enter.
+    await expect(page.getByRole('button', { name: 'Найти', exact: true })).toHaveCount(0);
     await expect(page.locator('.trh-catalog-search .trk-search')).toHaveCSS('height', '52px');
     await filter.click();
     const dialog = page.getByRole('dialog', { name: 'Фильтры' });

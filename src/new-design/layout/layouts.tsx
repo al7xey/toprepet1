@@ -247,7 +247,7 @@ function HeaderSearch() {
   const [query, setQuery] = useState('');
   return (
     <search className="trh-hsearch">
-      <SearchField value={query} onChange={setQuery} submitLabel="Найти" label="Поиск репетитора" placeholder="Найти репетитора"
+      <SearchField value={query} onChange={setQuery} label="Поиск репетитора" placeholder="Найти репетитора"
         onSubmit={(value) => { void navigate(value ? `/teachers?query=${encodeURIComponent(value)}` : '/teachers'); }} />
     </search>
   );
