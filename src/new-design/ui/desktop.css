@@ -74,6 +74,26 @@
   .tr .trh-hsearch, .tr .trh-hsearch-gap, .tr .trh-dk-only { display: none !important; }
 }
 
+/* ---------- Chat: quotes without the orange strip, forwards show the author ---------- */
+.tr.tr.tr .tg-quote {
+  display: grid;
+  gap: 1px;
+  margin: 2px 0 6px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: rgb(32 40 56 / 6%);
+  white-space: normal;
+}
+.tr .tg-quote-author { color: var(--ink); font-size: 13px; font-weight: 700; }
+.tr .tg-quote-text { overflow: hidden; color: var(--muted); font-size: 13.5px; text-overflow: ellipsis; white-space: nowrap; }
+.tr.tr.tr .tg-reply > span { border: 0; padding-inline-start: 0; }
+.tr.tr.tr .tg-reply > span > b { color: var(--ink); }
+.tr.tr.tr .tg-reply > .i { --icon-ink: var(--muted); color: var(--muted); }
+.tr.tr .tg-forwarded { display: block; margin-bottom: 4px; color: var(--muted); font-size: 13px; font-weight: 500; }
+.tr.tr .tg-forwarded b { color: var(--ink); font-weight: 700; }
+.tr .tg-preview-from { color: var(--muted); }
+
 /* ---------- Request wizard ---------- */
 .tr.tr .trk-account.trk-account-single { grid-template-columns: minmax(0, 1fr); }
 .tr.tr .trk-account.trk-account-single > * { grid-column: 1 / -1; }
@@ -170,6 +190,8 @@
   .tr.tr .trk-profile-stat-ic .i { width: 22px; height: 22px; --icon-ink: var(--accent); color: var(--accent); }
 
   /* Чат: без видимой полосы прокрутки. */
+  html.trk-conversation-open { scrollbar-width: none; scrollbar-gutter: auto !important; }
+  html.trk-conversation-open::-webkit-scrollbar { display: none; }
   .tr.tr :is(.tg-thread, .tg-messages, .tg-list, .trk-chat-scroll, [class*="tg-"][class*="scroll"]) { scrollbar-width: none; }
   .tr.tr :is(.tg-thread, .tg-messages, .tg-list, .trk-chat-scroll, [class*="tg-"][class*="scroll"])::-webkit-scrollbar { display: none; }
 }

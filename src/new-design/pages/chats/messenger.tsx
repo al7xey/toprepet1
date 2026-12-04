@@ -32,9 +32,18 @@ function splitReply(value: string) {
   const header = text.slice(2, cut < 0 ? undefined : cut);
   return { quote: kind === 'quote' ? header : null, forwarded: kind === 'forwarded' ? header : null, body: cut < 0 ? '' : text.slice(cut + 1) };
 }
+
+/** Цитата в ответе: имя автора сверху, текст ниже, без цветной полоски. */
+function QuoteBlock({ text }: { text: string }) {
+  const at = text.indexOf(': ');
+  const author = at > 0 ? text.slice(0, at) : '';
+  const quoted = at > 0 ? text.slice(at + 2) : text;
+  return <span className="tg-quote">{author && <b className="tg-quote-author">{author}</b>}<span className="tg-quote-text">{quoted}</span></span>;
+}
+
 function MessagePreview({ text }: { text: string }) {
   const { quote, forwarded, body } = splitReply(text);
-  return <>{(quote || forwarded) && <Icon name={quote ? 'reply' : 'forward'} />}{body || (forwarded ? 'Пересланное сообщение' : quote ? 'Ответ на сообщение' : 'Диалог пока пуст')}</>;
+  return <>{forwarded && <span className="tg-preview-from">Переслано от {forwarded}{body ? ': ' : ''}</span>}{body || (forwarded ? '' : quote ? 'Ответ на сообщение' : 'Диалог пока пуст')}</>;
 }
 const dayKey = (iso: string) => new Date(iso).toDateString();
 function dayLabel(iso: string) {
@@ -410,7 +419,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
                           <b>{m.card.title}</b>
                           <Rows boxed rows={m.card.rows.map(([k, v]) => (k === 'Сообщение' || v.includes('\n') ? [k, v, 'block'] as [string, string, 'block'] : [k, v] as [string, string]))} />
                         </div>
-                      ) : m.text && (() => { const { quote, forwarded, body } = splitReply(m.text); return <span className="tg-text">{quote && <span className="tg-quote">{quote}</span>}{forwarded && <span className="tg-forwarded"><Icon name="forward" />{forwarded}</span>}{body}</span>; })()}
+                      ) : m.text && (() => { const { quote, forwarded, body } = splitReply(m.text); return <span className="tg-text">{quote && <QuoteBlock text={quote} />}{forwarded && <span className="tg-forwarded">Переслано от <b>{forwarded}</b></span>}{body}</span>; })()}
                       <small>{timeLabel(m.at)}{mine && <span className="tg-receipt" title={m.read ? 'Прочитано' : 'Отправлено'}><Icon name={m.read ? 'ticks' : 'tick'} /><span className="trk-sr">{m.read ? 'Прочитано' : 'Отправлено'}</span></span>}</small>
                     </div>
                     <button type="button" className="tg-msg-more" aria-label="Действия с сообщением" onKeyDown={(event) => {
