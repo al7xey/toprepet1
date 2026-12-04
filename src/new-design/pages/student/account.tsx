@@ -10,7 +10,6 @@ const STUDENT_SECTIONS = [
   { label: 'Мои заявки', to: '/me/requests', icon: 'list' },
   { label: 'Мои репетиторы', to: '/me/tutors', icon: 'book' },
   { label: 'Уведомления', to: '/me/notifications', icon: 'bell' },
-  { label: 'Платежи', to: '/me/payments', icon: 'card' },
 ];
 const TUTOR_SECTIONS = [
   { label: 'Моя анкета', to: '/tutor/profile', icon: 'user' },

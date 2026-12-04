@@ -103,7 +103,7 @@ test('мобильные шапки: компактные заголовки и 
   await login(page, 'student');
   const positions: number[] = [];
   const gaps: number[] = [];
-  for (const route of ['/teachers/', '/me/chats', '/me/lessons', '/me/payments', '/me/notifications', '/me/account']) {
+  for (const route of ['/teachers/', '/me/chats', '/me/lessons', '/me/notifications', '/me/account']) {
     await page.goto(route, { waitUntil: 'networkidle' });
     const heading = page.locator('.trk-pagehead').first();
     await expect(heading.locator('h1')).toHaveCSS('font-size', '24px');

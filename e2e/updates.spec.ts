@@ -28,7 +28,7 @@ test('анкета: знакомство доступно отдельно, ча
 test('платежи и уведомления на всю ширину компьютера, кнопки не узкие', async ({ page }) => {
   test.skip(isPhone(page), 'проверка для компьютера');
   await login(page, 'student');
-  for (const path of ['/me/payments', '/me/notifications']) {
+  for (const path of ['/me/notifications']) {
     await page.goto(path);
     await expect(page.locator('.trk-list').first()).toBeVisible();
     const main = await page.locator('.trk-list').first().boundingBox();
@@ -57,7 +57,8 @@ test('аватар в списке открывает переписку, ава
   const chatUrl = page.url();
   await expect(page.locator('.tg-head')).toHaveCSS('box-shadow', 'none');
   await expect(page.locator('.tg-compose-row')).toHaveCSS('box-shadow', 'none');
-  await expect(page.locator('.tg-head-text small')).toHaveText('Английский · История');
+  // Под именем показывается статус, а не предметы.
+  await expect(page.locator('.tg-head-text small')).toHaveText(/^(онлайн|не в сети)$/);
   await expect(page.getByRole('button', { name: 'Пожаловаться', exact: true })).toHaveCount(0);
   await page.locator('a.tg-peer-avatar').click();
   await expect(page).toHaveURL(/\/teachers\/english/);
@@ -73,7 +74,6 @@ test('профиль: сводка по заявкам, настройки от�
   const sections = (isPhone(page) ? main : page).getByRole('navigation', { name: 'Разделы кабинета' });
   await expect(sections.getByRole('link', { name: 'Мои заявки' })).toBeVisible();
   await expect(sections.getByRole('link', { name: 'Уведомления' })).toBeVisible();
-  await expect(sections.getByRole('link', { name: 'Платежи' })).toBeVisible();
   if (!isPhone(page)) await expect(main.locator('.trk-profile-stats')).toBeVisible();
   await expect(main.getByRole('button', { name: 'Сменить пароль' })).toHaveCount(0);
   await expect(main.getByRole('button', { name: 'Новая заявка' })).toHaveCount(0);

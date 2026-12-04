@@ -23,7 +23,7 @@ test('стрелка в разделах профиля зависит от пу
 
   await page.goto('/me/account');
   const sections = page.getByRole('navigation', { name: 'Разделы кабинета' }).filter({ has: page.getByRole('link', { name: 'Мои заявки', exact: true }) });
-  for (const section of ['Мои репетиторы', 'Мои заявки', 'Уведомления', 'Платежи']) {
+  for (const section of ['Мои репетиторы', 'Мои заявки', 'Уведомления']) {
     await sections.getByRole('link', { name: section, exact: true }).click();
     const back = page.getByRole('link', { name: 'Назад в профиль' });
     await expect(back).toBeVisible();

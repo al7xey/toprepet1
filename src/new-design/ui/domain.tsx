@@ -37,20 +37,27 @@ export function TutorCard({ tutor, priority, compact = false }: { priority?: boo
   if (!compact) return (
     <Link state={back ? { back } : undefined} className="tc s tutor-card tutor-card--sketch" to={`/teachers/${tutor.id}/`} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
-        {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 152px, 96px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
+        {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 150px, 88px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
       </span>
       <span className="tutor-card-content">
         <span className="tutor-card-heading">
-          <span className="trh-tutor-name">{tutor.name}</span>
-          <span className="trh-card-reviews">
-            {rating ? <><span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={15} />{rating}</span><span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span></> : <span className="tutor-card-review-label">Пока нет отзывов</span>}
-          </span>
+          <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
+          {tutor.reviewsCount > 0 && (
+            <span className="trh-card-reviews">
+              <span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>
+              {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={15} />{rating}</span>}
+            </span>
+          )}
         </span>
         <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}</span>
         {description && <span className="tutor-card-description">{description}</span>}
         <span className="tutor-card-footer">
-          <span className="tutor-card-experience">{tutor.experience ? `Опыт ${tutor.experience.toLocaleLowerCase('ru-RU')}` : 'Начинающий репетитор'}</span>
-          <span className="trh-price"><span className="tutor-card-price-value">от {rub(tutor.studentPrice)}</span><small>за {LESSON_MINUTES} мин</small></span>
+          <span className="tutor-card-facts">
+            <span className="tutor-card-experience">{tutor.experience ? `Опыт ${tutor.experience.toLocaleLowerCase('ru-RU')}` : 'Начинающий репетитор'}</span>
+            {tutor.documentsVerified && <span className="tutor-card-verified"><Icon name="shield" size={14} />Документы проверены</span>}
+            {tutor.introMinutes > 0 && <span className="tutor-card-intro"><Icon name="gift" size={14} />Бесплатное знакомство</span>}
+          </span>
+          <span className="trh-price"><b className="tutor-card-price-value">{rub(tutor.studentPrice)}</b><small>за {LESSON_MINUTES} мин</small></span>
         </span>
       </span>
     </Link>
@@ -69,7 +76,7 @@ export function TutorCard({ tutor, priority, compact = false }: { priority?: boo
           <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
           <span className="trh-card-reviews">
             {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={14} />{rating}</span>}
-            <span className="tutor-card-review-label">{tutor.reviewsCount > 0 ? `${tutor.reviewsCount.toLocaleString('ru-RU')} ${plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}` : 'Пока нет отзывов'}</span>
+            {tutor.reviewsCount > 0 && <span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>}
           </span>
         </span>
         {cardSubjects.length > 0 && <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}</span>}

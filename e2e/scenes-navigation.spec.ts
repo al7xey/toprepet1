@@ -8,7 +8,7 @@ test('основные разделы выровнены и открываютс
   await expect(title).toHaveText('Мои уроки');
   await page.evaluate(() => document.fonts.ready);
   const baseline = (await title.boundingBox())!;
-  for (const path of ['/teachers', '/me/requests', '/me/tutors', '/me/chats', '/me/notifications', '/me/payments', '/me/account']) {
+  for (const path of ['/teachers', '/me/requests', '/me/tutors', '/me/chats', '/me/notifications', '/me/account']) {
     await page.goto(path);
     await expect(title).toBeVisible();
     await expect.poll(async () => {

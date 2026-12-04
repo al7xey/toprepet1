@@ -21,7 +21,7 @@ for (const width of [320, 768, 1920]) {
     };
     await check(['/', '/teachers', '/teachers/english', '/for-repetitor', '/help', '/blog', '/legal', '/legal/terms', '/legal/payment-refund', '/login', '/signup', '/reset-password']);
     for (const [role, paths] of Object.entries({
-      student: ['/me/tutors', '/me/lessons', '/me/payments', '/me/notifications', '/me/chats', '/me/requests', '/me/account/settings'],
+      student: ['/me/tutors', '/me/lessons', '/me/notifications', '/me/chats', '/me/requests', '/me/account/settings'],
       tutor: ['/tutor/lessons', '/tutor/schedule', '/tutor/finance', '/tutor/students', '/tutor/profile', '/tutor/documents', '/tutor/reviews', '/tutor/chats', '/tutor/requests', '/tutor/account/settings'],
       admin: ['/admin/documents', '/admin/profiles', '/admin/reviews', '/admin/disputes', '/admin/cancellations'],
     })) {

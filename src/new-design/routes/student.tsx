@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { Route } from 'react-router-dom';
+import { Navigate, Route } from 'react-router-dom';
 import { RequireRole } from '../api/session';
 
 const MyTutorsPage = lazy(() => import('../pages/student/tutors'));
@@ -15,7 +15,6 @@ const NewChatPage = lazy(() => import('../pages/chats/new'));
 const ReviewPage = lazy(() => import('../pages/student/review'));
 const ProblemPage = lazy(() => import('../pages/student/problem'));
 const StudentDisputePage = lazy(() => import('../pages/student/dispute'));
-const PaymentsPage = lazy(() => import('../pages/student/payments'));
 const NotificationsPage = lazy(() => import('../pages/shared/notifications'));
 
 const student = (page: React.ReactNode) => <RequireRole role="student">{page}</RequireRole>;
@@ -31,7 +30,7 @@ export const studentRoutes = (
     <Route path="/me/lessons/:id/review" element={student(<ReviewPage />)} />
     <Route path="/me/lessons/:id/problem" element={student(<ProblemPage />)} />
     <Route path="/me/disputes/:id" element={student(<StudentDisputePage />)} />
-    <Route path="/me/payments" element={student(<PaymentsPage />)} />
+    <Route path="/me/payments" element={<Navigate to="/me/lessons" replace />} />
     <Route path="/me/notifications" element={student(<NotificationsPage />)} />
     <Route path="/me/account" element={student(<AccountPage />)} />
     <Route path="/me/account/settings" element={student(<SettingsPage />)} />

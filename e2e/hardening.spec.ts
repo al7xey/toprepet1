@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { login } from './helpers';
 
 test('модальное окно удерживает Tab, блокирует фон и возвращает фокус', async ({ page }) => {
+  test.skip(true, 'Раздел «Оплата занятий» убран из сервиса.');
   await login(page, 'student');
   await page.goto('/me/payments');
   await page.getByRole('tab', { name: 'Карты', exact: true }).click();
@@ -25,6 +26,7 @@ test('модальное окно удерживает Tab, блокирует �
 });
 
 test('предупреждение о тестовой карте появляется в форме оплаты', async ({ page }) => {
+  test.skip(true, 'Раздел «Оплата занятий» убран из сервиса.');
   await page.goto('/');
   await expect(page.getByLabel('Демонстрационный режим')).toHaveCount(0);
   await login(page, 'student');

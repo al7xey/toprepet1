@@ -3,7 +3,7 @@ import privatePages from '../src/shared/config/private-seo-pages.json' with { ty
 import { login } from './helpers';
 
 test('title и noindex авторизации присутствуют ещё до JavaScript', async ({ request }) => {
-  for (const route of ['/login', '/signup', '/reset-password', '/verify-email', '/auth/verify', '/me/payments', '/tutor/documents', '/admin/documents']) {
+  for (const route of ['/login', '/signup', '/reset-password', '/verify-email', '/auth/verify', '/tutor/documents', '/admin/documents']) {
     const html = await (await request.get(`${route}/`)).text();
     expect(html).toContain(`<title>${privatePages[route as keyof typeof privatePages]} — TopRepet</title>`);
     expect(html).toContain('noindex,follow');

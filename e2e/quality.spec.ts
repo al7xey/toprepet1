@@ -4,7 +4,7 @@ import { expectNoHorizontalScroll, isPhone, login } from './helpers';
 
 const GUEST_PAGES = ['/', '/teachers/', '/teachers/mathematics/', '/for-repetitor/', '/help/', '/login', '/signup', '/reset-password', '/legal/', '/legal/terms/', '/legal/payment-refund/', '/legal/tutor-terms/', '/legal/cookies/', '/blog/', '/requests', '/no-such-page'];
 const ROLE_PAGES = {
-  student: ['/me/lessons', '/me/lessons/l-4', '/me/payments', '/me/notifications', '/me/requests', '/me/chats', '/me/account'],
+  student: ['/me/lessons', '/me/lessons/l-4', '/me/notifications', '/me/requests', '/me/chats', '/me/account'],
   tutor: ['/tutor/lessons', '/tutor/schedule', '/tutor/finance', '/tutor/profile', '/tutor/requests', '/tutor/reviews', '/tutor/students'],
   admin: ['/admin/disputes', '/admin/cancellations', '/admin/reviews', '/admin/profiles'],
 } as const;
@@ -51,7 +51,7 @@ test.describe('качество: доступность и вёрстка', () =
     await expect(price).not.toHaveCSS('background-color', orange);
     await expect(price).toHaveCSS('border-radius', '22px');
     await expect(price).toHaveCSS('color', 'rgb(32, 40, 56)');
-    await expect(price.locator('span')).toHaveText('за 60 мин');
+    await expect(price.locator('small')).toHaveText('за 60 мин');
     await expect(price).toHaveCSS('font-weight', '750');
     await expect(page.locator('a.tutor-card .trh-card-reviews .rt').first()).toHaveCSS('font-weight', '700');
     const filter = page.getByRole('button', { name: 'Фильтры', exact: true });
@@ -146,7 +146,7 @@ test.describe('ссылки', () => {
     };
     await crawl(['/', '/teachers/', '/for-repetitor/', '/help/', '/requests', '/legal/', '/blog/']);
     await login(page, 'student');
-    await crawl(['/me/lessons', '/me/payments', '/me/account', '/me/requests']);
+    await crawl(['/me/lessons', '/me/account', '/me/requests']);
     await page.context().clearCookies();
     await page.evaluate(() => localStorage.clear());
     await login(page, 'tutor');

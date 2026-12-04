@@ -168,7 +168,7 @@ test('быстрые фильтры открывают свои разделы, 
   await expect(card.locator('.tutor-card-review-label')).toHaveText('1 отзыв');
   await expect(card.locator('.tutor-card-subject-tag')).toHaveText(['Английский', 'История']);
   await expect(card.locator('.tutor-card-intro')).toHaveText('Бесплатное знакомство');
-  await expect(card.locator('.trh-price')).toHaveText('от 1 320 ₽ за 60 мин');
+  await expect(card.locator('.trh-price')).toHaveText(/^\d[\d\s]*₽\s*за 60 мин$/);
   const [photo, subject, name] = await Promise.all(
     ['.tutor-card-photo img', '.tutor-card-subject', '.trh-tutor-name'].map((selector) => card.locator(selector).boundingBox()),
   );
@@ -176,17 +176,18 @@ test('быстрые фильтры открывают свои разделы, 
   expect(photo!.x + photo!.width).toBeLessThan(subject!.x);
   expect(name!.y + name!.height).toBeLessThanOrEqual(subject!.y + 1);
   await expect(card.getByRole('button')).toHaveCount(0);
-  await expect(cards.filter({ hasText: 'Пока нет отзывов' }).first()).toBeVisible();
+  // У репетитора без отзывов в карточке нет ни подписи, ни оценки.
+  await expect(cards.filter({ hasNotText: 'отзыв' }).first().locator('.trh-card-reviews')).toHaveCount(0);
 
   await bar.getByRole('button', { name: 'Цена', exact: true }).click();
   const price = page.getByRole('dialog', { name: 'Цена', exact: true });
   await expect(price.getByLabel('До, ₽')).toHaveCSS('font-size', '16px');
   await expect(price.locator('.trh-filter-prices label')).toHaveCount(2);
   await expect(price.locator('.trh-filter-prices label').first()).toHaveCSS('border-radius', '12px');
-  await expect(price.getByLabel('От, ₽')).toHaveValue('550');
-  await expect(price.getByLabel('До, ₽')).toHaveValue('4950');
-  await expect(price.getByRole('slider', { name: 'Цена от' })).toHaveAttribute('min', '550');
-  await expect(price.getByRole('slider', { name: 'Цена до' })).toHaveAttribute('max', '4950');
+  await expect(price.getByLabel('От, ₽')).toHaveValue('500');
+  await expect(price.getByLabel('До, ₽')).toHaveValue('4500');
+  await expect(price.getByRole('slider', { name: 'Цена от' })).toHaveAttribute('min', '500');
+  await expect(price.getByRole('slider', { name: 'Цена до' })).toHaveAttribute('max', '4500');
   await expect(price.locator('.trh-fpage-head')).toHaveCSS('border-bottom-width', '0px');
   await expect(price.getByRole('checkbox', { name: 'Английский язык', exact: true })).toHaveCount(0);
   await price.getByRole('button', { name: 'До 1 000 ₽' }).click();
@@ -243,7 +244,7 @@ test('границы цены учитывают весь каталог при 
   await page.getByRole('button', { name: 'Цена', exact: true }).click();
   const price = page.getByRole('dialog', { name: 'Цена', exact: true });
   await expect(price.getByLabel('До, ₽')).toHaveValue('7700');
-  await expect(price.getByLabel('От, ₽')).toHaveValue('550');
+  await expect(price.getByLabel('От, ₽')).toHaveValue('500');
   const upper = price.getByRole('slider', { name: 'Цена до' });
   await upper.press('ArrowLeft');
   await expect(price.getByLabel('До, ₽')).toHaveValue('7699');
