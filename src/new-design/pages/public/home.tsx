@@ -30,7 +30,7 @@ export default function HomePage() {
           </div>
         </div>
         <div className="trh-hero-media">
-          <img src={publicAssetPath('/images/hero-slide-3-1200.webp')} srcSet={publicAssetSrcSet('/images/hero-slide-3-640.webp 640w, /images/hero-slide-3-1200.webp 1200w')} sizes="(min-width:1440px) 640px, (min-width:761px) 46vw, calc(100vw - 32px)" alt="Ученица занимается за ноутбуком" width={1200} height={900} fetchPriority="high" />
+          <img src={publicAssetPath('/images/hero-slide-3-1200.webp')} srcSet={publicAssetSrcSet('/images/hero-slide-3-640.webp 640w, /images/hero-slide-3-1200.webp 1200w')} alt="Ученица занимается за ноутбуком" width={640} height={480} fetchPriority="high" />
         </div>
       </section>
 
@@ -47,19 +47,14 @@ export default function HomePage() {
       </Section>
 
       <Section title="Познакомьтесь до первого занятия" className="trh-intro" reveal={false}>
-        <div className="trh-snake">
-          <svg className="trh-dk-only trh-snake-line" viewBox="0 0 240 240" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <path d="M26 26 C 26 86, 146 70, 146 130 C 146 190, 26 174, 26 234" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="5 6" strokeLinecap="round" />
-          </svg>
-        <ol className="g16 trh-intro-road">
-          {([['target', 'Определим цель', 'Разберёмся, с чем нужна помощь.', 'accent'], ['cal', 'Согласуем формат', 'Обсудим график и удобный темп.', 'ink'], ['route', 'Составим план', 'Определим, с чего начать занятия.', 'ok']] as const).map(([icon, title, text, tone]) => (
-            <li key={title} className="fr p-home-intro-step" data-tone={tone}>
+        <ol className="g16">
+          {([['target', 'Определим цель', 'Разберёмся, с чем нужна помощь.'], ['cal', 'Согласуем формат', 'Обсудим график и удобный темп.'], ['route', 'Составим план', 'Определим, с чего начать занятия.']] as const).map(([icon, title, text]) => (
+            <li key={title} className="fr p-home-intro-step">
               <span className="ic-sq"><Icon name={icon} /></span>
               <div className="g4"><b className="u-fs18">{title}</b><span className="muted">{text}</span></div>
             </li>
           ))}
         </ol>
-        </div>
         <Button to="/teachers?intro=1" size="lg" block>Бесплатное знакомство</Button>
       </Section>
 
@@ -74,9 +69,9 @@ export default function HomePage() {
             loading="lazy"
           />
           <div className="p-home-trust-copy">
-            <h2 className="h2 trh-h2">100% гарантия возврата средств</h2>
-            <p className="cap">Если оплаченное занятие не состоялось, вернём деньги полностью.</p>
-            <p className="muted">TopRepet выступает посредником между вами и репетитором: деньги не перечисляются преподавателю сразу, а выплачиваются только после проведённого занятия. В других спорных ситуациях поддержка поможет разобраться и при наличии оснований оформить возврат.</p>
+            <h2 className="h2 trh-h2">Поможем разобраться</h2>
+            <p className="cap">Поддержка рядом, если возник вопрос по занятию.</p>
+            <p className="muted">Оплата уроков проходит напрямую между учеником и репетитором. TopRepet не принимает и не удерживает эти деньги. Если возникнет спор, поддержка поможет связаться с преподавателем и разобраться; условия оплаты и возврата вы согласовываете с ним.</p>
           </div>
         </div>
       </Section>
@@ -88,7 +83,7 @@ export default function HomePage() {
         </Section>
       )}
 
-      <Section title="Вопросы и ответы">
+      <Section title="Вопросы и ответы" className="home-faq">
         <Faq items={STUDENT_FAQ} />
       </Section>
 

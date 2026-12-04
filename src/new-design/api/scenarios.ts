@@ -34,18 +34,18 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       tutor = (await api.listTutors({ limit: 20 })).items[0];
     });
 
-    it('цена для ученика = цена репетитора + 10 %', () => {
-      expect(studentPriceOf(2000)).toBe(2200);
-      expect(studentPriceOf(1600)).toBe(1760);
-      expect(studentPriceOf(1333)).toBe(Math.round(1333 * 1.1));
+    it('цена для ученика равна цене репетитора', () => {
+      expect(studentPriceOf(2000)).toBe(2000);
+      expect(studentPriceOf(1600)).toBe(1600);
+      expect(studentPriceOf(1333)).toBe(1333);
     });
 
-    it('запись: удержание суммы, статус «ждёт подтверждения»', async () => {
+    it('запись без списания, статус «ждёт подтверждения»', async () => {
       await api.login('olga@mail.ru', 'demo');
       const slot = await freeSlot(tutor);
       const lesson = await api.createBooking({ tutorId: tutor.id, kind: 'regular', subject: tutor.subjects[0], start: slot.start, durationMin: 60 });
       expect(lesson.status).toBe('pending');
-      expect(lesson.payment).toBe('hold');
+      expect(lesson.payment).toBe('none');
       expect(lesson.price).toBe(tutor.studentPrice);
       expect(lesson.tutorPrice).toBe(lesson.price); // ученик не видит цену репетитора (сервисный сбор скрыт)
     });
@@ -78,28 +78,28 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       await expect(api.createBooking({ tutorId: booked!.tutor.id, kind: 'intro', subject: booked!.tutor.subjects[0], start: again.start, durationMin: 20 })).rejects.toThrow(/уже было/);
     });
 
-    it('отмена раньше чем за 4 часа до начала возвращает деньги', async () => {
+    it('отмена не проводит денежных операций', async () => {
       const slot = await freeSlot(tutor, 5);
       const lesson = await api.createBooking({ tutorId: tutor.id, kind: 'regular', subject: tutor.subjects[0], start: slot.start, durationMin: 60 });
       const cancelled = await api.cancelLesson(lesson.id, 'Не получается');
       expect(cancelled.status).toBe('cancelled');
-      expect(cancelled.payment).toBe('refunded');
+      expect(cancelled.payment).toBe('none');
     });
 
-    it('подтверждение репетитором списывает удержанную сумму', async () => {
+    it('подтверждение репетитором не списывает деньги', async () => {
       const slot = await freeSlot(tutor, 7);
       const lesson = await api.createBooking({ tutorId: tutor.id, kind: 'regular', subject: tutor.subjects[0], start: slot.start, durationMin: 60 });
       await api.login('anastasia@toprepet.ru', 'demo');
       const confirmed = await api.confirmLesson(lesson.id);
       expect(confirmed.status).toBe('confirmed');
-      expect(confirmed.payment).toBe('captured');
+      expect(confirmed.payment).toBe('none');
     });
 
-    it('новый ученик: регистрация без подтверждения почты, онбординг, запись на знакомство и отмена', async () => {
+    it('новый ученик: регистрация без кода, онбординг, запись на знакомство и отмена', async () => {
       const created = await api.signup({ role: 'student', name: 'Мария', email: 'maria.test@mail.ru', password: 'Strong-local-test-42!' });
-      // Подтверждение почты кодом отключено: аккаунт сразу активен.
       expect(created.emailVerified).toBe(true);
       expect(created.onboarded).toBe(false);
+
       expect((await api.completeOnboarding({ forWhom: 'Для себя', subjects: ['Математика'], goal: 'Экзамен' })).onboarded).toBe(true);
       await expect(api.signup({ role: 'student', name: 'Мария', email: 'MARIA.test@mail.ru', password: 'Strong-local-test-42!' })).rejects.toThrow(/уже есть/);
       const candidates = (await api.listTutors({ limit: 20 })).items.filter((t) => t.introMinutes > 0);

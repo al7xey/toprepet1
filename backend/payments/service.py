@@ -1,3 +1,4 @@
+from django.conf import settings
 """Движение денег по уроку: заморозка → списание → выплата либо возврат. Каждая операция пишется в историю ученика."""
 from django.utils import timezone
 
@@ -21,7 +22,7 @@ def _hold_ref(lesson) -> str:
 
 def hold(lesson, card: Card | None):
     """Заморозить сумму урока. Для бесплатного знакомства ничего не делаем."""
-    if lesson.price == 0:
+    if settings.DIRECT_LESSON_PAYMENTS or lesson.price == 0:
         lesson.payment = 'none'
         return
     if card is None:
@@ -33,6 +34,8 @@ def hold(lesson, card: Card | None):
 
 
 def capture(lesson):
+    if settings.DIRECT_LESSON_PAYMENTS and lesson.payment == 'none':
+        return
     if lesson.payment == 'captured':
         return
     if lesson.price == 0:

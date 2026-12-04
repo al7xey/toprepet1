@@ -1,0 +1,37 @@
+/* Shared catalogue card: a fixed square portrait and clearly separated information. */
+.tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) { display: grid; grid-template-areas: none; grid-template-rows: auto; grid-template-columns: 152px minmax(0, 1fr); align-items: start; gap: 24px; padding: 20px; min-height: 194px; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 32px; box-shadow: none; }
+.tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-photo { grid-area: auto; grid-column: 1; grid-row: 1; align-self: start; width: 152px; height: 152px; min-height: 0; aspect-ratio: 1; border-radius: 24px; background: #f7f8fa; overflow: hidden; }
+.tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.tr .tutor-card-content { min-height: 152px; grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-width: 0; gap: 12px; }
+.tr .tutor-card-heading { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: 12px; }
+.tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .trh-tutor-name { display: block; font-size: 22px; line-height: 1.3; font-weight: 650; color: var(--ink); white-space: normal; overflow-wrap: anywhere; }
+.tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .trh-card-reviews { display: grid; justify-items: end; gap: 3px; margin: 0; padding: 0; background: transparent; text-align: right; border: 0; border-radius: 0; }
+.tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .rt { display: inline-flex; gap: 5px; font-size: 15px; line-height: 1.4; }
+.tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-review-label { font-size: 12px; line-height: 1.4; color: var(--muted); font-weight: 400; }
+.tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-subject { display: flex; flex-wrap: wrap; gap: 6px; grid-column: auto; }
+.tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-subject-tag { display: inline-flex; min-width: 0; padding: 5px 12px; font-size: 13px; font-weight: 650; line-height: 1.4; border: 1px solid var(--line); border-radius: 16px; background: #f3f5f8; }
+.tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-description { grid-area: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14px; line-height: 1.5; color: var(--muted); margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-footer { grid-area: auto; width: 100%; align-self: stretch; flex-direction: row; display: flex; align-items: end; justify-content: space-between; gap: 12px; padding: 8px 0 0; margin-top: auto; border: 0; grid-column: auto; }
+.tr .tutor-card-experience { display: inline-flex; align-items: center; padding: 6px 12px; border: 0; background: #eef2f8; border-radius: 16px; font-size: 13px; line-height: 1.3; color: var(--ink); }
+.tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .trh-price { display: grid; justify-items: center; gap: 3px; font-size: 21px; line-height: 1.2; font-weight: 750; padding: 10px 16px; margin: 0 0 0 auto; background: var(--accent); border: 0; border-radius: 20px; white-space: nowrap; }
+.tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-price-value { font: inherit; color: #fff; }
+.tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .trh-price small { font-size: 12px; line-height: 1.3; font-weight: 500; color: #fff; }
+@media (max-width: 760px) {
+ .tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) { grid-template-columns: 96px minmax(0,1fr); gap: 12px 14px; padding: 16px; min-height: 0; border-radius: 28px; }
+ .tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-photo { grid-row: 1 / span 2; width: 96px; height: 96px; min-height: 0; border-radius: 24px; }
+ .tr .tutor-card-content { display: contents; }
+ .tr .tutor-card-heading { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; gap: 5px; }
+ .tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .trh-tutor-name { font-size: 18px; }
+ .tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .trh-card-reviews { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; text-align: left; }
+ .tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-review-label { font-size: 12px; }
+ .tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-subject { grid-column: 2; grid-row: 2; align-self: start; }
+ .tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-subject-tag { padding: 4px 8px; font-size: 12px; }
+ .tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-description { grid-column: 1 / -1; grid-row: 3; font-size: 14px; }
+ .tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-footer { grid-column: 1 / -1; grid-row: 4; gap: 10px; align-items: center; padding-top: 2px; margin-top: 0; }
+ .tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .trh-price { font-size: 20px; padding: 9px 14px; }
+ .tr .tutor-card-experience { padding: 7px 10px; font-size: 12px; }
+}
+@media (max-width: 350px) {
+ .tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) { gap: 12px 10px; padding: 12px; }
+ .tr.tr.tr .tc.s.tutor-card.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-footer { flex-wrap: wrap; }
+}

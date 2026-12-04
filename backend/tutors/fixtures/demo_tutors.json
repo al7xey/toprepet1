@@ -36,7 +36,7 @@
       }
     ],
     "price": 1200,
-    "studentPrice": 1320,
+    "studentPrice": 1200,
     "introMinutes": 20,
     "rating": null,
     "reviewsCount": 0,
@@ -76,8 +76,8 @@
         "text": "Личный результат на экзамене по русскому языку."
       }
     ],
-    "price": 1200,
-    "studentPrice": 1320,
+    "price": 750,
+    "studentPrice": 750,
     "introMinutes": 30,
     "rating": null,
     "reviewsCount": 0,
@@ -116,8 +116,8 @@
         "text": "Получила рабочий диплом в АГУ в 2025 году."
       }
     ],
-    "price": 1200,
-    "studentPrice": 1320,
+    "price": 1800,
+    "studentPrice": 1800,
     "introMinutes": 15,
     "rating": null,
     "reviewsCount": 0,
@@ -163,8 +163,8 @@
         "text": "Разрабатывает веб-приложения и собственные проекты на JavaScript, TypeScript, React и Python."
       }
     ],
-    "price": 1200,
-    "studentPrice": 1320,
+    "price": 3500,
+    "studentPrice": 3500,
     "introMinutes": 20,
     "rating": null,
     "reviewsCount": 0,
@@ -201,8 +201,8 @@
         "text": "Обучается по программе бакалавриата, связанной с современными цифровыми технологиями и управлением изменениями."
       }
     ],
-    "price": 1200,
-    "studentPrice": 1320,
+    "price": 900,
+    "studentPrice": 900,
     "introMinutes": 30,
     "rating": null,
     "reviewsCount": 0,
@@ -243,8 +243,8 @@
         "text": "Применяет математику, алгоритмическое мышление и современные технологии в учебных и собственных проектах."
       }
     ],
-    "price": 1200,
-    "studentPrice": 1320,
+    "price": 1500,
+    "studentPrice": 1500,
     "introMinutes": 15,
     "rating": null,
     "reviewsCount": 0,
@@ -304,8 +304,8 @@
         "text": "Статьи опубликованы в научных журналах."
       }
     ],
-    "price": 1200,
-    "studentPrice": 1320,
+    "price": 2600,
+    "studentPrice": 2600,
     "introMinutes": 20,
     "rating": null,
     "reviewsCount": 0,
@@ -339,8 +339,8 @@
         "text": "Учится на четвёртом курсе лингвистического университета по специальности «Педагогическое образование с двумя профилями подготовки (английский язык и русский язык как иностранный)»."
       }
     ],
-    "price": 1200,
-    "studentPrice": 1320,
+    "price": 2200,
+    "studentPrice": 2200,
     "introMinutes": 30,
     "rating": null,
     "reviewsCount": 0,
@@ -374,8 +374,8 @@
         "text": "Учится на втором курсе программы «История» в НИУ ВШЭ в Санкт-Петербурге."
       }
     ],
-    "price": 1200,
-    "studentPrice": 1320,
+    "price": 500,
+    "studentPrice": 500,
     "introMinutes": 15,
     "rating": null,
     "reviewsCount": 0,
@@ -419,8 +419,8 @@
         "text": "Прошёл обучение в Казанском национальном исследовательском технологическом университете в 2019 году."
       }
     ],
-    "price": 1200,
-    "studentPrice": 1320,
+    "price": 3000,
+    "studentPrice": 3000,
     "introMinutes": 20,
     "rating": null,
     "reviewsCount": 0,
@@ -460,8 +460,8 @@
         "text": "Окончила Нижневартовский государственный университет."
       }
     ],
-    "price": 1200,
-    "studentPrice": 1320,
+    "price": 4500,
+    "studentPrice": 4500,
     "introMinutes": 30,
     "rating": null,
     "reviewsCount": 0,

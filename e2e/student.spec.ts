@@ -2,13 +2,13 @@ import { expect, test } from '@playwright/test';
 import { login } from './helpers';
 
 test.describe('ученик', () => {
-  test('демо-запись на урок с тестовой оплатой, затем отмена', async ({ page }) => {
+  test('запись на урок с прямой оплатой преподавателю, затем отмена', async ({ page }) => {
     await login(page, 'student');
     await page.goto('/teachers/english/');
     await page.locator('.slot:not([disabled])').first().click();
     await page.getByRole('link', { name: 'Записаться' }).first().click();
     await expect(page).toHaveURL(/\/book\/english/);
-    await expect(page.getByText('В демо оплата тестовая. Деньги не списываются.')).toBeVisible();
+    await expect(page.getByText('Оплата напрямую репетитору.', { exact: false })).toBeVisible();
 
     await page.getByText('Согласен(на) с правилами').click();
     // на загруженной машине клик может прийти до того, как форма дорисовалась: повторяем, пока запись не уйдёт

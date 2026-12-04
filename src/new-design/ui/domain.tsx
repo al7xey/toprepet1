@@ -34,7 +34,29 @@ export function TutorCard({ tutor, priority, compact = false }: { priority?: boo
   const description = tutorCardDescription(tutor);
   const { imageRef, failed, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
 
-  // По эскизу: фото слева; справа имя и отзывы, предметы окошками, описание, снизу опыт и цена.
+  if (!compact) return (
+    <Link state={back ? { back } : undefined} className="tc s tutor-card tutor-card--sketch" to={`/teachers/${tutor.id}/`} draggable={false}>
+      <span className="tutor-card-photo" aria-hidden="true">
+        {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 152px, 96px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
+      </span>
+      <span className="tutor-card-content">
+        <span className="tutor-card-heading">
+          <span className="trh-tutor-name">{tutor.name}</span>
+          <span className="trh-card-reviews">
+            {rating ? <><span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={15} />{rating}</span><span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span></> : <span className="tutor-card-review-label">Пока нет отзывов</span>}
+          </span>
+        </span>
+        <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}</span>
+        {description && <span className="tutor-card-description">{description}</span>}
+        <span className="tutor-card-footer">
+          <span className="tutor-card-experience">{tutor.experience ? `Опыт ${tutor.experience.toLocaleLowerCase('ru-RU')}` : 'Начинающий репетитор'}</span>
+          <span className="trh-price"><span className="tutor-card-price-value">от {rub(tutor.studentPrice)}</span><small>за {LESSON_MINUTES} мин</small></span>
+        </span>
+      </span>
+    </Link>
+  );
+
+  // Компактная карточка (списки в кабинете): фото, имя, отзывы, предметы.
   return (
     <Link state={back ? { back } : undefined} className={`tc s tutor-card${compact ? ' tutor-card--compact' : ''}`} to={`/teachers/${tutor.id}/`} style={style} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
@@ -51,16 +73,6 @@ export function TutorCard({ tutor, priority, compact = false }: { priority?: boo
           </span>
         </span>
         {cardSubjects.length > 0 && <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}</span>}
-        {!compact && description && <span className="tutor-card-description">{description}</span>}
-        {!compact && (
-          <span className="tutor-card-foot">
-            <span className="tutor-card-facts">
-              {tutor.experience && <span className="tutor-card-detail">Опыт {tutor.experience.toLocaleLowerCase('ru-RU')}</span>}
-              {tutor.introMinutes > 0 && <span className="tutor-card-intro"><Icon name="gift" size={14} />Бесплатное знакомство</span>}
-            </span>
-            <span className="trh-price">от {rub(tutor.studentPrice)} <span>за {LESSON_MINUTES} мин</span></span>
-          </span>
-        )}
       </span>
     </Link>
   );

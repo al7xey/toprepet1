@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, LESSON_MINUTES, staticTutors, type Card as PayCard, type Tutor } from '../../api';
+import { api, LESSON_MINUTES, staticTutors, type Tutor } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { minutes, rub, whenLabel } from '../../lib/format';
-import { AddCardModal, Button, Card, Checkbox, CardTitle, EmptyState, FormError, IconButton, PageHeader, QueryView, Rows, Section, SelectField, SlotPicker, TutorCard } from '../../ui';
+import { AddCardModal, Button, Card, Checkbox, FormError, PageHeader, QueryView, Rows, Section, SelectField, SlotPicker, TutorCard } from '../../ui';
 
 /** Запись на урок или бесплатное знакомство: проверить сводку, выбрать карту и подтвердить. */
 export default function BookPage() {
@@ -45,21 +45,11 @@ function BookForm({ tutor }: { tutor: Tutor }) {
   const slots = useQuery(`slots-${tutor.id}-${duration}`, () => api.getTutorSlots(tutor.id, from, 14, duration));
   const selectedStart = start && Date.parse(start) > Date.now() ? slots.data?.find((slot) => slot.available && Date.parse(slot.start) === Date.parse(start))?.start : null;
   const cards = useQuery('cards', () => api.listCards());
-  const demoPay = api.mode === 'mock';
-  const demoCardId = useRef<string | undefined>(undefined);
-  const book = useMutation(async (input: Parameters<typeof api.createBooking>[0]) => {
-    if (input.kind !== 'regular' || !demoPay || input.cardId) return api.createBooking(input);
-    if (!demoCardId.current) {
-      const demoCard = await api.addCard({ number: '4000000000000002', expiry: '12/35', cvc: '000' });
-      demoCardId.current = demoCard.id;
-    }
-    return api.createBooking({ ...input, cardId: demoCardId.current });
-  });
-
+  const book = useMutation((input: Parameters<typeof api.createBooking>[0]) => api.createBooking(input));
   const total = kind === 'intro' ? 0 : Math.round((response?.price ?? tutor.studentPrice) * duration / 60);
   const list = cards.data ?? [];
   const card = list.find((c) => c.id === cardId) ?? list.find((c) => c.primary) ?? list[0] ?? null;
-  const needCard = kind === 'regular' && !demoPay;
+  const needCard = false;
   const problems = { start: !selectedStart, card: needCard && !card, agree: !agree };
 
   const submit = async () => {
@@ -97,22 +87,8 @@ function BookForm({ tutor }: { tutor: Tutor }) {
             ['Когда', selectedStart ? whenLabel(selectedStart) : 'Время не выбрано'],
             ['Длительность', minutes(duration)],
           ]} />
-          <div className="trk-total"><span>К оплате</span><b className="tn trk-price-xl">{kind === 'intro' ? 'Бесплатно' : rub(total)}</b></div>
-          {kind === 'regular' && !demoPay && (
-            <>
-              <div className="trk-pay-head"><CardTitle>Способ оплаты</CardTitle><IconButton icon="plus" label="Добавить способ оплаты" onClick={() => setCardOpen(true)} className="trk-addbtn" /></div>
-              <QueryView query={cards} loading={<span className="muted">Загружаем карты…</span>}>
-                {(items) => items.length ? (
-                  <div className="trk-cards-list">
-                    {items.map((c) => <CardRow key={c.id} card={c} active={c.id === card?.id} onPick={() => setCardId(c.id)} />)}
-                  </div>
-                ) : <EmptyState icon="card" title="Карты пока нет" text="Нажмите «+», чтобы добавить карту." />}
-              </QueryView>
-              {showErrors && problems.card && <span className="trk-error">Добавьте карту, чтобы записаться</span>}
-              <p className="muted sm trk-pay-note">Деньги замораживаются при записи и списываются после подтверждения репетитором. Бесплатная отмена за 4 часа до начала.</p>
-            </>
-          )}
-          {kind === 'regular' && demoPay && <p className="muted sm">В демо оплата тестовая. Деньги не списываются.</p>}
+          <div className="trk-total"><span>Стоимость урока</span><b className="tn trk-price-xl">{kind === 'intro' ? 'Бесплатно' : rub(total)}</b></div>
+          {kind === 'regular' && <p className="muted sm">Оплата напрямую репетитору. Согласуйте с ним способ оплаты и условия возврата. TopRepet не списывает деньги за урок.</p>}
           <div>
             <Checkbox checked={agree} onChange={setAgree}>Согласен(на) с правилами отмены и переноса</Checkbox>
             {showErrors && problems.agree && <span className="trk-error">Подтвердите согласие</span>}
@@ -123,15 +99,5 @@ function BookForm({ tutor }: { tutor: Tutor }) {
       </Section>
       <AddCardModal open={cardOpen} onClose={() => setCardOpen(false)} onAdded={(c) => { setCardId(c.id); cards.reload(); setCardOpen(false); }} />
     </div>
-  );
-}
-
-function CardRow({ card, active, onPick }: { card: PayCard; active: boolean; onPick: () => void }) {
-  return (
-    <label className={`trk-cardrow${active ? ' on' : ''}`}>
-      <input type="radio" name="card" className="trk-sr" checked={active} onChange={onPick} />
-      <span><b>{card.brand}</b> ···· {card.last4}</span>
-      {card.primary && <span className="muted sm">основная</span>}
-    </label>
   );
 }

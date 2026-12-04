@@ -199,3 +199,15 @@ def test_lists_students_and_tutors_and_lesson_scopes(olga, anastasia):
     assert anastasia.get_ok('/tutor/students')[0]['name'] == 'Ольга'
     assert olga.get_ok('/me/tutors')[0]['name'] in ('Анастасия', 'Ерлан', 'Анна')
     assert olga.call('get', '/tutor/students').status_code == 403
+
+
+def test_direct_booking_does_not_collect_or_charge_card(olga, anastasia, settings):
+    settings.DIRECT_LESSON_PAYMENTS = True
+    start = free_slot(olga)
+    before = PaymentRecord.objects.count()
+    response = olga.call('post', '/bookings', {'tutorId': 'english', 'kind': 'regular', 'subject': 'Английский', 'start': start, 'durationMin': 60})
+    assert response.status_code == 201, response.content
+    lesson = Lesson.objects.get(pk=response.json()['id'])
+    assert lesson.payment == 'none'
+    assert lesson.price == lesson.tutor.price
+    assert PaymentRecord.objects.count() == before

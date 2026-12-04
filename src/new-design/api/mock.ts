@@ -19,7 +19,7 @@ import { LESSON_MINUTES } from './types';
 const KEY = 'toprepet-mock-v3';
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-const FEE = 0.1;
+const FEE = 0;
 
 // Distinct demo prices make range filters and sorting useful across subjects.
 const DEMO_PRICES: Record<string, number> = {
@@ -82,6 +82,7 @@ function seedTutors(variedPrices = true): Tutor[] {
 
 interface State {
   demoPricesSeeded?: boolean;
+  directPaymentsSeeded?: boolean;
   demoReviewsSeeded?: boolean;
   sessionUserId: Id | null;
   users: (User & { password: string })[];
@@ -265,12 +266,18 @@ function load(): State {
           state.demoPricesSeeded = true;
           save();
         }
+        if (!state.directPaymentsSeeded) {
+          state.tutors.forEach((tutor) => { tutor.studentPrice = tutor.price; });
+          state.directPaymentsSeeded = true;
+          save();
+        }
         return state;
       }
     } catch { /* повреждённые данные: начинаем заново */ }
   }
   state = seed();
   state.demoPricesSeeded = true;
+  state.directPaymentsSeeded = true;
   addDemoReviews(state);
   return state;
 }
@@ -375,7 +382,7 @@ function slotsFor(tutor: Tutor, fromMs: number, days: number, durationMin = 60) 
 }
 
 function chargeOrRefund(l: Lesson, kind: PaymentRecord['kind']) {
-  if (l.price === 0) return;
+  if (l.price === 0 || l.payment === 'none') return;
   const s = load();
   const card = s.cards.find((c) => c.userId === l.studentId && c.primary);
   s.payments.unshift({ id: nextId('p'), userId: l.studentId, lessonId: l.id, title: `${l.kind === 'intro' ? 'Знакомство' : 'Урок'} с ${l.tutorName}`, amount: l.price, kind, at: iso(Date.now()), cardLast4: card?.last4 ?? '••••' });
@@ -476,7 +483,7 @@ export function createMockApi(): Api {
         if (!tutor.introMinutes) fail('У этого репетитора нет бесплатного знакомства');
         if (s.lessons.some((l) => l.kind === 'intro' && l.tutorId === tutor.id && l.studentId === u.id && !['declined', 'expired', 'cancelled'].includes(l.status)))
           fail('Бесплатное знакомство с этим репетитором уже было');
-      } else if (!s.cards.some((c) => c.userId === u.id)) fail('Добавьте карту, чтобы записаться', 402);
+      }
       const startMs = new Date(input.start).getTime();
       const response = input.requestId ? s.responses.find((r) => r.requestId === input.requestId && r.tutorId === tutor.id && r.status === 'sent') : undefined;
       if (input.requestId && (!response || !s.requests.some((r) => r.id === input.requestId && r.studentId === u.id && r.status === 'open'))) fail('Отклик больше недоступен', 409);
@@ -484,11 +491,11 @@ export function createMockApi(): Api {
       const lesson: Lesson = {
         id: nextId('l'), kind: input.kind, tutorId: tutor.id, tutorName: tutor.name, tutorPhoto: tutor.photo, studentId: u.id, studentName: u.name, studentPhoto: u.photo ?? null,
         subject: input.subject, topic: input.topic?.trim() ?? "", start: input.start, durationMin: input.kind === 'intro' ? tutor.introMinutes : input.durationMin, status: 'pending',
-        price, tutorPrice: input.kind === 'intro' ? 0 : Math.round((response ? Math.round(response.price / (1 + FEE)) : tutor.price) * input.durationMin / 60), payment: price ? 'hold' : 'none',
+        price, tutorPrice: input.kind === 'intro' ? 0 : Math.round((response ? Math.round(response.price / (1 + FEE)) : tutor.price) * input.durationMin / 60), payment: 'none',
         confirmBy: iso(Math.min(startMs - 2 * HOUR, Date.now() + DAY)), meetingUrl: null, moveProposal: null, reviewId: null, disputeId: null, seriesId: null,
       };
       s.lessons.push(lesson);
-      chargeOrRefund(lesson, 'hold');
+
       if (input.requestId) {
         const request = s.requests.find((x) => x.id === input.requestId && x.studentId === u.id);
         if (request && request.status === 'open') {
@@ -520,7 +527,7 @@ export function createMockApi(): Api {
       const late = new Date(l.start).getTime() - Date.now() < 4 * HOUR;
       l.status = 'cancelled'; l.cancelReason = reason; l.cancelledBy = u.role;
       const refund = u.role === 'tutor' || !late || l.payment === 'hold';
-      l.payment = l.price === 0 ? 'none' : refund ? 'refunded' : 'captured';
+      l.payment = l.payment === 'none' || l.price === 0 ? 'none' : refund ? 'refunded' : 'captured';
       if (refund) chargeOrRefund(l, 'refund');
       systemMessage(l.tutorId, l.studentId, `${u.name} отменил${u.role === 'student' ? 'а' : 'а'} урок`);
       const other = u.role === 'student' ? tutorUserId(l.tutorId) : l.studentId;
@@ -542,7 +549,7 @@ export function createMockApi(): Api {
       const l = findLesson(id); canSee(l); const u = me();
       if (u.role !== 'tutor') fail('Подтверждает запись репетитор');
       if (l.status !== 'pending') fail('Запись уже обработана');
-      l.status = 'confirmed'; if (l.price) { l.payment = 'captured'; chargeOrRefund(l, 'charge'); }
+      l.status = 'confirmed'; if (l.price && l.payment !== 'none') { l.payment = 'captured'; chargeOrRefund(l, 'charge'); }
       l.meetingUrl = 'https://telemost.yandex.ru/';
       systemMessage(l.tutorId, l.studentId, `${l.tutorName} подтвердила ${l.kind === 'intro' ? 'знакомство' : 'урок'}`);
       notify(l.studentId, { kind: 'lesson', title: 'Запись подтверждена', text: `${l.tutorName} подтвердила запись`, link: `/me/lessons/${l.id}` });
@@ -551,7 +558,7 @@ export function createMockApi(): Api {
     async declineLesson(id, reason) {
       const l = findLesson(id); canSee(l);
       if (l.status !== 'pending') fail('Запись уже обработана');
-      l.status = 'declined'; l.declineReason = reason; if (l.price) { l.payment = 'refunded'; chargeOrRefund(l, 'release'); }
+      l.status = 'declined'; l.declineReason = reason; if (l.price && l.payment !== 'none') { l.payment = 'refunded'; chargeOrRefund(l, 'release'); }
       notify(l.studentId, { kind: 'lesson', title: 'Запись отклонена', text: reason, link: `/me/lessons/${l.id}` });
       save(); return delay(viewOf(l));
     },
@@ -856,4 +863,4 @@ export function createMockApi(): Api {
 }
 
 /** Данные для пререндера каталога и анкет: синхронно, без ожидания. */
-export const staticTutors = (): Tutor[] => seedTutors(!import.meta.env.VITE_API_URL);
+export const staticTutors = (variedPrices = !import.meta.env.VITE_API_URL): Tutor[] => seedTutors(variedPrices);
