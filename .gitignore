@@ -55,3 +55,6 @@ __pycache__/
 *.tsbuildinfo
 
 /backend/private-media/
+
+# example config without secrets
+!/backend/.env.example

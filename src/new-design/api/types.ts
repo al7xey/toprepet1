@@ -316,3 +316,28 @@ export interface AdminCancellation { lessonId: Id; tutorName: string; studentNam
 
 /** Анкета в очереди на проверку (админка). */
 export interface AdminProfile { documents?: TutorDocument[]; tutorId: Id; email: string; submittedAt: IsoDate; profile: TutorProfileDraft }
+
+/** Помощник по подбору репетиторов. */
+export type AssistantSource = 'gigachat' | 'rules' | 'template';
+export interface AssistantMatch { tutor: Tutor; reasons: string[] }
+export interface AssistantMessage {
+  id: Id;
+  role: 'user' | 'assistant';
+  text: string;
+  at: IsoDate;
+  /** Чем составлен ответ: языковой моделью или правилами. */
+  source: AssistantSource | null;
+  tutors: AssistantMatch[];
+  draft: CreateRequestInput | null;
+}
+export interface AssistantThread {
+  id: Id;
+  title: string;
+  createdAt: IsoDate;
+  updatedAt: IsoDate;
+  lastText: string;
+  matchedCount: number;
+  requestId: Id | null;
+}
+export interface AssistantThreadDetail { thread: AssistantThread; messages: AssistantMessage[] }
+export interface AssistantStatus { ai: boolean; provider: string | null }

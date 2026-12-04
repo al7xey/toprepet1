@@ -38,6 +38,7 @@ urlpatterns = [
     path('', include('reviews.urls')),
     path('', include('requests_board.urls')),
     path('', include('chats.urls')),
+    path('', include('assistant.urls')),
     path('', include('adminpanel.urls')),
 ] + ([path('_test/email-token', email_token)] if settings.EXPOSE_TEST_ENDPOINTS else []) + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

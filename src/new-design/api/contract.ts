@@ -1,5 +1,5 @@
 import type {
-  AdminCancellation, AdminProfile, Card, Conversation, CreateBookingInput, CreateRequestInput, Dispute, Finance, Id, IsoDate, Lesson,
+  AdminCancellation, AdminProfile, AssistantSource, AssistantStatus, AssistantThread, AssistantThreadDetail, AssistantMessage, Card, Conversation, CreateBookingInput, CreateRequestInput, Dispute, Finance, Id, IsoDate, Lesson,
   Message, Notification, Page, PaymentRecord, PayoutSettings, ProblemInput, RequestResponse, Review, Role, ScheduleException,
   Slot, StudentSummary, StudyRequest, Tutor, TutorDocument, TutorFilter, TutorProfileDraft, TutorSummary, User, WeekSchedule,
 } from './types';
@@ -102,6 +102,16 @@ export interface Api {
   uploadDocument(title: string, file: File): Promise<TutorDocument>; // POST /tutor/documents
   listMyStudents(): Promise<StudentSummary[]>; // GET /tutor/students
   listMyTutors(): Promise<TutorSummary[]>; // GET /me/tutors
+
+  // Помощник
+  assistantStatus(): Promise<AssistantStatus>; // GET /assistant/status
+  listAssistantThreads(): Promise<AssistantThread[]>; // GET /assistant/threads (ученик)
+  createAssistantThread(): Promise<AssistantThreadDetail>; // POST /assistant/threads
+  getAssistantThread(id: Id): Promise<AssistantThreadDetail>; // GET /assistant/threads/:id
+  deleteAssistantThread(id: Id): Promise<void>; // DELETE /assistant/threads/:id
+  sendAssistantMessage(id: Id, text: string): Promise<{ messages: AssistantMessage[]; thread: AssistantThread }>; // POST /assistant/threads/:id/messages
+  createRequestFromAssistant(id: Id): Promise<StudyRequest>; // POST /assistant/threads/:id/request { confirm: true }
+  draftLessonPlan(input: { subject: string; topic: string; studentNote?: string; minutes?: number }): Promise<{ text: string; source: AssistantSource }>; // POST /assistant/lesson-plan (репетитор)
 
   // Администратор
   adminDocuments(cursor?: string): Promise<{ items: (TutorDocument & { tutorName: string })[]; nextCursor: string | null }>;

@@ -6,6 +6,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import type { Conversation, Message, Role } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
+import { AssistantPanel, AssistantRow } from './assistant';
 import { timeLabel } from '../../lib/format';
 import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, FormError, Icon, IconButton, Modal, PageHeader, Rows, SearchField, useToast, UnreadDot } from '../../ui';
 
@@ -94,6 +95,7 @@ export function Messenger({ role }: { role: Side }) {
             </div>
           )}
           <nav className="tg-rows">
+            {role === 'student' && !q && <AssistantRow to={`${base}/assistant`} active={id === 'assistant'} />}
             {list.map((c) => (
               <NavLink key={c.id} className={`tg-row${c.id === id ? ' on' : ''}`} to={`${base}/${c.id}`}>
                 <span className="tg-row-avatar" aria-hidden="true">
@@ -112,7 +114,7 @@ export function Messenger({ role }: { role: Side }) {
           </nav>
         </aside>
         <section className="tg-main">
-          {id ? <Dialog key={id} id={id} role={role} base={base} initial={all.find((c) => c.id === id)} onRead={reloadChats} /> : (
+          {id === 'assistant' && role === 'student' ? <AssistantPanel base={base} /> : id ? <Dialog key={id} id={id} role={role} base={base} initial={all.find((c) => c.id === id)} onRead={reloadChats} /> : (
             <div className="tg-placeholder"><Icon name="chat" /><span>Выберите диалог слева</span></div>
           )}
         </section>

@@ -1,0 +1,40 @@
+/* Помощник: чат внутри мессенджера, карточки подбора, история. Только нейтральные обводки и оранжевый акцент. */
+.tr .as-row .as-avatar{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--accent);color:#fff}
+.tr .as-row .as-avatar .i{width:26px;height:26px}
+.tr .as-head .trk-iconbtn{flex:none}
+.tr .as-thread{display:flex;flex-direction:column;gap:6px}
+.tr .as-item{display:grid;gap:8px;justify-items:start}
+.tr .as-item.out{justify-items:end}
+.tr .as-source{margin:0 0 0 6px;font-size:12px;line-height:1.3;color:var(--muted)}
+.tr .as-matches{display:grid;gap:12px;width:min(100%,540px);margin:4px 0 0;padding:0;list-style:none}
+.tr .as-match{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:26px;background:#fff}
+.tr .as-match > .tc{border:0;padding:0;background:transparent}
+.tr .as-reasons{display:grid;gap:4px;margin:0;padding:0 4px;list-style:none;font-size:14px;line-height:1.4;color:var(--ink)}
+.tr .as-reasons li{position:relative;padding-left:16px}
+.tr .as-reasons li::before{content:'';position:absolute;left:2px;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.tr .as-actions{display:flex;flex-wrap:wrap;gap:8px}
+.tr .as-actions .btn,.tr .as-actions a{flex:1 1 140px}
+.tr .as-draft{display:grid;gap:10px;width:min(100%,540px);margin-top:4px;padding:16px;border:1px solid var(--line);border-radius:26px;background:#fff}
+.tr .as-draft dl{display:grid;gap:6px;margin:0}
+.tr .as-draft dl div{display:flex;gap:10px}
+.tr .as-draft dt{flex:none;min-width:70px;color:var(--muted);font-size:14px}
+.tr .as-draft dd{margin:0;font-size:14px;font-weight:600}
+.tr .as-draft p{margin:0;font-size:14px;color:var(--muted)}
+.tr .as-typing{display:block;margin:4px 0 0 6px;font-size:14px;color:var(--muted)}
+.tr .as-history{display:grid;gap:8px;max-height:45%;margin:8px 12px 0;padding:12px;overflow:auto;border:1px solid var(--line);border-radius:24px;background:#fff}
+.tr .as-history header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tr .as-history ul{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.tr .as-history li{display:flex;align-items:center;gap:6px;border-radius:18px}
+.tr .as-history li.on{background:#f3f5f8}
+.tr .as-history li button:first-child{display:grid;gap:2px;flex:1;min-width:0;padding:8px 10px;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.tr .as-history li button:first-child span{font-size:13px;color:var(--muted)}
+@media (max-width:760px){
+  .tr .as-actions .btn,.tr .as-actions a{flex:1 1 100%}
+  .tr .as-draft .btn,.tr .as-draft a{width:100%}
+}
+.tr .p-home-assistant{display:grid;gap:14px;justify-items:start}
+.tr .p-home-assistant .cap{max-width:640px;margin:0}
+@media (max-width:760px){.tr .p-home-assistant .btn{width:100%}}
+.tr.tr .tg-head.as-head{grid-template-columns:40px minmax(0,1fr) auto}
+.tr .as-head-actions{display:flex;gap:4px}
+.tr.tr.tr .as-compose .tg-compose-row{grid-template-columns:minmax(0,1fr) 44px;padding-left:12px}

@@ -3,9 +3,10 @@ import { PRICE } from '../../shared/config/site';
 import teacherPhotos from '../../shared/config/teacher-photos.json';
 import { publicAssetPath, publicAssetSrcSet } from '../../shared/lib/public-assets';
 import { optimizeImage } from '../lib/images';
+import * as helper from '../lib/assistant-rules';
 import { ApiError, type Api } from './contract';
 import type {
-  AdminProfile, Card, Conversation, Dispute, Id, Lesson, Message, Notification, PaymentRecord, PayoutSettings, Review,
+  AdminProfile, AssistantMessage, AssistantThread, Card, Conversation, Dispute, Id, Lesson, Message, Notification, PaymentRecord, PayoutSettings, Review,
   ScheduleException, StudyRequest, RequestResponse, Tutor, TutorDocument, TutorProfileDraft, User, WeekSchedule,
 } from './types';
 import { LESSON_MINUTES } from './types';
@@ -104,6 +105,8 @@ interface State {
   profiles: Record<Id, TutorProfileDraft>;
   payouts: Record<Id, PayoutSettings>;
   seq: number;
+  /** Разговоры с помощником: у каждого ученика свои. */
+  assistant?: { threads: (AssistantThread & { userId: Id; state: helper.AssistantState })[]; messages: (Omit<AssistantMessage, 'tutors'> & { threadId: Id; matches: helper.Match[] })[] };
   /** Для какой почты запрошено письмо со сбросом пароля (в моке письма нет). */
   resetFor?: string | null;
 }
@@ -300,6 +303,17 @@ function me(): User & { password: string } {
 }
 const publicUser = (u: User & { password?: string }): User => { const { password: _p, ...rest } = u; return rest; };
 const myTutor = () => { const u = me(); const t = load().tutors.find((x) => x.id === u.tutorId); if (!t) fail('Анкета не найдена', 404); return t as Tutor; };
+const ASSISTANT_GREETING = 'Здравствуйте! Я помощник TopRepet. Расскажите, с чем нужна помощь: предмет, класс и что получается хуже всего. Я задам несколько вопросов и подберу репетиторов из анкет на сайте.';
+const assistantOf = () => { const s = load(); s.assistant ??= { threads: [], messages: [] }; return s.assistant; };
+const threadView = (t: AssistantThread & { state?: unknown; userId?: Id }): AssistantThread => ({ id: t.id, title: t.title, createdAt: t.createdAt, updatedAt: t.updatedAt, lastText: t.lastText, matchedCount: t.matchedCount, requestId: t.requestId });
+const myThread = (id: Id) => { const u = me(); const t = assistantOf().threads.find((x) => x.id === id && x.userId === u.id); if (!t) fail('Разговор не найден', 404); return t as NonNullable<typeof t>; };
+type StoredAssistantMessage = NonNullable<State['assistant']>['messages'][number];
+const assistantMessageView = (m: StoredAssistantMessage): AssistantMessage => {
+  const published = load().tutors;
+  const { threadId: _threadId, matches, ...rest } = m;
+  return { ...rest, tutors: matches.flatMap((x) => { const tutor = published.find((t) => t.id === x.tutorId && t.status === 'published'); return tutor ? [{ tutor: tutor as Tutor, reasons: x.reasons }] : []; }) };
+};
+const messagesOf = (threadId: Id) => assistantOf().messages.filter((m) => m.threadId === threadId).map(assistantMessageView);
 const findLesson = (id: Id) => { const l = load().lessons.find((x) => x.id === id); if (!l) fail('Урок не найден', 404); return l as Lesson; };
 /** Урок глазами текущего пользователя: ученик не видит цену репетитора, репетитор — цену ученика (как у сервера). */
 const viewOf = (l: Lesson): Lesson => {
@@ -800,6 +814,49 @@ export function createMockApi(): Api {
       const t = myTutor(); const byStudent = new Map<string, Lesson[]>();
       load().lessons.filter((l) => l.tutorId === t.id).forEach((l) => byStudent.set(l.studentId, [...(byStudent.get(l.studentId) ?? []), l]));
       return delay([...byStudent.entries()].map(([id, ls]) => ({ id, name: ls[0].studentName, note: ls[0].subject, lessonsCount: ls.filter((l) => l.status === 'completed').length, nextLesson: ls.filter((l) => new Date(l.start).getTime() > Date.now() && ['pending', 'confirmed'].includes(l.status)).map((l) => l.start).sort()[0] ?? null })));
+    },
+    async assistantStatus() { me(); return delay({ ai: false, provider: null }); },
+    async listAssistantThreads() { const u = me(); return delay(assistantOf().threads.filter((t) => t.userId === u.id).map(threadView)); },
+    async createAssistantThread() {
+      const u = me(); if (u.role !== 'student') fail('Раздел для учеников', 403);
+      const store = assistantOf(); const now = iso(Date.now());
+      const t = { id: nextId('at'), userId: u.id, title: 'Новый подбор', createdAt: now, updatedAt: now, lastText: ASSISTANT_GREETING, matchedCount: 0, requestId: null, state: {} };
+      store.threads.unshift(t); store.messages.push({ id: nextId('am'), threadId: t.id, role: 'assistant', text: ASSISTANT_GREETING, at: now, source: 'rules', draft: null, matches: [] }); save();
+      return delay({ thread: threadView(t), messages: messagesOf(t.id) });
+    },
+    async getAssistantThread(id) { return delay({ thread: threadView(myThread(id)), messages: messagesOf(id) }); },
+    async deleteAssistantThread(id) { const s = assistantOf(); myThread(id); s.threads = s.threads.filter((t) => t.id !== id); s.messages = s.messages.filter((m) => m.threadId !== id); save(); return delay(undefined); },
+    async sendAssistantMessage(id, input) {
+      const t = myThread(id); const text = input.trim(); const store = assistantOf();
+      if (!text) fail('Напишите сообщение'); if (text.length > 1500) fail('Сообщение слишком длинное: до 1500 символов');
+      const userMessage = { id: nextId('am'), threadId: id, role: 'user' as const, text, at: iso(Date.now()), source: null, draft: null, matches: [] };
+      let state = t.state; const found = helper.extract(text, state.awaiting);
+      if (state.awaiting === 'goal' && !found.goal) found.goal = text.slice(0, 120);
+      state = helper.merge(state, found); delete state.awaiting;
+      const question = helper.FORCE.test(text) && state.subjects?.length ? null : helper.nextQuestion(state);
+      if (question) { state.awaiting = question; state.asked = [...new Set([...(state.asked ?? []), question])]; }
+      const published = load().tutors.filter((x) => x.status === 'published');
+      const matches = question ? [] : helper.match(state, published);
+      const names = Object.fromEntries(published.map((x) => [x.id, x.name]));
+      const reply = { id: nextId('am'), threadId: id, role: 'assistant' as const, text: helper.ruleReply(state, matches, names, question), at: iso(Date.now() + 1), source: 'rules' as const, draft: question ? null : helper.draftRequest(state), matches };
+      store.messages.push(userMessage, reply);
+      if (t.title === 'Новый подбор') t.title = state.subjects?.length ? state.subjects.join(', ') + (state.goal ? `, ${state.goal[0].toLowerCase()}${state.goal.slice(1)}` : '') : text.slice(0, 60);
+      t.state = state; t.updatedAt = reply.at; t.lastText = reply.text.slice(0, 140); t.matchedCount = new Set(store.messages.filter((m) => m.threadId === id).flatMap((m) => m.matches.map((x) => x.tutorId))).size;
+      save(); return delay({ messages: [assistantMessageView(userMessage), assistantMessageView(reply)], thread: threadView(t) }, 500);
+    },
+    async createRequestFromAssistant(id) {
+      const t = myThread(id); const s = load();
+      const existing = t.requestId && s.requests.find((r) => r.id === t.requestId);
+      if (existing) return delay(withExpiry(existing as StudyRequest));
+      const draft = helper.draftRequest(t.state); if (!draft) fail('Сначала расскажите, по какому предмету нужны занятия');
+      const created = await this.createRequest(draft!); t.requestId = created.id; t.state.requestId = created.id; save();
+      return created;
+    },
+    async draftLessonPlan(input) {
+      const u = me(); if (u.role !== 'tutor') fail('Раздел для репетиторов', 403);
+      if (!input.subject.trim() || !input.topic.trim()) fail('Укажите предмет и тему занятия');
+      const minutes = input.minutes ?? 60;
+      return delay({ source: 'template' as const, text: `Тема: ${input.topic}\n1. Повторить исходные знания ученика (${Math.max(5, Math.floor(minutes / 6))} мин).\n2. Разобрать тему на примерах (${Math.floor(minutes / 3)} мин).\n3. Ученик решает задачи сам, преподаватель разбирает ошибки (${Math.floor(minutes / 3)} мин).\n4. Подвести итог и дать задание на дом.` });
     },
     async listMyTutors() {
       const u = me(); const byTutor = new Map<string, Lesson[]>();

@@ -38,6 +38,13 @@ export default function HomePage() {
         <Steps items={HOW_STEPS} revealOnScroll />
       </Section>
 
+      {canRequest && (
+        <Section title="Не знаете, кого выбрать?" className="p-home-assistant" reveal={false}>
+          <p className="cap">Расскажите помощнику о задаче. Он уточнит предмет, цель и удобное время, предложит анкеты и объяснит, почему они подходят.</p>
+          <Button to="/assistant" size="lg" variant="line">Открыть помощника</Button>
+        </Section>
+      )}
+
       <Section
         title="Топ репеты"
         reveal={false}

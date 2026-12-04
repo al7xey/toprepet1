@@ -116,6 +116,15 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     listMyStudents: () => get('/tutor/students'),
     listMyTutors: () => get('/me/tutors'),
 
+    assistantStatus: () => get('/assistant/status'),
+    listAssistantThreads: () => get('/assistant/threads'),
+    createAssistantThread: () => post('/assistant/threads'),
+    getAssistantThread: (id) => get(`/assistant/threads/${encodeURIComponent(id)}`),
+    deleteAssistantThread: (id) => request('DELETE', `/assistant/threads/${encodeURIComponent(id)}`),
+    sendAssistantMessage: (id, text) => post(`/assistant/threads/${encodeURIComponent(id)}/messages`, { text }),
+    createRequestFromAssistant: (id) => post(`/assistant/threads/${encodeURIComponent(id)}/request`, { confirm: true }),
+    draftLessonPlan: (input) => post('/assistant/lesson-plan', input),
+
     adminCancellations: () => get('/admin/cancellations'),
     adminDisputes: () => get('/admin/disputes'),
     adminResolveDispute: (id, outcome) => post(`/admin/disputes/${id}/resolve`, { outcome }),

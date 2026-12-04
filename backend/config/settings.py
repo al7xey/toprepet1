@@ -9,6 +9,21 @@ from corsheaders.defaults import default_headers
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _load_dotenv() -> None:
+    """Локальные секреты лежат в backend/.env (файл в git не попадает). Переменные окружения важнее файла."""
+    path = BASE_DIR / '.env'
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding='utf8').splitlines():
+        line = line.strip()
+        if line and not line.startswith('#') and '=' in line:
+            key, value = line.split('=', 1)
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+_load_dotenv()
+
+
 def env(name: str, default: str = '') -> str:
     return os.environ.get(name, default)
 
@@ -42,6 +57,7 @@ INSTALLED_APPS = [
     'payments',
     'notifications',
     'adminpanel',
+    'assistant',
 ]
 
 MIDDLEWARE = [
@@ -182,3 +198,11 @@ EMAIL_TIMEOUT = 10
 PRIVATE_MEDIA_ROOT = Path(env('PRIVATE_MEDIA_ROOT', str(BASE_DIR / 'private-media')))
 
 TRUSTED_PROXY_CIDRS = env_list('TRUSTED_PROXY_CIDRS')
+
+
+# ИИ-помощник: ключ GigaChat хранится только на сервере. В тестах модель не вызывается.
+GIGACHAT_AUTH_KEY = '' if TESTING else env('GIGACHAT_AUTH_KEY')
+GIGACHAT_SCOPE = env('GIGACHAT_SCOPE', 'GIGACHAT_API_PERS')
+GIGACHAT_MODEL = env('GIGACHAT_MODEL', 'GigaChat')
+GIGACHAT_VERIFY_SSL = env('GIGACHAT_VERIFY_SSL', '0') == '1'
+GIGACHAT_CA_BUNDLE = env('GIGACHAT_CA_BUNDLE', '')
