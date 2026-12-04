@@ -103,7 +103,7 @@ test('длинные данные анкеты не создают горизо�
   }
 });
 
-test('градиент карточки меняется с фотографией и остаётся при ошибке загрузки', async ({ page }) => {
+test('карточка остаётся белой при любой фотографии и при ошибке загрузки', async ({ page }) => {
   await page.goto('/teachers');
   const card = page.locator('.tutor-card').first();
   const photo = card.locator('img');
@@ -124,29 +124,21 @@ test('градиент карточки меняется с фотографие
       img.src = canvas.toDataURL();
     }, { background, subject });
   };
-  const tint = () => card.evaluate((element) => element.style.getPropertyValue('--portrait-tint'));
   const subject = card.locator('.tutor-card-subject');
 
+  // Карточка белая и не зависит от цвета фотографии; текст всегда тёмный.
   await setPhoto('#266ce0');
-  await expect.poll(tint).toBe('rgb(38 108 224)');
+  await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(card).toHaveCSS('background-image', 'none');
   await expect(subject).toHaveCSS('color', 'rgb(32, 40, 56)');
-  const blueGradient = await card.evaluate((el) => getComputedStyle(el).backgroundImage);
-  expect(blueGradient).toMatch(/^linear-gradient/);
 
   await setPhoto('#fff');
-  await expect.poll(tint).toBe('rgb(255 255 255)');
-  await expect.poll(() => card.evaluate((el) => getComputedStyle(el).backgroundImage)).not.toBe(blueGradient);
+  await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(subject).toHaveCSS('color', 'rgb(32, 40, 56)');
 
-  await setPhoto('#eac7a5', '#12131a');
-  await expect.poll(async () => {
-    const [red, green, blue] = ((await tint()).match(/\d+/g) ?? []).map(Number);
-    return red > 175 && green > 145 && blue > 110 && red > green && green > blue;
-  }).toBe(true);
-  await expect(subject).toHaveCSS('color', 'rgb(32, 40, 56)');
-
+  // Ошибка загрузки фото: вместо снимка показывается значок, карточка остаётся белой.
   await photo.evaluate((img: HTMLImageElement) => { img.src = 'data:image/png;base64,invalid'; });
   await expect(photo).toHaveCount(0);
   await expect(card.locator('.tutor-card-photo .i')).toBeVisible();
-  await expect(card).toHaveCSS('background-image', /^linear-gradient/);
+  await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)');
 });

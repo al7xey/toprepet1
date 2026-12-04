@@ -17,6 +17,7 @@ import './ui/liquid-motion.css';
 import './ui/motion.css';
 import './ui/redesign.css';
 import './ui/desktop.css';
+import './ui/tutor-card.css';
 import { useRevealOnScroll } from './ui/motion';
 
 const NotFoundPage = lazy(() => import('./pages/public/notfound'));
@@ -33,11 +34,7 @@ function ScrollToTop() {
     return () => window.removeEventListener('pageshow', resetOnRestore);
   }, []);
   useLayoutEffect(() => {
-    const root = document.documentElement;
-    const previous = root.style.scrollBehavior;
-    root.style.scrollBehavior = 'auto';
     window.scrollTo({ top: 0, behavior: 'instant' });
-    return () => { root.style.scrollBehavior = previous; };
   }, [pathname]);
   return null;
 }

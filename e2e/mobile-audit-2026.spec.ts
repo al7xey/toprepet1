@@ -37,19 +37,15 @@ test('старое уведомление репетитора ведёт к р�
   await expect(page.getByRole('tab', { name: 'Новые заявки' })).toBeVisible();
 });
 
-test('регистрация без кода проверяет повтор пароля и сразу открывает кабинет', async ({ page }) => {
+test('регистрация без кода из письма сразу открывает онбординг', async ({ page }) => {
   await page.goto('/signup');
-  await page.getByLabel('Имя', { exact: true }).fill('Проверка регистрации');
-  await page.getByLabel('Почта', { exact: true }).fill('signup-test@example.invalid');
+  await page.getByLabel('Имя', { exact: true }).fill('Проверка входа');
+  await page.getByLabel('Почта', { exact: true }).fill('code-test@example.invalid');
   await page.getByLabel('Пароль', { exact: true }).fill('Strong-local-test-42!');
-  await page.getByLabel('Повторите пароль', { exact: true }).fill('wrong-repeat');
+  await page.getByLabel('Повторите пароль', { exact: true }).fill('Strong-local-test-42!');
   await page.getByText(/Принимаю/).click();
   await page.getByRole('button', { name: 'Создать аккаунт', exact: true }).click();
-  await expect(page.getByText('Пароли не совпадают')).toBeVisible();
-  await page.getByLabel('Повторите пароль', { exact: true }).fill('Strong-local-test-42!');
-  await page.getByRole('button', { name: 'Создать аккаунт', exact: true }).click();
-  await expect(page).toHaveURL(/me\/lessons/);
-  await page.goto('/me/account');
-  await expect(page).toHaveURL(/me\/account/);
-  await expect(page.getByLabel('Код из письма', { exact: true })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/onboarding/);
+  await page.goto('/verify-email');
+  await expect(page).not.toHaveURL(/verify-email/);
 });

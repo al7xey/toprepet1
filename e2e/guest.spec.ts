@@ -50,7 +50,7 @@ test.describe('гость', () => {
     await expect(page).toHaveURL(/\/login/);
     await page.locator('input[type=email]').fill('olga@mail.ru');
     await page.locator('input[type=password]').fill('demo');
-    await page.locator('button[type=submit]').click();
+    await page.locator('main button[type=submit]').click();
     await expect(page).toHaveURL(/\/book\//);
   });
 

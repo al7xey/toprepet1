@@ -4,7 +4,7 @@ import { api } from '../api';
 import { useMutation, useQuery } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
 import type { Role } from '../api/types';
-import { Avatar, Button, FormError, Icon, IconButton, rubberPillFrames, useSlidingIndicator } from '../ui';
+import { Avatar, Button, FormError, Icon, IconButton, SearchField, rubberPillFrames, useSlidingIndicator } from '../ui';
 
 const cx = (...p: (string | false | undefined)[]) => p.filter(Boolean).join(' ');
 
@@ -128,7 +128,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
     if (!cells.length) return;
     const active = { id: e.pointerId, x: e.clientX, offset: 0, moved: false, bounds: host.getBoundingClientRect(), cells };
     gesture.current = active;
-    host.setPointerCapture(e.pointerId);
+    try { host.setPointerCapture(e.pointerId); } catch { /* указатель уже отпущен */ }
     const index = Math.round(posAt(e.clientX, active));
     active.offset = e.clientX - active.bounds.left - (cells[index].left + cells[index].width / 2) * (active.bounds.width / host.offsetWidth);
     setDragIndex(index);
@@ -241,6 +241,18 @@ function Footer() {
 
 const PUBLIC_NAV: [string, string][] = [['Репетиторы', '/teachers'], ['Для репетиторов', '/for-repetitor'], ['Блог', '/blog']];
 
+/** Поиск в шапке на компьютере вместо меню: ведёт в каталог с запросом. */
+function HeaderSearch() {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  return (
+    <search className="trh-hsearch">
+      <SearchField value={query} onChange={setQuery} label="Поиск репетитора" placeholder="Найти репетитора"
+        onSubmit={(value) => { void navigate(value ? `/teachers?query=${encodeURIComponent(value)}` : '/teachers'); }} />
+    </search>
+  );
+}
+
 /** Правая часть шапки: войти/регистрация или вход в кабинет. */
 function SessionActions({ block }: { block?: boolean }) {
   const { user } = useSession();
@@ -300,9 +312,7 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
           {menu && <div className="trh-menu-scrim" aria-hidden="true" onClick={() => setMenu(false)} />}
           <header ref={header} className="hdr surf trh-hdr">
             <Logo />
-            <nav className="trh-nav" aria-label="Основная навигация">
-              {PUBLIC_NAV.map(([label, to]) => <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'cur' : undefined)}>{label}</NavLink>)}
-            </nav>
+            {/^\/teachers\/?$/.test(pathname) ? <span className="trh-hsearch-gap" aria-hidden="true" /> : <HeaderSearch />}
             {!hideSignIn && <span className="fr trh-actions"><SessionActions /></span>}
             <button ref={menuButton} type="button" className="btn btn-icon trh-burger" aria-label={menu ? 'Закрыть меню' : 'Открыть меню'} aria-expanded={menu} aria-controls={menu ? 'public-menu' : undefined} onClick={() => setMenu(!menu)}><Icon name={menu ? 'x' : 'menu'} /></button>
           </header>
@@ -360,7 +370,7 @@ const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
     tabs: [{ label: 'Поиск', to: '/teachers', icon: 'search' }, { label: 'Занятия', to: '/me/lessons', icon: 'book' }, { label: 'Чаты', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/tutors', '/me/requests', '/me/payments', '/me/notifications'] }],
   },
   tutor: {
-    top: [{ label: 'Уроки', to: '/tutor/lessons', icon: 'cal' }, { label: 'Расписание', to: '/tutor/schedule', icon: 'clock' }, { label: 'Заявки и отклики', to: '/tutor/requests', icon: 'list' }, { label: 'Сообщения', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Ученики', to: '/tutor/students', icon: 'person-plus' }, { label: 'Оплата и размещение', to: '/tutor/finance', icon: 'wallet' }, { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' }, { label: 'Анкета', to: '/tutor/profile', icon: 'pen' }, { label: 'Уведомления', to: '/tutor/notifications', icon: 'bell' }, { label: 'Профиль', to: '/tutor/account', icon: 'user' }],
+    top: [{ label: 'Уроки', to: '/tutor/lessons', icon: 'cal' }, { label: 'Расписание', to: '/tutor/schedule', icon: 'clock' }, { label: 'Заявки и отклики', to: '/tutor/requests', icon: 'list' }, { label: 'Сообщения', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Ученики', to: '/tutor/students', icon: 'person-plus' }, { label: 'Оплата и размещение', to: '/tutor/finance', icon: 'wallet' }, { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' }, { label: 'Анкета', to: '/tutor/profile', icon: 'pen' }, { label: 'Документы', to: '/tutor/documents', icon: 'doc' },{ label: 'Уведомления', to: '/tutor/notifications', icon: 'bell' }, { label: 'Профиль', to: '/tutor/account', icon: 'user' }],
     tabs: [{ label: 'Заявки', to: '/tutor/requests', icon: 'circle-check' }, { label: 'Занятия', to: '/tutor/lessons', icon: 'book', also: ['/tutor/schedule'] }, { label: 'Чаты', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/tutor/account', icon: 'user', also: ['/tutor/documents', '/tutor/profile', '/tutor/finance', '/tutor/students', '/tutor/reviews', '/tutor/notifications'] }],
   },
   admin: {
@@ -416,7 +426,7 @@ function useSidebarDrag(items: NavItem[]) {
       if (!first || !last) return;
       if (!drag.moved) {
         drag.moved = true;
-        nav.setPointerCapture(event.pointerId);
+        try { nav.setPointerCapture(event.pointerId); } catch { /* указатель уже отпущен */ }
         nav.setAttribute('data-dragging', '');
         nav.querySelector('.trk-side-pill')?.getAnimations().forEach((animation) => animation.cancel());
       }
@@ -468,10 +478,9 @@ export function AppLayout({ role, children, narrow, chat }: { role: Role; childr
     <div className={cx('wash trh-page trh-tight trk-app', `tabs-${tabs.length}`, chat && `trk-chat-${chat}`)} style={{ '--n': tabs.length } as CSSProperties}>
       <aside className="trk-sidebar" aria-label="Кабинет">
         <Logo />
-        <Link className="trk-sidebar-profile" to={accountTo}><Avatar name={user?.name ?? ''} photo={user?.photo} size={44} /><span><b>{user?.name}</b><small>Профиль</small></span><Icon name="right" /></Link>
         <nav ref={sideNav} className={cx('trk-sidebar-nav', sidePill && 'has-pill')} aria-label="Разделы кабинета" style={sidePill} {...sideDrag}>
           <span className="trk-side-pill" aria-hidden="true" />
-          {top.map((item) => <NavLink key={item.to} to={item.to} draggable={false} className={({ isActive }) => cx('trk-sidebar-link', isActive && 'cur')}><Icon name={item.icon} /><span>{item.label}</span>{item.icon === 'chat-bubble' && counters.chats > 0 && <span className="trk-side-dot"><span className="trk-sr">, есть непрочитанные</span></span>}</NavLink>)}
+          {top.map((item) => <NavLink key={item.to} to={item.to} draggable={false} className={({ isActive }) => cx('trk-sidebar-link', isActive && 'cur')}><Icon name={item.icon} /><span>{item.label}</span>{((item.icon === 'chat-bubble' && counters.chats > 0) || (item.icon === 'bell' && counters.notifications > 0)) && <span className="trk-side-dot"><span className="trk-sr">, есть непрочитанные</span></span>}</NavLink>)}
         </nav>
       </aside>
       <div className="trk-app-content">

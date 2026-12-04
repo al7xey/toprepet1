@@ -104,15 +104,6 @@
   .tr .faq details[open] summary .i { transform: rotate(45deg); }
 
   /* 14–20: filters, fields, dates and form progress. Selection is shown by the existing orange state. */
-  .tr .opt.on::after, .tr .chipf.on::after {
-    content: '';
-    position: absolute;
-    inset: 2px;
-    border-radius: inherit;
-    background: radial-gradient(circle at 18% 50%, rgb(242 106 46 / 14%), transparent 62%);
-    pointer-events: none;
-    animation: motion-chip-glow 360ms ease-out both;
-  }
   .tr .chk.on > i .i { animation: motion-check-in 240ms var(--lg-spring) both; }
   .tr .switch::after { transition: left 340ms var(--lg-spring), transform 340ms var(--lg-spring); }
   .tr .trk-input-box::after, .tr .search { transition: box-shadow 220ms var(--motion-soft), background-color 220ms var(--motion-soft); }
@@ -145,14 +136,11 @@
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .tr .btn:hover::before { animation: motion-button-glint 680ms var(--motion-soft) both; }
-  .tr .btn:hover { filter: brightness(1.025); }
-  .tr .trk-iconbtn:hover .i { transform: rotate(-4deg); }
   .tr .trk-navrow:hover { color: var(--accent); }
   .tr .trk-navrow:hover .i:last-child { transform: translateX(2px); color: var(--accent); }
   .tr .hdr .trh-nav a:hover, .tr .hdr .trh-nav a:focus-visible { text-decoration-color: currentColor; }
   .tr .trh-menu-list a:hover { color: var(--accent); }
-  .tr .tc:hover .trh-tutor-name, .tr .trk-blog-title a:hover { color: var(--accent); }
+  .tr .trk-blog-title a:hover { color: var(--accent); }
   .tr .trh-drop-menu button:hover { color: var(--accent); }
 }
 

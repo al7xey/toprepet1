@@ -4,11 +4,11 @@ import { api } from '../../api';
 import { trackGoal } from '../../../shared/lib/analytics';
 import { useMutation } from '../../api/hooks';
 import type { Role } from '../../api/types';
-import { homeFor, useSession } from '../../api/session';
+import { useSession } from '../../api/session';
 import { AuthLayout } from '../../layout/layouts';
-import { safeNext } from '../../lib/safeNext';
 import { Button, Tabs, Checkbox, FormError, PageHeader, PasswordField, TextField } from '../../ui';
 import { AuthCard, emailValid } from './shared';
+import { afterVerify } from './verify';
 
 type SignupRole = Exclude<Role, 'admin'>;
 
@@ -26,15 +26,15 @@ export default function SignupPage() {
   const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string; repeat?: string; agree?: string }>({});
   const signup = useMutation((input: Parameters<typeof api.signup>[0]) => api.signup(input));
 
-  if (user && user.emailVerified) return <Navigate to={homeFor(user.role)} replace />;
-  if (user) return <Navigate to="/verify-email" replace />;
+  // Подтверждение почты пока отключено: новый аккаунт сразу ведём в онбординг или анкету, остальных — в кабинет.
+  if (user) return <Navigate to={afterVerify(user, params.get('next'))} replace />;
 
   const submit = async (e: SyntheticEvent) => {
     e.preventDefault();
     const found = {
       name: name.trim().length >= 2 ? undefined : 'Введите имя',
       email: emailValid(email) ? undefined : 'Введите почту, например name@mail.ru',
-      password: password.length >= 8 ? undefined : 'Не короче 8 символов',
+      password: password ? undefined : 'Введите пароль',
       repeat: repeat === password ? undefined : 'Пароли не совпадают',
       agree: agree ? undefined : 'Нужно согласие, чтобы создать аккаунт',
     };
@@ -43,8 +43,8 @@ export default function SignupPage() {
     const created = await signup.run({ role, name: name.trim(), email: email.trim(), password });
     if (created) {
       trackGoal('signup_submit', { role }); setUser(created);
-      const next = safeNext(params.get('next'), '');
-      void navigate(created.emailVerified ? (next || (created.role === 'tutor' ? '/tutor/profile/edit' : homeFor(created.role))) : '/verify-email?sent=1' + (next ? `&next=${encodeURIComponent(next)}` : ''), { replace: true });
+      // Без подтверждения почты: сразу онбординг ученика или анкета репетитора.
+      void navigate(afterVerify(created, params.get('next')), { replace: true });
     }
   };
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
-import { Button, EmptyState, LoadingList, PageHeader, QueryView, Tabs } from '../../ui';
+import { Button, EmptyState, IconButton, LoadingList, PageHeader, QueryView, Tabs } from '../../ui';
 import { RequestCard } from './parts';
 
 type Scope = 'active' | 'closed';
@@ -13,8 +13,11 @@ export default function MyRequestsPage() {
   const requests = useQuery('my-requests', () => api.listMyRequests());
   return (
     <AppLayout role="student">
-      <PageHeader title="Мои заявки" actions={<Button icon="plus" to="/me/requests/new">Добавить заявку</Button>} />
-      <Tabs<Scope> items={[{ value: 'active', label: 'Активные' }, { value: 'closed', label: 'Закрытые' }]} value={scope} onChange={setScope} />
+      <PageHeader title="Мои заявки" actions={<span className="trh-mb-only"><IconButton icon="plus" label="Новая заявка" to="/me/requests/new" className="trk-addbtn" /></span>} />
+      <div className="trk-tabs-row">
+        <Tabs<Scope> items={[{ value: 'active', label: 'Активные' }, { value: 'closed', label: 'Закрытые' }]} value={scope} onChange={setScope} />
+        <Button to="/me/requests/new" icon="plus" className="trh-dk-only">Новая заявка</Button>
+      </div>
       <QueryView
         query={requests}
         loading={<LoadingList rows={2} height={200} />}

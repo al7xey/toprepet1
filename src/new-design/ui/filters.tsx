@@ -120,7 +120,11 @@ async function catalogPriceBounds(): Promise<PriceBounds | null> {
   ]);
   const min = ascending.items[0]?.studentPrice;
   const max = descending.items[0]?.studentPrice;
-  return min !== undefined && max !== undefined && min <= max ? { min, max } : null;
+  if (min === undefined || max === undefined || min > max) return null;
+  if (min < max) return { min, max };
+  // Every tutor has the same price: widen the range so the slider still moves.
+  const floor = Math.floor(min / 500) * 500;
+  return { min: floor, max: floor + 2000 };
 }
 
 type CatalogFilters = {
@@ -292,7 +296,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         onPointerDown={(event) => {
           if (panel === 'all' || !matchMedia('(max-width: 760px)').matches || !event.isPrimary || event.button !== 0 || (event.target as Element).closest('button')) return;
           swipe.current = { pointerId: event.pointerId, top: event.clientY };
-          event.currentTarget.setPointerCapture(event.pointerId);
+          try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* указатель уже отпущен */ }
         }}
         onPointerMove={(event) => {
           const start = swipe.current;
@@ -401,7 +405,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         <Icon name="sort" />
       </button>
       {SECTIONS.map(({ key, label }) => (
-        <button key={key} type="button" className={`chipf${(key === 'price' ? value.priceMin !== null || value.priceMax !== null : value.subjects.length > 0) ? ' on' : ''}`} aria-haspopup="dialog" aria-expanded={panel === key}
+        <button key={key} type="button" className={(key === 'price' ? value.priceMin !== null || value.priceMax !== null : value.subjects.length > 0) ? 'chipf on' : 'chipf'} aria-haspopup="dialog" aria-expanded={panel === key}
           onBlur={clearPointerReturn} onKeyDown={clearPointerReturn} onClick={(event) => openPanel(key, event)}>
           {label}
         </button>

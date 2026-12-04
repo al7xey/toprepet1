@@ -1,9 +1,10 @@
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useSession } from '../../api/session';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
+import { useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
-import { Avatar, IconButton, NavigationRow, PageHeader } from '../../ui';
+import { Avatar, Icon, IconButton, NavigationRow, PageHeader } from '../../ui';
 
 const STUDENT_SECTIONS = [
   { label: 'Мои заявки', to: '/me/requests', icon: 'list' },
@@ -21,11 +22,52 @@ const TUTOR_SECTIONS = [
   { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' },
 ];
 
+/** Число «отсчитывается» до значения, как в паттерне Odometer. */
+function CountUp({ value }: { value: number | null }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (value === null) return;
+    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700;
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const progress = duration ? Math.min(1, (now - start) / duration) : 1;
+      setShown(Math.round(value * (1 - (1 - progress) ** 3)));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return <>{value === null ? '—' : shown.toLocaleString('ru-RU')}</>;
+}
+
+/** Короткая статистика профиля на компьютере: разделы кабинета там уже есть в левом меню. */
+function ProfileStats({ role }: { role: 'student' | 'tutor' }) {
+  const upcoming = useQuery('lessons-upcoming', () => api.listLessons('upcoming'));
+  const past = useQuery('lessons-past', () => api.listLessons('past'));
+  const people = useQuery<unknown[]>(role === 'tutor' ? 'my-students' : 'my-tutors', () => (role === 'tutor' ? api.listMyStudents() : api.listMyTutors()));
+  const count = (list: unknown[] | undefined) => (list ? list.length : null);
+  const items: [string, number | null, string][] = [
+    ['cal', count(upcoming.data), 'Предстоящие занятия'],
+    ['circle-check', count(past.data), 'Проведено занятий'],
+    [role === 'tutor' ? 'person-plus' : 'school', count(people.data), role === 'tutor' ? 'Ученики' : 'Репетиторы'],
+  ];
+  return (
+    <section className="trh-dk-only trk-profile-stats" aria-label="Статистика">
+      {items.map(([icon, value, label]) => (
+        <div key={label} className="trk-profile-stat">
+          <span className="trk-profile-stat-ic" aria-hidden="true"><Icon name={icon} /></span>
+          <b><CountUp value={value} /></b>
+          <span className="muted">{label}</span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export function AccountView({ role }: { role: 'student' | 'tutor' }) {
   const { user } = useSession();
   const { pathname } = useLocation();
-  const lessons = useQuery('profile-lessons', () => api.listLessons('upcoming'));
-  const chats = useQuery('profile-chats', () => api.listConversations());
   const settings = role === 'tutor' ? '/tutor/account/settings' : '/me/account/settings';
   const edit = settings + '?section=data';
   const sections = role === 'tutor' ? TUTOR_SECTIONS : STUDENT_SECTIONS;
@@ -43,8 +85,8 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
           </Link>
           <IconButton icon="pen" label="Изменить фото и личные данные" to={edit} state={{ from: pathname }} />
         </section>
-        <div className="desktop-profile-stats"><div><b>{lessons.data?.length ?? '—'}</b><span>Предстоящих занятий</span></div><div><b>{chats.data?.length ?? '—'}</b><span>Диалогов</span></div></div>
-        <nav className="trk-profile-sections" aria-label="Разделы кабинета">
+        <ProfileStats role={role} />
+        <nav className="trk-profile-sections trh-mb-only" aria-label="Разделы кабинета">
           {sections.map((section) => (
             <NavigationRow key={section.to} icon={section.icon} to={section.to}>
               {section.label}

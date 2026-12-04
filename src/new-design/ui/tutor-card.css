@@ -1,0 +1,79 @@
+/*
+ * Карточка преподавателя: белая, с тонкой обводкой, без теней, бликов и смены цвета.
+ * Фото слева, предметы отдельными окошками, имя, короткое описание, внизу рейтинг и цена.
+ * Один и тот же вид на телефоне и компьютере, на компьютере цена уходит вправо.
+ */
+.tr.tr.tr .tc.s.tutor-card {
+  --tc-photo: 80px;
+  display: grid;
+  grid-template-columns: var(--tc-photo) minmax(0, 1fr);
+  grid-template-areas: 'photo info' 'desc desc' 'facts facts' 'foot foot';
+  align-items: start;
+  gap: 12px 14px;
+  min-height: 0;
+  height: auto;
+  aspect-ratio: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: none;
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color .2s;
+}
+.tr.tr.tr .tc.s.tutor-card:hover { border-color: #c9ced6; box-shadow: none; }
+.tr.tr.tr .tc.s.tutor-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.tr.tr.tr .tutor-card .tutor-card-photo { grid-area: photo; width: var(--tc-photo); aspect-ratio: 1; overflow: hidden; border-radius: 22px; background: #f3efeb; }
+.tr.tr.tr .tutor-card .tutor-card-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center; transform: none; }
+
+.tr.tr.tr .tutor-card-info { grid-area: info; align-self: center; display: grid; gap: 8px; min-width: 0; }
+.tr.tr.tr .tutor-card-subject { display: flex; flex-wrap: wrap; gap: 6px; }
+.tr.tr.tr .tutor-card-subject-tag { display: inline-flex; padding: 4px 12px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-size: 14px; font-weight: 700; line-height: 1.3; }
+.tr.tr.tr .tutor-card-subject-tag::before { content: none; }
+.tr.tr.tr .tutor-card .trh-tutor-name { color: var(--ink); font-size: 16px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; white-space: normal; }
+
+.tr.tr.tr .tutor-card-description { grid-area: desc; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+.tr.tr.tr .tutor-card-facts { grid-area: facts; display: flex; }
+.tr.tr.tr .tutor-card-intro { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); font-size: 13px; font-weight: 600; }
+.tr.tr.tr .tutor-card-intro .i { --icon-ink: var(--accent); color: var(--accent); }
+
+.tr.tr.tr .tutor-card-footer { grid-area: foot; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0 0; border-top: 1px solid var(--line); }
+.tr.tr.tr .tutor-card .trh-card-reviews { display: grid; gap: 1px; padding: 0; background: transparent; }
+.tr.tr.tr .tutor-card .rt { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); font-size: 15px; font-weight: 700; }
+.tr.tr.tr .tutor-card .rt .i { --icon-ink: var(--accent); color: var(--accent); }
+.tr.tr.tr .tutor-card-review-label { color: var(--muted); font-size: 13px; font-weight: 500; }
+.tr.tr.tr .tutor-card .trh-price { display: grid; justify-items: end; gap: 0; padding: 0; background: transparent; color: var(--ink); font-size: 20px; font-weight: 750; line-height: 1.15; letter-spacing: -.01em; white-space: nowrap; }
+.tr.tr.tr .tutor-card .trh-price > span { color: var(--muted); font-size: 12.5px; font-weight: 600; letter-spacing: 0; }
+
+/* Компактная (списки в кабинете): фото и имя, рейтинг под ними. */
+.tr.tr.tr .tc.s.tutor-card--compact { --tc-photo: 56px; grid-template-areas: 'photo info' 'foot foot'; gap: 8px 12px; padding: 12px; border-radius: 24px; }
+.tr.tr.tr .tutor-card--compact .tutor-card-photo { border-radius: 18px; }
+.tr.tr.tr .tutor-card--compact .tutor-card-subject-tag { font-size: 13px; padding: 2px 10px; }
+.tr.tr.tr .tutor-card--compact .tutor-card-footer { padding-top: 8px; }
+
+.tr.tr.tr .trh-sec > .tcg.trh-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+
+@media (min-width: 761px) {
+  .tr.tr.tr .trh-sec > .tcg.trh-grid { gap: 16px; }
+  .tr.tr.tr .tc.s.tutor-card:not(.tutor-card--compact) {
+    --tc-photo: 112px;
+    grid-template-columns: var(--tc-photo) minmax(0, 1fr) auto;
+    grid-template-areas: 'photo info foot' 'photo desc foot' 'photo facts foot';
+    grid-template-rows: auto auto 1fr;
+    gap: 8px 24px;
+    padding: 20px 24px 20px 20px;
+    border-radius: 32px;
+  }
+  .tr.tr.tr .tutor-card:not(.tutor-card--compact) .tutor-card-photo { border-radius: 26px; }
+  .tr.tr.tr .tutor-card:not(.tutor-card--compact) .tutor-card-info { align-self: start; }
+  .tr.tr.tr .tutor-card:not(.tutor-card--compact) .tutor-card-footer { flex-direction: column-reverse; align-items: flex-end; justify-content: space-between; align-self: stretch; width: 152px; padding: 0 0 0 24px; border-top: 0; border-left: 1px solid var(--line); }
+  .tr.tr.tr .tutor-card:not(.tutor-card--compact) .trh-price { font-size: 24px; }
+  .tr.tr.tr .tutor-card:not(.tutor-card--compact) .trh-card-reviews { justify-items: end; }
+  /* Витрина на главной: по две карточки, внизу цена. */
+  .tr.tr.tr .trh-teachers .tc.s.tutor-card:not(.tutor-card--compact) { --tc-photo: 88px; grid-template-columns: var(--tc-photo) minmax(0, 1fr); grid-template-areas: 'photo info' 'desc desc' 'facts facts' 'foot foot'; gap: 12px 16px; border-radius: 28px; padding: 16px; }
+  .tr.tr.tr .trh-teachers .tutor-card:not(.tutor-card--compact) .tutor-card-footer { flex-direction: row; align-items: center; align-self: auto; min-width: 0; padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+  .tr.tr.tr .trh-teachers .tutor-card:not(.tutor-card--compact) .trh-price { font-size: 20px; }
+  .tr.tr.tr .trh-teachers .tutor-card:not(.tutor-card--compact) .trh-card-reviews { justify-items: start; }
+}

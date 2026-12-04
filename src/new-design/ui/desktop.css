@@ -1,116 +1,284 @@
-.tr .trk-sidebar-profile, .tr .desktop-intro-roadmap, .tr .desktop-request-art { display: none; }
-@media (max-width: 760px) { .tr .desktop-catalog-search > .btn { display: none; } }
-/* White, quiet tutor cards shared by catalogue and compact booking summaries. */
-.tr.tr .tc.s.tutor-card { background: #fff; box-shadow: none; }
-.tr.tr .tutor-card-description { padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.tr.tr .tutor-card-subject-tag { padding: 0; background: transparent; font-size: 14px; }
-.tr.tr .tutor-card-subject { gap: 5px 12px; }
-.tr.tr .tutor-card-detail { padding: 0; background: transparent; color: var(--muted); }
-.tr.tr .tutor-card-intro { padding: 0; background: transparent; color: var(--muted); }
-.tr.tr .tutor-card-facts { gap: 8px 16px; }
-.tr.tr .tutor-card-footer { border-top: 1px solid var(--line); padding-top: 12px; }
-.tr.tr .tutor-card :is(.trh-price,.trh-card-reviews) { padding: 0; border-radius: 0; background: transparent; }
-.tr.tr .tutor-card .trh-price { justify-items: end; }
-@media (min-width: 761px) {
-  .tr.tr .trh-nav { display: none; }
-  .tr.tr .hdr.trh-hdr:not(.trk-app-hdr) { display: flex; justify-content: space-between; }
-  .tr.tr .hdr.trh-hdr .trh-actions { margin-left: auto; }
-  .tr.tr .trk-app-hdr { display: none !important; }
-  .tr.tr .trk-app { grid-template-columns: 232px minmax(0,1fr); column-gap: 36px; padding: 28px clamp(24px,4vw,64px) 48px; }
-  .tr.tr .trk-sidebar { padding: 0 16px 0 0; gap: 24px; height: calc(100dvh - 56px); top: 28px; }
-  .tr .trk-sidebar-profile { display: grid; grid-template-columns: 44px minmax(0,1fr) 18px; align-items: center; gap: 10px; padding: 10px 12px; color: var(--ink); text-decoration: none; border-radius: 24px; border: 1px solid var(--line); }
-  .tr .trk-sidebar-profile > span { display: grid; gap: 3px; min-width: 0; }
-  .tr .trk-sidebar-profile small { color: var(--muted); }
-  .tr.tr .trk-sidebar-nav { gap: 6px; }
-  .tr.tr .trk-sidebar-link { padding-inline: 12px; }
-  .tr.tr .trk-app .trh-main { padding-top: 0; align-content: start; }
-  .tr.tr .trk-app-content { min-height: calc(100dvh - 76px); }
-  .tr.tr .trh-catalog-search { margin: 0; }
-  .tr.tr .desktop-catalog-search > .btn { display: inline-flex; height: 40px; min-height: 40px; padding-inline: 24px; }
-  .tr.tr .trk-search-clear { background: #f3f4f6; color: var(--ink); border: 0; border-radius: 50%; }
-  .tr.tr .trh-tools { position: static; }
-  .tr.tr .trh-tools .trh-chips { position: static; transform: none; display: flex; flex-wrap: wrap; gap: 8px; overflow: visible; }
-  .tr.tr .trh-tools .search .btn { margin-inline-start: 0; }
-  .tr.tr .trh-applied-filter .i { width: 16px; height: 16px; flex: 0 0 16px; overflow: visible; }
-  .tr.tr .trh-applied-filter { min-height: 34px; padding: 6px 12px; gap: 8px; }
-  .tr.tr dialog.trh-fpage { inset: 0 !important; margin: auto; height: auto; max-height: min(760px, calc(100dvh - 48px)); width: min(560px,calc(100vw - 48px)) !important; min-height: 0; border-radius: 32px; }
-  .tr.tr .trh-fpage-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-block: 20px; }
-  .tr.tr .trh-fpage-head { padding-block: 20px; }
-  .tr.tr .trh-fpage-foot { padding: 16px 24px 24px; margin-top: 0; }
-  .tr.tr :is(.opt.on,.slot.on,.date.on,.trk-month-day.on,.chipf.on), .tr.tr .trh-fpage .opt.on { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--accent); }
-  .tr.tr .trh-chips .chipf.on { border-color: var(--accent); }
-  .tr.tr .trh-subject-choice input:checked + .trh-subject-check { border-color: var(--accent); }
-  .tr.tr .trh-intro { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); column-gap: 64px; padding: 36px; border: 1px solid var(--line); border-radius: 36px; }
-  .tr .trh-intro > .sec-h { grid-column: 1; }
-  .tr .trh-intro > ol { grid-column: 1; }
-  .tr .trh-intro > .btn { grid-column: 1; justify-self: start; width: auto; }
-  .tr .desktop-intro-roadmap { grid-column: 2; grid-row: 1 / span 3; display: grid; align-content: center; gap: 28px; padding: 32px; border-radius: 28px; background: #f7f8fa; }
-  .tr .desktop-roadmap-call { display: grid; grid-template-columns: 48px minmax(0,1fr); align-items: center; gap: 8px 14px; padding: 22px; background: white; border: 1px solid var(--line); border-radius: 24px; }
-  .tr .desktop-roadmap-call > .i { width: 48px; height: 48px; grid-row: span 2; --icon-ink: var(--accent); }
-  .tr .desktop-roadmap-call > span { color: var(--muted); }
-  .tr .desktop-roadmap-points { display: grid; gap: 20px; border-left: 2px dashed var(--line); padding-left: 22px; }
-  .tr .desktop-roadmap-points > span { display: flex; align-items: center; gap: 12px; }
-  .tr .desktop-roadmap-points .i { --icon-ink: var(--accent); }
-  .tr.tr :is(.p-home-request,.trh-recruit) { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 20px 48px; padding: 36px; border: 1px solid var(--line); border-radius: 36px; background: #fafbfc; }
-  .tr .p-home-request > .sec-h, .tr .trh-recruit > .sec-h { grid-column: 1; }
-  .tr .p-home-request > p { grid-column: 1; max-width: 640px; }
-  .tr.tr .p-home-request > .btn, .tr.tr .trh-recruit > .btn { grid-column: 2; grid-row: 1 / span 3; width: auto; min-width: 200px; }
-  .tr .desktop-request-art { display: none; }
-  .tr.tr .trh-grid { grid-template-columns: minmax(0,1fr); }
-  .tr .trh-grid .tc.s.tutor-card:not(.tutor-card--compact) { grid-template-columns: 80px minmax(0,1fr) 150px; padding: 22px; gap: 12px 20px; min-height: 180px; }
-  .tr .trh-grid .tutor-card-photo { grid-row: 1 / span 3; align-self: start; }
-  .tr .trh-grid .tutor-card-info { grid-column: 2; }
-  .tr .trh-grid .tutor-card-description, .tr .trh-grid .tutor-card-facts { grid-column: 2; }
-  .tr .trh-grid .tutor-card-footer { grid-column: 3; grid-row: 1 / span 3; display: flex; flex-direction: column-reverse; justify-content: space-between; align-items: end; border-top: 0; border-left: 1px solid var(--line); padding: 0 0 0 20px; align-self: stretch; }
-  .tr .trh-grid .trh-card-reviews { justify-items: end; text-align: right; }
-  .tr.tr .trh-pf-backwrap { display: flex; justify-content: space-between; width: 100%; }
-  .tr.tr .trh-pf-actions { max-width: 340px; }
-  .tr.tr .trh-pf-scheduling { min-width: 0; }
-  .tr.tr .trk-chat-thread .tg.open { height: calc(100dvh - 56px); }
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .tr .btn:not(:disabled) { transition: transform 160ms ease, background-color 160ms ease; }
-    .tr .btn:not(:disabled):hover { transform: scale(1.025); }
-    .tr .tc.s.tutor-card:hover { border-color: #cbd0d7; box-shadow: 0 8px 24px rgb(32 40 56 / 7%); }
-  }
+/*
+ * Desktop polish layer (DESIGN.md). Loaded last.
+ * Everything inside `@media (min-width: 761px)` is desktop-only; the phone layout stays as it is.
+ * The few global rules at the top fix shared states the owner asked for on every screen size.
+ */
+
+:root {
+  --dk-ease: cubic-bezier(.22, .8, .2, 1);
+  --dk-spring: cubic-bezier(.32, .72, 0, 1);
+  --dk-pop: cubic-bezier(.34, 1.56, .64, 1);
+  --dk-ring: inset 0 0 0 1.5px var(--accent);
+  --dk-shadow: 0 14px 36px rgb(32 40 56 / 8%);
 }
 
+/* ---------- Shared: selected options get a bright orange outline, no colour fill ---------- */
+.tr.tr.tr :is(.opt, .chipf).on,
+.tr.tr.tr :is(.opt, .chipf).on:hover,
+.tr.tr.tr .trh-fpage .trh-fpage-opts .opt.on,
+.tr.tr.tr .trh-fpage .trh-fpage-opts .opt.on:hover {
+  color: var(--ink) !important;
+  background: #fff !important;
+  box-shadow: var(--dk-ring) !important;
+}
+.tr.tr.tr :is(.trk-month-day.on, .trk-slots .date.sel, .trk-slots .slot.sel) {
+  color: var(--ink) !important;
+  background: #fff !important;
+  box-shadow: inset 0 0 0 2px var(--accent) !important;
+}
+.tr.tr.tr :is(.opt, .chipf, .trk-month-day, .trk-slots .date, .trk-slots .slot) {
+  transition: box-shadow .25s var(--dk-ease), color .2s, scale .25s var(--dk-pop);
+}
+
+/* Applied filter chips: grey pill with a round, uncropped cross. */
+.tr.tr .trh-applied-filter {
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+  background: #f2f3f5;
+  font-weight: 600;
+  transition: background .2s, scale .2s var(--dk-pop);
+}
+.tr.tr .trh-applied-x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  overflow: visible;
+}
+.tr.tr .trh-applied-x .i { width: 12px; height: 12px; overflow: visible; }
+
+/* Search clear: neutral grey circle, never orange. */
+.tr.tr.tr .search .trk-search-clear,
+.tr.tr.tr .search .trk-search-clear:is(:hover, :focus-visible, :active) {
+  color: var(--ink);
+  background: #eceef1;
+  box-shadow: none;
+}
+
+/* Header search replaces the desktop menu; phones keep the burger menu. */
+@media (max-width: 760px) {
+  .tr .trh-hsearch, .tr .trh-hsearch-gap, .tr .trh-dk-only { display: none !important; }
+  /* На телефоне поиск каталога остаётся как был: без кнопки «Найти». */
+  .tr.tr .trh-catalog-search .search > .btn { display: none; }
+}
+
+/* ---------- Chat: quotes without the orange strip, forwards show the author ---------- */
+.tr.tr.tr .tg-quote {
+  display: grid;
+  gap: 1px;
+  margin: 2px 0 6px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: rgb(32 40 56 / 6%);
+  white-space: normal;
+}
+.tr .tg-quote-author { color: var(--ink); font-size: 13px; font-weight: 700; }
+.tr .tg-quote-text { overflow: hidden; color: var(--muted); font-size: 13.5px; text-overflow: ellipsis; white-space: nowrap; }
+.tr.tr.tr .tg-reply > span { border: 0; padding-inline-start: 0; }
+.tr.tr.tr .tg-reply > span > b { color: var(--ink); }
+.tr.tr.tr .tg-reply > .i { --icon-ink: var(--muted); color: var(--muted); }
+.tr.tr .tg-forwarded { display: block; margin-bottom: 4px; color: var(--muted); font-size: 13px; font-weight: 500; }
+.tr.tr .tg-forwarded b { color: var(--ink); font-weight: 700; }
+.tr .tg-preview-from { color: var(--muted); }
+
+/* ---------- Request wizard ---------- */
+.tr.tr .trk-account.trk-account-single { grid-template-columns: minmax(0, 1fr); }
+.tr.tr .trk-account.trk-account-single > * { grid-column: 1 / -1; }
+.tr .trk-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tr.tr .trh-range .trh-filter-prices label > span { flex: none; white-space: nowrap; }
+@media (min-width: 761px) {
+  .tr.tr .trk-wizard { max-width: 820px; }
+  .tr.tr .trk-wizard .trk-card { padding: 28px; border-radius: 32px; }
+}
+
+/* Success: green circle with a white check in the middle of the screen. */
+.tr .trk-success {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: rgb(255 255 255 / 72%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: dk-fade-in .25s var(--dk-ease) both;
+}
+.tr .trk-success-card { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.tr .trk-success-card b { margin-top: 10px; font-size: 24px; font-weight: 800; animation: dk-rise .45s .25s var(--dk-spring) both; }
+.tr .trk-success-card .muted { animation: dk-rise .45s .33s var(--dk-spring) both; }
+.tr .trk-success-ring {
+  display: grid;
+  place-items: center;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  background: #1f9d55;
+  color: #fff;
+  box-shadow: 0 0 0 0 rgb(31 157 85 / 35%);
+  animation: dk-pop-in .55s var(--dk-pop) both, dk-pulse 1.4s .4s ease-out;
+}
+.tr .trk-success-ring .i { width: 54px; height: 54px; color: #fff; --icon-ink: #fff; stroke-dasharray: 60; stroke-dashoffset: 60; animation: dk-draw .45s .3s var(--dk-ease) forwards; }
+@keyframes dk-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dk-rise { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+@keyframes dk-pop-in { 0% { scale: .3; opacity: 0; } 100% { scale: 1; opacity: 1; } }
+@keyframes dk-pulse { 0% { box-shadow: 0 0 0 0 rgb(31 157 85 / 35%); } 100% { box-shadow: 0 0 0 28px rgb(31 157 85 / 0%); } }
+@keyframes dk-draw { to { stroke-dashoffset: 0; } }
+
+/* ---------- Account area, desktop ---------- */
+@media (min-width: 761px) {
+  .tr .trh-mb-only { display: none !important; }
+
+  /* Одинаковая полоса прокрутки на всех страницах: экран не дёргается при переходах. */
+  html, html:has(.trh-tools) { scrollbar-gutter: stable !important; }
+
+  /* Левое меню: равные отступы, подписи целиком. */
+  .tr.tr.tr .trk-sidebar { gap: 28px; padding: 12px 14px 12px 6px; }
+  .tr.tr.tr .trk-app { grid-template-columns: 244px minmax(0, 1fr); }
+  .tr.tr.tr .trk-sidebar-link span { overflow: visible; text-overflow: clip; white-space: normal; line-height: 1.25; }
+  .tr.tr .trk-sidebar > .logo { padding-inline: 14px; margin-bottom: 6px; }
+  .tr.tr .trk-sidebar-nav { margin-inline: 0; }
+  .tr.tr .trk-sidebar-link { padding-inline: 14px; }
+
+  /* Одинаковое положение и размер заголовка на всех страницах: чуть выше и меньше. */
+  .tr.tr.tr .trh-h1 { font-size: 28px; line-height: 1.2; }
+  .tr.tr.tr .trk-app .trh-h1 { min-height: 44px; }
+  .tr.tr.tr .trk-book-flow .trh-h1 { font-size: 26px; }
+  .tr.tr.tr .trk-app .trh-main { padding-top: 0; }
+  .tr.tr.tr .trh-page.trh-tight { gap: 24px; }
+  /* Каталог для гостя не отличается от остальных страниц отступом и высотой шапки. */
+  .tr.tr.tr .trh-page:has(.trh-tools):not(.trk-app) { padding-top: 16px; }
+  .tr.tr.tr .trh-page:has(.trh-tools):not(.trk-app) .trh-public-nav > .hdr { min-height: 68px; }
+
+  /* Верхняя панель кабинета (уведомления, сообщения, аватар) убрана: всё это есть в левом меню. */
+  .tr.tr.tr .trk-app .hdr.surf.trk-app-hdr { display: none; }
+  .tr.tr.tr .trk-app-content { padding-top: 4px; }
+  /* Непрочитанное в левом меню: маленькая точка справа, как в соцсетях. */
+  .tr.tr.tr .trk-sidebar-link .trk-side-dot { margin-inline-start: auto; width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--accent); }
+
+  /* Уведомления: иконка по центру строки, читаемый текст, время в той же строке справа. */
+  .tr.tr .trk-note-row { align-items: center; gap: 16px; padding: 4px 4px; }
+  .tr.tr .trk-note-ic { width: 44px; height: 44px; border-radius: 50%; }
+  .tr.tr .trk-note-ic .i { width: 22px; height: 22px; }
+  .tr.tr .trk-note-row .trk-note-text b { font-size: 16px; }
+  .tr.tr .trk-note-row .trk-note-text span { font-size: 15px; }
+  .tr.tr .trk-note-row .trk-note-text small { font-size: 13px; }
+
+  /* Вкладки и кнопка действия в одной строке. */
+  .tr.tr .trk-tabs-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .tr.tr .trk-tabs-row > .btn { flex: none; }
+
+  /* Профиль: данные и короткая статистика. */
+  .tr.tr .trk-profile-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .tr.tr .trk-profile-stat { display: grid; justify-items: start; gap: 6px; padding: 22px; border-radius: 28px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+  .tr.tr .trk-profile-stat b { font-size: 32px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+  .tr.tr .trk-profile-stat-ic { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 6px; border-radius: 16px; background: var(--accent-soft); }
+  .tr.tr .trk-profile-stat-ic .i { width: 22px; height: 22px; --icon-ink: var(--accent); color: var(--accent); }
+
+  /* Чат: без видимой полосы прокрутки. */
+  html.trk-conversation-open { scrollbar-width: none; scrollbar-gutter: auto !important; }
+  html.trk-conversation-open::-webkit-scrollbar { display: none; }
+  .tr.tr :is(.tg-thread, .tg-messages, .tg-list, .trk-chat-scroll, [class*="tg-"][class*="scroll"]) { scrollbar-width: none; }
+  .tr.tr :is(.tg-thread, .tg-messages, .tg-list, .trk-chat-scroll, [class*="tg-"][class*="scroll"])::-webkit-scrollbar { display: none; }
+}
+
+/* ---------- Tutor profile, desktop ---------- */
+@media (min-width: 761px) {
+  /* «Назад» слева, «Поделиться» справа — не рядом. */
+  .tr.tr .trh-pf-backwrap { justify-content: space-between; }
+  .tr.tr .trh-pf-top .trh-pf-photo { border-radius: 36px; overflow: hidden; }
+  /* Кнопки записи не растягиваются на всю ширину экрана. */
+  .tr.tr.tr .trh-pf-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .tr.tr.tr .trh-pf-actions > .btn { flex: 0 1 auto; width: auto; }
+}
+@media (761px <= width <= 1080px) {
+  .tr.tr .trh-pf-details > .trh-pf-scheduling { max-width: 640px; padding: 24px; border-radius: 32px; box-shadow: inset 0 0 0 1.5px var(--line); }
+}
+@media (min-width: 1081px) {
+  /* В липкой колонке кнопки идут столбиком одинаковой ширины. */
+  .tr.tr.tr .trh-pf-details > .trh-pf-scheduling .trh-pf-actions { display: grid; }
+  .tr.tr.tr .trh-pf-details > .trh-pf-scheduling .trh-pf-actions > .btn { width: 100%; }
+}
+
+/* ---------- Home page, desktop ---------- */
+@media (min-width: 761px) {
+  /* «Познакомьтесь до первого занятия»: вертикальный список, который идёт «змейкой». */
+  .tr.tr .trh-snake { position: relative; width: min(100%, 560px); }
+  .tr.tr .trh-snake-line { position: absolute; left: 0; top: 0; width: 240px; height: 240px; color: var(--line); pointer-events: none; }
+  .tr.tr .trh-snake .trh-intro-road { position: relative; display: grid; grid-auto-rows: 88px; gap: 16px; margin: 0; padding: 0; list-style: none; }
+  .tr.tr .trh-intro-road .p-home-intro-step { align-items: flex-start; gap: 16px; }
+  .tr.tr .trh-intro-road .p-home-intro-step:nth-child(2) { margin-left: 120px; }
+  .tr.tr .trh-intro-road .ic-sq { flex: none; width: 52px; height: 52px; border-radius: 18px; position: relative; z-index: 1; }
+  .tr.tr .trh-intro-road .p-home-intro-step[data-tone="accent"] .ic-sq { background: var(--accent-soft); --icon-ink: var(--accent); color: var(--accent); }
+  .tr.tr .trh-intro-road .p-home-intro-step[data-tone="ink"] .ic-sq { background: #eceef1; --icon-ink: var(--ink); color: var(--ink); }
+  .tr.tr .trh-intro-road .p-home-intro-step[data-tone="ok"] .ic-sq { background: var(--ok-soft); --icon-ink: var(--ok); color: var(--ok); }
+
+  /* «Расскажите, какая помощь нужна» и «Вы репетитор?» — прежний вид без картинок. */
+  .tr.tr .trh-recruit { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 32px; padding: 28px 36px; border-radius: var(--r-card); background: #fdece3; }
+  .tr.tr .trh-recruit > .btn { width: auto; justify-self: end; }
+}
+
+@media (min-width: 761px) {
+  /* ---------- Header: белая, поиск по центру, «Войти» справа ---------- */
+  .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .tr.tr .trh-public-nav > .hdr > :is(.trh-hsearch, .trh-hsearch-gap) { grid-column: 2; grid-row: 1; justify-self: center; width: min(400px, 100%); }
+  /* Поле как поиск каталога: белое, серая обводка. */
+  .tr.tr.tr .trh-hsearch .search { min-height: 48px; height: 48px; margin: 0; padding: 0 12px 0 16px; background: var(--lg-button, #fff); border: 1px solid var(--line); box-shadow: none; }
+  /* Крестик очистки: серый круг с одинаковым отступом со всех сторон. */
+  .tr.tr.tr .search .trk-search-clear { flex: 0 0 28px; width: 28px; height: 28px; margin: 0 8px; }
+  .tr.tr.tr .trh-hsearch .search:focus-within { border-color: var(--accent); }
+  .tr.tr.tr .trh-hsearch .search input { font-size: 15px; }
+
+  /* ---------- Auth: переключатель роли, иконка слева от текста ---------- */
+  .tr.tr.tr .trk-auth-card .trk-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .tr.tr.tr .trk-auth-card .trk-seg button { flex-direction: row; justify-content: center; gap: 8px; min-height: 48px; }
+  .tr.tr.tr .trk-auth-card .trk-seg button .i { width: 20px; height: 20px; margin: 0; }
+
+  /* ---------- Кнопки: едва заметный отклик на наведение, без свечения ---------- */
+  .tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter) { transition: scale .2s var(--dk-ease), box-shadow .2s var(--dk-ease), background-color .2s, color .2s; }
+  .tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter):not(:disabled):hover { scale: 1.012; }
+  .tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter):not(:disabled):active { scale: .985; }
+
+  /* ---------- Окно фильтров: компактная карточка по центру ---------- */
+  .tr.tr .trh-fpage[open] { height: auto; max-height: min(760px, calc(100vh - 64px)); }
+  .tr.tr .trh-fpage .trh-fpage-body { flex: 0 1 auto; }
+}
+
+/* ---------- Календарь: выбранный день мягко «щёлкает» (Jelly slider / Tab pill) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .tr .trk-month-day.on, .tr .trk-slots .date.sel { animation: dk-select .32s var(--dk-pop); }
+}
+@keyframes dk-select { 0% { scale: .94; } 60% { scale: 1.05; } 100% { scale: 1; } }
+
+/* ---------- Переключатели: выбранный вариант в сортировке — яркая оранжевая обводка ---------- */
+.tr.tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill,
+.tr.tr.tr .trh-fpage .trk-seg.vertical:not(.has-pill) button.on { background: #fff; box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* Без движения: никакого роста при наведении. */
+@media (prefers-reduced-motion: reduce) {
+  .tr.tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter):not(:disabled):is(:hover, :active) { scale: none; }
+}
+
+/* Нет задержки двойного касания на кнопках и ссылках; жесты переключателей остаются на своих правилах. */
+.tr :is(.btn, .chipf, .opt, .trk-iconbtn, a.tc) { touch-action: manipulation; }
+
+/* Original SVG scenes requested for the direct-payment model. */
 .tr .home-block-art { display: block; width: min(100%, 300px); height: auto; margin-inline: auto; }
 @media (min-width: 761px) {
+ .tr.tr .trh-intro { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); column-gap: 48px; padding: 32px; border: 1px solid var(--line); border-radius: 32px; }
+ .tr .trh-intro > .sec-h, .tr .trh-intro > ol, .tr .trh-intro > .btn { grid-column: 1; }
  .tr .trh-intro > .home-block-art { grid-column: 2; grid-row: 1 / span 3; width: 100%; max-width: 440px; }
- .tr.tr :is(.p-home-request,.trh-recruit) { grid-template-columns: 220px minmax(0,1fr) auto; gap: 20px 32px; }
+ .tr.tr :is(.p-home-request,.trh-recruit) { display: grid; grid-template-columns: 220px minmax(0,1fr) auto; gap: 20px 32px; padding: 32px; border: 1px solid var(--line); border-radius: 32px; }
  .tr :is(.p-home-request,.trh-recruit) > .home-block-art { grid-column: 1; grid-row: 1 / span 3; width: 220px; }
  .tr :is(.p-home-request,.trh-recruit) > .sec-h, .tr .p-home-request > p { grid-column: 2; }
- .tr.tr :is(.p-home-request,.trh-recruit) > .btn { grid-column: 3; }
+ .tr.tr :is(.p-home-request,.trh-recruit) > .btn { grid-column: 3; grid-row: 1 / span 3; width: auto; align-self: center; }
  .tr .home-faq { display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 24px 48px; }
- .tr .home-faq > .sec-h { grid-column: 1; }
- .tr .home-faq > .faq { grid-column: 1; }
+ .tr .home-faq > .sec-h, .tr .home-faq > .faq { grid-column: 1; }
  .tr .home-faq > img { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-}
-
-.tr .request-success { display: grid; justify-items: center; gap: 20px; padding: 48px 24px; text-align: center; }
-.tr .request-success > span { display: grid; place-items: center; width: 80px; height: 80px; border-radius: 50%; background: #1a8056; }
-.tr .request-success > span .i { --icon-ink: #fff; }
-.tr .desktop-profile-stats { display: none; }
-.tr .tg-thread { scrollbar-width: none; }
-.tr .tg-thread::-webkit-scrollbar { display: none; }
-.tr .tg-forwarded { display: grid; gap: 2px; padding: 5px 0; }
-.tr .tg-forward-label { font-size: 11px; font-weight: 400; }
-@media (min-width: 761px) {
- .tr.tr .request-fields { grid-template-columns: minmax(0,1fr); max-width: 760px; }
- .tr .trk-wizard { max-width: 840px; }
- .tr.tr .trk-profile-sections { display: none; }
- .tr .desktop-profile-stats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; max-width: 600px; }
- .tr .desktop-profile-stats > div { display: grid; gap: 10px; padding: 24px; border: 1px solid var(--line); border-radius: 28px; }
- .tr .desktop-profile-stats b { font-size: 28px; }
- .tr .desktop-profile-stats span { color: var(--muted); }
- .tr .request-success > span { animation: request-check-in 320ms ease-out; }
-}
-@keyframes request-check-in { from { transform: scale(.85); opacity: .3; } to { transform: scale(1); opacity: 1; } }
-
-@media (min-width: 761px) {
- .tr.tr .hdr.trh-hdr .trh-nav { display: none !important; }
  .tr .p-home-steps { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); column-gap: 48px; }
- .tr .p-home-steps > .sec-h { grid-column: 1; }
- .tr .p-home-steps > .steps { grid-column: 1; }
+ .tr .p-home-steps > .sec-h, .tr .p-home-steps > .steps { grid-column: 1; }
  .tr .p-home-steps > img { grid-column: 2; grid-row: 1 / span 2; align-self: center; width: 100%; max-width: 420px; }
 }

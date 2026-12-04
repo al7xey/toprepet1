@@ -61,7 +61,7 @@ test('Django: вход → запись → подтверждение репе�
   await page.goto('/login');
   await page.locator('input[type=email]').fill('olga@mail.ru');
   await page.locator('input[type=password]').fill('wrong-password');
-  await page.locator('button[type=submit]').click();
+  await page.locator('main button[type=submit]').click();
   await expect(page.getByText('Неверная почта или пароль')).toBeVisible();
 
   await login(page, 'student');

@@ -60,7 +60,7 @@ test('sign-in controls fit at 320px and retain their size while submitting', asy
 
   await page.getByLabel('Почта', { exact: true }).fill('olga@mail.ru');
   await page.locator('input[type=password]').fill('demo');
-  const submit = page.locator('form button[type=submit]');
+  const submit = page.locator('main form button[type=submit]');
   await submit.scrollIntoViewIfNeeded();
   const before = await submit.boundingBox();
   const whileBusy = submit.evaluate(button => new Promise(resolve => {

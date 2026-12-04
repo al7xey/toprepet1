@@ -11,6 +11,7 @@ test.describe('репетитор и администратор', () => {
     await page.getByLabel('Повторите пароль', { exact: true }).fill('Strong-local-test-42!');
     await page.getByText(/Принимаю/).click();
     await page.getByRole('button', { name: 'Создать аккаунт' }).click();
+    // Подтверждение почты отключено: новый репетитор сразу попадает в анкету.
     await expect(page).toHaveURL(/\/tutor\/profile\/edit/);
 
     // шаг 1: пустые поля не пропускают дальше
