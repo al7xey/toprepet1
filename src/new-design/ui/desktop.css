@@ -147,18 +147,17 @@
   .tr.tr.tr .trh-h1 { font-size: 28px; line-height: 1.2; }
   .tr.tr.tr .trk-app .trh-h1 { min-height: 44px; }
   .tr.tr.tr .trk-book-flow .trh-h1 { font-size: 26px; }
-  .tr.tr.tr .trk-app-hdr { height: 52px; min-height: 52px; }
   .tr.tr.tr .trk-app .trh-main { padding-top: 0; }
   .tr.tr.tr .trh-page.trh-tight { gap: 24px; }
   /* Каталог для гостя не отличается от остальных страниц отступом и высотой шапки. */
   .tr.tr.tr .trh-page:has(.trh-tools):not(.trk-app) { padding-top: 16px; }
   .tr.tr.tr .trh-page:has(.trh-tools):not(.trk-app) .trh-public-nav > .hdr { min-height: 68px; }
 
-  /* Значки непрочитанного как в соцсетях: маленькая точка на самом значке, без числа и без покачивания.
-     Дубль в левом меню убран: «Сообщения» и так показаны точкой в шапке. */
-  .tr.tr.tr .trk-side-dot { display: none; }
-  .tr.tr.tr .trk-hdr-ic .trk-badge:empty { top: 9px; right: 10px; width: 8px; height: 8px; min-width: 8px; padding: 0; box-shadow: 0 0 0 2px #fff; animation: none; }
-  .tr.tr.tr .trk-iconbtn:has(.trk-badge) .i-bell { animation: none; }
+  /* Верхняя панель кабинета (уведомления, сообщения, аватар) убрана: всё это есть в левом меню. */
+  .tr.tr.tr .trk-app .hdr.surf.trk-app-hdr { display: none; }
+  .tr.tr.tr .trk-app-content { padding-top: 4px; }
+  /* Непрочитанное в левом меню: маленькая точка справа, как в соцсетях. */
+  .tr.tr.tr .trk-sidebar-link .trk-side-dot { margin-inline-start: auto; width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--accent); }
 
   /* Уведомления: иконка по центру строки, читаемый текст, время в той же строке справа. */
   .tr.tr .trk-note-row { align-items: center; gap: 16px; padding: 4px 4px; }
