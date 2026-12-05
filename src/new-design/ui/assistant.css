@@ -106,3 +106,9 @@
 .tr.tr .trh-ready-chip{flex:none;white-space:nowrap}
 .tr.tr .trk-request-price{color:var(--ink)}
 .tr.tr .trh-fpage-text-action{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+
+/* Шапка на телефоне: кнопки «Войти» и меню с одинаковым отступом 6 px от краёв шапки */
+@media (max-width: 760px) {
+  .tr.tr.tr .trh-public-nav > header.hdr.surf:not(.m) { height: 60px; min-height: 60px; padding-right: 6px; grid-template-columns: minmax(0, 1fr) auto 48px; }
+  .tr.tr.tr .trh-public-nav > header.hdr.surf:not(.m) > :first-child { min-width: 0; flex-shrink: 1; overflow: hidden; }
+}
