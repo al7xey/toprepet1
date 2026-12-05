@@ -61,6 +61,8 @@ for (const width of [320, 768, 1440]) {
     test.skip(testInfo.project.name !== 'desktop', 'ширины задаются явно');
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
+    // После загрузки страница заменяет заранее отрисованную разметку: ждём, пока она успокоится.
+    await page.waitForLoadState('networkidle');
     const trust = page.locator('.p-home-trust');
     await trust.scrollIntoViewIfNeeded();
     await expect(trust.getByRole('heading')).toHaveText('Проверяем анкеты репетиторов');

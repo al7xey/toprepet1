@@ -55,10 +55,10 @@ try {
   analytics.trackPage();
   assert.equal(scripts.length, 3);
   window.ym = (...args) => calls.push(args); // Mock the loaded API; no network telemetry.
-  globalThis.location = new URL('https://toprepet.ru/teachers/informatics/');
+  globalThis.location = new URL('https://toprepet.ru/teachers/dmitry-volkov/');
   analytics.trackPage();
   analytics.trackMessenger('telegram');
-  assert.ok(calls.some(call => call[2] === 'teacher_profile_view' && call[3].teacher === 'informatics'));
+  assert.ok(calls.some(call => call[2] === 'teacher_profile_view' && call[3].teacher === 'dmitry-volkov'));
   assert.ok(calls.some(call => call[2] === 'contact_student_click'));
   assert.ok(calls.some(call => call[2] === 'contact_telegram'));
   assert.equal(calls.findLast(call => call[1] === 'hit')[3].title, document.title, 'Use current SEO title even while a lazy route still shows an old heading');
@@ -92,7 +92,7 @@ try {
   analytics.trackGoal('blog_article_view');
   assert.equal(calls.length, count, 'Admin events excluded');
   // новые страницы: цели регистрации и входа работают, личные кабинеты и запись в Метрику не попадают
-  for (const path of ['/me/lessons/', '/tutor/finance/', '/admin/disputes/', '/book/english/', '/onboarding/', '/auth/verify/']) {
+  for (const path of ['/me/lessons/', '/tutor/finance/', '/admin/disputes/', '/book/ekaterina-morozova/', '/onboarding/', '/auth/verify/']) {
     globalThis.location = new URL(`https://toprepet.ru${path}`);
     const before = calls.length;
     analytics.syncAnalytics();
@@ -108,7 +108,7 @@ try {
   analytics.trackGoal('login_submit', { role: 'tutor' });
   analytics.trackGoal('reset_request');
   for (const goal of ['signup_submit', 'login_submit', 'reset_request']) assert.ok(calls.some(call => call[2] === goal && call[3].page === 'auth'), `${goal} on public auth pages`);
-  globalThis.location = new URL('https://toprepet.ru/teachers/english/');
+  globalThis.location = new URL('https://toprepet.ru/teachers/ekaterina-morozova/');
   analytics.trackGoal('book_start', { kind: 'intro' });
   assert.ok(calls.some(call => call[2] === 'book_start' && call[3].kind === 'intro' && call[3].page === 'teacher_profile'));
   assert.equal(analytics.pageKind('/requests/'), 'requests');

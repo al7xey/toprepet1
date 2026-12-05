@@ -90,35 +90,7 @@ const breadcrumbNames = {
   '/teachers':
     'Преподаватели',
 
-  '/teachers/informatics':
-    'Алексей',
-
-  '/teachers/english':
-    'Анастасия',
-
-  '/teachers/russian':
-    'Артём',
-
-  '/teachers/chemistry-biology':
-    'Александра',
-
-  '/teachers/mathematics':
-    'Ерлан',
-
-  '/teachers/russian-literature':
-    'Анна',
-
-  '/teachers/physics-mathematics':
-    'Дарья',
-
-  '/teachers/english-elizaveta':
-    'Елизавета',
-
-  '/teachers/chemistry':
-    'Дмитрий',
-
-  '/teachers/history':
-    'Александра',
+  ...Object.fromEntries(teacherCatalog.map(teacher => [`/teachers/${teacher.id}`, teacher.name])),
 };
 
 const teacherSchemas = Object.fromEntries(teacherCatalog.map(teacher => {
