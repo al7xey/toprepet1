@@ -145,3 +145,42 @@
 @media (min-width: 761px) {
   .tr.tr .trk-app .trh-main.trk-narrow { margin-inline: auto; }
 }
+
+/* На компьютере уведомление появляется в правом нижнем углу: сверху по центру оно закрывало заголовок страницы */
+@media (min-width: 761px) {
+  .tr.tr .trk-toasts { top: auto; bottom: 24px; left: auto; right: 24px; transform: none; width: min(420px, calc(100vw - 48px)); }
+  .tr.tr .trk-toast { animation-name: motion-toast-up; }
+}
+@keyframes motion-toast-up { from { opacity: 0; transform: translateY(8px) scale(.98); } 70% { opacity: 1; transform: translateY(-1px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tr.tr .trk-toast { animation: none; } }
+
+/* Расписание: у всех дней один отступ, иначе «Сегодня» с подсветкой стоит правее остальных; текст по центру строки */
+.tr.tr .trk-tt-row { align-items: center; padding-inline: 14px; }
+
+/* Раздел из бокового меню: на компьютере без стрелки «назад», заголовок слева, как у соседних разделов */
+@media (min-width: 761px) {
+  .tr.tr .trk-pagehead.has-back.back-phone .trk-back { display: none; }
+  .tr.tr .trk-pagehead.has-back.back-phone .trk-pagehead-row { display: flex; }
+  .tr.tr .trk-pagehead.has-back.back-phone .trk-pagehead-text { justify-items: start; text-align: left; }
+  .tr.tr .trk-pagehead.has-back.back-phone .trk-pagehead-text h1 { justify-content: flex-start; }
+}
+
+/* Документ репетитора: название и статус слева, «Скачать» и корзина справа на одной линии */
+.tr .trk-doc-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.tr .trk-doc-info { display: grid; gap: 8px; justify-items: start; min-width: 0; }
+.tr .trk-doc-info b { overflow-wrap: anywhere; }
+.tr .trk-doc-actions { display: flex; align-items: center; gap: 8px; }
+
+/* Боковое меню кабинета не уезжает вверх в конце длинной страницы: нижний отступ страницы (48px)
+   больше не ограничивает «прилипание» меню */
+@media (min-width: 761px) {
+  .tr.tr .trk-app > .trk-sidebar { margin-bottom: -48px; }
+}
+
+/* Переписка на компьютере занимает высоту окна с равными отступами сверху и снизу (было 20px сверху и 92px пустоты снизу) */
+@media (min-width: 761px) {
+  .tr.tr .trk-app:has(.tg) { padding-bottom: 20px; }
+  .tr.tr .trk-app:has(.tg) .trh-main { padding-bottom: 0; }
+  .tr.tr .trk-app .tg,
+  .tr.tr .trk-app .tg.open { height: calc(100dvh - 40px); }
+}

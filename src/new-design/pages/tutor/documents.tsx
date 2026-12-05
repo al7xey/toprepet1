@@ -10,6 +10,7 @@ import {
   EmptyState,
   FilePick,
   FormError,
+  Button,
   IconButton,
   PageHeader,
   QueryView,
@@ -52,6 +53,7 @@ export default function DocumentsPage() {
       <PageHeader
         title="Документы"
         back={{ to: '/tutor/profile', label: 'Анкета' }}
+        backOnPhone
       />
       <Card>
         <div className="trk-form">
@@ -99,31 +101,16 @@ export default function DocumentsPage() {
           <div className="trk-list">
             {items.map((doc) => (
               <Card key={doc.id}>
-                <b>{doc.title}</b>
-                <p>
-                  <Status
-                    tone={
-                      doc.status === 'approved'
-                        ? 'ok'
-                        : doc.status === 'rejected'
-                          ? 'bad'
-                          : 'wait'
-                    }
-                  >
-                    {labels[doc.status]}
-                  </Status>
-                </p>
-                <div className="trk-actions">
-                  {doc.downloadUrl && (
-                    <a
-                      href={doc.downloadUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Скачать документ
-                    </a>
-                  )}
-                  <IconButton icon="trash" label="Удалить документ" onClick={() => { remove.reset(); setRemoving(doc); }} />
+                {/* название и статус слева, действия справа: так кнопки не теряются под текстом */}
+                <div className="trk-doc-row">
+                  <div className="trk-doc-info">
+                    <b>{doc.title}</b>
+                    <Status tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'bad' : 'wait'}>{labels[doc.status]}</Status>
+                  </div>
+                  <div className="trk-doc-actions">
+                    {doc.downloadUrl && <Button href={doc.downloadUrl} variant="line" size="s" icon="doc">Скачать документ</Button>}
+                    <IconButton icon="trash" label="Удалить документ" onClick={() => { remove.reset(); setRemoving(doc); }} />
+                  </div>
                 </div>
               </Card>
             ))}

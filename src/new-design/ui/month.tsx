@@ -16,7 +16,9 @@ export function MonthCalendar({ value, onChange, markOf }: { value: string | nul
   const today = new Date();
   const todayKey = dateKey(today);
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
-  const title = month.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+  // «Декабрь 2026» без «г.»: так короче и привычнее в заголовке календаря
+  const monthName = month.toLocaleDateString('ru-RU', { month: 'long' });
+  const title = `${monthName.charAt(0).toUpperCase()}${monthName.slice(1)} ${month.getFullYear()}`;
   const first = (month.getDay() + 6) % 7; // понедельник — первый столбец
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const cells: (Date | null)[] = [...Array.from({ length: first }, () => null), ...Array.from({ length: days }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1))];
@@ -36,8 +38,9 @@ export function MonthCalendar({ value, onChange, markOf }: { value: string | nul
           if (!date) return <span key={`gap-${i}`} />;
           const key = dateKey(date);
           const past = key < todayKey;
-          const mark = markOf(key, date);
-          const label = `${date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}${mark === 'off' ? ', выходной' : mark === 'extra' ? ', добавлено время' : mark === 'regular' ? ', есть время по расписанию' : ', нет времени'}`;
+          // у прошедших дней нет отметок: записаться на них уже нельзя
+          const mark = past ? undefined : markOf(key, date);
+          const label = `${date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}${mark === 'off' ? ', выходной' : mark === 'extra' ? ', добавлено время' : mark === 'regular' ? ', есть время по расписанию' : past ? ', прошёл' : ', нет времени'}`;
           return (
             <button key={key} type="button" disabled={past} aria-label={label} aria-pressed={value === key}
               className={['trk-month-day', value === key && 'on', key === todayKey && 'today', mark && `m-${mark}`].filter(Boolean).join(' ')} onClick={() => onChange(key)}>

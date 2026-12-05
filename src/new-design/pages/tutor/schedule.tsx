@@ -4,7 +4,6 @@ import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { ScheduleException, WeekSchedule } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { dateLong } from '../../lib/format';
 import { Button, Card, CardTitle, FormError, Icon, IconButton, LoadingList, MonthCalendar, OptionChips, PageHeader, QueryView, SelectField, Tabs, WeekEditor, weekProblem, useToast, type DayMark } from '../../ui';
 
 const HOURS = Array.from({ length: 19 }, (_, i) => `${String(i + 5).padStart(2, '0')}:00`);
@@ -63,7 +62,8 @@ function BookingsPanel({ week, exceptions }: { week: WeekSchedule; exceptions: S
                         <span>{l.kind === 'intro' ? 'Знакомство' : l.subject}{l.status === 'pending' ? ' · ждёт ответа' : ''}</span>
                       </Link>
                     ))}
-                    {items.length === 0 && <span className="trk-tt-empty">{hours.length ? `Свободно: ${hours.map((h) => `${h.from}–${h.to}`).join(', ')}` : 'Выходной'}</span>}
+                    {/* часы работы видны и в день с уроками: так понятно, есть ли ещё свободное время */}
+                    {(items.length === 0 || hours.length > 0) && <span className="trk-tt-empty">{hours.length ? `${items.length ? 'Часы работы' : 'Свободно'}: ${hours.map((h) => `${h.from}–${h.to}`).join(', ')}` : 'Выходной'}</span>}
                   </div>
                 </div>
               );
@@ -127,11 +127,15 @@ function DatesPanel({ week, exceptions, onChanged }: { week: WeekSchedule; excep
 
 function DayPanel({ date, week, exception, onChanged }: { date: string; week: WeekSchedule; exception: ScheduleException | undefined; onChanged: () => void }) {
   const toast = useToast();
-  const [kind, setKind] = useState<DayKind>(exception ? (exception.kind === 'off' ? 'off' : 'extra') : 'normal');
+  const initialKind: DayKind = exception ? (exception.kind === 'off' ? 'off' : 'extra') : 'normal';
+  const [kind, setKind] = useState<DayKind>(initialKind);
   const [windows, setWindows] = useState<{ from: string; to: string }[]>(exception?.intervals.length ? exception.intervals : [{ from: '10:00', to: '14:00' }]);
   const [error, setError] = useState<string | undefined>();
   const save = useMutation(async (item: ScheduleException | null) => { if (item) await api.saveException(item); else await api.deleteException(date); return true; });
   const usual = week.days.find((d) => d.weekday === weekdayOf(date))?.intervals ?? [];
+  // кнопка активна, только когда день действительно меняется
+  const changed = kind !== initialKind || (kind === 'extra' && JSON.stringify(windows) !== JSON.stringify(exception?.intervals ?? []));
+  const title = new Date(`${date}T12:00:00`).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
   const usualText = usual.length ? usual.map((i) => `${i.from}–${i.to}`).join(', ') : 'нет времени';
 
   const apply = async () => {
@@ -148,7 +152,7 @@ function DayPanel({ date, week, exception, onChanged }: { date: string; week: We
 
   return (
     <div className="trk-form">
-      <CardTitle>{dateLong(`${date}T12:00:00`)}</CardTitle>
+      <CardTitle>{title.charAt(0).toUpperCase() + title.slice(1)}</CardTitle>
       <p className="cap">По расписанию в этот день: {usualText}.</p>
       <OptionChips options={DAY_KINDS} value={kind} onChange={setKind} />
       {kind === 'extra' && (
@@ -164,7 +168,7 @@ function DayPanel({ date, week, exception, onChanged }: { date: string; week: We
         </div>
       )}
       <FormError error={save.error} />
-      <Button size="lg" block onClick={apply} loading={save.pending}>Сохранить</Button>
+      <Button size="lg" block onClick={apply} disabled={!changed} loading={save.pending}>Сохранить</Button>
     </div>
   );
 }

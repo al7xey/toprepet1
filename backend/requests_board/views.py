@@ -187,10 +187,17 @@ class ResponsesView(APIView):
             raise ApiError('Неверное время в отклике')
         x = RequestResponse.objects.create(request=r, tutor=tutor, price=student_price(price), tutor_price=price, message=message[:2000], slots=slots)
         tz = ZoneInfo(tutor.timezone)
-        when = [localtime(parse_iso(s), tz).strftime('%d.%m %H:%M') for s in slots]
-        rows = [['Заявка', r.subject], ['Цена за урок', f'{x.price} ₽'], *([['Удобное время', '\n'.join(when)]] if when else []), ['Сообщение', x.message]]
+        # «пн, 7 декабря, 17:00» вместо «07.12 17:00»: так время читается сразу, как и на сайте
+        days = ('пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс')
+        months = ('января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря')
+        def label(value):
+            t = localtime(parse_iso(value), tz)
+            return f'{days[t.weekday()]}, {t.day} {months[t.month - 1]}, {t:%H:%M}'
+        when = [label(s) for s in slots]
+        price_text = f'{x.price:,}'.replace(',', ' ') + ' ₽'
+        rows = [['Заявка', r.subject], ['Цена за урок', price_text], *([['Удобное время', '\n'.join(when)]] if when else []), ['Сообщение', x.message]]
         direct_message(tutor, r.student, tutor.user, f'Отклик на заявку «{r.subject}»', {'title': 'Отклик на заявку', 'rows': rows})
-        notify(r.student, 'request', 'Новый отклик на заявку', f'{tutor.name} откликнулась на заявку', f'/me/requests/{r.id}')
+        notify(r.student, 'request', 'Новый отклик на заявку', f'Отклик от {tutor.name}', f'/me/requests/{r.id}')
         return Response(response_json(x), status=201)
 
 

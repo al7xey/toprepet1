@@ -682,9 +682,9 @@ export function createMockApi(): Api {
       const when = (v: string) => new Date(v).toLocaleString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
       directMessage(t.id, (r as StudyRequest).studentId, tutorUserId(t.id), `Отклик на заявку «${(r as StudyRequest).subject}»`, {
         title: 'Отклик на заявку',
-        rows: [['Заявка', (r as StudyRequest).subject], ['Цена за урок', `${resp.price} ₽`], ...(input.slots.length ? [['Удобное время', input.slots.map(when).join('\n')] as [string, string]] : []), ['Сообщение', input.message.trim()]],
+        rows: [['Заявка', (r as StudyRequest).subject], ['Цена за урок', `${resp.price.toLocaleString('ru-RU')} ₽`], ...(input.slots.length ? [['Удобное время', input.slots.map(when).join('\n')] as [string, string]] : []), ['Сообщение', input.message.trim()]],
       });
-      notify((r as StudyRequest).studentId, { kind: 'request', title: 'Новый отклик на заявку', text: `${t.name} откликнулась на заявку`, link: `/me/requests/${requestId}` });
+      notify((r as StudyRequest).studentId, { kind: 'request', title: 'Новый отклик на заявку', text: `Отклик от ${t.name}`, link: `/me/requests/${requestId}` });
       save(); return delay(resp);
     },
     async listMyResponses() {

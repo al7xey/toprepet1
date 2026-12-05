@@ -16,7 +16,7 @@ export default function TutorStudentsPage() {
             {items.map((s) => (
               <Card key={s.id} pad="sm">
                 <Person name={s.name} sub={s.note} />
-                <Rows boxed rows={[['Следующий урок', s.nextLesson ? whenLabel(s.nextLesson) : 'Не назначен'], ['Всего уроков', String(s.lessonsCount)]]} />
+                <Rows boxed rows={[['Следующий урок', s.nextLesson ? whenLabel(s.nextLesson) : 'Не назначен'], ['Проведено уроков', String(s.lessonsCount)]]} />
               </Card>
             ))}
           </div>

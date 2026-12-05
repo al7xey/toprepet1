@@ -76,7 +76,7 @@ export function BackLink({ to, children, className }: { to: string; children: Re
 /* ---------- Заголовки и секции ---------- */
 
 /** Заголовок страницы: 32 px на компьютере, 26 px на телефоне. Одна h1 на странице. */
-export function PageHeader({ title, lead, back, actions, center }: { title: ReactNode; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string }; actions?: ReactNode; center?: boolean }) {
+export function PageHeader({ title, lead, back, actions, center, backOnPhone }: { title: ReactNode; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string }; actions?: ReactNode; center?: boolean; /** раздел есть в боковом меню: на компьютере стрелка «назад» не нужна */ backOnPhone?: boolean }) {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
   const profileBack = from && /^\/(me|tutor)\/account\/?(?:\?|$)/.test(from) && from.split('?')[0].replace(/\/$/, '') !== location.pathname.replace(/\/$/, '')
@@ -84,7 +84,7 @@ export function PageHeader({ title, lead, back, actions, center }: { title: Reac
     : undefined;
   const destination: typeof back = profileBack ?? back;
   return (
-    <header className={cx('trk-pagehead', center && 'center', destination && 'has-back', profileBack && 'from-profile')}>
+    <header className={cx('trk-pagehead', center && 'center', destination && 'has-back', profileBack && 'from-profile', backOnPhone && !profileBack && 'back-phone')}>
       <div className="trk-pagehead-row">
         {destination && (destination.to ? <BackLink to={destination.to}>{destination.label}</BackLink> : <IconButton icon="back" label={destination.label} onClick={destination.onClick} className="trk-back" />)}
         <div className="trk-pagehead-text">

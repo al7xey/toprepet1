@@ -48,7 +48,8 @@ function ProfileStats({ role }: { role: 'student' | 'tutor' }) {
   const count = (list: unknown[] | undefined) => (list ? list.length : null);
   const items: [string, number | null, string][] = [
     ['cal', count(upcoming.data), 'Предстоящие занятия'],
-    ['circle-check', count(past.data), 'Проведено занятий'],
+    // в прошедших есть и отменённые уроки: считаем только проведённые
+    ['circle-check', past.data ? past.data.filter((l) => l.status === 'completed').length : null, 'Проведено занятий'],
     [role === 'tutor' ? 'person-plus' : 'school', count(people.data), role === 'tutor' ? 'Ученики' : 'Репетиторы'],
   ];
   return (
