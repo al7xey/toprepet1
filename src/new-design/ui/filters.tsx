@@ -215,7 +215,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   }, [inSubjectList]);
   /** После касания окно закрывается сразу, и браузерный click не должен «провалиться» на карточку под ним. */
   const swallowNextClick = () => {
-    const stop = (event: MouseEvent) => { event.preventDefault(); event.stopPropagation(); clear(); };
+    const stop = (event: Event) => { event.preventDefault(); event.stopPropagation(); clear(); };
     const clear = () => { document.removeEventListener('click', stop, true); window.clearTimeout(timer); };
     const timer = window.setTimeout(clear, 600);
     document.addEventListener('click', stop, true);
