@@ -6,6 +6,7 @@ import { useMutation } from '../../api/hooks';
 import { validPriceRange } from '../../ui/filters';
 import { AppLayout, PublicLayout } from '../../layout/layouts';
 import { useSession } from '../../api/session';
+import { useStep } from '../../lib/use-step';
 import { Button, Card, CardTitle, FormError, Note, OptionChips, PageHeader, PriceRange, SuccessOverlay, TextArea, TextField } from '../../ui';
 
 const OTHER = 'Другой предмет';
@@ -30,8 +31,14 @@ const dropDraft = () => { try { sessionStorage.removeItem(DRAFT_KEY); } catch { 
 export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: string) => void; embedded?: boolean; onSignIn?: () => void }) {
   // гость заполняет заявку сразу, а вход просим только перед публикацией: введённое ждёт в sessionStorage
   const [draft] = useState(() => (embedded ? null : readDraft()));
-  const [step, setStep] = useState(draft ? 2 : 1);
   const [picked, setPicked] = useState<string[]>(draft?.picked ?? []);
+  // На странице шаг хранится в адресе: «Назад» браузера возвращает к первому шагу. Второй шаг открывается,
+  // только если предметы уже выбраны, иначе после обновления страницы заявка ушла бы пустой. В окне — обычное состояние.
+  const [urlStep, setUrlStep] = useStep(2, picked.length ? 2 : 1);
+  const [modalStep, setModalStep] = useState(1);
+  const step = embedded ? modalStep : urlStep;
+  const setStep = embedded ? setModalStep : setUrlStep;
+  useEffect(() => { if (draft && !embedded) setUrlStep(2, true); }, [draft, embedded, setUrlStep]);
   const [custom, setCustom] = useState(draft?.custom ?? '');
   const [allSubjects, setAllSubjects] = useState(false);
   const [level, setLevel] = useState<string | null>(draft?.level ?? null);

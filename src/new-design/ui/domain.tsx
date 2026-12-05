@@ -142,7 +142,7 @@ export function LessonCard({ lesson, role, actions }: { lesson: Lesson; role: Ro
     <article className="lesson trk-lesson">
       <Link className="trk-lesson-link" to={lessonHref(lesson, role)} aria-label={`${lessonTitle(lesson)}, ${whenLabel(lesson.start)}`} />
       <div className="lesson-when"><b className="tn">{whenLabel(lesson.start)}</b><span>{lesson.subject} · {minutes(lesson.durationMin)}{lesson.kind === 'intro' && ' · Бесплатное знакомство'}</span></div>
-      <Person name={who.name} photo={who.photo} sub={lesson.status === 'pending' && lesson.confirmBy && role === 'tutor' ? `Ответьте ${until(lesson.confirmBy)}` : lesson.kind === 'intro' ? 'Знакомство бесплатно' : rub(role === 'tutor' ? lesson.tutorPrice : lesson.price)} />
+      <Person name={who.name} photo={who.photo} sub={lesson.status === 'pending' && lesson.confirmBy && role === 'tutor' ? `Ответьте ${until(lesson.confirmBy)}` : lesson.kind === 'intro' ? 'Бесплатно' : rub(role === 'tutor' ? lesson.tutorPrice : lesson.price)} />
       <div className="trk-lesson-status"><LessonStatus lesson={lesson} role={role} /></div>
       {actions && <div className="trk-lesson-actions">{actions}</div>}
     </article>

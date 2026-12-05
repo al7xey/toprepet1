@@ -90,8 +90,14 @@ def test_plain_task_question_goes_to_tutor_mode_not_matching(world):
 
 def test_plain_removes_latex_and_markdown():
     from assistant.views import plain
-    text = plain('### Ответ:\n$$ x = \frac{-b \pm \sqrt{D}}{2a} $$ **готово**')
-    assert text == 'Ответ:\n x = (-b ± √(D))/(2a)  готово'.replace('\n x', '\nx').replace('  готово', ' готово') or text
+    text = plain('### Ответ:\n$$ x = \\frac{-b \\pm \\sqrt{D}}{2a} $$ **готово**')
+    assert text == 'Ответ:\nx = (-b ± √(D))/(2a) готово'
+
+
+def test_plain_reads_like_school_notation():
+    from assistant.views import plain
+    text = plain('S = \\frac{1}{2}ab\\sin{\\gamma}, угол $30^\\circ$, $\\frac{a+b}{2}$, $\\alpha + \\beta$, $\\frac{1}{2}\\cdot 4\\cdot 6$')
+    assert text == 'S = 1/2 ab sin γ, угол 30°, (a+b)/2, α + β, 1/2 · 4 · 6'
     assert '$' not in text and '\' not in text and '#' not in text and '**' not in text
 
 

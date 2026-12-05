@@ -98,23 +98,40 @@ class ThreadView(APIView):
         return Response(status=204)
 
 
+GREEK = dict(zip('alpha beta gamma delta varepsilon epsilon theta lambda mu pi rho sigma tau varphi phi omega Delta Omega'.split(), 'αβγδεεθλμπρστφφωΔΩ'))
+
+
+def _fraction(match: re.Match) -> str:
+    # простая дробь без скобок (\frac{1}{2} → 1/2), составная — в скобках ((a+b)/2)
+    return '/'.join(part if re.fullmatch(r'\d+(?:[.,]\d+)?|[^\W\d_]', part.strip()) else f'({part})' for part in match.groups())
+
+
 def plain(text: str) -> str:
-    """Убирает остатки LaTeX и Markdown, чтобы формулы читались в обычном чате."""
+    """Убирает остатки LaTeX и Markdown, чтобы формулы читались в обычном чате, как в тетради."""
     for _ in range(3):
-        text = re.sub(r'\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}', r'(\1)/(\2)', text)
+        text = re.sub(r'\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}', _fraction, text)
         text = re.sub(r'\\sqrt\{([^{}]*)\}', r'√(\1)', text)
         text = re.sub(r'\\(?:text|mathrm|mathbf|operatorname)\{([^{}]*)\}', r'\1', text)
     text = re.sub(r'\^\{([^{}]*)\}', r'^\1', text)
     text = re.sub(r'_\{([^{}]*)\}', r'_\1', text)
     for tex, char in (('\\pm', '±'), ('\\cdot', '·'), ('\\times', '×'), ('\\leq', '≤'), ('\\le ', '≤ '), ('\\geq', '≥'), ('\\ge ', '≥ '), ('\\neq', '≠'), ('\\approx', '≈'),
-                      ('\\infty', '∞'), ('\\Rightarrow', '⇒'), ('\\rightarrow', '→'), ('\\left', ''), ('\\right', ''), ('\\quad', ' '), ('\\,', ' '), ('\;', ' '), ('\\ ', ' '),
+                      ('\\infty', '∞'), ('\\Rightarrow', '⇒'), ('\\rightarrow', '→'), ('\\left', ''), ('\\right', ''), ('\\quad', ' '), ('\\,', ' '), ('\\;', ' '), ('\\ ', ' '),
                       ('\\(', ''), ('\\)', ''), ('\\[', ''), ('\\]', ''), ('\\\\', '\n')):
         text = text.replace(tex, char)
+    text = re.sub(r'\^\s*\\circ', '°', text).replace('\\circ', '°').replace('\\angle', '∠').replace('\\triangle', '△')
+    text = re.sub(r'\\(' + '|'.join(GREEK) + r')\b', lambda m: GREEK[m[1]], text)
+    # функции отделяем пробелами: ab\sin\gamma → ab sin γ
+    text = re.sub(r'\s*\\(arcsin|arccos|arctg|arctan|sin|cos|tg|tan|ctg|cot|log|ln|lg|lim|max|min)\b\s*', r' \1 ', text)
     text = re.sub(r'\\([a-zA-Z]+)', r'\1', text)
+    text = re.sub(r'\{([^{}]*)\}', r'\1', text)
+    text = re.sub(r'(\d/\d+)(?=[^\W\d_])', r'\1 ', text)  # 1/2ab → 1/2 ab
+    text = re.sub(r'[ \t]*([·×])[ \t]*', r' \1 ', text)  # 1/2· 4 → 1/2 · 4
     text = re.sub(r'\$+', '', text)
     text = re.sub(r'^#{1,6}\s*', '', text, flags=re.M)
     text = re.sub(r'^\s*---+\s*$', '', text, flags=re.M)
     text = text.replace('**', '').replace('`', '')
+    # пробелы, оставшиеся от убранной разметки: в начале строки и двойные внутри
+    text = re.sub(r'(?<=\S)[ \t]{2,}', ' ', re.sub(r'^[ \t]+', '', text, flags=re.M))
     return re.sub(r'\n{3,}', '\n\n', re.sub(r'[ \t]+\n', '\n', text)).strip()
 
 

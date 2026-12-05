@@ -184,3 +184,28 @@
   .tr.tr .trk-app .tg,
   .tr.tr .trk-app .tg.open { height: calc(100dvh - 40px); }
 }
+
+/* Плавающая шапка публичных страниц: под ней белая полоса во всю ширину, чтобы прокручиваемый текст
+   не просвечивал по краям и над шапкой */
+@media (min-width: 761px) {
+  .tr.tr .trh-public-nav::before { content: ''; position: absolute; top: -8px; bottom: -8px; left: -100vw; right: -100vw; background: #fff; z-index: -1; pointer-events: none; }
+}
+
+/* Поиск в шапке стоит ровно по центру окна: боковые колонки равной ширины, иначе широкая кнопка
+   справа («Кабинет») или узкая («Войти») сдвигала поле */
+@media (min-width: 761px) {
+  .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) { grid-template-columns: minmax(max-content, 1fr) minmax(0, 400px) minmax(max-content, 1fr); }
+  .tr.tr.tr .trh-public-nav > .hdr > .logo { justify-self: start; }
+  .tr.tr.tr .trh-public-nav > .hdr > .trh-actions { justify-self: end; }
+}
+
+/* Выбранная карточка («Для себя», роль, причина) — с оранжевой обводкой, как выбранные кнопки-предметы;
+   раньше она отличалась от остальных только оттенком серого */
+.tr.tr .trk-choice.on,
+.tr.tr .trk-choice.on:hover,
+.tr.tr .trk-choice.on:active { box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* Карточка урока на компьютере: строка «предмет · длительность · формат» помещается в одну линию */
+@media (min-width: 761px) {
+  .tr.tr .lesson.trk-lesson { grid-template-columns: minmax(220px, 340px) minmax(0, 1fr) auto; }
+}

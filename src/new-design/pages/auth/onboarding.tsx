@@ -43,7 +43,7 @@ export default function OnboardingPage() {
   return (
     <AuthLayout>
       <WizardProgress step={step} total={3} />
-      <div ref={title} tabIndex={-1}><PageHeader title={titles[step - 1]} /></div>
+      <div ref={title} tabIndex={-1}><PageHeader title={titles[step - 1]} center /></div>
       <AuthCard>
         <div className="trk-form trk-onboarding-form">
           {step === 1 && <ChoiceCards value={forWhom} onChange={setForWhom} label="Для кого занятия" options={FOR_WHOM.map((v) => ({ value: v, title: v, icon: v === 'Для себя' ? 'user' : 'school' }))} />}

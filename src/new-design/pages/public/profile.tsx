@@ -51,7 +51,8 @@ function Profile({ tutor }: { tutor: Tutor }) {
   };
 
   const bookHref = `/book/${tutor.id}?kind=regular&subject=${encodeURIComponent(subject)}${selectedStart ? `&start=${encodeURIComponent(selectedStart)}` : ''}`;
-  const introHref = `/book/${tutor.id}?kind=intro&subject=${encodeURIComponent(subject)}`;
+  // выбранное время переносится и в знакомство: оно короче урока, поэтому то же начало обычно свободно
+  const introHref = `/book/${tutor.id}?kind=intro&subject=${encodeURIComponent(subject)}${selectedStart ? `&start=${encodeURIComponent(selectedStart)}` : ''}`;
   const write = () => navigate(`/me/chats/new?tutor=${tutor.id}`);
 
 

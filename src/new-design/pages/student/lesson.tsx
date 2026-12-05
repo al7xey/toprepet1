@@ -54,11 +54,12 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
           ['Когда', whenLabel(lesson.start)],
           ['Длительность', minutes(lesson.durationMin)],
           ['Стоимость', lesson.price ? rub(lesson.price) : 'Бесплатно'],
-          ['Оплата', PAYMENT[lesson.payment]],
+          // у бесплатного знакомства строка «Оплата» повторяла бы «Стоимость: Бесплатно»
+          ...(lesson.price ? [['Оплата', PAYMENT[lesson.payment]] as [string, string]] : []),
         ]} />
       </Card>
 
-      {lesson.status === 'pending' && <Note tone="plain" icon="clock">Репетитор ещё не подтвердил запись{lesson.confirmBy ? <>, ответ ожидается до <b>{whenLabel(lesson.confirmBy)}</b></> : null}. Если он не ответит, запись отменится.</Note>}
+      {lesson.status === 'pending' && <Note tone="plain" icon="clock">Запись ещё не подтверждена{lesson.confirmBy ? <>, ответ ожидается до <b>{whenLabel(lesson.confirmBy)}</b></> : null}. Если ответа не будет, запись отменится.</Note>}
       {lesson.status === 'confirmed' && !joinOpen && <Note tone="ok" icon="video">Урок подтверждён. Ссылка на видеосвязь появится здесь за 10 минут до начала ({until(new Date(startMs - 10 * 60_000))}).</Note>}
       {lesson.status === 'declined' && <Note tone="bad">Репетитор отклонил запись{lesson.declineReason ? `: ${lesson.declineReason}` : ''}. Деньги разморожены.</Note>}
       {lesson.status === 'expired' && <Note tone="plain" icon="clock">Репетитор не успел ответить, запись отменена. Деньги разморожены.</Note>}
@@ -109,7 +110,7 @@ function CancelModal({ lesson, late, open, onClose, onDone }: { lesson: Lesson; 
   return (
     <Modal open={open} onClose={onClose} title="Отменить урок?" footer={<><Button variant="fill" onClick={onClose}>Не отменять</Button><Button variant="danger" onClick={submit} disabled={!reason} loading={cancel.pending}>Отменить урок</Button></>}>
       {free
-        ? <Note tone="ok" icon="check">{lesson.payment === 'hold' ? 'Репетитор ещё не подтвердил запись, деньги вернутся полностью.' : 'До начала больше 4 часов, отмена бесплатная.'}</Note>
+        ? <Note tone="ok" icon="check">{lesson.payment === 'hold' ? 'Запись ещё не подтверждена, деньги вернутся полностью.' : 'До начала больше 4 часов, отмена бесплатная.'}</Note>
         : <Note tone="bad" icon="alert">До начала меньше 4 часов: деньги за этот урок получит репетитор.</Note>}
       <OptionChips options={REASONS} value={reason} onChange={setReason} label="Причина" />
       {reason === 'Другое' && <TextArea label="Что случилось" value={other} onChange={(e) => setOther(e.target.value)} rows={3} />}

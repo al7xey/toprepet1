@@ -87,7 +87,7 @@ function BookForm({ tutor }: { tutor: Tutor }) {
             ['Когда', selectedStart ? whenLabel(selectedStart) : 'Время не выбрано'],
             ['Длительность', minutes(duration)],
           ]} />
-          <div className="trk-total"><span>Стоимость урока</span><b className="tn trk-price-xl">{kind === 'intro' ? 'Бесплатно' : rub(total)}</b></div>
+          <div className="trk-total"><span>{kind === 'intro' ? 'Стоимость' : 'Стоимость урока'}</span><b className="tn trk-price-xl">{kind === 'intro' ? 'Бесплатно' : rub(total)}</b></div>
           {kind === 'regular' && <p className="muted sm">Оплата напрямую репетитору. Согласуйте с ним способ оплаты и условия возврата. TopRepet не списывает деньги за урок.</p>}
           <div>
             <Checkbox checked={agree} onChange={setAgree}>Согласен(на) с правилами отмены и переноса</Checkbox>
