@@ -1,21 +1,21 @@
 import { test, expect } from '@playwright/test';
 import { login, expectNoHorizontalScroll } from './helpers';
 test('каталог сохраняет поиск в ссылке и при возврате из анкеты', async ({ page, isMobile }) => {
-  await page.goto('/teachers?query=' + encodeURIComponent('Анастасия') + '&sort=price_desc');
-  await expect(page.getByRole('searchbox')).toHaveValue('Анастасия');
+  await page.goto('/teachers?query=' + encodeURIComponent('Екатерина') + '&sort=price_desc');
+  await expect(page.getByRole('searchbox')).toHaveValue('Екатерина');
   await expect(page.locator('a.tc')).toHaveCount(1);
   await page.locator('a.tc').click();
   if (isMobile) await page.getByRole('button', { name: 'Назад', exact: true }).click();
   else await page.getByRole('link', { name: 'Все преподаватели', exact: true }).click();
-  expect(new URL(page.url()).searchParams.get('query')).toBe('Анастасия');
-  await expect(page.getByRole('searchbox')).toHaveValue('Анастасия');
+  expect(new URL(page.url()).searchParams.get('query')).toBe('Екатерина');
+  await expect(page.getByRole('searchbox')).toHaveValue('Екатерина');
   await page.getByRole('searchbox').fill('Анна');
   await page.getByRole('searchbox').press('Enter');
   await expect.poll(() => new URL(page.url()).searchParams.get('query')).toBe('Анна');
   await expect(page.locator('a.tc').first()).toContainText('Анна');
   await page.goBack();
-  await expect.poll(() => new URL(page.url()).searchParams.get('query')).toBe('Анастасия');
-  await expect(page.getByRole('searchbox')).toHaveValue('Анастасия');
+  await expect.poll(() => new URL(page.url()).searchParams.get('query')).toBe('Екатерина');
+  await expect(page.getByRole('searchbox')).toHaveValue('Екатерина');
 });
 test('сообщение удаляется с клавиатуры', async ({ page }) => {
   await login(page, 'student');

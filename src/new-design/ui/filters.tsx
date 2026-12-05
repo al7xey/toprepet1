@@ -213,6 +213,13 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
       allSubjectsButton.current?.focus({ preventScroll: true });
     }
   }, [inSubjectList]);
+  /** После касания окно закрывается сразу, и браузерный click не должен «провалиться» на карточку под ним. */
+  const swallowNextClick = () => {
+    const stop = (event: MouseEvent) => { event.preventDefault(); event.stopPropagation(); clear(); };
+    const clear = () => { document.removeEventListener('click', stop, true); window.clearTimeout(timer); };
+    const timer = window.setTimeout(clear, 600);
+    document.addEventListener('click', stop, true);
+  };
   const sortApplyTap = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const applyPanel = () => {
     if (subjectDraft !== null) {
@@ -388,7 +395,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
             sortApplyTap.current = null;
             if (!tap || tap.pointerId !== event.pointerId || Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 8) return;
             const bounds = event.currentTarget.getBoundingClientRect();
-            if (event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= bounds.top && event.clientY <= bounds.bottom) applyPanel();
+            if (event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= bounds.top && event.clientY <= bounds.bottom) { swallowNextClick(); applyPanel(); }
           }}
         >{inSubjectList || changed ? 'Применить' : 'Закрыть'}</button>
       </div>

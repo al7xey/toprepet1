@@ -33,6 +33,6 @@ test('удаление документа требует подтвержден�
   await card.getByRole('button', { name: 'Удалить документ' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Удалить', exact: true }).click();
   await expect(card).toHaveCount(0);
-  await page.goto('/teachers/english');
+  await page.goto('/teachers/ekaterina-morozova');
   await expect(page.getByText('Документы проверены', { exact: true })).toHaveCount(0);
 });

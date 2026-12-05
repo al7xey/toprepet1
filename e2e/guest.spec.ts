@@ -76,7 +76,7 @@ test.describe('гость', () => {
   });
 
   test('старые адреса ведут на новые страницы', async ({ page }) => {
-    for (const [from, to] of [['/lessons', '/teachers'], ['/contact', '/help'], ['/free-intro', '/teachers?intro=1'], ['/for-tutors', '/for-repetitor'], ['/teacher/mathematics', '/teachers/mathematics']]) {
+    for (const [from, to] of [['/lessons', '/teachers'], ['/contact', '/help'], ['/free-intro', '/teachers?intro=1'], ['/for-tutors', '/for-repetitor'], ['/teacher/anna-sokolova', '/teachers/anna-sokolova']]) {
       await page.goto(from);
       await expect(page).toHaveURL(new RegExp(`${to.replace('?', '\\?')}/?$`));
     }

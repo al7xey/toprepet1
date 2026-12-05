@@ -4,10 +4,10 @@ import { login } from './helpers';
 test.describe('ученик', () => {
   test('запись на урок с прямой оплатой преподавателю, затем отмена', async ({ page }) => {
     await login(page, 'student');
-    await page.goto('/teachers/english/');
+    await page.goto('/teachers/ekaterina-morozova/');
     await page.locator('.slot:not([disabled])').first().click();
     await page.getByRole('link', { name: 'Записаться' }).first().click();
-    await expect(page).toHaveURL(/\/book\/english/);
+    await expect(page).toHaveURL(/\/book\/ekaterina-morozova/);
     await expect(page.getByText('Оплата напрямую репетитору.', { exact: false })).toBeVisible();
 
     await page.getByText('Согласен(на) с правилами').click();
@@ -33,7 +33,7 @@ test.describe('ученик', () => {
 
   test('чат: контакты в сообщении не отправляются', async ({ page }) => {
     await login(page, 'student');
-    await page.goto('/me/chats/new?tutor=english');
+    await page.goto('/me/chats/new?tutor=ekaterina-morozova');
     await expect(page).toHaveURL(/\/me\/chats\/[^/]+$/);
     const box = page.getByLabel('Сообщение', { exact: true });
     await expect(box).toBeVisible();

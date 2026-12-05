@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, isPhone, login } from './helpers';
 
-const GUEST_PAGES = ['/', '/teachers/', '/teachers/mathematics/', '/for-repetitor/', '/help/', '/login', '/signup', '/reset-password', '/legal/', '/legal/terms/', '/legal/payment-refund/', '/legal/tutor-terms/', '/legal/cookies/', '/blog/', '/requests', '/no-such-page'];
+const GUEST_PAGES = ['/', '/teachers/', '/teachers/anna-sokolova/', '/for-repetitor/', '/help/', '/login', '/signup', '/reset-password', '/legal/', '/legal/terms/', '/legal/payment-refund/', '/legal/tutor-terms/', '/legal/cookies/', '/blog/', '/requests', '/no-such-page'];
 const ROLE_PAGES = {
   student: ['/me/lessons', '/me/lessons/l-4', '/me/notifications', '/me/requests', '/me/chats', '/me/account'],
   tutor: ['/tutor/lessons', '/tutor/schedule', '/tutor/finance', '/tutor/profile', '/tutor/requests', '/tutor/reviews', '/tutor/students'],
@@ -77,10 +77,10 @@ test.describe('качество: доступность и вёрстка', () =
     await expectActionSize(apply);
     await page.keyboard.press('Escape');
     const field = page.getByRole('searchbox');
-    await field.fill('Анастасия');
+    await field.fill('Екатерина');
     await field.press('Enter');
     await expect(page).toHaveURL(/query=/);
-    await expect(page.locator('.tutor-card').first()).toContainText('Анастасия');
+    await expect(page.locator('.tutor-card').first()).toContainText('Екатерина');
     await page.getByRole('button', { name: 'Очистить', exact: true }).click();
     await expect(field).toHaveValue('');
   });

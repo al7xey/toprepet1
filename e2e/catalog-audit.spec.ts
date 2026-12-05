@@ -45,7 +45,7 @@ test('длинные данные анкеты не создают горизо�
   await page.evaluate(() => {
     const key = 'toprepet-mock-v4';
     const state = JSON.parse(localStorage.getItem(key)!);
-    const tutor = state.tutors.find((item: { id: string }) => item.id === 'english');
+    const tutor = state.tutors.find((item: { id: string }) => item.id === 'ekaterina-morozova');
     tutor.name = 'А'.repeat(100);
     tutor.headline = 'Преподаватель' + 'Б'.repeat(150);
     tutor.subjects = ['Английский язык', 'История', 'Основы сравнительно-исторического языкознания', 'Информатика', 'Б'.repeat(55)];
@@ -55,7 +55,7 @@ test('длинные данные анкеты не создают горизо�
   });
   for (const width of [320, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/teachers/english');
+    await page.goto('/teachers/ekaterina-morozova');
     await expect(page.locator('h1')).toHaveText('А'.repeat(100));
     await expectNoHorizontalScroll(page);
     const bounds = await page.locator('.trh-pf-sheet, .trh-pf h1, .trh-pf-role, .trh-pf-intro').evaluateAll((elements) => elements.map((element) => {
@@ -65,7 +65,7 @@ test('длинные данные анкеты не создают горизо�
     expect(bounds.every(Boolean), 'содержимое анкеты не должно обрезаться даже при overflow-x:hidden').toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`long-profile-${width}.png`), fullPage: true });
     await page.goto('/teachers');
-    const card = page.locator('a.tc').first();
+    const card = page.locator('a.tc[href*="ekaterina-morozova"]');
     await expect(card).toContainText('А'.repeat(100));
     const name = card.locator('.trh-tutor-name');
     const description = card.locator('.tutor-card-description');

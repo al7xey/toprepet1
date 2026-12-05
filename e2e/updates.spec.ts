@@ -9,7 +9,7 @@ test('каталог: поле поиска во всю ширину, не ко�
 });
 
 test('анкета: знакомство доступно отдельно, чат находится под записью', async ({ page }) => {
-  await page.goto('/teachers/english');
+  await page.goto('/teachers/ekaterina-morozova');
   await expect(page.locator('.trh-pf-cta')).toHaveCount(0);
   const booking = page.locator('.trh-pf-booking');
   const intro = booking.getByRole('link', { name: 'Бесплатное знакомство', exact: true });
@@ -48,7 +48,7 @@ test('в левом меню кабинета нет значков непроч
 test('аватар в списке открывает переписку, аватар внутри ведёт в анкету', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/me/chats');
-  await page.locator('.tg-row').filter({ hasText: 'Анастасия' }).locator('.tg-row-avatar').click();
+  await page.locator('.tg-row').filter({ hasText: 'Екатерина' }).locator('.tg-row-avatar').click();
   await expect(page).toHaveURL(/\/me\/chats\/(?!new)[^/?]+$/);
   const chatUrl = page.url();
   await expect(page.locator('.tg-head')).toHaveCSS('box-shadow', 'none');
@@ -57,7 +57,7 @@ test('аватар в списке открывает переписку, ава
   await expect(page.locator('.tg-head-text small')).toHaveText(/^(онлайн|не в сети)$/);
   await expect(page.getByRole('button', { name: 'Пожаловаться', exact: true })).toHaveCount(0);
   await page.locator('a.tg-peer-avatar').click();
-  await expect(page).toHaveURL(/\/teachers\/english/);
+  await expect(page).toHaveURL(/\/teachers\/ekaterina-morozova/);
   await page.getByRole('link', { name: /К сообщениям/ }).or(page.getByRole('button', { name: /Назад/ })).first().click();
   await expect(page).toHaveURL(chatUrl);
 });
@@ -119,7 +119,7 @@ test('уведомление об успехе приходит в зелёно�
 
 test('чат: фото сжимается и отправляется, у своего сообщения одна галочка', async ({ page }) => {
   await login(page, 'student');
-  await page.goto('/me/chats/new?tutor=english');
+  await page.goto('/me/chats/new?tutor=ekaterina-morozova');
   await expect(page).toHaveURL(/\/me\/chats\/(?!new)[^/?]+$/);
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
   await page.locator('input[type=file]').setInputFiles({ name: 'zadanie.png', mimeType: 'image/png', buffer: png });
@@ -130,7 +130,7 @@ test('чат: фото сжимается и отправляется, у сво
 });
 
 test('анкета: метка «Документы проверены» видна сразу и не пропадает', async ({ page }) => {
-  await page.goto('/teachers/english');
+  await page.goto('/teachers/ekaterina-morozova');
   const tag = page.getByText('Документы проверены').first();
   await expect(tag).toBeVisible();
   await page.waitForTimeout(1500);

@@ -4,7 +4,7 @@ import { login } from './helpers';
 test('на 320px имя репетитора с рейтингом помещается в одну строку', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/teachers');
-  const card = page.locator('a.tc').filter({ hasText: 'Анастасия' }).first();
+  const card = page.locator('a.tc').filter({ hasText: 'Екатерина' }).first();
   await expect(card).toBeVisible();
   const fits = await card.locator('.trh-tutor-name').evaluate(node => {
     const range = document.createRange();

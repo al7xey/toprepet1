@@ -67,10 +67,10 @@ test('Django: вход → запись → подтверждение репе�
   await login(page, 'student');
   await expect(page).toHaveURL(/\/me\/lessons/);
 
-  await page.goto('/teachers/english/');
+  await page.goto('/teachers/ekaterina-morozova/');
   await page.locator('.slot:not(.off)').first().click();
   await page.getByRole('link', { name: /Записаться/ }).first().click();
-  await expect(page).toHaveURL(/\/book\/english/);
+  await expect(page).toHaveURL(/\/book\/ekaterina-morozova/);
   await page.getByText(/Согласен/).first().click();
   await page.getByRole('button', { name: 'Записаться', exact: true }).click();
   await expect(page).toHaveURL(/\/done/);

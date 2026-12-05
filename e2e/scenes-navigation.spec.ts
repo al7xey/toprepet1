@@ -44,7 +44,7 @@ test('мышь перетаскивает вкладки в обе сторон�
 });
 
 test('смена предмета сохраняет день, время и календарь', async ({ page }) => {
-  await page.goto('/teachers/english');
+  await page.goto('/teachers/ekaterina-morozova');
   const calendar = page.locator('.trh-pf-calendar');
   await calendar.getByRole('tab').nth(1).click();
   await calendar.locator('.slot').first().click();
