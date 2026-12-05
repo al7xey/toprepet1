@@ -74,7 +74,7 @@
 
 /* Узкие экраны: фото и высота те же, шрифты и плашки почти не уменьшаются */
 @media (max-width: 560px) {
-  .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) { gap: 0 12px; }
+  .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) { --tc-pad: 12px; gap: 0 10px; }
   .tr .tutor-card--sketch .tutor-card-content { gap: 6px; }
   .tr .tutor-card--sketch .tutor-card-heading { gap: 8px; }
   .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .trh-tutor-name { font-size: 17px; line-height: 1.25; overflow-wrap: break-word; }
@@ -86,8 +86,11 @@
   .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-description { font-size: 13.5px; line-height: 1.35; -webkit-line-clamp: 2; }
   .tr .tutor-card--sketch .tutor-card-footer { gap: 6px; }
   .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .trh-price { padding: 6px 10px; font-size: 14px; }
-  .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-experience { padding: 5px 10px; font-size: 12.5px; flex: 0 1 auto; text-overflow: clip; }
-  .tr .tutor-card--sketch .tutor-card-footer { gap: 4px; }
+  /* Опыт и цена не помещаются в одну строку: переносим цену вниз, ничего не обрезаем */
+  .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .tutor-card-experience { padding: 5px 9px; font-size: 12.5px; letter-spacing: -0.01em; flex: none; }
+  .tr .tutor-card--sketch .tutor-card-content { gap: 5px; }
+  .tr .tutor-card--sketch .tutor-card-footer { flex-wrap: wrap; justify-content: space-between; gap: 4px; }
+  .tr.tr.tr .tc.s.tutor-card--sketch:not(.tutor-card--compact) .trh-price { margin: 0 0 0 auto; padding: 5px 8px; font-size: 13.5px; }
 }
 
 /* Совсем узкие экраны: плашки опыта и цены переносятся друг под друга, текст о себе в одну строку */

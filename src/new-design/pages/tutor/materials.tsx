@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
-import { Button, Card, EmptyState, FormError, PageHeader, QueryView, TextArea, TextField, useToast } from '../../ui';
+import { Button, Card, ConfirmDialog, EmptyState, FormError, PageHeader, QueryView, TextArea, TextField, useToast } from '../../ui';
 
 /** Бесплатные материалы: показываются в анкете, помогают ученику познакомиться с подачей репетитора. */
 export default function TutorMaterialsPage() {
   const toast = useToast();
   const list = useQuery('my-materials', () => api.listMyMaterials());
+  const [removing, setRemoving] = useState<string | null>(null);
   const [form, setForm] = useState({ title: '', subject: '', body: '' });
   const add = useMutation(() => api.addMaterial(form));
   const remove = useMutation(async (id: string) => { await api.removeMaterial(id); list.reload(); toast('Материал удалён'); });
@@ -31,12 +32,14 @@ export default function TutorMaterialsPage() {
               <Card key={m.id} pad="sm" className="lh-record">
                 <b>{m.title}</b>{m.subject && <small className="muted">{m.subject}</small>}
                 <p>{m.body}</p>
-                <Button variant="line" size="s" onClick={() => void remove.run(m.id)} loading={remove.pending}>Удалить</Button>
+                <Button variant="line" size="s" onClick={() => setRemoving(m.id)}>Удалить</Button>
               </Card>
             ))}
           </div>
         )}
       </QueryView>
+      <ConfirmDialog open={removing !== null} onClose={() => setRemoving(null)} title="Удалить материал?" text="Он исчезнет из вашей анкеты." confirmLabel="Удалить" variant="danger"
+        pending={remove.pending} error={remove.error} onConfirm={async () => { if (removing) await remove.run(removing); setRemoving(null); }} />
     </AppLayout>
   );
 }

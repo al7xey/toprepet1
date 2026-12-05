@@ -101,3 +101,8 @@
 .tr.tr.tr .tg-row{padding-left:0 !important;padding-right:0 !important}
 .tr.tr.tr .tg-row:hover,.tr.tr.tr .tg-row.on{box-shadow:0 0 0 8px var(--hover-bg,#f3f4f6)}
 .tr.tr.tr .tg-row.on{box-shadow:0 0 0 8px var(--accent-soft)}
+
+/* Аудит: читаемость и сжатие */
+.tr.tr .trh-ready-chip{flex:none;white-space:nowrap}
+.tr.tr .trk-request-price{color:var(--ink)}
+.tr.tr .trh-fpage-text-action{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
