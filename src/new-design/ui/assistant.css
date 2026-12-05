@@ -135,3 +135,13 @@
   .tr.tr.tr .ready-card .trk-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .tr.tr.tr .ready-card .trk-actions .btn { min-width: 0; padding-inline: 6px; white-space: nowrap; font-size: 15px; }
 }
+
+/* Выбор предметов: своё название рядом с кнопкой «Добавить» */
+.trk-subject-picker { display: grid; gap: 16px; }
+.trk-subject-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+@media (max-width: 480px) { .trk-subject-add { grid-template-columns: 1fr; } }
+
+/* Узкая колонка кабинета стоит по центру рабочей области, а не прижата к меню */
+@media (min-width: 761px) {
+  .tr.tr .trk-app .trh-main.trk-narrow { margin-inline: auto; }
+}

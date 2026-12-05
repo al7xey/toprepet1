@@ -1,17 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { subjects } from '../../../entities/lesson';
 import { api } from '../../api';
 import { useMutation } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { AuthLayout } from '../../layout/layouts';
 import { safeNext } from '../../lib/safeNext';
-import { Button, ChoiceCards, FormError, OptionChips, PageHeader, WizardProgress } from '../../ui';
+import { Button, ChoiceCards, FormError, OptionChips, SubjectPicker, PageHeader, WizardProgress } from '../../ui';
 import { AuthCard } from './shared';
 
 const FOR_WHOM = ['Для себя', 'Для ребёнка'] as const;
 const GOALS = ['Подтянуть школьную программу', 'Подготовиться к экзамену', 'Разговорная практика', 'Работа и карьера', 'Другое'];
-const SUBJECTS = subjects.filter((s) => s !== 'Другой предмет');
 
 /** Онбординг ученика: три коротких вопроса, чтобы открыть каталог с нужным предметом. Ответы необязательны. */
 export default function OnboardingPage() {
@@ -48,7 +46,7 @@ export default function OnboardingPage() {
       <AuthCard>
         <div className="trk-form trk-onboarding-form">
           {step === 1 && <ChoiceCards value={forWhom} onChange={setForWhom} label="Для кого занятия" options={FOR_WHOM.map((v) => ({ value: v, title: v, icon: v === 'Для себя' ? 'user' : 'school' }))} />}
-          {step === 2 && <OptionChips multiple options={SUBJECTS} value={picked} onChange={setPicked} label="Предметы" />}
+          {step === 2 && <SubjectPicker value={picked} onChange={setPicked} />}
           {step === 3 && <OptionChips options={GOALS} value={goal} onChange={setGoal} label="Цель" />}
           <FormError error={save.error} />
           <div className="trk-actions trk-wizard-actions">

@@ -6,7 +6,7 @@ import { useMutation } from '../../api/hooks';
 import { validPriceRange } from '../../ui/filters';
 import { AppLayout, PublicLayout } from '../../layout/layouts';
 import { useSession } from '../../api/session';
-import { Button, Card, CardTitle, FormError, Icon, Note, OptionChips, PageHeader, PriceRange, TextArea, TextField } from '../../ui';
+import { Button, Card, CardTitle, FormError, Note, OptionChips, PageHeader, PriceRange, SuccessOverlay, TextArea, TextField } from '../../ui';
 
 const OTHER = 'Другой предмет';
 const SUBJECTS = allSubjects.filter((s) => s !== OTHER);
@@ -87,14 +87,6 @@ export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: str
     if (created) { dropDraft(); setPublished(created.id); }
   };
 
-  // Зелёная галочка по центру, затем переход к заявке.
-  const doneRef = useRef(onDone);
-  useEffect(() => { doneRef.current = onDone; });
-  useEffect(() => {
-    if (!published) return;
-    const timer = window.setTimeout(() => doneRef.current(published), 1500);
-    return () => window.clearTimeout(timer);
-  }, [published]);
 
   // при переходе между шагами список начинается сверху: и в окне, и на странице
   useEffect(() => {
@@ -170,15 +162,7 @@ export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: str
         {step === 2 && <Button variant="fill" size="lg" disabled={create.pending} onClick={() => setStep(1)}>Назад</Button>}
         <Button size="lg" onClick={next} loading={create.pending}>{step === 1 ? 'Дальше' : onSignIn ? 'Войти и опубликовать' : 'Опубликовать'}</Button>
       </div>
-      {published && (
-        <output className="trk-success" aria-live="polite">
-          <div className="trk-success-card">
-            <span className="trk-success-ring" aria-hidden="true"><Icon name="check" /></span>
-            <b>Заявка опубликована</b>
-            <span className="muted">Репетиторы скоро откликнутся</span>
-          </div>
-        </output>
-      )}
+      {published && <SuccessOverlay title="Заявка опубликована" text="Репетиторы скоро откликнутся" onDone={() => onDone(published)} />}
     </div>
   );
 }

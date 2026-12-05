@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { subjects as allSubjects } from '../../../entities/lesson';
 import { api, studentPriceOf, TUTOR_HEADLINE_MAX_LENGTH } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Achievement, TutorProfileDraft, WeekSchedule } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { rub } from '../../lib/format';
 import { safeNext } from '../../lib/safeNext';
-import { Button, Card, CardTitle, FilePick, FormError, IconButton, OptionChips, PageHeader, QueryView, SelectField, Status, Switch, TextArea, TextField, WeekEditor, WizardProgress, weekIsEmpty, weekProblem, useToast } from '../../ui';
+import { Button, Card, CardTitle, FilePick, FormError, IconButton, OptionChips, PageHeader, QueryView, SelectField, Status, SubjectPicker, SuccessOverlay, Switch, TextArea, TextField, WeekEditor, WizardProgress, weekIsEmpty, weekProblem, useToast } from '../../ui';
 
-const SUBJECTS = allSubjects.filter((s) => s !== 'Другой предмет');
 const LEVELS = ['Дошкольники', '1–4 класс', '5–9 класс', '10–11 класс', 'Взрослые'];
 const EXPERIENCE = ['Меньше года', '1–3 года', '3–5 лет', '5–10 лет', 'Больше 10 лет'];
 const STEPS = ['О себе', 'Что и как вы преподаёте', 'Сколько стоят занятия', 'Когда вы свободны', 'Документы и публикация'];
@@ -36,7 +34,6 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
   const navigate = useNavigate();
   const location = useLocation();
   const returnTo = safeNext((location.state as { from?: string } | null)?.from, '/tutor/profile');
-  const toast = useToast();
   const [step, setStep] = useState(1);
   // новый шаг начинается с верха страницы, а не с места, где остался предыдущий
   useEffect(() => { window.scrollTo({ top: 0 }); }, [step]);
@@ -88,13 +85,15 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
     setStep(step + 1);
   };
 
+  const [finished, setFinished] = useState<string | null>(null);
   const submit = async () => {
     const done = await publish.run();
-    if (done) { toast(done.status === 'review' ? 'Анкета отправлена на проверку' : 'Анкета сохранена'); void navigate('/tutor/profile', { replace: true }); }
+    if (done) setFinished(done.status === 'review' ? 'Анкета отправлена на проверку' : 'Анкета сохранена');
   };
 
   return (
     <>
+      {finished && <SuccessOverlay title={finished} onDone={() => { void navigate('/tutor/profile', { replace: true }); }} />}
       <WizardProgress step={step} total={STEPS.length} label={`Шаг ${step} из ${STEPS.length} · ${STEPS[step - 1]}`} />
       <PageHeader title={STEPS[step - 1]} back={{ to: returnTo, label: "Выйти из редактирования" }} />
       <Card>
@@ -116,7 +115,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
           )}
           {step === 2 && (
             <>
-              <OptionChips multiple options={SUBJECTS} value={draft.subjects} onChange={(v) => patch({ subjects: v })} label="Предметы" />
+              <SubjectPicker value={draft.subjects} onChange={(v) => patch({ subjects: v })} />
               {errors.subjects && <span className="trk-error">{errors.subjects}</span>}
               <OptionChips multiple options={LEVELS} value={draft.levels} onChange={(v) => patch({ levels: v })} label="С кем работаете" />
               {errors.levels && <span className="trk-error">{errors.levels}</span>}

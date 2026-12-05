@@ -4,15 +4,15 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { StudyRequest } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { fromRub, rub, whenLabel } from '../../lib/format';
-import { Button, EmptyState, FormError, LoadingList, Modal, Note, PageHeader, Icon, QueryView, SlotPicker, Status, Tabs, TextArea, TextField, useToast } from '../../ui';
+import { Button, EmptyState, FormError, LoadingList, Modal, Note, PageHeader, Icon, QueryView, SlotPicker, Status, SuccessOverlay, Tabs, TextArea, TextField } from '../../ui';
 import { RequestCard, REQUEST_STATUS } from './parts';
 
 type Scope = 'feed' | 'mine';
 
 /** Заявки учеников и мои отклики для репетитора. */
 export default function TutorRequestsPage() {
-  const toast = useToast();
   const [scope, setScope] = useState<Scope>('feed');
+  const [sent, setSent] = useState(false);
   const [responding, setResponding] = useState<StudyRequest | null>(null);
   const profile = useQuery('my-profile', () => api.getMyProfile());
   const feed = useQuery('open-requests', () => api.listOpenRequests(null));
@@ -50,7 +50,8 @@ export default function TutorRequestsPage() {
           )}
         </QueryView>
       )}
-      {responding && profile.data && <RespondModal request={responding} defaultPrice={profile.data.price} onClose={() => setResponding(null)} onDone={() => { setResponding(null); toast('Отклик отправлен ученику'); feed.reload(); mine.reload(); }} />}
+      {responding && profile.data && <RespondModal request={responding} defaultPrice={profile.data.price} onClose={() => setResponding(null)} onDone={() => { setResponding(null); setSent(true); }} />}
+      {sent && <SuccessOverlay title="Отклик отправлен" text="Ученик увидит его в заявке" delay={1300} onDone={() => { setSent(false); feed.reload(); mine.reload(); }} />}
     </AppLayout>
   );
 }
