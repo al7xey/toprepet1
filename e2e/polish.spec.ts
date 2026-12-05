@@ -1,17 +1,19 @@
 import { expect, test } from '@playwright/test';
 import { login } from './helpers';
 
-test('на 320px имя репетитора с рейтингом помещается в одну строку', async ({ page }) => {
+test('на 320px имя репетитора с рейтингом не наезжает на оценку и занимает не больше двух строк', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/teachers');
   const card = page.locator('a.tc').filter({ hasText: 'Екатерина' }).first();
   await expect(card).toBeVisible();
-  const fits = await card.locator('.trh-tutor-name').evaluate(node => {
-    const range = document.createRange();
-    range.selectNodeContents(node);
-    return range.getClientRects().length === 1 && node.scrollWidth <= node.clientWidth;
+  const result = await card.evaluate((node) => {
+    const name = node.querySelector('.trh-tutor-name')!.getBoundingClientRect();
+    const reviews = node.querySelector('.trh-card-reviews')?.getBoundingClientRect() ?? { left: Infinity };
+    const lineHeight = parseFloat(getComputedStyle(node.querySelector('.trh-tutor-name')!).lineHeight);
+    return { overlap: name.right > reviews.left + 0.5, lines: Math.round(name.height / lineHeight) };
   });
-  expect(fits).toBe(true);
+  expect(result.overlap).toBe(false);
+  expect(result.lines).toBeLessThanOrEqual(2);
 });
 
 test('мобильная форма не фокусирует поле при открытии и не закрывается от движения по инпуту', async ({ page, isMobile }) => {

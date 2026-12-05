@@ -70,7 +70,7 @@ test.describe('гость', () => {
     await expect(page.getByText('Найдено')).toHaveCount(0);
     const before = await page.locator('a.tc').count();
     await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
-    await page.getByRole('checkbox', { name: 'Английский язык' }).check();
+    await page.getByRole('dialog', { name: 'Фильтры' }).getByRole('button', { name: 'Английский язык', exact: true }).click();
     await page.getByRole('button', { name: 'Применить' }).click();
     await expect.poll(() => page.locator('a.tc').count()).toBeLessThan(before);
   });
