@@ -153,23 +153,24 @@ test('Django: обновление очереди заменяет устаре�
   expect(changed.ok()).toBe(true);
   await page.goto('/tutor/documents');
   await page.locator('input[type=file]').setInputFiles({ name: 'status-refresh.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF') });
-  const file = page.locator('.trk-card').filter({ hasText: 'status-refresh' }).getByRole('link', { name: 'Скачать документ' });
+  const file = page.locator(".trk-card").filter({ hasText: "status-refresh" }).last().getByRole('link', { name: 'Скачать документ' });
   const url = await file.getAttribute('href');
   const id = new URL(url!).pathname.split('/')[2];
   await context.clearCookies();
   await login(page, 'admin');
-  await page.goto('/admin/profiles');
-  const row = page.locator('.g8').filter({ has: page.getByText('status-refresh', { exact: true }) });
+  await page.goto('/admin/documents');
+  const row = page.locator('.g8').filter({ has: page.locator(`a[href*="${id}"]`) });
   await expect(row.getByText('Ожидает проверки')).toBeVisible();
   const reviewed = await page.request.post(api + '/admin/documents/' + id, { data: { approve: true }, headers: { Origin: origin } });
   expect(reviewed.ok()).toBe(true);
-  await page.route('**/admin/profiles', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ message: 'Очередь временно недоступна' }) }));
+  const queue = (url: URL) => url.pathname === '/admin/documents';
+  await page.route(queue, (route) => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ message: 'Очередь временно недоступна' }) }));
   await page.getByRole('button', { name: 'Обновить очередь' }).click();
   await expect(page.getByRole('alert').getByText('Очередь временно недоступна')).toBeVisible();
-  await page.unroute('**/admin/profiles');
+  await page.unroute(queue);
   await page.getByRole('button', { name: 'Повторить', exact: true }).click();
-  await expect(row.getByText('Проверен', { exact: true })).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Подтвердить документ' })).toHaveCount(0);
+  // проверенный документ уходит из очереди, а не остаётся со старым статусом
+  await expect(row).toHaveCount(0);
 });
 
 test('Django: сбой проверки входа не завершает сессию и допускает повтор', async ({ page }) => {

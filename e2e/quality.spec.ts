@@ -183,7 +183,7 @@ test.describe('телефон: шапка, кнопки, анкета', () => {
     expect(createBox?.width).toBe(findBox?.width);
     expect(createBox?.height).toBe(findBox?.height);
     await create.click();
-    await expect(page).toHaveURL(/login/);
+    await expect(page).toHaveURL(/\/me\/requests\/new/);
     await expect(burger).toBeVisible();
     expect((await burger.boundingBox())!.x).toBeCloseTo(before!.x, 0);
   });
