@@ -128,8 +128,8 @@ test.describe('ученик', () => {
     await expect(page.locator('.tg-msg.out').last()).toContainText('Проверка ответа и пересылки');
     await page.goto('/me/chats', { waitUntil: 'networkidle' });
     // В списке переписок пересланное подписано автором, без стрелки.
-    await expect(page.locator('.tg-last-message').first()).toContainText('Переслано от');
-    await expect(page.locator('.tg-last-message').first()).not.toContainText('⇢');
+    await expect(page.locator('.tg-row:not(.as-row) .tg-last-message').first()).toContainText('Переслано от');
+    await expect(page.locator('.tg-row:not(.as-row) .tg-last-message').first()).not.toContainText('⇢');
   });
 
   test('сброс пароля: письмо → новый пароль → вход', async ({ page }) => {

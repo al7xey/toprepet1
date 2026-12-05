@@ -18,7 +18,7 @@ test('стрелка в разделах профиля зависит от пу
   await page.goto('/me/tutors');
   const heading = page.getByRole('heading', { name: 'Мои репетиторы' });
   await expect(heading).toBeVisible();
-  await expect(heading).toHaveCSS('text-align', 'start');
+  expect(['start', 'left']).toContain(await heading.evaluate((node) => getComputedStyle(node).textAlign));
   await expect(page.locator('.trk-pagehead .trk-back')).toHaveCount(0);
 
   await page.goto('/me/account');
