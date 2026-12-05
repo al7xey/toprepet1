@@ -214,8 +214,13 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
     }
   }, [inSubjectList]);
   /** После касания окно закрывается сразу, и браузерный click не должен «провалиться» на карточку под ним. */
-  const swallowNextClick = () => {
-    const stop = (event: Event) => { event.preventDefault(); event.stopPropagation(); clear(); };
+  const swallowNextClick = (x: number, y: number) => {
+    const stop = (event: Event) => {
+      if (!(event instanceof MouseEvent)) return;
+      // Клик с клавиатуры (detail = 0) и клик в другом месте не трогаем: гасим только «эхо» этого касания.
+      if (event.detail === 0 || Math.hypot(event.clientX - x, event.clientY - y) > 30) return;
+      event.preventDefault(); event.stopPropagation(); clear();
+    };
     const clear = () => { document.removeEventListener('click', stop, true); window.clearTimeout(timer); };
     const timer = window.setTimeout(clear, 600);
     document.addEventListener('click', stop, true);
@@ -395,7 +400,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
             sortApplyTap.current = null;
             if (!tap || tap.pointerId !== event.pointerId || Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 8) return;
             const bounds = event.currentTarget.getBoundingClientRect();
-            if (event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= bounds.top && event.clientY <= bounds.bottom) { swallowNextClick(); applyPanel(); }
+            if (event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= bounds.top && event.clientY <= bounds.bottom) { swallowNextClick(event.clientX, event.clientY); applyPanel(); }
           }}
         >{inSubjectList || changed ? 'Применить' : 'Закрыть'}</button>
       </div>

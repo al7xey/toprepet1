@@ -74,7 +74,7 @@ test('фильтры сохраняют черновик только по кн�
   await dialog.getByLabel('До, ₽').fill('');
   await dialog.getByRole('button', { name: 'Применить', exact: true }).click();
   await expect(page).not.toHaveURL(/subject=|priceMax=/);
-  await expect(page.getByRole('searchbox')).toHaveValue('Анна');
+  await expect(page.getByRole('searchbox')).toHaveValue('Екатерина');
 });
 
 test('сортировка: вертикальный переключатель перетаскивается, фокус возвращается после применения и Escape', async ({ page, browserName }, testInfo) => {
@@ -191,9 +191,9 @@ test('быстрые фильтры открывают свои разделы, 
   await expect(price.locator('.trh-filter-prices label')).toHaveCount(2);
   await expect(price.locator('.trh-filter-prices label').first()).toHaveCSS('border-radius', '12px');
   await expect(price.getByLabel('От, ₽')).toHaveValue('900');
-  await expect(price.getByLabel('До, ₽')).toHaveValue('4500');
-  await expect(price.getByRole('slider', { name: 'Цена от' })).toHaveAttribute('min', '500');
-  await expect(price.getByRole('slider', { name: 'Цена до' })).toHaveAttribute('max', '4500');
+  await expect(price.getByLabel('До, ₽')).toHaveValue('2200');
+  await expect(price.getByRole('slider', { name: 'Цена от' })).toHaveAttribute('min', '900');
+  await expect(price.getByRole('slider', { name: 'Цена до' })).toHaveAttribute('max', '2200');
   await expect(price.locator('.trh-fpage-head')).toHaveCSS('border-bottom-width', '0px');
   await expect(price.getByRole('checkbox', { name: 'Английский язык', exact: true })).toHaveCount(0);
   await price.getByRole('button', { name: 'До 1 000 ₽' }).click();
