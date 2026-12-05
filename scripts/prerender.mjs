@@ -403,7 +403,9 @@ for (const page of blogPages) {
 }
 // Public auth screens and protected route shells need correct metadata before JavaScript.
 // Never prerender private data or add these URLs to the public sitemap.
-for (const [route, label] of Object.entries(privatePages).filter(([route]) => !route.includes(':'))) {
+// Запись к репетитору открывается прямой ссылкой из анкеты: оболочка нужна для каждого репетитора, иначе GitHub Pages отвечает 404.
+const bookingShells = teacherCatalog.map(teacher => [`/book/${teacher.id}`, privatePages['/book/:id']]);
+for (const [route, label] of [...Object.entries(privatePages).filter(([route]) => !route.includes(':')), ...bookingShells]) {
   const title = `${label} — TopRepet`;
   const description = `${label} в TopRepet. Доступ к личным данным и действиям зависит от вашего аккаунта.`;
   let html = template.replace(rootPlaceholder, `<div id="root" data-prerendered="${route}">${await render(route)}</div>`)

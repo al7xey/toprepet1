@@ -129,14 +129,10 @@ test('чат: фото сжимается и отправляется, у сво
   await expect(page.locator('.tg-msg.out').last().locator('small .i-ticks')).toHaveCount(0);
 });
 
-test('анкета: метка «Документы проверены» видна сразу и не пропадает', async ({ page }) => {
+test('анкета: у вымышленного репетитора нет метки «Документы проверены»', async ({ page }) => {
   await page.goto('/teachers/ekaterina-morozova');
-  const tag = page.getByText('Документы проверены').first();
-  await expect(tag).toBeVisible();
-  await page.waitForTimeout(1500);
-  await expect(tag).toBeVisible();
-  const opacity = await tag.evaluate((node) => Number(getComputedStyle(node).opacity) * Number(getComputedStyle(node.closest('.trh-sec') ?? node).opacity));
-  expect(opacity).toBe(1);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByText('Документы проверены', { exact: true })).toHaveCount(0);
 });
 
 test('расписание: недельный шаблон и выбор дат в календаре', async ({ page }) => {

@@ -43,7 +43,7 @@ test('длинные данные анкеты не создают горизо�
   await expect(page.locator('a.tc').first()).toBeVisible();
   await expect(page.getByRole('region', { name: 'Преподаватели', exact: true })).toHaveAttribute('aria-busy', 'false');
   await page.evaluate(() => {
-    const key = 'toprepet-mock-v4';
+    const key = 'toprepet-mock-v5';
     const state = JSON.parse(localStorage.getItem(key)!);
     const tutor = state.tutors.find((item: { id: string }) => item.id === 'ekaterina-morozova');
     tutor.name = 'А'.repeat(100);

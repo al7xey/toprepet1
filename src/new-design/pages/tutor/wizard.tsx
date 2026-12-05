@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { subjects as allSubjects } from '../../../entities/lesson';
 import { api, studentPriceOf, TUTOR_HEADLINE_MAX_LENGTH } from '../../api';
@@ -38,10 +38,16 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
   const returnTo = safeNext((location.state as { from?: string } | null)?.from, '/tutor/profile');
   const toast = useToast();
   const [step, setStep] = useState(1);
+  // новый шаг начинается с верха страницы, а не с места, где остался предыдущий
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [step]);
   const [draft, setDraft] = useState(initial);
   const [week, setWeek] = useState(initialWeek);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const patch = (value: Partial<TutorProfileDraft>) => setDraft((d) => ({ ...d, ...value }));
+  // ошибка поля исчезает, как только его начали исправлять
+  const patch = (value: Partial<TutorProfileDraft>) => {
+    setDraft((d) => ({ ...d, ...value }));
+    setErrors((current) => (Object.keys(value).some((key) => current[key]) ? Object.fromEntries(Object.entries(current).filter(([key]) => !(key in value))) : current));
+  };
   const saveProfile = useMutation((value: TutorProfileDraft) => api.saveMyProfile(value));
   const saveWeek = useMutation((value: WeekSchedule) => api.saveWeek(value));
   const publish = useMutation(() => api.submitMyProfile());
@@ -122,7 +128,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
           {step === 3 && (
             <>
               <TextField label="Цена за урок, ₽" type="number" inputMode="numeric" min={300} max={15000} step={50} value={draft.price || ''} onChange={(e) => patch({ price: Number(e.target.value) })} error={errors.price} hint={draft.price ? `Ученики увидят ${rub(studentPriceOf(draft.price))}. Вы получите ${rub(draft.price)} за каждый урок целиком` : 'Урок длится 60 минут'} />
-              <Switch checked={draft.introMinutes > 0} onChange={(on) => patch({ introMinutes: on ? 20 : 0 })} title="Бесплатное знакомство" text="Один раз на ученика, без оплаты. Анкеты со знакомством выбирают чаще." />
+              <Switch checked={draft.introMinutes > 0} onChange={(on) => patch({ introMinutes: on ? 20 : 0 })} title="Бесплатное знакомство" text="Один раз на ученика, без оплаты." />
               {draft.introMinutes > 0 && <TextField label="Длительность знакомства, минут" type="number" inputMode="numeric" min={5} max={60} step={5} value={draft.introMinutes || ''} onChange={(e) => patch({ introMinutes: Number(e.target.value) })} error={errors.introMinutes} hint="От 5 до 60 минут" />}
             </>
           )}
@@ -169,8 +175,9 @@ function Finish({ draft, week }: { draft: TutorProfileDraft; week: WeekSchedule 
   const toast = useToast();
   const docs = useQuery('my-documents', () => api.listDocuments());
   const upload = useMutation((file: File) => api.uploadDocument(file.name.replace(/\.[^.]+$/, ''), file));
-  const checks: [string, boolean][] = [
-    ['Фото и описание', Boolean(draft.photo) && draft.about.trim().length >= 40],
+  // фото и подробное описание сервер не требует, поэтому не называем их обязательными
+  const checks: [string, boolean, string?][] = [
+    ['Фото и описание', Boolean(draft.photo) && draft.about.trim().length >= 40, 'Лучше добавить'],
     ['Предметы и опыт', draft.subjects.length > 0 && Boolean(draft.experience)],
     ['Цена', draft.price > 0],
     ['Время для записи', !weekIsEmpty(week)],
@@ -193,7 +200,7 @@ function Finish({ draft, week }: { draft: TutorProfileDraft; week: WeekSchedule 
       <section className="trk-docs">
         <CardTitle>Перед публикацией</CardTitle>
         <ul className="trk-todo">
-          {checks.map(([label, ok]) => <li key={label}><span className={ok ? 'trk-dot' : 'trk-dot off'} aria-hidden="true" /><span>{label}</span><small className="muted">{ok ? 'Заполнено' : 'Нужно заполнить'}</small></li>)}
+          {checks.map(([label, ok, soft]) => <li key={label}><span className={ok ? 'trk-dot' : 'trk-dot off'} aria-hidden="true" /><span>{label}</span><small className="muted">{ok ? 'Заполнено' : soft ?? 'Нужно заполнить'}</small></li>)}
         </ul>
       </section>
     </>

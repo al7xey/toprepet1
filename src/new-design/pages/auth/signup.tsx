@@ -24,6 +24,8 @@ export default function SignupPage() {
   const [repeat, setRepeat] = useState('');
   const [agree, setAgree] = useState(false);
   const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string; repeat?: string; agree?: string }>({});
+  // ошибка поля уходит, как только человек начал её исправлять
+  const field = (key: keyof typeof errors, set: (value: string) => void) => (e: { target: { value: string } }) => { set(e.target.value); setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current)); };
   const signup = useMutation((input: Parameters<typeof api.signup>[0]) => api.signup(input));
 
   // Подтверждение почты пока отключено: новый аккаунт сразу ведём в онбординг или анкету, остальных — в кабинет.
@@ -57,12 +59,12 @@ export default function SignupPage() {
             { value: 'student', label: 'Хочу учиться', icon: 'book' },
             { value: 'tutor', label: 'Хочу преподавать', icon: 'school' },
           ]} />
-          <TextField label="Имя" name="name" autoComplete="given-name" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} />
-          <TextField label="Почта" type="email" name="email" autoComplete="email" inputMode="email" placeholder="name@mail.ru" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
-          <PasswordField label="Пароль" name="password" autoComplete="new-password" placeholder="Введите пароль" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
-          <PasswordField label="Повторите пароль" autoComplete="new-password" placeholder="Введите пароль ещё раз" value={repeat} onChange={(e) => setRepeat(e.target.value)} error={errors.repeat} />
+          <TextField label="Имя" name="name" autoComplete="given-name" value={name} onChange={field('name', setName)} error={errors.name} />
+          <TextField label="Почта" type="email" name="email" autoComplete="email" inputMode="email" placeholder="name@mail.ru" value={email} onChange={field('email', setEmail)} error={errors.email} />
+          <PasswordField label="Пароль" name="password" autoComplete="new-password" placeholder="Введите пароль" value={password} onChange={field('password', setPassword)} error={errors.password} />
+          <PasswordField label="Повторите пароль" noStrength autoComplete="new-password" placeholder="Введите пароль ещё раз" value={repeat} onChange={field('repeat', setRepeat)} error={errors.repeat} />
           <div>
-            <Checkbox checked={agree} onChange={setAgree}>
+            <Checkbox checked={agree} onChange={(v) => { setAgree(v); setErrors((c) => (c.agree ? { ...c, agree: undefined } : c)); }}>
               Принимаю <Link className="acc" to="/legal/" target="_blank">условия использования</Link> и согласен(на) на обработку персональных данных
             </Checkbox>
             {errors.agree && <span className="trk-error">{errors.agree}</span>}

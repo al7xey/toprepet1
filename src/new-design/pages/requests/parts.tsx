@@ -28,7 +28,7 @@ export function RequestCard({ request, actions, showStatus = true }: { request: 
   return (
     <Card as="article" className="trk-request">
       <div className="trk-request-head">
-        <div className="g4"><h2>{request.subject}</h2><p>{request.goal} · {request.level}</p></div>
+        <div className="g4"><h2>{request.subject}</h2><p>{request.goal} · {request.level.replaceAll(' ', ' ')}</p></div>
         {budgetText(request) && <strong className="trk-request-price">{budgetText(request)}</strong>}
       </div>
       <p className="trk-request-text">{request.description}</p>
@@ -54,8 +54,8 @@ export function ResponseCard({ response, bookable, bookHref, chatHref }: { respo
         </div>
       )}
       <div className="trk-actions">
-        <Button size="s" to={`/teachers/${response.tutorId}/`}>Анкета</Button>
-        <Button size="s" icon="chat" to={chatHref}>Написать</Button>
+        <Button size="s" variant="line" to={`/teachers/${response.tutorId}/`}>Анкета</Button>
+        <Button size="s" variant="line" icon="chat" to={chatHref}>Написать</Button>
       </div>
     </Card>
   );

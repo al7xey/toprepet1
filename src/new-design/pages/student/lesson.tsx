@@ -11,7 +11,7 @@ import { Button, Card, FormError, LessonStatus, Modal, Note, OptionChips, PageHe
 
 const HOUR = 3_600_000;
 const REASONS = ['Изменились планы', 'Заболел(а)', 'Нашёл(ла) другого репетитора', 'Другое'];
-const PAYMENT: Record<Lesson['payment'], string> = { none: 'Бесплатно', hold: 'Заморожено на карте', captured: 'Спишется после урока', paid_out: 'Оплачено', refunded: 'Деньги возвращены' };
+const PAYMENT: Record<Lesson['payment'], string> = { none: 'Бесплатно', hold: 'Напрямую репетитору', captured: 'Напрямую репетитору', paid_out: 'Оплачено репетитору', refunded: 'Возврат согласован' };
 
 /** Карточка урока ученика: статус, детали, ссылка на урок, перенос и отмена. */
 export default function LessonPage() {
@@ -58,7 +58,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
         ]} />
       </Card>
 
-      {lesson.status === 'pending' && <Note tone="plain" icon="clock">Репетитор ещё не подтвердил запись{lesson.confirmBy ? <>, ответ ожидается до <b>{whenLabel(lesson.confirmBy)}</b></> : null}. Если он не ответит, запись отменится, а деньги вернутся.</Note>}
+      {lesson.status === 'pending' && <Note tone="plain" icon="clock">Репетитор ещё не подтвердил запись{lesson.confirmBy ? <>, ответ ожидается до <b>{whenLabel(lesson.confirmBy)}</b></> : null}. Если он не ответит, запись отменится.</Note>}
       {lesson.status === 'confirmed' && !joinOpen && <Note tone="ok" icon="video">Урок подтверждён. Ссылка на видеосвязь появится здесь за 10 минут до начала ({until(new Date(startMs - 10 * 60_000))}).</Note>}
       {lesson.status === 'declined' && <Note tone="bad">Репетитор отклонил запись{lesson.declineReason ? `: ${lesson.declineReason}` : ''}. Деньги разморожены.</Note>}
       {lesson.status === 'expired' && <Note tone="plain" icon="clock">Репетитор не успел ответить, запись отменена. Деньги разморожены.</Note>}

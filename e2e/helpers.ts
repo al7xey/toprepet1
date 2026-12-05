@@ -19,7 +19,7 @@ export async function login(page: Page, role: keyof typeof ACCOUNTS | string) {
 /** Выход: сбрасываем сессию мока и открываем главную. */
 export async function logout(page: Page) {
   await page.evaluate(() => {
-    const key = 'toprepet-mock-v4';
+    const key = 'toprepet-mock-v5';
     const state = JSON.parse(localStorage.getItem(key) ?? '{}');
     state.sessionUserId = null;
     localStorage.setItem(key, JSON.stringify(state));

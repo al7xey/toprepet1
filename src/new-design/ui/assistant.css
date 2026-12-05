@@ -112,3 +112,18 @@
   .tr.tr.tr .trh-public-nav > header.hdr.surf:not(.m) { height: 60px; min-height: 60px; padding-right: 6px; grid-template-columns: minmax(0, 1fr) auto 48px; }
   .tr.tr.tr .trh-public-nav > header.hdr.surf:not(.m) > :first-child { min-width: 0; flex-shrink: 1; overflow: hidden; }
 }
+
+/* Подсказка в поле не должна выглядеть как введённый текст: везде обычное начертание и приглушённый цвет */
+.tr.tr .trk-input::placeholder, .tr.tr textarea.trk-input::placeholder { color: #697284; font-weight: 400; opacity: 1; }
+
+/* Шаг анкеты «О себе»: фото не занимает пол-экрана, кнопка загрузки стоит в углу рамки */
+.tr.tr.tr .trk-photo-wrap { max-width: 320px; }
+.tr.tr.tr .trk-photo-wrap .trk-filepick-round { position: absolute; right: 14px; bottom: 14px; left: auto; top: auto; }
+
+/* Расписание в анкете: название дня стоит по центру первой строки времени, а не выше неё */
+.tr.tr .trk-weekday-name { display: flex; align-items: center; min-height: 44px; }
+
+/* Отклики на заявку в узкой колонке: одна карточка на всю ширину, а не половина колонки */
+@media (min-width: 761px) {
+  .tr.tr.tr .trk-narrow .trk-list:has(> .trk-request) { grid-template-columns: minmax(0, 1fr); }
+}

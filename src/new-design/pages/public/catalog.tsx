@@ -9,6 +9,7 @@ import { useSession } from '../../api/session';
 import { CatalogMetadata } from '../../../app/catalog-metadata';
 import { CATALOG_PAGE_SIZE as PAGE, listReducer, type ListState } from '../../lib/catalog-list';
 import { rub } from '../../lib/format';
+import { suggestSubject } from '../../lib/did-you-mean';
 import { Icon, Button, EmptyState, ErrorState, FilterMenu, PageHeader, SearchField, TutorGrid } from '../../ui';
 
 const SUBJECTS = subjects.filter((s) => s !== 'Другой предмет');
@@ -62,6 +63,7 @@ export default function CatalogPage() {
 
   const set = (patch: Partial<TutorFilter>) => setFilter({ ...filter, ...patch, cursor: null });
   const filterCount = Number(Boolean(filter.subject || filter.subjects?.length)) + Number(filter.priceMin != null || filter.priceMax != null) + Number(Boolean(filter.hasIntro));
+  const suggestion = !loading && total === 0 && filter.query ? suggestSubject(filter.query, SUBJECTS) : null;
   const clearFilters = () => setFilter({ sort: filter.sort, query: filter.query });
 
   const selectedSubjects = filter.subjects ?? (filter.subject ? [filter.subject] : []);
@@ -109,8 +111,8 @@ export default function CatalogPage() {
       <section className="trh-sec" aria-label="Преподаватели" aria-busy={loading}>
         {error ? <ErrorState text={error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
         {!loading && total === 0 ? (
-          <EmptyState icon="search" title="Репетиторы не найдены" text="Попробуйте изменить запрос или фильтры."
-            actions={<>{filterCount > 0 ? <Button onClick={clearFilters}>Сбросить фильтры</Button> : filter.query ? <Button onClick={() => set({ query: undefined })}>Очистить поиск</Button> : null}
+          <EmptyState icon="search" title="Репетиторы не найдены" text={suggestion ? undefined : 'Попробуйте изменить запрос или фильтры.'}
+            actions={<>{suggestion ? <Button onClick={() => set({ query: suggestion })}>Возможно, вы искали: {suggestion}</Button> : null}{filterCount > 0 ? <Button onClick={clearFilters}>Сбросить фильтры</Button> : filter.query ? <Button onClick={() => set({ query: undefined })}>Очистить поиск</Button> : null}
               {(!user || user.role === 'student') && <Button to="/me/requests/new" variant="line">Создать заявку</Button>}</>} />
         ) : (
           <TutorGrid tutors={visibleItems}>

@@ -460,10 +460,10 @@ export function TextField({ label, hint, error, right, labelAction, id, ...input
   );
 }
 
-export function PasswordField(props: FieldShell & InputHTMLAttributes<HTMLInputElement>) {
+export function PasswordField({ noStrength, ...props }: FieldShell & InputHTMLAttributes<HTMLInputElement> & { noStrength?: boolean }) {
   const [shown, setShown] = useState(false);
   const value = typeof props.value === 'string' ? props.value : '';
-  const showStrength = props.autoComplete === 'new-password' && value.length > 0;
+  const showStrength = !noStrength && props.autoComplete === 'new-password' && value.length > 0;
   const score = value.length < 8 ? 1 : value.length < 12 ? 2 : 3 + Number(new Set(value).size >= 8 && /[^\p{L}\s]/u.test(value));
   const strength = ['Короткий пароль', 'Можно сделать длиннее', 'Длинный пароль', 'Длинный пароль с разными символами'][score - 1];
   return (

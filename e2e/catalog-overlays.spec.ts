@@ -239,7 +239,7 @@ test('быстрые фильтры открывают свои разделы, 
 test('границы цены учитывают весь каталог при поиске по имени', async ({ page }) => {
   await login(page, 'student');
   await page.evaluate(() => {
-    const key = 'toprepet-mock-v4';
+    const key = 'toprepet-mock-v5';
     const state = JSON.parse(localStorage.getItem(key)!);
     const tutor = state.tutors.filter((item: { status: string }) => item.status === 'published').at(-1);
     tutor.price = 7000;

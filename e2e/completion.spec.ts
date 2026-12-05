@@ -17,7 +17,7 @@ for (const [role, path, title] of [['student', '/me/tutors', 'Мои репет�
 test('длинное название документа не ломает карточку', async ({ page }) => {
   await login(page, 'tutor');
   await page.evaluate(() => {
-    const key = 'toprepet-mock-v4';
+    const key = 'toprepet-mock-v5';
     const state = JSON.parse(localStorage.getItem(key)!);
     state.documents['ekaterina-morozova'][0].title = 'A'.repeat(200);
     localStorage.setItem(key, JSON.stringify(state));

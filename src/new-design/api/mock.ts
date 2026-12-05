@@ -17,7 +17,7 @@ import { LESSON_MINUTES } from './types';
  * Состояние хранится в localStorage, сбросить: localStorage.removeItem('toprepet-mock').
  */
 
-const KEY = 'toprepet-mock-v4';
+const KEY = 'toprepet-mock-v5';
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const FEE = 0;
@@ -77,7 +77,8 @@ function seedTutors(variedPrices = true): Tutor[] {
     reviewsCount: 0,
     status: 'published',
     timezone: 'Europe/Moscow',
-    documentsVerified: true,
+    // анкеты демо вымышленные: отметка появляется только после проверки документов в админке
+    documentsVerified: false,
   }));
 }
 
@@ -246,7 +247,7 @@ function load(): State {
         const relocate = (value: string): string => value.replace(/\/toprepet1\/preview\/images\//g, publicAssetPath('/images/'));
         state = JSON.parse(relocate(JSON.stringify(state))) as State;
         // состояние из старых версий: у анкет нет отметки о проверке документов
-        state.tutors = state.tutors.map((t) => ({ ...t, documentsVerified: t.documentsVerified ?? true }));
+        state.tutors = state.tutors.map((t) => ({ ...t, documentsVerified: t.documentsVerified ?? false }));
         for (const tutor of state.tutors) {
           if (tutor.status !== 'review') continue;
           tutor.status = 'published';

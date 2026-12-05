@@ -16,7 +16,7 @@ const TUTOR_SECTIONS = [
   { label: 'Расписание', to: '/tutor/schedule', icon: 'cal' },
   { label: 'Ученики', to: '/tutor/students', icon: 'person-plus' },
   { label: 'Уведомления', to: '/tutor/notifications', icon: 'bell' },
-  { label: 'Доход и выплаты', to: '/tutor/finance', icon: 'wallet' },
+  { label: 'Оплата и размещение', to: '/tutor/finance', icon: 'wallet' },
   { label: 'Документы', to: '/tutor/documents', icon: 'doc' },
   { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' },
 ];

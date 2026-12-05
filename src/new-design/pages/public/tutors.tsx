@@ -9,7 +9,7 @@ import { TutorShowcase } from '../../ui/tutor-showcase';
 import { TUTOR_FAQ, TUTOR_STEPS } from './content';
 import { publicAssetPath, publicAssetSrcSet } from '../../../shared/lib/public-assets';
 
-/** Калькулятор: репетитор получает свою цену, ученик платит на 10% больше. */
+/** Калькулятор: комиссии нет, ученик платит ровно цену репетитора. */
 function PriceCalc() {
   const [price, setPrice] = useState(2000);
   const student = studentPriceOf(price);
@@ -58,7 +58,7 @@ export default function TutorsLandingPage() {
       <section id="pricing" className="trk-split trk-price" aria-labelledby="price-title">
         <div className="trh-sec" style={{ flex: '1 1 420px', minWidth: 0 }}>
           <h2 id="price-title" className="h2 trh-h2">Вы берёте столько, сколько напишете</h2>
-          <p className="cap u-fs18">Назначьте цену занятия сами. Ученики платят вам напрямую. TopRepet не добавляет комиссию к стоимости урока.</p>
+          <p className="cap u-fs18">Назначьте цену занятия сами. Ученики платят вам напрямую. Сейчас размещение бесплатно, комиссия за урок — 0 ₽.</p>
           <Ticks items={['Нулевая комиссия за занятия', 'В анкете сразу видно, сколько заплатит ученик', 'Условия оплаты вы согласуете с учеником']} />
         </div>
         <div className="trk-calc-wrap"><PriceCalc /></div>

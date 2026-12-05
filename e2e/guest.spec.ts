@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalScroll, isPhone } from './helpers';
+import { expectNoHorizontalScroll, isPhone, logout } from './helpers';
 
 test.describe('гость', () => {
   test('мобильное меню: Escape закрывает панель и возвращает фокус', async ({ page }) => {
@@ -54,12 +54,28 @@ test.describe('гость', () => {
     await expect(page).toHaveURL(/\/book\//);
   });
 
-  test('заявки учеников скрыты от гостя, /requests ведёт на вход', async ({ page }) => {
+  test('гость заполняет заявку до входа, введённое сохраняется; /requests ведёт на вход', async ({ page }) => {
     await page.goto('/');
-    // кнопка на главной есть, но гостя ведёт на вход
+    // гость сначала видит форму, вход нужен только перед публикацией
     await page.locator('.p-home-request').getByRole('link', { name: 'Создать заявку' }).click();
+    await expect(page).toHaveURL(/\/me\/requests\/new/);
+    await page.getByRole('button', { name: 'Математика', exact: true }).click();
+    await page.getByRole('button', { name: '5–9 класс', exact: true }).click();
+    await page.getByRole('button', { name: 'Домашние задания' }).click();
+    await page.getByRole('button', { name: 'Дальше' }).click();
+    await page.getByRole('button', { name: 'Будни вечером' }).click();
+    await page.getByLabel('Описание задачи').fill('Дроби и уравнения');
+    await page.getByRole('button', { name: 'Войти и опубликовать' }).click();
     await expect(page).toHaveURL(/\/login/);
     expect(new URL(page.url()).searchParams.get('next')).toBe('/me/requests/new');
+    await page.locator('input[type=email]').fill('olga@mail.ru');
+    await page.locator('input[type=password]').fill('demo');
+    await page.locator('main button[type=submit]').click();
+    await expect(page).toHaveURL(/\/me\/requests\/new/);
+    await expect(page.getByLabel('Описание задачи')).toHaveValue('Дроби и уравнения');
+    await page.getByRole('button', { name: 'Опубликовать', exact: true }).click();
+    await expect(page).toHaveURL(/\/me\/requests\/(?!new)[^/]+$/);
+    await logout(page);
     await page.goto('/requests');
     await expect(page).toHaveURL(/\/login/);
   });

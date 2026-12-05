@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router-dom';
+import { Link, useHref, useParams } from 'react-router-dom';
 import { PublicLayout } from '../../layout/layouts';
 import { Icon, PageHeader } from '../../ui';
 import { LEGAL_DOCUMENTS } from './legal-docs';
@@ -8,6 +8,8 @@ import { NotFoundBody } from './notfound';
 export default function LegalPage() {
   const { document: slug } = useParams();
   const doc = slug ? LEGAL_DOCUMENTS.find((d) => d.slug === slug) : undefined;
+  // При <base href> ссылка «#id» ведёт на главную, поэтому оглавление ссылается на полный адрес документа.
+  const docHref = useHref(`/legal/${slug ?? ''}/`);
   if (slug && !doc) return <PublicLayout tight><NotFoundBody /></PublicLayout>;
   if (!doc) {
     return (
@@ -26,7 +28,7 @@ export default function LegalPage() {
       <PageHeader title={doc.title} lead={doc.description} back={{ to: '/legal/', label: 'Все документы' }} />
       <div className="trk-legal">
         <nav className="trk-legal-toc" aria-label="Содержание документа">
-          <ol>{doc.sections.map((s) => <li key={s.id}><a href={`#${s.id}`}>{s.title}</a></li>)}</ol>
+          <ol>{doc.sections.map((s) => <li key={s.id}><a href={`${docHref}#${s.id}`}>{s.title}</a></li>)}</ol>
         </nav>
         {doc.sections.map((s) => <section key={s.id} id={s.id}><h2 className="h3">{s.title}</h2>{s.content}</section>)}
       </div>
