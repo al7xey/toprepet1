@@ -9,7 +9,7 @@ def get_or_create_conversation(tutor, student) -> Conversation:
 
 
 def system_message(tutor, student, text: str):
-    """Строка-событие в диалоге («Ольга записалась на урок»)."""
+    """Строка-событие в диалоге («Новая запись: урок, Ольга»)."""
     conversation = get_or_create_conversation(tutor, student)
     message = Message.objects.create(conversation=conversation, author=None, kind='event', text=text)
     conversation.last_message = text

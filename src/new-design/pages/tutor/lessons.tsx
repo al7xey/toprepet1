@@ -60,10 +60,12 @@ export default function TutorLessonsPage() {
   const pending = (upcoming.data ?? []).filter((l) => l.status === 'pending');
   const ended = (l: Lesson) => l.status === 'confirmed' && new Date(l.start).getTime() + l.durationMin * 60_000 < now;
 
+  const pendingFirst = scope === 'upcoming' && pending.length > 0;
   return (
     <AppLayout role="tutor">
       <PageHeader title="Уроки" actions={<IconButton icon="clock" label="Расписание" to="/tutor/schedule" />} />
-      <ReadyCard />
+      {/* неподтверждённые записи важнее отметки «готов помочь»: она идёт ниже */}
+      {!pendingFirst && <ReadyCard />}
       {profile.data?.status === 'draft' && (
         <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Заполнить анкету</Button>}>Анкета ещё не опубликована: ученики вас не видят. Это займёт около трёх минут.</Note>
       )}
@@ -81,6 +83,7 @@ export default function TutorLessonsPage() {
           </div>
         </Section>
       )}
+      {pendingFirst && <ReadyCard />}
       <QueryView
         query={lessons}
         loading={<LoadingList rows={3} height={132} />}

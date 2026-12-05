@@ -128,10 +128,10 @@ def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
                 response.save(update_fields=['status'])
             lesson.request = request
             lesson.save(update_fields=['request'])
-            direct_message(tutor, user, user, f'Выбрала ваш отклик на заявку «{request.subject}» и записалась на урок.')
+            direct_message(tutor, user, user, f'Запись по вашему отклику на заявку «{request.subject}»: урок забронирован.')
     get_or_create_conversation(tutor, user)
-    system_message(tutor, user, f'{user.name} записалась на {"бесплатное знакомство" if intro else "урок"}')
-    notify(tutor.user, 'lesson', 'Новая запись', f'{user.name} записалась. Подтвердите запись.', f'/tutor/lessons/{lesson.id}')
+    system_message(tutor, user, f'Новая запись: {"бесплатное знакомство" if intro else "урок"}, {user.name}')
+    notify(tutor.user, 'lesson', 'Новая запись', f'Новая запись от {user.name}. Подтвердите её.', f'/tutor/lessons/{lesson.id}')
     return lesson
 
 
@@ -153,7 +153,7 @@ def cancel(user, lesson_id: str, reason: str) -> Lesson:
     # поздняя отмена учеником: деньги остаются списанными, репетитор получит выплату
     lesson.save()
     record(user, 'lesson.cancel', lesson.pk, lesson.payment)
-    system_message(lesson.tutor, lesson.student, f'{user.name} отменила урок' if user.role == 'student' else f'{user.name} отменил(а) урок')
+    system_message(lesson.tutor, lesson.student, f'Урок отменён: {user.name}')
     notify(_other_party(user, lesson), 'lesson', 'Урок отменён', reason, f'/tutor/lessons/{lesson.id}' if user.role == 'student' else f'/me/lessons/{lesson.id}')
     return lesson
 
@@ -235,8 +235,8 @@ def confirm(user, lesson_id: str) -> Lesson:
     lesson.status = 'confirmed'
     lesson.meeting_url = settings.MEETING_URL
     lesson.save()
-    system_message(lesson.tutor, lesson.student, f'{lesson.tutor.name} подтвердила {"знакомство" if lesson.kind == "intro" else "урок"}')
-    notify(lesson.student, 'lesson', 'Запись подтверждена', f'{lesson.tutor.name} подтвердила запись', f'/me/lessons/{lesson.id}')
+    system_message(lesson.tutor, lesson.student, 'Знакомство подтверждено' if lesson.kind == 'intro' else 'Урок подтверждён')
+    notify(lesson.student, 'lesson', 'Запись подтверждена', f'Репетитор {lesson.tutor.name}: запись подтверждена', f'/me/lessons/{lesson.id}')
     return lesson
 
 

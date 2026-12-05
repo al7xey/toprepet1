@@ -149,16 +149,16 @@ function seed(): State {
   const conv = (id: string, t: Tutor, last: string, unread: number, ago: number): Conversation => ({
     id, peerName: t.name, peerPhoto: t.photo, peerRole: 'tutor', lastMessage: last, updatedAt: iso(now - ago), unread, tutorId: t.id, studentId: student.id,
   });
-  const conversations = [conv('c-1', anastasia, 'Отлично, тогда до четверга!', 1, 2 * HOUR), conv('c-2', tutors[1], 'Здравствуйте! Знакомство подтвердила.', 0, DAY)];
+  const conversations = [conv('c-1', anastasia, 'Отлично, тогда до четверга!', 1, 2 * HOUR), conv('c-2', tutors[1], 'Здравствуйте! Знакомство подтверждено.', 0, DAY)];
   const msg = (id: string, c: string, author: Id | null, text: string, ago: number, kind: Message['kind'] = 'text'): Message => ({ id, conversationId: c, authorId: author, kind, text, at: iso(now - ago) });
   const messages: Message[] = [
-    msg('m-1', 'c-1', null, 'Ольга записалась на урок английского', 26 * HOUR, 'event'),
+    msg('m-1', 'c-1', null, 'Новая запись: урок английского, Ольга', 26 * HOUR, 'event'),
     msg('m-2', 'c-1', student.id, 'Здравствуйте! Хотим подтянуть грамматику перед контрольной.', 25 * HOUR),
     msg('m-3', 'c-1', tutor.id, 'Здравствуйте! Хорошо, начнём с повторения времён. Пришлите, пожалуйста, тему контрольной.', 24 * HOUR),
-    msg('m-4', 'c-1', null, 'Анастасия подтвердила урок', 23 * HOUR, 'event'),
+    msg('m-4', 'c-1', null, 'Урок подтверждён', 23 * HOUR, 'event'),
     msg('m-5', 'c-1', tutor.id, 'Отлично, тогда до четверга!', 2 * HOUR),
-    msg('m-6', 'c-2', null, 'Ольга записалась на бесплатное знакомство', 30 * HOUR, 'event'),
-    msg('m-7', 'c-2', tutors[1].id, 'Здравствуйте! Знакомство подтвердила.', DAY),
+    msg('m-6', 'c-2', null, 'Новая запись: бесплатное знакомство, Ольга', 30 * HOUR, 'event'),
+    msg('m-7', 'c-2', tutors[1].id, 'Здравствуйте! Знакомство подтверждено.', DAY),
   ];
   const request: StudyRequest = {
     id: 'r-1', studentId: student.id, studentName: student.name, subject: 'Математика', goal: 'Подготовка к ОГЭ', level: '9 класс', budgetMax: 1800,
@@ -199,10 +199,10 @@ function seed(): State {
       { id: 'p-3', userId: student.id, lessonId: 'l-6', title: `Урок с ${tutors[5].name}`, amount: tutors[5].studentPrice, kind: 'refund', at: iso(now - 5 * DAY), cardLast4: '4417' },
     ],
     notifications: [
-      note('n-1', student.id, 'lesson', 'Урок подтверждён', `${anastasia.name} подтвердила урок`, 23 * HOUR, '/me/lessons/l-1'),
+      note('n-1', student.id, 'lesson', 'Урок подтверждён', `Репетитор ${anastasia.name}: запись подтверждена`, 23 * HOUR, '/me/lessons/l-1'),
       note('n-2', student.id, 'request', 'Новый отклик на заявку', 'По заявке «Математика» откликнулись 2 репетитора', 6 * HOUR, '/me/requests/r-1'),
       note('n-3', student.id, 'message', 'Новое сообщение', `${anastasia.name}: Отлично, тогда до четверга!`, 2 * HOUR, '/me/chats/c-1'),
-      note('n-4', tutor.id, 'lesson', 'Новая запись', 'Ольга записалась на урок. Подтвердите до срока.', 3 * HOUR, '/tutor/lessons/l-2'),
+      note('n-4', tutor.id, 'lesson', 'Новая запись', 'Новая запись от Ольги. Подтвердите до срока.', 3 * HOUR, '/tutor/lessons/l-2'),
       note('n-5', tutor.id, 'request', 'Новая заявка по вашему предмету', 'Английский язык, разговорная практика', DAY, '/tutor/requests/r-2', true),
     ],
     reviews: [],
@@ -532,14 +532,14 @@ export function createMockApi(): Api {
         if (request && request.status === 'open') {
           request.status = 'booked';
           s.responses.filter((x) => x.requestId === request.id).forEach((x) => { x.status = x.tutorId === tutor.id ? 'accepted' : 'closed'; });
-          directMessage(tutor.id, u.id, u.id, `Выбрала ваш отклик на заявку «${request.subject}» и записалась на урок.`);
+          directMessage(tutor.id, u.id, u.id, `Запись по вашему отклику на заявку «${request.subject}»: урок забронирован.`);
         }
       }
       let c = s.conversations.find((x) => x.tutorId === tutor.id && x.studentId === u.id);
       if (!c) { c = { id: nextId('c'), peerName: tutor.name, peerPhoto: tutor.photo, peerRole: 'tutor', lastMessage: '', updatedAt: iso(Date.now()), unread: 0, tutorId: tutor.id, studentId: u.id }; s.conversations.unshift(c); }
-      systemMessage(tutor.id, u.id, `${u.name} записалась на ${lesson.kind === 'intro' ? 'бесплатное знакомство' : 'урок'}`);
+      systemMessage(tutor.id, u.id, `Новая запись: ${lesson.kind === 'intro' ? 'бесплатное знакомство' : 'урок'}, ${u.name}`);
       const tuid = tutorUserId(tutor.id);
-      if (tuid) notify(tuid, { kind: 'lesson', title: 'Новая запись', text: `${u.name} записалась. Подтвердите запись.`, link: `/tutor/lessons/${lesson.id}` });
+      if (tuid) notify(tuid, { kind: 'lesson', title: 'Новая запись', text: `Новая запись от ${u.name}. Подтвердите её.`, link: `/tutor/lessons/${lesson.id}` });
       save();
       return delay(viewOf(lesson), 500);
     },
@@ -560,7 +560,7 @@ export function createMockApi(): Api {
       const refund = u.role === 'tutor' || !late || l.payment === 'hold';
       l.payment = l.payment === 'none' || l.price === 0 ? 'none' : refund ? 'refunded' : 'captured';
       if (refund) chargeOrRefund(l, 'refund');
-      systemMessage(l.tutorId, l.studentId, `${u.name} отменил${u.role === 'student' ? 'а' : 'а'} урок`);
+      systemMessage(l.tutorId, l.studentId, `Урок отменён: ${u.name}`);
       const other = u.role === 'student' ? tutorUserId(l.tutorId) : l.studentId;
       if (other) notify(other, { kind: 'lesson', title: 'Урок отменён', text: reason, link: u.role === 'student' ? `/tutor/lessons/${l.id}` : `/me/lessons/${l.id}` });
       save(); return delay(viewOf(l));
@@ -582,8 +582,8 @@ export function createMockApi(): Api {
       if (l.status !== 'pending') fail('Запись уже обработана');
       l.status = 'confirmed'; if (l.price && l.payment !== 'none') { l.payment = 'captured'; chargeOrRefund(l, 'charge'); }
       l.meetingUrl = 'https://telemost.yandex.ru/';
-      systemMessage(l.tutorId, l.studentId, `${l.tutorName} подтвердила ${l.kind === 'intro' ? 'знакомство' : 'урок'}`);
-      notify(l.studentId, { kind: 'lesson', title: 'Запись подтверждена', text: `${l.tutorName} подтвердила запись`, link: `/me/lessons/${l.id}` });
+      systemMessage(l.tutorId, l.studentId, l.kind === 'intro' ? 'Знакомство подтверждено' : 'Урок подтверждён');
+      notify(l.studentId, { kind: 'lesson', title: 'Запись подтверждена', text: `Репетитор ${l.tutorName}: запись подтверждена`, link: `/me/lessons/${l.id}` });
       save(); return delay(viewOf(l));
     },
     async declineLesson(id, reason) {

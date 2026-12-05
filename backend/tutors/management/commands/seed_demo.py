@@ -100,17 +100,17 @@ class Command(BaseCommand):
             PaymentRecord.objects.create(id=pk, user=student, lesson_id=lesson_id, title=f'Урок с {tutor.name}', amount=tutor.student_price, kind=kind, card_last4='4417')
             set_time(PaymentRecord, pk, at=now - ago)
 
-        for pk, tutor, last, unread, ago in (('c-1', anastasia, 'Отлично, тогда до четверга!', 1, 2 * HOUR), ('c-2', tutors[1], 'Здравствуйте! Знакомство подтвердила.', 0, DAY)):
+        for pk, tutor, last, unread, ago in (('c-1', anastasia, 'Отлично, тогда до четверга!', 1, 2 * HOUR), ('c-2', tutors[1], 'Здравствуйте! Знакомство подтверждено.', 0, DAY)):
             Conversation.objects.create(id=pk, tutor=tutor, student=student, last_message=last, unread_student=unread)
             set_time(Conversation, pk, updated_at=now - ago)
         for pk, conv, author, text, ago, kind in (
-            ('m-1', 'c-1', None, 'Ольга записалась на урок английского', 26 * HOUR, 'event'),
+            ('m-1', 'c-1', None, 'Новая запись: урок английского, Ольга', 26 * HOUR, 'event'),
             ('m-2', 'c-1', student, 'Здравствуйте! Хотим подтянуть грамматику перед контрольной.', 25 * HOUR, 'text'),
             ('m-3', 'c-1', tutor_user, 'Здравствуйте! Хорошо, начнём с повторения времён. Пришлите, пожалуйста, тему контрольной.', 24 * HOUR, 'text'),
-            ('m-4', 'c-1', None, 'Анастасия подтвердила урок', 23 * HOUR, 'event'),
+            ('m-4', 'c-1', None, 'Урок подтверждён', 23 * HOUR, 'event'),
             ('m-5', 'c-1', tutor_user, 'Отлично, тогда до четверга!', 2 * HOUR, 'text'),
-            ('m-6', 'c-2', None, 'Ольга записалась на бесплатное знакомство', 30 * HOUR, 'event'),
-            ('m-7', 'c-2', tutors[1].user, 'Здравствуйте! Знакомство подтвердила.', DAY, 'text'),
+            ('m-6', 'c-2', None, 'Новая запись: бесплатное знакомство, Ольга', 30 * HOUR, 'event'),
+            ('m-7', 'c-2', tutors[1].user, 'Здравствуйте! Знакомство подтверждено.', DAY, 'text'),
         ):
             Message.objects.create(id=pk, conversation_id=conv, author=author, text=text, kind=kind)
             set_time(Message, pk, at=now - ago)
@@ -131,10 +131,10 @@ class Command(BaseCommand):
             set_time(RequestResponse, pk, created_at=now - ago)
 
         for pk, user, kind, title, text, ago, link, read in (
-            ('n-1', student, 'lesson', 'Урок подтверждён', 'Анастасия подтвердила урок', 23 * HOUR, '/me/lessons/l-1', False),
+            ('n-1', student, 'lesson', 'Урок подтверждён', 'Урок подтверждён', 23 * HOUR, '/me/lessons/l-1', False),
             ('n-2', student, 'request', 'Новый отклик на заявку', 'По заявке «Математика» откликнулись 2 репетитора', 6 * HOUR, '/me/requests/r-1', False),
             ('n-3', student, 'message', 'Новое сообщение', 'Анастасия: Отлично, тогда до четверга!', 2 * HOUR, '/me/chats/c-1', False),
-            ('n-4', tutor_user, 'lesson', 'Новая запись', 'Ольга записалась на урок. Подтвердите до срока.', 3 * HOUR, '/tutor/lessons/l-2', False),
+            ('n-4', tutor_user, 'lesson', 'Новая запись', 'Новая запись от Ольги. Подтвердите до срока.', 3 * HOUR, '/tutor/lessons/l-2', False),
             ('n-5', tutor_user, 'request', 'Новая заявка по вашему предмету', 'Английский язык, разговорная практика', DAY, '/tutor/requests/r-2', True),
         ):
             Notification.objects.create(id=pk, user=user, kind=kind, title=title, text=text, link=link, read=read)
