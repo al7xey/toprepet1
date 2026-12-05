@@ -43,7 +43,8 @@ jobs:
         run: pnpm test
 
   e2e:
-    runs-on: ubuntu-latest
+    # Playwright 1.56 ставит системные пакеты только для поддерживаемых образов Ubuntu.
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout
