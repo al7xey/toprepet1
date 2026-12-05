@@ -33,12 +33,12 @@ def test_signup_logs_in_and_sends_verification(api):
     assert len(mail.outbox) == 1 and 'Код подтверждения: ' in mail.outbox[0].body
 
 
-def test_signup_rejects_duplicate_and_short_password(api):
+def test_signup_rejects_duplicate_and_empty_password_but_not_short_one(api):
     signup(api)
     assert signup(api).status_code == 409
     other = Api()
-    resp = signup(other, email='x@mail.ru', password='short')
-    assert resp.status_code == 400 and 'не короче 8' in resp.json()['message']
+    assert signup(other, email='x@mail.ru', password='').status_code == 400
+    assert signup(other, email='y@mail.ru', password='qwe9').status_code in (200, 201)
 
 
 def test_login_errors_do_not_reveal_which_field_is_wrong(api):
@@ -110,7 +110,7 @@ def test_yandex_is_not_configured_yet(api):
 def test_change_password_needs_the_current_one_and_keeps_the_session(api):
     signup(api)
     assert api.call('post', '/me/password', {'current': 'wrong-one', 'password': 'newpassword1'}).status_code == 400
-    assert api.call('post', '/me/password', {'current': 'Strong-local-test-42!', 'password': 'short'}).status_code == 400
+    assert api.call('post', '/me/password', {'current': 'Strong-local-test-42!', 'password': ''}).status_code == 400
     api.post_ok('/me/password', {'current': 'Strong-local-test-42!', 'password': 'newpassword1'})
     assert api.get_ok('/me')['email'] == 'olga.test@mail.ru'  # сессия осталась
     other = Api()

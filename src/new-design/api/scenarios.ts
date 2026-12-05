@@ -219,7 +219,7 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       await api.logout();
       await api.requestPasswordReset('reset.test@mail.ru');
       const token = await resetToken('reset.test@mail.ru');
-      await expect(api.confirmPasswordReset(token, 'short')).rejects.toBeInstanceOf(ApiError);
+      await expect(api.confirmPasswordReset(token, '')).rejects.toBeInstanceOf(ApiError);
       await api.confirmPasswordReset(token, 'newpassword1');
       await expect(api.login('reset.test@mail.ru', 'Strong-local-test-42!')).rejects.toThrow(/Неверная/);
       expect((await api.login('reset.test@mail.ru', 'newpassword1')).email).toBe('reset.test@mail.ru');

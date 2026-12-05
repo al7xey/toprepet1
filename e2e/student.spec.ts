@@ -139,9 +139,8 @@ test.describe('ученик', () => {
     await expect(page.getByText(/ссылк/i).first()).toBeVisible();
     // мок принимает любой токен и меняет пароль того, кто запросил сброс
     await page.goto('/reset-password?token=demo');
-    await page.getByLabel('Новый пароль').fill('short');
     await page.getByRole('button', { name: 'Сохранить пароль' }).click();
-    await expect(page.getByText('не короче 8 символов').first()).toBeVisible();
+    await expect(page.getByText('Введите пароль').first()).toBeVisible();
     await page.getByLabel('Новый пароль').fill('new-password-1');
     await page.getByRole('button', { name: 'Сохранить пароль' }).click();
     await expect(page).toHaveURL(/\/login/);

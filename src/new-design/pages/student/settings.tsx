@@ -70,7 +70,7 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   const submitPassword = async () => {
     const found: { current?: string; next?: string } = {};
     if (!current) found.current = 'Введите текущий пароль';
-    if (next.length < 8) found.next = 'Новый пароль не короче 8 символов';
+    if (!next) found.next = 'Введите новый пароль';
     setPasswordError(found);
     if (found.current || found.next) return;
     if (await password.run({ current, password: next })) { setCurrent(''); setNext(''); toast('Пароль изменён'); setView('menu'); }
@@ -109,7 +109,7 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
         <Card>
           <div className="trk-form">
             <PasswordField label="Текущий пароль" value={current} onChange={(e) => setCurrent(e.target.value)} error={passwordError.current} autoComplete="current-password" />
-            <PasswordField label="Новый пароль" value={next} onChange={(e) => setNext(e.target.value)} error={passwordError.next} autoComplete="new-password" hint="Не короче 8 символов" />
+            <PasswordField label="Новый пароль" value={next} onChange={(e) => setNext(e.target.value)} error={passwordError.next} autoComplete="new-password" />
             <FormError error={password.error} />
             <Button size="lg" block onClick={() => void submitPassword()} loading={password.pending}>Сменить пароль</Button>
           </div>

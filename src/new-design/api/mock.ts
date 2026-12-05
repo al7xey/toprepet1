@@ -455,7 +455,7 @@ export function createMockApi(): Api {
       // в моке подходит любой непустой токен после запроса письма; на сервере токен одноразовый, живёт два часа
       const s = load(); const user = s.users.find((u) => u.email === s.resetFor);
       if (!token.trim() || !user) fail('Ссылка устарела. Запросите письмо ещё раз.');
-      if (password.length < 8) fail('Пароль должен быть не короче 8 символов');
+      if (!password) fail('Введите пароль');
       (user as User & { password: string }).password = password; s.resetFor = null; save(); return delay(undefined, 300);
     },
     async resendVerification() { me(); return delay(undefined); },
@@ -476,7 +476,7 @@ export function createMockApi(): Api {
     async changePassword(input) {
       const u = me();
       if (u.password !== input.current) fail('Текущий пароль указан неверно');
-      if (input.password.length < 8) fail('Пароль должен быть не короче 8 символов');
+      if (!input.password) fail('Введите пароль');
       u.password = input.password; save();
       return delay(undefined);
     },

@@ -7,9 +7,11 @@ import { Button, EmptyState, ErrorState } from './kit';
 export function TutorShowcase({ query }: { query: Query<Tutor[]> }) {
   if (query.error) return <ErrorState text={query.error} onRetry={query.reload} />;
   if (!query.data) return (
-    <TutorGrid tutors={[]} layout="row">
-      {Array.from({ length: 4 }, (_, index) => <span key={index} className="skel tutor-card-skeleton" aria-hidden="true" />)}
-    </TutorGrid>
+    <section aria-label="Загрузка" aria-busy="true">
+      <TutorGrid tutors={[]} layout="row">
+        {Array.from({ length: 4 }, (_, index) => <span key={index} className="skel tutor-card-skeleton" aria-hidden="true" />)}
+      </TutorGrid>
+    </section>
   );
   if (!query.data.length) return <EmptyState icon="search" title="Анкеты скоро появятся" text="Пока нет опубликованных анкет. Загляните позже или откройте раздел помощи." actions={<Button to="/help" variant="line">Помощь</Button>} />;
   return <TutorGrid tutors={query.data} layout="row" />;

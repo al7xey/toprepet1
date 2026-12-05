@@ -32,6 +32,8 @@ export function useQuery<T>(key: string | null, fetcher: () => Promise<T>, initi
   const [tick, setTick] = useState(0);
   const id = key === null ? null : `${key}#${tick}`;
   const [result, setResult] = useState<Result<T>>({ key, id: initial !== undefined && key !== null ? `${key}#0` : '', data: initial, error: null });
+  // Заглушка для первой отрисовки не должна оставаться на экране после ошибки: это не ответ сервера.
+  const [firstInitial] = useState(() => ({ current: initial }));
   const fetcherRef = useRef(fetcher);
   useEffect(() => { fetcherRef.current = fetcher; });
 
@@ -40,10 +42,10 @@ export function useQuery<T>(key: string | null, fetcher: () => Promise<T>, initi
     let alive = true;
     fetcherRef.current().then(
       (value) => { if (alive) setResult({ key, id, data: value, error: null }); },
-      (reason) => { if (alive) setResult((prev) => ({ key, id, data: prev.key === key ? prev.data : undefined, status: reason instanceof ApiError ? reason.status : undefined, error: errorText(reason) })); },
+      (reason) => { if (alive) setResult((prev) => ({ key, id, data: prev.key === key && prev.data !== firstInitial.current ? prev.data : undefined, status: reason instanceof ApiError ? reason.status : undefined, error: errorText(reason) })); },
     );
     return () => { alive = false; };
-  }, [id, key]);
+  }, [id, key, firstInitial]);
 
   const reload = useCallback(() => setTick((n) => n + 1), []);
   const setData = useCallback((update: T | ((prev: T | undefined) => T)) => {

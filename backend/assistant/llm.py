@@ -38,7 +38,8 @@ def _context():
 
 def _call(request: urllib.request.Request, timeout: int) -> dict:
     try:
-        with urllib.request.urlopen(request, timeout=timeout, context=_context()) as response:
+        # адреса запросов — константы https модуля, пользовательский ввод в URL не попадает
+        with urllib.request.urlopen(request, timeout=timeout, context=_context()) as response:  # nosec B310
             return json.loads(response.read().decode('utf8'))
     except (urllib.error.URLError, TimeoutError, ssl.SSLError, ValueError, OSError) as error:
         raise LlmUnavailable(str(error)) from error

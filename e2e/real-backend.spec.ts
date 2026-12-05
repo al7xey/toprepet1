@@ -52,9 +52,9 @@ test('Django: ошибка нового поиска скрывает стары
   await expect(page.getByText('Репетиторы не найдены', { exact: true })).toBeVisible();
   await expect(page.locator('a.tc')).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await page.getByRole('searchbox').fill('Алексей');
+  await page.getByRole('searchbox').fill('Соколова');
   await page.getByRole('searchbox').press('Enter');
-  await expect(page.locator('a.tc').first()).toContainText('Алексей');
+  await expect(page.locator('a.tc').first()).toContainText('Соколова');
 });
 
 test('Django: вход → запись → подтверждение репетитором → админ видит отмену', async ({ page, context }) => {

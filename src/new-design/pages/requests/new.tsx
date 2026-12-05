@@ -53,14 +53,6 @@ export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: str
 
   // ошибка поля уходит, как только его начали исправлять
   const clear = (...keys: string[]) => setErrors((current) => (keys.some((key) => current[key]) ? Object.fromEntries(Object.entries(current).filter(([key]) => !keys.includes(key))) : current));
-  useEffect(() => clear('subjects'), [picked]);
-  useEffect(() => clear('custom'), [custom]);
-  useEffect(() => clear('level'), [level]);
-  useEffect(() => clear('goal'), [goals]);
-  useEffect(() => clear('customGoal'), [customGoal]);
-  useEffect(() => clear('schedule'), [schedule]);
-  useEffect(() => clear('budget'), [budgetMin, budgetMax]);
-  useEffect(() => clear('description'), [description]);
 
   const check = () => {
     const found: Record<string, string> = {};
@@ -122,15 +114,15 @@ export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: str
                   <CardTitle>{allSubjects ? 'Все предметы' : 'Популярные предметы'}</CardTitle>
                   <button type="button" className="trh-fpage-text-action" aria-expanded={allSubjects} onClick={() => setAllSubjects((v) => !v)}>{allSubjects ? 'Свернуть' : 'Все'}</button>
                 </div>
-                <OptionChips multiple options={subjectOptions} value={picked} onChange={setPicked} />
+                <OptionChips multiple options={subjectOptions} value={picked} onChange={(v) => { setPicked(v); clear('subjects'); }} />
                 {errors.subjects && <span className="trk-error">{errors.subjects}</span>}
-                {hasOther && <TextField label="Какой предмет" value={custom} onChange={(e) => setCustom(e.target.value)} error={errors.custom} placeholder="Например, шахматы" maxLength={120} hint="Заявку со своим предметом увидят все репетиторы" />}
+                {hasOther && <TextField label="Какой предмет" value={custom} onChange={(e) => { setCustom(e.target.value); clear('custom'); }} error={errors.custom} placeholder="Например, шахматы" maxLength={120} hint="Заявку со своим предметом увидят все репетиторы" />}
               </div>
             </Card>
             <Card>
               <div className="trk-form">
                 <CardTitle>Кто будет заниматься</CardTitle>
-                <OptionChips options={LEVELS} value={level} onChange={setLevel} />
+                <OptionChips options={LEVELS} value={level} onChange={(v) => { setLevel(v); clear('level'); }} />
                 {errors.level && <span className="trk-error">{errors.level}</span>}
               </div>
             </Card>
@@ -138,9 +130,9 @@ export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: str
               <div className="trk-form">
                 <CardTitle>Цель</CardTitle>
                 <span className="muted sm">Можно выбрать несколько</span>
-                <OptionChips multiple options={GOALS} value={goals} onChange={setGoals} />
+                <OptionChips multiple options={GOALS} value={goals} onChange={(v) => { setGoals(v); clear('goal'); }} />
                 {errors.goal && <span className="trk-error">{errors.goal}</span>}
-                {hasOtherGoal && <TextField label="Своя цель" value={customGoal} onChange={(e) => setCustomGoal(e.target.value)} error={errors.customGoal} placeholder="Например, подготовка к олимпиаде" maxLength={120} />}
+                {hasOtherGoal && <TextField label="Своя цель" value={customGoal} onChange={(e) => { setCustomGoal(e.target.value); clear('customGoal'); }} error={errors.customGoal} placeholder="Например, подготовка к олимпиаде" maxLength={120} />}
               </div>
             </Card>
           </>
@@ -149,14 +141,14 @@ export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: str
             <Card>
               <div className="trk-form">
                 <CardTitle>Удобное время</CardTitle>
-                <OptionChips multiple options={SCHEDULE} value={schedule} onChange={setSchedule} />
+                <OptionChips multiple options={SCHEDULE} value={schedule} onChange={(v) => { setSchedule(v); clear('schedule'); }} />
                 {errors.schedule && <span className="trk-error">{errors.schedule}</span>}
               </div>
             </Card>
             <Card>
               <div className="trk-form">
                 <CardTitle>Бюджет за урок</CardTitle>
-                <PriceRange min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => setBudget([lo, hi])} />
+                <PriceRange min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => { setBudget([lo, hi]); clear('budget'); }} />
                 {errors.budget && <output className="trk-error">{errors.budget}</output>}
               </div>
             </Card>
@@ -164,7 +156,7 @@ export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: str
               <Card>
                 <div className="trk-form">
                   <CardTitle>Что нужно</CardTitle>
-                  <TextArea label="Описание задачи" rows={5} value={description} onChange={(e) => setDescription(e.target.value)} error={errors.description} hint="Тема, сроки, что не получается. Телефоны и ссылки писать нельзя." />
+                  <TextArea label="Описание задачи" rows={5} value={description} onChange={(e) => { setDescription(e.target.value); clear('description'); }} error={errors.description} hint="Тема, сроки, что не получается. Телефоны и ссылки писать нельзя." />
                 </div>
               </Card>
             </div>

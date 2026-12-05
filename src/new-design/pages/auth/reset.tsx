@@ -22,7 +22,7 @@ function NewPasswordPage({ token }: { token: string }) {
   const confirm = useMutation(async (value: string) => { await api.confirmPasswordReset(token, value); return true; });
   const submit = async (e: SyntheticEvent) => {
     e.preventDefault();
-    if (password.length < 8) { setError('Пароль должен быть не короче 8 символов'); return; }
+    if (!password) { setError('Введите пароль'); return; }
     setError(undefined);
     if (await confirm.run(password)) { toast('Пароль изменён. Войдите с новым паролем'); void navigate('/login', { replace: true }); }
   };
@@ -31,7 +31,7 @@ function NewPasswordPage({ token }: { token: string }) {
       <PageHeader title="Новый пароль" center />
       <AuthCard>
         <form className="trk-form" onSubmit={submit} noValidate>
-          <PasswordField label="Новый пароль" name="new-password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} hint="Не короче 8 символов" error={error} />
+          <PasswordField label="Новый пароль" name="new-password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} error={error} />
           <FormError error={confirm.error} />
           <Button type="submit" size="lg" block loading={confirm.pending}>Сохранить пароль</Button>
           <p className="muted trk-auth-foot"><Link className="acc" to="/reset-password">Запросить новую ссылку</Link></p>

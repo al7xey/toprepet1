@@ -19,8 +19,7 @@ class SignupIn(serializers.Serializer):
     role = serializers.ChoiceField(choices=['student', 'tutor'])
     name = serializers.CharField(max_length=120, trim_whitespace=True)
     email = serializers.EmailField(max_length=254)
-    password = serializers.CharField(min_length=8, max_length=128, trim_whitespace=False,
-                                     error_messages={'min_length': 'Пароль должен быть не короче 8 символов'})
+    password = serializers.CharField(min_length=1, max_length=1024, trim_whitespace=False)
 
 
 class LoginIn(serializers.Serializer):
@@ -42,12 +41,12 @@ class MePatchIn(serializers.Serializer):
 
 class PasswordChangeIn(serializers.Serializer):
     current = serializers.CharField(max_length=128, trim_whitespace=False)
-    password = serializers.CharField(min_length=8, max_length=128, trim_whitespace=False)
+    password = serializers.CharField(min_length=1, max_length=1024, trim_whitespace=False)
 
 
 class ResetConfirmIn(serializers.Serializer):
     token = serializers.CharField(max_length=128)
-    password = serializers.CharField(min_length=8, max_length=128, trim_whitespace=False)
+    password = serializers.CharField(min_length=1, max_length=1024, trim_whitespace=False)
 
 
 class EmailIn(serializers.Serializer):
