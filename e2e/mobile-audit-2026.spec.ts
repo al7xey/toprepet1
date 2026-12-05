@@ -26,7 +26,8 @@ test('после недоступного чанка сайт обновляет
   await page.getByRole('link', { name: 'Найти репетитора', exact: true }).first().click();
   await expect(page.getByRole('searchbox')).toBeVisible();
   await expect(page.locator('a.tc').first()).toBeVisible();
-  expect(attempts).toBeGreaterThanOrEqual(2);
+  // Каталог может появиться из заранее отрисованной страницы раньше, чем браузер повторно запросит код.
+  await expect.poll(() => attempts).toBeGreaterThanOrEqual(2);
 });
 
 test('старое уведомление репетитора ведёт к рабочей ленте заявок', async ({ page }) => {
