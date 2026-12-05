@@ -6,6 +6,7 @@ import type { Achievement, TutorProfileDraft, WeekSchedule } from '../../api/typ
 import { AppLayout } from '../../layout/layouts';
 import { rub } from '../../lib/format';
 import { safeNext } from '../../lib/safeNext';
+import { useStep } from '../../lib/use-step';
 import { Button, Card, CardTitle, FilePick, FormError, IconButton, OptionChips, PageHeader, QueryView, SelectField, Status, SubjectPicker, SuccessOverlay, Switch, TextArea, TextField, WeekEditor, WizardProgress, weekIsEmpty, weekProblem, useToast } from '../../ui';
 
 const LEVELS = ['Дошкольники', '1–4 класс', '5–9 класс', '10–11 класс', 'Взрослые'];
@@ -34,7 +35,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
   const navigate = useNavigate();
   const location = useLocation();
   const returnTo = safeNext((location.state as { from?: string } | null)?.from, '/tutor/profile');
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useStep(STEPS.length);
   // новый шаг начинается с верха страницы, а не с места, где остался предыдущий
   useEffect(() => { window.scrollTo({ top: 0 }); }, [step]);
   const [draft, setDraft] = useState(initial);

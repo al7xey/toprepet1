@@ -5,6 +5,7 @@ import { useMutation } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { AuthLayout } from '../../layout/layouts';
 import { safeNext } from '../../lib/safeNext';
+import { useStep } from '../../lib/use-step';
 import { Button, ChoiceCards, FormError, OptionChips, SubjectPicker, PageHeader, WizardProgress } from '../../ui';
 import { AuthCard } from './shared';
 
@@ -16,7 +17,7 @@ export default function OnboardingPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { setUser } = useSession();
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useStep(3);
   const title = useRef<HTMLDivElement>(null);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
