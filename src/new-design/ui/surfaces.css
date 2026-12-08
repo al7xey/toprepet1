@@ -377,10 +377,10 @@ html:has(.tr) { scrollbar-gutter: stable; }
 .tr.tr .hdr.surf .trh-burger:is(:hover, :active, :focus) { --lg-control-fill: var(--lg-button); --lg-control-rim: var(--lg-rim); color: var(--ink); background: var(--lg-button); box-shadow: inset 0 0 0 1px var(--lg-rim); transition: none; }
 .tr.tr .hdr.surf .trh-burger:focus:not(:focus-visible) { outline: none; }
 @media (max-width: 760px) {
-  .tr.tr .trh-public-nav > .hdr.surf:not(.m) { height: 60px; min-height: 60px; padding-right: 6px; padding-block: 0; align-items: center; }
+  .tr.tr .trh-public-nav > .hdr.surf:not(.m) { height: 52px; min-height: 52px; padding-right: 6px; padding-block: 0; align-items: center; }
 }
 @media (max-width: 420px) {
-  .tr.tr .trh-public-nav > .hdr.surf:not(.m) { height: 56px; min-height: 56px; }
+  .tr.tr .trh-public-nav > .hdr.surf:not(.m) { height: 52px; min-height: 52px; }
 }
 
 /* Keep the name and rating on one line on narrow catalogue cards. */
@@ -391,7 +391,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
 }
 
 /* The public header and menu share a viewport-fixed layer. */
-.tr .trh-public-nav-slot { height: 68px; flex: none; }
+.tr .trh-public-nav-slot { height: 56px; flex: none; }
 .tr.tr .trh-public-nav { display: block; position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); left: max(48px, calc((100% - 1184px) / 2)); right: max(48px, calc((100% - 1184px) / 2)); margin: 0; z-index: 100; }
 .tr.tr .trh-public-nav > .hdr.surf:not(.m) { position: relative; top: auto; margin: 0; z-index: 1; }
 .tr .trh-menu-scrim { position: fixed; inset: 0; background: rgb(20 26 36 / 38%); z-index: 0; }
@@ -399,16 +399,16 @@ html:has(.tr) { scrollbar-gutter: stable; }
 @media (max-width: 760px) {
   .tr.tr .trh-public-nav { left: 16px; right: 16px; }
   .tr.tr .trh-public-nav > .hdr.surf:not(.m) { column-gap: 6px; }
-  .tr .trh-public-nav-slot { height: 60px; }
+  .tr .trh-public-nav-slot { height: 52px; }
   .tr .trh-bare:has(.trh-pf) .trh-public-nav-slot { display: none; }
   .tr .trh-public-nav .trh-menu { max-height: calc(100dvh - 92px - env(safe-area-inset-top, 0px)); }
 }
-@media (max-width: 420px) { .tr .trh-public-nav-slot { height: 56px; } }
+@media (max-width: 420px) { .tr .trh-public-nav-slot { height: 52px; } }
 @media (min-width: 761px) { .tr .trh-menu-scrim { display: none; } }
 
 /* Public desktop navigation stays in one row; hover changes text only. */
 @media (min-width:761px) {
-  .tr.tr .trh-public-nav > .hdr.surf:not(.m) { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:20px; height:68px; padding:0 12px; }
+  .tr.tr .trh-public-nav > .hdr.surf:not(.m) { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:20px; height:56px; padding:0 12px; }
   .tr.tr .trh-public-nav > .hdr > .logo { grid-column:1; grid-row:1; }
   .tr.tr .trh-public-nav > .hdr > nav { grid-column:2; grid-row:1; display:flex; justify-content:center; flex-wrap:nowrap; gap:8px; min-width:0; }
   .tr.tr .trh-public-nav > .hdr > .trh-actions { grid-column:3; grid-row:1; }
