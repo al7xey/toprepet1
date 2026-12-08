@@ -391,9 +391,9 @@ html:has(.tr) { scrollbar-gutter: stable; }
 }
 
 /* The public header and menu share a viewport-fixed layer. */
-.tr .trh-public-nav-slot { height: 48px; flex: none; }
+.tr .trh-public-nav-slot { height: 44px; flex: none; }
 .tr.tr .trh-public-nav { display: block; position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); left: max(48px, calc((100% - 1184px) / 2)); right: max(48px, calc((100% - 1184px) / 2)); margin: 0; z-index: 100; }
-.tr.tr .trh-public-nav > .hdr.surf:not(.m) { --action-min-height: 44px; position: relative; top: auto; margin: 0; z-index: 1; }
+.tr.tr .trh-public-nav > .hdr.surf:not(.m) { --action-min-height: 44px; position: relative; top: auto; margin: 0; padding-block: 0; border-radius: 999px; z-index: 1; }
 .tr .trh-menu-scrim { position: fixed; inset: 0; background: rgb(20 26 36 / 38%); z-index: 0; }
 .tr .trh-public-nav > .trh-menu { z-index: 1; }
 @media (max-width: 760px) {
@@ -408,7 +408,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
 
 /* Public desktop navigation stays in one row; hover changes text only. */
 @media (min-width:761px) {
-  .tr.tr .trh-public-nav > .hdr.surf:not(.m) { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:20px; height:48px; padding:0 12px; }
+  .tr.tr .trh-public-nav > .hdr.surf:not(.m) { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:20px; height:44px; min-height:44px; padding:0 12px; }
   .tr.tr .trh-public-nav > .hdr > .logo { grid-column:1; grid-row:1; }
   .tr.tr .trh-public-nav > .hdr > nav { grid-column:2; grid-row:1; display:flex; justify-content:center; flex-wrap:nowrap; gap:8px; min-width:0; }
   .tr.tr .trh-public-nav > .hdr > .trh-actions { grid-column:3; grid-row:1; }

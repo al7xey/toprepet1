@@ -151,7 +151,7 @@
   .tr.tr.tr .trh-page.trh-tight { gap: 24px; }
   /* Каталог для гостя не отличается от остальных страниц отступом и высотой шапки. */
   .tr.tr.tr .trh-page:has(.trh-tools):not(.trk-app) { padding-top: 16px; }
-  .tr.tr.tr .trh-page:has(.trh-tools):not(.trk-app) .trh-public-nav > .hdr { min-height: 48px; }
+  .tr.tr.tr .trh-page:has(.trh-tools):not(.trk-app) .trh-public-nav > .hdr { min-height: 44px; }
 
   /* Верхняя панель кабинета (уведомления, сообщения, аватар) убрана: всё это есть в левом меню. */
   .tr.tr.tr .trk-app .hdr.surf.trk-app-hdr { display: none; }
