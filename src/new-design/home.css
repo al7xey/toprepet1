@@ -147,7 +147,7 @@
 @media (min-width:1000px){
   html:has(.trh-tools){scrollbar-gutter:stable both-edges}
   .tr .trh-page:has(.trh-tools):not(.trk-app){padding-top:32px}
-  .tr .trh-page:has(.trh-tools):not(.trk-app) .trh-public-nav>.hdr{min-height:56px}
+  .tr .trh-page:has(.trh-tools):not(.trk-app) .trh-public-nav>.hdr{min-height:48px}
   .tr .trh-tools{position:relative}
   .tr .trh-tools:has(.trh-drop[open]){z-index:30}
   .tr .trh-tools .trh-chips{position:absolute;top:50%;right:124px;transform:translateY(-50%)}

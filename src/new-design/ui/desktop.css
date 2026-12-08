@@ -151,7 +151,7 @@
   .tr.tr.tr .trh-page.trh-tight { gap: 24px; }
   /* Каталог для гостя не отличается от остальных страниц отступом и высотой шапки. */
   .tr.tr.tr .trh-page:has(.trh-tools):not(.trk-app) { padding-top: 16px; }
-  .tr.tr.tr .trh-page:has(.trh-tools):not(.trk-app) .trh-public-nav > .hdr { min-height: 56px; }
+  .tr.tr.tr .trh-page:has(.trh-tools):not(.trk-app) .trh-public-nav > .hdr { min-height: 48px; }
 
   /* Верхняя панель кабинета (уведомления, сообщения, аватар) убрана: всё это есть в левом меню. */
   .tr.tr.tr .trk-app .hdr.surf.trk-app-hdr { display: none; }
@@ -226,7 +226,7 @@
   .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .tr.tr .trh-public-nav > .hdr > :is(.trh-hsearch, .trh-hsearch-gap) { grid-column: 2; grid-row: 1; justify-self: center; width: min(400px, 100%); }
   /* Поле как поиск каталога: белое, серая обводка. */
-  .tr.tr.tr .trh-hsearch .search { --search-h: 48px; min-height: 48px; height: 48px; margin: 0; padding: 0 0 0 16px; background: var(--lg-button, #fff); border: 1px solid var(--line); box-shadow: none; }
+  .tr.tr.tr .trh-hsearch .search { --search-h: 44px; min-height: 44px; height: 44px; margin: 0; padding: 0 0 0 16px; background: var(--lg-button, #fff); border: 1px solid var(--line); box-shadow: none; }
 
   .tr.tr.tr .trh-hsearch .search input { font-size: 15px; }
 
@@ -278,5 +278,5 @@
 @media (min-width: 761px) {
   .tr.tr.tr .trh-hsearch .search input { font-size: 16px; }
   .tr.tr.tr .trh-hsearch .search > .i { width: 20px; height: 20px; }
-  .tr.tr.tr .trh-public-nav .trh-actions .btn { min-height: 48px; height: 48px; }
+  .tr.tr.tr .trh-public-nav .trh-actions .btn { min-height: 44px; height: 44px; }
 }
