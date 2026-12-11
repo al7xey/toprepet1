@@ -94,7 +94,7 @@ function Profile({ tutor }: { tutor: Tutor }) {
                   {tutor.introMinutes > 0 && <span className="trh-pf-intro-tag"><Icon name="gift" />Бесплатное знакомство</span>}
                 </div>
               </div>
-              {!isTutorAccount && <Button icon="chat" size="lg" block onClick={write}>Написать</Button>}
+              {!isTutorAccount && <Button className="trk-contact-action" icon="chat" size="lg" block onClick={write}>Написать</Button>}
               <p className="trh-pf-intro">{tutor.intro}</p>
             </div>
           </section>

@@ -338,7 +338,12 @@ def resolve_dispute(admin, dispute_id: str, outcome: str) -> Dispute:
     if dispute.status.startswith('resolved'):
         raise ApiError('Спор уже решён')
     lesson = dispute.lesson
-    if outcome == 'refund':
+    if settings.DIRECT_LESSON_PAYMENTS:
+        # Keep the existing wire statuses. A support decision never moves money.
+        dispute.status = 'resolved_refund' if outcome == 'refund' else 'resolved_paid'
+        side = 'ученика' if outcome == 'refund' else 'репетитора'
+        dispute.resolution = f'Решение в пользу {side}. Оплату и возврат согласуйте напрямую.'
+    elif outcome == 'refund':
         dispute.status, dispute.resolution = 'resolved_refund', 'Деньги вернули ученику'
         money.refund(lesson)
     else:

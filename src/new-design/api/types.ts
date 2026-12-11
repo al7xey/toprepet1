@@ -393,12 +393,13 @@ export interface AdminMetrics {
   learning: { records: number; tasks: { assigned: number; submitted: number; checked: number; revision: number }; activeShares: number };
 }
 
-/** Moderation and placement time are independent. Null dates mean no rollout yet. */
+/** Launch never exposes a subscription or a checkout. */
 export interface Placement {
+  mode: 'free';
   visible: boolean;
   published: boolean;
-  trialEndsAt: IsoDate | null;
-  endsAt: IsoDate | null;
-  mockPriceRub: number | null;
-  lastOrder: { id: Id; status: 'pending' | 'confirmed' | 'cancelled'; amountRub: number } | null;
+  trialEndsAt: null;
+  endsAt: null;
+  mockPriceRub: null;
+  lastOrder: null;
 }

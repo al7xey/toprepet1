@@ -37,8 +37,10 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
     it('репетитор видит статус своего размещения отдельно от оплаты уроков', async () => {
       await api.login('ekaterina@toprepet.ru', 'demo');
       const status = await api.getPlacement();
-      expect(status).toMatchObject({ published: true, visible: true, lastOrder: null });
-      if (status.mockPriceRub === null) await expect(api.startMockPlacement()).rejects.toBeInstanceOf(ApiError);
+      expect(status).toEqual({
+        mode: 'free', published: true, visible: true,
+        trialEndsAt: null, endsAt: null, mockPriceRub: null, lastOrder: null,
+      });
       await api.logout();
     });
 
@@ -130,6 +132,10 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       await expect(api.submitMyProfile()).rejects.toThrow(/расписании/);
       await api.saveWeek({ days: [{ weekday: 1, intervals: [{ from: '10:00', to: '14:00' }] }, ...[2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, intervals: [] }))] });
       expect((await api.submitMyProfile()).status).toBe('published');
+      expect(await api.getPlacement()).toEqual({
+        mode: 'free', published: true, visible: true,
+        trialEndsAt: null, endsAt: null, mockPriceRub: null, lastOrder: null,
+      });
       expect((await api.listTutors({ limit: 50 })).items.some((t) => t.id === created.tutorId)).toBe(true);
       await api.login('admin@toprepet.ru', 'demo');
       expect((await api.adminProfileQueue()).some((q) => q.tutorId === created.tutorId)).toBe(true);
@@ -246,9 +252,10 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       expect((await api.replyReview(review.id, 'Спасибо!')).reply).toBe('Спасибо!');
     });
 
-    it('проблема с уроком: спор, ответ репетитора, возврат денег решением поддержки', async () => {
+    it('проблема с уроком: спор, ответ репетитора, решение поддержки без движения денег', async () => {
       await api.login('olga@mail.ru', 'demo');
       await expect(api.reportProblem({ lessonId: 'l-5', reason: 'Не было связи', text: 'Давно было' })).rejects.toThrow(/24 часов/);
+      const before = (await api.getLesson('l-7')).payment;
       const dispute = await api.reportProblem({ lessonId: 'l-7', reason: 'Не пришёл репетитор', text: 'Ждали 20 минут, никто не вышел на связь.' });
       expect((await api.getLesson('l-7')).status).toBe('disputed');
       await api.login('ekaterina@toprepet.ru', 'demo');
@@ -256,9 +263,11 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       expect((await api.replyDispute(dispute.id, 'Была на связи, ученик не подключился.')).status).toBe('tutor_replied');
       await api.login('admin@toprepet.ru', 'demo');
       expect((await api.adminDisputes()).some((d) => d.id === dispute.id)).toBe(true);
-      expect((await api.adminResolveDispute(dispute.id, 'refund')).status).toBe('resolved_refund');
+      const result = await api.adminResolveDispute(dispute.id, 'refund');
+      expect(result.status).toBe('resolved_refund');
+      expect(result.resolution).toContain('согласуйте напрямую');
       await api.login('olga@mail.ru', 'demo');
-      expect((await api.getLesson('l-7')).payment).toBe('refunded');
+      expect((await api.getLesson('l-7')).payment).toBe(before);
       expect((await api.listNotifications()).some((n) => n.title === 'Спор решён')).toBe(true);
     });
 

@@ -17,8 +17,6 @@ from chats.service import system_message
 @pytest.fixture
 def pair(db, settings):
     settings.DEBUG = True
-    settings.PLACEMENT_TRIAL_DAYS = 7
-    settings.PLACEMENT_MOCK_PRICE_RUB = 100
     call_command('seed_demo', verbosity=0)
     student, tutor = Api(), Api()
     student.post_ok('/auth/signup', {'role': 'student', 'name': 'Пётр', 'email': 'new.m@example.com',
@@ -75,8 +73,10 @@ def test_migration_does_not_count_existing_correspondence_as_new(pair):
     assert totals()['contacts']['unknown']['first_messages'] == 1
 
 
-def test_only_confirmed_mock_renewals_count_once_per_order(pair):
-    _, tutor, _ = pair
+def test_only_confirmed_mock_renewals_count_once_per_order(settings, request):
+    settings.PLACEMENT_MODE = 'simulation'
+    settings.PLACEMENT_MOCK_PRICE_RUB = 100
+    _, tutor, _ = request.getfixturevalue('pair')
     checkout = '/tutor/placement/mock'
     cancelled = tutor.post_ok(checkout)['lastOrder']['id']
     tutor.post_ok(checkout + '/' + cancelled, {'status': 'cancelled'})

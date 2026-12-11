@@ -165,7 +165,7 @@ class ResponsesView(APIView):
         if r is None:
             raise not_found('Заявка не найдена')
         if not can_receive_new_contacts(tutor):
-            raise ApiError('Для отклика нужна видимая анкета с действующим размещением')
+            raise ApiError('Для отклика нужна видимая анкета')
         if effective_status(r) != 'open':
             raise ApiError('Заявка уже закрыта')
         if not visible_to_tutor(r, tutor.subjects):

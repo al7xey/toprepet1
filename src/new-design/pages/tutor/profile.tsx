@@ -60,7 +60,7 @@ export default function TutorProfilePage() {
               </article>
             </Card>
             <div className="trk-profile-actions">
-              {p.status === 'published' && <Button to="/tutor/finance" variant="line" block>Срок размещения</Button>}
+              {p.status === 'published' && <Button to="/tutor/finance" variant="line" block>Размещение</Button>}
               {placement.data?.visible && <Button to={`/teachers/${p.slug}/`} variant="line" icon="search" block>Открыть как ученик</Button>}
             </div>
             {p.status === 'review' && <Note tone="info" icon="clock">Мы проверяем анкету, обычно это занимает до одного рабочего дня. Когда она будет опубликована, придёт уведомление.</Note>}

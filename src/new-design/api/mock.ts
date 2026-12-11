@@ -781,11 +781,8 @@ export function createMockApi(): Api {
     async getPlacement() {
       const t = myTutor();
       const published = t.status === 'published';
-      return delay({ visible: published, published, trialEndsAt: null, endsAt: null, mockPriceRub: null, lastOrder: null });
+      return delay({ mode: 'free' as const, visible: published, published, trialEndsAt: null, endsAt: null, mockPriceRub: null, lastOrder: null });
     },
-    // Like unconfigured Django: no invented tariff or confirmation flow in public demo.
-    async startMockPlacement() { myTutor(); return fail('Тестовая оплата отключена', 404); },
-    async finishMockPlacement() { myTutor(); return fail('Тестовая оплата отключена', 404); },
     async getFinance() {
       const t = myTutor(); const ls = load().lessons.filter((l) => l.tutorId === t.id && l.tutorPrice > 0);
       const entries = ls.map((l) => ({ id: l.id, title: `${l.studentName}, ${l.subject}`, amount: l.tutorPrice, status: (l.payment === 'paid_out' ? 'paid' : l.payment === 'hold' ? 'held' : 'pending') as 'paid' | 'held' | 'pending', at: l.start }));
@@ -1038,8 +1035,8 @@ export function createMockApi(): Api {
     async adminResolveDispute(id, outcome) {
       const s = load(); const d = s.disputes.find((x) => x.id === id); if (!d) fail('Спор не найден', 404);
       const dispute = d as Dispute; dispute.status = outcome === 'refund' ? 'resolved_refund' : 'resolved_paid';
-      dispute.resolution = outcome === 'refund' ? 'Деньги вернули ученику' : 'Оплата ушла репетитору';
-      const l = s.lessons.find((x) => x.id === dispute.lessonId); if (l) { l.payment = outcome === 'refund' ? 'refunded' : 'paid_out'; if (outcome === 'refund') chargeOrRefund(l, 'refund'); }
+      dispute.resolution = `Решение в пользу ${outcome === 'refund' ? 'ученика' : 'репетитора'}. Оплату и возврат согласуйте напрямую.`;
+      const l = s.lessons.find((x) => x.id === dispute.lessonId);
       if (l) { note(l.studentId, 'payment', 'Спор решён', dispute.resolution, `/me/disputes/${id}`); note(tutorUserId(l.tutorId), 'payment', 'Спор решён', dispute.resolution, `/tutor/disputes/${id}`); }
       save(); return delay(dispute);
     },

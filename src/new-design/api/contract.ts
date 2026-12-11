@@ -80,8 +80,6 @@ export interface Api {
   addCard(input: { number: string; expiry: string; cvc: string }): Promise<Card>; // POST /me/cards (в проде — виджет провайдера)
   removeCard(id: Id): Promise<void>; // DELETE /me/cards/:id
   getPlacement(): Promise<import('./types').Placement>; // GET /tutor/placement
-  startMockPlacement(): Promise<import('./types').Placement>; // POST /tutor/placement/mock
-  finishMockPlacement(id: Id, status: 'confirmed' | 'cancelled'): Promise<import('./types').Placement>; // POST /tutor/placement/mock/:id
   getFinance(): Promise<Finance>; // GET /tutor/finance
   getPayoutSettings(): Promise<PayoutSettings>; // GET /tutor/payout
   savePayoutSettings(input: { inn: string; cardNumber: string }): Promise<PayoutSettings>; // PUT /tutor/payout

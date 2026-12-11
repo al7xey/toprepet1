@@ -17,13 +17,13 @@ TUTOR = 'ekaterina-morozova'
 PROFILE = '/tutors/' + TUTOR
 STATUS = '/tutor/placement'
 MOCK = STATUS + '/mock'
-TRIAL = timedelta(days=7)
+TRIAL = timedelta(days=30)
 
 
 @pytest.fixture
 def owner(settings, db):
     settings.DEBUG = True
-    settings.PLACEMENT_TRIAL_DAYS = TRIAL.days
+    settings.PLACEMENT_MODE = 'simulation'
     settings.PLACEMENT_MOCK_PRICE_RUB = 100
     call_command('seed_demo', verbosity=0)
     api = Api()
@@ -101,6 +101,7 @@ def test_mock_renewal_and_expiry(owner, monkeypatch):
     owner.call('post', MOCK + '/' + cancel['id'], {'status': 'confirmed'}, 409)
     assert owner.get_ok(STATUS)['endsAt'] == owner.get_ok(STATUS)['trialEndsAt']
     monkeypatch.setattr(clock, 'now', lambda: term.trial_ends_at + timedelta(hours=1))
+    owner.login_as('ekaterina@toprepet.ru')  # the session need not outlive a 30-day trial
     assert not listed()
     order = owner.post_ok(MOCK, {'amountRub': 1})['lastOrder']
     assert order['amountRub'] == 100

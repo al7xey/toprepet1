@@ -84,7 +84,7 @@ class ModerateProfile(APIView):
         if approve and initial_review:
             start_trial(tutor)
         record(request.user, 'profile.moderate', tutor.pk, tutor.status)
-        notify(tutor.user, 'system', 'Анкета опубликована' if approve else 'Анкета скрыта администратором', 'Показ анкеты зависит от срока размещения.' if approve else comment, '/tutor/profile')
+        notify(tutor.user, 'system', 'Анкета опубликована' if approve else 'Анкета скрыта администратором', 'Мы одобрили вашу анкету.' if approve else comment, '/tutor/profile')
         return Response(profile_json(tutor))
 
 

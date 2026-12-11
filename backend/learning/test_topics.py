@@ -28,7 +28,7 @@ def publish(db, tmp_path):
     return run
 
 
-def test_public_article_is_free_and_survives_expiry(api, publish):
+def test_public_article_is_free_and_survives_expiry(api, publish, settings):
     m = publish()
     path = '/learn/math/percent'
     assert api.get_ok('/learn') == [{'title': 'percent', 'subject': 'Математика', 'subjectKey': 'math', 'slug': 'percent'}]
@@ -37,6 +37,9 @@ def test_public_article_is_free_and_survives_expiry(api, publish):
     assert first['quiz'][0]['correct'] == 0 and 'reviewed_by' not in first
     now = timezone.now()
     TutorPlacement.objects.create(tutor=m.tutor, trial_started_at=now-timedelta(days=1), trial_ends_at=now)
+    assert api.get_ok(path)['authorId'] == m.tutor_id  # no expiry at launch
+    settings.DEBUG = True
+    settings.PLACEMENT_MODE = 'simulation'
     other = Tutor.objects.create(name='Другой', status='published', subjects=['Математика'], help_topics=['percent'])
     Tutor.objects.create(name='Скрытый', status='hidden', subjects=['Математика'], help_topics=['percent'])
     Tutor.objects.create(name='Другой предмет', status='published', subjects=['История'], help_topics=['percent'])

@@ -11,8 +11,8 @@ const OPEN = (d: Dispute) => d.status === 'open' || d.status === 'tutor_replied'
 const STATUS: Record<Dispute['status'], { tone: Tone; text: string }> = {
   open: { tone: 'wait', text: 'Ждём репетитора' },
   tutor_replied: { tone: 'info', text: 'Нужно решение' },
-  resolved_refund: { tone: 'ok', text: 'Возврат ученику' },
-  resolved_paid: { tone: 'ok', text: 'Выплата репетитору' },
+  resolved_refund: { tone: 'ok', text: 'В пользу ученика' },
+  resolved_paid: { tone: 'ok', text: 'В пользу репетитора' },
 };
 
 /** Споры по урокам: прочитать обе стороны и принять решение. */
@@ -61,14 +61,14 @@ function DisputeCard({ item, onChange }: { item: Item; onChange: (d: Dispute) =>
       {item.resolution && <p className="cap"><b>Решение:</b> {item.resolution}</p>}
       {OPEN(item) && (
         <div className="trk-actions">
-          <Button size="s" onClick={() => setOutcome('refund')}>Вернуть деньги ученику</Button>
-          <Button size="s" variant="line" onClick={() => setOutcome('pay')}>Выплатить репетитору</Button>
+          <Button size="s" onClick={() => setOutcome('refund')}>Решить в пользу ученика</Button>
+          <Button size="s" variant="line" onClick={() => setOutcome('pay')}>Решить в пользу репетитора</Button>
         </div>
       )}
       <FormError error={resolve.error} />
       <ConfirmDialog open={!!outcome} onClose={() => setOutcome(null)} onConfirm={() => void confirm()} pending={resolve.pending}
-        title={outcome === 'refund' ? 'Вернуть деньги ученику?' : 'Выплатить репетитору?'}
-        text={outcome === 'refund' ? `${l.studentName} получит ${rub(l.price)} обратно на карту.` : `${l.tutorName} получит оплату за урок.`} confirmLabel="Подтвердить" />
+        title={outcome === 'refund' ? 'Решить в пользу ученика?' : 'Решить в пользу репетитора?'}
+        text="Обе стороны получат уведомление. TopRepet не переводит деньги." confirmLabel="Подтвердить" />
     </Card>
   );
 }

@@ -25,8 +25,8 @@ export default function TutorRequestsPage() {
     <AppLayout role="tutor">
       <PageHeader title="Заявки" />
       {profile.data && !published && <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Заполнить анкету</Button>}>Откликаться можно после публикации анкеты.</Note>}
-      {published && placement.data && !placement.data.visible && <Note tone="info" icon="info" action={<Button size="s" to="/tutor/finance">Срок размещения</Button>}>Чтобы откликаться на новые заявки, продлите размещение анкеты.</Note>}
-      {published && placement.error && <Note tone="info" icon="info" action={<Button size="s" onClick={placement.reload}>Повторить</Button>}>Не удалось проверить срок размещения.</Note>}
+      {published && placement.data && !placement.data.visible && <Note tone="info" icon="info" action={<Button size="s" to="/tutor/finance">Размещение</Button>}>Для отклика анкета должна быть видна ученикам.</Note>}
+      {published && placement.error && <Note tone="info" icon="info" action={<Button size="s" onClick={placement.reload}>Повторить</Button>}>Не удалось проверить видимость анкеты.</Note>}
       <Tabs<Scope> items={[{ value: 'feed', label: 'Новые заявки' }, { value: 'mine', label: 'Мои отклики', count: mine.data?.length }]} value={scope} onChange={setScope} />
       {scope === 'feed' ? (
         <>

@@ -52,7 +52,7 @@ export default function OnboardingPage() {
           <FormError error={save.error} />
           <div className="trk-actions trk-wizard-actions">
             {step > 1 && <Button variant="fill" onClick={() => setStep(step - 1)}>Назад</Button>}
-            <Button onClick={next} loading={save.pending && step === 3}>{step < 3 ? 'Дальше' : 'Готово'}</Button>
+            <Button className="trk-contact-action" onClick={next} loading={save.pending && step === 3}>{step < 3 ? 'Дальше' : 'Готово'}</Button>
           </div>
         </div>
       </AuthCard>

@@ -5,8 +5,9 @@ umask 077
 cd "$(dirname "$0")/../.."
 case "${1:-}" in
   ""|--check) ;;
+  --check-new) [[ ${2:-chromium} == chromium || ${2:-} == webkit ]] || exit 2 ;;
   --run) [[ $# -ge 2 ]] || exit 2 ;;
-  *) echo "Usage: bash backend/scripts/staging.sh [--check | --run command ...]" >&2; exit 2 ;;
+  *) echo "Usage: bash backend/scripts/staging.sh [--check | --check-new [chromium|webkit] | --run command ...]" >&2; exit 2 ;;
 esac
 for file in backend/.env .env .env.local .env.production .env.production.local; do
   [[ ! -e "$file" ]] || { echo "Use a clean checkout without $file" >&2; exit 1; }
@@ -35,7 +36,7 @@ fi
 # Use only our cluster. Neither a shell DATABASE_URL nor provider credentials get through.
 server_env=("${clean[@]}" "DATABASE_URL=postgresql://stage:$(<"$state/password")@127.0.0.1:55431/postgres"
   DEBUG=1 ALLOWED_HOSTS=127.0.0.1 "ALLOWED_ORIGINS=$web" "SITE_URL=$web"
-  PAYMENT_PROVIDER=fake DIRECT_LESSON_PAYMENTS=1 PLACEMENT_TRIAL_DAYS=7 PLACEMENT_MOCK_PRICE_RUB=100
+  DIRECT_LESSON_PAYMENTS=1
   ASSISTANT_PHOTO_PROVIDER=stub ASSISTANT_PHOTO_HOURLY_LIMIT=25
   "MEDIA_ROOT=$state/media" "PRIVATE_MEDIA_ROOT=$state/private")
 django=("${server_env[@]}" "$PY" backend/manage.py)
@@ -97,6 +98,21 @@ case "${1:-}" in
     node backend/scripts/staging-check.mjs tutor "$state/check.json"
     check_processes
     ;;
+  --check-new)
+    # Real signup and messages before a full restart; no browser state is reused.
+    for phase in signup restart; do
+      echo "New student: $phase (${2:-chromium})"
+      "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
+        "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" E2E_NEW_PHASE="$phase" \
+        E2E_NEW_RUN="${state##*.}" E2E_NEW_BROWSER="${2:-chromium}" \
+        node node_modules/@playwright/test/cli.js test e2e/release-smoke.spec.ts --workers=1 --retries=0
+      check_processes
+      if [[ $phase == signup ]]; then
+        stop
+        start
+      fi
+    done
+    ;;
   --run)
     shift
     sample=
@@ -104,7 +120,7 @@ case "${1:-}" in
       sample=$("${django[@]}" shell -v0 -c 'from assistant.photos import sample_image; import base64; print(base64.b64encode(sample_image().read()).decode())')
     fi
     "${server_env[@]}" "E2E_BASE_URL=$web" "E2E_API_URL=$api" \
-      E2E_PLACEMENT_MOCK=1 "E2E_ASSISTANT_IMAGE=$sample" \
+      "E2E_ASSISTANT_IMAGE=$sample" \
       "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" "$@"
     check_processes
     ;;

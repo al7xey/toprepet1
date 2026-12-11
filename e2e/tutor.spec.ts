@@ -59,7 +59,7 @@ test.describe('репетитор и администратор', () => {
     await expect(page.locator('a.tc', { hasText: 'Ирина' }).first()).toBeVisible();
   });
 
-  test('спор: репетитор отвечает, администратор возвращает деньги, отзыв публикуется', async ({ page }) => {
+  test('спор: репетитор отвечает, администратор принимает решение, отзыв публикуется', async ({ page }) => {
     await login(page, 'student');
     await page.goto('/me/lessons/l-4/review');
     await page.locator('.trk-rating-star').nth(4).click();
@@ -86,7 +86,7 @@ test.describe('репетитор и администратор', () => {
 
     await login(page, 'admin');
     await page.goto('/admin/disputes');
-    await page.getByRole('button', { name: 'Вернуть деньги ученику' }).first().click();
+    await page.getByRole('button', { name: 'Решить в пользу ученика' }).first().click();
     await page.getByRole('button', { name: 'Подтвердить' }).click();
     await expect(page.getByText('Открытых споров нет')).toBeVisible();
     await page.goto('/admin/reviews');

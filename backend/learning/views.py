@@ -254,7 +254,7 @@ class ReadyView(APIView):
     def post(self, request):
         tutor = my_tutor(request)
         if not can_receive_new_contacts(tutor):
-            raise ApiError('Для показа нужна опубликованная анкета с действующим размещением')
+            raise ApiError('Для показа нужна опубликованная анкета')
         minutes = request.data.get('minutes')
         if minutes not in READY_MINUTES or isinstance(minutes, bool):
             raise ApiError('Выберите срок: 30, 60 или 120 минут')

@@ -11,7 +11,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.response import Response
 from tutors.models import TutorPlacement
-from tutors.placement import can_receive_new_contacts
+from tutors.placement import can_receive_new_contacts, simulating_subscription
 
 from .models import PlacementOrder
 
@@ -24,15 +24,17 @@ def next_month(instant, zone):
 
 
 def mock_enabled():
-    return settings.DEBUG and settings.PLACEMENT_MOCK_PRICE_RUB > 0
+    return simulating_subscription() and settings.PLACEMENT_MOCK_PRICE_RUB > 0
 
 
 def snapshot(tutor):
-    term = TutorPlacement.objects.filter(tutor=tutor).first()
+    simulation = simulating_subscription()
+    term = TutorPlacement.objects.filter(tutor=tutor).first() if simulation else None
     now = timezone.now()
     until = (term.paid_until or term.trial_ends_at) if term else None
     latest = term.orders.order_by('-created_at').first() if term else None
     return {
+        'mode': 'simulation' if simulation else 'free',
         'visible': can_receive_new_contacts(tutor, at=now),
         'published': tutor.status == 'published',
         'trialEndsAt': iso(term.trial_ends_at) if term else None,

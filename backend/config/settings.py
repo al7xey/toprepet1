@@ -171,9 +171,9 @@ EMAIL_CONFIGURED = bool(_email) or DEBUG or TESTING
 DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', 'TopRepet <noreply@toprepet.ru>')
 SITE_URL = env('SITE_URL', 'http://localhost:5173').rstrip('/')
 
-# Платежи: сейчас заглушка; провайдера меняет одна переменная (см. payments/providers.py).
-PAYMENT_PROVIDER = env('PAYMENT_PROVIDER', 'fake' if DEBUG else 'disabled')
-DIRECT_LESSON_PAYMENTS = env('DIRECT_LESSON_PAYMENTS', '0' if TESTING else '1') == '1'
+# Урок оплачивают напрямую. Старый сценарий с картами доступен только в тестовой БД.
+PAYMENT_PROVIDER = 'fake' if TESTING else 'disabled'
+DIRECT_LESSON_PAYMENTS = not TESTING or env('DIRECT_LESSON_PAYMENTS', '0') == '1'
 SERVICE_FEE = 0 if DIRECT_LESSON_PAYMENTS else 0.10
 # Видеосвязь: пока одна общая ссылка-заглушка, на этапе подключения Телемоста/Zoom здесь будет создание комнаты на урок.
 MEETING_URL = env('MEETING_URL', 'https://telemost.yandex.ru/')
@@ -207,9 +207,10 @@ GIGACHAT_MODEL = env('GIGACHAT_MODEL', 'GigaChat')
 GIGACHAT_VISION_MODEL = env('GIGACHAT_VISION_MODEL', 'GigaChat-Pro')
 GIGACHAT_CA_BUNDLE = env('GIGACHAT_CA_BUNDLE', '')
 
-# No trial clock or payment simulator by default; test stand must opt in.
-PLACEMENT_TRIAL_DAYS = int(env('PLACEMENT_TRIAL_DAYS', '0'))
-PLACEMENT_MOCK_PRICE_RUB = int(env('PLACEMENT_MOCK_PRICE_RUB', '0'))
+# Первый выпуск бесплатный. Старые переменные окружения не включают сроки или оплату.
+# Симуляцию будущей подписки явно выбирают только изолированные pytest-тесты.
+PLACEMENT_MODE = 'free'
+PLACEMENT_MOCK_PRICE_RUB = 0
 # Внешние вызовы по фото выключены до явного выбора провайдера и лимитов.
 ASSISTANT_PHOTO_PROVIDER = env('ASSISTANT_PHOTO_PROVIDER', 'stub' if DEBUG else 'disabled')
 ASSISTANT_PHOTO_MAX_AGE_SECONDS = int(env('ASSISTANT_PHOTO_MAX_AGE_SECONDS', '900' if DEBUG else '0'))

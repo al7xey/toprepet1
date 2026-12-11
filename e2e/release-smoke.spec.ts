@@ -1,5 +1,22 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
+import {
+  auditContactScreen,
+  register,
+  reopen,
+  verifyFreeListing,
+} from './fresh-contact';
+
+const phase = process.env.E2E_NEW_PHASE;
+const run = process.env.E2E_NEW_RUN;
+if (phase && process.env.E2E_NEW_BROWSER === 'webkit')
+  test.use({ browserName: 'webkit' });
+const flow =
+  phase === 'restart'
+    ? 'повторный вход после перезапуска → оба сообщения'
+    : phase
+      ? 'новая регистрация → первое сообщение и ответ без оплаты'
+      : 'вход → первое сообщение и ответ';
 
 // Only the isolated database created by staging.sh: each device gets its own
 // student and each route a different teacher, so every pair starts without a chat.
@@ -9,6 +26,16 @@ test.skip(
   !local.test(api ?? '') || !local.test(process.env.E2E_BASE_URL ?? ''),
   'Нужен локальный стенд с PostgreSQL',
 );
+
+async function localOnly(context: BrowserContext) {
+  await context.route('**/*', (route) =>
+    [process.env.E2E_BASE_URL, api].includes(
+      new URL(route.request().url()).origin,
+    )
+      ? route.continue()
+      : route.abort(),
+  );
+}
 
 async function send(page: Page, id: string, text: string) {
   await page.getByLabel('Сообщение', { exact: true }).fill(text);
@@ -54,14 +81,27 @@ async function read(
 
 for (const source of ['learn', 'search'] as const) {
   test(
-    'стенд: главная → ' +
-      source +
-      ' → анкета → вход → первое сообщение и ответ',
+    'стенд: ' + source + ' → ' + flow,
     async ({ page, isMobile, browser, baseURL, viewport }) => {
       const study = source === 'learn';
       const name = study ? 'Анна Соколова' : 'Мария Лебедева';
       const tutor = study ? 'anna-sokolova' : 'maria-lebedeva';
       const student = isMobile ? 'irina.demo@mail.ru' : 'sergey.demo@mail.ru';
+      const text =
+        (study ? 'Как найти процент от числа?' : 'Можно обсудить занятия?') +
+        (isMobile ? ' Пишу с телефона.' : ' Пишу с компьютера.');
+      const answer = 'Да, давайте разберёмся!';
+      const email =
+        `smoke-${run}-${source}-${viewport?.width}@example.invalid`.toLowerCase();
+      if (phase) {
+        test.setTimeout(120000);
+        expect(run).toBeTruthy();
+        await localOnly(page.context());
+        if (phase === 'restart') {
+          await reopen(page, email, name, text, answer);
+          return;
+        }
+      }
       const writes: string[] = [];
       page.on('request', (request) => {
         if (
@@ -101,6 +141,8 @@ for (const source of ['learn', 'search'] as const) {
         );
       }
       await expectNoHorizontalScroll(page);
+      await expect(hero.locator('h1')).toBeInViewport({ ratio: 1 });
+      if (phase) await auditContactScreen(page);
       if (study) {
         await learn.click();
         await page.getByRole('link', { name: 'Проценты от числа' }).click();
@@ -110,19 +152,31 @@ for (const source of ['learn', 'search'] as const) {
           .getByRole('button', { name: 'Проверить', exact: true })
           .click();
         await expect(page.getByText('Верных ответов: 1 из 1')).toBeVisible();
+        if (phase) await auditContactScreen(page);
         await page.getByRole('link', { name: 'К тестовой анкете' }).click();
       } else {
         await search.click();
         const query = page.getByRole('searchbox');
         await query.fill('Лебедева');
         await query.press('Enter');
-        await page.locator('a.tc').filter({ hasText: name }).click();
+        const profile = page.locator('a.tc').filter({ hasText: name });
+        await expect(profile).toBeVisible();
+        if (phase) await auditContactScreen(page);
+        await profile.click();
       }
       await expect(
         page.getByRole('heading', { name, exact: true }),
       ).toBeVisible();
       await expectNoHorizontalScroll(page);
-      await page.getByRole('button', { name: 'Написать', exact: true }).click();
+      const contact = page.getByRole('button', {
+        name: 'Написать',
+        exact: true,
+      });
+      if (phase) {
+        await expect(contact).toBeInViewport({ ratio: 1 });
+        await auditContactScreen(page);
+      }
+      await contact.click();
       await expect(page).toHaveURL(/\/login\?next=/);
       const next = new URL(
         new URL(page.url()).searchParams.get('next')!,
@@ -130,42 +184,61 @@ for (const source of ['learn', 'search'] as const) {
       );
       expect(next.pathname).toBe('/me/chats/new');
       expect(next.searchParams.get('tutor')).toBe(tutor);
-      // Do not use login() here: navigating straight to /login would erase next.
-      await page.locator('input[type=email]').fill(student);
-      await page.locator('input[type=password]').fill('demo');
       const opened = page.waitForResponse(
         (r) =>
           r.url() === api + '/conversations' && r.request().method() === 'POST',
       );
-      await page.locator('main button[type=submit]').click();
-      const chat = await (await opened).json();
+      const authenticate = async () => {
+        if (phase) {
+          await register(page, email);
+        } else {
+          // Do not use login() here: navigating straight to /login would erase next.
+          await page.locator('input[type=email]').fill(student);
+          await page.locator('input[type=password]').fill('demo');
+          await page.locator('main button[type=submit]').click();
+        }
+      };
+      const [created] = await Promise.all([opened, authenticate()]);
+      expect(created.ok()).toBe(true);
+      const chat = await created.json();
       expect(chat.tutorId).toBe(tutor);
       expect(chat.lastMessage).toBe('');
       await expect(page).toHaveURL(baseURL + '/me/chats/' + chat.id);
       await expectNoHorizontalScroll(page);
-      const text =
-        (study ? 'Как найти процент от числа?' : 'Можно обсудить занятия?') +
-        (isMobile ? ' Пишу с телефона.' : ' Пишу с компьютера.');
+      if (phase) {
+        const input = page.getByLabel('Сообщение', { exact: true });
+        await expect(input).toBeEditable();
+        await expect(input).toBeInViewport({ ratio: 1 });
+        await auditContactScreen(page);
+      }
       expect((await send(page, chat.id, text)).entrySource).toBe(source);
       expect(
         writes.filter((path) =>
-          /^\/(bookings|requests|payments)(\/|$)/.test(path),
+          /^\/(bookings|requests|payments|tutor\/placement)(\/|$)/.test(path),
         ),
       ).toEqual([]);
 
-      const teacher = await browser.newPage({ baseURL, viewport, isMobile });
+      const recipient = await browser.newContext({
+        baseURL,
+        viewport,
+        isMobile,
+        hasTouch: isMobile,
+        reducedMotion: 'reduce',
+      });
       try {
+        if (phase) await localOnly(recipient);
+        const teacher = await recipient.newPage();
         await login(teacher, tutor.split('-')[0] + '@toprepet.ru');
         await teacher.goto('/tutor/chats');
         await read(teacher, chat.id, text, () =>
           teacher.locator('.tg-row').filter({ hasText: text }).click(),
         );
         await expect(teacher).toHaveURL(baseURL + '/tutor/chats/' + chat.id);
-        const answer = 'Да, давайте разберёмся!';
         await send(teacher, chat.id, answer);
         await read(page, chat.id, answer, () => page.reload());
+        if (phase) await verifyFreeListing(teacher);
       } finally {
-        await teacher.close();
+        await recipient.close();
       }
     },
   );

@@ -1,5 +1,6 @@
 import re
 
+from django.conf import settings
 from django.db import transaction
 from accounts.models import User
 
@@ -38,6 +39,8 @@ class CardsView(APIView):
     @transaction.atomic
     def post(self, request):
         user = require_role(request, 'student')
+        if settings.DIRECT_LESSON_PAYMENTS:
+            raise not_found('Добавление карт отключено')
         User.objects.select_for_update(no_key=True).get(pk=user.pk)
         token = get_provider().tokenize_card(str(request.data.get('number', '')), str(request.data.get('expiry', '')), str(request.data.get('cvc', '')))
         card = Card.objects.create(user=user, brand=token.brand, last4=token.last4, provider_token=token.token, primary=not user.cards.exists())
@@ -91,6 +94,8 @@ class PayoutView(APIView):
 
     def put(self, request):
         tutor = my_tutor(request)
+        if settings.DIRECT_LESSON_PAYMENTS:
+            raise not_found('Настройка выплат отключена')
         inn = str(request.data.get('inn', ''))
         if not re.fullmatch(r'\d{12}', inn):
             raise ApiError('ИНН самозанятого — 12 цифр')

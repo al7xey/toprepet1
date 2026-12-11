@@ -31,7 +31,7 @@ test('до ответа API нет демо-анкет ни в выдаче, н�
   await expectNoHorizontalScroll(page);
 });
 
-test('просроченная анкета не даёт начать отклик даже при статусе published', async ({ page }) => {
+test('невидимая анкета не даёт начать отклик даже при статусе published', async ({ page }) => {
   await login(page, 'tutor');
   await page.route('**/tutor/placement', (route) => route.fulfill({ json: { published: true, visible: false } }));
   await page.route('**/requests?status=open*', (route) => route.fulfill({ json: [{
@@ -39,6 +39,6 @@ test('просроченная анкета не даёт начать откл�
     schedule: [], studentName: 'Ольга', createdAt: new Date().toISOString(), status: 'open', responsesCount: 0,
   }] }));
   await page.goto('/tutor/requests');
-  await expect(page.getByRole('link', { name: 'Срок размещения' })).toHaveAttribute('href', '/tutor/finance');
+  await expect(page.locator('main').getByRole('link', { name: 'Размещение', exact: true })).toHaveAttribute('href', '/tutor/finance');
   await expect(page.getByRole('button', { name: 'Откликнуться' })).toBeDisabled();
 });
