@@ -8,6 +8,11 @@ from learning.topics import published_topics
 from tutors.placement import visible_tutors
 
 
+def demo_tutor_ids():
+    fixture = Path(__file__).resolve().parents[3] / 'tutors' / 'fixtures' / 'demo_tutors.json'
+    return {row['id'] for row in json.loads(fixture.read_text(encoding='utf-8'))}
+
+
 class Command(BaseCommand):
     help = 'Сверить опубликованные темы с актуальным каталогом. Демо-анкеты не засчитываются.'
 
@@ -15,8 +20,7 @@ class Command(BaseCommand):
         parser.add_argument('--check', action='store_true')
 
     def handle(self, check, **options):
-        fixture = Path(__file__).resolve().parents[3] / 'tutors' / 'fixtures' / 'demo_tutors.json'
-        demo = {row['id'] for row in json.loads(fixture.read_text(encoding='utf-8'))}
+        demo = demo_tutor_ids()
         catalog = visible_tutors().exclude(pk__in=demo)
         subjects = Counter(s.strip() for items in catalog.values_list('subjects', flat=True)
                            for s in set(items) if s.strip())

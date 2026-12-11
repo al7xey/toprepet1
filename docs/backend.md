@@ -64,7 +64,14 @@ VITE_API_URL=http://127.0.0.1:8000 pnpm dev
 5. Резервные копии БД и обоих каталогов media/private-media с проверкой восстановления. Проверять `/ready` и heartbeat фонового задания.
 6. Во фронтенде при сборке задать `VITE_API_URL=https://api.toprepet.ru`.
 
-CI собирает Dockerfile и проверяет непривилегированный UID. `docker-compose.yml` предназначен только для локальной демонстрации с DEBUG=1 и тестовым паролем БД; для production нужны собственные секреты, volumes и ingress.
+CI собирает Dockerfile и проверяет непривилегированный UID. `docker-compose.yml` предназначен только для локальной разработки с DEBUG=1 и тестовым паролем БД. Из `backend/`:
+
+```bash
+docker compose run --rm api python manage.py migrate --noinput
+docker compose up --build -d
+```
+
+Контейнер `photo-worker` запускает `process_photos` отдельно от API и `run_jobs`. У него и API одна PostgreSQL, одна заглушка без доступа к внешнему ИИ и один закрытый том `private-media`. Для боевого окружения нужны отдельные секреты, тома и настройки входящего трафика.
 
 ## Что нужно от владельца для боевого запуска
 
