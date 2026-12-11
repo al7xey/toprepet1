@@ -1,7 +1,29 @@
 import { expect, test } from '@playwright/test';
-import { login, logout } from './helpers';
+import { expectNoHorizontalScroll, login, logout } from './helpers';
 
-test('заявка ученика → отклик репетитора → запись по отклику', async ({ page }) => {
+test('каталог → написать без заявки и без слота → репетитор видит сообщение', async ({ page }) => {
+  await login(page, 'student');
+  await page.goto('/teachers');
+  await page.getByRole('searchbox').fill('Морозова');
+  await page.getByRole('searchbox').press('Enter');
+  await page.locator('a.tc[href$="/ekaterina-morozova/"]').click();
+  await expectNoHorizontalScroll(page);
+  await page.getByRole('button', { name: 'Написать', exact: true }).click();
+  await expect(page.getByLabel('Сообщение', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\/me\/chats\/(?!new)[^/?]+$/);
+  const text = 'Подскажите, готовите к устной части ОГЭ?';
+  await page.getByLabel('Сообщение', { exact: true }).fill(text);
+  await page.getByRole('button', { name: 'Отправить', exact: true }).click();
+  await expect(page.locator('.tg-thread').getByText(text)).toBeVisible();
+  await page.context().clearCookies();
+  await logout(page);
+  await login(page, 'tutor');
+  await page.goto('/tutor/chats');
+  await page.locator('.tg-row').filter({ hasText: text }).click();
+  await expect(page.locator('.tg-thread').getByText(text)).toBeVisible();
+});
+
+test('заявка ученика → отклик репетитора → принять и написать без записи', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/');
   await page.locator('.p-home-request').getByRole('link', { name: 'Создать заявку' }).click();
@@ -12,9 +34,12 @@ test('заявка ученика → отклик репетитора → за
   await page.getByRole('button', { name: 'Будни вечером' }).click();
   await page.getByLabel('Описание задачи').fill('Нужна подготовка к ОГЭ: разобрать темы, которые не получаются, и решать варианты.');
   await page.getByRole('button', { name: /Опубликовать/ }).click();
+  // The confirmation overlay precedes navigation. Wait for the loaded detail, not just a URL change.
+  await expect(page.getByRole('heading', { name: 'Ваша заявка', exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/me\/requests\/(?!new)[^/]+$/);
   const requestUrl = page.url();
   await expect(page.getByText('Откликов пока нет')).toBeVisible();
+  await page.context().clearCookies();
   await logout(page);
 
   await login(page, 'tutor');
@@ -30,19 +55,27 @@ test('заявка ученика → отклик репетитора → за
   await expect(dialog.locator('.slot.sel')).toHaveCount(2);
   await dialog.getByRole('button', { name: 'Отправить', exact: true }).click();
   await expect(dialog).toBeHidden();
+  await page.context().clearCookies();
   await logout(page);
 
   await login(page, 'student');
   await page.goto(requestUrl);
   await expect(page.getByText('Подготовлю к ОГЭ по шагам')).toBeVisible();
-  // отклик пришёл и в личные сообщения
-  await page.goto('/me/chats');
-  await page.getByText(/Отклик на заявку/).first().click();
-  await expect(page.locator('.tg-card').getByText('Цена за урок')).toBeVisible();
-  await expect(page.locator('.tg-card').getByText('Подготовлю к ОГЭ по шагам')).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await expect(page.locator('a[href^="/book/"]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Принять и написать' }).click();
+  await expect(page.getByLabel('Сообщение', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\/me\/chats\/(?!new)[^/?]+$/);
+  const chatUrl = page.url();
+  const text = 'Расскажите, как проходит диагностика?';
+  await page.getByLabel('Сообщение', { exact: true }).fill(text);
+  await page.getByRole('button', { name: 'Отправить', exact: true }).click();
+  await expect(page.locator('.tg-thread').getByText(text)).toBeVisible();
   await page.goto(requestUrl);
-  await page.getByRole('link', { name: /Записаться|\d{1,2}:\d{2}/ }).first().click();
-  await expect(page).toHaveURL(/\/book\/.*request=/);
+  await expect(page.getByText('Отклик принят', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Открыть чат' }).click();
+  await expect(page.locator('.tg-thread').getByText(text)).toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(chatUrl);
 });
 
 test('заявка со своим предметом видна репетитору, а несколько предметов выбираются сразу', async ({ page }) => {
@@ -60,9 +93,12 @@ test('заявка со своим предметом видна репетит�
   await page.getByLabel('До, ₽').fill('900');
   await page.getByLabel('Описание задачи').fill('Хочу научиться играть');
   await page.getByRole('button', { name: /Опубликовать/ }).click();
+  // The confirmation overlay precedes navigation. Wait for the loaded detail, not just a URL change.
+  await expect(page.getByRole('heading', { name: 'Ваша заявка', exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/me\/requests\/(?!new)[^/]+$/);
   await expect(page.getByText('Физика, Шахматы').first()).toBeVisible();
   await expect(page.getByText('до 900 ₽').first()).toBeVisible();
+  await page.context().clearCookies();
   await logout(page);
 
   await login(page, 'tutor');

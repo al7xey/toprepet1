@@ -12,10 +12,9 @@ from core.utils import iso
 from notifications.service import notify, notify_admins
 from services.contacts import CONTACTS_MESSAGE, has_contacts
 from services.images import normalize_photo
-from tutors.models import Tutor
 
 from .models import Conversation, Message
-from .service import get_or_create_conversation
+from .service import open_student_conversation
 
 
 def conversation_json(c, user) -> dict:
@@ -71,13 +70,7 @@ class ConversationsView(APIView):
     def post(self, request):
         user = require_role(request, 'student')
         tutor_id = str(request.data.get('tutorId', ''))
-        existing = Conversation.objects.select_related('tutor', 'student').filter(tutor_id=tutor_id, student=user).first()
-        if existing:
-            return Response(conversation_json(existing, user))
-        tutor = Tutor.objects.filter(id=tutor_id, status='published').first()
-        if tutor is None:
-            raise not_found('Анкета не найдена')
-        return Response(conversation_json(get_or_create_conversation(tutor, user), user))
+        return Response(conversation_json(open_student_conversation(user, tutor_id), user))
 
 
 class ConversationView(APIView):
@@ -134,7 +127,19 @@ class MessagesView(APIView):
         m.save()
         text = text or 'Фото'
         mine_side = user.role == 'tutor'
-        Conversation.objects.filter(id=c.id).update(last_message=text[:300], updated_at=timezone.now(), **({'unread_student': F('unread_student') + 1} if mine_side else {'unread_tutor': F('unread_tutor') + 1}))
+        # The conversation is already locked until this message and its counters commit.
+        milestones = {}
+        if not mine_side and not c.entry_source:
+            source = request.data.get('entrySource')
+            milestones = {'entry_source': source if source in ('learn', 'search') else 'unknown',
+                          'first_sent_at': m.at}
+        elif mine_side and c.first_sent_at and not c.first_reply_at:
+            milestones = {'first_reply_at': m.at}
+        counter = 'unread_student' if mine_side else 'unread_tutor'
+        Conversation.objects.filter(id=c.id).update(
+            last_message=text[:300], updated_at=timezone.now(),
+            **{counter: F(counter) + 1}, **milestones,
+        )
         c.refresh_from_db()
         recipient, unread = (c.student, c.unread_student) if mine_side else (c.tutor.user, c.unread_tutor)
         if unread == 1:  # одно уведомление на серию сообщений

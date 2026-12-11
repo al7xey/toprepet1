@@ -95,3 +95,69 @@ def test_request_with_several_subjects_and_a_custom_subject(world):
     assert physics['id'] not in {r['id'] for r in tutor.get_ok('/requests')}
     assert tutor.call('post', f"/requests/{physics['id']}/responses", {'price': 1500, 'message': 'Здравствуйте', 'slots': []}).status_code == 403
     assert olga.call('post', '/requests', {**NEW, 'subject': None, 'subjects': []}).status_code == 400
+
+
+def test_only_owner_can_accept_response_and_open_one_chat_without_lesson(world):
+    from chats.models import Conversation
+    from lessons.models import Lesson
+
+    student, tutor = Api(), world['tutor']
+    student.post_ok('/auth/signup', {'role': 'student', 'name': 'Маша', 'email': 'new-student@example.com', 'password': 'Strong-local-test-42!'}, 201)
+    item = student.post_ok('/requests', {**NEW, 'subject': 'Английский язык'}, 201)
+    path = f"/requests/{item['id']}/responses"
+    reply = tutor.post_ok(path, {'price': 1800, 'message': 'Помогу с грамматикой'}, 201)
+    assert student.get_ok(path) == [reply]
+    assert student.get_ok('/me/conversations') == []
+    accept = f"{path}/{reply['id']}/accept"
+    tutor.call('post', accept, {}, 403)
+    world['olga'].call('post', accept, {}, 404)
+    student.call('post', f'{path}/rr-1/accept', {}, 404)
+    assert student.get_ok(path)[0]['status'] == 'sent'
+    chat = student.post_ok(accept)
+    assert chat['tutorId'] == reply['tutorId']
+    assert student.post_ok(accept)['id'] == chat['id']
+    assert student.post_ok('/conversations', {'tutorId': reply['tutorId']})['id'] == chat['id']
+    assert student.get_ok(path)[0]['status'] == 'accepted'
+    assert student.get_ok(f"/requests/{item['id']}")['status'] == 'open'
+    assert Conversation.objects.filter(student_id=item['studentId']).count() == 1
+    assert not Lesson.objects.filter(student_id=item['studentId']).exists()
+    messages = f"/conversations/{chat['id']}/messages"
+    assert student.get_ok(messages) == []
+    sent = student.post_ok(messages, {'text': 'Можно обсудить программу?'}, 201)
+    assert tutor.get_ok(messages)[0]['id'] == sent['id']
+    student.post_ok(f"/requests/{item['id']}/close")
+    assert student.post_ok(accept)['id'] == chat['id']
+
+
+def test_response_does_not_write_to_existing_chat_even_on_acceptance(world):
+    olga, tutor = world['olga'], world['tutor']
+    before = olga.get_ok('/conversations/c-1/messages')
+    item = olga.post_ok('/requests', {**NEW, 'subject': 'Английский язык'}, 201)
+    path = f"/requests/{item['id']}/responses"
+    reply = tutor.post_ok(path, {'price': 1700, 'message': 'Могу заниматься по средам.'}, 201)
+    assert olga.get_ok('/conversations/c-1/messages') == before
+    assert olga.post_ok(f"{path}/{reply['id']}/accept")['id'] == 'c-1'
+    assert olga.get_ok('/conversations/c-1/messages') == before
+
+
+@pytest.mark.parametrize('state', ['closed', 'expired', 'declined', 'unpublished'])
+def test_unavailable_response_never_opens_chat(world, state):
+    from requests_board.models import RequestResponse
+    from tutors.models import Tutor
+
+    student = world['olga']
+    reply = RequestResponse.objects.get(pk='rr-1')
+    before = student.get_ok('/me/conversations')
+    if state == 'expired':
+        StudyRequest.objects.filter(pk='r-1').update(expires_at=timezone.now())
+    elif state == 'closed':
+        student.post_ok('/requests/r-1/close')
+    elif state == 'declined':
+        reply.status = 'declined'
+        reply.save(update_fields=['status'])
+    else:
+        Tutor.objects.filter(pk=reply.tutor_id).update(status='draft')
+    student.call('post', '/requests/r-1/responses/rr-1/accept', {}, 404 if state == 'unpublished' else 409)
+    reply.refresh_from_db()
+    assert reply.status != 'accepted'
+    assert student.get_ok('/me/conversations') == before

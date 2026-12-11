@@ -27,7 +27,7 @@ const readDraft = (): Draft | null => {
 const saveDraft = (draft: Draft) => { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* хранилище недоступно */ } };
 const dropDraft = () => { try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* хранилище недоступно */ } };
 
-/** Новая заявка: два шага. Репетиторы по этим предметам увидят заявку и откликнутся сами. Один мастер для страницы и для окна в профиле. */
+/** Новая заявка: два шага. Репетиторы по этим предметам могут откликнуться. Один мастер для страницы и для окна в профиле. */
 export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: string) => void; embedded?: boolean; onSignIn?: () => void }) {
   // гость заполняет заявку сразу, а вход просим только перед публикацией: введённое ждёт в sessionStorage
   const [draft] = useState(() => (embedded ? null : readDraft()));
@@ -169,7 +169,7 @@ export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: str
         {step === 2 && <Button variant="fill" size="lg" disabled={create.pending} onClick={() => setStep(1)}>Назад</Button>}
         <Button size="lg" onClick={next} loading={create.pending}>{step === 1 ? 'Дальше' : onSignIn ? 'Войти и опубликовать' : 'Опубликовать'}</Button>
       </div>
-      {published && <SuccessOverlay title="Заявка опубликована" text="Репетиторы скоро откликнутся" onDone={() => onDone(published)} />}
+      {published && <SuccessOverlay title="Заявка опубликована" text="Отклики можно посмотреть в разделе «Мои заявки»" onDone={() => onDone(published)} />}
     </div>
   );
 }

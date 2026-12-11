@@ -29,3 +29,32 @@ class AssistantMessage(models.Model):
 
     class Meta:
         ordering = ['created_at', 'id']
+
+
+class PhotoJob(models.Model):
+    """Фото не хранится в БД: только приватное имя и ссылки на сообщения владельца."""
+    id = ShortIdField('ap')
+    thread = models.ForeignKey(AssistantThread, on_delete=models.CASCADE, related_name='photos')
+    request_id = models.UUIDField()
+    question = models.OneToOneField(AssistantMessage, on_delete=models.CASCADE, related_name='+')
+    answer = models.OneToOneField(AssistantMessage, on_delete=models.CASCADE, related_name='+', null=True)
+    photo_name = models.CharField(max_length=100)
+    provider = models.CharField(max_length=20)
+    status = models.CharField(max_length=12, default='queued')  # queued, running, done, failed
+    attempts = models.PositiveSmallIntegerField(default=0)
+    # queued: время следующей попытки; running: конец аренды. У завершённых задач NULL.
+    ready_at = models.DateTimeField(null=True, db_index=True)
+    expires_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['thread', 'request_id'], name='photo_request_once'),
+            models.UniqueConstraint(fields=['thread'], condition=models.Q(ready_at__isnull=False), name='one_active_photo'),
+        ]
+
+
+class RemotePhoto(models.Model):
+    """Очистка у провайдера должна пережить удаление разговора и остановку обработчика."""
+    file_id = models.CharField(max_length=128, primary_key=True)
+    delete_after = models.DateTimeField(db_index=True)
+    failures = models.PositiveSmallIntegerField(default=0)

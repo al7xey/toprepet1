@@ -15,6 +15,7 @@ export default function TutorRequestsPage() {
   const [sent, setSent] = useState(false);
   const [responding, setResponding] = useState<StudyRequest | null>(null);
   const profile = useQuery('my-profile', () => api.getMyProfile());
+  const placement = useQuery('placement', () => api.getPlacement());
   const feed = useQuery('open-requests', () => api.listOpenRequests(null));
   const mine = useQuery('my-responses', () => api.listMyResponses());
   const answered = new Set((mine.data ?? []).map((x) => x.requestId));
@@ -24,6 +25,8 @@ export default function TutorRequestsPage() {
     <AppLayout role="tutor">
       <PageHeader title="Заявки" />
       {profile.data && !published && <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Заполнить анкету</Button>}>Откликаться можно после публикации анкеты.</Note>}
+      {published && placement.data && !placement.data.visible && <Note tone="info" icon="info" action={<Button size="s" to="/tutor/finance">Срок размещения</Button>}>Чтобы откликаться на новые заявки, продлите размещение анкеты.</Note>}
+      {published && placement.error && <Note tone="info" icon="info" action={<Button size="s" onClick={placement.reload}>Повторить</Button>}>Не удалось проверить срок размещения.</Note>}
       <Tabs<Scope> items={[{ value: 'feed', label: 'Новые заявки' }, { value: 'mine', label: 'Мои отклики', count: mine.data?.length }]} value={scope} onChange={setScope} />
       {scope === 'feed' ? (
         <>
@@ -33,7 +36,7 @@ export default function TutorRequestsPage() {
                 {list.map((r) => (
                   <RequestCard key={r.id} request={r} forTutor showStatus={false} actions={answered.has(r.id)
                     ? <Status tone="ok" icon="check">Вы откликнулись</Status>
-                    : <Button size="s" onClick={() => setResponding(r)} disabled={!published}>Откликнуться</Button>} />
+                    : <Button size="s" onClick={() => setResponding(r)} disabled={!published || !placement.data?.visible}>Откликнуться</Button>} />
                 ))}
               </div>
             )}
@@ -44,7 +47,7 @@ export default function TutorRequestsPage() {
           {(list) => (
             <div className="trk-list">
               {list.map((x) => (
-                <RequestCard key={x.id} request={x.request} forTutor showStatus={false} actions={<span className="muted sm">{x.status === 'accepted' ? 'Ученик записался к вам' : `Ваш отклик: ${fromRub(x.price)} · ${REQUEST_STATUS[x.request.status].text.toLowerCase()}`}</span>} />
+                <RequestCard key={x.id} request={x.request} forTutor showStatus={false} actions={<span className="muted sm">{x.status === 'accepted' ? 'Ученик принял отклик' : `Ваш отклик: ${fromRub(x.price)} · ${REQUEST_STATUS[x.request.status].text.toLowerCase()}`}</span>} />
               ))}
             </div>
           )}

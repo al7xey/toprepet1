@@ -1,3 +1,4 @@
+import { httpMode } from '../dist-server/entry-server.js';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { routes, titles, descriptions, canonicalForRoute } from './seo-routes.mjs';
@@ -11,6 +12,7 @@ const seenDescriptions = new Set();
 for (const route of routes) {
   const file = route === '/' ? 'dist/index.html' : `dist${route}/index.html`;
   const html = await readFile(resolve(file), 'utf8');
+  if (httpMode && /"@type"\s*:\s*"(?:Person|ProfilePage)"/.test(html)) fail(`${route}: demo tutor in HTTP page schema`);
   const canonical = canonicalForRoute(route);
   const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
   const description = html.match(/<meta name="description" content="([^"]+)"\s*\/>/)?.[1];
@@ -103,7 +105,8 @@ const help = await readFile('dist/help/index.html', 'utf8');
 const catalog = await readFile('dist/teachers/index.html', 'utf8');
 const catalogSchema = [...catalog.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((match) => JSON.parse(match[1])).find((schema) => schema['@type'] === 'CollectionPage');
 const catalogCards = [...catalog.matchAll(/<a[^>]*class="tc s(?: [^"]*)?"[^>]*href="([^"]+)"[^>]*>/g)].map((match) => new URL(match[1], 'https://toprepet.ru').href);
-if (!catalogCards.length || JSON.stringify(catalogSchema?.mainEntity?.itemListElement.map((entry) => entry.item.url)) !== JSON.stringify(catalogCards)) fail('catalog schema must describe visible prerendered cards');
+if (httpMode && (catalogCards.length || urls.some(url => url.includes('/teachers/') && url !== canonicalForRoute('/teachers')))) fail('HTTP build must not publish demo profiles');
+if ((!httpMode && !catalogCards.length) || JSON.stringify(catalogSchema?.mainEntity?.itemListElement.map((entry) => entry.item.url)) !== JSON.stringify(catalogCards)) fail('catalog schema must describe visible prerendered cards');
 if (!help.includes('"@type":"FAQPage"') || !help.includes('"acceptedAnswer"')) fail('help FAQ');
 const llms = await readFile('dist/llms.txt', 'utf8');
 for (const path of ['/teachers/', '/help/', '/legal/', '/blog/']) if (!llms.includes(`https://toprepet.ru${path}`)) fail('llms discovery');

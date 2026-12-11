@@ -24,7 +24,7 @@ export default function MyRequestsPage() {
         empty={(all) => {
           const list = all.filter((r) => (scope === 'active') === (r.status === 'open'));
           return list.length ? null : (scope === 'active'
-            ? <EmptyState icon="list" title="Активных заявок нет" text="Опишите, что нужно, и репетиторы сами откликнутся с ценой и временем." actions={<Button to="/me/requests/new" size="lg">Создать заявку</Button>} />
+            ? <EmptyState icon="list" title="Активных заявок нет" text="Опишите задачу, чтобы репетиторы могли предложить цену и время." actions={<Button to="/me/requests/new" size="lg">Создать заявку</Button>} />
             : <EmptyState icon="list" title="Закрытых заявок нет" text="Здесь появятся заявки, по которым вы записались, и закрытые." />);
         }}
       >

@@ -16,6 +16,7 @@ from reviews import services as review_services
 from reviews.models import Review
 from reviews.views import review_json
 from tutors.models import Tutor, TutorDocument
+from tutors.placement import start_trial
 from tutors.serializers import profile_json, document_json
 
 
@@ -76,11 +77,14 @@ class ModerateProfile(APIView):
         comment = str(request.data.get('note') or '').strip()
         if not approve and not comment:
             raise ApiError('Напишите, что нужно исправить')
+        initial_review = tutor.status == 'review'
         tutor.status = 'published' if approve else 'hidden'
         tutor.moderation_note = '' if approve else comment
         tutor.save(update_fields=['status', 'moderation_note'])
+        if approve and initial_review:
+            start_trial(tutor)
         record(request.user, 'profile.moderate', tutor.pk, tutor.status)
-        notify(tutor.user, 'system', 'Анкета опубликована' if approve else 'Анкета скрыта администратором', 'Теперь ученики видят вас в каталоге.' if approve else comment, '/tutor/profile')
+        notify(tutor.user, 'system', 'Анкета опубликована' if approve else 'Анкета скрыта администратором', 'Показ анкеты зависит от срока размещения.' if approve else comment, '/tutor/profile')
         return Response(profile_json(tutor))
 
 

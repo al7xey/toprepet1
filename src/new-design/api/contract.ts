@@ -1,5 +1,5 @@
 import type {
-  AdminCancellation, AdminMetrics, AdminProfile, AssistantSource, AssistantStatus, AssistantThread, AssistantThreadDetail, AssistantMessage, Card, HistoryShare, LearningHistory, LearningSummary, LessonRecord, LessonRecordInput, ReadyTutor, SharedStudentHistory, TutorMaterial, Conversation, CreateBookingInput, CreateRequestInput, Dispute, Finance, Id, IsoDate, Lesson,
+  AdminCancellation, AdminMetrics, AdminProfile, AssistantSource, AssistantStatus, AssistantPhoto, AssistantThread, AssistantThreadDetail, AssistantMessage, Card, HistoryShare, LearningHistory, LearningSummary, LessonRecord, LessonRecordInput, ReadyTutor, SharedStudentHistory, TutorMaterial, Conversation, CreateBookingInput, CreateRequestInput, Dispute, Finance, Id, IsoDate, Lesson,
   Message, Notification, Page, PaymentRecord, PayoutSettings, ProblemInput, RequestResponse, Review, Role, ScheduleException,
   Slot, StudentSummary, StudyRequest, Tutor, TutorDocument, TutorFilter, TutorProfileDraft, TutorSummary, User, WeekSchedule,
 } from './types';
@@ -60,6 +60,7 @@ export interface Api {
   listResponses(requestId: Id): Promise<RequestResponse[]>; // GET /requests/:id/responses
   listOpenRequests(subject?: string | null): Promise<StudyRequest[]>; // GET /requests?status=open
   respondToRequest(requestId: Id, input: { price: number; message: string; slots: IsoDate[] }): Promise<RequestResponse>; // POST /requests/:id/responses
+  acceptResponse(requestId: Id, responseId: Id): Promise<Conversation>; // POST /requests/:id/responses/:responseId/accept
   listMyResponses(): Promise<(RequestResponse & { request: StudyRequest })[]>; // GET /me/responses
 
   // Сообщения
@@ -78,6 +79,9 @@ export interface Api {
   listCards(): Promise<Card[]>; // GET /me/cards
   addCard(input: { number: string; expiry: string; cvc: string }): Promise<Card>; // POST /me/cards (в проде — виджет провайдера)
   removeCard(id: Id): Promise<void>; // DELETE /me/cards/:id
+  getPlacement(): Promise<import('./types').Placement>; // GET /tutor/placement
+  startMockPlacement(): Promise<import('./types').Placement>; // POST /tutor/placement/mock
+  finishMockPlacement(id: Id, status: 'confirmed' | 'cancelled'): Promise<import('./types').Placement>; // POST /tutor/placement/mock/:id
   getFinance(): Promise<Finance>; // GET /tutor/finance
   getPayoutSettings(): Promise<PayoutSettings>; // GET /tutor/payout
   savePayoutSettings(input: { inn: string; cardNumber: string }): Promise<PayoutSettings>; // PUT /tutor/payout
@@ -110,7 +114,8 @@ export interface Api {
   getAssistantThread(id: Id): Promise<AssistantThreadDetail>; // GET /assistant/threads/:id
   deleteAssistantThread(id: Id): Promise<void>; // DELETE /assistant/threads/:id
   sendAssistantMessage(id: Id, text: string): Promise<{ messages: AssistantMessage[]; thread: AssistantThread }>; // POST /assistant/threads/:id/messages
-  sendAssistantPhoto(id: Id, file: File, text?: string): Promise<{ messages: AssistantMessage[]; thread: AssistantThread }>; // POST /assistant/threads/:id/photo (multipart)
+  sendAssistantPhoto(id: Id, file: File, text?: string, requestId?: string): Promise<{ id: Id }>; // POST /assistant/threads/:id/photo (202)
+  getAssistantPhoto(id: Id, jobId: Id): Promise<AssistantPhoto>; // GET /assistant/threads/:id/photo/:jobId
   createRequestFromAssistant(id: Id): Promise<StudyRequest>; // POST /assistant/threads/:id/request { confirm: true }
   draftLessonPlan(input: { subject: string; topic: string; studentNote?: string; minutes?: number }): Promise<{ text: string; source: AssistantSource }>; // POST /assistant/lesson-plan (репетитор)
 

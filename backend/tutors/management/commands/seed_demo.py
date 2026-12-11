@@ -13,7 +13,8 @@ from accounts.models import User
 from chats.models import Conversation, Message
 from lessons.models import Lesson
 from notifications.models import Notification
-from payments.models import Card, PaymentRecord
+from payments.models import Card, PaymentRecord, PlacementOrder
+from tutors.placement import start_trial
 from requests_board.models import RequestResponse, StudyRequest
 from tutors.models import Tutor, TutorDocument
 
@@ -47,7 +48,7 @@ class Command(BaseCommand):
             if not opts['reset']:
                 self.stdout.write('Демо-данные уже есть (используйте --reset, чтобы пересоздать).')
                 return
-            for model in (Message, Conversation, PaymentRecord, Card, Notification, RequestResponse, StudyRequest, Lesson, TutorDocument, Tutor, User):
+            for model in (Message, Conversation, PlacementOrder, PaymentRecord, Card, Notification, RequestResponse, StudyRequest, Lesson, TutorDocument, Tutor, User):
                 model.objects.all().delete()
         now = timezone.now()
         student = User.objects.create_user('olga@mail.ru', 'demo', id='u-student', name='Ольга', role='student', email_verified=True, onboarded=True)
@@ -65,6 +66,8 @@ class Command(BaseCommand):
                 intro_minutes=item['introMinutes'], status='published', timezone=item['timezone'], week=DEFAULT_WEEK, sort_order=item['sortOrder'],
                 durations=[60],
             ))
+        for tutor in tutors:
+            start_trial(tutor)
         anastasia = next(t for t in tutors if t.id == 'ekaterina-morozova')
         anastasia.user = tutor_user
         anastasia.save(update_fields=['user'])
@@ -101,7 +104,9 @@ class Command(BaseCommand):
             set_time(PaymentRecord, pk, at=now - ago)
 
         for pk, tutor, last, unread, ago in (('c-1', anastasia, 'Отлично, тогда до четверга!', 1, 2 * HOUR), ('c-2', tutors[1], 'Здравствуйте! Знакомство подтверждено.', 0, DAY)):
-            Conversation.objects.create(id=pk, tutor=tutor, student=student, last_message=last, unread_student=unread)
+            # c-1 already contains a student message predating the demo session.
+            Conversation.objects.create(id=pk, tutor=tutor, student=student, last_message=last,
+                                        unread_student=unread, entry_source='legacy' if pk == 'c-1' else '')
             set_time(Conversation, pk, updated_at=now - ago)
         for pk, conv, author, text, ago, kind in (
             ('m-1', 'c-1', None, 'Новая запись: урок английского, Ольга', 26 * HOUR, 'event'),

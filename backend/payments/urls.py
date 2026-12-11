@@ -1,8 +1,11 @@
 from django.urls import path
 
-from . import views
+from . import views, placement
 
 urlpatterns = [
+    path("tutor/placement", placement.PlacementView.as_view()),
+    path("tutor/placement/mock", placement.MockCheckoutView.as_view()),
+    path("tutor/placement/mock/<str:order_id>", placement.MockCheckoutView.as_view()),
     path('me/payments', views.PaymentsView.as_view()),
     path('me/cards', views.CardsView.as_view()),
     path('me/cards/<str:card_id>', views.CardDetailView.as_view()),

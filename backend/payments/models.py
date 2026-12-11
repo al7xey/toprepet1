@@ -40,3 +40,20 @@ class PayoutSettings(models.Model):
     card_last4 = models.CharField(max_length=4, blank=True)
     card_token = models.CharField(max_length=200, blank=True)
     self_employed_confirmed = models.BooleanField(default=False)
+
+
+class PlacementOrder(models.Model):
+    """One checkout for one month of placement, independent of lesson payments."""
+    id = ShortIdField('place')
+    placement = models.ForeignKey('tutors.TutorPlacement', on_delete=models.PROTECT, related_name='orders')
+    amount_rub = models.PositiveIntegerField()
+    status = models.CharField(max_length=10, choices=[('pending', 'Pending'), ('confirmed', 'Confirmed'),
+                                                     ('cancelled', 'Cancelled')], default='pending')
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['placement'], condition=models.Q(status='pending'),
+                                    name='one_pending_placement_order'),
+        ]

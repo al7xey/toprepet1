@@ -14,7 +14,7 @@ import './profile.css';
 import { achievementIcon } from '../../ui/icon';
 
 
-/** Анкета репетитора: данные, календарь записи, цены, отзывы. Карточка записи справа (на телефоне — панель снизу). */
+/** Анкета репетитора: написать можно сразу, не выбирая слот или формат урока. */
 export default function ProfilePage() {
   const { id = '' } = useParams();
   const initial = useMemo(() => staticTutors().find((t) => t.id === id), [id]);
@@ -64,9 +64,8 @@ function Profile({ tutor }: { tutor: Tutor }) {
       <div className="fr fb"><span>Урок, {minutes(lessonMinutes)}</span><b className="tn trk-price-xl">{rub(lessonPrice)}</b></div>
       {isTutorAccount ? <Note tone="plain">Записываться могут ученики. Войдите в аккаунт ученика.</Note> : (
         <div className="trh-pf-actions">
-          <Button to={bookHref} size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
+          <Button to={bookHref} variant="line" size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
           {tutor.introMinutes > 0 && subject && <Button to={introHref} variant="line" className="trh-pf-intro-action" block onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство</Button>}
-          <Button variant="line" size="lg" block onClick={write}>Написать</Button>
         </div>
       )}
     </div>
@@ -95,6 +94,7 @@ function Profile({ tutor }: { tutor: Tutor }) {
                   {tutor.introMinutes > 0 && <span className="trh-pf-intro-tag"><Icon name="gift" />Бесплатное знакомство</span>}
                 </div>
               </div>
+              {!isTutorAccount && <Button icon="chat" size="lg" block onClick={write}>Написать</Button>}
               <p className="trh-pf-intro">{tutor.intro}</p>
             </div>
           </section>
@@ -136,6 +136,7 @@ function Profile({ tutor }: { tutor: Tutor }) {
               <div className="trh-pf-calendar">
                 <Section title="Свободное время">
                   <span className="sm trk-tz"><Icon name="globe" />Время по МСК</span>
+                  <span className="sm muted">Выбор времени не бронирует урок.</span>
                   {slots.error ? <Note tone="bad">{slots.error}</Note> : <SlotPicker slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={setStart} showTimezone={false} />}
                 </Section>
               </div>

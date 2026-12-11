@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api } from '../../api';
+import { useMutation } from '../../api/hooks';
 import type { RequestResponse, RequestStatus, StudyRequest } from '../../api/types';
 import { ago, count, fromRub, rub, whenLabel } from '../../lib/format';
-import { Button, Card, Icon, Person, Status, StudentCard } from '../../ui';
+import { Button, Card, FormError, Icon, Person, Status, StudentCard } from '../../ui';
 
 export const REQUEST_STATUS: Record<RequestStatus, { tone: 'wait' | 'ok' | 'neutral'; icon: string; text: string }> = {
   open: { tone: 'wait', icon: 'clock', text: 'Ищем репетитора' },
@@ -40,23 +43,35 @@ export function RequestCard({ request, actions, showStatus = true }: { request: 
   );
 }
 
-/** Отклик репетитора на заявку: цена, сообщение и время, на которое можно записаться сразу. */
-export function ResponseCard({ response, bookable, bookHref, chatHref }: { response: RequestResponse; bookable: boolean; bookHref: (start: string) => string; chatHref: string }) {
+/** Принимаем только отклик: собеседники сами решат, договариваться ли об уроке. */
+export function ResponseCard({ response, open }: { response: RequestResponse; open: boolean }) {
+  const navigate = useNavigate();
+  const accepted = response.status === 'accepted';
+  const chat = useMutation(() => api.acceptResponse(response.requestId, response.id));
+  const openChat = async () => {
+    const conversation = await chat.run();
+    if (conversation) void navigate(`/me/chats/${conversation.id}`);
+  };
   return (
     <Card as="article" className="trk-request">
       <Person name={response.tutorName} photo={response.tutorPhoto} sub={response.tutorRating ? <span className="trk-response-rating">{String(response.tutorRating).replace('.', ',')}<Icon name="star" size={16} /></span> : 'Новый репетитор'} right={<b className="tn trk-request-price">{fromRub(response.price)}</b>} />
       <p className="trk-request-text">{response.message}</p>
-      {response.status === 'accepted' && <Status tone="ok" icon="check">Вы записались к этому репетитору</Status>}
-      {response.slots.length > 0 && bookable && (
+      {accepted && <Status tone="ok" icon="check">Отклик принят</Status>}
+      {response.slots.length > 0 && open && (
         <div className="g8">
-          <span className="muted sm">Репетитор предлагает время:</span>
-          <div className="trk-actions">{response.slots.map((slot) => <Button key={slot} size="s" to={bookHref(slot)}>{whenLabel(slot)}</Button>)}</div>
+          <span className="muted sm">Предложенное время (без брони):</span>
+          <div className="trk-actions">{response.slots.map((slot) => accepted
+            ? <Button key={slot} size="s" variant="line" to={`/book/${response.tutorId}?kind=regular&start=${encodeURIComponent(slot)}&request=${response.requestId}`}>{whenLabel(slot)}</Button>
+            : <span key={slot} className="sm">{whenLabel(slot)}</span>)}</div>
         </div>
       )}
       <div className="trk-actions">
+        {(accepted || (open && response.status === 'sent')) && (
+          <Button size="s" icon="chat" loading={chat.pending} onClick={openChat}>{accepted ? 'Открыть чат' : 'Принять и написать'}</Button>
+        )}
         <Button size="s" variant="line" to={`/teachers/${response.tutorId}/`}>Анкета</Button>
-        <Button size="s" variant="line" icon="chat" to={chatHref}>Написать</Button>
       </div>
+      <FormError error={chat.error} />
     </Card>
   );
 }

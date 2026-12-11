@@ -1,6 +1,7 @@
 """Клиент GigaChat (Сбер). Ключ хранится только на сервере (переменная GIGACHAT_AUTH_KEY) и никогда не уходит в браузер.
 Если модель недоступна, выбрасывается LlmUnavailable, а помощник отвечает по правилам и честно пишет об этом."""
 import json
+import re
 import ssl
 import threading
 import time
@@ -8,17 +9,21 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from http.client import HTTPException
 
 from django.conf import settings
 
 OAUTH_URL = 'https://ngw.devices.sberbank.ru:9443/api/v2/oauth'
-CHAT_URL = 'https://gigachat.devices.sberbank.ru/api/v1/chat/completions'
+CHAT_URL = 'https://api.giga.chat/v1/chat/completions'
 _token = {'value': '', 'until': 0.0}
 _lock = threading.Lock()
 
 
 class LlmUnavailable(Exception):
-    pass
+    def __init__(self, message, *, status=None, retryable=False):
+        super().__init__(message)
+        self.status = status
+        self.retryable = retryable
 
 
 def configured() -> bool:
@@ -26,23 +31,26 @@ def configured() -> bool:
 
 
 def _context():
-    """Сертификат Сбера выдан российским удостоверяющим центром, которого нет в обычных хранилищах.
-    Проверку можно включить (GIGACHAT_VERIFY_SSL=1, путь к сертификату в GIGACHAT_CA_BUNDLE)."""
-    if settings.GIGACHAT_VERIFY_SSL:
-        return ssl.create_default_context(cafile=settings.GIGACHAT_CA_BUNDLE or None)
-    context = ssl.create_default_context()
-    context.check_hostname = False
-    context.verify_mode = ssl.CERT_NONE
-    return context
+    return ssl.create_default_context(cafile=settings.GIGACHAT_CA_BUNDLE or None)
 
 
 def _call(request: urllib.request.Request, timeout: int) -> dict:
     try:
-        # адреса запросов — константы https модуля, пользовательский ввод в URL не попадает
+        # Только фиксированные HTTPS-адреса API; проверка TLS обязательна.
         with urllib.request.urlopen(request, timeout=timeout, context=_context()) as response:  # nosec B310
-            return json.loads(response.read().decode('utf8'))
-    except (urllib.error.URLError, TimeoutError, ssl.SSLError, ValueError, OSError) as error:
-        raise LlmUnavailable(str(error)) from error
+            data = json.loads(response.read().decode('utf8'))
+            if not isinstance(data, dict):
+                raise ValueError
+            return data
+    except urllib.error.HTTPError as error:
+        # 429 может означать исчерпание купленных токенов, а не временную перегрузку.
+        raise LlmUnavailable('Ошибка API', status=error.code, retryable=error.code in (502, 503, 504)) from error
+    except urllib.error.URLError as error:
+        raise LlmUnavailable('Нет ответа', retryable=isinstance(error.reason, (TimeoutError, ConnectionError))) from error
+    except (TimeoutError, ConnectionError, HTTPException) as error:
+        raise LlmUnavailable('Нет ответа', retryable=True) from error
+    except (ValueError, OSError) as error:
+        raise LlmUnavailable('Ошибка подключения к модели') from error
 
 
 def _access_token() -> str:
@@ -54,10 +62,13 @@ def _access_token() -> str:
             'Authorization': f'Basic {settings.GIGACHAT_AUTH_KEY}', 'RqUID': str(uuid.uuid4()),
             'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json'}), 15)
         token = data.get('access_token')
-        if not token:
+        if not isinstance(token, str) or not token:
             raise LlmUnavailable('GigaChat не выдал токен')
+        try:
+            _token['until'] = float(data.get('expires_at', 0)) / 1000 or time.time() + 1500
+        except (ValueError, TypeError) as error:
+            raise LlmUnavailable('Некорректный срок токена') from error
         _token['value'] = token
-        _token['until'] = float(data.get('expires_at', 0)) / 1000 or time.time() + 1500
         return token
 
 
@@ -71,20 +82,20 @@ def complete(messages: list[dict], max_tokens: int = 500, temperature: float = 0
         try:
             data = _call(request, 40)
             break
-        except LlmUnavailable:
-            _token['value'] = ''  # токен мог устареть: получим новый и попробуем один раз ещё
-            if attempt == 2:
+        except LlmUnavailable as error:
+            if error.status != 401 or attempt == 2:
                 raise
+            _token['value'] = ''
     try:
         text = data['choices'][0]['message']['content'].strip()
-    except (KeyError, IndexError, AttributeError) as error:
+    except (KeyError, IndexError, AttributeError, TypeError) as error:
         raise LlmUnavailable('пустой ответ модели') from error
     if not text:
         raise LlmUnavailable('пустой ответ модели')
     return text
 
 
-FILES_URL = 'https://gigachat.devices.sberbank.ru/api/v1/files'
+FILES_URL = 'https://api.giga.chat/v1/files'
 
 
 def upload_image(data: bytes, filename: str = 'task.jpg', mime: str = 'image/jpeg') -> str:
@@ -96,7 +107,29 @@ def upload_image(data: bytes, filename: str = 'task.jpg', mime: str = 'image/jpe
             f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\nContent-Type: {mime}\r\n\r\n').encode() + data + f'\r\n--{boundary}--\r\n'.encode()
     request = urllib.request.Request(FILES_URL, data=body, method='POST', headers={
         'Authorization': f'Bearer {_access_token()}', 'Content-Type': f'multipart/form-data; boundary={boundary}', 'Accept': 'application/json'})
-    file_id = _call(request, 40).get('id')
-    if not file_id:
+    try:
+        file_id = _call(request, 40).get('id')
+    except LlmUnavailable as error:
+        if error.status == 401:
+            _token['value'] = ''
+        raise
+    if not isinstance(file_id, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}', file_id):
         raise LlmUnavailable('GigaChat не принял файл')
     return file_id
+
+
+def delete_image(file_id: str) -> None:
+    if not configured() or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}', file_id):
+        raise LlmUnavailable('Нет доступа к файлу')
+    request = urllib.request.Request(f'{FILES_URL}/{file_id}/delete', data=b'', method='POST', headers={
+        'Authorization': f'Bearer {_access_token()}', 'Accept': 'application/json'})
+    try:
+        result = _call(request, 15)
+    except LlmUnavailable as error:
+        if error.status == 404:
+            return
+        if error.status == 401:
+            _token['value'] = ''
+        raise
+    if not result.get('deleted') and result.get('status') != 'deleted':
+        raise LlmUnavailable('Удаление файла не подтверждено')

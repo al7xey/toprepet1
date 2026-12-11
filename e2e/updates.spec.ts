@@ -8,7 +8,7 @@ test('каталог: поле поиска во всю ширину, не ко�
   expect(box?.width ?? 0).toBeGreaterThan(700);
 });
 
-test('анкета: знакомство доступно отдельно, чат находится под записью', async ({ page }) => {
+test('анкета: сразу можно написать, знакомство и запись доступны отдельно', async ({ page }) => {
   await page.goto('/teachers/ekaterina-morozova');
   await expect(page.locator('.trh-pf-cta')).toHaveCount(0);
   const booking = page.locator('.trh-pf-booking');
@@ -20,9 +20,10 @@ test('анкета: знакомство доступно отдельно, ча
     const [actions, introBox] = await Promise.all([booking.locator('.trh-pf-actions').boundingBox(), intro.boundingBox()]);
     expect(Math.abs(actions!.width - introBox!.width)).toBeLessThan(1);
   }
+  await expect(page.locator('.trh-pf-sheet').getByRole('button', { name: 'Написать', exact: true })).toBeVisible();
   await page.locator('.slot:not([disabled])').first().click();
   await expect(booking.getByRole('link', { name: 'Записаться на урок', exact: true })).toHaveAttribute('href', /kind=regular/);
-  await expect(booking.getByRole('button', { name: 'Написать', exact: true })).toBeVisible();
+  await expect(page.getByText('Выбор времени не бронирует урок.')).toBeVisible();
 });
 
 test('платежи и уведомления на всю ширину компьютера, кнопки не узкие', async ({ page }) => {

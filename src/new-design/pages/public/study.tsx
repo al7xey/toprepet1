@@ -1,0 +1,242 @@
+import { useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { subjects } from '../../../entities/lesson';
+import { useQuery } from '../../api/hooks';
+import {
+  studyApi,
+  topicPath,
+  type StudyTopic,
+  type TopicSummary,
+  type Question,
+} from '../../api/study';
+import { PublicLayout } from '../../layout/layouts';
+import {
+  Button,
+  Card,
+  CardTitle,
+  ChoiceCards,
+  EmptyState,
+  Note,
+  PageHeader,
+  QueryView,
+  Section,
+  SelectField,
+} from '../../ui';
+import { NotFoundBody } from './notfound';
+import './study.css';
+
+function Topics({ topics }: { topics: TopicSummary[] }) {
+  const [params, setParams] = useSearchParams();
+  const available = [...new Set(topics.map((t) => t.subject))];
+  const current = params.get('subject') ?? '';
+  const selection = available.includes(current) ? current : '';
+  return (
+    <>
+      <SelectField
+        label="Предмет"
+        options={[{ value: '', label: 'Все предметы' }, ...available]}
+        value={selection}
+        onChange={(event) =>
+          setParams(event.target.value ? { subject: event.target.value } : {})
+        }
+      />
+      {(selection ? [selection] : available).map((subject) => (
+        <Section title={subject} key={subject} reveal={false}>
+          <div className="p-study-links">
+            {topics
+              .filter((t) => t.subject === subject)
+              .map((t) => (
+                <Button to={topicPath(t)} key={topicPath(t)} variant="line">
+                  {t.title}
+                </Button>
+              ))}
+          </div>
+        </Section>
+      ))}
+    </>
+  );
+}
+
+function TopicList() {
+  const query = useQuery('study-topics', studyApi.list);
+  return (
+    <>
+      <PageHeader
+        title="Разобраться с заданием"
+        lead="Выберите тему, посмотрите пример и проверьте себя."
+        back={{ to: '/', label: 'На главную' }}
+      />
+      <Card className="p-study-block">
+        <CardTitle>Есть своё задание?</CardTitle>
+        <Button to="/assistant" variant="warm">
+          Спросить ИИ по фото
+        </Button>
+      </Card>
+      <Section title="Разборы и тесты" reveal={false}>
+        <QueryView
+          query={query}
+          empty={(items) =>
+            items.length ? null : (
+              <EmptyState
+                icon="book"
+                title="Пока нет опубликованных разборов"
+                text="Можно сразу найти преподавателя по своему предмету."
+                actions={<Button to="/teachers">К каталогу</Button>}
+              />
+            )
+          }
+        >
+          {(topics) => <Topics topics={topics} />}
+        </QueryView>
+      </Section>
+    </>
+  );
+}
+
+function Practice({ quiz }: { quiz: Question[] }) {
+  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [checked, setChecked] = useState(false);
+  const score = quiz.filter(
+    (question, i) => answers[i] === String(question.correct),
+  ).length;
+  return (
+    <Section title="Проверьте себя" reveal={false}>
+      <div className="p-study-block">
+        {quiz.map((question, i) => {
+          const ok = answers[i] === String(question.correct);
+          return (
+            <Card className="p-study-block" key={i}>
+              <CardTitle>{question.prompt}</CardTitle>
+              <ChoiceCards
+                label={question.prompt}
+                columns={1}
+                value={answers[i] ?? null}
+                options={question.options.map((title, j) => ({
+                  title,
+                  value: String(j),
+                }))}
+                onChange={(choice) => {
+                  setAnswers({ ...answers, [i]: choice });
+                  setChecked(false);
+                }}
+              />
+              {checked && (
+                <Note tone={ok ? 'ok' : 'bad'}>
+                  {ok
+                    ? 'Верно!'
+                    : 'Правильный ответ: ' +
+                      question.options[question.correct] +
+                      '.'}{' '}
+                  {question.explanation}
+                </Note>
+              )}
+            </Card>
+          );
+        })}
+        <output>
+          {checked && (
+            <strong>
+              Верных ответов: {score} из {quiz.length}
+            </strong>
+          )}
+        </output>
+        {checked ? (
+          <Button
+            variant="line"
+            onClick={() => {
+              setAnswers({});
+              setChecked(false);
+            }}
+          >
+            Пройти ещё раз
+          </Button>
+        ) : (
+          <Button
+            disabled={Object.keys(answers).length !== quiz.length}
+            onClick={() => setChecked(true)}
+          >
+            Проверить
+          </Button>
+        )}
+      </div>
+    </Section>
+  );
+}
+
+function Article({ data }: { data: StudyTopic }) {
+  // A subject unknown to the static filter must not silently open the whole catalog.
+  const key = subjects.some((s) => s !== 'Другой предмет' && s === data.subject)
+    ? 'subject'
+    : 'query';
+  const catalog =
+    '/teachers?' + new URLSearchParams({ [key]: data.subject }).toString();
+  return (
+    <>
+      <PageHeader
+        title={data.title}
+        lead={data.subject}
+        back={{
+          to: '/learn?subject=' + encodeURIComponent(data.subject),
+          label: 'Все темы',
+        }}
+      />
+      <Card as="article" className="p-study-block">
+        {data.author ? (
+          <strong>Автор: {data.author}</strong>
+        ) : (
+          <Note>Демонстрационный пример. Не проверен преподавателем.</Note>
+        )}
+        <p className="p-study-text">{data.body}</p>
+      </Card>
+      <Practice quiz={data.quiz} />
+      <Section title="Нужна помощь с темой?" reveal={false}>
+        <div className="p-study-links">
+          {data.authorId && (
+            <Button to={'/teachers/' + data.authorId}>
+              {data.author ? 'К автору разбора' : 'К тестовой анкете'}
+            </Button>
+          )}
+          {data.related.map((t) => (
+            <Button key={t.id} to={'/teachers/' + t.id} variant="warm">
+              {t.name}
+            </Button>
+          ))}
+          <Button to={catalog} variant="line">
+            Репетиторы: {data.subject}
+          </Button>
+        </div>
+      </Section>
+    </>
+  );
+}
+
+function TopicDetail({ subject, slug }: { subject: string; slug: string }) {
+  const query = useQuery(topicPath({ subjectKey: subject, slug }), () =>
+    studyApi.topic(subject, slug),
+  );
+  if (query.status === 404)
+    return (
+      <NotFoundBody
+        title="Разбор не найден"
+        action={<Button to="/learn">Все темы</Button>}
+      />
+    );
+  return (
+    <QueryView query={query}>
+      {(data) => <Article key={topicPath(data)} data={data} />}
+    </QueryView>
+  );
+}
+
+export default function StudyPage() {
+  const { subject, topic } = useParams();
+  return (
+    <PublicLayout tight>
+      {subject && topic ? (
+        <TopicDetail subject={subject} slug={topic} />
+      ) : (
+        <TopicList />
+      )}
+    </PublicLayout>
+  );
+}

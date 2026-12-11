@@ -23,29 +23,45 @@ async function check(page: import('@playwright/test').Page, url: string) {
 }
 
 test.describe('качество: доступность и вёрстка', () => {
+  test('главная: два равных входа на первом экране и отдельная заявка', async ({ page }) => {
+    await page.goto('/');
+    const hero = page.locator('.trh-hero');
+    const learn = hero.getByRole('link', { name: 'Разобраться с заданием', exact: true });
+    const catalog = hero.getByRole('link', { name: 'Найти репетитора', exact: true });
+    const request = hero.getByRole('link', { name: 'Создать заявку', exact: true });
+    await expect(learn).toHaveAttribute('href', '/learn');
+    await expect(catalog).toHaveAttribute('href', '/teachers');
+    await expect(request).toHaveAttribute('href', '/me/requests/new');
+    await expect(request).toBeVisible();
+    for (const control of [learn, catalog]) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+      await expect(control).toHaveCSS('background-color', 'rgb(242, 106, 46)');
+      await expect(control).toHaveCSS('color', 'rgb(255, 255, 255)');
+      await expect(control).toHaveCSS('font-size', '19px');
+      await expect(control).toHaveCSS('font-weight', '700');
+      await expect(control).toHaveCSS('height', '48px');
+    }
+    await expect(catalog).toHaveCSS('width', await learn.evaluate((el) => getComputedStyle(el).width));
+    if (isPhone(page)) {
+      const rowWidth = await hero.locator('.trh-hero-btns').evaluate((row) => row.clientWidth);
+      await expect(learn).toHaveCSS('width', `${rowWidth}px`);
+    }
+    await catalog.click();
+    await expect(page).toHaveURL(/\/teachers\/?$/);
+    await expect(page.locator('a.tutor-card').first()).toBeVisible();
+  });
+
   test('белые кнопки, яркий акцент и единый размер действий', async ({ page }) => {
     const white = 'rgb(255, 255, 255)';
     const orange = 'rgb(242, 106, 46)';
     await page.goto('/');
-    const hero = page.locator('.trh-hero');
-    const request = hero.getByRole('link', { name: 'Создать заявку', exact: true });
-    const catalog = hero.getByRole('link', { name: 'Найти репетитора', exact: true });
-    await expect(request).toHaveCSS('background-color', orange);
-    await expect(request).toHaveCSS('color', white);
-    await expect(catalog).toHaveCSS('background-color', white);
-    const expectActionSize = async (control: import('@playwright/test').Locator) => {
-      await expect(control).toHaveCSS('height', '48px');
+    const expectActionSize = async (control: import('@playwright/test').Locator, height: '44px' | '48px') => {
+      await expect(control).toHaveCSS('height', height);
       await expect(control).toHaveCSS('font-size', '17px');
       await expect(control).toHaveCSS('font-weight', '700');
     };
-    for (const control of [page.locator('.trh-actions .btn'), request, catalog]) {
-      await expectActionSize(control);
-    }
-    if (isPhone(page)) {
-      const rowWidth = await hero.locator('.trh-hero-btns').evaluate((row) => row.clientWidth);
-      await expect(request).toHaveCSS('width', `${rowWidth}px`);
-      await expect(catalog).toHaveCSS('width', `${rowWidth}px`);
-    }
+    // The compact public header uses 44px; normal form actions remain 48px.
+    await expectActionSize(page.locator('.trh-actions .btn'), '44px');
 
     await page.goto('/teachers/');
     const price = page.locator('a.tutor-card .trh-price').first();
@@ -76,7 +92,7 @@ test.describe('качество: доступность и вёрстка', () =
     const apply = dialog.getByRole('button', { name: 'Применить', exact: true });
     await expect(apply).toHaveCSS('color', white);
     await expect(apply).toHaveCSS('background-color', orange);
-    await expectActionSize(apply);
+    await expectActionSize(apply, '48px');
     await page.keyboard.press('Escape');
     const field = page.getByRole('searchbox');
     await field.fill('Екатерина');
@@ -177,11 +193,12 @@ test.describe('телефон: шапка, кнопки, анкета', () => {
     const signIn = await page.locator('.trh-actions .btn').boundingBox();
     expect(before!.x - signIn!.x - signIn!.width).toBeCloseTo(6, 0);
     const create = page.locator('.trh-hero').getByRole('link', { name: 'Создать заявку' });
-    const find = page.getByRole('link', { name: 'Найти репетитора', exact: true }).first();
-    const createBox = await create.boundingBox();
+    const learn = page.locator('.trh-hero').getByRole('link', { name: 'Разобраться с заданием' });
+    const find = page.locator('.trh-hero').getByRole('link', { name: 'Найти репетитора', exact: true });
+    const learnBox = await learn.boundingBox();
     const findBox = await find.boundingBox();
-    expect(createBox?.width).toBe(findBox?.width);
-    expect(createBox?.height).toBe(findBox?.height);
+    expect(learnBox?.width).toBe(findBox?.width);
+    expect(learnBox?.height).toBe(findBox?.height);
     await create.click();
     await expect(page).toHaveURL(/\/me\/requests\/new/);
     await expect(burger).toBeVisible();

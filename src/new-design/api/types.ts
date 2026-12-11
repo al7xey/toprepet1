@@ -339,7 +339,10 @@ export interface AssistantThread {
   matchedCount: number;
   requestId: Id | null;
 }
-export interface AssistantThreadDetail { thread: AssistantThread; messages: AssistantMessage[] }
+export interface AssistantThreadDetail { thread: AssistantThread; messages: AssistantMessage[]; pendingPhotoId?: Id | null }
+export type AssistantPhoto =
+  | { id: Id; status: 'queued' | 'running' }
+  | { id: Id; status: 'done' | 'failed'; messages: AssistantMessage[] };
 export interface AssistantStatus { ai: boolean; provider: string | null }
 
 /** Учебная история. */
@@ -388,4 +391,14 @@ export interface AdminMetrics {
   requests: { open: number; total: number };
   assistant: { threads: number; userMessages: number; withMatches: number };
   learning: { records: number; tasks: { assigned: number; submitted: number; checked: number; revision: number }; activeShares: number };
+}
+
+/** Moderation and placement time are independent. Null dates mean no rollout yet. */
+export interface Placement {
+  visible: boolean;
+  published: boolean;
+  trialEndsAt: IsoDate | null;
+  endsAt: IsoDate | null;
+  mockPriceRub: number | null;
+  lastOrder: { id: Id; status: 'pending' | 'confirmed' | 'cancelled'; amountRub: number } | null;
 }

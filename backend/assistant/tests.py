@@ -98,7 +98,7 @@ def test_plain_reads_like_school_notation():
     from assistant.views import plain
     text = plain('S = \\frac{1}{2}ab\\sin{\\gamma}, угол $30^\\circ$, $\\frac{a+b}{2}$, $\\alpha + \\beta$, $\\frac{1}{2}\\cdot 4\\cdot 6$')
     assert text == 'S = 1/2 ab sin γ, угол 30°, (a+b)/2, α + β, 1/2 · 4 · 6'
-    assert '$' not in text and '\' not in text and '#' not in text and '**' not in text
+    assert '$' not in text and '\\' not in text and '#' not in text and '**' not in text
 
 
 def test_plain_handles_real_model_output():
@@ -109,7 +109,9 @@ def test_plain_handles_real_model_output():
     assert not any(mark in text for mark in ('$', '\\', '#', '**', '---'))
 
 
-def test_photo_requires_a_real_image_and_a_student(world):
+def test_photo_requires_a_real_image_and_a_student(world, settings, tmp_path):
+    settings.PRIVATE_MEDIA_ROOT = tmp_path
+    settings.DEBUG = True
     from io import BytesIO
     from PIL import Image
     olga, tutor = world['olga'], world['tutor']
@@ -119,5 +121,7 @@ def test_photo_requires_a_real_image_and_a_student(world):
     assert olga.post(path, {'file': bad}, format='multipart').status_code == 400
     good = BytesIO(); Image.new('RGB', (40, 40), 'white').save(good, 'PNG'); good.seek(0); good.name = 'task.png'
     answer = olga.post(path, {'file': good}, format='multipart')
-    assert answer.status_code == 200 and answer.json()['messages'][0]['text'] == 'Фото задания'
+    assert answer.status_code == 202
+    status = olga.get_ok(f"{path}/{answer.json()['id']}")
+    assert status['status'] == 'queued' and 'messages' not in status
     assert tutor.post(path, {'file': good}, format='multipart').status_code == 403

@@ -23,6 +23,7 @@ const DOC: Record<string, { tone: 'ok' | 'wait' | 'neutral' | 'bad'; text: strin
 /** Моя анкета: статус и вся основная информация в ячейках-таблице, ниже документы. */
 export default function TutorProfilePage() {
   const profile = useQuery('my-profile', () => api.getMyProfile());
+  const placement = useQuery('placement', () => api.getPlacement());
   const documents = useQuery('my-documents', () => api.listDocuments());
   return (
     <AppLayout role="tutor" narrow>
@@ -30,7 +31,7 @@ export default function TutorProfilePage() {
         {(p) => (
           <>
             <PageHeader title="Моя анкета" actions={<IconButton icon="edit" label="Редактировать анкету" to="/tutor/profile/edit" state={{ from: "/tutor/profile" }} />} />
-            <div className="trk-profile-status"><Status tone={STATUS[p.status].tone}>{STATUS[p.status].text}</Status><span className="muted sm">Так анкету видят ученики</span></div>
+            <div className="trk-profile-status"><Status tone={STATUS[p.status].tone}>{STATUS[p.status].text}</Status><span className="muted sm">{placement.data?.visible ? 'Видна ученикам' : placement.data ? 'Не видна ученикам' : 'Статус анкеты'}</span></div>
             <Card pad="sm">
               <article className="trk-preview">
                 <div className="trk-preview-photo">{p.photo ? <img src={p.photo} alt={`Фото: ${p.name}`} /> : <div className="trk-photo-empty">Фото не добавлено</div>}</div>
@@ -59,7 +60,8 @@ export default function TutorProfilePage() {
               </article>
             </Card>
             <div className="trk-profile-actions">
-              {p.status === 'published' && <Button to={`/teachers/${p.slug}/`} variant="line" icon="search" block>Открыть как ученик</Button>}
+              {p.status === 'published' && <Button to="/tutor/finance" variant="line" block>Срок размещения</Button>}
+              {placement.data?.visible && <Button to={`/teachers/${p.slug}/`} variant="line" icon="search" block>Открыть как ученик</Button>}
             </div>
             {p.status === 'review' && <Note tone="info" icon="clock">Мы проверяем анкету, обычно это занимает до одного рабочего дня. Когда она будет опубликована, придёт уведомление.</Note>}
             {p.status === 'hidden' && p.moderationNote && <Note tone="bad" icon="alert" action={<Button size="s" to="/tutor/profile/edit">Исправить</Button>}>Анкета скрыта администратором: {p.moderationNote}</Note>}

@@ -1,20 +1,20 @@
 from datetime import timedelta
-from zoneinfo import ZoneInfo
 
 from django.db import transaction
 from django.db.models import Count
 from django.utils import timezone
-from django.utils.timezone import localtime
 from rest_framework.response import Response
 from core.views import APIView
 
-from chats.service import direct_message
+from chats.service import open_student_conversation
+from chats.views import conversation_json
 from core.errors import ApiError, forbidden, not_found
 from core.perm import my_tutor, require_role, require_user
 from core.utils import iso, parse_iso
 from notifications.service import notify
 from services.contacts import CONTACTS_MESSAGE, has_contacts
 from tutors.models import student_price
+from tutors.placement import can_receive_new_contacts
 
 from .models import RequestResponse, StudyRequest
 
@@ -22,7 +22,7 @@ MAX_OPEN = 5
 
 
 def effective_status(r) -> str:
-    return 'expired' if r.status == 'open' and r.expires_at < timezone.now() else r.status
+    return 'expired' if r.status == 'open' and r.expires_at <= timezone.now() else r.status
 
 
 def request_subjects(r) -> list:
@@ -164,8 +164,8 @@ class ResponsesView(APIView):
         r = StudyRequest.objects.select_for_update(of=('self',)).select_related('student').filter(id=request_id).first()
         if r is None:
             raise not_found('Заявка не найдена')
-        if tutor.status != 'published':
-            raise ApiError('Опубликуйте анкету, чтобы откликаться на заявки')
+        if not can_receive_new_contacts(tutor):
+            raise ApiError('Для отклика нужна видимая анкета с действующим размещением')
         if effective_status(r) != 'open':
             raise ApiError('Заявка уже закрыта')
         if not visible_to_tutor(r, tutor.subjects):
@@ -186,19 +186,29 @@ class ResponsesView(APIView):
         except (TypeError, ValueError):
             raise ApiError('Неверное время в отклике')
         x = RequestResponse.objects.create(request=r, tutor=tutor, price=student_price(price), tutor_price=price, message=message[:2000], slots=slots)
-        tz = ZoneInfo(tutor.timezone)
-        # «пн, 7 декабря, 17:00» вместо «07.12 17:00»: так время читается сразу, как и на сайте
-        days = ('пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс')
-        months = ('января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря')
-        def label(value):
-            t = localtime(parse_iso(value), tz)
-            return f'{days[t.weekday()]}, {t.day} {months[t.month - 1]}, {t:%H:%M}'
-        when = [label(s) for s in slots]
-        price_text = f'{x.price:,}'.replace(',', ' ') + ' ₽'
-        rows = [['Заявка', r.subject], ['Цена за урок', price_text], *([['Удобное время', '\n'.join(when)]] if when else []), ['Сообщение', x.message]]
-        direct_message(tutor, r.student, tutor.user, f'Отклик на заявку «{r.subject}»', {'title': 'Отклик на заявку', 'rows': rows})
         notify(r.student, 'request', 'Новый отклик на заявку', f'Отклик от {tutor.name}', f'/me/requests/{r.id}')
         return Response(response_json(x), status=201)
+
+
+class AcceptResponseView(APIView):
+    @transaction.atomic
+    def post(self, request, request_id, response_id):
+        student = require_role(request, 'student')
+        # Та же блокировка, что при снятии заявки и записи: проверяем состояние после ожидания.
+        item = StudyRequest.objects.select_for_update().filter(pk=request_id, student=student).first()
+        if item is None:
+            raise not_found('Заявка не найдена')
+        reply = item.responses.filter(pk=response_id).first()
+        if reply is None:
+            raise not_found('Отклик не найден')
+        if reply.status != 'accepted' and (reply.status != 'sent' or effective_status(item) != 'open'):
+            raise ApiError('Отклик больше недоступен', 409, 'response_unavailable')
+        conversation = open_student_conversation(student, reply.tutor_id)
+        if reply.status == 'sent':
+            reply.status = 'accepted'
+            reply.save(update_fields=['status'])
+        # Выбор собеседника не закрывает заявку, не бронирует урок и не пишет от имени ученика.
+        return Response(conversation_json(conversation, student))
 
 
 class MyResponsesView(APIView):

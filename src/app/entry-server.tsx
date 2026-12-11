@@ -4,7 +4,9 @@ import { prerenderToNodeStream } from 'react-dom/static';
 import { renderToString } from 'react-dom/server';
 
 import { AppContent } from './app';
-export { teachers } from '../entities/teacher';
+import { teachers as demoTeachers } from '../entities/teacher';
+export const httpMode = Boolean(import.meta.env.VITE_API_URL);
+export const teachers = httpMode ? [] : demoTeachers;
 export { CATALOG_PAGE_SIZE } from '../new-design/lib/catalog-list';
 
 const routerBase = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';

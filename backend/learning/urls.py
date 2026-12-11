@@ -1,8 +1,10 @@
 from django.urls import path
 
-from . import views
+from . import topics, views
 
 urlpatterns = [
+    path("learn", topics.TopicsView.as_view()),
+    path("learn/<slug:subject_key>/<slug:slug>", topics.TopicView.as_view()),
     path('lessons/<str:lesson_id>/record', views.LessonRecordView.as_view()),
     path('lessons/<str:lesson_id>/record/answer', views.RecordAnswerView.as_view()),
     path('lessons/<str:lesson_id>/record/review', views.RecordReviewView.as_view()),

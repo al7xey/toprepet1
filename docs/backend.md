@@ -33,7 +33,8 @@ VITE_API_URL=http://127.0.0.1:8000 pnpm dev
 | `EMAIL_URL` | `smtp://user:pass@host:587` (или `smtps://` для SSL) | консоль только DEBUG; без SMTP production отвечает 503 |
 | `DEFAULT_FROM_EMAIL` | отправитель писем | `TopRepet <noreply@toprepet.ru>` |
 | `GIGACHAT_AUTH_KEY` | ключ авторизации GigaChat для помощника; только сервер, в браузер не уходит. Можно положить в `backend/.env` (файл не попадает в git, образец: `backend/.env.example`) | пусто: помощник отвечает по правилам и пишет, что нейросеть недоступна |
-| `GIGACHAT_VERIFY_SSL`, `GIGACHAT_CA_BUNDLE` | проверка сертификата Сбера (его выдал российский удостоверяющий центр): `1` и путь к сертификату | проверка выключена |
+| `GIGACHAT_CA_BUNDLE` | путь к доверенному набору сертификатов; проверку TLS отключать нельзя | системное хранилище |
+| `ASSISTANT_PHOTO_PROVIDER` | [Очередь фото и обязательный отдельный процесс](../backend/assistant/README.md), лимиты, срок очистки и проверка | `stub` только в DEBUG, иначе `disabled` |
 | `PAYMENT_PROVIDER` | `fake` — заглушка для разработки; настоящего провайдера пока нет | fake при DEBUG=1, иначе disabled |
 | `MEETING_URL` | ссылка на видеоурок (пока общая) | `https://telemost.yandex.ru/` |
 | `MEDIA_ROOT`, `MEDIA_URL` | публичные аватары | `backend/media`, `/media/` |
