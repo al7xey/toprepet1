@@ -53,7 +53,7 @@ test('длинные данные анкеты не создают горизо�
     tutor.rating = 4.9;
     localStorage.setItem(key, JSON.stringify(state));
   });
-  for (const width of [320, 768, 1440]) {
+  for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/teachers/ekaterina-morozova');
     await expect(page.locator('h1')).toHaveText('А'.repeat(100));
@@ -71,33 +71,43 @@ test('длинные данные анкеты не создают горизо�
     const description = card.locator('.tutor-card-description');
     await expect(description).toHaveText(/^ПреподавательБ+…$/);
     expect(Array.from(await description.innerText())).toHaveLength(120);
-    // Текст о себе в карточке ограничен тремя строками.
-    expect(await description.evaluate((element) => element.clientHeight <= parseFloat(getComputedStyle(element).lineHeight) * 3 + 1)).toBe(true);
     await expect(card.locator('.trh-card-reviews .rt')).toHaveText('4,9');
     await expect(name).toHaveAttribute('title', 'А'.repeat(100));
     await expect(card.locator('.tutor-card-subject-tag')).toHaveText(['Английский язык', 'История', 'Основы сравнительно-исторического языкознания', 'Информатика', 'Б'.repeat(55)]);
+    // Анонс ограничен по символам, а не по высоте. Имя и анонс должны переноситься без обрезания.
     const layout = await card.evaluate((element) => {
       const name = element.querySelector<HTMLElement>('.trh-tutor-name')!;
       const subject = element.querySelector<HTMLElement>('.tutor-card-subject')!;
       const price = element.querySelector<HTMLElement>('.trh-price')!;
       const reviews = element.querySelector<HTMLElement>('.trh-card-reviews')!;
+      const description = element.querySelector<HTMLElement>('.tutor-card-description')!;
       const nameBox = name.getBoundingClientRect();
+      const descriptionBox = description.getBoundingClientRect();
       const reviewsBox = reviews.getBoundingClientRect();
       const priceBox = price.getBoundingClientRect();
       const cardBox = element.getBoundingClientRect();
       const range = document.createRange();
       range.selectNodeContents(name);
+      const textFits = (node: HTMLElement) => {
+        const bounds = node.getBoundingClientRect();
+        range.selectNodeContents(node);
+        return node.scrollWidth <= node.clientWidth + 1 &&
+          node.scrollHeight <= node.clientHeight + 1 &&
+          [...range.getClientRects()].every((rect) =>
+            rect.left >= bounds.left - 2 && rect.right <= bounds.right + 2 &&
+            rect.top >= bounds.top - 2 && rect.bottom <= bounds.bottom + 2);
+      };
       const apart = (a: DOMRect, b: DOMRect) => a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1;
       return {
         nameWraps: range.getClientRects().length > 1,
-        // Имя занимает не больше двух строк и не выходит за ширину.
-        nameFits: nameBox.right <= cardBox.right && name.clientHeight <= parseFloat(getComputedStyle(name).lineHeight) * 2 + 2,
+        nameFits: nameBox.right <= cardBox.right && textFits(name),
+        descriptionFits: textFits(description) && apart(descriptionBox, reviewsBox) && apart(descriptionBox, priceBox),
         subjectsFit: subject.scrollWidth <= subject.clientWidth + 1,
         reviewsFit: reviewsBox.left >= cardBox.left && reviewsBox.right <= cardBox.right + 1 && reviewsBox.bottom <= cardBox.bottom && apart(nameBox, reviewsBox),
         priceFits: priceBox.right <= cardBox.right && priceBox.bottom <= cardBox.bottom,
       };
     });
-    expect(layout).toEqual({ nameWraps: true, nameFits: true, subjectsFit: true, reviewsFit: true, priceFits: true });
+    expect(layout, `содержимое карточки на ширине ${width}px`).toEqual({ nameWraps: true, nameFits: true, descriptionFits: true, subjectsFit: true, reviewsFit: true, priceFits: true });
     await expectNoHorizontalScroll(page);
   }
 });
