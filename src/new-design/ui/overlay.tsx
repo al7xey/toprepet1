@@ -1,7 +1,23 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './icon';
 import { Button, FormError, type ButtonVariant } from './kit';
+import { createModalLock } from './modal-lock';
+
+const pageLocks = new WeakMap<Document, ReturnType<typeof createModalLock<HTMLElement>>>();
+function lockModal(node: HTMLElement) {
+  const doc = node.ownerDocument;
+  let lock = pageLocks.get(doc);
+  if (!lock) {
+    lock = createModalLock(
+      () => [...doc.body.children].filter((child): child is HTMLElement => child instanceof HTMLElement),
+      doc.documentElement.style,
+    );
+    pageLocks.set(doc, lock);
+  }
+  return lock(node);
+}
+
 
 /**
  * Модальное окно: на компьютере по центру, на телефоне шторкой снизу. Закрывается по Esc и клику по фону,
@@ -12,13 +28,10 @@ export function Modal({ open, onClose, title, children, footer, width = 520, cla
   const root = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = onClose; });
-  useEffect(() => {
-    if (!open) return;
+  useLayoutEffect(() => {
+    if (!open || !root.current) return;
     const previous = document.activeElement as HTMLElement | null;
-    const siblings = [...document.body.children].filter((node): node is HTMLElement => node instanceof HTMLElement && node !== root.current);
-    const inertBefore = siblings.map((node) => node.inert);
-    siblings.forEach((node) => { node.inert = true; });
-    const overflowBefore = document.documentElement.style.overflow;
+    const unlock = lockModal(root.current);
     const focusable = () => [...(box.current?.querySelectorAll<HTMLElement>('a[href],button,input,textarea,select,[tabindex]') ?? [])]
       .filter((node) => node.tabIndex >= 0 && !node.matches(':disabled') && node.getClientRects().length > 0);
     const onKey = (e: KeyboardEvent) => {
@@ -32,16 +45,14 @@ export function Modal({ open, onClose, title, children, footer, width = 520, cla
       else if (!e.shiftKey && (document.activeElement === last || !box.current?.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener('keydown', onKey);
-    document.documentElement.style.overflow = 'hidden';
     const initialFocus = window.matchMedia('(max-width: 760px)').matches
       ? box.current
       : focusable().find((node) => !node.classList.contains('trk-modal-x')) ?? box.current;
     initialFocus?.focus({ preventScroll: true });
     return () => {
       document.removeEventListener('keydown', onKey);
-      document.documentElement.style.overflow = overflowBefore;
-      siblings.forEach((node, i) => { node.inert = inertBefore[i]; });
-      previous?.focus?.({ preventScroll: true });
+      unlock();
+      if (previous?.isConnected && !previous.closest('[inert]')) previous.focus({ preventScroll: true });
     };
   }, [open]);
   // на телефоне окно-шторку можно смахнуть вниз: жест начинается, только когда содержимое прокручено до верха
