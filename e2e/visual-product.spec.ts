@@ -65,7 +65,7 @@ for (const width of [320, 768, 1440]) {
     await page.waitForLoadState('networkidle');
     const trust = page.locator('.p-home-trust');
     await trust.scrollIntoViewIfNeeded();
-    await expect(trust.getByRole('heading')).toHaveText('Проверяем анкеты репетиторов');
+    await expect(trust.getByRole('heading')).toHaveText('Проверяем документы репетиторов');
     await expect(trust.locator('img')).toHaveCount(1);
     const bounds = await trust.evaluateAll((elements) => elements.map((element) => {
       const box = element.getBoundingClientRect();

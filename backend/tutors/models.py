@@ -22,6 +22,7 @@ class Tutor(models.Model):
     subjects = models.JSONField(default=list)
     card_subjects = models.CharField(max_length=200, blank=True)
     help_topics = models.JSONField(default=list)
+    study_topic_keys = models.JSONField(default=list, blank=True)
     experience = models.CharField(max_length=200, blank=True)
     intro = models.TextField(blank=True)
     approach = models.TextField(blank=True)
@@ -76,3 +77,23 @@ class DocumentFileDeletion(models.Model):
     """Durable private-file cleanup; independent from the deleted document row."""
     name = models.CharField(max_length=500)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class TutorPlacement(models.Model):
+    """Отдельно от статуса модерации. Один пробный срок на анкету."""
+    tutor = models.OneToOneField(Tutor, on_delete=models.CASCADE, related_name='placement')
+    trial_started_at = models.DateTimeField()
+    trial_ends_at = models.DateTimeField()
+    paid_until = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(trial_ends_at__gt=models.F('trial_started_at')),
+                name='positive_tutor_trial',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(paid_until__isnull=True) | models.Q(paid_until__gt=models.F('trial_ends_at')),
+                name='payment_extends_trial',
+            ),
+        ]

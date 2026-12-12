@@ -24,7 +24,7 @@ def expire_unconfirmed(now) -> int:
             lesson.status = 'expired'
             money.release(lesson)
             lesson.save()
-            notify(lesson.student, 'lesson', 'Репетитор не ответил', 'Запись отменена, деньги разморожены.', f'/me/lessons/{lesson.id}')
+            notify(lesson.student, 'lesson', 'Репетитор не ответил', 'Запись отменена.', f'/me/lessons/{lesson.id}')
             count += 1
     return count
 

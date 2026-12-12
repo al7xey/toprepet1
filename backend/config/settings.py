@@ -150,13 +150,27 @@ REST_FRAMEWORK = {
     },
 }
 
-# Почта: в разработке письма печатаются в консоль; в проде задайте EMAIL_URL=smtp://user:pass@host:587 (см. docs/backend.md).
+# Почта: SMTP с STARTTLS (587) или с TLS с момента подключения (465).
 _email = env('EMAIL_URL')
 if _email:
+    from django.core.exceptions import ImproperlyConfigured
     from urllib.parse import unquote, urlparse
-    _u = urlparse(_email)
+
+    try:
+        _u = urlparse(_email)
+        _email_port = _u.port
+        if (
+            _u.scheme not in ('smtp', 'smtps')
+            or not _u.hostname
+            or any(c.isspace() for c in _u.hostname)
+            or _email_port == 0
+        ):
+            raise ValueError
+    except ValueError:
+        # A misconfigured URL can contain credentials. Do not echo it in startup logs.
+        raise ImproperlyConfigured('EMAIL_URL must use smtp:// or smtps:// with a valid host and port.') from None
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-    EMAIL_HOST, EMAIL_PORT = _u.hostname, _u.port or 587
+    EMAIL_HOST, EMAIL_PORT = _u.hostname, _email_port or (465 if _u.scheme == 'smtps' else 587)
     EMAIL_HOST_USER, EMAIL_HOST_PASSWORD = unquote(_u.username or ''), unquote(_u.password or '')
     EMAIL_USE_TLS = _u.scheme == 'smtp'
     EMAIL_USE_SSL = _u.scheme == 'smtps'
@@ -171,9 +185,9 @@ EMAIL_CONFIGURED = bool(_email) or DEBUG or TESTING
 DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', 'TopRepet <noreply@toprepet.ru>')
 SITE_URL = env('SITE_URL', 'http://localhost:5173').rstrip('/')
 
-# Платежи: сейчас заглушка; провайдера меняет одна переменная (см. payments/providers.py).
-PAYMENT_PROVIDER = env('PAYMENT_PROVIDER', 'fake' if DEBUG else 'disabled')
-DIRECT_LESSON_PAYMENTS = env('DIRECT_LESSON_PAYMENTS', '0' if TESTING else '1') == '1'
+# Урок оплачивают напрямую. Старый сценарий с картами доступен только в тестовой БД.
+PAYMENT_PROVIDER = 'fake' if TESTING else 'disabled'
+DIRECT_LESSON_PAYMENTS = not TESTING or env('DIRECT_LESSON_PAYMENTS', '0') == '1'
 SERVICE_FEE = 0 if DIRECT_LESSON_PAYMENTS else 0.10
 # Видеосвязь: пока одна общая ссылка-заглушка, на этапе подключения Телемоста/Zoom здесь будет создание комнаты на урок.
 MEETING_URL = env('MEETING_URL', 'https://telemost.yandex.ru/')
@@ -205,5 +219,14 @@ GIGACHAT_AUTH_KEY = '' if TESTING else env('GIGACHAT_AUTH_KEY')
 GIGACHAT_SCOPE = env('GIGACHAT_SCOPE', 'GIGACHAT_API_PERS')
 GIGACHAT_MODEL = env('GIGACHAT_MODEL', 'GigaChat')
 GIGACHAT_VISION_MODEL = env('GIGACHAT_VISION_MODEL', 'GigaChat-Pro')
-GIGACHAT_VERIFY_SSL = env('GIGACHAT_VERIFY_SSL', '0') == '1'
 GIGACHAT_CA_BUNDLE = env('GIGACHAT_CA_BUNDLE', '')
+
+# Первый выпуск бесплатный. Старые переменные окружения не включают сроки или оплату.
+# Симуляцию будущей подписки явно выбирают только изолированные pytest-тесты.
+PLACEMENT_MODE = 'free'
+PLACEMENT_MOCK_PRICE_RUB = 0
+# Внешние вызовы по фото выключены до явного выбора провайдера и лимитов.
+ASSISTANT_PHOTO_PROVIDER = env('ASSISTANT_PHOTO_PROVIDER', 'stub' if DEBUG else 'disabled')
+ASSISTANT_PHOTO_MAX_AGE_SECONDS = int(env('ASSISTANT_PHOTO_MAX_AGE_SECONDS', '900' if DEBUG else '0'))
+ASSISTANT_PHOTO_HOURLY_LIMIT = int(env('ASSISTANT_PHOTO_HOURLY_LIMIT', '5' if DEBUG else '0'))
+ASSISTANT_PHOTO_DAILY_BUDGET = int(env('ASSISTANT_PHOTO_DAILY_BUDGET', '100' if DEBUG else '0'))

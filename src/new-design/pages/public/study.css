@@ -1,0 +1,23 @@
+.tr .p-study-block,
+.tr .p-study-links {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tr .p-study-links {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+.tr .p-study-links .btn,
+.tr .p-study-block .btn {
+  height: auto;
+  min-height: 48px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.4;
+}
+.tr .p-study-text {
+  margin: 0;
+  line-height: 1.65;
+  white-space: pre-line;
+}

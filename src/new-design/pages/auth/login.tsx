@@ -48,7 +48,7 @@ export default function LoginPage() {
           <TextField label="Почта" type="email" name="email" autoComplete="username" inputMode="email" placeholder="name@mail.ru" value={email} onChange={(e) => { setEmail(e.target.value); setErrors((c) => ({ ...c, email: undefined })); }} error={errors.email} />
           <PasswordField label="Пароль" name="password" autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); setErrors((c) => ({ ...c, password: undefined })); }} error={errors.password} labelAction={<Link className="acc sm" to="/reset-password">Забыли пароль?</Link>} />
           <FormError error={login.error ?? yandex.error} />
-          <Button type="submit" size="lg" block loading={login.pending}>Войти</Button>
+          <Button className="trk-contact-action" type="submit" size="lg" block loading={login.pending}>Войти</Button>
         </form>
         <Divider>или</Divider>
         <Button variant="line" size="lg" block icon="user" loading={yandex.pending} onClick={async () => finish(await yandex.run())}>Войти через Яндекс ID</Button>

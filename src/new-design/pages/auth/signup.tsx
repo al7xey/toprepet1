@@ -70,7 +70,7 @@ export default function SignupPage() {
             {errors.agree && <span className="trk-error">{errors.agree}</span>}
           </div>
           <FormError error={signup.error} />
-          <Button type="submit" size="lg" block loading={signup.pending}>Создать аккаунт</Button>
+          <Button className="trk-contact-action" type="submit" size="lg" block loading={signup.pending}>Создать аккаунт</Button>
         </form>
         <p className="muted trk-auth-foot">Уже есть аккаунт? <Link className="acc" to="/login">Войти</Link></p>
       </AuthCard>

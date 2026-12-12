@@ -1,8 +1,7 @@
-import json
 import re
 from datetime import timedelta
+from uuid import UUID, uuid4
 
-from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.response import Response
@@ -14,10 +13,10 @@ from core.views import APIView
 from requests_board.models import StudyRequest
 from requests_board.views import MAX_OPEN, request_json
 from services.contacts import CONTACTS_MESSAGE, has_contacts
-from tutors.models import Tutor
+from tutors.placement import visible_tutors
 from tutors.serializers import tutor_json
 
-from . import llm, rules
+from . import llm, photos, rules
 from .models import AssistantMessage, AssistantThread
 
 HOURLY_LIMIT = 40
@@ -28,12 +27,10 @@ HELP_SYSTEM = ('Ты Ai-репет, добрый и терпеливый реп�
                'Если просят готовый ответ на контрольную или экзамен, объясни метод и разбери пример, но не пиши работу за ученика целиком. Пиши по-русски, ясно и коротко, без эмодзи. '
                'Не используй LaTeX и разметку Markdown: формулы пиши обычным текстом, например x^2 - 5x + 6 = 0. Если ученику нужен живой репетитор, предложи написать «подбери репетитора».')
 UNAVAILABLE = 'Сейчас не получается связаться с нейросетью. Попробуйте написать чуть позже.'
-SYSTEM = ('Ты Ai-репет, помощник сервиса TopRepet, который подбирает репетиторов. Пиши по-русски, дружелюбно и коротко, не больше четырёх предложений, без эмодзи и без списков. '
-          'Не выдумывай репетиторов, цены, результаты и обещания: используй только данные из блока «Данные». Не обещай рост знаний или баллов. Не утверждай, что расписание репетитора подходит ученику: оно не проверялось. Не проси телефон, почту и ссылки.')
 
 
 def _tutors_by_id(ids):
-    return {t.id: t for t in Tutor.objects.filter(id__in=ids, status='published')}
+    return {t.id: t for t in visible_tutors().filter(id__in=ids)}
 
 
 def message_json(m: AssistantMessage, cache: dict | None = None) -> dict:
@@ -83,10 +80,11 @@ class ThreadsView(APIView):
 
 
 def self_detail(thread: AssistantThread) -> dict:
+    pending = thread.photos.filter(ready_at__isnull=False).values_list('id', flat=True).first()
     messages = list(thread.messages.all())
     ids = [x['tutorId'] for m in messages for x in (m.payload or {}).get('matches', [])]
     cache = _tutors_by_id(ids)
-    return {'thread': thread_json(thread), 'messages': [message_json(m, cache) for m in messages]}
+    return {'thread': thread_json(thread), 'messages': [message_json(m, cache) for m in messages], 'pendingPhotoId': pending}
 
 
 class ThreadView(APIView):
@@ -136,20 +134,13 @@ def plain(text: str) -> str:
 
 
 def _history(thread, limit=6):
-    rows = list(thread.messages.order_by('-created_at')[:limit])[::-1]
-    return [{'role': m.role, 'content': m.text} for m in rows]
+    # Only study messages can go to the model. Old mixed history may contain tutor data.
+    rows = list(thread.messages.filter(payload__study=True).order_by('-created_at')[:limit])[::-1]
+    return [{'role': m.role, 'content': redact_email(m.text)} for m in rows]
 
 
-def _model_reply(state, question, matches, tutors, history) -> str:
-    if question:
-        facts = {'уточнено': {k: state[k] for k in ('subjects', 'goal', 'level', 'difficulty', 'schedule', 'budgetMax') if state.get(k)}, 'следующий вопрос': rules.QUESTIONS[question]}
-        task = 'Коротко подтверди, что понял, и задай ровно один следующий вопрос из блока «Данные», своими словами.'
-    else:
-        facts = {'уточнено': {k: state[k] for k in ('subjects', 'goal', 'level', 'difficulty', 'schedule', 'budgetMax') if state.get(k)},
-                 'подобранные анкеты': [{'имя': tutors[m['tutorId']].name, 'почему': m['reasons']} for m in matches] or 'подходящих анкет нет'}
-        task = 'Кратко объясни выбор анкет (или скажи, что подходящих нет, и предложи оформить заявку). Назови имена только из блока «Данные».'
-    return llm.complete([{'role': 'system', 'content': SYSTEM}, *history[:-1],
-                         {'role': 'user', 'content': f'{task}\nДанные: {json.dumps(facts, ensure_ascii=False)}\nПоследнее сообщение ученика: {history[-1]["content"]}'}], max_tokens=350)
+def redact_email(value):
+    return re.sub(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+', '[почта скрыта]', value)
 
 
 class MessagesView(APIView):
@@ -164,9 +155,10 @@ class MessagesView(APIView):
         since = timezone.now() - timedelta(hours=1)
         if AssistantMessage.objects.filter(thread__user=user, role='user', created_at__gte=since).count() >= HOURLY_LIMIT:
             raise ApiError('Слишком много сообщений помощнику за час. Попробуйте чуть позже.', 429, 'throttled')
-        user_message = AssistantMessage.objects.create(thread=thread, role='user', text=text)
         state = dict(thread.state or {})
-        if not state.get('searching') and not SEARCH.search(text):
+        study = not state.get('searching') and not SEARCH.search(text)
+        user_message = AssistantMessage.objects.create(thread=thread, role='user', text=text, payload={'study': study})
+        if study:
             return self._help(thread, user_message, state)
         state['searching'] = True
         found = rules.extract(text, state.get('awaiting'))
@@ -178,19 +170,11 @@ class MessagesView(APIView):
         if question:
             state['awaiting'] = question
             state['asked'] = [*dict.fromkeys([*state.get('asked', []), question])]
-        matches = [] if question else rules.match(state, Tutor.objects.filter(status='published'))
+        matches = [] if question else rules.match(state, visible_tutors())
         tutors = _tutors_by_id([m['tutorId'] for m in matches])
         names = {k: v.name for k, v in tutors.items()}
-        source = 'rules'
-        try:
-            reply = _model_reply(state, question, matches, tutors, _history(thread) + [{'role': 'user', 'content': text}]) if llm.configured() else None
-            if reply:
-                source = 'gigachat'
-        except llm.LlmUnavailable:
-            reply = None
-        if not reply:
-            reply = rules.rule_reply(state, matches, names, question)
-        payload = {'source': source}
+        reply = rules.rule_reply(state, matches, names, question)
+        payload = {'source': 'rules'}
         if not question:
             state['searching'] = False
             payload['matches'] = matches
@@ -209,65 +193,42 @@ class MessagesView(APIView):
             reply, source = plain(llm.complete([{'role': 'system', 'content': HELP_SYSTEM}, *_history(thread, 10)], max_tokens=800, temperature=0.5)), 'gigachat'
         except llm.LlmUnavailable:
             reply, source = UNAVAILABLE, 'rules'
-        assistant = AssistantMessage.objects.create(thread=thread, role='assistant', text=reply, payload={'source': source})
+        assistant = AssistantMessage.objects.create(thread=thread, role='assistant', text=reply, payload={'source': source, 'study': True})
         if thread.title == 'Новый подбор':
             thread.title = user_message.text[:60]
         thread.save()
         return Response({'messages': [message_json(user_message), message_json(assistant)], 'thread': thread_json(thread, assistant)})
 
 
-MAX_PHOTO = 8 * 1024 * 1024
-
-
-def prepare_photo(upload) -> bytes:
-    """Проверяет, что это настоящая картинка, уменьшает её и отдаёт как JPEG."""
-    from io import BytesIO
-    from PIL import Image, UnidentifiedImageError
-    if upload.size > MAX_PHOTO:
-        raise ApiError('Фото слишком большое: до 8 МБ')
-    try:
-        image = Image.open(upload)
-        image.verify()
-        upload.seek(0)
-        image = Image.open(upload).convert('RGB')
-    except (UnidentifiedImageError, OSError, ValueError):
-        raise ApiError('Это не похоже на фото. Пришлите JPG, PNG или WEBP')
-    image.thumbnail((1600, 1600))
-    out = BytesIO()
-    image.save(out, 'JPEG', quality=85)
-    return out.getvalue()
-
-
 class PhotoView(APIView):
-    """Фото задания: Ai-репет читает его и объясняет решение. Само фото на сервере не хранится."""
-
     def post(self, request, thread_id):
-        user = student_user(request)
-        thread = own_thread(user, thread_id)
+        thread = own_thread(student_user(request), thread_id)
         upload = request.FILES.get('file')
         if upload is None:
             raise ApiError('Выберите фото')
-        caption = str(request.data.get('text', '')).strip()[:500]
-        since = timezone.now() - timedelta(hours=1)
-        if AssistantMessage.objects.filter(thread__user=user, role='user', created_at__gte=since).count() >= HOURLY_LIMIT:
-            raise ApiError('Слишком много сообщений за час. Попробуйте чуть позже.', 429, 'throttled')
-        data = prepare_photo(upload)
-        label = f'Фото задания. {caption}' if caption else 'Фото задания'
-        user_message = AssistantMessage.objects.create(thread=thread, role='user', text=label, payload={'photo': True})
         try:
-            file_id = llm.upload_image(data)
-            history = [m for m in _history(thread, 8)[:-1]]
-            ask = caption or 'Прочитай задание на фото и помоги его решить: объясни ход решения по шагам.'
-            reply = plain(llm.complete([{'role': 'system', 'content': HELP_SYSTEM}, *history, {'role': 'user', 'content': ask, 'attachments': [file_id]}],
-                                       max_tokens=900, temperature=0.4, model=settings.GIGACHAT_VISION_MODEL))
-            source = 'gigachat'
-        except llm.LlmUnavailable:
-            reply, source = 'Сейчас не получается разобрать фото. Попробуйте ещё раз чуть позже или напишите задание текстом.', 'rules'
-        assistant = AssistantMessage.objects.create(thread=thread, role='assistant', text=reply, payload={'source': source})
-        if thread.title == 'Новый подбор':
-            thread.title = 'Фото задания'
-        thread.save()
-        return Response({'messages': [message_json(user_message), message_json(assistant)], 'thread': thread_json(thread, assistant)})
+            request_id = UUID(request.headers['Idempotency-Key']) if 'Idempotency-Key' in request.headers else uuid4()
+        except ValueError as error:
+            raise ApiError('Неверный идентификатор отправки') from error
+        caption = str(request.data.get('text', '')).strip()
+        if len(caption) > 500:
+            raise ApiError('Подпись к фото: до 500 символов')
+        if has_contacts(caption):
+            raise ApiError('Уберите контакты из подписи к фото')
+        job = photos.enqueue(thread, upload, caption, request_id)
+        return Response({'id': job.pk}, status=202)
+
+
+class PhotoStatusView(APIView):
+    def get(self, request, thread_id, job_id):
+        thread = own_thread(student_user(request), thread_id)
+        job = thread.photos.select_related('question', 'answer').filter(pk=job_id).first()
+        if job is None:
+            raise not_found('Задание не найдено')
+        data = {'id': job.pk, 'status': job.status}
+        if job.answer_id:
+            data['messages'] = [message_json(job.question), message_json(job.answer)]
+        return Response(data)
 
 
 class ThreadRequestView(APIView):
@@ -309,6 +270,7 @@ class LessonPlanView(APIView):
         subject = str(request.data.get('subject', '')).strip()[:80]
         topic = str(request.data.get('topic', '')).strip()[:300]
         note = str(request.data.get('studentNote', '')).strip()[:600]
+        subject, topic, note = map(redact_email, (subject, topic, note))
         if not subject or not topic:
             raise ApiError('Укажите предмет и тему занятия')
         minutes = request.data.get('minutes')

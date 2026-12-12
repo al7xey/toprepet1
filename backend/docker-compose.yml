@@ -1,4 +1,15 @@
-# Локальный запуск «как в проде»: Postgres + Django. Не проверялся в среде разработки без Docker-демона, смотрите docs/backend.md.
+# Локальный запуск с PostgreSQL и заглушкой разбора фото. Сначала миграции: docs/backend.md.
+x-django-env: &django-env
+  DATABASE_URL: postgres://toprepet:toprepet@db:5432/toprepet
+  DEBUG: "1"
+x-photo-env: &photo-env
+  <<: *django-env
+  ALLOWED_ORIGINS: http://localhost:5173
+  SITE_URL: http://localhost:5173
+  PRIVATE_MEDIA_ROOT: /app/private-media
+  ASSISTANT_PHOTO_PROVIDER: stub
+  GIGACHAT_AUTH_KEY: ""
+x-private-media: &private-media private-media:/app/private-media
 services:
   db:
     image: postgres:16
@@ -17,24 +28,27 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    environment:
-      DATABASE_URL: postgres://toprepet:toprepet@db:5432/toprepet
-      DEBUG: "1"
-      ALLOWED_ORIGINS: http://localhost:5173
-      SITE_URL: http://localhost:5173
+    environment: *photo-env
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
       - media:/app/media
-      - private-media:/app/private-media
+      - *private-media
   jobs:
     build: .
     depends_on:
       - api
     command: ["sh", "-c", "while true; do python manage.py run_jobs; sleep 60; done"]
-    environment:
-      DATABASE_URL: postgres://toprepet:toprepet@db:5432/toprepet
-      DEBUG: "1"
+    environment: *django-env
+  photo-worker:
+    build: .
+    depends_on:
+      - api
+    command: ["python", "manage.py", "process_photos"]
+    environment: *photo-env
+    volumes:
+      - *private-media
+    restart: unless-stopped
 volumes:
   dbdata:
   media:

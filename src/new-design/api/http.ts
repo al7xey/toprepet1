@@ -1,3 +1,4 @@
+import { contactEntry, rememberEntry } from '../lib/contact-entry';
 import { optimizeImage } from '../lib/images';
 import { ApiError, type Api } from './contract';
 
@@ -33,7 +34,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     login: (email, password) => post('/auth/login', { email, password }),
     loginWithYandex: () => post('/auth/yandex'),
     signup: (input) => post('/auth/signup', input),
-    logout: () => post('/auth/logout'),
+    logout: async () => { await post('/auth/logout'); rememberEntry(); },
     requestPasswordReset: (email) => post('/auth/password-reset', { email }),
     confirmPasswordReset: (token, password) => post('/auth/password-reset/confirm', { token, password }),
     resendVerification: () => post('/auth/verify/resend'),
@@ -77,6 +78,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     listResponses: (id) => get(`/requests/${id}/responses`),
     listOpenRequests: (subject) => get(`/requests${q({ status: 'open', subject })}`),
     respondToRequest: (id, input) => post(`/requests/${id}/responses`, input),
+    acceptResponse: (id, responseId) => post(`/requests/${id}/responses/${responseId}/accept`),
     listMyResponses: () => get('/me/responses'),
 
     listConversations: () => get('/me/conversations'),
@@ -84,8 +86,15 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     getConversation: (id) => get(`/conversations/${id}`),
     markConversationRead: (id, throughMessageId) => post('/conversations/' + encodeURIComponent(id) + '/read', { throughMessageId }),
     listMessages: (id, page) => get('/conversations/' + encodeURIComponent(id) + '/messages' + q(page ?? {})),
-    sendMessage: (id, text) => post(`/conversations/${id}/messages`, { text }),
-    sendPhoto: async (id, file, caption) => { const form = new FormData(); form.set('file', await optimizeImage(file)); if (caption) form.set('text', caption); return post(`/conversations/${id}/messages`, form); },
+    sendMessage: (id, text) => post(`/conversations/${id}/messages`, { text, entrySource: contactEntry() }),
+    sendPhoto: async (id, file, caption) => {
+      const form = new FormData();
+      form.set('file', await optimizeImage(file));
+      if (caption) form.set('text', caption);
+      const source = contactEntry();
+      if (source) form.set('entrySource', source);
+      return post(`/conversations/${id}/messages`, form);
+    },
     deleteMessage: (id, messageId) => request('DELETE', `/conversations/${id}/messages/${messageId}`),
     reportConversation: (id, reason, block) => post(`/conversations/${id}/report`, { reason, block }),
 
@@ -93,6 +102,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     listCards: () => get('/me/cards'),
     addCard: (input) => post('/me/cards', input),
     removeCard: (id) => request('DELETE', `/me/cards/${id}`),
+    getPlacement: () => get('/tutor/placement'),
     getFinance: () => get('/tutor/finance'),
     getPayoutSettings: () => get('/tutor/payout'),
     savePayoutSettings: (input) => request('PUT', '/tutor/payout', input),
@@ -143,7 +153,20 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     getAssistantThread: (id) => get(`/assistant/threads/${encodeURIComponent(id)}`),
     deleteAssistantThread: (id) => request('DELETE', `/assistant/threads/${encodeURIComponent(id)}`),
     sendAssistantMessage: (id, text) => post(`/assistant/threads/${encodeURIComponent(id)}/messages`, { text }),
-    sendAssistantPhoto: async (id, file, text) => { const form = new FormData(); form.set('file', await optimizeImage(file)); if (text) form.set('text', text); return post(`/assistant/threads/${encodeURIComponent(id)}/photo`, form); },
+    sendAssistantPhoto: async (id, file, text, requestId = crypto.randomUUID()) => {
+      const form = new FormData();
+      form.set('file', await optimizeImage(file));
+      if (text) form.set('text', text);
+      const submit = () => request<{ id: string }>('POST', `/assistant/threads/${encodeURIComponent(id)}/photo`, form, { 'Idempotency-Key': requestId });
+      try {
+        return await submit();
+      } catch (error) {
+        // The server may already have the photo even if the response was lost.
+        if (error instanceof ApiError) throw error;
+        return submit();
+      }
+    },
+    getAssistantPhoto: (id, jobId) => get(`/assistant/threads/${encodeURIComponent(id)}/photo/${encodeURIComponent(jobId)}`),
     createRequestFromAssistant: (id) => post(`/assistant/threads/${encodeURIComponent(id)}/request`, { confirm: true }),
     draftLessonPlan: (input) => post('/assistant/lesson-plan', input),
 

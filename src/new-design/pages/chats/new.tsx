@@ -4,7 +4,7 @@ import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { Button, EmptyState, ErrorState } from '../../ui';
 
-/** Открывает диалог с репетитором из анкеты или отклика (создаёт, если его ещё нет). */
+/** Открывает диалог с репетитором из анкеты (создаёт, если его ещё нет). */
 export default function NewChatPage() {
   const [params] = useSearchParams();
   const tutor = params.get('tutor') ?? '';

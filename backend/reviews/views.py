@@ -4,7 +4,7 @@ from core.views import APIView, PublicAPIView
 from core.errors import not_found
 from core.perm import require_role, require_user
 from core.utils import iso
-from tutors.models import Tutor
+from tutors.placement import visible_tutors
 
 from . import services
 from .models import Review
@@ -17,7 +17,7 @@ def review_json(r) -> dict:
 
 class TutorReviewsView(PublicAPIView):
     def get(self, request, tutor_id):
-        if not Tutor.objects.filter(id=tutor_id, status='published').exists():
+        if not visible_tutors().filter(id=tutor_id).exists():
             raise not_found('Анкета не найдена')
         return Response([review_json(r) for r in Review.objects.filter(tutor_id=tutor_id, status='published')])
 

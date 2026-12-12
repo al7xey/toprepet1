@@ -69,3 +69,20 @@
   .tr.tr .trh-hero-btns { max-width: none; gap: 12px; }
   .tr.tr .trh-intro > ol { gap: 24px; }
 }
+
+/* Equal entry points stay above the photo on small screens. */
+.tr .trh-hero-btns.p-home-paths {
+  --action-font: 700 19px/1.2 'Manrope Variable', Arial, sans-serif;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  order: 1;
+}
+.tr .p-home-paths .p-home-request-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

@@ -1,6 +1,6 @@
 import type { Api } from './contract';
 import { createHttpApi } from './http';
-import { createMockApi } from './mock';
+import { createMockApi, staticTutors as demoTutors } from './mock';
 
 const base = import.meta.env.VITE_API_URL as string | undefined;
 const demo = import.meta.env.DEV || import.meta.env.MODE === 'demo' || import.meta.env.VITE_API_MODE === 'demo';
@@ -12,4 +12,6 @@ export const api: Api = base ? createHttpApi(base.replace(/\/$/, '')) : createMo
 export { ApiError } from './contract';
 export type { Api } from './contract';
 export * from './types';
-export { staticTutors, studentPriceOf } from './mock';
+// The seed snapshot is never authoritative for HTTP: placement may already have expired.
+export const staticTutors = () => base ? [] : demoTutors();
+export { studentPriceOf } from './mock';

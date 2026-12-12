@@ -23,6 +23,7 @@ def tutor_json(t) -> dict:
 def profile_json(t) -> dict:
     return {
         'name': t.name, 'headline': t.headline, 'about': t.intro, 'approach': t.approach, 'subjects': t.subjects, 'levels': t.levels,
+        'studyTopicKeys': t.study_topic_keys,
         'experience': t.experience, 'education': t.achievements, 'price': t.price, 'introMinutes': t.intro_minutes,
         'durations': t.durations or [60], 'photo': t.photo or None, 'status': t.status, 'slug': t.id, 'moderationNote': t.moderation_note or None,
     }
@@ -85,6 +86,10 @@ class ProfilePatchIn(serializers.Serializer):
     about = serializers.CharField(max_length=4000, allow_blank=True, required=False)
     approach = serializers.CharField(max_length=4000, allow_blank=True, required=False)
     subjects = serializers.ListField(child=serializers.CharField(max_length=80), max_length=12, required=False)
+    studyTopicKeys = serializers.ListField(
+        child=serializers.RegexField(r"\A[-a-zA-Z0-9_]{1,50}/[-a-zA-Z0-9_]{1,50}\Z", trim_whitespace=False),
+        max_length=20, required=False,
+    )
     levels = serializers.ListField(child=serializers.CharField(max_length=80), max_length=12, required=False)
     experience = serializers.CharField(max_length=200, allow_blank=True, required=False)
     education = AchievementIn(many=True, required=False)

@@ -18,6 +18,11 @@ class Conversation(models.Model):
     student_read_at = models.DateTimeField(null=True, blank=True)
     tutor_read_at = models.DateTimeField(null=True, blank=True)
 
+    # Only explicit student sends and subsequent tutor replies, never opens or system cards.
+    entry_source = models.CharField(max_length=7, blank=True)
+    first_sent_at = models.DateTimeField(null=True, blank=True)
+    first_reply_at = models.DateTimeField(null=True, blank=True)
+
     class Meta:
         unique_together = [('tutor', 'student')]
         ordering = ['-updated_at']

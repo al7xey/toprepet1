@@ -7,7 +7,7 @@ import { AppLayout } from '../../layout/layouts';
 import { Button, ConfirmDialog, EmptyState, FormError, LoadingList, Note, PageHeader, QueryView, Section, useToast } from '../../ui';
 import { RequestCard, ResponseCard } from './parts';
 
-/** Заявка и отклики репетиторов: выбрать и записаться прямо отсюда. */
+/** Ученик сам решает, с кем из откликнувшихся начать общение. */
 export default function RequestDetailPage() {
   const { id = '' } = useParams();
   const request = useQuery(`request-${id}`, () => api.getRequest(id));
@@ -39,14 +39,12 @@ function Detail({ request, responses, onChange }: { request: StudyRequest; respo
         <QueryView
           query={responses}
           loading={<LoadingList rows={2} height={180} />}
-          empty={(list) => (list.length ? null : <EmptyState icon="inbox" title="Откликов пока нет" text="Репетиторы увидят заявку и напишут. Обычно первые отклики приходят в течение дня." />)}
+          empty={(list) => (list.length ? null : <EmptyState icon="inbox" title="Откликов пока нет" text="Здесь появятся предложения репетиторов. Вы сами решите, кому написать." />)}
         >
           {(list) => (
             <div className="trk-list">
               {list.map((r) => (
-                <ResponseCard key={r.id} response={r} bookable={open}
-                  bookHref={(start) => `/book/${r.tutorId}?kind=regular&start=${encodeURIComponent(start)}&request=${request.id}`}
-                  chatHref={`/me/chats/new?tutor=${r.tutorId}`} />
+                <ResponseCard key={r.id} response={r} open={open} />
               ))}
             </div>
           )}

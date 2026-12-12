@@ -61,7 +61,7 @@ _provider: PaymentProvider | None = None
 
 
 def get_provider() -> PaymentProvider:
-    if settings.PAYMENT_PROVIDER == 'fake' and not (settings.DEBUG or settings.TESTING):
+    if not settings.TESTING or settings.DIRECT_LESSON_PAYMENTS:
         raise ApiError('Демонстрационная оплата отключена на рабочем сервере', 503, 'payments_unavailable')
     global _provider
     if _provider is None:

@@ -1,6 +1,20 @@
 from django.utils import timezone
 
+from core.errors import not_found
+from tutors.placement import visible_tutors
+
 from .models import Conversation, Message
+
+
+def open_student_conversation(student, tutor_id: str) -> Conversation:
+    """И из анкеты, и из отклика: старый чат сохраняется, для нового нужна доступная анкета."""
+    existing = Conversation.objects.select_related('tutor', 'student').filter(tutor_id=tutor_id, student=student).first()
+    if existing:
+        return existing
+    tutor = visible_tutors().filter(id=tutor_id).first()
+    if tutor is None:
+        raise not_found('Анкета не найдена')
+    return get_or_create_conversation(tutor, student)
 
 
 def get_or_create_conversation(tutor, student) -> Conversation:
@@ -19,7 +33,7 @@ def system_message(tutor, student, text: str):
 
 
 def direct_message(tutor, student, author, text: str, card: dict | None = None):
-    """Обычное сообщение от участника диалога: отклик на заявку и запись по отклику."""
+    """Обычное сообщение от участника диалога при записи по отклику."""
     from django.db.models import F
     conversation = get_or_create_conversation(tutor, student)
     message = Message.objects.create(conversation=conversation, author=author, kind='text', text=text, card=card)

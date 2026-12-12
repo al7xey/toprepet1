@@ -12,7 +12,7 @@ from core.views import APIView, PublicAPIView
 from lessons.models import Lesson
 from notifications.service import notify
 from services.contacts import CONTACTS_MESSAGE, has_contacts
-from tutors.models import Tutor
+from tutors.placement import can_receive_new_contacts, visible_tutors
 from tutors.serializers import tutor_json
 
 from .models import HistoryShare, LessonRecord, ReadyStatus, TutorMaterial
@@ -201,7 +201,7 @@ class HistorySharesView(APIView):
     @transaction.atomic
     def post(self, request):
         user = require_role(request, 'student')
-        tutor = Tutor.objects.filter(id=request.data.get('tutorId'), status='published').first()
+        tutor = visible_tutors().filter(id=request.data.get('tutorId')).first()
         ids = request.data.get('recordIds')
         if tutor is None:
             raise not_found('Репетитор не найден')
@@ -253,8 +253,8 @@ class ReadyView(APIView):
 
     def post(self, request):
         tutor = my_tutor(request)
-        if tutor.status != 'published':
-            raise ApiError('Анкета ещё не опубликована')
+        if not can_receive_new_contacts(tutor):
+            raise ApiError('Для показа нужна опубликованная анкета')
         minutes = request.data.get('minutes')
         if minutes not in READY_MINUTES or isinstance(minutes, bool):
             raise ApiError('Выберите срок: 30, 60 или 120 минут')
@@ -269,7 +269,7 @@ class ReadyView(APIView):
 class ReadyTutorsView(PublicAPIView):
     def get(self, request):
         now = timezone.now()
-        rows = ReadyStatus.objects.filter(until__gt=now, tutor__status='published').select_related('tutor').order_by('until')
+        rows = ReadyStatus.objects.filter(until__gt=now, tutor__in=visible_tutors(at=now)).select_related('tutor').order_by('until')
         return Response([{'tutor': tutor_json(r.tutor), 'until': iso(r.until)} for r in rows[:50]])
 
 
@@ -303,7 +303,7 @@ class MyMaterialView(APIView):
 
 class TutorMaterialsView(PublicAPIView):
     def get(self, request, tutor_id):
-        tutor = Tutor.objects.filter(id=tutor_id, status='published').first()
+        tutor = visible_tutors().filter(id=tutor_id).first()
         if tutor is None:
             raise not_found('Анкета не найдена')
         return Response([material_json(m) for m in tutor.materials.all()])

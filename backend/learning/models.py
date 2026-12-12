@@ -50,3 +50,40 @@ class TutorMaterial(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+
+
+class StudyTopic(models.Model):
+    """Проверенный разбор: адрес не зависит от заголовка или срока размещения."""
+    material = models.OneToOneField(TutorMaterial, on_delete=models.CASCADE, related_name='study_topic')
+    subject_key = models.SlugField()
+    slug = models.SlugField()
+    author_credit = models.CharField(max_length=120)
+    reviewed_by = models.CharField(max_length=120)
+    quiz = models.JSONField()
+    published = models.BooleanField(default=False)
+    demo = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['material__subject', 'material__title', 'pk']
+        constraints = [
+            models.UniqueConstraint(fields=('subject_key', 'slug'), name='study_topic_address'),
+        ]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        from .quiz import validate_quiz
+
+        validate_quiz(self.quiz)
+        if not self.material_id:
+            return
+        material = self.material
+        if not all(s.strip() for s in (material.subject, material.title, material.body, self.author_credit, self.reviewed_by)):
+            raise ValidationError('Нужны предмет, заголовок, разбор, автор и проверяющий.')
+        if material.subject not in material.tutor.subjects:
+            raise ValidationError('Предмет разбора должен быть в анкете автора.')
+        existing = type(self).objects.exclude(pk=self.pk)
+        if (existing.filter(subject_key=self.subject_key).exclude(material__subject=material.subject).exists()
+                or existing.filter(material__subject=material.subject).exclude(subject_key=self.subject_key).exists()):
+            raise ValidationError('Используйте постоянный ключ предмета.')
+        if existing.filter(material__subject=material.subject, material__title=material.title).exists():
+            raise ValidationError('Эта тема уже есть по предмету.')

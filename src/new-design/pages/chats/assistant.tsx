@@ -69,31 +69,58 @@ export function AssistantPanel({ base }: { base: string }) {
   });
   const send = useMutation((value: string) => api.sendAssistantMessage(threadId!, value));
   const photo = useMutation((file: File) => api.sendAssistantPhoto(threadId!, file, text.trim() || undefined));
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [pollError, setPollError] = useState(false);
+  const photoBusy = photo.pending || jobId !== null;
   const fileInput = useRef<HTMLInputElement>(null);
   const load = open.run;
   const loaded = useRef(false);
   useEffect(() => {
     if (loaded.current) return;
     loaded.current = true;
-    void load().then((detail) => { if (detail) { setThreadId(detail.thread.id); setMessages(detail.messages); } });
+    void load().then((detail) => { if (detail) { setThreadId(detail.thread.id); setMessages(detail.messages); setJobId(detail.pendingPhotoId ?? null); } });
   }, [load]);
-  useLayoutEffect(() => { const node = scroller.current; if (node) node.scrollTop = node.scrollHeight; }, [messages.length, send.pending, photo.pending]);
+  useEffect(() => {
+    if (!threadId || !jobId || pollError) return;
+    let active = true;
+    let polls = 0;
+    const poll = async () => {
+      try {
+        const job = await api.getAssistantPhoto(threadId, jobId);
+        if (!active) return;
+        if ('messages' in job) {
+          const ids = new Set(job.messages.map((m) => m.id));
+          setMessages((prev) => [...prev.filter((m) => !m.id.startsWith('local-') && !ids.has(m.id)), ...job.messages]);
+          setJobId(null);
+        } else if (++polls >= 60) {
+          setPollError(true);
+        } else {
+          timer = window.setTimeout(poll, polls < 10 ? 1500 : 4000);
+        }
+      } catch {
+        if (active) setPollError(true);
+      }
+    };
+    let timer = window.setTimeout(poll, 800);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [threadId, jobId, pollError]);
+  useLayoutEffect(() => { const node = scroller.current; if (node) node.scrollTop = node.scrollHeight; }, [messages.length, send.pending, photoBusy, pollError]);
   const submit = async () => {
     const value = text.trim();
-    if (!value || !threadId || send.pending) return;
+    if (!value || !threadId || send.pending || photoBusy) return;
     setText('');
     setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: 'user', text: value, at: new Date().toISOString(), source: null, tutors: [], draft: null }]);
     const result = await send.run(value);
     if (result) setMessages((prev) => [...prev.filter((m) => !m.id.startsWith('local-')), ...result.messages]);
-    else setText(value);
+    else { setMessages((prev) => prev.filter((m) => !m.id.startsWith('local-'))); setText(value); }
   };
   const pick = async (file?: File) => {
-    if (!file || !threadId || photo.pending || send.pending) return;
+    if (!file || !threadId || photoBusy || send.pending) return;
     const caption = text.trim();
     setText('');
     setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: 'user', text: caption ? `Фото задания. ${caption}` : 'Фото задания', at: new Date().toISOString(), source: null, tutors: [], draft: null }]);
     const result = await photo.run(file);
-    if (result) setMessages((prev) => [...prev.filter((m) => !m.id.startsWith('local-')), ...result.messages]);
+    if (result) setJobId(result.id);
     else { setMessages((prev) => prev.filter((m) => !m.id.startsWith('local-'))); setText(caption); }
     if (fileInput.current) fileInput.current.value = '';
   };
@@ -102,23 +129,30 @@ export function AssistantPanel({ base }: { base: string }) {
     <>
       <header className="tg-head as-head">
         <BackLink to={base} className="tg-back">Назад к списку</BackLink>
-        <span className="tg-peer"><span className="tg-head-text"><b>Ai-репет</b><small className="as-online">онлайн</small></span></span>
+        <span className="tg-peer"><span className="tg-head-text"><b>Ai-репет</b><small className="as-online">Помощник по учёбе</small></span></span>
         <AiAvatar />
       </header>
       {open.error && <FormError error={open.error} />}
       <div className="tg-thread as-thread" ref={scroller} aria-live="polite">
         {open.pending && messages.length === 0 && <p className="muted tg-note">Открываем разговор…</p>}
         {messages.map((m) => <Bubble key={m.id} message={m} />)}
-        {(send.pending || photo.pending) && <output className="as-typing">Ai-репет печатает…</output>}
+        {send.pending && <output className="as-typing">Ai-репет печатает…</output>}
+        {photoBusy && !pollError && <output className="as-typing">{photo.pending ? 'Загружаем фото…' : 'Разбираем задание…'}</output>}
+        {pollError && (
+          <div className="tg-note">
+            <FormError error="Ответ пока не удалось получить. Повторно отправлять фото не нужно." />
+            <Button type="button" variant="line" onClick={() => setPollError(false)}>Проверить ещё раз</Button>
+          </div>
+        )}
       </div>
       <form className="tg-compose as-compose" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         {(send.error || photo.error) && <FormError error={send.error ?? photo.error} />}
         <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''}`}>
-          <input ref={fileInput} type="file" accept="image/*" className="trk-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => void pick(e.target.files?.[0])} />
-          <IconButton className="tg-attach" icon="attach" label="Прикрепить фото задания" disabled={!threadId || photo.pending || send.pending} onClick={() => fileInput.current?.click()} />
+          <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="trk-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => void pick(e.target.files?.[0])} />
+          <IconButton className="tg-attach" icon="attach" label="Прикрепить фото задания" disabled={!threadId || photoBusy || send.pending} onClick={() => fileInput.current?.click()} />
           <textarea rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} maxLength={1500}
             aria-label="Сообщение Ai-репету" placeholder="Напишите задание или вопрос" className="tg-input" />
-          <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={!text.trim() || send.pending || !threadId} />
+          <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={!text.trim() || send.pending || photoBusy || !threadId} />
         </div>
       </form>
     </>

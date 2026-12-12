@@ -8,5 +8,6 @@ urlpatterns = [
     path('requests/<str:request_id>', views.RequestDetailView.as_view()),
     path('requests/<str:request_id>/close', views.CloseRequestView.as_view()),
     path('requests/<str:request_id>/responses', views.ResponsesView.as_view()),
+    path('requests/<str:request_id>/responses/<str:response_id>/accept', views.AcceptResponseView.as_view()),
     path('me/responses', views.MyResponsesView.as_view()),
 ]

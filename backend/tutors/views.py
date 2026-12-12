@@ -12,6 +12,7 @@ from core.views import TutorAPIView as APIView, PublicAPIView
 from core.errors import ApiError, not_found
 from core.perm import my_tutor
 from core.utils import parse_iso
+from learning.topics import keys_belonging_to_subjects
 from notifications.service import notify_admins
 from services.contacts import CONTACTS_MESSAGE, has_contacts
 from services.images import save_photo
@@ -20,6 +21,7 @@ from services.slots import slots_for
 from .models import ScheduleException, Tutor, TutorDocument
 from .serializers import (ExceptionIn, ProfilePatchIn, WeekIn, TutorQueryIn, document_json, exception_json, profile_json, slot_json, tutor_json)
 from .services import EMPTY_WEEK
+from .placement import can_receive_new_contacts, start_trial, visible_tutors
 
 
 def norm(value: str) -> str:
@@ -30,7 +32,7 @@ def visible_tutor(request, tutor_id: str) -> Tutor:
     tutor = Tutor.objects.filter(id=tutor_id).first()
     user = getattr(request, 'user', None)
     own = user and user.is_authenticated and (user.role == 'admin' or getattr(user, 'tutor', None) == tutor)
-    if not tutor or (tutor.status != 'published' and not own):
+    if not tutor or (not own and not can_receive_new_contacts(tutor)):
         raise not_found('Анкета не найдена')
     return tutor
 
@@ -44,7 +46,7 @@ class TutorListView(PublicAPIView):
         subjects = q.get('subjects') or ([q['subject']] if q.get('subject') else [])
         price_max, price_min = q.get('priceMax'), q.get('priceMin')
         limit, start = q['limit'], q['cursor']
-        items = Tutor.objects.filter(status='published').annotate(
+        items = visible_tutors().annotate(
             documents_verified=Exists(TutorDocument.objects.filter(tutor_id=OuterRef('pk'), status='approved')),
             student_amount=F('price') if settings.DIRECT_LESSON_PAYMENTS else Cast((Cast('price', output_field=IntegerField()) * 11 + 5) / 10, output_field=IntegerField()),
         )
@@ -94,7 +96,7 @@ class MyProfileView(APIView):
 
     @transaction.atomic
     def patch(self, request):
-        tutor = my_tutor(request)
+        tutor = Tutor.objects.select_for_update().get(pk=my_tutor(request).pk)
         data = ProfilePatchIn(data=request.data)
         data.is_valid(raise_exception=True)
         v = data.validated_data
@@ -109,10 +111,22 @@ class MyProfileView(APIView):
         for key, attr in mapping.items():
             if key in v:
                 setattr(tutor, attr, v[key])
+        old_subjects = set(tutor.subjects)
         if 'subjects' in v:
-            tutor.subjects = [s.strip() for s in v['subjects'] if s.strip()]
-            tutor.help_topics = tutor.subjects
+            tutor.subjects = v['subjects']
+            legacy_titles = [title for title in tutor.help_topics if title not in old_subjects]
+            tutor.help_topics = list(dict.fromkeys([*tutor.subjects, *legacy_titles]))
             tutor.card_subjects = ' / '.join(tutor.subjects)
+        if 'studyTopicKeys' in v:
+            keys = list(dict.fromkeys(v['studyTopicKeys']))
+            allowed = keys_belonging_to_subjects(keys, tutor.subjects, published_only=True)
+            if keys != allowed:
+                raise ApiError('Выберите опубликованные темы по своим предметам')
+            tutor.study_topic_keys = keys
+        elif old_subjects - set(tutor.subjects):
+            tutor.study_topic_keys = keys_belonging_to_subjects(
+                tutor.study_topic_keys, tutor.subjects, published_only=False
+            )
         if 'photo' in v:
             tutor.photo = v['photo'] or ''
             tutor.photo_srcset = ''
@@ -127,18 +141,22 @@ class SubmitProfileView(APIView):
     @transaction.atomic
     def post(self, request):
         tutor = my_tutor(request)
+        tutor = Tutor.objects.select_for_update().get(pk=tutor.pk)
         if not tutor.name.strip() or not tutor.intro.strip() or not tutor.subjects or not tutor.price:
             raise ApiError('Заполните имя, описание, предметы и цену')
         if not any(d.get('intervals') for d in tutor.week or []):
             raise ApiError('Откройте хотя бы одно время для записи в расписании')
         if tutor.status == 'hidden':
             raise ApiError('Анкета скрыта администратором. Обратитесь в поддержку.')
-        if tutor.status != 'published':
+        first_publication = tutor.status != 'published'
+        if first_publication:
             tutor.status = 'published'
             tutor.submitted_at = timezone.now()
             notify_admins('system', 'Новая анкета опубликована', f'{tutor.name} опубликовал анкету', '/admin/profiles')
         tutor.moderation_note = ''
         tutor.save()
+        if first_publication:
+            start_trial(tutor)
         request.user.onboarded = True
         request.user.save(update_fields=['onboarded'])
         return Response(profile_json(tutor))

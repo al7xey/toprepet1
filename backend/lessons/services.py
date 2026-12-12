@@ -76,8 +76,9 @@ def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
             if existing.booking_fingerprint and existing.booking_fingerprint != fingerprint:
                 raise ApiError('Этот ключ записи уже использован для другого запроса', 409, 'idempotency_conflict')
             return existing
-    tutor = Tutor.objects.select_for_update(no_key=True).filter(id=data['tutorId'], status='published').first()
-    if tutor is None:
+    from tutors.placement import can_receive_new_contacts
+    tutor = Tutor.objects.select_for_update(no_key=True).filter(id=data['tutorId']).first()
+    if tutor is None or not can_receive_new_contacts(tutor):
         raise not_found('Анкета не найдена')
     start = data['start'].astimezone(dt_timezone.utc).replace(second=0, microsecond=0)
     if data['subject'] not in tutor.subjects:
@@ -101,7 +102,7 @@ def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
     study_request = None
     if data.get('requestId'):
         study_request = StudyRequest.objects.select_for_update().filter(id=data['requestId'], student=user, status='open', expires_at__gt=timezone.now()).first()
-        response = RequestResponse.objects.filter(request=study_request, tutor=tutor, status='sent').first() if study_request else None
+        response = RequestResponse.objects.filter(request=study_request, tutor=tutor, status__in=('sent', 'accepted')).first() if study_request else None
         if response is None or intro:
             raise ApiError('Отклик больше недоступен. Обновите заявку.', 409, 'response_unavailable')
         price = round_half_up(response.price * duration / 60)
@@ -337,7 +338,12 @@ def resolve_dispute(admin, dispute_id: str, outcome: str) -> Dispute:
     if dispute.status.startswith('resolved'):
         raise ApiError('Спор уже решён')
     lesson = dispute.lesson
-    if outcome == 'refund':
+    if settings.DIRECT_LESSON_PAYMENTS:
+        # Keep the existing wire statuses. A support decision never moves money.
+        dispute.status = 'resolved_refund' if outcome == 'refund' else 'resolved_paid'
+        side = 'ученика' if outcome == 'refund' else 'репетитора'
+        dispute.resolution = f'Решение в пользу {side}. Оплату и возврат согласуйте напрямую.'
+    elif outcome == 'refund':
         dispute.status, dispute.resolution = 'resolved_refund', 'Деньги вернули ученику'
         money.refund(lesson)
     else:

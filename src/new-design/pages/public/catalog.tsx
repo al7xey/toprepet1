@@ -29,7 +29,7 @@ export default function CatalogPage() {
   const error = fresh ? list.error : null;
   // The build snapshot is valid only for the unfiltered catalogue. Never let a
   // quick click on stale results open an unrelated tutor while filters load.
-  const initialUnfiltered = list.key === '' && !filter.query && !filter.subject && !filter.subjects?.length && filter.priceMin == null && filter.priceMax == null && !filter.hasIntro && filter.sort === 'recommended';
+  const initialUnfiltered = items.length > 0 && list.key === '' && !filter.query && !filter.subject && !filter.subjects?.length && filter.priceMin == null && filter.priceMax == null && !filter.hasIntro && filter.sort === 'recommended';
   const visibleItems = fresh || initialUnfiltered ? items : [];
 
   // первая страница при смене фильтров

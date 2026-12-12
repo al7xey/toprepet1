@@ -12,6 +12,7 @@ on:
     branches:
       - design/**
       - main
+      - release/toprepet-first
     paths:
       - backend/**
       - src/new-design/api/**
@@ -132,6 +133,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Validate the local Compose photo worker
+        run: bash backend/scripts/verify-compose.sh
       - name: Build backend image without secrets or uploaded data
         run: docker build -t toprepet-ci backend
       - name: Application runs without root

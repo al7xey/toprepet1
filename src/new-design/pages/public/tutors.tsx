@@ -33,7 +33,7 @@ export default function TutorsLandingPage() {
   const entryLabel = user?.role === 'tutor' ? 'Мой кабинет' : user ? 'Перейти в кабинет' : 'Создать анкету';
   const canReadRequests = user?.role === 'tutor' || user?.role === 'student';
   const first = staticTutors().slice(0, 6);
-  const tutors = useQuery('tutors-landing', () => api.listTutors({ limit: 6 }).then((p) => p.items), first);
+  const tutors = useQuery('tutors-landing', () => api.listTutors({ limit: 6 }).then((p) => p.items), first.length ? first : undefined);
   return (
     <PublicLayout>
       <section className="trh-hero" aria-labelledby="hero-title">

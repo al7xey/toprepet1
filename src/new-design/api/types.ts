@@ -294,6 +294,8 @@ export interface TutorProfileDraft {
   about: string;
   approach: string;
   subjects: string[];
+  /** Темы опубликованных разборов: subjectKey/slug. */
+  studyTopicKeys?: string[];
   levels: string[];
   experience: string;
   education: Achievement[];
@@ -339,7 +341,10 @@ export interface AssistantThread {
   matchedCount: number;
   requestId: Id | null;
 }
-export interface AssistantThreadDetail { thread: AssistantThread; messages: AssistantMessage[] }
+export interface AssistantThreadDetail { thread: AssistantThread; messages: AssistantMessage[]; pendingPhotoId?: Id | null }
+export type AssistantPhoto =
+  | { id: Id; status: 'queued' | 'running' }
+  | { id: Id; status: 'done' | 'failed'; messages: AssistantMessage[] };
 export interface AssistantStatus { ai: boolean; provider: string | null }
 
 /** Учебная история. */
@@ -388,4 +393,15 @@ export interface AdminMetrics {
   requests: { open: number; total: number };
   assistant: { threads: number; userMessages: number; withMatches: number };
   learning: { records: number; tasks: { assigned: number; submitted: number; checked: number; revision: number }; activeShares: number };
+}
+
+/** Launch never exposes a subscription or a checkout. */
+export interface Placement {
+  mode: 'free';
+  visible: boolean;
+  published: boolean;
+  trialEndsAt: null;
+  endsAt: null;
+  mockPriceRub: null;
+  lastOrder: null;
 }

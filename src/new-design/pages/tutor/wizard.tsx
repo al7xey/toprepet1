@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, studentPriceOf, TUTOR_HEADLINE_MAX_LENGTH } from '../../api';
-import { useMutation, useQuery } from '../../api/hooks';
+import { useMutation, useQuery, type Query } from '../../api/hooks';
+import { STUDY_TOPIC_LIMIT, studyApi, studyTopicKey, studyTopicsForSubjects, type TopicSummary } from '../../api/study';
 import type { Achievement, TutorProfileDraft, WeekSchedule } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { rub } from '../../lib/format';
 import { safeNext } from '../../lib/safeNext';
 import { useStep } from '../../lib/use-step';
-import { Button, Card, CardTitle, FilePick, FormError, IconButton, OptionChips, PageHeader, QueryView, SelectField, Status, SubjectPicker, SuccessOverlay, Switch, TextArea, TextField, WeekEditor, WizardProgress, weekIsEmpty, weekProblem, useToast } from '../../ui';
+import { Button, Card, CardTitle, FilePick, FormError, IconButton, Note, OptionChips, PageHeader, QueryView, SelectField, Status, SubjectPicker, SuccessOverlay, Switch, TextArea, TextField, WeekEditor, WizardProgress, weekIsEmpty, weekProblem, useToast } from '../../ui';
 
 const LEVELS = ['Дошкольники', '1–4 класс', '5–9 класс', '10–11 класс', 'Взрослые'];
 const EXPERIENCE = ['Меньше года', '1–3 года', '3–5 лет', '5–10 лет', 'Больше 10 лет'];
@@ -39,6 +40,8 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
   // новый шаг начинается с верха страницы, а не с места, где остался предыдущий
   useEffect(() => { window.scrollTo({ top: 0 }); }, [step]);
   const [draft, setDraft] = useState(initial);
+  const [savedTopicKeys, setSavedTopicKeys] = useState(initial.studyTopicKeys);
+  const topics = useQuery(step === 2 || draft.studyTopicKeys !== savedTopicKeys ? 'tutor-study-topics' : null, () => studyApi.list());
   const [week, setWeek] = useState(initialWeek);
   const [errors, setErrors] = useState<Record<string, string>>({});
   // ошибка поля исчезает, как только его начали исправлять
@@ -46,7 +49,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
     setDraft((d) => ({ ...d, ...value }));
     setErrors((current) => (Object.keys(value).some((key) => current[key]) ? Object.fromEntries(Object.entries(current).filter(([key]) => !(key in value))) : current));
   };
-  const saveProfile = useMutation((value: TutorProfileDraft) => api.saveMyProfile(value));
+  const saveProfile = useMutation((value: Partial<TutorProfileDraft>) => api.saveMyProfile(value));
   const saveWeek = useMutation((value: WeekSchedule) => api.saveWeek(value));
   const publish = useMutation(() => api.submitMyProfile());
   const photo = useMutation((file: File) => api.uploadPhoto(file));
@@ -80,8 +83,21 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
     const found = validate();
     setErrors(found);
     if (Object.keys(found).length) return;
-    const saved = await saveProfile.run(draft);
+    const { studyTopicKeys, ...profile } = draft;
+    const saved = await saveProfile.run(studyTopicKeys === savedTopicKeys
+      ? profile
+      : {
+          ...profile,
+          studyTopicKeys: studyTopicsForSubjects(topics.data ?? [], profile.subjects)
+            .map(studyTopicKey)
+            .filter((key) => studyTopicKeys?.includes(key)),
+        });
     if (!saved) return;
+    // The server can remove topics after the tutor edits their subjects.
+    setSavedTopicKeys(saved.studyTopicKeys);
+    setDraft((current) => current.studyTopicKeys === studyTopicKeys
+      ? { ...current, studyTopicKeys: saved.studyTopicKeys }
+      : current);
     if (step === 4 && !(await saveWeek.run(week))) return;
     setStep(step + 1);
   };
@@ -118,6 +134,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
             <>
               <SubjectPicker value={draft.subjects} onChange={(v) => patch({ subjects: v })} />
               {errors.subjects && <span className="trk-error">{errors.subjects}</span>}
+              <StudyTopicPicker topics={topics} subjects={draft.subjects} value={draft.studyTopicKeys} onChange={(v) => patch({ studyTopicKeys: v })} />
               <OptionChips multiple options={LEVELS} value={draft.levels} onChange={(v) => patch({ levels: v })} label="С кем работаете" />
               {errors.levels && <span className="trk-error">{errors.levels}</span>}
               <SelectField label="Опыт преподавания" value={draft.experience} onChange={(e) => patch({ experience: e.target.value })} options={[{ value: '', label: 'Выберите' }, ...EXPERIENCE]} error={errors.experience} />
@@ -150,6 +167,40 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
         </div>
       </Card>
     </>
+  );
+}
+
+function StudyTopicPicker({ topics, subjects, value, onChange }: { topics: Query<TopicSummary[]>; subjects: string[]; value?: string[]; onChange: (v: string[]) => void }) {
+  if (!subjects.length) return null;
+  if (topics.error) return (
+    <Note tone="info" action={<Button size="s" onClick={topics.reload}>Повторить</Button>}>
+      Не удалось загрузить список тем. Остальные поля можно сохранить.
+    </Note>
+  );
+  const available = studyTopicsForSubjects(topics.data ?? [], subjects);
+  if (!available.length) return null;
+  const options = available.map((topic) => ({
+    value: studyTopicKey(topic),
+    label: topic.title,
+    hint: subjects.length > 1 ? topic.subject : undefined,
+  }));
+  const selected = options.filter((option) => value?.includes(option.value)).map((option) => option.value);
+  const atLimit = selected.length >= STUDY_TOPIC_LIMIT;
+  return (
+    <div className="g12">
+      <OptionChips
+        multiple
+        options={atLimit ? options.filter((option) => selected.includes(option.value)) : options}
+        value={selected}
+        onChange={onChange}
+        label="Темы, с которыми вы помогаете"
+      />
+      <span className="muted sm">
+        {atLimit
+          ? `Выбрано максимум: ${STUDY_TOPIC_LIMIT} тем. Снимите отметку, чтобы выбрать другую.`
+          : 'Необязательно. По выбранным темам ваша анкета может появиться рядом с разборами.'}
+      </span>
+    </div>
   );
 }
 

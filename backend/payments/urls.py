@@ -1,11 +1,20 @@
+from django.conf import settings
 from django.urls import path
 
-from . import views
+from . import views, placement
 
 urlpatterns = [
+    path("tutor/placement", placement.PlacementView.as_view()),
     path('me/payments', views.PaymentsView.as_view()),
     path('me/cards', views.CardsView.as_view()),
     path('me/cards/<str:card_id>', views.CardDetailView.as_view()),
     path('tutor/finance', views.FinanceView.as_view()),
     path('tutor/payout', views.PayoutView.as_view()),
 ]
+
+# The test checkout is not an endpoint of the running site, even under DEBUG.
+if settings.TESTING:
+    urlpatterns += [
+        path("tutor/placement/mock", placement.MockCheckoutView.as_view()),
+        path("tutor/placement/mock/<str:order_id>", placement.MockCheckoutView.as_view()),
+    ]

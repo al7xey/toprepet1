@@ -10,8 +10,8 @@ import { Button, Card, CardTitle, FormError, Note, PageHeader, QueryView, Rows, 
 const STATUS: Record<DisputeStatus, { tone: Tone; text: string }> = {
   open: { tone: 'wait', text: 'Ждём ответ репетитора' },
   tutor_replied: { tone: 'wait', text: 'Поддержка разбирает' },
-  resolved_refund: { tone: 'ok', text: 'Деньги возвращены ученику' },
-  resolved_paid: { tone: 'ok', text: 'Оплата ушла репетитору' },
+  resolved_refund: { tone: 'ok', text: 'В пользу ученика' },
+  resolved_paid: { tone: 'ok', text: 'В пользу репетитора' },
 };
 
 function stepsFor(d: Dispute, role: Role): StepItem[] {
@@ -19,7 +19,7 @@ function stepsFor(d: Dispute, role: Role): StepItem[] {
   return [
     { title: role === 'student' ? 'Вы сообщили о проблеме' : 'Ученик сообщил о проблеме', text: `Обращение создано ${ago(d.createdAt)}.`, state: 'done' },
     { title: 'Репетитор отвечает', text: d.tutorReply ? 'Ответ получен.' : 'Репетитору отправили уведомление.', state: d.tutorReply ? 'done' : 'current' },
-    { title: 'Поддержка принимает решение', text: resolved ? (d.resolution ?? 'Решение принято.') : 'Мы прочитаем обе стороны и вернём деньги ученику или передадим оплату репетитору.', state: resolved ? 'done' : d.tutorReply ? 'current' : 'todo' },
+    { title: 'Поддержка принимает решение', text: resolved ? (d.resolution ?? 'Решение принято.') : 'Поддержка рассмотрит обращение. Оплату и возврат согласуйте напрямую.', state: resolved ? 'done' : d.tutorReply ? 'current' : 'todo' },
   ];
 }
 

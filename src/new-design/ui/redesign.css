@@ -27,6 +27,11 @@
   white-space: normal;
 }
 
+/* White on brand orange is 3.05:1: use large bold type through first contact. */
+.tr .btn.trk-contact-action {
+  --action-font: 700 19px/1.2 'Manrope Variable', Arial, sans-serif;
+}
+
 /* Колокольчик с непрочитанным слегка качается (Bell button). */
 @media (prefers-reduced-motion: no-preference) {
   .tr .trk-iconbtn:has(.trk-badge) .i-bell { transform-origin: 50% 10%; animation: rd-bell 1.4s var(--mo-out) .6s 2; }
@@ -427,6 +432,8 @@
 .tr.tr .tg-compose-row { grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: end; background: #fff; box-shadow: none; border-radius: 28px; padding: 6px; }
 .tr.tr .tg-compose-row .trk-iconbtn.trk-round:not(.trk-addbtn) { width: 40px; min-width: 40px; height: 40px; min-height: 40px; border-radius: 50%; }
 .tr.tr .tg-input { min-height: 40px; padding: 9px 6px; line-height: 22px; border-radius: 0; box-shadow: none; }
+/* WebKit paints the default message hint at #a9a9a9 on white (2.35:1). */
+.tr.tr .tg-input::placeholder { color: #697284; opacity: 1; }
 .tr .tg-send { background: var(--accent) !important; }
 .tr .tg-send .i { --icon-ink: #fff; }
 .tr .tg-send:disabled { background: var(--accent-soft) !important; }

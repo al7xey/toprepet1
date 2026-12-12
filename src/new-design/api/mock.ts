@@ -5,6 +5,7 @@ import { publicAssetPath, publicAssetSrcSet } from '../../shared/lib/public-asse
 import { optimizeImage } from '../lib/images';
 import * as helper from '../lib/assistant-rules';
 import { ApiError, type Api } from './contract';
+import { STUDY_TOPIC_LIMIT, studyTopicKey, studyTopicsForSubjects } from './study';
 import type {
   AdminProfile, AdminMetrics, AssistantMessage, AssistantThread, Card, HistoryShare, LessonRecord, ReadyTutor, SharedStudentHistory, TutorMaterial, LearningSummary, Conversation, Dispute, Id, Lesson, Message, Notification, PaymentRecord, PayoutSettings, Review,
   ScheduleException, StudyRequest, RequestResponse, Tutor, TutorDocument, TutorProfileDraft, User, WeekSchedule,
@@ -46,7 +47,7 @@ const NO_PAYOUT: PayoutSettings = { inn: '', cardLast4: null, selfEmployedConfir
 
 function profileOf(t: Tutor): TutorProfileDraft {
   return {
-    name: t.name, headline: t.headline, about: t.intro, approach: t.approach, subjects: t.subjects, levels: [], experience: t.experience, education: t.achievements,
+    name: t.name, headline: t.headline, about: t.intro, approach: t.approach, subjects: t.subjects, studyTopicKeys: [], levels: [], experience: t.experience, education: t.achievements,
     price: t.price, introMinutes: t.introMinutes, durations: [LESSON_MINUTES], photo: t.photo || null, status: t.status, slug: t.id,
   };
 }
@@ -350,7 +351,7 @@ const systemMessage = (tutorId: Id, studentId: Id, text: string) => {
   s.messages.push({ id: nextId('m'), conversationId: c.id, authorId: null, kind: 'event', text, at: iso(Date.now()) });
   c.lastMessage = text; c.updatedAt = iso(Date.now());
 };
-/** Обычное сообщение от имени участника диалога (отклик на заявку, запись по отклику). Диалог создаётся, если его ещё нет. */
+/** Обычное сообщение от имени участника диалога (запись по отклику). Диалог создаётся, если его ещё нет. */
 const directMessage = (tutorId: Id, studentId: Id, authorId: Id | undefined, text: string, card?: Message['card']) => {
   const s = load();
   let c = s.conversations.find((x) => x.tutorId === tutorId && x.studentId === studentId);
@@ -363,15 +364,26 @@ const directMessage = (tutorId: Id, studentId: Id, authorId: Id | undefined, tex
   c.lastMessage = text; c.updatedAt = iso(Date.now());
   if (authorId && authorId !== studentId) c.unread += 1;
 };
-const CONTACTS_MESSAGE = 'Телефоны, ссылки и мессенджеры в сообщениях запрещены: общайтесь и платите внутри TopRepet, так мы сможем помочь, если что-то пойдёт не так.';
+const CONTACTS_MESSAGE = 'Телефоны, ссылки и мессенджеры в сообщениях запрещены. Обсуждайте занятия в чате TopRepet.';
 /** Мягкая проверка на обмен контактами. Жёсткую проверку делает сервер. */
 const hasContacts = (text: string) => /(?:\+?\d[\s().-]*){10,}/.test(text) || /https?:\/\/|\bt\.me\/|\bwa\.me\/|(?:^|\s)@[a-z0-9_]{3,}|\b[\w.+-]+@[\w-]+\.[a-z]{2,}\b/i.test(text);
-const withExpiry = (r: StudyRequest): StudyRequest => (r.status === 'open' && new Date(r.expiresAt).getTime() < Date.now() ? { ...r, status: 'expired' } : r);
+const withExpiry = (r: StudyRequest): StudyRequest => (r.status === 'open' && new Date(r.expiresAt).getTime() <= Date.now() ? { ...r, status: 'expired' } : r);
 /** Диалог глазами текущего пользователя: репетитор видит имя ученика, ученик — репетитора. */
 const peerView = (c: Conversation): Conversation => {
   const u = me();
   return u.role === 'tutor' ? { ...c, peerName: load().users.find((x) => x.id === c.studentId)?.name ?? 'Ученик', peerPhoto: null, peerRole: 'student' } : c;
 };
+function openStudentConversation(tutorId: Id): Conversation {
+  const u = me(); const s = load();
+  if (u.role !== 'student') throw new ApiError('Нужен аккаунт ученика', 403);
+  const existing = s.conversations.find((x) => x.tutorId === tutorId && x.studentId === u.id);
+  if (existing) return existing;
+  const tutor = s.tutors.find((x) => x.id === tutorId && x.status === 'published');
+  if (!tutor) throw new ApiError('Анкета не найдена', 404);
+  const chat: Conversation = { id: nextId('c'), peerName: tutor.name, peerPhoto: tutor.photo, peerRole: 'tutor', lastMessage: '', updatedAt: iso(Date.now()), unread: 0, tutorId, studentId: u.id };
+  s.conversations.unshift(chat);
+  return chat;
+}
 const myConversation = (id: Id): Conversation => {
   const u = me(); const c = load().conversations.find((x) => x.id === id);
   const mine = c && (u.role === 'student' ? c.studentId === u.id : u.role === 'tutor' ? c.tutorId === u.tutorId : true);
@@ -516,7 +528,7 @@ export function createMockApi(): Api {
           fail('Бесплатное знакомство с этим репетитором уже было');
       }
       const startMs = new Date(input.start).getTime();
-      const response = input.requestId ? s.responses.find((r) => r.requestId === input.requestId && r.tutorId === tutor.id && r.status === 'sent') : undefined;
+      const response = input.requestId ? s.responses.find((r) => r.requestId === input.requestId && r.tutorId === tutor.id && (r.status === 'sent' || r.status === 'accepted')) : undefined;
       if (input.requestId && (!response || !s.requests.some((r) => r.id === input.requestId && r.studentId === u.id && r.status === 'open'))) fail('Отклик больше недоступен', 409);
       const price = input.kind === 'intro' ? 0 : Math.round((response?.price ?? tutor.studentPrice) * input.durationMin / 60);
       const lesson: Lesson = {
@@ -679,13 +691,20 @@ export function createMockApi(): Api {
       if (s.responses.some((x) => x.requestId === requestId && x.tutorId === t.id)) fail('Вы уже откликнулись на эту заявку');
       const resp: RequestResponse = { id: nextId('rr'), requestId, tutorId: t.id, tutorName: t.name, tutorPhoto: t.photo, tutorRating: t.rating, price: studentPriceOf(input.price), message: input.message, slots: input.slots, status: 'sent', createdAt: iso(Date.now()) };
       s.responses.push(resp); (r as StudyRequest).responsesCount += 1;
-      const when = (v: string) => new Date(v).toLocaleString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-      directMessage(t.id, (r as StudyRequest).studentId, tutorUserId(t.id), `Отклик на заявку «${(r as StudyRequest).subject}»`, {
-        title: 'Отклик на заявку',
-        rows: [['Заявка', (r as StudyRequest).subject], ['Цена за урок', `${resp.price.toLocaleString('ru-RU')} ₽`], ...(input.slots.length ? [['Удобное время', input.slots.map(when).join('\n')] as [string, string]] : []), ['Сообщение', input.message.trim()]],
-      });
       notify((r as StudyRequest).studentId, { kind: 'request', title: 'Новый отклик на заявку', text: `Отклик от ${t.name}`, link: `/me/requests/${requestId}` });
       save(); return delay(resp);
+    },
+    async acceptResponse(requestId, responseId) {
+      const u = me(); const s = load();
+      if (u.role !== 'student') throw new ApiError('Нужен аккаунт ученика', 403);
+      const item = s.requests.find((r) => r.id === requestId && r.studentId === u.id);
+      if (!item) throw new ApiError('Заявка не найдена', 404);
+      const reply = s.responses.find((r) => r.requestId === requestId && r.id === responseId);
+      if (!reply) throw new ApiError('Отклик не найден', 404);
+      if (reply.status !== 'accepted' && (reply.status !== 'sent' || withExpiry(item).status !== 'open')) fail('Отклик больше недоступен', 409);
+      const chat = openStudentConversation(reply.tutorId);
+      reply.status = 'accepted';
+      save(); return delay(chat);
     },
     async listMyResponses() {
       const t = myTutor(); const s = load();
@@ -694,10 +713,8 @@ export function createMockApi(): Api {
 
     async listConversations() { const u = me(); return delay(load().conversations.filter((c) => (u.role === 'student' ? c.studentId === u.id : c.tutorId === u.tutorId)).sort((x, y) => y.updatedAt.localeCompare(x.updatedAt)).map(peerView)); },
     async openConversation(tutorId) {
-      const u = me(); const s = load();
-      let c = s.conversations.find((x) => x.tutorId === tutorId && x.studentId === u.id);
-      if (!c) { const t = s.tutors.find((x) => x.id === tutorId && x.status === 'published'); if (!t) fail('Анкета не найдена', 404); c = { id: nextId('c'), peerName: (t as Tutor).name, peerPhoto: (t as Tutor).photo, peerRole: 'tutor', lastMessage: '', updatedAt: iso(Date.now()), unread: 0, tutorId, studentId: u.id }; s.conversations.unshift(c); save(); }
-      return delay(c);
+      const chat = openStudentConversation(tutorId);
+      save(); return delay(chat);
     },
     async getConversation(id) { return delay(peerView(myConversation(id))); },
     async markConversationRead(id, throughMessageId) {
@@ -762,6 +779,11 @@ export function createMockApi(): Api {
       s.cards.push(card); save(); return delay(card, 500);
     },
     async removeCard(id) { const s = load(); s.cards = s.cards.filter((c) => c.id !== id); save(); return delay(undefined); },
+    async getPlacement() {
+      const t = myTutor();
+      const published = t.status === 'published';
+      return delay({ mode: 'free' as const, visible: published, published, trialEndsAt: null, endsAt: null, mockPriceRub: null, lastOrder: null });
+    },
     async getFinance() {
       const t = myTutor(); const ls = load().lessons.filter((l) => l.tutorId === t.id && l.tutorPrice > 0);
       const entries = ls.map((l) => ({ id: l.id, title: `${l.studentName}, ${l.subject}`, amount: l.tutorPrice, status: (l.payment === 'paid_out' ? 'paid' : l.payment === 'hold' ? 'held' : 'pending') as 'paid' | 'held' | 'pending', at: l.start }));
@@ -782,6 +804,16 @@ export function createMockApi(): Api {
     async saveMyProfile(patch) {
       const t = myTutor(); const s = load();
       const p = { ...(s.profiles[t.id] ?? profileOf(t)), ...patch, status: (s.profiles[t.id] ?? profileOf(t)).status, slug: t.id };
+      const requestedTopics = p.studyTopicKeys ?? [];
+      if (requestedTopics.length > STUDY_TOPIC_LIMIT) fail('Можно выбрать до 20 тем');
+      if (requestedTopics.length > 0) {
+        const { examples } = await import('./study-examples');
+        const eligible = new Set(studyTopicsForSubjects(examples, p.subjects).map(studyTopicKey));
+        if (patch.studyTopicKeys?.some((key) => !eligible.has(key))) fail('Выберите опубликованные темы по своим предметам');
+        p.studyTopicKeys = [...new Set(requestedTopics)].filter((key) => eligible.has(key));
+      } else {
+        p.studyTopicKeys = [];
+      }
       s.profiles[t.id] = p;
       Object.assign(t, { name: p.name, headline: p.headline, intro: p.about, approach: p.approach, price: p.price, studentPrice: studentPriceOf(p.price), introMinutes: p.introMinutes, achievements: p.education, experience: p.experience, subjects: p.subjects, cardSubjects: p.subjects.join(' / '), helpTopics: p.subjects, photo: p.photo ?? '', photoSrcSet: undefined });
       save(); return delay(p);
@@ -969,12 +1001,23 @@ export function createMockApi(): Api {
       t.state = state; t.updatedAt = reply.at; t.lastText = reply.text.slice(0, 140); t.matchedCount = new Set(store.messages.filter((m) => m.threadId === id).flatMap((m) => m.matches.map((x) => x.tutorId))).size;
       save(); return delay({ messages: [assistantMessageView(userMessage), assistantMessageView(reply)], thread: threadView(t) }, 500);
     },
-    async sendAssistantPhoto(id, file) {
+    async sendAssistantPhoto(id, file, text, requestId = crypto.randomUUID()) {
       const t = myThread(id); const store = assistantOf(); if (!file.type.startsWith('image/')) fail('Это не похоже на фото. Пришлите JPG, PNG или WEBP');
-      const userMessage = { id: nextId('am'), threadId: id, role: 'user' as const, text: 'Фото задания', at: iso(Date.now()), source: null, draft: null, matches: [] };
+      const jobId = `photo-${requestId}`;
+      if (store.messages.some((m) => m.threadId === id && m.id === jobId)) return delay({ id: jobId });
+      if ((text?.length ?? 0) > 500) fail('Подпись к фото: до 500 символов');
+      if (text && hasContacts(text)) fail('Уберите контакты из подписи к фото');
+      const userMessage = { id: jobId, threadId: id, role: 'user' as const, text: text ? `Фото задания. ${text}` : 'Фото задания', at: iso(Date.now()), source: null, draft: null, matches: [] };
       const offline = { id: nextId('am'), threadId: id, role: 'assistant' as const, text: 'Сейчас не получается разобрать фото. Попробуйте ещё раз чуть позже или напишите задание текстом.', at: iso(Date.now() + 1), source: 'rules' as const, draft: null, matches: [] };
       store.messages.push(userMessage, offline); t.updatedAt = offline.at; t.lastText = offline.text; save();
-      return delay({ messages: [assistantMessageView(userMessage), assistantMessageView(offline)], thread: threadView(t) }, 500);
+      return delay({ id: jobId });
+    },
+    async getAssistantPhoto(id, jobId) {
+      myThread(id);
+      const messages = messagesOf(id);
+      const index = messages.findIndex((m) => m.id === jobId && m.id.startsWith('photo-'));
+      if (index < 0) fail('Задание не найдено', 404);
+      return delay({ id: jobId, status: 'failed' as const, messages: messages.slice(index, index + 2) });
     },
     async createRequestFromAssistant(id) {
       const t = myThread(id); const s = load();
@@ -1003,8 +1046,8 @@ export function createMockApi(): Api {
     async adminResolveDispute(id, outcome) {
       const s = load(); const d = s.disputes.find((x) => x.id === id); if (!d) fail('Спор не найден', 404);
       const dispute = d as Dispute; dispute.status = outcome === 'refund' ? 'resolved_refund' : 'resolved_paid';
-      dispute.resolution = outcome === 'refund' ? 'Деньги вернули ученику' : 'Оплата ушла репетитору';
-      const l = s.lessons.find((x) => x.id === dispute.lessonId); if (l) { l.payment = outcome === 'refund' ? 'refunded' : 'paid_out'; if (outcome === 'refund') chargeOrRefund(l, 'refund'); }
+      dispute.resolution = `Решение в пользу ${outcome === 'refund' ? 'ученика' : 'репетитора'}. Оплату и возврат согласуйте напрямую.`;
+      const l = s.lessons.find((x) => x.id === dispute.lessonId);
       if (l) { note(l.studentId, 'payment', 'Спор решён', dispute.resolution, `/me/disputes/${id}`); note(tutorUserId(l.tutorId), 'payment', 'Спор решён', dispute.resolution, `/tutor/disputes/${id}`); }
       save(); return delay(dispute);
     },

@@ -1,3 +1,6 @@
+import { useEffect } from 'react';
+import { rememberEntry } from '../../lib/contact-entry';
+import { Link } from 'react-router-dom';
 import { api, staticTutors } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
@@ -12,9 +15,10 @@ import './home-visual.css';
 
 export default function HomePage() {
   const { user } = useSession();
+  useEffect(() => rememberEntry(), []);
   const canRequest = !user || user.role === 'student';
   const first = staticTutors().slice(0, 6);
-  const tutors = useQuery('home-tutors', () => api.listTutors({ limit: 6 }).then((p) => p.items), first);
+  const tutors = useQuery('home-tutors', () => api.listTutors({ limit: 6 }).then((p) => p.items), first.length ? first : undefined);
 
   return (
     <PublicLayout>
@@ -24,10 +28,11 @@ export default function HomePage() {
             <span className="trh-ln"><span>Топ репет —</span></span>
             <span className="trh-ln trh-ln2"><span className="trh-shine">топ результат</span></span>
           </h1>
-          <p className="trh-hero-lead">Расскажите о своей задаче и получите предложения от репетиторов. Или выберите преподавателя в каталоге и запишитесь сами.</p>
-          <div className="trh-hero-btns">
-            {canRequest && <Button to="/me/requests/new" size="lg" className="trh-cta">Создать заявку</Button>}
-            <Button to="/teachers" variant={canRequest ? "line" : "primary"} size="lg">Найти репетитора</Button>
+          <p className="trh-hero-lead">Разберите тему на примерах и проверьте себя в коротком тесте. Или выберите репетитора и напишите ему напрямую.</p>
+          <div className="trh-hero-btns p-home-paths">
+            <Button to="/learn" size="lg" onClick={() => rememberEntry('learn')}>Разобраться с заданием</Button>
+            <Button to="/teachers" size="lg" onClick={() => rememberEntry('search')}>Найти репетитора</Button>
+            {canRequest && <Link className="p-home-request-link" to="/me/requests/new">Создать заявку</Link>}
           </div>
         </div>
         <div className="trh-hero-media">
@@ -83,8 +88,7 @@ export default function HomePage() {
             loading="lazy"
           />
           <div className="p-home-trust-copy">
-            <h2 className="h2 trh-h2">Проверяем анкеты репетиторов</h2>
-            <p className="cap">Перед публикацией анкету проверяет модерация.</p>
+            <h2 className="h2 trh-h2">Проверяем документы репетиторов</h2>
             <p className="muted">Если репетитор подтвердил документы, в анкете появляется отметка «Документы проверены». А если по занятию возник вопрос, напишите в поддержку: поможем разобраться.</p>
           </div>
         </div>
@@ -101,7 +105,7 @@ export default function HomePage() {
           loading="lazy"
           decoding="async"
         />
-          <p>Подходящие репетиторы откликнутся на вашу заявку и предложат время и стоимость занятий.</p>
+          <p>Опишите задачу, укажите бюджет и удобное время. Репетиторы смогут откликнуться, а вы выберете, кому написать.</p>
           <Button to="/me/requests/new" size="lg">Создать заявку</Button>
         </Section>
       )}

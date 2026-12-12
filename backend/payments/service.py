@@ -34,7 +34,7 @@ def hold(lesson, card: Card | None):
 
 
 def capture(lesson):
-    if settings.DIRECT_LESSON_PAYMENTS and lesson.payment == 'none':
+    if settings.DIRECT_LESSON_PAYMENTS:
         return
     if lesson.payment == 'captured':
         return
@@ -50,6 +50,8 @@ def capture(lesson):
 
 def release(lesson):
     """Снять заморозку (репетитор отказал или не ответил): деньги ученика не списывались."""
+    if settings.DIRECT_LESSON_PAYMENTS:
+        return
     if lesson.price == 0:
         lesson.payment = 'none'
         return
@@ -62,6 +64,8 @@ def release(lesson):
 
 def refund(lesson):
     """Вернуть уже списанные деньги ученику."""
+    if settings.DIRECT_LESSON_PAYMENTS:
+        return
     if lesson.price == 0:
         lesson.payment = 'none'
         return
@@ -76,6 +80,8 @@ def refund(lesson):
 
 def payout(lesson) -> bool:
     """Выплатить репетитору его часть. Без подтверждённых реквизитов самозанятого выплата ждёт."""
+    if settings.DIRECT_LESSON_PAYMENTS:
+        return False
     payout_settings = getattr(lesson.tutor, 'payout', None)
     if lesson.tutor_price == 0 or lesson.payment != 'captured':
         return False
