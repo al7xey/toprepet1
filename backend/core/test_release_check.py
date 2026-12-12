@@ -79,6 +79,23 @@ def test_accepts_real_db_and_content_without_payment_or_writes(covered_catalog):
     assert all(query['sql'].lstrip().upper().startswith('SELECT ') for query in queries.captured_queries)
 
 
+@pytest.mark.parametrize('defect', ['missing_constraint', 'wrong_kind', 'missing_extension'])
+def test_release_rejects_incomplete_booking_schema(covered_catalog, defect):
+    # PostgreSQL rolls these changes back with the test. Never alter the deployment DB.
+    assert connection.in_atomic_block and connection.settings_dict['NAME'].startswith('test_')
+    with connection.cursor() as cursor:
+        cursor.execute('ALTER TABLE lessons_lesson DROP CONSTRAINT lesson_active_tutor_no_overlap')
+        if defect == 'wrong_kind':
+            cursor.execute('ALTER TABLE lessons_lesson ADD CONSTRAINT lesson_active_tutor_no_overlap CHECK (true)')
+        elif defect == 'missing_extension':
+            cursor.execute('DROP EXTENSION btree_gist')
+    out = StringIO()
+    with pytest.raises(CommandError, match='lesson_active_tutor_no_overlap') as error:
+        call_command('check_release', stdout=out)
+    assert ('btree_gist' in str(error.value)) == (defect == 'missing_extension')
+    assert not out.getvalue()
+
+
 @pytest.mark.parametrize(('setting', 'value', 'error'), [
     ('DEBUG', True, 'Отключите DEBUG'),
     ('ASSISTANT_PHOTO_PROVIDER', 'stub', 'ASSISTANT_PHOTO_PROVIDER=gigachat'),

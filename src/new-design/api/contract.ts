@@ -4,6 +4,8 @@ import type {
   Slot, StudentSummary, StudyRequest, Tutor, TutorDocument, TutorFilter, TutorProfileDraft, TutorSummary, User, WeekSchedule,
 } from './types';
 
+export interface AccountDeletionReceipt { requestId: string; status: 'pending' }
+
 /**
  * Все обращения фронтенда к бэкенду. Сейчас работает мок (api/mock.ts), реальная реализация — api/http.ts.
  * Рядом с методом указан REST-адрес, по которому его ждёт http-клиент.
@@ -27,7 +29,8 @@ export interface Api {
   uploadMyPhoto(file: File): Promise<User>; // POST /me/photo
   changePassword(input: { current: string; password: string }): Promise<void>; // POST /me/password
   exportBasicAccount(password: string): Promise<Record<string, unknown>>; // POST /me/data/export
-  requestAccountDeletion(password: string): Promise<{ requestId: string; status: 'pending' }>; // POST /me/data/delete-request
+  getAccountDeletionRequest(): Promise<AccountDeletionReceipt | null>; // GET /me/data/delete-request
+  requestAccountDeletion(password: string): Promise<AccountDeletionReceipt>; // POST /me/data/delete-request
 
   // Каталог и анкеты
   listTutors(filter: TutorFilter): Promise<Page<Tutor>>; // GET /tutors

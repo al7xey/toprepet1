@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoHorizontalScroll, login, logout } from './helpers';
+import { bookingDayLabel, bookingTimeLabel } from '../src/new-design/lib/format';
+
+test.use({ timezoneId: 'UTC' });
 
 test('каталог → написать без заявки и без слота → репетитор видит сообщение', async ({ page }) => {
   await login(page, 'student');
@@ -51,6 +54,9 @@ test('заявка ученика → отклик репетитора → пр
       }
     });
   }
+  // Replay the CI case: on Saturday only one free slot remains after the two-hour lead time.
+  // Leave the actual Django path on real time so the server validates real availability.
+  if (!api) await page.clock.setFixedTime(new Date('2026-12-12T09:29:00Z'));
   await login(page, student);
   await page.goto('/');
   await page.locator('.p-home-request').getByRole('link', { name: 'Создать заявку' }).click();
@@ -70,6 +76,7 @@ test('заявка ученика → отклик репетитора → пр
   await expect(page.getByRole('heading', { name: 'Ваша заявка', exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/me\/requests\/(?!new)[^/]+$/);
   const requestUrl = page.url();
+  const requestId = new URL(requestUrl).pathname.split('/').pop();
   await expect(page.getByText('Откликов пока нет')).toBeVisible();
   await page.context().clearCookies();
   await logout(page);
@@ -86,22 +93,58 @@ test('заявка ученика → отклик репетитора → пр
   await expect(dialog.getByText('Сократите сообщение до 2000 символов')).toBeVisible();
   await expect(dialog.getByLabel('Сообщение ученику')).toHaveValue(tooLongResponse);
   await dialog.getByLabel('Сообщение ученику').fill(proposal);
-  // несколько окошек подряд: выбранные подсвечиваются все
-  await dialog.locator('.slot:not([disabled])').nth(0).click();
-  await dialog.locator('.slot:not([disabled])').nth(1).click();
+  // Only free slots for the selected date are rendered. Use day tabs, not an
+  // assumption that the first day's remaining availability includes two times.
+  const dayTabs = dialog.getByRole('tablist', { name: 'День' }).getByRole('tab');
+  const slotGroup = dialog.locator('.slots[aria-label]');
+  const availableSlots = slotGroup.locator('button.slot:enabled');
+  await expect(dayTabs.first()).toBeVisible();
+  if (!api) await expect(availableSlots).toHaveCount(1);
+  const numberOfDays = await dayTabs.count();
+  for (let index = 0; index < numberOfDays && (await availableSlots.count()) < 2; index++) {
+    const day = dayTabs.nth(index);
+    if ((await day.getAttribute('aria-selected')) === 'true') continue;
+    await day.click();
+    await expect(day).toHaveAttribute('aria-selected', 'true');
+  }
+  expect(await availableSlots.count(), 'Нужен день с двумя доступными окнами').toBeGreaterThanOrEqual(2);
+  const chosenDay = await slotGroup.getAttribute('aria-label');
+  const chosenTimes = [await availableSlots.nth(0).innerText(), await availableSlots.nth(1).innerText()];
+  expect(new Set(chosenTimes).size).toBe(2);
+  await availableSlots.nth(0).click();
+  await availableSlots.nth(1).click();
   await expect(dialog.locator('.slot.sel')).toHaveCount(2);
-  await dialog.getByRole('button', { name: 'Отправить', exact: true }).click();
+  await expect(slotGroup.getByRole('button', { pressed: true })).toHaveCount(2);
+  // The browser is set to UTC, but each proposal must retain the Moscow date
+  // and time shown when it was selected, not silently convert either role.
+  const offeredTimes = chosenTimes.map((time) => `${chosenDay}, ${time}`);
+  await expect(dialog.locator('.trk-chosen-chip')).toHaveText(offeredTimes);
+  const send = dialog.getByRole('button', { name: 'Отправить', exact: true });
+  let postedSlots: string[] | null = null;
+  if (api) {
+    const [submission] = await Promise.all([
+      page.waitForRequest((req) => req.method() === 'POST' && req.url() === `${api}/requests/${requestId}/responses`),
+      send.click(),
+    ]);
+    postedSlots = submission.postDataJSON().slots;
+    expect(postedSlots).toEqual([expect.any(String), expect.any(String)]);
+    expect(postedSlots?.map(bookingTimeLabel)).toEqual(chosenTimes);
+    expect(postedSlots?.map(bookingDayLabel)).toEqual([chosenDay, chosenDay]);
+  } else {
+    await send.click();
+  }
   await expect(dialog).toBeHidden();
   await page.context().clearCookies();
   await logout(page);
 
   await login(page, student);
   await page.goto(requestUrl);
-  await expect(page.getByText(proposal, { exact: true })).toBeVisible();
+  const responseCard = page.getByRole('article').filter({ has: page.getByText(proposal, { exact: true }) });
+  await expect(responseCard.getByText('Предложенное время (МСК, без брони):')).toBeVisible();
+  for (const time of offeredTimes) await expect(responseCard.getByText(time, { exact: true })).toBeVisible();
   if (api) {
-    const id = new URL(requestUrl).pathname.split('/').pop();
-    expect(await localGet(page, api, `/requests/${id}/responses`)).toEqual([
-      expect.objectContaining({ tutorId, status: 'sent', message: proposal, slots: [expect.any(String), expect.any(String)] }),
+    expect(await localGet(page, api, `/requests/${requestId}/responses`)).toEqual([
+      expect.objectContaining({ tutorId, status: 'sent', message: proposal, slots: postedSlots }),
     ]);
     expect(await localGet(page, api, '/me/conversations')).not.toContainEqual(expect.objectContaining(chatForTutor));
   }
@@ -119,6 +162,7 @@ test('заявка ученика → отклик репетитора → пр
   await expect(page.locator('.tg-thread').getByText(text)).toBeVisible();
   await page.goto(requestUrl);
   await expect(page.getByText('Отклик принят', { exact: true })).toBeVisible();
+  for (const time of offeredTimes) await expect(responseCard.getByRole('link', { name: time, exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Открыть чат' }).click();
   await expect(page.locator('.tg-thread').getByText(text)).toBeVisible({ timeout: 15_000 });
   await expect(page).toHaveURL(chatUrl);

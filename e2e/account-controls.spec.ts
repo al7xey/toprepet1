@@ -31,7 +31,25 @@ for (const role of ['student', 'tutor'] as const) {
     await page.getByLabel('Текущий пароль').fill('demo');
     await page.getByRole('button', { name: 'Запросить удаление аккаунта' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Отправить запрос' }).click();
-    await expect(page.getByText(/Запрос принят. Номер:/)).toBeVisible();
+    const receipt = page.getByText(/Запрос принят\. Номер: (?:DEMO-)?D-/);
+    await expect(receipt).toBeVisible();
+    const recorded = await receipt.textContent();
+    await page.reload();
+    await expect(receipt).toHaveText(recorded!);
+    await expect(page.getByRole('button', { name: 'Запросить удаление аккаунта' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Назад к настройкам' }).click();
+    await page.getByRole('button', { name: 'Выйти', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Выйти', exact: true }).click();
+    await expect(page).toHaveURL(/\/$/);
+    const otherRole = role === 'student' ? 'tutor' : 'student';
+    await login(page, otherRole);
+    await page.goto(otherRole === 'student'
+      ? '/me/account/settings?section=privacy'
+      : '/tutor/account/settings?section=privacy');
+    await expect(page.getByRole('heading', { name: 'Управление данными' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Запросить удаление аккаунта' })).toBeVisible();
+    await expect(receipt).toHaveCount(0);
   });
 }
 

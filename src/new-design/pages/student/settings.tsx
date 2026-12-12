@@ -2,7 +2,7 @@ import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
-import { useMutation } from '../../api/hooks';
+import { useMutation, useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
 import { Avatar, Button, Card, ConfirmDialog, FilePick, FormError, NavigationRow, PageHeader, PasswordField, SelectField, TextField, useToast } from '../../ui';
@@ -70,7 +70,7 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   };
   const exit = useMutation(() => logout());
 
-  if (view === 'privacy') return <DataControls role={role} onBack={() => setView('menu')} />;
+  if (view === 'privacy') return <DataControls key={user?.id} role={role} onBack={() => setView('menu')} />;
   if (view === 'data') {
     return (
       <AppLayout role={role} narrow>
@@ -128,7 +128,9 @@ function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () 
   const toast = useToast();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState(false);
-  const [receipt, setReceipt] = useState('');
+  const receiptQuery = useQuery('account-deletion', () => api.getAccountDeletionRequest());
+  const [submittedReceipt, setSubmittedReceipt] = useState('');
+  const receipt = submittedReceipt || receiptQuery.data?.requestId;
   const download = useMutation((value: string) => api.exportBasicAccount(value));
   const deletion = useMutation((value: string) => api.requestAccountDeletion(value));
   const canSend = !!password && !passwordTooLong(password) && !download.pending && !deletion.pending;
@@ -146,7 +148,7 @@ function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () 
   };
   const submitDeletion = async () => {
     const result = await deletion.run(password);
-    if (result) { setReceipt(result.requestId); setConfirm(false); setPassword(''); }
+    if (result) { setSubmittedReceipt(result.requestId); setConfirm(false); setPassword(''); }
   };
   return (
     <AppLayout role={role} narrow>
@@ -162,8 +164,14 @@ function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () 
           <Button variant="line" disabled={!canSend} loading={download.pending} onClick={() => void exportData()}>Скачать основные данные</Button>
           {role === 'tutor' && <p>Если хотите только приостановить показ, откройте <Link to="/tutor/profile">«Моя анкета»</Link>. Скрытие анкеты не удаляет аккаунт.</p>}
           <p>Можно отправить запрос на удаление аккаунта и получить его номер. Отправка запроса не удаляет аккаунт сразу. Уже подтверждённые занятия нужно провести или отменить.</p>
-          {receipt && <output>Запрос принят. Номер: {receipt}</output>}
-          <Button variant="line" disabled={!canSend} onClick={() => { deletion.reset(); setConfirm(true); }}>Запросить удаление аккаунта</Button>
+          {receipt ? <output>Запрос принят. Номер: {receipt}</output> : <>
+            {receiptQuery.loading && <output className="sm muted">Проверяем, есть ли ранее отправленный запрос…</output>}
+            {receiptQuery.error && <div>
+              <output className="sm muted">Не удалось проверить ранее отправленный запрос.</output>
+              <Button variant="line" onClick={receiptQuery.reload}>Проверить ещё раз</Button>
+            </div>}
+            <Button variant="line" disabled={!canSend || receiptQuery.loading} onClick={() => { deletion.reset(); setConfirm(true); }}>Запросить удаление аккаунта</Button>
+          </>}
         </div>
       </Card>
       <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} onConfirm={() => { void submitDeletion(); }}

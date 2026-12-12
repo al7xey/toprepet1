@@ -54,6 +54,30 @@ def _email_site_origin(value: str) -> str | None:
     return f'https://{host}' + (f':{port}' if port is not None and port != 443 else '')
 
 
+def _check_booking_schema(problems):
+    # After an incomplete restore, django_migrations may still say lessons.0003 ran.
+    # Inspect the relation Django actually resolves, not a namesake in another schema.
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_extension WHERE extname = 'btree_gist'),
+                   EXISTS (
+                       SELECT 1
+                       FROM pg_catalog.pg_constraint c
+                       JOIN pg_catalog.pg_index i ON i.indexrelid = c.conindid
+                       WHERE c.conrelid = pg_catalog.to_regclass('lessons_lesson')
+                         AND c.conname = 'lesson_active_tutor_no_overlap'
+                         AND c.contype = 'x' AND c.convalidated
+                         AND c.condeferrable AND c.condeferred
+                         AND i.indisexclusion AND i.indisvalid AND i.indisready AND i.indislive
+                   )
+        """)
+        has_extension, has_constraint = cursor.fetchone()
+    if not has_extension:
+        problems.append('В PostgreSQL нет расширения btree_gist.')
+    if not has_constraint:
+        problems.append('Проверьте защиту от пересечения занятий: lesson_active_tutor_no_overlap.')
+
+
 class Command(BaseCommand):
     help = 'Проверить настройки и опубликованные данные релиза. Ничего не меняет и не вызывает ИИ.'
 
@@ -99,7 +123,7 @@ class Command(BaseCommand):
 
     @staticmethod
     def check_publication(problems):
-        # The ORM checks also verify that PostgreSQL is reachable and the schema is usable.
+        _check_booking_schema(problems)
         demo_ids = demo_tutor_ids()
         # Deliberately inspect raw publication, not the public query that hides these rows.
         published = Tutor.objects.filter(status='published')

@@ -201,3 +201,47 @@ def test_one_aggregate_event_per_burst_and_no_private_input(local_monitor):
     recovered = local_monitor(lines=['TR_ACCESS 200 2.000 -'], free=10, forbidden=forbidden)
     assert recovered['closed'] == alerts and not recovered['active']
     assert not local_monitor()['closed']
+
+
+@pytest.mark.django_db
+def test_unobserved_minute_does_not_close_or_reopen_api_incidents(local_monitor):
+    for name in ('jobs', 'photo'):
+        ProcessPulse.objects.create(name=name, at=timezone.now())
+    assert local_monitor()['active'] == []  # Quiet startup isn't a failure.
+    errors = ['TR_ACCESS 503 2.150 -'] * 3
+    alerts = ['api_5xx', 'api_delay']
+    assert local_monitor(lines=errors)['open'] == alerts
+    for lines in ([], ['unknown synthetic-secret'], errors):
+        result = local_monitor(lines=lines, forbidden=['synthetic-secret'])
+        assert result['active'] == alerts
+        assert not result['open'] and not result['closed']
+    assert local_monitor(lines=['TR_ACCESS 200 0.1 -'])['closed'] == alerts
+    assert not local_monitor()['closed']
+
+
+@pytest.mark.django_db
+def test_missing_log_and_omitted_probes_do_not_claim_recovery(tmp_path, monkeypatch, settings):
+    settings.PRIVATE_MEDIA_ROOT = tmp_path
+    monkeypatch.setattr(check_operations.shutil, 'disk_usage', lambda _: type('Disk', (), {'free': 75, 'total': 100})())
+    for name in ('jobs', 'photo'):
+        ProcessPulse.objects.create(name=name, at=timezone.now())
+    state = tmp_path / 'alerts.json'
+    window = tmp_path / 'secret-log-path'
+    state.write_text(json.dumps(['api_5xx', 'api_delay', 'homepage', 'health', 'ready']))
+
+    def poll(**kwargs):
+        out = StringIO()
+        call_command('check_operations', state=state, stdout=out, **kwargs)
+        assert window.name not in out.getvalue() + state.read_text()
+        return json.loads(out.getvalue())
+
+    missing = poll(access_window=window)
+    assert missing['open'] == ['access_window'] and not missing['closed']
+    skipped = poll()
+    assert not skipped['open'] and not skipped['closed']
+    window.write_text('TR_ACCESS 200 0.10 -')
+    assert poll(access_window=window)['closed'] == ['access_window', 'api_5xx', 'api_delay']
+    monkeypatch.setattr(check_operations, 'probe', lambda origin, path: True)
+    healthy = poll(frontend='https://front.invalid', api='https://api.invalid')
+    assert healthy['closed'] == ['health', 'homepage', 'ready']
+    assert not healthy['active']

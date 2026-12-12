@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation } from '../../api/hooks';
 import type { RequestResponse, RequestStatus, StudyRequest } from '../../api/types';
-import { ago, count, fromRub, rub, whenLabel } from '../../lib/format';
+import { ago, bookingWhenLabel, count, fromRub, rub } from '../../lib/format';
 import { Button, Card, FormError, Icon, Person, Status, StudentCard } from '../../ui';
 
 export const REQUEST_STATUS: Record<RequestStatus, { tone: 'wait' | 'ok' | 'neutral'; icon: string; text: string }> = {
@@ -59,10 +59,10 @@ export function ResponseCard({ response, open }: { response: RequestResponse; op
       {accepted && <Status tone="ok" icon="check">Отклик принят</Status>}
       {response.slots.length > 0 && open && (
         <div className="g8">
-          <span className="muted sm">Предложенное время (без брони):</span>
+          <span className="muted sm">Предложенное время (МСК, без брони):</span>
           <div className="trk-actions">{response.slots.map((slot) => accepted
-            ? <Button key={slot} size="s" variant="line" to={`/book/${response.tutorId}?kind=regular&start=${encodeURIComponent(slot)}&request=${response.requestId}`}>{whenLabel(slot)}</Button>
-            : <span key={slot} className="sm">{whenLabel(slot)}</span>)}</div>
+            ? <Button key={slot} size="s" variant="line" to={`/book/${response.tutorId}?kind=regular&start=${encodeURIComponent(slot)}&request=${response.requestId}`}>{bookingWhenLabel(slot)}</Button>
+            : <span key={slot} className="sm">{bookingWhenLabel(slot)}</span>)}</div>
         </div>
       )}
       <div className="trk-actions">

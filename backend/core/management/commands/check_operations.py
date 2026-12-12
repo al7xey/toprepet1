@@ -36,8 +36,12 @@ class Command(BaseCommand):
         except DatabaseError:
             metrics['database'] = False
         if access_window:
-            with access_window.open(encoding='utf-8', errors='replace') as lines:
-                metrics.update(access_metrics(lines))
+            try:
+                with access_window.open(encoding='utf-8', errors='replace') as lines:
+                    metrics.update(access_metrics(lines), access_window=True)
+            except OSError:
+                # A rotated or inaccessible file must not interrupt the other probes or leak its path.
+                metrics['access_window'] = False
         try:
             disk = shutil.disk_usage(settings.PRIVATE_MEDIA_ROOT)
             metrics['free_percent'] = round(100 * disk.free / disk.total, 2)

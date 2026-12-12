@@ -3,7 +3,7 @@ import { api, studentPriceOf } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { StudyRequest } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { fromRub, rub, whenLabel } from '../../lib/format';
+import { bookingWhenLabel, fromRub, rub } from '../../lib/format';
 import { RESPONSE_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 import { Button, EmptyState, FormError, LoadingList, Modal, Note, PageHeader, Icon, QueryView, SlotPicker, Status, SuccessOverlay, Tabs, TextArea, TextField } from '../../ui';
 import { RequestCard, REQUEST_STATUS } from './parts';
@@ -88,7 +88,7 @@ function RespondModal({ request, defaultPrice, onClose, onDone }: { request: Stu
       <div className="g8">
         <b className="label">Время, на которое можно записаться ({slots.length} из 6)</b>
         <SlotPicker slots={mySlots.data ?? []} value={picked} values={slots} onChange={(start) => { if (slots.length < 6 || slots.includes(start)) setPicked(start); setSlots((list) => (list.includes(start) ? list.filter((x) => x !== start) : list.length >= 6 ? list : [...list, start])); }} days={14} loading={mySlots.loading && !mySlots.data} />
-        {slots.length > 0 && <div className="trk-chosen">{slots.map((s) => <button key={s} type="button" className="trk-chosen-chip" onClick={() => setSlots(slots.filter((x) => x !== s))} aria-label={`Убрать ${whenLabel(s)}`}>{whenLabel(s)}<Icon name="x" /></button>)}</div>}
+        {slots.length > 0 && <div className="trk-chosen">{slots.map((s) => <button key={s} type="button" className="trk-chosen-chip" onClick={() => setSlots(slots.filter((x) => x !== s))} aria-label={`Убрать ${bookingWhenLabel(s)}`}>{bookingWhenLabel(s)}<Icon name="x" /></button>)}</div>}
       </div>
       <FormError error={send.error} />
     </Modal>
