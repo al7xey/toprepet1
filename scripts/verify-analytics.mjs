@@ -95,10 +95,17 @@ try {
     analytics.trackGoal('blog_article_view');
     assert.equal(calls.length, before, `${path}: no views, goals or vendor startup`);
   }
-  document.referrer = 'https://toprepet.ru/reset-password/?token=do-not-track';
-  globalThis.location = new URL('https://toprepet.ru/teachers/ekaterina-morozova/');
-  analytics.trackPage();
-  assert.equal(calls.findLast(call => call[1] === 'hit')[3].referer, '', 'Private referrer is removed');
+  for (const [i, privatePath] of ['/reset-password/', '/verify-email/', '/auth/verify/'].entries()) {
+    // Restart at a fresh public page as on a full browser navigation from the private auth screen.
+    globalThis.location = new URL('https://toprepet.ru' + privatePath);
+    analytics.syncAnalytics();
+    document.referrer = location.href + '?token=do-not-track';
+    globalThis.location = new URL(`https://toprepet.ru/teachers/ekaterina-morozova/?utm_source=verification-test-${i}`);
+    const before = calls.length;
+    analytics.trackPage();
+    assert.equal(calls.slice(before).find(call => call[1] === 'init')[2].referrer, '', privatePath + ': private referrer excluded from init');
+    assert.equal(calls.slice(before).find(call => call[1] === 'hit')[3].referer, '', privatePath + ': private referrer excluded from hit');
+  }
   analytics.trackGoal('book_start', { kind: 'intro' });
   assert.ok(calls.some(call => call[2] === 'book_start' && call[3].kind === 'intro' && call[3].page === 'teacher_profile'));
   assert.equal(analytics.pageKind('/requests/'), 'requests');

@@ -205,3 +205,111 @@ def test_release_requires_evidence_for_current_content_only(covered_catalog, def
     with pytest.raises(CommandError, match='некорректный разбор'):
         call_command('check_release')
     assert published_topics().filter(pk=article.pk).exists()  # A release check must not unpublish.
+
+
+@pytest.mark.parametrize('bad_url', [
+    'http://www.example.org',
+    'https://localhost',
+    'https://LOCALHOST.',
+    'https://preview.localhost',
+    'https://frontend.local',
+    'https://127.0.0.1',
+    'https://127.1',
+    'https://172.16.0.7',
+    'https://0x7f000001',
+    'https://foo.0x7f',
+    'https://[::1]',
+    'https://[fd00::7]',
+    'https://[::ffff:127.0.0.1]',
+    'https://preview',
+    'https://www.example.org/reset-password',
+    'https://mock-user:synthetic-secret@example.org',
+    'https://www.example.org?hide=synthetic-secret',
+    'https://www.example.org#',
+    'https://www.example.org?',
+    'https://www.example.org:0',
+    'https://www.example.org:99999',
+    'https://www.example.org\\other',
+    'https://www.exam\nple.org',
+    'https://%6cocalhost',
+])
+def test_smtp_requires_a_safe_reset_link_base(bad_url, settings, monkeypatch):
+    settings.TESTING = False  # Exercise the production setting branch without enabling a mail backend.
+    settings.EMAIL_CONFIGURED = True
+    settings.EMAIL_VERIFICATION_REQUIRED = False  # Password recovery also uses SMTP when verification is optional.
+    settings.SITE_URL = bad_url
+    settings.FRONTEND_ORIGINS = ['https://www.example.org']
+    monkeypatch.setattr(connection, 'vendor', 'postgresql')
+
+    def unexpected_query(self, problems):
+        pytest.fail('check_release must reject URL errors before reading the catalog')
+
+    monkeypatch.setattr(check_release.Command, 'check_publication', unexpected_query)
+    with pytest.raises(CommandError, match='SITE_URL как внешний HTTPS') as error:
+        call_command('check_release')
+    assert bad_url not in str(error.value)
+    assert 'synthetic-secret' not in str(error.value)
+
+
+@pytest.mark.parametrize('allowed', [[], ['https://api.example.org'], ['https://www.example.org:443'], ['https://www.example.org/']])
+def test_smtp_requires_the_frontend_origin_used_by_the_browser(allowed, settings, monkeypatch):
+    settings.TESTING = False  # Exercise the production setting branch without enabling a mail backend.
+    settings.EMAIL_CONFIGURED = True
+    settings.SITE_URL = 'https://www.example.org'
+    settings.FRONTEND_ORIGINS = allowed
+    monkeypatch.setattr(connection, 'vendor', 'postgresql')
+    with pytest.raises(CommandError, match='ALLOWED_ORIGINS') as error:
+        call_command('check_release')
+    assert settings.SITE_URL not in str(error.value)
+
+
+@pytest.mark.parametrize(('site_url', 'allow'), [
+    ('https://WWW.Example.org:443/', 'https://www.example.org'),
+    ('https://frontend.example.org:8443', 'https://frontend.example.org:8443'),
+])
+def test_smtp_accepts_valid_frontend_origin_without_sending_mail(site_url, allow, settings, monkeypatch):
+    settings.TESTING = False  # Exercise the production setting branch without enabling a mail backend.
+    settings.EMAIL_CONFIGURED = True
+    settings.SITE_URL = site_url
+    settings.FRONTEND_ORIGINS = [allow]
+    monkeypatch.setattr(connection, 'vendor', 'postgresql')
+    checked = []
+    monkeypatch.setattr(check_release.Command, 'check', lambda self, **kwargs: checked.append('django'))
+    monkeypatch.setattr(check_release.Command, 'check_publication', lambda self, problems: checked.append('publication'))
+
+    def unexpected_mail(*args, **kwargs):
+        pytest.fail('Release gate must not connect to SMTP')
+
+    monkeypatch.setattr('smtplib.SMTP.connect', unexpected_mail)
+    out = StringIO()
+    call_command('check_release', stdout=out, skip_checks=False)
+    assert checked == ['django', 'publication']
+    assert 'прошли проверку' in out.getvalue()
+    assert site_url not in out.getvalue()
+
+
+def test_smtp_origin_check_does_not_echo_a_malformed_url_shared_with_cors(settings):
+    settings.TESTING = False
+    settings.EMAIL_CONFIGURED = True
+    broken = 'https://fixture:include-no-credentials@example.org/path'
+    settings.SITE_URL = broken
+    settings.FRONTEND_ORIGINS = [broken]
+    settings.CORS_ALLOWED_ORIGINS = [broken]
+    stderr = StringIO()
+    # Enable the normal Django checks, as manage.py does. The sanitized gate must run first.
+    with pytest.raises(CommandError, match='SITE_URL как внешний HTTPS') as error:
+        call_command('check_release', skip_checks=False, stderr=stderr)
+    assert 'include-no-credentials' not in str(error.value)
+    assert not stderr.getvalue()
+
+
+def test_optional_email_without_smtp_does_not_require_a_reset_origin(settings, monkeypatch):
+    settings.TESTING = False
+    settings.EMAIL_CONFIGURED = False
+    settings.EMAIL_VERIFICATION_REQUIRED = False
+    settings.SITE_URL = 'http://localhost:5173'
+    monkeypatch.setattr(connection, 'vendor', 'postgresql')
+    checked = []
+    monkeypatch.setattr(check_release.Command, 'check_publication', lambda self, problems: checked.append(True))
+    call_command('check_release', stdout=StringIO())
+    assert checked == [True]

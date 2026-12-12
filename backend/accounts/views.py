@@ -213,8 +213,6 @@ class VerifyEmailView(Throttled):
         item = EmailToken.consume(parsed.validated_data['token'], EmailToken.VERIFY)
         if not item:
             raise ApiError('Ссылка устарела. Запросите письмо ещё раз.', 400, 'token')
-        item.user.email_verified = True
-        item.user.save(update_fields=['email_verified'])
         return Response(user_json(item.user))
 
 

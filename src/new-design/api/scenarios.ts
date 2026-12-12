@@ -122,6 +122,37 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       await expect(api.verifyEmail('  ')).rejects.toBeInstanceOf(ApiError);
     });
 
+    it('выгрузка нового аккаунта содержит неизменную квитанцию регистрации, без вымышленной квитанции у демо', async () => {
+      await api.login('olga@mail.ru', 'demo');
+      const demo = await api.exportBasicAccount('demo');
+      expect(demo.signupTerms).toBeNull();
+      if (api.mode === 'mock') expect(demo.account).toMatchObject({ registeredAt: null });
+      const email = 'signup-receipt@example.invalid';
+      const password = 'Strong-local-receipt-42!';
+      const registration = { role: 'student' as const, name: 'Тест регистрации', email, password };
+      await expect(api.signup({ ...registration, termsVersion: 'invalid-version' })).rejects.toBeInstanceOf(ApiError);
+      const beforeSignup = Date.now();
+      await api.signup({ ...registration, termsVersion: SIGNUP_TERMS_VERSION });
+      const afterSignup = Date.now();
+
+      const first = await api.exportBasicAccount(password);
+      expect(first).toMatchObject({
+        schemaVersion: 1,
+        account: { email, registeredAt: expect.any(String) },
+        signupTerms: { version: SIGNUP_TERMS_VERSION, acceptedAt: expect.any(String) },
+      });
+      const registeredAt = Date.parse((first.account as { registeredAt: string }).registeredAt);
+      const acceptedAt = Date.parse((first.signupTerms as { acceptedAt: string }).acceptedAt);
+      expect(registeredAt).toBeGreaterThanOrEqual(beforeSignup);
+      expect(acceptedAt).toBeGreaterThanOrEqual(registeredAt);
+      expect(acceptedAt).toBeLessThanOrEqual(afterSignup);
+
+      await api.logout();
+      await api.login(email, password);
+      expect(await api.exportBasicAccount(password)).toEqual(first);
+      await api.logout();
+    });
+
     it('новый репетитор: черновик, расписание, публикация и запись к нему', async () => {
       const created = await api.signup({ termsVersion: SIGNUP_TERMS_VERSION, role: 'tutor', name: 'Ирина', email: 'irina.test@mail.ru', password: 'Strong-local-test-42!' });
       expect(created.tutorId).toBeTruthy();

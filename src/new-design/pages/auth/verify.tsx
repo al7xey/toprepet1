@@ -1,67 +1,77 @@
 import { useEffect, useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
-import { homeFor, useSession } from '../../api/session';
+import { useSession } from '../../api/session';
 import type { User } from '../../api/types';
 import { AuthLayout } from '../../layout/layouts';
-import { safeNext } from '../../lib/safeNext';
-import { Button, EmptyState, ErrorState, FormError, Note, PageHeader, TextField, useToast } from '../../ui';
+import { Button, EmptyState, ErrorState, FormError, LoadingList, PageHeader, TextField, useToast } from '../../ui';
 import { AuthCard } from './shared';
+import { afterEmailCheck, afterSignup, authPath, needsEmailVerification } from './navigation';
 
 const RESEND_SECONDS = 60;
 
-/** Куда вести после подтверждения почты: ученика — на онбординг, остальных — в их кабинет. */
-export const afterVerify = (user: Pick<User, 'role' | 'onboarded'>, next?: string | null) => {
-  if (!user.onboarded && user.role === 'tutor') return '/tutor/profile/edit';
-  const destination = safeNext(next, '');
-  if (!user.onboarded && user.role === 'student') return '/onboarding' + (destination && !destination.startsWith('/onboarding') ? `?next=${encodeURIComponent(destination)}` : '');
-  return destination || homeFor(user.role);
-};
-
-/** «Проверьте почту»: письмо отправлено, можно отправить ещё раз. */
+/** Reachable only for a signed-in HTTP user whose response explicitly says the email is not verified. */
 export default function VerifyEmailPage() {
   const [params] = useSearchParams();
   const next = params.get('next');
-  const { user, setUser, checking } = useSession();
-  const navigate = useNavigate();
+  const { state } = useLocation();
+  const { user, checking, error, retry } = useSession();
+  if (checking || error) return <AuthLayout>
+    <PageHeader title="Подтверждение почты" center />
+    <AuthCard>{checking ? <LoadingList rows={2} /> : <ErrorState text={error!} onRetry={retry} />}</AuthCard>
+  </AuthLayout>;
+  if (!user) return <Navigate to={authPath('/login', next)} replace />;
+  if (!needsEmailVerification(user)) return <Navigate {...afterEmailCheck(user, next)} replace />;
+
+  const justSent = state?.userId === user.id && typeof state.sentAt === 'number' ? state.sentAt : 0;
+  return <VerificationForm key={user.id} user={user} sentAt={justSent} />;
+}
+
+function VerificationForm({ user, sentAt }: { user: User; sentAt: number }) {
+  const { setUser } = useSession();
   const toast = useToast();
-  const [left, setLeft] = useState(params.get('sent') === '1' ? RESEND_SECONDS : 0);
+  const [lastSentAt, setLastSentAt] = useState(sentAt);
+  const [now, setNow] = useState(Date.now);
+  const left = Math.min(RESEND_SECONDS, Math.max(0, Math.ceil((lastSentAt + RESEND_SECONDS * 1000 - now) / 1000)));
   const [code, setCode] = useState('');
   const resend = useMutation(async () => { await api.resendVerification(); return true; });
   const confirm = useMutation((token: string) => api.verifyEmail(token));
+  const pending = resend.pending || confirm.pending;
 
   useEffect(() => {
     if (left <= 0) return;
-    const timer = setTimeout(() => setLeft((n) => n - 1), 1000);
+    const timer = setTimeout(() => setNow(Date.now()), 1000);
     return () => clearTimeout(timer);
-  }, [left]);
-
-  if (checking) return null;
-  if (!user) return <Navigate to="/login" replace />;
-  if (user.emailVerified) return <Navigate to={afterVerify(user, next)} replace />;
+  }, [left, now]);
 
   const sendAgain = async () => {
+    if (left > 0 || pending) return;
+    confirm.reset();
     if (!(await resend.run())) return;
-    setLeft(RESEND_SECONDS);
+    const currentTime = Date.now();
+    setLastSentAt(currentTime);
+    setNow(currentTime);
+    setCode('');
     toast('Письмо отправлено ещё раз');
   };
   const submitCode = async () => {
-    if (!/^\d{6}$/.test(code)) return;
+    if (!/^\d{6}$/.test(code) || pending) return;
+    resend.reset();
     const verified = await confirm.run(code);
-    if (verified) { setUser(verified); void navigate(afterVerify(verified, next), { replace: true }); }
+    if (verified) setUser(verified);
   };
 
   return (
     <AuthLayout>
-      <PageHeader title="Проверьте почту" lead={<>Введите шестизначный код для <b>{user.email}</b>. Код действует 10 минут. Если письма нет, запросите новый код.</>} center />
+      <PageHeader title="Проверьте почту" lead="Введите шестизначный код из письма. Он действует 10 минут. Если письма нет, запросите новый код." center />
       <AuthCard>
+        <p>Почта аккаунта: <strong>{user.email}</strong></p>
         <form className="trk-form" onSubmit={(event) => { event.preventDefault(); void submitCode(); }}>
           <TextField label="Код из письма" name="verificationCode" value={code} onChange={(event) => { setCode(event.target.value.replace(/\D/g, '').slice(0, 6)); confirm.reset(); }} inputMode="numeric" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} maxLength={12} placeholder="000000" />
-          {api.mode === 'mock' && <Note tone="plain">Демо-код — 123456. В этой версии письма не отправляются.</Note>}
-          <Button type="submit" block disabled={code.length !== 6} loading={confirm.pending}>Подтвердить почту</Button>
+          <Button className="trk-contact-action" size="lg" type="submit" block disabled={code.length !== 6 || resend.pending} loading={confirm.pending}>Подтвердить почту</Button>
           <FormError error={resend.error ?? confirm.error} />
-          <Button variant="line" size="lg" block onClick={sendAgain} disabled={left > 0} loading={resend.pending}>{left > 0 ? `Запросить код · ${left} с` : 'Отправить код ещё раз'}</Button>
+          <Button variant="line" size="lg" block onClick={sendAgain} disabled={left > 0 || confirm.pending} loading={resend.pending}>{left > 0 ? `Запросить код · ${left} с` : 'Отправить код ещё раз'}</Button>
         </form>
       </AuthCard>
     </AuthLayout>
@@ -77,7 +87,7 @@ export function VerifyByTokenPage() {
   const verified = result.data;
   useEffect(() => { if (verified) setUser(verified); }, [verified, setUser]);
 
-  if (verified) return <Navigate to={afterVerify(verified)} replace />;
+  if (verified) return <Navigate to={afterSignup(verified)} replace />;
   return (
     <AuthLayout>
       <PageHeader title="Подтверждаем почту" center />

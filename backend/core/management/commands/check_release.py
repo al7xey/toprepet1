@@ -1,9 +1,13 @@
 """Read-only release gate; checks configuration without calling external services."""
 from io import StringIO
+from ipaddress import ip_address
+from urllib.parse import urlsplit
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
+from django.core.validators import URLValidator
 from django.db import DatabaseError, connection
 from django.db.models import Q
 
@@ -20,8 +24,50 @@ PHOTO_LIMITS = (
 )
 
 
+def _email_site_origin(value: str) -> str | None:
+    # Normalize as the browser does before checking exact frontend origin equality.
+    if not isinstance(value, str) or not value.isascii() or any(ord(char) <= 32 or ord(char) == 127 for char in value):
+        return None
+    if any(char in value for char in ('?', '#', '\\', '%')):
+        return None
+    try:
+        URLValidator(schemes=['https'])(value)
+        parts = urlsplit(value)
+        port = parts.port
+    except (ValidationError, ValueError):
+        return None
+    if parts.username is not None or parts.path not in ('', '/') or port == 0:
+        return None
+    host = parts.hostname
+    if not host or host.endswith('.') or host == 'localhost' or host.endswith(('.localhost', '.local')):
+        return None
+    try:
+        address = ip_address(host)
+    except ValueError:
+        # A browser may interpret an alternate numeric hostname as IPv4. Accept only DNS names here.
+        if '.' not in host or not host.rsplit('.', 1)[-1][0].isalpha():
+            return None
+    else:
+        if not address.is_global or address.is_multicast or address.is_reserved:
+            return None
+        host = f'[{address.compressed}]' if address.version == 6 else str(address)
+    return f'https://{host}' + (f':{port}' if port is not None and port != 443 else '')
+
+
 class Command(BaseCommand):
     help = 'Проверить настройки и опубликованные данные релиза. Ничего не меняет и не вызывает ИИ.'
+
+    def execute(self, *args, **options):
+        # Validate before Django's built-in checks, which may quote an invalid ALLOWED_ORIGINS
+        # entry if the same malformed SITE_URL was pasted into both settings.
+        # Outside the dev/test mail fallbacks, EMAIL_CONFIGURED means EMAIL_URL configured SMTP.
+        if not settings.DEBUG and not settings.TESTING and settings.EMAIL_CONFIGURED:
+            origin = _email_site_origin(settings.SITE_URL)
+            if not origin:
+                raise CommandError('Для SMTP задайте SITE_URL как внешний HTTPS-адрес сайта без пути, параметров и учётных данных.')
+            if origin not in settings.FRONTEND_ORIGINS:
+                raise CommandError('Добавьте точный HTTPS origin сайта из SITE_URL в ALLOWED_ORIGINS для подтверждения сброса пароля.')
+        return super().execute(*args, **options)
 
     def handle(self, *args, **options):
         problems = []

@@ -1,7 +1,7 @@
 import { SIGNUP_TERMS_VERSION } from '../../lib/signup-terms';
 import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
 import { useState, type SyntheticEvent } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation } from '../../api/hooks';
 import type { Role } from '../../api/types';
@@ -9,14 +9,14 @@ import { useSession } from '../../api/session';
 import { AuthLayout } from '../../layout/layouts';
 import { Button, Tabs, Checkbox, FormError, PageHeader, PasswordField, TextField } from '../../ui';
 import { AuthCard, emailValid } from './shared';
-import { afterVerify } from './verify';
+import { afterSignup, authPath, needsEmailVerification } from './navigation';
 
 type SignupRole = Exclude<Role, 'admin'>;
 
 /** Регистрация ученика или репетитора. Роль можно передать ссылкой: /signup?role=tutor. */
 export default function SignupPage() {
   const [params] = useSearchParams();
-  const navigate = useNavigate();
+  const next = params.get('next');
   const { user, setUser } = useSession();
   const [role, setRole] = useState<SignupRole>(params.get('role') === 'tutor' ? 'tutor' : 'student');
   const [name, setName] = useState('');
@@ -24,13 +24,15 @@ export default function SignupPage() {
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [agree, setAgree] = useState(false);
+  const [sentAt, setSentAt] = useState(0);
   const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string; repeat?: string; agree?: string }>({});
   // ошибка поля уходит, как только человек начал её исправлять
   const field = (key: keyof typeof errors, set: (value: string) => void) => (e: { target: { value: string } }) => { set(e.target.value); setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current)); };
   const signup = useMutation((input: Parameters<typeof api.signup>[0]) => api.signup(input));
 
-  // Подтверждение почты пока отключено: новый аккаунт сразу ведём в онбординг или анкету, остальных — в кабинет.
-  if (user) return <Navigate to={afterVerify(user, params.get('next'))} replace />;
+  if (user) return needsEmailVerification(user)
+    ? <Navigate to={authPath('/verify-email', next)} state={sentAt ? { sentAt, userId: user.id } : undefined} replace />
+    : <Navigate to={afterSignup(user, next)} replace />;
 
   const submit = async (e: SyntheticEvent) => {
     e.preventDefault();
@@ -45,9 +47,9 @@ export default function SignupPage() {
     if (Object.values(found).some(Boolean)) return;
     const created = await signup.run({ role, name: name.trim(), email: email.trim(), password, termsVersion: SIGNUP_TERMS_VERSION });
     if (created) {
+      // Django sends the first message on signup, but not when an existing user logs in.
+      if (needsEmailVerification(created)) setSentAt(Date.now());
       setUser(created);
-      // Без подтверждения почты: сразу онбординг ученика или анкета репетитора.
-      void navigate(afterVerify(created, params.get('next')), { replace: true });
     }
   };
 
@@ -78,7 +80,7 @@ export default function SignupPage() {
           <FormError error={signup.error} />
           <Button className="trk-contact-action" type="submit" size="lg" block loading={signup.pending}>Создать аккаунт</Button>
         </form>
-        <p className="muted trk-auth-foot">Уже есть аккаунт? <Link className="acc" to="/login">Войти</Link></p>
+        <p className="muted trk-auth-foot">Уже есть аккаунт? <Link className="acc" to={authPath('/login', next)}>Войти</Link></p>
       </AuthCard>
     </AuthLayout>
   );
