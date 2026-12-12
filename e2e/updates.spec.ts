@@ -54,9 +54,9 @@ test('аватар в списке открывает переписку, ава
   const chatUrl = page.url();
   await expect(page.locator('.tg-head')).toHaveCSS('box-shadow', 'none');
   await expect(page.locator('.tg-compose-row')).toHaveCSS('box-shadow', 'none');
-  // Под именем показывается статус, а не предметы.
-  await expect(page.locator('.tg-head-text small')).toHaveText(/^(онлайн|не в сети)$/);
-  await expect(page.getByRole('button', { name: 'Пожаловаться', exact: true })).toHaveCount(0);
+  // Демо не располагает данными о присутствии; жалоба доступна в шапке.
+  await expect(page.locator('.tg-head-text small')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Пожаловаться на диалог', exact: true })).toBeVisible();
   await page.locator('a.tg-peer-avatar').click();
   await expect(page).toHaveURL(/\/teachers\/ekaterina-morozova/);
   await page.getByRole('link', { name: /К сообщениям/ }).or(page.getByRole('button', { name: /Назад/ })).first().click();
