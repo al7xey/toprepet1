@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { sanitizeHtml } from '../src/blog/sanitize-html.mjs';
+import { sanitizeHtml } from '../frontend/src/blog/sanitize-html.mjs';
 
-export const BLOG_SNAPSHOT = 'src/blog/snapshot.json';
+export const BLOG_SNAPSHOT = 'frontend/src/blog/snapshot.json';
 export const SNAPSHOT_VERSION = 1;
 export const sha256 = value => createHash('sha256').update(value).digest('hex');
 

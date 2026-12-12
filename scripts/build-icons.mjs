@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
 // One monochrome source for navigation, controls and the article editor.
-const sprite = await readFile(new URL('../src/new-design/ui/icons.svg', import.meta.url), 'utf8');
+const sprite = await readFile(new URL('../frontend/src/new-design/ui/icons.svg', import.meta.url), 'utf8');
 const aliases = {
   "arrow": "right",
   "left": "back",
@@ -36,5 +36,5 @@ ${symbols.map(([, name, body]) => `  '${name}': <>${jsx(body)}</>,`).join('\n')}
 
 export const iconAliases: Record<string, string> = ${JSON.stringify(aliases, null, 2)};
 `;
-await writeFile(new URL('../src/new-design/ui/icon-artwork.tsx', import.meta.url), output);
+await writeFile(new URL('../frontend/src/new-design/ui/icon-artwork.tsx', import.meta.url), output);
 console.log(`Generated ${symbols.length} icons and ${Object.keys(aliases).length} aliases`);

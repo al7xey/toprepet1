@@ -24,7 +24,9 @@ def test_review_goes_through_moderation_and_changes_rating(world):
     assert review['status'] == 'pending'
     assert olga.get_ok('/tutors/ekaterina-morozova/reviews') == []
     assert tutor.get_ok('/me/reviews') == []
-    assert [r['id'] for r in admin.get_ok('/admin/reviews')] == [review['id']]
+    queue = admin.get_ok('/admin/reviews')
+    assert [r['id'] for r in queue] == [review['id']]
+    assert queue[0]['tutorName'] == olga.get_ok('/tutors/ekaterina-morozova')['name']
     assert admin.post_ok(f'/admin/reviews/{review["id"]}', {'approve': True})['status'] == 'published'
     assert olga.get_ok('/tutors/ekaterina-morozova/reviews')[0]['text'] == TEXT
     card = olga.get_ok('/tutors/ekaterina-morozova')

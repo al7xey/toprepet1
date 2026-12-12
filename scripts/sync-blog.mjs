@@ -1,4 +1,4 @@
-import { sanitizeHtml } from '../src/blog/sanitize-html.mjs';
+import { sanitizeHtml } from '../frontend/src/blog/sanitize-html.mjs';
 import { readFile, writeFile, rename, rm } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
@@ -37,7 +37,7 @@ export async function syncBlog({ config, snapshot = BLOG_SNAPSHOT, fetchTable = 
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    const config = JSON.parse(await readFile('src/blog/supabase-config.json', 'utf8'));
+    const config = JSON.parse(await readFile('frontend/src/blog/supabase-config.json', 'utf8'));
     const candidate = await syncBlog({ config });
     console.log(`Blog snapshot candidate (editor review required): ${JSON.stringify(candidate)}`);
   } catch (error) {

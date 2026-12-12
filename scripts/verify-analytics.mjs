@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
 const originalNow = Date.now;
 try {
-  const analytics = await server.ssrLoadModule('/src/shared/lib/analytics.ts');
+  const analytics = await server.ssrLoadModule('/src/features/analytics/index.ts');
   const consent = await server.ssrLoadModule('/src/shared/lib/cookie-consent.ts');
   const storage = new Map();
   const scripts = [];
@@ -60,7 +60,7 @@ try {
   assert.ok(calls.some(call => call[2] === 'contact_student_click'));
   assert.ok(calls.some(call => call[2] === 'contact_telegram'));
   assert.equal(calls.findLast(call => call[1] === 'hit')[3].title, document.title, 'Use current SEO title even while a lazy route still shows an old heading');
-  const pages = JSON.parse(await readFile('src/shared/config/seo-pages.json', 'utf8'));
+  const pages = JSON.parse(await readFile('frontend/src/shared/config/seo-pages.json', 'utf8'));
   for (const [path, page] of Object.entries({ ...pages, '/blog': { title: 'Блог TopRepet' } })) {
     globalThis.location = new URL(`https://toprepet.ru${path === '/' ? '/' : `${path}/`}`);
     document.title = page.title;
@@ -134,7 +134,7 @@ try {
   assert.equal(consent.cookieChoice(), 'all');
   Date.now = () => originalNow() + 181 * 24 * 60 * 60 * 1000;
   assert.equal(consent.cookieChoice(), null, 'Volatile permission expires');
-  const app = await readFile('src/app/app.tsx', 'utf8');
+  const app = await readFile('frontend/src/app/app.tsx', 'utf8');
   assert.ok(app.includes('<MetrikaTracker />'));
   assert.ok(app.includes('<AnalyticsChoice />'), 'First visit has explicit choice');
   console.log('Metrika verified: explicit consent, SPA hits, goals, privacy, withdrawal, exclusions and expiry.');

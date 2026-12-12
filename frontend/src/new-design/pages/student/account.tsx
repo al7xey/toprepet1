@@ -1,0 +1,91 @@
+import { Link, useLocation } from 'react-router-dom';
+import { api } from '../../api';
+import { useQuery } from '../../api/hooks';
+import { useSession } from '../../api/session';
+import { AppLayout } from '../../layout/layouts';
+import { Avatar, Button, Icon, IconButton, NavigationRow, PageHeader } from '../../ui';
+
+const STUDENT_SECTIONS = [
+  { label: 'История обучения', to: '/me/history', icon: 'chart' },
+  { label: 'Мои заявки', to: '/me/requests', icon: 'list' },
+  { label: 'Мои репетиторы', to: '/me/tutors', icon: 'book' },
+  { label: 'Уведомления', to: '/me/notifications', icon: 'bell' },
+];
+const TUTOR_SECTIONS = [
+  { label: 'Моя анкета', to: '/tutor/profile', icon: 'user' },
+  { label: 'Расписание', to: '/tutor/schedule', icon: 'cal' },
+  { label: 'Ученики', to: '/tutor/students', icon: 'person-plus' },
+  { label: 'Уведомления', to: '/tutor/notifications', icon: 'bell' },
+  { label: 'Размещение', to: '/tutor/finance', icon: 'wallet' },
+  { label: 'Документы', to: '/tutor/documents', icon: 'doc' },
+  { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' },
+];
+
+/** Короткая статистика профиля на компьютере: разделы кабинета там уже есть в левом меню. */
+function ProfileStats({ role }: { role: 'student' | 'tutor' }) {
+  const upcoming = useQuery('lessons-upcoming', () => api.listLessons('upcoming'));
+  const past = useQuery('lessons-past', () => api.listLessons('past'));
+  const people = useQuery<unknown[]>(role === 'tutor' ? 'my-students' : 'my-tutors', () => (role === 'tutor' ? api.listMyStudents() : api.listMyTutors()));
+  const failed = [upcoming, past, people].filter((query) => query.error);
+  const count = (list: unknown[] | undefined) => (list ? list.length : null);
+  const items: [string, number | null, string][] = [
+    ['cal', count(upcoming.data), 'Предстоящие занятия'],
+    // в прошедших есть и отменённые уроки: считаем только проведённые
+    ['circle-check', past.data ? past.data.filter((l) => l.status === 'completed').length : null, 'Проведено занятий'],
+    [role === 'tutor' ? 'person-plus' : 'school', count(people.data), role === 'tutor' ? 'Ученики' : 'Репетиторы'],
+  ];
+  return (
+    <section className="trh-dk-only trk-profile-stats" aria-label="Статистика">
+      {items.map(([icon, value, label]) => (
+        <div key={label} className="trk-profile-stat">
+          <span className="trk-profile-stat-ic" aria-hidden="true"><Icon name={icon} /></span>
+          <b className="tn">{value === null ? '—' : value.toLocaleString('ru-RU')}</b>
+          <span className="muted">{label}</span>
+        </div>
+      ))}
+      {failed.length > 0 && <div className="trk-stats-retry" aria-live="polite">
+        Не вся статистика загрузилась.
+        <Button size="s" variant="line" onClick={() => failed.forEach((query) => query.reload())}>Повторить</Button>
+      </div>}
+    </section>
+  );
+}
+
+export function AccountView({ role }: { role: 'student' | 'tutor' }) {
+  const { user } = useSession();
+  const { pathname } = useLocation();
+  const settings = role === 'tutor' ? '/tutor/account/settings' : '/me/account/settings';
+  const edit = settings + '?section=data';
+  const sections = role === 'tutor' ? TUTOR_SECTIONS : STUDENT_SECTIONS;
+  return (
+    <AppLayout role={role}>
+      <PageHeader title="Профиль" actions={<IconButton icon="settings" label="Настройки" to={settings} />} />
+      <div className="trk-profile-layout">
+        <section className="trk-profile-identity" aria-label="Личные данные">
+          <Link className="trk-profile-edit-identity" to={edit} state={{ from: pathname }}>
+            <span className="trk-sr">Редактировать профиль </span>
+            <Avatar name={user?.name ?? '•'} photo={user?.photo} size={64} />
+            <div className="trk-profile-contact">
+              <span className="trk-profile-role">{role === 'tutor' ? 'Репетитор' : 'Ученик'}</span>
+              <h2>{user?.name}</h2>
+              <span className="muted">{user?.email}</span>
+            </div>
+          </Link>
+          <IconButton icon="pen" label="Изменить фото и личные данные" to={edit} state={{ from: pathname }} />
+        </section>
+        <ProfileStats role={role} />
+        <nav className="trk-profile-sections trh-mb-only" aria-label="Разделы кабинета">
+          {sections.map((section) => (
+            <NavigationRow key={section.to} icon={section.icon} to={section.to}>
+              {section.label}
+            </NavigationRow>
+          ))}
+        </nav>
+      </div>
+    </AppLayout>
+  );
+}
+
+export default function AccountPage() {
+  return <AccountView role="student" />;
+}

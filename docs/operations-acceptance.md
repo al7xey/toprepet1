@@ -149,7 +149,7 @@ bash backend/scripts/staging.sh --check-probes
 bash backend/scripts/restore-drill.sh
 bash backend/scripts/upgrade-drill.sh
 # Only for local verification, not editorial approval:
-BLOG_SNAPSHOT_APPROVED_SHA256="$(sha256sum src/blog/snapshot.json | cut -d' ' -f1)" \
+BLOG_SNAPSHOT_APPROVED_SHA256="$(sha256sum frontend/src/blog/snapshot.json | cut -d' ' -f1)" \
   VITE_API_URL=https://api.release.invalid bash scripts/release-build.sh
 bash backend/scripts/verify-compose.sh
 bash backend/scripts/check-compose-live.sh  # только одноразовый runner с Docker

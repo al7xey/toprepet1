@@ -1,0 +1,238 @@
+/* Управление учениками остаётся ниже заголовка и при возврате из профиля со стрелкой «назад». */
+.tr .trk-student-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+@media (max-width: 380px) {
+  .tr .trk-student-tools > .btn { flex: 1 1 100%; }
+}
+
+/* В карточке записи имя и рейтинг конкурируют за одну строку. Переносим рейтинг целиком. */
+.tr .trk-app .tutor-card--compact .tutor-card-head {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.tr .trk-app .tutor-card--compact .trh-card-reviews {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.tr .trk-app .tutor-card--compact .trh-card-reviews:empty { display: none; }
+.tr .trk-lesson-summary .trk-person { flex-wrap: wrap; }
+.tr .trk-lesson-summary .trk-person-text { flex: 1 1 160px; }
+.tr .trk-lesson-summary .trk-person-text :is(b, span),
+.tr .trk-lesson .lesson-when :is(b, span) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tr .trk-lesson-problem :is(.trk-form, .trk-fieldset, .optrow) { min-width: 0; }
+.tr .trk-lesson-problem .optrow .opt {
+  min-height: 44px;
+  max-width: 100%;
+  height: auto;
+  padding: 10px 16px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+.tr .trk-admin-tools summary.chipf { min-height: 44px; }
+.tr .trk-admin-tools .trh-drop-menu.right {
+  right: 0;
+  left: auto;
+  gap: 8px;
+  background: #fff;
+}
+
+/* Четыре фильтра не помещаются рядом с поиском при узкой рабочей области (включая планшет с сайдбаром). */
+.tr .trk-app .trk-admin-tools-row {
+  display: flex;
+  flex-wrap: wrap;
+  container-type: inline-size;
+}
+.tr .trk-admin-tools-row > .search { flex: 1 1 260px; }
+/* TRD-426: the input, not just its non-clickable outer border, is a touch target. */
+.tr .trk-app .trk-admin-tools-row > .search.trk-search .trh-search-input {
+  min-height: var(--target-min);
+}
+
+.tr .trk-admin-tools-row > .trk-profile-filter { display: none; }
+@container (max-width: 640px) {
+  .tr .trk-app .trk-admin-tools-row > .trk-tabs.trk-seg { display: none; }
+  .tr .trk-admin-tools-row > .trk-profile-filter { display: block; width: 100%; }
+}
+.tr .trk-admin-row-main :is(b, span) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* TRD-273: keep the document count in the same column even on phones. */
+@media (max-width: 900px) {
+  .tr .trk-admin-list .trk-admin-row-docs {
+    display: block;
+    grid-column: 1;
+    grid-row: 2;
+    text-align: center;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .tr .trk-admin-list .trk-admin-row { row-gap: 8px; }
+}
+@media (max-width: 520px) {
+  .tr .trk-admin-list .trk-admin-row {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+  .tr .trk-admin-list .trk-admin-row .st { grid-column: 2; }
+}
+.tr .trk-admin-tools .trh-drop-menu .btn { justify-content: center; }
+@media (max-width: 520px) {
+  .tr .trk-lesson-problem .optrow .opt,
+  .tr .trk-lesson-summary .trk-person-right,
+  .tr .trk-lesson-summary .trk-person-right .btn { width: 100%; }
+}
+
+/* TRD-201, 203, 207. Короткая роль вместо ещё одного блока над профилем. */
+.tr .trk-profile-role {
+  color: var(--accent-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.tr .trk-stats-retry {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+@media (min-width: 761px) {
+  .tr .trk-sidebar-nav .trk-group-start { margin-top: 12px; }
+  .tr .trk-app .trk-profile-stats .trk-profile-stat {
+    gap: 8px;
+    padding: clamp(12px, 1.6vw, 24px);
+    align-content: start;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 380px) {
+  .tr .trk-profile-layout .trk-profile-identity,
+  .tr .trk-profile-identity .trk-profile-edit-identity { gap: 12px; }
+}
+
+/* Подписанные переходы без изменения геометрии жеста и подложки. */
+.tr .trk-app .trk-tabbar .tab {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  grid-template-rows: 26px auto;
+  gap: 2px;
+  min-width: 0;
+}
+.tr .trk-app .trk-tabbar .trk-dock-label {
+  display: block;
+  line-height: 1.15;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.tr .trk-app .trk-tabbar .cur .trk-dock-label { font-weight: 800; }
+@media (max-width: 389px) {
+  .tr .trk-app .trk-tabbar.five .trk-dock-label { font-size: 11px; }
+}
+@media (max-width: 359px) {
+  /* На пяти вкладках администрации длинные подписи не пересекаются. */
+  .tr .trk-app .trk-tabbar.five .tab { grid-template-rows: 26px; }
+  .tr .trk-app .trk-tabbar.five .trk-dock-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* TRD-235, 237. Раскладка по ширине карточки, а не всего окна. */
+.tr .trk-request { container-type: inline-size; grid-template-columns: minmax(0, 1fr); }
+.tr .trk-request .trk-request-head:not(:has(.trk-request-budget)) { grid-template-columns: minmax(0, 1fr); }
+.tr .trk-request-budget { display: grid; gap: 4px; justify-items: end; }
+.tr .trk-request .trk-request-text { white-space: pre-line; overflow-wrap: anywhere; }
+.tr .trk-request .trk-request-time {
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 12px;
+  align-items: baseline;
+}
+.tr .trk-request .trk-request-time strong { font-size: 14px; }
+@container (max-width: 440px) {
+  .tr .trk-request .trk-request-head { grid-template-columns: minmax(0, 1fr); }
+  .tr .trk-request-budget { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+  .tr .trk-request-budget .trk-request-price { text-align: start; }
+  .tr .trk-request .trk-person { flex-wrap: wrap; }
+  .tr .trk-request .trk-person-text { flex: 1 1 140px; }
+}
+
+/* TRD-241–244. Список остаётся доступен рядом с открытым диалогом только при
+   достаточной ширине; у полноэкранного ИИ собственное рабочее пространство. */
+.tr .tg-row-meta { display: grid; gap: 4px; justify-items: end; }
+.tr .tg-row-meta .tg-unread {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  padding-inline: 5px;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: white;
+  font-weight: 700; font-size: 13px; line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.tr .trk-app .tg .tg-row-link { grid-template-columns: minmax(0, 1fr) auto; }
+.tr .tg-row-text .tg-last-message { display: block; }
+@media (min-width: 1160px) {
+  .tr .trk-app .tg.tg-pair.open {
+    grid-template-columns: clamp(300px, 31%, 380px) minmax(0, 1fr) !important;
+    border: 1px solid var(--line);
+    box-shadow: none;
+  }
+  .tr .trk-app .tg.tg-pair.open .tg-list {
+    display: flex !important;
+    padding: 16px;
+    border-right: 1px solid var(--line) !important;
+    overflow: auto;
+  }
+  .tr .tg-pair .tg-list .tg-rows { overflow: visible; }
+  .tr .tg-pair .tg-list .tg-tools { grid-template-columns: minmax(0, 1fr); }
+  .tr .tg-pair .tg-list .tg-row {
+    padding-inline: 8px !important;
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 8px;
+    border-radius: var(--r-control);
+  }
+  .tr .trk-app .tg-pair .tg-list .tg-row:is(.on, :hover, :focus-visible) {
+    background: var(--hover-bg, #f3f4f6);
+    box-shadow: none;
+  }
+  .tr .trk-app .tg-pair .tg-list .tg-row.on { background: var(--accent-soft); }
+  .tr .tg-pair .tg-list .tg-row.on::before, .tr .tg-pair .tg-list .tg-row.on + .tg-row::before { opacity: 0; }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  /* TRD-256. Удержание не единственный способ открыть действия. */
+  .tr .trk-app .tg-thread .tg-msg:not(.dust) {
+    max-width: min(calc(100% - 48px), 560px);
+    min-height: 44px;
+  }
+  .tr .trk-app .tg-thread .tg-msg.has-photo { max-width: min(calc(100% - 48px), 360px); }
+  .tr .trk-app .tg-thread .tg-msg .tg-msg-more {
+    opacity: 1;
+    pointer-events: auto;
+    width: 44px;
+    height: 44px;
+    margin-top: -22px;
+    color: var(--muted);
+    box-shadow: none;
+    background: transparent;
+  }
+  .tr .tg-thread .tg-msg.out .tg-msg-more { left: -48px; }
+  .tr .tg-thread .tg-msg.in .tg-msg-more { right: -48px; }
+}
+
+/* TRD-272, 300. Количество относится к текущему отбору, не к пустой загрузке. */
+.tr .trk-app .trk-queue-summary { margin: 0; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }

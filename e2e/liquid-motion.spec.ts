@@ -79,3 +79,21 @@ test('sign-in controls fit at 320px and retain their size while submitting', asy
   expect(await whileBusy).toEqual(before);
   await expect(page).toHaveURL(/\/me\/lessons$/);
 });
+
+test('catalog content is steady and the menu does not animate rows one by one', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/teachers');
+  const card = page.locator('.tc').first();
+  await expect(card).toBeVisible();
+  await expect(card).toHaveCSS('animation-name', 'none');
+  const menu = page.getByRole('button', { name: /меню/i }).first();
+  if (await menu.isVisible()) {
+    await menu.click();
+    const entries = page.locator('.trh-menu-list a');
+    await expect(entries.first()).toBeVisible();
+    await expect(entries.first()).toHaveCSS('animation-name', 'none');
+    await expect(entries.nth(1)).toHaveCSS('animation-delay', '0s');
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeFocused();
+  }
+});

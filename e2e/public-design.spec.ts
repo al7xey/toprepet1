@@ -1,0 +1,106 @@
+import { expect, test } from '@playwright/test';
+
+if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
+
+test('каталог: предмет, специализация, имя, отзывы и цена помещаются без обрезки', async ({ page }) => {
+  await page.goto('/teachers/');
+  const cards = page.locator('.tutor-card--sketch');
+  const rated = cards.filter({ hasText: 'Екатерина Морозова' });
+  await expect(rated.locator('.rt')).toHaveText('5,0');
+  await expect(rated.locator('.tutor-card-review-label')).toHaveText('1 отзыв');
+  await expect(rated.locator('.tutor-card-description')).toHaveText('разговорный английский, ОГЭ');
+  await expect(cards.first().locator('.trh-price')).toHaveText(/₽\s*\/\s*час/);
+  await page.evaluate(() => document.fonts.ready);
+  const clipped = await cards.evaluateAll(nodes => nodes.flatMap(card => {
+    const bounds = card.getBoundingClientRect();
+    const parts = card.querySelectorAll<HTMLElement>('.tutor-card-subject-tag,.tutor-card-description,.trh-tutor-name,.trh-card-reviews,.tutor-card-review-label,.tutor-card-footer,.trh-price');
+    return [...parts].filter(part => {
+      const r = part.getBoundingClientRect();
+      return r.left < bounds.left || r.right > bounds.right || r.bottom > bounds.bottom ||
+        part.scrollWidth > part.clientWidth + 1 || part.scrollHeight > part.clientHeight + 1;
+    }).map(part => part.textContent);
+  }));
+  expect(clipped).toEqual([]);
+});
+
+test('Tab открывает весь фильтр, возврат к поиску не уводит его под шапку', async ({ page }) => {
+  await page.goto('/teachers/');
+  const bar = page.getByRole('region', { name: 'Фильтры каталога' });
+  const intro = bar.getByRole('button', { name: 'Бесплатное знакомство' });
+  await bar.getByRole('button', { name: 'Предмет' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(intro).toBeFocused();
+  await expect.poll(() => intro.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    const host = el.parentElement!.getBoundingClientRect();
+    return r.left >= host.left && r.right <= host.right + 1 && r.right <= innerWidth;
+  })).toBe(true);
+  const ready = bar.getByRole('link', { name: 'Готовы помочь сейчас' });
+  await expect(ready).toHaveCSS('height', '44px');
+  // Увеличенная подпись должна переноситься, не выталкивая зону фокуса за край ленты.
+  await ready.evaluate(el => { el.style.maxWidth = '140px'; });
+  await page.keyboard.press('Tab');
+  await expect(ready).toBeFocused();
+  await expect.poll(() => ready.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    const host = el.parentElement!.getBoundingClientRect();
+    return r.left >= host.left && r.right <= host.right + 1 && r.height > 44 &&
+      el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1;
+  })).toBe(true);
+  await bar.getByRole('button', { name: 'Фильтры', exact: true }).focus();
+  await page.evaluate(() => window.scrollTo({ top: 750, behavior: 'instant' }));
+  await page.keyboard.press('Shift+Tab');
+  const search = page.getByRole('searchbox');
+  await expect(search).toBeFocused();
+  await expect.poll(() => search.evaluate(el => {
+    const top = document.querySelector('.trh-public-nav > header')!.getBoundingClientRect().bottom;
+    const r = el.closest('form')!.getBoundingClientRect();
+    return r.top >= top && r.bottom <= innerHeight;
+  })).toBe(true);
+});
+
+test('лупа отправляет запрос как Enter', async ({ page }) => {
+  await page.goto('/teachers/');
+  const search = page.getByRole('searchbox');
+  const query = 'Неизвестный';
+  await search.fill('  ' + query);
+  await page.getByRole('button', { name: 'Найти репетитора', exact: true }).click();
+  await expect(page.getByText('Репетиторы не найдены', { exact: true })).toBeVisible();
+  expect(new URL(page.url()).searchParams.get('query')).toBe(query);
+  await search.fill('Анна');
+  await search.press('Enter');
+  await expect(page.locator('.tutor-card').first()).toContainText('Анна Соколова');
+});
+
+test('на телефоне рядом с «Написать» есть переход к календарю без выбора времени', async ({ page }) => {
+  await page.goto('/teachers/ekaterina-morozova/');
+  const jump = page.getByRole('button', { name: 'Расписание', exact: true });
+  const contact = page.getByRole('button', { name: 'Написать', exact: true });
+  await expect(contact).toBeInViewport({ ratio: 1 });
+  if (page.viewportSize()!.width <= 1080) {
+    await expect(jump).toBeInViewport({ ratio: 1 });
+    await jump.click();
+    await expect(page.getByRole('region', { name: 'Расписание занятий' })).toBeFocused();
+    await expect(page.locator('.slot:not([disabled])').first()).toBeVisible();
+    await expect(page.getByText('Свободное время', { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.slot[aria-pressed=true]')).toHaveCount(0);
+    await expect(page).toHaveURL(/teachers\/ekaterina-morozova\/$/);
+  } else {
+    await expect(jump).toHaveCount(0);
+    await expect(page.getByText('Свободное время', { exact: true })).toBeInViewport();
+  }
+  await expect(page.getByRole('link', { name: 'Записаться на урок', exact: true })).toHaveCount(1);
+});
+
+test.describe('Пререндер каталога', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('до загрузки обработчиков нельзя потерять запрос или отправить HTML-форму', async ({ page }) => {
+    await page.goto('/teachers/');
+    test.skip(!await page.locator('#root[data-prerendered]').count(), 'Нужна сборка с пререндером');
+    const form = page.locator('.trh-catalog-search form');
+    await expect(form).toHaveCSS('height', '52px');
+    await expect(form.getByRole('searchbox')).toBeDisabled();
+    await expect(form.getByRole('button', { name: 'Найти репетитора' })).toBeDisabled();
+  });
+});

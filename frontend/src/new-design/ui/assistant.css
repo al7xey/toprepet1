@@ -1,0 +1,253 @@
+/* Помощник: чат внутри мессенджера, карточки подбора, история. Только нейтральные обводки и оранжевый акцент. */
+.tr .as-avatar{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--accent)}
+.tr .as-online{color:var(--accent)}
+.tr .as-head .trk-iconbtn{flex:none}
+/* Keep a focused or scrolled-to historical answer below the floating header
+   and above the composer. Padding alone only protects the first/last item. */
+.tr .as-thread{display:flex;flex-direction:column;gap:6px;scroll-padding-block:78px calc(var(--chat-composer-height, 76px) + 12px)}
+@media (max-width:760px){
+  .tr .as-thread{scroll-padding-top:calc(70px + max(8px, env(safe-area-inset-top)))}
+}
+.tr .as-item{display:grid;gap:8px;justify-items:start}
+.tr .as-item.out{justify-items:end}
+.tr .as-source{margin:0 0 0 6px;font-size:12px;line-height:1.3;color:var(--muted)}
+.tr .as-matches{display:grid;gap:12px;width:min(100%,540px);margin:4px 0 0;padding:0;list-style:none}
+.tr .as-match{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:26px;background:#fff}
+.tr .as-match > .tc{border:0;padding:0;background:transparent}
+.tr .as-reasons{display:grid;gap:4px;margin:0;padding:0 4px;list-style:none;font-size:14px;line-height:1.4;color:var(--ink)}
+.tr .as-reasons li{position:relative;padding-left:16px}
+.tr .as-reasons li::before{content:'';position:absolute;left:2px;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.tr .as-actions{display:flex;flex-wrap:wrap;gap:8px}
+.tr .as-actions .btn,.tr .as-actions a{flex:1 1 140px}
+.tr .as-draft{display:grid;gap:10px;width:min(100%,540px);margin-top:4px;padding:16px;border:1px solid var(--line);border-radius:26px;background:#fff}
+.tr .as-draft dl{display:grid;gap:6px;margin:0}
+.tr .as-draft dl div{display:flex;gap:10px}
+.tr .as-draft dt{flex:none;min-width:70px;color:var(--muted);font-size:14px}
+.tr .as-draft dd{margin:0;font-size:14px;font-weight:600}
+.tr .as-draft p{margin:0;font-size:14px;color:var(--muted)}
+.tr .as-typing{display:block;margin:4px 0 0 6px;font-size:14px;color:var(--muted)}
+.tr .as-history{display:grid;gap:8px;max-height:45%;margin:8px 12px 0;padding:12px;overflow:auto;border:1px solid var(--line);border-radius:24px;background:#fff}
+.tr .as-history header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tr .as-history ul{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.tr .as-history li{display:flex;align-items:center;gap:6px;border-radius:18px}
+.tr .as-history li.on{background:#f3f5f8}
+.tr .as-history li button:first-child{display:grid;gap:2px;flex:1;min-width:0;padding:8px 10px;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.tr .as-history li button:first-child span{font-size:13px;color:var(--muted)}
+@media (max-width:760px){
+  .tr .as-actions .btn,.tr .as-actions a{flex:1 1 100%}
+  .tr .as-draft .btn,.tr .as-draft a{width:100%}
+}
+.tr.tr .tg-head.as-head{grid-template-columns:40px minmax(0,1fr) 40px}
+.tr .as-head-actions{display:flex;gap:4px}
+.tr.tr.tr .as-compose .tg-compose-row{grid-template-columns:40px minmax(0,1fr) 44px}
+.tr.tr.tr .as-compose .tg-compose-row.as-no-photo{grid-template-columns:minmax(0,1fr) 44px}
+.tr .as-photo-review .trk-modal-body{display:grid;gap:12px}
+.tr .as-photo-review .trk-modal-body p{margin:0}
+.tr .as-photo-preview{display:block;width:auto;height:auto;max-width:100%;max-height:34vh;justify-self:center;object-fit:contain}
+.tr .as-crop-side{display:grid;grid-template-columns:62px minmax(0,1fr) 36px;align-items:center;gap:8px;min-height:44px}
+.tr .as-history-list{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.tr .as-history-list li{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center}
+.tr .as-history-list li .btn{min-width:0;white-space:normal;overflow-wrap:anywhere;justify-content:flex-start}
+.tr .as-subject-pick{width:min(100%,340px);padding:4px 6px}
+
+/* Итог занятия и план */
+.tr .lr-section{margin-top:20px}
+.tr .lr-text{display:grid;gap:4px;margin-bottom:14px}
+.tr .lr-text b{font-size:14px;color:var(--muted);font-weight:600}
+.tr .lr-text p,.tr .lr-plan{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tr .lr-form{display:grid;gap:12px;margin-top:8px}
+.tr .lr-status{display:inline-block;margin:0 0 12px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;font-weight:600;background:#fff}
+.tr .lr-status.lr-revision{border-color:var(--accent);color:var(--accent)}
+@media (max-width:760px){.tr .lr-form .btn,.tr .lr-form .trk-actions .btn{width:100%}}
+.tr .pf-materials{display:grid;gap:8px}
+.tr .pf-material{border:1px solid var(--line);border-radius:22px;background:#fff;padding:0}
+.tr .pf-material summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:14px 18px;cursor:pointer;list-style:none}
+.tr .pf-material summary::-webkit-details-marker{display:none}
+.tr .pf-material p{margin:0;padding:0 18px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* История обучения */
+.tr .lh-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.tr .lh-stats div{display:grid;gap:2px;padding:14px;border:1px solid var(--line);border-radius:22px;background:#fff}
+.tr .lh-stats b{font-size:26px;line-height:1.1}
+.tr .lh-stats span{font-size:13px;color:var(--muted)}
+.tr .lh-subjects{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.tr .lh-subjects li{display:grid;gap:2px;padding:12px 16px;border:1px solid var(--line);border-radius:22px;background:#fff}
+.tr .lh-subjects span{font-size:14px;color:var(--muted)}
+.tr .lh-open{display:grid;gap:6px;margin-top:12px}
+.tr .lh-open a{display:grid;gap:2px;padding:12px 16px;border:1px solid var(--line);border-radius:22px;background:#fff;color:inherit;text-decoration:none}
+.tr .lh-open small{color:var(--muted)}
+.tr .lh-list{display:grid;gap:12px;margin-top:12px}
+.tr .lh-record{display:grid;gap:6px;justify-items:start}
+.tr .lh-record p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tr .lh-pick{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);cursor:pointer}
+.tr .lh-share{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.tr .lh-bar{position:sticky;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 16px;border:1px solid var(--line);border-radius:26px;background:#fff}
+@media (max-width:760px){
+  .tr .lh-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tr .lh-bar{flex-direction:column;align-items:stretch}
+  .tr .lh-bar .btn,.tr .lh-share .btn{width:100%}
+}
+
+/* Готов помочь сейчас */
+.tr .ready-card{display:grid;gap:12px;margin-bottom:16px}
+.tr .ready-head{display:grid;gap:2px}
+.tr .ready-list{display:grid;gap:16px;margin:0;padding:0;list-style:none}
+.tr .ready-list li{display:grid;gap:8px}
+.tr .ready-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:0 6px}
+@media (max-width:760px){.tr .ready-row .btn,.tr .ready-card .trk-actions .btn{width:100%}}
+
+/* Ai-репет на главной */
+.tr .p-home-assistant{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);align-items:center;gap:24px;padding:28px;border:1px solid var(--line);border-radius:32px;background:#fff}
+.tr .p-home-assistant .as-copy{display:grid;gap:14px;justify-items:start}
+.tr .p-home-assistant .as-art{width:100%;height:auto}
+@media (max-width:760px){
+  .tr .p-home-assistant{grid-template-columns:minmax(0,1fr);padding:20px}
+  .tr .p-home-assistant .as-art{order:-1;max-width:320px;margin:0 auto}
+}
+/* Карточки на главной: на телефоне обычным списком, без тесной горизонтальной ленты */
+@media (max-width:760px){
+  .tr.tr .trh-teachers{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;overflow:visible;margin:0;padding:0;scroll-snap-type:none}
+  .tr.tr .trh-teachers>.tutor-card{flex:none;width:100%}
+  .tr.tr .trh-teachers>.tutor-card:nth-child(n+5){display:none}
+}
+
+/* Список чатов: аватары и текст строго под заголовком и полем поиска */
+.tr.tr.tr .tg-row{padding-left:0 !important;padding-right:0 !important}
+.tr.tr.tr .tg-row:hover,.tr.tr.tr .tg-row.on{box-shadow:0 0 0 8px var(--hover-bg,#f3f4f6)}
+.tr.tr.tr .tg-row.on{box-shadow:0 0 0 8px var(--accent-soft)}
+
+/* Аудит: читаемость и сжатие */
+.tr.tr .trk-request-price{color:var(--ink)}
+.tr.tr .trh-fpage-text-action{color:var(--accent-text);text-decoration:underline;text-underline-offset:3px}
+
+/* В фильтрах цвет акцента на белом даёт лишь 3:1. Отделяем ссылки от обычного текста и от выбранных чипов. */
+.tr.tr .trh-fpage .trh-fpage-text-action{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+
+/* Подсказка в поле не должна выглядеть как введённый текст: везде обычное начертание и приглушённый цвет */
+.tr.tr .trk-input::placeholder, .tr.tr textarea.trk-input::placeholder { color: #697284; font-weight: 400; opacity: 1; }
+
+/* Шаг анкеты «О себе»: фото не занимает пол-экрана, кнопка загрузки стоит в углу рамки */
+.tr.tr.tr .trk-photo-wrap { max-width: 320px; }
+.tr.tr.tr .trk-photo-wrap .trk-filepick-round { position: absolute; right: 14px; bottom: 14px; left: auto; top: auto; }
+
+/* Расписание в анкете: название дня стоит по центру первой строки времени, а не выше неё */
+.tr.tr .trk-weekday-name { display: flex; align-items: center; min-height: 44px; }
+
+/* Отклики на заявку в узкой колонке: одна карточка на всю ширину, а не половина колонки */
+@media (min-width: 761px) {
+  .tr.tr.tr .trk-narrow .trk-list:has(> .trk-request) { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Fit three durations when possible; at 320px wrap whole buttons rather than clipping labels. */
+@media (max-width: 560px) {
+  .tr.tr.tr .ready-card .trk-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tr.tr.tr .ready-card .trk-actions .btn { flex: 1 1 92px; width: auto; min-width: 0; min-height: 44px; padding-inline: 10px; white-space: normal; font-size: 15px; }
+}
+
+/* Выбор предметов: своё название рядом с кнопкой «Добавить» */
+.trk-subject-picker { display: grid; gap: 16px; }
+.trk-subject-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+@media (max-width: 480px) { .trk-subject-add { grid-template-columns: 1fr; } }
+
+/* Узкая колонка кабинета стоит по центру рабочей области, а не прижата к меню */
+@media (min-width: 761px) {
+  .tr.tr .trk-app .trh-main.trk-narrow { margin-inline: auto; }
+}
+
+/* На компьютере уведомление появляется в правом нижнем углу: сверху по центру оно закрывало заголовок страницы */
+@media (min-width: 761px) {
+  .tr.tr .trk-toasts { top: auto; bottom: 24px; left: auto; right: 24px; transform: none; width: min(420px, calc(100vw - 48px)); }
+  .tr.tr .trk-toast { animation-name: motion-toast-up; }
+}
+@keyframes motion-toast-up { from { opacity: 0; transform: translateY(8px) scale(.98); } 70% { opacity: 1; transform: translateY(-1px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tr.tr .trk-toast { animation: none; } }
+
+/* Расписание: у всех дней один отступ, иначе «Сегодня» с подсветкой стоит правее остальных; текст по центру строки */
+.tr.tr .trk-tt-row { align-items: center; padding-inline: 14px; }
+
+/* Раздел из бокового меню: на компьютере без стрелки «назад», заголовок слева, как у соседних разделов */
+@media (min-width: 761px) {
+  .tr.tr .trk-pagehead.has-back.back-phone .trk-back { display: none; }
+  .tr.tr .trk-pagehead.has-back.back-phone .trk-pagehead-row { display: flex; }
+  .tr.tr .trk-pagehead.has-back.back-phone .trk-pagehead-text { justify-items: start; text-align: left; }
+  .tr.tr .trk-pagehead.has-back.back-phone .trk-pagehead-text h1 { justify-content: flex-start; }
+}
+
+/* Документ репетитора: название и статус слева, «Скачать» и корзина справа на одной линии */
+.tr .trk-doc-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.tr .trk-doc-info { display: grid; gap: 8px; justify-items: start; min-width: 0; }
+.tr .trk-doc-info b { overflow-wrap: anywhere; }
+.tr .trk-doc-actions { display: flex; align-items: center; gap: 8px; }
+
+/* Боковое меню кабинета не уезжает вверх в конце длинной страницы: нижний отступ страницы (48px)
+   больше не ограничивает «прилипание» меню */
+@media (min-width: 761px) {
+  .tr.tr .trk-app > .trk-sidebar { margin-bottom: -48px; }
+}
+
+/* Переписка на компьютере занимает высоту окна с равными отступами сверху и снизу (было 20px сверху и 92px пустоты снизу) */
+@media (min-width: 761px) {
+  .tr.tr .trk-app:has(.tg) { padding-bottom: 20px; }
+  .tr.tr .trk-app:has(.tg) .trh-main { padding-bottom: 0; }
+  .tr.tr .trk-app .tg,
+  .tr.tr .trk-app .tg.open { height: calc(100dvh - 40px); }
+}
+
+/* Поиск в шапке стоит ровно по центру окна: боковые колонки равной ширины, иначе широкая кнопка
+   справа («Кабинет») или узкая («Войти») сдвигала поле */
+@media (min-width: 761px) {
+  .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) { grid-template-columns: minmax(max-content, 1fr) minmax(0, 400px) minmax(max-content, 1fr); }
+  .tr.tr.tr .trh-public-nav > .hdr > .logo { justify-self: start; }
+  .tr.tr.tr .trh-public-nav > .hdr > .trh-actions { justify-self: end; }
+}
+
+/* Выбранная карточка («Для себя», роль, причина) — с оранжевой обводкой, как выбранные кнопки-предметы;
+   раньше она отличалась от остальных только оттенком серого */
+.tr.tr .trk-choice.on,
+.tr.tr .trk-choice.on:hover,
+.tr.tr .trk-choice.on:active { box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* Карточка урока на компьютере: строка «предмет · длительность · формат» помещается в одну линию */
+@media (min-width: 761px) {
+  .tr.tr .lesson.trk-lesson { grid-template-columns: minmax(220px, 340px) minmax(0, 1fr) auto; }
+}
+
+/* Keep attribution separate from the answer, and long drafts editable. */
+.tr .as-item .as-source { margin: 0 var(--s2); font-size: 13px; }
+.tr .as-thread .as-item { gap: var(--s1); min-width: 0; }
+.tr .as-thread .as-item .tg-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.tr .as-compose .tg-note, .tr .as-counter {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+}
+.tr .as-compose .tg-note a { text-decoration: underline; text-underline-offset: 3px; }
+.tr .as-counter { font-variant-numeric: tabular-nums; }
+.tr .as-counter strong { color: var(--ink); }
+.tr .as-history-note, .tr .as-photo-privacy {
+  margin: var(--s3) 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.tr .as-delete-title { font-weight: 700; overflow-wrap: anywhere; }
+.tr .as-history-list li .btn {
+  text-align: left;
+  height: auto;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--s4);
+  line-height: 1.4;
+}
+.tr .as-history-list [aria-current] .btn { box-shadow: inset 0 0 0 2px var(--accent-text); }
+.tr .as-crop { border-block: 1px solid var(--line); }
+.tr .as-crop summary {
+  padding: var(--s3) 0;
+  min-height: var(--target-min);
+  cursor: pointer;
+  font-weight: 700;
+}
+.tr .as-crop[open] { padding-bottom: var(--s3); }
+.tr .as-crop-side input { width: 100%; min-width: 0; accent-color: var(--accent-text); }
+.tr .as-crop-side output { font-variant-numeric: tabular-nums; text-align: right; }

@@ -8,6 +8,7 @@ import { verifyAgentDocs } from './verify-agent-docs.mjs';
 const names = [
   'VISION.md',
   'ARCHITECTURE.md',
+  'DESIGN.md',
   'STATUS.md',
   'PLAN.md',
   'REQUIREMENTS.md',

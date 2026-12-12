@@ -27,7 +27,7 @@
 
 - TR-007, TR-008, TR-009, TR-010, TR-011, TR-012, TR-013, TR-014, TR-015, TR-016, TR-017, TR-018, TR-019, TR-020. Выбор и подтверждение времени под двумя часовыми поясами, рабочие ссылки после входа, срок готовности, цена, предмет, отзывы, поиск, возврат к выдаче, повтор страницы каталога и событие реального просмотра: `catalog-continuation.spec.ts`, `catalog-http-regressions.spec.ts`, `verify-analytics.mjs`, `tutors/tests.py`. Испытано в изолированных демо и HTTP.
 
-- TR-021, TR-022. Отчёты по согласованным переходам и по 24-часовому окну. `backend/chats/test_contact_metrics.py`, `src/new-design/lib/entry-visit.test.ts`; отчёты не выдают данные переписки.
+- TR-021, TR-022. Отчёты по согласованным переходам и по 24-часовому окну. `backend/chats/test_contact_metrics.py`, `frontend/src/new-design/lib/entry-visit.test.ts`; отчёты не выдают данные переписки.
 
 - TR-025, TR-027, TR-028, TR-035, TR-036, TR-037, TR-038, TR-041, TR-042, TR-043. Жалоба проходит через кабинет модератора, политика допуска видна, исправленная скрытая анкета остаётся на проверке, чат не засчитывает пустые диалоги и не теряет черновики. Регрессии в `backend/{chats,requests_board,tutors}/tests.py`, `e2e/contact-reliability.spec.ts` и браузерные проверки жалоб и заявки.
 

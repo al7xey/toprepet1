@@ -1,0 +1,249 @@
+import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { api, LESSON_MINUTES, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
+import { useMutation } from '../api/hooks';
+import type { Card as PayCard, Lesson, Role, Slot, Tutor } from '../api/types';
+import { bookingDayKey, bookingDayLabel, bookingDayParts, bookingTimeLabel, minutes, plural, rub, timeLabel, until, lessonWhenLabel } from '../lib/format';
+import { useNow } from '../lib/useNow';
+import { Icon } from './icon';
+import { Modal } from './overlay';
+import { Button, FormError, Note, onChoiceTabKey, Person, Status, TextField, type Tone } from './kit';
+import { useTutorPortrait } from './tutor-portrait';
+
+/* ---------- Репетиторы ---------- */
+
+function tutorCardDescription(tutor: Tutor) {
+  const headline = tutor.headline?.trim() || '';
+  // У типовых анкет предмет уже вынесен в заголовок. Произвольный текст не режем по двоеточию.
+  const specialty = headline.replace(/^Репетитор (?:по [^:]+|начальных классов):\s*/iu, '');
+  const text = (specialty || tutor.intro?.trim() || headline).replace(/\s+/gu, ' ');
+  const characters = Array.from(text);
+  if (characters.length <= TUTOR_HEADLINE_MAX_LENGTH) return text;
+
+  const preview = characters.slice(0, TUTOR_HEADLINE_MAX_LENGTH - 1).join('');
+  const wordBoundary = preview.lastIndexOf(' ');
+  return `${wordBoundary > preview.length * 0.7 ? preview.slice(0, wordBoundary) : preview.trimEnd()}…`;
+}
+
+const SUBJECT_NAMES = ['Математика', 'Русский язык', 'Английский язык', 'Информатика', 'Физика', 'Химия', 'Биология', 'История', 'Обществознание', 'География', 'Литература'];
+/** Предмет в том же написании, что в фильтрах: «Английский» → «Английский язык». */
+const canonicalSubject = (name: string) => SUBJECT_NAMES.find((full) => full.toLowerCase() === name.toLowerCase()) ?? SUBJECT_NAMES.find((full) => full.toLowerCase().startsWith(`${name.toLowerCase()} `)) ?? name;
+
+/** Карточка для сравнения репетиторов в каталоге и на витринах. */
+export function TutorCard({ tutor, priority, compact = false, onOpen }: { priority?: boolean; compact?: boolean; tutor: Tutor; onOpen?: (id: string) => void }) {
+  const { pathname, search, key } = useLocation();
+  const back = /^\/teachers\/?$/.test(pathname) ? pathname + search : undefined;
+  const filters = back ? new URLSearchParams(search).getAll('subject') : [];
+  const matches = tutor.subjects.filter((name) =>
+    filters.some((filter) => canonicalSubject(name).toLocaleLowerCase('ru-RU') === canonicalSubject(filter).toLocaleLowerCase('ru-RU')),
+  );
+  const subjectSearch = matches.length === 1 ? '?' + new URLSearchParams({ subject: matches[0] }) : '';
+  const href = `/teachers/${tutor.id}/${subjectSearch}`;
+  const handleOpen = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onOpen?.(tutor.id);
+  };
+  const rating = tutor.reviewsCount > 0 && tutor.rating != null
+    ? tutor.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    : null;
+  const subjects = tutor.subjects.filter((subject) => subject.trim()).map((subject) => subject.trim());
+  const cardSubjects = [...new Set(subjects.length ? subjects : tutor.cardSubjects.split(' / ').filter(Boolean))];
+  const description = tutorCardDescription(tutor);
+  // Сравнение всегда за час. При другом стандартном уроке показываем и его реальную цену.
+  const lessonLength = tutor.durations?.includes(LESSON_MINUTES) ? LESSON_MINUTES : tutor.durations?.[0] ?? LESSON_MINUTES;
+  const { imageRef, failed, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
+
+  if (!compact) return (
+    <Link state={back ? { back, catalogKey: key } : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className="tc s tutor-card tutor-card--sketch" to={href} draggable={false}>
+      <span className="tutor-card-photo" aria-hidden="true">
+        {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 561px) 144px, (min-width: 360px) 96px, 84px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
+      </span>
+      <span className="tutor-card-content">
+        <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{canonicalSubject(subject)}</span>)}</span>
+        {description && <span className="tutor-card-description">{description}</span>}
+        <span className="tutor-card-heading">
+          <span className="tutor-card-title">
+            <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
+          </span>
+          {tutor.reviewsCount > 0 ? (
+            <span className="trh-card-reviews">
+              <span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>
+              {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={19} />{rating}</span>}
+            </span>
+          ) : <span className="tutor-card-review-label">Пока нет отзывов</span>}
+        </span>
+        <span className="tutor-card-footer">
+          <span className="tutor-card-facts">
+            <span className="tutor-card-experience">{tutor.experience ? `Опыт ${tutor.experience.toLocaleLowerCase('ru-RU')}` : 'Начинающий репетитор'}</span>
+          </span>
+          <span className="trh-price">{rub(tutor.studentPrice)}<small> / час</small></span>
+          {lessonLength !== LESSON_MINUTES && <span className="tutor-card-lesson">Урок {minutes(lessonLength)} · {rub(Math.round(tutor.studentPrice * lessonLength / 60))}</span>}
+        </span>
+      </span>
+    </Link>
+  );
+
+  // Компактная карточка (списки в кабинете): фото, имя, отзывы, предметы.
+  return (
+    <Link state={back ? { back, catalogKey: key } : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className={`tc s tutor-card${compact ? ' tutor-card--compact' : ''}`} to={href} style={style} draggable={false}>
+      <span className="tutor-card-photo" aria-hidden="true">
+        {tutor.photo && !failed ? (
+          <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 200px, 88px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
+        ) : <Icon name="user" size={28} />}
+      </span>
+      <span className="tutor-card-main">
+        <span className="tutor-card-head">
+          <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
+          <span className="trh-card-reviews">
+            {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={14} />{rating}</span>}
+            {tutor.reviewsCount > 0 && <span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>}
+          </span>
+        </span>
+        {cardSubjects.length > 0 && <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{canonicalSubject(subject)}</span>)}</span>}
+      </span>
+    </Link>
+  );
+}
+
+/** Каталог и прокручиваемая витрина используют одну карточку. */
+export function TutorGrid({ tutors, layout = 'grid', children, onOpen }: { tutors: Tutor[]; layout?: 'grid' | 'row'; children?: ReactNode; onOpen?: (id: string) => void }) {
+  return (
+    <div className={layout === 'row' ? 'tcg trh-teachers' : 'tcg trh-grid'}>
+      {tutors.map((t, index) => <TutorCard key={t.id} tutor={t} onOpen={onOpen} priority={layout === 'row' || index < 8} />)}
+      {children}
+    </div>
+  );
+}
+
+/** Анкета ученика для репетитора: фото слева, имя и подпись справа. Без фото — пустая заглушка. */
+export function StudentCard({ name, photo, sub, children, small }: { name: string; photo?: string | null; sub?: ReactNode; children?: ReactNode; small?: boolean }) {
+  return (
+    <div className={small ? 'trk-student small' : 'trk-student'}>
+      <div className="trk-student-photo">{photo ? <img src={photo} alt={`Фото: ${name}`} loading="lazy" decoding="async" /> : <Icon name="user" />}</div>
+      <div className="trk-student-text"><b>{name}</b>{sub && <span>{sub}</span>}{children}</div>
+    </div>
+  );
+}
+
+/* ---------- Уроки ---------- */
+
+const STATUS: Record<Lesson['status'], { tone: Tone; icon: string; student: string; tutor: string }> = {
+  pending: { tone: 'wait', icon: 'clock', student: 'Ждёт подтверждения', tutor: 'Нужно подтвердить' },
+  confirmed: { tone: 'ok', icon: 'circle-check', student: 'Подтверждён', tutor: 'Подтверждён' },
+  declined: { tone: 'bad', icon: 'x', student: 'Отклонён', tutor: 'Вы отклонили' },
+  expired: { tone: 'neutral', icon: 'clock', student: 'Не подтверждён вовремя', tutor: 'Время на ответ вышло' },
+  cancelled: { tone: 'bad', icon: 'x', student: 'Отменён', tutor: 'Отменён' },
+  completed: { tone: 'ok', icon: 'check', student: 'Состоялся', tutor: 'Состоялся' },
+  no_show_student: { tone: 'bad', icon: 'alert', student: 'Неявка ученика', tutor: 'Ученик не пришёл' },
+  no_show_tutor: { tone: 'bad', icon: 'alert', student: 'Репетитор не пришёл', tutor: 'Неявка репетитора' },
+  disputed: { tone: 'info', icon: 'flag', student: 'Разбираемся', tutor: 'Спор по уроку' },
+};
+
+export function LessonStatus({ lesson, role }: { lesson: Lesson; role: Role }) {
+  const s = STATUS[lesson.status];
+  const now = useNow();
+  const start = new Date(lesson.start).getTime();
+  const live = lesson.status === 'confirmed' && now >= start && now < start + lesson.durationMin * 60_000;
+  if (live) return <Status tone="info" icon="video">Идёт сейчас</Status>;
+  return <Status tone={s.tone} icon={s.icon}>{role === 'tutor' ? s.tutor : s.student}</Status>;
+}
+
+export const lessonTitle = (l: Lesson) => (l.kind === 'intro' ? 'Бесплатное знакомство' : l.subject);
+export const lessonHref = (l: Lesson, role: Role) => (role === 'tutor' ? `/tutor/lessons/${l.id}` : `/me/lessons/${l.id}`);
+
+/** Карточка урока в списках ученика и репетитора. */
+export function LessonCard({ lesson, role, actions }: { lesson: Lesson; role: Role; actions?: ReactNode }) {
+  const when = lessonWhenLabel(lesson.start);
+  const who = role === 'tutor' ? { name: lesson.studentName, photo: lesson.studentPhoto } : { name: lesson.tutorName, photo: lesson.tutorPhoto };
+  return (
+    <article className="lesson trk-lesson">
+      <Link className="trk-lesson-link" to={lessonHref(lesson, role)} aria-label={`${lessonTitle(lesson)}, ${when}`} />
+      <div className="lesson-when"><b className="tn">{when}</b><span>{lesson.subject} · {minutes(lesson.durationMin)}{lesson.kind === 'intro' && ' · Бесплатное знакомство'}</span></div>
+      <Person name={who.name} photo={who.photo} sub={lesson.status === 'pending' && lesson.confirmBy && role === 'tutor' ? `Ответьте ${until(lesson.confirmBy)}` : lesson.kind === 'intro' ? 'Бесплатно' : rub(role === 'tutor' ? lesson.tutorPrice : lesson.price)} />
+      <div className="trk-lesson-status"><LessonStatus lesson={lesson} role={role} /></div>
+      {actions && <div className="trk-lesson-actions">{actions}</div>}
+    </article>
+  );
+}
+
+/* ---------- Выбор времени ---------- */
+
+/**
+ * Календарь записи: дни сверху, время ниже. Один компонент для анкеты, записи, переноса и откликов.
+ * slots — свободные и занятые окна от сервера, value — выбранное начало (ISO).
+ */
+export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChange, days = 7, loading, showTimezone = true }: { slots: Slot[]; value: string | null; /** Несколько выбранных окошек: тогда подсвечиваются все. */ values?: string[]; /** День для показа после сброса времени; не отмечает слот выбранным. */ dayHint?: string; onChange: (start: string) => void; onDayChange?: () => void; days?: number; loading?: boolean; showTimezone?: boolean }) {
+  // занятое время не показываем вовсе: только свободные слоты и дни, где они есть
+  const byDay = useMemo(() => {
+    const map = new Map<string, Slot[]>();
+    const seen = new Set<string>();
+    for (const s of [...slots].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))) {
+      if (!s.available || seen.has(s.start)) continue;
+      seen.add(s.start);
+      const key = bookingDayKey(s.start);
+      map.set(key, [...(map.get(key) ?? []), s]);
+    }
+    return [...map.entries()].slice(0, days);
+  }, [slots, days]);
+  const visibleDay = value ?? dayHint;
+  const selectedDay = visibleDay ? bookingDayKey(visibleDay) : null;
+  const [day, setDay] = useState<string | null>(null);
+  const current = [day, selectedDay].find((key) => byDay.some(([available]) => available === key)) ?? byDay[0]?.[0] ?? null;
+  const list = byDay.find(([k]) => k === current)?.[1] ?? [];
+
+  if (loading) return <div className="trk-slot-skel" aria-busy="true"><span className="skel" /><span className="skel" /></div>;
+  if (!byDay.length) return <p className="muted">Свободного времени на ближайшие дни нет. Напишите репетитору или загляните позже.</p>;
+
+  return (
+    <div className="trk-slots">
+      <div className="dates trh-dates" role="tablist" aria-label="День">
+        {byDay.map(([key, items]) => {
+          const date = bookingDayParts(items[0].start);
+          return (
+            <button key={key} type="button" role="tab" aria-selected={key === current} tabIndex={key === current ? 0 : -1} aria-label={bookingDayLabel(items[0].start)} className={`date${key === current ? ' sel' : ''}`} onKeyDown={onChoiceTabKey} onClick={() => { if (key !== current) onDayChange?.(); setDay(key); }}>
+              <small>{date.weekday}</small><b>{date.day}</b>
+            </button>
+          );
+        })}
+      </div>
+      {list[0] && <span className="sm muted" aria-live="polite">{bookingDayLabel(list[0].start)}</span>}
+      <div key={current} className="slots trh-slots" aria-label={list[0] ? bookingDayLabel(list[0].start) : undefined}>
+        {list.map((s) => (
+          <button key={s.start} type="button" className={`slot${(values ? values.includes(s.start) : s.start === value) ? ' sel' : ''}`} aria-pressed={values ? values.includes(s.start) : s.start === value} onClick={() => onChange(s.start)}>
+            {bookingTimeLabel(s.start)}
+          </button>
+        ))}
+      </div>
+      {showTimezone && <span className="sm trk-tz"><Icon name="globe" />Время по МСК</span>}
+    </div>
+  );
+}
+
+/* ---------- Сообщения ---------- */
+
+export function Bubble({ mine, system, text, at }: { mine?: boolean; system?: boolean; text: string; at?: string }) {
+  if (system) return <div className="bubble b-sys">{text}</div>;
+  return <div className={`bubble ${mine ? 'b-out' : 'b-in'}`}>{text}{at && <small>{timeLabel(at)}</small>}</div>;
+}
+
+/** Добавление карты. В демо-режиме поля ввода; с настоящим бэкендом здесь встанет виджет платёжного провайдера (номер карты не должен попадать на наш сервер). */
+export function AddCardModal({ open, onClose, onAdded }: { open: boolean; onClose: () => void; onAdded: (card: PayCard) => void }) {
+  const [number, setNumber] = useState('');
+  const [expiry, setExpiry] = useState('');
+  const [cvc, setCvc] = useState('');
+  const add = useMutation((input: { number: string; expiry: string; cvc: string }) => api.addCard(input));
+  const save = async () => {
+    const card = await add.run({ number, expiry, cvc });
+    if (card) { setNumber(''); setExpiry(''); setCvc(''); onAdded(card); }
+  };
+  return (
+    <Modal open={open} onClose={onClose} title="Новая карта" footer={<><Button variant="fill" onClick={onClose}>Отмена</Button><Button onClick={save} loading={add.pending}>Сохранить карту</Button></>}>
+      {api.mode === 'mock' && <Note tone="plain" icon="lock">Не вводите настоящие данные карты. Для проверки используйте номер 4000 0000 0000 0002.</Note>}
+      <TextField label="Номер карты" inputMode="numeric" autoComplete="cc-number" placeholder="0000 0000 0000 0000" value={number} onChange={(e) => setNumber(e.target.value)} />
+      <div className="trk-two">
+        <TextField label="Срок" autoComplete="cc-exp" placeholder="ММ/ГГ" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
+        <TextField label="CVC" inputMode="numeric" autoComplete="cc-csc" placeholder="000" value={cvc} onChange={(e) => setCvc(e.target.value)} />
+      </div>
+      <FormError error={add.error} />
+    </Modal>
+  );
+}

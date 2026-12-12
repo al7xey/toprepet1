@@ -11,13 +11,13 @@ const ROLE_PAGES = {
 
 async function check(page: import('@playwright/test').Page, url: string) {
   await page.goto(url);
-  await expect(page.locator('main')).toBeVisible();
+  // An SSR session placeholder is not the cabinet and must not be sent to Axe.
+  await expect(page.locator('main:not(.trk-session-state)'), url).toBeVisible({ timeout: 12_000 });
   await page.waitForLoadState('networkidle');
   // блоки плавно проявляются при появлении: пока идёт проявление, axe видит полупрозрачный текст
   await page.waitForTimeout(1800);
-  // Белый текст на ярко-оранжевых кнопках — решение владельца (оранжевый не затемняем), контраст здесь не проверяем.
   const result = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa']).disableRules(['color-contrast']).analyze();
+    .withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(result.violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`), `${url}: нарушения доступности`).toEqual([]);
   await expectNoHorizontalScroll(page);
 }
@@ -77,11 +77,11 @@ test.describe('качество: доступность и вёрстка', () =
     await expect(sort).toHaveCSS('background-color', white);
     for (const iconButton of [filter, sort]) {
       await expect(iconButton).toHaveText('');
-      await expect(iconButton).toHaveCSS('width', '40px');
-      await expect(iconButton).toHaveCSS('height', '40px');
+      await expect(iconButton).toHaveCSS('width', '44px');
+      await expect(iconButton).toHaveCSS('height', '44px');
     }
-    // Кнопки «Найти» нет нигде: поиск отправляется клавишей Enter.
-    await expect(page.getByRole('button', { name: 'Найти', exact: true })).toHaveCount(0);
+    // В каталоге запрос отправляется и по Enter, и кнопкой-лупой.
+    await expect(page.locator('.trh-catalog-search').getByRole('button', { name: 'Найти репетитора' })).toBeVisible();
     await expect(page.locator('.trh-catalog-search .trk-search')).toHaveCSS('height', '52px');
     await filter.click();
     const dialog = page.getByRole('dialog', { name: 'Фильтры' });
@@ -90,7 +90,7 @@ test.describe('качество: доступность и вёрстка', () =
     await expect(dialog.getByRole('button', { name: 'Отмена', exact: true })).toHaveCSS('color', 'rgb(32, 40, 56)');
     await dialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
     const apply = dialog.getByRole('button', { name: 'Применить', exact: true });
-    await expect(apply).toHaveCSS('color', white);
+    await expect(apply).toHaveCSS('color', 'rgb(22, 29, 42)');
     await expect(apply).toHaveCSS('background-color', orange);
     await expectActionSize(apply, '48px');
     await page.keyboard.press('Escape');
@@ -183,7 +183,7 @@ test.describe('телефон: шапка, кнопки, анкета', () => {
       const header = await page.locator('header.hdr').first().boundingBox();
       const title = await page.locator('main h1').first().boundingBox();
       expect(Math.round(header!.x), `${url}: левый отступ шапки`).toBe(Math.round(title!.x));
-      expect(Math.round(390 - header!.x - header!.width), `${url}: правый отступ шапки`).toBe(Math.round(title!.x));
+      expect(Math.round(page.viewportSize()!.width - header!.x - header!.width), `${url}: правый отступ шапки`).toBe(Math.round(title!.x));
     }
     await page.setViewportSize({ width: 320, height: 844 });
     await page.goto('/');

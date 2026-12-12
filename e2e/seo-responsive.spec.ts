@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import privatePages from '../src/shared/config/private-seo-pages.json' with { type: 'json' };
+import privatePages from '../frontend/src/shared/config/private-seo-pages.json' with { type: 'json' };
 import { login } from './helpers';
 
 test('title и noindex авторизации присутствуют ещё до JavaScript', async ({ request }) => {

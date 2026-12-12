@@ -5,12 +5,12 @@ test('на 320px имя репетитора с рейтингом не наез
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/teachers');
   const card = page.locator('a.tc').filter({ hasText: 'Екатерина' }).first();
-  await expect(card).toBeVisible();
+  await expect(card.locator('.trh-card-reviews')).toBeVisible();
   const result = await card.evaluate((node) => {
     const name = node.querySelector('.trh-tutor-name')!.getBoundingClientRect();
-    const reviews = node.querySelector('.trh-card-reviews')?.getBoundingClientRect() ?? { left: Infinity };
+    const reviews = node.querySelector('.trh-card-reviews')!.getBoundingClientRect();
     const lineHeight = parseFloat(getComputedStyle(node.querySelector('.trh-tutor-name')!).lineHeight);
-    return { overlap: name.right > reviews.left + 0.5, lines: Math.round(name.height / lineHeight) };
+    return { overlap: name.right > reviews.left + 0.5 && name.bottom > reviews.top + 0.5, lines: Math.round(name.height / lineHeight) };
   });
   expect(result.overlap).toBe(false);
   expect(result.lines).toBeLessThanOrEqual(2);

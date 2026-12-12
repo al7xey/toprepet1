@@ -1,0 +1,68 @@
+.tr .trh-catalog-search :is(input, button),
+.tr .trh-tools .trh-chips > :is(button, a) {
+  scroll-margin-block-start: calc(var(--tr-public-header-top) + var(--tr-public-header-height) + 12px);
+  scroll-margin-inline: 4px;
+}
+.tr.tr .trh-catalog-search .search.trk-search {
+  padding-inline: 4px;
+  gap: 4px;
+}
+.tr.tr .trh-catalog-search .search.trk-search:focus-within { border-color: var(--ink); }
+.tr .trh-catalog-search .trk-search-submit {
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--target-min, 44px);
+  height: var(--target-min, 44px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
+}
+.tr .trh-catalog-search .trk-search-submit .i { width: 20px; height: 20px; }
+.tr .trh-catalog-search .trk-search-submit:is(:hover, :focus-visible) { background: var(--fill); }
+.tr.tr .trh-tools .trh-chips .chipf { min-height: var(--target-min, 44px); }
+.tr.tr .trh-tools .trh-chips .chipf.ico { width: var(--target-min, 44px); height: var(--target-min, 44px); }
+
+/* Не сжимаем ссылку между фильтрами. Длинная подпись переносится в границах ленты. */
+.tr.tr .trh-tools .trh-chips .trh-ready-chip {
+  --action-min-height: var(--target-min, 44px);
+  --action-font: 650 14px/1.35 'Manrope Variable', Arial, sans-serif;
+  flex: none;
+  overflow-wrap: anywhere;
+}
+
+/* Итог выбора всегда рядом с выдачей, вне прокручиваемой ленты условий. */
+.tr .trh-catalog-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--target-min, 44px);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tr .trh-catalog-summary output { line-height: 1.45; text-wrap: balance; }
+.tr .trh-catalog-summary .muted { display: inline-block; font-weight: 500; }
+.tr .trh-catalog-summary button {
+  min-height: var(--target-min, 44px);
+  flex: none;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.tr.tr .trh-tools .trh-applied-filter {
+  min-height: var(--target-min, 44px);
+  padding-inline: 14px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+}

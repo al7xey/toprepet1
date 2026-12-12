@@ -7,13 +7,14 @@ export const ACCOUNTS = {
 } as const;
 
 /** Вход под тестовым аккаунтом; у демо-пользователей пароль «demo». */
-export async function login(page: Page, role: keyof typeof ACCOUNTS | string, password = 'demo') {
+export async function login(page: Page, role: keyof typeof ACCOUNTS | string, password = 'demo', navigationTimeout = 15_000) {
   const email = role in ACCOUNTS ? ACCOUNTS[role as keyof typeof ACCOUNTS] : role;
   await page.goto('/login');
   await page.locator('input[type=email]').fill(email);
   await page.locator('input[type=password]').fill(password);
   await page.locator('main button[type=submit]').click();
-  await expect(page).not.toHaveURL(/\/login/);
+  // Wait for the authenticated route bundle; do not retry the sign-in action.
+  await expect(page).not.toHaveURL(/\/login/, { timeout: navigationTimeout });
 }
 
 /** Выход: сбрасываем сессию мока и открываем главную. */

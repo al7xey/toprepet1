@@ -14,8 +14,8 @@ python manage.py seed_demo >/dev/null
 python manage.py runserver "127.0.0.1:$API_PORT" --noreload >/tmp/e2e-api.log 2>&1 &
 API=$!
 cd "$ROOT"
-VITE_API_URL="http://127.0.0.1:$API_PORT" pnpm exec vite build --outDir dist-real >/dev/null
-pnpm exec vite preview --outDir dist-real --host 127.0.0.1 --port "$WEB_PORT" --strictPort >/tmp/e2e-web.log 2>&1 &
+VITE_API_URL="http://127.0.0.1:$API_PORT" pnpm exec vite build --emptyOutDir --outDir "$ROOT/dist-real" >/dev/null
+pnpm exec vite preview --outDir "$ROOT/dist-real" --host 127.0.0.1 --port "$WEB_PORT" --strictPort >/tmp/e2e-web.log 2>&1 &
 WEB=$!
 trap 'kill $API $WEB 2>/dev/null || true' EXIT
 for _ in $(seq 1 40); do curl -sf "http://127.0.0.1:$API_PORT/health" >/dev/null && curl -sf "http://127.0.0.1:$WEB_PORT/" >/dev/null && break; sleep 0.5; done

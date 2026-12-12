@@ -8,7 +8,7 @@ for (const [role, path, title] of [['student', '/me/tutors', 'Мои репет�
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     await expect(page.locator('.trk-card').first()).toBeVisible();
     await expectNoHorizontalScroll(page);
-    const accessibility = await new AxeBuilder({ page }).exclude('.hdr nav a.cur').withTags(['wcag2a', 'wcag2aa']).disableRules(['color-contrast']).analyze();
+    const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(accessibility.violations).toEqual([]);
     await page.screenshot({ path: testInfo.outputPath('page.png'), fullPage: true });
   });

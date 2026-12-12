@@ -1,0 +1,205 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { api, LESSON_MINUTES, staticTutors, type Tutor } from '../../api';
+import { trackGoal } from '../../../features/analytics';
+import { TutorMetadata } from '../../seo/tutor-metadata';
+import { useQuery } from '../../api/hooks';
+import { useSession } from '../../api/session';
+import { PublicLayout } from '../../layout/layouts';
+import { lessonWhenLabel, minutes, rub } from '../../lib/format';
+import { MaterialsSection, ReviewsSection } from './profile-extras';
+import { BackLink, Button, ErrorState, Icon, IconButton, LoadingList, Modal, Note, PageHeader, Section, SelectField, SlotPicker, Status, Tags, TextField } from '../../ui';
+import { NotFoundBody } from './notfound';
+import './profile.css';
+import { achievementIcon } from '../../ui/icon';
+
+
+/** Анкета репетитора: написать можно сразу, не выбирая слот или формат урока. */
+export default function ProfilePage() {
+  const { id = '' } = useParams();
+  const viewed = useRef<Tutor | null>(null);
+  const initial = useMemo(() => staticTutors().find((t) => t.id === id), [id]);
+  const tutorQuery = useQuery(`tutor-${id}`, () => api.getTutor(id), initial);
+  const tutor = tutorQuery.data;
+  const confirmedPublicProfile = tutor?.status === 'published' && !tutorQuery.loading && !tutorQuery.error ? tutor : null;
+  useEffect(() => {
+    if (!confirmedPublicProfile || viewed.current === confirmedPublicProfile) return;
+    viewed.current = confirmedPublicProfile;
+    trackGoal('teacher_profile_view');
+  }, [confirmedPublicProfile]);
+  if (tutorQuery.status === 404 || (!tutor && !tutorQuery.loading && !tutorQuery.error)) {
+    return <PublicLayout tight><TutorMetadata tutor={null} /><NotFoundBody title="Анкета не найдена" text="Возможно, ссылка устарела или анкета снята с публикации." action={<Button to="/teachers" size="lg">К преподавателям</Button>} /></PublicLayout>;
+  }
+  if (tutorQuery.error) return <PublicLayout tight><PageHeader title="Анкета преподавателя" /><ErrorState text={tutorQuery.error} onRetry={tutorQuery.reload} /></PublicLayout>;
+  if (!tutor) return <PublicLayout tight><PageHeader title="Анкета преподавателя" /><LoadingList rows={3} /></PublicLayout>;
+  return <Profile key={id} tutor={tutor} />;
+}
+
+function Profile({ tutor }: { tutor: Tutor }) {
+  const navigate = useNavigate();
+  const calendar = useRef<HTMLElement>(null);
+  function showSchedule() {
+    calendar.current?.focus({ preventScroll: true });
+    calendar.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+  const { user } = useSession();
+  const lessonMinutes = tutor.durations?.includes(LESSON_MINUTES) ? LESSON_MINUTES : tutor.durations?.[0] ?? LESSON_MINUTES;
+  const lessonPrice = Math.round(tutor.studentPrice * lessonMinutes / 60);
+  const [start, setStart] = useState<string | null>(null);
+  const location = useLocation();
+  const requestedSubject = new URLSearchParams(location.search).get('subject');
+  const [editedSubject, setSubject] = useState<string | null>(null);
+  const subject = [editedSubject, requestedSubject].find((item) => item && tutor.subjects.includes(item)) ?? tutor.subjects[0] ?? '';
+  const from = useMemo(() => new Date().toISOString(), []);
+  const slots = useQuery(`profile-slots-${tutor.id}-${lessonMinutes}`, () => api.getTutorSlots(tutor.id, from, 14, lessonMinutes));
+  const selectedStart = start && slots.data?.some((slot) => slot.available && slot.start === start) ? start : null;
+  const isTutorAccount = user?.role === 'tutor' || user?.role === 'admin';
+  const { back: fromChat, catalogKey } = (location.state as { back?: string; catalogKey?: string } | null) ?? {};
+  // назад — по истории, если она есть; иначе к каталогу
+  const close = () => { if (location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1); else void navigate(fromChat ?? '/teachers'); };
+  const [shareFallback, setShareFallback] = useState('');
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 3500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  const share = async () => {
+    const url = window.location.origin + window.location.pathname;
+    setCopied(false);
+    if (navigator.share) {
+      try { await navigator.share({ title: tutor.name, url }); return; }
+      catch (error) { if (error instanceof Error && error.name === 'AbortError') return; }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch { setShareFallback(url); }
+  };
+
+  const bookHref = `/book/${tutor.id}?kind=regular&subject=${encodeURIComponent(subject)}${selectedStart ? `&start=${encodeURIComponent(selectedStart)}` : ''}`;
+  // выбранное время переносится и в знакомство: оно короче урока, поэтому то же начало обычно свободно
+  const introHref = `/book/${tutor.id}?kind=intro&subject=${encodeURIComponent(subject)}${selectedStart ? `&start=${encodeURIComponent(selectedStart)}` : ''}`;
+  const write = () => navigate(`/me/chats/new?tutor=${tutor.id}`);
+
+
+  const achievements = tutor.achievements.filter((item) => item.title.trim() || item.text.trim());
+  const helpTopics = tutor.helpTopics.filter((topic) => topic.trim());
+  const booking = (
+    <div className="trh-sec trh-pf-booking">
+      {tutor.subjects.length > 1
+        ? <SelectField label="Предмет" value={subject} onChange={(event) => setSubject(event.target.value)} options={tutor.subjects} />
+        : <div className="g4"><span className="sm muted">Предмет</span><b>{subject}</b></div>}
+      <div className="fr fb"><span>Урок, {minutes(lessonMinutes)}</span><b className="tn trk-price-xl">{rub(lessonPrice)}</b></div>
+      {selectedStart && <output className="trh-pf-chosen">Выбрано: {lessonWhenLabel(selectedStart)}</output>}
+      {isTutorAccount ? <Note tone="plain">Записываться могут ученики. Войдите в аккаунт ученика.</Note> : (
+        <div className="trh-pf-actions">
+          <Button to={bookHref} variant="line" size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
+          {tutor.introMinutes > 0 && subject && <Button to={introHref} variant="line" className="trh-pf-intro-action" block onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство</Button>}
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <PublicLayout tight bareMobile>
+      <TutorMetadata tutor={tutor} />
+      {copied && <output className="trh-pf-copied">Ссылка скопирована</output>}
+      <Modal open={!!shareFallback} onClose={() => setShareFallback('')} title="Поделиться анкетой">
+        <TextField label="Скопируйте ссылку" value={shareFallback} readOnly onFocus={(event) => event.target.select()} />
+      </Modal>
+      <div className="trh-pf-backwrap"><BackLink to={fromChat ?? '/teachers'} state={catalogKey ? { restoreCatalogFrom: catalogKey } : undefined}>{fromChat && /^\/(me|tutor)\/chats/.test(fromChat) ? 'К сообщениям' : 'Все преподаватели'}</BackLink><IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share-top" /></div>
+      <div className="trh-pf">
+        <div className="trh-pf-main">
+          <section className="trh-pf-top" aria-labelledby="tutor-name">
+            <div className="trh-pf-photo">
+              {tutor.photo ? <img src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 300px, 100vw" alt={`Фото: ${tutor.name}`} fetchPriority="high" decoding="async" /> : <Icon name="user" size={40} />}
+              <IconButton icon="back" label="Назад" onClick={close} className="trh-pf-back" />
+              <IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share" />
+            </div>
+            <div className="trh-pf-sheet">
+              <div className="trh-sec">
+                <div className="trk-profile-name-row">
+                  <h1 className="trh-h1" id="tutor-name">{tutor.name}</h1>
+                </div>
+                <Tags items={Array.from(new Set(tutor.subjects.length ? tutor.subjects : tutor.cardSubjects.split(' / ').filter(Boolean)))} />
+                <div className="fr fw u-gap8">
+                  {tutor.documentsVerified && <Status tone="ok" icon="shield">Документы проверены</Status>}
+                  {tutor.introMinutes > 0 && <span className="trh-pf-intro-tag"><Icon name="gift" />Бесплатное знакомство</span>}
+                </div>
+              </div>
+              {!isTutorAccount && (
+                <div className="trh-pf-contact">
+                  <Button className="trk-contact-action" icon="chat" size="lg" block onClick={write}>Написать</Button>
+                  <button type="button" className="trh-pf-jump" aria-controls="schedule" onClick={showSchedule}>Расписание</button>
+                </div>
+              )}
+              <p className="trh-pf-intro">{tutor.intro}</p>
+              {tutor.moderationPending && <div><Status tone="wait" icon="clock">Анкета ждёт проверки</Status></div>}
+            </div>
+          </section>
+
+          <div className="trh-pf-details">
+            {achievements.length > 0 && <>
+              <hr className="rule" />
+              <Section title="Образование и достижения">
+                <ul className="ach">
+                  {achievements.map((item) => (
+                    <li key={item.title}>
+                      <span className="trh-pf-ach-icon"><Icon name={achievementIcon(item.title)} /></span>
+                      <div>{item.title.trim() && <b>{item.title}</b>}{item.text.trim() && <span className="d">{item.text}</span>}</div>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            </>}
+
+            {tutor.experience?.trim() && <>
+              <hr className="rule" />
+              <Section title="Опыт"><div><Tags items={[tutor.experience]} /></div></Section>
+            </>}
+
+            {helpTopics.length > 0 && <>
+              <hr className="rule" />
+              <Section title="С чем поможет"><div><Tags items={helpTopics} /></div></Section>
+            </>}
+
+            {tutor.approach?.trim() && <>
+              <hr className="rule" />
+              <Section title="Как проходят занятия"><p className="cap trh-pf-text">{tutor.approach}</p></Section>
+            </>}
+
+            <hr className="rule" />
+            <Section title="Цены">
+              <div>
+                {tutor.introMinutes > 0 && <div className="rowline"><span><b>Знакомство</b><br /><span className="muted">{minutes(tutor.introMinutes)}, один раз</span></span><b className="u-ok">бесплатно</b></div>}
+                <div className="rowline"><span><b>Занятие</b><br /><span className="muted">{minutes(lessonMinutes)}</span></span><b className="tn">{rub(lessonPrice)}</b></div>
+                {lessonMinutes !== 60 && <p className="sm muted">Для сравнения в каталоге: {rub(tutor.studentPrice)} за 60 минут.</p>}
+              </div>
+            </Section>
+
+            <hr className="rule" />
+            <div className="trh-pf-scheduling">
+              <section ref={calendar} className="trh-pf-calendar" id="schedule" aria-label="Расписание занятий" tabIndex={-1}>
+                <Section title="Свободное время">
+                  <span className="sm trk-tz"><Icon name="globe" />Время по МСК</span>
+                  <span className="sm muted">Выбор времени не бронирует урок.</span>
+                  {slots.error ? <ErrorState text={slots.error} onRetry={slots.reload} /> : !slots.loading && !slots.data?.some((item) => item.available) ? <>
+                    <p className="muted">На ближайшие 14 дней нет свободного времени для урока такой длительности.</p>
+                    {!isTutorAccount && <Button variant="line" onClick={write}>Спросить о другом времени</Button>}
+                  </> : <SlotPicker slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={setStart} onDayChange={() => setStart(null)} showTimezone={false} />}
+                </Section>
+              </section>
+              {booking}
+            </div>
+
+            {/* Загрузка отзывов и материалов не сдвигает календарь после перехода. */}
+            <MaterialsSection tutorId={tutor.id} />
+            <ReviewsSection tutor={tutor} />
+          </div>
+        </div>
+      </div>
+
+    </PublicLayout>
+  );
+}
