@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,6 +20,11 @@ const homePath = '/';
 const profilePath = '/teachers/sample-tutor/';
 const topicPath = '/learn/physics/sample-topic/';
 const topicExtraPath = '/learn/physics/another-topic/';
+const retainedPath = '/teachers/legacy-retained/';
+const movedPath = '/teachers/legacy-moved/';
+const retiredPath = '/teachers/legacy-retired/';
+const retiredGonePath = '/teachers/legacy-gone/';
+const replacementPath = '/teachers/replacement/';
 
 const xml = (root, entries) =>
   `<?xml version='1.0' encoding='utf-8'?>\n<${root} xmlns="${namespace}">${entries}</${root}>`;
@@ -39,7 +44,7 @@ const body = (text, type = 'text/html', status = 200) => ({
   headers: { 'content-type': type },
 });
 
-async function runAudit(t, mutate, args = []) {
+async function runAudit(t, mutate, args = [], manifest) {
   const calls = [];
   let inFlight = 0;
   let maxInFlight = 0;
@@ -88,7 +93,13 @@ async function runAudit(t, mutate, args = []) {
     routes.set(path, body(spa));
   mutate?.(routes, origin);
 
+  if (manifest !== undefined) {
+    await writeFile(join(cwd, 'legacy.json'), JSON.stringify(manifest));
+    args = [...args, '--legacy-profiles', 'legacy.json'];
+  }
+
   let status = 0;
+  let stderr = '';
   try {
     await exec(process.execPath, [cli, origin, ...args], {
       cwd,
@@ -97,11 +108,17 @@ async function runAudit(t, mutate, args = []) {
   } catch (error) {
     if (typeof error.code !== 'number') throw error;
     status = error.code;
+    stderr = error.stderr;
   }
-  const report = JSON.parse(
-    await readFile(join(cwd, 'outputs', 'seo-live-audit.json'), 'utf8'),
-  );
-  return { status, report, calls, maxInFlight };
+  let report;
+  try {
+    report = JSON.parse(
+      await readFile(join(cwd, 'outputs', 'seo-live-audit.json'), 'utf8'),
+    );
+  } catch (error) {
+    if (error.code !== 'ENOENT' || status === 0) throw error;
+  }
+  return { status, report, calls, maxInFlight, stderr };
 }
 
 test('walks an index to audit the static page and the actual profile/topic URLs separately', async (t) => {
@@ -330,4 +347,247 @@ test('uses bounded parallel requests for a larger sitemap', async (t) => {
   assert.equal(status, 0);
   assert.equal(report.dynamic.length, paths.length + 2);
   assert(maxInFlight > 1 && maxInFlight <= 6, `max in flight = ${maxInFlight}`);
+});
+
+test('only checks inventoried legacy URLs when opted in, independently of sitemap URLs', async (t) => {
+  const setup = (routes, origin) => {
+    routes.set(retainedPath, body(html(retainedPath, origin)));
+    routes.set(movedPath, {
+      status: 301,
+      headers: { location: replacementPath },
+    });
+    routes.set(replacementPath, body(html(replacementPath, origin)));
+    routes.set(retiredPath, body('Not found', 'text/html', 404));
+    routes.set(retiredGonePath, body('Gone', 'text/html', 410));
+  };
+  const standard = await runAudit(t, setup, ['--require-live']);
+  assert.equal(standard.status, 0);
+  assert.deepEqual(standard.report.legacyProfiles, []);
+  assert(!standard.calls.includes(retainedPath));
+  assert(!standard.calls.includes(movedPath));
+
+  const { status, report } = await runAudit(
+    t,
+    setup,
+    ['--require-live'],
+    [
+      { path: retainedPath, disposition: 'retained' },
+      { path: movedPath, disposition: 'moved', target: replacementPath },
+      { path: retiredPath, disposition: 'retired' },
+      { path: retiredGonePath, disposition: 'retired' },
+    ],
+  );
+  assert.equal(status, 0);
+  assert.deepEqual(report.problems, []);
+  assert.deepEqual(report.dynamic, standard.report.dynamic);
+  assert.deepEqual(report.legacyProfiles, [
+    {
+      path: retainedPath,
+      disposition: 'retained',
+      status: 200,
+      hydrationRequired: true,
+      selfCanonical: true,
+    },
+    {
+      path: movedPath,
+      disposition: 'moved',
+      status: 301,
+      hydrationRequired: true,
+      target: replacementPath,
+      targetStatus: 200,
+      selfCanonical: true,
+    },
+    {
+      path: retiredPath,
+      disposition: 'retired',
+      status: 404,
+      hydrationRequired: true,
+    },
+    {
+      path: retiredGonePath,
+      disposition: 'retired',
+      status: 410,
+      hydrationRequired: true,
+    },
+  ]);
+});
+
+test('rejects a wrong destination, redirects for retired profiles, and a soft 404', async (t) => {
+  const { status, report, calls } = await runAudit(
+    t,
+    (routes, origin) => {
+      routes.set(movedPath, {
+        status: 301,
+        headers: { location: '/teachers/wrong-person/' },
+      });
+      routes.set(replacementPath, body(html(replacementPath, origin)));
+      routes.set(retiredPath, body(spa));
+      routes.set(retiredGonePath, {
+        status: 301,
+        headers: { location: homePath },
+      });
+    },
+    [],
+    [
+      { path: movedPath, disposition: 'moved', target: replacementPath },
+      { path: retiredPath, disposition: 'retired' },
+      { path: retiredGonePath, disposition: 'retired' },
+    ],
+  );
+  assert.equal(status, 1);
+  assert(
+    report.problems.some(
+      (item) => item.includes(movedPath) && item.includes(replacementPath),
+    ),
+  );
+  for (const [path, code] of [
+    [retiredPath, 200],
+    [retiredGonePath, 301],
+  ]) {
+    assert(
+      report.problems.some(
+        (item) => item.includes(path) && item.includes(`got ${code}`),
+      ),
+    );
+  }
+  assert(!calls.includes('/teachers/wrong-person/'));
+  assert(!calls.includes(replacementPath));
+});
+
+test('rejects a redirect chain and a retained SPA shell with the homepage canonical', async (t) => {
+  const { status, report, calls } = await runAudit(
+    t,
+    (routes, origin) => {
+      routes.set(retainedPath, body(html(homePath, origin)));
+      routes.set(movedPath, {
+        status: 301,
+        headers: { location: replacementPath },
+      });
+      routes.set(replacementPath, {
+        status: 301,
+        headers: { location: '/teachers/hop/' },
+      });
+    },
+    [],
+    [
+      { path: retainedPath, disposition: 'retained' },
+      { path: movedPath, disposition: 'moved', target: replacementPath },
+    ],
+  );
+  assert.equal(status, 1);
+  assert(
+    report.problems.some(
+      (item) => item.includes(retainedPath) && item.includes('self-canonical'),
+    ),
+  );
+  assert(
+    report.problems.some(
+      (item) => item.includes(movedPath) && item.includes('got HTTP 301'),
+    ),
+  );
+  assert(!calls.includes('/teachers/hop/'));
+});
+
+test('never follows a legacy redirect off the configured origin', async (t) => {
+  const deniedCalls = [];
+  const denied = createServer((request, response) => {
+    deniedCalls.push(request.url);
+    response.end('Must not receive requests');
+  });
+  await new Promise((resolve) => denied.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => denied.close(resolve)));
+  const offOrigin = `http://127.0.0.1:${denied.address().port}`;
+  const { status, report, calls } = await runAudit(
+    t,
+    (routes) => {
+      routes.set(movedPath, {
+        status: 301,
+        headers: { location: offOrigin + replacementPath },
+      });
+    },
+    [],
+    [{ path: movedPath, disposition: 'moved', target: replacementPath }],
+  );
+  assert.equal(status, 1);
+  assert(report.problems.some((item) => item.includes(movedPath)));
+  assert(!calls.includes(replacementPath));
+  assert.deepEqual(deniedCalls, []);
+});
+
+test('rejects duplicate profile canonicals and temporary moves', async (t) => {
+  const { status, report, calls } = await runAudit(
+    t,
+    (routes, origin) => {
+      const link = `<link rel="canonical" href="${origin}${retainedPath}">`;
+      routes.set(retainedPath, body(`<head>${link}${link}</head>`));
+      routes.set(movedPath, {
+        status: 302,
+        headers: { location: replacementPath },
+      });
+    },
+    [],
+    [
+      { path: retainedPath, disposition: 'retained' },
+      { path: movedPath, disposition: 'moved', target: replacementPath },
+    ],
+  );
+  assert.equal(status, 1);
+  assert(
+    report.problems.some(
+      (item) => item.includes(retainedPath) && item.includes('self-canonical'),
+    ),
+  );
+  assert(
+    report.problems.some(
+      (item) => item.includes(movedPath) && item.includes('301'),
+    ),
+  );
+  assert(!calls.includes(replacementPath));
+});
+
+test('requires a specified origin for the opt-in check', async () => {
+  await assert.rejects(
+    exec(process.execPath, [cli, '--legacy-profiles', 'unused-legacy.json'], {
+      timeout: 1000,
+    }),
+    (error) =>
+      error.code === 1 && /explicit origin required/.test(error.stderr),
+  );
+});
+
+test('malformed legacy manifests are rejected before making any request', async (t) => {
+  for (const manifest of [
+    [],
+    [{ path: retainedPath, disposition: 'unknown' }],
+    [
+      { path: retainedPath, disposition: 'retained' },
+      { path: retainedPath, disposition: 'retired' },
+    ],
+    [
+      {
+        path: movedPath,
+        disposition: 'moved',
+        target: '//example.test/teachers/new/',
+      },
+    ],
+    [{ path: movedPath, disposition: 'moved', target: movedPath }],
+    [
+      {
+        path: movedPath,
+        disposition: 'moved',
+        target: `${replacementPath}?x=1`,
+      },
+    ],
+  ]) {
+    const { status, report, calls, stderr } = await runAudit(
+      t,
+      null,
+      [],
+      manifest,
+    );
+    assert.equal(status, 1);
+    assert.equal(report, undefined);
+    assert.deepEqual(calls, []);
+    assert.match(stderr, /legacy profile manifest/i);
+  }
 });
