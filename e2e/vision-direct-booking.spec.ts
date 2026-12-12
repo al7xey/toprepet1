@@ -229,3 +229,116 @@ test('стенд: занятое время можно заменить без �
     await other.close();
   }
 });
+
+test('стенд: если свободного времени нет, можно сразу написать репетитору', async ({
+  browser,
+  page,
+  baseURL,
+}) => {
+  test.skip(
+    !loopback.test(api ?? '') || !loopback.test(baseURL ?? ''),
+    'Только изолированный локальный Django и PostgreSQL',
+  );
+  const app = baseURL!;
+  const headers = { Origin: app };
+  const teacher = await browser.newContext({ baseURL: app });
+  await teacher.route('**/*', (route) =>
+    [app, api].includes(new URL(route.request().url()).origin)
+      ? route.continue()
+      : route.abort(),
+  );
+  try {
+    const tutor = await teacher.newPage();
+    // Publish and then close a unique test schedule; never mutate the shared demo tutor.
+    expect(
+      (
+        await teacher.request.post(api + '/auth/signup', {
+          headers,
+          data: {
+            termsVersion: SIGNUP_TERMS_VERSION,
+            email: `no-slots-${randomUUID()}@example.invalid`,
+            password: 'Browser-no-slots-only-42!',
+            name: 'Проверочный репетитор',
+            role: 'tutor',
+          },
+        })
+      ).status(),
+    ).toBe(201);
+    expect(
+      (
+        await teacher.request.patch(api + '/tutor/profile', {
+          headers,
+          data: {
+            about: 'Помогаю с английским языком.',
+            subjects: ['Английский язык'],
+            price: 1800,
+          },
+        })
+      ).status(),
+    ).toBe(200);
+    const schedule = api + '/tutor/schedule';
+    expect(
+      (
+        await teacher.request.put(schedule, {
+          headers,
+          data: {
+            days: [{ weekday: 1, intervals: [{ from: '10:00', to: '12:00' }] }],
+          },
+        })
+      ).status(),
+    ).toBe(200);
+    const published = await teacher.request.post(
+      api + '/tutor/profile/submit',
+      { headers },
+    );
+    expect(published.status()).toBe(200);
+    const { slug, status } = await published.json();
+    expect(status).toBe('published');
+    expect(
+      (
+        await teacher.request.put(schedule, { headers, data: { days: [] } })
+      ).status(),
+    ).toBe(200);
+    await newStudent(page, app, api!);
+    await page.goto(`/book/${slug}?kind=regular`);
+    const calendar = page.getByRole('region', { name: 'Когда' });
+    await expect(
+      calendar.getByText('Свободного времени на ближайшие дни нет.', {
+        exact: false,
+      }),
+    ).toBeVisible();
+    const write = calendar.getByRole('link', {
+      name: 'Написать репетитору',
+      exact: true,
+    });
+    await expect(write).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Записаться', exact: true }),
+    ).toHaveCount(0);
+    await expectNoHorizontalScroll(page);
+
+    await write.click();
+    const input = page.getByLabel('Сообщение', { exact: true });
+    await expect(input).toHaveValue('');
+    const message = 'Подскажите, когда появится время для урока?';
+    await input.fill(message);
+    await page.getByRole('button', { name: 'Отправить', exact: true }).click();
+    await expect(
+      page.locator('.tg-thread').getByText(message, { exact: true }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/me\/chats\/(?!new)[^/?]+$/);
+    const conversation = new URL(page.url()).pathname.split('/').pop();
+    await tutor.goto('/tutor/chats/' + conversation);
+    await expect(
+      tutor.locator('.tg-thread').getByText(message, { exact: true }),
+    ).toHaveCount(1);
+
+    const lessons = await page.request.get(api + '/me/lessons?scope=upcoming', {
+      headers,
+    });
+    expect(lessons.status()).toBe(200);
+    expect(await lessons.json()).toEqual([]);
+  } finally {
+    await teacher.close();
+  }
+});

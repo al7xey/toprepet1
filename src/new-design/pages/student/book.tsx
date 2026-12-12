@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { studentLessonOverlap } from '../../lib/lesson-overlap';
 import { minutes, rub, bookingWhenLabel } from '../../lib/format';
-import { Button, Card, Checkbox, FormError, Note, PageHeader, QueryView, Rows, Section, SelectField, SlotPicker, TutorCard } from '../../ui';
+import { Button, Card, Checkbox, EmptyState, FormError, Note, PageHeader, QueryView, Rows, Section, SelectField, SlotPicker, TutorCard } from '../../ui';
 
 /** Запись на урок или бесплатное знакомство: проверить сводку и подтвердить. */
 export default function BookPage() {
@@ -60,6 +60,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
   const duration = kind === 'intro' ? tutor.introMinutes : regularDuration;
   const from = useMemo(() => new Date().toISOString(), []);
   const slots = useQuery(`slots-${tutor.id}-${duration}`, () => api.getTutorSlots(tutor.id, from, 14, duration));
+  const noSlots = !slots.loading && !slots.error && slots.data?.every((slot) => !slot.available) === true;
   const selectedStart = start && Date.parse(start) > Date.now() ? slots.data?.find((slot) => slot.available && Date.parse(slot.start) === Date.parse(start))?.start : null;
   const upcoming = useQuery('booking-upcoming', () => api.listLessons('upcoming'));
   const [overlapKey, setOverlapKey] = useState<string | null>(null);
@@ -120,9 +121,17 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
       <Section title="Когда">
         <Card>
           {slotConflict && <div ref={conflictNotice} tabIndex={-1}>
-            <Note tone="bad">{slotConflict.message}</Note>
+            <Note tone="bad">{noSlots ? 'Выбранное время уже недоступно.' : slotConflict.message}</Note>
           </div>}
-          <QueryView query={slots} loading={<SlotPicker slots={[]} value={start} onChange={chooseStart} days={14} loading />}>
+          <QueryView query={slots}
+            loading={<SlotPicker slots={[]} value={start} onChange={chooseStart} days={14} loading />}
+            empty={() => noSlots ? <EmptyState
+              icon="cal"
+              title="Свободного времени на ближайшие дни нет."
+              text="Спросите репетитора, когда он сможет провести занятие."
+              actions={<Button to={`/me/chats/new?tutor=${encodeURIComponent(tutor.id)}`} size="lg" icon="chat" disabled={tutorRefreshing}>Написать репетитору</Button>}
+            /> : null}
+          >
             {(items) => slotConflict && slots.error ? null : <SlotPicker
               slots={items}
               value={selectedStart ?? null}
@@ -136,12 +145,12 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
             <Checkbox checked={overlapKey === slotKey} onChange={(checked) => setOverlapKey(checked ? slotKey : null)}>Всё равно записаться</Checkbox>
             {showErrors && problems.overlap && <span className="trk-error">Подтвердите совпадающее время или выберите другое</span>}
           </Note>}
-          {start && !selectedStart && !slots.loading && !slots.error ? <output className="muted">Это время больше недоступно. Выберите другое.</output> : !slotConflict && showErrors && problems.start && <span className="trk-error">Выберите время</span>}
+          {!noSlots && (start && !selectedStart && !slots.loading && !slots.error ? <output className="muted">Это время больше недоступно. Выберите другое.</output> : !slotConflict && showErrors && problems.start && <span className="trk-error">Выберите время</span>)}
         </Card>
       </Section>
 
 
-      <Section title="Итог">
+      {!noSlots && <Section title="Итог">
         <Card className="trk-summary">
           <Rows boxed rows={[
             ['Репетитор', tutor.name],
@@ -162,7 +171,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
           <FormError error={(slotConflict ? null : book.error) ?? responses.error ?? (requestId && !responses.loading && !response ? 'Отклик больше недоступен. Вернитесь к заявке.' : null)} />
           <Button size="lg" block onClick={submit} disabled={tutorRefreshing || slots.loading || Boolean(slots.error || (requestId && (!response || responses.loading || allowedSubjects.length === 0)))} loading={book.pending}>{kind === 'intro' ? 'Записаться на знакомство' : 'Записаться'}</Button>
         </Card>
-      </Section>
+      </Section>}
     </div>
   );
 }
