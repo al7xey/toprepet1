@@ -5,9 +5,11 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import OperationalError, connection
 from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 
 from accounts.models import User
-from assistant import llm
+from assistant import llm, photos
+from assistant.models import RemotePhoto
 from learning.editorial import record
 from learning.models import StudyTopic, TutorMaterial
 from tutors.models import Tutor
@@ -64,7 +66,9 @@ def covered_catalog(postgres, db):
     return tutor
 
 
-def test_accepts_real_db_and_content_without_payment_or_writes(covered_catalog):
+def test_accepts_real_db_and_content_without_payment_or_writes(covered_catalog, settings):
+    # Upload and completion consume one reservation each on the first attempt.
+    settings.ASSISTANT_DAILY_PROVIDER_CALLS = 2
     # A draft or hidden demo profile alone isn't release-visible.
     demo = Tutor.objects.create(pk='anna-sokolova', status='hidden', name='Демо', subjects=['Математика'])
     topic(demo, 'demo-draft', demo=True, published=False)
@@ -77,6 +81,36 @@ def test_accepts_real_db_and_content_without_payment_or_writes(covered_catalog):
     assert 'synthetic-key' not in buf.getvalue()
     assert queries.captured_queries
     assert all(query['sql'].lstrip().upper().startswith('SELECT ') for query in queries.captured_queries)
+
+
+def test_release_honors_photo_cleanup_hold_without_revealing_file_ids(covered_catalog):
+    threshold = photos.MAX_DELETE_FAILURES
+    now = timezone.now()
+    first = RemotePhoto.objects.create(file_id='private-first-id', delete_after=now, failures=threshold - 1)
+    call_command('check_release', stdout=StringIO())
+    first.failures = threshold
+    first.save(update_fields=['failures'])
+
+    def expect_blocked():
+        output = StringIO()
+        with CaptureQueriesContext(connection) as queries:
+            with pytest.raises(CommandError, match='загрузка новых фото приостановлена') as error:
+                call_command('check_release', stdout=output)
+        assert not output.getvalue()
+        assert 'private-' not in str(error.value)
+        assert queries.captured_queries
+        assert all(query['sql'].lstrip().upper().startswith('SELECT ') for query in queries.captured_queries)
+
+    expect_blocked()  # The exact threshold is enough on its own.
+    second = RemotePhoto.objects.create(file_id='private-second-id', delete_after=now, failures=threshold + 1)
+    expect_blocked()
+    first.delete()  # Synthetic record; models an already confirmed deletion.
+    expect_blocked()
+    assert RemotePhoto.objects.filter(pk=second.pk, failures=threshold + 1).exists()
+    second.delete()
+    output = StringIO()
+    call_command('check_release', stdout=output)
+    assert 'прошли проверку' in output.getvalue()
 
 
 @pytest.mark.parametrize('defect', ['missing_constraint', 'wrong_kind', 'missing_extension'])
@@ -107,6 +141,7 @@ def test_release_rejects_incomplete_booking_schema(covered_catalog, defect):
     ('ASSISTANT_PHOTO_HOURLY_LIMIT', -1, 'ASSISTANT_PHOTO_HOURLY_LIMIT'),
     ('ASSISTANT_PHOTO_DAILY_BUDGET', 0, 'ASSISTANT_PHOTO_DAILY_BUDGET'),
     ('ASSISTANT_DAILY_PROVIDER_CALLS', 0, 'ASSISTANT_DAILY_PROVIDER_CALLS'),
+    ('ASSISTANT_DAILY_PROVIDER_CALLS', 1, 'ASSISTANT_DAILY_PROVIDER_CALLS'),
 ])
 def test_bad_configuration_does_not_read_db(settings, monkeypatch, setting, value, error):
     setattr(settings, setting, value)

@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoHorizontalScroll, login, logout } from './helpers';
 import { bookingDayLabel, bookingTimeLabel } from '../src/new-design/lib/format';
+import { SIGNUP_TERMS_VERSION } from '../src/new-design/lib/signup-terms';
 
 test.use({ timezoneId: 'UTC' });
 
@@ -36,18 +38,35 @@ test('заявка ученика → отклик репетитора → пр
   const api = process.env.E2E_API_URL;
   const local = /^http:\/\/127\.0\.0\.1:\d+$/;
   test.skip(Boolean(api) && (!local.test(api ?? '') || !local.test(baseURL ?? '')), 'Реальный API разрешён только на локальном стенде');
-  const student = api ? (isMobile ? 'irina.demo@mail.ru' : 'sergey.demo@mail.ru') : 'student';
-  const suffix = isMobile ? ' Готовлюсь с телефона.' : ' Готовлюсь с компьютера.';
+  // A fresh user per HTTP run, not a seeded account shared by two mobile
+  // viewports (or by a retry). Keep the no-existing-chat assertion meaningful.
+  const run = api ? randomUUID() : null;
+  const student = run ? `request-${run}@example.invalid` : 'student';
+  const password = run ? 'Browser-request-only-42!' : undefined;
+  const loginStudent = () => login(page, student, password);
+  // Keep the unique test text free of numerical sequences that resemble contact details.
+  const marker = run?.replace(/[0-9]/g, (digit) => 'ghijklmnop'[Number(digit)]);
+  const suffix = (isMobile ? ' Готовлюсь с телефона.' : ' Готовлюсь с компьютера.') + (marker ? ` Проверка ${marker}.` : '');
   const description = 'Нужна подготовка к ОГЭ: разобрать темы, которые не получаются, и решать варианты.' + suffix;
   const text = 'Расскажите, как проходит диагностика?' + suffix;
   const proposal = 'Здравствуйте! Подготовлю к ОГЭ по шагам, начнём с диагностики.';
   const tutorId = 'ekaterina-morozova';
   const chatForTutor = { tutorId };
   const writes: string[] = [];
-  if (api) {
+  if (api && baseURL) {
     await page.route('**/*', (route) =>
       [baseURL, api].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort(),
     );
+    const headers = { Origin: baseURL };
+    const signup = await page.request.post(api + '/auth/signup', { headers, data: {
+      termsVersion: SIGNUP_TERMS_VERSION, email: student, password, name: 'Проверочный ученик', role: 'student',
+    } });
+    expect(signup.status()).toBe(201);
+    const onboarding = await page.request.post(api + '/me/onboarding', { headers, data: {
+      forWhom: 'Для себя', subjects: ['Английский язык'], goal: 'Экзамен',
+    } });
+    expect(onboarding.status()).toBe(200);
+    await page.context().clearCookies();
     page.on('request', (request) => {
       if (request.url().startsWith(api + '/') && request.method() !== 'GET') {
         writes.push(new URL(request.url()).pathname);
@@ -57,7 +76,7 @@ test('заявка ученика → отклик репетитора → пр
   // Replay the CI case: on Saturday only one free slot remains after the two-hour lead time.
   // Leave the actual Django path on real time so the server validates real availability.
   if (!api) await page.clock.setFixedTime(new Date('2026-12-12T09:29:00Z'));
-  await login(page, student);
+  await loginStudent();
   await page.goto('/');
   await page.locator('.p-home-request').getByRole('link', { name: 'Создать заявку' }).click();
   await page.getByRole('button', { name: 'Английский язык', exact: true }).click();
@@ -137,7 +156,7 @@ test('заявка ученика → отклик репетитора → пр
   await page.context().clearCookies();
   await logout(page);
 
-  await login(page, student);
+  await loginStudent();
   await page.goto(requestUrl);
   const responseCard = page.getByRole('article').filter({ has: page.getByText(proposal, { exact: true }) });
   await expect(responseCard.getByText('Предложенное время (МСК, без брони):')).toBeVisible();
@@ -185,7 +204,7 @@ test('заявка ученика → отклик репетитора → пр
     await page.getByRole('button', { name: 'Отправить', exact: true }).click();
     await expect(page.locator('.tg-thread').getByText(reply, { exact: true })).toBeVisible();
     await page.context().clearCookies();
-    await login(page, student);
+    await loginStudent();
     await page.goto(chatUrl);
     await expect(page.locator('.tg-thread').getByText(reply, { exact: true })).toBeVisible();
     expect(await localGet(page, api, messages)).toEqual([expect.objectContaining({ text }), expect.objectContaining({ text: reply })]);
