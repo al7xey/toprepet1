@@ -42,13 +42,8 @@ async function newStudent(page: Page, app: string, api: string) {
       })
     ).status(),
   ).toBe(200);
-  // Signup already issued a real Django session in this browser context.
-  // The separate release-smoke suite tests the UI login and restart path.
-  expect(
-    (await page.context().cookies(api)).some(
-      (cookie) => cookie.name === 'sessionid',
-    ),
-  ).toBe(true);
+  // Onboarding confirms that the cookie returned by signup authenticates the
+  // browser context. UI login and restart are covered in release-smoke.
 }
 
 test('стенд: свободное время сразу подтверждено и видно в чате обоим', async ({
