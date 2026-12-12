@@ -2,11 +2,19 @@ import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
 
 const sample = process.env.E2E_ASSISTANT_IMAGE;
-test.skip(!sample || !process.env.E2E_API_URL, 'Нужны локальный Django, фоновый процесс и синтетическая задача.');
+const local = /^http:\/\/127\.0\.0\.1:\d+$/;
+test.skip(!sample || !local.test(process.env.E2E_API_URL ?? ''), 'Нужны локальный Django, фоновый процесс и синтетическая задача.');
+test.beforeEach(async ({ baseURL }) => {
+  test.skip(!local.test(baseURL ?? ''), 'Фото-тест разрешён только на локальном стенде');
+});
 test('Фото в Ai-репете: решение, нечитаемое фото и сбой', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/assistant');
   await expect(page.getByRole('button', { name: 'Прикрепить фото задания' })).toBeEnabled();
+  // Viewports share a seeded user on the PostgreSQL lane, not a conversation.
+  await page.getByRole('button', { name: 'История разговоров с Ai-репетом' }).click();
+  await page.getByRole('button', { name: 'Новый разговор', exact: true }).click();
+  await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
 
   const send = async (png: string, expected: RegExp) => {
     const next = page.waitForResponse((response) =>
@@ -30,9 +38,25 @@ test('Фото в Ai-репете: решение, нечитаемое фото
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     return canvas.toDataURL().split(',')[1];
   }, color);
+  const answer = page.locator('.as-thread .as-item.in').last();
+  const linkName = 'Репетиторы по этому предмету';
   await send(sample!, /Вычтем 2 из обеих частей/);
+  const knownLink = page.locator('.as-thread').getByRole('link', { name: linkName });
+  await expect(knownLink).toHaveCount(1);
+  await expect(answer.getByRole('link', { name: linkName })).toBeVisible();
+
   await send(await blank('#fff'), /Переснимите/);
+  await expect(answer.getByRole('link', { name: linkName })).toHaveCount(0);
   await send(await blank('orange'), /не получается разобрать фото/);
+  await expect(answer.getByRole('link', { name: linkName })).toHaveCount(0);
+  // Return to the earlier answer as a reader would, not under floating chat controls.
+  // Keep the real pointer click; it must not pass through a dialog or overlay.
+  await knownLink.evaluate((link) => link.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(page.locator('.trk-modal-root')).toHaveCount(0);
+  await expect(knownLink.locator('xpath=ancestor::*[@inert]')).toHaveCount(0);
+  await knownLink.click();
+  await expect(page).toHaveURL(/\/teachers\/\?subject=/);
+  expect([...new URL(page.url()).searchParams]).toEqual([['subject', 'Математика']]);
 });
 
 test('Предпросмотр фото, отмена, лимит подписи, обрезка и удаление истории', async ({ page }) => {

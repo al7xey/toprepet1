@@ -124,20 +124,20 @@ def test_plain_task_question_goes_to_tutor_mode_not_matching(world):
 
 
 def test_plain_removes_latex_and_markdown():
-    from assistant.views import plain
+    from assistant.formatting import plain
     text = plain('### Ответ:\n$$ x = \\frac{-b \\pm \\sqrt{D}}{2a} $$ **готово**')
     assert text == 'Ответ:\nx = (-b ± √(D))/(2a) готово'
 
 
 def test_plain_reads_like_school_notation():
-    from assistant.views import plain
+    from assistant.formatting import plain
     text = plain('S = \\frac{1}{2}ab\\sin{\\gamma}, угол $30^\\circ$, $\\frac{a+b}{2}$, $\\alpha + \\beta$, $\\frac{1}{2}\\cdot 4\\cdot 6$')
     assert text == 'S = 1/2 ab sin γ, угол 30°, (a+b)/2, α + β, 1/2 · 4 · 6'
     assert '$' not in text and '\\' not in text and '#' not in text and '**' not in text
 
 
 def test_plain_handles_real_model_output():
-    from assistant.views import plain
+    from assistant.formatting import plain
     sample = '### Шаг 2\n$$ x_{1,2} = \\frac{-b \\pm \\sqrt{D}}{2a} $$\nОтвет: $x_1 = 2, \\quad x_2 = 3$ \\( \\cdot \\) **готово**\n---'
     text = plain(sample)
     assert 'x_1,2 = (-b ± √(D))/(2a)' in text and 'x_1 = 2, x_2 = 3' in ' '.join(text.split())
@@ -173,3 +173,61 @@ def test_photo_requires_a_real_image_and_a_student(world, settings, tmp_path):
     status = olga.get_ok(f"{path}/{answer.json()['id']}")
     assert status['status'] == 'queued' and 'messages' not in status
     assert tutor.post(path, {'file': good}, format='multipart').status_code == 403
+
+
+def test_study_answer_recommends_only_canonical_subject(world, monkeypatch):
+    from urllib.parse import parse_qs, urlsplit
+
+    from assistant import llm
+
+    responses = iter([
+        'SUBJECT: Математика\nПримените определение логарифма.',
+        'SUBJECT: Математика&topic=логарифмы\nОтвет без достоверного предмета.',
+        'SUBJECT: UNKNOWN\nОбъяснение.',
+    ])
+    monkeypatch.setattr(llm, 'complete', lambda *args, **kwargs: next(responses))
+    client = world['olga']
+    thread = client.post_ok('/assistant/threads', status=201)['thread']
+    tid = thread['id']
+    answer = say(client, tid, 'Как решить логарифмы?')['messages'][1]
+    url = urlsplit(answer['subjectCatalogUrl'])
+    assert url.path == '/teachers/' and not url.netloc and not url.fragment
+    assert parse_qs(url.query) == {'subject': ['Математика']}
+    assert answer['text'] == 'Примените определение логарифма.'
+    for expected in ('Ответ без достоверного предмета.', 'Объяснение.'):
+        response = say(client, tid, 'Объясни это задание')['messages'][1]
+        assert response['text'] == expected
+        assert response.get('subjectCatalogUrl') is None and not response['needsSubject']
+        assert not response['tutors'] and response['draft'] is None
+    history = client.get_ok(f'/assistant/threads/{tid}')['messages']
+    assert history[2]['subjectCatalogUrl'] == answer['subjectCatalogUrl']
+
+
+def test_study_quota_is_per_account_and_survives_history_deletion(world, monkeypatch, settings):
+    from assistant import llm
+
+    settings.ASSISTANT_ACCOUNT_HOURLY_LIMIT = 2
+    monkeypatch.setattr(llm, 'complete', lambda *args, **kwargs: 'Тестовый ответ')
+    client = world['olga']
+    first = client.post_ok('/assistant/threads', status=201)['thread']['id']
+    say(client, first, 'Объясни первое задание')
+    assert client.call('delete', f'/assistant/threads/{first}').status_code == 204
+    second = client.post_ok('/assistant/threads', status=201)['thread']['id']
+    say(client, second, 'Объясни второе задание')
+    # A fresh authenticated client uses the same durable account bucket.
+    another_session = Api()
+    another_session.login_as('olga@mail.ru')
+    third = another_session.post_ok('/assistant/threads', status=201)['thread']['id']
+    assert another_session.call('post', f'/assistant/threads/{third}/messages',
+                                {'text': 'Объясни третье задание'}).status_code == 429
+    other = world['other']
+    other_tid = other.post_ok('/assistant/threads', status=201)['thread']['id']
+    say(other, other_tid, 'Объясни задание')
+
+
+def test_guest_cannot_send_text_or_photo(world):
+    client = world['olga']
+    tid = client.post_ok('/assistant/threads', status=201)['thread']['id']
+    guest = Api()
+    assert guest.call('post', f'/assistant/threads/{tid}/messages', {'text': 'Объясни'}).status_code == 401
+    assert guest.call('post', f'/assistant/threads/{tid}/photo', {}).status_code == 401

@@ -19,7 +19,7 @@ from core.errors import ApiError
 from core.models import RateLimitBucket
 from services.private_storage import PrivateDocumentStorage
 
-from . import llm, quota
+from . import llm, quota, recommendations
 from .models import AssistantMessage, AssistantThread, PhotoJob, RemotePhoto
 from .privacy import redact_contacts
 
@@ -93,7 +93,7 @@ def available():
     enabled = ((provider == 'stub' and settings.DEBUG)
                or (provider == 'gigachat' and llm.enabled() and settings.GIGACHAT_VISION_MODEL.strip() and not has_cleanup_hold()))
     return enabled and min(settings.ASSISTANT_PHOTO_MAX_AGE_SECONDS, settings.ASSISTANT_PHOTO_DAILY_BUDGET,
-                           settings.ASSISTANT_PHOTO_HOURLY_LIMIT) > 0
+                           settings.ASSISTANT_PHOTO_HOURLY_LIMIT, settings.ASSISTANT_ACCOUNT_HOURLY_LIMIT) > 0
 
 
 def has_cleanup_hold():
@@ -129,6 +129,8 @@ def enqueue(thread, upload, caption, request_id):
                 raise ApiError('Предыдущее фото ещё обрабатывается', 409)
             if not consume(locked.user_id, 3600, settings.ASSISTANT_PHOTO_HOURLY_LIMIT):
                 raise ApiError('Лимит фото на этот час исчерпан. Попробуйте позже.', 429, 'throttled')
+            if not quota.reserve_account_turn(locked.user_id):
+                raise ApiError('Лимит помощника на этот час исчерпан. Попробуйте позже.', 429, 'throttled')
             label = f'Фото задания. {caption}' if caption else 'Фото задания'
             question = locked.messages.create(role='user', text=label, payload={'photo': True})
             if locked.title == 'Новый подбор':
@@ -159,10 +161,13 @@ def claim():
     return job
 
 
-def finish(job, text, source, *, failed=False):
+def finish(job, text, source, subject=None, *, failed=False):
     """Caller holds the lock. Save reply, complete job and release the photo together."""
     # Include only a successful text solution in follow-ups, never the photo or its caption.
-    payload = {'source': source, 'study': not failed and source in ('gigachat', 'template')}
+    study = not failed and source in ('gigachat', 'template')
+    payload = {'source': source, 'study': study, 'catalogSubject': recommendations.catalog_subject(subject) if study else None}
+    # The caption is input for the vision call only, not part of completed photo history.
+    AssistantMessage.objects.filter(pk=job.question_id).update(text='Фото задания')
     job.answer = AssistantMessage.objects.create(thread_id=job.thread_id, role='assistant', text=text, payload=payload)
     job.status = 'failed' if failed else 'done'
     job.ready_at = None
@@ -173,7 +178,7 @@ def finish(job, text, source, *, failed=False):
 
 
 @transaction.atomic
-def publish(claimed, text=FAILED, source='rules', *, retryable=False):
+def publish(claimed, text=FAILED, source='rules', subject=None, *, retryable=False):
     # attempts is the lease generation: after a restart the old worker cannot publish twice.
     job = PhotoJob.objects.select_for_update().filter(pk=claimed.pk, status='running', attempts=claimed.attempts).first()
     if job is None:
@@ -186,7 +191,7 @@ def publish(claimed, text=FAILED, source='rules', *, retryable=False):
     elif now >= job.expires_at or not text or text == FAILED:
         finish(job, FAILED, 'rules', failed=True)
     else:
-        finish(job, text, source)
+        finish(job, text, source, subject)
 
 
 def remove_remote(file_id):
@@ -203,7 +208,6 @@ def remove_remote(file_id):
 
 
 def solve(job):
-    from .formatting import plain
     from .views import HELP_SYSTEM
     if job.provider != settings.ASSISTANT_PHOTO_PROVIDER:
         raise llm.LlmUnavailable('Сменился обработчик')
@@ -211,7 +215,7 @@ def solve(job):
         data = photo.read()
     if job.provider == 'stub' and settings.DEBUG:
         if data == prepare_photo(sample_image()):
-            return 'Тестовый пример: x + 2 = 5. Вычтем 2 из обеих частей: x = 5 − 2 = 3. Проверка: 3 + 2 = 5.', 'template'
+            return 'Тестовый пример: x + 2 = 5. Вычтем 2 из обеих частей: x = 5 − 2 = 3. Проверка: 3 + 2 = 5.', 'template', 'Математика'
         with Image.open(BytesIO(data)) as image:
             if image.convert('L').getextrema() == (255, 255):
                 return UNREADABLE, 'rules'
@@ -232,7 +236,8 @@ def solve(job):
         raw = llm.complete([{'role': 'system', 'content': HELP_SYSTEM + ' ' + PHOTO_PROMPT},
                             {'role': 'user', 'content': caption, 'attachments': [file_id]}],
                            max_tokens=900, temperature=0.2, model=settings.GIGACHAT_VISION_MODEL)
-        return (UNREADABLE, 'rules') if raw.strip().startswith('UNREADABLE') else (plain(raw), 'gigachat')
+        text, subject = recommendations.study_answer(raw)
+        return (UNREADABLE, 'rules') if text.strip().startswith('UNREADABLE') else (text, 'gigachat', subject)
     finally:
         remove_remote(file_id)
 

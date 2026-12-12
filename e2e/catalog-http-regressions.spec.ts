@@ -81,6 +81,8 @@ async function fakeBackend(page: Page, booking = false) {
           return respond([]);
       }
       if (url.pathname === '/tutors') {
+        if (url.searchParams.get('subject') === 'Химия')
+          return respond({ items: [], total: 0, nextCursor: null });
         if (url.searchParams.get('cursor') === '8') {
           if (++secondPageAttempts === 1)
             return respond({ message: 'Временная ошибка проверки' }, 503);
@@ -122,6 +124,22 @@ async function fakeBackend(page: Page, booking = false) {
             title: 'Мощность',
           },
         ]);
+      if (
+        ['/learn/chem/fixture', '/learn/unknown/fixture'].includes(url.pathname)
+      )
+        return respond({
+          subject: url.pathname.includes('/chem/')
+            ? 'Химия'
+            : 'Тестовый предмет вне справочника',
+          subjectKey: url.pathname.includes('/chem/') ? 'chem' : 'unknown',
+          slug: 'fixture',
+          title: 'Проверочный разбор',
+          body: 'Синтетический разбор на стенде.',
+          author: 'Тестовый автор',
+          authorId: null,
+          related: [],
+          quiz: [],
+        });
       if (/^\/learn\/phys\/(ohm|power)$/u.test(url.pathname))
         return respond({
           subject: 'Физика',
@@ -130,8 +148,8 @@ async function fakeBackend(page: Page, booking = false) {
           title: url.pathname.endsWith('/ohm') ? 'Закон Ома' : 'Мощность',
           body: 'Синтетический разбор на стенде.',
           author: 'Тестовый автор',
-          authorId: null,
-          related: [],
+          authorId: tutors[0].id,
+          related: [{ id: tutors[1].id, name: tutors[1].name }],
           quiz: [],
         });
       return respond(
@@ -275,6 +293,73 @@ test.describe('catalog regressions against the HTTP contract', () => {
     await page.goto('/learn/phys/removed');
     await expect(page).toHaveTitle('Разбор не найден — TopRepet');
     await expect(page.locator('link[rel=canonical]')).toHaveCount(0);
+  });
+
+  test('разбор сохраняет ссылку на автора и ведёт в каталог только по предмету', async ({
+    page,
+  }) => {
+    const calls = await fakeBackend(page);
+    await page.goto('/learn/phys/ohm/');
+    await expect(
+      page.getByRole('link', { name: 'К автору разбора' }),
+    ).toHaveAttribute(
+      'href',
+      '/teachers/' +
+        tutors[0].id +
+        '?' +
+        new URLSearchParams({ subject: 'Физика' }).toString(),
+    );
+    await expect(page.getByRole('link', { name: tutors[1].name })).toHaveCount(
+      0,
+    );
+    await page.getByRole('link', { name: 'Репетиторы: Физика' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Убрать фильтр: Физика' }),
+    ).toBeVisible();
+    expect([...new URL(page.url()).searchParams]).toEqual([
+      ['subject', 'Физика'],
+    ]);
+    await expect
+      .poll(() =>
+        calls.some((call) => {
+          const url = new URL(call, apiOrigin);
+          return (
+            url.pathname === '/tutors' &&
+            url.searchParams.get('subject') === 'Физика' &&
+            !url.searchParams.has('query') &&
+            !url.searchParams.has('topic')
+          );
+        }),
+      )
+      .toBe(true);
+  });
+
+  test('разбор с неизвестным предметом не подменяет подбор свободным поиском', async ({
+    page,
+  }) => {
+    await fakeBackend(page);
+    await page.goto('/learn/unknown/fixture/');
+    await expect(
+      page.getByRole('heading', { name: 'Проверочный разбор' }),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: /^Репетиторы:/ })).toHaveCount(
+      0,
+    );
+  });
+
+  test('пустой предмет из разбора не подменяется другими репетиторами', async ({
+    page,
+  }) => {
+    await fakeBackend(page);
+    await page.goto('/learn/chem/fixture/');
+    await page.getByRole('link', { name: 'Репетиторы: Химия' }).click();
+    await expect(
+      page.getByText('Репетиторы не найдены', { exact: true }),
+    ).toBeVisible();
+    await expect(page.locator('main a[data-tutor-id]')).toHaveCount(0);
+    expect([...new URL(page.url()).searchParams]).toEqual([
+      ['subject', 'Химия'],
+    ]);
   });
 
   test('TR-019: cursor failure can be retried without losing first page or adding duplicates', async ({

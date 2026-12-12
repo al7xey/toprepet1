@@ -51,14 +51,35 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       expect(studentPriceOf(1333)).toBe(1333);
     });
 
-    it('запись без списания, статус «ждёт подтверждения»', async () => {
+    it('прямая запись сразу подтверждается, повтор не добавляет запись или сообщение', async () => {
       await api.login('olga@mail.ru', 'demo');
       const slot = await freeSlot(tutor);
-      const lesson = await api.createBooking({ tutorId: tutor.id, kind: 'regular', subject: tutor.subjects[0], start: slot.start, durationMin: 60 });
-      expect(lesson.status).toBe('pending');
+      const input = {
+        tutorId: tutor.id, kind: 'regular' as const, subject: tutor.subjects[0], start: slot.start, durationMin: 60,
+        expectedPrice: tutor.studentPrice, idempotencyKey: 'contract-instant-booking',
+      };
+      const chatBefore = (await api.listConversations()).find((c) => c.tutorId === tutor.id);
+      const previous = new Set(chatBefore ? (await api.listMessages(chatBefore.id)).map((m) => m.id) : []);
+      const lesson = await api.createBooking(input);
+      expect(lesson.status).toBe('confirmed');
+      expect(lesson.confirmBy).toBeUndefined();
       expect(lesson.payment).toBe('none');
       expect(lesson.price).toBe(tutor.studentPrice);
-      expect(lesson.tutorPrice).toBe(lesson.price); // ученик не видит цену репетитора (сервисный сбор скрыт)
+      expect(lesson.tutorPrice).toBe(lesson.price);
+      expect((await api.createBooking(input)).id).toBe(lesson.id);
+      await expect(api.createBooking({ ...input, topic: 'Другая запись' })).rejects.toMatchObject({ status: 409, code: 'idempotency_conflict' });
+
+      const studentChat = (await api.listConversations()).find((c) => c.tutorId === tutor.id)!;
+      const messages = (await api.listMessages(studentChat.id)).filter((m) => !previous.has(m.id));
+      expect(messages).toHaveLength(1);
+      expect(messages[0]).toMatchObject({ authorId: null, kind: 'event', text: expect.stringMatching(/^Запись подтверждена: урок, .* МСК\.$/) });
+      const student = await api.me();
+      await api.login('ekaterina@toprepet.ru', 'demo');
+      expect((await api.getLesson(lesson.id)).status).toBe('confirmed');
+      const tutorChat = (await api.listConversations()).find((c) => c.studentId === student?.id)!;
+      expect(tutorChat.id).toBe(studentChat.id);
+      expect((await api.listMessages(tutorChat.id)).filter((m) => !previous.has(m.id))).toEqual(messages);
+      await api.login('olga@mail.ru', 'demo');
     });
 
     it('занятое время второй раз записать нельзя', async () => {
@@ -97,13 +118,13 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       expect(cancelled.payment).toBe('none');
     });
 
-    it('подтверждение репетитором не списывает деньги', async () => {
-      const slot = await freeSlot(tutor, 7);
-      const lesson = await api.createBooking({ tutorId: tutor.id, kind: 'regular', subject: tutor.subjects[0], start: slot.start, durationMin: 60 });
+    it('старая ожидающая запись подтверждается по прежним правилам без списания', async () => {
       await api.login('ekaterina@toprepet.ru', 'demo');
-      const confirmed = await api.confirmLesson(lesson.id);
+      const pending = await api.getLesson('l-2');
+      expect(pending.status).toBe('pending');
+      const confirmed = await api.confirmLesson(pending.id);
       expect(confirmed.status).toBe('confirmed');
-      expect(confirmed.payment).toBe('none');
+      expect(confirmed.payment).toBe(pending.payment);
     });
 
     it('новый ученик: регистрация без кода, онбординг, запись на знакомство и отмена', async () => {
@@ -117,7 +138,7 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       const t = candidates[0];
       const slot = await freeSlot(t, 9);
       const intro = await api.createBooking({ tutorId: t.id, kind: 'intro', subject: t.subjects[0], start: slot.start, durationMin: 20 });
-      expect(intro.status).toBe('pending');
+      expect(intro.status).toBe('confirmed');
       expect((await api.cancelLesson(intro.id, 'Изменились планы')).status).toBe('cancelled');
       await expect(api.verifyEmail('  ')).rejects.toBeInstanceOf(ApiError);
     });
@@ -268,6 +289,8 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       const tutorId = response.tutorId;
       const t = await api.getTutor(tutorId);
       const lesson = await api.createBooking({ tutorId, kind: 'regular', subject: t.subjects[0], start: slotTime, durationMin: 60, requestId: request.id });
+      expect(lesson.status).toBe('pending');
+      expect(lesson.confirmBy).toBeTruthy();
       expect((await api.getRequest(request.id)).status).toBe('open');
       await api.login('ekaterina@toprepet.ru', 'demo');
       expect((await api.confirmLesson(lesson.id)).status).toBe('confirmed');

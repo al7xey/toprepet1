@@ -31,6 +31,11 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      - name: Verify agent guide links and entry documents
+        run: |
+          node scripts/verify-agent-docs.mjs
+          node --test scripts/verify-agent-docs.test.mjs
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
