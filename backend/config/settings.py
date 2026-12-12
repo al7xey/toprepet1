@@ -150,13 +150,27 @@ REST_FRAMEWORK = {
     },
 }
 
-# Почта: в разработке письма печатаются в консоль; в проде задайте EMAIL_URL=smtp://user:pass@host:587 (см. docs/backend.md).
+# Почта: SMTP с STARTTLS (587) или с TLS с момента подключения (465).
 _email = env('EMAIL_URL')
 if _email:
+    from django.core.exceptions import ImproperlyConfigured
     from urllib.parse import unquote, urlparse
-    _u = urlparse(_email)
+
+    try:
+        _u = urlparse(_email)
+        _email_port = _u.port
+        if (
+            _u.scheme not in ('smtp', 'smtps')
+            or not _u.hostname
+            or any(c.isspace() for c in _u.hostname)
+            or _email_port == 0
+        ):
+            raise ValueError
+    except ValueError:
+        # A misconfigured URL can contain credentials. Do not echo it in startup logs.
+        raise ImproperlyConfigured('EMAIL_URL must use smtp:// or smtps:// with a valid host and port.') from None
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-    EMAIL_HOST, EMAIL_PORT = _u.hostname, _u.port or 587
+    EMAIL_HOST, EMAIL_PORT = _u.hostname, _email_port or (465 if _u.scheme == 'smtps' else 587)
     EMAIL_HOST_USER, EMAIL_HOST_PASSWORD = unquote(_u.username or ''), unquote(_u.password or '')
     EMAIL_USE_TLS = _u.scheme == 'smtp'
     EMAIL_USE_SSL = _u.scheme == 'smtps'

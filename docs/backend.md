@@ -30,7 +30,7 @@ VITE_API_URL=http://127.0.0.1:8000 pnpm dev
 | `ALLOWED_ORIGINS` | точные адреса сайта с scheme/port (CORS и Origin) | localhost в разработке, пусто в production |
 | `SITE_URL` | адрес сайта для ссылок в письмах | `http://localhost:5173` |
 | `SESSION_COOKIE_DOMAIN` | необязателен; host-only cookie API достаточно для credentials fetch | пусто |
-| `EMAIL_URL` | `smtp://user:pass@host:587` (или `smtps://` для SSL) | консоль только DEBUG; без SMTP production отвечает 503 |
+| `EMAIL_URL` | `smtp://user:pass@host` (STARTTLS, порт 587) или `smtps://user:pass@host` (TLS сразу, порт 465). Явный порт провайдера имеет приоритет | консоль только DEBUG; без SMTP production отвечает 503 |
 | `DEFAULT_FROM_EMAIL` | отправитель писем | `TopRepet <noreply@toprepet.ru>` |
 | `GIGACHAT_AUTH_KEY` | ключ авторизации GigaChat для помощника; только сервер, в браузер не уходит. Можно положить в `backend/.env` (файл не попадает в git, образец: `backend/.env.example`) | пусто: помощник отвечает по правилам и пишет, что нейросеть недоступна |
 | `GIGACHAT_CA_BUNDLE` | путь к доверенному набору сертификатов; проверку TLS отключать нельзя | системное хранилище |
