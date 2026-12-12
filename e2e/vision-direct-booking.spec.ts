@@ -42,8 +42,13 @@ async function newStudent(page: Page, app: string, api: string) {
       })
     ).status(),
   ).toBe(200);
-  await page.context().clearCookies();
-  await login(page, account, password);
+  // Signup already issued a real Django session in this browser context.
+  // The separate release-smoke suite tests the UI login and restart path.
+  expect(
+    (await page.context().cookies(api)).some(
+      (cookie) => cookie.name === 'sessionid',
+    ),
+  ).toBe(true);
 }
 
 test('стенд: свободное время сразу подтверждено и видно в чате обоим', async ({
