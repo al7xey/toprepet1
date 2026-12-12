@@ -1,10 +1,14 @@
 import json
 from collections import Counter
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.core.validators import validate_slug
+from django.db.models import Prefetch
 
+from learning.editorial import capture
+from learning.models import StudyTopicRevision
 from learning.quiz import validate_quiz
 from learning.topics import published_topics
 from services.contacts import has_contacts
@@ -27,6 +31,17 @@ def is_reviewable(topic):
     return True
 
 
+def reviewed_current_version(topic):
+    # A legacy signature is not proof of approval of the current text and quiz.
+    # This gate never hides or modifies an already published article.
+    if not topic.latest_review:
+        return False
+    review = topic.latest_review[0]
+    return bool(review.reviewer_id and review.reviewer.email_verified and review.reviewer.role == 'admin'
+                and review.reason.strip() and review.reviewer_label == topic.reviewed_by
+                and review.snapshot == capture(topic))
+
+
 class Command(BaseCommand):
     help = 'Сверить опубликованные темы с актуальным каталогом. Демо-анкеты не засчитываются.'
 
@@ -39,10 +54,13 @@ class Command(BaseCommand):
         subjects = Counter(s.strip() for items in catalog.values_list('subjects', flat=True)
                            for s in set(items) if s.strip())
         topics = published_topics().filter(demo=False).exclude(material__tutor_id__in=demo)
+        if not settings.DEBUG:
+            latest = StudyTopicRevision.objects.select_related('reviewer').order_by('-pk')[:1]
+            topics = topics.prefetch_related(Prefetch('revisions', queryset=latest, to_attr='latest_review'))
         rows = {subject: [] for subject in subjects}
         invalid = 0
         for t in topics:
-            if not is_reviewable(t):
+            if not is_reviewable(t) or (not settings.DEBUG and not reviewed_current_version(t)):
                 invalid += 1
                 continue
             if t.material.subject in rows:

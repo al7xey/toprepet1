@@ -42,6 +42,9 @@
 - TR-089. `backend/scripts/staging.sh --check-probes`: фактическая остановка PostgreSQL, веб-процесс тот же, статус готовности 200 → 503 → 200 при живом процессе, событие об аварии и восстановлении без повтора.
 - TR-093. `backend/scripts/staging.sh --check-contract`: 18/18 на PostgreSQL; проверка PostgreSQL 16 включена в Release checks и прошла на первом снимке PR.
 
+- TR-094. GitHub [Release checks на PostgreSQL 16](https://github.com/al7xey/toprepet1/actions/runs/48910983422) прошёл в обоих движках. Локально PostgreSQL 17: Chromium и WebKit по 12 шагов до и после перезапуска на трёх размерах.
+- TR-098. `backend/scripts/staging.sh --check-speed`, HTTP-кандидат 518ade4, Chromium 390 px, 100 мс, 5/1 Мбит/с, три холодных прогона. Медианы LCP: главная 904 мс, каталог 1416, анкета 1248, тема 996. CLS каталога 0,0023 (прибавка с нуля), у остальных 0. Все результаты внутри локального бюджета; целевая инфраструктура здесь не измерялась.
+
 ## Новая находка на проверке PR
 
 Проверка зависимостей GitHub Actions отклонила Django 6.1.3. Фиксируем патч 6.1.4 по [официальному релизу Django](https://www.djangoproject.com/weblog/2026/dec/02/security-releases/), не отключая аудит. Перед слиянием заново проверяем точный кандидат с обновлённой зависимостью.
