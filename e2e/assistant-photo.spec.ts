@@ -11,6 +11,10 @@ test('Фото в Ai-репете: решение, нечитаемое фото
   await login(page, 'student');
   await page.goto('/assistant');
   await expect(page.getByRole('button', { name: 'Прикрепить фото задания' })).toBeEnabled();
+  // Viewports share a seeded user on the PostgreSQL lane, not a conversation.
+  await page.getByRole('button', { name: 'История разговоров с Ai-репетом' }).click();
+  await page.getByRole('button', { name: 'Новый разговор', exact: true }).click();
+  await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
 
   const send = async (png: string, expected: RegExp) => {
     const next = page.waitForResponse((response) =>
