@@ -153,6 +153,25 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       await api.logout();
     });
 
+    it('номер запроса на удаление восстанавливается только у владельца после повторного входа', async () => {
+      const email = 'account-receipt@example.invalid';
+      const password = 'Strong-local-receipt-42!';
+      await api.signup({ termsVersion: SIGNUP_TERMS_VERSION, role: 'student', name: 'Проверка номера', email, password });
+      expect(await api.getAccountDeletionRequest()).toBeNull();
+      const receipt = await api.requestAccountDeletion(password);
+      expect(receipt).toMatchObject({ requestId: expect.any(String), status: 'pending' });
+      await api.logout();
+      await expect(api.getAccountDeletionRequest()).rejects.toBeInstanceOf(ApiError);
+
+      await api.login('ekaterina@toprepet.ru', 'demo');
+      expect(await api.getAccountDeletionRequest()).toBeNull();
+      await api.logout();
+      await api.login(email, password);
+      expect(await api.getAccountDeletionRequest()).toEqual(receipt);
+      expect(await api.requestAccountDeletion(password)).toEqual(receipt);
+      await api.logout();
+    });
+
     it('новый репетитор: черновик, расписание, публикация и запись к нему', async () => {
       const created = await api.signup({ termsVersion: SIGNUP_TERMS_VERSION, role: 'tutor', name: 'Ирина', email: 'irina.test@mail.ru', password: 'Strong-local-test-42!' });
       expect(created.tutorId).toBeTruthy();

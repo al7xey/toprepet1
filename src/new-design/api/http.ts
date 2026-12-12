@@ -1,7 +1,7 @@
 import { contactEntry, rememberEntry } from '../lib/contact-entry';
 import { clearEntryVisits, entryVisit } from '../lib/entry-visit';
 import { optimizeImage } from '../lib/images';
-import { ApiError, type Api } from './contract';
+import { ApiError, type AccountDeletionReceipt, type Api } from './contract';
 
 /** Реальный клиент: включается, когда задан VITE_API_URL. Сессия — в httpOnly cookie, поэтому credentials: 'include'. */
 /** `fetchImpl` нужен тестам в Node (там нет cookie-хранилища браузера); в приложении используется обычный fetch. */
@@ -49,6 +49,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     uploadMyPhoto: async (file) => { const form = new FormData(); form.set('file', await optimizeImage(file)); return post('/me/photo', form); },
     changePassword: async (input) => { await post('/me/password', input); },
     exportBasicAccount: (password) => post('/me/data/export', { password }),
+    getAccountDeletionRequest: async () => (await get<{ request: AccountDeletionReceipt | null }>('/me/data/delete-request')).request,
     requestAccountDeletion: (password) => post('/me/data/delete-request', { password }),
 
     listTutors: ({ subjects, ...filter }) => {

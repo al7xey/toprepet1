@@ -265,3 +265,37 @@ def test_private_copy_and_deletion_intake_require_password_and_current_account(a
     listing = StringIO()
     call_command('list_account_deletion_requests', stdout=listing)
     assert first['requestId'] in listing.getvalue() and user.email not in listing.getvalue()
+
+
+@pytest.mark.parametrize('role', ['student', 'tutor'])
+def test_account_deletion_receipt_can_only_be_recovered_by_the_signed_in_owner(api, client_factory, settings, role):
+    from core.models import SecurityEvent
+
+    route = '/me/data/delete-request'
+    settings.EMAIL_VERIFICATION_REQUIRED = False
+    assert api.call('get', route).status_code in (401, 403)
+    assert signup(api, role=role).status_code == 201
+    empty = api.call('get', route, status=200)
+    assert empty.json() == {'request': None}
+    assert empty['Cache-Control'] == 'no-store'
+    assert not SecurityEvent.objects.filter(action='account.delete_request').exists()
+    assert api.call('get', '/me/data/export').status_code == 405
+
+    password = 'Strong-local-test-42!'
+    first = api.post_ok(route, {'password': password})
+    api.post_ok('/auth/logout', status=204)
+    assert api.call('get', route).status_code in (401, 403)
+    api.login_as('olga.test@mail.ru', password)
+    restored = api.call('get', route, status=200)
+    assert restored.json() == {'request': first}
+    assert restored['Cache-Control'] == 'no-store'
+
+    other_user = User.objects.create_user('other-learner@example.invalid', password, name='Другой ученик', role=role)
+    other = client_factory()
+    other.force_authenticate(user=other_user)
+    assert other.get_ok(route, {'requestId': first['requestId']}) == {'request': None}
+    assert SecurityEvent.objects.filter(action='account.delete_request').count() == 1
+
+    admin = User.objects.create_user('admin-privacy@example.invalid', password, name='Администратор', role='admin')
+    other.force_authenticate(user=admin)
+    assert other.call('get', route).status_code == 403

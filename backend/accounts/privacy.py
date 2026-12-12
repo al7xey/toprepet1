@@ -16,12 +16,30 @@ class ConfirmIdentity(serializers.Serializer):
     password = PasswordField()
 
 
+def require_account_role(user):
+    if user.role not in ('student', 'tutor'):
+        raise ApiError('Операция недоступна для этой роли', 403, 'role')
+
+
+def pending_deletion(user):
+    return SecurityEvent.objects.filter(actor=user, action='account.delete_request', outcome='pending').first()
+
+
+def deletion_receipt(item):
+    return {'requestId': f'D-{item.pk}', 'status': 'pending'}
+
+
+def private_response(payload):
+    response = Response(payload)
+    response['Cache-Control'] = 'no-store'
+    return response
+
+
 class AccountDataView(APIView):
     throttle_scope = 'auth'
 
     def post(self, request, action):
-        if request.user.role not in ('student', 'tutor'):
-            raise ApiError('Операция недоступна для этой роли', 403, 'role')
+        require_account_role(request.user)
         parsed = ConfirmIdentity(data=request.data)
         parsed.is_valid(raise_exception=True)
         with transaction.atomic():
@@ -42,12 +60,17 @@ class AccountDataView(APIView):
                 }
                 record(user, 'account.export_basics', user.pk)
             elif action == 'delete-request':
-                item = SecurityEvent.objects.filter(
-                    actor=user, action='account.delete_request', outcome='pending',
-                ).first() or record(user, 'account.delete_request', user.pk, 'pending')
-                payload = {'requestId': f'D-{item.pk}', 'status': 'pending'}
+                item = pending_deletion(user) or record(user, 'account.delete_request', user.pk, 'pending')
+                payload = deletion_receipt(item)
             else:
                 raise ApiError('Действие не найдено', 404, 'not_found')
-        response = Response(payload)
-        response['Cache-Control'] = 'no-store'
-        return response
+        return private_response(payload)
+
+
+class AccountDeletionRequestView(AccountDataView):
+    def get(self, request, action):
+        # A logged-in account can recover only its own receipt. A password is
+        # still required to create a request via the inherited POST handler.
+        require_account_role(request.user)
+        item = pending_deletion(request.user)
+        return private_response({'request': deletion_receipt(item) if item else None})

@@ -69,7 +69,7 @@ jobs:
         env:
           VITE_API_URL: https://api.release.invalid
         run: |
-          node --test scripts/blog-snapshot.test.mjs
+          node --test scripts/blog-snapshot.test.mjs scripts/audit-seo-live.test.mjs
           # A test-only pin for this immutable checkout. The .invalid origin is never deployed.
           export BLOG_SNAPSHOT_APPROVED_SHA256="$(sha256sum src/blog/snapshot.json | cut -d' ' -f1)"
           NODE_OPTIONS="--import=./scripts/reject-build-fetch.mjs" pnpm build

@@ -546,6 +546,12 @@ export function createMockApi(): Api {
         signupTerms: receipt ? { version: receipt.version, acceptedAt: receipt.acceptedAt } : null,
       });
     },
+    async getAccountDeletionRequest() {
+      const u = me();
+      if (u.role === 'admin') fail('Операция недоступна для этой роли', 403, 'role');
+      const requestId = load().deletionRequests?.[u.id];
+      return delay(requestId ? { requestId, status: 'pending' } : null);
+    },
     async requestAccountDeletion(password) {
       const u = me();
       if (u.password !== password) fail('Текущий пароль указан неверно');

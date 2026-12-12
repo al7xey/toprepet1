@@ -81,7 +81,7 @@ def access_metrics(lines):
 
 def incidents(metrics):
     active = set()
-    for key in ('homepage', 'health', 'ready', 'database', 'volume'):
+    for key in ('homepage', 'health', 'ready', 'database', 'volume', 'access_window'):
         if metrics.get(key) is False:
             active.add(key)
     if metrics.get('database') is not False:
@@ -105,6 +105,12 @@ def incidents(metrics):
 
 def transitions(metrics, previous):
     active = incidents(metrics)
+    # Optional observations may be skipped. Silence is neither failure nor recovery.
+    for key in ('homepage', 'health', 'ready', 'access_window'):
+        if key in previous and key not in metrics:
+            active.add(key)
+    if not metrics.get('responses'):
+        active.update(previous & {'api_5xx', 'api_delay'})
     # Loss of the database does not mean an existing worker incident recovered.
     if metrics.get('database') is False:
         active.update(previous & {
