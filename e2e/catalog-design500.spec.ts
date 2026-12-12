@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
-test('итог каталога: число, сортировка и сброс без потери строки поиска', async ({ page }) => {
+test('TRD-120: итог каталога: число, сортировка и сброс без потери строки поиска', async ({ page }) => {
   await page.goto('/teachers?query=Екатерина&priceMax=1500&sort=price_asc');
   const summary = page.locator('.trh-catalog-summary');
   await expect(summary.locator('output')).toHaveText(/1\sрепетитор · Сначала дешевле/);

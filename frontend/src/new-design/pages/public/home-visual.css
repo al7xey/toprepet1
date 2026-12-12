@@ -34,7 +34,9 @@
   margin-inline: auto;
 }
 .tr .p-home-steps .trh-steps { display: grid; gap: 24px; }
-.tr .p-home-steps .trh-steps > li { min-height: 0; }
+.tr .p-home-steps .trh-steps > li { min-height: 0; overflow-wrap: anywhere; }
+.tr .p-home-steps .trh-steps > li > i { line-height: 1; }
+.tr :is(.trh-hero-btns,.trh-recruit,.trh-intro,.p-home-request) > .btn { overflow-wrap: anywhere; }
 .tr .p-home-steps .trh-steps > li:not(:last-child)::before { bottom: -16px; }
 @media (max-width: 760px) {
   .tr .p-home-journey-art { max-width: 240px; }

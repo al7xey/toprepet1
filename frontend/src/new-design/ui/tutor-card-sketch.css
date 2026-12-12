@@ -47,11 +47,10 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* Длину анонса ограничивает tutorCardDescription. Не режем вторично
+   по строкам: при крупном тексте пропадали фамилия и конец специализации. */
 .tr.tr .tc.tutor-card--sketch .tutor-card-description {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
+  display: block;
   padding: 0;
   margin: 0;
   border: 0;
@@ -65,10 +64,7 @@
 .tr .tutor-card--sketch .tutor-card-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-width: 0; }
 .tr .tutor-card--sketch .tutor-card-title { min-width: 0; }
 .tr.tr .tc.tutor-card--sketch .trh-tutor-name {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
+  display: block;
   font-size: 16px;
   line-height: 1.3;
   font-weight: 650;

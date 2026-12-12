@@ -86,7 +86,7 @@ async function openBookingChat(page: Page) {
   return conversation;
 }
 
-test('стенд: свободное время сразу подтверждено и видно в чате обоим', async ({
+test('TRD-190: стенд: свободное время сразу подтверждено и видно в чате обоим', async ({
   browser,
   page,
   baseURL,

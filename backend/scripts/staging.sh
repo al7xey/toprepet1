@@ -6,9 +6,9 @@ cd "$(dirname "$0")/../.."
 case "${1:-}" in
   ""|--check) ;;
   --check-photo-load|--check-photo-restart|--check-contract|--check-catalog|--check-probes|--check-speed) [[ $# == 1 ]] || exit 2 ;;
-  --check-new) [[ ${2:-chromium} == chromium || ${2:-} == webkit ]] || exit 2 ;;
+  --check-new|--check-tutor) [[ ${2:-chromium} == chromium || ${2:-} == webkit ]] || exit 2 ;;
   --run) [[ $# -ge 2 ]] || exit 2 ;;
-  *) echo "Usage: bash backend/scripts/staging.sh [--check | --check-contract | --check-catalog | --check-probes | --check-speed | --check-new [chromium|webkit] | --check-photo-load | --check-photo-restart | --run command ...]" >&2; exit 2 ;;
+  *) echo "Usage: bash backend/scripts/staging.sh [--check | --check-contract | --check-catalog | --check-probes | --check-speed | --check-new [chromium|webkit] | --check-tutor [chromium|webkit] | --check-photo-load | --check-photo-restart | --run command ...]" >&2; exit 2 ;;
 esac
 for file in backend/.env .env .env.local .env.production .env.production.local; do
   [[ ! -e "$file" ]] || { echo "Use a clean checkout without $file" >&2; exit 1; }
@@ -194,6 +194,23 @@ print(f"Monitor: {key}")
     start
     node backend/scripts/staging-check.mjs tutor "$state/check.json"
     check_processes
+    ;;
+  --check-tutor)
+    # Separate from student fixtures. A fresh Playwright process signs in after
+    # restarting the database, API and web server, with no browser state reused.
+    for phase in signup restart; do
+      if [[ $phase == restart ]]; then
+        stop
+        start --check-tutor
+      fi
+      echo "New tutor: $phase (${2:-chromium})"
+      "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
+        "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" E2E_NEW_PHASE="$phase" \
+        E2E_NEW_RUN="${state##*.}" E2E_NEW_BROWSER="${2:-chromium}" \
+        node node_modules/@playwright/test/cli.js test --config=playwright.student.config.ts e2e/tutor-persistence.spec.ts --workers=1 --retries=0
+      check_processes
+      check_contact_metrics "$phase" 0
+    done
     ;;
   --check-new)
     # Real signup and messages before a full restart; no browser state is reused.

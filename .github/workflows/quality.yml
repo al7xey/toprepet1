@@ -36,6 +36,8 @@ jobs:
           node scripts/verify-design-catalog.mjs
           node scripts/verify-agent-docs.mjs
           node --test scripts/verify-agent-docs.test.mjs
+          node --test scripts/design-evidence-index.test.mjs
+          node scripts/design-evidence-index.mjs
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

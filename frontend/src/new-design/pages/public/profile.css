@@ -34,6 +34,9 @@
     height: auto;
     border-radius: 0;
   }
+  /* При возврате клавиатурой к фото браузер должен прокрутить анкету,
+     а не оставить фокус под непрозрачным листом с описанием. */
+  .tr .trh-pf-top .trh-pf-photo:has(:focus-visible) { position: relative; }
   .tr .trh-pf-top .trh-pf-photo .trh-pf-back { display: grid; left: 12px; }
   .tr .trh-pf-top .trh-pf-sheet {
     margin: calc(-48px - var(--profile-gap)) -16px 0;

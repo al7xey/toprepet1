@@ -61,7 +61,8 @@ function AppRoutes() {
     return (
       <ErrorBoundary>
         <Suspense fallback={<div className="trk-route-loading" aria-busy="true" />}>
-          <Routes>
+          {/* A guest redirect must not retain the old denial after a successful login. */}
+          <Routes key={pathname}>
             <Route path="/blog/admin/login" element={<AdminBlog page="login" />} />
             <Route path="/blog/admin" element={<AdminBlog page="dashboard" />} />
             <Route path="/blog/admin/articles" element={<AdminBlog page="articles" />} />

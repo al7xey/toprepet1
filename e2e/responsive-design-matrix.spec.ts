@@ -47,7 +47,7 @@ for (const viewport of sizes) {
       await expectNoHorizontalScroll(page);
     });
 
-    test('карточки каталога: сравнимые колонки только при достаточной ширине', async ({ page }, info) => {
+    test('TRD-138: карточки каталога: сравнимые колонки только при достаточной ширине', async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'Пять профилей заданы явно');
       await page.goto('/teachers/');
       const cards = page.locator('a.tutor-card');

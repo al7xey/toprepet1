@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useHref, useLocation } from 'react-router-dom';
 import { SessionProvider } from './api/session';
 import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
@@ -41,12 +41,27 @@ function ScrollToTop() {
   return null;
 }
 
+// <base href> указывает на корень приложения. Один "#main" уводил бы из анкеты на главную.
+function SkipToMain() {
+  const { pathname, search } = useLocation();
+  const href = useHref({ pathname, search, hash: '#main' });
+  return <a className="skip-link" href={href} onClick={(event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const target = document.getElementById('main');
+    if (!target) return;
+    event.preventDefault();
+    target.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }}>К содержимому</a>;
+}
+
 export function NewApp() {
   return (
     <SessionProvider>
       <div className="tr">
         <ToastProvider>
           <Suspense fallback={<div className="trk-route-loading"><LoadingList rows={3} height={88} /></div>}>
+            <SkipToMain />
             <ScrollToTop />
             <Routes>
               {publicRoutes}

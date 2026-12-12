@@ -1374,7 +1374,12 @@
 .tr.tr .tg-pair .tg-head-text b { white-space: normal; overflow-wrap: anywhere; }
 .tr.tr .tg-pair .tg-compose-row { grid-template-columns: var(--target-min) minmax(0, 1fr) var(--target-min); }
 .tr.tr .tg-pair .tg-input { min-height: var(--target-min); padding-block: 11px; }
-.tr.tr .tg-pair .tg-thread { padding-top: calc(20px + var(--chat-header-height, 58px)); }
+.tr.tr .tg-pair .tg-thread {
+  padding-top: calc(20px + var(--chat-header-height, 58px));
+  /* Не отдаём фокус под плавающие панели при Tab и Shift+Tab. */
+  scroll-padding-block: calc(20px + var(--chat-header-height, 58px))
+    calc(var(--chat-composer-height, 76px) + var(--chat-keyboard-inset, 0px) + 12px);
+}
 
 /* Reply and keyboard positioning share the same neutral composer surface. */
 .tr.tr .tg-compose { bottom: var(--chat-keyboard-inset, 0px); }

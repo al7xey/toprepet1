@@ -81,7 +81,7 @@ test('белая подложка закрывает верхний безопа
   await expect(page.getByRole('button', { name: 'Закрыть меню' })).toBeVisible();
 });
 
-test('из середины каталога доступны меню и поиск без долгой прокрутки', async ({ page }) => {
+test('TRD-110: из середины каталога доступны меню и поиск без долгой прокрутки', async ({ page }) => {
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 568 });
     await page.goto('/teachers/');
