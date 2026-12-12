@@ -1,8 +1,9 @@
 from django.conf import settings
 import os
 
+from django.contrib.postgres.expressions import ArraySubquery
 from django.db import connection, transaction
-from django.db.models import Case, Count, Exists, F, OuterRef, Q, CharField, IntegerField, Value, When, Window
+from django.db.models import BooleanField, Case, Count, Exists, F, Func, OuterRef, Q, CharField, IntegerField, TextField, Value, When, Window
 from django.db.models.functions import Cast, Concat, Replace
 from core.expressions import UnicodeLower, JsonText, ArraySubjectMatches, ArrayIncludes
 from django.utils import timezone
@@ -74,11 +75,28 @@ class TutorListView(PublicAPIView):
             items = items.alias(search_text=Replace(UnicodeLower(Concat('name', Value(' '), 'headline', Value(' '), 'card_subjects', Value(' '), JsonText('help_topics', output_field=CharField()), Value(' '), 'intro', output_field=CharField())), Value('ё'), Value('е')))
             topics = published_topics().alias(
                 topic_text=Replace(UnicodeLower(Concat('material__subject', Value(' '), 'material__title')), Value('ё'), Value('е')),
-            ).filter(ArrayIncludes(OuterRef('study_topic_keys'), Concat('subject_key', Value('/'), 'slug', output_field=CharField())))
+            )
+
+            def search_matches(term):
+                matching_topics = topics.filter(topic_text__contains=term)
+                if connection.vendor == 'postgresql':
+                    # Compute matching addresses once in the query's snapshot, not per tutor.
+                    # Published topic keys remain query parameters/ORM expressions; there is no cache.
+                    addresses = matching_topics.order_by().annotate(
+                        address=Concat('subject_key', Value('/'), 'slug', output_field=TextField()),
+                    ).values('address')
+                    linked_topic = Func(F('study_topic_keys'), ArraySubquery(addresses),
+                                        function='jsonb_exists_any', output_field=BooleanField())
+                else:
+                    linked_topic = Exists(matching_topics.filter(ArrayIncludes(
+                        OuterRef('study_topic_keys'), Concat('subject_key', Value('/'), 'slug', output_field=CharField()),
+                    )))
+                return Q(search_text__contains=term) | Q(linked_topic)
+
             for token in tokens:
-                items = items.filter(Q(search_text__contains=token) | Q(Exists(topics.filter(topic_text__contains=token))))
+                items = items.filter(search_matches(token))
             items = items.alias(phrase_rank=Case(
-                When(Q(search_text__contains=query) | Q(Exists(topics.filter(topic_text__contains=query))), then=Value(0)),
+                When(search_matches(query), then=Value(0)),
                 default=Value(1),
             ))
         sort = q.get('sort')
