@@ -24,6 +24,9 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
     { name: 'phone', use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
+    ...(process.env.E2E_NEW_PHASE
+      ? [{ name: 'phone-compact', use: { viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true } }]
+      : []),
   ],
   webServer: process.env.E2E_BASE_URL ? undefined : {
     command: `pnpm exec vite preview --host 127.0.0.1 --port ${port} --strictPort`,

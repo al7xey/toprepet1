@@ -57,6 +57,11 @@
   .tr .trh-pf-top .trh-pf-sheet { animation: tr-profile-text-in 680ms var(--lg-spring) both; }
 }
 
+/* Keep the primary action on the first screen when the mobile viewport is short. */
+@media (max-width: 420px) and (max-height: 640px) {
+  .tr .trh-pf-top .trh-pf-photo { max-height: 52svh; }
+}
+
 @keyframes tr-profile-text-in { from { transform: translateY(24px); } to { transform: none; } }
 
 .tr .trh-pf:has(.trh-pf-booking) { display: block; width: 100%; }
