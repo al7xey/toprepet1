@@ -3,6 +3,8 @@ from django.conf.urls.static import static
 from django.http import JsonResponse
 from django.urls import include, path
 
+from core.sitemaps import live_sitemap
+
 
 def health(_request):
     return JsonResponse({'ok': True})
@@ -28,6 +30,7 @@ def email_token(request):
 
 
 urlpatterns = [
+    path('sitemap-live/<str:kind>.xml', live_sitemap),
     path('health', health),
     path('ready', readiness),
     path('', include('accounts.urls')),

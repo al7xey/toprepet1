@@ -111,6 +111,9 @@ for (const source of ['learn', 'search'] as const) {
           writes.push(new URL(request.url()).pathname);
         }
       });
+      // Explicitly opt into attribution for this test; the real default is off.
+      await page.addInitScript(() => localStorage.setItem('toprepet-cookie-consent-v1',
+        JSON.stringify({ version: 1, choice: 'all', at: Date.now() })));
       await page.goto('/');
       const hero = page.locator('.trh-hero');
       // Initial route is lazy; wait for it before measuring the first viewport.

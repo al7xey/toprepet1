@@ -44,3 +44,33 @@ def verify():
     assert S_IMODE(Path(message.attachment.path).stat().st_mode) == 0o600, 'private file permissions changed'
     assert S_IMODE(Path(settings.PRIVATE_MEDIA_ROOT).stat().st_mode) == 0o700, 'private root permissions changed'
     assert not default_storage.exists(ATTACHMENT), 'private attachment found in public storage'
+
+
+def seed_pair():
+    """Only for the isolated restore drill; do not change the historical upgrade fixture."""
+    import secrets
+
+    seed()
+    password = secrets.token_urlsafe(24)
+    student = User.objects.get(email=EMAIL)
+    student.set_password(password)
+    student.save(update_fields=['password'])
+    owner = User.objects.create_user('drill-owner@example.invalid', name='Synthetic Tutor', role='tutor')
+    tutor = Tutor.objects.get()
+    tutor.user = owner
+    tutor.save(update_fields=['user'])
+    Message.objects.create(conversation=Conversation.objects.get(), author=owner, text='Synthetic response')
+    return password
+
+
+def verify_pair(password):
+    from django.contrib.auth import authenticate
+
+    verify()
+    student = authenticate(email=EMAIL, password=password)
+    assert student is not None, 'Restored login failed'
+    assert User.objects.count() == 2 and Tutor.objects.filter(status='published').count() == 1
+    conversation = Conversation.objects.get(student=student)
+    assert list(conversation.messages.values_list('author_id', 'text')) == [
+        (student.pk, MESSAGE), (conversation.tutor.user_id, 'Synthetic response')]
+    assert Message.objects.count() == 2

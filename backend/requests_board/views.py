@@ -19,6 +19,17 @@ from tutors.placement import can_receive_new_contacts
 from .models import RequestResponse, StudyRequest
 
 MAX_OPEN = 5
+MAX_DESCRIPTION = 3000
+MAX_RESPONSE = 2000
+
+
+def bounded_text(value, label, limit):
+    if not isinstance(value, str):
+        raise ApiError(f'{label}: ожидается текст')
+    value = value.strip()
+    if len(value) > limit:
+        raise ApiError(f'{label}: не более {limit} символов')
+    return value
 
 
 def effective_status(r) -> str:
@@ -32,7 +43,9 @@ def request_subjects(r) -> list:
 
 def request_json(r, short_name: bool = False) -> dict:
     name = r.student.name
-    return {'id': r.id, 'studentId': r.student_id, 'studentName': name.split(' ')[0] if short_name else name, 'studentPhoto': r.student.photo or None, 'subject': r.subject, 'subjects': request_subjects(r), 'customSubject': r.custom_subject, 'goal': r.goal, 'level': r.level,
+    # Reconstruct the display label from canonical fields, not the legacy short column.
+    label = ', '.join(filter(None, [*r.subjects, r.custom_subject])) or r.subject
+    return {'id': r.id, 'studentId': r.student_id, 'studentName': name.split(' ')[0] if short_name else name, 'studentPhoto': r.student.photo or None, 'subject': label, 'subjects': request_subjects(r), 'customSubject': r.custom_subject, 'goal': r.goal, 'level': r.level,
             'budgetMin': r.budget_min, 'budgetMax': r.budget_max, 'schedule': r.schedule, 'description': r.description, 'status': effective_status(r), 'createdAt': iso(r.created_at),
             'expiresAt': iso(r.expires_at), 'responsesCount': r.response_count if hasattr(r, 'response_count') else r.responses.count()}
 
@@ -92,9 +105,13 @@ class RequestsView(APIView):
             subjects = [d.get('subject')]
         if not isinstance(subjects, list) or not all(isinstance(s, str) for s in subjects):
             raise ApiError('Выберите предмет')
-        subjects = [s.strip()[:80] for s in subjects if s.strip()][:12]
-        custom = str(d.get('customSubject', '')).strip()[:120]
-        description = str(d.get('description', '')).strip()
+        if len(subjects) > 12:
+            raise ApiError('Можно выбрать до 12 предметов')
+        subjects = [bounded_text(s, 'Название предмета', 80) for s in subjects if s.strip()]
+        custom = bounded_text(d.get('customSubject', ''), 'Название своего предмета', 120)
+        description = bounded_text(d.get('description', ''), 'Описание задачи', MAX_DESCRIPTION)
+        goal = bounded_text(d.get('goal', ''), 'Цель', 200)
+        level = bounded_text(d.get('level', ''), 'Уровень', 120)
         if not subjects and not custom:
             raise ApiError('Выберите предмет или напишите свой')
         if not description:
@@ -114,12 +131,15 @@ class RequestsView(APIView):
         schedule = d.get('schedule') or []
         if not isinstance(schedule, list) or not all(isinstance(s, str) for s in schedule):
             raise ApiError('Неверное удобное время')
+        if len(schedule) > 7:
+            raise ApiError('Можно выбрать до 7 вариантов удобного времени')
+        schedule = [bounded_text(value, 'Название времени', 120) for value in schedule]
         from accounts.models import User
         User.objects.select_for_update(no_key=True).get(pk=user.pk)
         if StudyRequest.objects.filter(student=user, status='open', expires_at__gt=timezone.now()).count() >= MAX_OPEN:
             raise ApiError(f'Одновременно можно держать до {MAX_OPEN} открытых заявок. Закройте ненужные.', 409, 'too_many')
-        r = StudyRequest.objects.create(student=user, subject=subject[:120], subjects=subjects, custom_subject=custom, goal=str(d.get('goal', ''))[:200], level=str(d.get('level', ''))[:120], budget_min=budget_min, budget_max=budget,
-                                        schedule=schedule[:7], description=description[:3000], expires_at=timezone.now() + timedelta(days=14))
+        r = StudyRequest.objects.create(student=user, subject=subject[:120], subjects=subjects, custom_subject=custom, goal=goal, level=level, budget_min=budget_min, budget_max=budget,
+                                        schedule=schedule, description=description, expires_at=timezone.now() + timedelta(days=14))
         return Response(request_json(r), status=201)
 
 
@@ -170,7 +190,7 @@ class ResponsesView(APIView):
             raise ApiError('Заявка уже закрыта')
         if not visible_to_tutor(r, tutor.subjects):
             raise forbidden('Эта заявка по другому предмету: откликаться можно только по предметам вашей анкеты')
-        message = str(request.data.get('message', '')).strip()
+        message = bounded_text(request.data.get('message', ''), 'Сообщение ученику', MAX_RESPONSE)
         if not message:
             raise ApiError('Напишите ученику сообщение')
         if has_contacts(message):
@@ -181,11 +201,15 @@ class ResponsesView(APIView):
         if RequestResponse.objects.filter(request=r, tutor=tutor).exists():
             raise ApiError('Вы уже откликнулись на эту заявку', 409, 'already_responded')
         slots = request.data.get('slots') or []
-        try:
-            slots = [iso(parse_iso(s)) for s in slots][:6]
-        except (TypeError, ValueError):
+        if not isinstance(slots, list) or not all(isinstance(s, str) for s in slots):
             raise ApiError('Неверное время в отклике')
-        x = RequestResponse.objects.create(request=r, tutor=tutor, price=student_price(price), tutor_price=price, message=message[:2000], slots=slots)
+        if len(slots) > 6:
+            raise ApiError('В отклике можно предложить до 6 вариантов времени')
+        try:
+            slots = [iso(parse_iso(s)) for s in slots]
+        except ValueError:
+            raise ApiError('Неверное время в отклике')
+        x = RequestResponse.objects.create(request=r, tutor=tutor, price=student_price(price), tutor_price=price, message=message, slots=slots)
         notify(r.student, 'request', 'Новый отклик на заявку', f'Отклик от {tutor.name}', f'/me/requests/{r.id}')
         return Response(response_json(x), status=201)
 
@@ -203,10 +227,13 @@ class AcceptResponseView(APIView):
             raise not_found('Отклик не найден')
         if reply.status != 'accepted' and (reply.status != 'sent' or effective_status(item) != 'open'):
             raise ApiError('Отклик больше недоступен', 409, 'response_unavailable')
+        if reply.status == 'sent' and not can_receive_new_contacts(reply.tutor):
+            raise not_found('Анкета не найдена')
         conversation = open_student_conversation(student, reply.tutor_id)
         if reply.status == 'sent':
             reply.status = 'accepted'
             reply.save(update_fields=['status'])
+            notify(reply.tutor.user, 'request', 'Отклик принят', 'Ученик выбрал ваш отклик. Можно обсудить занятие в чате.', f'/tutor/chats/{conversation.id}')
         # Выбор собеседника не закрывает заявку, не бронирует урок и не пишет от имени ученика.
         return Response(conversation_json(conversation, student))
 

@@ -22,43 +22,41 @@ try {
     get cookie() { return '_ym_uid=123; necessary=yes'; },
     set cookie(value) { removedCookies.push(value); },
   };
-  assert.equal(analytics.syncAnalytics(), true, 'New visitor starts analytics automatically');
+  assert.equal(analytics.syncAnalytics(), false, 'Fresh visitor is not tracked');
   analytics.trackPage();
-  analytics.trackPage();
-  assert.equal(scripts.length, 1, 'Automatic start without a banner or saved choice');
-  assert.equal(window.ym.a.filter(call => call[1] === 'init').length, 1);
-  assert.equal(window.ym.a.filter(call => call[1] === 'hit').length, 1);
+  assert.equal(scripts.length, 0, 'No script before a choice');
   consent.saveCookieChoice('necessary');
   assert.equal(analytics.syncAnalytics(), false);
-  assert.equal(window.ym, undefined, 'Explicit opt-out stops automatic analytics');
-  assert.equal(scripts[0].removed, true);
+  assert.equal(window.ym, undefined, 'Refusal keeps analytics disabled');
   analytics.trackMessenger('telegram');
-  assert.equal(scripts.length, 1, 'No new script after opt-out');
+  assert.equal(scripts.length, 0, 'No script after refusal');
   assert.ok(removedCookies.every(cookie => cookie.startsWith('_ym_')));
   consent.saveCookieChoice('all');
   analytics.trackPage();
   analytics.trackPage();
-  assert.equal(scripts.length, 2);
-  assert.equal(scripts[1].src, 'https://mc.yandex.ru/metrika/tag.js?id=112922088');
+  assert.equal(scripts.length, 1);
+  assert.equal(scripts[0].src, 'https://mc.yandex.ru/metrika/tag.js?id=112922088');
   const pending = window.ym.a;
   assert.equal(pending.filter(call => call[1] === 'init').length, 1);
   assert.equal(pending.filter(call => call[1] === 'hit').length, 1, 'One hit per route');
   assert.equal(pending[0][2].defer, true);
-  assert.equal(pending[0][2].webvisor, true);
+  assert.equal(pending[0][2].webvisor, false);
   assert.equal(pending[1][3].referer, 'https://example.com/');
   consent.saveCookieChoice('necessary');
   assert.equal(analytics.syncAnalytics(), false);
   assert.equal(pending.length, 0, 'Withdrawal cancels pending vendor events');
-  assert.equal(scripts[1].removed, true);
+  assert.equal(scripts[0].removed, true);
   assert.equal(window.ym, undefined);
   consent.saveCookieChoice('all');
   analytics.trackPage();
-  assert.equal(scripts.length, 3);
+  assert.equal(scripts.length, 2);
   window.ym = (...args) => calls.push(args); // Mock the loaded API; no network telemetry.
   globalThis.location = new URL('https://toprepet.ru/teachers/dmitry-volkov/');
   analytics.trackPage();
   analytics.trackMessenger('telegram');
-  assert.ok(calls.some(call => call[2] === 'teacher_profile_view' && call[3].teacher === 'dmitry-volkov'));
+  assert.ok(!calls.some(call => call[2] === 'teacher_profile_view'), 'URL alone must not count an unconfirmed profile');
+  analytics.trackGoal('teacher_profile_view');  // Invoked by the profile after a successful API response.
+  assert.deepEqual(calls.find(call => call[2] === 'teacher_profile_view')[3], { page: 'teacher_profile' });
   assert.ok(calls.some(call => call[2] === 'contact_student_click'));
   assert.ok(calls.some(call => call[2] === 'contact_telegram'));
   assert.equal(calls.findLast(call => call[1] === 'hit')[3].title, document.title, 'Use current SEO title even while a lazy route still shows an old heading');
@@ -73,9 +71,7 @@ try {
     assert.equal(pageHits.length, before + 1, `${path}: one public page view`);
     assert.equal(pageHits.at(-1)[2], location.href);
     assert.equal(pageHits.at(-1)[3].title, page.title);
-    if (path.startsWith('/teachers/')) {
-      assert.ok(calls.some(call => call[2] === 'teacher_profile_view' && call[3].teacher === path.split('/').at(-1)));
-    }
+    assert.equal(calls.filter(call => call[2] === 'teacher_profile_view').length, 1, 'SPA hits do not repeat the confirmed-profile goal');
   }
   globalThis.location = new URL('https://toprepet.ru/?utm_source=yandex&email=private@example.com');
   analytics.trackPage();
@@ -91,24 +87,18 @@ try {
   const count = calls.length;
   analytics.trackGoal('blog_article_view');
   assert.equal(calls.length, count, 'Admin events excluded');
-  // новые страницы: цели регистрации и входа работают, личные кабинеты и запись в Метрику не попадают
-  for (const path of ['/me/lessons/', '/tutor/finance/', '/admin/disputes/', '/book/ekaterina-morozova/', '/onboarding/', '/auth/verify/']) {
-    globalThis.location = new URL(`https://toprepet.ru${path}`);
+  for (const path of ['/me/lessons/', '/tutor/finance/', '/admin/disputes/', '/book/ekaterina-morozova/', '/onboarding/', '/auth/verify/', '/login', '/signup/', '/RESET-password/?token=do-not-track', '/verify-email/?token=do-not-track', '/%6cogin']) {
+    globalThis.location = new URL('https://toprepet.ru' + path);
     const before = calls.length;
-    analytics.syncAnalytics();
+    assert.equal(analytics.syncAnalytics(), false, path);
     analytics.trackPage();
-    analytics.trackGoal('signup_submit');
-    assert.equal(calls.length > before && calls.slice(before).some(call => call[1] === 'hit' || call[1] === 'reachGoal'), false, `${path}: no events in private areas`);
-    window.ym = (...args) => calls.push(args);
+    analytics.trackGoal('blog_article_view');
+    assert.equal(calls.length, before, `${path}: no views, goals or vendor startup`);
   }
-  globalThis.location = new URL('https://toprepet.ru/signup/');
-  analytics.syncAnalytics();
-  window.ym = (...args) => calls.push(args);
-  analytics.trackGoal('signup_submit', { role: 'student' });
-  analytics.trackGoal('login_submit', { role: 'tutor' });
-  analytics.trackGoal('reset_request');
-  for (const goal of ['signup_submit', 'login_submit', 'reset_request']) assert.ok(calls.some(call => call[2] === goal && call[3].page === 'auth'), `${goal} on public auth pages`);
+  document.referrer = 'https://toprepet.ru/reset-password/?token=do-not-track';
   globalThis.location = new URL('https://toprepet.ru/teachers/ekaterina-morozova/');
+  analytics.trackPage();
+  assert.equal(calls.findLast(call => call[1] === 'hit')[3].referer, '', 'Private referrer is removed');
   analytics.trackGoal('book_start', { kind: 'intro' });
   assert.ok(calls.some(call => call[2] === 'book_start' && call[3].kind === 'intro' && call[3].page === 'teacher_profile'));
   assert.equal(analytics.pageKind('/requests/'), 'requests');
@@ -139,8 +129,8 @@ try {
   assert.equal(consent.cookieChoice(), null, 'Volatile permission expires');
   const app = await readFile('src/app/app.tsx', 'utf8');
   assert.ok(app.includes('<MetrikaTracker />'));
-  assert.ok(!app.includes('CookieBanner'), 'No cookie banner');
-  console.log('Metrika verified: automatic start, SPA hits, goals, privacy, opt-out, exclusions and expiry.');
+  assert.ok(app.includes('<AnalyticsChoice />'), 'First visit has explicit choice');
+  console.log('Metrika verified: explicit consent, SPA hits, goals, privacy, withdrawal, exclusions and expiry.');
 } finally {
   Date.now = originalNow;
   for (const key of ['window', 'location', 'document', 'localStorage']) delete globalThis[key];

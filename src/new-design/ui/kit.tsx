@@ -67,10 +67,10 @@ export function IconButton({ icon, label, to, onClick, surf, badge, className, t
 }
 
 /** Круглая стрелка «назад»: одна на всех страницах. Подпись остаётся для скринридеров. */
-export function BackLink({ to, children, className }: { to: string; children: ReactNode; className?: string }) {
+export function BackLink({ to, children, className, state }: { to: string; children: ReactNode; className?: string; state?: unknown }) {
   // если на страницу пришли по ссылке с другой страницы кабинета (например, из уведомления в профиле), «назад» возвращает туда
   const from = (useLocation().state as { from?: string } | null)?.from;
-  return <IconButton icon="back" to={from ?? to} label={typeof children === 'string' ? children : 'Назад'} className={cx('trk-back', className)} />;
+  return <IconButton icon="back" to={from ?? to} state={from ? undefined : state} label={typeof children === 'string' ? children : 'Назад'} className={cx('trk-back', className)} />;
 }
 
 /* ---------- Заголовки и секции ---------- */

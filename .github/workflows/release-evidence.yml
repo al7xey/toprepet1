@@ -1,0 +1,83 @@
+name: Release checks
+on:
+  pull_request:
+  push:
+    branches: [main, 'release/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-pg:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [contract, chromium, webkit, operations]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0 # upgrade rehearsal uses pinned historical schema
+          persist-credentials: false
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+        with:
+          version: 10
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - name: Choose PostgreSQL 16 binaries, not a shared database
+        run: |
+          if ! test -x /usr/lib/postgresql/16/bin/initdb; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-16
+          fi
+          echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
+      - run: |
+          pnpm install --frozen-lockfile
+          python -m pip install -r backend/requirements-dev.txt
+          git rev-parse HEAD
+          uname -smr
+          node -v; pnpm -v; python -V; postgres --version
+          test -f /usr/share/postgresql/16/extension/btree_gist.control
+          grep -hE '^(FROM | +image: )' backend/Dockerfile backend/docker-compose.yml
+          sha256sum pnpm-lock.yaml backend/requirements*.txt
+          python -m pip freeze | LC_ALL=C sort | sha256sum
+          pnpm list --depth Infinity --json | node -e '
+            const tree = JSON.parse(require("fs").readFileSync(0, "utf8"))
+            console.log(JSON.stringify(tree, (k,v) => ["path", "resolved"].includes(k) ? undefined : v))' | sha256sum
+      - name: Shared HTTP scenarios on PostgreSQL
+        if: matrix.suite == 'contract'
+        run: bash backend/scripts/staging.sh --check-contract
+      - name: Both entry points before and after restart
+        if: matrix.suite == 'chromium' || matrix.suite == 'webkit'
+        env:
+          ENGINE: ${{ matrix.suite }}
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/tr-browsers
+        run: |
+          pnpm exec playwright install --with-deps "$ENGINE"
+          bash backend/scripts/staging.sh --check-new "$ENGINE"
+      - name: HTTP bundle without external sync; probes and restore
+        if: matrix.suite == 'operations'
+        env:
+          VITE_API_URL: https://api.release.invalid
+        run: |
+          bash scripts/release-build.sh
+          bash backend/scripts/staging.sh --check-probes
+          bash backend/scripts/restore-drill.sh
+          bash backend/scripts/upgrade-drill.sh
+      - name: Measure catalog and browser on demand
+        if: matrix.suite == 'operations' && github.event_name == 'workflow_dispatch'
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/tr-browsers
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          bash backend/scripts/staging.sh --check-catalog
+          bash backend/scripts/staging.sh --check-speed

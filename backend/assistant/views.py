@@ -2,6 +2,7 @@ import re
 from datetime import timedelta
 from uuid import UUID, uuid4
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.response import Response
@@ -17,7 +18,9 @@ from tutors.placement import visible_tutors
 from tutors.serializers import tutor_json
 
 from . import llm, photos, rules
+from .formatting import plain
 from .models import AssistantMessage, AssistantThread
+from .privacy import redact_contacts
 
 HOURLY_LIMIT = 40
 FORCE = re.compile(r'подбери|покажи|давай\s+анкет|хватит\s+вопрос|сразу\s+подбор', re.I)
@@ -37,9 +40,11 @@ def message_json(m: AssistantMessage, cache: dict | None = None) -> dict:
     payload = m.payload or {}
     matches = payload.get('matches') or []
     tutors = cache if cache is not None else _tutors_by_id([x['tutorId'] for x in matches])
+    budget = (payload.get('draft') or {}).get('budgetMax')
     return {'id': m.id, 'role': m.role, 'text': m.text, 'at': iso(m.created_at), 'source': payload.get('source'),
-            'tutors': [{'tutor': tutor_json(tutors[x['tutorId']]), 'reasons': x['reasons']} for x in matches if x['tutorId'] in tutors],
-            'draft': payload.get('draft')}
+            'tutors': [{'tutor': tutor_json(tutors[x['tutorId']]), 'reasons': x['reasons']} for x in matches
+                       if x['tutorId'] in tutors and (budget is None or tutors[x['tutorId']].student_price <= budget)],
+            'draft': payload.get('draft'), 'needsSubject': payload.get('needsSubject', False)}
 
 
 def thread_json(t: AssistantThread, last: AssistantMessage | None = None) -> dict:
@@ -63,7 +68,13 @@ def student_user(request):
 class StatusView(APIView):
     def get(self, request):
         require_role(request, 'student', 'tutor')
-        return Response({'ai': llm.configured(), 'provider': 'GigaChat' if llm.configured() else None})
+        text_available = llm.enabled()
+        photo_available = photos.available()
+        # Configuration, not a network health check; do not make a paid call from here.
+        return Response({'ai': text_available, 'provider': 'GigaChat' if text_available else None,
+                         'photo': photo_available, 'matching': True,
+                         'photoProvider': settings.ASSISTANT_PHOTO_PROVIDER if photo_available else None,
+                         'photoMaxAgeSeconds': settings.ASSISTANT_PHOTO_MAX_AGE_SECONDS if photo_available else None})
 
 
 class ThreadsView(APIView):
@@ -96,51 +107,11 @@ class ThreadView(APIView):
         return Response(status=204)
 
 
-GREEK = dict(zip('alpha beta gamma delta varepsilon epsilon theta lambda mu pi rho sigma tau varphi phi omega Delta Omega'.split(), 'αβγδεεθλμπρστφφωΔΩ'))
-
-
-def _fraction(match: re.Match) -> str:
-    # простая дробь без скобок (\frac{1}{2} → 1/2), составная — в скобках ((a+b)/2)
-    return '/'.join(part if re.fullmatch(r'\d+(?:[.,]\d+)?|[^\W\d_]', part.strip()) else f'({part})' for part in match.groups())
-
-
-def plain(text: str) -> str:
-    """Убирает остатки LaTeX и Markdown, чтобы формулы читались в обычном чате, как в тетради."""
-    for _ in range(3):
-        text = re.sub(r'\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}', _fraction, text)
-        text = re.sub(r'\\sqrt\{([^{}]*)\}', r'√(\1)', text)
-        text = re.sub(r'\\(?:text|mathrm|mathbf|operatorname)\{([^{}]*)\}', r'\1', text)
-    text = re.sub(r'\^\{([^{}]*)\}', r'^\1', text)
-    text = re.sub(r'_\{([^{}]*)\}', r'_\1', text)
-    for tex, char in (('\\pm', '±'), ('\\cdot', '·'), ('\\times', '×'), ('\\leq', '≤'), ('\\le ', '≤ '), ('\\geq', '≥'), ('\\ge ', '≥ '), ('\\neq', '≠'), ('\\approx', '≈'),
-                      ('\\infty', '∞'), ('\\Rightarrow', '⇒'), ('\\rightarrow', '→'), ('\\left', ''), ('\\right', ''), ('\\quad', ' '), ('\\,', ' '), ('\\;', ' '), ('\\ ', ' '),
-                      ('\\(', ''), ('\\)', ''), ('\\[', ''), ('\\]', ''), ('\\\\', '\n')):
-        text = text.replace(tex, char)
-    text = re.sub(r'\^\s*\\circ', '°', text).replace('\\circ', '°').replace('\\angle', '∠').replace('\\triangle', '△')
-    text = re.sub(r'\\(' + '|'.join(GREEK) + r')\b', lambda m: GREEK[m[1]], text)
-    # функции отделяем пробелами: ab\sin\gamma → ab sin γ
-    text = re.sub(r'\s*\\(arcsin|arccos|arctg|arctan|sin|cos|tg|tan|ctg|cot|log|ln|lg|lim|max|min)\b\s*', r' \1 ', text)
-    text = re.sub(r'\\([a-zA-Z]+)', r'\1', text)
-    text = re.sub(r'\{([^{}]*)\}', r'\1', text)
-    text = re.sub(r'(\d/\d+)(?=[^\W\d_])', r'\1 ', text)  # 1/2ab → 1/2 ab
-    text = re.sub(r'[ \t]*([·×])[ \t]*', r' \1 ', text)  # 1/2· 4 → 1/2 · 4
-    text = re.sub(r'\$+', '', text)
-    text = re.sub(r'^#{1,6}\s*', '', text, flags=re.M)
-    text = re.sub(r'^\s*---+\s*$', '', text, flags=re.M)
-    text = text.replace('**', '').replace('`', '')
-    # пробелы, оставшиеся от убранной разметки: в начале строки и двойные внутри
-    text = re.sub(r'(?<=\S)[ \t]{2,}', ' ', re.sub(r'^[ \t]+', '', text, flags=re.M))
-    return re.sub(r'\n{3,}', '\n\n', re.sub(r'[ \t]+\n', '\n', text)).strip()
-
 
 def _history(thread, limit=6):
     # Only study messages can go to the model. Old mixed history may contain tutor data.
     rows = list(thread.messages.filter(payload__study=True).order_by('-created_at')[:limit])[::-1]
-    return [{'role': m.role, 'content': redact_email(m.text)} for m in rows]
-
-
-def redact_email(value):
-    return re.sub(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+', '[почта скрыта]', value)
+    return [{'role': m.role, 'content': redact_contacts(m.text)} for m in rows]
 
 
 class MessagesView(APIView):
@@ -174,14 +145,14 @@ class MessagesView(APIView):
         tutors = _tutors_by_id([m['tutorId'] for m in matches])
         names = {k: v.name for k, v in tutors.items()}
         reply = rules.rule_reply(state, matches, names, question)
-        payload = {'source': 'rules'}
+        payload = {'source': 'rules', 'needsSubject': question == 'subject'}
         if not question:
             state['searching'] = False
             payload['matches'] = matches
             payload['draft'] = rules.draft_request(state)
         assistant = AssistantMessage.objects.create(thread=thread, role='assistant', text=reply, payload=payload)
         if thread.title == 'Новый подбор':
-            thread.title = (', '.join(state['subjects']) + (f", {state['goal'][0].lower()}{state['goal'][1:]}" if state.get('goal') else '')) if state.get('subjects') else text[:60]
+            thread.title = ((', '.join(state['subjects']) + (f", {state['goal'][0].lower()}{state['goal'][1:]}" if state.get('goal') else '')) if state.get('subjects') else text[:60])[:120]
         thread.state = state
         thread.save()
         return Response({'messages': [message_json(user_message), message_json(assistant)], 'thread': thread_json(thread, assistant)})
@@ -213,7 +184,7 @@ class PhotoView(APIView):
         caption = str(request.data.get('text', '')).strip()
         if len(caption) > 500:
             raise ApiError('Подпись к фото: до 500 символов')
-        if has_contacts(caption):
+        if redact_contacts(caption) != caption:
             raise ApiError('Уберите контакты из подписи к фото')
         job = photos.enqueue(thread, upload, caption, request_id)
         return Response({'id': job.pk}, status=202)
@@ -267,10 +238,9 @@ PLAN_SYSTEM = ('Ты помогаешь репетитору составить 
 class LessonPlanView(APIView):
     def post(self, request):
         require_role(request, 'tutor')
-        subject = str(request.data.get('subject', '')).strip()[:80]
-        topic = str(request.data.get('topic', '')).strip()[:300]
-        note = str(request.data.get('studentNote', '')).strip()[:600]
-        subject, topic, note = map(redact_email, (subject, topic, note))
+        subject = redact_contacts(str(request.data.get('subject', '')).strip())[:80]
+        topic = redact_contacts(str(request.data.get('topic', '')).strip())[:300]
+        note = redact_contacts(str(request.data.get('studentNote', '')).strip())[:600]
         if not subject or not topic:
             raise ApiError('Укажите предмет и тему занятия')
         minutes = request.data.get('minutes')

@@ -1,0 +1,42 @@
+import { expect, test } from '@playwright/test';
+import { login } from './helpers';
+
+test('выходной показывает конфликт до сохранения и оставляет запись действующей', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));
+  await login(page, 'tutor');
+  await page.goto('/tutor/schedule');
+  await page.getByRole('tab', { name: 'Даты', exact: true }).click();
+  await page.getByRole('button', { name: /^16 января/ }).click();
+  await page.getByRole('button', { name: 'Выходной', exact: true }).click();
+  await expect(page.getByText('Записи вне новых рабочих часов')).toBeVisible();
+  const link = page.getByRole('link', { name: /16 января,.*Ольга/ });
+  await expect(link).toHaveAttribute('href', '/tutor/lessons/l-1');
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(page.getByRole('button', { name: '16 января, выходной', exact: true })).toBeVisible();
+  await link.click();
+  await expect(page.getByText(/Запись подтверждена\. Видеозвонка на платформе нет/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Войти в урок' })).toHaveCount(0);
+});
+
+test('ученик подтверждает пересечение при принятии переноса', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));
+  await login(page, 'student');
+  await page.evaluate(() => {
+    const key = 'toprepet-mock-v5';
+    const state = JSON.parse(localStorage.getItem(key) ?? '{}');
+    const original = state.lessons.find((lesson: { id: string }) => lesson.id === 'l-1');
+    const overlapping = state.lessons.find((lesson: { id: string }) => lesson.id === 'l-3');
+    // Known free Monday slot with the original tutor; another tutor already has a partially overlapping lesson.
+    original.moveProposal = { start: '2029-01-15T18:00:00.000Z', by: 'tutor' };
+    overlapping.start = '2029-01-15T18:30:00.000Z';
+    overlapping.status = 'confirmed';
+    localStorage.setItem(key, JSON.stringify(state));
+  });
+  await page.goto('/me/lessons/l-1');
+  const accept = page.getByRole('button', { name: 'Принять', exact: true });
+  await expect(page.getByText('У вас уже есть запись на это время.', { exact: false })).toBeVisible();
+  await expect(accept).toBeDisabled();
+  await page.getByText('Подтверждаю совпадающее время', { exact: true }).click();
+  await accept.click();
+  await expect(page.getByText('Перенос подтверждён', { exact: true })).toBeVisible();
+});

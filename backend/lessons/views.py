@@ -59,13 +59,15 @@ class MoveView(APIView):
             start = field.run_validation(request.data.get('start'))
         except serializers.ValidationError:
             raise ApiError('Выберите время')
-        return Response(lesson_json(services.propose_move(user, lesson_id, start), user))
+        allow_overlap = boolean_input(request.data, 'allowOverlap') if 'allowOverlap' in request.data else None
+        return Response(lesson_json(services.propose_move(user, lesson_id, start, allow_overlap), user))
 
 
 class MoveAnswerView(APIView):
     def post(self, request, lesson_id):
         user = require_user(request)
-        return Response(lesson_json(services.answer_move(user, lesson_id, boolean_input(request.data, 'accept')), user))
+        allow_overlap = boolean_input(request.data, 'allowOverlap') if 'allowOverlap' in request.data else None
+        return Response(lesson_json(services.answer_move(user, lesson_id, boolean_input(request.data, 'accept'), allow_overlap), user))
 
 
 class ConfirmView(APIView):

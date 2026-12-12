@@ -58,6 +58,8 @@ test('Django: ошибка нового поиска скрывает стары
 });
 
 test('Django: вход → запись → подтверждение репетитором → админ видит отмену', async ({ page, context }) => {
+  const cardReads: string[] = [];
+  page.on('request', (request) => { if (new URL(request.url()).pathname === '/me/cards') cardReads.push(request.url()); });
   await page.goto('/login');
   await page.locator('input[type=email]').fill('olga@mail.ru');
   await page.locator('input[type=password]').fill('wrong-password');
@@ -72,8 +74,12 @@ test('Django: вход → запись → подтверждение репе�
   await page.getByRole('link', { name: /Записаться/ }).first().click();
   await expect(page).toHaveURL(/\/book\/ekaterina-morozova/);
   await page.getByText(/Согласен/).first().click();
+  const sent = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/bookings');
   await page.getByRole('button', { name: 'Записаться', exact: true }).click();
+  expect((await sent).postDataJSON()).not.toHaveProperty('cardId');
+  expect((await sent).postDataJSON()).toHaveProperty('expectedPrice');
   await expect(page).toHaveURL(/\/done/);
+  expect(cardReads).toEqual([]);
 
   await context.clearCookies();
   await login(page, 'tutor');
@@ -86,6 +92,39 @@ test('Django: вход → запись → подтверждение репе�
   await expect(page).toHaveURL(/\/admin/);
   await page.goto('/admin/cancellations');
   await expect(page.getByText('Заболел ребёнок')).toBeVisible();
+});
+
+test('Django: смена ставки не бронирует урок, пока семья ещё раз не согласится', async ({ page, playwright }) => {
+  const api = await playwright.request.newContext({
+    baseURL: process.env.E2E_API_URL,
+    extraHTTPHeaders: { Origin: process.env.E2E_BASE_URL! },
+  });
+  const tutorId = 'ekaterina-morozova';
+  try {
+    expect((await api.post('/auth/login', { data: { email: 'ekaterina@toprepet.ru', password: 'demo' } })).ok()).toBe(true);
+    const oldPrice = (await (await api.get(`/tutors/${tutorId}`)).json()).studentPrice;
+    const updatedPrice = oldPrice + 300;
+    await login(page, 'student');
+    await page.goto(`/book/${tutorId}?kind=regular`);
+    await page.locator('.slot:not([disabled])').first().click();
+    const agree = page.getByRole('checkbox', { name: /Согласен/ });
+    const agreementLabel = page.getByText('Согласен(на) с правилами', { exact: false });
+    await agreementLabel.click();
+    expect((await api.patch('/tutor/profile', { data: { price: updatedPrice } })).ok()).toBe(true);
+    try {
+      await page.getByRole('button', { name: 'Записаться', exact: true }).click();
+      await expect(page.getByText('Стоимость изменилась. Проверьте сумму и подтвердите запись ещё раз.')).toBeVisible();
+      await expect(page.locator('.trk-total')).toContainText(new RegExp(String(updatedPrice).split('').join('\\s*')));
+      await expect(agree).not.toBeChecked();
+      await agreementLabel.click();
+      await page.getByRole('button', { name: 'Записаться', exact: true }).click();
+      await expect(page).toHaveURL(/\/done/);
+    } finally {
+      expect((await api.patch('/tutor/profile', { data: { price: oldPrice } })).ok()).toBe(true);
+    }
+  } finally {
+    await api.dispose();
+  }
 });
 
 test('Django: приватное фото чата загружается с cookie и недоступно гостю', async ({ page, request }) => {

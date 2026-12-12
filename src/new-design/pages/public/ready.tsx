@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
@@ -9,13 +9,34 @@ import { Button, EmptyState, PageHeader, QueryView, TutorCard } from '../../ui';
 /** Репетиторы, которые отметили «Готов помочь сейчас». Список обновляется сам, когда срок отметки заканчивается. */
 export default function ReadyTutorsPage() {
   const { user } = useSession();
-  const navigate = useNavigate();
   const list = useQuery('ready-tutors', () => api.listReadyTutors());
-  const write = (tutorId: string) => navigate(user ? `/me/chats/new?tutor=${tutorId}` : '/login');
+  const [now, setNow] = useState(Date.now);
+  const { data, reload } = list;
+  const refresh = () => setNow(Date.now());
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      refresh();
+      reload();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [reload]);
+  useEffect(() => {
+    const expires = data?.map(({ until }) => new Date(until).getTime()).filter((value) => value > now);
+    if (!expires?.length) return;
+    const next = Math.min(...expires);
+    const timer = setTimeout(() => {
+      refresh();
+      reload();
+    }, Math.max(0, next - Date.now()));
+    return () => clearTimeout(timer);
+  }, [data, now, reload]);
+  const active = { ...list, data: data?.filter(({ until }) => new Date(until).getTime() > now) };
   return (
     <PublicLayout tight>
       <PageHeader title="Готовы помочь сейчас" back={{ to: '/teachers', label: 'Все репетиторы' }} />
-      <QueryView query={list} empty={(items) => (items.length ? null : <EmptyState icon="clock" title="Сейчас никто не отметился" text="Репетиторы включают отметку на 30 минут, час или два. Загляните позже или выберите анкету из каталога." actions={<Button to="/teachers">К каталогу</Button>} />)}>
+      <QueryView query={active} empty={(items) => (items.length ? null : <EmptyState icon="clock" title="Сейчас никто не отметился" text="Репетиторы включают отметку на 30 минут, час или два. Загляните позже или выберите анкету из каталога." actions={<Button to="/teachers">К каталогу</Button>} />)}>
         {(items) => (
           <ul className="ready-list">
             {items.map(({ tutor, until }) => (
@@ -23,7 +44,7 @@ export default function ReadyTutorsPage() {
                 <TutorCard tutor={tutor} />
                 <div className="ready-row">
                   <span className="muted">Готов помочь до {clockLabel(until)}</span>
-                  {(!user || user.role === 'student') && <Button onClick={() => write(tutor.id)}>Написать в чат</Button>}
+                  {(!user || user.role === 'student') && <Button to={`/me/chats/new?tutor=${encodeURIComponent(tutor.id)}`}>Написать в чат</Button>}
                 </div>
               </li>
             ))}

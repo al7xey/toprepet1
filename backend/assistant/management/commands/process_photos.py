@@ -5,6 +5,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import close_old_connections, connection
 
 from assistant.photos import cleanup, process_one
+from core.operations import pulse
 
 
 class Command(BaseCommand):
@@ -17,7 +18,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         if not settings.DEBUG and connection.vendor != 'postgresql':
             raise CommandError('Для очереди нужна PostgreSQL')
-        next_cleanup = 0
+        next_cleanup = next_pulse = 0
         while True:
             close_old_connections()
             if time.monotonic() >= next_cleanup:
@@ -26,6 +27,9 @@ class Command(BaseCommand):
             if options['cleanup_only']:
                 return
             worked = process_one()
+            if time.monotonic() >= next_pulse:
+                pulse('photo')
+                next_pulse = time.monotonic() + 30
             if options['once']:
                 return
             if not worked:

@@ -1,3 +1,4 @@
+from accounts.serializers import SIGNUP_TERMS_VERSION
 import pytest
 from django.core.management import call_command
 from django.utils import timezone
@@ -69,15 +70,47 @@ def test_expired_and_closed_requests_do_not_accept_responses(world):
     assert 'r-1' not in [r['id'] for r in olga.get_ok('/requests')]
 
 
-def test_booking_from_a_response_closes_the_request(world):
+def test_booking_from_a_response_closes_the_request_only_after_confirmation(world):
+    from lessons import jobs
+    from lessons.models import Lesson
+
     olga = world['olga']
-    slots = olga.get_ok('/tutors/anna-sokolova/slots', {'from': (timezone.now() + timedelta(hours=6)).isoformat(), 'days': 14})
-    start = next(s['start'] for s in slots if s['available'])
-    lesson = olga.post_ok('/bookings', {'tutorId': 'anna-sokolova', 'kind': 'regular', 'subject': 'Математика', 'start': start, 'durationMin': 60, 'requestId': 'r-1'}, 201)
+    anna = Api()
+    anna.login_as('anna@toprepet.ru')
+    tutor = 'anna-sokolova'
+    slots = olga.get_ok(f'/tutors/{tutor}/slots', {'from': (timezone.now() + timedelta(hours=6)).isoformat(), 'days': 14})
+    start, second_start, third_start = [s['start'] for s in slots if s['available']][:3]
+    payload = {'tutorId': tutor, 'kind': 'regular', 'subject': 'Математика', 'start': start, 'durationMin': 60, 'requestId': 'r-1'}
+    first = olga.post_ok('/bookings', payload, 201)
+    statuses = {x['tutorId']: x['status'] for x in olga.get_ok('/requests/r-1/responses')}
+    assert first['status'] == 'pending' and olga.get_ok('/requests/r-1')['status'] == 'open'
+    assert all(value == 'sent' for value in statuses.values())
+    assert olga.call('post', '/bookings', {**payload, 'start': second_start}, 409).json()['code'] == 'booking_pending'
+    assert anna.post_ok(f'/lessons/{first["id"]}/decline', {'reason': 'Не получается'})['status'] == 'declined'
+    second = olga.post_ok('/bookings', {**payload, 'start': second_start}, 201)
+    Lesson.objects.filter(id=second['id']).update(confirm_by=timezone.now() - timedelta(minutes=1))
+    jobs.expire_unconfirmed(timezone.now())
+    assert olga.get_ok(f'/lessons/{second["id"]}')['status'] == 'expired'
+    assert olga.get_ok('/requests/r-1')['status'] == 'open'
+    third = olga.post_ok('/bookings', {**payload, 'start': third_start}, 201)
+    assert anna.post_ok(f'/lessons/{third["id"]}/confirm')['status'] == 'confirmed'
     assert olga.get_ok('/requests/r-1')['status'] == 'booked'
     statuses = {x['tutorId']: x['status'] for x in olga.get_ok('/requests/r-1/responses')}
-    assert statuses['anna-sokolova'] == 'accepted' and [v for k, v in statuses.items() if k != 'anna-sokolova'] == ['closed']
-    assert lesson['status'] == 'pending'
+    assert statuses[tutor] == 'accepted' and [v for k, v in statuses.items() if k != tutor] == ['closed']
+
+
+def test_booking_from_a_response_cannot_change_its_subject(world):
+    from tutors.models import Tutor
+
+    olga = world['olga']
+    tutor = 'anna-sokolova'
+    Tutor.objects.filter(pk=tutor).update(subjects=['Математика', 'Физика'])
+    StudyRequest.objects.filter(id='r-1').update(subject='Физика', subjects=['Физика'])
+    slots = olga.get_ok(f'/tutors/{tutor}/slots', {'from': (timezone.now() + timedelta(hours=6)).isoformat(), 'days': 14})
+    start = next(s['start'] for s in slots if s['available'])
+    payload = {'tutorId': tutor, 'kind': 'regular', 'subject': 'Математика', 'start': start, 'durationMin': 60, 'requestId': 'r-1'}
+    assert olga.call('post', '/bookings', payload, 400).json()['message'] == 'Выберите предмет из заявки'
+    assert olga.post_ok('/bookings', {**payload, 'subject': 'Физика'}, 201)['subject'] == 'Физика'
 
 
 def test_request_with_several_subjects_and_a_custom_subject(world):
@@ -102,7 +135,7 @@ def test_only_owner_can_accept_response_and_open_one_chat_without_lesson(world):
     from lessons.models import Lesson
 
     student, tutor = Api(), world['tutor']
-    student.post_ok('/auth/signup', {'role': 'student', 'name': 'Маша', 'email': 'new-student@example.com', 'password': 'Strong-local-test-42!'}, 201)
+    student.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'student', 'name': 'Маша', 'email': 'new-student@example.com', 'password': 'Strong-local-test-42!'}, 201)
     item = student.post_ok('/requests', {**NEW, 'subject': 'Английский язык'}, 201)
     path = f"/requests/{item['id']}/responses"
     reply = tutor.post_ok(path, {'price': 1800, 'message': 'Помогу с грамматикой'}, 201)
@@ -116,6 +149,9 @@ def test_only_owner_can_accept_response_and_open_one_chat_without_lesson(world):
     chat = student.post_ok(accept)
     assert chat['tutorId'] == reply['tutorId']
     assert student.post_ok(accept)['id'] == chat['id']
+    notifications = [n for n in tutor.get_ok('/me/notifications') if n['title'] == 'Отклик принят']
+    assert len(notifications) == 1 and notifications[0]['link'] == f"/tutor/chats/{chat['id']}"
+    assert any(c['id'] == chat['id'] for c in tutor.get_ok('/me/conversations'))
     assert student.post_ok('/conversations', {'tutorId': reply['tutorId']})['id'] == chat['id']
     assert student.get_ok(path)[0]['status'] == 'accepted'
     assert student.get_ok(f"/requests/{item['id']}")['status'] == 'open'
@@ -161,3 +197,16 @@ def test_unavailable_response_never_opens_chat(world, state):
     reply.refresh_from_db()
     assert reply.status != 'accepted'
     assert student.get_ok('/me/conversations') == before
+
+
+def test_length_limits_reject_without_truncating_the_request_or_response(world):
+    student, tutor = world['olga'], world['tutor']
+    description = 'а' * 3000
+    student.call('post', '/requests', {**NEW, 'description': description + 'б'}, 400)
+    valid = student.post_ok('/requests', {**NEW, 'description': description}, 201)
+    assert valid['description'] == description
+    path = '/requests/r-3/responses'
+    message = 'я' * 2000
+    data = {'price': 1800, 'message': message}
+    tutor.call('post', path, {**data, 'message': message + 'б'}, 400)
+    assert tutor.post_ok(path, data, 201)['message'] == message

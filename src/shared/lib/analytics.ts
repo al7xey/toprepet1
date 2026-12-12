@@ -28,9 +28,6 @@ export type AnalyticsGoal =
   | 'engaged_60'
   | 'blog_article_view'
   | 'blog_cta_click'
-  | 'signup_submit'
-  | 'login_submit'
-  | 'reset_request'
   | 'book_start';
 type Params = Record<string, string | number | boolean>;
 type MetrikaWindow = Window & {
@@ -43,17 +40,34 @@ let active = false;
 let previousUrl: string | undefined;
 
 export function analyticsEnabled() {
-  // Start automatically on public pages; keep an explicit visitor opt-out.
-  return cookieChoice() !== 'necessary';
+  return cookieChoice() === 'all';
+}
+
+function isPrivateAnalyticsPath(pathname: string) {
+  try {
+    const path = decodeURIComponent(pathname);
+    return /^\/blog\/admin(?:\/|$)/i.test(path) ||
+      /^\/(?:me|tutor|admin|book|onboarding|auth|login|signup|reset-password|verify-email)(?:\/|$)/i.test(path);
+  } catch {
+    return true;
+  }
 }
 
 export function isPublicAnalyticsPage(hostname: string, pathname: string) {
-  return (
-    ['toprepet.ru', 'www.toprepet.ru'].includes(hostname) &&
-    !/^\/blog\/admin(?:\/|$)/.test(pathname) &&
-    // личные кабинеты, запись и админка: персональные данные, в Метрику не уходят
-    !/^\/(?:me|tutor|admin|book|onboarding|auth)(?:\/|$)/.test(pathname)
-  );
+  return ['toprepet.ru', 'www.toprepet.ru'].includes(hostname) && !isPrivateAnalyticsPath(pathname);
+}
+
+function safeReferrer(href: string) {
+  if (!href) return '';
+  try {
+    const source = new URL(href);
+    if (!['http:', 'https:'].includes(source.protocol)) return '';
+    // A previous auth URL may contain a one-time code or email; never attribute it.
+    if (['toprepet.ru', 'www.toprepet.ru'].includes(source.hostname) && isPrivateAnalyticsPath(source.pathname)) return '';
+    return analyticsUrl(href);
+  } catch {
+    return '';
+  }
 }
 
 export function pageKind(pathname: string) {
@@ -145,15 +159,14 @@ export function syncAnalytics() {
   if (!active) {
     target.ym(METRIKA_ID, 'init', {
       defer: true,
-      webvisor: true,
-      clickmap: true,
-      trackLinks: true,
+      webvisor: false,
+      clickmap: false,
+      trackLinks: false,
       accurateTrackBounce: true,
-      ecommerce: 'dataLayer',
       trackHash: false,
       publisher: 'schema.org',
       url: analyticsUrl(location.href),
-      referrer: document.referrer ? analyticsUrl(document.referrer) : '',
+      referrer: safeReferrer(document.referrer),
     });
     active = true;
   }
@@ -175,7 +188,7 @@ export function trackPage() {
   if (url === previousUrl) return;
   (window as MetrikaWindow).ym?.(METRIKA_ID, 'hit', url, {
     referer:
-      previousUrl ?? (document.referrer ? analyticsUrl(document.referrer) : ''),
+      previousUrl ?? (safeReferrer(document.referrer)),
     title: document.title,
     params: { page: pageKind(location.pathname) },
   });
@@ -183,14 +196,6 @@ export function trackPage() {
   const kind = pageKind(location.pathname);
   if (kind === 'lessons') trackGoal('lesson_picker_view');
   if (kind === 'teachers') trackGoal('teachers_catalog_view');
-  if (kind === 'teacher_profile') {
-    const teacher = teachers.find(
-      (item) =>
-        location.pathname === `/teachers/${item.id}/` ||
-        location.pathname === `/teachers/${item.id}`,
-    );
-    if (teacher) trackGoal('teacher_profile_view', { teacher: teacher.id });
-  }
   if (kind === 'blog_article') trackGoal('blog_article_view');
 }
 

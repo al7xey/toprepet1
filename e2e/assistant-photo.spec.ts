@@ -14,6 +14,7 @@ test('Фото в Ai-репете: решение, нечитаемое фото
     await page.locator('.as-compose input[type=file]').setInputFiles({
       name: 'synthetic.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),
     });
+    await page.getByRole('button', { name: 'Отправить фото', exact: true }).click();
     const accepted = await next;
     expect(accepted.status()).toBe(202);
     const { id } = await accepted.json();
@@ -32,4 +33,61 @@ test('Фото в Ai-репете: решение, нечитаемое фото
   await send(sample!, /Вычтем 2 из обеих частей/);
   await send(await blank('#fff'), /Переснимите/);
   await send(await blank('orange'), /не получается разобрать фото/);
+});
+
+test('Предпросмотр фото, отмена, лимит подписи, обрезка и удаление истории', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await login(page, 'student');
+  await page.addInitScript(() => {
+    const fetch = window.fetch;
+    window.fetch = (...args) => {
+      const body = args[1]?.body;
+      const file = body instanceof FormData ? body.get('file') : null;
+      if (body instanceof FormData && file instanceof File) {
+        (window as Window & { photoReceipt?: Promise<unknown> }).photoReceipt = createImageBitmap(file).then((bitmap) => {
+          const result = { caption: body.get('text'), type: file.type, size: [bitmap.width, bitmap.height] };
+          bitmap.close();
+          return result;
+        });
+      }
+      return fetch(...args);
+    };
+  });
+  await page.goto('/me/chats/assistant');
+  await expect(page.getByRole('button', { name: 'Прикрепить фото задания' })).toBeEnabled();
+  await page.getByRole('button', { name: 'История разговоров с Ai-репетом' }).click();
+  await page.getByRole('button', { name: 'Новый разговор', exact: true }).click();
+  await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
+  let submissions = 0;
+  page.on('request', (request) => { if (request.method() === 'POST' && request.url().endsWith('/photo')) submissions++; });
+  const pick = () => page.locator('.as-compose input[type=file]').setInputFiles({
+    name: 'synthetic.png', mimeType: 'image/png', buffer: Buffer.from(sample!, 'base64'),
+  });
+  const text = page.getByRole('textbox', { name: 'Сообщение Ai-репету' });
+  await text.fill('x'.repeat(501));
+  await pick();
+  await expect(page.getByRole('img', { name: 'Локальный предпросмотр фото задания' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Отправить фото', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Отмена', exact: true }).click();
+  expect(submissions).toBe(0);
+  await expect(text).toHaveValue('x'.repeat(501));
+
+  await pick();
+  await page.getByRole('textbox', { name: 'Подпись к фото' }).fill('x'.repeat(500));
+  await page.getByText('Обрезать фото', { exact: true }).click();
+  await page.getByRole('slider', { name: /слева/i }).fill('50');
+  const response = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/photo'));
+  await page.getByRole('button', { name: 'Отправить фото', exact: true }).click();
+  expect((await response).status()).toBe(202);
+  const receipt = await page.evaluate(() => (window as Window & { photoReceipt?: Promise<unknown> }).photoReceipt);
+  expect(receipt).toEqual({ caption: 'x'.repeat(500), type: 'image/jpeg', size: [240, 160] });
+  await expect(page.locator('.as-thread .tg-text').last()).toHaveText(/не получается разобрать фото/);
+  await expectNoHorizontalScroll(page);
+  await page.getByRole('button', { name: 'История разговоров с Ai-репетом' }).click();
+  await page.getByRole('button', { name: 'Удалить текущий разговор', exact: true }).click();
+  await page.getByRole('button', { name: 'Удалить разговор', exact: true }).click();
+  await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
+  await expect(page.locator('.as-thread')).not.toContainText('x'.repeat(500));
 });

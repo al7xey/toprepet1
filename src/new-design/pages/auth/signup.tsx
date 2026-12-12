@@ -1,7 +1,8 @@
+import { SIGNUP_TERMS_VERSION } from '../../lib/signup-terms';
+import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
 import { useState, type SyntheticEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
-import { trackGoal } from '../../../shared/lib/analytics';
 import { useMutation } from '../../api/hooks';
 import type { Role } from '../../api/types';
 import { useSession } from '../../api/session';
@@ -36,15 +37,15 @@ export default function SignupPage() {
     const found = {
       name: name.trim().length >= 2 ? undefined : 'Введите имя',
       email: emailValid(email) ? undefined : 'Введите почту, например name@mail.ru',
-      password: password ? undefined : 'Введите пароль',
+      password: !password ? 'Введите пароль' : passwordTooLong(password) ? passwordLengthMessage : undefined,
       repeat: repeat === password ? undefined : 'Пароли не совпадают',
       agree: agree ? undefined : 'Нужно согласие, чтобы создать аккаунт',
     };
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
-    const created = await signup.run({ role, name: name.trim(), email: email.trim(), password });
+    const created = await signup.run({ role, name: name.trim(), email: email.trim(), password, termsVersion: SIGNUP_TERMS_VERSION });
     if (created) {
-      trackGoal('signup_submit', { role }); setUser(created);
+      setUser(created);
       // Без подтверждения почты: сразу онбординг ученика или анкета репетитора.
       void navigate(afterVerify(created, params.get('next')), { replace: true });
     }
@@ -65,8 +66,13 @@ export default function SignupPage() {
           <PasswordField label="Повторите пароль" noStrength autoComplete="new-password" placeholder="Введите пароль ещё раз" value={repeat} onChange={field('repeat', setRepeat)} error={errors.repeat} />
           <div>
             <Checkbox checked={agree} onChange={(v) => { setAgree(v); setErrors((c) => (c.agree ? { ...c, agree: undefined } : c)); }}>
-              Принимаю <Link className="acc" to="/legal/" target="_blank">условия использования</Link> и согласен(на) на обработку персональных данных
+              Принимаю правила регистрации
             </Checkbox>
+            <p className="sm muted">
+              <Link className="acc" to="/legal/terms/" target="_blank" rel="noopener noreferrer">Условия использования</Link>
+              {' · '}
+              <Link className="acc" to="/legal/terms/#registration-data" target="_blank" rel="noopener noreferrer">Как используются данные</Link>
+            </p>
             {errors.agree && <span className="trk-error">{errors.agree}</span>}
           </div>
           <FormError error={signup.error} />

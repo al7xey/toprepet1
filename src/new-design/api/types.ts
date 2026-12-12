@@ -57,6 +57,8 @@ export interface Tutor {
   timezone: string;
   /** Хотя бы один диплом или сертификат проверен администратором. */
   documentsVerified?: boolean;
+  /** Новая или изменённая опубликованная анкета ждёт проверки. */
+  moderationPending?: boolean;
 }
 
 export interface TutorFilter {
@@ -77,7 +79,7 @@ export interface Slot { start: IsoDate; available: boolean }
 
 export type LessonKind = 'intro' | 'regular';
 export type LessonStatus =
-  | 'pending' // ждёт подтверждения репетитора, деньги заморожены
+  | 'pending' // ждёт подтверждения репетитора
   | 'confirmed'
   | 'declined'
   | 'expired' // репетитор не ответил вовремя
@@ -114,6 +116,7 @@ export interface Lesson {
   meetingUrl?: string | null;
   cancelReason?: string;
   cancelledBy?: Role;
+  cancelledAt?: IsoDate;
   declineReason?: string;
   /** Предложенный перенос, ждёт ответа второй стороны. */
   moveProposal?: { start: IsoDate; by: Role } | null;
@@ -130,7 +133,9 @@ export interface CreateBookingInput {
   durationMin: number;
   subject: string;
   topic?: string;
-  cardId?: Id;
+  /** Цена за всю длительность, показанная пользователю при подтверждении. */
+  expectedPrice?: number;
+  allowOverlap?: boolean;
   /** Если запись создана из отклика на заявку. */
   requestId?: Id;
 }
@@ -238,6 +243,8 @@ export interface PaymentRecord {
 }
 
 export interface Finance {
+  /** История старых записей, а не расчёты или обещания выплаты. */
+  archiveOnly?: true;
   available: number;
   pending: number;
   paidThisMonth: number;
@@ -267,6 +274,8 @@ export interface Review {
   status: 'pending' | 'published' | 'rejected';
   createdAt: IsoDate;
   reply: string | null;
+  rejectionNote?: string | null;
+  revision?: number;
 }
 
 export type DisputeStatus = 'open' | 'tutor_replied' | 'resolved_refund' | 'resolved_paid';
@@ -285,8 +294,8 @@ export interface Dispute {
 export interface ProblemInput { lessonId: Id; reason: string; text: string }
 
 export interface WeekInterval { from: string; to: string } // «18:00»
-export interface WeekSchedule { days: { weekday: number; intervals: WeekInterval[] }[] } // 1 — понедельник
-export interface ScheduleException { date: string; kind: 'off' | 'extra'; intervals: WeekInterval[] }
+export interface WeekSchedule { days: { weekday: number; intervals: WeekInterval[] }[]; timeZone?: string } // 1 — понедельник
+export interface ScheduleException { date: string; kind: 'off' | 'extra' | 'replace'; intervals: WeekInterval[] }
 
 export interface TutorProfileDraft {
   name: string;
@@ -304,17 +313,20 @@ export interface TutorProfileDraft {
   durations: number[];
   photo: string | null;
   status: TutorStatus;
+  ownerPaused?: boolean;
   slug: string;
   /** Комментарий модератора, если анкету вернули на доработку. */
   moderationNote?: string | null;
+  moderationPending?: boolean;
 }
 
-export interface TutorDocument { downloadUrl?: string | null; id: Id; title: string; status: 'uploaded' | 'checking' | 'approved' | 'rejected' }
+export type DocumentRejectionReason = 'unreadable' | 'incomplete' | 'wrong_type' | 'other';
+export interface TutorDocument { downloadUrl?: string | null; id: Id; title: string; status: 'uploaded' | 'checking' | 'approved' | 'rejected'; rejectionReason?: DocumentRejectionReason | null; rejectionComment?: string | null }
 
 export interface StudentSummary { id: Id; name: string; note: string; lessonsCount: number; nextLesson: IsoDate | null }
 export interface TutorSummary { tutorId: Id; name: string; photo: string; subject: string; lessonsCount: number; lastLesson: IsoDate | null }
 
-export interface AdminCancellation { lessonId: Id; tutorName: string; studentName: string; by: Role; reason: string; at: IsoDate; late: boolean }
+export interface AdminCancellation { lessonId: Id; tutorName: string; studentName: string; by: Role; reason: string; at: IsoDate; late: boolean | null }
 
 /** Анкета в очереди на проверку (админка). */
 export interface AdminProfile { documents?: TutorDocument[]; tutorId: Id; email: string; submittedAt: IsoDate; profile: TutorProfileDraft }
@@ -331,6 +343,7 @@ export interface AssistantMessage {
   source: AssistantSource | null;
   tutors: AssistantMatch[];
   draft: CreateRequestInput | null;
+  needsSubject?: boolean;
 }
 export interface AssistantThread {
   id: Id;
@@ -345,7 +358,15 @@ export interface AssistantThreadDetail { thread: AssistantThread; messages: Assi
 export type AssistantPhoto =
   | { id: Id; status: 'queued' | 'running' }
   | { id: Id; status: 'done' | 'failed'; messages: AssistantMessage[] };
-export interface AssistantStatus { ai: boolean; provider: string | null }
+export interface AssistantStatus {
+  /** Configuration, not live provider health. */
+  ai: boolean;
+  provider: string | null;
+  photo: boolean;
+  matching: boolean;
+  photoProvider: 'stub' | 'gigachat' | null;
+  photoMaxAgeSeconds: number | null;
+}
 
 /** Учебная история. */
 export type TaskStatus = 'none' | 'assigned' | 'submitted' | 'checked' | 'revision';
@@ -384,7 +405,7 @@ export interface SharedStudentHistory {
   records: { id: Id; subject: string; lessonStart: IsoDate; tutorName: string; covered: string; difficulties: string; nextTask: string; taskStatus: TaskStatus }[];
 }
 export interface ReadyTutor { tutor: Tutor; until: IsoDate }
-export interface TutorMaterial { id: Id; title: string; subject: string; body: string; createdAt: IsoDate }
+export interface TutorMaterial { id: Id; title: string; subject: string; body: string; createdAt: IsoDate; publishedTopicUrl?: string | null }
 
 export interface AdminMetrics {
   users: { students: number; tutors: number };
@@ -405,3 +426,19 @@ export interface Placement {
   mockPriceRub: null;
   lastOrder: null;
 }
+
+/** Обращение по чату доступно только модераторам; переписка не входит в карточку. */
+export interface ChatReport {
+  id: Id;
+  reason: string;
+  blocked: boolean;
+  studentName: string;
+  tutorName: string;
+  fromRole: 'student' | 'tutor' | null;
+  createdAt: IsoDate;
+  resolvedAt: IsoDate | null;
+  assigneeName: string | null;
+  assignedToMe: boolean;
+  outcome: ChatReportOutcome | null;
+}
+export type ChatReportOutcome = 'confirmed' | 'not_confirmed';

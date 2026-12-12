@@ -19,13 +19,15 @@ from core.errors import ApiError
 from core.models import RateLimitBucket
 from services.private_storage import PrivateDocumentStorage
 
-from . import llm
+from . import llm, quota
 from .models import AssistantMessage, AssistantThread, PhotoJob, RemotePhoto
+from .privacy import redact_contacts
 
 storage = PrivateDocumentStorage()
 log = logging.getLogger(__name__)
 LEASE = timedelta(seconds=150)
 MAX_ATTEMPTS = 2
+MAX_DELETE_FAILURES = 5
 FAILED = 'Сейчас не получается разобрать фото. Попробуйте позже или напишите задание текстом.'
 UNREADABLE = 'Не могу прочитать условие. Переснимите задание при хорошем свете или введите его текстом.'
 PHOTO_PROMPT = ('Объясни школьнику ход решения задания с фотографии по шагам на русском языке. '
@@ -84,15 +86,32 @@ def thread_deleted(sender, instance, **kwargs):
     transaction.on_commit(lambda: remove_local(instance.photo_name))
 
 
-def enqueue(thread, upload, caption, request_id):
+def available():
     provider = settings.ASSISTANT_PHOTO_PROVIDER
-    enabled = (provider == 'stub' and settings.DEBUG) or (provider == 'gigachat' and llm.configured())
-    if not enabled or min(settings.ASSISTANT_PHOTO_MAX_AGE_SECONDS, settings.ASSISTANT_PHOTO_DAILY_BUDGET,
-                          settings.ASSISTANT_PHOTO_HOURLY_LIMIT) <= 0:
-        raise ApiError(FAILED, 503)
+    enabled = ((provider == 'stub' and settings.DEBUG)
+               or (provider == 'gigachat' and llm.enabled() and settings.GIGACHAT_VISION_MODEL.strip() and not has_cleanup_hold()))
+    return enabled and min(settings.ASSISTANT_PHOTO_MAX_AGE_SECONDS, settings.ASSISTANT_PHOTO_DAILY_BUDGET,
+                           settings.ASSISTANT_PHOTO_HOURLY_LIMIT) > 0
+
+
+def has_cleanup_hold():
+    return RemotePhoto.objects.filter(failures__gte=MAX_DELETE_FAILURES).exists()
+
+
+def provider_status():
+    pending = RemotePhoto.objects.all()
+    stalled = pending.filter(failures__gte=MAX_DELETE_FAILURES).count()
+    return {'outstandingDeletes': pending.count(), 'stalledDeletes': stalled,
+            'uploadsWithUnknownOutcomeToday': quota.unknown_uploads_today(), 'newPhotoUploadsPaused': stalled > 0}
+
+
+def enqueue(thread, upload, caption, request_id):
     existing = thread.photos.filter(request_id=request_id).first()
     if existing:
         return existing
+    if not available():
+        raise ApiError(FAILED, 503)
+    provider = settings.ASSISTANT_PHOTO_PROVIDER
     data = prepare_photo(upload)
     name = storage.save(f'assistant/{uuid4().hex}.jpg', ContentFile(data))
     try:
@@ -175,12 +194,15 @@ def remove_remote(file_id):
         # Keep the obligation even after the job/thread is gone. Never log the id or caption.
         RemotePhoto.objects.filter(pk=file_id).update(delete_after=timezone.now() + timedelta(minutes=10), failures=F('failures') + 1)
         log.warning('Remote photo removal postponed')
+        if RemotePhoto.objects.filter(pk=file_id, failures=MAX_DELETE_FAILURES).exists():
+            log.error('Assistant provider cleanup stalled; new external photo uploads paused')
     else:
         RemotePhoto.objects.filter(pk=file_id).delete()
 
 
 def solve(job):
-    from .views import HELP_SYSTEM, plain
+    from .formatting import plain
+    from .views import HELP_SYSTEM
     if job.provider != settings.ASSISTANT_PHOTO_PROVIDER:
         raise llm.LlmUnavailable('Сменился обработчик')
     with storage.open(job.photo_name, 'rb') as photo:
@@ -194,9 +216,11 @@ def solve(job):
         return FAILED, 'rules'
     if job.provider != 'gigachat':
         raise llm.LlmUnavailable('Обработчик не включён')
+    if has_cleanup_hold():
+        raise llm.LlmUnavailable('Обработка фото приостановлена для проверки очистки')
     if not PhotoJob.objects.filter(pk=job.pk, attempts=job.attempts, status='running', expires_at__gt=timezone.now()).exists():
         return FAILED, 'rules'
-    caption = job.question.text.removeprefix('Фото задания. ')
+    caption = redact_contacts(job.question.text.removeprefix('Фото задания. '))
     file_id = llm.upload_image(data)
     try:
         RemotePhoto.objects.create(file_id=file_id, delete_after=timezone.now() + LEASE)
@@ -227,17 +251,40 @@ def process_one():
     return True
 
 
-def cleanup():
-    """Pick up after a crash between file write and commit, or commit and unlink."""
-    now = timezone.now()
+@transaction.atomic
+def _expire_one(now):
+    job = (PhotoJob.objects.select_for_update(skip_locked=True)
+           .filter(ready_at__isnull=False, expires_at__lte=now).order_by('expires_at', 'pk').first())
+    if job is None:
+        return False
+    # A worker may still be responding. publish() checks the generation and running state.
+    finish(job, FAILED, 'rules', failed=True)
+    return True
+
+
+def cleanup_local(now=None):
+    """Independent of the worker/provider: fail expired jobs and delete local images."""
+    now = now or timezone.now()
+    expired = 0
+    while _expire_one(now):
+        expired += 1
     for path in (Path(storage.location) / 'assistant').glob('*.jpg'):
         try:
             if path.stat().st_mtime + settings.ASSISTANT_PHOTO_MAX_AGE_SECONDS <= now.timestamp():
-                remove_local(f'assistant/{path.name}')
+                name = f'assistant/{path.name}'
+                if not PhotoJob.objects.filter(photo_name=name, ready_at__isnull=False).exists():
+                    remove_local(name)
         except FileNotFoundError:
             continue
     PhotoJob.objects.filter(ready_at=None, expires_at__lt=now - timedelta(days=1)).delete()
+    return expired
+
+
+def cleanup():
+    """Pick up after a crash between file write and commit, or commit and unlink."""
+    now = timezone.now()
+    cleanup_local(now)
     if settings.ASSISTANT_PHOTO_PROVIDER == 'gigachat' and llm.configured():
-        for photo in RemotePhoto.objects.filter(delete_after__lte=now, failures__lt=5).order_by('delete_after')[:5]:
+        for photo in RemotePhoto.objects.filter(delete_after__lte=now, failures__lt=MAX_DELETE_FAILURES).order_by('delete_after')[:5]:
             if RemotePhoto.objects.filter(pk=photo.pk, delete_after__lte=now).update(delete_after=now + LEASE):
                 remove_remote(photo.pk)

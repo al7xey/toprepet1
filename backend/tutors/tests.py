@@ -1,3 +1,4 @@
+from accounts.serializers import SIGNUP_TERMS_VERSION
 import io
 
 import pytest
@@ -45,7 +46,7 @@ def test_catalog_filters_sorting_and_pagination(api, demo):
 
 
 def test_draft_profile_is_not_public_but_visible_to_its_owner(api, demo):
-    api.post_ok('/auth/signup', {'role': 'tutor', 'name': 'Ирина', 'email': 'irina.t@mail.ru', 'password': 'Strong-local-test-42!'}, 201)
+    api.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'tutor', 'name': 'Ирина', 'email': 'irina.t@mail.ru', 'password': 'Strong-local-test-42!'}, 201)
     tutor_id = api.get_ok('/auth/me')['tutorId']
     assert api.get_ok(f'/tutors/{tutor_id}')['status'] == 'draft'
     assert tutor_id not in [t['id'] for t in api.get_ok('/tutors', {'limit': 50})['items']]
@@ -89,7 +90,7 @@ def test_profile_edit_rejects_contacts_and_stays_public(api, demo):
 
 
 def test_new_profile_is_published_immediately_and_needs_schedule(api, demo):
-    api.post_ok('/auth/signup', {'role': 'tutor', 'name': 'Ирина', 'email': 'irina.t@mail.ru', 'password': 'Strong-local-test-42!'}, 201)
+    api.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'tutor', 'name': 'Ирина', 'email': 'irina.t@mail.ru', 'password': 'Strong-local-test-42!'}, 201)
     assert 'Заполните' in api.call('post', '/tutor/profile/submit').json()['message']
     api.call('patch', '/tutor/profile', {'headline': 'Математика', 'about': 'Преподаю математику десять лет', 'subjects': ['Математика'], 'price': 1500, 'introMinutes': 15}, 200)
     assert 'расписании' in api.call('post', '/tutor/profile/submit').json()['message']
@@ -150,3 +151,119 @@ def test_admin_can_hide_published_profile_and_owner_cannot_republish(api, demo):
     api.login_as('admin@toprepet.ru')
     assert api.post_ok('/admin/profiles/ekaterina-morozova', {'approve': True})['status'] == 'published'
     assert Api().call('get', '/tutors/ekaterina-morozova').status_code == 200
+
+
+def test_date_replace_differs_from_extra_and_keeps_confirmed_lesson(api, demo):
+    from datetime import datetime, time, timedelta
+    from zoneinfo import ZoneInfo
+    from lessons.models import Lesson
+
+    api.login_as('ekaterina@toprepet.ru')
+    msk = ZoneInfo('Europe/Moscow')
+    day = timezone.now().astimezone(msk).date() + timedelta(days=5)
+    params = {'from': datetime.combine(day, time(0), tzinfo=msk).isoformat(), 'days': 1}
+    schedule_url = f'/tutor/schedule/exceptions/{day}'
+    week = [{'weekday': day.isoweekday(), 'intervals': [{'from': '10:00', 'to': '12:00'}]}]
+    api.call('put', '/tutor/schedule', {'days': week}, 200)
+    lesson = Lesson.objects.get(pk='l-1')
+    lesson.start = datetime.combine(day, time(10), tzinfo=msk)
+    lesson.save(update_fields=['start'])
+    baseline = api.get_ok(f'/lessons/{lesson.pk}')
+    slot_url = '/tutors/ekaterina-morozova/slots'
+    intervals = [{'from': '18:00', 'to': '20:00'}]
+    api.call('put', schedule_url, {'kind': 'extra', 'intervals': intervals}, 200)
+    assert len(api.get_ok(slot_url, params)) == 4
+    api.call('put', schedule_url, {'kind': 'replace', 'intervals': intervals}, 200)
+    assert [s['start'][11:16] for s in api.get_ok(slot_url, params)] == ['15:00', '16:00']
+    api.call('put', schedule_url, {'kind': 'off', 'intervals': []}, 200)
+    assert api.get_ok(slot_url, params) == []
+    assert api.get_ok(f'/lessons/{lesson.pk}') == baseline
+
+
+def test_catalog_search_uses_public_specialties_and_all_terms(api, settings, db):
+    from learning.models import StudyTopic, TutorMaterial
+    from tutors.models import Tutor
+
+    settings.DEBUG = False
+    from accounts.models import User
+
+    split_owner = User.objects.create_user('search-match-1@example.invalid', role='tutor')
+    exact_owner = User.objects.create_user('search-match-2@example.invalid', role='tutor')
+    split = Tutor.objects.create(user=split_owner, name='Первая анкета', headline='Физика 8–11 класс', intro='Готовлю к ЕГЭ и ОГЭ', status='published', sort_order=1)
+    exact = Tutor.objects.create(user=exact_owner, name='Вторая анкета', headline='Физика ЕГЭ', status='published', sort_order=30)
+    author = Tutor.objects.create(name='Автор', status='draft')
+    material = TutorMaterial.objects.create(tutor=author, title='Закон Ома', subject='Физика', body='Пример задачи')
+    StudyTopic.objects.create(material=material, subject_key='phys', slug='ohm', quiz=[], published=True)
+    split.study_topic_keys = ['phys/ohm']
+    split.save(update_fields=['study_topic_keys'])
+    material2 = TutorMaterial.objects.create(tutor=author, title='Секретная термодинамика', subject='Физика', body='Черновик')
+    StudyTopic.objects.create(material=material2, subject_key='phys', slug='draft', quiz=[], published=False)
+    split.study_topic_keys.append('phys/draft')
+    split.save(update_fields=['study_topic_keys'])
+
+    def search(query):
+        return [r['id'] for r in api.get_ok('/tutors', {'query': query})['items']]
+
+    assert search('ФИЗИКА   ЕГЭ') == [exact.id, split.id]
+    assert set(search('егэ физика')) == {exact.id, split.id}
+    assert search('егэ ома') == [split.id]
+    assert search('термодинамика') == []
+
+
+def test_publication_is_marked_pending_until_review_and_hidden_revision_is_reviewed(api, demo):
+    from datetime import timedelta
+
+    from django.utils import timezone
+    from tutors.models import Tutor
+
+    owner, admin = api, Api()
+    owner.login_as('ekaterina@toprepet.ru')
+    admin.login_as('admin@toprepet.ru')
+    public = Api()
+    tutor_id = 'ekaterina-morozova'
+    path = f'/admin/profiles/{tutor_id}'
+
+    assert public.get_ok(f'/tutors/{tutor_id}')['moderationPending']
+    assert admin.post_ok(path, {'approve': True})['moderationPending'] is False
+    current = owner.get_ok('/tutor/profile')
+    payload = {'headline': current['headline']}
+    assert owner.call('patch', '/tutor/profile', payload, 200).json()['moderationPending'] is False
+
+    hidden = admin.post_ok(path, {'approve': False, 'note': 'Уточните описание'})
+    assert hidden['status'] == 'hidden'
+    owner.call('post', '/tutor/profile/submit', {}, 400)
+    owner.call('patch', '/tutor/profile', {'headline': 'Английский для старшеклассников'}, 200)
+    assert owner.post_ok('/tutor/profile/submit')['status'] == 'review'
+    assert owner.post_ok('/tutor/profile/submit')['status'] == 'review'
+    assert sum(n['title'] == 'Анкета повторно на проверке' for n in admin.get_ok('/me/notifications')) == 1
+    public.call('get', f'/tutors/{tutor_id}', status=404)
+    item = next(i for i in admin.get_ok('/admin/profiles') if i['tutorId'] == tutor_id)
+    assert item['profile']['status'] == 'review' and item['profile']['moderationPending']
+    outdated = item['submittedAt']
+    Tutor.objects.filter(pk=tutor_id).update(submitted_at=timezone.now() + timedelta(seconds=1))
+    admin.call('post', path, {'approve': True, 'expectedSubmittedAt': outdated}, 409)
+    public.call('get', f'/tutors/{tutor_id}', status=404)
+    Tutor.objects.filter(pk=tutor_id).update(submitted_at=timezone.now())
+    assert admin.post_ok(path, {'approve': True})['status'] == 'published'
+    assert public.get_ok(f'/tutors/{tutor_id}')['moderationPending'] is False
+    assert any(n['title'] == 'Анкета опубликована' for n in owner.get_ok('/me/notifications'))
+
+
+def test_filtered_catalog_keeps_exact_total_and_term_boundaries(api, demo):
+    from tutors.models import Tutor
+
+    # Legacy short-form subjects match the start of the requested name only.
+    Tutor.objects.filter(pk='ekaterina-morozova').update(subjects=['Английский'], help_topics=['Грамматика'])
+    filtered = {'query': 'английск', 'subject': 'Английский язык', 'limit': 1}
+    first = api.get_ok('/tutors', filtered)
+    assert first['total'] >= 1
+    assert first['items'][0]['id'] == 'ekaterina-morozova'
+    past_end = api.get_ok('/tutors', {**filtered, 'cursor': first['total']})
+    assert past_end == {'items': [], 'total': first['total'], 'nextCursor': None}
+    empty = api.get_ok('/tutors', {**filtered, 'query': 'Несуществующая тема Зоология'})
+    assert empty == {'items': [], 'total': 0, 'nextCursor': None}
+    topic_matches = api.get_ok('/tutors', {'subject': 'Грамматика'})
+    assert 'ekaterina-morozova' in [item['id'] for item in topic_matches['items']]
+    # Do not accept substrings or SQL pattern markers as array member matches.
+    for bad_subject in ('нглийский', 'Грамматик', 'Англ%'):
+        assert api.get_ok('/tutors', {'subject': bad_subject})['total'] == 0

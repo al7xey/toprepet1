@@ -1,0 +1,37 @@
+import { expect, test } from '@playwright/test';
+import { login } from './helpers';
+
+test('Подбор передаёт редактируемый черновик, не публикует его автоматически', async ({ page }) => {
+  await login(page, 'student');
+  await page.goto('/me/chats/assistant');
+  const field = page.getByRole('textbox', { name: 'Сообщение Ai-репету' });
+  await expect(page.locator('.as-thread .tg-text').first()).toBeVisible();
+  await field.fill('Подбери репетитора по химии для 9 класса, ОГЭ, бюджет до 2 тыс., будни вечером');
+  await field.press('Enter');
+  const next = page.getByRole('link', { name: 'Проверить и оформить заявку' }).last();
+  await expect(next).toBeVisible();
+  // In demo the wrapping 'photo unavailable' message grows the mobile composer.
+  if (!process.env.E2E_API_URL) {
+    await expect(page.getByText('Фото недоступны.', { exact: false })).toBeVisible();
+    await expect.poll(() => page.locator('.tg-main').evaluate(main => {
+      const form = main.querySelector('.as-compose');
+      return Boolean(form) && parseFloat(getComputedStyle(main).getPropertyValue('--chat-composer-height')) >= (form?.getBoundingClientRect().height ?? 0);
+    })).toBe(true);
+  }
+  let published = 0;
+  page.on('request', (request) => { if (request.method() === 'POST' && request.url().endsWith('/requests')) published++; });
+  await next.click();
+  await expect(page.getByText('Проверьте черновик помощника.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Химия', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.goBack();
+  expect(published).toBe(0);
+  await next.click();
+  await page.getByRole('button', { name: 'Дальше', exact: true }).click();
+  const description = page.getByRole('textbox', { name: 'Описание задачи' });
+  await expect(description).toHaveValue(/Подготовка к ОГЭ/);
+  await description.fill('Нужно разобрать задачи на химических реакциях.');
+  const publish = page.getByRole('button', { name: 'Опубликовать', exact: true });
+  await publish.click();
+  await expect(page.getByText('Заявка опубликована', { exact: true })).toBeVisible();
+  if (process.env.E2E_API_URL) expect(published).toBe(1);
+});

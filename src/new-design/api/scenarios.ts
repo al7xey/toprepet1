@@ -1,3 +1,4 @@
+import { SIGNUP_TERMS_VERSION } from '../lib/signup-terms';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ApiError, type Api } from './contract';
 import { studentPriceOf } from './mock';
@@ -106,12 +107,12 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
     });
 
     it('новый ученик: регистрация без кода, онбординг, запись на знакомство и отмена', async () => {
-      const created = await api.signup({ role: 'student', name: 'Мария', email: 'maria.test@mail.ru', password: 'Strong-local-test-42!' });
+      const created = await api.signup({ termsVersion: SIGNUP_TERMS_VERSION, role: 'student', name: 'Мария', email: 'maria.test@mail.ru', password: 'Strong-local-test-42!' });
       expect(created.emailVerified).toBe(true);
       expect(created.onboarded).toBe(false);
 
       expect((await api.completeOnboarding({ forWhom: 'Для себя', subjects: ['Математика'], goal: 'Экзамен' })).onboarded).toBe(true);
-      await expect(api.signup({ role: 'student', name: 'Мария', email: 'MARIA.test@mail.ru', password: 'Strong-local-test-42!' })).rejects.toThrow(/уже есть/);
+      await expect(api.signup({ termsVersion: SIGNUP_TERMS_VERSION, role: 'student', name: 'Мария', email: 'MARIA.test@mail.ru', password: 'Strong-local-test-42!' })).rejects.toThrow(/уже есть/);
       const candidates = (await api.listTutors({ limit: 20 })).items.filter((t) => t.introMinutes > 0);
       const t = candidates[0];
       const slot = await freeSlot(t, 9);
@@ -122,7 +123,7 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
     });
 
     it('новый репетитор: черновик, расписание, публикация и запись к нему', async () => {
-      const created = await api.signup({ role: 'tutor', name: 'Ирина', email: 'irina.test@mail.ru', password: 'Strong-local-test-42!' });
+      const created = await api.signup({ termsVersion: SIGNUP_TERMS_VERSION, role: 'tutor', name: 'Ирина', email: 'irina.test@mail.ru', password: 'Strong-local-test-42!' });
       expect(created.tutorId).toBeTruthy();
       const draft = await api.getMyProfile();
       expect(draft.status).toBe('draft');
@@ -163,7 +164,7 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
     });
 
     it('из каталога новый ученик пишет репетитору без заявки, карты и записи', async () => {
-      const student = await api.signup({ role: 'student', name: 'Олег', email: 'direct.test@example.com', password: 'Strong-local-test-42!' });
+      const student = await api.signup({ termsVersion: SIGNUP_TERMS_VERSION, role: 'student', name: 'Олег', email: 'direct.test@example.com', password: 'Strong-local-test-42!' });
       const profile = await api.getTutor(tutor.id);
       const chat = await api.openConversation(profile.id);
       const sent = await api.sendMessage(chat.id, 'Подскажите, как подготовиться к экзамену?');
@@ -176,7 +177,7 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
 
     it('отклик виден в заявке, только её автор открывает чат, повтор не создаёт дубликат', async () => {
       const credentials = { email: 'requests.test@example.com', password: 'Strong-local-test-42!' };
-      await api.signup({ role: 'student', name: 'Маша', ...credentials });
+      await api.signup({ termsVersion: SIGNUP_TERMS_VERSION, role: 'student', name: 'Маша', ...credentials });
       const item = await api.createRequest({ subjects: ['Английский язык'], customSubject: '', goal: 'ОГЭ', level: '9 класс', budgetMax: null, schedule: [], description: 'Хочу разобраться во временах.' });
       await api.login('ekaterina@toprepet.ru', 'demo');
       const reply = await api.respondToRequest(item.id, { price: 1800, message: 'Давайте разберём примеры.', slots: [] });
@@ -198,7 +199,7 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       expect((await api.listMessages(chat.id))[0].id).toBe(sent.id);
     });
 
-    it('заявка: описание обязательно, отклик репетитора, запись из отклика закрывает заявку', async () => {
+    it('заявка: описание обязательно, отклик репетитора, заявка закрывается после подтверждения записи', async () => {
       await api.login('olga@mail.ru', 'demo');
       await expect(api.createRequest({ subjects: ['Математика'], customSubject: '', goal: 'ОГЭ', level: '9 класс', budgetMax: null, schedule: ['Будни вечером'], description: '   ' })).rejects.toThrow(/Опишите задачу/);
       const request = await api.createRequest({ subjects: ['Английский язык'], customSubject: '', goal: 'Разговорный английский', level: 'Взрослый, A2', budgetMax: 2000, schedule: ['Будни вечером'], description: 'Нужна разговорная практика.' });
@@ -216,7 +217,11 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       expect((await api.acceptResponse(request.id, response.id)).id).toBe(previous.id);
       const tutorId = response.tutorId;
       const t = await api.getTutor(tutorId);
-      await api.createBooking({ tutorId, kind: 'regular', subject: t.subjects[0], start: slotTime, durationMin: 60, requestId: request.id });
+      const lesson = await api.createBooking({ tutorId, kind: 'regular', subject: t.subjects[0], start: slotTime, durationMin: 60, requestId: request.id });
+      expect((await api.getRequest(request.id)).status).toBe('open');
+      await api.login('ekaterina@toprepet.ru', 'demo');
+      expect((await api.confirmLesson(lesson.id)).status).toBe('confirmed');
+      await api.login('olga@mail.ru', 'demo');
       expect((await api.getRequest(request.id)).status).toBe('booked');
       expect((await api.listResponses(request.id))[0].status).toBe('accepted');
     });
@@ -228,7 +233,7 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       await expect(api.sendMessage(chat.id, 'Пишите в t.me/someone')).rejects.toThrow(/запрещены/);
       const sent = await api.sendMessage(chat.id, 'Здравствуйте! Есть время в среду?');
       expect(sent.kind).toBe('text');
-      await api.signup({ role: 'student', name: 'Пётр', email: 'petr.test@mail.ru', password: 'Strong-local-test-42!' });
+      await api.signup({ termsVersion: SIGNUP_TERMS_VERSION, role: 'student', name: 'Пётр', email: 'petr.test@mail.ru', password: 'Strong-local-test-42!' });
       await expect(api.getConversation(chat.id)).rejects.toThrow(/не найден/);
       await expect(api.getRequest('r-1')).rejects.toThrow(/не найдена/);
       await api.login('olga@mail.ru', 'demo');
@@ -280,14 +285,14 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       const job = await api.sendAssistantPhoto(thread.id, file, 'Задание', key);
       expect(await api.sendAssistantPhoto(thread.id, file, 'Задание', key)).toEqual(job);
       expect((await api.getAssistantPhoto(thread.id, job.id)).id).toBe(job.id);
-      await api.signup({ role: 'student', name: 'Инна', email: 'photo-test@example.com', password: 'Strong-local-test-42!' });
+      await api.signup({ termsVersion: SIGNUP_TERMS_VERSION, role: 'student', name: 'Инна', email: 'photo-test@example.com', password: 'Strong-local-test-42!' });
       await expect(api.getAssistantPhoto(thread.id, job.id)).rejects.toMatchObject({ status: 404 });
       await api.login('olga@mail.ru', 'demo');
       await api.deleteAssistantThread(thread.id);
     });
 
     it('сброс пароля: письмо, новый пароль, вход только с новым', async () => {
-      await api.signup({ role: 'student', name: 'Дарья', email: 'reset.test@mail.ru', password: 'Strong-local-test-42!' });
+      await api.signup({ termsVersion: SIGNUP_TERMS_VERSION, role: 'student', name: 'Дарья', email: 'reset.test@mail.ru', password: 'Strong-local-test-42!' });
       await api.logout();
       await api.requestPasswordReset('reset.test@mail.ru');
       const token = await resetToken('reset.test@mail.ru');

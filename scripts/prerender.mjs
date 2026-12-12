@@ -65,7 +65,7 @@ function addRouteAssets(html, route) {
   return html.replace('</head>', `${[...new Set(links)].join('\n')}\n</head>`);
 }
 
-const { render, teachers: teacherCatalog, CATALOG_PAGE_SIZE } = await import(
+const { render, teachers: teacherCatalog, CATALOG_PAGE_SIZE, httpMode } = await import(
   pathToFileURL(serverEntryPath).href
 );
 
@@ -423,7 +423,12 @@ for (const [route, label] of [...Object.entries(privatePages).filter(([route]) =
 const blogSitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${blogPages.map(page => sitemapEntry(`https://toprepet.ru${page.route}/`)).join('\n')}\n</urlset>\n`;
 await writeFile(resolve('dist/blog/sitemap.xml'), blogSitemap, 'utf8');
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...routes.map(canonicalForRoute), ...blogPages.map(page => `https://toprepet.ru${page.route}/`)].map(sitemapEntry).join('\n')}\n</urlset>\n`;
-await writeFile(resolve('dist/sitemap.xml'), sitemap, 'utf8');
+if (httpMode) {
+  await writeFile(resolve('dist/sitemap-static.xml'), sitemap, 'utf8');
+  await writeFile(resolve('dist/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <sitemap><loc>https://toprepet.ru/sitemap-static.xml</loc></sitemap>\n  <sitemap><loc>https://toprepet.ru/sitemap-live/profiles.xml</loc></sitemap>\n  <sitemap><loc>https://toprepet.ru/sitemap-live/topics.xml</loc></sitemap>\n</sitemapindex>\n`, 'utf8');
+} else {
+  await writeFile(resolve('dist/sitemap.xml'), sitemap, 'utf8');
+}
 if (previousLastmod) await writeFile(resolve('dist', lastmodManifestName), `${JSON.stringify(lastmod, null, 2)}\n`, 'utf8');
 
 // GitHub Pages cannot issue a server-side 301 for an old static path.

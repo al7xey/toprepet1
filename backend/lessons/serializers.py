@@ -16,7 +16,7 @@ def lesson_json(lesson, viewer) -> dict:
         'id': lesson.id, 'kind': lesson.kind, 'tutorId': lesson.tutor_id, 'tutorName': lesson.tutor.name, 'tutorPhoto': lesson.tutor.photo,
         'studentId': lesson.student_id, 'studentName': lesson.student.name, 'studentPhoto': lesson.student.photo or None, 'subject': lesson.subject, 'topic': lesson.topic, 'start': iso(lesson.start),
         'durationMin': lesson.duration_min, 'status': lesson.status, 'price': price, 'tutorPrice': tutor_price, 'payment': lesson.payment,
-        'meetingUrl': lesson.meeting_url or None, 'moveProposal': {'start': iso(lesson.move_start), 'by': lesson.move_by} if lesson.move_start else None,
+        'meetingUrl': None, 'moveProposal': {'start': iso(lesson.move_start), 'by': lesson.move_by} if lesson.move_start else None,
         'reviewId': _reverse_id(lesson, 'review'), 'disputeId': _reverse_id(lesson, 'dispute'), 'seriesId': lesson.series_id or None,
     }
     if lesson.confirm_by and lesson.status == 'pending':
@@ -25,6 +25,8 @@ def lesson_json(lesson, viewer) -> dict:
         data['cancelReason'] = lesson.cancel_reason
     if lesson.cancelled_by:
         data['cancelledBy'] = lesson.cancelled_by
+    if lesson.cancelled_at:
+        data['cancelledAt'] = iso(lesson.cancelled_at)
     if lesson.decline_reason:
         data['declineReason'] = lesson.decline_reason
     return data
@@ -49,6 +51,8 @@ class BookingIn(serializers.Serializer):
     durationMin = serializers.IntegerField(min_value=15, max_value=240)
     subject = serializers.CharField(max_length=120)
     topic = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    expectedPrice = serializers.IntegerField(min_value=0, required=False)
+    allowOverlap = serializers.BooleanField(required=False)
     cardId = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     requestId = serializers.CharField(required=False, allow_blank=True, allow_null=True)
 

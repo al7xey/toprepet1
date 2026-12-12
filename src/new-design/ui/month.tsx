@@ -40,7 +40,7 @@ export function MonthCalendar({ value, onChange, markOf }: { value: string | nul
           const past = key < todayKey;
           // у прошедших дней нет отметок: записаться на них уже нельзя
           const mark = past ? undefined : markOf(key, date);
-          const label = `${date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}${mark === 'off' ? ', выходной' : mark === 'extra' ? ', добавлено время' : mark === 'regular' ? ', есть время по расписанию' : past ? ', прошёл' : ', нет времени'}`;
+          const label = `${date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}${mark === 'off' ? ', выходной' : mark === 'extra' ? ', часы изменены' : mark === 'regular' ? ', есть время по расписанию' : past ? ', прошёл' : ', нет времени'}`;
           return (
             <button key={key} type="button" disabled={past} aria-label={label} aria-pressed={value === key}
               className={['trk-month-day', value === key && 'on', key === todayKey && 'today', mark && `m-${mark}`].filter(Boolean).join(' ')} onClick={() => onChange(key)}>
@@ -51,7 +51,7 @@ export function MonthCalendar({ value, onChange, markOf }: { value: string | nul
       </div>
       <ul className="trk-month-legend" aria-label="Обозначения">
         <li><span className="trk-month-key m-regular" />По расписанию</li>
-        <li><span className="trk-month-key m-extra" />Добавлено время</li>
+        <li><span className="trk-month-key m-extra" />Часы изменены</li>
         <li><span className="trk-month-key m-off" />Выходной</li>
       </ul>
     </div>

@@ -80,6 +80,9 @@ class FinanceView(APIView):
                 available += l.tutor_price
             if status == 'paid' and l.paid_out_at and l.paid_out_at.astimezone(now.tzinfo).strftime('%Y-%m') == now.strftime('%Y-%m'):
                 paid_month += l.tutor_price
+        # In direct-pay mode, old recorded states are read-only history, never a balance due.
+        if settings.DIRECT_LESSON_PAYMENTS:
+            return Response({'available': 0, 'pending': 0, 'paidThisMonth': 0, 'entries': entries, 'archiveOnly': True})
         return Response({'available': available, 'pending': pending, 'paidThisMonth': paid_month, 'entries': entries})
 
 

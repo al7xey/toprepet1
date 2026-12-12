@@ -4,6 +4,7 @@ import pages from '../shared/config/seo-pages.json';
 import privatePages from '../shared/config/private-seo-pages.json';
 import { articles, articlePath, categories, categoryPath, hasPublished } from '../blog/data';
 import { teachers } from '../entities/teacher';
+import { studyIndexInfo } from './study-metadata';
 
 export function SeoMetadata() {
   const { pathname } = useLocation();
@@ -13,14 +14,17 @@ export function SeoMetadata() {
     const teacher = dynamicProfile ? undefined : teachers.find(item => path === `/teachers/${item.id}`);
     const article = articles.find(item => path === articlePath(item).replace(/\/$/, ''));
     const category = categories.find(item => path === categoryPath(item).replace(/\/$/, ''));
+    const studyTopic = /^\/learn\/[\w-]+\/[\w-]+$/u.test(path);
+    const studyIndex = path === '/learn';
     const known = dynamicProfile ? undefined : pages[path as keyof typeof pages];
+    const indexableStudy = Boolean(studyIndex && import.meta.env.VITE_API_URL);
     const privateTitle = privatePages[path as keyof typeof privatePages] || Object.entries(privatePages).find(([pattern]) => matchPath(pattern, path))?.[1];
-    const page = known || (path === '/blog' ? { title: 'Блог TopRepet — статьи об учёбе, ОГЭ и ЕГЭ', description: 'Статьи об учёбе, школьных предметах и подготовке к ОГЭ и ЕГЭ от редакции TopRepet: советы ученикам и родителям.' } : article ? { title: article.seo_title || `${article.title} — Блог TopRepet`, description: article.seo_description || article.excerpt } : category && hasPublished(category) ? { title: `${category.name} — Блог TopRepet`, description: category.description || `Статьи по теме «${category.name}» в блоге TopRepet.` } : undefined);
+    const page = (indexableStudy ? studyIndexInfo : known) || (path === '/blog' ? { title: 'Блог TopRepet — статьи об учёбе, ОГЭ и ЕГЭ', description: 'Статьи об учёбе, школьных предметах и подготовке к ОГЭ и ЕГЭ от редакции TopRepet: советы ученикам и родителям.' } : article ? { title: article.seo_title || `${article.title} — Блог TopRepet`, description: article.seo_description || article.excerpt } : category && hasPublished(category) ? { title: `${category.name} — Блог TopRepet`, description: category.description || `Статьи по теме «${category.name}» в блоге TopRepet.` } : undefined);
     const url = path === '/' ? 'https://toprepet.ru/' : `https://toprepet.ru${path}/`;
     const oldCanonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     const changed = oldCanonical?.href !== url;
-    const title = dynamicProfile ? 'Анкета преподавателя — TopRepet' : page?.title || (privateTitle ? `${privateTitle} — TopRepet` : 'Страница не найдена — TopRepet');
-    const description = dynamicProfile ? 'Анкета преподавателя на TopRepet.' : page?.description || (privateTitle ? `${privateTitle} в TopRepet. Доступ к личным данным и действиям зависит от вашего аккаунта.` : 'Страница не найдена. Перейдите в каталог репетиторов или обратитесь к разделу помощи TopRepet.');
+    const title = dynamicProfile ? 'Анкета преподавателя — TopRepet' : studyTopic ? 'Учебный разбор — TopRepet' : studyIndex ? studyIndexInfo.title : page?.title || (privateTitle ? `${privateTitle} — TopRepet` : 'Страница не найдена — TopRepet');
+    const description = dynamicProfile ? 'Анкета преподавателя на TopRepet.' : studyTopic || studyIndex ? studyIndexInfo.description : page?.description || (privateTitle ? `${privateTitle} в TopRepet. Доступ к личным данным и действиям зависит от вашего аккаунта.` : 'Страница не найдена. Перейдите в каталог репетиторов или обратитесь к разделу помощи TopRepet.');
     document.title = title;
     const meta = (attribute: 'name' | 'property', key: string, value: string) => {
       let tag = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);

@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 
 import { SeoMetadata } from './seo-metadata';
 import { MetrikaTracker } from './metrika-tracker';
+import { AnalyticsChoice } from './analytics-choice';
 import { useScrollToSection } from '../shared/lib/use-scroll-to-section';
 import { NewApp } from '../new-design/router';
 
@@ -50,7 +51,7 @@ function ScrollManager() {
 }
 
 export function AppContent() {
-  return <><SeoMetadata /><MetrikaTracker /><AppRoutes /></>;
+  return <><SeoMetadata /><MetrikaTracker /><AppRoutes /><AnalyticsChoice /></>;
 }
 
 function AppRoutes() {

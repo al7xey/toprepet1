@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import views
+from .privacy import AccountDataView
 
 urlpatterns = [
     path('auth/me', views.MeView.as_view()),
@@ -16,4 +17,6 @@ urlpatterns = [
     path('me/onboarding', views.OnboardingView.as_view()),
     path('me/photo', views.MePhotoView.as_view()),
     path('me/password', views.MePasswordView.as_view()),
+    path('me/data/export', AccountDataView.as_view(), {'action': 'export'}),
+    path('me/data/delete-request', AccountDataView.as_view(), {'action': 'delete-request'}),
 ]

@@ -2,6 +2,7 @@ from core.inputs import boolean_input
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
 from rest_framework.response import Response
+from django.utils import timezone
 from core.views import AdminAPIView as APIView
 
 from core.errors import ApiError, not_found
@@ -25,7 +26,7 @@ class Cancellations(APIView):
         require_role(request, 'admin')
         lessons = Lesson.objects.filter(status='cancelled').select_related('tutor', 'student').order_by('-start')
         return Response([{'lessonId': l.id, 'tutorName': l.tutor.name, 'studentName': l.student.name, 'by': l.cancelled_by or 'student', 'reason': l.cancel_reason,
-                          'at': iso(l.start), 'late': l.payment == 'captured'} for l in lessons])
+                          'at': iso(l.start), 'late': l.start - l.cancelled_at < lesson_services.FREE_CANCEL if l.cancelled_at is not None else None} for l in lessons])
 
 
 class Disputes(APIView):
@@ -53,7 +54,10 @@ class ReviewQueue(APIView):
 class ModerateReview(APIView):
     def post(self, request, review_id):
         require_role(request, 'admin')
-        return Response(review_json(review_services.moderate(review_id, boolean_input(request.data, 'approve'), actor=request.user)))
+        return Response(review_json(review_services.moderate(
+            review_id, boolean_input(request.data, 'approve'), actor=request.user,
+            note=request.data.get('note', ''), expected_revision=request.data.get('expectedRevision'),
+        )))
 
 
 class ProfileQueue(APIView):
@@ -73,6 +77,9 @@ class ModerateProfile(APIView):
             raise not_found('Анкета не найдена')
         if tutor.status not in ['review', 'published', 'hidden']:
             raise ApiError('Анкета ещё не опубликована')
+        expected_submitted = request.data.get('expectedSubmittedAt')
+        if expected_submitted is not None and expected_submitted != iso(tutor.submitted_at or tutor.created_at):
+            raise ApiError('Анкета изменилась. Обновите список и откройте её заново.', 409, 'profile_changed')
         approve = boolean_input(request.data, 'approve')
         comment = str(request.data.get('note') or '').strip()
         if not approve and not comment:
@@ -80,7 +87,8 @@ class ModerateProfile(APIView):
         initial_review = tutor.status == 'review'
         tutor.status = 'published' if approve else 'hidden'
         tutor.moderation_note = '' if approve else comment
-        tutor.save(update_fields=['status', 'moderation_note'])
+        tutor.moderation_reviewed_at = timezone.now()
+        tutor.save(update_fields=['status', 'moderation_note', 'moderation_reviewed_at'])
         if approve and initial_review:
             start_trial(tutor)
         record(request.user, 'profile.moderate', tutor.pk, tutor.status)
@@ -92,7 +100,8 @@ class ModerateDocument(APIView):
     def post(self, request, document_id):
         from tutors.documents import moderate_document
         admin = require_role(request, 'admin')
-        doc = moderate_document(admin, document_id, boolean_input(request.data, 'approve'))
+        doc = moderate_document(admin, document_id, boolean_input(request.data, 'approve'),
+                                request.data.get('reason', ''), request.data.get('comment', ''))
         return Response(document_json(doc, request))
 
 
@@ -101,7 +110,7 @@ class DocumentQueue(APIView):
         cursor = request.query_params.get('cursor', '')
         if len(cursor) > 40:
             raise ApiError('Неверный курсор')
-        query = TutorDocument.objects.filter(status='checking').select_related('tutor').only('id', 'title', 'status', 'file', 'tutor__name')
+        query = TutorDocument.objects.filter(status='checking').select_related('tutor').only('id', 'title', 'status', 'file', 'rejection_reason', 'rejection_comment', 'tutor__name')
         if cursor:
             query = query.filter(pk__gt=cursor)
         docs = list(query.order_by('pk')[:101])

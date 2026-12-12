@@ -7,6 +7,7 @@ import { useSession } from '../../api/session';
 import type { Conversation, Message, Role } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { AssistantPanel, AssistantRow } from './assistant';
+import { ChatReportDialog } from './report';
 import { timeLabel } from '../../lib/format';
 import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, FormError, Icon, IconButton, Modal, PageHeader, Rows, SearchField, useToast } from '../../ui';
 
@@ -20,7 +21,7 @@ const rowTime = (iso: string) => {
   return d.toDateString() === new Date().toDateString() ? timeLabel(iso) : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
 };
 function presenceLabel(c: Conversation) {
-  return c.peerOnline ? 'онлайн' : 'не в сети';
+  return c.peerOnline === true ? 'онлайн' : c.peerOnline === false ? 'не в сети' : null;
 }
 const REPLY = '↩ ';
 /** Ответ хранится в тексте первой строкой: «↩ Имя: цитата». */
@@ -125,6 +126,7 @@ export function Messenger({ role }: { role: Side }) {
 function Dialog({ id, role, base, initial, onRead }: { id: string; role: Side; base: string; initial?: Conversation; onRead: () => void }) {
   const conversation = useQuery(`chat-${id}`, () => api.getConversation(id), initial);
   const c = conversation.data ?? initial;
+  const [reportOpen, setReportOpen] = useState(false);
   const tutorId = role === 'student' ? c?.tutorId : undefined;
   const profile = tutorId ? `/teachers/${tutorId}/` : undefined;
   const profileState = { back: `${base}/${id}` };
@@ -134,10 +136,12 @@ function Dialog({ id, role, base, initial, onRead }: { id: string; role: Side; b
   const previous = useRef<Message[]>([]);
   const reload = messages.reload;
   usePolling(reload, THREAD_POLL_MS);
-  const mark = useMutation((throughMessageId: string) => api.markConversationRead(id, throughMessageId));
-  const markRead = mark.run;
-  const lastId = messages.data?.at(-1)?.id;
-  useEffect(() => { if (lastId) void markRead(lastId).then(onRead); }, [lastId, markRead, onRead]);
+  usePolling(conversation.reload, THREAD_POLL_MS);
+  const mark = useMutation(async (throughMessageId: string) => {
+    await api.markConversationRead(id, throughMessageId);
+    onRead();
+    return true;
+  });
   useEffect(() => {
     const current = messages.data;
     if (!current?.length) return;
@@ -170,33 +174,39 @@ function Dialog({ id, role, base, initial, onRead }: { id: string; role: Side; b
       </div>
     </>
   );
+  const presence = presenceLabel(c);
   return (
     <>
-      <header className="tg-head">
+      <header className="tg-head tg-head-reports">
         <BackLink to={base} className="tg-back">Назад к списку</BackLink>
         {profile ? (
           <Link className="tg-peer" to={profile} state={profileState} aria-label={`Анкета: ${c.peerName}`}>
-            <span className="tg-head-text"><b>{c.peerName}</b><small>{presenceLabel(c)}</small></span>
+            <span className="tg-head-text"><b>{c.peerName}</b>{presence && <small>{presence}</small>}</span>
           </Link>
         ) : (
-          <span className="tg-peer"><span className="tg-head-text"><b>{c.peerName}</b><small>{presenceLabel(c)}</small></span></span>
+          <span className="tg-peer"><span className="tg-head-text"><b>{c.peerName}</b>{presence && <small>{presence}</small>}</span></span>
         )}
         {profile
           ? <Link className="tg-peer-avatar" to={profile} state={profileState} aria-label={`Профиль: ${c.peerName}`}><Avatar name={c.peerName} photo={c.peerPhoto} size={40} /></Link>
           : <Avatar name={c.peerName} photo={c.peerPhoto} size={40} />}
+        <IconButton icon="flag" label="Пожаловаться на диалог" className="tg-flag" onClick={() => setReportOpen(true)} />
       </header>
+      {reportOpen && <ChatReportDialog id={c.id} alreadyBlocked={!!c.blocked} onClose={() => setReportOpen(false)}
+        onBlock={() => { conversation.setData({ ...c, blocked: true }); onRead(); }} />}
       {(messages.error || history.error || mark.error) && <FormError error={messages.error ?? history.error ?? mark.error} />}
-      <Thread conversation={c} list={list} older={hasOlder && Boolean(older.length || messages.data?.length === 100)} loadingOlder={history.pending} loadOlder={history.run} loading={messages.loading && !messages.data} onSent={(m) => { messages.setData((prev) => [...(prev ?? []), m]); onRead(); }} onRemoved={(removed) => { setOlder((prev) => prev.filter((m) => m.id !== removed)); messages.setData((prev) => (prev ?? []).filter((m) => m.id !== removed)); }} />
+      <Thread conversation={c} list={list} markRead={mark.run} older={hasOlder && Boolean(older.length || messages.data?.length === 100)} loadingOlder={history.pending} loadOlder={history.run} loading={messages.loading && !messages.data} onSent={(m) => { messages.setData((prev) => [...(prev ?? []), m]); onRead(); }} onRemoved={(removed) => { setOlder((prev) => prev.filter((m) => m.id !== removed)); messages.setData((prev) => (prev ?? []).filter((m) => m.id !== removed)); }} />
     </>
   );
 }
 
-function Thread({ conversation, list, loading, onSent, onRemoved, older, loadingOlder, loadOlder }: { conversation: Conversation; list: Message[]; loading: boolean; older: boolean; loadingOlder: boolean; loadOlder: () => Promise<unknown>; onSent: (m: Message) => void; onRemoved: (id: string) => void }) {
+function Thread({ conversation, list, loading, onSent, onRemoved, older, loadingOlder, loadOlder, markRead }: { conversation: Conversation; list: Message[]; loading: boolean; older: boolean; loadingOlder: boolean; loadOlder: () => Promise<unknown>; markRead: (id: string) => Promise<boolean | undefined>; onSent: (m: Message) => void; onRemoved: (id: string) => void }) {
   const { user } = useSession();
   const [text, setText] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
-  const send = useMutation((value: string) => api.sendMessage(conversation.id, value));
+  const send = useMutation((value: string, file?: File) => file
+    ? api.sendPhoto(conversation.id, file, value || undefined)
+    : api.sendMessage(conversation.id, value));
   const toast = useToast();
   const remove = useMutation(async (m: Message) => { await api.deleteMessage(conversation.id, m.id); return true; });
   const [menu, setMenu] = useState<{ m: Message; x: number; y: number; mobile: boolean } | null>(null);
@@ -277,15 +287,58 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
     else toast('Не удалось удалить сообщение', 'bad');
   };
   const fileInput = useRef<HTMLInputElement>(null);
-  // фото сжимаем в браузере до отправки: не больше 1600 px по длинной стороне и около 0,8 МБ
-  const sendPhoto = useMutation(async (file: File) => {
-    const quote = reply ? `${REPLY}${reply.author}: ${reply.text.replace(/\s+/g, ' ').slice(0, 90)}\n` : '';
-    return api.sendPhoto(conversation.id, file, quote + text.trim() || undefined);
-  });
-
   const preservingScroll = useRef(false);
   const followLatest = useRef(true);
   const latestMessage = list.at(-1)?.id;
+  const readThrough = useRef('');
+  const readInFlight = useRef(false);
+  const incomingKey = list.filter((m) => m.authorId && m.authorId !== user?.id).map((m) => m.id).join(',');
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root || !incomingKey) return;
+    let active = true;
+    let raf = 0;
+    const advance = async () => {
+      if (!active || readInFlight.current || document.visibilityState !== 'visible' || !document.hasFocus()) return;
+      const frame = root.getBoundingClientRect();
+      let candidate: HTMLElement | undefined;
+      for (const row of root.querySelectorAll<HTMLElement>('[data-incoming-id]')) {
+        const rect = row.getBoundingClientRect();
+        // Keep partial slivers at the viewport edge from marking a message as read.
+        const visible = Math.min(rect.bottom, frame.bottom) - Math.max(rect.top, frame.top);
+        if (visible >= Math.min(20, rect.height) && rect.height > 0) candidate = row;
+      }
+      const id = candidate?.dataset.incomingId;
+      const cursor = candidate?.dataset.incomingCursor;
+      if (!id || !cursor || cursor <= readThrough.current) return;
+      readInFlight.current = true;
+      const ok = await markRead(id);
+      if (ok) readThrough.current = cursor;
+      readInFlight.current = false;
+      if (ok) root.dispatchEvent(new Event('toprepet-read-complete'));
+    };
+    const update = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => { void advance(); });
+    };
+    const resize = new ResizeObserver(update);
+    resize.observe(root);
+    for (const row of root.querySelectorAll('[data-incoming-id]')) resize.observe(row);
+    root.addEventListener('scroll', update, { passive: true });
+    root.addEventListener('toprepet-read-complete', update);
+    window.addEventListener('focus', update);
+    document.addEventListener('visibilitychange', update);
+    update();
+    return () => {
+      active = false;
+      cancelAnimationFrame(raf);
+      resize.disconnect();
+      root.removeEventListener('scroll', update);
+      root.removeEventListener('toprepet-read-complete', update);
+      window.removeEventListener('focus', update);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [incomingKey, markRead]);
   const previousPage = async () => {
     const node = scroller.current;
     if (!node) return;
@@ -351,17 +404,23 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
   };
   useLayoutEffect(grow, [text]);
 
-  const submit = async () => {
-    const value = text.trim();
-    if (!value || send.pending) return;
-    const quote = reply ? `${REPLY}${reply.author}: ${reply.text.replace(/\s+/g, ' ').slice(0, 90)}\n` : '';
-    const sent = await send.run(quote + value);
-    if (sent) { followLatest.current = true; setText(''); setReply(null); onSent(sent); input.current?.focus({ preventScroll: true }); }
+  const submit = async (file?: File) => {
+    const snapshot = text;
+    const submittedReply = reply;
+    const value = snapshot.trim();
+    if ((!value && !file) || send.pending) return;
+    const quote = submittedReply ? `${REPLY}${submittedReply.author}: ${submittedReply.text.replace(/\s+/g, ' ').slice(0, 90)}\n` : '';
+    const sent = await send.run(quote + value, file);
+    if (sent) {
+      followLatest.current = true;
+      setText((current) => current === snapshot ? '' : current);
+      setReply((current) => current === submittedReply ? null : current);
+      onSent(sent);
+      if (!file) input.current?.focus({ preventScroll: true });
+    }
   };
   const pickPhoto = async (file: File | undefined) => {
-    if (!file) return;
-    const sent = await sendPhoto.run(file);
-    if (sent) { followLatest.current = true; setText(''); setReply(null); onSent(sent); }
+    if (file) await submit(file);
     if (fileInput.current) fileInput.current.value = '';
   };
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -412,7 +471,9 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
               {m.kind === 'event'
                 ? <div className="tg-sys">{m.text}</div>
                 : (
-                  <div className={`tg-msg ${mine ? 'out' : 'in'}${joined ? ' joined' : ''}${menu?.m.id === m.id || pressedMessage === m.id ? ' selected' : ''}${m.imageUrl ? ' has-photo' : ''}${m.text || m.card ? ' has-caption' : ''}${vanishing.includes(m.id) ? ' dust' : ''}`} {...holdProps(m)}>
+                  <div data-incoming-id={mine || !m.authorId ? undefined : m.id}
+                    data-incoming-cursor={mine || !m.authorId ? undefined : `${m.at}/${m.id}`}
+                    className={`tg-msg ${mine ? 'out' : 'in'}${joined ? ' joined' : ''}${menu?.m.id === m.id || pressedMessage === m.id ? ' selected' : ''}${m.imageUrl ? ' has-photo' : ''}${m.text || m.card ? ' has-caption' : ''}${vanishing.includes(m.id) ? ' dust' : ''}`} {...holdProps(m)}>
                     {m.imageUrl && <img className="tg-photo" src={m.imageUrl} crossOrigin="use-credentials" alt="Фото в сообщении" loading="lazy" onLoad={() => { if (followLatest.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight; }} />}
                     <div className="tg-message-body">
                       {m.card ? (
@@ -469,7 +530,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
       />
       {conversation.blocked ? <p className="tg-blocked">Диалог заблокирован: писать в него нельзя.</p> : (
         <form className={`tg-compose${reply ? ' replying' : ''}`} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-          {(send.error || sendPhoto.error) && <FormError error={send.error ?? sendPhoto.error} />}
+          {send.error && <FormError error={send.error} />}
           {reply && (
             <div className="tg-reply">
               <Icon name="reply" />
@@ -479,7 +540,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
           )}
           <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''}`}>
             <input ref={fileInput} type="file" accept="image/*" className="trk-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => void pickPhoto(e.target.files?.[0])} />
-            <IconButton className="tg-attach" icon="attach" label="Прикрепить фото" disabled={sendPhoto.pending} onClick={() => fileInput.current?.click()} />
+            <IconButton className="tg-attach" icon="attach" label="Прикрепить фото" disabled={send.pending} onClick={() => fileInput.current?.click()} />
             <textarea ref={input} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               aria-label="Сообщение" placeholder="Сообщение" className="tg-input" />
             <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={!text.trim() || send.pending} />

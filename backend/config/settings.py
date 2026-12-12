@@ -190,7 +190,6 @@ PAYMENT_PROVIDER = 'fake' if TESTING else 'disabled'
 DIRECT_LESSON_PAYMENTS = not TESTING or env('DIRECT_LESSON_PAYMENTS', '0') == '1'
 SERVICE_FEE = 0 if DIRECT_LESSON_PAYMENTS else 0.10
 # Видеосвязь: пока одна общая ссылка-заглушка, на этапе подключения Телемоста/Zoom здесь будет создание комнаты на урок.
-MEETING_URL = env('MEETING_URL', 'https://telemost.yandex.ru/')
 # Только для контрактных тестов фронтенда (CONTRACT_TESTS=1, только при DEBUG): отдаёт токен из последнего письма.
 EXPOSE_TEST_ENDPOINTS = env('CONTRACT_TESTS') == '1' and DEBUG
 YANDEX_CLIENT_ID = env('YANDEX_CLIENT_ID')
@@ -220,6 +219,8 @@ GIGACHAT_SCOPE = env('GIGACHAT_SCOPE', 'GIGACHAT_API_PERS')
 GIGACHAT_MODEL = env('GIGACHAT_MODEL', 'GigaChat')
 GIGACHAT_VISION_MODEL = env('GIGACHAT_VISION_MODEL', 'GigaChat-Pro')
 GIGACHAT_CA_BUNDLE = env('GIGACHAT_CA_BUNDLE', '')
+# A real external model cannot consume quota until an explicit shared cap is configured.
+ASSISTANT_DAILY_PROVIDER_CALLS = int(env('ASSISTANT_DAILY_PROVIDER_CALLS', '0'))
 
 # Первый выпуск бесплатный. Старые переменные окружения не включают сроки или оплату.
 # Симуляцию будущей подписки явно выбирают только изолированные pytest-тесты.

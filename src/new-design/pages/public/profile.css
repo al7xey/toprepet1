@@ -81,3 +81,7 @@
 @media (max-width: 760px) {
   .tr .trh-pf-actions { gap: 10px; }
 }
+
+.pf-reviews { margin: 0; padding: 0; list-style: none; }
+.pf-reviews .rowline article { min-width: 0; overflow-wrap: anywhere; }
+.pf-reviews p { margin: .4em 0; white-space: pre-wrap; }

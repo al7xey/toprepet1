@@ -45,7 +45,9 @@ for (const route of routes) {
   seenDescriptions.add(description);
 }
 
-const sitemap = await readFile(resolve('dist/sitemap.xml'), 'utf8');
+const rootSitemap = await readFile(resolve('dist/sitemap.xml'), 'utf8');
+const sitemap = httpMode ? await readFile(resolve('dist/sitemap-static.xml'), 'utf8') : rootSitemap;
+if (httpMode && (!rootSitemap.includes('<sitemapindex ') || !rootSitemap.includes('<loc>https://toprepet.ru/sitemap-static.xml</loc>') || !rootSitemap.includes('<loc>https://toprepet.ru/sitemap-live/profiles.xml</loc>') || !rootSitemap.includes('<loc>https://toprepet.ru/sitemap-live/topics.xml</loc>'))) fail('HTTP sitemap index');
 const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
 const blogSitemap = await readFile(resolve('dist/blog/sitemap.xml'), 'utf8');
 const blogUrls = [...blogSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);

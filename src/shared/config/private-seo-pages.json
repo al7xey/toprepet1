@@ -50,6 +50,7 @@
   "/admin": "Панель поддержки",
   "/admin/documents": "Проверка документов",
   "/admin/disputes": "Разбор обращений",
+  "/admin/chat-reports": "Жалобы на чаты",
   "/admin/cancellations": "Отмены уроков",
   "/admin/reviews": "Модерация отзывов",
   "/admin/metrics": "Показатели сервиса",

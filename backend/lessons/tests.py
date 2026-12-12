@@ -1,3 +1,4 @@
+from accounts.serializers import SIGNUP_TERMS_VERSION
 from datetime import timedelta
 
 import pytest
@@ -115,7 +116,7 @@ def test_tutor_cancel_always_refunds(olga, anastasia):
 def test_confirm_captures_and_decline_releases(olga, anastasia):
     pending = book(olga, free_slot(olga)).json()['id']
     confirmed = anastasia.post_ok(f'/lessons/{pending}/confirm')
-    assert confirmed['status'] == 'confirmed' and confirmed['payment'] == 'captured' and confirmed['meetingUrl']
+    assert confirmed['status'] == 'confirmed' and confirmed['payment'] == 'captured' and confirmed['meetingUrl'] is None
     other = book(olga, free_slot(olga, skip=3)).json()['id']
     declined = anastasia.post_ok(f'/lessons/{other}/decline', {'reason': 'Занята'})
     assert declined['status'] == 'declined' and declined['payment'] == 'refunded'
@@ -125,7 +126,7 @@ def test_confirm_captures_and_decline_releases(olga, anastasia):
 
 def test_access_to_foreign_lessons_is_closed(olga, anastasia):
     stranger = Api()
-    stranger.post_ok('/auth/signup', {'role': 'student', 'name': 'Пётр', 'email': 'petr.t@mail.ru', 'password': 'Strong-local-test-42!'}, 201)
+    stranger.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'student', 'name': 'Пётр', 'email': 'petr.t@mail.ru', 'password': 'Strong-local-test-42!'}, 201)
     assert stranger.call('get', '/lessons/l-1').status_code == 404
     assert stranger.call('post', '/lessons/l-1/cancel', {'reason': 'x'}).status_code == 404
     other_tutor = Api()
@@ -211,3 +212,124 @@ def test_direct_booking_does_not_collect_or_charge_card(olga, anastasia, setting
     assert lesson.payment == 'none'
     assert lesson.price == lesson.tutor.price
     assert PaymentRecord.objects.count() == before
+
+
+def test_both_confirmed_lessons_lack_a_shared_room(olga, anastasia, settings):
+    settings.DIRECT_LESSON_PAYMENTS = True
+    # The historical field is preserved in storage, but it's not a per-lesson room.
+    Lesson.objects.filter(id='l-1').update(meeting_url='https://telemost.yandex.ru/')
+    assert olga.get_ok('/lessons/l-1')['meetingUrl'] is None
+    ids = []
+    for _ in range(2):
+        pending = book(olga, free_slot(olga)).json()
+        ids.append(pending['id'])
+        confirmed = anastasia.post_ok(f'/lessons/{pending["id"]}/confirm')
+        assert confirmed['status'] == 'confirmed'
+        assert confirmed['meetingUrl'] is None
+        assert olga.get_ok(f'/lessons/{pending["id"]}')['meetingUrl'] is None
+    assert len(set(ids)) == 2
+
+
+def test_cancel_admin_timing_does_not_depend_on_payment(olga, anastasia, settings, monkeypatch):
+    settings.DIRECT_LESSON_PAYMENTS = True
+    booking = book(olga, free_slot(olga)).json()
+    start = Lesson.objects.get(id='l-1').start
+    Lesson.objects.filter(id=booking['id']).update(start=start + timedelta(minutes=60))
+    admin = Api()
+    admin.login_as('admin@toprepet.ru')
+    monkeypatch.setattr(timezone, 'now', lambda: start - 4 * HOUR)
+    olga.post_ok('/lessons/l-1/cancel', {'reason': 'Точно за 4 часа'})
+    monkeypatch.setattr(timezone, 'now', lambda: start - 3 * HOUR)
+    anastasia.post_ok(f'/lessons/{booking["id"]}/cancel', {'reason': 'Точно за 4 часа'})
+    by_id = {c['lessonId']: c for c in admin.get_ok('/admin/cancellations')}
+    assert by_id['l-1']['late'] is False
+    assert by_id[booking['id']]['late'] is False
+    assert by_id['l-6']['late'] is None
+    assert Lesson.objects.get(id='l-1').payment != Lesson.objects.get(id=booking['id']).payment
+    Lesson.objects.filter(id=booking['id']).update(cancelled_at=timezone.now() + timedelta(seconds=1))
+    by_id = {c['lessonId']: c for c in admin.get_ok('/admin/cancellations')}
+    assert by_id[booking['id']]['late'] is True
+
+
+def test_changed_price_requires_another_confirmation_before_create(olga, settings):
+    from tutors.models import Tutor
+
+    settings.DIRECT_LESSON_PAYMENTS = True
+    tutor_id = 'ekaterina-morozova'
+    start = free_slot(olga)
+    Tutor.objects.filter(id=tutor_id).update(price=1500)
+    payload = {'tutorId': tutor_id, 'kind': 'regular', 'subject': 'Английский язык', 'start': start, 'durationMin': 60}
+    rejected = olga.call('post', '/bookings', {**payload, 'expectedPrice': 1200}, 409)
+    assert rejected.json()['code'] == 'price_changed'
+    assert not Lesson.objects.filter(tutor_id=tutor_id, start=start).exists()
+    selected = olga.call('post', '/bookings', {**payload, 'expectedPrice': 1500}, 201, HTTP_IDEMPOTENCY_KEY='new-price').json()
+    repeated = olga.call('post', '/bookings', {**payload, 'expectedPrice': 1500}, 201, HTTP_IDEMPOTENCY_KEY='new-price').json()
+    assert selected['price'] == 1500 and selected['id'] == repeated['id']
+    assert Lesson.objects.filter(tutor_id=tutor_id, start=start).count() == 1
+
+
+def test_move_lost_slot_is_cleared_after_rejected_acceptance(olga, anastasia, settings):
+    settings.DIRECT_LESSON_PAYMENTS = True
+    original_start = Lesson.objects.get(id='l-1').start
+    start = free_slot(olga, skip=4)
+    olga.post_ok('/lessons/l-1/move', {'start': start})
+    blocker = Api()
+    blocker.login_as('irina.demo@mail.ru')
+    assert book(blocker, start).status_code == 201
+    failed = anastasia.call('post', '/lessons/l-1/move/answer', {'accept': True}, 409)
+    assert failed.json()['code'] == 'slot_taken'
+    seen = olga.get_ok('/lessons/l-1')
+    assert seen['moveProposal'] is None
+    assert Lesson.objects.get(id='l-1').start == original_start
+    assert olga.post_ok('/lessons/l-1/move', {'start': free_slot(olga, skip=7)})['moveProposal']
+
+
+@pytest.mark.parametrize('offset,duration,status,should_warn', [
+    (-30, 60, 'confirmed', True),
+    (30, 60, 'pending', True),
+    (-60, 60, 'confirmed', False),
+    (60, 60, 'confirmed', False),
+    (0, 60, 'cancelled', False),
+])
+def test_booking_overlap_warns_but_can_accept_for_two_children(olga, settings, offset, duration, status, should_warn):
+    from django.utils.dateparse import parse_datetime
+
+    settings.DIRECT_LESSON_PAYMENTS = True
+    start = free_slot(olga, skip=2)
+    other = Lesson.objects.get(id='l-3')
+    other.status = status
+    other.start = parse_datetime(start) + timedelta(minutes=offset)
+    other.duration_min = duration
+    other.save(update_fields=['status', 'start', 'duration_min'])
+    payload = {'tutorId': 'ekaterina-morozova', 'kind': 'regular', 'subject': 'Английский язык', 'start': start, 'durationMin': 60, 'expectedPrice': 1200}
+    if should_warn:
+        assert olga.call('post', '/bookings', payload, 409).json()['code'] == 'student_overlap'
+        assert not Lesson.objects.filter(tutor_id='ekaterina-morozova', start=start).exists()
+    assert olga.post_ok('/bookings', {**payload, **({'allowOverlap': True} if should_warn else {})}, 201)['status'] == 'pending'
+
+
+@pytest.mark.parametrize('by_tutor', [False, True])
+def test_student_move_overlap_requires_confirmation_and_keeps_original_until_answer(olga, anastasia, by_tutor):
+    from django.utils.dateparse import parse_datetime
+
+    lesson = Lesson.objects.get(id='l-1')
+    start = free_slot(olga, skip=6)
+    other = Lesson.objects.get(id='l-3')
+    other.status = 'confirmed'
+    other.start = parse_datetime(start) + timedelta(minutes=30)
+    other.save(update_fields=['status', 'start'])
+    propose_url = '/lessons/l-1/move'
+    answer_url = propose_url + '/answer'
+    if by_tutor:
+        anastasia.post_ok(propose_url, {'start': start})
+        failed = olga.call('post', answer_url, {'accept': True, 'allowOverlap': False}, 409)
+        assert failed.json()['code'] == 'student_overlap'
+        assert olga.get_ok('/lessons/l-1')['moveProposal']['start'] == start
+    else:
+        failed = olga.call('post', propose_url, {'start': start, 'allowOverlap': False}, 409)
+        assert failed.json()['code'] == 'student_overlap'
+        assert olga.get_ok('/lessons/l-1')['moveProposal'] is None
+        olga.post_ok(propose_url, {'start': start, 'allowOverlap': True})
+    assert Lesson.objects.get(id='l-1').start == lesson.start
+    approved = (olga if by_tutor else anastasia).post_ok(answer_url, {'accept': True, 'allowOverlap': by_tutor})
+    assert approved['start'] == start and approved['moveProposal'] is None

@@ -35,6 +35,15 @@
 .tr.tr .tg-head.as-head{grid-template-columns:40px minmax(0,1fr) 40px}
 .tr .as-head-actions{display:flex;gap:4px}
 .tr.tr.tr .as-compose .tg-compose-row{grid-template-columns:40px minmax(0,1fr) 44px}
+.tr.tr.tr .as-compose .tg-compose-row.as-no-photo{grid-template-columns:minmax(0,1fr) 44px}
+.tr .as-photo-review .trk-modal-body{display:grid;gap:12px}
+.tr .as-photo-review .trk-modal-body p{margin:0}
+.tr .as-photo-preview{display:block;width:auto;height:auto;max-width:100%;max-height:34vh;justify-self:center;object-fit:contain}
+.tr .as-crop-side{display:grid;grid-template-columns:62px minmax(0,1fr) 36px;align-items:center;gap:8px;min-height:44px}
+.tr .as-history-list{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.tr .as-history-list li{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center}
+.tr .as-history-list li .btn{min-width:0;white-space:normal;overflow-wrap:anywhere;justify-content:flex-start}
+.tr .as-subject-pick{width:min(100%,340px);padding:4px 6px}
 
 /* Итог занятия и план */
 .tr .lr-section{margin-top:20px}
@@ -112,12 +121,6 @@
 /* В фильтрах цвет акцента на белом даёт лишь 3:1. Отделяем ссылки от обычного текста и от выбранных чипов. */
 .tr.tr .trh-fpage .trh-fpage-text-action{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 
-/* Шапка на телефоне: кнопки на всю высоту 44 px, по горизонтали между ними и справа по 6 px. */
-@media (max-width: 760px) {
-  .tr.tr.tr .trh-public-nav > header.hdr.surf:not(.m) { height: 44px; min-height: 44px; padding-right: 6px; grid-template-columns: minmax(0, 1fr) auto 44px; }
-  .tr.tr.tr .trh-public-nav > header.hdr.surf:not(.m) > :first-child { min-width: 0; flex-shrink: 1; overflow: hidden; }
-}
-
 /* Подсказка в поле не должна выглядеть как введённый текст: везде обычное начертание и приглушённый цвет */
 .tr.tr .trk-input::placeholder, .tr.tr textarea.trk-input::placeholder { color: #697284; font-weight: 400; opacity: 1; }
 
@@ -133,10 +136,10 @@
   .tr.tr.tr .trk-narrow .trk-list:has(> .trk-request) { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* «Готов помочь сейчас» на телефоне: три срока в одну строку, а не три высоких кнопки друг под другом */
+/* Fit three durations when possible; at 320px wrap whole buttons rather than clipping labels. */
 @media (max-width: 560px) {
-  .tr.tr.tr .ready-card .trk-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .tr.tr.tr .ready-card .trk-actions .btn { min-width: 0; padding-inline: 6px; white-space: nowrap; font-size: 15px; }
+  .tr.tr.tr .ready-card .trk-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tr.tr.tr .ready-card .trk-actions .btn { flex: 1 1 92px; width: auto; min-width: 0; min-height: 44px; padding-inline: 10px; white-space: normal; font-size: 15px; }
 }
 
 /* Выбор предметов: своё название рядом с кнопкой «Добавить» */
@@ -186,12 +189,6 @@
   .tr.tr .trk-app:has(.tg) .trh-main { padding-bottom: 0; }
   .tr.tr .trk-app .tg,
   .tr.tr .trk-app .tg.open { height: calc(100dvh - 40px); }
-}
-
-/* Плавающая шапка публичных страниц: под ней белая полоса во всю ширину, чтобы прокручиваемый текст
-   не просвечивал по краям и над шапкой */
-@media (min-width: 761px) {
-  .tr.tr .trh-public-nav::before { content: ''; position: absolute; top: -8px; bottom: -8px; left: -100vw; right: -100vw; background: #fff; z-index: -1; pointer-events: none; }
 }
 
 /* Поиск в шапке стоит ровно по центру окна: боковые колонки равной ширины, иначе широкая кнопка

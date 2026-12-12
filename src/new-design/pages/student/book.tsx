@@ -1,12 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, LESSON_MINUTES, staticTutors, type Tutor } from '../../api';
+import { api, ApiError, LESSON_MINUTES, staticTutors, type Tutor } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
-import { minutes, rub, whenLabel } from '../../lib/format';
-import { AddCardModal, Button, Card, Checkbox, FormError, PageHeader, QueryView, Rows, Section, SelectField, SlotPicker, TutorCard } from '../../ui';
+import { studentLessonOverlap } from '../../lib/lesson-overlap';
+import { minutes, rub, bookingWhenLabel } from '../../lib/format';
+import { Button, Card, Checkbox, FormError, Note, PageHeader, QueryView, Rows, Section, SelectField, SlotPicker, TutorCard } from '../../ui';
 
-/** Запись на урок или бесплатное знакомство: проверить сводку, выбрать карту и подтвердить. */
+/** Запись на урок или бесплатное знакомство: проверить сводку и подтвердить. */
 export default function BookPage() {
   const { id = '' } = useParams();
   const initial = useMemo(() => staticTutors().find((t) => t.id === id), [id]);
@@ -14,29 +15,38 @@ export default function BookPage() {
   return (
     <AppLayout role="student" narrow>
       <QueryView query={tutor} empty={() => null}>
-        {(t) => <BookForm key={id} tutor={t} />}
+        {(t) => <BookForm key={id} tutor={t} refreshTutor={tutor.reload} tutorRefreshing={tutor.loading || !!tutor.error} />}
       </QueryView>
     </AppLayout>
   );
 }
 
-function BookForm({ tutor }: { tutor: Tutor }) {
+function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refreshTutor: () => void; tutorRefreshing: boolean }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const wantIntro = params.get('kind') === 'intro' && tutor.introMinutes > 0;
   const kind: 'intro' | 'regular' = wantIntro ? 'intro' : 'regular';
   const requestId = params.get('request') ?? undefined;
   const attempt = useRef<{ signature: string; key: string } | null>(null);
-  const responses = useQuery(requestId ? 'booking-response-' + requestId : null, () => api.listResponses(requestId!));
-  const response = responses.data?.find((r) => r.tutorId === tutor.id);
+  const responses = useQuery(requestId ? 'booking-response-' + requestId : null, async () => {
+    const [request, replies] = await Promise.all([api.getRequest(requestId!), api.listResponses(requestId!)]);
+    return { request, response: replies.find((r) => r.tutorId === tutor.id && ['accepted', 'sent'].includes(r.status)) };
+  });
+  const response = responses.data?.request.status === 'open' ? responses.data.response : undefined;
+  const requested = responses.data?.request;
+  const allowedSubjects = requestId
+    ? requested?.customSubject ? tutor.subjects
+      : tutor.subjects.filter((name) => (requested?.subjects?.length ? requested.subjects : [requested?.subject ?? '']).some((s) => s.startsWith(name)))
+    : tutor.subjects;
   const [start, setStart] = useState<string | null>(() => {
     const value = params.get('start');
     return value && Number.isFinite(Date.parse(value)) ? value : null;
   });
-  const [subject, setSubject] = useState(tutor.subjects.includes(params.get('subject') ?? '') ? params.get('subject')! : tutor.subjects[0] ?? '');
+  const [subjectChoice, setSubject] = useState<string | null>(null);
+  const preferredSubject = subjectChoice ?? params.get('subject') ?? '';
+  const subject = allowedSubjects.includes(preferredSubject)
+    ? preferredSubject : !requestId || allowedSubjects.length === 1 ? allowedSubjects[0] ?? '' : '';
   const [agree, setAgree] = useState(false);
-  const [cardOpen, setCardOpen] = useState(false);
-  const [cardId, setCardId] = useState<string | null>(null);
   const [showErrors, setShowErrors] = useState(false);
   const durations = tutor.durations?.length ? tutor.durations : [LESSON_MINUTES];
   const [regularDuration, setRegularDuration] = useState(durations.includes(LESSON_MINUTES) ? LESSON_MINUTES : durations[0]);
@@ -44,19 +54,35 @@ function BookForm({ tutor }: { tutor: Tutor }) {
   const from = useMemo(() => new Date().toISOString(), []);
   const slots = useQuery(`slots-${tutor.id}-${duration}`, () => api.getTutorSlots(tutor.id, from, 14, duration));
   const selectedStart = start && Date.parse(start) > Date.now() ? slots.data?.find((slot) => slot.available && Date.parse(slot.start) === Date.parse(start))?.start : null;
-  const cards = useQuery('cards', () => api.listCards());
-  const book = useMutation((input: Parameters<typeof api.createBooking>[0]) => api.createBooking(input));
+  const upcoming = useQuery('booking-upcoming', () => api.listLessons('upcoming'));
+  const [overlapKey, setOverlapKey] = useState<string | null>(null);
+  const [serverOverlap, setServerOverlap] = useState<string | null>(null);
+  const slotKey = selectedStart ? `${selectedStart}|${duration}` : null;
+  const hasOverlap = !!slotKey && (serverOverlap === slotKey || studentLessonOverlap(upcoming.data ?? [], selectedStart, duration));
+  const book = useMutation(async (input: Parameters<typeof api.createBooking>[0]) => {
+    try {
+      return await api.createBooking(input);
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'price_changed') {
+        setAgree(false);
+        if (requestId) responses.reload();
+        else refreshTutor();
+      }
+      if (error instanceof ApiError && error.code === 'student_overlap') {
+        setServerOverlap(slotKey);
+        upcoming.reload();
+      }
+      throw error;
+    }
+  });
   const total = kind === 'intro' ? 0 : Math.round((response?.price ?? tutor.studentPrice) * duration / 60);
-  const list = cards.data ?? [];
-  const card = list.find((c) => c.id === cardId) ?? list.find((c) => c.primary) ?? list[0] ?? null;
-  const needCard = false;
-  const problems = { start: !selectedStart, card: needCard && !card, agree: !agree };
+  const problems = { start: !selectedStart, agree: !agree, subject: !subject, overlap: hasOverlap && overlapKey !== slotKey };
 
   const submit = async () => {
     setShowErrors(true);
-    if (problems.start || problems.card || problems.agree || !selectedStart || slots.loading || slots.error || book.pending) return;
+    if (Object.values(problems).some(Boolean) || !selectedStart || slots.loading || slots.error || book.pending || tutorRefreshing) return;
     if (requestId && !response) return;
-    const input = { tutorId: tutor.id, kind, start: selectedStart, durationMin: duration, subject, cardId: card?.id, requestId };
+    const input = { tutorId: tutor.id, kind, start: selectedStart, durationMin: duration, subject, requestId, expectedPrice: total, allowOverlap: !!slotKey && overlapKey === slotKey };
     const signature = JSON.stringify(input);
     if (attempt.current?.signature !== signature) attempt.current = { signature, key: crypto.randomUUID() };
     const lesson = await book.run({ ...input, idempotencyKey: attempt.current.key });
@@ -67,13 +93,20 @@ function BookForm({ tutor }: { tutor: Tutor }) {
     <div className="trk-book-flow">
       <PageHeader title={kind === 'intro' ? 'Запись на знакомство' : 'Запись на урок'} back={{ to: `/teachers/${tutor.id}/?subject=${encodeURIComponent(subject)}`, label: 'К анкете' }} />
       <TutorCard tutor={tutor} compact />
-      {tutor.subjects.length > 1 && <SelectField label="Предмет" value={subject} onChange={(e) => setSubject(e.target.value)} options={tutor.subjects} />}
+      {allowedSubjects.length > 1 && <SelectField label="Предмет" value={subject} onChange={(e) => setSubject(e.target.value)}
+        options={[...(requestId ? [{ value: '', label: 'Выберите предмет из заявки' }] : []), ...allowedSubjects]}
+        error={showErrors && problems.subject ? 'Выберите предмет' : undefined} />}
+      {requestId && !responses.loading && allowedSubjects.length === 0 && <Note tone="bad">Подходящих предметов в анкете нет. Вернитесь к заявке и выберите другой отклик.</Note>}
       {kind === 'regular' && durations.length > 1 && <SelectField label="Длительность занятия" value={regularDuration} onChange={(e) => setRegularDuration(Number(e.target.value))} options={durations.map((d) => ({ value: String(d), label: minutes(d) }))} />}
       <Section title="Когда">
         <Card>
           <QueryView query={slots} loading={<SlotPicker slots={[]} value={start} onChange={setStart} days={14} loading />}>
             {(items) => <SlotPicker slots={items} value={selectedStart ?? null} onChange={setStart} days={14} />}
           </QueryView>
+          {hasOverlap && <Note tone="info">В это время у вас уже есть запись. Если занятия для разных учеников, можно записаться и на это время.
+            <Checkbox checked={overlapKey === slotKey} onChange={(checked) => setOverlapKey(checked ? slotKey : null)}>Всё равно записаться</Checkbox>
+            {showErrors && problems.overlap && <span className="trk-error">Подтвердите совпадающее время или выберите другое</span>}
+          </Note>}
           {start && !selectedStart && !slots.loading && !slots.error ? <output className="muted">Это время больше недоступно. Выберите другое.</output> : showErrors && problems.start && <span className="trk-error">Выберите время</span>}
         </Card>
       </Section>
@@ -84,20 +117,23 @@ function BookForm({ tutor }: { tutor: Tutor }) {
           <Rows boxed rows={[
             ['Репетитор', tutor.name],
             ['Предмет', subject],
-            ['Когда', selectedStart ? whenLabel(selectedStart) : 'Время не выбрано'],
+            ['Когда (МСК)', selectedStart ? bookingWhenLabel(selectedStart) : 'Время не выбрано'],
             ['Длительность', minutes(duration)],
           ]} />
           <div className="trk-total"><span>{kind === 'intro' ? 'Стоимость' : 'Стоимость урока'}</span><b className="tn trk-price-xl">{kind === 'intro' ? 'Бесплатно' : rub(total)}</b></div>
           {kind === 'regular' && <p className="muted sm">Оплата напрямую репетитору. Согласуйте с ним способ оплаты и условия возврата. TopRepet не списывает деньги за урок.</p>}
           <div>
+            <details className="sm">
+              <summary>Правила отмены и переноса</summary>
+              <p>Откройте запись в разделе «Занятия», чтобы отменить урок или предложить перенос. До согласия второй стороны время урока не меняется. Если репетитор не подтвердит запись вовремя, она отменится.</p>
+            </details>
             <Checkbox checked={agree} onChange={setAgree}>Согласен(на) с правилами отмены и переноса</Checkbox>
             {showErrors && problems.agree && <span className="trk-error">Подтвердите согласие</span>}
           </div>
           <FormError error={book.error ?? responses.error ?? (requestId && !responses.loading && !response ? 'Отклик больше недоступен. Вернитесь к заявке.' : null)} />
-          <Button size="lg" block onClick={submit} disabled={slots.loading || Boolean(slots.error || (requestId && (!response || responses.loading)))} loading={book.pending}>{kind === 'intro' ? 'Записаться на знакомство' : 'Записаться'}</Button>
+          <Button size="lg" block onClick={submit} disabled={tutorRefreshing || slots.loading || Boolean(slots.error || (requestId && (!response || responses.loading || allowedSubjects.length === 0)))} loading={book.pending}>{kind === 'intro' ? 'Записаться на знакомство' : 'Записаться'}</Button>
         </Card>
       </Section>
-      <AddCardModal open={cardOpen} onClose={() => setCardOpen(false)} onAdded={(c) => { setCardId(c.id); cards.reload(); setCardOpen(false); }} />
     </div>
   );
 }

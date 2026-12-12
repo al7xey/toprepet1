@@ -1,9 +1,9 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
 import { useMutation } from '../api/hooks';
 import type { Card as PayCard, Lesson, Role, Slot, Tutor } from '../api/types';
-import { dayLabel, minutes, plural, rub, timeLabel, until, whenLabel } from '../lib/format';
+import { bookingDayKey, bookingDayLabel, bookingDayParts, bookingTimeLabel, minutes, plural, rub, timeLabel, until, whenLabel } from '../lib/format';
 import { useNow } from '../lib/useNow';
 import { Icon } from './icon';
 import { Modal } from './overlay';
@@ -27,9 +27,18 @@ const SUBJECT_NAMES = ['Математика', 'Русский язык', 'Ан�
 const canonicalSubject = (name: string) => SUBJECT_NAMES.find((full) => full.toLowerCase() === name.toLowerCase()) ?? SUBJECT_NAMES.find((full) => full.toLowerCase().startsWith(`${name.toLowerCase()} `)) ?? name;
 
 /** Карточка для сравнения репетиторов в каталоге и на витринах. */
-export function TutorCard({ tutor, priority, compact = false }: { priority?: boolean; compact?: boolean; tutor: Tutor }) {
-  const { pathname, search } = useLocation();
+export function TutorCard({ tutor, priority, compact = false, onOpen }: { priority?: boolean; compact?: boolean; tutor: Tutor; onOpen?: (id: string) => void }) {
+  const { pathname, search, key } = useLocation();
   const back = /^\/teachers\/?$/.test(pathname) ? pathname + search : undefined;
+  const filters = back ? new URLSearchParams(search).getAll('subject') : [];
+  const matches = tutor.subjects.filter((name) =>
+    filters.some((filter) => canonicalSubject(name).toLocaleLowerCase('ru-RU') === canonicalSubject(filter).toLocaleLowerCase('ru-RU')),
+  );
+  const subjectSearch = matches.length === 1 ? '?' + new URLSearchParams({ subject: matches[0] }) : '';
+  const href = `/teachers/${tutor.id}/${subjectSearch}`;
+  const handleOpen = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onOpen?.(tutor.id);
+  };
   const rating = tutor.reviewsCount > 0 && tutor.rating != null
     ? tutor.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
     : null;
@@ -39,7 +48,7 @@ export function TutorCard({ tutor, priority, compact = false }: { priority?: boo
   const { imageRef, failed, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
 
   if (!compact) return (
-    <Link state={back ? { back } : undefined} className="tc s tutor-card tutor-card--sketch" to={`/teachers/${tutor.id}/`} draggable={false}>
+    <Link state={back ? { back, catalogKey: key } : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className="tc s tutor-card tutor-card--sketch" to={href} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
         {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 150px, 88px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
       </span>
@@ -61,7 +70,7 @@ export function TutorCard({ tutor, priority, compact = false }: { priority?: boo
           <span className="tutor-card-facts">
             <span className="tutor-card-experience">{tutor.experience ? `Опыт ${tutor.experience.toLocaleLowerCase('ru-RU')}` : 'Начинающий репетитор'}</span>
           </span>
-          <span className="trh-price">от {rub(tutor.studentPrice)}</span>
+          <span className="trh-price">{rub(tutor.studentPrice)}<small> / час</small></span>
         </span>
       </span>
     </Link>
@@ -69,7 +78,7 @@ export function TutorCard({ tutor, priority, compact = false }: { priority?: boo
 
   // Компактная карточка (списки в кабинете): фото, имя, отзывы, предметы.
   return (
-    <Link state={back ? { back } : undefined} className={`tc s tutor-card${compact ? ' tutor-card--compact' : ''}`} to={`/teachers/${tutor.id}/`} style={style} draggable={false}>
+    <Link state={back ? { back, catalogKey: key } : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className={`tc s tutor-card${compact ? ' tutor-card--compact' : ''}`} to={href} style={style} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
         {tutor.photo && !failed ? (
           <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 200px, 88px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
@@ -90,10 +99,10 @@ export function TutorCard({ tutor, priority, compact = false }: { priority?: boo
 }
 
 /** Каталог и прокручиваемая витрина используют одну карточку. */
-export function TutorGrid({ tutors, layout = 'grid', children }: { tutors: Tutor[]; layout?: 'grid' | 'row'; children?: ReactNode }) {
+export function TutorGrid({ tutors, layout = 'grid', children, onOpen }: { tutors: Tutor[]; layout?: 'grid' | 'row'; children?: ReactNode; onOpen?: (id: string) => void }) {
   return (
     <div className={layout === 'row' ? 'tcg trh-teachers' : 'tcg trh-grid'}>
-      {tutors.map((t, index) => <TutorCard key={t.id} tutor={t} priority={layout === 'row' || index < 8} />)}
+      {tutors.map((t, index) => <TutorCard key={t.id} tutor={t} onOpen={onOpen} priority={layout === 'row' || index < 8} />)}
       {children}
     </div>
   );
@@ -155,7 +164,7 @@ export function LessonCard({ lesson, role, actions }: { lesson: Lesson; role: Ro
  * Календарь записи: дни сверху, время ниже. Один компонент для анкеты, записи, переноса и откликов.
  * slots — свободные и занятые окна от сервера, value — выбранное начало (ISO).
  */
-export function SlotPicker({ slots, value, values, onChange, days = 7, loading, showTimezone = true }: { slots: Slot[]; value: string | null; /** Несколько выбранных окошек: тогда подсвечиваются все. */ values?: string[]; onChange: (start: string) => void; days?: number; loading?: boolean; showTimezone?: boolean }) {
+export function SlotPicker({ slots, value, values, onChange, onDayChange, days = 7, loading, showTimezone = true }: { slots: Slot[]; value: string | null; /** Несколько выбранных окошек: тогда подсвечиваются все. */ values?: string[]; onChange: (start: string) => void; onDayChange?: () => void; days?: number; loading?: boolean; showTimezone?: boolean }) {
   // занятое время не показываем вовсе: только свободные слоты и дни, где они есть
   const byDay = useMemo(() => {
     const map = new Map<string, Slot[]>();
@@ -163,12 +172,12 @@ export function SlotPicker({ slots, value, values, onChange, days = 7, loading, 
     for (const s of slots) {
       if (!s.available || seen.has(s.start)) continue;
       seen.add(s.start);
-      const key = new Date(s.start).toDateString();
+      const key = bookingDayKey(s.start);
       map.set(key, [...(map.get(key) ?? []), s]);
     }
     return [...map.entries()].slice(0, days);
   }, [slots, days]);
-  const selectedDay = value ? new Date(value).toDateString() : null;
+  const selectedDay = value ? bookingDayKey(value) : null;
   const [day, setDay] = useState<string | null>(null);
   const current = [day, selectedDay].find((key) => byDay.some(([available]) => available === key)) ?? byDay[0]?.[0] ?? null;
   const list = byDay.find(([k]) => k === current)?.[1] ?? [];
@@ -180,18 +189,18 @@ export function SlotPicker({ slots, value, values, onChange, days = 7, loading, 
     <div className="trk-slots">
       <div className="dates trh-dates" role="tablist" aria-label="День">
         {byDay.map(([key, items]) => {
-          const date = new Date(items[0].start);
+          const date = bookingDayParts(items[0].start);
           return (
-            <button key={key} type="button" role="tab" aria-selected={key === current} tabIndex={key === current ? 0 : -1} className={`date${key === current ? ' sel' : ''}`} onKeyDown={onChoiceTabKey} onClick={() => setDay(key)}>
-              <small>{date.toLocaleDateString('ru-RU', { weekday: 'short' }).replace('.', '')}</small><b>{date.getDate()}</b>
+            <button key={key} type="button" role="tab" aria-selected={key === current} tabIndex={key === current ? 0 : -1} className={`date${key === current ? ' sel' : ''}`} onKeyDown={onChoiceTabKey} onClick={() => { if (key !== current) onDayChange?.(); setDay(key); }}>
+              <small>{date.weekday}</small><b>{date.day}</b>
             </button>
           );
         })}
       </div>
-      <div key={current} className="slots trh-slots" aria-label={list[0] ? dayLabel(list[0].start) : undefined}>
+      <div key={current} className="slots trh-slots" aria-label={list[0] ? bookingDayLabel(list[0].start) : undefined}>
         {list.map((s) => (
           <button key={s.start} type="button" className={`slot${(values ? values.includes(s.start) : s.start === value) ? ' sel' : ''}`} aria-pressed={values ? values.includes(s.start) : s.start === value} onClick={() => onChange(s.start)}>
-            {timeLabel(s.start)}
+            {bookingTimeLabel(s.start)}
           </button>
         ))}
       </div>

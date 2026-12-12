@@ -162,7 +162,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
             {step > 1 && <Button variant="fill" onClick={() => setStep(step - 1)}>Назад</Button>}
             {step < STEPS.length
               ? <Button onClick={next} loading={busy}>Дальше</Button>
-              : <Button onClick={submit} loading={publish.pending} icon="check">Опубликовать анкету</Button>}
+              : <Button onClick={submit} loading={publish.pending} icon="check">{draft.status === 'hidden' || draft.status === 'review' ? 'Отправить на проверку' : 'Опубликовать анкету'}</Button>}
           </div>
         </div>
       </Card>

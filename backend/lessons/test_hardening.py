@@ -61,7 +61,7 @@ def test_idempotency_checks_payload_and_replays(booking):
 def test_agreed_price_survives_tutor_price_change(booking):
     tutor, data = booking
     user = User.objects.get(email='olga@mail.ru')
-    req = StudyRequest.objects.create(student=user, subject='English', expires_at=timezone.now() + timedelta(days=10))
+    req = StudyRequest.objects.create(student=user, subject=data['subject'], expires_at=timezone.now() + timedelta(days=10))
     RequestResponse.objects.create(request=req, tutor=tutor, price=2200, tutor_price=2000, message='Hello')
     tutor.price = 4000
     tutor.save()

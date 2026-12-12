@@ -5,6 +5,7 @@ from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
 
+from .demo import demo_tutor_ids
 from .models import Tutor, TutorPlacement
 
 
@@ -12,8 +13,13 @@ def simulating_subscription():
     return settings.TESTING and settings.DEBUG and settings.PLACEMENT_MODE == 'simulation'
 
 
+def reachable_tutors():
+    tutors = Tutor.objects.filter(user__is_active=True, user__role='tutor')
+    return tutors if settings.DEBUG or settings.TESTING else tutors.exclude(pk__in=demo_tutor_ids())
+
+
 def visible_tutors(*, at=None):
-    published = Tutor.objects.filter(status='published')
+    published = reachable_tutors().filter(status='published', owner_paused=False)
     if not simulating_subscription():
         # No trial clock on launch, even for migrated profiles with expired test data.
         return published

@@ -213,19 +213,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
       allSubjectsButton.current?.focus({ preventScroll: true });
     }
   }, [inSubjectList]);
-  /** После касания окно закрывается сразу, и браузерный click не должен «провалиться» на карточку под ним. */
-  const swallowNextClick = (x: number, y: number) => {
-    const stop = (event: Event) => {
-      if (!(event instanceof MouseEvent)) return;
-      // Клик с клавиатуры (detail = 0) и клик в другом месте не трогаем: гасим только «эхо» этого касания.
-      if (event.detail === 0 || Math.hypot(event.clientX - x, event.clientY - y) > 30) return;
-      event.preventDefault(); event.stopPropagation(); clear();
-    };
-    const clear = () => { document.removeEventListener('click', stop, true); window.clearTimeout(timer); };
-    const timer = window.setTimeout(clear, 600);
-    document.addEventListener('click', stop, true);
-  };
-  const sortApplyTap = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const sortApplyButton = useRef<HTMLButtonElement>(null);
   const applyPanel = () => {
     if (subjectDraft !== null) {
       setDraft((current) => ({ ...current, subjects: subjectDraft }));
@@ -238,6 +226,41 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
     }
     setPanel(null);
   };
+  const applyPanelRef = useRef(applyPanel);
+  useLayoutEffect(() => { applyPanelRef.current = applyPanel; });
+  useLayoutEffect(() => {
+    const button = sortApplyButton.current;
+    if (panel !== 'sort' || !button) return;
+    let start: Touch | null = null;
+    const touchStart = (event: TouchEvent) => { start = event.touches.length === 1 ? event.changedTouches.item(0) : null; };
+    const touchMoved = (point: Touch) => !start || Math.hypot(point.clientX - start.clientX, point.clientY - start.clientY) > 8;
+    const touchMove = (event: TouchEvent) => {
+      const touch = Array.from(event.changedTouches).find((point) => point.identifier === start?.identifier);
+      if (event.touches.length !== 1 || (touch && touchMoved(touch))) start = null;
+    };
+    const touchEnd = (event: TouchEvent) => {
+      const touch = Array.from(event.changedTouches).find((point) => point.identifier === start?.identifier);
+      const bounds = button.getBoundingClientRect();
+      const tap = touch && !touchMoved(touch) && touch.clientX >= bounds.left && touch.clientX <= bounds.right && touch.clientY >= bounds.top && touch.clientY <= bounds.bottom;
+      start = null;
+      if (!tap || !event.cancelable || event.touches.length) return;
+      // Chromium may omit click on the first tap after dragging a sort option.
+      // Cancel the actual touchend before closing so a compatibility click cannot open a tutor underneath.
+      event.preventDefault();
+      applyPanelRef.current();
+    };
+    const touchCancel = () => { start = null; };
+    button.addEventListener('touchstart', touchStart, { passive: true });
+    button.addEventListener('touchmove', touchMove, { passive: true });
+    button.addEventListener('touchend', touchEnd, { passive: false });
+    button.addEventListener('touchcancel', touchCancel, { passive: true });
+    return () => {
+      button.removeEventListener('touchstart', touchStart);
+      button.removeEventListener('touchmove', touchMove);
+      button.removeEventListener('touchend', touchEnd);
+      button.removeEventListener('touchcancel', touchCancel);
+    };
+  }, [panel]);
   const dismissPanel = () => {
     if (inSubjectList) setSubjectDraft(null);
     else setPanel(null);
@@ -279,7 +302,6 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
     element.showModal();
     return () => {
       swipe.current = null;
-      sortApplyTap.current = null;
       element.close();
       document.documentElement.style.overflow = overflowBefore;
       document.body.style.overflow = bodyOverflowBefore;
@@ -331,7 +353,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
       <div className="trh-fpage-body" ref={panelBody}>
         {panel === 'sort' && <Tabs items={SORT_TABS} value={draftSort} onChange={setDraftSort} vertical wide />}
         {!inSubjectList && (panel === 'all' || panel === 'price') && <div className="trh-fpage-group">
-          {panel === 'all' && <b>Цена за урок</b>}
+          <b>Цена за 60 минут</b>
           <PriceRange min={draft.priceMin} max={draft.priceMax} bounds={bounds}
             onChange={(priceMin, priceMax) => setDraft((current) => ({ ...current, priceMin, priceMax }))} />
           {prices.loading && <output className="trh-price-status">Загружаем цены…</output>}
@@ -388,21 +410,8 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         </div>}
       </div>
       <div className="trh-fpage-foot">
-        <button type="button" className="btn btn-primary btn-lg" disabled={inSubjectList ? !changed : panel !== 'sort' && changed && !valid} onClick={applyPanel}
-          onPointerDown={(event) => {
-            if (panel !== 'sort' || event.pointerType !== 'touch' || !event.isPrimary) return;
-            event.preventDefault();
-            sortApplyTap.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
-          }}
-          onPointerCancel={() => { sortApplyTap.current = null; }}
-          onPointerUp={(event) => {
-            const tap = sortApplyTap.current;
-            sortApplyTap.current = null;
-            if (!tap || tap.pointerId !== event.pointerId || Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 8) return;
-            const bounds = event.currentTarget.getBoundingClientRect();
-            if (event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= bounds.top && event.clientY <= bounds.bottom) { swallowNextClick(event.clientX, event.clientY); applyPanel(); }
-          }}
-        >{inSubjectList || changed ? 'Применить' : 'Закрыть'}</button>
+        <button ref={sortApplyButton} type="button" className="btn btn-primary btn-lg" disabled={inSubjectList ? !changed : panel !== 'sort' && changed && !valid}
+          onClick={applyPanel}>{inSubjectList || changed ? 'Применить' : 'Закрыть'}</button>
       </div>
     </dialog>
   );

@@ -12,7 +12,7 @@ x-photo-env: &photo-env
 x-private-media: &private-media private-media:/app/private-media
 services:
   db:
-    image: postgres:16
+    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
     environment:
       POSTGRES_DB: toprepet
       POSTGRES_USER: toprepet
@@ -39,7 +39,9 @@ services:
     depends_on:
       - api
     command: ["sh", "-c", "while true; do python manage.py run_jobs; sleep 60; done"]
-    environment: *django-env
+    environment: *photo-env
+    volumes:
+      - *private-media
   photo-worker:
     build: .
     depends_on:

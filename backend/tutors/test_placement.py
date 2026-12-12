@@ -1,3 +1,4 @@
+from accounts.serializers import SIGNUP_TERMS_VERSION
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from threading import Barrier
@@ -72,7 +73,7 @@ def test_visibility_expired_ready_window_and_old_chat(owner, monkeypatch):
     student.post_ok(url, {'text': 'Добрый вечер!'}, 201)
     owner.post_ok(url, {'text': 'Здравствуйте!'}, 201)
     newcomer = Api()
-    newcomer.post_ok('/auth/signup', {'role': 'student', 'name': 'Пётр', 'email': 'new.pupil@example.com', 'password': 'Strong-local-test-42!'}, 201)
+    newcomer.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'student', 'name': 'Пётр', 'email': 'new.pupil@example.com', 'password': 'Strong-local-test-42!'}, 201)
     newcomer.call('post', '/conversations', {'tutorId': TUTOR}, 404)
 
 

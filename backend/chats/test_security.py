@@ -1,3 +1,4 @@
+from accounts.serializers import SIGNUP_TERMS_VERSION
 import io
 
 import pytest
@@ -56,7 +57,7 @@ def test_photo_requires_conversation_access_and_stays_out_of_public_storage(worl
     path = f'/conversations/c-1/messages/{message.pk}/image'
     assert Api().call('get', path).status_code == 401
     stranger = Api()
-    stranger.post_ok('/auth/signup', {'role': 'student', 'name': 'Другой', 'email': 'stranger-photo@example.com', 'password': 'strong-password-2026'}, 201)
+    stranger.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'student', 'name': 'Другой', 'email': 'stranger-photo@example.com', 'password': 'strong-password-2026'}, 201)
     assert stranger.call('get', path).status_code == 404
     picture = world.call('get', path)
     assert picture.status_code == 200 and picture['Content-Type'] == 'image/png'

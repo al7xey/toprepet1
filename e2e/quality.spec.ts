@@ -68,7 +68,7 @@ test.describe('качество: доступность и вёрстка', () =
     await expect(price).not.toHaveCSS('background-color', orange);
     await expect(price).toHaveCSS('border-radius', '22px');
     await expect(price).toHaveCSS('color', 'rgb(32, 40, 56)');
-    await expect(price).toHaveText(/^от\s+\d[\d\s]*₽$/);
+    await expect(price).toHaveText(/^\d[\d\s]*₽\s*\/\s*час$/);
     await expect(price).toHaveCSS('font-weight', '700');
     await expect(page.locator('a.tutor-card .trh-card-reviews .rt').first()).toHaveCSS('font-weight', '700');
     const filter = page.getByRole('button', { name: 'Фильтры', exact: true });
@@ -191,7 +191,7 @@ test.describe('телефон: шапка, кнопки, анкета', () => {
     const before = await burger.boundingBox();
     expect(before?.width).toBe(before?.height);
     const signIn = await page.locator('.trh-actions .btn').boundingBox();
-    expect(before!.x - signIn!.x - signIn!.width).toBeCloseTo(6, 0);
+    expect(before!.x - signIn!.x - signIn!.width).toBeCloseTo(8, 0);
     const create = page.locator('.trh-hero').getByRole('link', { name: 'Создать заявку' });
     const learn = page.locator('.trh-hero').getByRole('link', { name: 'Разобраться с заданием' });
     const find = page.locator('.trh-hero').getByRole('link', { name: 'Найти репетитора', exact: true });

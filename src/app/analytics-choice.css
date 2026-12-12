@@ -1,0 +1,31 @@
+.analytics-choice {
+  box-sizing: border-box;
+  position: fixed;
+  inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 20;
+  max-width: 420px;
+  margin-inline-start: auto;
+  padding: 12px 16px;
+  border: 1px solid #d5d9de;
+  border-radius: 16px;
+  background: #fff;
+  color: #202735;
+  box-shadow: 0 4px 20px #20273524;
+  font: inherit;
+  font-size: 14px;
+}
+.analytics-choice p { margin: 0 0 8px; }
+.analytics-choice a { color: inherit; text-decoration: underline; }
+.analytics-choice div { display: flex; flex-wrap: wrap; gap: 8px; }
+.analytics-choice button {
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid #aeb8c6;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}

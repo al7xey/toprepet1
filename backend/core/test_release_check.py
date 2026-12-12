@@ -6,7 +6,9 @@ from django.core.management.base import CommandError
 from django.db import OperationalError, connection
 from django.test.utils import CaptureQueriesContext
 
+from accounts.models import User
 from assistant import llm
+from learning.editorial import record
 from learning.models import StudyTopic, TutorMaterial
 from tutors.models import Tutor
 
@@ -22,6 +24,7 @@ def configured_release(settings, monkeypatch):
     settings.ASSISTANT_PHOTO_MAX_AGE_SECONDS = 900
     settings.ASSISTANT_PHOTO_HOURLY_LIMIT = 3
     settings.ASSISTANT_PHOTO_DAILY_BUDGET = 100
+    settings.ASSISTANT_DAILY_PROVIDER_CALLS = 100
     settings.PAYMENT_PROVIDER = 'disabled'
 
     def forbidden(*args, **kwargs):
@@ -46,11 +49,18 @@ def topic(tutor, slug, **state):
     )
 
 
+def reachable_profile(name, email, subject):
+    user = User.objects.create_user(name=name, email=email, role='tutor')
+    return Tutor.objects.create(status='published', name=name, subjects=[subject], user=user)
+
+
 @pytest.fixture
 def covered_catalog(postgres, db):
-    tutor = Tutor.objects.create(status='published', name='Не выводить имя', subjects=['Математика'])
-    topic(tutor, 'percent')
-    topic(tutor, 'fractions')
+    tutor = reachable_profile('Не выводить имя', 'author.release@example.com', 'Математика')
+    reviewer = User.objects.create_user(name='Не выводить проверяющего', role='admin', email_verified=True,
+                                        email='editor.release@example.com')
+    for slug in ('percent', 'fractions'):
+        record(topic(tutor, slug), (reviewer, reviewer.name, 'Проверили материал'))
     return tutor
 
 
@@ -79,6 +89,7 @@ def test_accepts_real_db_and_content_without_payment_or_writes(covered_catalog):
     ('ASSISTANT_PHOTO_MAX_AGE_SECONDS', 0, 'ASSISTANT_PHOTO_MAX_AGE_SECONDS'),
     ('ASSISTANT_PHOTO_HOURLY_LIMIT', -1, 'ASSISTANT_PHOTO_HOURLY_LIMIT'),
     ('ASSISTANT_PHOTO_DAILY_BUDGET', 0, 'ASSISTANT_PHOTO_DAILY_BUDGET'),
+    ('ASSISTANT_DAILY_PROVIDER_CALLS', 0, 'ASSISTANT_DAILY_PROVIDER_CALLS'),
 ])
 def test_bad_configuration_does_not_read_db(settings, monkeypatch, setting, value, error):
     setattr(settings, setting, value)
@@ -122,7 +133,7 @@ def test_database_errors_do_not_print_connection_details(postgres, db, monkeypat
 
 
 def test_coverage_rules_require_two_topics_for_every_visible_subject(covered_catalog):
-    Tutor.objects.create(status='published', name='Другой предмет', subjects=['История'])
+    reachable_profile('Другой предмет', 'history.release@example.com', 'История')
     buf = StringIO()
     with pytest.raises(CommandError, match='Не хватает покрытия'):
         call_command('check_release', stdout=buf)
@@ -162,3 +173,35 @@ def test_flags_published_demo_marker_and_legacy_demo_attribution(covered_catalog
     topic(demo, 'demo-legacy')  # The public study URL can survive hiding its author.
     with pytest.raises(CommandError, match='связанные с демо-анкетами'):
         call_command('check_release')
+
+
+
+def test_rejects_raw_published_without_active_tutor_account(covered_catalog):
+    missing = Tutor.objects.create(status='published', name='Не выводить недоступного', subjects=['Математика'])
+    with pytest.raises(CommandError, match='без активного аккаунта') as error:
+        call_command('check_release')
+    assert missing.name not in str(error.value)
+
+
+@pytest.mark.parametrize('defect', ['legacy', 'unconfirmed', 'anonymous', 'unexplained', 'changed', 'old_revision'])
+def test_release_requires_evidence_for_current_content_only(covered_catalog, defect):
+    from learning.topics import published_topics
+
+    article = StudyTopic.objects.get(slug='percent')
+    revision = article.revisions.get()
+    if defect == 'legacy':
+        revision.delete()
+    elif defect == 'unconfirmed':
+        User.objects.filter(pk=revision.reviewer_id).update(email_verified=False)
+    elif defect == 'anonymous':
+        article.revisions.update(reviewer=None)
+    elif defect == 'unexplained':
+        article.revisions.update(reason=' ')
+    elif defect == 'changed':
+        TutorMaterial.objects.filter(pk=article.material_id).update(body='Исправленный без проверки текст.')
+    else:
+        article.revisions.create(reviewer=revision.reviewer, reviewer_label=revision.reviewer_label,
+                                 reason='Новый вариант', snapshot={**revision.snapshot, 'title': 'Другая редакция'})
+    with pytest.raises(CommandError, match='некорректный разбор'):
+        call_command('check_release')
+    assert published_topics().filter(pk=article.pk).exists()  # A release check must not unpublish.

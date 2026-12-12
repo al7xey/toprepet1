@@ -1,4 +1,5 @@
 import { contactEntry, rememberEntry } from '../lib/contact-entry';
+import { clearEntryVisits, entryVisit } from '../lib/entry-visit';
 import { optimizeImage } from '../lib/images';
 import { ApiError, type Api } from './contract';
 
@@ -30,11 +31,15 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
 
   return {
     mode: 'http',
+    async recordHomepageVisit(source) {
+      const visitToken = entryVisit(source, true);
+      if (visitToken) await post('/contact-entry', { source, visitToken }).catch(() => undefined);
+    },
     me: async () => { try { return await get('/auth/me'); } catch (error) { if (error instanceof ApiError && error.status === 401) return null; throw error; } },
     login: (email, password) => post('/auth/login', { email, password }),
     loginWithYandex: () => post('/auth/yandex'),
     signup: (input) => post('/auth/signup', input),
-    logout: async () => { await post('/auth/logout'); rememberEntry(); },
+    logout: async () => { await post('/auth/logout'); rememberEntry(); clearEntryVisits(); },
     requestPasswordReset: (email) => post('/auth/password-reset', { email }),
     confirmPasswordReset: (token, password) => post('/auth/password-reset/confirm', { token, password }),
     resendVerification: () => post('/auth/verify/resend'),
@@ -43,6 +48,8 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     updateMe: (input) => request('PATCH', '/me', input),
     uploadMyPhoto: async (file) => { const form = new FormData(); form.set('file', await optimizeImage(file)); return post('/me/photo', form); },
     changePassword: async (input) => { await post('/me/password', input); },
+    exportBasicAccount: (password) => post('/me/data/export', { password }),
+    requestAccountDeletion: (password) => post('/me/data/delete-request', { password }),
 
     listTutors: ({ subjects, ...filter }) => {
       const search = new URLSearchParams(q(filter));
@@ -57,8 +64,8 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     listLessons: (scope) => get(`/me/lessons${q({ scope })}`),
     getLesson: (id) => get(`/lessons/${id}`),
     cancelLesson: (id, reason) => post(`/lessons/${id}/cancel`, { reason }),
-    proposeMove: (id, start) => post(`/lessons/${id}/move`, { start }),
-    answerMove: (id, accept) => post(`/lessons/${id}/move/answer`, { accept }),
+    proposeMove: (id, start, allowOverlap) => post(`/lessons/${id}/move`, { start, allowOverlap }),
+    answerMove: (id, accept, allowOverlap) => post(`/lessons/${id}/move/answer`, { accept, allowOverlap }),
     confirmLesson: (id) => post(`/lessons/${id}/confirm`),
     declineLesson: (id, reason) => post(`/lessons/${id}/decline`, { reason }),
     markLessonResult: (id, result) => post(`/lessons/${id}/result`, { result }),
@@ -67,6 +74,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     replyDispute: (id, text) => post(`/disputes/${id}/reply`, { text }),
 
     createReview: (lessonId, rating, text) => post(`/lessons/${lessonId}/review`, { rating, text }),
+    resubmitReview: (lessonId, rating, text) => request('PATCH', `/lessons/${lessonId}/review`, { rating, text }),
     getReview: (id) => get(`/reviews/${id}`),
     listMyReviews: () => get('/me/reviews'),
     replyReview: (id, text) => post(`/reviews/${id}/reply`, { text }),
@@ -86,13 +94,18 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     getConversation: (id) => get(`/conversations/${id}`),
     markConversationRead: (id, throughMessageId) => post('/conversations/' + encodeURIComponent(id) + '/read', { throughMessageId }),
     listMessages: (id, page) => get('/conversations/' + encodeURIComponent(id) + '/messages' + q(page ?? {})),
-    sendMessage: (id, text) => post(`/conversations/${id}/messages`, { text, entrySource: contactEntry() }),
+    sendMessage: (id, text) => {
+      const entrySource = contactEntry();
+      return post(`/conversations/${id}/messages`, { text, entrySource, entryVisit: entryVisit(entrySource) });
+    },
     sendPhoto: async (id, file, caption) => {
       const form = new FormData();
       form.set('file', await optimizeImage(file));
       if (caption) form.set('text', caption);
       const source = contactEntry();
       if (source) form.set('entrySource', source);
+      const visit = entryVisit(source);
+      if (visit) form.set('entryVisit', visit);
       return post(`/conversations/${id}/messages`, form);
     },
     deleteMessage: (id, messageId) => request('DELETE', `/conversations/${id}/messages/${messageId}`),
@@ -112,6 +125,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     markNotificationRead: (id) => post(`/me/notifications/${id}/read`),
 
     getMyProfile: () => get('/tutor/profile'),
+    setTutorPaused: (paused) => request('PUT', '/tutor/profile/visibility', { paused }),
     saveMyProfile: (patch) => request('PATCH', '/tutor/profile', patch),
     submitMyProfile: () => post('/tutor/profile/submit'),
     getWeek: () => get('/tutor/schedule'),
@@ -122,6 +136,11 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     uploadPhoto: async (file) => { const form = new FormData(); form.set('file', await optimizeImage(file)); return post('/tutor/photo', form); },
     removeDocument: (id) => request('DELETE', `/tutor/documents/${encodeURIComponent(id)}`),
     listDocuments: () => get('/tutor/documents'),
+    replaceDocument: (id, file) => {
+      const form = new FormData();
+      form.set('file', file);
+      return post(`/tutor/documents/${id}/replace`, form);
+    },
     uploadDocument: (title, file) => { const form = new FormData(); form.set('title', title); form.set('file', file); return post('/tutor/documents', form); },
     listMyStudents: () => get('/tutor/students'),
     listMyTutors: () => get('/me/tutors'),
@@ -144,7 +163,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     listReadyTutors: () => get('/ready-tutors'),
     listMyMaterials: () => get('/tutor/materials'),
     addMaterial: (input) => post('/tutor/materials', input),
-    removeMaterial: (id) => request('DELETE', `/tutor/materials/${encodeURIComponent(id)}`),
+    removeMaterial: (id, withdraw) => request('DELETE', `/tutor/materials/${encodeURIComponent(id)}${withdraw ? '?withdraw=1' : ''}`),
     listTutorMaterials: (tutorId) => get(`/tutors/${encodeURIComponent(tutorId)}/materials`),
 
     assistantStatus: () => get('/assistant/status'),
@@ -175,10 +194,12 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     adminDisputes: () => get('/admin/disputes'),
     adminResolveDispute: (id, outcome) => post(`/admin/disputes/${id}/resolve`, { outcome }),
     adminReviewQueue: () => get('/admin/reviews'),
-    adminModerateReview: (id, approve) => post(`/admin/reviews/${id}`, { approve }),
-    adminModerateDocument: (id, approve) => post('/admin/documents/' + encodeURIComponent(id), { approve }),
+    adminModerateReview: (id, approve, note, expectedRevision) => post(`/admin/reviews/${id}`, { approve, note, expectedRevision }),
+    adminModerateDocument: (id, approve, reason, comment) => post('/admin/documents/' + encodeURIComponent(id), { approve, reason, comment }),
     adminDocuments: (cursor) => get('/admin/documents' + (cursor ? '?cursor=' + encodeURIComponent(cursor) : '')),
+    adminChatReports: (filter) => get(`/admin/chat-reports${q(filter)}`),
+    adminChatReportDecision: (id, action, outcome) => post(`/admin/chat-reports/${id}`, { action, outcome }),
     adminProfileQueue: () => get('/admin/profiles'),
-    adminModerateProfile: (tutorId, approve, note) => post(`/admin/profiles/${tutorId}`, { approve, note }),
+    adminModerateProfile: (tutorId, approve, note, expectedSubmittedAt) => post(`/admin/profiles/${tutorId}`, { approve, note, expectedSubmittedAt }),
   };
 }

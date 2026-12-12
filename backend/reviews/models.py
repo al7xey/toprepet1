@@ -12,6 +12,8 @@ class Review(models.Model):
     rating = models.PositiveSmallIntegerField()
     text = models.TextField()
     status = models.CharField(max_length=10, default='pending')
+    rejection_note = models.CharField(max_length=500, blank=True)
+    revision = models.PositiveIntegerField(default=1)
     reply = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

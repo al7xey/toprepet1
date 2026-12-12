@@ -46,7 +46,7 @@ test.describe('репетитор и администратор', () => {
     await login(page, 'admin');
     await page.goto('/admin/profiles');
     const entry = page.getByRole('button', { name: 'Открыть анкету: Ирина Тестова' });
-    await expect(entry).toContainText('В каталоге');
+    await expect(entry).toContainText('Видна, ждёт проверки');
     await entry.click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Оставить в каталоге' })).toBeVisible();

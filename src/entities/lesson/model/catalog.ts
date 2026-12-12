@@ -1,3 +1,5 @@
+import catalogSubjects from '../../../../backend/tutors/catalog_subjects.json';
+
 export const goals = [
   { id: 'subject', label: 'По предметам' },
   { id: 'homework', label: 'Домашние задания' },
@@ -5,27 +7,7 @@ export const goals = [
   { id: 'foundation', label: 'Начало учёбы' },
 ] as const;
 export type Goal = (typeof goals)[number]['id'];
-export const subjects = [
-  'Математика',
-  'Русский язык',
-  'Английский язык',
-  'Информатика',
-  'Физика',
-  'Химия',
-  'Биология',
-  'История',
-  'Обществознание',
-  'География',
-  'Литература',
-  'Немецкий язык',
-  'Французский язык',
-  'Испанский язык',
-  'Китайский язык',
-  'Программирование',
-  'Начальные классы',
-  'Подготовка к школе',
-  'Другой предмет',
-] as const;
+export const subjects = Object.keys(catalogSubjects);
 export const foundationSubjects = [
   'Подготовка к школе',
   'Начальные классы',

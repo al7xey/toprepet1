@@ -42,6 +42,31 @@ def test_explicit_request_skips_remaining_questions(world):
     assert reply['messages'][1]['tutors'][0]['tutor']['id'] == 'mikhail-orlov'
 
 
+@pytest.mark.parametrize(('text', 'amount'), [
+    ('до 2 тыс.', 2000), ('бюджет: до 2,5 тысячи', 2500), ('максимум 2\u202f000 ₽', 2000),
+    ('не больше 2.000 руб.', 2000), ('1600 ₽', 1600), ('до 2к', 2000),
+    ('учится в 9 классе', None), ('до 11 класса', None), ('бюджет ' + '9' * 310, None),
+])
+def test_budget_amounts(text, amount):
+    from assistant.rules import extract
+
+    assert extract(text).get('budgetMax') == amount
+
+
+def test_budget_excludes_more_expensive_tutors(world):
+    from tutors.models import Tutor
+
+    Tutor.objects.filter(pk='anna-sokolova').update(price=2500)
+    olga = world['olga']
+    thread = olga.post_ok('/assistant/threads', status=201)['thread']
+    response = say(olga, thread['id'], 'Подбери репетитора по математике, до 2 тыс.')['messages'][1]
+    assert response['draft']['budgetMax'] == 2000
+    assert all(match['tutor']['studentPrice'] <= 2000 for match in response['tutors'])
+    assert 'anna-sokolova' not in [match['tutor']['id'] for match in response['tutors']]
+    increased = say(olga, thread['id'], 'Покажи репетиторов по математике до 3 тыс.')['messages'][1]
+    assert any(match['tutor']['id'] == 'anna-sokolova' for match in increased['tutors'])
+
+
 def test_threads_are_private_and_students_only(world):
     olga, other, tutor = world['olga'], world['other'], world['tutor']
     thread = olga.post_ok('/assistant/threads', status=201)['thread']
@@ -76,8 +101,18 @@ def test_lesson_plan_is_for_tutors_and_labelled_as_template_without_model(world)
     assert plan['source'] == 'template' and 'Past Simple' in plan['text']
 
 
-def test_status_reports_missing_model(world):
-    assert world['olga'].get_ok('/assistant/status')['ai'] is False
+def test_status_reports_missing_model(world, settings):
+    settings.ASSISTANT_PHOTO_PROVIDER = 'disabled'
+    status = world['olga'].get_ok('/assistant/status')
+    assert status['ai'] is False and status['photo'] is False and status['matching'] is True
+
+
+def test_every_catalog_subject_is_recognized_without_substitution():
+    from assistant.rules import SUBJECTS, extract
+
+    for subject, aliases in SUBJECTS.items():
+        if aliases:
+            assert extract(f'Подбери репетитора: {subject}')['subjects'] == [subject]
 
 
 def test_plain_task_question_goes_to_tutor_mode_not_matching(world):
@@ -107,6 +142,19 @@ def test_plain_handles_real_model_output():
     text = plain(sample)
     assert 'x_1,2 = (-b ± √(D))/(2a)' in text and 'x_1 = 2, x_2 = 3' in ' '.join(text.split())
     assert not any(mark in text for mark in ('$', '\\', '#', '**', '---'))
+
+
+FORMAT_INPUT = 'Степень: $x^{n+1}$\nExcel: `=$A$2*B3`\n\n```python\nfor x in [2]:\n    print(x**3)\n```\nБез ограды: print(2**3)\n=$A$2*B3'
+FORMAT_EXPECTED = 'Степень: x^(n+1)\nExcel: =$A$2*B3\n\nfor x in [2]:\n    print(x**3)\nБез ограды: print(2**3)\n=$A$2*B3'
+
+
+def test_study_response_preserves_formula_code_and_excel(world, monkeypatch):
+    from assistant import llm
+
+    monkeypatch.setattr(llm, 'complete', lambda *args, **kwargs: FORMAT_INPUT)
+    client = world['olga']
+    thread = client.post_ok('/assistant/threads', status=201)['thread']
+    assert say(client, thread['id'], 'Объясни, как работает формула')['messages'][1]['text'] == FORMAT_EXPECTED
 
 
 def test_photo_requires_a_real_image_and_a_student(world, settings, tmp_path):

@@ -1,20 +1,25 @@
+import { passwordLengthMessage, passwordTooLong } from '../lib/password';
+import { SIGNUP_TERMS_VERSION } from '../lib/signup-terms';
 import { teachers } from '../../entities/teacher';
 import { PRICE } from '../../shared/config/site';
 import teacherPhotos from '../../shared/config/teacher-photos.json';
 import { publicAssetPath, publicAssetSrcSet } from '../../shared/lib/public-assets';
 import { optimizeImage } from '../lib/images';
+import { rejectionReason } from '../lib/document-rejection';
+import { REQUEST_DESCRIPTION_LIMIT, RESPONSE_MESSAGE_LIMIT, textLength } from '../lib/request-limits';
 import * as helper from '../lib/assistant-rules';
+import { studentLessonOverlap } from '../lib/lesson-overlap';
 import { ApiError, type Api } from './contract';
-import { STUDY_TOPIC_LIMIT, studyTopicKey, studyTopicsForSubjects } from './study';
+import { STUDY_TOPIC_LIMIT, studyApi, studyTopicKey, studyTopicsForSubjects } from './study';
 import type {
-  AdminProfile, AdminMetrics, AssistantMessage, AssistantThread, Card, HistoryShare, LessonRecord, ReadyTutor, SharedStudentHistory, TutorMaterial, LearningSummary, Conversation, Dispute, Id, Lesson, Message, Notification, PaymentRecord, PayoutSettings, Review,
+  AdminProfile, AdminMetrics, ChatReport, AssistantMessage, AssistantThread, Card, HistoryShare, LessonRecord, ReadyTutor, SharedStudentHistory, TutorMaterial, LearningSummary, Conversation, Dispute, Id, Lesson, Message, Notification, PaymentRecord, PayoutSettings, Review,
   ScheduleException, StudyRequest, RequestResponse, Tutor, TutorDocument, TutorProfileDraft, User, WeekSchedule,
 } from './types';
 import { LESSON_MINUTES } from './types';
 
 /**
  * Моковый бэкенд в браузере. Повторяет правила продукта, чтобы экраны вели себя как с настоящим сервером:
- * заморозка денег при записи, подтверждение репетитором, бесплатная отмена за 4 часа, одно знакомство на пару.
+ * подтверждение репетитором, прямая оплата и одно бесплатное знакомство на пару.
  * Состояние хранится в localStorage, сбросить: localStorage.removeItem('toprepet-mock').
  */
 
@@ -83,8 +88,15 @@ function seedTutors(variedPrices = true): Tutor[] {
   }));
 }
 
+type StoredChatReport = Omit<ChatReport, 'assignedToMe'> & { reporterId: Id; assigneeId: Id | null };
+
 interface State {
+  chatReports?: StoredChatReport[];
+  profileReview?: Record<Id, { submittedAt: string; reviewedAt?: string }>;
+  contactedChats?: Id[];
   demoPricesSeeded?: boolean;
+  deletionRequests?: Record<Id, string>;
+  onboardingAnswers?: Record<Id, { forWhom: string; subjects: string[]; goal: string }>;
   directPaymentsSeeded?: boolean;
   demoReviewsSeeded?: boolean;
   sessionUserId: Id | null;
@@ -103,6 +115,7 @@ interface State {
   /** Данные кабинета репетитора хранятся по id анкеты. */
   weeks: Record<Id, WeekSchedule>;
   exceptions: Record<Id, ScheduleException[]>;
+  lessonRequests?: Record<Id, Id>;
   documents: Record<Id, TutorDocument[]>;
   profiles: Record<Id, TutorProfileDraft>;
   payouts: Record<Id, PayoutSettings>;
@@ -139,7 +152,7 @@ function seed(): State {
     meetingUrl: null, moveProposal: null, reviewId: null, disputeId: null, seriesId: null, ...extra,
   });
   const lessons: Lesson[] = [
-    lesson('l-1', anastasia, at(1, 19), 'confirmed', { meetingUrl: 'https://telemost.yandex.ru/' }),
+    lesson('l-1', anastasia, at(1, 19), 'confirmed'),
     lesson('l-2', anastasia, at(3, 19), 'pending'),
     lesson('l-3', tutors[1], at(5, 17), 'confirmed', { kind: 'intro', price: 0, tutorPrice: 0, payment: 'none', durationMin: tutors[1].introMinutes, subject: tutors[1].subjects[0] }),
     lesson('l-4', anastasia, at(-2, 19), 'completed'),
@@ -157,7 +170,7 @@ function seed(): State {
     msg('m-2', 'c-1', student.id, 'Здравствуйте! Хотим подтянуть грамматику перед контрольной.', 25 * HOUR),
     msg('m-3', 'c-1', tutor.id, 'Здравствуйте! Хорошо, начнём с повторения времён. Пришлите, пожалуйста, тему контрольной.', 24 * HOUR),
     msg('m-4', 'c-1', null, 'Урок подтверждён', 23 * HOUR, 'event'),
-    msg('m-5', 'c-1', tutor.id, 'Отлично, тогда до четверга!', 2 * HOUR),
+    { ...msg('m-5', 'c-1', tutor.id, 'Отлично, тогда до четверга!', 2 * HOUR), read: false },
     msg('m-6', 'c-2', null, 'Новая запись: бесплатное знакомство, Ольга', 30 * HOUR, 'event'),
     msg('m-7', 'c-2', tutors[1].id, 'Здравствуйте! Знакомство подтверждено.', DAY),
   ];
@@ -249,11 +262,6 @@ function load(): State {
         state = JSON.parse(relocate(JSON.stringify(state))) as State;
         // состояние из старых версий: у анкет нет отметки о проверке документов
         state.tutors = state.tutors.map((t) => ({ ...t, documentsVerified: t.documentsVerified ?? false }));
-        for (const tutor of state.tutors) {
-          if (tutor.status !== 'review') continue;
-          tutor.status = 'published';
-          if (state.profiles[tutor.id]) state.profiles[tutor.id].status = 'published';
-        }
         if (!state.tutors.some((tutor) => tutor.id === 'grigory-demo')) {
           const grigory = seedTutors().find((tutor) => tutor.id === 'grigory-demo');
           if (grigory) {
@@ -296,7 +304,7 @@ function save() {
 
 const delay = <T>(value: T, ms = 220): Promise<T> => new Promise((resolve) => setTimeout(() => resolve(structuredClone(value)), ms));
 const nextId = (prefix: string) => { const s = load(); s.seq += 1; return `${prefix}-${s.seq}`; };
-const fail = (message: string, status = 400): never => { throw new ApiError(message, status); };
+const fail = (message: string, status = 400, code?: string): never => { throw new ApiError(message, status, code); };
 const adminUserId = () => load().users.find((u) => u.role === 'admin')?.id;
 
 function me(): User & { password: string } {
@@ -317,7 +325,7 @@ type StoredAssistantMessage = NonNullable<State['assistant']>['messages'][number
 const assistantMessageView = (m: StoredAssistantMessage): AssistantMessage => {
   const published = load().tutors;
   const { threadId: _threadId, matches, ...rest } = m;
-  return { ...rest, tutors: matches.flatMap((x) => { const tutor = published.find((t) => t.id === x.tutorId && t.status === 'published'); return tutor ? [{ tutor: tutor as Tutor, reasons: x.reasons }] : []; }) };
+  return { ...rest, tutors: matches.flatMap((x) => { const tutor = published.find((t) => t.id === x.tutorId && visibleInDemo(t)); return tutor && (m.draft?.budgetMax == null || tutor.studentPrice <= m.draft.budgetMax) ? [{ tutor: tutor as Tutor, reasons: x.reasons }] : []; }) };
 };
 const messagesOf = (threadId: Id) => assistantOf().messages.filter((m) => m.threadId === threadId).map(assistantMessageView);
 const learningOf = () => { const s = load(); s.learning ??= { records: [], shares: [], ready: {}, materials: {} }; return s.learning; };
@@ -331,13 +339,23 @@ const recordOf = (lessonId: Id) => learningOf().records.find((r) => r.lessonId =
 const myRecords = () => { const u = me(); return learningOf().records.filter((r) => r.studentId === u.id && r.covered).sort((a, b) => b.lessonStart.localeCompare(a.lessonStart)); };
 const readyUntil = (tutorId: Id) => { const until = learningOf().ready[tutorId]; return until && new Date(until).getTime() > Date.now() ? until : null; };
 const shareView = (s: HistoryShare & { studentId?: Id; revoked?: boolean }): HistoryShare => ({ id: s.id, tutorId: s.tutorId, tutorName: s.tutorName, tutorPhoto: s.tutorPhoto, recordIds: s.recordIds, createdAt: s.createdAt });
-const findLesson = (id: Id) => { const l = load().lessons.find((x) => x.id === id); if (!l) fail('Урок не найден', 404); return l as Lesson; };
+function expireDemoLessons(s: State) {
+  let changed = false;
+  for (const lesson of s.lessons) {
+    if (lesson.status !== 'pending' || !lesson.confirmBy || Date.parse(lesson.confirmBy) > Date.now()) continue;
+    lesson.status = 'expired';
+    lesson.moveProposal = null;
+    changed = true;
+  }
+  if (changed) save();
+}
+const findLesson = (id: Id) => { const s = load(); expireDemoLessons(s); const l = s.lessons.find((x) => x.id === id); if (!l) fail('Урок не найден', 404); return l as Lesson; };
 /** Урок глазами текущего пользователя: ученик не видит цену репетитора, репетитор — цену ученика (как у сервера). */
 const viewOf = (l: Lesson): Lesson => {
   const s = load(); const u = s.users.find((x) => x.id === s.sessionUserId);
-  if (u?.role === 'student') return { ...l, tutorPrice: l.price };
-  if (u?.role === 'tutor') return { ...l, price: l.tutorPrice };
-  return l;
+  if (u?.role === 'student') return { ...l, tutorPrice: l.price, meetingUrl: null };
+  if (u?.role === 'tutor') return { ...l, price: l.tutorPrice, meetingUrl: null };
+  return { ...l, meetingUrl: null };
 };
 const canSee = (l: Lesson) => { const u = me(); if (u.role === 'admin') return; if (l.studentId !== u.id && l.tutorId !== u.tutorId) fail('Нет доступа', 403); };
 const notify = (userId: Id, n: Omit<Notification, 'id' | 'at' | 'read'>) => { load().notifications.unshift({ ...n, id: nextId('n'), at: iso(Date.now()), read: false, userId }); };
@@ -351,34 +369,48 @@ const systemMessage = (tutorId: Id, studentId: Id, text: string) => {
   s.messages.push({ id: nextId('m'), conversationId: c.id, authorId: null, kind: 'event', text, at: iso(Date.now()) });
   c.lastMessage = text; c.updatedAt = iso(Date.now());
 };
-/** Обычное сообщение от имени участника диалога (запись по отклику). Диалог создаётся, если его ещё нет. */
-const directMessage = (tutorId: Id, studentId: Id, authorId: Id | undefined, text: string, card?: Message['card']) => {
-  const s = load();
-  let c = s.conversations.find((x) => x.tutorId === tutorId && x.studentId === studentId);
-  if (!c) {
-    const t = s.tutors.find((x) => x.id === tutorId); if (!t) return;
-    c = { id: nextId('c'), peerName: (t as Tutor).name, peerPhoto: (t as Tutor).photo, peerRole: 'tutor', lastMessage: '', updatedAt: iso(Date.now()), unread: 0, tutorId, studentId };
-    s.conversations.unshift(c);
+function chatRecipient(c: Conversation, authorId: Id) {
+  const tutorSide = authorId !== c.studentId;
+  const id = tutorSide ? c.studentId : tutorUserId(c.tutorId!);
+  return id ? { id, link: `${tutorSide ? '/me' : '/tutor'}/chats/${c.id}` } : null;
+}
+function afterChatSend(s: State, c: Conversation, authorId: Id, name: string, text: string) {
+  const contacted = (s.contactedChats ??= []);
+  if (!contacted.includes(c.id)) contacted.push(c.id);
+  const target = chatRecipient(c, authorId);
+  if (target && s.messages.filter((m) => m.conversationId === c.id && m.authorId && m.authorId !== target.id && m.read === false).length === 1) {
+    notify(target.id, { kind: 'message', title: 'Новое сообщение', text: `${name}: ${text.slice(0, 120)}`, link: target.link });
   }
-  s.messages.push({ id: nextId('m'), conversationId: c.id, authorId: authorId ?? null, kind: 'text', text, at: iso(Date.now()), read: false, ...(card ? { card } : {}) });
-  c.lastMessage = text; c.updatedAt = iso(Date.now());
-  if (authorId && authorId !== studentId) c.unread += 1;
-};
+}
+function chatReportView({ reporterId: _reporter, assigneeId, ...entry }: StoredChatReport, adminId: Id): ChatReport {
+  return { ...entry, assignedToMe: assigneeId === adminId };
+}
 const CONTACTS_MESSAGE = 'Телефоны, ссылки и мессенджеры в сообщениях запрещены. Обсуждайте занятия в чате TopRepet.';
 /** Мягкая проверка на обмен контактами. Жёсткую проверку делает сервер. */
 const hasContacts = (text: string) => /(?:\+?\d[\s().-]*){10,}/.test(text) || /https?:\/\/|\bt\.me\/|\bwa\.me\/|(?:^|\s)@[a-z0-9_]{3,}|\b[\w.+-]+@[\w-]+\.[a-z]{2,}\b/i.test(text);
+const checkReview = (rating: number, text: string) => {
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) fail('Поставьте оценку от 1 до 5');
+  const content = need(text, 2000, true);
+  if (hasContacts(content)) fail(CONTACTS_MESSAGE);
+  return content;
+};
 const withExpiry = (r: StudyRequest): StudyRequest => (r.status === 'open' && new Date(r.expiresAt).getTime() <= Date.now() ? { ...r, status: 'expired' } : r);
 /** Диалог глазами текущего пользователя: репетитор видит имя ученика, ученик — репетитора. */
 const peerView = (c: Conversation): Conversation => {
   const u = me();
-  return u.role === 'tutor' ? { ...c, peerName: load().users.find((x) => x.id === c.studentId)?.name ?? 'Ученик', peerPhoto: null, peerRole: 'student' } : c;
+  const s = load();
+  const unread = s.messages.filter((m) => m.conversationId === c.id && m.authorId && m.authorId !== u.id && m.read === false).length;
+  return u.role === 'tutor' ? { ...c, unread, peerName: s.users.find((x) => x.id === c.studentId)?.name ?? 'Ученик', peerPhoto: null, peerRole: 'student' } : { ...c, unread };
 };
+function visibleInDemo(tutor: Tutor) {
+  return tutor.status === 'published' && !load().profiles[tutor.id]?.ownerPaused;
+}
 function openStudentConversation(tutorId: Id): Conversation {
   const u = me(); const s = load();
   if (u.role !== 'student') throw new ApiError('Нужен аккаунт ученика', 403);
   const existing = s.conversations.find((x) => x.tutorId === tutorId && x.studentId === u.id);
   if (existing) return existing;
-  const tutor = s.tutors.find((x) => x.id === tutorId && x.status === 'published');
+  const tutor = s.tutors.find((x) => x.id === tutorId && visibleInDemo(x));
   if (!tutor) throw new ApiError('Анкета не найдена', 404);
   const chat: Conversation = { id: nextId('c'), peerName: tutor.name, peerPhoto: tutor.photo, peerRole: 'tutor', lastMessage: '', updatedAt: iso(Date.now()), unread: 0, tutorId, studentId: u.id };
   s.conversations.unshift(chat);
@@ -404,11 +436,16 @@ function slotsFor(tutor: Tutor, fromMs: number, days: number, durationMin = 60) 
     const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
     const exception = (s.exceptions[tutor.id] ?? []).find((x) => x.date === key);
     if (exception?.kind === 'off') continue;
-    const intervals = [...(rule?.intervals ?? []), ...(exception?.kind === 'extra' ? exception.intervals : [])];
-    for (const interval of intervals) {
-      const [fh, fm] = interval.from.split(':').map(Number);
-      const [th, tm] = interval.to.split(':').map(Number);
-      for (let minute = fh * 60 + fm; minute + durationMin <= th * 60 + tm; minute += 60) {
+    const spans = exception?.kind === 'replace' ? exception.intervals : [...(rule?.intervals ?? []), ...(exception?.kind === 'extra' ? exception.intervals : [])];
+    const toMinutes = (v: string) => { const [h, m] = v.split(':').map(Number); return h * 60 + m; };
+    const merged: [number, number][] = [];
+    for (const [lo, hi] of spans.map(({ from, to }) => [toMinutes(from), toMinutes(to)]).sort((a, b) => a[0] - b[0])) {
+      const prev = merged.at(-1);
+      if (prev && lo <= prev[1]) prev[1] = Math.max(prev[1], hi);
+      else merged.push([lo, hi]);
+    }
+    for (const [lo, hi] of merged) {
+      for (let minute = lo; minute + durationMin <= hi; minute += 60) {
         const h = Math.floor(minute / 60);
         const t = new Date(day); t.setHours(h, minute % 60, 0, 0);
         const ms = t.getTime();
@@ -424,18 +461,14 @@ function slotsFor(tutor: Tutor, fromMs: number, days: number, durationMin = 60) 
   return [...unique.values()];
 }
 
-function chargeOrRefund(l: Lesson, kind: PaymentRecord['kind']) {
-  if (l.price === 0 || l.payment === 'none') return;
-  const s = load();
-  const card = s.cards.find((c) => c.userId === l.studentId && c.primary);
-  s.payments.unshift({ id: nextId('p'), userId: l.studentId, lessonId: l.id, title: `${l.kind === 'intro' ? 'Знакомство' : 'Урок'} с ${l.tutorName}`, amount: l.price, kind, at: iso(Date.now()), cardLast4: card?.last4 ?? '••••' });
-}
 
 export function createMockApi(): Api {
   return {
     mode: 'mock',
+    async recordHomepageVisit() { /* No network or visit tracking in demo. */ },
     async me() { const s = load(); const u = s.users.find((x) => x.id === s.sessionUserId); return delay(u ? publicUser(u) : null, 60); },
     async login(email, password) {
+      if (passwordTooLong(password)) fail(passwordLengthMessage);
       const s = load();
       const u = s.users.find((x) => x.email === email.trim().toLowerCase());
       if (!u || (u.password !== password && password !== 'demo')) fail('Неверная почта или пароль');
@@ -443,7 +476,9 @@ export function createMockApi(): Api {
       return delay(publicUser(u as User));
     },
     async loginWithYandex() { const s = load(); s.sessionUserId = 'u-student'; save(); return delay(publicUser(me())); },
-    async signup({ role, name, email, password }) {
+    async signup({ role, name, email, password, termsVersion }) {
+      if (!password || passwordTooLong(password)) fail(password ? passwordLengthMessage : 'Введите пароль');
+      if (termsVersion !== SIGNUP_TERMS_VERSION) fail('Подтвердите актуальные правила регистрации');
       const s = load();
       if (s.users.some((u) => u.email === email.trim().toLowerCase())) fail('Аккаунт с этой почтой уже есть. Войдите или восстановите пароль.');
       const user = { id: nextId('u'), role, name: name.trim(), email: email.trim().toLowerCase(), emailVerified: true, timezone: 'Europe/Moscow', onboarded: false, password } as User & { password: string };
@@ -467,7 +502,7 @@ export function createMockApi(): Api {
       // в моке подходит любой непустой токен после запроса письма; на сервере токен одноразовый, живёт два часа
       const s = load(); const user = s.users.find((u) => u.email === s.resetFor);
       if (!token.trim() || !user) fail('Ссылка устарела. Запросите письмо ещё раз.');
-      if (!password) fail('Введите пароль');
+      if (!password || passwordTooLong(password)) fail(password ? passwordLengthMessage : 'Введите пароль');
       (user as User & { password: string }).password = password; s.resetFor = null; save(); return delay(undefined, 300);
     },
     async resendVerification() { me(); return delay(undefined); },
@@ -475,7 +510,7 @@ export function createMockApi(): Api {
       if (token !== '123456') fail('Код неверный или истёк. Запросите новый.');
       const u = me(); u.emailVerified = true; save(); return delay(publicUser(u));
     },
-    async completeOnboarding() { const u = me(); u.onboarded = true; save(); return delay(publicUser(u)); },
+    async completeOnboarding(input) { const u = me(); (load().onboardingAnswers ??= {})[u.id] = input; u.onboarded = true; save(); return delay(publicUser(u)); },
     async updateMe(input) { const u = me(); Object.assign(u, input); save(); return delay(publicUser(u)); },
     async uploadMyPhoto(file) {
       const u = me();
@@ -488,37 +523,66 @@ export function createMockApi(): Api {
     async changePassword(input) {
       const u = me();
       if (u.password !== input.current) fail('Текущий пароль указан неверно');
+      if (passwordTooLong(input.current) || passwordTooLong(input.password)) fail(passwordLengthMessage);
       if (!input.password) fail('Введите пароль');
       u.password = input.password; save();
       return delay(undefined);
     },
 
+    async exportBasicAccount(password) {
+      const u = me();
+      if (u.password !== password) fail('Текущий пароль указан неверно');
+      const { name, email, role, timezone, emailVerified, onboarded } = u;
+      return delay({ schemaVersion: 1, account: { name, email, role, timezone, emailVerified, onboarded }, onboarding: load().onboardingAnswers?.[u.id] ?? {}, signupTerms: null });
+    },
+    async requestAccountDeletion(password) {
+      const u = me();
+      if (u.password !== password) fail('Текущий пароль указан неверно');
+      const requests = load().deletionRequests ??= {};
+      const requestId = requests[u.id] ??= nextId('DEMO-D');
+      save();
+      return delay({ requestId, status: 'pending' });
+    },
+
     async listTutors(filter) {
       const subjects = filter.subjects ?? (filter.subject ? [filter.subject] : []);
       const s = load();
-      const query = filter.query ? norm(filter.query) : '';
-      let items = s.tutors.filter((t) => t.status === 'published')
+      const query = filter.query ? norm(filter.query).trim().replace(/\s+/gu, ' ') : '';
+      const tokens = [...new Set(query.split(' ').filter(Boolean))];
+      if (tokens.length > 12) fail('Введите не больше 12 слов для поиска');
+      const topicLabels = query ? new Map((await studyApi.list()).map((topic) =>
+        [studyTopicKey(topic), norm(`${topic.subject} ${topic.title}`)])) : new Map<string, string>();
+      const searchable = (t: Tutor) => [
+        norm([t.name, t.headline, t.cardSubjects, ...t.helpTopics, t.intro].join(' ')),
+        ...(s.profiles[t.id]?.studyTopicKeys ?? []).map((key) => topicLabels.get(key) ?? ''),
+      ];
+      let items = s.tutors.filter(visibleInDemo)
         .filter((t) => !subjects.length || subjects.some((subject) => t.helpTopics.includes(subject) || t.subjects.some((x) => subject.startsWith(x))))
         .filter((t) => filter.priceMax == null || t.studentPrice <= filter.priceMax)
         .filter((t) => filter.priceMin == null || t.studentPrice >= filter.priceMin)
         .filter((t) => !filter.hasIntro || t.introMinutes > 0)
-        .filter((t) => !query || norm([t.name, t.headline, t.cardSubjects, ...t.helpTopics, t.intro].join(' ')).includes(query));
+        .filter((t) => !query || tokens.every((token) => searchable(t).some((text) => text.includes(token))));
       if (filter.sort === 'price_asc') items = [...items].sort((a, b) => a.studentPrice - b.studentPrice);
       if (filter.sort === 'price_desc') items = [...items].sort((a, b) => b.studentPrice - a.studentPrice);
+      if (query && filter.sort !== 'price_asc' && filter.sort !== 'price_desc') {
+        const rank = (t: Tutor) => searchable(t).some((v) => v.includes(query)) ? 0 : 1;
+        items = [...items].sort((a, b) => rank(a) - rank(b));
+      }
       const total = items.length;
       const start = filter.cursor ? Number(filter.cursor) : 0;
       const limit = filter.limit ?? 8;
       items = items.slice(start, start + limit);
       return delay({ items, total, nextCursor: start + limit < total ? String(start + limit) : null });
     },
-    async getTutor(id) { const t = load().tutors.find((x) => x.id === id); if (!t) fail('Анкета не найдена', 404); return delay(t as Tutor); },
-    async getTutorSlots(id, from, days, durationMin = 60) { const t = load().tutors.find((x) => x.id === id); if (!t) fail('Анкета не найдена', 404); return delay(slotsFor(t as Tutor, new Date(from).getTime(), days, durationMin)); },
+    async getTutor(id) { const t = load().tutors.find((x) => x.id === id && visibleInDemo(x)); if (!t) fail('Анкета не найдена', 404); return delay(t as Tutor); },
+    async getTutorSlots(id, from, days, durationMin = 60) { const t = load().tutors.find((x) => x.id === id && visibleInDemo(x)); if (!t) fail('Анкета не найдена', 404); return delay(slotsFor(t as Tutor, new Date(from).getTime(), days, durationMin)); },
     async getTutorReviews(id) { return delay(load().reviews.filter((r) => r.tutorId === id && r.status === 'published')); },
 
     async createBooking(input) {
       const s = load(); const u = me();
+      expireDemoLessons(s);
       if (u.role !== 'student') fail('Записываться могут только ученики');
-      const t = s.tutors.find((x) => x.id === input.tutorId); if (!t) fail('Анкета не найдена', 404);
+      const t = s.tutors.find((x) => x.id === input.tutorId && visibleInDemo(x)); if (!t) fail('Анкета не найдена', 404);
       const tutor = t as Tutor;
       const slot = slotsFor(tutor, new Date(input.start).getTime(), 1, input.kind === 'intro' ? tutor.introMinutes : input.durationMin).find((x) => x.start === input.start);
       if (!slot?.available) fail('Это время уже занято. Выберите другое.');
@@ -529,8 +593,16 @@ export function createMockApi(): Api {
       }
       const startMs = new Date(input.start).getTime();
       const response = input.requestId ? s.responses.find((r) => r.requestId === input.requestId && r.tutorId === tutor.id && (r.status === 'sent' || r.status === 'accepted')) : undefined;
-      if (input.requestId && (!response || !s.requests.some((r) => r.id === input.requestId && r.studentId === u.id && r.status === 'open'))) fail('Отклик больше недоступен', 409);
+      const request = input.requestId ? s.requests.find((r) => r.id === input.requestId && r.studentId === u.id && r.status === 'open' && Date.parse(r.expiresAt) > Date.now()) : undefined;
+      if (!tutor.subjects.includes(input.subject)) fail('Выберите предмет из анкеты репетитора');
+      if (input.requestId && (!response || !request || input.kind === 'intro')) fail('Отклик больше недоступен', 409);
+      if (request && !request.customSubject && !(request.subjects?.length ? request.subjects : [request.subject]).some((sub) => sub.startsWith(input.subject))) fail('Выберите предмет из заявки');
+      if (request && s.lessons.some((l) => s.lessonRequests?.[l.id] === request.id && l.status === 'pending')) fail('По этой заявке уже ждёт ответа другая запись. Можно написать другим репетиторам.', 409, 'booking_pending');
       const price = input.kind === 'intro' ? 0 : Math.round((response?.price ?? tutor.studentPrice) * input.durationMin / 60);
+      if (input.expectedPrice !== undefined && input.expectedPrice !== price) fail('Стоимость изменилась. Проверьте сумму и подтвердите запись ещё раз.', 409, 'price_changed');
+      if (input.expectedPrice !== undefined && !input.allowOverlap &&
+        studentLessonOverlap(s.lessons.filter((l) => l.studentId === u.id), input.start, input.kind === 'intro' ? tutor.introMinutes : input.durationMin))
+        fail('На это время уже есть запись. Подтвердите совпадающее время или выберите другое.', 409, 'student_overlap');
       const lesson: Lesson = {
         id: nextId('l'), kind: input.kind, tutorId: tutor.id, tutorName: tutor.name, tutorPhoto: tutor.photo, studentId: u.id, studentName: u.name, studentPhoto: u.photo ?? null,
         subject: input.subject, topic: input.topic?.trim() ?? "", start: input.start, durationMin: input.kind === 'intro' ? tutor.introMinutes : input.durationMin, status: 'pending',
@@ -539,14 +611,7 @@ export function createMockApi(): Api {
       };
       s.lessons.push(lesson);
 
-      if (input.requestId) {
-        const request = s.requests.find((x) => x.id === input.requestId && x.studentId === u.id);
-        if (request && request.status === 'open') {
-          request.status = 'booked';
-          s.responses.filter((x) => x.requestId === request.id).forEach((x) => { x.status = x.tutorId === tutor.id ? 'accepted' : 'closed'; });
-          directMessage(tutor.id, u.id, u.id, `Запись по вашему отклику на заявку «${request.subject}»: урок забронирован.`);
-        }
-      }
+      if (request) (s.lessonRequests ??= {})[lesson.id] = request.id;
       let c = s.conversations.find((x) => x.tutorId === tutor.id && x.studentId === u.id);
       if (!c) { c = { id: nextId('c'), peerName: tutor.name, peerPhoto: tutor.photo, peerRole: 'tutor', lastMessage: '', updatedAt: iso(Date.now()), unread: 0, tutorId: tutor.id, studentId: u.id }; s.conversations.unshift(c); }
       systemMessage(tutor.id, u.id, `Новая запись: ${lesson.kind === 'intro' ? 'бесплатное знакомство' : 'урок'}, ${u.name}`);
@@ -557,7 +622,8 @@ export function createMockApi(): Api {
     },
     async listLessons(scope) {
       const u = me(); const now = Date.now();
-      const mine = load().lessons.filter((l) => (u.role === 'student' ? l.studentId === u.id : l.tutorId === u.tutorId));
+      const s = load(); expireDemoLessons(s);
+      const mine = s.lessons.filter((l) => (u.role === 'student' ? l.studentId === u.id : l.tutorId === u.tutorId));
       const active = (l: Lesson) => ['pending', 'confirmed'].includes(l.status) && new Date(l.start).getTime() + l.durationMin * 60_000 > now;
       const list = mine.filter((l) => (scope === 'upcoming' ? active(l) : !active(l)));
       list.sort((a, b) => (scope === 'upcoming' ? 1 : -1) * (new Date(a.start).getTime() - new Date(b.start).getTime()));
@@ -567,48 +633,71 @@ export function createMockApi(): Api {
     async cancelLesson(id, reason) {
       const l = findLesson(id); canSee(l); const u = me();
       if (!['pending', 'confirmed'].includes(l.status)) fail('Этот урок уже нельзя отменить');
-      const late = new Date(l.start).getTime() - Date.now() < 4 * HOUR;
-      l.status = 'cancelled'; l.cancelReason = reason; l.cancelledBy = u.role;
-      const refund = u.role === 'tutor' || !late || l.payment === 'hold';
-      l.payment = l.payment === 'none' || l.price === 0 ? 'none' : refund ? 'refunded' : 'captured';
-      if (refund) chargeOrRefund(l, 'refund');
+      l.status = 'cancelled'; l.cancelReason = reason; l.cancelledBy = u.role; l.cancelledAt = iso(Date.now()); l.moveProposal = null;
       systemMessage(l.tutorId, l.studentId, `Урок отменён: ${u.name}`);
       const other = u.role === 'student' ? tutorUserId(l.tutorId) : l.studentId;
       if (other) notify(other, { kind: 'lesson', title: 'Урок отменён', text: reason, link: u.role === 'student' ? `/tutor/lessons/${l.id}` : `/me/lessons/${l.id}` });
       save(); return delay(viewOf(l));
     },
-    async proposeMove(id, start) {
+    async proposeMove(id, start, allowOverlap) {
       const l = findLesson(id); canSee(l); const u = me();
-      if (l.status !== 'confirmed' && l.status !== 'pending') fail('Перенести можно только предстоящий урок');
+      if (u.role === 'admin') fail('Нет доступа', 403);
+      if (!['confirmed', 'pending'].includes(l.status) || Date.parse(l.start) <= Date.now()) fail('Перенести можно только предстоящий урок');
+      const tutor = load().tutors.find((t) => t.id === l.tutorId) ?? fail('Анкета не найдена', 404);
+      const slot = slotsFor(tutor, Date.parse(start), 1, l.durationMin).find((s) => Date.parse(s.start) === Date.parse(start));
+      if (!slot?.available) fail('Это время недоступно. Выберите другое.', 409, 'slot_taken');
+      if (u.role === 'student' && allowOverlap === false && studentLessonOverlap(load().lessons.filter((l) => l.studentId === u.id), start, l.durationMin, l.id))
+        fail('На это время уже есть запись. Подтвердите совпадающее время или выберите другое.', 409, 'student_overlap');
       l.moveProposal = { start, by: u.role }; save(); return delay(viewOf(l));
     },
-    async answerMove(id, accept) {
-      const l = findLesson(id); canSee(l);
-      if (!l.moveProposal) fail('Нет предложения о переносе');
-      if (accept) l.start = (l.moveProposal as { start: string }).start;
+    async answerMove(id, accept, allowOverlap) {
+      const l = findLesson(id); canSee(l); const u = me();
+      if (!['confirmed', 'pending'].includes(l.status) || Date.parse(l.start) <= Date.now()) fail('Перенести можно только предстоящий урок');
+      const proposal = l.moveProposal ?? fail('Нет предложения о переносе');
+      if (proposal.by === u.role || u.role === 'admin') fail('Ответить на перенос может другая сторона', 403);
+      if (accept) {
+        const tutor = load().tutors.find((t) => t.id === l.tutorId) ?? fail('Анкета не найдена', 404);
+        const slot = slotsFor(tutor, Date.parse(proposal.start), 1, l.durationMin).find((s) => Date.parse(s.start) === Date.parse(proposal.start));
+        if (!slot?.available) {
+          l.moveProposal = null; save();
+          fail('Это время уже занято. Прежняя запись действует. Предложите другое время.', 409, 'slot_taken');
+        }
+        if (u.role === 'student' && allowOverlap === false && studentLessonOverlap(load().lessons.filter((l) => l.studentId === u.id), proposal.start, l.durationMin, l.id))
+          fail('На это время уже есть запись. Подтвердите совпадающее время или выберите другое.', 409, 'student_overlap');
+        l.start = proposal.start;
+        if (l.status === 'pending') l.confirmBy = iso(Math.min(Date.parse(l.start) - 2 * HOUR, Date.now() + DAY));
+      }
       l.moveProposal = null; save(); return delay(viewOf(l));
     },
     async confirmLesson(id) {
       const l = findLesson(id); canSee(l); const u = me();
       if (u.role !== 'tutor') fail('Подтверждает запись репетитор');
       if (l.status !== 'pending') fail('Запись уже обработана');
-      l.status = 'confirmed'; if (l.price && l.payment !== 'none') { l.payment = 'captured'; chargeOrRefund(l, 'charge'); }
-      l.meetingUrl = 'https://telemost.yandex.ru/';
+      l.status = 'confirmed';
+      const s = load();
+      const request = s.requests.find((r) => r.id === s.lessonRequests?.[l.id] && r.status === 'open');
+      if (request) {
+        request.status = 'booked';
+        s.responses.filter((x) => x.requestId === request.id).forEach((x) => {
+          if (x.tutorId === l.tutorId) x.status = 'accepted';
+          else if (x.status === 'sent') x.status = 'closed';
+        });
+      }
       systemMessage(l.tutorId, l.studentId, l.kind === 'intro' ? 'Знакомство подтверждено' : 'Урок подтверждён');
       notify(l.studentId, { kind: 'lesson', title: 'Запись подтверждена', text: `Репетитор ${l.tutorName}: запись подтверждена`, link: `/me/lessons/${l.id}` });
       save(); return delay(viewOf(l));
     },
     async declineLesson(id, reason) {
       const l = findLesson(id); canSee(l);
+      if (me().role !== 'tutor') fail('Отклонить запись может репетитор', 403);
       if (l.status !== 'pending') fail('Запись уже обработана');
-      l.status = 'declined'; l.declineReason = reason; if (l.price && l.payment !== 'none') { l.payment = 'refunded'; chargeOrRefund(l, 'release'); }
+      l.status = 'declined'; l.declineReason = reason;
       notify(l.studentId, { kind: 'lesson', title: 'Запись отклонена', text: reason, link: `/me/lessons/${l.id}` });
       save(); return delay(viewOf(l));
     },
     async markLessonResult(id, result) {
       const l = findLesson(id); canSee(l);
       l.status = result === 'happened' ? 'completed' : result;
-      if (result === 'no_show_tutor' && l.price) { l.payment = 'refunded'; chargeOrRefund(l, 'refund'); }
       save(); return delay(viewOf(l));
     },
     async reportProblem({ lessonId, reason, text }) {
@@ -630,15 +719,33 @@ export function createMockApi(): Api {
     async createReview(lessonId, rating, text) {
       const l = findLesson(lessonId); const u = me();
       if (l.studentId !== u.id) fail('Отзыв оставляет ученик');
-      if (l.status !== 'completed' || l.kind !== 'regular') fail('Отзыв можно оставить после оплаченного урока');
+      if (l.status !== 'completed' || l.kind !== 'regular') fail('Отзыв можно оставить после проведённого урока');
       if (l.reviewId) fail('Отзыв уже оставлен');
-      const r: Review = { id: nextId('rv'), lessonId, tutorId: l.tutorId, authorName: u.name, authorNote: l.subject, rating, text, status: 'pending', createdAt: iso(Date.now()), reply: null };
+      const r: Review = { id: nextId('rv'), lessonId, tutorId: l.tutorId, authorName: u.name, authorNote: l.subject, rating, text: checkReview(rating, text), status: 'pending', createdAt: iso(Date.now()), reply: null, rejectionNote: null, revision: 1 };
       load().reviews.push(r); l.reviewId = r.id;
       note(adminUserId(), 'review', 'Отзыв ждёт проверки', `${u.name} о ${l.tutorName}, оценка ${rating}`, '/admin/reviews');
       save(); return delay(r);
     },
-    async getReview(id) { const r = load().reviews.find((x) => x.id === id); if (!r) fail('Отзыв не найден', 404); return delay(r as Review); },
-    async listMyReviews() { const u = me(); return delay(load().reviews.filter((r) => r.tutorId === u.tutorId)); },
+    async resubmitReview(lessonId, rating, text) {
+      const lesson = findLesson(lessonId); const u = me();
+      const entry = load().reviews.find((r) => r.lessonId === lessonId && lesson.studentId === u.id);
+      if (!entry || u.role !== 'student') throw new ApiError('Отзыв не найден', 404);
+      if (entry.status !== 'rejected') throw new ApiError('Редактировать можно только возвращённый на доработку отзыв', 409);
+      entry.text = checkReview(rating, text);
+      entry.rating = rating; entry.status = 'pending'; entry.rejectionNote = null;
+      entry.revision = (entry.revision ?? 1) + 1;
+      note(adminUserId(), 'review', 'Исправленный отзыв ждёт проверки', `${u.name} о ${lesson.tutorName}`, '/admin/reviews');
+      save(); return delay(entry);
+    },
+    async getReview(id) {
+      const state = load();
+      const review = state.reviews.find((x) => x.id === id);
+      const user = state.users.find((u) => u.id === state.sessionUserId);
+      const owner = state.lessons.find((l) => l.id === review?.lessonId)?.studentId;
+      if (!review || (review.status !== 'published' && user?.role !== 'admin' && (!user || owner !== user.id))) throw new ApiError('Отзыв не найден', 404);
+      return delay(review);
+    },
+    async listMyReviews() { const u = me(); return delay(load().reviews.filter((r) => r.tutorId === u.tutorId && r.status === 'published')); },
     async replyReview(id, text) { const r = load().reviews.find((x) => x.id === id); if (!r) fail('Отзыв не найден', 404); (r as Review).reply = text;
       const l = load().lessons.find((x) => x.id === (r as Review).lessonId);
       note(l?.studentId, 'review', 'Репетитор ответил на отзыв', `${l?.tutorName ?? 'Репетитор'} ответил на ваш отзыв.`, `/teachers/${(r as Review).tutorId}`);
@@ -650,6 +757,10 @@ export function createMockApi(): Api {
       const custom = input.customSubject.trim();
       if (!input.subjects.length && !custom) fail('Выберите предмет или напишите свой');
       if (!input.description.trim()) fail('Опишите задачу');
+      if (textLength(input.description) > REQUEST_DESCRIPTION_LIMIT) fail(`Описание задачи: не более ${REQUEST_DESCRIPTION_LIMIT} символов`);
+      if (input.subjects.length > 12 || input.subjects.some((x) => textLength(x) > 80)) fail('Выберите до 12 предметов с названиями до 80 символов');
+      if (textLength(custom) > 120 || textLength(input.goal) > 200 || textLength(input.level) > 120) fail('Сократите описание предмета, цели или уровня');
+      if (input.schedule.length > 7 || input.schedule.some((x) => textLength(x) > 120)) fail('Укажите до 7 вариантов удобного времени');
       const { subjects, customSubject: _c, ...rest } = input;
       const r: StudyRequest = { ...rest, subject: [...subjects, ...(custom ? [custom] : [])].join(', '), subjects, customSubject: custom, id: nextId('r'), studentId: u.id, studentName: u.name, studentPhoto: u.photo ?? null, status: 'open', createdAt: iso(Date.now()), expiresAt: iso(Date.now() + 14 * DAY), responsesCount: 0 };
       load().requests.unshift(r); save(); return delay(r, 400);
@@ -683,9 +794,11 @@ export function createMockApi(): Api {
     async respondToRequest(requestId, input) {
       const t = myTutor(); const s = load();
       const r = s.requests.find((x) => x.id === requestId); if (!r) fail('Заявка не найдена', 404);
-      if (t.status !== 'published') fail('Опубликуйте анкету, чтобы откликаться на заявки');
+      if (!visibleInDemo(t)) fail('Покажите анкету, чтобы откликаться на заявки');
       if (withExpiry(r as StudyRequest).status !== 'open') fail('Заявка уже закрыта');
       if (!input.message.trim()) fail('Напишите ученику сообщение');
+      if (textLength(input.message) > RESPONSE_MESSAGE_LIMIT) fail(`Сообщение ученику: не более ${RESPONSE_MESSAGE_LIMIT} символов`);
+      if (input.slots.length > 6) fail('В отклике можно предложить до 6 вариантов времени');
       if (hasContacts(input.message)) fail(CONTACTS_MESSAGE);
       if (!Number.isInteger(input.price) || input.price < 300) fail('Укажите цену от 300 ₽');
       if (s.responses.some((x) => x.requestId === requestId && x.tutorId === t.id)) fail('Вы уже откликнулись на эту заявку');
@@ -703,7 +816,10 @@ export function createMockApi(): Api {
       if (!reply) throw new ApiError('Отклик не найден', 404);
       if (reply.status !== 'accepted' && (reply.status !== 'sent' || withExpiry(item).status !== 'open')) fail('Отклик больше недоступен', 409);
       const chat = openStudentConversation(reply.tutorId);
-      reply.status = 'accepted';
+      if (reply.status === 'sent') {
+        reply.status = 'accepted';
+        note(tutorUserId(reply.tutorId), 'request', 'Отклик принят', 'Ученик выбрал ваш отклик. Можно обсудить занятие в чате.', `/tutor/chats/${chat.id}`);
+      }
       save(); return delay(chat);
     },
     async listMyResponses() {
@@ -711,7 +827,17 @@ export function createMockApi(): Api {
       return delay(s.responses.filter((x) => x.tutorId === t.id).map((x) => ({ ...x, request: s.requests.find((r) => r.id === x.requestId) as StudyRequest })));
     },
 
-    async listConversations() { const u = me(); return delay(load().conversations.filter((c) => (u.role === 'student' ? c.studentId === u.id : c.tutorId === u.tutorId)).sort((x, y) => y.updatedAt.localeCompare(x.updatedAt)).map(peerView)); },
+    async listConversations() {
+      const u = me(); const s = load();
+      const requestOwners = new Map(s.requests.map((r) => [r.id, r.studentId]));
+      const acceptedStudents = new Set(s.responses.filter((r) => r.status === 'accepted' && r.tutorId === u.tutorId).map((r) => requestOwners.get(r.requestId)));
+      const withMessages = new Set(s.messages.map((m) => m.conversationId));
+      const contactedChats = new Set(s.contactedChats ?? []);
+      return delay(s.conversations.filter((c) => u.role === 'student'
+        ? c.studentId === u.id
+        : c.tutorId === u.tutorId && (withMessages.has(c.id) || contactedChats.has(c.id) || acceptedStudents.has(c.studentId)))
+        .sort((x, y) => y.updatedAt.localeCompare(x.updatedAt)).map(peerView));
+    },
     async openConversation(tutorId) {
       const chat = openStudentConversation(tutorId);
       save(); return delay(chat);
@@ -739,7 +865,9 @@ export function createMockApi(): Api {
       if (!text.trim()) fail('Напишите сообщение');
       if (hasContacts(text)) fail(CONTACTS_MESSAGE);
       const m: Message = { id: nextId('m'), conversationId: id, authorId: u.id, kind: 'text', text: text.trim(), at: iso(Date.now()), read: false };
-      s.messages.push(m); (c as Conversation).lastMessage = m.text; (c as Conversation).updatedAt = m.at; save();
+      s.messages.push(m); (c as Conversation).lastMessage = m.text; (c as Conversation).updatedAt = m.at;
+      afterChatSend(s, c, u.id, u.name, m.text);
+      save();
       return delay(m, 150);
     },
     async sendPhoto(id, file, caption) {
@@ -752,7 +880,9 @@ export function createMockApi(): Api {
       file = await optimizeImage(file);
       const imageUrl = await new Promise<string>((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(typeof r.result === 'string' ? r.result : ''); r.onerror = () => reject(new ApiError('Не удалось прочитать файл')); r.readAsDataURL(file); });
       const m: Message = { id: nextId('m'), conversationId: id, authorId: u.id, kind: 'photo', text, at: iso(Date.now()), read: false, imageUrl };
-      s.messages.push(m); (c as Conversation).lastMessage = text || 'Фото'; (c as Conversation).updatedAt = m.at; save();
+      s.messages.push(m); (c as Conversation).lastMessage = text || 'Фото'; (c as Conversation).updatedAt = m.at;
+      afterChatSend(s, c, u.id, u.name, m.text || 'Фото');
+      save();
       return delay(m, 200);
     },
     async deleteMessage(id, messageId) {
@@ -760,50 +890,72 @@ export function createMockApi(): Api {
       const m = s.messages.find((x) => x.id === messageId && x.conversationId === id);
       if (!m || m.authorId !== uid || m.kind === 'event') fail('Можно удалить только своё сообщение');
       s.messages = s.messages.filter((x) => x.id !== messageId);
-      const last = s.messages.filter((x) => x.conversationId === id && x.kind !== 'event').at(-1);
+      const target = chatRecipient(c, uid);
+      if (target && s.messages.every((x) => x.conversationId !== id || !x.authorId || x.authorId === target.id || x.read !== false)) {
+        for (const n of s.notifications) if (n.userId === target.id && n.kind === 'message' && n.title === 'Новое сообщение' && n.link === target.link) n.read = true;
+      }
+      const last = s.messages.filter((x) => x.conversationId === id).at(-1);
       (c as Conversation).lastMessage = last ? (last.text || 'Фото') : '';
       save(); return delay(undefined);
     },
     async reportConversation(id, reason, block) {
-      const c = myConversation(id); if (!reason.trim()) fail('Выберите причину жалобы');
+      const c = myConversation(id); const s = load(); const user = me();
+      if (user.role === 'admin') fail('Диалог не найден', 404);
+      const message = reason.trim();
+      if (!message || Array.from(message).length > 300) fail('Опишите причину жалобы: до 300 символов');
       if (block) c.blocked = true;
-      save(); return delay(undefined);
+      const ticket = nextId('cr');
+      (s.chatReports ??= []).unshift({
+        id: ticket, reason: message, blocked: block, studentName: s.users.find((u) => u.id === c.studentId)?.name ?? 'Ученик',
+        tutorName: s.tutors.find((t) => t.id === c.tutorId)?.name ?? 'Репетитор', fromRole: user.role === 'tutor' ? 'tutor' : 'student',
+        createdAt: iso(Date.now()), resolvedAt: null, reporterId: user.id, assigneeName: null, assigneeId: null, outcome: null,
+      });
+      note(adminUserId(), 'message', 'Жалоба на диалог', `Обращение № ${ticket}`, `/admin/chat-reports?id=${ticket}`);
+      save(); return delay({ id: ticket });
     },
 
     async listPayments() { const u = me(); return delay(load().payments.filter((p) => p.userId === u.id)); },
     async listCards() { const u = me(); return delay(load().cards.filter((c) => c.userId === u.id)); },
-    async addCard({ number }) {
-      const u = me(); const digits = number.replace(/\D/g, '');
-      if (digits.length < 16) fail('Проверьте номер карты');
-      const s = load(); const card = { id: nextId('card'), userId: u.id, brand: digits.startsWith('2') ? 'МИР' : digits.startsWith('4') ? 'Visa' : 'Карта', last4: digits.slice(-4), primary: !s.cards.some((c) => c.userId === u.id) };
-      s.cards.push(card); save(); return delay(card, 500);
+    async addCard() { me(); return fail('Добавление карт отключено', 404); },
+    async removeCard(id) {
+      const u = me(); const s = load();
+      const card = s.cards.find((c) => c.id === id && c.userId === u.id) ?? fail('Карта не найдена', 404);
+      s.cards = s.cards.filter((c) => c !== card);
+      if (card.primary) {
+        const next = s.cards.find((c) => c.userId === u.id);
+        if (next) next.primary = true;
+      }
+      save(); return delay(undefined);
     },
-    async removeCard(id) { const s = load(); s.cards = s.cards.filter((c) => c.id !== id); save(); return delay(undefined); },
     async getPlacement() {
       const t = myTutor();
       const published = t.status === 'published';
-      return delay({ mode: 'free' as const, visible: published, published, trialEndsAt: null, endsAt: null, mockPriceRub: null, lastOrder: null });
+      return delay({ mode: 'free' as const, visible: visibleInDemo(t), published, trialEndsAt: null, endsAt: null, mockPriceRub: null, lastOrder: null });
     },
     async getFinance() {
-      const t = myTutor(); const ls = load().lessons.filter((l) => l.tutorId === t.id && l.tutorPrice > 0);
+      const t = myTutor(); const ls = load().lessons.filter((l) => l.tutorId === t.id && l.tutorPrice > 0 && ['hold', 'captured', 'paid_out'].includes(l.payment));
       const entries = ls.map((l) => ({ id: l.id, title: `${l.studentName}, ${l.subject}`, amount: l.tutorPrice, status: (l.payment === 'paid_out' ? 'paid' : l.payment === 'hold' ? 'held' : 'pending') as 'paid' | 'held' | 'pending', at: l.start }));
-      return delay({ available: entries.filter((e) => e.status === 'pending' && ['completed'].includes(ls.find((l) => l.id === e.id)?.status ?? '')).reduce((a, e) => a + e.amount, 0), pending: entries.filter((e) => e.status !== 'paid').reduce((a, e) => a + e.amount, 0), paidThisMonth: entries.filter((e) => e.status === 'paid').reduce((a, e) => a + e.amount, 0), entries });
+      return delay({ available: 0, pending: 0, paidThisMonth: 0, entries, archiveOnly: true as const });
     },
     async getPayoutSettings() { const t = myTutor(); return delay(load().payouts[t.id] ?? NO_PAYOUT); },
-    async savePayoutSettings({ inn, cardNumber }) {
-      const t = myTutor(); if (!/^\d{12}$/.test(inn)) fail('ИНН самозанятого — 12 цифр');
-      const digits = cardNumber.replace(/\D/g, ''); if (digits.length < 16) fail('Проверьте номер карты');
-      const s = load(); s.payouts[t.id] = { inn, cardLast4: digits.slice(-4), selfEmployedConfirmed: true }; save(); return delay(s.payouts[t.id]);
-    },
+    async savePayoutSettings() { myTutor(); return fail('Настройка выплат отключена', 404); },
 
     async listNotifications() { const u = me(); return delay(load().notifications.filter((n) => n.userId === u.id)); },
     async markNotificationRead(id) { const u = me(); const n = load().notifications.find((x) => x.id === id && x.userId === u.id); if (n) { n.read = true; save(); } return delay(undefined); },
     async markNotificationsRead() { const u = me(); load().notifications.forEach((n) => { if (n.userId === u.id) n.read = true; }); save(); return delay(undefined); },
 
     async getMyProfile() { const t = myTutor(); return delay(load().profiles[t.id] ?? profileOf(t)); },
+    async setTutorPaused(paused) {
+      const t = myTutor(); const s = load();
+      const p = s.profiles[t.id] ??= profileOf(t);
+      p.ownerPaused = paused;
+      save();
+      return delay({ paused, visible: visibleInDemo(t) });
+    },
     async saveMyProfile(patch) {
       const t = myTutor(); const s = load();
-      const p = { ...(s.profiles[t.id] ?? profileOf(t)), ...patch, status: (s.profiles[t.id] ?? profileOf(t)).status, slug: t.id };
+      const previous = s.profiles[t.id] ?? profileOf(t);
+      const p = { ...previous, ...patch, status: previous.status, moderationPending: previous.moderationPending, moderationNote: previous.moderationNote, slug: t.id };
       const requestedTopics = p.studyTopicKeys ?? [];
       if (requestedTopics.length > STUDY_TOPIC_LIMIT) fail('Можно выбрать до 20 тем');
       if (requestedTopics.length > 0) {
@@ -814,6 +966,16 @@ export function createMockApi(): Api {
       } else {
         p.studyTopicKeys = [];
       }
+      const fields = ['name', 'headline', 'about', 'approach', 'experience', 'education', 'subjects', 'photo'] as const;
+      const changed = fields.some((field) => JSON.stringify(previous[field]) !== JSON.stringify(p[field]));
+      if (p.status !== 'draft' && changed) {
+        const queue = (s.profileReview ??= {});
+        queue[t.id] = { ...queue[t.id], submittedAt: iso(Date.now()) };
+        if (p.status !== 'hidden') {
+          p.moderationPending = t.moderationPending = true;
+          note(adminUserId(), 'system', 'Анкета обновлена', p.name, '/admin/profiles');
+        }
+      }
       s.profiles[t.id] = p;
       Object.assign(t, { name: p.name, headline: p.headline, intro: p.about, approach: p.approach, price: p.price, studentPrice: studentPriceOf(p.price), introMinutes: p.introMinutes, achievements: p.education, experience: p.experience, subjects: p.subjects, cardSubjects: p.subjects.join(' / '), helpTopics: p.subjects, photo: p.photo ?? '', photoSrcSet: undefined });
       save(); return delay(p);
@@ -822,10 +984,20 @@ export function createMockApi(): Api {
       const t = myTutor(); const s = load(); const p = s.profiles[t.id] ?? profileOf(t);
       if (!p.name.trim() || !p.about.trim() || !p.subjects.length || !p.price) fail('Заполните имя, описание, предметы и цену');
       if (!(s.weeks[t.id] ?? DEFAULT_WEEK).days.some((d) => d.intervals.length)) fail('Откройте хотя бы одно время для записи в расписании');
-      if (t.status === 'hidden') fail('Анкета скрыта администратором. Обратитесь в поддержку.');
-      const next = 'published';
-      p.status = next; t.status = next; p.moderationNote = null; s.profiles[t.id] = p;
-      note(adminUserId(), 'system', 'Новая анкета опубликована', `${p.name || 'Репетитор'} отправил анкету`, '/admin/profiles');
+      if (t.status === 'draft' || t.status === 'hidden') {
+        const queue = (s.profileReview ??= {});
+        const previous = queue[t.id];
+        if (t.status === 'hidden' && previous?.reviewedAt && previous.submittedAt <= previous.reviewedAt) {
+          fail('Сначала внесите изменения в анкету по замечанию модератора.');
+        }
+        const resubmission = t.status === 'hidden';
+        p.status = t.status = resubmission ? 'review' : 'published';
+        p.moderationPending = t.moderationPending = true;
+        if (!resubmission) p.moderationNote = null;
+        queue[t.id] = { ...previous, submittedAt: iso(Date.now()) };
+        note(adminUserId(), 'system', resubmission ? 'Анкета повторно на проверке' : 'Новая анкета ждёт проверки', p.name, '/admin/profiles');
+      }
+      s.profiles[t.id] = p;
       const u = me(); u.onboarded = true;
       save(); return delay(p, 500);
     },
@@ -848,6 +1020,17 @@ export function createMockApi(): Api {
       s.documents[t.id] = s.documents[t.id].filter((doc) => doc.id !== id);
       t.documentsVerified = s.documents[t.id].some((doc) => doc.status === 'approved');
       save(); return delay(undefined);
+    },
+    async replaceDocument(id, file) {
+      const t = myTutor();
+      const doc = load().documents[t.id]?.find((x) => x.id === id);
+      if (!doc) throw new ApiError('Документ не найден', 404);
+      if (doc.status !== 'rejected') throw new ApiError('Заменить можно только отклонённый документ', 409);
+      if (file.size > 10_000_000) throw new ApiError('Файл больше 10 МБ', 413, 'upload_too_large');
+      if (!/\.(pdf|jpe?g|png|webp)$/i.test(file.name)) fail('Подойдут PDF и изображения');
+      doc.status = 'checking';
+      doc.rejectionReason = doc.rejectionComment = null;
+      save(); return delay(doc);
     },
     async uploadDocument(title, file) {
       const t = myTutor(); const s = load(); const documents = s.documents[t.id] ?? [];
@@ -922,7 +1105,7 @@ export function createMockApi(): Api {
     },
     async listHistoryShares() { const u = me(); return delay(learningOf().shares.filter((x) => x.studentId === u.id && !x.revoked).map(shareView)); },
     async shareHistory(tutorId, recordIds) {
-      const u = me(); const tutor = load().tutors.find((t) => t.id === tutorId && t.status === 'published'); if (!tutor) fail('Репетитор не найден', 404);
+      const u = me(); const tutor = load().tutors.find((t) => t.id === tutorId && visibleInDemo(t)); if (!tutor) fail('Репетитор не найден', 404);
       const own = myRecords().filter((r) => recordIds.includes(r.id));
       if (!recordIds.length) fail('Выберите записи, которые хотите передать'); if (own.length !== new Set(recordIds).size) fail('Некоторые записи не найдены');
       const store = learningOf(); let share = store.shares.find((x) => x.studentId === u.id && x.tutorId === tutorId && !x.revoked);
@@ -940,9 +1123,9 @@ export function createMockApi(): Api {
       return delay(result);
     },
     async getReady() { const t = myTutor(); return delay({ until: readyUntil(t.id) }); },
-    async setReady(minutes) { const t = myTutor(); if (t.status !== 'published') fail('Анкета ещё не опубликована'); if (![30, 60, 120].includes(minutes)) fail('Выберите срок: 30, 60 или 120 минут'); const until = iso(Date.now() + minutes * 60_000); learningOf().ready[t.id] = until; save(); return delay({ until }); },
+    async setReady(minutes) { const t = myTutor(); if (!visibleInDemo(t)) fail('Анкета пока не видна ученикам'); if (![30, 60, 120].includes(minutes)) fail('Выберите срок: 30, 60 или 120 минут'); const until = iso(Date.now() + minutes * 60_000); learningOf().ready[t.id] = until; save(); return delay({ until }); },
     async clearReady() { const t = myTutor(); delete learningOf().ready[t.id]; save(); return delay({ until: null }); },
-    async listReadyTutors() { return delay(load().tutors.filter((t) => t.status === 'published' && readyUntil(t.id)).map((t): ReadyTutor => ({ tutor: t as Tutor, until: readyUntil(t.id)! })).sort((a, b) => a.until.localeCompare(b.until))); },
+    async listReadyTutors() { return delay(load().tutors.filter((t) => visibleInDemo(t) && readyUntil(t.id)).map((t): ReadyTutor => ({ tutor: t as Tutor, until: readyUntil(t.id)! })).sort((a, b) => a.until.localeCompare(b.until))); },
     async listMyMaterials() { const t = myTutor(); return delay(learningOf().materials[t.id] ?? []); },
     async addMaterial(input) {
       const t = myTutor(); const title = need(input.title, 120, true); const body = need(input.body, 4000, true); const subject = need(input.subject, 80);
@@ -951,14 +1134,14 @@ export function createMockApi(): Api {
       const m: TutorMaterial = { id: nextId('tm'), title, subject, body, createdAt: iso(Date.now()) }; list.unshift(m); save(); return delay(m);
     },
     async removeMaterial(id) { const t = myTutor(); const store = learningOf(); const list = store.materials[t.id] ?? []; if (!list.some((m) => m.id === id)) fail('Материал не найден', 404); store.materials[t.id] = list.filter((m) => m.id !== id); save(); return delay(undefined); },
-    async listTutorMaterials(tutorId) { if (!load().tutors.some((t) => t.id === tutorId && t.status === 'published')) fail('Анкета не найдена', 404); return delay(learningOf().materials[tutorId] ?? []); },
+    async listTutorMaterials(tutorId) { if (!load().tutors.some((t) => t.id === tutorId && visibleInDemo(t))) fail('Анкета не найдена', 404); return delay(learningOf().materials[tutorId] ?? []); },
     async adminMetrics() {
       const u = me(); if (u.role !== 'admin') fail('Раздел для администратора', 403);
       const s = load(); const l = learningOf(); const a = assistantOf(); const count = (status: string) => s.lessons.filter((x) => x.status === status).length;
       const tasks = { assigned: 0, submitted: 0, checked: 0, revision: 0 }; for (const r of l.records) if (r.taskStatus in tasks) tasks[r.taskStatus as keyof typeof tasks] += 1;
       const metrics: AdminMetrics = {
         users: { students: s.users.filter((x) => x.role === 'student').length, tutors: s.users.filter((x) => x.role === 'tutor').length },
-        tutors: { published: s.tutors.filter((t) => t.status === 'published').length, readyNow: s.tutors.filter((t) => readyUntil(t.id)).length },
+        tutors: { published: s.tutors.filter(visibleInDemo).length, readyNow: s.tutors.filter((t) => readyUntil(t.id)).length },
         lessons: { completed: count('completed'), confirmed: count('confirmed'), cancelled: count('cancelled'), pending: count('pending') },
         requests: { open: s.requests.filter((r) => r.status === 'open').length, total: s.requests.length },
         assistant: { threads: a.threads.length, userMessages: a.messages.filter((m) => m.role === 'user').length, withMatches: a.threads.filter((t) => a.messages.some((m) => m.threadId === t.id && m.matches.length)).length },
@@ -966,7 +1149,7 @@ export function createMockApi(): Api {
       };
       return delay(metrics);
     },
-    async assistantStatus() { me(); return delay({ ai: false, provider: null }); },
+    async assistantStatus() { me(); return delay({ ai: false, provider: null, photo: false, matching: true, photoProvider: null, photoMaxAgeSeconds: null }); },
     async listAssistantThreads() { const u = me(); return delay(assistantOf().threads.filter((t) => t.userId === u.id).map(threadView)); },
     async createAssistantThread() {
       const u = me(); if (u.role !== 'student') fail('Раздел для учеников', 403);
@@ -991,11 +1174,11 @@ export function createMockApi(): Api {
       state = helper.merge(state, found); delete state.awaiting;
       const question = helper.FORCE.test(text) && state.subjects?.length ? null : helper.nextQuestion(state);
       if (question) { state.awaiting = question; state.asked = [...new Set([...(state.asked ?? []), question])]; }
-      const published = load().tutors.filter((x) => x.status === 'published');
+      const published = load().tutors.filter(visibleInDemo);
       const matches = question ? [] : helper.match(state, published);
       const names = Object.fromEntries(published.map((x) => [x.id, x.name]));
       if (!question) state.searching = false;
-      const reply = { id: nextId('am'), threadId: id, role: 'assistant' as const, text: helper.ruleReply(state, matches, names, question), at: iso(Date.now() + 1), source: 'rules' as const, draft: question ? null : helper.draftRequest(state), matches };
+      const reply = { id: nextId('am'), threadId: id, role: 'assistant' as const, text: helper.ruleReply(state, matches, names, question), at: iso(Date.now() + 1), source: 'rules' as const, draft: question ? null : helper.draftRequest(state), needsSubject: question === 'subject', matches };
       store.messages.push(userMessage, reply);
       if (t.title === 'Новый подбор') t.title = state.subjects?.length ? state.subjects.join(', ') + (state.goal ? `, ${state.goal[0].toLowerCase()}${state.goal.slice(1)}` : '') : text.slice(0, 60);
       t.state = state; t.updatedAt = reply.at; t.lastText = reply.text.slice(0, 140); t.matchedCount = new Set(store.messages.filter((m) => m.threadId === id).flatMap((m) => m.matches.map((x) => x.tutorId))).size;
@@ -1040,7 +1223,7 @@ export function createMockApi(): Api {
     },
 
     async adminCancellations() {
-      return delay(load().lessons.filter((l) => l.status === 'cancelled').map((l) => ({ lessonId: l.id, tutorName: l.tutorName, studentName: l.studentName, by: l.cancelledBy ?? 'student', reason: l.cancelReason ?? '', at: l.start, late: l.payment === 'captured' })));
+      return delay(load().lessons.filter((l) => l.status === 'cancelled').map((l) => ({ lessonId: l.id, tutorName: l.tutorName, studentName: l.studentName, by: l.cancelledBy ?? 'student', reason: l.cancelReason ?? '', at: l.start, late: l.cancelledAt ? new Date(l.start).getTime() - Date.parse(l.cancelledAt) < 4 * HOUR : null })));
     },
     async adminDisputes() { const s = load(); return delay(s.disputes.map((d) => ({ ...d, lesson: s.lessons.find((l) => l.id === d.lessonId) as Lesson }))); },
     async adminResolveDispute(id, outcome) {
@@ -1052,24 +1235,44 @@ export function createMockApi(): Api {
       save(); return delay(dispute);
     },
     async adminReviewQueue() { return delay(load().reviews.filter((r) => r.status === 'pending')); },
-    async adminModerateReview(id, approve) {
+    async adminModerateReview(id, approve, comment, expectedRevision) {
+      if (me().role !== 'admin') fail('Раздел доступен только администратору', 403);
       const s = load(); const r = s.reviews.find((x) => x.id === id); if (!r) fail('Отзыв не найден', 404);
-      const review = r as Review; review.status = approve ? 'published' : 'rejected';
+      const review = r as Review;
+      if (expectedRevision != null && expectedRevision !== (review.revision ?? 1)) fail('Отзыв изменился, обновите очередь', 409);
+      if (review.status !== 'pending') fail('Отзыв уже проверен');
+      const reason = comment?.trim() ?? '';
+      if (!approve && (!reason || textLength(reason) > 500)) fail('Объясните, что исправить: до 500 символов');
+      if (!approve && hasContacts(reason)) fail('Не указывайте контакты в причине');
+      review.rejectionNote = approve ? null : reason;
+      review.status = approve ? 'published' : 'rejected';
       if (approve) { const t = s.tutors.find((x) => x.id === review.tutorId); if (t) { const all = s.reviews.filter((x) => x.tutorId === t.id && x.status === 'published'); t.reviewsCount = all.length; t.rating = Math.round((all.reduce((a, x) => a + x.rating, 0) / all.length) * 10) / 10; } }
       const lesson = s.lessons.find((x) => x.id === review.lessonId);
-      note(lesson?.studentId, 'review', approve ? 'Отзыв опубликован' : 'Отзыв не прошёл проверку', approve ? `Спасибо! Ваш отзыв о ${review.tutorId ? lesson?.tutorName : ''} виден в анкете.` : 'Он нарушает правила публикации.', approve ? `/teachers/${review.tutorId}` : null);
+      note(lesson?.studentId, 'review', approve ? 'Отзыв опубликован' : 'Отзыв можно исправить', approve ? `Спасибо! Ваш отзыв о ${review.tutorId ? lesson?.tutorName : ''} виден в анкете.` : reason, approve ? `/teachers/${review.tutorId}` : `/me/lessons/${review.lessonId}/review`);
       if (approve) note(tutorUserId(review.tutorId), 'review', 'Новый отзыв', `${review.authorName}: оценка ${review.rating}`, '/tutor/reviews');
       save(); return delay(review);
     },
-    async adminModerateDocument(id, approve) {
+    async adminModerateDocument(id, approve, reason, comment) {
       if (me().role !== 'admin') fail('Нет доступа', 403);
       const s = load();
       const doc = Object.values(s.documents).flat().find((d) => d.id === id);
       if (!doc) throw new ApiError('Документ не найден', 404);
       if (doc.status !== 'checking') throw new ApiError('Документ уже проверен', 409);
+      if (!approve) {
+        if (!reason || !rejectionReason[reason]) throw new ApiError('Выберите причину отклонения', 400);
+        const noteText = comment?.trim() ?? '';
+        if (textLength(noteText) > 500) fail('Комментарий должен быть не длиннее 500 символов');
+        if (reason === 'other' && !noteText) fail('Объясните, что нужно исправить');
+        if (hasContacts(noteText)) fail('Не указывайте контакты в комментарии');
+        doc.rejectionReason = reason;
+        doc.rejectionComment = noteText || null;
+      }
       doc.status = approve ? 'approved' : 'rejected';
       const tutor = s.tutors.find((t) => (s.documents[t.id] ?? []).some((d) => d.id === id));
-      if (tutor) tutor.documentsVerified = s.documents[tutor.id].some((d) => d.status === 'approved');
+      if (tutor) {
+        tutor.documentsVerified = s.documents[tutor.id].some((d) => d.status === 'approved');
+        if (!approve && reason) note(tutorUserId(tutor.id), 'system', 'Нужно заменить документ', rejectionReason[reason].instruction, `/tutor/documents#replace-${doc.id}`);
+      }
       save();
       return delay(doc);
     },
@@ -1079,16 +1282,45 @@ export function createMockApi(): Api {
       const items = s.tutors.flatMap((t) => (s.documents[t.id] ?? []).filter((d) => d.status === 'checking').map((d) => ({ ...d, tutorName: t.name }))).filter((d) => !cursor || d.id > cursor).sort((a, b) => a.id.localeCompare(b.id));
       return delay({ items: items.slice(0, 100), nextCursor: items.length > 100 ? items[99].id : null });
     },
+    async adminChatReports(filter) {
+      const admin = me();
+      if (admin.role !== 'admin') fail('Раздел доступен только администратору', 403);
+      const chain = load().chatReports ?? [];
+      const start = filter.cursor ? chain.findIndex((r) => r.id === filter.cursor) + 1 : 0;
+      const cases = filter.id ? chain.filter((r) => r.id === filter.id) : chain.slice(start).filter((r) => Boolean(r.resolvedAt) === (filter.status === 'resolved'));
+      return delay({ items: cases.slice(0, 100).map((r) => chatReportView(r, admin.id)), nextCursor: cases.length > 100 ? cases[99].id : null });
+    },
+    async adminChatReportDecision(id, action, outcome) {
+      const admin = me();
+      if (admin.role !== 'admin') fail('Раздел доступен только администратору', 403);
+      const c = (load().chatReports ?? []).find((r) => r.id === id);
+      if (!c) throw new ApiError('Жалоба не найдена', 404);
+      if (c.resolvedAt) fail('По жалобе уже принято решение', 409);
+      if (c.assigneeId && c.assigneeId !== admin.id) fail('Жалобу уже взял другой сотрудник', 409);
+      if (action === 'assign') {
+        c.assigneeId = admin.id;
+        c.assigneeName = admin.name;
+      } else {
+        if (c.assigneeId !== admin.id) fail('Сначала возьмите жалобу в работу', 409);
+        if (!outcome) throw new ApiError('Укажите результат проверки', 400);
+        c.outcome = outcome; c.resolvedAt = iso(Date.now());
+        notify(c.reporterId, { kind: 'message', title: 'Жалоба рассмотрена', text: `№ ${id}: ${outcome === 'confirmed' ? 'Нарушение подтверждено' : 'Нарушение не подтверждено'}.`, link: null });
+      }
+      save(); return delay(chatReportView(c, admin.id));
+    },
     async adminProfileQueue() {
       const s = load();
-      return delay(s.tutors.filter((t) => ['published', 'review', 'hidden'].includes(t.status) || s.documents[t.id]?.some((d) => d.status === 'checking')).map((t): AdminProfile => ({ tutorId: t.id, email: s.users.find((u) => u.tutorId === t.id)?.email ?? '', submittedAt: iso(Date.now()), profile: s.profiles[t.id] ?? profileOf(t), documents: s.documents[t.id] ?? [] })));
+      return delay(s.tutors.filter((t) => ['published', 'review', 'hidden'].includes(t.status) || s.documents[t.id]?.some((d) => d.status === 'checking')).map((t): AdminProfile => ({ tutorId: t.id, email: s.users.find((u) => u.tutorId === t.id)?.email ?? '', submittedAt: s.profileReview?.[t.id]?.submittedAt ?? iso(0), profile: s.profiles[t.id] ?? profileOf(t), documents: s.documents[t.id] ?? [] })));
     },
-    async adminModerateProfile(tutorId, approve, comment) {
+    async adminModerateProfile(tutorId, approve, comment, expectedSubmittedAt) {
       const s = load(); const t = s.tutors.find((x) => x.id === tutorId); if (!t) fail('Анкета не найдена', 404);
       const tutor = t as Tutor; const p = s.profiles[tutor.id] ?? profileOf(tutor);
+      const queue = (s.profileReview ??= {});
+      const submittedAt = queue[tutorId]?.submittedAt ?? iso(0);
+      if (expectedSubmittedAt && expectedSubmittedAt !== submittedAt) fail('Анкета изменилась. Обновите список и откройте её заново.', 409);
       if (!['published', 'review', 'hidden'].includes(tutor.status)) fail('Анкета ещё не опубликована');
       if (!approve && !comment?.trim()) fail('Напишите, что нужно исправить');
-      tutor.status = approve ? 'published' : 'hidden'; p.status = tutor.status; p.moderationNote = approve ? null : comment?.trim(); s.profiles[tutor.id] = p;
+      tutor.status = approve ? 'published' : 'hidden'; p.status = tutor.status; p.moderationPending = tutor.moderationPending = false; queue[tutorId] = { submittedAt, reviewedAt: iso(Date.now()) }; p.moderationNote = approve ? null : comment?.trim(); s.profiles[tutor.id] = p;
       note(tutorUserId(tutor.id), 'system', approve ? 'Анкета опубликована' : 'Анкету нужно доработать', approve ? 'Теперь ученики видят вас в каталоге.' : (comment ?? ''), '/tutor/profile');
       save(); return delay(p);
     },

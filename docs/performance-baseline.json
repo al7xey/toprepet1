@@ -1,0 +1,132 @@
+{
+  "commit": "b71d71689a7102c53f44fd9056dffb9e6b3c02c2",
+  "chromium": "141.0.7390.37",
+  "network": {
+    "offline": false,
+    "latency": 100,
+    "downloadThroughput": 625000,
+    "uploadThroughput": 125000
+  },
+  "pages": {
+    "/": {
+      "p50": {
+        "lcp": 1724,
+        "cls": 0,
+        "js": 128309,
+        "css": 51030
+      },
+      "withinProposedBudget": true,
+      "worse": [],
+      "samples": [
+        {
+          "lcp": 1268,
+          "cls": 0,
+          "js": 128309,
+          "css": 51030
+        },
+        {
+          "lcp": 1724,
+          "cls": 0,
+          "js": 128309,
+          "css": 51030
+        },
+        {
+          "lcp": 7836,
+          "cls": 0,
+          "js": 128309,
+          "css": 51030
+        }
+      ]
+    },
+    "/teachers/": {
+      "p50": {
+        "lcp": 1884,
+        "cls": 0,
+        "js": 126529,
+        "css": 50131
+      },
+      "withinProposedBudget": true,
+      "worse": [],
+      "samples": [
+        {
+          "lcp": 2352,
+          "cls": 0,
+          "js": 126529,
+          "css": 50131
+        },
+        {
+          "lcp": 1720,
+          "cls": 0,
+          "js": 126529,
+          "css": 50131
+        },
+        {
+          "lcp": 1884,
+          "cls": 0,
+          "js": 126529,
+          "css": 50131
+        }
+      ]
+    },
+    "/teachers/ekaterina-morozova/": {
+      "p50": {
+        "lcp": 1736,
+        "cls": 0,
+        "js": 127873,
+        "css": 51045
+      },
+      "withinProposedBudget": true,
+      "worse": [],
+      "samples": [
+        {
+          "lcp": 1736,
+          "cls": 0,
+          "js": 127873,
+          "css": 51045
+        },
+        {
+          "lcp": 1440,
+          "cls": 0,
+          "js": 127873,
+          "css": 51045
+        },
+        {
+          "lcp": 1844,
+          "cls": 0,
+          "js": 127873,
+          "css": 51045
+        }
+      ]
+    },
+    "/learn/math/percent/": {
+      "p50": {
+        "lcp": 1228,
+        "cls": 0.13351758694506885,
+        "js": 125973,
+        "css": 50507
+      },
+      "withinProposedBudget": false,
+      "worse": [],
+      "samples": [
+        {
+          "lcp": 1220,
+          "cls": 0.13351758694506885,
+          "js": 125973,
+          "css": 50507
+        },
+        {
+          "lcp": 1580,
+          "cls": 0.13351758694506885,
+          "js": 125973,
+          "css": 50507
+        },
+        {
+          "lcp": 1228,
+          "cls": 0.13351758694506885,
+          "js": 125973,
+          "css": 50507
+        }
+      ]
+    }
+  }
+}

@@ -23,9 +23,10 @@ export default function AdminProfilesPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   const updateDocument = (next: TutorDocument) => queue.setData((prev) => (prev ?? []).map((item) => ({ ...item, documents: item.documents?.map((doc) => doc.id === next.id ? next : doc) })));
   const items = queue.data ?? [];
-  const count = (s: Scope) => items.filter((i) => s === 'all' || i.profile.status === s).length;
+  const fits = (scope: Scope, item: AdminProfile) => scope === 'all' || item.profile.status === scope || (scope === 'review' && item.profile.moderationPending);
+  const count = (s: Scope) => items.filter((i) => fits(s, i)).length;
   const q = query.trim().toLowerCase();
-  const shown = items.filter((i) => (scope === 'all' || i.profile.status === scope) && (!q || i.profile.name.toLowerCase().includes(q) || i.email.toLowerCase().includes(q) || i.profile.subjects.join(' ').toLowerCase().includes(q)));
+  const shown = items.filter((i) => fits(scope, i) && (!q || i.profile.name.toLowerCase().includes(q) || i.email.toLowerCase().includes(q) || i.profile.subjects.join(' ').toLowerCase().includes(q)));
   const open = items.find((i) => i.tutorId === openId) ?? null;
   return (
     <AppLayout role="admin">
@@ -39,7 +40,7 @@ export default function AdminProfilesPage() {
           <ul className="trk-admin-list">
             {shown.map((item) => {
               const p = item.profile;
-              const st = STATUS[p.status] ?? STATUS.draft;
+              const st = p.status === 'published' && p.moderationPending ? { tone: 'wait' as const, label: 'Видна, ждёт проверки' } : STATUS[p.status] ?? STATUS.draft;
               return (
                 <li key={item.tutorId}>
                   <button type="button" className="trk-admin-row" onClick={() => setOpenId(item.tutorId)} aria-label={`Открыть анкету: ${p.name}`}>
@@ -65,11 +66,11 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange }: { item: Admin
   const p = item.profile;
   const [rejecting, setRejecting] = useState(false);
   const [note, setNote] = useState('');
-  const moderate = useMutation((approve: boolean, comment?: string) => api.adminModerateProfile(item.tutorId, approve, comment));
+  const moderate = useMutation((approve: boolean, comment?: string) => api.adminModerateProfile(item.tutorId, approve, comment, item.submittedAt));
   const act = async (approve: boolean) => {
     if (await moderate.run(approve, note)) { toast(approve ? 'Анкета доступна ученикам' : 'Анкета скрыта'); onDone(); }
   };
-  const st = STATUS[p.status] ?? STATUS.draft;
+  const st = p.status === 'published' && p.moderationPending ? { tone: 'wait' as const, label: 'Видна, ждёт проверки' } : STATUS[p.status] ?? STATUS.draft;
   const canModerate = ['published', 'review', 'hidden'].includes(p.status);
   return (
     <Modal open onClose={onClose} title={p.name} footer={canModerate ? (rejecting

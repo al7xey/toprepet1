@@ -1,3 +1,5 @@
+from accounts.models import User
+from accounts.serializers import SIGNUP_TERMS_VERSION
 import json
 from datetime import timedelta
 from io import StringIO
@@ -12,9 +14,18 @@ from tutors.models import Tutor, TutorPlacement
 from .models import StudyTopic, TutorMaterial
 
 
+def published_tutor(name, subjects, **extra):
+    import uuid
+
+    user = User.objects.create_user(email=f'{uuid.uuid4().hex}@example.com', role='tutor', name=name)
+    return Tutor.objects.create(name=name, user=user, status='published', subjects=subjects, **extra)
+
+
 @pytest.fixture
 def publish(db, tmp_path):
-    author = Tutor.objects.create(name='Тестовый автор', status='published', subjects=['Математика'])
+    reviewer = User.objects.create_user('topic-reviewer@example.com', name='Тестовый редактор',
+                                        role='admin', email_verified=True)
+    author = published_tutor('Тестовый автор', ['Математика'])
     quiz = tmp_path / 'quiz.json'
 
     def run(slug='percent', **changes):
@@ -22,7 +33,7 @@ def publish(db, tmp_path):
         quiz.write_text(json.dumps([{**item, **changes}]), encoding='utf-8')
         material, _ = TutorMaterial.objects.get_or_create(
             tutor=author, subject='Математика', title=slug, defaults={'body': '10% составляют десятую часть.'})
-        call_command('publish_study_topic', material.id, 'math', slug, str(quiz), reviewer='Тестовый редактор')
+        call_command('publish_study_topic', material.id, 'math', slug, str(quiz), reviewer=reviewer.email, reason='Сверка учебного примера')
         return material
 
     return run
@@ -40,9 +51,9 @@ def test_public_article_is_free_and_survives_expiry(api, publish, settings):
     assert api.get_ok(path)['authorId'] == m.tutor_id  # no expiry at launch
     settings.DEBUG = True
     settings.PLACEMENT_MODE = 'simulation'
-    other = Tutor.objects.create(name='Другой', status='published', subjects=['Математика'], help_topics=['percent'])
+    other = published_tutor('Другой', ['Математика'], help_topics=['percent'])
     Tutor.objects.create(name='Скрытый', status='hidden', subjects=['Математика'], help_topics=['percent'])
-    Tutor.objects.create(name='Другой предмет', status='published', subjects=['История'], help_topics=['percent'])
+    published_tutor('Другой предмет', ['История'], help_topics=['percent'])
     after = api.get_ok(path)
     assert after['body'] == first['body'] and after['author'] == first['author']
     assert after['authorId'] is None and after['related'] == [{'id': other.pk, 'name': other.name}]
@@ -78,6 +89,58 @@ def test_coverage_fails_closed_and_url_survives_revision(publish, api):
     api.call('get', '/learn/math/percent', status=404)
 
 
+def test_confirm_withdrawal_retains_two_versions_notifies_editor_and_restores_same_url(api, settings, tmp_path):
+    from django.contrib.auth import get_user_model
+    from core.models import SecurityEvent
+    from notifications.models import Notification
+
+    settings.DEBUG = False
+    user = get_user_model()
+    editor = user.objects.create_user('verified.editor@example.com', 'unused-test-pass', name='Проверенный редактор',
+                                     role='admin', email_verified=True)
+    owner = user.objects.create_user('verified.author@example.com', 'test-author-pass', name='Автор разбора',
+                                    role='tutor', email_verified=True)
+    tutor = Tutor.objects.create(user=owner, name=owner.name, status='published', subjects=['Математика'])
+    material = TutorMaterial.objects.create(tutor=tutor, title='Проценты', subject='Математика', body='Первое проверенное объяснение.')
+    quiz = tmp_path / 'quiz.json'
+    quiz.write_text(json.dumps([{'prompt': '10% от 70?', 'options': ['7', '17'], 'correct': 0, 'explanation': 'Делим на 10.'}]), encoding='utf-8')
+    command = ('publish_study_topic', material.id, 'math', 'percent', str(quiz))
+    with pytest.raises(CommandError, match='аккаунт редактора'):
+        call_command(*command, reviewer='Непроверенный редактор', reason='Проверил источник')
+    with pytest.raises(CommandError, match='основание'):
+        call_command(*command, reviewer=editor.email)
+    call_command(*command, reviewer=editor.email, reason='Сверили с учебником')
+    topic = StudyTopic.objects.get(material=material)
+    initial = topic.revisions.get()
+    assert initial.reviewer == editor and initial.reason == 'Сверили с учебником'
+    body = tmp_path / 'body.txt'
+    body.write_text('Второе проверенное объяснение.', encoding='utf-8')
+    call_command(*command, reviewer=editor.email, reason='Уточнили шаг', title='Проценты на практике', body_file=body)
+    assert topic.revisions.count() == 2
+    timeline = StringIO()
+    call_command('study_revisions', 'math', 'percent', stdout=timeline)
+    assert [row['reason'] for row in json.loads(timeline.getvalue())] == ['Сверили с учебником', 'Уточнили шаг']
+    assert editor.email not in timeline.getvalue()
+    assert api.get_ok('/learn/math/percent')['body'] == 'Второе проверенное объяснение.'
+
+    api.post_ok('/auth/login', {'email': owner.email, 'password': 'test-author-pass'})
+    endpoint = f'/tutor/materials/{material.id}'
+    assert api.get_ok('/tutor/materials')[0]['publishedTopicUrl'] == '/learn/math/percent/'
+    api.call('delete', endpoint, status=409)
+    assert topic.revisions.count() == 2 and api.get_ok('/learn/math/percent')['title'] == 'Проценты на практике'
+    api.call('delete', f'{endpoint}?withdraw=1', status=204)
+    api.call('delete', f'{endpoint}?withdraw=1', status=204)
+    api.call('get', '/learn/math/percent', status=404)
+    assert api.get_ok('/tutor/materials') == []
+    assert topic.revisions.count() == 2
+    assert SecurityEvent.objects.filter(action='study.topic.withdraw', outcome='coverage_gap').count() == 1
+    assert Notification.objects.get(user=editor).title == 'Не хватает учебных разборов'
+    call_command('study_revisions', 'math', 'percent', restore=initial.id, reviewer=editor.email, reason='Снова нужен первый вариант')
+    article = api.get_ok('/learn/math/percent')
+    assert article['title'] == 'Проценты' and article['body'] == 'Первое проверенное объяснение.'
+    assert topic.revisions.count() == 3
+
+
 def test_demo_is_idempotent_and_never_accepted_as_coverage(settings, api):
     settings.DEBUG = True
     call_command('seed_demo')
@@ -88,7 +151,7 @@ def test_demo_is_idempotent_and_never_accepted_as_coverage(settings, api):
     with pytest.raises(CommandError):
         call_command('study_matrix', check=True)
     # A real-style tutor on a subject with two public demo topics still has zero reviewed topics.
-    Tutor.objects.create(name='Тестовый автор', status='published', subjects=['Математика'])
+    published_tutor('Тестовый автор', ['Математика'])
     report = StringIO()
     with pytest.raises(CommandError):
         call_command('study_matrix', check=True, stdout=report)
@@ -108,7 +171,7 @@ def test_tutor_selects_public_study_topics_and_appears_even_without_author(api, 
     profile_path = '/tutor/profile'
     article_path = '/learn/math/percent'
     key = next(f'{topic["subjectKey"]}/{topic["slug"]}' for topic in public.get_ok('/learn') if topic['slug'] == 'percent')
-    api.post_ok('/auth/signup', {'role': 'tutor', 'name': 'Тестовый репетитор', 'email': 'study-expert@example.com',
+    api.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'tutor', 'name': 'Тестовый репетитор', 'email': 'study-expert@example.com',
                                 'password': 'Strong-local-test-42!'}, 201)
     tutor_id = api.get_ok('/auth/me')['tutorId']
     assert api.get_ok(profile_path)['studyTopicKeys'] == []
@@ -122,8 +185,8 @@ def test_tutor_selects_public_study_topics_and_appears_even_without_author(api, 
     assert api.post_ok('/tutor/profile/submit')['studyTopicKeys'] == [key]
     Tutor.objects.filter(pk=m.tutor_id).update(status='hidden')
     Tutor.objects.create(name='Скрытый эксперт', status='hidden', subjects=['Математика'], study_topic_keys=[key])
-    Tutor.objects.create(name='Эксперт по истории', status='published', subjects=['История'], study_topic_keys=[key])
-    Tutor.objects.create(name='Эксперт только по дробям', status='published', subjects=['Математика'],
+    published_tutor('Эксперт по истории', ['История'], study_topic_keys=[key])
+    published_tutor('Эксперт только по дробям', ['Математика'],
                          study_topic_keys=['math/fractions'])
     # Stable specialty still resolves when the title changes; its descriptive title was never in help_topics.
     TutorMaterial.objects.filter(pk=m.pk).update(title='Проценты на практике')
@@ -147,7 +210,7 @@ def test_tutor_cannot_select_unlisted_or_wrong_subject_topics(api, client_factor
     visible, hidden, demo = (publish(slug) for slug in ('percent', 'fractions', 'sample'))
     StudyTopic.objects.filter(material=hidden).update(published=False)
     StudyTopic.objects.filter(material=demo).update(demo=True)
-    api.post_ok('/auth/signup', {'role': 'tutor', 'name': 'Тестовый репетитор', 'email': 'study-expert@example.com',
+    api.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'tutor', 'name': 'Тестовый репетитор', 'email': 'study-expert@example.com',
                                 'password': 'Strong-local-test-42!'}, 201)
     profile_path = '/tutor/profile'
     assert [topic['slug'] for topic in public.get_ok('/learn')] == ['percent', 'sample']

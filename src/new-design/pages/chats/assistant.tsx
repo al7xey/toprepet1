@@ -1,16 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { subjects } from '../../../entities/lesson';
 import { api } from '../../api';
-import { useMutation } from '../../api/hooks';
-import type { AssistantMessage, AssistantSource } from '../../api/types';
+import { useMutation, useQuery } from '../../api/hooks';
+import type { AssistantMessage, AssistantSource, AssistantThreadDetail } from '../../api/types';
 import { timeLabel } from '../../lib/format';
-import { BackLink, Button, FormError, IconButton, TutorCard } from '../../ui';
+import { BackLink, Button, FormError, IconButton, Modal, SelectField, TutorCard } from '../../ui';
+import { PhotoReview } from './assistant-photo';
 
 const SOURCE_LABEL: Record<AssistantSource, string> = {
   gigachat: 'Ответ составила нейросеть GigaChat',
   rules: 'Ответ по правилам сайта',
   template: 'Шаблон без нейросети',
 };
+const SUBJECT_OPTIONS = [{ value: '', label: 'Выберите предмет' }, ...subjects.filter((s) => s !== 'Другой предмет')];
 
 /** Подпись под черновиком плана занятия: показываем, составил ли его ИИ или это шаблон. */
 export function SourceNote({ source }: { source: AssistantSource | null }) {
@@ -47,12 +50,13 @@ function Bubble({ message }: { message: AssistantMessage }) {
               <ul className="as-reasons">{reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
               <div className="as-actions">
                 <Button to={`/teachers/${tutor.id}`} variant="line">Открыть анкету</Button>
-                <Button to={`/book/${tutor.id}`}>Записаться</Button>
+                <Button to={`/me/chats/new?tutor=${encodeURIComponent(tutor.id)}`}>Написать</Button>
               </div>
             </li>
           ))}
         </ul>
       )}
+      {message.draft && <Button variant="line" to="/me/requests/new" state={{ assistantDraft: message.draft }}>Проверить и оформить заявку</Button>}
     </div>
   );
 }
@@ -61,24 +65,43 @@ function Bubble({ message }: { message: AssistantMessage }) {
 export function AssistantPanel({ base }: { base: string }) {
   const [threadId, setThreadId] = useState<string | null>(null);
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
+  const status = useQuery('assistant-status', () => api.assistantStatus());
   const [text, setText] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState('');
+  const photoRequestKey = useRef<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const history = useQuery(historyOpen ? `assistant-history-${historyVersion}` : null, () => api.listAssistantThreads());
   const scroller = useRef<HTMLDivElement>(null);
-  const open = useMutation(async () => {
+  const composer = useRef<HTMLFormElement>(null);
+  const open = useMutation(async (action?: 'new', id?: string) => {
+    if (action === 'new') return api.createAssistantThread();
+    if (id) return api.getAssistantThread(id);
     const list = await api.listAssistantThreads();
     return list[0] ? api.getAssistantThread(list[0].id) : api.createAssistantThread();
   });
+  const remove = useMutation(async (id: string) => { await api.deleteAssistantThread(id); return true; });
   const send = useMutation((value: string) => api.sendAssistantMessage(threadId!, value));
-  const photo = useMutation((file: File) => api.sendAssistantPhoto(threadId!, file, text.trim() || undefined));
+  const photo = useMutation((file: File, caption: string, key: string) => api.sendAssistantPhoto(threadId!, file, caption || undefined, key));
   const [jobId, setJobId] = useState<string | null>(null);
   const [pollError, setPollError] = useState(false);
+  const maxPolls = Math.ceil(((status.data?.photoMaxAgeSeconds ?? 900) + 60) / 4) + 10;
   const photoBusy = photo.pending || jobId !== null;
   const fileInput = useRef<HTMLInputElement>(null);
   const load = open.run;
+  const display = (detail: AssistantThreadDetail) => {
+    setThreadId(detail.thread.id);
+    setMessages(detail.messages);
+    setJobId(detail.pendingPhotoId ?? null);
+    setPollError(false);
+  };
   const loaded = useRef(false);
   useEffect(() => {
     if (loaded.current) return;
     loaded.current = true;
-    void load().then((detail) => { if (detail) { setThreadId(detail.thread.id); setMessages(detail.messages); setJobId(detail.pendingPhotoId ?? null); } });
+    void load().then((detail) => { if (detail) display(detail); });
   }, [load]);
   useEffect(() => {
     if (!threadId || !jobId || pollError) return;
@@ -92,7 +115,7 @@ export function AssistantPanel({ base }: { base: string }) {
           const ids = new Set(job.messages.map((m) => m.id));
           setMessages((prev) => [...prev.filter((m) => !m.id.startsWith('local-') && !ids.has(m.id)), ...job.messages]);
           setJobId(null);
-        } else if (++polls >= 60) {
+        } else if (++polls >= maxPolls) {
           setPollError(true);
         } else {
           timer = window.setTimeout(poll, polls < 10 ? 1500 : 4000);
@@ -103,8 +126,25 @@ export function AssistantPanel({ base }: { base: string }) {
     };
     let timer = window.setTimeout(poll, 800);
     return () => { active = false; window.clearTimeout(timer); };
-  }, [threadId, jobId, pollError]);
+  }, [threadId, jobId, pollError, maxPolls]);
   useLayoutEffect(() => { const node = scroller.current; if (node) node.scrollTop = node.scrollHeight; }, [messages.length, send.pending, photoBusy, pollError]);
+  // The composer is absolute. Availability/error messages make it taller on phones;
+  // reserve its actual height so the last recommendation and CTA can be tapped.
+  useLayoutEffect(() => {
+    const form = composer.current;
+    const thread = scroller.current;
+    const main = form?.closest<HTMLElement>('.tg-main');
+    if (!form || !thread || !main) return;
+    const measure = () => {
+      const wasAtBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 24;
+      main.style.setProperty('--chat-composer-height', `${form.getBoundingClientRect().height}px`);
+      if (wasAtBottom) thread.scrollTop = thread.scrollHeight;
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(form);
+    measure();
+    return () => { observer.disconnect(); main.style.removeProperty('--chat-composer-height'); };
+  }, []);
   const submit = async () => {
     const value = text.trim();
     if (!value || !threadId || send.pending || photoBusy) return;
@@ -112,30 +152,62 @@ export function AssistantPanel({ base }: { base: string }) {
     setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: 'user', text: value, at: new Date().toISOString(), source: null, tutors: [], draft: null }]);
     const result = await send.run(value);
     if (result) setMessages((prev) => [...prev.filter((m) => !m.id.startsWith('local-')), ...result.messages]);
-    else { setMessages((prev) => prev.filter((m) => !m.id.startsWith('local-'))); setText(value); }
+    else { setMessages((prev) => prev.filter((m) => !m.id.startsWith('local-'))); setText((current) => current || value); }
   };
-  const pick = async (file?: File) => {
-    if (!file || !threadId || photoBusy || send.pending) return;
-    const caption = text.trim();
-    setText('');
-    setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: 'user', text: caption ? `Фото задания. ${caption}` : 'Фото задания', at: new Date().toISOString(), source: null, tutors: [], draft: null }]);
-    const result = await photo.run(file);
-    if (result) setJobId(result.id);
-    else { setMessages((prev) => prev.filter((m) => !m.id.startsWith('local-'))); setText(caption); }
+  const pick = (file?: File) => {
     if (fileInput.current) fileInput.current.value = '';
+    if (!file || !status.data?.photo || !threadId || photoBusy || send.pending) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+      setFileError('Выберите фото JPG, PNG или WebP до 8 МБ.'); return;
+    }
+    photo.reset();
+    photoRequestKey.current = crypto.randomUUID();
+    setFileError('');
+    setSelectedFile(file);
+  };
+  const sendPhoto = async (file: File, caption: string) => {
+    if (!threadId || !photoRequestKey.current || photoBusy || send.pending || [...caption].length > 500) return false;
+    const result = await photo.run(file, caption, photoRequestKey.current);
+    if (!result) return false;
+    setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: 'user', text: caption ? `Фото задания. ${caption}` : 'Фото задания', at: new Date().toISOString(), source: null, tutors: [], draft: null }]);
+    setText('');
+    setSelectedFile(null);
+    setJobId(result.id);
+    return true;
   };
   const onKey = (event: KeyboardEvent<HTMLTextAreaElement>) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void submit(); } };
+  const chooseThread = async (action?: 'new', id?: string) => {
+    const detail = await load(action, id);
+    if (!detail) return;
+    display(detail);
+    setHistoryOpen(false);
+  };
+  const confirmDelete = async () => {
+    if (!deleteId || !await remove.run(deleteId)) return;
+    if (deleteId === threadId) {
+      setThreadId(null);
+      setMessages([]);
+      setJobId(null);
+      // When the current history is deleted, show a fresh conversation rather than another private thread.
+      await chooseThread('new');
+    }
+    setDeleteId(null);
+    history.reload();
+  };
   return (
     <>
       <header className="tg-head as-head">
         <BackLink to={base} className="tg-back">Назад к списку</BackLink>
         <span className="tg-peer"><span className="tg-head-text"><b>Ai-репет</b><small className="as-online">Помощник по учёбе</small></span></span>
-        <AiAvatar />
+        <IconButton icon="more" label="История разговоров с Ai-репетом" disabled={open.pending || send.pending || photo.pending} onClick={() => { setHistoryVersion((v) => v + 1); setHistoryOpen(true); }} />
       </header>
       {open.error && <FormError error={open.error} />}
       <div className="tg-thread as-thread" ref={scroller} aria-live="polite">
         {open.pending && messages.length === 0 && <p className="muted tg-note">Открываем разговор…</p>}
         {messages.map((m) => <Bubble key={m.id} message={m} />)}
+        {messages.at(-1)?.needsSubject && !send.pending && <div className="as-subject-pick">
+          <SelectField key={messages.at(-1)?.id} label="Предмет для подбора" options={SUBJECT_OPTIONS} defaultValue="" onChange={(e) => { if (e.target.value) setText(e.target.value); }} />
+        </div>}
         {send.pending && <output className="as-typing">Ai-репет печатает…</output>}
         {photoBusy && !pollError && <output className="as-typing">{photo.pending ? 'Загружаем фото…' : 'Разбираем задание…'}</output>}
         {pollError && (
@@ -145,16 +217,38 @@ export function AssistantPanel({ base }: { base: string }) {
           </div>
         )}
       </div>
-      <form className="tg-compose as-compose" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        {(send.error || photo.error) && <FormError error={send.error ?? photo.error} />}
-        <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''}`}>
-          <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="trk-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => void pick(e.target.files?.[0])} />
-          <IconButton className="tg-attach" icon="attach" label="Прикрепить фото задания" disabled={!threadId || photoBusy || send.pending} onClick={() => fileInput.current?.click()} />
+      <form ref={composer} className="tg-compose as-compose" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+        {(send.error || fileError) && <FormError error={send.error || fileError} />}
+        <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''}${!status.data?.photo ? ' as-no-photo' : ''}`}>
+          <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="trk-sr" tabIndex={-1} aria-hidden="true" disabled={!status.data?.photo} onChange={(e) => pick(e.target.files?.[0])} />
+          {status.data?.photo && <IconButton className="tg-attach" icon="attach" label="Прикрепить фото задания" disabled={!threadId || photoBusy || send.pending} onClick={() => fileInput.current?.click()} />}
           <textarea rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} maxLength={1500}
             aria-label="Сообщение Ai-репету" placeholder="Напишите задание или вопрос" className="tg-input" />
           <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={!text.trim() || send.pending || photoBusy || !threadId} />
         </div>
+        {status.data && !status.data.photo && <p className="muted tg-note">Фото недоступны. {status.data.ai ? 'Введите задание текстом или откройте ' : 'Откройте '}
+          <Link to="/learn">разборы заданий</Link>. Подбор по-прежнему работает: напишите «подбери репетитора».</p>}
+        {status.error && <p className="muted tg-note">Не удалось проверить доступность фото. <Button type="button" variant="line" onClick={status.reload}>Проверить ещё раз</Button></p>}
       </form>
+      {selectedFile && status.data?.photo && <PhotoReview file={selectedFile} status={status.data} caption={text} onCaption={setText} error={photo.error}
+        onClose={() => setSelectedFile(null)} onSend={sendPhoto} />}
+      <Modal open={historyOpen} onClose={() => { if (!remove.pending && !open.pending) { setHistoryOpen(false); setDeleteId(null); remove.reset(); } }}
+        title={deleteId ? 'Удалить разговор?' : 'История Ai-репета'}>
+        {deleteId ? <>
+          <p>Сообщения и временное фото этого разговора будут удалены. Уже опубликованные заявки останутся.</p>
+          <FormError error={remove.error} />
+          <div className="as-actions"><Button variant="line" disabled={remove.pending} onClick={() => setDeleteId(null)}>Отмена</Button>
+            <Button loading={remove.pending || open.pending} onClick={() => void confirmDelete()}>Удалить разговор</Button></div>
+        </> : <>
+          <Button variant="line" disabled={open.pending} onClick={() => void chooseThread('new')}>Новый разговор</Button>
+          <FormError error={history.error ?? open.error} />
+          {history.loading && <p>Загружаем историю…</p>}
+          <ul className="as-history-list">{history.data?.map((t) => <li key={t.id}>
+            <Button variant="line" aria-current={t.id === threadId ? 'true' : undefined} disabled={open.pending} onClick={() => void chooseThread(undefined, t.id)}>{t.title}{t.id === threadId ? ' (текущий)' : ''}</Button>
+            <IconButton icon="trash" label={t.id === threadId ? 'Удалить текущий разговор' : `Удалить: ${t.title}`} disabled={open.pending} onClick={() => { remove.reset(); setDeleteId(t.id); }} />
+          </li>)}</ul>
+        </>}
+      </Modal>
     </>
   );
 }

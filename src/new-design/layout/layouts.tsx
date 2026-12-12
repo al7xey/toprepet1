@@ -254,12 +254,12 @@ function HeaderSearch() {
 }
 
 /** Правая часть шапки: войти/регистрация или вход в кабинет. */
-function SessionActions({ block }: { block?: boolean }) {
+function SessionActions({ block, onClick }: { block?: boolean; onClick?: () => void }) {
   const { user } = useSession();
   if (user) {
-    return <Button to={homeFor(user.role)} size={block ? 'lg' : 's'} block={block} icon="user">{user.role === 'admin' ? 'Админка' : 'Кабинет'}</Button>;
+    return <Button to={homeFor(user.role)} size={block ? 'lg' : 's'} block={block} icon="user" onClick={onClick}>{user.role === 'admin' ? 'Админка' : 'Кабинет'}</Button>;
   }
-  return <Button size={block ? 'lg' : 's'} block={block} to="/login">Войти</Button>;
+  return <Button size={block ? 'lg' : 's'} block={block} to="/login" onClick={onClick}>Войти</Button>;
 }
 
 /** Публичные страницы: стеклянная шапка с мобильной панелью меню, контент и подвал. */
@@ -271,7 +271,21 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
   const menu = menuAt === pathname;
   const setMenu = (open: boolean) => setMenuAt(open ? pathname : null);
   const menuButton = useRef<HTMLButtonElement>(null);
-  const menuPanel = useRef<HTMLDivElement>(null);
+  const menuDialog = useRef<HTMLDialogElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const catalog = /^\/teachers\/?$/.test(pathname);
+  const closeMenu = useCallback((restoreFocus = true) => {
+    menuDialog.current?.close();
+    setMenuAt(null);
+    if (restoreFocus) menuButton.current?.focus({ preventScroll: true });
+  }, []);
+  const focusCatalogSearch = () => {
+    if (menu) closeMenu(false);
+    const search = document.querySelector<HTMLElement>('main .trh-catalog-search');
+    const input = search?.querySelector('input');
+    search?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    input?.focus({ preventScroll: true });
+  };
   const header = useRef<HTMLElement>(null);
   const headerSlot = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -283,48 +297,63 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
     observer.observe(element);
     return () => observer.disconnect();
   }, [pathname, user?.role]);
-  useEffect(() => {
-    if (!menu) return;
-    const close = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      setMenuAt(null);
-      menuButton.current?.focus();
+  useLayoutEffect(() => {
+    if (!menu || !menuDialog.current) return;
+    const dialog = menuDialog.current;
+    const mobile = window.matchMedia('(max-width: 760px)');
+    // Resizing to desktop must also remove the modal state and restore the page.
+    const closeOnDesktop = () => { if (!mobile.matches) setMenuAt(null); };
+    if (!mobile.matches) { closeOnDesktop(); return; }
+    dialog.showModal();
+    closeButton.current?.focus({ preventScroll: true });
+    const dismissBackdrop = (event: MouseEvent) => { if (event.target === dialog) closeMenu(); };
+    const wrapFocus = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      // Native modal blocks the page; wrap Tab too so it doesn't go to browser chrome.
+      const controls = Array.from(dialog.querySelectorAll<HTMLElement>('a[href], button:not(:disabled)'));
+      const first = controls[0], last = controls.at(-1);
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     };
-    const outside = (event: PointerEvent) => {
-      if (!(event.target instanceof Node) || menuPanel.current?.contains(event.target) || menuButton.current?.contains(event.target)) return;
-      setMenuAt(null);
-    };
-    document.addEventListener('keydown', close);
-    document.addEventListener('pointerdown', outside);
+    dialog.addEventListener('click', dismissBackdrop);
+    dialog.addEventListener('keydown', wrapFocus);
+    mobile.addEventListener('change', closeOnDesktop);
     return () => {
-      document.removeEventListener('keydown', close);
-      document.removeEventListener('pointerdown', outside);
+      mobile.removeEventListener('change', closeOnDesktop);
+      dialog.removeEventListener('click', dismissBackdrop);
+      dialog.removeEventListener('keydown', wrapFocus);
+      dialog.close();
     };
-  }, [menu]);
+  }, [menu, closeMenu]);
   // вошедшие ученик и репетитор остаются в своей оболочке: «Найти репетитора» не выбрасывает на экран до входа
   if (user && user.role !== 'admin' && /^\/(teachers|help|requests)(\/|$)/.test(pathname)) return <AppLayout role={user.role}>{children}</AppLayout>;
   return (
     <>
       <div className={cx('wash trh-page', tight && 'trh-tight', bareMobile && 'trh-bare')}>
         <div ref={headerSlot} className="trh-public-nav-slot">
-        <div className="trh-public-nav">
-          {menu && <div className="trh-menu-scrim" aria-hidden="true" onClick={() => setMenu(false)} />}
-          <header ref={header} className="hdr surf trh-hdr">
-            <Logo />
-            {/^\/teachers\/?$/.test(pathname) ? <span className="trh-hsearch-gap" aria-hidden="true" /> : <HeaderSearch />}
-            {!hideSignIn && <span className="fr trh-actions"><SessionActions /></span>}
-            <button ref={menuButton} type="button" className="btn btn-icon trh-burger" aria-label={menu ? 'Закрыть меню' : 'Открыть меню'} aria-expanded={menu} aria-controls={menu ? 'public-menu' : undefined} onClick={() => setMenu(!menu)}><Icon name={menu ? 'x' : 'menu'} /></button>
-          </header>
-          {menu && (
-            <div id="public-menu" ref={menuPanel} className="trh-menu">
-              <nav className="trh-menu-list" aria-label="Меню">
-                {[...PUBLIC_NAV, ...(user?.role === 'tutor' ? [] : [['Ai-репет', '/assistant']]), ...(user ? [['Заявки учеников', '/requests']] : []), ['Помощь', '/help'], ...(user ? [] : [['Регистрация', '/signup']])].map(([label, to]) => <Link key={to} to={to} onClick={() => setMenu(false)}>{label}<Icon name="right" /></Link>)}
-              </nav>
-              <div className="g10 u-mt-auto"><SessionActions block /></div>
-            </div>
-          )}
-        </div>
+          <div className="trh-public-nav">
+            <header ref={header} className="hdr surf trh-hdr">
+              <Logo />
+              {catalog
+                ? <Button variant="line" size="s" icon="search" className="trh-catalog-jump" onClick={focusCatalogSearch}>К поиску</Button>
+                : <HeaderSearch />}
+              {!hideSignIn && <span className="fr trh-actions"><SessionActions /></span>}
+              <button ref={menuButton} type="button" className="btn btn-icon trh-burger" aria-label="Открыть меню" aria-haspopup="dialog" aria-expanded={menu} aria-controls={menu ? 'public-menu' : undefined} onClick={() => setMenu(true)}><Icon name="menu" /></button>
+            </header>
+            {menu && (
+              <dialog id="public-menu" ref={menuDialog} className="trh-menu-frame" aria-label="Меню сайта"
+                onCancel={(event) => { event.preventDefault(); closeMenu(); }}>
+                <button ref={closeButton} type="button" className="btn btn-icon trh-menu-close" aria-label="Закрыть меню" onClick={() => closeMenu()}><Icon name="x" /></button>
+                <div className="trh-menu">
+                  <nav className="trh-menu-list" aria-label="Меню">
+                    {[...PUBLIC_NAV, ...(user?.role === 'tutor' ? [] : [['Ai-репет', '/assistant']]), ...(user ? [['Заявки учеников', '/requests']] : []), ['Помощь', '/help'], ...(user ? [] : [['Регистрация', '/signup']])].map(([label, to]) => <Link key={to} to={to} onClick={() => closeMenu(false)}>{label}<Icon name="right" /></Link>)}
+                  </nav>
+                  {catalog && <Button variant="line" block icon="search" onClick={focusCatalogSearch}>К поиску</Button>}
+                  <div className="g10 u-mt-auto"><SessionActions block onClick={() => closeMenu(false)} /></div>
+                </div>
+              </dialog>
+            )}
+          </div>
         </div>
         <main id="main" tabIndex={-1} className={cx('trh-main', narrow && 'trk-narrow')}>{children}</main>
         <Footer />

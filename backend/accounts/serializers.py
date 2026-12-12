@@ -1,6 +1,17 @@
 from rest_framework import serializers
 
 
+PASSWORD_MAX_LENGTH = 1024
+SIGNUP_TERMS_VERSION = 'registration-v1'
+
+
+class PasswordField(serializers.CharField):
+    def __init__(self):
+        super().__init__(max_length=PASSWORD_MAX_LENGTH, trim_whitespace=False, error_messages={
+            'max_length': 'Пароль должен содержать не больше {max_length} символов',
+        })
+
+
 NOTIFY_DEFAULTS = {'lessons': True, 'messages': True, 'reminders': True}
 
 
@@ -19,12 +30,16 @@ class SignupIn(serializers.Serializer):
     role = serializers.ChoiceField(choices=['student', 'tutor'])
     name = serializers.CharField(max_length=120, trim_whitespace=True)
     email = serializers.EmailField(max_length=254)
-    password = serializers.CharField(min_length=1, max_length=1024, trim_whitespace=False)
+    password = PasswordField()
+    termsVersion = serializers.ChoiceField(choices=[SIGNUP_TERMS_VERSION], error_messages={
+        'required': 'Подтвердите актуальные правила регистрации',
+        'invalid_choice': 'Правила регистрации обновились. Обновите страницу и ознакомьтесь с ними.',
+    })
 
 
 class LoginIn(serializers.Serializer):
     email = serializers.EmailField(max_length=254)
-    password = serializers.CharField(max_length=128, trim_whitespace=False)
+    password = PasswordField()
 
 
 class OnboardingIn(serializers.Serializer):
@@ -40,13 +55,13 @@ class MePatchIn(serializers.Serializer):
 
 
 class PasswordChangeIn(serializers.Serializer):
-    current = serializers.CharField(max_length=128, trim_whitespace=False)
-    password = serializers.CharField(min_length=1, max_length=1024, trim_whitespace=False)
+    current = PasswordField()
+    password = PasswordField()
 
 
 class ResetConfirmIn(serializers.Serializer):
     token = serializers.CharField(max_length=128)
-    password = serializers.CharField(min_length=1, max_length=1024, trim_whitespace=False)
+    password = PasswordField()
 
 
 class EmailIn(serializers.Serializer):

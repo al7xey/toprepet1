@@ -21,3 +21,14 @@
   line-height: 1.65;
   white-space: pre-line;
 }
+
+.tr .p-study-topic {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: inherit;
+}
+/* Do not flash the footer inside the first mobile viewport while the topic loads. */
+@media (max-width: 760px) {
+  .tr .p-study-topic { min-block-size: calc(100svh - 64px); }
+}

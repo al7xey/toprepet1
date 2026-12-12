@@ -1,3 +1,4 @@
+from accounts.serializers import SIGNUP_TERMS_VERSION
 import pytest
 from django.core import mail
 
@@ -21,7 +22,7 @@ def test_signup_without_code_is_immediately_usable(api, settings):
 
 
 def signup(api, **kw):
-    body = {'role': 'student', 'name': 'Ольга', 'email': 'olga.test@mail.ru', 'password': 'Strong-local-test-42!', **kw}
+    body = {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'student', 'name': 'Ольга', 'email': 'olga.test@mail.ru', 'password': 'Strong-local-test-42!', **kw}
     return api.call('post', '/auth/signup', body)
 
 
@@ -195,3 +196,72 @@ def test_code_preserves_leading_zeros_and_requires_a_session(api):
     assert 'Код подтверждения: 000042' in mail.outbox[-1].body
     assert Api().call('post', '/auth/verify', {'token': '000042'}).status_code == 401
     assert api.post_ok('/auth/verify', {'token': '000042'})['emailVerified']
+
+
+@pytest.mark.parametrize('length', [128, 129, 1024])
+def test_signup_password_length_also_works_for_login_and_change(api, settings, length):
+    settings.EMAIL_VERIFICATION_REQUIRED = False
+    password = 'Good-local42!' + 'x' * (length - len('Good-local42!'))
+    assert signup(api, password=password).status_code == 201
+    api.logout()
+    assert api.call('post', '/auth/login', {'email': 'olga.test@mail.ru', 'password': password}).status_code == 200
+    assert api.call('post', '/me/password', {'current': password, 'password': 'Another-local-test-41!'}).status_code == 200
+
+
+def test_overlong_password_is_rejected_by_signup_change_and_reset(api, settings):
+    settings.EMAIL_VERIFICATION_REQUIRED = False
+    password = 'a' * 1025
+    assert signup(api, password=password).status_code == 400
+    assert not User.objects.filter(email='olga.test@mail.ru').exists()
+    assert signup(api).status_code == 201
+    assert api.call('post', '/me/password', {'current': 'Strong-local-test-42!', 'password': password}).status_code == 400
+    assert api.call('post', '/auth/password-reset/confirm', {'token': 'unused', 'password': password}).status_code == 400
+
+
+@pytest.mark.parametrize('role', ['student', 'tutor'])
+def test_signup_requires_and_records_current_terms_without_analytics(api, settings, role):
+    from core.models import SecurityEvent
+
+    settings.EMAIL_VERIFICATION_REQUIRED = False
+    data = {'role': role, 'name': 'Пользователь', 'email': 'terms@example.invalid', 'password': 'Strong-local-test-41!'}
+    assert api.call('post', '/auth/signup', data).status_code == 400
+    assert api.call('post', '/auth/signup', {**data, 'termsVersion': 'obsolete'}).status_code == 400
+    assert not User.objects.filter(email=data['email']).exists()
+    assert api.call('post', '/auth/signup', {**data, 'termsVersion': SIGNUP_TERMS_VERSION}).status_code == 201
+    user = User.objects.get(email=data['email'])
+    receipt = SecurityEvent.objects.get(actor=user, action='account.signup_terms')
+    assert receipt.object_id == user.pk
+    assert receipt.outcome == SIGNUP_TERMS_VERSION
+    assert receipt.at >= user.date_joined
+
+
+@pytest.mark.parametrize('role', ['student', 'tutor'])
+def test_private_copy_and_deletion_intake_require_password_and_current_account(api, settings, role):
+    from io import StringIO
+    from django.core.management import call_command
+    from core.models import SecurityEvent
+
+    password = 'Strong-local-test-42!'
+    settings.EMAIL_VERIFICATION_REQUIRED = False
+    assert api.call('post', '/me/data/export', {'password': password}).status_code in (401, 403)
+    assert signup(api, role=role).status_code == 201
+    user = User.objects.get(email='olga.test@mail.ru')
+    user.onboarding = {'forWhom': 'Для себя', 'subjects': ['Математика'], 'goal': 'ОГЭ', 'other': 'not portable'}
+    user.onboarded = True
+    user.save(update_fields=['onboarding', 'onboarded'])
+    User.objects.create_user('other-learner@example.invalid', password, name='Другой ученик')
+    assert api.call('post', '/me/data/delete-request', {'password': 'wrong'}).status_code == 400
+    assert SecurityEvent.objects.filter(action='account.delete_request').count() == 0
+    response = api.call('post', '/me/data/export', {'password': password}, status=200)
+    assert response['Cache-Control'] == 'no-store'
+    assert response.json()['account']['email'] == user.email
+    assert response.json()['onboarding'] == {'forWhom': 'Для себя', 'subjects': ['Математика'], 'goal': 'ОГЭ'}
+    for forbidden in ('password', 'other-learner@example.invalid', 'not portable', user.password):
+        assert forbidden.encode() not in response.content
+    first = api.post_ok('/me/data/delete-request', {'password': password})
+    assert api.post_ok('/me/data/delete-request', {'password': password}) == first
+    assert first['status'] == 'pending'
+    assert User.objects.filter(pk=user.pk, is_active=True).exists()
+    listing = StringIO()
+    call_command('list_account_deletion_requests', stdout=listing)
+    assert first['requestId'] in listing.getvalue() and user.email not in listing.getvalue()
