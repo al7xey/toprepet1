@@ -1,3 +1,4 @@
+import { SIGNUP_TERMS_VERSION } from '../lib/signup-terms';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 const storage = new Map<string, string>();
@@ -47,7 +48,7 @@ describe('помощник в моке', () => {
     const again = await api.createRequestFromAssistant(thread.id);
     expect(again.id).toBe(first.id);
     await api.logout();
-    await api.login('irina.demo@mail.ru', 'demo').catch(() => api.signup({ name: 'Ирина', email: 'irina@mail.ru', password: 'demo12345', role: 'student' } as never));
+    await api.login('irina.demo@mail.ru', 'demo').catch(() => api.signup({ name: 'Ирина', email: 'irina@mail.ru', password: 'demo12345', role: 'student', termsVersion: SIGNUP_TERMS_VERSION }));
     await expect(api.getAssistantThread(thread.id)).rejects.toThrow();
     expect(await api.listAssistantThreads()).toEqual([]);
   });

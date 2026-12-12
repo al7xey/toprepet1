@@ -5,10 +5,10 @@ umask 077
 cd "$(dirname "$0")/../.."
 case "${1:-}" in
   ""|--check) ;;
-  --check-photo-load|--check-photo-restart) [[ $# == 1 ]] || exit 2 ;;
+  --check-photo-load|--check-photo-restart|--check-contract|--check-catalog|--check-probes|--check-speed) [[ $# == 1 ]] || exit 2 ;;
   --check-new) [[ ${2:-chromium} == chromium || ${2:-} == webkit ]] || exit 2 ;;
   --run) [[ $# -ge 2 ]] || exit 2 ;;
-  *) echo "Usage: bash backend/scripts/staging.sh [--check | --check-new [chromium|webkit] | --check-photo-load | --check-photo-restart | --run command ...]" >&2; exit 2 ;;
+  *) echo "Usage: bash backend/scripts/staging.sh [--check | --check-contract | --check-catalog | --check-probes | --check-speed | --check-new [chromium|webkit] | --check-photo-load | --check-photo-restart | --run command ...]" >&2; exit 2 ;;
 esac
 for file in backend/.env .env .env.local .env.production .env.production.local; do
   [[ ! -e "$file" ]] || { echo "Use a clean checkout without $file" >&2; exit 1; }
@@ -40,9 +40,15 @@ server_env=("${clean[@]}" "DATABASE_URL=postgresql://stage:$(<"$state/password")
   DIRECT_LESSON_PAYMENTS=1
   ASSISTANT_PHOTO_PROVIDER=stub ASSISTANT_PHOTO_HOURLY_LIMIT=25
   "MEDIA_ROOT=$state/media" "PRIVATE_MEDIA_ROOT=$state/private")
+if [[ ${1:-} == --check-contract ]]; then
+  # Only this disposable, loopback-only run may expose test email tokens.
+  server_env+=(CONTRACT_TESTS=1 AUTH_THROTTLE=100000/min)
+fi
 django=("${server_env[@]}" "$PY" backend/manage.py)
 vite=("${clean[@]}" "VITE_API_URL=$api" node node_modules/vite/bin/vite.js)
-"${vite[@]}" build --outDir work/staging/site >"$state/build.log"
+if [[ ${1:-} != --check-contract && ${1:-} != --check-catalog ]]; then
+  "${vite[@]}" build --outDir work/staging/site >"$state/build.log"
+fi
 pids=()
 started=0
 stop() {
@@ -89,14 +95,29 @@ start() {
   if [[ -f backend/learning/management/commands/seed_study_demo.py ]]; then
     "${django[@]}" seed_study_demo >/dev/null
   fi
-  "${django[@]}" runserver 127.0.0.1:8417 --noreload >>"$state/api.log" 2>&1 &
+  if [[ ${1:-} == --check-catalog ]]; then
+    # Match the 3-process image, not runserver's tiny listen queue.
+    "${server_env[@]}" "$PY" -m gunicorn --chdir backend config.wsgi:application \
+      --bind 127.0.0.1:8417 --workers 3 --timeout 30 >"$state/api.log" 2>&1 &
+  else
+    "${django[@]}" runserver 127.0.0.1:8417 --noreload >>"$state/api.log" 2>&1 &
+  fi
   pids+=("$!")
+  if [[ ${1:-} == --check-contract || ${1:-} == --check-catalog ]]; then
+    for _ in {1..60}; do
+      check_processes
+      if curl --noproxy '*' -sf --max-time 2 "$api/ready" >/dev/null; then return; fi
+      sleep 0.5
+    done
+    echo 'Isolated HTTP server did not start.' >&2
+    exit 1
+  fi
   "${vite[@]}" preview --outDir work/staging/site --host 127.0.0.1 --port 4417 --strictPort >"$state/web.log" 2>&1 &
   pids+=("$!")
   if [[ ${1:-} == --check-photo-load ]]; then
     "${django[@]}" shell -v0 -c 'from scripts.photo_load_worker import run; run()' >"$state/worker.log" 2>&1 &
     pids+=("$!")
-  elif [[ ${1:-} != --check-photo-restart && -f backend/assistant/management/commands/process_photos.py ]]; then
+  elif [[ ${1:-} != --check-probes && ${1:-} != --check-photo-restart && -f backend/assistant/management/commands/process_photos.py ]]; then
     "${django[@]}" process_photos >"$state/worker.log" 2>&1 &
     pids+=("$!")
   fi
@@ -114,6 +135,31 @@ start() {
 }
 start "${1:-}"
 case "${1:-}" in
+  --check-contract)
+    "${clean[@]}" CONTRACT_ORIGIN="$web" CONTRACT_API_URL="$api" \
+      node node_modules/vitest/vitest.mjs run src/new-design/api/http.contract.test.ts
+    check_processes
+    ;;
+  --check-catalog)
+    "${django[@]}" shell -v0 -c 'from scripts.catalog_benchmark import run; run()'
+    check_processes
+    ;;
+  --check-speed)
+    "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
+      "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" node backend/scripts/speed-check.mjs
+    check_processes
+    ;;
+  --check-probes)
+    "${clean[@]}" pg_ctl -D "$state/pg" -w -m fast stop
+    started=0
+    [[ $(curl -s --noproxy '*' --max-time 5 -o /dev/null -w '%{http_code}' "$api/health") == 200 ]]
+    [[ $(curl -s --noproxy '*' --max-time 5 -o /dev/null -w '%{http_code}' "$api/ready") == 503 ]]
+    "${clean[@]}" pg_ctl -D "$state/pg" -l "$state/postgres.log" -w -o "-h 127.0.0.1 -k '' -p 55431" start
+    started=1
+    curl -fsS --noproxy '*' --max-time 5 "$api/ready"
+    echo ' PASS: database outage and recovery, same HTTP process'
+    check_processes
+    ;;
   --check)
     node backend/scripts/staging-check.mjs student "$state/check.json"
     stop

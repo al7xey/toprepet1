@@ -17,7 +17,7 @@ export default function AdminCancellationsPage() {
               <Card key={c.lessonId}>
                 <div className="trk-exrow">
                   <div><b>{c.studentName} → {c.tutorName}</b><br /><span className="muted">Урок {whenLabel(c.at)} · отменил{c.by === 'tutor' ? ' репетитор' : c.by === 'admin' ? 'а поддержка' : ' ученик'}</span></div>
-                  {c.late ? <Status tone="bad">Поздняя отмена</Status> : <Status tone="ok">Без штрафа</Status>}
+                  {c.late === true ? <Status tone="wait">Менее чем за 4 часа</Status> : c.late === false ? <Status tone="neutral">За 4 часа или раньше</Status> : null}
                 </div>
                 {c.reason && <p className="cap">Причина: {c.reason}</p>}
               </Card>

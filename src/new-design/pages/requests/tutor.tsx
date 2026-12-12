@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { StudyRequest } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { fromRub, rub, whenLabel } from '../../lib/format';
+import { RESPONSE_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 import { Button, EmptyState, FormError, LoadingList, Modal, Note, PageHeader, Icon, QueryView, SlotPicker, Status, SuccessOverlay, Tabs, TextArea, TextField } from '../../ui';
 import { RequestCard, REQUEST_STATUS } from './parts';
 
@@ -74,6 +75,7 @@ function RespondModal({ request, defaultPrice, onClose, onDone }: { request: Stu
     const found: { price?: string; message?: string } = {};
     if (!Number.isInteger(price) || price < 300) found.price = 'Цена от 300 ₽ за урок';
     if (!message.trim()) found.message = 'Напишите ученику сообщение';
+    else if (textLength(message) > RESPONSE_MESSAGE_LIMIT) found.message = `Сократите сообщение до ${RESPONSE_MESSAGE_LIMIT} символов`;
     setError(found);
     if (found.price || found.message) return;
     if (await send.run({ price, message: message.trim(), slots })) onDone();
@@ -82,10 +84,10 @@ function RespondModal({ request, defaultPrice, onClose, onDone }: { request: Stu
     <Modal open onClose={onClose} width={640} title="Отклик на заявку" footer={<><Button variant="fill" onClick={onClose}>Отмена</Button><Button onClick={submit} loading={send.pending}>Отправить</Button></>}>
       <Note tone="plain" icon="info"><b className="trk-note-title">{request.subject}</b><span className="trk-note-line">{request.level}</span><span className="trk-note-line">{request.budgetMax ? `Бюджет ученика до ${rub(request.budgetMax)}` : 'Бюджет обсудите с учеником'}</span></Note>
       <TextField label="Ваша цена за урок, ₽" type="number" inputMode="numeric" min={300} step={50} value={price || ''} onChange={(e) => { setPrice(Number(e.target.value)); setError((c) => ({ ...c, price: undefined })); }} error={error.price} hint={price ? `Ученик увидит ${rub(studentPriceOf(price))}. Вы получите ${rub(price)} за урок` : undefined} />
-      <TextArea label="Сообщение ученику" rows={4} value={message} onChange={(e) => { setMessage(e.target.value); setError((c) => ({ ...c, message: undefined })); }} error={error.message} hint="Как будете заниматься. Телефоны и ссылки писать нельзя." />
+      <TextArea label="Сообщение ученику" rows={4} value={message} onChange={(e) => { setMessage(e.target.value); setError((c) => ({ ...c, message: undefined })); }} error={error.message} hint={`Как будете заниматься. Без телефонов и ссылок. ${textLength(message)} из ${RESPONSE_MESSAGE_LIMIT} символов.`} />
       <div className="g8">
-        <b className="label">Время, на которое можно записаться (можно несколько)</b>
-        <SlotPicker slots={mySlots.data ?? []} value={picked} values={slots} onChange={(start) => { setPicked(start); setSlots((list) => (list.includes(start) ? list.filter((x) => x !== start) : list.length >= 6 ? list : [...list, start])); }} days={14} loading={mySlots.loading && !mySlots.data} />
+        <b className="label">Время, на которое можно записаться ({slots.length} из 6)</b>
+        <SlotPicker slots={mySlots.data ?? []} value={picked} values={slots} onChange={(start) => { if (slots.length < 6 || slots.includes(start)) setPicked(start); setSlots((list) => (list.includes(start) ? list.filter((x) => x !== start) : list.length >= 6 ? list : [...list, start])); }} days={14} loading={mySlots.loading && !mySlots.data} />
         {slots.length > 0 && <div className="trk-chosen">{slots.map((s) => <button key={s} type="button" className="trk-chosen-chip" onClick={() => setSlots(slots.filter((x) => x !== s))} aria-label={`Убрать ${whenLabel(s)}`}>{whenLabel(s)}<Icon name="x" /></button>)}</div>}
       </div>
       <FormError error={send.error} />

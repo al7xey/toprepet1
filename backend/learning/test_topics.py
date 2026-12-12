@@ -1,3 +1,4 @@
+from accounts.serializers import SIGNUP_TERMS_VERSION
 import json
 from datetime import timedelta
 from io import StringIO
@@ -12,9 +13,17 @@ from tutors.models import Tutor, TutorPlacement
 from .models import StudyTopic, TutorMaterial
 
 
+def published_tutor(name, subjects, **extra):
+    from accounts.models import User
+    import uuid
+
+    user = User.objects.create_user(email=f'{uuid.uuid4().hex}@example.com', role='tutor', name=name)
+    return Tutor.objects.create(name=name, user=user, status='published', subjects=subjects, **extra)
+
+
 @pytest.fixture
 def publish(db, tmp_path):
-    author = Tutor.objects.create(name='Тестовый автор', status='published', subjects=['Математика'])
+    author = published_tutor('Тестовый автор', ['Математика'])
     quiz = tmp_path / 'quiz.json'
 
     def run(slug='percent', **changes):
@@ -40,9 +49,9 @@ def test_public_article_is_free_and_survives_expiry(api, publish, settings):
     assert api.get_ok(path)['authorId'] == m.tutor_id  # no expiry at launch
     settings.DEBUG = True
     settings.PLACEMENT_MODE = 'simulation'
-    other = Tutor.objects.create(name='Другой', status='published', subjects=['Математика'], help_topics=['percent'])
+    other = published_tutor('Другой', ['Математика'], help_topics=['percent'])
     Tutor.objects.create(name='Скрытый', status='hidden', subjects=['Математика'], help_topics=['percent'])
-    Tutor.objects.create(name='Другой предмет', status='published', subjects=['История'], help_topics=['percent'])
+    published_tutor('Другой предмет', ['История'], help_topics=['percent'])
     after = api.get_ok(path)
     assert after['body'] == first['body'] and after['author'] == first['author']
     assert after['authorId'] is None and after['related'] == [{'id': other.pk, 'name': other.name}]
@@ -88,7 +97,7 @@ def test_demo_is_idempotent_and_never_accepted_as_coverage(settings, api):
     with pytest.raises(CommandError):
         call_command('study_matrix', check=True)
     # A real-style tutor on a subject with two public demo topics still has zero reviewed topics.
-    Tutor.objects.create(name='Тестовый автор', status='published', subjects=['Математика'])
+    published_tutor('Тестовый автор', ['Математика'])
     report = StringIO()
     with pytest.raises(CommandError):
         call_command('study_matrix', check=True, stdout=report)
@@ -108,7 +117,7 @@ def test_tutor_selects_public_study_topics_and_appears_even_without_author(api, 
     profile_path = '/tutor/profile'
     article_path = '/learn/math/percent'
     key = next(f'{topic["subjectKey"]}/{topic["slug"]}' for topic in public.get_ok('/learn') if topic['slug'] == 'percent')
-    api.post_ok('/auth/signup', {'role': 'tutor', 'name': 'Тестовый репетитор', 'email': 'study-expert@example.com',
+    api.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'tutor', 'name': 'Тестовый репетитор', 'email': 'study-expert@example.com',
                                 'password': 'Strong-local-test-42!'}, 201)
     tutor_id = api.get_ok('/auth/me')['tutorId']
     assert api.get_ok(profile_path)['studyTopicKeys'] == []
@@ -122,8 +131,8 @@ def test_tutor_selects_public_study_topics_and_appears_even_without_author(api, 
     assert api.post_ok('/tutor/profile/submit')['studyTopicKeys'] == [key]
     Tutor.objects.filter(pk=m.tutor_id).update(status='hidden')
     Tutor.objects.create(name='Скрытый эксперт', status='hidden', subjects=['Математика'], study_topic_keys=[key])
-    Tutor.objects.create(name='Эксперт по истории', status='published', subjects=['История'], study_topic_keys=[key])
-    Tutor.objects.create(name='Эксперт только по дробям', status='published', subjects=['Математика'],
+    published_tutor('Эксперт по истории', ['История'], study_topic_keys=[key])
+    published_tutor('Эксперт только по дробям', ['Математика'],
                          study_topic_keys=['math/fractions'])
     # Stable specialty still resolves when the title changes; its descriptive title was never in help_topics.
     TutorMaterial.objects.filter(pk=m.pk).update(title='Проценты на практике')
@@ -147,7 +156,7 @@ def test_tutor_cannot_select_unlisted_or_wrong_subject_topics(api, client_factor
     visible, hidden, demo = (publish(slug) for slug in ('percent', 'fractions', 'sample'))
     StudyTopic.objects.filter(material=hidden).update(published=False)
     StudyTopic.objects.filter(material=demo).update(demo=True)
-    api.post_ok('/auth/signup', {'role': 'tutor', 'name': 'Тестовый репетитор', 'email': 'study-expert@example.com',
+    api.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'tutor', 'name': 'Тестовый репетитор', 'email': 'study-expert@example.com',
                                 'password': 'Strong-local-test-42!'}, 201)
     profile_path = '/tutor/profile'
     assert [topic['slug'] for topic in public.get_ok('/learn')] == ['percent', 'sample']

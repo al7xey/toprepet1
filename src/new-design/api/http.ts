@@ -43,6 +43,8 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     updateMe: (input) => request('PATCH', '/me', input),
     uploadMyPhoto: async (file) => { const form = new FormData(); form.set('file', await optimizeImage(file)); return post('/me/photo', form); },
     changePassword: async (input) => { await post('/me/password', input); },
+    exportBasicAccount: (password) => post('/me/data/export', { password }),
+    requestAccountDeletion: (password) => post('/me/data/delete-request', { password }),
 
     listTutors: ({ subjects, ...filter }) => {
       const search = new URLSearchParams(q(filter));
@@ -112,6 +114,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     markNotificationRead: (id) => post(`/me/notifications/${id}/read`),
 
     getMyProfile: () => get('/tutor/profile'),
+    setTutorPaused: (paused) => request('PUT', '/tutor/profile/visibility', { paused }),
     saveMyProfile: (patch) => request('PATCH', '/tutor/profile', patch),
     submitMyProfile: () => post('/tutor/profile/submit'),
     getWeek: () => get('/tutor/schedule'),
@@ -178,7 +181,9 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     adminModerateReview: (id, approve) => post(`/admin/reviews/${id}`, { approve }),
     adminModerateDocument: (id, approve) => post('/admin/documents/' + encodeURIComponent(id), { approve }),
     adminDocuments: (cursor) => get('/admin/documents' + (cursor ? '?cursor=' + encodeURIComponent(cursor) : '')),
+    adminChatReports: (filter) => get(`/admin/chat-reports${q(filter)}`),
+    adminChatReportDecision: (id, action, outcome) => post(`/admin/chat-reports/${id}`, { action, outcome }),
     adminProfileQueue: () => get('/admin/profiles'),
-    adminModerateProfile: (tutorId, approve, note) => post(`/admin/profiles/${tutorId}`, { approve, note }),
+    adminModerateProfile: (tutorId, approve, note, expectedSubmittedAt) => post(`/admin/profiles/${tutorId}`, { approve, note, expectedSubmittedAt }),
   };
 }

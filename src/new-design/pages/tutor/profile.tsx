@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { achievementIcon } from '../../ui/icon';
 import { api, studentPriceOf } from '../../api';
-import { useQuery } from '../../api/hooks';
+import { useMutation, useQuery } from '../../api/hooks';
 import type { TutorStatus } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { minutes, rub } from '../../lib/format';
-import { Button, Card, Icon, IconButton, Note, PageHeader, QueryView, Rows, Section, Status, Tags } from '../../ui';
+import { Button, Card, ConfirmDialog, FormError, Icon, IconButton, Note, PageHeader, QueryView, Rows, Section, Status, Tags } from '../../ui';
 
 const STATUS: Record<TutorStatus, { tone: 'ok' | 'wait' | 'neutral' | 'bad'; text: string }> = {
   draft: { tone: 'neutral', text: 'Черновик' },
@@ -24,6 +24,16 @@ const DOC: Record<string, { tone: 'ok' | 'wait' | 'neutral' | 'bad'; text: strin
 export default function TutorProfilePage() {
   const profile = useQuery('my-profile', () => api.getMyProfile());
   const placement = useQuery('placement', () => api.getPlacement());
+  const [confirmPause, setConfirmPause] = useState(false);
+  const visibility = useMutation((paused: boolean) => api.setTutorPaused(paused));
+  const setPaused = async (paused: boolean) => {
+    const changed = await visibility.run(paused);
+    if (!changed) return;
+    if (profile.data) profile.setData({ ...profile.data, ownerPaused: changed.paused });
+    if (placement.data) placement.setData({ ...placement.data, visible: changed.visible });
+    placement.reload();
+    setConfirmPause(false);
+  };
   const documents = useQuery('my-documents', () => api.listDocuments());
   return (
     <AppLayout role="tutor" narrow>
@@ -31,7 +41,7 @@ export default function TutorProfilePage() {
         {(p) => (
           <>
             <PageHeader title="Моя анкета" actions={<IconButton icon="edit" label="Редактировать анкету" to="/tutor/profile/edit" state={{ from: "/tutor/profile" }} />} />
-            <div className="trk-profile-status"><Status tone={STATUS[p.status].tone}>{STATUS[p.status].text}</Status><span className="muted sm">{placement.data?.visible ? 'Видна ученикам' : placement.data ? 'Не видна ученикам' : 'Статус анкеты'}</span></div>
+            <div className="trk-profile-status"><Status tone={STATUS[p.status].tone}>{STATUS[p.status].text}</Status><span className="muted sm">{p.ownerPaused ? 'Показ приостановлен' : placement.data?.visible ? 'Видна ученикам' : placement.data ? 'Не видна ученикам' : 'Статус анкеты'}</span></div>
             <Card pad="sm">
               <article className="trk-preview">
                 <div className="trk-preview-photo">{p.photo ? <img src={p.photo} alt={`Фото: ${p.name}`} /> : <div className="trk-photo-empty">Фото не добавлено</div>}</div>
@@ -60,9 +70,17 @@ export default function TutorProfilePage() {
               </article>
             </Card>
             <div className="trk-profile-actions">
+              {(p.status === 'published' || p.ownerPaused) && <Button variant="line" block loading={visibility.pending}
+                onClick={() => { visibility.reset(); if (p.ownerPaused) void setPaused(false); else setConfirmPause(true); }}>
+                {p.ownerPaused ? 'Возобновить показ' : 'Скрыть анкету'}
+              </Button>}
               {p.status === 'published' && <Button to="/tutor/finance" variant="line" block>Размещение</Button>}
               {placement.data?.visible && <Button to={`/teachers/${p.slug}/`} variant="line" icon="search" block>Открыть как ученик</Button>}
             </div>
+            {!confirmPause && <FormError error={visibility.error} />}
+            <ConfirmDialog open={confirmPause} onClose={() => setConfirmPause(false)} onConfirm={() => { void setPaused(true); }}
+              title="Скрыть анкету?" text="Новые ученики не увидят анкету. Существующие чаты и уроки сохранятся."
+              confirmLabel="Скрыть анкету" pending={visibility.pending} error={visibility.error} />
             {p.status === 'review' && <Note tone="info" icon="clock">Мы проверяем анкету, обычно это занимает до одного рабочего дня. Когда она будет опубликована, придёт уведомление.</Note>}
             {p.status === 'hidden' && p.moderationNote && <Note tone="bad" icon="alert" action={<Button size="s" to="/tutor/profile/edit">Исправить</Button>}>Анкета скрыта администратором: {p.moderationNote}</Note>}
             {p.status === 'draft' && !p.moderationNote && <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Продолжить</Button>}>Анкета ещё не опубликована. Заполните её, и ученики смогут записываться.</Note>}

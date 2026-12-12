@@ -124,6 +124,25 @@ test('сортировка: вертикальный переключатель 
   await expect(page).toHaveURL(/sort=price_asc/);
 });
 
+test('касание кнопки сортировки не открывает анкету под панелью', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.use.hasTouch, 'только сенсорный экран');
+  await page.goto('/teachers');
+  const trigger = page.locator('button[title="Сортировка"]');
+  await trigger.tap();
+  const panel = page.getByRole('dialog', { name: 'Сортировка' });
+  await panel.getByRole('tab', { name: 'Дешевле', exact: true }).tap();
+  await page.evaluate(() => {
+    document.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('a.tutor-card')) document.documentElement.dataset.sortTapLeak = 'true';
+    }, { capture: true });
+  });
+  await panel.getByRole('button', { name: 'Применить', exact: true }).tap();
+  await expect(page).toHaveURL(/\/teachers\/?.*sort=price_asc/);
+  await expect(panel).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-sort-tap-leak', 'true');
+  await expect(trigger).toBeFocused();
+});
+
 test('нижняя панель закрывается движением вниз за ручку', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/teachers');

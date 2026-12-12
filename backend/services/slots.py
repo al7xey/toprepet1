@@ -37,6 +37,8 @@ def slots_for(tutor, from_dt: datetime, days: int, busy=None, *, duration_min: i
         intervals = list(week_rule(tutor, day.isoweekday()))
         if exception and exception.kind == 'extra':
             intervals += exception.intervals
+        elif exception and exception.kind == 'replace':
+            intervals = list(exception.intervals)
         # Merge adjacent/overlapping intervals so a long lesson can cross their boundary.
         merged = []
         for lo, hi in sorted((minute_of_day(i['from']), minute_of_day(i['to'])) for i in intervals):

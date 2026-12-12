@@ -1,19 +1,10 @@
 """Понятные правила помощника: разбор слов ученика и подбор из реальных опубликованных анкет.
 Они работают всегда, а языковая модель (llm.py) только формулирует ответ поверх их результата."""
+import json
 import re
+from pathlib import Path
 
-SUBJECTS = {
-    'Математика': ('матем', 'алгебр', 'геометр', 'профиль'),
-    'Русский язык': ('русск', 'сочинен', 'диктант', 'орфограф', 'изложен'),
-    'Английский язык': ('англий', 'english', 'engl', 'разговорн'),
-    'Информатика': ('информат', 'python', 'пайтон', 'программир', 'алгоритм'),
-    'Физика': ('физик',),
-    'Химия': ('хими',),
-    'Биология': ('биолог',),
-    'История': ('истори',),
-    'Обществознание': ('обществ',),
-    'Начальные классы': ('начальн', 'первоклас', 'второклас', 'третьеклас', 'четвероклас'),
-}
+SUBJECTS = json.loads((Path(__file__).parent.parent / 'tutors' / 'catalog_subjects.json').read_text(encoding='utf-8'))
 SCHEDULE = {
     'Будни утром': ('утр',),
     'Будни днём': ('днём', 'днем', 'после обеда'),
@@ -31,11 +22,35 @@ GOALS = (
 )
 ORDER = ('subject', 'goal', 'difficulty', 'schedule')  # какие уточнения собираем и в каком порядке
 QUESTIONS = {
-    'subject': 'По какому предмету нужны занятия?',
+    'subject': 'По какому предмету нужны занятия? Напишите точное название, например «Физика» или «Программирование».',
     'goal': 'Какая цель: подготовка к экзамену, подтянуть оценки, домашние задания или что-то ещё?',
     'difficulty': 'Что вызывает самые большие затруднения? Опишите своими словами, например тему или тип заданий.',
     'schedule': 'Когда удобно заниматься: будни утром, днём, вечером или выходные?',
 }
+
+BUDGET = re.compile(
+    r'(?:(?P<limit>\b(?:до|не больше|не более|максимум|бюджет)\b)[ \t]*[:=]?[ \t]*(?:до[ \t]+)?)?'
+    r'(?<![\w\d])(?P<amount>\d{1,3}(?:[ .\u00a0\u202f]\d{3})+|\d+(?:[,.]\d{1,2})?)'
+    r'[ \t\u00a0\u202f]*(?P<thousand>тыс(?:яч(?:а|и|у)?)?\.?|[кk](?!\w))?'
+    r'[ \t\u00a0\u202f]*(?P<currency>₽|руб(?:лей|ля|ль)?\.?|р\.)?(?!\d)',
+)
+
+
+def budget_max(text):
+    for candidate in BUDGET.finditer(text):
+        if not any(candidate[key] for key in ('limit', 'thousand', 'currency')):
+            continue
+        amount = re.sub(r'[ \u00a0\u202f]|\.(?=\d{3}(?:\.|$))', '', candidate['amount'])
+        whole, _, fraction = amount.replace(',', '.').partition('.')
+        if len(whole) > 7:
+            continue
+        value = int(whole)
+        if candidate['thousand']:
+            value = value * 1000 + int(fraction.ljust(3, '0'))
+        # A bare small number after «до» may be a grade, not a quoted limit.
+        if 0 < value <= 1_000_000 and (value >= 100 or candidate['currency']):
+            return value
+    return None
 
 
 def extract(text: str, awaiting: str | None = None) -> dict:
@@ -54,11 +69,9 @@ def extract(text: str, awaiting: str | None = None) -> dict:
         found['level'] = f'{int(grade.group(1))} класс'
     elif 'взросл' in low or 'для себя' in low:
         found['level'] = 'Взрослый'
-    budget = re.search(r'(?:до|не больше|максимум|бюджет)\s*(\d[\d\s]{2,6})\s*(?:₽|руб|р\b|тыс)?', low) or re.search(r'(\d[\d\s]{2,6})\s*(?:₽|руб)', low)
-    if budget:
-        value = int(re.sub(r'\s', '', budget.group(1)))
-        if 200 <= value <= 20000:
-            found['budgetMax'] = value
+    budget = budget_max(low)
+    if budget is not None:
+        found['budgetMax'] = budget
     schedule = [name for name, keys in SCHEDULE.items() if any(k in low for k in keys)]
     if schedule:
         found['schedule'] = schedule
@@ -71,7 +84,7 @@ def merge(state: dict, found: dict) -> dict:
     new = dict(state)
     for key, value in found.items():
         if key == 'subjects':
-            new['subjects'] = [*dict.fromkeys([*new.get('subjects', []), *value])][:3]
+            new['subjects'] = value[:3]
         elif value:
             new[key] = value
     return new
@@ -130,7 +143,7 @@ def score(tutor, state: dict) -> tuple[int, list[str]]:
             points += 3
             reasons.append(f'Цена {tutor.student_price} ₽ за 60 минут укладывается в бюджет до {budget} ₽')
         else:
-            points -= 2
+            return 0, []
     if tutor.rating is not None and float(tutor.rating) >= 4.5 and tutor.reviews_count:
         points += 2
         reasons.append(f'Оценка {float(tutor.rating):.1f} по отзывам учеников')
@@ -172,6 +185,6 @@ def rule_reply(state: dict, matches: list[dict], names: dict, question: str | No
         lead = f"Записал: {', '.join(known)}. " if known else ''
         return lead + QUESTIONS[question]
     if not matches:
-        return 'По этим условиям я не нашёл подходящей анкеты. Можно оформить заявку, и репетиторы откликнутся сами, либо изменить условия: предмет или бюджет.'
+        return 'По этим условиям я не нашёл подходящей анкеты. Можно оставить заявку или задать другие условия: предмет или бюджет.'
     who = ', '.join(names[m['tutorId']] for m in matches)
-    return f'Подобрал по вашим ответам: {who}. Под каждой анкетой написано, почему она подходит. Откройте анкету или запишитесь, а если хотите получить отклики от других репетиторов, создайте заявку.'
+    return f'Подобрал по вашим ответам: {who}. Под каждой анкетой написано, почему она подходит. Можно открыть анкету и написать репетитору или оставить заявку.'

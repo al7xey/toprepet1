@@ -1,5 +1,5 @@
 import type {
-  AdminCancellation, AdminMetrics, AdminProfile, AssistantSource, AssistantStatus, AssistantPhoto, AssistantThread, AssistantThreadDetail, AssistantMessage, Card, HistoryShare, LearningHistory, LearningSummary, LessonRecord, LessonRecordInput, ReadyTutor, SharedStudentHistory, TutorMaterial, Conversation, CreateBookingInput, CreateRequestInput, Dispute, Finance, Id, IsoDate, Lesson,
+  AdminCancellation, AdminMetrics, AdminProfile, ChatReport, ChatReportOutcome, AssistantSource, AssistantStatus, AssistantPhoto, AssistantThread, AssistantThreadDetail, AssistantMessage, Card, HistoryShare, LearningHistory, LearningSummary, LessonRecord, LessonRecordInput, ReadyTutor, SharedStudentHistory, TutorMaterial, Conversation, CreateBookingInput, CreateRequestInput, Dispute, Finance, Id, IsoDate, Lesson,
   Message, Notification, Page, PaymentRecord, PayoutSettings, ProblemInput, RequestResponse, Review, Role, ScheduleException,
   Slot, StudentSummary, StudyRequest, Tutor, TutorDocument, TutorFilter, TutorProfileDraft, TutorSummary, User, WeekSchedule,
 } from './types';
@@ -15,7 +15,7 @@ export interface Api {
   me(): Promise<User | null>; // GET /auth/me
   login(email: string, password: string): Promise<User>; // POST /auth/login
   loginWithYandex(): Promise<User>; // POST /auth/yandex
-  signup(input: { role: Exclude<Role, 'admin'>; name: string; email: string; password: string }): Promise<User>; // POST /auth/signup
+  signup(input: { role: Exclude<Role, 'admin'>; name: string; email: string; password: string; termsVersion: string }): Promise<User>; // POST /auth/signup
   logout(): Promise<void>; // POST /auth/logout
   requestPasswordReset(email: string): Promise<void>; // POST /auth/password-reset
   confirmPasswordReset(token: string, password: string): Promise<void>; // POST /auth/password-reset/confirm (токен из письма)
@@ -25,6 +25,8 @@ export interface Api {
   updateMe(input: Partial<Pick<User, 'name' | 'timezone' | 'notifications'>>): Promise<User>; // PATCH /me
   uploadMyPhoto(file: File): Promise<User>; // POST /me/photo
   changePassword(input: { current: string; password: string }): Promise<void>; // POST /me/password
+  exportBasicAccount(password: string): Promise<Record<string, unknown>>; // POST /me/data/export
+  requestAccountDeletion(password: string): Promise<{ requestId: string; status: 'pending' }>; // POST /me/data/delete-request
 
   // Каталог и анкеты
   listTutors(filter: TutorFilter): Promise<Page<Tutor>>; // GET /tutors
@@ -72,7 +74,7 @@ export interface Api {
   sendMessage(id: Id, text: string): Promise<Message>; // POST /conversations/:id/messages
   sendPhoto(id: Id, file: File, caption?: string): Promise<Message>; // POST /conversations/:id/messages (multipart: file, text)
   deleteMessage(id: Id, messageId: Id): Promise<void>; // DELETE /conversations/:id/messages/:messageId (только своё сообщение)
-  reportConversation(id: Id, reason: string, block: boolean): Promise<void>; // POST /conversations/:id/report
+  reportConversation(id: Id, reason: string, block: boolean): Promise<{ id: Id }>; // POST /conversations/:id/report
 
   // Деньги
   listPayments(): Promise<PaymentRecord[]>; // GET /me/payments
@@ -91,6 +93,7 @@ export interface Api {
 
   // Кабинет репетитора
   getMyProfile(): Promise<TutorProfileDraft>; // GET /tutor/profile
+  setTutorPaused(paused: boolean): Promise<{ paused: boolean; visible: boolean }>; // PUT /tutor/profile/visibility
   saveMyProfile(patch: Partial<TutorProfileDraft>): Promise<TutorProfileDraft>; // PATCH /tutor/profile
   submitMyProfile(): Promise<TutorProfileDraft>; // POST /tutor/profile/submit
   getWeek(): Promise<WeekSchedule>; // GET /tutor/schedule
@@ -141,6 +144,8 @@ export interface Api {
   listTutorMaterials(tutorId: Id): Promise<TutorMaterial[]>; // GET /tutors/:id/materials
 
   // Администратор
+  adminChatReports(filter: { id?: Id; status?: 'open' | 'resolved'; cursor?: string }): Promise<{ items: ChatReport[]; nextCursor: string | null }>;
+  adminChatReportDecision(id: Id, action: 'assign' | 'resolve', outcome?: ChatReportOutcome): Promise<ChatReport>;
   adminDocuments(cursor?: string): Promise<{ items: (TutorDocument & { tutorName: string })[]; nextCursor: string | null }>;
   adminMetrics(): Promise<AdminMetrics>; // GET /admin/metrics
   adminCancellations(): Promise<AdminCancellation[]>; // GET /admin/cancellations
@@ -150,7 +155,7 @@ export interface Api {
   adminModerateReview(id: Id, approve: boolean): Promise<Review>; // POST /admin/reviews/:id
   adminModerateDocument(id: Id, approve: boolean): Promise<TutorDocument>;
   adminProfileQueue(): Promise<AdminProfile[]>; // GET /admin/profiles
-  adminModerateProfile(tutorId: Id, approve: boolean, note?: string): Promise<TutorProfileDraft>; // POST /admin/profiles/:tutorId
+  adminModerateProfile(tutorId: Id, approve: boolean, note?: string, expectedSubmittedAt?: IsoDate): Promise<TutorProfileDraft>; // POST /admin/profiles/:tutorId
 }
 
 /** Ошибка API с понятным пользователю текстом. */

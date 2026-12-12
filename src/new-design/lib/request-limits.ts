@@ -1,0 +1,3 @@
+export const REQUEST_DESCRIPTION_LIMIT = 3000;
+export const RESPONSE_MESSAGE_LIMIT = 2000;
+export const textLength = (text: string) => Array.from(text.trim()).length;

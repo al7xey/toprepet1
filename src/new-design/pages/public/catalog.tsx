@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { subjects } from '../../../entities/lesson';
 import { api, staticTutors, type TutorFilter } from '../../api';
 import { safeChoice, trackGoal } from '../../../shared/lib/analytics';
 import { PublicLayout } from '../../layout/layouts';
+import { getCatalogReturn, markCatalogReturn } from '../../lib/catalog-return';
 import { readCatalogFilter, writeCatalogFilter } from '../../lib/catalog-filter';
 import { useSession } from '../../api/session';
 import { CatalogMetadata } from '../../../app/catalog-metadata';
@@ -15,14 +16,23 @@ import { Icon, Button, EmptyState, ErrorState, FilterMenu, PageHeader, SearchFie
 const SUBJECTS = subjects.filter((s) => s !== 'Другой предмет');
 export default function CatalogPage() {
   const { user } = useSession();
+  const location = useLocation();
   const [params, setParams] = useSearchParams();
   const search = params.toString();
   const filter = useMemo(() => readCatalogFilter(new URLSearchParams(search), SUBJECTS), [search]);
   const setFilter = (next: TutorFilter, replace = true) => setParams(writeCatalogFilter(params, next), { replace });
   const [attempt, setAttempt] = useState(0);
-  const [list, dispatch] = useReducer(listReducer, undefined, (): ListState => ({ key: '', items: staticTutors().slice(0, PAGE), total: null, cursor: null, more: false, error: null }));
-  const sentinel = useRef<HTMLDivElement>(null);
   const key = JSON.stringify(filter) + attempt;
+  const [restored] = useState(() => {
+    const saved = getCatalogReturn(location);
+    return saved ? { saved, locationKey: location.key, key } : undefined;
+  });
+  const [list, dispatch] = useReducer(listReducer, undefined, (): ListState => restored
+    ? { ...restored.saved.list, key, more: false }
+    : { key: '', items: staticTutors().slice(0, PAGE), total: null, cursor: null, more: false, error: null });
+  const sentinel = useRef<HTMLDivElement>(null);
+  const catalogKey = location.key;
+  const [restorePainted, setRestorePainted] = useState(!restored);
   const fresh = list.key === key;
   const { items, total, cursor } = list;
   const loading = !fresh || list.more;
@@ -32,8 +42,27 @@ export default function CatalogPage() {
   const initialUnfiltered = items.length > 0 && list.key === '' && !filter.query && !filter.subject && !filter.subjects?.length && filter.priceMin == null && filter.priceMax == null && !filter.hasIntro && filter.sort === 'recommended';
   const visibleItems = fresh || initialUnfiltered ? items : [];
 
-  // первая страница при смене фильтров
+  // Let the mounted results and fonts settle before restoring scroll and keyboard focus.
   useEffect(() => {
+    if (!restored || restored.locationKey !== catalogKey) return;
+    let disposed = false;
+    let frame = 0;
+    void document.fonts.ready.then(() => {
+      if (disposed) return;
+      frame = requestAnimationFrame(() => {
+        const card = [...document.querySelectorAll<HTMLAnchorElement>('main a[data-tutor-id]')].find((item) => item.dataset.tutorId === restored.saved.tutorId);
+        card?.focus({ preventScroll: true });
+        window.scrollTo({ top: restored.saved.scrollY, behavior: 'instant' });
+        setRestorePainted(true);
+      });
+    });
+    return () => { disposed = true; cancelAnimationFrame(frame); };
+  }, [restored, catalogKey]);
+
+  // первая страница при смене фильтров
+  const reuseInitial = restored?.locationKey === catalogKey && restored.key === key;
+  useEffect(() => {
+    if (reuseInitial) return;
     let alive = true;
     const k = key;
     api.listTutors({ ...filter, limit: PAGE }).then(
@@ -41,12 +70,12 @@ export default function CatalogPage() {
       (e: Error) => { if (alive) dispatch({ type: 'fail', key: k, message: e.message }); },
     );
     return () => { alive = false; };
-  }, [filter, key]);
+  }, [filter, key, reuseInitial]);
 
   // следующие страницы — автоматически при прокрутке
   useEffect(() => {
     const node = sentinel.current;
-    if (!node || !cursor || !fresh) return;
+    if (!node || !cursor || !fresh || error || !restorePainted) return;
     let alive = true;
     const io = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
@@ -59,7 +88,7 @@ export default function CatalogPage() {
     }, { rootMargin: '1600px 0px' });
     io.observe(node);
     return () => { alive = false; io.disconnect(); };
-  }, [cursor, fresh, filter]);
+  }, [cursor, fresh, filter, error, restorePainted]);
 
   const set = (patch: Partial<TutorFilter>) => setFilter({ ...filter, ...patch, cursor: null });
   const filterCount = Number(Boolean(filter.subject || filter.subjects?.length)) + Number(filter.priceMin != null || filter.priceMax != null) + Number(Boolean(filter.hasIntro));
@@ -74,8 +103,8 @@ export default function CatalogPage() {
     })),
     ...(filter.priceMin != null || filter.priceMax != null ? [{
       label: filter.priceMin != null && filter.priceMax != null
-        ? `Цена: ${rub(filter.priceMin)}–${rub(filter.priceMax)}`
-        : filter.priceMin != null ? `Цена: от ${rub(filter.priceMin)}` : `Цена: до ${rub(filter.priceMax!)}`,
+        ? `За час: ${rub(filter.priceMin)}–${rub(filter.priceMax)}`
+        : filter.priceMin != null ? `За час: от ${rub(filter.priceMin)}` : `За час: до ${rub(filter.priceMax!)}`,
       remove: () => set({ priceMin: undefined, priceMax: undefined }),
     }] : []),
     ...(filter.hasIntro ? [{ label: 'Бесплатное знакомство', remove: () => set({ hasIntro: undefined }) }] : []),
@@ -109,17 +138,20 @@ export default function CatalogPage() {
       </section>
 
       <section className="trh-sec" aria-label="Преподаватели" aria-busy={loading}>
-        {error ? <ErrorState text={error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
+        {error && !cursor ? <ErrorState text={error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
         {!loading && total === 0 ? (
           <EmptyState icon="search" title="Репетиторы не найдены" text={suggestion ? undefined : 'Попробуйте изменить запрос или фильтры.'}
             actions={<>{suggestion ? <Button onClick={() => set({ query: suggestion })}>Возможно, вы искали: {suggestion}</Button> : null}{filterCount > 0 ? <Button onClick={clearFilters}>Сбросить фильтры</Button> : filter.query ? <Button onClick={() => set({ query: undefined })}>Очистить поиск</Button> : null}
               {(!user || user.role === 'student') && <Button to="/me/requests/new" variant="line">Создать заявку</Button>}</>} />
         ) : (
-          <TutorGrid tutors={visibleItems}>
+          <TutorGrid tutors={visibleItems} onOpen={(tutorId) => {
+            if (fresh && !location.hash) markCatalogReturn(catalogKey, { search: location.search, scrollY: window.scrollY, tutorId, list });
+          }}>
             {((!fresh && !initialUnfiltered) || (loading && cursor)) && Array.from({ length: 4 }, (_, i) => <span key={i} className="skel tutor-card-skeleton" aria-hidden="true" />)}
 
           </TutorGrid>
         )}
+        {cursor && error && <ErrorState text="Не удалось загрузить ещё анкеты." onRetry={() => dispatch({ type: 'more-reset' })} />}
         {cursor && <div ref={sentinel} className="trh-sentinel" aria-hidden="true" />}
       </section>
     </PublicLayout>

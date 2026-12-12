@@ -37,3 +37,46 @@ test('урок и знакомство сохраняют выбранный п�
   await expect(page.locator('.slot[aria-pressed=true]')).toHaveCount(0);
   await expect(page.getByText('Способ оплаты', { exact: true })).toHaveCount(0);
 });
+
+test('правила можно открыть до записи без потери данных, карта не загружается', async ({ page }) => {
+  const cardRequests: string[] = [];
+  page.on('request', (request) => { if (new URL(request.url()).pathname === '/me/cards') cardRequests.push(request.url()); });
+  await login(page, 'student');
+  await page.goto('/book/ekaterina-morozova?kind=regular&subject=Английский+язык');
+  const slot = page.locator('.slot:not([disabled])').first();
+  await slot.click();
+  const when = page.getByText('Время не выбрано', { exact: true });
+  await expect(when).toHaveCount(0);
+  const rules = page.locator('summary').filter({ hasText: 'Правила отмены и переноса' });
+  await rules.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(/До согласия второй стороны/)).toBeVisible();
+  await expect(when).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(/До согласия второй стороны/)).not.toBeVisible();
+  await page.getByText('Согласен(на) с правилами').click();
+  await page.getByRole('button', { name: 'Записаться', exact: true }).click();
+  await expect(page).toHaveURL(/\/done/);
+  await page.getByRole('link', { name: 'Открыть запись' }).click();
+  await expect(page.getByText('Напрямую репетитору', { exact: true })).toBeVisible();
+  await expect(page.getByText('Бесплатно', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Отменить урок' }).click();
+  await expect(page.getByRole('dialog')).toContainText('обсудите отмену с репетитором напрямую');
+  await expect(page.getByRole('dialog')).not.toContainText(/разморож|вернутся|получит/i);
+  expect(cardRequests).toEqual([]);
+});
+
+test('бесплатное знакомство не показывает способ оплаты и не просит возврат при отмене', async ({ page }) => {
+  await login(page, 'student');
+  await page.goto('/book/mikhail-orlov?kind=intro');
+  await expect(page.getByRole('heading', { name: 'Запись на знакомство' })).toBeVisible();
+  await page.locator('.slot:not([disabled])').first().click();
+  await page.getByText('Согласен(на) с правилами').click();
+  await page.getByRole('button', { name: 'Записаться на знакомство', exact: true }).click();
+  await expect(page).toHaveURL(/\/done/);
+  await page.getByRole('link', { name: 'Открыть запись' }).click();
+  await expect(page.getByText('Бесплатно', { exact: true })).toBeVisible();
+  await expect(page.getByText('Оплата', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Отменить урок' }).click();
+  await expect(page.getByRole('dialog')).not.toContainText(/оплат|вернутся|получит/i);
+});

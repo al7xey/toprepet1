@@ -1,3 +1,4 @@
+from accounts.serializers import SIGNUP_TERMS_VERSION
 import pytest
 from django.core.management import call_command
 
@@ -45,7 +46,7 @@ def test_contacts_are_blocked_in_messages(world):
 
 def test_foreign_dialogs_are_hidden(world):
     stranger = Api()
-    stranger.post_ok('/auth/signup', {'role': 'student', 'name': 'Пётр', 'email': 'petr.c@mail.ru', 'password': 'Strong-local-test-42!'}, 201)
+    stranger.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'student', 'name': 'Пётр', 'email': 'petr.c@mail.ru', 'password': 'Strong-local-test-42!'}, 201)
     for method, path in (('get', '/conversations/c-1'), ('get', '/conversations/c-1/messages'), ('post', '/conversations/c-1/messages')):
         assert stranger.call(method, path, {'text': 'привет'}).status_code == 404
     assert stranger.get_ok('/me/conversations') == []
@@ -63,7 +64,7 @@ def test_open_conversation_is_idempotent_and_needs_a_published_tutor(world):
 def test_report_with_block_stops_the_dialog(world):
     olga, tutor = world['olga'], world['tutor']
     assert olga.call('post', '/conversations/c-1/report', {'reason': ''}).status_code == 400
-    olga.call('post', '/conversations/c-1/report', {'reason': 'Спам', 'block': True}, 204)
+    olga.call('post', '/conversations/c-1/report', {'reason': 'Спам', 'block': True}, 201)
     blocked = tutor.call('post', '/conversations/c-1/messages', {'text': 'Здравствуйте'})
     assert blocked.status_code == 403 and 'заблокирован' in blocked.json()['message']
     assert olga.get_ok('/conversations/c-1')['blocked'] is True
@@ -106,3 +107,116 @@ def test_user_deletes_only_own_message(world):
     olga.call('delete', path, status=204)
     assert all(m['id'] != sent['id'] for m in olga.get_ok('/conversations/c-1/messages'))
     olga.call('delete', path, status=404)
+
+
+def test_private_empty_draft_only_becomes_visible_after_a_message(world):
+    student, tutor = Api(), world['tutor']
+    student.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'student', 'name': 'Маша', 'email': 'new-chat-draft@example.com', 'password': 'Strong-local-test-42!'}, 201)
+    chat = student.post_ok('/conversations', {'tutorId': 'ekaterina-morozova'})
+    assert student.get_ok('/me/conversations')[0]['id'] == chat['id']
+    assert all(c['id'] != chat['id'] for c in tutor.get_ok('/me/conversations'))
+    assert student.post_ok('/conversations', {'tutorId': 'ekaterina-morozova'})['id'] == chat['id']
+    url = f"/conversations/{chat['id']}/messages"
+    student.post_ok(url, {'text': 'Хочу подготовиться к экзамену.'}, 201)
+    assert sum(c['id'] == chat['id'] for c in tutor.get_ok('/me/conversations')) == 1
+
+
+def test_delete_last_unread_does_not_suppress_next_notification(world):
+    student, tutor = world['olga'], world['tutor']
+    url = '/conversations/c-1/messages'
+    tutor.post_ok('/conversations/c-1/read', {}, 204)
+    first = student.post_ok(url, {'text': 'Первый текст'}, 201)
+
+    def state():
+        unread = tutor.get_ok('/me/conversations')[0]['unread']
+        notices = [n for n in tutor.get_ok('/me/notifications') if n['title'] == 'Новое сообщение' and not n['read']]
+        return unread, len(notices)
+
+    assert state() == (1, 1)
+    student.call('delete', url + '/' + first['id'], status=204)
+    assert state() == (0, 0)
+    student.post_ok(url, {'text': 'Второй текст'}, 201)
+    assert state() == (1, 1)
+
+
+def test_read_through_older_message_preserves_later_unread(world):
+    student, tutor = world['olga'], world['tutor']
+    url = '/conversations/c-1/messages'
+    first = student.post_ok(url, {'text': 'Открытый текст'}, 201)['id']
+    second = student.post_ok(url, {'text': 'Новый текст ниже'}, 201)['id']
+    tutor.post_ok('/conversations/c-1/read', {'throughMessageId': first}, 204)
+    result = {m['id']: m['read'] for m in student.get_ok(url)}
+    assert result[first] and not result[second]
+    assert tutor.get_ok('/me/conversations')[0]['unread'] == 1
+
+
+def test_unreachable_tutor_is_removed_from_new_contacts_but_existing_chat_is_preserved(world):
+    from tutors.models import Tutor
+
+    student = world['olga']
+    tutor_id = 'ekaterina-morozova'
+    tutor = Tutor.objects.get(pk=tutor_id)
+    tutor.user.is_active = False
+    tutor.user.save(update_fields=['is_active'])
+    public = Api()
+    assert not any(t['id'] == tutor_id for t in public.get_ok('/tutors')['items'])
+    public.call('get', f'/tutors/{tutor_id}', status=404)
+    stranger = Api()
+    stranger.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'student', 'name': 'Маша', 'email': 'new-unreachable@example.com', 'password': 'Strong-local-test-42!'}, 201)
+    stranger.call('post', '/conversations', {'tutorId': tutor_id}, 404)
+    assert student.get_ok('/conversations/c-1/messages')
+    assert student.post_ok('/conversations', {'tutorId': tutor_id})['id'] == 'c-1'
+    error = student.call('post', '/conversations/c-1/messages', {'text': 'Уточните время'}, 409)
+    assert error.json()['code'] == 'recipient_unavailable'
+
+
+def test_fixture_tutors_are_not_public_outside_debug(world, settings):
+    public = Api()
+    assert public.get_ok('/tutors')['items']
+    settings.DEBUG = settings.TESTING = False
+    assert public.get_ok('/tutors')['items'] == []
+    public.call('get', '/tutors/ekaterina-morozova', status=404)
+
+
+def test_unstarted_chat_does_not_bypass_a_profile_now_hidden(world):
+    from tutors.models import Tutor
+
+    student = Api()
+    student.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'student', 'name': 'Маша', 'email': 'hidden-chat@example.com', 'password': 'Strong-local-test-42!'}, 201)
+    tutor_id = 'ekaterina-morozova'
+    chat = student.post_ok('/conversations', {'tutorId': tutor_id})
+    Tutor.objects.filter(pk=tutor_id).update(status='hidden')
+    student.call('post', '/conversations', {'tutorId': tutor_id}, 404)
+    student.call('post', f"/conversations/{chat['id']}/messages", {'text': 'Добрый день!'}, 409)
+    world['olga'].post_ok('/conversations/c-1/messages', {'text': 'Действующий диалог'}, 201)
+
+
+def test_both_chat_participants_can_report_and_moderator_can_find_claim_and_resolve(world):
+    from accounts.models import User
+
+    student, tutor = world['olga'], world['tutor']
+    report_url = '/conversations/c-1/report'
+    student.call('post', report_url, {'reason': 'а' * 301}, 400)
+    first = student.post_ok(report_url, {'reason': 'Навязчивые сообщения', 'block': True}, 201)['id']
+    second = tutor.post_ok(report_url, {'reason': 'Нужна проверка переписки'}, 201)['id']
+    assert first != second
+    assert student.call('get', '/admin/chat-reports', {'id': first}).status_code == 403
+    admin = Api()
+    admin.login_as('admin@toprepet.ru')
+    assert len(admin.get_ok('/admin/chat-reports')['items']) == 2
+    case = admin.get_ok('/admin/chat-reports', {'id': first})['items'][0]
+    assert case['id'] == first and case['fromRole'] == 'student' and case['blocked']
+    assert 'messages' not in case
+    assert admin.get_ok('/admin/chat-reports', {'id': second})['items'][0]['fromRole'] == 'tutor'
+    decision_url = f'/admin/chat-reports/{first}'
+    admin.call('post', decision_url, {'action': 'resolve', 'outcome': 'confirmed'}, 409)
+    assert admin.post_ok(decision_url, {'action': 'assign'})['assignedToMe']
+    User.objects.create_user(name='Другой модератор', email='second.mod@example.com', password='demo', role='admin', is_staff=True)
+    another = Api()
+    another.login_as('second.mod@example.com')
+    another.call('post', decision_url, {'action': 'assign'}, 409)
+    closed = admin.post_ok(decision_url, {'action': 'resolve', 'outcome': 'confirmed'})
+    assert closed['outcome'] == 'confirmed' and closed['resolvedAt'] and closed['assigneeName']
+    assert [case['id'] for case in admin.get_ok('/admin/chat-reports', {'status': 'resolved'})['items']] == [first]
+    assert any(first in n['text'] and n['title'] == 'Жалоба рассмотрена' for n in student.get_ok('/me/notifications'))
+    assert tutor.call('post', '/conversations/c-1/messages', {'text': 'Добрый день!'}).status_code == 403

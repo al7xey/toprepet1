@@ -1,44 +1,54 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
-import type { ScheduleException, WeekSchedule } from '../../api/types';
+import type { Lesson, ScheduleException, WeekSchedule } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
+import { DEFAULT_SCHEDULE_TIME_ZONE, effectiveHours, hoursOn, lessonFits, scheduleStamp, weekdayOf } from '../../lib/schedule-window';
 import { Button, Card, CardTitle, FormError, Icon, IconButton, LoadingList, MonthCalendar, OptionChips, PageHeader, QueryView, SelectField, Tabs, WeekEditor, weekProblem, useToast, type DayMark } from '../../ui';
 
 const HOURS = Array.from({ length: 19 }, (_, i) => `${String(i + 5).padStart(2, '0')}:00`);
 type Mode = 'bookings' | 'week' | 'dates';
-type DayKind = 'normal' | 'off' | 'extra';
-const DAY_KINDS: { value: DayKind; label: string }[] = [{ value: 'normal', label: 'Как обычно' }, { value: 'off', label: 'Выходной' }, { value: 'extra', label: 'Другое время' }];
-const weekdayOf = (key: string) => ((new Date(`${key}T12:00:00`).getDay() + 6) % 7) + 1; // 1 — понедельник
+type DayKind = 'normal' | ScheduleException['kind'];
+const DAY_KINDS: { value: DayKind; label: string }[] = [
+  { value: 'normal', label: 'Как обычно' }, { value: 'off', label: 'Выходной' },
+  { value: 'extra', label: 'Добавить часы' }, { value: 'replace', label: 'Заменить часы' },
+];
 
 /** Расписание: недельный шаблон, который повторяется каждую неделю, и отдельные даты, где время меняется. */
 export default function SchedulePage() {
   const [mode, setMode] = useState<Mode>('bookings');
   const week = useQuery('my-week', () => api.getWeek());
   const exceptions = useQuery('my-exceptions', () => api.listExceptions());
+  const lessons = useQuery('my-upcoming-lessons', () => api.listLessons('upcoming'));
+  const timeZone = week.data?.timeZone ?? DEFAULT_SCHEDULE_TIME_ZONE;
   return (
     <AppLayout role="tutor">
-      <PageHeader title="Расписание" lead={<span className="sm trk-tz"><Icon name="globe" />Время по МСК</span>} />
+      <PageHeader title="Расписание" lead={<span className="sm trk-tz"><Icon name="globe" />{timeZone === DEFAULT_SCHEDULE_TIME_ZONE ? 'Время по МСК' : timeZone}</span>} />
       <Tabs<Mode> items={[{ value: 'bookings', label: 'Записи' }, { value: 'week', label: 'Неделя' }, { value: 'dates', label: 'Даты' }]} value={mode} onChange={setMode} />
       <QueryView query={week}>
-        {(saved) => mode === 'bookings'
-          ? <BookingsPanel week={saved} exceptions={exceptions.data ?? []} />
-          : mode === 'week'
-            ? <WeekPanel saved={saved} onSaved={week.setData} />
-            : <DatesPanel week={saved} exceptions={exceptions.data ?? []} onChanged={() => exceptions.reload()} />}
+        {(saved) => (
+          <QueryView query={exceptions}>
+            {(changes) => mode === 'bookings'
+              ? <BookingsPanel week={saved} exceptions={changes} lessons={lessons} timeZone={timeZone} />
+              : <QueryView query={lessons}>
+                {(upcoming) => mode === 'week'
+                  ? <WeekPanel saved={saved} exceptions={changes} upcoming={upcoming} timeZone={timeZone} onSaved={week.setData} />
+                  : <DatesPanel week={saved} exceptions={changes} upcoming={upcoming} timeZone={timeZone} onChanged={exceptions.setData} />}
+              </QueryView>}
+          </QueryView>
+        )}
       </QueryView>
     </AppLayout>
   );
 }
 
 const DAY_NAMES = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
-const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** Записи на две недели вперёд таблицей: по строке на день, в строке — кто записан и во сколько. Сегодня выделен. */
-function BookingsPanel({ week, exceptions }: { week: WeekSchedule; exceptions: ScheduleException[] }) {
-  const lessons = useQuery('my-upcoming-lessons', () => api.listLessons('upcoming'));
-  const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i); return d; });
+function BookingsPanel({ week, exceptions, lessons, timeZone }: { week: WeekSchedule; exceptions: ScheduleException[]; lessons: ReturnType<typeof useQuery<Lesson[]>>; timeZone: string }) {
+  const today = Date.parse(`${scheduleStamp(new Date(), timeZone).date}T12:00:00Z`);
+  const days = Array.from({ length: 14 }, (_, i) => new Date(today + i * 86_400_000));
   const active = (lessons.data ?? []).filter((l) => ['pending', 'confirmed'].includes(l.status));
   return (
     <Card pad="sm">
@@ -46,19 +56,18 @@ function BookingsPanel({ week, exceptions }: { week: WeekSchedule; exceptions: S
         {() => (
           <div className="trk-timetable" aria-label="Записи на ближайшие две недели">
             {days.map((d, i) => {
-              const key = keyOf(d);
-              const items = active.filter((l) => keyOf(new Date(l.start)) === key).sort((a, b) => a.start.localeCompare(b.start));
+              const key = d.toISOString().slice(0, 10);
+              const items = active.filter((l) => scheduleStamp(new Date(l.start), timeZone).date === key).sort((a, b) => a.start.localeCompare(b.start));
               const exception = exceptions.find((x) => x.date === key);
-              const weekday = ((d.getDay() + 6) % 7) + 1;
-              const hours = exception?.kind === 'off' ? [] : [...(week.days.find((x) => x.weekday === weekday)?.intervals ?? []), ...(exception?.kind === 'extra' ? exception.intervals : [])];
-              const label = i === 0 ? 'Сегодня' : i === 1 ? 'Завтра' : d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
+              const hours = hoursOn(week, key, exception);
+              const label = i === 0 ? 'Сегодня' : i === 1 ? 'Завтра' : d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
               return (
                 <div className={`trk-tt-row${i === 0 ? ' today' : ''}`} key={key}>
-                  <div className="trk-tt-day"><b>{label}</b><span>{i < 2 ? d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : DAY_NAMES[d.getDay()]}</span></div>
+                  <div className="trk-tt-day"><b>{label}</b><span>{i < 2 ? d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : DAY_NAMES[d.getUTCDay()]}</span></div>
                   <div className="trk-tt-items">
                     {items.map((l) => (
                       <Link key={l.id} className={`trk-tt-item ${l.status}`} to={`/tutor/lessons/${l.id}`}>
-                        <b>{new Date(l.start).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })} · {l.studentName}</b>
+                        <b>{scheduleStamp(new Date(l.start), timeZone).time} · {l.studentName}</b>
                         <span>{l.kind === 'intro' ? 'Знакомство' : l.subject}{l.status === 'pending' ? ' · ждёт ответа' : ''}</span>
                       </Link>
                     ))}
@@ -75,12 +84,17 @@ function BookingsPanel({ week, exceptions }: { week: WeekSchedule; exceptions: S
   );
 }
 
-function WeekPanel({ saved, onSaved }: { saved: WeekSchedule; onSaved: (w: WeekSchedule) => void }) {
+function WeekPanel({ saved, exceptions, upcoming, timeZone, onSaved }: { saved: WeekSchedule; exceptions: ScheduleException[]; upcoming: Lesson[]; timeZone: string; onSaved: (w: WeekSchedule) => void }) {
   const toast = useToast();
   const [draft, setDraft] = useState(saved);
   const save = useMutation((value: WeekSchedule) => api.saveWeek(value));
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const problem = weekProblem(draft);
+  const conflicts = useMemo(() => upcoming.filter((lesson) => {
+    const day = scheduleStamp(new Date(lesson.start), timeZone).date;
+    const exception = exceptions.find((x) => x.date === day);
+    return lessonFits(lesson, timeZone, hoursOn(saved, day, exception)) && !lessonFits(lesson, timeZone, hoursOn(draft, day, exception));
+  }), [draft, exceptions, saved, timeZone, upcoming]);
   const submit = async () => {
     if (problem) return;
     const done = await save.run(draft);
@@ -92,6 +106,7 @@ function WeekPanel({ saved, onSaved }: { saved: WeekSchedule; onSaved: (w: WeekS
         <p className="cap">Эти часы повторяются каждую неделю. Чтобы изменить отдельный день, откройте вкладку «Даты».</p>
         <WeekEditor value={draft} onChange={setDraft} />
         {problem && <span className="trk-error">{problem}</span>}
+        {dirty && !problem && <ScheduleConflicts lessons={conflicts} timeZone={timeZone} />}
         <FormError error={save.error} />
         <div className="trk-actions">
           <Button size="lg" onClick={submit} disabled={!dirty || Boolean(problem)} loading={save.pending}>Сохранить расписание</Button>
@@ -102,7 +117,7 @@ function WeekPanel({ saved, onSaved }: { saved: WeekSchedule; onSaved: (w: WeekS
   );
 }
 
-function DatesPanel({ week, exceptions, onChanged }: { week: WeekSchedule; exceptions: ScheduleException[]; onChanged: () => void }) {
+function DatesPanel({ week, exceptions, upcoming, timeZone, onChanged }: { week: WeekSchedule; exceptions: ScheduleException[]; upcoming: Lesson[]; timeZone: string; onChanged: (items: ScheduleException[]) => void }) {
   const [date, setDate] = useState<string | null>(null);
   const byDate = new Map(exceptions.map((x) => [x.date, x]));
   const regular = new Set(week.days.filter((d) => d.intervals.length).map((d) => d.weekday));
@@ -118,23 +133,27 @@ function DatesPanel({ week, exceptions, onChanged }: { week: WeekSchedule; excep
       </Card>
       <Card>
         {date
-          ? <DayPanel key={date} date={date} week={week} exception={byDate.get(date)} onChanged={onChanged} />
-          : <div className="trk-form"><CardTitle>Выберите дату</CardTitle><p className="cap">Нажмите на день в календаре: можно сделать его выходным или поставить другое время.</p></div>}
+          ? <DayPanel key={date} date={date} week={week} exception={byDate.get(date)} upcoming={upcoming} timeZone={timeZone} onChanged={onChanged} />
+          : <div className="trk-form"><CardTitle>Выберите дату</CardTitle><p className="cap">Нажмите на день в календаре: можно сделать его выходным, добавить или заменить рабочие часы.</p></div>}
       </Card>
     </div>
   );
 }
 
-function DayPanel({ date, week, exception, onChanged }: { date: string; week: WeekSchedule; exception: ScheduleException | undefined; onChanged: () => void }) {
+function DayPanel({ date, week, exception, upcoming, timeZone, onChanged }: { date: string; week: WeekSchedule; exception: ScheduleException | undefined; upcoming: Lesson[]; timeZone: string; onChanged: (items: ScheduleException[]) => void }) {
   const toast = useToast();
-  const initialKind: DayKind = exception ? (exception.kind === 'off' ? 'off' : 'extra') : 'normal';
+  const initialKind: DayKind = exception?.kind ?? 'normal';
   const [kind, setKind] = useState<DayKind>(initialKind);
   const [windows, setWindows] = useState<{ from: string; to: string }[]>(exception?.intervals.length ? exception.intervals : [{ from: '10:00', to: '14:00' }]);
   const [error, setError] = useState<string | undefined>();
-  const save = useMutation(async (item: ScheduleException | null) => { if (item) await api.saveException(item); else await api.deleteException(date); return true; });
+  const save = useMutation((item: ScheduleException | null) => item ? api.saveException(item) : api.deleteException(date));
   const usual = week.days.find((d) => d.weekday === weekdayOf(date))?.intervals ?? [];
-  // кнопка активна, только когда день действительно меняется
-  const changed = kind !== initialKind || (kind === 'extra' && JSON.stringify(windows) !== JSON.stringify(exception?.intervals ?? []));
+  const customHours = kind === 'extra' || kind === 'replace';
+  const changed = kind !== initialKind || (customHours && JSON.stringify(windows) !== JSON.stringify(exception?.intervals ?? []));
+  const pendingHours = effectiveHours(usual, kind === 'normal' ? undefined : { date, kind, intervals: customHours ? windows : [] });
+  const conflicts = upcoming.filter((lesson) =>
+    scheduleStamp(new Date(lesson.start), timeZone).date === date && !lessonFits(lesson, timeZone, pendingHours));
+
   const title = new Date(`${date}T12:00:00`).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
   const usualText = usual.length ? usual.map((i) => `${i.from}–${i.to}`).join(', ') : 'нет времени';
 
@@ -142,12 +161,13 @@ function DayPanel({ date, week, exception, onChanged }: { date: string; week: We
     setError(undefined);
     const hourOf = (v: string) => Number(v.slice(0, 2));
     const sorted = [...windows].sort((a, b) => hourOf(a.from) - hourOf(b.from));
-    if (kind === 'extra') {
+    if (customHours) {
       if (sorted.some((w) => hourOf(w.from) >= hourOf(w.to))) { setError('Время «до» должно быть позже «с»'); return; }
       if (sorted.some((w, i) => i > 0 && hourOf(w.from) < hourOf(sorted[i - 1].to))) { setError('Окошки не должны пересекаться'); return; }
     }
-    const item: ScheduleException | null = kind === 'normal' ? null : { date, kind, intervals: kind === 'extra' ? sorted : [] };
-    if (await save.run(item)) { toast(kind === 'normal' ? 'День снова по расписанию' : 'Сохранено'); onChanged(); }
+    const item: ScheduleException | null = kind === 'normal' ? null : { date, kind, intervals: customHours ? sorted : [] };
+    const done = await save.run(item);
+    if (done) { toast(kind === 'normal' ? 'День снова по расписанию' : 'Сохранено'); onChanged(done); }
   };
 
   return (
@@ -155,7 +175,7 @@ function DayPanel({ date, week, exception, onChanged }: { date: string; week: We
       <CardTitle>{title.charAt(0).toUpperCase() + title.slice(1)}</CardTitle>
       <p className="cap">По расписанию в этот день: {usualText}.</p>
       <OptionChips options={DAY_KINDS} value={kind} onChange={setKind} />
-      {kind === 'extra' && (
+      {customHours && (
         <div className="trk-form">
           {windows.map((w, i) => (
             <div className="trk-two trk-window" key={i}>
@@ -167,8 +187,25 @@ function DayPanel({ date, week, exception, onChanged }: { date: string; week: We
           <div><IconButton icon="plus" label="Добавить окошко" className="trk-addbtn" onClick={() => { const last = windows[windows.length - 1]; const h = Math.min(21, Number(last.to.slice(0, 2))); setWindows([...windows, { from: `${String(h).padStart(2, '0')}:00`, to: `${String(Math.min(23, h + 2)).padStart(2, '0')}:00` }]); }} /></div>
         </div>
       )}
+      <p className="cap"><b>После изменения:</b> {pendingHours.length ? pendingHours.map((i) => `${i.from}–${i.to}`).join(', ') : 'выходной'}.</p>
+      <ScheduleConflicts lessons={conflicts} timeZone={timeZone} />
       <FormError error={save.error} />
       <Button size="lg" block onClick={apply} disabled={!changed} loading={save.pending}>Сохранить</Button>
+    </div>
+  );
+}
+
+
+function ScheduleConflicts({ lessons, timeZone }: { lessons: Lesson[]; timeZone: string }) {
+  if (!lessons.length) return null;
+  return (
+    <div className="trk-form" aria-live="polite">
+      <b>Записи вне новых рабочих часов</b>
+      <p className="cap">Сохранение часов не отменяет эти занятия. Откройте запись, чтобы предложить перенос.</p>
+      <ul>{lessons.map((lesson) => {
+        const { date, time } = scheduleStamp(new Date(lesson.start), timeZone);
+        return <li key={lesson.id}><Link to={`/tutor/lessons/${lesson.id}`}>{new Date(`${date}T12:00:00Z`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })}, {time}: {lesson.studentName}</Link></li>;
+      })}</ul>
     </div>
   );
 }

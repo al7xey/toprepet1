@@ -8,14 +8,15 @@ from django.db import DatabaseError, connection
 from django.db.models import Q
 
 from assistant import llm
-from learning.management.commands.study_matrix import demo_tutor_ids
 from learning.models import StudyTopic
-from tutors.placement import visible_tutors
+from tutors.demo import demo_tutor_ids
+from tutors.models import Tutor
 
 PHOTO_LIMITS = (
     'ASSISTANT_PHOTO_MAX_AGE_SECONDS',
     'ASSISTANT_PHOTO_HOURLY_LIMIT',
     'ASSISTANT_PHOTO_DAILY_BUDGET',
+    'ASSISTANT_DAILY_PROVIDER_CALLS',
 )
 
 
@@ -54,8 +55,12 @@ class Command(BaseCommand):
     def check_publication(problems):
         # The ORM checks also verify that PostgreSQL is reachable and the schema is usable.
         demo_ids = demo_tutor_ids()
-        if visible_tutors().filter(pk__in=demo_ids).exists():
-            problems.append('В открытом каталоге есть известные демо-анкеты.')
+        # Deliberately inspect raw publication, not the public query that hides these rows.
+        published = Tutor.objects.filter(status='published')
+        if published.filter(pk__in=demo_ids).exists():
+            problems.append('Среди опубликованных есть известные демо-анкеты.')
+        if published.exclude(pk__in=demo_ids).exclude(user__is_active=True, user__role='tutor').exists():
+            problems.append('Есть опубликованные анкеты без активного аккаунта репетитора.')
         if StudyTopic.objects.filter(published=True).filter(Q(demo=True) | Q(material__tutor_id__in=demo_ids)).exists():
             problems.append('Есть опубликованные темы, отмеченные как демо или связанные с демо-анкетами.')
         try:

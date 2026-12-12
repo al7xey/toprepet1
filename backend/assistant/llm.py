@@ -1,6 +1,7 @@
 """Клиент GigaChat (Сбер). Ключ хранится только на сервере (переменная GIGACHAT_AUTH_KEY) и никогда не уходит в браузер.
 Если модель недоступна, выбрасывается LlmUnavailable, а помощник отвечает по правилам и честно пишет об этом."""
 import json
+import logging
 import re
 import ssl
 import threading
@@ -13,10 +14,13 @@ from http.client import HTTPException
 
 from django.conf import settings
 
+from . import quota
+
 OAUTH_URL = 'https://ngw.devices.sberbank.ru:9443/api/v2/oauth'
 CHAT_URL = 'https://api.giga.chat/v1/chat/completions'
 _token = {'value': '', 'until': 0.0}
 _lock = threading.Lock()
+log = logging.getLogger(__name__)
 
 
 class LlmUnavailable(Exception):
@@ -28,6 +32,10 @@ class LlmUnavailable(Exception):
 
 def configured() -> bool:
     return bool(settings.GIGACHAT_AUTH_KEY)
+
+
+def enabled() -> bool:
+    return configured() and settings.ASSISTANT_DAILY_PROVIDER_CALLS > 0
 
 
 def _context():
@@ -53,14 +61,14 @@ def _call(request: urllib.request.Request, timeout: int) -> dict:
         raise LlmUnavailable('Ошибка подключения к модели') from error
 
 
-def _access_token() -> str:
+def _access_token(timeout: int = 15) -> str:
     with _lock:
         if _token['value'] and _token['until'] - 60 > time.time():
             return _token['value']
         body = urllib.parse.urlencode({'scope': settings.GIGACHAT_SCOPE}).encode()
         data = _call(urllib.request.Request(OAUTH_URL, data=body, method='POST', headers={
             'Authorization': f'Basic {settings.GIGACHAT_AUTH_KEY}', 'RqUID': str(uuid.uuid4()),
-            'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json'}), 15)
+            'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json'}), timeout)
         token = data.get('access_token')
         if not isinstance(token, str) or not token:
             raise LlmUnavailable('GigaChat не выдал токен')
@@ -73,14 +81,29 @@ def _access_token() -> str:
 
 
 def complete(messages: list[dict], max_tokens: int = 500, temperature: float = 0.4, model: str | None = None) -> str:
-    if not configured():
-        raise LlmUnavailable('ключ не задан')
+    if not enabled():
+        raise LlmUnavailable('Модель не включена')
+    if model is not None:
+        return _complete(messages, max_tokens, temperature, model, 40, 15)
+    lease = quota.lock_interactive()
+    if not lease:
+        raise LlmUnavailable('Помощник занят. Попробуйте чуть позже.')
+    try:
+        # Two attempts (only on 401), each at most 4s for OAuth + 8s for completion.
+        return _complete(messages, max_tokens, temperature, settings.GIGACHAT_MODEL, 8, 4)
+    finally:
+        quota.unlock_interactive(lease)
+
+
+def _complete(messages, max_tokens, temperature, model, request_timeout, auth_timeout):
     payload = json.dumps({'model': model or settings.GIGACHAT_MODEL, 'messages': messages, 'max_tokens': max_tokens, 'temperature': temperature}).encode()
     for attempt in (1, 2):
+        if not quota.reserve_provider_call():
+            raise LlmUnavailable('Дневной лимит помощника исчерпан')
         request = urllib.request.Request(CHAT_URL, data=payload, method='POST', headers={
-            'Authorization': f'Bearer {_access_token()}', 'Content-Type': 'application/json', 'Accept': 'application/json'})
+            'Authorization': f'Bearer {_access_token(auth_timeout)}', 'Content-Type': 'application/json', 'Accept': 'application/json'})
         try:
-            data = _call(request, 40)
+            data = _call(request, request_timeout)
             break
         except LlmUnavailable as error:
             if error.status != 401 or attempt == 2:
@@ -100,8 +123,8 @@ FILES_URL = 'https://api.giga.chat/v1/files'
 
 def upload_image(data: bytes, filename: str = 'task.jpg', mime: str = 'image/jpeg') -> str:
     """Загружает картинку в GigaChat и возвращает id файла. Разбирать фото умеют только модели Pro и Max."""
-    if not configured():
-        raise LlmUnavailable('ключ не задан')
+    if not enabled() or not quota.reserve_provider_call():
+        raise LlmUnavailable('Дневной лимит помощника исчерпан или модель не включена')
     boundary = uuid.uuid4().hex
     body = (f'--{boundary}\r\nContent-Disposition: form-data; name="purpose"\r\n\r\ngeneral\r\n'
             f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\nContent-Type: {mime}\r\n\r\n').encode() + data + f'\r\n--{boundary}--\r\n'.encode()
@@ -112,8 +135,13 @@ def upload_image(data: bytes, filename: str = 'task.jpg', mime: str = 'image/jpe
     except LlmUnavailable as error:
         if error.status == 401:
             _token['value'] = ''
+        if error.status is None or error.status >= 500:
+            quota.note_unknown_upload()
+            log.warning('Assistant external upload outcome unconfirmed; reconcile project storage')
         raise
     if not isinstance(file_id, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}', file_id):
+        quota.note_unknown_upload()
+        log.warning('Assistant external upload did not return a usable id; reconcile project storage')
         raise LlmUnavailable('GigaChat не принял файл')
     return file_id
 

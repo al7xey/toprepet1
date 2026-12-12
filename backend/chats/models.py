@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from core.ids import ShortIdField
 from services.private_storage import PrivateDocumentStorage
@@ -41,3 +42,24 @@ class Message(models.Model):
 
     class Meta:
         ordering = ['at', 'id']
+
+
+class ConversationReport(models.Model):
+    """Moderation case; never expose chat contents in the queue."""
+    id = ShortIdField('cr')
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name='moderation_cases')
+    reporter = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='chat_reports',
+    )
+    assignee = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='assigned_chat_reports',
+    )
+    reason = models.CharField(max_length=300)
+    requested_block = models.BooleanField(default=False)
+    outcome = models.CharField(max_length=16, default='', blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        indexes = [models.Index(fields=['resolved_at', '-created_at'], name='chat_report_open_idx')]

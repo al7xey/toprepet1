@@ -59,6 +59,11 @@ test('заявка ученика → отклик репетитора → пр
   await page.getByRole('button', { name: 'Подготовка к ОГЭ или ЕГЭ' }).click();
   await page.getByRole('button', { name: 'Дальше' }).click();
   await page.getByRole('button', { name: 'Будни вечером' }).click();
+  const tooLongDescription = 'а'.repeat(3001);
+  await page.getByLabel('Описание задачи').fill(tooLongDescription);
+  await page.getByRole('button', { name: /Опубликовать/ }).click();
+  await expect(page.getByText('Сократите описание до 3000 символов')).toBeVisible();
+  await expect(page.getByLabel('Описание задачи')).toHaveValue(tooLongDescription);
   await page.getByLabel('Описание задачи').fill(description);
   await page.getByRole('button', { name: /Опубликовать/ }).click();
   // The confirmation overlay precedes navigation. Wait for the loaded detail, not just a URL change.
@@ -75,6 +80,11 @@ test('заявка ученика → отклик репетитора → пр
     .getByRole('button', { name: 'Откликнуться', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Ваша цена за урок, ₽').fill('1700');
+  const tooLongResponse = 'я'.repeat(2001);
+  await dialog.getByLabel('Сообщение ученику').fill(tooLongResponse);
+  await dialog.getByRole('button', { name: 'Отправить', exact: true }).click();
+  await expect(dialog.getByText('Сократите сообщение до 2000 символов')).toBeVisible();
+  await expect(dialog.getByLabel('Сообщение ученику')).toHaveValue(tooLongResponse);
   await dialog.getByLabel('Сообщение ученику').fill(proposal);
   // несколько окошек подряд: выбранные подсвечиваются все
   await dialog.locator('.slot:not([disabled])').nth(0).click();

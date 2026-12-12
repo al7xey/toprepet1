@@ -1,6 +1,7 @@
-import { api } from '../../api';
+import { api, type Tutor } from '../../api';
 import { useQuery } from '../../api/hooks';
-import { Section } from '../../ui';
+import { plural } from '../../lib/format';
+import { QueryView, Section } from '../../ui';
 
 /** Бесплатные тематические материалы репетитора. Раздела нет, пока нет ни одного материала. */
 export function MaterialsSection({ tutorId }: { tutorId: string }) {
@@ -18,6 +19,31 @@ export function MaterialsSection({ tutorId }: { tutorId: string }) {
             </details>
           ))}
         </div>
+      </Section>
+    </>
+  );
+}
+
+/** Show only reports already published by moderation; never derive public names or text from a private lesson. */
+export function ReviewsSection({ tutor }: { tutor: Tutor }) {
+  const reviews = useQuery(`reviews-${tutor.id}`, () => api.getTutorReviews(tutor.id));
+  const rating = tutor.reviewsCount && tutor.rating != null
+    ? tutor.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    : null;
+  return (
+    <>
+      <hr className="rule" />
+      <Section title="Отзывы">
+        {Boolean(rating) && <p><b>{rating} из 5</b> · {tutor.reviewsCount} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</p>}
+        <QueryView query={reviews} empty={(items) => items.some((item) => item.status === 'published') ? null : <p className="muted">Пока нет отзывов</p>}>
+          {(items) => <ul className="pf-reviews">{items.filter((item) => item.status === 'published').map((item) => (
+            <li key={item.id} className="rowline"><article>
+              <b>{item.authorName || 'Ученик'} · {item.rating} из 5</b>
+              <p>{item.text}</p>
+              {item.reply && <p><b>Ответ репетитора:</b> {item.reply}</p>}
+            </article></li>
+          ))}</ul>}
+        </QueryView>
       </Section>
     </>
   );

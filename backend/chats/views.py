@@ -1,6 +1,6 @@
 from core.inputs import boolean_input
 from django.db import transaction
-from django.db.models import F, Q
+from django.db.models import Exists, F, OuterRef, Q
 from rest_framework import serializers
 from django.utils import timezone
 from rest_framework.response import Response
@@ -9,12 +9,15 @@ from core.views import APIView
 from core.errors import ApiError, not_found
 from core.perm import require_role, require_user
 from core.utils import iso
+from notifications.models import Notification
 from notifications.service import notify, notify_admins
+from requests_board.models import RequestResponse
 from services.contacts import CONTACTS_MESSAGE, has_contacts
 from services.images import normalize_photo
+from tutors.placement import reachable_tutors, visible_tutors
 
-from .models import Conversation, Message
-from .service import open_student_conversation
+from .models import Conversation, ConversationReport, Message
+from .service import has_started, open_student_conversation
 
 
 def conversation_json(c, user) -> dict:
@@ -65,6 +68,16 @@ class ConversationsView(APIView):
         user = require_user(request)
         query = Conversation.objects.select_related('tutor', 'student')
         query = query.filter(student=user) if user.role == 'student' else query.filter(tutor__user=user) if user.role == 'tutor' else query.none()
+        if user.role == 'tutor':
+            accepted = RequestResponse.objects.filter(
+                request__student_id=OuterRef('student_id'), tutor_id=OuterRef('tutor_id'), status='accepted',
+            )
+            # Opening the composer is a private draft, not contact with the tutor.
+            query = query.filter(
+                Q(first_sent_at__isnull=False) | Q(entry_source='legacy')
+                | Q(Exists(Message.objects.filter(conversation_id=OuterRef('pk'))))
+                | Q(Exists(accepted)),
+            )
         return Response([conversation_json(c, user) for c in query])
 
     def post(self, request):
@@ -110,6 +123,12 @@ class MessagesView(APIView):
         c = mine(user, conversation_id, lock=True)
         if c.blocked:
             raise ApiError('Диалог заблокирован: писать в него нельзя', 403, 'blocked')
+        if user.role == 'student':
+            recipients = reachable_tutors() if has_started(c) else visible_tutors()
+            if not recipients.filter(pk=c.tutor_id).exists():
+                raise ApiError('Собеседник недоступен. Старые сообщения сохранены.', 409, 'recipient_unavailable')
+        if user.role == 'tutor' and not c.student.is_active:
+            raise ApiError('Собеседник недоступен. Старые сообщения сохранены.', 409, 'recipient_unavailable')
         text = str(request.data.get('text', '')).strip()
         has_file = bool(request.FILES.get('file'))
         if not text and not has_file:
@@ -156,8 +175,26 @@ class MessageView(APIView):
         if not m:
             raise ApiError('Можно удалить только своё сообщение', 404, 'not_found')
         m.delete()
-        last = c.messages.exclude(kind='event').order_by('-at', '-id').first()
-        Conversation.objects.filter(id=c.id).update(last_message=((last.text or 'Фото') if last else '')[:300])
+        last = c.messages.order_by('-at', '-id').first()
+        from_tutor = user.role == 'tutor'
+        recipient = c.student if from_tutor else c.tutor.user
+        side = 'student' if from_tutor else 'tutor'
+        read_at = getattr(c, side + '_read_at')
+        pending = c.messages.filter(author__isnull=False)
+        if recipient:
+            pending = pending.exclude(author=recipient)
+        if read_at:
+            pending = pending.filter(at__gt=read_at)
+        unread = pending.count()
+        Conversation.objects.filter(id=c.id).update(
+            last_message=((last.text or 'Фото') if last else '')[:300],
+            **{'unread_' + side: unread},
+        )
+        if recipient and unread == 0:
+            route = '/me/chats/' if from_tutor else '/tutor/chats/'
+            Notification.objects.filter(
+                user=recipient, kind='message', title='Новое сообщение', link=route + c.id, read=False,
+            ).update(read=True)
         return Response(status=204)
 
 
@@ -168,15 +205,17 @@ class ReportView(APIView):
     def post(self, request, conversation_id):
         user = require_user(request)
         c = mine(user, conversation_id, lock=True)
-        reason = str(request.data.get('reason', '')).strip()
-        if not reason:
-            raise ApiError('Выберите причину жалобы')
-        c.reports = [*c.reports[-19:], {'by': user.id, 'reason': reason[:300], 'at': iso(timezone.now())}]
-        if boolean_input(request.data, 'block', default=False):
+        supplied = request.data.get('reason')
+        reason = supplied.strip() if isinstance(supplied, str) else ''
+        if not reason or len(reason) > 300:
+            raise ApiError('Опишите причину жалобы: до 300 символов')
+        block = boolean_input(request.data, 'block', default=False)
+        case = ConversationReport.objects.create(conversation=c, reporter=user, reason=reason, requested_block=block)
+        if block and not c.blocked:
             c.blocked = True
-        c.save(update_fields=['reports', 'blocked'])
-        notify_admins('message', 'Жалоба на диалог', f'{c.student.name} и {c.tutor.name}: {reason[:120]}', None)
-        return Response(status=204)
+            c.save(update_fields=['blocked'])
+        notify_admins('message', 'Жалоба на диалог', f'Обращение № {case.pk}', f'/admin/chat-reports?id={case.pk}')
+        return Response({'id': case.pk}, status=201)
 
 
 class ReadView(APIView):

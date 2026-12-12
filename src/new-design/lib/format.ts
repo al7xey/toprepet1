@@ -57,3 +57,23 @@ export const minutes = (n: number) => (n === 90 ? '1,5 часа' : count(n, 'м�
 
 /** Первая буква имени для аватара без фото. */
 export const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '•';
+
+/** One civil timezone for choosing, grouping and confirming lesson slots. */
+export const BOOKING_TIMEZONE = 'Europe/Moscow';
+const bookingDay = new Intl.DateTimeFormat('ru-RU', { timeZone: BOOKING_TIMEZONE, weekday: 'short' });
+const bookingDate = new Intl.DateTimeFormat('ru-RU', { timeZone: BOOKING_TIMEZONE, day: 'numeric' });
+const bookingMonth = new Intl.DateTimeFormat('ru-RU', { timeZone: BOOKING_TIMEZONE, month: 'short' });
+const bookingKey = new Intl.DateTimeFormat('en-CA', { timeZone: BOOKING_TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
+const bookingClock = new Intl.DateTimeFormat('ru-RU', { timeZone: BOOKING_TIMEZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+export const bookingDayKey = (value: string | Date) => bookingKey.format(d(value));
+export const bookingDayParts = (value: string | Date) => {
+  const date = d(value);
+  return { weekday: bookingDay.format(date).replace('.', ''), day: bookingDate.format(date), month: bookingMonth.format(date).replace('.', '') };
+};
+export const bookingDayLabel = (value: string | Date) => {
+  const { weekday, day, month } = bookingDayParts(value);
+  return `${cap(weekday)} ${day} ${month}`;
+};
+export const bookingTimeLabel = (value: string | Date) => bookingClock.format(d(value));
+export const bookingWhenLabel = (value: string | Date) => `${bookingDayLabel(value)}, ${bookingTimeLabel(value)}`;

@@ -6,15 +6,27 @@ from tutors.placement import visible_tutors
 from .models import Conversation, Message
 
 
+def has_started(conversation) -> bool:
+    from requests_board.models import RequestResponse
+
+    return bool(
+        conversation.first_sent_at or conversation.entry_source == 'legacy'
+        or conversation.messages.exists()
+        or RequestResponse.objects.filter(
+            tutor_id=conversation.tutor_id, request__student_id=conversation.student_id, status='accepted',
+        ).exists()
+    )
+
+
 def open_student_conversation(student, tutor_id: str) -> Conversation:
     """И из анкеты, и из отклика: старый чат сохраняется, для нового нужна доступная анкета."""
     existing = Conversation.objects.select_related('tutor', 'student').filter(tutor_id=tutor_id, student=student).first()
-    if existing:
+    if existing and has_started(existing):
         return existing
     tutor = visible_tutors().filter(id=tutor_id).first()
     if tutor is None:
         raise not_found('Анкета не найдена')
-    return get_or_create_conversation(tutor, student)
+    return existing or get_or_create_conversation(tutor, student)
 
 
 def get_or_create_conversation(tutor, student) -> Conversation:

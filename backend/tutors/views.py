@@ -2,7 +2,7 @@ from django.conf import settings
 import os
 
 from django.db import transaction
-from django.db.models import F, Exists, OuterRef, Q, CharField, IntegerField, Value, F
+from django.db.models import Case, Exists, F, OuterRef, Q, CharField, IntegerField, Value, When
 from django.db.models.functions import Cast, Concat, Replace
 from core.expressions import UnicodeLower, JsonText, ArraySubjectMatches, ArrayIncludes
 from django.utils import timezone
@@ -12,7 +12,7 @@ from core.views import TutorAPIView as APIView, PublicAPIView
 from core.errors import ApiError, not_found
 from core.perm import my_tutor
 from core.utils import parse_iso
-from learning.topics import keys_belonging_to_subjects
+from learning.topics import keys_belonging_to_subjects, published_topics
 from notifications.service import notify_admins
 from services.contacts import CONTACTS_MESSAGE, has_contacts
 from services.images import save_photo
@@ -42,7 +42,10 @@ class TutorListView(PublicAPIView):
         parsed = TutorQueryIn(data=request.query_params)
         parsed.is_valid(raise_exception=True)
         q = parsed.validated_data
-        query = norm(q['query'])
+        tokens = list(dict.fromkeys(norm(q['query']).split()))
+        if len(tokens) > 12:
+            raise ApiError('Введите не больше 12 слов для поиска')
+        query = ' '.join(norm(q['query']).split())
         subjects = q.get('subjects') or ([q['subject']] if q.get('subject') else [])
         price_max, price_min = q.get('priceMax'), q.get('priceMin')
         limit, start = q['limit'], q['cursor']
@@ -61,11 +64,22 @@ class TutorListView(PublicAPIView):
             items = items.filter(student_amount__gte=price_min)
         if q.get('hasIntro'):
             items = items.filter(intro_minutes__gt=0)
-        if query:
-            items = items.annotate(search_text=Replace(UnicodeLower(Concat('name', Value(' '), 'headline', Value(' '), 'card_subjects', Value(' '), JsonText('help_topics', output_field=CharField()), Value(' '), 'intro', output_field=CharField())), Value('ё'), Value('е'))).filter(search_text__contains=query)
+        if tokens:
+            items = items.alias(search_text=Replace(UnicodeLower(Concat('name', Value(' '), 'headline', Value(' '), 'card_subjects', Value(' '), JsonText('help_topics', output_field=CharField()), Value(' '), 'intro', output_field=CharField())), Value('ё'), Value('е')))
+            topics = published_topics().alias(
+                topic_text=Replace(UnicodeLower(Concat('material__subject', Value(' '), 'material__title')), Value('ё'), Value('е')),
+            ).filter(ArrayIncludes(OuterRef('study_topic_keys'), Concat('subject_key', Value('/'), 'slug', output_field=CharField())))
+            for token in tokens:
+                items = items.filter(Q(search_text__contains=token) | Q(Exists(topics.filter(topic_text__contains=token))))
+            items = items.alias(phrase_rank=Case(
+                When(Q(search_text__contains=query) | Q(Exists(topics.filter(topic_text__contains=query))), then=Value(0)),
+                default=Value(1),
+            ))
         sort = q.get('sort')
         if sort in ('price_asc', 'price_desc'):
             items = items.order_by('price' if sort == 'price_asc' else '-price', 'sort_order', 'pk')
+        else:
+            items = items.order_by(*(['phrase_rank'] if tokens else []), 'sort_order', 'created_at', 'pk')
         total = items.count()
         page = items[start:start + limit]
         return Response({'items': [tutor_json(t) for t in page], 'total': total, 'nextCursor': str(start + limit) if start + limit < total else None})
@@ -100,6 +114,9 @@ class MyProfileView(APIView):
         data = ProfilePatchIn(data=request.data)
         data.is_valid(raise_exception=True)
         v = data.validated_data
+        # A no-op save from the wizard must not invalidate an already reviewed profile.
+        review_fields = ('name', 'headline', 'intro', 'approach', 'experience', 'achievements', 'subjects', 'photo')
+        previous = tuple(getattr(tutor, key) for key in review_fields)
         for key in ('headline', 'about', 'approach'):
             if key in v and has_contacts(v[key]):
                 raise ApiError(CONTACTS_MESSAGE)
@@ -130,9 +147,11 @@ class MyProfileView(APIView):
         if 'photo' in v:
             tutor.photo = v['photo'] or ''
             tutor.photo_srcset = ''
-        if tutor.status == 'published' and set(v) & {'name', 'headline', 'about', 'approach', 'experience', 'education', 'subjects', 'photo'}:
+        changed = tuple(getattr(tutor, key) for key in review_fields) != previous
+        if changed and tutor.status in ('published', 'review', 'hidden'):
             tutor.submitted_at = timezone.now()
-            notify_admins('system', 'Анкета обновлена', tutor.name, '/admin/profiles')
+            if tutor.status != 'hidden':
+                notify_admins('system', 'Анкета обновлена', tutor.name, '/admin/profiles')
         tutor.save()
         return Response(profile_json(tutor))
 
@@ -147,16 +166,20 @@ class SubmitProfileView(APIView):
         if not any(d.get('intervals') for d in tutor.week or []):
             raise ApiError('Откройте хотя бы одно время для записи в расписании')
         if tutor.status == 'hidden':
-            raise ApiError('Анкета скрыта администратором. Обратитесь в поддержку.')
-        first_publication = tutor.status != 'published'
-        if first_publication:
+            if tutor.moderation_reviewed_at and (not tutor.submitted_at or tutor.submitted_at <= tutor.moderation_reviewed_at):
+                raise ApiError('Сначала внесите изменения в анкету по замечанию модератора.')
+            tutor.status = 'review'
+            tutor.submitted_at = timezone.now()
+            tutor.save(update_fields=['status', 'submitted_at'])
+            notify_admins('system', 'Анкета повторно на проверке', tutor.name, '/admin/profiles')
+        elif tutor.status == 'draft':
             tutor.status = 'published'
             tutor.submitted_at = timezone.now()
-            notify_admins('system', 'Новая анкета опубликована', f'{tutor.name} опубликовал анкету', '/admin/profiles')
-        tutor.moderation_note = ''
-        tutor.save()
-        if first_publication:
+            tutor.moderation_note = ''
+            tutor.save(update_fields=['status', 'submitted_at', 'moderation_note'])
+            notify_admins('system', 'Новая анкета ждёт проверки', tutor.name, '/admin/profiles')
             start_trial(tutor)
+        # Published edits are queued by PATCH. Repeated submits do not duplicate notices.
         request.user.onboarded = True
         request.user.save(update_fields=['onboarded'])
         return Response(profile_json(tutor))
@@ -172,7 +195,7 @@ def _validated_week(payload):
 class WeekView(APIView):
     def get(self, request):
         tutor = my_tutor(request)
-        return Response({'days': tutor.week or EMPTY_WEEK})
+        return Response({'days': tutor.week or EMPTY_WEEK, 'timeZone': tutor.timezone})
 
     @transaction.atomic
     def put(self, request):
@@ -180,7 +203,7 @@ class WeekView(APIView):
         tutor = Tutor.objects.select_for_update().get(pk=tutor.pk)
         tutor.week = _validated_week(request.data)
         tutor.save(update_fields=['week'])
-        return Response({'days': tutor.week})
+        return Response({'days': tutor.week, 'timeZone': tutor.timezone})
 
 
 class ExceptionsView(APIView):
@@ -196,7 +219,7 @@ class ExceptionDetailView(APIView):
         data = ExceptionIn(data={**request.data, 'date': date})
         data.is_valid(raise_exception=True)
         v = data.validated_data
-        ScheduleException.objects.update_or_create(tutor=tutor, date=v['date'], defaults={'kind': v['kind'], 'intervals': v.get('intervals', []) if v['kind'] == 'extra' else []})
+        ScheduleException.objects.update_or_create(tutor=tutor, date=v['date'], defaults={'kind': v['kind'], 'intervals': v.get('intervals', []) if v['kind'] != 'off' else []})
         return Response([exception_json(e) for e in tutor.exceptions.all()])
 
     @transaction.atomic

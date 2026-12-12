@@ -19,3 +19,9 @@ class SecurityEvent(models.Model):
 
     class Meta:
         ordering = ['-at', '-pk']
+
+
+class ProcessPulse(models.Model):
+    """Last successful pass per process family, never a request, user or worker identifier."""
+    name = models.CharField(max_length=16, primary_key=True)
+    at = models.DateTimeField()

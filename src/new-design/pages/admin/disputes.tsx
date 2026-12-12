@@ -22,7 +22,7 @@ export default function AdminDisputesPage() {
   const count = list.data?.filter(OPEN).length ?? 0;
   return (
     <AppLayout role="admin">
-      <PageHeader title="Споры" />
+      <PageHeader title="Споры" actions={<Button to="/admin/chat-reports" variant="line">Жалобы на чаты</Button>} />
       <Tabs items={[{ value: 'open', label: 'Открытые', count }, { value: 'done', label: 'Решённые' }]} value={tab} onChange={setTab} />
       <QueryView query={list} empty={() => null}>
         {(items) => {

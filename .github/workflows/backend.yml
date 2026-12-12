@@ -139,3 +139,5 @@ jobs:
         run: docker build -t toprepet-ci backend
       - name: Application runs without root
         run: test "$(docker run --rm --entrypoint id toprepet-ci -u)" = "10001"
+      - name: Disposable PostgreSQL, web and worker share a private volume
+        run: bash backend/scripts/check-compose-live.sh

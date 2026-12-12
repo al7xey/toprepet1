@@ -21,4 +21,4 @@ trap 'kill $API $WEB 2>/dev/null || true' EXIT
 for _ in $(seq 1 40); do curl -sf "http://127.0.0.1:$API_PORT/health" >/dev/null && curl -sf "http://127.0.0.1:$WEB_PORT/" >/dev/null && break; sleep 0.5; done
 export E2E_API_URL="http://127.0.0.1:$API_PORT" E2E_BASE_URL="http://127.0.0.1:$WEB_PORT"
 pnpm exec playwright test e2e/real-backend.spec.ts --project=desktop
-pnpm exec playwright test e2e/http-visibility.spec.ts
+pnpm exec playwright test e2e/http-visibility.spec.ts e2e/catalog-http-regressions.spec.ts

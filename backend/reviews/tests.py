@@ -1,3 +1,4 @@
+from accounts.serializers import SIGNUP_TERMS_VERSION
 import pytest
 from django.core.management import call_command
 
@@ -64,14 +65,14 @@ def test_admin_endpoints_are_admin_only(world):
             assert client.call('get', path).status_code in (401, 403)
 
 
-def test_admin_lists_cancellations_with_late_flag(world):
+def test_admin_does_not_infer_old_cancellation_time_from_payment(world):
     rows = world['admin'].get_ok('/admin/cancellations')
-    assert rows[0]['lessonId'] == 'l-6' and rows[0]['by'] == 'student' and rows[0]['late'] is False
+    assert rows[0]['lessonId'] == 'l-6' and rows[0]['by'] == 'student' and rows[0]['late'] is None
 
 
 def test_profile_moderation_cycle(world):
     newbie = Api()
-    newbie.post_ok('/auth/signup', {'role': 'tutor', 'name': 'Ирина', 'email': 'irina.m@mail.ru', 'password': 'Strong-local-test-42!'}, 201)
+    newbie.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'tutor', 'name': 'Ирина', 'email': 'irina.m@mail.ru', 'password': 'Strong-local-test-42!'}, 201)
     newbie.call('patch', '/tutor/profile', {'headline': 'Математика', 'about': 'Преподаю математику десять лет', 'subjects': ['Математика'], 'price': 1500, 'introMinutes': 15}, 200)
     newbie.call('put', '/tutor/schedule', {'days': [{'weekday': 1, 'intervals': [{'from': '10:00', 'to': '14:00'}]}]}, 200)
     tutor_id = newbie.post_ok('/tutor/profile/submit')['slug']

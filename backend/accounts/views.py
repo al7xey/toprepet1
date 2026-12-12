@@ -136,6 +136,7 @@ class SignupView(Throttled):
             if User.objects.filter(email=email).exists():
                 raise ApiError('Аккаунт с этой почтой уже есть. Войдите или восстановите пароль.', 409, 'exists')
             raise
+        record(user, 'account.signup_terms', user.pk, v['termsVersion'])
         if user.role == 'tutor':
             from tutors.services import create_draft_profile
             create_draft_profile(user)

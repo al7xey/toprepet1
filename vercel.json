@@ -1,8 +1,10 @@
 {
   "buildCommand": "if [ \"$VERCEL_ENV\" = preview ] && [ -z \"$VITE_API_URL\" ]; then pnpm build:e2e; else pnpm build; fi",
   "rewrites": [
-    { "source": "/(learn|assistant)(/)?", "destination": "/index.html" },
+    { "source": "/sitemap-live/:kind(profiles|topics)\\.xml", "destination": "https://api.toprepet.ru/sitemap-live/:kind.xml" },
+    { "source": "/(learn|assistant|ready)(/)?", "destination": "/index.html" },
     { "source": "/learn/([A-Za-z0-9_-]+)/([A-Za-z0-9_-]+)(/)?", "destination": "/index.html" },
+    { "source": "/teachers/([A-Za-z0-9_-]+)(/)?", "destination": "/index.html" },
     { "source": "/(login|signup|auth|reset-password|verify-email|onboarding|me|tutor|admin|book|requests|help)(.*)", "destination": "/index.html" }
   ]
 }

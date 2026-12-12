@@ -1,10 +1,11 @@
+import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
 import { useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
-import { Avatar, Button, Card, ConfirmDialog, FilePick, FormError, NavigationRow, PageHeader, PasswordField, SelectField, Switch, TextField, useToast } from '../../ui';
+import { Avatar, Button, Card, ConfirmDialog, FilePick, FormError, NavigationRow, PageHeader, PasswordField, SelectField, TextField, useToast } from '../../ui';
 
 const ZONES = [
   { value: 'Europe/Kaliningrad', label: 'Калининград (МСК−1)' },
@@ -18,17 +19,9 @@ const ZONES = [
   { value: 'Asia/Vladivostok', label: 'Владивосток (МСК+7)' },
 ];
 
-const PREFS = [
-  { key: 'lessons', title: 'Записи и уроки', text: 'Подтверждения, переносы, отмены и итоги уроков' },
-  { key: 'messages', title: 'Сообщения', text: 'Когда вам пишут в чате' },
-  { key: 'reminders', title: 'Напоминания', text: 'За день и за час до урока' },
-] as const;
-type PrefKey = (typeof PREFS)[number]['key'];
-const DEFAULT_PREFS: Record<PrefKey, boolean> = { lessons: true, messages: true, reminders: true };
+type View = 'menu' | 'data' | 'password' | 'privacy';
 
-type View = 'menu' | 'data' | 'password';
-
-/** Настройки: отдельная страница. Фото, личные данные, пароль, уведомления на почту и выход. */
+/** Настройки: отдельная страница. Фото, личные данные, пароль и выход. */
 export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   const { user, setUser, logout } = useSession();
   const toast = useToast();
@@ -38,7 +31,7 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   const from = (location.state as { from?: string } | null)?.from;
   const editReturn = from?.startsWith('/') && !from.startsWith('//') ? from : location.pathname;
   const section = params.get('section');
-  const view: View = section === 'data' || section === 'password' ? section : 'menu';
+  const view: View = section === 'data' || section === 'password' || section === 'privacy' ? section : 'menu';
   const setView = (next: View) => setParams(next === 'menu' ? {} : { section: next }, { replace: true, state: { from: location.pathname } });
   const closeEdit = () => { void navigate(editReturn, { replace: true }); };
   const [confirmExit, setConfirmExit] = useState(false);
@@ -51,8 +44,6 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   const save = useMutation((input: { name: string; timezone: string }) => api.updateMe(input));
   const photo = useMutation((file: File) => api.uploadMyPhoto(file));
   const password = useMutation((input: { current: string; password: string }) => api.changePassword(input).then(() => true));
-  const pref = useMutation((notifications: Record<PrefKey, boolean>) => api.updateMe({ notifications }));
-  const prefs = { ...DEFAULT_PREFS, ...user?.notifications };
   const profileTo = role === 'tutor' ? '/tutor/account' : '/me/account';
 
   const openData = () => { setName(user?.name ?? ''); setTimezone(user?.timezone ?? 'Europe/Moscow'); setNameError(undefined); setView('data'); };
@@ -70,17 +61,16 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   const submitPassword = async () => {
     const found: { current?: string; next?: string } = {};
     if (!current) found.current = 'Введите текущий пароль';
+    else if (passwordTooLong(current)) found.current = passwordLengthMessage;
     if (!next) found.next = 'Введите новый пароль';
+    else if (passwordTooLong(next)) found.next = passwordLengthMessage;
     setPasswordError(found);
     if (found.current || found.next) return;
     if (await password.run({ current, password: next })) { setCurrent(''); setNext(''); toast('Пароль изменён'); setView('menu'); }
   };
-  const setPref = async (key: PrefKey, value: boolean) => {
-    const updated = await pref.run({ ...prefs, [key]: value });
-    if (updated) setUser(updated);
-  };
   const exit = useMutation(() => logout());
 
+  if (view === 'privacy') return <DataControls role={role} onBack={() => setView('menu')} />;
   if (view === 'data') {
     return (
       <AppLayout role={role} narrow>
@@ -125,17 +115,59 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
         <div className="trk-profile-sections">
           <NavigationRow icon="pen" onClick={openData}>Личные данные</NavigationRow>
           <NavigationRow icon="lock" onClick={openPassword}>Сменить пароль</NavigationRow>
+          <NavigationRow icon="shield" onClick={() => setView('privacy')}>Управление данными</NavigationRow>
         </div>
-      </section>
-      <section className="trk-settings-group" aria-labelledby="email-settings-title">
-        <h2 className="trk-cardtitle" id="email-settings-title">Уведомления на почту</h2>
-        <div className="trk-settings-switches">
-          {PREFS.map((p) => <Switch key={p.key} checked={prefs[p.key]} onChange={(v) => void setPref(p.key, v)} title={p.title} text={p.text} disabled={pref.pending} />)}
-        </div>
-        <FormError error={pref.error} />
       </section>
       <Button variant="line" onClick={() => { exit.reset(); setConfirmExit(true); }}>Выйти</Button>
       <ConfirmDialog open={confirmExit} onClose={() => setConfirmExit(false)} onConfirm={() => { void exit.run(); }} title="Выйти из аккаунта?" text="Чтобы войти снова, понадобятся почта и пароль." confirmLabel="Выйти" pending={exit.pending} error={exit.error} />
+    </AppLayout>
+  );
+}
+
+function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () => void }) {
+  const toast = useToast();
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState(false);
+  const [receipt, setReceipt] = useState('');
+  const download = useMutation((value: string) => api.exportBasicAccount(value));
+  const deletion = useMutation((value: string) => api.requestAccountDeletion(value));
+  const canSend = !!password && !passwordTooLong(password) && !download.pending && !deletion.pending;
+  const exportData = async () => {
+    const data = await download.run(password);
+    if (!data) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const anchor = document.createElement('a');
+    anchor.download = 'toprepet-account.json';
+    anchor.href = url;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setPassword('');
+    toast('Файл подготовлен');
+  };
+  const submitDeletion = async () => {
+    const result = await deletion.run(password);
+    if (result) { setReceipt(result.requestId); setConfirm(false); setPassword(''); }
+  };
+  return (
+    <AppLayout role={role} narrow>
+      <PageHeader title="Управление данными" back={{ onClick: onBack, label: 'Назад к настройкам' }} />
+      <Card>
+        <div className="trk-form">
+          {api.mode === 'mock' && <p className="sm muted">Демо: обращения остаются в этом браузере.</p>}
+          <PasswordField label="Текущий пароль" autoComplete="current-password" noStrength value={password}
+            error={passwordTooLong(password) ? passwordLengthMessage : undefined}
+            onChange={(e) => setPassword(e.target.value)} />
+          <p>В копии будут данные аккаунта и ответы при настройке профиля. Переписка и данные других людей в неё не входят.</p>
+          <FormError error={download.error} />
+          <Button variant="line" disabled={!canSend} loading={download.pending} onClick={() => void exportData()}>Скачать данные аккаунта</Button>
+          <p>Запрос на удаление не удаляет аккаунт сразу. Уже подтверждённые занятия нужно провести или отменить.</p>
+          {receipt && <output>Запрос принят. Номер: {receipt}</output>}
+          <Button variant="line" disabled={!canSend} onClick={() => { deletion.reset(); setConfirm(true); }}>Запросить удаление аккаунта</Button>
+        </div>
+      </Card>
+      <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} onConfirm={() => { void submitDeletion(); }}
+        title="Запросить удаление аккаунта?" text="Сервис зарегистрирует запрос. Аккаунт не будет удалён сразу."
+        confirmLabel="Отправить запрос" pending={deletion.pending} error={deletion.error} />
     </AppLayout>
   );
 }

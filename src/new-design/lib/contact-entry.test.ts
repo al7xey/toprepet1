@@ -7,7 +7,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function tab() {
+function tab(choice?: 'all' | 'necessary') {
+  vi.stubGlobal('window', {});
+  vi.stubGlobal('localStorage', { getItem: () => choice ? JSON.stringify({ version: 1, choice, at: Date.now() }) : null });
   let stored: string | null = null;
   vi.stubGlobal('sessionStorage', {
     getItem: () => stored,
@@ -17,7 +19,7 @@ function tab() {
 }
 
 it('keeps only the latest valid entry and expires it after 30 minutes', () => {
-  tab();
+  tab('all');
   vi.useFakeTimers();
   expect(contactEntry()).toBeUndefined();
   rememberEntry('learn');
@@ -35,14 +37,15 @@ it('does not track an opted-out tab or require storage', () => {
   rememberEntry('search');
   expect(contactEntry()).toBeUndefined();
   tab();
-  vi.stubGlobal('window', {});
-  vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ version: 1, choice: 'necessary', at: Date.now() }) });
+  rememberEntry('learn');
+  expect(contactEntry()).toBeUndefined();
+  tab('necessary');
   rememberEntry('learn');
   expect(contactEntry()).toBeUndefined();
 });
 
 it('adds the source to first-party text and photo sends only, and clears it on logout', async () => {
-  tab();
+  tab('all');
   const calls: RequestInit[] = [];
   const api = createHttpApi('/api', async (_url, init) => {
     calls.push(init!);

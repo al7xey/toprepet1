@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { getCatalogReturn } from '../../new-design/lib/catalog-return';
 
 type ScrollLocationState = {
   scrollTo?: string;
@@ -11,6 +12,8 @@ export function useScrollToSection() {
   useEffect(() => {
     const sectionId = location.hash.slice(1) ||
       (location.state as ScrollLocationState | null)?.scrollTo;
+
+    if (!sectionId && getCatalogReturn(location)) return;
 
     let frame = 0;
     let attempts = 0;
@@ -68,5 +71,5 @@ export function useScrollToSection() {
       mutations?.disconnect();
       window.cancelAnimationFrame(frame);
     };
-  }, [location.key, location.pathname, location.hash, location.state]);
+  }, [location]);
 }

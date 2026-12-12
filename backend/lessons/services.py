@@ -1,4 +1,3 @@
-from django.conf import settings
 import hashlib
 import json
 from datetime import timedelta, timezone as dt_timezone
@@ -7,7 +6,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from chats.service import direct_message, get_or_create_conversation, system_message
+from chats.service import get_or_create_conversation, system_message
 from core.errors import ApiError, forbidden, not_found
 from core.audit import record
 from notifications.service import notify, notify_admins
@@ -60,6 +59,7 @@ def _other_party(user, lesson):
 @transaction.atomic
 def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
     from requests_board.models import RequestResponse, StudyRequest
+    from requests_board.views import request_subjects, matches_subjects
     from tutors.models import Tutor
 
     if user.role != 'student':
@@ -71,7 +71,7 @@ def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
     if not user.is_active:
         raise forbidden()
     if idempotency_key:
-        existing = Lesson.objects.filter(student=user, idempotency_key=idempotency_key, booking_fingerprint=fingerprint).select_related('tutor', 'student').first()
+        existing = Lesson.objects.filter(student=user, idempotency_key=idempotency_key).select_related('tutor', 'student').first()
         if existing:
             if existing.booking_fingerprint and existing.booking_fingerprint != fingerprint:
                 raise ApiError('Этот ключ записи уже использован для другого запроса', 409, 'idempotency_conflict')
@@ -105,8 +105,23 @@ def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
         response = RequestResponse.objects.filter(request=study_request, tutor=tutor, status__in=('sent', 'accepted')).first() if study_request else None
         if response is None or intro:
             raise ApiError('Отклик больше недоступен. Обновите заявку.', 409, 'response_unavailable')
+        if not study_request.custom_subject and not any(matches_subjects(item, [data['subject']]) for item in request_subjects(study_request)):
+            raise ApiError('Выберите предмет из заявки')
+        if Lesson.objects.filter(request=study_request, status='pending').exists():
+            raise ApiError('По этой заявке уже ждёт ответа другая запись. Можно написать другим репетиторам.', 409, 'booking_pending')
         price = round_half_up(response.price * duration / 60)
         tutor_price = round_half_up(response.tutor_price * duration / 60)
+    if 'expectedPrice' in data and data['expectedPrice'] != price:
+        raise ApiError('Стоимость изменилась. Проверьте сумму и подтвердите запись ещё раз.', 409, 'price_changed')
+    # The current form displays overlaps and asks for an explicit acknowledgement. Existing integrations
+    # without a quote keep working. Adjacent slots never overlap, and families may book for two children.
+    if 'expectedPrice' in data and not data.get('allowOverlap'):
+        end = start + timedelta(minutes=duration)
+        candidates = Lesson.objects.filter(
+            student=user, status__in=Lesson.ACTIVE, start__gt=start - timedelta(minutes=240), start__lt=end,
+        ).only('start', 'duration_min')
+        if any(other.end > start for other in candidates):
+            raise ApiError('На это время уже есть запись. Подтвердите, что всё равно хотите записаться.', 409, 'student_overlap')
     card = None
     if price and not settings.DIRECT_LESSON_PAYMENTS:
         cards = user.cards.all()
@@ -115,21 +130,10 @@ def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
             raise ApiError('Добавьте карту, чтобы записаться', 402, 'card_required')
     now = timezone.now()
     lesson = Lesson(kind=data['kind'], tutor=tutor, student=user, subject=data['subject'], topic=data.get('topic', ''), start=start, duration_min=duration, status='pending',
-                    price=price, tutor_price=tutor_price, confirm_by=min(start - 2 * HOUR, now + DAY), idempotency_key=idempotency_key, booking_fingerprint=fingerprint)
+                    price=price, tutor_price=tutor_price, confirm_by=min(start - 2 * HOUR, now + DAY), idempotency_key=idempotency_key, booking_fingerprint=fingerprint, request=study_request)
     lesson.save()
     money.hold(lesson, card)
     lesson.save()
-    if data.get('requestId'):
-        request = StudyRequest.objects.filter(id=data['requestId'], student=user, status='open').first()
-        if request:
-            request.status = 'booked'
-            request.save(update_fields=['status'])
-            for response in RequestResponse.objects.filter(request=request):
-                response.status = 'accepted' if response.tutor_id == tutor.id else 'closed'
-                response.save(update_fields=['status'])
-            lesson.request = request
-            lesson.save(update_fields=['request'])
-            direct_message(tutor, user, user, f'Запись по вашему отклику на заявку «{request.subject}»: урок забронирован.')
     get_or_create_conversation(tutor, user)
     system_message(tutor, user, f'Новая запись: {"бесплатное знакомство" if intro else "урок"}, {user.name}')
     notify(tutor.user, 'lesson', 'Новая запись', f'Новая запись от {user.name}. Подтвердите её.', f'/tutor/lessons/{lesson.id}')
@@ -143,7 +147,8 @@ def cancel(user, lesson_id: str, reason: str) -> Lesson:
         raise forbidden()
     if lesson.status not in Lesson.ACTIVE:
         raise ApiError('Этот урок уже нельзя отменить')
-    late = lesson.start - timezone.now() < FREE_CANCEL
+    lesson.cancelled_at = timezone.now()
+    late = lesson.start - lesson.cancelled_at < FREE_CANCEL
     lesson.status, lesson.cancel_reason, lesson.cancelled_by = 'cancelled', reason, user.role
     lesson.move_start, lesson.move_by = None, ''
     free = user.role == 'tutor' or not late or lesson.payment == 'hold'
@@ -197,8 +202,16 @@ def propose_move(user, lesson_id: str, start) -> Lesson:
     return lesson
 
 
-@transaction.atomic
 def answer_move(user, lesson_id: str, accept: bool) -> Lesson:
+    lesson, stale = _apply_move_answer(user, lesson_id, accept)
+    if stale:
+        # Report failure only after committing the discarded proposal.
+        raise ApiError('Это время уже занято. Прежняя запись действует. Предложите другое время.', 409, 'slot_taken')
+    return lesson
+
+
+@transaction.atomic
+def _apply_move_answer(user, lesson_id: str, accept: bool) -> tuple[Lesson, bool]:
     _lock_schedule(user, lesson_id)
     lesson = get_lesson(user, lesson_id, lock=True)
     if lesson.status not in Lesson.ACTIVE:
@@ -213,14 +226,15 @@ def answer_move(user, lesson_id: str, accept: bool) -> Lesson:
         if not _slot_free_for(lesson, lesson.move_start):
             lesson.move_start, lesson.move_by = None, ''
             lesson.save(update_fields=['move_start', 'move_by'])
-            raise ApiError('Это время уже занято. Предложите другое.', 409, 'slot_taken')
+            notify(_other_party(user, lesson), 'lesson', 'Время для переноса занято', 'Прежняя запись действует. Можно предложить другое время.', f'/tutor/lessons/{lesson.id}' if user.role == 'student' else f'/me/lessons/{lesson.id}')
+            return lesson, True
         lesson.start = lesson.move_start
         if lesson.status == 'pending':
             lesson.confirm_by = min(lesson.start - 2 * HOUR, timezone.now() + DAY)
     lesson.move_start, lesson.move_by = None, ''
     lesson.save()
     notify(_other_party(user, lesson), 'lesson', 'Перенос принят' if accept else 'Перенос отклонён', '', f'/tutor/lessons/{lesson.id}' if user.role == 'student' else f'/me/lessons/{lesson.id}')
-    return lesson
+    return lesson, False
 
 
 @transaction.atomic
@@ -234,8 +248,17 @@ def confirm(user, lesson_id: str) -> Lesson:
         raise ApiError('Срок подтверждения записи истёк', 409, 'confirmation_expired')
     money.capture(lesson)
     lesson.status = 'confirmed'
-    lesson.meeting_url = settings.MEETING_URL
     lesson.save()
+    if lesson.request_id:
+        from requests_board.models import StudyRequest
+        # The request remains searchable while a lesson is pending.
+        request = StudyRequest.objects.select_for_update().filter(pk=lesson.request_id, status='open').first()
+        if request:
+            request.status = 'booked'
+            request.save(update_fields=['status'])
+            request.responses.filter(tutor_id=lesson.tutor_id).update(status='accepted')
+            # Keep previously accepted chats available.
+            request.responses.exclude(tutor_id=lesson.tutor_id).filter(status='sent').update(status='closed')
     system_message(lesson.tutor, lesson.student, 'Знакомство подтверждено' if lesson.kind == 'intro' else 'Урок подтверждён')
     notify(lesson.student, 'lesson', 'Запись подтверждена', f'Репетитор {lesson.tutor.name}: запись подтверждена', f'/me/lessons/{lesson.id}')
     return lesson

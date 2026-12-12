@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { StudyTopicMetadata } from '../../../app/study-metadata';
 import { subjects } from '../../../entities/lesson';
 import { useQuery } from '../../api/hooks';
 import {
@@ -218,15 +219,20 @@ function TopicDetail({ subject, slug }: { subject: string; slug: string }) {
   );
   if (query.status === 404)
     return (
-      <NotFoundBody
-        title="Разбор не найден"
-        action={<Button to="/learn">Все темы</Button>}
-      />
+      <>
+        <StudyTopicMetadata topic={null} />
+        <NotFoundBody
+          title="Разбор не найден"
+          action={<Button to="/learn">Все темы</Button>}
+        />
+      </>
     );
   return (
-    <QueryView query={query}>
-      {(data) => <Article key={topicPath(data)} data={data} />}
-    </QueryView>
+    <div className="p-study-topic">
+      <QueryView query={query}>
+        {(data) => <><StudyTopicMetadata topic={data} /><Article key={topicPath(data)} data={data} /></>}
+      </QueryView>
+    </div>
   );
 }
 

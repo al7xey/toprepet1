@@ -313,6 +313,7 @@
   background: #fff;
 }
 .tr.tr .trh-fpage-foot .btn { width: 100%; margin: 0; }
+.tr.tr .trh-fpage[data-panel="sort"] .trh-fpage-foot .btn { touch-action: manipulation; }
 .tr dialog.trh-fpage { background: #fff; color-scheme: light; }
 @media (max-width: 760px) {
   /* Safari can sample the viewport edge for its toolbar instead of theme-color. */
@@ -404,6 +405,8 @@
 /* Переписка: округлая шапка и компактная панель отправки без теней. */
 @media (min-width: 761px) { .tr .tg.open { position: relative; } }
 .tr.tr .tg-head { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 8px; position: relative; z-index: 5; margin: 8px 8px 0; padding: 6px; border: 1px solid var(--line); border-radius: var(--r-pill); background: #fff; box-shadow: none; }
+.tr.tr .tg-head-reports { grid-template-columns: 40px minmax(0, 1fr) 40px 44px; }
+.tr.tr .tg-head .tg-flag { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
 .tr.tr .tg-peer { display: grid; margin: 0; text-align: center; }
 .tr.tr .tg-head-text { display: grid; gap: 0; margin: 0; text-align: center; }
 .tr .tg-head-text b { line-height: 22px; }
@@ -1187,7 +1190,6 @@
   padding-block: 0;
   background: #fff;
 }
-.tr.tr .trh-page:has(.trh-catalog-search) .trh-public-nav { position: absolute; }
 .tr.tr .trh-catalog-search .trk-search {
   border: 1px solid var(--line);
   background: #fff;

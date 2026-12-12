@@ -39,7 +39,9 @@ services:
     depends_on:
       - api
     command: ["sh", "-c", "while true; do python manage.py run_jobs; sleep 60; done"]
-    environment: *django-env
+    environment: *photo-env
+    volumes:
+      - *private-media
   photo-worker:
     build: .
     depends_on:

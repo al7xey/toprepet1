@@ -1,3 +1,4 @@
+from accounts.serializers import SIGNUP_TERMS_VERSION
 import copy
 import uuid
 
@@ -219,7 +220,7 @@ def test_password_change_rechecks_current_hash_after_a_concurrent_reset(world):
 @pytest.mark.parametrize('password', ['password1', '12345678987654321'])
 def test_weak_passwords_are_rejected_on_signup_and_reset(world, password):
     from accounts.models import EmailToken
-    world.call('post', '/auth/signup', {'name': 'New', 'email': 'new@example.com', 'role': 'student', 'password': password}, status=400)
+    world.call('post', '/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'name': 'New', 'email': 'new@example.com', 'role': 'student', 'password': password}, status=400)
     user = User.objects.get(email='olga@mail.ru')
     token = EmailToken.issue(user, EmailToken.RESET, 1)
     world.call('post', '/auth/password-reset/confirm', {'token': token, 'password': password}, status=400)

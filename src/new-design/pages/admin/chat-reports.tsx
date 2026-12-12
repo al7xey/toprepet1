@@ -1,0 +1,71 @@
+import { useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { api } from '../../api';
+import { useMutation, useQuery } from '../../api/hooks';
+import type { ChatReport, ChatReportOutcome } from '../../api/types';
+import { AppLayout } from '../../layout/layouts';
+import { whenLabel } from '../../lib/format';
+import { Button, Card, CardTitle, EmptyState, FormError, PageHeader, QueryView, Rows, Status, Tabs, TextField } from '../../ui';
+
+const outcomes: Record<ChatReportOutcome, string> = { confirmed: 'Нарушение подтверждено', not_confirmed: 'Нарушение не подтверждено' };
+
+export default function ChatReportsPage() {
+  const [params, setParams] = useSearchParams();
+  const id = params.get('id')?.trim() || '';
+  const tab = params.get('status') === 'resolved' ? 'resolved' : 'open';
+  const cursor = params.get('cursor') || undefined;
+  const [draft, setDraft] = useState(id);
+  const reports = useQuery(`chat-reports-${id}-${tab}-${cursor ?? ''}`, () => api.adminChatReports({ id, status: tab, cursor }));
+  const search = (event: FormEvent) => { event.preventDefault(); setParams(draft.trim() ? { id: draft.trim() } : { status: tab }); };
+
+  return <AppLayout role="admin">
+    <PageHeader title="Жалобы на чаты" back={{ to: '/admin/disputes', label: 'Споры' }} lead="Взять жалобу в работу и записать результат. Текст переписки не показывается." />
+    <Card>
+      <form className="trk-list" onSubmit={search}>
+        <TextField label="Номер обращения" value={draft} maxLength={40} onChange={(e) => setDraft(e.target.value)} />
+        <div className="trk-actions"><Button type="submit">Найти</Button>{id && <Button variant="line" onClick={() => { setDraft(''); setParams({ status: tab }); }}>Сбросить поиск</Button>}</div>
+      </form>
+    </Card>
+    {!id && <Tabs items={[{ value: 'open', label: 'Открытые' }, { value: 'resolved', label: 'Рассмотренные' }]} value={tab} onChange={(status) => setParams({ status })} />}
+    <QueryView query={reports}>
+      {({ items, nextCursor }) => items.length ? <div className="trk-list">
+        {items.map((item) => <ChatReportCard key={item.id} item={item} onChange={(changed) => {
+          reports.setData((prev) => ({
+            nextCursor: prev?.nextCursor ?? null,
+            items: (prev?.items ?? []).flatMap((entry) => entry.id === changed.id ? (!id && tab === 'open' && changed.resolvedAt ? [] : [changed]) : [entry]),
+          }));
+        }} />)}
+        {(cursor || nextCursor) && <div className="trk-actions">
+          {cursor && <Button variant="line" onClick={() => setParams({ status: tab })}>В начало</Button>}
+          {nextCursor && <Button onClick={() => setParams({ status: tab, cursor: nextCursor })}>Следующие жалобы</Button>}
+        </div>}
+      </div> : <EmptyState icon="flag" title={id ? 'Жалоба с таким номером не найдена' : 'Жалоб в этом списке пока нет'} />}
+    </QueryView>
+  </AppLayout>;
+}
+
+function ChatReportCard({ item, onChange }: { item: ChatReport; onChange: (entry: ChatReport) => void }) {
+  const decision = useMutation((action: 'assign' | 'resolve', outcome?: ChatReportOutcome) => api.adminChatReportDecision(item.id, action, outcome));
+  const apply = async (action: 'assign' | 'resolve', outcome?: ChatReportOutcome) => {
+    const result = await decision.run(action, outcome);
+    if (result) onChange(result);
+  };
+  return <Card>
+    <div className="trk-exrow"><CardTitle>Жалоба</CardTitle><Status tone={item.resolvedAt ? 'ok' : 'wait'}>{item.resolvedAt ? 'Рассмотрена' : item.assigneeName ? 'В работе' : 'Новая'}</Status></div>
+    <p className="cap" style={{ overflowWrap: 'anywhere' }}>Номер: <b>{item.id}</b></p>
+    <p className="cap" style={{ overflowWrap: 'anywhere' }}>{item.reason}</p>
+    <Rows rows={[
+      ['От кого', item.fromRole === 'student' ? 'Ученик' : item.fromRole === 'tutor' ? 'Репетитор' : 'Не указан'],
+      ['Участники', `${item.studentName}, ${item.tutorName}`], ['Создана', whenLabel(item.createdAt)],
+      ['Дополнительно', item.blocked ? 'Запрошена блокировка диалога' : 'Блокировку не запрашивали'],
+      ['Ответственный', item.assigneeName ?? 'Не назначен'],
+    ]} />
+    {item.outcome && <p className="cap"><b>Результат:</b> {outcomes[item.outcome]}</p>}
+    {!item.assigneeName && !item.resolvedAt && <Button loading={decision.pending} onClick={() => void apply('assign')}>Взять в работу</Button>}
+    {!item.resolvedAt && item.assignedToMe && <div className="trk-actions">
+      <Button loading={decision.pending} onClick={() => void apply('resolve', 'confirmed')}>Подтвердить нарушение</Button>
+      <Button variant="line" disabled={decision.pending} onClick={() => void apply('resolve', 'not_confirmed')}>Не подтвердить</Button>
+    </div>}
+    <FormError error={decision.error} />
+  </Card>;
+}

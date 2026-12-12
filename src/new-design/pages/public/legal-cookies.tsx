@@ -15,14 +15,14 @@ export function CookieChoiceControls() {
       window.removeEventListener('storage', update);
     };
   }, []);
-  const off = choice === 'necessary';
+  const enabled = choice === 'all';
   return (
     <div className="g10">
       <div className="trk-actions">
-        <Button variant={off ? 'line' : 'primary'} onClick={() => saveCookieChoice('all')}>Включить аналитику</Button>
-        <Button variant={off ? 'primary' : 'line'} onClick={() => saveCookieChoice('necessary')}>Отключить аналитику</Button>
+        <Button variant={enabled ? 'primary' : 'line'} onClick={() => saveCookieChoice('all')}>Включить аналитику</Button>
+        <Button variant={choice === 'necessary' ? 'primary' : 'line'} onClick={() => saveCookieChoice('necessary')}>Отключить аналитику</Button>
       </div>
-      <output className="trk-cookie-result muted sm" aria-live="polite"><Icon key={choice ?? 'initial'} name={off ? 'lock' : 'check'} />{off ? 'Аналитика отключена.' : 'Аналитика включена.'}</output>
+      <output className="trk-cookie-result muted sm" aria-live="polite"><Icon key={choice ?? 'initial'} name={enabled ? 'check' : 'lock'} />{enabled ? 'Аналитика включена.' : 'Аналитика отключена.'}</output>
     </div>
   );
 }

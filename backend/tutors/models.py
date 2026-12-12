@@ -32,7 +32,9 @@ class Tutor(models.Model):
     intro_minutes = models.PositiveIntegerField(default=0)
     durations = models.JSONField(default=list)
     status = models.CharField(max_length=10, choices=STATUSES, default='draft')
+    owner_paused = models.BooleanField(default=False)
     moderation_note = models.TextField(blank=True)
+    moderation_reviewed_at = models.DateTimeField(null=True, blank=True)
     timezone = models.CharField(max_length=64, default='Europe/Moscow')
     week = models.JSONField(default=list)
     rating = models.DecimalField(max_digits=2, decimal_places=1, null=True, blank=True)
@@ -49,10 +51,21 @@ class Tutor(models.Model):
         return student_price(self.price)
 
 
+    @property
+    def moderation_pending(self) -> bool:
+        if self.status == 'review':
+            return True
+        return bool(self.status == 'published' and (
+            self.moderation_reviewed_at is None or (
+                self.submitted_at and self.submitted_at > self.moderation_reviewed_at
+            )
+        ))
+
+
 class ScheduleException(models.Model):
     tutor = models.ForeignKey(Tutor, on_delete=models.CASCADE, related_name='exceptions')
     date = models.DateField()
-    kind = models.CharField(max_length=5, choices=[('off', 'off'), ('extra', 'extra')])
+    kind = models.CharField(max_length=7, choices=[('off', 'off'), ('extra', 'extra'), ('replace', 'replace')])
     intervals = models.JSONField(default=list)
 
     class Meta:

@@ -107,6 +107,23 @@ def test_expiration_removes_temporary_photo_and_handles_orphans(student, setting
     assert not photos.storage.exists(orphan)
 
 
+def test_regular_jobs_fail_expired_upload_without_photo_worker(student):
+    path = submit(student)
+    abandoned = photos.claim()
+    assert abandoned.status == 'running'
+    PhotoJob.objects.filter(pk=abandoned.pk).update(expires_at=timezone.now())
+    call_command('run_jobs')
+    call_command('run_jobs')
+    finished = student.get_ok(path)
+    assert finished['status'] == 'failed' and finished['messages'][1]['text'] == photos.FAILED
+    assert student.get_ok(student.thread)['pendingPhotoId'] is None
+    assert not photos.storage.exists(abandoned.photo_name)
+    photos.publish(abandoned, 'Старый ответ')
+    assert student.get_ok(path) == finished
+    assert AssistantMessage.objects.filter(role='assistant').count() == 2  # greeting and terminal answer
+    submit(student)
+
+
 def test_user_cap_and_global_attempt_cap(student, settings):
     settings.ASSISTANT_PHOTO_HOURLY_LIMIT = 2
     settings.ASSISTANT_PHOTO_DAILY_BUDGET = 1
@@ -137,11 +154,21 @@ def test_restart_fences_outdated_worker(student):
 @pytest.fixture
 def provider(student, settings, monkeypatch):
     settings.ASSISTANT_PHOTO_PROVIDER = 'gigachat'
+    settings.ASSISTANT_DAILY_PROVIDER_CALLS = 100
     monkeypatch.setattr(llm, 'configured', lambda: True)
     monkeypatch.setattr(llm, 'upload_image', Mock(return_value='img'))
     monkeypatch.setattr(llm, 'delete_image', Mock())
     monkeypatch.setattr(llm, 'complete', Mock(return_value='UNREADABLE'))
     return student
+
+
+def test_photo_response_preserves_formula_code_and_excel(provider):
+    from assistant.tests import FORMAT_EXPECTED, FORMAT_INPUT
+
+    llm.complete.return_value = FORMAT_INPUT
+    path = submit(provider)
+    assert photos.process_one()
+    assert provider.get_ok(path)['messages'][1]['text'] == FORMAT_EXPECTED
 
 
 def test_no_io_in_web_or_transaction_no_tutor_data(provider):
@@ -214,13 +241,14 @@ def test_postgres_skip_locked_claim(student):
         assert sum(job.result(timeout=3) is not None for job in jobs) == 1
 
 
-def test_tls_endpoint_and_quota_handling(monkeypatch, settings):
+def test_tls_endpoint_and_quota_handling(db, monkeypatch, settings):
     import ssl
     import urllib.error
     settings.GIGACHAT_CA_BUNDLE = ''
+    settings.ASSISTANT_DAILY_PROVIDER_CALLS = 10
     assert llm._context().verify_mode == ssl.CERT_REQUIRED and llm._context().check_hostname
     monkeypatch.setattr(llm, 'configured', lambda: True)
-    monkeypatch.setattr(llm, '_access_token', lambda: 'mock')
+    monkeypatch.setattr(llm, '_access_token', lambda *args: 'mock')
     http = Mock(side_effect=urllib.error.HTTPError(llm.CHAT_URL, 429, 'quota', {}, None))
     monkeypatch.setattr(llm.urllib.request, 'urlopen', http)
     with pytest.raises(llm.LlmUnavailable) as caught:
@@ -232,6 +260,71 @@ def test_tls_endpoint_and_quota_handling(monkeypatch, settings):
     llm.delete_image('img')
     request = fake.call_args.args[0]
     assert request.method == 'POST' and request.full_url == 'https://api.giga.chat/v1/files/img/delete'
+
+
+def test_shared_call_cap_includes_model_retries_without_blocking_cleanup(student, settings, monkeypatch):
+    settings.ASSISTANT_DAILY_PROVIDER_CALLS = 2
+    monkeypatch.setattr(llm, 'configured', lambda: True)
+    monkeypatch.setattr(llm, '_access_token', lambda *args: 'mock')
+    result = {'choices': [{'message': {'content': 'Решение'}}]}
+    fake = Mock(side_effect=[llm.LlmUnavailable('Ожидаемый сбой', status=401), result, {'deleted': True}])
+    monkeypatch.setattr(llm, '_call', fake)
+    assert llm.complete([]) == 'Решение'
+    with pytest.raises(llm.LlmUnavailable, match='лимит'):
+        llm.upload_image(b'fake')
+    with pytest.raises(llm.LlmUnavailable, match='лимит'):
+        llm.complete([], model='vision')
+    assert fake.call_count == 2
+    llm.delete_image('img')
+    assert fake.call_count == 3
+    reply = student.post_ok(student.thread + '/messages', {'text': 'Подбери репетитора по химии'})
+    assert reply['messages'][1]['tutors'] and fake.call_count == 3
+
+
+def test_interactive_calls_are_capped_while_photo_path_is_independent(db, settings, monkeypatch):
+    from assistant import quota
+
+    settings.ASSISTANT_DAILY_PROVIDER_CALLS = 10
+    monkeypatch.setattr(llm, 'configured', lambda: True)
+    monkeypatch.setattr(llm, '_access_token', lambda *args: 'mock')
+    result = {'choices': [{'message': {'content': 'Решение'}}]}
+    adapter = Mock(return_value=result)
+    monkeypatch.setattr(llm, '_call', adapter)
+    busy = quota.lock_interactive()
+    assert busy is not None
+    with pytest.raises(llm.LlmUnavailable, match='занят'):
+        llm.complete([])
+    adapter.assert_not_called()
+    assert llm.complete([], model='vision') == 'Решение'
+    assert adapter.call_args.args[1] == 40
+    quota.unlock_interactive(busy)
+    assert llm.complete([]) == 'Решение'
+    assert adapter.call_args.args[1] == 8
+
+
+def test_stalled_remote_cleanup_disables_new_upload_and_releases_without_ids(provider, caplog):
+    remote = RemotePhoto.objects.create(file_id='unprinted-synthetic-identifier', delete_after=timezone.now(), failures=4)
+    llm.delete_image.side_effect = llm.LlmUnavailable('симуляция сбоя удаления')
+    photos.remove_remote(remote.pk)
+    assert provider.get_ok('/assistant/status')['photo'] is False
+    submit(provider, expected=503)
+    receipt = photos.provider_status()
+    assert receipt['stalledDeletes'] == 1 and receipt['newPhotoUploadsPaused']
+    assert 'uploads paused' in caplog.text and remote.pk not in caplog.text
+    llm.delete_image.side_effect = None
+    photos.remove_remote(remote.pk)  # confirmed deletion clears the hold
+    assert provider.get_ok('/assistant/status')['photo'] is True
+
+
+def test_unknown_upload_is_counted_without_logging_photo(db, settings, monkeypatch, caplog):
+    settings.ASSISTANT_DAILY_PROVIDER_CALLS = 2
+    monkeypatch.setattr(llm, 'configured', lambda: True)
+    monkeypatch.setattr(llm, '_access_token', lambda *args: 'mock')
+    monkeypatch.setattr(llm, '_call', Mock(side_effect=llm.LlmUnavailable('симуляция неопределённой загрузки')))
+    with pytest.raises(llm.LlmUnavailable):
+        llm.upload_image(b'private synthetic bytes')
+    assert photos.provider_status()['uploadsWithUnknownOutcomeToday'] == 1
+    assert 'outcome unconfirmed' in caplog.text and 'private synthetic bytes' not in caplog.text
 
 
 def test_remote_file_deleted_if_thread_removed_during_upload(provider):
@@ -253,6 +346,33 @@ def test_plain_history_excludes_tutor_search_and_contacts(provider):
     provider.post_ok(provider.thread + '/messages', {'text': 'Задача example@example.com'})
     history = llm.complete.call_args.args[0]
     assert len(history) == 2 and history[-1]['content'] == 'Задача [почта скрыта]'
+
+
+def test_study_and_lesson_plan_redact_contacts_but_preserve_math(provider):
+    contact = 'test@example.org, +7 (900) 000-00-00, @demo_handle, t.me/demo_chat, телефон: 89123456789'
+    math = '123456789012345 + 10 000 000 000 + 5 = ?'
+    provider.post_ok(provider.thread + '/messages', {'text': f'Задача {math}\n{contact}'})
+    history = llm.complete.call_args.args[0][-1]['content']
+    assert history.startswith(f'Задача {math}')
+    from django.core.management import call_command
+
+    call_command('seed_demo', verbosity=0)
+    tutor = Api()
+    tutor.login_as('ekaterina@toprepet.ru')
+    tutor.post_ok('/assistant/lesson-plan', {'subject': f'Математика {contact}', 'topic': f'{math} {contact}', 'studentNote': contact})
+    note = llm.complete.call_args.args[0][-1]['content']
+    for payload in (history, note):
+        assert math in payload
+        for value in ('test@example.org', '+7 (900)', 'demo_handle', 't.me/demo_chat', '89123456789'):
+            assert value not in payload
+
+
+def test_legacy_photo_caption_strips_contacts_before_provider(provider):
+    path = submit(provider, caption='Простая задача')
+    AssistantMessage.objects.filter(role='user').update(text='Фото задания. Пример 123456789012345, test@example.org, @demo_user')
+    assert photos.process_one()
+    assert provider.get_ok(path)['status'] == 'done'
+    assert llm.complete.call_args.args[0][-1]['content'] == 'Пример 123456789012345, [почта скрыта], [контакт скрыт]'
 
 
 def test_block_stub_in_production(student, settings):

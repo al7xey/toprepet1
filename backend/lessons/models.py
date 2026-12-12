@@ -24,6 +24,7 @@ class Lesson(models.Model):
     meeting_url = models.CharField(max_length=300, blank=True)
     cancel_reason = models.TextField(blank=True)
     cancelled_by = models.CharField(max_length=10, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
     decline_reason = models.TextField(blank=True)
     move_start = models.DateTimeField(null=True, blank=True)
     move_by = models.CharField(max_length=10, blank=True)

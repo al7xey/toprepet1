@@ -22,3 +22,12 @@ test('сбой следующей страницы сохраняет уже з�
   expect(failed.cursor).toBe('next');
   expect(failed.more).toBe(false);
 });
+
+test('TR-019: retry retains loaded cards and appends each tutor once', () => {
+  const failed = listReducer(loaded, { type: 'more-fail', message: 'Unavailable' });
+  const retry = listReducer(failed, { type: 'more-reset' });
+  expect(retry).toEqual({ ...loaded, error: null });
+  const next = { id: 'next-page' } as Tutor;
+  const complete = listReducer(retry, { type: 'more', items: [tutor, next, next], cursor: null });
+  expect(complete.items.map(({ id }) => id)).toEqual([tutor.id, next.id]);
+});

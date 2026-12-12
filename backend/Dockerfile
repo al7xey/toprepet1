@@ -18,4 +18,4 @@ ENV DEBUG=0
 USER 10001
 EXPOSE 8000
 # Migrate and secure_documents are deployment steps, not concurrent worker startup tasks.
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "30", "--access-logfile", "-", "--access-logformat", "%(h)s %(m)s %(U)s %(s)s %(L)s"]
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "30", "--access-logfile", "-", "--access-logformat", "TR_ACCESS %(s)s %(L)s %({x-request-id}o)s"]

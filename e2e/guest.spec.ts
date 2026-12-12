@@ -8,9 +8,10 @@ test.describe('гость', () => {
     const trigger = page.getByRole('button', { name: 'Открыть меню', exact: true });
     await trigger.focus();
     await page.keyboard.press('Enter');
-    const panel = page.locator('#public-menu');
+    const panel = page.locator('#public-menu .trh-menu');
     await expect(panel).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Закрыть меню' })).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('button', { name: 'Закрыть меню' })).toBeFocused();
+    await expect(page.locator('.trh-public-nav .trh-burger')).toHaveAttribute('aria-expanded', 'true');
     const rect = await panel.boundingBox();
     expect(rect!.height).toBeLessThan(page.viewportSize()!.height);
     await page.keyboard.press('Tab');

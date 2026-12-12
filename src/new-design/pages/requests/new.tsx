@@ -3,10 +3,12 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { subjects as allSubjects } from '../../../entities/lesson';
 import { api } from '../../api';
 import { useMutation } from '../../api/hooks';
+import type { CreateRequestInput } from '../../api/types';
 import { validPriceRange } from '../../ui/filters';
 import { AppLayout, PublicLayout } from '../../layout/layouts';
 import { useSession } from '../../api/session';
 import { useStep } from '../../lib/use-step';
+import { REQUEST_DESCRIPTION_LIMIT, textLength } from '../../lib/request-limits';
 import { Button, Card, CardTitle, FormError, Note, OptionChips, PageHeader, PriceRange, SuccessOverlay, TextArea, TextField } from '../../ui';
 
 const OTHER = 'Другой предмет';
@@ -21,6 +23,17 @@ const BUDGET_LIMIT = 10000; // правый край ползунка бюдже
 
 const DRAFT_KEY = 'toprepet-request-draft';
 interface Draft { picked: string[]; custom: string; level: string | null; goals: string[]; customGoal: string; budget: [number | null, number | null]; schedule: string[]; description: string }
+function fromAssistant(input?: CreateRequestInput): Draft | null {
+  if (!input?.subjects?.length) return null;
+  const picked = input.subjects.filter((s) => SUBJECTS.includes(s));
+  const custom = input.subjects.filter((s) => !SUBJECTS.includes(s)).join(', ').slice(0, 120);
+  const grade = Number(/^(\d+) класс/.exec(input.level)?.[1]);
+  const level = grade >= 1 && grade <= 4 ? LEVELS[1] : grade >= 5 && grade <= 9 ? LEVELS[2] : grade >= 10 && grade <= 11 ? LEVELS[3] : LEVELS.includes(input.level) ? input.level : null;
+  return { picked: custom ? [...picked, OTHER] : picked, custom, level,
+    goals: input.goal ? [GOALS.includes(input.goal) ? input.goal : OTHER_GOAL] : [],
+    customGoal: GOALS.includes(input.goal) ? '' : input.goal.slice(0, 120),
+    budget: [null, input.budgetMax ?? null], schedule: input.schedule.filter((s) => SCHEDULE.includes(s)), description: input.description };
+}
 const readDraft = (): Draft | null => {
   try { const raw = sessionStorage.getItem(DRAFT_KEY); return raw ? JSON.parse(raw) as Draft : null; } catch { return null; }
 };
@@ -28,17 +41,18 @@ const saveDraft = (draft: Draft) => { try { sessionStorage.setItem(DRAFT_KEY, JS
 const dropDraft = () => { try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* хранилище недоступно */ } };
 
 /** Новая заявка: два шага. Репетиторы по этим предметам могут откликнуться. Один мастер для страницы и для окна в профиле. */
-export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: string) => void; embedded?: boolean; onSignIn?: () => void }) {
+export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { onDone: (id: string) => void; embedded?: boolean; onSignIn?: () => void; assistantDraft?: CreateRequestInput }) {
   // гость заполняет заявку сразу, а вход просим только перед публикацией: введённое ждёт в sessionStorage
-  const [draft] = useState(() => (embedded ? null : readDraft()));
+  const [prefill] = useState(() => fromAssistant(assistantDraft));
+  const [draft] = useState(() => prefill ?? (embedded ? null : readDraft()));
   const [picked, setPicked] = useState<string[]>(draft?.picked ?? []);
   // На странице шаг хранится в адресе: «Назад» браузера возвращает к первому шагу. Второй шаг открывается,
   // только если предметы уже выбраны, иначе после обновления страницы заявка ушла бы пустой. В окне — обычное состояние.
-  const [urlStep, setUrlStep] = useStep(2, picked.length ? 2 : 1);
+  const [urlStep, setUrlStep] = useStep(2, draft && !prefill ? 2 : 1);
   const [modalStep, setModalStep] = useState(1);
   const step = embedded ? modalStep : urlStep;
   const setStep = embedded ? setModalStep : setUrlStep;
-  useEffect(() => { if (draft && !embedded) setUrlStep(2, true); }, [draft, embedded, setUrlStep]);
+  useEffect(() => { if (draft && !embedded && !prefill) setUrlStep(2, true); }, [draft, embedded, prefill, setUrlStep]);
   const [custom, setCustom] = useState(draft?.custom ?? '');
   const [allSubjects, setAllSubjects] = useState(false);
   const [level, setLevel] = useState<string | null>(draft?.level ?? null);
@@ -65,14 +79,18 @@ export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: str
     const found: Record<string, string> = {};
     if (step === 1) {
       if (!picked.length) found.subjects = 'Выберите хотя бы один предмет';
+      else if (picked.filter((s) => s !== OTHER).length > 12) found.subjects = 'Выберите не более 12 предметов';
       if (hasOther && !custom.trim()) found.custom = 'Напишите, какой предмет нужен';
+      else if (hasOther && textLength(custom) > 120) found.custom = 'Название предмета должно быть не длиннее 120 символов';
       if (!level) found.level = 'Укажите, кто будет заниматься';
       if (!goals.length) found.goal = 'Выберите хотя бы одну цель';
       if (hasOtherGoal && !customGoal.trim()) found.customGoal = 'Напишите свою цель';
+      else if (textLength(goalText) > 200) found.customGoal = 'Общий текст целей должен быть не длиннее 200 символов';
     } else {
       if (!schedule.length) found.schedule = 'Выберите хотя бы одно удобное время';
       if (!validPriceRange(budgetMin, budgetMax, BUDGET_LIMIT)) found.budget = 'Укажите суммы от 0 до 10 000 ₽. Нижняя граница не должна превышать верхнюю';
       if (!description.trim()) found.description = 'Опишите задачу';
+      else if (textLength(description) > REQUEST_DESCRIPTION_LIMIT) found.description = `Сократите описание до ${REQUEST_DESCRIPTION_LIMIT} символов`;
     }
     setErrors(found);
     return Object.keys(found).length === 0;
@@ -104,6 +122,7 @@ export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: str
   return (
     <div ref={wrap} className="trk-wizard">
       {!embedded && <PageHeader title={step === 1 ? 'Какая помощь нужна' : 'Расскажите подробнее'} back={{ to: '/me/requests', label: 'Мои заявки' }} />}
+      {prefill && <Note tone="plain" icon="check">Проверьте черновик помощника. Можно изменить любое поле. Заявка появится только после нажатия «Опубликовать».</Note>}
       <div className="trk-account trk-account-single">
         {step === 1 ? (
           <>
@@ -114,8 +133,9 @@ export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: str
                   <button type="button" className="trh-fpage-text-action" aria-expanded={allSubjects} onClick={() => setAllSubjects((v) => !v)}>{allSubjects ? 'Свернуть' : 'Все'}</button>
                 </div>
                 <OptionChips multiple options={subjectOptions} value={picked} onChange={(v) => { setPicked(v); clear('subjects'); }} />
+                <span className="muted sm">Можно выбрать до 12 предметов.</span>
                 {errors.subjects && <span className="trk-error">{errors.subjects}</span>}
-                {hasOther && <TextField label="Какой предмет" value={custom} onChange={(e) => { setCustom(e.target.value); clear('custom'); }} error={errors.custom} placeholder="Например, шахматы" maxLength={120} hint="Заявку со своим предметом увидят все репетиторы" />}
+                {hasOther && <TextField label="Какой предмет" value={custom} onChange={(e) => { setCustom(e.target.value); clear('custom'); }} error={errors.custom} placeholder="Например, шахматы" hint="До 120 символов. Заявку со своим предметом увидят все репетиторы." />}
               </div>
             </Card>
             <Card>
@@ -131,7 +151,7 @@ export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: str
                 <span className="muted sm">Можно выбрать несколько</span>
                 <OptionChips multiple options={GOALS} value={goals} onChange={(v) => { setGoals(v); clear('goal'); }} />
                 {errors.goal && <span className="trk-error">{errors.goal}</span>}
-                {hasOtherGoal && <TextField label="Своя цель" value={customGoal} onChange={(e) => { setCustomGoal(e.target.value); clear('customGoal'); }} error={errors.customGoal} placeholder="Например, подготовка к олимпиаде" maxLength={120} />}
+                {hasOtherGoal && <TextField label="Своя цель" value={customGoal} onChange={(e) => { setCustomGoal(e.target.value); clear('customGoal', 'goal'); }} error={errors.customGoal} placeholder="Например, подготовка к олимпиаде" hint="До 200 символов вместе с остальными целями." />}
               </div>
             </Card>
           </>
@@ -155,7 +175,7 @@ export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: str
               <Card>
                 <div className="trk-form">
                   <CardTitle>Что нужно</CardTitle>
-                  <TextArea label="Описание задачи" rows={5} value={description} onChange={(e) => { setDescription(e.target.value); clear('description'); }} error={errors.description} hint="Тема, сроки, что не получается. Телефоны и ссылки писать нельзя." />
+                  <TextArea label="Описание задачи" rows={5} value={description} onChange={(e) => { setDescription(e.target.value); clear('description'); }} error={errors.description} hint={`Тема, сроки, что не получается. Без телефонов и ссылок. ${textLength(description)} из ${REQUEST_DESCRIPTION_LIMIT} символов.`} />
                 </div>
               </Card>
             </div>
@@ -163,7 +183,7 @@ export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: str
         )}
       </div>
       {step === 2 && onSignIn && <Note tone="plain" icon="user">Чтобы опубликовать заявку, войдите или зарегистрируйтесь. Введённое сохранится.</Note>}
-      {step === 2 && draft && !onSignIn && <Note tone="plain" icon="check">Заявка сохранена. Проверьте её и нажмите «Опубликовать».</Note>}
+      {step === 2 && draft && !prefill && !onSignIn && <Note tone="plain" icon="check">Заявка сохранена. Проверьте её и нажмите «Опубликовать».</Note>}
       <FormError error={create.error} />
       <div className="trk-actions trk-wizard-actions">
         {step === 2 && <Button variant="fill" size="lg" disabled={create.pending} onClick={() => setStep(1)}>Назад</Button>}
@@ -177,8 +197,8 @@ export function RequestWizard({ onDone, embedded, onSignIn }: { onDone: (id: str
 export default function NewRequestPage() {
   const navigate = useNavigate();
   const { user } = useSession();
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
   const done = (id: string) => void navigate(`/me/requests/${id}`, { replace: true });
   if (!user) return <PublicLayout><RequestWizard onDone={done} onSignIn={() => void navigate(`/login?next=${encodeURIComponent(pathname)}`)} /></PublicLayout>;
-  return <AppLayout role="student"><RequestWizard onDone={done} /></AppLayout>;
+  return <AppLayout role="student"><RequestWizard onDone={done} assistantDraft={state?.assistantDraft} /></AppLayout>;
 }

@@ -1,6 +1,5 @@
 import json
 from collections import Counter
-from pathlib import Path
 
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
@@ -9,12 +8,8 @@ from django.core.validators import validate_slug
 from learning.quiz import validate_quiz
 from learning.topics import published_topics
 from services.contacts import has_contacts
+from tutors.demo import demo_tutor_ids
 from tutors.placement import visible_tutors
-
-
-def demo_tutor_ids():
-    fixture = Path(__file__).resolve().parents[3] / 'tutors' / 'fixtures' / 'demo_tutors.json'
-    return {row['id'] for row in json.loads(fixture.read_text(encoding='utf-8'))}
 
 
 def is_reviewable(topic):

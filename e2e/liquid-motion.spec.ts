@@ -53,10 +53,8 @@ test('page canvas is white and opening filters preserves the trigger position', 
 test('sign-in controls fit at 320px and retain their size while submitting', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto('/login');
-  const yandex = page.getByRole('button', { name: 'Войти через Яндекс ID' });
-  await expect(yandex).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Войти через Яндекс ID' })).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
-  expect(await yandex.evaluate(button => button.scrollHeight <= button.clientHeight + 1)).toBe(true);
 
   await page.getByLabel('Почта', { exact: true }).fill('olga@mail.ru');
   await page.locator('input[type=password]').fill('demo');
