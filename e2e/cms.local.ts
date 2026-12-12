@@ -148,8 +148,16 @@ for (const width of [320, 390, 768, 1024, 1440]) test.describe('CMS ' + width, (
     await page.close();
     const reopened = await context.newPage();
     await reopened.goto(draftUrl);
-    await expect(reopened.getByLabel('Заголовок', { exact: true })).toHaveValue(title);
-    await expect(reopened.locator('.ProseMirror[contenteditable=true]')).toContainText(body);
+    // Headless WebKit 2215 crashes on plain HTML after pushState → reload → reload.
+    // Test a real editor reload in the fresh tab, separate from the article-list reload.
+    const checkDraft = async () => {
+      await expect(reopened).toHaveURL(draftUrl);
+      await expect(reopened.getByLabel('Заголовок', { exact: true })).toHaveValue(title);
+      await expect(reopened.locator('.ProseMirror[contenteditable=true]')).toContainText(body);
+    };
+    await checkDraft();
+    await reopened.reload();
+    await checkDraft();
     await layout(reopened, 'Черновик');
     expect(cms.articles).toHaveLength(1);
     expect(cms.articles[0]).toMatchObject({ title, status: 'draft', category_id: 'new-category' });
