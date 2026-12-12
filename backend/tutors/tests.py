@@ -181,6 +181,7 @@ def test_date_replace_differs_from_extra_and_keeps_confirmed_lesson(api, demo):
 
 
 def test_catalog_search_uses_public_specialties_and_all_terms(api, settings, db):
+    from django.utils import timezone
     from learning.models import StudyTopic, TutorMaterial
     from tutors.models import Tutor
 
@@ -208,6 +209,10 @@ def test_catalog_search_uses_public_specialties_and_all_terms(api, settings, db)
     assert set(search('егэ физика')) == {exact.id, split.id}
     assert search('егэ ома') == [split.id]
     assert search('термодинамика') == []
+    StudyTopic.objects.filter(material=material).update(withdrawn_at=timezone.now())
+    assert search('егэ ома') == []
+    StudyTopic.objects.filter(material=material).update(withdrawn_at=None, demo=True)
+    assert search('егэ ома') == []
 
 
 def test_publication_is_marked_pending_until_review_and_hidden_revision_is_reviewed(api, demo):

@@ -43,6 +43,9 @@ server_env=("${clean[@]}" "DATABASE_URL=postgresql://stage:$(<"$state/password")
 if [[ ${1:-} == --check-contract ]]; then
   # Only this disposable, loopback-only run may expose test email tokens.
   server_env+=(CONTRACT_TESTS=1 AUTH_THROTTLE=100000/min)
+elif [[ ${1:-} == --check-catalog ]]; then
+  # The isolated 20-client workload uses a single loopback address.
+  server_env+=(ANON_THROTTLE=100000/min)
 fi
 django=("${server_env[@]}" "$PY" backend/manage.py)
 vite=("${clean[@]}" "VITE_API_URL=$api" node node_modules/vite/bin/vite.js)
