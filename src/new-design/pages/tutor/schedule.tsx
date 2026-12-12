@@ -129,7 +129,7 @@ function DatesPanel({ week, exceptions, upcoming, timeZone, onChanged }: { week:
   return (
     <div className="trk-account">
       <Card>
-        <MonthCalendar value={date} onChange={setDate} markOf={markOf} />
+        <MonthCalendar todayKey={scheduleStamp(new Date(), timeZone).date} value={date} onChange={setDate} markOf={markOf} />
       </Card>
       <Card>
         {date
@@ -154,7 +154,7 @@ function DayPanel({ date, week, exception, upcoming, timeZone, onChanged }: { da
   const conflicts = upcoming.filter((lesson) =>
     scheduleStamp(new Date(lesson.start), timeZone).date === date && !lessonFits(lesson, timeZone, pendingHours));
 
-  const title = new Date(`${date}T12:00:00`).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+  const title = new Date(`${date}T12:00:00Z`).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   const usualText = usual.length ? usual.map((i) => `${i.from}–${i.to}`).join(', ') : 'нет времени';
 
   const apply = async () => {

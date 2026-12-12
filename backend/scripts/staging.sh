@@ -207,6 +207,12 @@ print(f"Monitor: {key}")
         start
       fi
     done
+    if [[ ${2:-chromium} == chromium ]]; then
+      # Check the PostgreSQL-only request path after the restart metrics have
+      # been verified. Each width creates its own account on this fixture DB.
+      "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}"         "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" E2E_NEW_PHASE=request         node node_modules/@playwright/test/cli.js test e2e/requests.spec.ts         --grep 'заявка ученика → отклик репетитора' --workers=1 --retries=0
+      check_processes
+    fi
     ;;
   --check-photo-load)
     sample=$("${django[@]}" shell -v0 -c 'from assistant.photos import sample_image; import base64; print(base64.b64encode(sample_image().read()).decode())')

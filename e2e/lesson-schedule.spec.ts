@@ -40,3 +40,33 @@ test('ученик подтверждает пересечение при при
   await accept.click();
   await expect(page.getByText('Перенос подтверждён', { exact: true })).toBeVisible();
 });
+
+test.describe('календарь в часовом поясе расписания', () => {
+  test.use({ timezoneId: 'Pacific/Kiritimati' });
+
+  test('когда по Москве ещё декабрь, локальный январь не скрывает сегодняшний день', async ({ page }) => {
+    // At this instant Kiritimati is already in 2029; the tutor's schedule isn't.
+    await page.clock.setFixedTime(new Date('2028-12-31T12:00:00Z'));
+    await login(page, 'tutor');
+    await page.goto('/tutor/schedule');
+    await page.getByRole('tab', { name: 'Даты', exact: true }).click();
+    const month = page.locator('.trk-month-title');
+    await expect(month).toHaveText('Декабрь 2028');
+    const today = page.getByRole('button', { name: /^31 декабря/ });
+    await expect(today).toHaveClass(/\btoday\b/);
+    await expect(today).toBeEnabled();
+    await expect(page.getByRole('button', { name: /^30 декабря/ })).toBeDisabled();
+    await today.click();
+    await expect(page.getByRole('heading', { name: 'Воскресенье, 31 декабря' })).toBeVisible();
+    await page.getByRole('button', { name: 'Выходной', exact: true }).click();
+    await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+    await expect(page.getByRole('button', { name: '31 декабря, выходной', exact: true })).toBeVisible();
+
+    const previous = page.getByRole('button', { name: 'Предыдущий месяц' });
+    await expect(previous).toBeDisabled();
+    await page.getByRole('button', { name: 'Следующий месяц' }).click();
+    await expect(month).toHaveText('Январь 2029');
+    await previous.click();
+    await expect(month).toHaveText('Декабрь 2028');
+  });
+});

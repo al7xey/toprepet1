@@ -27,6 +27,8 @@ storage = PrivateDocumentStorage()
 log = logging.getLogger(__name__)
 LEASE = timedelta(seconds=150)
 MAX_ATTEMPTS = 2
+# One upload and one completion on the happy path; deletion does not reserve quota.
+MIN_PROVIDER_CALLS_PER_PHOTO = 2
 MAX_DELETE_FAILURES = 5
 FAILED = 'Сейчас не получается разобрать фото. Попробуйте позже или напишите задание текстом.'
 UNREADABLE = 'Не могу прочитать условие. Переснимите задание при хорошем свете или введите его текстом.'

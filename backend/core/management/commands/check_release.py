@@ -11,7 +11,7 @@ from django.core.validators import URLValidator
 from django.db import DatabaseError, connection
 from django.db.models import Q
 
-from assistant import llm
+from assistant import llm, photos
 from learning.models import StudyTopic
 from tutors.demo import demo_tutor_ids
 from tutors.models import Tutor
@@ -20,7 +20,6 @@ PHOTO_LIMITS = (
     'ASSISTANT_PHOTO_MAX_AGE_SECONDS',
     'ASSISTANT_PHOTO_HOURLY_LIMIT',
     'ASSISTANT_PHOTO_DAILY_BUDGET',
-    'ASSISTANT_DAILY_PROVIDER_CALLS',
 )
 
 
@@ -108,6 +107,11 @@ class Command(BaseCommand):
         for name in PHOTO_LIMITS:
             if getattr(settings, name) <= 0:
                 problems.append(f'Задайте положительное значение {name}.')
+        if settings.ASSISTANT_DAILY_PROVIDER_CALLS < photos.MIN_PROVIDER_CALLS_PER_PHOTO:
+            problems.append(
+                f'Задайте ASSISTANT_DAILY_PROVIDER_CALLS не менее {photos.MIN_PROVIDER_CALLS_PER_PHOTO}: '
+                'даже без повторов одному фото нужны загрузка и запрос решения.'
+            )
         if problems:
             raise CommandError('\n'.join(problems))
 
@@ -124,6 +128,11 @@ class Command(BaseCommand):
     @staticmethod
     def check_publication(problems):
         _check_booking_schema(problems)
+        if photos.has_cleanup_hold():
+            problems.append(
+                'Очистка файлов у ИИ-провайдера требует проверки: загрузка новых фото приостановлена. '
+                'Проверьте сводку assistant_provider_status.'
+            )
         demo_ids = demo_tutor_ids()
         # Deliberately inspect raw publication, not the public query that hides these rows.
         published = Tutor.objects.filter(status='published')
