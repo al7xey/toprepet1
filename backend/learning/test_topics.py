@@ -87,6 +87,14 @@ def test_demo_is_idempotent_and_never_accepted_as_coverage(settings, api):
     assert api.get_ok('/learn/math/percent')['author'] is None
     with pytest.raises(CommandError):
         call_command('study_matrix', check=True)
+    # A real-style tutor on a subject with two public demo topics still has zero reviewed topics.
+    Tutor.objects.create(name='Тестовый автор', status='published', subjects=['Математика'])
+    report = StringIO()
+    with pytest.raises(CommandError):
+        call_command('study_matrix', check=True, stdout=report)
+    assert json.loads(report.getvalue()) == [
+        {'subject': 'Математика', 'tutors': 1, 'topics': [], 'missing': 2},
+    ]
     settings.DEBUG = False
     assert api.get_ok('/learn') == []
     with pytest.raises(CommandError):
