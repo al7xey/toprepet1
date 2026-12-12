@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import type { Lesson, Tutor, User } from '../src/new-design/api/types';
+import type { Lesson, Tutor, User } from '../frontend/src/new-design/api/types';
 
 const apiOrigin = process.env.E2E_API_URL;
 const tutors: Tutor[] = Array.from({ length: 16 }, (_, index) => ({

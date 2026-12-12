@@ -5,7 +5,7 @@ import {
   type APIRequestContext,
   type Page,
 } from '@playwright/test';
-import { SIGNUP_TERMS_VERSION } from '../src/new-design/lib/signup-terms';
+import { SIGNUP_TERMS_VERSION } from '../frontend/src/new-design/lib/signup-terms';
 import { expectNoHorizontalScroll, login } from './helpers';
 
 const api = process.env.E2E_API_URL;

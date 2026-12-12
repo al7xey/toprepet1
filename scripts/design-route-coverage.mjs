@@ -33,13 +33,13 @@ const demoRole = (group, route) => groupRole[group] ?? (
 );
 
 export async function designRouteCoverage() {
-  const routes = new URL('../src/new-design/routes/', import.meta.url);
+  const routes = new URL('../frontend/src/new-design/routes/', import.meta.url);
   const files = (await readdir(routes)).filter((name) => name.endsWith('.tsx')).sort();
   const sources = await Promise.all(files.map(async (file) => [
     file.replace(/\.tsx$/, ''), await readFile(new URL(file, routes), 'utf8'),
   ]));
-  sources.push(['blog-cms', await readFile(new URL('../src/app/app.tsx', import.meta.url), 'utf8')]);
-  sources.push(['fallback', await readFile(new URL('../src/new-design/router.tsx', import.meta.url), 'utf8')]);
+  sources.push(['blog-cms', await readFile(new URL('../frontend/src/app/app.tsx', import.meta.url), 'utf8')]);
+  sources.push(['fallback', await readFile(new URL('../frontend/src/new-design/router.tsx', import.meta.url), 'utf8')]);
   const all = sources.flatMap(([group, code]) => [...code.matchAll(/<Route\s+path="([^"]+)"/g)].map(([, template]) => {
     const example = examples[template] ?? template;
     if (/:(\w+)|\*/.test(example)) throw new Error(`У шаблона ${template} нет безопасного демо-адреса`);

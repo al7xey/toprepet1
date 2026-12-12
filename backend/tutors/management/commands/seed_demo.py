@@ -1,4 +1,4 @@
-"""Демо-данные: те же репетиторы, пользователи и ID, что в моке фронтенда (src/new-design/api/mock.ts)."""
+"""Демо-данные: те же репетиторы, пользователи и ID, что в моке фронтенда (frontend/src/new-design/api/mock.ts)."""
 import json
 from datetime import datetime, timedelta, timezone as dt_timezone
 from pathlib import Path

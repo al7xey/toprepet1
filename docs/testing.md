@@ -2,8 +2,9 @@
 
 | Что | Команда | Что проверяет |
 |---|---|---|
-| Типы | `pnpm exec tsc --noEmit` | весь `src`, `e2e`, конфиги |
-| Линтер | `pnpm lint` | oxlint |
+| Типы | `pnpm exec tsc --noEmit` | весь `frontend/src`, `e2e`, конфиги |
+| Линтер | `pnpm lint` | oxlint и направление импортов в клиенте |
+| Точки входа | `node scripts/verify.mjs`, `node scripts/design-route-coverage.mjs` | SSR-загрузка справочника и построение реестра маршрутов |
 | Модульные | `pnpm test` | правила мока и общие сценарии `api/scenarios.ts` |
 | Бэкенд | `cd backend && python -m pytest` | модели, права по ролям, платежи-заглушка, задачи |
 | Контракт | `bash backend/scripts/contract.sh` | те же сценарии, что на моке, против настоящего Django |

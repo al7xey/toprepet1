@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { SIGNUP_TERMS_VERSION } from '../src/new-design/lib/signup-terms';
+import { SIGNUP_TERMS_VERSION } from '../frontend/src/new-design/lib/signup-terms';
 
 const loopback = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/?$/;
 const apiUrl = process.env.E2E_API_URL;

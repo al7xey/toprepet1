@@ -19,7 +19,7 @@ TopRepet — маркетплейс частных онлайн-репетито
 - Репетитор: `/tutor/lessons`, `/tutor/schedule`, `/tutor/finance`, `/tutor/profile`, `/tutor/requests`, `/tutor/reviews`, `/tutor/students`, `/tutor/chats`.
 - Администратор: `/admin/disputes`, `/admin/cancellations`, `/admin/reviews`, `/admin/profiles`.
 
-Полная карта маршрутов лежит в `src/new-design/routes`.
+Полная карта маршрутов лежит в `frontend/src/new-design/routes`.
 
 ## Технологии
 
@@ -30,12 +30,12 @@ TopRepet — маркетплейс частных онлайн-репетито
 
 ## Структура проекта
 
-- `src/new-design` — весь сайт: страницы (`pages`), раскладки (`layout`), UI-кит (`ui`), мок API (`api`), маршруты (`routes`). Общие правила дизайна в `src/new-design/README.md`.
-- `src/app` — запуск приложения, глобальные стили и вход блога.
-- `src/blog`, `src/shared` — блог и общие вспомогательные модули.
-- `backend` — Django-сервер.
-- `e2e` — сквозные тесты в браузере.
-- `docs` — тестирование, скорость, аналитика, архитектура бэкенда.
+- [frontend/](frontend/README.md) — React, клиентская и серверная точки входа, статические файлы и конфигурация Vite. [Карта интерфейса](frontend/src/new-design/README.md).
+- [backend/](backend/README.md) — Django API, данные, миграции и фоновые процессы.
+- `e2e/` — общие проверки в браузере; `scripts/` — сборка, пререндер и проверки репозитория.
+- `docs/` и корневые документы — решения, запуск, тестирование и приёмка.
+
+Все команды ниже запускаются из корня. Один `package.json` и один `pnpm-lock.yaml` обслуживают клиент, SSR и общие проверки. Сайт собирается в `dist/`, а `dist-server/` нужен только при пререндере.
 
 Архитектура защиты API и порядок безопасного обновления базы/приватных файлов: [docs/backend-security.md](docs/backend-security.md).
 
@@ -50,7 +50,7 @@ pnpm dev
 
 По умолчанию сайт работает на моке API с данными в `localStorage`. Демо-аккаунты (пароль у всех `demo`): ученик `olga@mail.ru`, репетитор `ekaterina@toprepet.ru`, администратор `admin@toprepet.ru`.
 
-Чтобы открыть блог по адресу `http://127.0.0.1:5173/blog`, держите репозиторий `toprepet-blog` в соседней папке (`npm ci`) и запустите `pnpm dev:all`. Supabase нужен для существующих статей и входа в админку блога; переменные задаются в `../toprepet-blog/.env.local`.
+Блог открывается по адресу `http://127.0.0.1:5173/blog` в том же приложении. Для чтения статей используется [снимок блога](docs/blog-release-snapshot.md). Отдельная админка блога требует доступа к Supabase.
 
 ## Проверки
 

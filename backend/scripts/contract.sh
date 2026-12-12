@@ -15,4 +15,4 @@ SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true' EXIT
 for _ in $(seq 1 40); do curl -sf "http://127.0.0.1:$PORT/health" >/dev/null && break; sleep 0.5; done
 cd "$ROOT"
-CONTRACT_API_URL="http://127.0.0.1:$PORT" pnpm exec vitest run src/new-design/api/http.contract.test.ts
+CONTRACT_API_URL="http://127.0.0.1:$PORT" pnpm exec vitest run frontend/src/new-design/api/http.contract.test.ts

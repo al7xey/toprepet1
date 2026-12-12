@@ -32,6 +32,7 @@ const fontFiles = (await readdir(resolve('dist/assets')))
 // Preload only the page being opened. Keep its CSS in the initial HTML so
 // the prerender stays styled before React and dynamic imports finish loading.
 function addRouteAssets(html, route) {
+  // Manifest keys are relative to Vite's root (frontend/), not to this script.
   const entry = route.startsWith('/blog/admin') ? 'src/blog/admin.tsx'
     : route.startsWith('/blog') ? 'src/new-design/pages/public/blog.tsx'
     : route === '/' ? 'src/pages/home/home-page.tsx'
@@ -78,7 +79,7 @@ if (!template.includes(rootPlaceholder)) {
 }
 
 import { routes, titles, descriptions, canonicalForRoute } from './seo-routes.mjs';
-import privatePages from '../src/shared/config/private-seo-pages.json' with { type: 'json' };
+import privatePages from '../frontend/src/shared/config/private-seo-pages.json' with { type: 'json' };
 
 const breadcrumbNames = {
   '/help':
@@ -361,7 +362,7 @@ console.log(
   'Все страницы TopRepet успешно пререндерены.',
 );
 
-const blog = JSON.parse(await readFile('src/blog/snapshot.json', 'utf8'));
+const blog = JSON.parse(await readFile('frontend/src/blog/snapshot.json', 'utf8'));
 const escapeMeta = value => String(value || '').replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 const blogCategoryPath = category => {
   const parts = [category.slug];

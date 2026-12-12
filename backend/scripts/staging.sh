@@ -54,7 +54,7 @@ fi
 django=("${server_env[@]}" "$PY" backend/manage.py)
 vite=("${clean[@]}" "VITE_API_URL=$api" node node_modules/vite/bin/vite.js)
 if [[ ${1:-} != --check-contract && ${1:-} != --check-catalog ]]; then
-  "${vite[@]}" build --outDir work/staging/site >"$state/build.log"
+  "${vite[@]}" build --emptyOutDir --outDir "$PWD/work/staging/site" >"$state/build.log"
 fi
 pids=()
 started=0
@@ -119,7 +119,7 @@ start() {
     echo 'Isolated HTTP server did not start.' >&2
     exit 1
   fi
-  "${vite[@]}" preview --outDir work/staging/site --host 127.0.0.1 --port 4417 --strictPort >"$state/web.log" 2>&1 &
+  "${vite[@]}" preview --outDir "$PWD/work/staging/site" --host 127.0.0.1 --port 4417 --strictPort >"$state/web.log" 2>&1 &
   pids+=("$!")
   if [[ ${1:-} == --check-photo-load ]]; then
     "${django[@]}" shell -v0 -c 'from scripts.photo_load_worker import run; run()' >"$state/worker.log" 2>&1 &
@@ -144,7 +144,7 @@ start "${1:-}"
 case "${1:-}" in
   --check-contract)
     "${clean[@]}" CONTRACT_ORIGIN="$web" CONTRACT_API_URL="$api" \
-      node node_modules/vitest/vitest.mjs run src/new-design/api/http.contract.test.ts
+      node node_modules/vitest/vitest.mjs run frontend/src/new-design/api/http.contract.test.ts
     check_processes
     ;;
   --check-catalog)

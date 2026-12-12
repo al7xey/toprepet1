@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoHorizontalScroll, login, logout } from './helpers';
-import { bookingDayLabel, bookingTimeLabel } from '../src/new-design/lib/format';
-import { SIGNUP_TERMS_VERSION } from '../src/new-design/lib/signup-terms';
+import { bookingDayLabel, bookingTimeLabel } from '../frontend/src/new-design/lib/format';
+import { SIGNUP_TERMS_VERSION } from '../frontend/src/new-design/lib/signup-terms';
 
 test.use({ timezoneId: 'UTC' });
 
