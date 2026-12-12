@@ -5,9 +5,10 @@ umask 077
 cd "$(dirname "$0")/../.."
 case "${1:-}" in
   ""|--check) ;;
+  --check-photo-load) [[ $# == 1 ]] || exit 2 ;;
   --check-new) [[ ${2:-chromium} == chromium || ${2:-} == webkit ]] || exit 2 ;;
   --run) [[ $# -ge 2 ]] || exit 2 ;;
-  *) echo "Usage: bash backend/scripts/staging.sh [--check | --check-new [chromium|webkit] | --run command ...]" >&2; exit 2 ;;
+  *) echo "Usage: bash backend/scripts/staging.sh [--check | --check-new [chromium|webkit] | --check-photo-load | --run command ...]" >&2; exit 2 ;;
 esac
 for file in backend/.env .env .env.local .env.production .env.production.local; do
   [[ ! -e "$file" ]] || { echo "Use a clean checkout without $file" >&2; exit 1; }
@@ -73,7 +74,10 @@ start() {
   pids+=("$!")
   "${vite[@]}" preview --outDir work/staging/site --host 127.0.0.1 --port 4417 --strictPort >"$state/web.log" 2>&1 &
   pids+=("$!")
-  if [[ -f backend/assistant/management/commands/process_photos.py ]]; then
+  if [[ ${1:-} == --check-photo-load ]]; then
+    "${django[@]}" shell -v0 -c 'from scripts.photo_load_worker import run; run()' >"$state/worker.log" 2>&1 &
+    pids+=("$!")
+  elif [[ -f backend/assistant/management/commands/process_photos.py ]]; then
     "${django[@]}" process_photos >"$state/worker.log" 2>&1 &
     pids+=("$!")
   fi
@@ -89,7 +93,7 @@ start() {
   echo "Startup timed out: see $state/*.log" >&2
   exit 1
 }
-start
+start "${1:-}"
 case "${1:-}" in
   --check)
     node backend/scripts/staging-check.mjs student "$state/check.json"
@@ -112,6 +116,11 @@ case "${1:-}" in
         start
       fi
     done
+    ;;
+  --check-photo-load)
+    sample=$("${django[@]}" shell -v0 -c 'from assistant.photos import sample_image; import base64; print(base64.b64encode(sample_image().read()).decode())')
+    "${clean[@]}" "PRIVATE_MEDIA_ROOT=$state/private" "PHOTO_LOAD_SAMPLE=$sample" node backend/scripts/photo-load-check.mjs
+    check_processes
     ;;
   --run)
     shift
