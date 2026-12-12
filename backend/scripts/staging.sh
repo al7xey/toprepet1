@@ -5,10 +5,10 @@ umask 077
 cd "$(dirname "$0")/../.."
 case "${1:-}" in
   ""|--check) ;;
-  --check-photo-load) [[ $# == 1 ]] || exit 2 ;;
+  --check-photo-load|--check-photo-restart) [[ $# == 1 ]] || exit 2 ;;
   --check-new) [[ ${2:-chromium} == chromium || ${2:-} == webkit ]] || exit 2 ;;
   --run) [[ $# -ge 2 ]] || exit 2 ;;
-  *) echo "Usage: bash backend/scripts/staging.sh [--check | --check-new [chromium|webkit] | --check-photo-load | --run command ...]" >&2; exit 2 ;;
+  *) echo "Usage: bash backend/scripts/staging.sh [--check | --check-new [chromium|webkit] | --check-photo-load | --check-photo-restart | --run command ...]" >&2; exit 2 ;;
 esac
 for file in backend/.env .env .env.local .env.production .env.production.local; do
   [[ ! -e "$file" ]] || { echo "Use a clean checkout without $file" >&2; exit 1; }
@@ -61,6 +61,25 @@ check_processes() {
     kill -0 "$pid" 2>/dev/null || { echo "Process failed: see $state/*.log" >&2; exit 1; }
   done
 }
+check_contact_metrics() {
+  # Three Playwright viewports + one new student per entry in each viewport.
+  "${django[@]}" contact_metrics | "${clean[@]}" "$PY" -c '
+import json
+import sys
+
+phase, expected = sys.argv[1], int(sys.argv[2])
+report = json.load(sys.stdin)
+expected_keys = ("first_messages", "first_replies", "students", "students_replied_to")
+for source, n in {"learn": expected, "search": expected, "unknown": 0}.items():
+    actual = report["contacts"][source]
+    wanted = dict.fromkeys(expected_keys, n)
+    if actual != wanted:
+        raise SystemExit(f"{phase}: {source} has {actual}, expected {wanted}")
+if report["mock_renewals"] != {"orders": 0, "tutors": 0}:
+    raise SystemExit(f"{phase}: unexpected test placement order")
+print(f"Contact metrics {phase}: {expected} messages and replies per entry; no unknown contacts or placement orders")
+' "$1" "$2"
+}
 start() {
   "${clean[@]}" pg_ctl -D "$state/pg" -l "$state/postgres.log" -w \
     -o "-h 127.0.0.1 -k '' -p 55431" start
@@ -77,7 +96,7 @@ start() {
   if [[ ${1:-} == --check-photo-load ]]; then
     "${django[@]}" shell -v0 -c 'from scripts.photo_load_worker import run; run()' >"$state/worker.log" 2>&1 &
     pids+=("$!")
-  elif [[ -f backend/assistant/management/commands/process_photos.py ]]; then
+  elif [[ ${1:-} != --check-photo-restart && -f backend/assistant/management/commands/process_photos.py ]]; then
     "${django[@]}" process_photos >"$state/worker.log" 2>&1 &
     pids+=("$!")
   fi
@@ -104,6 +123,7 @@ case "${1:-}" in
     ;;
   --check-new)
     # Real signup and messages before a full restart; no browser state is reused.
+    check_contact_metrics baseline 0
     for phase in signup restart; do
       echo "New student: $phase (${2:-chromium})"
       "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
@@ -111,6 +131,7 @@ case "${1:-}" in
         E2E_NEW_RUN="${state##*.}" E2E_NEW_BROWSER="${2:-chromium}" \
         node node_modules/@playwright/test/cli.js test e2e/release-smoke.spec.ts --workers=1 --retries=0
       check_processes
+      check_contact_metrics "$phase" 3
       if [[ $phase == signup ]]; then
         stop
         start
@@ -120,6 +141,10 @@ case "${1:-}" in
   --check-photo-load)
     sample=$("${django[@]}" shell -v0 -c 'from assistant.photos import sample_image; import base64; print(base64.b64encode(sample_image().read()).decode())')
     "${clean[@]}" "PRIVATE_MEDIA_ROOT=$state/private" "PHOTO_LOAD_SAMPLE=$sample" node backend/scripts/photo-load-check.mjs
+    check_processes
+    ;;
+  --check-photo-restart)
+    "${django[@]}" shell -v0 -c 'from scripts.photo_restart_check import run; run()'
     check_processes
     ;;
   --run)

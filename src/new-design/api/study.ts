@@ -20,9 +20,23 @@ export interface StudyTopic extends TopicSummary {
   quiz: Question[];
 }
 
-export function topicPath(topic: Pick<TopicSummary, 'subjectKey' | 'slug'>) {
-  return '/learn/' + topic.subjectKey + '/' + topic.slug;
+export const STUDY_TOPIC_LIMIT = 20;
+
+export function studyTopicKey(topic: Pick<TopicSummary, 'subjectKey' | 'slug'>) {
+  return topic.subjectKey + '/' + topic.slug;
 }
+
+export function topicPath(topic: Pick<TopicSummary, 'subjectKey' | 'slug'>) {
+  return '/learn/' + studyTopicKey(topic);
+}
+
+export function studyTopicsForSubjects(
+  topics: readonly TopicSummary[],
+  subjects: readonly string[],
+) {
+  return topics.filter((topic) => subjects.includes(topic.subject));
+}
+
 
 const base = import.meta.env.VITE_API_URL?.replace(/\/$/, '');
 const demo =

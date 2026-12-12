@@ -22,6 +22,7 @@ class Tutor(models.Model):
     subjects = models.JSONField(default=list)
     card_subjects = models.CharField(max_length=200, blank=True)
     help_topics = models.JSONField(default=list)
+    study_topic_keys = models.JSONField(default=list, blank=True)
     experience = models.CharField(max_length=200, blank=True)
     intro = models.TextField(blank=True)
     approach = models.TextField(blank=True)

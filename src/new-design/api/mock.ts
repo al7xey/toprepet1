@@ -5,6 +5,7 @@ import { publicAssetPath, publicAssetSrcSet } from '../../shared/lib/public-asse
 import { optimizeImage } from '../lib/images';
 import * as helper from '../lib/assistant-rules';
 import { ApiError, type Api } from './contract';
+import { STUDY_TOPIC_LIMIT, studyTopicKey, studyTopicsForSubjects } from './study';
 import type {
   AdminProfile, AdminMetrics, AssistantMessage, AssistantThread, Card, HistoryShare, LessonRecord, ReadyTutor, SharedStudentHistory, TutorMaterial, LearningSummary, Conversation, Dispute, Id, Lesson, Message, Notification, PaymentRecord, PayoutSettings, Review,
   ScheduleException, StudyRequest, RequestResponse, Tutor, TutorDocument, TutorProfileDraft, User, WeekSchedule,
@@ -46,7 +47,7 @@ const NO_PAYOUT: PayoutSettings = { inn: '', cardLast4: null, selfEmployedConfir
 
 function profileOf(t: Tutor): TutorProfileDraft {
   return {
-    name: t.name, headline: t.headline, about: t.intro, approach: t.approach, subjects: t.subjects, levels: [], experience: t.experience, education: t.achievements,
+    name: t.name, headline: t.headline, about: t.intro, approach: t.approach, subjects: t.subjects, studyTopicKeys: [], levels: [], experience: t.experience, education: t.achievements,
     price: t.price, introMinutes: t.introMinutes, durations: [LESSON_MINUTES], photo: t.photo || null, status: t.status, slug: t.id,
   };
 }
@@ -803,6 +804,16 @@ export function createMockApi(): Api {
     async saveMyProfile(patch) {
       const t = myTutor(); const s = load();
       const p = { ...(s.profiles[t.id] ?? profileOf(t)), ...patch, status: (s.profiles[t.id] ?? profileOf(t)).status, slug: t.id };
+      const requestedTopics = p.studyTopicKeys ?? [];
+      if (requestedTopics.length > STUDY_TOPIC_LIMIT) fail('Можно выбрать до 20 тем');
+      if (requestedTopics.length > 0) {
+        const { examples } = await import('./study-examples');
+        const eligible = new Set(studyTopicsForSubjects(examples, p.subjects).map(studyTopicKey));
+        if (patch.studyTopicKeys?.some((key) => !eligible.has(key))) fail('Выберите опубликованные темы по своим предметам');
+        p.studyTopicKeys = [...new Set(requestedTopics)].filter((key) => eligible.has(key));
+      } else {
+        p.studyTopicKeys = [];
+      }
       s.profiles[t.id] = p;
       Object.assign(t, { name: p.name, headline: p.headline, intro: p.about, approach: p.approach, price: p.price, studentPrice: studentPriceOf(p.price), introMinutes: p.introMinutes, achievements: p.education, experience: p.experience, subjects: p.subjects, cardSubjects: p.subjects.join(' / '), helpTopics: p.subjects, photo: p.photo ?? '', photoSrcSet: undefined });
       save(); return delay(p);

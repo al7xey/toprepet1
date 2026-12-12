@@ -170,6 +170,8 @@ function Article({ data }: { data: StudyTopic }) {
     : 'query';
   const catalog =
     '/teachers?' + new URLSearchParams({ [key]: data.subject }).toString();
+  const subjectSearch = new URLSearchParams({ subject: data.subject });
+  const tutorPath = (id: string) => '/teachers/' + id + '?' + subjectSearch.toString();
   return (
     <>
       <PageHeader
@@ -192,12 +194,12 @@ function Article({ data }: { data: StudyTopic }) {
       <Section title="Нужна помощь с темой?" reveal={false}>
         <div className="p-study-links">
           {data.authorId && (
-            <Button to={'/teachers/' + data.authorId}>
+            <Button to={tutorPath(data.authorId)}>
               {data.author ? 'К автору разбора' : 'К тестовой анкете'}
             </Button>
           )}
           {data.related.map((t) => (
-            <Button key={t.id} to={'/teachers/' + t.id} variant="warm">
+            <Button key={t.id} to={tutorPath(t.id)} variant="warm">
               {t.name}
             </Button>
           ))}

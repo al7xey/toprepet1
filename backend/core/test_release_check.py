@@ -97,6 +97,18 @@ def test_does_not_accept_sqlite(monkeypatch):
         call_command('check_release')
 
 
+def test_required_verification_needs_smtp(settings, monkeypatch):
+    settings.EMAIL_VERIFICATION_REQUIRED = True
+    settings.EMAIL_CONFIGURED = False
+
+    def unexpected_query(self, problems):
+        pytest.fail('check_release must reject missing SMTP before reading the catalog')
+
+    monkeypatch.setattr(check_release.Command, 'check_publication', unexpected_query)
+    with pytest.raises(CommandError, match='настройте EMAIL_URL'):
+        call_command('check_release')
+
+
 def test_database_errors_do_not_print_connection_details(postgres, db, monkeypatch):
     def offline():
         raise OperationalError('private database or credentials')
@@ -113,6 +125,23 @@ def test_coverage_rules_require_two_topics_for_every_visible_subject(covered_cat
     Tutor.objects.create(status='published', name='Другой предмет', subjects=['История'])
     buf = StringIO()
     with pytest.raises(CommandError, match='Не хватает покрытия'):
+        call_command('check_release', stdout=buf)
+    assert not buf.getvalue()
+
+
+@pytest.mark.parametrize('bad_topic', [
+    {'quiz': []},
+    {'author_credit': ' '},
+    {'reviewed_by': ''},
+    {'slug': 'не-рабочий-адрес'},
+])
+def test_does_not_accept_malformed_published_topics(covered_catalog, bad_topic):
+    # Simulate old/imported data bypassing the publication command even though
+    # there are already enough well-formed topics for the active subject.
+    incomplete = topic(covered_catalog, 'incomplete')
+    StudyTopic.objects.filter(pk=incomplete.pk).update(**bad_topic)
+    buf = StringIO()
+    with pytest.raises(CommandError, match='некорректный разбор'):
         call_command('check_release', stdout=buf)
     assert not buf.getvalue()
 

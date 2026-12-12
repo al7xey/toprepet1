@@ -12,3 +12,22 @@ it('sends the booking retry key as a header, with a bounded request', async () =
   expect(JSON.parse(String(request?.body))).not.toHaveProperty('idempotencyKey');
   expect(request?.signal).toBeInstanceOf(AbortSignal);
 });
+
+it('passes stable tutor topic keys, preserves omission, and sends an explicit clear', async () => {
+  const calls: { url: string; method: string | undefined; body: string | null }[] = [];
+  const api = createHttpApi('https://example.test', async (url, init) => {
+    calls.push({ url: String(url), method: init?.method, body: init?.body == null ? null : String(init.body) });
+    return new Response('{"studyTopicKeys":["math/percent"]}', { headers: { 'Content-Type': 'application/json' } });
+  });
+  const result = await api.getMyProfile();
+  expect(result.studyTopicKeys).toEqual(['math/percent']);
+  await api.saveMyProfile({ headline: 'Объясняю математику' });
+  await api.saveMyProfile({ studyTopicKeys: ['math/percent'] });
+  await api.saveMyProfile({ studyTopicKeys: [] });
+  expect(calls.map(({ url, method }) => [url, method])).toEqual(['GET', 'PATCH', 'PATCH', 'PATCH'].map((method) => ['https://example.test/tutor/profile', method]));
+  expect(calls.slice(1).map(({ body }) => JSON.parse(body ?? '{}'))).toEqual([
+    { headline: 'Объясняю математику' },
+    { studyTopicKeys: ['math/percent'] },
+    { studyTopicKeys: [] },
+  ]);
+});

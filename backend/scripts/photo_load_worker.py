@@ -11,7 +11,7 @@ from django.db import connection
 from assistant import photos
 
 
-def run():
+def require_isolated_stage():
     private = Path(settings.PRIVATE_MEDIA_ROOT).resolve()
     db = connection.settings_dict
     if not (
@@ -24,7 +24,12 @@ def run():
         and private.parent.parent == (Path.home() / '.local/state/toprepet').resolve()
         and re.fullmatch(r'[0-9a-f]{16}-check\.[A-Za-z0-9]{8}', private.parent.name)
     ):
-        raise RuntimeError('Photo load worker requires fresh isolated local staging')
+        raise RuntimeError('Photo probe requires fresh isolated local staging')
+    return private
+
+
+def run():
+    private = require_isolated_stage()
 
     real_solve = photos.solve
     gate = private / 'photo-load-release'

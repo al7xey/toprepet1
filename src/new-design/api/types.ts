@@ -294,6 +294,8 @@ export interface TutorProfileDraft {
   about: string;
   approach: string;
   subjects: string[];
+  /** Темы опубликованных разборов: subjectKey/slug. */
+  studyTopicKeys?: string[];
   levels: string[];
   experience: string;
   education: Achievement[];

@@ -12,6 +12,7 @@ from core.views import TutorAPIView as APIView, PublicAPIView
 from core.errors import ApiError, not_found
 from core.perm import my_tutor
 from core.utils import parse_iso
+from learning.topics import keys_belonging_to_subjects
 from notifications.service import notify_admins
 from services.contacts import CONTACTS_MESSAGE, has_contacts
 from services.images import save_photo
@@ -95,7 +96,7 @@ class MyProfileView(APIView):
 
     @transaction.atomic
     def patch(self, request):
-        tutor = my_tutor(request)
+        tutor = Tutor.objects.select_for_update().get(pk=my_tutor(request).pk)
         data = ProfilePatchIn(data=request.data)
         data.is_valid(raise_exception=True)
         v = data.validated_data
@@ -110,10 +111,22 @@ class MyProfileView(APIView):
         for key, attr in mapping.items():
             if key in v:
                 setattr(tutor, attr, v[key])
+        old_subjects = set(tutor.subjects)
         if 'subjects' in v:
-            tutor.subjects = [s.strip() for s in v['subjects'] if s.strip()]
-            tutor.help_topics = tutor.subjects
+            tutor.subjects = v['subjects']
+            legacy_titles = [title for title in tutor.help_topics if title not in old_subjects]
+            tutor.help_topics = list(dict.fromkeys([*tutor.subjects, *legacy_titles]))
             tutor.card_subjects = ' / '.join(tutor.subjects)
+        if 'studyTopicKeys' in v:
+            keys = list(dict.fromkeys(v['studyTopicKeys']))
+            allowed = keys_belonging_to_subjects(keys, tutor.subjects, published_only=True)
+            if keys != allowed:
+                raise ApiError('Выберите опубликованные темы по своим предметам')
+            tutor.study_topic_keys = keys
+        elif old_subjects - set(tutor.subjects):
+            tutor.study_topic_keys = keys_belonging_to_subjects(
+                tutor.study_topic_keys, tutor.subjects, published_only=False
+            )
         if 'photo' in v:
             tutor.photo = v['photo'] or ''
             tutor.photo_srcset = ''

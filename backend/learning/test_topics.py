@@ -99,3 +99,70 @@ def test_demo_is_idempotent_and_never_accepted_as_coverage(settings, api):
     assert api.get_ok('/learn') == []
     with pytest.raises(CommandError):
         call_command('seed_study_demo')
+
+
+def test_tutor_selects_public_study_topics_and_appears_even_without_author(api, client_factory, publish):
+    m = publish()
+    publish('fractions')
+    public = client_factory()
+    profile_path = '/tutor/profile'
+    article_path = '/learn/math/percent'
+    key = next(f'{topic["subjectKey"]}/{topic["slug"]}' for topic in public.get_ok('/learn') if topic['slug'] == 'percent')
+    api.post_ok('/auth/signup', {'role': 'tutor', 'name': 'Тестовый репетитор', 'email': 'study-expert@example.com',
+                                'password': 'Strong-local-test-42!'}, 201)
+    tutor_id = api.get_ok('/auth/me')['tutorId']
+    assert api.get_ok(profile_path)['studyTopicKeys'] == []
+    selected = api.call('patch', profile_path, {
+        'subjects': ['Математика'], 'about': 'Готовлю школьников к экзаменам', 'price': 1000, 'studyTopicKeys': [key],
+    }, 200).json()
+    assert selected['studyTopicKeys'] == [key]
+    assert api.get_ok(profile_path)['studyTopicKeys'] == [key]
+    assert public.get_ok(article_path)['related'] == []  # draft
+    api.call('put', '/tutor/schedule', {'days': [{'weekday': 1, 'intervals': [{'from': '10:00', 'to': '14:00'}]}]}, 200)
+    assert api.post_ok('/tutor/profile/submit')['studyTopicKeys'] == [key]
+    Tutor.objects.filter(pk=m.tutor_id).update(status='hidden')
+    Tutor.objects.create(name='Скрытый эксперт', status='hidden', subjects=['Математика'], study_topic_keys=[key])
+    Tutor.objects.create(name='Эксперт по истории', status='published', subjects=['История'], study_topic_keys=[key])
+    Tutor.objects.create(name='Эксперт только по дробям', status='published', subjects=['Математика'],
+                         study_topic_keys=['math/fractions'])
+    # Stable specialty still resolves when the title changes; its descriptive title was never in help_topics.
+    TutorMaterial.objects.filter(pk=m.pk).update(title='Проценты на практике')
+    result = public.get_ok(article_path)
+    assert result['title'] == 'Проценты на практике'
+    assert result['authorId'] is None and result['author'] == 'Тестовый автор'
+    assert result['related'] == [{'id': tutor_id, 'name': 'Тестовый репетитор'}]
+
+    assert api.call('patch', profile_path, {'headline': 'Подготовка к экзаменам'}, 200).json()['studyTopicKeys'] == [key]
+    assert api.call('patch', profile_path, {'subjects': ['Математика', 'История']}, 200).json()['studyTopicKeys'] == [key]
+    assert api.call('patch', profile_path, {'subjects': ['История']}, 200).json()['studyTopicKeys'] == []
+    assert public.get_ok(article_path)['related'] == []
+    api.call('patch', profile_path, {'subjects': ['Математика'], 'studyTopicKeys': [key]}, 200)
+    assert api.call('patch', profile_path, {'studyTopicKeys': []}, 200).json()['studyTopicKeys'] == []
+    assert public.get_ok(article_path)['related'] == []
+
+
+def test_tutor_cannot_select_unlisted_or_wrong_subject_topics(api, client_factory, publish, settings):
+    public = client_factory()
+    settings.DEBUG = True
+    visible, hidden, demo = (publish(slug) for slug in ('percent', 'fractions', 'sample'))
+    StudyTopic.objects.filter(material=hidden).update(published=False)
+    StudyTopic.objects.filter(material=demo).update(demo=True)
+    api.post_ok('/auth/signup', {'role': 'tutor', 'name': 'Тестовый репетитор', 'email': 'study-expert@example.com',
+                                'password': 'Strong-local-test-42!'}, 201)
+    profile_path = '/tutor/profile'
+    assert [topic['slug'] for topic in public.get_ok('/learn')] == ['percent', 'sample']
+    api.call('patch', profile_path, {'subjects': ['История'], 'studyTopicKeys': ['math/percent']}, 400)
+    assert api.get_ok(profile_path)['subjects'] == []
+    api.call('patch', profile_path, {'subjects': ['Математика'], 'studyTopicKeys': ['math/percent']}, 200)
+    settings.DEBUG = False
+    assert [topic['slug'] for topic in public.get_ok('/learn')] == ['percent']
+    for keys in (['math/fractions'], ['math/sample'], ['math/missing'], ['history/percent'], [' math/percent'],
+                 ['math/percent/extra'], [1], None, {'topic': 'math/percent'}, ['math/percent'] * 21):
+        api.call('patch', profile_path, {'studyTopicKeys': keys}, 400)
+    assert api.get_ok(profile_path)['studyTopicKeys'] == ['math/percent']
+    api.call('patch', profile_path, {'subjects': ['История'], 'studyTopicKeys': ['math/percent']}, 400)
+    assert api.get_ok(profile_path)['subjects'] == ['Математика']
+    StudyTopic.objects.filter(material=visible).update(published=False)
+    api.call('patch', profile_path, {'studyTopicKeys': ['math/percent']}, 400)
+    assert api.call('patch', profile_path, {'price': 1500}, 200).json()['studyTopicKeys'] == ['math/percent']
+    assert public.get_ok('/learn') == []

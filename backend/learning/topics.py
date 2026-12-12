@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.db.models import F, Value
+from django.db.models import F, Q, Value
 from rest_framework.response import Response
 
 from core.errors import not_found
@@ -13,6 +13,20 @@ from .models import StudyTopic
 def published_topics():
     topics = StudyTopic.objects.filter(published=True).select_related('material')
     return topics if settings.DEBUG else topics.filter(demo=False)
+
+
+def keys_belonging_to_subjects(keys, subjects, *, published_only):
+    if not keys or not subjects:
+        return []
+    addresses = Q()
+    for key in keys:
+        subject_key, slug = key.split('/')
+        addresses |= Q(subject_key=subject_key, slug=slug)
+    topics = published_topics() if published_only else StudyTopic.objects.all()
+    matching = {f'{subject_key}/{slug}' for subject_key, slug in topics.filter(
+        addresses, material__subject__in=subjects
+    ).order_by().values_list('subject_key', 'slug')}
+    return [key for key in keys if key in matching]
 
 
 def summary(topic):
@@ -36,7 +50,11 @@ class TopicView(PublicAPIView):
         # The reviewed byline belongs to the article. Links are always resolved afresh.
         eligible = visible_tutors().filter(ArrayIncludes(F('subjects'), Value(material.subject)))
         author_id = material.tutor_id if eligible.filter(pk=material.tutor_id).exists() else None
-        related = eligible.exclude(pk=material.tutor_id).filter(ArrayIncludes(F('help_topics'), Value(material.title)))
+        related = eligible.exclude(pk=material.tutor_id).annotate(
+            selected_topic=ArrayIncludes(F('study_topic_keys'), Value(f'{topic.subject_key}/{topic.slug}'))
+        ).filter(
+            Q(selected_topic=True) | Q(ArrayIncludes(F('help_topics'), Value(material.title)))
+        ).order_by('-selected_topic', 'sort_order', 'created_at', 'pk')
         response = Response({
             **summary(topic), 'body': material.body, 'quiz': topic.quiz,
             'author': None if topic.demo else topic.author_credit, 'authorId': author_id,

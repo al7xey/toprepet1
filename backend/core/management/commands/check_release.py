@@ -28,6 +28,8 @@ class Command(BaseCommand):
             problems.append('Отключите DEBUG.')
         if connection.vendor != 'postgresql':
             problems.append('Нужна PostgreSQL.')
+        if settings.EMAIL_VERIFICATION_REQUIRED and not settings.EMAIL_CONFIGURED:
+            problems.append('Для обязательного подтверждения почты настройте EMAIL_URL.')
         if settings.ASSISTANT_PHOTO_PROVIDER != 'gigachat':
             problems.append('Явно включите ASSISTANT_PHOTO_PROVIDER=gigachat вместо заглушки или выключенного режима.')
         elif not llm.configured() or not settings.GIGACHAT_AUTH_KEY.strip() or not settings.GIGACHAT_VISION_MODEL.strip():
@@ -60,4 +62,4 @@ class Command(BaseCommand):
             # Reuse the coverage rules but keep author and reviewer names out of the release log.
             call_command('study_matrix', check=True, stdout=StringIO())
         except CommandError:
-            problems.append('Не хватает покрытия учебными темами. Для внутренней проверки используйте study_matrix --check.')
+            problems.append('Не хватает покрытия учебными темами или есть некорректный разбор. Для внутренней проверки используйте study_matrix --check.')
