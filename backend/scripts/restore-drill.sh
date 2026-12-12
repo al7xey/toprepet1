@@ -65,10 +65,10 @@ backup="$state/backup"
 src="$state/src"
 dst="$state/dst"
 
-echo '[1/3] Migrating and writing synthetic account, chat, and media'
+echo '[1/3] Migrating and writing synthetic accounts, chat, media, and direct booking'
 start_cluster "$src"
 django "$src" migrate --noinput -v0
-django "$src" shell -v0 -c 'from scripts.restore_drill_fixture import seed_pair; print(seed_pair())' >"$state/login"
+django "$src" shell -v0 -c 'import json; from scripts.restore_drill_fixture import seed_pair; print(json.dumps(seed_pair()))' >"$state/receipt.json"
 
 echo '[2/3] Backing up PostgreSQL and both media directories'
 snapshot_start=$SECONDS
@@ -91,6 +91,6 @@ start_cluster "$dst"
 "${clean[@]}" tar -C "$dst/public" -xpf "$backup/public.tar"
 "${clean[@]}" tar -C "$dst/private" -xpf "$backup/private.tar"
 django "$dst" migrate --check -v0
-django "$dst" shell -v0 -c 'import sys; from scripts.restore_drill_fixture import verify_pair; verify_pair(sys.stdin.readline().strip())' <"$state/login"
-echo "Recovery: $((SECONDS-restore_start)) s; 2 accounts, 1 published tutor, 2 messages, login OK"
-echo 'PASS: PostgreSQL migrations, account/chat, public media, and private attachment restored'
+django "$dst" shell -v0 -c 'import json, sys; from scripts.restore_drill_fixture import verify_pair; verify_pair(json.load(sys.stdin))' <"$state/receipt.json"
+echo "Recovery: $((SECONDS-restore_start)) s; 2 logins, 1 published tutor, 2 messages, 1 confirmed booking and 1 chat event"
+echo 'PASS: PostgreSQL migrations, account/chat, public and private media, direct booking and harmless retry'

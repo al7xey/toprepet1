@@ -164,7 +164,7 @@ export function LessonCard({ lesson, role, actions }: { lesson: Lesson; role: Ro
  * Календарь записи: дни сверху, время ниже. Один компонент для анкеты, записи, переноса и откликов.
  * slots — свободные и занятые окна от сервера, value — выбранное начало (ISO).
  */
-export function SlotPicker({ slots, value, values, onChange, onDayChange, days = 7, loading, showTimezone = true }: { slots: Slot[]; value: string | null; /** Несколько выбранных окошек: тогда подсвечиваются все. */ values?: string[]; onChange: (start: string) => void; onDayChange?: () => void; days?: number; loading?: boolean; showTimezone?: boolean }) {
+export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChange, days = 7, loading, showTimezone = true }: { slots: Slot[]; value: string | null; /** Несколько выбранных окошек: тогда подсвечиваются все. */ values?: string[]; /** День для показа после сброса времени; не отмечает слот выбранным. */ dayHint?: string; onChange: (start: string) => void; onDayChange?: () => void; days?: number; loading?: boolean; showTimezone?: boolean }) {
   // занятое время не показываем вовсе: только свободные слоты и дни, где они есть
   const byDay = useMemo(() => {
     const map = new Map<string, Slot[]>();
@@ -177,7 +177,8 @@ export function SlotPicker({ slots, value, values, onChange, onDayChange, days =
     }
     return [...map.entries()].slice(0, days);
   }, [slots, days]);
-  const selectedDay = value ? bookingDayKey(value) : null;
+  const visibleDay = value ?? dayHint;
+  const selectedDay = visibleDay ? bookingDayKey(visibleDay) : null;
   const [day, setDay] = useState<string | null>(null);
   const current = [day, selectedDay].find((key) => byDay.some(([available]) => available === key)) ?? byDay[0]?.[0] ?? null;
   const list = byDay.find(([k]) => k === current)?.[1] ?? [];

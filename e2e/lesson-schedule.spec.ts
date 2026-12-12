@@ -70,3 +70,30 @@ test.describe('календарь в часовом поясе расписан�
     await expect(month).toHaveText('Декабрь 2028');
   });
 });
+
+for (const role of ['student', 'tutor'] as const) {
+  test(`перенос (${role}): после смены дня нужно заново выбрать время`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));
+    await login(page, role);
+    await page.goto(role === 'student' ? '/me/lessons/l-1' : '/tutor/lessons/l-1');
+    const open = page.getByRole('button', { name: role === 'student' ? 'Перенести' : 'Предложить перенос', exact: true });
+    await open.click();
+    const modal = page.getByRole('dialog');
+    const days = modal.getByRole('tab');
+    const propose = modal.getByRole('button', { name: 'Предложить это время' });
+    const first = modal.locator('.slot').first();
+    await first.click();
+    await expect(propose).toBeEnabled();
+    await days.nth(1).click();
+    await expect(days.nth(1)).toHaveAttribute('aria-selected', 'true');
+    await expect(modal.getByRole('button', { pressed: true })).toHaveCount(0);
+    await expect(propose).toBeDisabled();
+    await days.first().click();
+    await expect(propose).toBeDisabled();
+    await first.click();
+    await expect(propose).toBeEnabled();
+    await propose.click();
+    await expect(modal).toHaveCount(0);
+    await expect(page.getByText(role === 'student' ? 'Предложение отправлено репетитору' : 'Предложение отправлено ученику', { exact: true })).toBeVisible();
+  });
+}
