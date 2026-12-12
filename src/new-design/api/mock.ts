@@ -96,6 +96,8 @@ interface State {
   contactedChats?: Id[];
   demoPricesSeeded?: boolean;
   deletionRequests?: Record<Id, string>;
+  /** Только успешные регистрации в моке. Для старых записей квитанция неизвестна. */
+  signupReceipts?: Record<Id, { registeredAt: string; version: string; acceptedAt: string }>;
   onboardingAnswers?: Record<Id, { forWhom: string; subjects: string[]; goal: string }>;
   directPaymentsSeeded?: boolean;
   demoReviewsSeeded?: boolean;
@@ -488,6 +490,8 @@ export function createMockApi(): Api {
         const draft: Tutor = { id: tutorId, name: user.name, photo: '', headline: '', subjects: [], cardSubjects: '', helpTopics: [], experience: '', intro: '', approach: '', achievements: [], price: 0, studentPrice: 0, introMinutes: 0, rating: null, reviewsCount: 0, status: 'draft', timezone: 'Europe/Moscow' };
         s.tutors.push(draft); s.weeks[tutorId] = structuredClone(EMPTY_WEEK); s.profiles[tutorId] = profileOf(draft);
       }
+      const registeredAt = iso(Date.now());
+      (s.signupReceipts ??= {})[user.id] = { registeredAt, version: termsVersion, acceptedAt: registeredAt };
       s.users.push(user); s.sessionUserId = user.id; save();
       return delay(publicUser(user));
     },
@@ -533,7 +537,14 @@ export function createMockApi(): Api {
       const u = me();
       if (u.password !== password) fail('Текущий пароль указан неверно');
       const { name, email, role, timezone, emailVerified, onboarded } = u;
-      return delay({ schemaVersion: 1, account: { name, email, role, timezone, emailVerified, onboarded }, onboarding: load().onboardingAnswers?.[u.id] ?? {}, signupTerms: null });
+      const s = load();
+      const receipt = s.signupReceipts?.[u.id];
+      return delay({
+        schemaVersion: 1,
+        account: { name, email, role, timezone, emailVerified, onboarded, registeredAt: receipt?.registeredAt ?? null },
+        onboarding: s.onboardingAnswers?.[u.id] ?? {},
+        signupTerms: receipt ? { version: receipt.version, acceptedAt: receipt.acceptedAt } : null,
+      });
     },
     async requestAccountDeletion(password) {
       const u = me();

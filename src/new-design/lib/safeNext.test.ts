@@ -12,7 +12,11 @@ describe('safeNext', () => {
     }
   });
   it('не возвращает обратно на страницы входа', () => {
-    expect(safeNext('/login?next=/x', '/me/lessons')).toBe('/me/lessons');
-    expect(safeNext('/signup', '/me/lessons')).toBe('/me/lessons');
+    for (const path of ['/login?next=/x', '/signup', '/LOGIN#again', '/x/../verify-email', '/%76erify-email', '/auth/%76erify?token=test-only']) {
+      expect(safeNext(path, '/me/lessons')).toBe('/me/lessons');
+    }
+    for (const path of ['/a/..//other.example', '/%2Fother.example', '/%5Cother.example', '/broken%E0%A4']) {
+      expect(safeNext(path, '/me/lessons')).toBe('/me/lessons');
+    }
   });
 });
