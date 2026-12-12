@@ -52,7 +52,7 @@ function VerificationForm({ user, sentAt }: { user: User; sentAt: number }) {
     const currentTime = Date.now();
     setLastSentAt(currentTime);
     setNow(currentTime);
-    setCode('');
+    // Do not discard a code the user typed or autofilled while the resend was pending.
     toast('Письмо отправлено ещё раз');
   };
   const submitCode = async () => {

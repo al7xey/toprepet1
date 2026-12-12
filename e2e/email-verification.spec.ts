@@ -15,6 +15,7 @@ async function fixture(
   baseURL: string,
   initialUser: Pick<User, 'role' | 'onboarded' | 'emailVerified'>,
   simulatePublicOrigin = false,
+  holdResend?: Promise<void>,
 ) {
   const local = new URL(baseURL);
   const api = new URL(apiOrigin!);
@@ -91,6 +92,7 @@ async function fixture(
     }
     if (target.pathname === '/auth/verify/resend') {
       if (!session) return respond(null, 401);
+      await holdResend;
       activeCode = replacementCode;
       return route.fulfill({ status: 204, headers });
     }
@@ -259,11 +261,17 @@ test.describe('подтверждение почты через HTTP без ре
     page,
     baseURL,
   }) => {
-    const { calls } = await fixture(page, baseURL!, {
-      role: 'tutor',
-      onboarded: true,
-      emailVerified: false,
+    let finishResend!: () => void;
+    const holdResend = new Promise<void>((resolve) => {
+      finishResend = resolve;
     });
+    const { calls } = await fixture(
+      page,
+      baseURL!,
+      { role: 'tutor', onboarded: true, emailVerified: false },
+      false,
+      holdResend,
+    );
     await page.goto(
       '/login?next=' +
         encodeURIComponent('/x/../auth/%76erify?token=test-token-not-a-code'),
@@ -272,7 +280,14 @@ test.describe('подтверждение почты через HTTP без ре
     await expect(verifyHeading(page)).toBeVisible();
     expect(page.url()).not.toContain('test-token-not-a-code');
     await resend(page).click();
-    await codeInput(page).fill(replacementCode);
+    try {
+      await codeInput(page).fill(replacementCode);
+      await expect(confirm(page)).toBeDisabled();
+    } finally {
+      finishResend();
+    }
+    await expect(page.getByText('Письмо отправлено ещё раз')).toBeVisible();
+    await expect(codeInput(page)).toHaveValue(replacementCode);
     await confirm(page).click();
     await expect(page).toHaveURL(/\/tutor\/lessons$/);
     expect(calls.filter((call) => call === 'POST /auth/verify')).toHaveLength(
