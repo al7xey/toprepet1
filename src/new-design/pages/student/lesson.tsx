@@ -150,7 +150,7 @@ function MoveModal({ lesson, upcoming, open, onClose, onDone }: { lesson: Lesson
   return (
     <Modal open={open} onClose={onClose} width={640} title="Перенести урок" footer={<><Button variant="fill" onClick={onClose}>Закрыть</Button><Button onClick={submit} disabled={!start || (hasOverlap && !allowOverlap)} loading={move.pending}>Предложить это время</Button></>}>
       <p className="cap">Выберите новое время. Урок перенесётся, когда репетитор его подтвердит.</p>
-      <SlotPicker slots={slots.data ?? []} value={start} onChange={setStart} days={14} loading={slots.loading && !slots.data} />
+      <SlotPicker slots={slots.data ?? []} value={start} onChange={setStart} onDayChange={() => { setStart(null); move.reset(); }} days={14} loading={slots.loading && !slots.data} />
       {hasOverlap && <OverlapWarning checked={allowOverlap} onChange={(checked) => setAcceptedOverlapStart(checked ? start : null)} />}
       <FormError error={move.error} />
     </Modal>

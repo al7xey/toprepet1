@@ -230,6 +230,68 @@ test('стенд: занятое время можно заменить без �
   }
 });
 
+test('запись: смена дня снимает выбор времени предыдущего дня', async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(
+    !loopback.test(baseURL ?? '') || (!!api && !loopback.test(api)),
+    'Только демо или изолированный локальный Django',
+  );
+  const app = baseURL!;
+  if (api) await newStudent(page, app, api);
+  else await login(page, 'student');
+  await page.goto('/book/ekaterina-morozova?kind=regular');
+  const calendar = page.getByRole('region', { name: 'Когда' });
+  const summary = page.locator('.trk-summary');
+  const timeButtons = calendar.locator('.slot');
+  const days = calendar.getByRole('tab');
+  const confirm = page.getByRole('button', { name: 'Записаться', exact: true });
+  await expect(days.nth(1)).toBeVisible();
+  await timeButtons.first().click();
+  await expect(summary).not.toContainText('Время не выбрано');
+  await page.getByText('Согласен(на) с правилами').click();
+
+  await days.nth(1).click();
+  await expect(days.nth(1)).toHaveAttribute('aria-selected', 'true');
+  await expect(summary).toContainText('Время не выбрано');
+  await confirm.click();
+  await expect(
+    calendar.getByText('Выберите время', { exact: true }),
+  ).toBeVisible();
+  if (api) {
+    const before = await page.request.get(api + '/me/lessons?scope=upcoming', {
+      headers: { Origin: app },
+    });
+    expect(before.status()).toBe(200);
+    expect(await before.json()).toEqual([]);
+  } else {
+    await expect(page).toHaveURL(/\/book\/ekaterina-morozova\?kind=regular$/);
+  }
+
+  await timeButtons.first().click();
+  await expect(summary).not.toContainText('Время не выбрано');
+  const posted = api
+    ? page.waitForResponse(
+        (response) =>
+          response.url() === api + '/bookings' &&
+          response.request().method() === 'POST',
+      )
+    : null;
+  await confirm.click();
+  if (posted) {
+    const result = await posted;
+    expect(result.status()).toBe(201);
+    expect(await result.json()).toMatchObject({
+      status: 'confirmed',
+      payment: 'none',
+    });
+  }
+  await expect(
+    page.getByRole('heading', { name: 'Запись подтверждена' }),
+  ).toBeVisible();
+});
+
 test('стенд: если свободного времени нет, можно сразу написать репетитору', async ({
   browser,
   page,

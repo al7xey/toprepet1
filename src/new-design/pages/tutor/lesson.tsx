@@ -109,7 +109,7 @@ function MoveModal({ lesson, open, onClose, onDone }: { lesson: Lesson; open: bo
   return (
     <Modal open={open} onClose={onClose} width={640} title="Предложить перенос" footer={<><Button variant="fill" onClick={onClose}>Закрыть</Button><Button onClick={submit} disabled={!start} loading={move.pending}>Предложить это время</Button></>}>
       <p className="cap">Выберите свободное время из своего расписания. Урок перенесётся, когда ученик согласится.</p>
-      <SlotPicker slots={slots.data ?? []} value={start} onChange={setStart} days={14} loading={slots.loading && !slots.data} />
+      <SlotPicker slots={slots.data ?? []} value={start} onChange={setStart} onDayChange={() => { setStart(null); move.reset(); }} days={14} loading={slots.loading && !slots.data} />
       <FormError error={move.error} />
     </Modal>
   );

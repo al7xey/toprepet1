@@ -137,6 +137,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
               value={selectedStart ?? null}
               dayHint={slotConflict?.start}
               onChange={chooseStart}
+              onDayChange={() => setStart(null)}
               days={14}
               loading={!!slotConflict && slots.loading}
             />}
