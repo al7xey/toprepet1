@@ -278,19 +278,24 @@ function addBreadcrumbSchema(html, route) {
   );
 }
 
-// Sitemap lastmod moves only when a page's content or SEO text changes. CI rebuilds every
-// 15 minutes, so dates of unchanged pages are carried over from the live manifest.
+// A release cannot depend on the currently deployed sitemap or the build clock.
 const lastmodManifestName = 'sitemap-lastmod.json';
+const previousLastmodFile = process.env.SITEMAP_PREVIOUS_LASTMOD_FILE;
+const today = process.env.SITEMAP_UPDATE_DATE;
+const validDate = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+  && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 let previousLastmod;
-try {
-  const response = await fetch(`https://toprepet.ru/${lastmodManifestName}`, { signal: AbortSignal.timeout(10000) });
-  if (response.ok) previousLastmod = await response.json();
-  else if (response.status === 404) previousLastmod = {};
-} catch {}
-if (!previousLastmod) console.warn('Не удалось загрузить даты sitemap с сайта: lastmod не будет указан.');
-const today = new Date().toISOString().slice(0, 10);
+if (previousLastmodFile || today) {
+  if (!previousLastmodFile || !validDate(today)) throw new Error('Provide a local SITEMAP_PREVIOUS_LASTMOD_FILE and a fixed SITEMAP_UPDATE_DATE (YYYY-MM-DD) together');
+  previousLastmod = JSON.parse(await readFile(previousLastmodFile, 'utf8'));
+  if (!previousLastmod || typeof previousLastmod !== 'object' || Array.isArray(previousLastmod)
+    || Object.values(previousLastmod).some(value => !value || !/^[0-9a-f]{16}$/.test(value.hash) || !validDate(value.date))) {
+    throw new Error('Invalid local sitemap lastmod manifest');
+  }
+}
 const lastmod = {};
 const trackLastmod = (url, html, ...seoText) => {
+  if (!previousLastmod) return;
   const main = html.match(/<main(?:\s[^>]*)?>[\s\S]*?<\/main>/)?.[0] ?? html;
   const hash = createHash('sha256').update([...seoText, main].join('\n')).digest('hex').slice(0, 16);
   const previous = previousLastmod?.[url];

@@ -1,13 +1,17 @@
 """Conservative cross-process limits for external model work, not a currency estimate."""
+import logging
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from django.conf import settings
+from django.db import DatabaseError, transaction
 from django.db.models import F
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
 from core.models import RateLimitBucket
+
+log = logging.getLogger(__name__)
 
 
 def _day_bucket(label):
@@ -21,8 +25,15 @@ def reserve_provider_call() -> bool:
     if limit <= 0:
         return False
     key, until = _day_bucket('toprepet.assistant.provider.daily')
-    RateLimitBucket.objects.get_or_create(key=key, defaults={'expires_at': until})
-    return bool(RateLimitBucket.objects.filter(pk=key, hits__lt=limit).update(hits=F('hits') + 1))
+    try:
+        # Keep a failed write from poisoning the caller's transaction; do not make a paid
+        # request if the shared allowance could not be reserved, even on a transient error.
+        with transaction.atomic():
+            RateLimitBucket.objects.get_or_create(key=key, defaults={'expires_at': until})
+            return bool(RateLimitBucket.objects.filter(pk=key, hits__lt=limit).update(hits=F('hits') + 1))
+    except DatabaseError:
+        log.warning('External AI quota reservation unavailable; provider request not sent')
+        return False
 
 
 def note_unknown_upload():

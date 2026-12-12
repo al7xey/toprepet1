@@ -69,10 +69,22 @@ jobs:
         env:
           VITE_API_URL: https://api.release.invalid
         run: |
-          bash scripts/release-build.sh
+          node --test scripts/blog-snapshot.test.mjs
+          # A test-only pin for this immutable checkout. The .invalid origin is never deployed.
+          export BLOG_SNAPSHOT_APPROVED_SHA256="$(sha256sum src/blog/snapshot.json | cut -d' ' -f1)"
+          NODE_OPTIONS="--import=./scripts/reject-build-fetch.mjs" pnpm build
+          pnpm exec playwright install --with-deps chromium
+          E2E_RELEASE_ORIGIN="$VITE_API_URL" pnpm exec playwright test e2e/release-bundle.spec.ts --project=desktop --workers=1
           bash backend/scripts/staging.sh --check-probes
           bash backend/scripts/restore-drill.sh
           bash backend/scripts/upgrade-drill.sh
+      - name: Save hash receipt for the checked HTTP bundle
+        if: matrix.suite == 'operations'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: http-release-bundle-receipt
+          path: work/release-bundle.json
+          if-no-files-found: error
       - name: Measure catalog and browser on demand
         if: matrix.suite == 'operations' && github.event_name == 'workflow_dispatch'
         env:

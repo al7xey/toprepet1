@@ -94,3 +94,110 @@ def test_failed_job_never_reports_success():
         with pytest.raises(RuntimeError):
             call_command('run_jobs')
     assert not ProcessPulse.objects.exists()
+
+
+@pytest.fixture
+def local_monitor(tmp_path, settings, monkeypatch):
+    """Run the actual command against a fresh state file, without any outgoing requests."""
+    settings.DEBUG = True
+    settings.ASSISTANT_PHOTO_PROVIDER = 'stub'
+    settings.PRIVATE_MEDIA_ROOT = tmp_path
+    state = tmp_path / 'alerts.json'
+    window = tmp_path / 'access.log'
+    disk = type('Disk', (), {'free': 75, 'total': 100})()
+    monkeypatch.setattr(check_operations.shutil, 'disk_usage', lambda _: disk)
+
+    def poll(*, lines=(), free=75, forbidden=()):
+        disk.free = free
+        window.write_text('\n'.join(lines))
+        output = StringIO()
+        call_command('check_operations', state=state, access_window=window, stdout=output)
+        raw = output.getvalue()
+        assert not any(term in raw or term in state.read_text() for term in forbidden)
+        event = json.loads(raw)
+        assert json.loads(state.read_text()) == event['active']
+        return event
+
+    return poll
+
+
+@pytest.mark.django_db(transaction=True)
+def test_stopped_photo_worker_alerts_then_recovers_once(local_monitor, settings):
+    settings.ASSISTANT_PHOTO_MAX_AGE_SECONDS = 900
+    student = User.objects.create_user('ops-photo@example.invalid', role='student')
+    thread = AssistantThread.objects.create(user=student)
+    start = timezone.now()
+    with patch.object(timezone, 'now', return_value=start) as clock:
+        call_command('process_photos', once=True)
+        job = enqueue(thread, sample_image(), 'synthetic-caption', uuid4())
+        forbidden = [student.email, student.pk, thread.pk, job.pk, str(job.request_id), job.photo_name, 'synthetic-caption']
+        for seconds in (60, 120, 180, 240, 300):
+            clock.return_value = start + timedelta(seconds=seconds)
+            if seconds == 60:
+                # A second question expires while the worker is down. Jobs can still clean it up.
+                settings.ASSISTANT_PHOTO_MAX_AGE_SECONDS = 80
+                second = AssistantThread.objects.create(user=student)
+                enqueue(second, sample_image(), '', uuid4())
+                settings.ASSISTANT_PHOTO_MAX_AGE_SECONDS = 900
+            call_command('run_jobs', stdout=StringIO())  # Scheduler stays healthy.
+            event = local_monitor(forbidden=forbidden)
+            metrics = event['metrics']
+            assert metrics['jobs_age_s'] == 0
+            assert metrics['backlog'] == (2 if seconds <= 120 else 1)
+            assert metrics['oldest_s'] == metrics['photo_worker_age_s'] == seconds
+            assert event['open'] == (['backlog', 'photo_worker_age_s'] if seconds == 240 else [])
+        call_command('process_photos', once=True)
+        call_command('process_photos', once=True)
+        event = local_monitor(forbidden=forbidden)
+        assert event['closed'] == ['backlog', 'photo_worker_age_s']
+        assert not event['active'] and not local_monitor()['closed']
+        assert thread.messages.filter(role='assistant').count() == 1
+        assert event['metrics']['backlog'] == 0 and event['metrics']['oldest_s'] is None
+        assert second.messages.filter(role='assistant').count() == 1
+        assert event['metrics']['completed_1h'] == 2
+        assert event['metrics']['mean_total_s_1h'] == 210  # (300 + 120) / 2
+        assert event['metrics']['failed_fraction_1h'] == 0.5
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_missed_job_intervals_while_worker_is_healthy(local_monitor):
+    start = timezone.now()
+    with patch.object(timezone, 'now', return_value=start) as clock:
+        call_command('run_jobs', stdout=StringIO())
+        student = User.objects.create_user('ops-scheduled@example.invalid', role='student')
+        req = StudyRequest.objects.create(student=student, subject='Math', goal='A', description='Synthetic',
+                                          expires_at=start + timedelta(seconds=50))
+        for seconds in (60, 120, 180):
+            clock.return_value = start + timedelta(seconds=seconds)
+            call_command('process_photos', once=True)
+            event = local_monitor()
+            assert event['metrics']['photo_worker_age_s'] == 0
+            assert event['metrics']['jobs_age_s'] == seconds
+            assert event['open'] == (['jobs_age_s'] if seconds == 120 else [])
+        req.refresh_from_db()
+        assert req.status == 'open'
+        call_command('run_jobs', stdout=StringIO())
+        req.refresh_from_db()
+        assert req.status == 'expired'
+        assert local_monitor()['closed'] == ['jobs_age_s']
+        assert not local_monitor()['closed']
+
+
+@pytest.mark.django_db
+def test_one_aggregate_event_per_burst_and_no_private_input(local_monitor):
+    for name in ('jobs', 'photo'):
+        ProcessPulse.objects.create(name=name, at=timezone.now())
+    marker = 'c' * 32
+    forbidden = [marker, 'synthetic-secret', 'private.jpg', 'private-caption']
+    errors = [f'TR_ACCESS 503 2.150 {marker}'] * 3
+    lines = [*errors, '/reset?token=synthetic-secret', 'private.jpg private-caption']
+    alerts = ['api_5xx', 'api_delay', 'disk']
+    event = local_monitor(lines=lines, free=9, forbidden=forbidden)
+    assert event['open'] == alerts
+    assert event['metrics']['responses'] == event['metrics']['errors_5xx'] == 3
+    assert event['metrics']['p95_ms'] == 2150
+    repeat = local_monitor(lines=lines, free=9, forbidden=forbidden)
+    assert repeat['active'] == alerts and not repeat['open'] and not repeat['closed']
+    recovered = local_monitor(lines=['TR_ACCESS 200 2.000 -'], free=10, forbidden=forbidden)
+    assert recovered['closed'] == alerts and not recovered['active']
+    assert not local_monitor()['closed']

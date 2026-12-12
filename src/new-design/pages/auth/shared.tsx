@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { api } from '../../api';
 import { Card, Icon } from '../../ui';
 
@@ -15,8 +15,7 @@ export const DEMO_ACCOUNTS = [
 
 /** Подсказка с демо-аккаунтами: только пока работает мок, с настоящим бэкендом её нет. */
 export function DemoHint({ onPick, pending }: { onPick: (email: string, password: string) => void; pending?: string | null }) {
-  const [open] = useState(api.mode === 'mock');
-  if (!open) return null;
+  if (import.meta.env.VITE_API_URL || api.mode !== 'mock') return null;
   return (
     <section className="trk-demo-box" aria-labelledby="demo-title">
       <div className="trk-demo-head"><b id="demo-title">Быстрый демо-вход</b><span className="muted sm">Данные хранятся в вашем браузере, пароль — demo</span></div>

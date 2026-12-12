@@ -21,10 +21,12 @@ for (const role of ['student', 'tutor'] as const) {
     await expect(page.getByText('Уведомления на почту')).toHaveCount(0);
     await page.getByRole('button', { name: 'Управление данными' }).click();
     await expect(page.getByRole('heading', { name: 'Управление данными' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Скачать данные аккаунта' })).toBeDisabled();
+    await expect(page.getByText('Это не полная выгрузка', { exact: false })).toBeVisible();
+    await expect(page.getByText('Отправка запроса не удаляет аккаунт сразу', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Скачать основные данные' })).toBeDisabled();
     await page.getByLabel('Текущий пароль').fill('demo');
     const downloadPending = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Скачать данные аккаунта' }).click();
+    await page.getByRole('button', { name: 'Скачать основные данные' }).click();
     expect((await downloadPending).suggestedFilename()).toBe('toprepet-account.json');
     await page.getByLabel('Текущий пароль').fill('demo');
     await page.getByRole('button', { name: 'Запросить удаление аккаунта' }).click();
@@ -32,3 +34,18 @@ for (const role of ['student', 'tutor'] as const) {
     await expect(page.getByText(/Запрос принят. Номер:/)).toBeVisible();
   });
 }
+
+
+test('условия для репетиторов не обещают удаление при скрытии анкеты', async ({ page }) => {
+  await page.goto('/legal/tutor-terms/');
+  const section = page.locator('#status');
+  await expect(section.getByText('Это приостанавливает показ новым ученикам', { exact: false })).toBeVisible();
+  await expect(section.getByText('отдельный запрос, который не удаляет аккаунт или анкету сразу', { exact: false })).toBeVisible();
+  await expect(section.getByRole('link', { name: 'Моя анкета', exact: false })).toHaveAttribute('href', '/tutor/profile');
+  await expect(section.getByRole('link', { name: 'Управление данными', exact: false })).toHaveAttribute('href', '/tutor/account/settings?section=privacy');
+  await login(page, 'tutor');
+  await page.goto('/tutor/account/settings?section=privacy');
+  await expect(page.getByRole('heading', { name: 'Управление данными' })).toBeVisible();
+  await expect(page.getByText('Это не полная выгрузка', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Скачать основные данные' })).toBeDisabled();
+});

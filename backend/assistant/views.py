@@ -7,6 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.response import Response
 
+from accounts.models import User
 from core.errors import ApiError, not_found
 from core.perm import require_role
 from core.utils import iso
@@ -23,6 +24,7 @@ from .models import AssistantMessage, AssistantThread
 from .privacy import redact_contacts
 
 HOURLY_LIMIT = 40
+STUDY_LEASE = timedelta(seconds=30)  # Match the web worker timeout.
 FORCE = re.compile(r'подбери|покажи|давай\s+анкет|хватит\s+вопрос|сразу\s+подбор', re.I)
 GREETING = 'Привет! Я Ai-репет. Помогу разобраться с заданием по школьному предмету или подобрать репетитора. С чего начнём?'
 SEARCH = re.compile(r'репетитор|подбер|подобр|преподавател|заниматься|занятия по|найти учител|найти урок', re.I)
@@ -54,8 +56,9 @@ def thread_json(t: AssistantThread, last: AssistantMessage | None = None) -> dic
             'matchedCount': len(matched), 'requestId': (t.state or {}).get('requestId')}
 
 
-def own_thread(user, thread_id: str) -> AssistantThread:
-    thread = AssistantThread.objects.filter(id=thread_id, user=user).first()
+def own_thread(user, thread_id: str, *, lock=False) -> AssistantThread:
+    threads = AssistantThread.objects.filter(id=thread_id, user=user)
+    thread = (threads.select_for_update() if lock else threads).first()
     if thread is None:
         raise not_found('Разговор не найден')
     return thread
@@ -102,10 +105,16 @@ class ThreadView(APIView):
     def get(self, request, thread_id):
         return Response(self_detail(own_thread(student_user(request), thread_id)))
 
+    @transaction.atomic
     def delete(self, request, thread_id):
-        own_thread(student_user(request), thread_id).delete()
+        thread = own_thread(student_user(request), thread_id, lock=True)
+        # The thread lock excludes new uploads. Never wait here for a photo worker
+        # that already holds the active job and needs this thread to publish.
+        active = thread.photos.filter(ready_at__isnull=False)
+        if active.exists() and not active.select_for_update(skip_locked=True).exists():
+            raise ApiError('Фото обрабатывается. Повторите удаление через несколько секунд.', 409, 'photo_busy')
+        thread.delete()
         return Response(status=204)
-
 
 
 def _history(thread, limit=6):
@@ -117,20 +126,35 @@ def _history(thread, limit=6):
 class MessagesView(APIView):
     def post(self, request, thread_id):
         user = student_user(request)
-        thread = own_thread(user, thread_id)
         text = str(request.data.get('text', '')).strip()
         if not text:
             raise ApiError('Напишите сообщение')
         if len(text) > 1500:
             raise ApiError('Сообщение слишком длинное: до 1500 символов')
-        since = timezone.now() - timedelta(hours=1)
-        if AssistantMessage.objects.filter(thread__user=user, role='user', created_at__gte=since).count() >= HOURLY_LIMIT:
-            raise ApiError('Слишком много сообщений помощнику за час. Попробуйте чуть позже.', 429, 'throttled')
-        state = dict(thread.state or {})
-        study = not state.get('searching') and not SEARCH.search(text)
-        user_message = AssistantMessage.objects.create(thread=thread, role='user', text=text, payload={'study': study})
-        if study:
-            return self._help(thread, user_message, state)
+        with transaction.atomic():
+            # Same lock order as confirmation: per-user limit first, conversation second.
+            User.objects.select_for_update(no_key=True).get(pk=user.pk)
+            thread = own_thread(user, thread_id, lock=True)
+            now = timezone.now()
+            if AssistantMessage.objects.filter(thread__user=user, role='user', created_at__gte=now - timedelta(hours=1)).count() >= HOURLY_LIMIT:
+                raise ApiError('Слишком много сообщений помощнику за час. Попробуйте чуть позже.', 429, 'throttled')
+            state = dict(thread.state or {})
+            if state.get('searching') or SEARCH.search(text):
+                return self._match(thread, text, state)
+            # Do not let a second tab include an unanswered question in its context.
+            # An interrupted web worker cannot block the conversation indefinitely.
+            pending = thread.messages.filter(role='user', payload__pendingStudy=True).first()
+            if pending:
+                if pending.created_at > now - STUDY_LEASE:
+                    raise ApiError('Дождитесь ответа на предыдущий вопрос и отправьте новый ещё раз.', 409, 'study_pending')
+                pending.payload = {'study': False}
+                pending.save(update_fields=['payload'])
+            question = thread.messages.create(role='user', text=text, payload={'pendingStudy': True})
+            history = _history(thread, 9)
+        return self._help(user, thread_id, question, history)
+
+    def _match(self, thread, text, state):
+        user_message = thread.messages.create(role='user', text=text, payload={'study': False})
         state['searching'] = True
         found = rules.extract(text, state.get('awaiting'))
         if state.get('awaiting') == 'goal' and 'goal' not in found:
@@ -157,18 +181,23 @@ class MessagesView(APIView):
         thread.save()
         return Response({'messages': [message_json(user_message), message_json(assistant)], 'thread': thread_json(thread, assistant)})
 
-
-    def _help(self, thread, user_message, state):
-        """Обычный вопрос по предмету: отвечает Ai-репет, подбор не запускается."""
+    def _help(self, user, thread_id, question, history):
+        """Keep the provider wait outside both transactions, including its fallback path."""
+        prompt = [{'role': 'system', 'content': HELP_SYSTEM}, *history,
+                  {'role': 'user', 'content': redact_contacts(question.text)}]
         try:
-            reply, source = plain(llm.complete([{'role': 'system', 'content': HELP_SYSTEM}, *_history(thread, 10)], max_tokens=800, temperature=0.5)), 'gigachat'
+            reply, source = plain(llm.complete(prompt, max_tokens=800, temperature=0.5)), 'gigachat'
         except llm.LlmUnavailable:
             reply, source = UNAVAILABLE, 'rules'
-        assistant = AssistantMessage.objects.create(thread=thread, role='assistant', text=reply, payload={'source': source, 'study': True})
-        if thread.title == 'Новый подбор':
-            thread.title = user_message.text[:60]
-        thread.save()
-        return Response({'messages': [message_json(user_message), message_json(assistant)], 'thread': thread_json(thread, assistant)})
+        with transaction.atomic():
+            thread = own_thread(user, thread_id, lock=True)
+            if not thread.messages.filter(pk=question.pk, payload__pendingStudy=True).update(payload={'study': True}):
+                raise ApiError('Разговор изменился. Обновите его и повторите вопрос.', 409, 'study_changed')
+            assistant = thread.messages.create(role='assistant', text=reply, payload={'source': source, 'study': True})
+            if thread.title == 'Новый подбор':
+                thread.title = question.text[:60]
+            thread.save(update_fields=['title', 'updated_at'])
+            return Response({'messages': [message_json(question), message_json(assistant)], 'thread': thread_json(thread, assistant)})
 
 
 class PhotoView(APIView):
@@ -208,7 +237,8 @@ class ThreadRequestView(APIView):
     @transaction.atomic
     def post(self, request, thread_id):
         user = student_user(request)
-        thread = own_thread(user, thread_id)
+        User.objects.select_for_update(no_key=True).get(pk=user.pk)
+        thread = own_thread(user, thread_id, lock=True)
         if request.data.get('confirm') is not True:
             raise ApiError('Подтвердите создание заявки')
         state = thread.state or {}
@@ -219,8 +249,6 @@ class ThreadRequestView(APIView):
             raise ApiError('Сначала расскажите, по какому предмету нужны занятия')
         if has_contacts(draft['description']):
             raise ApiError(CONTACTS_MESSAGE)
-        from accounts.models import User
-        User.objects.select_for_update(no_key=True).get(pk=user.pk)
         if StudyRequest.objects.filter(student=user, status='open', expires_at__gt=timezone.now()).count() >= MAX_OPEN:
             raise ApiError(f'Одновременно можно держать до {MAX_OPEN} открытых заявок. Закройте ненужные.', 409, 'too_many')
         r = StudyRequest.objects.create(student=user, subject=', '.join(draft['subjects'])[:120], subjects=draft['subjects'], goal=draft['goal'][:200], level=draft['level'][:120],

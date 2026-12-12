@@ -9,7 +9,9 @@ from urllib.parse import urlsplit
 from django.db.models import Avg, Count, F, Min, Q
 from django.utils import timezone
 
+from assistant import quota
 from assistant.models import PhotoJob, RemotePhoto
+from assistant.photos import MAX_DELETE_FAILURES
 from core.models import ProcessPulse
 
 
@@ -27,6 +29,10 @@ def sample(now):
     recent = PhotoJob.objects.filter(answer__created_at__gte=now - timedelta(hours=1)).aggregate(
         jobs=Count('pk'), failed=Count('pk', filter=Q(status='failed')),
         duration=Avg(F('answer__created_at') - F('question__created_at')))
+    remote = RemotePhoto.objects.aggregate(
+        overdue=Count('pk', filter=Q(delete_after__lt=now - timedelta(minutes=5))),
+        stalled=Count('pk', filter=Q(failures__gte=MAX_DELETE_FAILURES)),
+    )
     return {
         'photo_worker_age_s': age(heartbeats.get('photo')),
         'jobs_age_s': age(heartbeats.get('jobs')),
@@ -34,7 +40,8 @@ def sample(now):
         'completed_1h': recent['jobs'],
         'failed_fraction_1h': recent['failed'] / recent['jobs'] if recent['jobs'] else None,
         'mean_total_s_1h': recent['duration'].total_seconds() if recent['duration'] is not None else None,
-        'remote_overdue': RemotePhoto.objects.filter(delete_after__lt=now - timedelta(minutes=5)).count(),
+        'remote_overdue': remote['overdue'], 'remote_cleanup_stalled': remote['stalled'],
+        'remote_unknown_uploads_today': quota.unknown_uploads_today(),
     }
 
 
@@ -83,8 +90,10 @@ def incidents(metrics):
                 active.add(key)
         if (metrics.get('oldest_s') or 0) >= 210:
             active.add('backlog')
-        if metrics.get('remote_overdue'):
+        if metrics.get('remote_overdue') or metrics.get('remote_cleanup_stalled'):
             active.add('remote_cleanup')
+        if metrics.get('remote_unknown_uploads_today'):
+            active.add('remote_unknown_uploads_today')
     if metrics.get('errors_5xx', 0) >= 3:
         active.add('api_5xx')
     if (metrics.get('p95_ms') or 0) > 2000:
@@ -98,7 +107,9 @@ def transitions(metrics, previous):
     active = incidents(metrics)
     # Loss of the database does not mean an existing worker incident recovered.
     if metrics.get('database') is False:
-        active.update(previous & {'jobs_age_s', 'photo_worker_age_s', 'backlog', 'remote_cleanup'})
+        active.update(previous & {
+            'jobs_age_s', 'photo_worker_age_s', 'backlog', 'remote_cleanup', 'remote_unknown_uploads_today',
+        })
     if metrics.get('volume') is False:
         active.update(previous & {'disk'})
     return {'open': sorted(active - previous), 'closed': sorted(previous - active), 'active': sorted(active)}
