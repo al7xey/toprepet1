@@ -2,7 +2,11 @@ import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
 
 const sample = process.env.E2E_ASSISTANT_IMAGE;
-test.skip(!sample || !process.env.E2E_API_URL, 'Нужны локальный Django, фоновый процесс и синтетическая задача.');
+const local = /^http:\/\/127\.0\.0\.1:\d+$/;
+test.skip(!sample || !local.test(process.env.E2E_API_URL ?? ''), 'Нужны локальный Django, фоновый процесс и синтетическая задача.');
+test.beforeEach(async ({ baseURL }) => {
+  test.skip(!local.test(baseURL ?? ''), 'Фото-тест разрешён только на локальном стенде');
+});
 test('Фото в Ai-репете: решение, нечитаемое фото и сбой', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/assistant');
@@ -30,9 +34,20 @@ test('Фото в Ai-репете: решение, нечитаемое фото
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     return canvas.toDataURL().split(',')[1];
   }, color);
+  const answer = page.locator('.as-thread .as-item.in').last();
+  const linkName = 'Репетиторы по этому предмету';
   await send(sample!, /Вычтем 2 из обеих частей/);
+  const knownLink = page.locator('.as-thread').getByRole('link', { name: linkName });
+  await expect(knownLink).toHaveCount(1);
+  await expect(answer.getByRole('link', { name: linkName })).toBeVisible();
+
   await send(await blank('#fff'), /Переснимите/);
+  await expect(answer.getByRole('link', { name: linkName })).toHaveCount(0);
   await send(await blank('orange'), /не получается разобрать фото/);
+  await expect(answer.getByRole('link', { name: linkName })).toHaveCount(0);
+  await knownLink.click();
+  await expect(page).toHaveURL(/\/teachers\/\?subject=/);
+  expect([...new URL(page.url()).searchParams]).toEqual([['subject', 'Математика']]);
 });
 
 test('Предпросмотр фото, отмена, лимит подписи, обрезка и удаление истории', async ({ page }) => {

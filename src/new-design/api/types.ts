@@ -344,6 +344,8 @@ export interface AssistantMessage {
   tutors: AssistantMatch[];
   draft: CreateRequestInput | null;
   needsSubject?: boolean;
+  /** Optional, server-validated subject-only catalog link after a solved task. */
+  subjectCatalogUrl?: string | null;
 }
 export interface AssistantThread {
   id: Id;

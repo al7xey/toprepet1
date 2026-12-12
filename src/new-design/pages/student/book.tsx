@@ -68,6 +68,10 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
         if (requestId) responses.reload();
         else refreshTutor();
       }
+      if (error instanceof ApiError && error.code === 'slot_taken') {
+        setStart(null);
+        slots.reload();
+      }
       if (error instanceof ApiError && error.code === 'student_overlap') {
         setServerOverlap(slotKey);
         upcoming.reload();
@@ -125,7 +129,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
           <div>
             <details className="sm">
               <summary>Правила отмены и переноса</summary>
-              <p>Откройте запись в разделе «Занятия», чтобы отменить урок или предложить перенос. До согласия второй стороны время урока не меняется. Если репетитор не подтвердит запись вовремя, она отменится.</p>
+              <p>Откройте запись в разделе «Занятия», чтобы отменить урок или предложить перенос. До согласия второй стороны время урока не меняется.{requestId ? ' Если репетитор не подтвердит запись вовремя, она отменится.' : ' Свободное время из расписания подтверждается сразу после записи.'}</p>
             </details>
             <Checkbox checked={agree} onChange={setAgree}>Согласен(на) с правилами отмены и переноса</Checkbox>
             {showErrors && problems.agree && <span className="trk-error">Подтвердите согласие</span>}

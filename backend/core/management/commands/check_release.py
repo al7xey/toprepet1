@@ -16,7 +16,8 @@ from learning.models import StudyTopic
 from tutors.demo import demo_tutor_ids
 from tutors.models import Tutor
 
-PHOTO_LIMITS = (
+ASSISTANT_LIMITS = (
+    'ASSISTANT_ACCOUNT_HOURLY_LIMIT',
     'ASSISTANT_PHOTO_MAX_AGE_SECONDS',
     'ASSISTANT_PHOTO_HOURLY_LIMIT',
     'ASSISTANT_PHOTO_DAILY_BUDGET',
@@ -104,7 +105,7 @@ class Command(BaseCommand):
             problems.append('Явно включите ASSISTANT_PHOTO_PROVIDER=gigachat вместо заглушки или выключенного режима.')
         elif not llm.configured() or not settings.GIGACHAT_AUTH_KEY.strip() or not settings.GIGACHAT_VISION_MODEL.strip():
             problems.append('Задайте GIGACHAT_AUTH_KEY и GIGACHAT_VISION_MODEL.')
-        for name in PHOTO_LIMITS:
+        for name in ASSISTANT_LIMITS:
             if getattr(settings, name) <= 0:
                 problems.append(f'Задайте положительное значение {name}.')
         if settings.ASSISTANT_DAILY_PROVIDER_CALLS < photos.MIN_PROVIDER_CALLS_PER_PHOTO:

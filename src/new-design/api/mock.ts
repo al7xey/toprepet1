@@ -9,6 +9,7 @@ import { rejectionReason } from '../lib/document-rejection';
 import { REQUEST_DESCRIPTION_LIMIT, RESPONSE_MESSAGE_LIMIT, textLength } from '../lib/request-limits';
 import * as helper from '../lib/assistant-rules';
 import { studentLessonOverlap } from '../lib/lesson-overlap';
+import { bookingDayKey, bookingTimeLabel } from '../lib/format';
 import { ApiError, type Api } from './contract';
 import { STUDY_TOPIC_LIMIT, studyApi, studyTopicKey, studyTopicsForSubjects } from './study';
 import type {
@@ -21,7 +22,7 @@ export { studentPriceOf } from './pricing';
 
 /**
  * Моковый бэкенд в браузере. Повторяет правила продукта, чтобы экраны вели себя как с настоящим сервером:
- * подтверждение репетитором, прямая оплата и одно бесплатное знакомство на пару.
+ * мгновенная запись из расписания, отдельное подтверждение записи по отклику и прямая оплата.
  * Состояние хранится в localStorage, сбросить: localStorage.removeItem('toprepet-mock').
  */
 
@@ -118,6 +119,7 @@ interface State {
   weeks: Record<Id, WeekSchedule>;
   exceptions: Record<Id, ScheduleException[]>;
   lessonRequests?: Record<Id, Id>;
+  bookingRetries?: Record<Id, Record<string, { lessonId: Id; fingerprint: string }>>;
   documents: Record<Id, TutorDocument[]>;
   profiles: Record<Id, TutorProfileDraft>;
   payouts: Record<Id, PayoutSettings>;
@@ -599,10 +601,19 @@ export function createMockApi(): Api {
       const s = load(); const u = me();
       expireDemoLessons(s);
       if (u.role !== 'student') fail('Записываться могут только ученики');
+      const { idempotencyKey, ...payload } = input;
+      const fingerprint = JSON.stringify(Object.fromEntries(Object.entries(payload).sort(([a], [b]) => a.localeCompare(b))));
+      const retries = s.bookingRetries?.[u.id];
+      const replay = idempotencyKey && retries && Object.hasOwn(retries, idempotencyKey) ? retries[idempotencyKey] : undefined;
+      if (replay) {
+        if (replay.fingerprint !== fingerprint) fail('Этот ключ записи уже использован для другого запроса', 409, 'idempotency_conflict');
+        const original = s.lessons.find((item) => item.id === replay.lessonId);
+        if (original) return delay(viewOf(original));
+      }
       const t = s.tutors.find((x) => x.id === input.tutorId && visibleInDemo(x)); if (!t) fail('Анкета не найдена', 404);
       const tutor = t as Tutor;
       const slot = slotsFor(tutor, new Date(input.start).getTime(), 1, input.kind === 'intro' ? tutor.introMinutes : input.durationMin).find((x) => x.start === input.start);
-      if (!slot?.available) fail('Это время уже занято. Выберите другое.');
+      if (!slot?.available) fail('Это время уже занято. Выберите другое.', 409, 'slot_taken');
       if (input.kind === 'intro') {
         if (!tutor.introMinutes) fail('У этого репетитора нет бесплатного знакомства');
         if (s.lessons.some((l) => l.kind === 'intro' && l.tutorId === tutor.id && l.studentId === u.id && !['declined', 'expired', 'cancelled'].includes(l.status)))
@@ -620,20 +631,29 @@ export function createMockApi(): Api {
       if (input.expectedPrice !== undefined && !input.allowOverlap &&
         studentLessonOverlap(s.lessons.filter((l) => l.studentId === u.id), input.start, input.kind === 'intro' ? tutor.introMinutes : input.durationMin))
         fail('На это время уже есть запись. Подтвердите совпадающее время или выберите другое.', 409, 'student_overlap');
+      const instant = !request;
       const lesson: Lesson = {
         id: nextId('l'), kind: input.kind, tutorId: tutor.id, tutorName: tutor.name, tutorPhoto: tutor.photo, studentId: u.id, studentName: u.name, studentPhoto: u.photo ?? null,
-        subject: input.subject, topic: input.topic?.trim() ?? "", start: input.start, durationMin: input.kind === 'intro' ? tutor.introMinutes : input.durationMin, status: 'pending',
+        subject: input.subject, topic: input.topic?.trim() ?? "", start: input.start, durationMin: input.kind === 'intro' ? tutor.introMinutes : input.durationMin, status: instant ? 'confirmed' : 'pending',
         price, tutorPrice: input.kind === 'intro' ? 0 : Math.round((response ? Math.round(response.price / (1 + FEE)) : tutor.price) * input.durationMin / 60), payment: 'none',
-        confirmBy: iso(Math.min(startMs - 2 * HOUR, Date.now() + DAY)), meetingUrl: null, moveProposal: null, reviewId: null, disputeId: null, seriesId: null,
+        ...(!instant && { confirmBy: iso(Math.min(startMs - 2 * HOUR, Date.now() + DAY)) }), meetingUrl: null, moveProposal: null, reviewId: null, disputeId: null, seriesId: null,
       };
       s.lessons.push(lesson);
+      if (idempotencyKey) {
+        const all = (s.bookingRetries ??= {});
+        const previous = all[u.id];
+        all[u.id] = { ...previous, [idempotencyKey]: { lessonId: lesson.id, fingerprint } };
+      }
 
       if (request) (s.lessonRequests ??= {})[lesson.id] = request.id;
       let c = s.conversations.find((x) => x.tutorId === tutor.id && x.studentId === u.id);
       if (!c) { c = { id: nextId('c'), peerName: tutor.name, peerPhoto: tutor.photo, peerRole: 'tutor', lastMessage: '', updatedAt: iso(Date.now()), unread: 0, tutorId: tutor.id, studentId: u.id }; s.conversations.unshift(c); }
-      systemMessage(tutor.id, u.id, `Новая запись: ${lesson.kind === 'intro' ? 'бесплатное знакомство' : 'урок'}, ${u.name}`);
+      const label = lesson.kind === 'intro' ? 'бесплатное знакомство' : 'урок';
+      const when = bookingDayKey(lesson.start).split('-').reverse().join('.') + ' в ' + bookingTimeLabel(lesson.start) + ' МСК';
+      const text = instant ? `Запись подтверждена: ${label}, ${when}.` : `Новая запись: ${label}, ${u.name}`;
+      systemMessage(tutor.id, u.id, text);
       const tuid = tutorUserId(tutor.id);
-      if (tuid) notify(tuid, { kind: 'lesson', title: 'Новая запись', text: `Новая запись от ${u.name}. Подтвердите её.`, link: `/tutor/lessons/${lesson.id}` });
+      if (tuid) notify(tuid, { kind: 'lesson', title: instant ? 'Запись подтверждена' : 'Новая запись', text: instant ? text : `Новая запись от ${u.name}. Подтвердите её.`, link: `/tutor/lessons/${lesson.id}` });
       save();
       return delay(viewOf(lesson), 500);
     },

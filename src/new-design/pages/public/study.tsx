@@ -165,14 +165,14 @@ function Practice({ quiz }: { quiz: Question[] }) {
 }
 
 function Article({ data }: { data: StudyTopic }) {
-  // A subject unknown to the static filter must not silently open the whole catalog.
-  const key = subjects.some((s) => s !== 'Другой предмет' && s === data.subject)
-    ? 'subject'
-    : 'query';
-  const catalog =
-    '/teachers?' + new URLSearchParams({ [key]: data.subject }).toString();
-  const subjectSearch = new URLSearchParams({ subject: data.subject });
-  const tutorPath = (id: string) => '/teachers/' + id + '?' + subjectSearch.toString();
+  // Keep the article slug and its title out of the catalog filter. An unknown
+  // subject cannot be represented by this filter, so don't guess via free text.
+  const subjectSearch =
+    data.subject !== 'Другой предмет' && subjects.includes(data.subject)
+      ? '?' + new URLSearchParams({ subject: data.subject }).toString()
+      : '';
+  const tutorPath = (id: string) =>
+    '/teachers/' + encodeURIComponent(id) + subjectSearch;
   return (
     <>
       <PageHeader
@@ -192,23 +192,22 @@ function Article({ data }: { data: StudyTopic }) {
         <p className="p-study-text">{data.body}</p>
       </Card>
       <Practice quiz={data.quiz} />
-      <Section title="Нужна помощь с темой?" reveal={false}>
-        <div className="p-study-links">
-          {data.authorId && (
-            <Button to={tutorPath(data.authorId)}>
-              {data.author ? 'К автору разбора' : 'К тестовой анкете'}
-            </Button>
-          )}
-          {data.related.map((t) => (
-            <Button key={t.id} to={tutorPath(t.id)} variant="warm">
-              {t.name}
-            </Button>
-          ))}
-          <Button to={catalog} variant="line">
-            Репетиторы: {data.subject}
-          </Button>
-        </div>
-      </Section>
+      {(data.authorId || subjectSearch) && (
+        <Section title="Нужна помощь с темой?" reveal={false}>
+          <div className="p-study-links">
+            {data.authorId && (
+              <Button to={tutorPath(data.authorId)}>
+                {data.author ? 'К автору разбора' : 'К тестовой анкете'}
+              </Button>
+            )}
+            {subjectSearch && (
+              <Button to={'/teachers/' + subjectSearch} variant="line">
+                Репетиторы: {data.subject}
+              </Button>
+            )}
+          </div>
+        </Section>
+      )}
     </>
   );
 }
@@ -230,7 +229,12 @@ function TopicDetail({ subject, slug }: { subject: string; slug: string }) {
   return (
     <div className="p-study-topic">
       <QueryView query={query}>
-        {(data) => <><StudyTopicMetadata topic={data} /><Article key={topicPath(data)} data={data} /></>}
+        {(data) => (
+          <>
+            <StudyTopicMetadata topic={data} />
+            <Article key={topicPath(data)} data={data} />
+          </>
+        )}
       </QueryView>
     </div>
   );

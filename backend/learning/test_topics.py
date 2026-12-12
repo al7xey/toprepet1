@@ -3,6 +3,7 @@ from accounts.serializers import SIGNUP_TERMS_VERSION
 import json
 from datetime import timedelta
 from io import StringIO
+from urllib.parse import urlencode
 
 import pytest
 from django.core.management import call_command
@@ -51,7 +52,7 @@ def test_public_article_is_free_and_survives_expiry(api, publish, settings):
     assert api.get_ok(path)['authorId'] == m.tutor_id  # no expiry at launch
     settings.DEBUG = True
     settings.PLACEMENT_MODE = 'simulation'
-    other = published_tutor('Другой', ['Математика'], help_topics=['percent'])
+    other = published_tutor('Другой', ['Математика'])
     Tutor.objects.create(name='Скрытый', status='hidden', subjects=['Математика'], help_topics=['percent'])
     published_tutor('Другой предмет', ['История'], help_topics=['percent'])
     after = api.get_ok(path)
@@ -164,7 +165,7 @@ def test_demo_is_idempotent_and_never_accepted_as_coverage(settings, api):
         call_command('seed_study_demo')
 
 
-def test_tutor_selects_public_study_topics_and_appears_even_without_author(api, client_factory, publish):
+def test_topic_recommendations_use_subject_while_topic_specialties_remain_editable(api, client_factory, publish):
     m = publish()
     publish('fractions')
     public = client_factory()
@@ -186,22 +187,27 @@ def test_tutor_selects_public_study_topics_and_appears_even_without_author(api, 
     Tutor.objects.filter(pk=m.tutor_id).update(status='hidden')
     Tutor.objects.create(name='Скрытый эксперт', status='hidden', subjects=['Математика'], study_topic_keys=[key])
     published_tutor('Эксперт по истории', ['История'], study_topic_keys=[key])
-    published_tutor('Эксперт только по дробям', ['Математика'],
-                         study_topic_keys=['math/fractions'])
-    # Stable specialty still resolves when the title changes; its descriptive title was never in help_topics.
+    subject_peer = published_tutor('Эксперт только по дробям', ['Математика'],
+                                   study_topic_keys=['math/fractions'])
+    # Topic selection survives a title change, but recommendations are by subject only.
     TutorMaterial.objects.filter(pk=m.pk).update(title='Проценты на практике')
     result = public.get_ok(article_path)
     assert result['title'] == 'Проценты на практике'
     assert result['authorId'] is None and result['author'] == 'Тестовый автор'
-    assert result['related'] == [{'id': tutor_id, 'name': 'Тестовый репетитор'}]
+    assert {t['id'] for t in result['related']} == {tutor_id, subject_peer.pk}
+    catalog = public.get_ok('/tutors?' + urlencode({'subject': 'Математика'}))
+    assert {t['id'] for t in catalog['items']} == {tutor_id, subject_peer.pk}
+    manual_search = public.get_ok('/tutors?' + urlencode({'query': 'Проценты на практике'}))
+    assert tutor_id in {t['id'] for t in manual_search['items']}
+    assert subject_peer.pk not in {t['id'] for t in manual_search['items']}
 
     assert api.call('patch', profile_path, {'headline': 'Подготовка к экзаменам'}, 200).json()['studyTopicKeys'] == [key]
     assert api.call('patch', profile_path, {'subjects': ['Математика', 'История']}, 200).json()['studyTopicKeys'] == [key]
     assert api.call('patch', profile_path, {'subjects': ['История']}, 200).json()['studyTopicKeys'] == []
-    assert public.get_ok(article_path)['related'] == []
+    assert {t['id'] for t in public.get_ok(article_path)['related']} == {subject_peer.pk}
     api.call('patch', profile_path, {'subjects': ['Математика'], 'studyTopicKeys': [key]}, 200)
     assert api.call('patch', profile_path, {'studyTopicKeys': []}, 200).json()['studyTopicKeys'] == []
-    assert public.get_ok(article_path)['related'] == []
+    assert {t['id'] for t in public.get_ok(article_path)['related']} == {tutor_id, subject_peer.pk}
 
 
 def test_tutor_cannot_select_unlisted_or_wrong_subject_topics(api, client_factory, publish, settings):

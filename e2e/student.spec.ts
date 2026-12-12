@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login } from './helpers';
+import { login, logout } from './helpers';
 
 test.describe('ученик', () => {
   test('запись на урок с прямой оплатой преподавателю, затем отмена', async ({ page }) => {
@@ -16,15 +16,25 @@ test.describe('ученик', () => {
       await page.getByRole('button', { name: 'Записаться', exact: true }).click();
       await expect(page).toHaveURL(/\/done/, { timeout: 3000 });
     }).toPass({ timeout: 20_000 });
-    await expect(page.getByRole('heading', { level: 1, name: 'Запись отправлена' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Запись подтверждена' })).toBeVisible();
     const steps = page.locator('.trk-tracked-steps');
-    await expect(steps.locator('li.current > i')).toBeVisible();
-    const railColor = await steps.locator('li.current').evaluate((el) => getComputedStyle(el, '::before').backgroundColor);
-    for (const marker of await steps.locator('li:is(.current, .todo) > i').all()) {
-      expect(await marker.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(railColor);
-    }
+    await expect(steps.locator('li.current')).toHaveCount(0);
+    await expect(steps.locator('li.todo > i')).toBeVisible();
+    const record = (await page.getByRole('link', { name: 'Открыть запись' }).getAttribute('href'))!;
+    await page.getByRole('link', { name: 'Открыть чат' }).click();
+    await expect(page).toHaveURL(/\/me\/chats\/c-[^/]+$/);
+    const chatId = new URL(page.url()).pathname.split('/').at(-1);
+    const event = page.locator('.tg-sys').filter({ hasText: 'Запись подтверждена: урок' });
+    await expect(event).toHaveCount(1);
 
-    await page.getByRole('link', { name: 'Открыть запись' }).click();
+    await logout(page);
+    await login(page, 'tutor');
+    await page.goto(`/tutor/chats/${chatId}`);
+    await expect(event).toHaveCount(1);
+
+    await logout(page);
+    await login(page, 'student');
+    await page.goto(record);
     await page.getByRole('button', { name: 'Отменить урок' }).click();
     await page.getByRole('button', { name: 'Изменились планы' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Отменить урок' }).click();

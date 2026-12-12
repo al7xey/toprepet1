@@ -5,7 +5,7 @@ import { AppLayout } from '../../layout/layouts';
 import { minutes, rub, bookingWhenLabel } from '../../lib/format';
 import { Button, Card, PageHeader, QueryView, Rows, Section, LessonStatus, Steps } from '../../ui';
 
-/** «Запись отправлена»: что будет дальше. */
+/** Подтверждённая запись или ещё ожидающий отклик: что будет дальше. */
 export default function BookDonePage() {
   const { id = '' } = useParams();
   const [params] = useSearchParams();
@@ -16,7 +16,7 @@ export default function BookDonePage() {
       <QueryView query={lesson} empty={() => null}>
         {(l) => (
           <div className="trk-book-flow trk-book-result">
-            <div className="trk-book-done-heading"><PageHeader title="Запись отправлена" /><LessonStatus lesson={l} role="student" /></div>
+            <div className="trk-book-done-heading"><PageHeader title={l.status === 'confirmed' ? 'Запись подтверждена' : 'Запись отправлена'} /><LessonStatus lesson={l} role="student" /></div>
             <Card>
               <Rows rows={[
                 ['Когда (МСК)', bookingWhenLabel(l.start)],
@@ -28,15 +28,16 @@ export default function BookDonePage() {
             </Card>
             <Section title="Что дальше">
               <Steps size="s" items={[
-                { title: 'Запись отправлена', text: l.kind === 'intro' ? 'Знакомство бесплатное, оплата не нужна.' : 'Оплату занятия согласуйте с репетитором напрямую. TopRepet не списывает деньги за урок.', state: 'done' },
-                { title: l.status === 'pending' ? 'Репетитор подтверждает' : l.status === 'confirmed' || l.status === 'completed' ? 'Репетитор подтвердил' : 'Статус записи обновлён', text: l.status === 'pending' ? (l.confirmBy ? `Ответ ожидается до ${bookingWhenLabel(l.confirmBy)} МСК. Если репетитор не ответит, запись отменится.` : 'Мы сообщим, как только репетитор ответит.') : 'Подробности и актуальный статус доступны в карточке урока.', state: l.status === 'pending' ? 'current' : ['confirmed', 'completed'].includes(l.status) ? 'done' : 'bad' },
-                ...(['pending', 'confirmed'].includes(l.status) ? [{ title: 'Обсудите занятие', text: 'Формат занятия можно уточнить в чате. Видеозвонка на TopRepet нет.', state: 'todo' as const }] : []),
+                { title: l.status === 'confirmed' ? 'Время закреплено за вами' : 'Запись отправлена', text: l.kind === 'intro' ? 'Знакомство бесплатное, оплата не нужна.' : 'Оплату занятия согласуйте с репетитором напрямую. TopRepet не списывает деньги за урок.', state: 'done' },
+                ...(l.status === 'pending' ? [{ title: 'Репетитор подтверждает', text: l.confirmBy ? `Ответ ожидается до ${bookingWhenLabel(l.confirmBy)} МСК. Если репетитор не ответит, запись отменится.` : 'Мы сообщим, как только репетитор ответит.', state: 'current' as const }] : []),
+                ...(!['pending', 'confirmed'].includes(l.status) ? [{ title: 'Статус записи обновлён', text: 'Подробности и актуальный статус доступны в карточке урока.', state: l.status === 'completed' ? 'done' as const : 'bad' as const }] : []),
+                ...(['pending', 'confirmed'].includes(l.status) ? [{ title: 'Обсудите занятие', text: l.status === 'confirmed' ? 'Сообщение о записи уже в чате. Там можно уточнить формат занятия. Видеозвонка на TopRepet нет.' : 'Формат занятия можно уточнить в чате. Видеозвонка на TopRepet нет.', state: 'todo' as const }] : []),
               ]} />
             </Section>
             <div className="trk-book-result-actions">
               <Button to="/me/lessons" size="lg" block>Мои уроки</Button>
               <Button to={`/me/lessons/${l.id}`} variant="line" size="lg" block>Открыть запись</Button>
-              <Button to={`/me/chats/new?tutor=${id}`} variant="fill" size="lg" block icon="chat">Написать репетитору</Button>
+              <Button to={`/me/chats/new?tutor=${id}`} variant="fill" size="lg" block icon="chat">{l.status === 'confirmed' ? 'Открыть чат' : 'Написать репетитору'}</Button>
             </div>
           </div>
         )}

@@ -42,6 +42,9 @@ function Bubble({ message }: { message: AssistantMessage }) {
           <small>{timeLabel(message.at)}</small>
         </div>
       </div>
+      {!mine && message.subjectCatalogUrl && (
+        <Button to={message.subjectCatalogUrl} variant="line">Репетиторы по этому предмету</Button>
+      )}
       {message.tutors.length > 0 && (
         <ul className="as-matches" aria-label="Подобранные репетиторы">
           {message.tutors.map(({ tutor, reasons }) => (
