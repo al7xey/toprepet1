@@ -81,5 +81,7 @@ def run_all() -> dict:
     cleanup_document_files()
     from core.models import RateLimitBucket
     RateLimitBucket.objects.filter(expires_at__lt=now - timedelta(days=1)).delete()
+    from chats.entry import delete_expired_entry_visits
+    delete_expired_entry_visits(now=now)
     return {'expired_lessons': expire_unconfirmed(now), 'auto_completed': auto_complete(now), 'payouts': pay_out(now), 'expired_requests': expire_requests(now),
             'expired_photos': expired_photos}

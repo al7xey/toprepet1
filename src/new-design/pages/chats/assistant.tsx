@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { subjects } from '../../../entities/lesson';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { AssistantMessage, AssistantSource, AssistantThreadDetail } from '../../api/types';
 import { timeLabel } from '../../lib/format';
-import { BackLink, Button, FormError, IconButton, Modal, TutorCard } from '../../ui';
+import { BackLink, Button, FormError, IconButton, Modal, SelectField, TutorCard } from '../../ui';
 import { PhotoReview } from './assistant-photo';
 
 const SOURCE_LABEL: Record<AssistantSource, string> = {
@@ -12,6 +13,7 @@ const SOURCE_LABEL: Record<AssistantSource, string> = {
   rules: 'Ответ по правилам сайта',
   template: 'Шаблон без нейросети',
 };
+const SUBJECT_OPTIONS = [{ value: '', label: 'Выберите предмет' }, ...subjects.filter((s) => s !== 'Другой предмет')];
 
 /** Подпись под черновиком плана занятия: показываем, составил ли его ИИ или это шаблон. */
 export function SourceNote({ source }: { source: AssistantSource | null }) {
@@ -69,8 +71,9 @@ export function AssistantPanel({ base }: { base: string }) {
   const [fileError, setFileError] = useState('');
   const photoRequestKey = useRef<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyVersion, setHistoryVersion] = useState(0);
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const history = useQuery(historyOpen ? 'assistant-history' : null, () => api.listAssistantThreads());
+  const history = useQuery(historyOpen ? `assistant-history-${historyVersion}` : null, () => api.listAssistantThreads());
   const scroller = useRef<HTMLDivElement>(null);
   const open = useMutation(async (action?: 'new', id?: string) => {
     if (action === 'new') return api.createAssistantThread();
@@ -178,12 +181,15 @@ export function AssistantPanel({ base }: { base: string }) {
       <header className="tg-head as-head">
         <BackLink to={base} className="tg-back">Назад к списку</BackLink>
         <span className="tg-peer"><span className="tg-head-text"><b>Ai-репет</b><small className="as-online">Помощник по учёбе</small></span></span>
-        <IconButton icon="more" label="История разговоров с Ai-репетом" disabled={open.pending || send.pending || photo.pending} onClick={() => setHistoryOpen(true)} />
+        <IconButton icon="more" label="История разговоров с Ai-репетом" disabled={open.pending || send.pending || photo.pending} onClick={() => { setHistoryVersion((v) => v + 1); setHistoryOpen(true); }} />
       </header>
       {open.error && <FormError error={open.error} />}
       <div className="tg-thread as-thread" ref={scroller} aria-live="polite">
         {open.pending && messages.length === 0 && <p className="muted tg-note">Открываем разговор…</p>}
         {messages.map((m) => <Bubble key={m.id} message={m} />)}
+        {messages.at(-1)?.needsSubject && !send.pending && <div className="as-subject-pick">
+          <SelectField key={messages.at(-1)?.id} label="Предмет для подбора" options={SUBJECT_OPTIONS} defaultValue="" onChange={(e) => { if (e.target.value) setText(e.target.value); }} />
+        </div>}
         {send.pending && <output className="as-typing">Ai-репет печатает…</output>}
         {photoBusy && !pollError && <output className="as-typing">{photo.pending ? 'Загружаем фото…' : 'Разбираем задание…'}</output>}
         {pollError && (
@@ -220,8 +226,8 @@ export function AssistantPanel({ base }: { base: string }) {
           <FormError error={history.error ?? open.error} />
           {history.loading && <p>Загружаем историю…</p>}
           <ul className="as-history-list">{history.data?.map((t) => <li key={t.id}>
-            <Button variant="line" disabled={open.pending} onClick={() => void chooseThread(undefined, t.id)}>{t.title}</Button>
-            <IconButton icon="trash" label={`Удалить: ${t.title}`} disabled={open.pending} onClick={() => { remove.reset(); setDeleteId(t.id); }} />
+            <Button variant="line" aria-current={t.id === threadId ? 'true' : undefined} disabled={open.pending} onClick={() => void chooseThread(undefined, t.id)}>{t.title}{t.id === threadId ? ' (текущий)' : ''}</Button>
+            <IconButton icon="trash" label={t.id === threadId ? 'Удалить текущий разговор' : `Удалить: ${t.title}`} disabled={open.pending} onClick={() => { remove.reset(); setDeleteId(t.id); }} />
           </li>)}</ul>
         </>}
       </Modal>

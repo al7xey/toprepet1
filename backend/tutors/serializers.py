@@ -39,7 +39,8 @@ def exception_json(e) -> dict:
 
 
 def document_json(d, request=None) -> dict:
-    return {'id': d.id, 'title': d.title, 'status': d.status, 'downloadUrl': request.build_absolute_uri(f'/documents/{d.pk}/file') if request and d.file else None}
+    return {'id': d.id, 'title': d.title, 'status': d.status, 'downloadUrl': request.build_absolute_uri(f'/documents/{d.pk}/file') if request and d.file else None,
+            'rejectionReason': d.rejection_reason or None, 'rejectionComment': d.rejection_comment or None}
 
 
 class IntervalIn(serializers.Serializer):

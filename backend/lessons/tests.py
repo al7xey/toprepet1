@@ -306,3 +306,30 @@ def test_booking_overlap_warns_but_can_accept_for_two_children(olga, settings, o
         assert olga.call('post', '/bookings', payload, 409).json()['code'] == 'student_overlap'
         assert not Lesson.objects.filter(tutor_id='ekaterina-morozova', start=start).exists()
     assert olga.post_ok('/bookings', {**payload, **({'allowOverlap': True} if should_warn else {})}, 201)['status'] == 'pending'
+
+
+@pytest.mark.parametrize('by_tutor', [False, True])
+def test_student_move_overlap_requires_confirmation_and_keeps_original_until_answer(olga, anastasia, by_tutor):
+    from django.utils.dateparse import parse_datetime
+
+    lesson = Lesson.objects.get(id='l-1')
+    start = free_slot(olga, skip=6)
+    other = Lesson.objects.get(id='l-3')
+    other.status = 'confirmed'
+    other.start = parse_datetime(start) + timedelta(minutes=30)
+    other.save(update_fields=['status', 'start'])
+    propose_url = '/lessons/l-1/move'
+    answer_url = propose_url + '/answer'
+    if by_tutor:
+        anastasia.post_ok(propose_url, {'start': start})
+        failed = olga.call('post', answer_url, {'accept': True, 'allowOverlap': False}, 409)
+        assert failed.json()['code'] == 'student_overlap'
+        assert olga.get_ok('/lessons/l-1')['moveProposal']['start'] == start
+    else:
+        failed = olga.call('post', propose_url, {'start': start, 'allowOverlap': False}, 409)
+        assert failed.json()['code'] == 'student_overlap'
+        assert olga.get_ok('/lessons/l-1')['moveProposal'] is None
+        olga.post_ok(propose_url, {'start': start, 'allowOverlap': True})
+    assert Lesson.objects.get(id='l-1').start == lesson.start
+    approved = (olga if by_tutor else anastasia).post_ok(answer_url, {'accept': True, 'allowOverlap': by_tutor})
+    assert approved['start'] == start and approved['moveProposal'] is None

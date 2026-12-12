@@ -63,3 +63,11 @@ class ConversationReport(models.Model):
     class Meta:
         ordering = ['-created_at', '-id']
         indexes = [models.Index(fields=['resolved_at', '-created_at'], name='chat_report_open_idx')]
+
+
+class ContactEntryVisit(models.Model):
+    """First-party opt-in path count, deliberately unrelated to user/chat records."""
+    token_digest = models.CharField(max_length=64, primary_key=True)
+    source = models.CharField(max_length=7)
+    started_at = models.DateTimeField(db_index=True, auto_now_add=True)
+    converted_at = models.DateTimeField(null=True, blank=True)

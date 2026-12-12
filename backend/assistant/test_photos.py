@@ -1,6 +1,8 @@
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
+from threading import Event
+from time import perf_counter
 from unittest.mock import Mock
 from uuid import uuid4
 
@@ -300,6 +302,48 @@ def test_interactive_calls_are_capped_while_photo_path_is_independent(db, settin
     quota.unlock_interactive(busy)
     assert llm.complete([]) == 'Решение'
     assert adapter.call_args.args[1] == 8
+
+
+def test_slow_text_adapter_does_not_hold_catalog_or_chat_on_postgres(student, settings, monkeypatch):
+    if connection.vendor != 'postgresql':
+        pytest.skip('worker concurrency needs PostgreSQL')
+    settings.ASSISTANT_DAILY_PROVIDER_CALLS = 10
+    monkeypatch.setattr(llm, 'configured', lambda: True)
+    monkeypatch.setattr(llm, '_access_token', lambda *args: 'mock')
+    entered, finish = Event(), Event()
+
+    def wait_for_finish(*args):
+        entered.set()
+        assert finish.wait(10)
+        return {'choices': [{'message': {'content': 'Решение'}}]}
+
+    monkeypatch.setattr(llm, '_call', wait_for_finish)
+
+    def submit_text():
+        try:
+            return student.post_ok(student.thread + '/messages', {'text': 'Как решить уравнение?'})
+        finally:
+            connections.close_all()
+
+    second = Api()
+    second.login_as('irina.demo@mail.ru')
+    thread_id = second.post_ok('/assistant/threads', status=201)['thread']['id']
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        queued = pool.submit(submit_text)
+        try:
+            assert entered.wait(5)
+            # A second web request never waits for the busy model lease.
+            reply = second.post_ok(f'/assistant/threads/{thread_id}/messages', {'text': 'Объясни корни уравнения'})
+            assert reply['messages'][1]['source'] == 'rules'
+            measurements = []
+            for path in ('/tutors', '/me/conversations') * 5:
+                started = perf_counter()
+                second.get_ok(path)
+                measurements.append(perf_counter() - started)
+            assert not queued.done() and max(measurements) < 2
+        finally:
+            finish.set()
+        assert queued.result(timeout=5)['messages'][1]['text'] == 'Решение'
 
 
 def test_stalled_remote_cleanup_disables_new_upload_and_releases_without_ids(provider, caplog):

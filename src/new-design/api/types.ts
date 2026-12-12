@@ -274,6 +274,8 @@ export interface Review {
   status: 'pending' | 'published' | 'rejected';
   createdAt: IsoDate;
   reply: string | null;
+  rejectionNote?: string | null;
+  revision?: number;
 }
 
 export type DisputeStatus = 'open' | 'tutor_replied' | 'resolved_refund' | 'resolved_paid';
@@ -318,7 +320,8 @@ export interface TutorProfileDraft {
   moderationPending?: boolean;
 }
 
-export interface TutorDocument { downloadUrl?: string | null; id: Id; title: string; status: 'uploaded' | 'checking' | 'approved' | 'rejected' }
+export type DocumentRejectionReason = 'unreadable' | 'incomplete' | 'wrong_type' | 'other';
+export interface TutorDocument { downloadUrl?: string | null; id: Id; title: string; status: 'uploaded' | 'checking' | 'approved' | 'rejected'; rejectionReason?: DocumentRejectionReason | null; rejectionComment?: string | null }
 
 export interface StudentSummary { id: Id; name: string; note: string; lessonsCount: number; nextLesson: IsoDate | null }
 export interface TutorSummary { tutorId: Id; name: string; photo: string; subject: string; lessonsCount: number; lastLesson: IsoDate | null }
@@ -340,6 +343,7 @@ export interface AssistantMessage {
   source: AssistantSource | null;
   tutors: AssistantMatch[];
   draft: CreateRequestInput | null;
+  needsSubject?: boolean;
 }
 export interface AssistantThread {
   id: Id;
@@ -401,7 +405,7 @@ export interface SharedStudentHistory {
   records: { id: Id; subject: string; lessonStart: IsoDate; tutorName: string; covered: string; difficulties: string; nextTask: string; taskStatus: TaskStatus }[];
 }
 export interface ReadyTutor { tutor: Tutor; until: IsoDate }
-export interface TutorMaterial { id: Id; title: string; subject: string; body: string; createdAt: IsoDate }
+export interface TutorMaterial { id: Id; title: string; subject: string; body: string; createdAt: IsoDate; publishedTopicUrl?: string | null }
 
 export interface AdminMetrics {
   users: { students: number; tutors: number };

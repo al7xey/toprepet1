@@ -88,7 +88,8 @@ def thread_deleted(sender, instance, **kwargs):
 
 def available():
     provider = settings.ASSISTANT_PHOTO_PROVIDER
-    enabled = (provider == 'stub' and settings.DEBUG) or (provider == 'gigachat' and llm.enabled() and not has_cleanup_hold())
+    enabled = ((provider == 'stub' and settings.DEBUG)
+               or (provider == 'gigachat' and llm.enabled() and settings.GIGACHAT_VISION_MODEL.strip() and not has_cleanup_hold()))
     return enabled and min(settings.ASSISTANT_PHOTO_MAX_AGE_SECONDS, settings.ASSISTANT_PHOTO_DAILY_BUDGET,
                            settings.ASSISTANT_PHOTO_HOURLY_LIMIT) > 0
 

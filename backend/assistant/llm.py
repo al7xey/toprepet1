@@ -31,7 +31,7 @@ class LlmUnavailable(Exception):
 
 
 def configured() -> bool:
-    return bool(settings.GIGACHAT_AUTH_KEY)
+    return bool(settings.GIGACHAT_AUTH_KEY.strip())
 
 
 def enabled() -> bool:

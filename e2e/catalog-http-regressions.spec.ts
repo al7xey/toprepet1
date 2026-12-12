@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import type { Tutor } from '../src/new-design/api/types';
+import type { Lesson, Tutor, User } from '../src/new-design/api/types';
 
 const apiOrigin = process.env.E2E_API_URL;
 const tutors: Tutor[] = Array.from({ length: 16 }, (_, index) => ({
@@ -23,7 +23,34 @@ const tutors: Tutor[] = Array.from({ length: 16 }, (_, index) => ({
   timezone: 'Europe/Moscow',
 }));
 
-async function fakeBackend(page: Page) {
+const secondSlot = '2027-01-19T21:00:00Z';
+const student: User = {
+  id: 's-clock-1',
+  role: 'student',
+  name: 'Проверочный ученик',
+  email: 'clock@example.invalid',
+  emailVerified: true,
+  timezone: 'Asia/Vladivostok',
+  onboarded: true,
+};
+const lesson: Lesson = {
+  id: 'l-clock-1',
+  kind: 'regular',
+  tutorId: tutors[0].id,
+  tutorName: tutors[0].name,
+  tutorPhoto: '',
+  studentId: student.id,
+  studentName: student.name,
+  subject: 'Физика',
+  start: secondSlot,
+  durationMin: 60,
+  status: 'pending',
+  price: 1400,
+  tutorPrice: 1400,
+  payment: 'none',
+};
+
+async function fakeBackend(page: Page, booking = false) {
   const calls: string[] = [];
   let secondPageAttempts = 0;
   await page.route(
@@ -34,10 +61,25 @@ async function fakeBackend(page: Page) {
         'access-control-allow-origin':
           route.request().headers().origin ?? 'https://toprepet.ru',
         'access-control-allow-credentials': 'true',
+        'access-control-allow-methods': 'GET, POST, OPTIONS',
+        'access-control-allow-headers': 'Content-Type, Idempotency-Key',
       };
       const respond = (json: unknown, status = 200) =>
         route.fulfill({ json, status, headers });
+      if (route.request().method() === 'OPTIONS')
+        return route.fulfill({ status: 204, headers });
       calls.push(url.pathname + url.search);
+      if (booking) {
+        if (url.pathname === '/auth/me') return respond(student);
+        if (url.pathname === '/bookings') return respond(lesson, 201);
+        if (url.pathname === '/lessons/' + lesson.id) return respond(lesson);
+        if (
+          ['/me/lessons', '/me/notifications', '/conversations'].includes(
+            url.pathname,
+          )
+        )
+          return respond([]);
+      }
       if (url.pathname === '/tutors') {
         if (url.searchParams.get('cursor') === '8') {
           if (++secondPageAttempts === 1)
@@ -61,7 +103,7 @@ async function fakeBackend(page: Page) {
       if (url.pathname === '/tutors/t-http-1/slots')
         return respond([
           { start: '2027-01-19T20:59:00Z', available: true },
-          { start: '2027-01-19T21:00:00Z', available: true },
+          { start: secondSlot, available: true },
         ]);
       if (/^\/tutors\/.+\/(slots|reviews|materials)$/u.test(url.pathname))
         return respond([]);
@@ -146,6 +188,64 @@ test.describe('catalog regressions against the HTTP contract', () => {
         'noindex,follow',
       );
       await context.close();
+    }
+  });
+
+  test('TR-007: the Moscow day and time survive booking and confirmation', async ({
+    browser,
+    baseURL,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'desktop',
+      'Explicit browser time zones cover this scenario',
+    );
+    for (const timezoneId of ['Europe/Moscow', 'Asia/Vladivostok']) {
+      const context = await browser.newContext({ baseURL, timezoneId });
+      const page = await context.newPage();
+      try {
+        await page.clock.setFixedTime(new Date('2027-01-18T00:00:00Z'));
+        await fakeBackend(page, true);
+        await page.goto('/teachers/t-http-1');
+        const calendar = page.locator('.trh-pf-calendar');
+        await calendar.getByRole('tab', { name: /20/ }).click();
+        await calendar.getByRole('button', { name: '00:00' }).click();
+        await page
+          .getByRole('link', { name: 'Записаться на урок', exact: true })
+          .click();
+        await expect(
+          page.getByRole('heading', { name: 'Запись на урок' }),
+        ).toBeVisible();
+        const expected = 'Ср 20 янв, 00:00';
+        const summary = page
+          .locator('.trk-summary .rowline')
+          .filter({ hasText: 'Когда (МСК)' });
+        await expect(summary).toContainText(expected);
+        await page.locator('label.trk-check > i').click();
+        const submitted = page.waitForRequest(
+          (req) =>
+            req.method() === 'POST' &&
+            new URL(req.url()).pathname === '/bookings',
+        );
+        await page
+          .getByRole('button', { name: 'Записаться', exact: true })
+          .click();
+        const input = (await submitted).postDataJSON();
+        expect(input.start).toBe(secondSlot);
+        await expect(
+          page.getByRole('heading', { name: 'Запись отправлена', level: 1 }),
+        ).toBeVisible();
+        await expect(
+          page
+            .locator('.trk-book-result .rowline')
+            .filter({ hasText: 'Когда (МСК)' }),
+        ).toContainText(expected);
+        await page.getByRole('link', { name: 'Открыть запись' }).click();
+        await expect(
+          page.getByText(expected + ' МСК', { exact: false }).first(),
+        ).toBeVisible();
+      } finally {
+        await context.close();
+      }
     }
   });
 

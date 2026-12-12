@@ -44,7 +44,7 @@ def message_json(m: AssistantMessage, cache: dict | None = None) -> dict:
     return {'id': m.id, 'role': m.role, 'text': m.text, 'at': iso(m.created_at), 'source': payload.get('source'),
             'tutors': [{'tutor': tutor_json(tutors[x['tutorId']]), 'reasons': x['reasons']} for x in matches
                        if x['tutorId'] in tutors and (budget is None or tutors[x['tutorId']].student_price <= budget)],
-            'draft': payload.get('draft')}
+            'draft': payload.get('draft'), 'needsSubject': payload.get('needsSubject', False)}
 
 
 def thread_json(t: AssistantThread, last: AssistantMessage | None = None) -> dict:
@@ -145,7 +145,7 @@ class MessagesView(APIView):
         tutors = _tutors_by_id([m['tutorId'] for m in matches])
         names = {k: v.name for k, v in tutors.items()}
         reply = rules.rule_reply(state, matches, names, question)
-        payload = {'source': 'rules'}
+        payload = {'source': 'rules', 'needsSubject': question == 'subject'}
         if not question:
             state['searching'] = False
             payload['matches'] = matches

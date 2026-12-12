@@ -7,6 +7,7 @@ from django.db.models import Count, F, Q
 from django.utils import timezone
 from core.utils import iso, parse_iso
 
+from chats.entry import entry_report
 from chats.models import Conversation
 from payments.models import PlacementOrder
 
@@ -59,10 +60,12 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument('--from', dest='period_start', metavar='ISO')
         parser.add_argument('--to', dest='period_end', metavar='ISO')
+        parser.add_argument('--entries', action='store_true', help='Добавить 30-дневные данные входов с согласием на аналитику.')
 
-    def handle(self, *args, period_start=None, period_end=None, **options):
+    def handle(self, *args, period_start=None, period_end=None, entries=False, **options):
         now = timezone.now()
         report = totals()
+        start, end = now - timedelta(days=30), now
         if period_start or period_end:
             if not period_start or not period_end:
                 raise CommandError('Для отчёта по периоду укажите --from и --to в ISO 8601 с часовым поясом.')
@@ -73,4 +76,6 @@ class Command(BaseCommand):
             if not start < end <= now:
                 raise CommandError('Начало должно предшествовать концу, а конец не может быть в будущем.')
             report['period'] = period_contacts(start, end, as_of=now)
+        if entries:
+            report['acquisition'] = entry_report(start, end, as_of=now)
         return json.dumps(report, indent=2)

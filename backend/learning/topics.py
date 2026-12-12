@@ -11,7 +11,7 @@ from .models import StudyTopic
 
 
 def published_topics():
-    topics = StudyTopic.objects.filter(published=True).select_related('material')
+    topics = StudyTopic.objects.filter(published=True, withdrawn_at__isnull=True).select_related('material')
     return topics if settings.DEBUG else topics.filter(demo=False)
 
 

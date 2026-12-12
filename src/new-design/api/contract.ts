@@ -1,5 +1,5 @@
 import type {
-  AdminCancellation, AdminMetrics, AdminProfile, ChatReport, ChatReportOutcome, AssistantSource, AssistantStatus, AssistantPhoto, AssistantThread, AssistantThreadDetail, AssistantMessage, Card, HistoryShare, LearningHistory, LearningSummary, LessonRecord, LessonRecordInput, ReadyTutor, SharedStudentHistory, TutorMaterial, Conversation, CreateBookingInput, CreateRequestInput, Dispute, Finance, Id, IsoDate, Lesson,
+  AdminCancellation, AdminMetrics, AdminProfile, ChatReport, ChatReportOutcome, AssistantSource, AssistantStatus, AssistantPhoto, AssistantThread, AssistantThreadDetail, AssistantMessage, Card, HistoryShare, LearningHistory, LearningSummary, LessonRecord, LessonRecordInput, ReadyTutor, SharedStudentHistory, TutorMaterial, Conversation, CreateBookingInput, CreateRequestInput, Dispute, DocumentRejectionReason, Finance, Id, IsoDate, Lesson,
   Message, Notification, Page, PaymentRecord, PayoutSettings, ProblemInput, RequestResponse, Review, Role, ScheduleException,
   Slot, StudentSummary, StudyRequest, Tutor, TutorDocument, TutorFilter, TutorProfileDraft, TutorSummary, User, WeekSchedule,
 } from './types';
@@ -10,6 +10,7 @@ import type {
  */
 export interface Api {
   mode: 'mock' | 'http';
+  recordHomepageVisit(source: 'learn' | 'search'): Promise<void>;
 
   // Авторизация
   me(): Promise<User | null>; // GET /auth/me
@@ -39,8 +40,8 @@ export interface Api {
   listLessons(scope: 'upcoming' | 'past'): Promise<Lesson[]>; // GET /me/lessons?scope=
   getLesson(id: Id): Promise<Lesson>; // GET /lessons/:id
   cancelLesson(id: Id, reason: string): Promise<Lesson>; // POST /lessons/:id/cancel
-  proposeMove(id: Id, start: IsoDate): Promise<Lesson>; // POST /lessons/:id/move
-  answerMove(id: Id, accept: boolean): Promise<Lesson>; // POST /lessons/:id/move/answer
+  proposeMove(id: Id, start: IsoDate, allowOverlap?: boolean): Promise<Lesson>; // POST /lessons/:id/move
+  answerMove(id: Id, accept: boolean, allowOverlap?: boolean): Promise<Lesson>; // POST /lessons/:id/move/answer
   confirmLesson(id: Id): Promise<Lesson>; // POST /lessons/:id/confirm (репетитор)
   declineLesson(id: Id, reason: string): Promise<Lesson>; // POST /lessons/:id/decline (репетитор)
   markLessonResult(id: Id, result: 'happened' | 'no_show_student' | 'no_show_tutor'): Promise<Lesson>; // POST /lessons/:id/result
@@ -50,6 +51,7 @@ export interface Api {
 
   // Отзывы
   createReview(lessonId: Id, rating: number, text: string): Promise<Review>; // POST /lessons/:id/review
+  resubmitReview(lessonId: Id, rating: number, text: string): Promise<Review>; // PATCH /lessons/:id/review
   getReview(id: Id): Promise<Review>; // GET /reviews/:id
   listMyReviews(): Promise<Review[]>; // GET /me/reviews (репетитор: отзывы о нём)
   replyReview(id: Id, text: string): Promise<Review>; // POST /reviews/:id/reply
@@ -102,7 +104,8 @@ export interface Api {
   saveException(item: ScheduleException): Promise<ScheduleException[]>; // PUT /tutor/schedule/exceptions/:date
   deleteException(date: string): Promise<ScheduleException[]>; // DELETE /tutor/schedule/exceptions/:date
   uploadPhoto(file: File): Promise<{ url: string }>; // POST /tutor/photo
-  removeDocument(id: Id): Promise<void>; // DELETE /tutor/documents/:id
+  removeDocument(id: Id): Promise<void>;
+  replaceDocument(id: Id, file: File): Promise<TutorDocument>; // POST /tutor/documents/:id/replace
   listDocuments(): Promise<TutorDocument[]>; // GET /tutor/documents
   uploadDocument(title: string, file: File): Promise<TutorDocument>; // POST /tutor/documents
   listMyStudents(): Promise<StudentSummary[]>; // GET /tutor/students
@@ -140,7 +143,7 @@ export interface Api {
   listReadyTutors(): Promise<ReadyTutor[]>; // GET /ready-tutors
   listMyMaterials(): Promise<TutorMaterial[]>; // GET /tutor/materials
   addMaterial(input: { title: string; subject: string; body: string }): Promise<TutorMaterial>; // POST /tutor/materials
-  removeMaterial(id: Id): Promise<void>; // DELETE /tutor/materials/:id
+  removeMaterial(id: Id, withdraw?: boolean): Promise<void>; // DELETE /tutor/materials/:id[?withdraw=1]
   listTutorMaterials(tutorId: Id): Promise<TutorMaterial[]>; // GET /tutors/:id/materials
 
   // Администратор
@@ -152,8 +155,8 @@ export interface Api {
   adminDisputes(): Promise<(Dispute & { lesson: Lesson })[]>; // GET /admin/disputes
   adminResolveDispute(id: Id, outcome: 'refund' | 'pay'): Promise<Dispute>; // POST /admin/disputes/:id/resolve
   adminReviewQueue(): Promise<Review[]>; // GET /admin/reviews
-  adminModerateReview(id: Id, approve: boolean): Promise<Review>; // POST /admin/reviews/:id
-  adminModerateDocument(id: Id, approve: boolean): Promise<TutorDocument>;
+  adminModerateReview(id: Id, approve: boolean, note?: string, expectedRevision?: number): Promise<Review>; // POST /admin/reviews/:id
+  adminModerateDocument(id: Id, approve: boolean, reason?: DocumentRejectionReason, comment?: string): Promise<TutorDocument>;
   adminProfileQueue(): Promise<AdminProfile[]>; // GET /admin/profiles
   adminModerateProfile(tutorId: Id, approve: boolean, note?: string, expectedSubmittedAt?: IsoDate): Promise<TutorProfileDraft>; // POST /admin/profiles/:tutorId
 }

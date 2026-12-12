@@ -54,7 +54,10 @@ class ReviewQueue(APIView):
 class ModerateReview(APIView):
     def post(self, request, review_id):
         require_role(request, 'admin')
-        return Response(review_json(review_services.moderate(review_id, boolean_input(request.data, 'approve'), actor=request.user)))
+        return Response(review_json(review_services.moderate(
+            review_id, boolean_input(request.data, 'approve'), actor=request.user,
+            note=request.data.get('note', ''), expected_revision=request.data.get('expectedRevision'),
+        )))
 
 
 class ProfileQueue(APIView):
@@ -97,7 +100,8 @@ class ModerateDocument(APIView):
     def post(self, request, document_id):
         from tutors.documents import moderate_document
         admin = require_role(request, 'admin')
-        doc = moderate_document(admin, document_id, boolean_input(request.data, 'approve'))
+        doc = moderate_document(admin, document_id, boolean_input(request.data, 'approve'),
+                                request.data.get('reason', ''), request.data.get('comment', ''))
         return Response(document_json(doc, request))
 
 
@@ -106,7 +110,7 @@ class DocumentQueue(APIView):
         cursor = request.query_params.get('cursor', '')
         if len(cursor) > 40:
             raise ApiError('Неверный курсор')
-        query = TutorDocument.objects.filter(status='checking').select_related('tutor').only('id', 'title', 'status', 'file', 'tutor__name')
+        query = TutorDocument.objects.filter(status='checking').select_related('tutor').only('id', 'title', 'status', 'file', 'rejection_reason', 'rejection_comment', 'tutor__name')
         if cursor:
             query = query.filter(pk__gt=cursor)
         docs = list(query.order_by('pk')[:101])

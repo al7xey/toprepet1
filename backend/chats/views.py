@@ -16,6 +16,7 @@ from services.contacts import CONTACTS_MESSAGE, has_contacts
 from services.images import normalize_photo
 from tutors.placement import reachable_tutors, visible_tutors
 
+from .entry import record_conversion
 from .models import Conversation, ConversationReport, Message
 from .service import has_started, open_student_conversation
 
@@ -152,6 +153,7 @@ class MessagesView(APIView):
             source = request.data.get('entrySource')
             milestones = {'entry_source': source if source in ('learn', 'search') else 'unknown',
                           'first_sent_at': m.at}
+            record_conversion(request.data.get('entryVisit'), source, m.at)
         elif mine_side and c.first_sent_at and not c.first_reply_at:
             milestones = {'first_reply_at': m.at}
         counter = 'unread_student' if mine_side else 'unread_tutor'

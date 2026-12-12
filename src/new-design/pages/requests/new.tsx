@@ -48,7 +48,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   const [picked, setPicked] = useState<string[]>(draft?.picked ?? []);
   // На странице шаг хранится в адресе: «Назад» браузера возвращает к первому шагу. Второй шаг открывается,
   // только если предметы уже выбраны, иначе после обновления страницы заявка ушла бы пустой. В окне — обычное состояние.
-  const [urlStep, setUrlStep] = useStep(2, draft && !prefill ? 2 : 1);
+  const [urlStep, setUrlStep] = useStep(2, picked.length ? 2 : 1);
   const [modalStep, setModalStep] = useState(1);
   const step = embedded ? modalStep : urlStep;
   const setStep = embedded ? setModalStep : setUrlStep;

@@ -79,6 +79,8 @@ class TutorDocument(models.Model):
     title = models.CharField(max_length=200)
     file = models.FileField(upload_to='documents/', storage=PrivateDocumentStorage(), null=True, blank=True, db_index=True)
     status = models.CharField(max_length=10, default='checking')
+    rejection_reason = models.CharField(max_length=24, blank=True)
+    rejection_comment = models.CharField(max_length=500, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

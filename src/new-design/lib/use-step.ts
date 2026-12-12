@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 
 /**
  * Шаг мастера хранится в адресе (?step=2): кнопка «Назад» браузера возвращает на предыдущий шаг,
@@ -7,6 +7,7 @@ import { useSearchParams } from 'react-router-dom';
  */
 export function useStep(total: number, max = total): [number, (next: number, replace?: boolean) => void] {
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
   const raw = Number(params.get('step'));
   const step = Number.isInteger(raw) && raw >= 1 ? Math.min(raw, max) : 1;
   const setStep = useCallback((next: number, replace = false) => {
@@ -14,7 +15,7 @@ export function useStep(total: number, max = total): [number, (next: number, rep
       const copy = new URLSearchParams(current);
       if (next <= 1) copy.delete('step'); else copy.set('step', String(Math.min(next, total)));
       return copy;
-    }, { replace });
-  }, [setParams, total]);
+    }, { replace, state });
+  }, [setParams, state, total]);
   return [step, setStep];
 }

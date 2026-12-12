@@ -55,6 +55,9 @@ test('Предпросмотр фото, отмена, лимит подписи
   });
   await page.goto('/me/chats/assistant');
   await expect(page.getByRole('button', { name: 'Прикрепить фото задания' })).toBeEnabled();
+  await page.getByRole('button', { name: 'История разговоров с Ai-репетом' }).click();
+  await page.getByRole('button', { name: 'Новый разговор', exact: true }).click();
+  await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
   let submissions = 0;
   page.on('request', (request) => { if (request.method() === 'POST' && request.url().endsWith('/photo')) submissions++; });
   const pick = () => page.locator('.as-compose input[type=file]').setInputFiles({
@@ -81,7 +84,7 @@ test('Предпросмотр фото, отмена, лимит подписи
   await expect(page.locator('.as-thread .tg-text').last()).toHaveText(/не получается разобрать фото/);
   await expectNoHorizontalScroll(page);
   await page.getByRole('button', { name: 'История разговоров с Ai-репетом' }).click();
-  await page.getByRole('button', { name: 'Удалить: Фото задания' }).first().click();
+  await page.getByRole('button', { name: 'Удалить текущий разговор', exact: true }).click();
   await page.getByRole('button', { name: 'Удалить разговор', exact: true }).click();
   await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
   await page.reload();

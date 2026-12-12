@@ -119,3 +119,37 @@ def test_period_uses_half_open_cohort_and_comparable_24h_reply_window(pair):
     output = StringIO()
     call_command('contact_metrics', '--from', start.isoformat(), '--to', end.isoformat(), stdout=output)
     assert json.loads(output.getvalue())['period']['contacts']['learn'] == result['contacts']['learn']
+
+
+def test_entry_conversion_dedupes_repeated_starts_and_has_no_chat_identifiers(pair):
+    from uuid import uuid4
+
+    from django.utils import timezone
+    from chats.entry import WINDOW, RETENTION, delete_expired_entry_visits, digest, entry_report
+    from chats.models import ContactEntryVisit
+
+    student, _, url = pair
+    public = Api()
+    learn, search = str(uuid4()), str(uuid4())
+    for _ in range(2):
+        public.post_ok('/contact-entry', {'source': 'learn', 'visitToken': learn}, 204)
+    public.post_ok('/contact-entry', {'source': 'search', 'visitToken': search}, 204)
+    public.call('post', '/contact-entry', {'source': 'learn', 'visitToken': 'raw identifier'}, 400)
+    assert ContactEntryVisit.objects.count() == 2
+
+    student.call('post', url, {'text': '   ', 'entrySource': 'learn', 'entryVisit': learn}, 400)
+    assert ContactEntryVisit.objects.filter(converted_at__isnull=False).count() == 0
+    student.post_ok(url, {'text': 'Хочу подготовиться к экзамену.', 'entrySource': 'learn', 'entryVisit': learn}, 201)
+    student.post_ok(url, {'text': 'Подскажите, когда удобно?', 'entrySource': 'search', 'entryVisit': search}, 201)
+    assert list(ContactEntryVisit.objects.filter(converted_at__isnull=False).values_list('token_digest', flat=True)) == [digest(learn)]
+    now = timezone.now()
+    early = entry_report(now - WINDOW, now, as_of=now)
+    assert early['entries']['learn'] == {'starts': 1, 'eligible_starts': 0, 'converted_starts': 0, 'conversion_rate': None}
+    report = entry_report(now - WINDOW, now, as_of=now + WINDOW)
+    assert report['entries']['learn'] == {'starts': 1, 'eligible_starts': 1, 'converted_starts': 1, 'conversion_rate': 1}
+    assert report['entries']['search'] == {'starts': 1, 'eligible_starts': 1, 'converted_starts': 0, 'conversion_rate': 0}
+    out = StringIO()
+    call_command('contact_metrics', '--entries', stdout=out)
+    assert json.loads(out.getvalue())['acquisition']['unit'] == 'consented_tab_source_30min'
+    assert all(value not in out.getvalue() for value in (learn, search, digest(learn), url, 'Хочу'))
+    assert delete_expired_entry_visits(now=now + RETENTION) == 2

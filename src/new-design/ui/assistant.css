@@ -43,6 +43,7 @@
 .tr .as-history-list{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
 .tr .as-history-list li{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center}
 .tr .as-history-list li .btn{min-width:0;white-space:normal;overflow-wrap:anywhere;justify-content:flex-start}
+.tr .as-subject-pick{width:min(100%,340px);padding:4px 6px}
 
 /* Итог занятия и план */
 .tr .lr-section{margin-top:20px}

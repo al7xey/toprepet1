@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { rejectionReason } from '../../lib/document-rejection';
 import type { TutorDocument } from '../../api/types';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -42,6 +44,11 @@ export default function DocumentsPage() {
     }
   };
   const docs = useQuery('documents', () => api.listDocuments());
+  const { hash } = useLocation();
+  const replace = useMutation((id: string, file: File) => api.replaceDocument(id, file));
+  useEffect(() => {
+    if (docs.data && /^#replace-[a-zA-Z0-9_-]+$/.test(hash)) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'center' });
+  }, [docs.data, hash]);
   const upload = useMutation((file: File) =>
     api.uploadDocument(
       title.trim() || file.name.replace(/\.[^.]+$/, '') || 'Документ',
@@ -102,7 +109,7 @@ export default function DocumentsPage() {
             {items.map((doc) => (
               <Card key={doc.id}>
                 {/* название и статус слева, действия справа: так кнопки не теряются под текстом */}
-                <div className="trk-doc-row">
+                <div className="trk-doc-row" id={`replace-${doc.id}`}>
                   <div className="trk-doc-info">
                     <b>{doc.title}</b>
                     <Status tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'bad' : 'wait'}>{labels[doc.status]}</Status>
@@ -112,11 +119,21 @@ export default function DocumentsPage() {
                     <IconButton icon="trash" label="Удалить документ" onClick={() => { remove.reset(); setRemoving(doc); }} />
                   </div>
                 </div>
+                {doc.status === 'rejected' && <div className="g8">
+                  <p className="cap">{doc.rejectionReason ? rejectionReason[doc.rejectionReason].instruction : 'Загрузите исправленный документ.'}</p>
+                  {doc.rejectionComment && <p className="cap">Комментарий: {doc.rejectionComment}</p>}
+                  <FilePick accept=".pdf,.jpg,.jpeg,.png,.webp" loading={replace.pending}
+                    onPick={async (file) => {
+                      const next = await replace.run(doc.id, file);
+                      if (next) { docs.setData((items) => (items ?? []).map((item) => item.id === next.id ? next : item)); toast('Замена отправлена на проверку'); }
+                    }}>Заменить документ</FilePick>
+                </div>}
               </Card>
             ))}
           </div>
         )}
       </QueryView>
+      <FormError error={replace.error} />
       <ConfirmDialog
         open={!!removing}
         onClose={() => setRemoving(null)}

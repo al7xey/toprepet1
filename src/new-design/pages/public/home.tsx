@@ -17,6 +17,10 @@ export default function HomePage() {
   const { user } = useSession();
   useEffect(() => rememberEntry(), []);
   const canRequest = !user || user.role === 'student';
+  const enter = (source: 'learn' | 'search') => {
+    rememberEntry(source);
+    if (canRequest) void api.recordHomepageVisit(source);
+  };
   const first = staticTutors().slice(0, 6);
   const tutors = useQuery('home-tutors', () => api.listTutors({ limit: 6 }).then((p) => p.items), first.length ? first : undefined);
 
@@ -30,8 +34,8 @@ export default function HomePage() {
           </h1>
           <p className="trh-hero-lead">Разберите тему на примерах и проверьте себя в коротком тесте. Или выберите репетитора и напишите ему напрямую.</p>
           <div className="trh-hero-btns p-home-paths">
-            <Button to="/learn" size="lg" onClick={() => rememberEntry('learn')}>Разобраться с заданием</Button>
-            <Button to="/teachers" size="lg" onClick={() => rememberEntry('search')}>Найти репетитора</Button>
+            <Button to="/learn" size="lg" onClick={() => enter('learn')}>Разобраться с заданием</Button>
+            <Button to="/teachers" size="lg" onClick={() => enter('search')}>Найти репетитора</Button>
             {canRequest && <Link className="p-home-request-link" to="/me/requests/new">Создать заявку</Link>}
           </div>
         </div>

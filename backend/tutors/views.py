@@ -1,8 +1,8 @@
 from django.conf import settings
 import os
 
-from django.db import transaction
-from django.db.models import Case, Exists, F, OuterRef, Q, CharField, IntegerField, Value, When
+from django.db import connection, transaction
+from django.db.models import Case, Count, Exists, F, OuterRef, Q, CharField, IntegerField, Value, When, Window
 from django.db.models.functions import Cast, Concat, Replace
 from core.expressions import UnicodeLower, JsonText, ArraySubjectMatches, ArrayIncludes
 from django.utils import timezone
@@ -54,9 +54,15 @@ class TutorListView(PublicAPIView):
             student_amount=F('price') if settings.DIRECT_LESSON_PAYMENTS else Cast((Cast('price', output_field=IntegerField()) * 11 + 5) / 10, output_field=IntegerField()),
         )
         if subjects:
-            matches = Q()
-            for subject in subjects:
-                matches |= Q(ArraySubjectMatches(F('subjects'), Value(subject))) | Q(ArrayIncludes(F('help_topics'), Value(subject)))
+            if connection.vendor == 'postgresql':
+                # Tutor subjects are JSON arrays of strings. Match stored names that
+                # are nonempty prefixes of the requested names, as on SQLite.
+                prefixes = sorted({subject[:size] for subject in subjects for size in range(1, len(subject) + 1)})
+                matches = Q(subjects__has_any_keys=prefixes) | Q(help_topics__has_any_keys=subjects)
+            else:
+                matches = Q()
+                for subject in subjects:
+                    matches |= Q(ArraySubjectMatches(F('subjects'), Value(subject))) | Q(ArrayIncludes(F('help_topics'), Value(subject)))
             items = items.filter(matches)
         if price_max is not None:
             items = items.filter(student_amount__lte=price_max)
@@ -80,8 +86,13 @@ class TutorListView(PublicAPIView):
             items = items.order_by('price' if sort == 'price_asc' else '-price', 'sort_order', 'pk')
         else:
             items = items.order_by(*(['phrase_rank'] if tokens else []), 'sort_order', 'created_at', 'pk')
-        total = items.count()
-        page = items[start:start + limit]
+        if (tokens or subjects) and connection.vendor == 'postgresql':
+            page = list(items.annotate(catalog_total=Window(Count('*')))[start:start + limit])
+            # An out-of-range nonzero cursor still returns the true total.
+            total = page[0].catalog_total if page else (items.count() if start else 0)
+        else:
+            total = items.count()
+            page = items[start:start + limit]
         return Response({'items': [tutor_json(t) for t in page], 'total': total, 'nextCursor': str(start + limit) if start + limit < total else None})
 
 
@@ -246,6 +257,14 @@ class DocumentsView(APIView):
     def post(self, request):
         from .documents import upload_document
         return Response(document_json(upload_document(request), request), status=201)
+
+
+class DocumentReplaceView(APIView):
+    throttle_scope = 'upload'
+
+    def post(self, request, document_id):
+        from .documents import replace_document
+        return Response(document_json(replace_document(request, document_id), request))
 
 
 class DocumentDetailView(APIView):

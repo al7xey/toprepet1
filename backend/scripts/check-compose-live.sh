@@ -55,4 +55,8 @@ for attempt in range(45):
 else:
     raise SystemExit("Job not completed or file still present")
 '
+for service in api jobs photo-worker db; do
+  printf '%s: ' "$service"
+  docker inspect --format '{{.Image}}' "$("${compose[@]}" ps -q "$service")"
+done
 echo 'PASS: Compose DB, readiness, uid 10001, one synthetic result and private volume cleanup'

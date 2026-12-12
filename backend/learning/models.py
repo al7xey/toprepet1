@@ -62,6 +62,7 @@ class StudyTopic(models.Model):
     quiz = models.JSONField()
     published = models.BooleanField(default=False)
     demo = models.BooleanField(default=False)
+    withdrawn_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['material__subject', 'material__title', 'pk']
@@ -87,3 +88,16 @@ class StudyTopic(models.Model):
             raise ValidationError('Используйте постоянный ключ предмета.')
         if existing.filter(material__subject=material.subject, material__title=material.title).exists():
             raise ValidationError('Эта тема уже есть по предмету.')
+
+
+class StudyTopicRevision(models.Model):
+    """Immutable editorial evidence. Snapshots contain public article fields, not student data."""
+    topic = models.ForeignKey(StudyTopic, on_delete=models.CASCADE, related_name='revisions')
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    reviewer_label = models.CharField(max_length=120)
+    reason = models.CharField(max_length=300)
+    snapshot = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['pk']

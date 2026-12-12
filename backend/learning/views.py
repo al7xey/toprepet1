@@ -6,16 +6,17 @@ from django.utils import timezone
 from rest_framework.response import Response
 
 from core.errors import ApiError, forbidden, not_found
+from core.models import SecurityEvent
 from core.perm import my_tutor, require_role, require_user
 from core.utils import iso
 from core.views import APIView, PublicAPIView
 from lessons.models import Lesson
-from notifications.service import notify
+from notifications.service import notify, notify_admins
 from services.contacts import CONTACTS_MESSAGE, has_contacts
 from tutors.placement import can_receive_new_contacts, visible_tutors
 from tutors.serializers import tutor_json
 
-from .models import HistoryShare, LessonRecord, ReadyStatus, TutorMaterial
+from .models import HistoryShare, LessonRecord, ReadyStatus, StudyTopic, TutorMaterial
 
 MAX_TEXT = 3000
 
@@ -279,7 +280,11 @@ def material_json(m: TutorMaterial) -> dict:
 
 class MyMaterialsView(APIView):
     def get(self, request):
-        return Response([material_json(m) for m in my_tutor(request).materials.all()])
+        items = my_tutor(request).materials.filter(study_topic__withdrawn_at__isnull=True).select_related('study_topic')
+        return Response([{
+            **material_json(m), 'publishedTopicUrl': f'/learn/{m.study_topic.subject_key}/{m.study_topic.slug}/'
+            if hasattr(m, 'study_topic') and m.study_topic.published else None,
+        } for m in items])
 
     def post(self, request):
         tutor = my_tutor(request)
@@ -288,17 +293,51 @@ class MyMaterialsView(APIView):
         subject = text_field(request.data, 'subject', limit=80)
         if has_contacts(title) or has_contacts(body):
             raise ApiError(CONTACTS_MESSAGE)
-        if tutor.materials.count() >= 20:
+        if tutor.materials.filter(study_topic__withdrawn_at__isnull=True).count() >= 20:
             raise ApiError('Можно добавить до 20 материалов', 409, 'too_many')
         return Response(material_json(TutorMaterial.objects.create(tutor=tutor, title=title, body=body, subject=subject)), status=201)
 
 
 class MyMaterialView(APIView):
+    @transaction.atomic
     def delete(self, request, material_id):
-        deleted, _ = TutorMaterial.objects.filter(id=material_id, tutor=my_tutor(request)).delete()
-        if not deleted:
+        tutor = my_tutor(request)
+        material = TutorMaterial.objects.select_for_update().filter(id=material_id, tutor=tutor).first()
+        if material is None:
             raise not_found('Материал не найден')
+        topic = StudyTopic.objects.filter(material=material).first()
+        if topic is None:
+            material.delete()
+            return Response(status=204)
+        if topic.withdrawn_at is not None:
+            return Response(status=204)
+        if topic.published and request.query_params.get('withdraw') != '1':
+            raise ApiError(f'Подтвердите снятие разбора с /learn/{topic.subject_key}/{topic.slug}/. Его проверенные версии сохранятся.', 409, 'confirm_withdrawal')
+        was_published = topic.published
+        topic.published = False
+        topic.withdrawn_at = timezone.now()
+        topic.save(update_fields=['published', 'withdrawn_at'])
+        if was_published and not topic.demo:
+            self._report_withdrawal(tutor, topic, material.subject)
         return Response(status=204)
+
+    @staticmethod
+    def _report_withdrawal(tutor, topic, subject):
+        from .management.commands.study_matrix import demo_tutor_ids, is_reviewable
+        from .topics import published_topics
+
+        demo = demo_tutor_ids()
+        count = sum(is_reviewable(other) for other in published_topics().filter(demo=False, material__subject=subject).exclude(material__tutor_id__in=demo))
+        need = max(0, 2 - count) if any(subject in ts for ts in visible_tutors().exclude(pk__in=demo).values_list('subjects', flat=True)) else 0
+        SecurityEvent.objects.create(actor=tutor.user, action='study.topic.withdraw', object_id=str(topic.pk), outcome='coverage_gap' if need else 'removed')
+        if not need:
+            return
+        message = f'Разбор /learn/{topic.subject_key}/{topic.slug}/ снят. По предмету «{subject}» не хватает тем: {need}.'
+        revision = topic.revisions.filter(reviewer__is_active=True, reviewer__role='admin').select_related('reviewer').last()
+        if revision is not None:
+            notify(revision.reviewer, 'system', 'Не хватает учебных разборов', message)
+        else:
+            notify_admins('system', 'Не хватает учебных разборов', message)
 
 
 class TutorMaterialsView(PublicAPIView):
@@ -306,4 +345,4 @@ class TutorMaterialsView(PublicAPIView):
         tutor = visible_tutors().filter(id=tutor_id).first()
         if tutor is None:
             raise not_found('Анкета не найдена')
-        return Response([material_json(m) for m in tutor.materials.all()])
+        return Response([material_json(m) for m in tutor.materials.filter(study_topic__withdrawn_at__isnull=True)])

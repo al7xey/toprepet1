@@ -5,8 +5,10 @@ import { PRICE } from '../../shared/config/site';
 import teacherPhotos from '../../shared/config/teacher-photos.json';
 import { publicAssetPath, publicAssetSrcSet } from '../../shared/lib/public-assets';
 import { optimizeImage } from '../lib/images';
+import { rejectionReason } from '../lib/document-rejection';
 import { REQUEST_DESCRIPTION_LIMIT, RESPONSE_MESSAGE_LIMIT, textLength } from '../lib/request-limits';
 import * as helper from '../lib/assistant-rules';
+import { studentLessonOverlap } from '../lib/lesson-overlap';
 import { ApiError, type Api } from './contract';
 import { STUDY_TOPIC_LIMIT, studyApi, studyTopicKey, studyTopicsForSubjects } from './study';
 import type {
@@ -17,7 +19,7 @@ import { LESSON_MINUTES } from './types';
 
 /**
  * Моковый бэкенд в браузере. Повторяет правила продукта, чтобы экраны вели себя как с настоящим сервером:
- * заморозка денег при записи, подтверждение репетитором, бесплатная отмена за 4 часа, одно знакомство на пару.
+ * подтверждение репетитором, прямая оплата и одно бесплатное знакомство на пару.
  * Состояние хранится в localStorage, сбросить: localStorage.removeItem('toprepet-mock').
  */
 
@@ -386,6 +388,12 @@ function chatReportView({ reporterId: _reporter, assigneeId, ...entry }: StoredC
 const CONTACTS_MESSAGE = 'Телефоны, ссылки и мессенджеры в сообщениях запрещены. Обсуждайте занятия в чате TopRepet.';
 /** Мягкая проверка на обмен контактами. Жёсткую проверку делает сервер. */
 const hasContacts = (text: string) => /(?:\+?\d[\s().-]*){10,}/.test(text) || /https?:\/\/|\bt\.me\/|\bwa\.me\/|(?:^|\s)@[a-z0-9_]{3,}|\b[\w.+-]+@[\w-]+\.[a-z]{2,}\b/i.test(text);
+const checkReview = (rating: number, text: string) => {
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) fail('Поставьте оценку от 1 до 5');
+  const content = need(text, 2000, true);
+  if (hasContacts(content)) fail(CONTACTS_MESSAGE);
+  return content;
+};
 const withExpiry = (r: StudyRequest): StudyRequest => (r.status === 'open' && new Date(r.expiresAt).getTime() <= Date.now() ? { ...r, status: 'expired' } : r);
 /** Диалог глазами текущего пользователя: репетитор видит имя ученика, ученик — репетитора. */
 const peerView = (c: Conversation): Conversation => {
@@ -457,6 +465,7 @@ function slotsFor(tutor: Tutor, fromMs: number, days: number, durationMin = 60) 
 export function createMockApi(): Api {
   return {
     mode: 'mock',
+    async recordHomepageVisit() { /* No network or visit tracking in demo. */ },
     async me() { const s = load(); const u = s.users.find((x) => x.id === s.sessionUserId); return delay(u ? publicUser(u) : null, 60); },
     async login(email, password) {
       if (passwordTooLong(password)) fail(passwordLengthMessage);
@@ -591,11 +600,9 @@ export function createMockApi(): Api {
       if (request && s.lessons.some((l) => s.lessonRequests?.[l.id] === request.id && l.status === 'pending')) fail('По этой заявке уже ждёт ответа другая запись. Можно написать другим репетиторам.', 409, 'booking_pending');
       const price = input.kind === 'intro' ? 0 : Math.round((response?.price ?? tutor.studentPrice) * input.durationMin / 60);
       if (input.expectedPrice !== undefined && input.expectedPrice !== price) fail('Стоимость изменилась. Проверьте сумму и подтвердите запись ещё раз.', 409, 'price_changed');
-      const endMs = startMs + (input.kind === 'intro' ? tutor.introMinutes : input.durationMin) * 60_000;
-      if (input.expectedPrice !== undefined && !input.allowOverlap && s.lessons.some((l) =>
-        l.studentId === u.id && ['pending', 'confirmed'].includes(l.status) &&
-        Date.parse(l.start) < endMs && Date.parse(l.start) + l.durationMin * 60_000 > startMs,
-      )) fail('На это время уже есть запись. Подтвердите, что всё равно хотите записаться.', 409, 'student_overlap');
+      if (input.expectedPrice !== undefined && !input.allowOverlap &&
+        studentLessonOverlap(s.lessons.filter((l) => l.studentId === u.id), input.start, input.kind === 'intro' ? tutor.introMinutes : input.durationMin))
+        fail('На это время уже есть запись. Подтвердите совпадающее время или выберите другое.', 409, 'student_overlap');
       const lesson: Lesson = {
         id: nextId('l'), kind: input.kind, tutorId: tutor.id, tutorName: tutor.name, tutorPhoto: tutor.photo, studentId: u.id, studentName: u.name, studentPhoto: u.photo ?? null,
         subject: input.subject, topic: input.topic?.trim() ?? "", start: input.start, durationMin: input.kind === 'intro' ? tutor.introMinutes : input.durationMin, status: 'pending',
@@ -632,16 +639,18 @@ export function createMockApi(): Api {
       if (other) notify(other, { kind: 'lesson', title: 'Урок отменён', text: reason, link: u.role === 'student' ? `/tutor/lessons/${l.id}` : `/me/lessons/${l.id}` });
       save(); return delay(viewOf(l));
     },
-    async proposeMove(id, start) {
+    async proposeMove(id, start, allowOverlap) {
       const l = findLesson(id); canSee(l); const u = me();
       if (u.role === 'admin') fail('Нет доступа', 403);
       if (!['confirmed', 'pending'].includes(l.status) || Date.parse(l.start) <= Date.now()) fail('Перенести можно только предстоящий урок');
       const tutor = load().tutors.find((t) => t.id === l.tutorId) ?? fail('Анкета не найдена', 404);
       const slot = slotsFor(tutor, Date.parse(start), 1, l.durationMin).find((s) => Date.parse(s.start) === Date.parse(start));
       if (!slot?.available) fail('Это время недоступно. Выберите другое.', 409, 'slot_taken');
+      if (u.role === 'student' && allowOverlap === false && studentLessonOverlap(load().lessons.filter((l) => l.studentId === u.id), start, l.durationMin, l.id))
+        fail('На это время уже есть запись. Подтвердите совпадающее время или выберите другое.', 409, 'student_overlap');
       l.moveProposal = { start, by: u.role }; save(); return delay(viewOf(l));
     },
-    async answerMove(id, accept) {
+    async answerMove(id, accept, allowOverlap) {
       const l = findLesson(id); canSee(l); const u = me();
       if (!['confirmed', 'pending'].includes(l.status) || Date.parse(l.start) <= Date.now()) fail('Перенести можно только предстоящий урок');
       const proposal = l.moveProposal ?? fail('Нет предложения о переносе');
@@ -653,6 +662,8 @@ export function createMockApi(): Api {
           l.moveProposal = null; save();
           fail('Это время уже занято. Прежняя запись действует. Предложите другое время.', 409, 'slot_taken');
         }
+        if (u.role === 'student' && allowOverlap === false && studentLessonOverlap(load().lessons.filter((l) => l.studentId === u.id), proposal.start, l.durationMin, l.id))
+          fail('На это время уже есть запись. Подтвердите совпадающее время или выберите другое.', 409, 'student_overlap');
         l.start = proposal.start;
         if (l.status === 'pending') l.confirmBy = iso(Math.min(Date.parse(l.start) - 2 * HOUR, Date.now() + DAY));
       }
@@ -708,15 +719,33 @@ export function createMockApi(): Api {
     async createReview(lessonId, rating, text) {
       const l = findLesson(lessonId); const u = me();
       if (l.studentId !== u.id) fail('Отзыв оставляет ученик');
-      if (l.status !== 'completed' || l.kind !== 'regular') fail('Отзыв можно оставить после оплаченного урока');
+      if (l.status !== 'completed' || l.kind !== 'regular') fail('Отзыв можно оставить после проведённого урока');
       if (l.reviewId) fail('Отзыв уже оставлен');
-      const r: Review = { id: nextId('rv'), lessonId, tutorId: l.tutorId, authorName: u.name, authorNote: l.subject, rating, text, status: 'pending', createdAt: iso(Date.now()), reply: null };
+      const r: Review = { id: nextId('rv'), lessonId, tutorId: l.tutorId, authorName: u.name, authorNote: l.subject, rating, text: checkReview(rating, text), status: 'pending', createdAt: iso(Date.now()), reply: null, rejectionNote: null, revision: 1 };
       load().reviews.push(r); l.reviewId = r.id;
       note(adminUserId(), 'review', 'Отзыв ждёт проверки', `${u.name} о ${l.tutorName}, оценка ${rating}`, '/admin/reviews');
       save(); return delay(r);
     },
-    async getReview(id) { const r = load().reviews.find((x) => x.id === id); if (!r) fail('Отзыв не найден', 404); return delay(r as Review); },
-    async listMyReviews() { const u = me(); return delay(load().reviews.filter((r) => r.tutorId === u.tutorId)); },
+    async resubmitReview(lessonId, rating, text) {
+      const lesson = findLesson(lessonId); const u = me();
+      const entry = load().reviews.find((r) => r.lessonId === lessonId && lesson.studentId === u.id);
+      if (!entry || u.role !== 'student') throw new ApiError('Отзыв не найден', 404);
+      if (entry.status !== 'rejected') throw new ApiError('Редактировать можно только возвращённый на доработку отзыв', 409);
+      entry.text = checkReview(rating, text);
+      entry.rating = rating; entry.status = 'pending'; entry.rejectionNote = null;
+      entry.revision = (entry.revision ?? 1) + 1;
+      note(adminUserId(), 'review', 'Исправленный отзыв ждёт проверки', `${u.name} о ${lesson.tutorName}`, '/admin/reviews');
+      save(); return delay(entry);
+    },
+    async getReview(id) {
+      const state = load();
+      const review = state.reviews.find((x) => x.id === id);
+      const user = state.users.find((u) => u.id === state.sessionUserId);
+      const owner = state.lessons.find((l) => l.id === review?.lessonId)?.studentId;
+      if (!review || (review.status !== 'published' && user?.role !== 'admin' && (!user || owner !== user.id))) throw new ApiError('Отзыв не найден', 404);
+      return delay(review);
+    },
+    async listMyReviews() { const u = me(); return delay(load().reviews.filter((r) => r.tutorId === u.tutorId && r.status === 'published')); },
     async replyReview(id, text) { const r = load().reviews.find((x) => x.id === id); if (!r) fail('Отзыв не найден', 404); (r as Review).reply = text;
       const l = load().lessons.find((x) => x.id === (r as Review).lessonId);
       note(l?.studentId, 'review', 'Репетитор ответил на отзыв', `${l?.tutorName ?? 'Репетитор'} ответил на ваш отзыв.`, `/teachers/${(r as Review).tutorId}`);
@@ -992,6 +1021,17 @@ export function createMockApi(): Api {
       t.documentsVerified = s.documents[t.id].some((doc) => doc.status === 'approved');
       save(); return delay(undefined);
     },
+    async replaceDocument(id, file) {
+      const t = myTutor();
+      const doc = load().documents[t.id]?.find((x) => x.id === id);
+      if (!doc) throw new ApiError('Документ не найден', 404);
+      if (doc.status !== 'rejected') throw new ApiError('Заменить можно только отклонённый документ', 409);
+      if (file.size > 10_000_000) throw new ApiError('Файл больше 10 МБ', 413, 'upload_too_large');
+      if (!/\.(pdf|jpe?g|png|webp)$/i.test(file.name)) fail('Подойдут PDF и изображения');
+      doc.status = 'checking';
+      doc.rejectionReason = doc.rejectionComment = null;
+      save(); return delay(doc);
+    },
     async uploadDocument(title, file) {
       const t = myTutor(); const s = load(); const documents = s.documents[t.id] ?? [];
       if (!title.trim() || title.length > 200) fail('Укажите название документа до 200 символов');
@@ -1138,7 +1178,7 @@ export function createMockApi(): Api {
       const matches = question ? [] : helper.match(state, published);
       const names = Object.fromEntries(published.map((x) => [x.id, x.name]));
       if (!question) state.searching = false;
-      const reply = { id: nextId('am'), threadId: id, role: 'assistant' as const, text: helper.ruleReply(state, matches, names, question), at: iso(Date.now() + 1), source: 'rules' as const, draft: question ? null : helper.draftRequest(state), matches };
+      const reply = { id: nextId('am'), threadId: id, role: 'assistant' as const, text: helper.ruleReply(state, matches, names, question), at: iso(Date.now() + 1), source: 'rules' as const, draft: question ? null : helper.draftRequest(state), needsSubject: question === 'subject', matches };
       store.messages.push(userMessage, reply);
       if (t.title === 'Новый подбор') t.title = state.subjects?.length ? state.subjects.join(', ') + (state.goal ? `, ${state.goal[0].toLowerCase()}${state.goal.slice(1)}` : '') : text.slice(0, 60);
       t.state = state; t.updatedAt = reply.at; t.lastText = reply.text.slice(0, 140); t.matchedCount = new Set(store.messages.filter((m) => m.threadId === id).flatMap((m) => m.matches.map((x) => x.tutorId))).size;
@@ -1195,24 +1235,44 @@ export function createMockApi(): Api {
       save(); return delay(dispute);
     },
     async adminReviewQueue() { return delay(load().reviews.filter((r) => r.status === 'pending')); },
-    async adminModerateReview(id, approve) {
+    async adminModerateReview(id, approve, comment, expectedRevision) {
+      if (me().role !== 'admin') fail('Раздел доступен только администратору', 403);
       const s = load(); const r = s.reviews.find((x) => x.id === id); if (!r) fail('Отзыв не найден', 404);
-      const review = r as Review; review.status = approve ? 'published' : 'rejected';
+      const review = r as Review;
+      if (expectedRevision != null && expectedRevision !== (review.revision ?? 1)) fail('Отзыв изменился, обновите очередь', 409);
+      if (review.status !== 'pending') fail('Отзыв уже проверен');
+      const reason = comment?.trim() ?? '';
+      if (!approve && (!reason || textLength(reason) > 500)) fail('Объясните, что исправить: до 500 символов');
+      if (!approve && hasContacts(reason)) fail('Не указывайте контакты в причине');
+      review.rejectionNote = approve ? null : reason;
+      review.status = approve ? 'published' : 'rejected';
       if (approve) { const t = s.tutors.find((x) => x.id === review.tutorId); if (t) { const all = s.reviews.filter((x) => x.tutorId === t.id && x.status === 'published'); t.reviewsCount = all.length; t.rating = Math.round((all.reduce((a, x) => a + x.rating, 0) / all.length) * 10) / 10; } }
       const lesson = s.lessons.find((x) => x.id === review.lessonId);
-      note(lesson?.studentId, 'review', approve ? 'Отзыв опубликован' : 'Отзыв не прошёл проверку', approve ? `Спасибо! Ваш отзыв о ${review.tutorId ? lesson?.tutorName : ''} виден в анкете.` : 'Он нарушает правила публикации.', approve ? `/teachers/${review.tutorId}` : null);
+      note(lesson?.studentId, 'review', approve ? 'Отзыв опубликован' : 'Отзыв можно исправить', approve ? `Спасибо! Ваш отзыв о ${review.tutorId ? lesson?.tutorName : ''} виден в анкете.` : reason, approve ? `/teachers/${review.tutorId}` : `/me/lessons/${review.lessonId}/review`);
       if (approve) note(tutorUserId(review.tutorId), 'review', 'Новый отзыв', `${review.authorName}: оценка ${review.rating}`, '/tutor/reviews');
       save(); return delay(review);
     },
-    async adminModerateDocument(id, approve) {
+    async adminModerateDocument(id, approve, reason, comment) {
       if (me().role !== 'admin') fail('Нет доступа', 403);
       const s = load();
       const doc = Object.values(s.documents).flat().find((d) => d.id === id);
       if (!doc) throw new ApiError('Документ не найден', 404);
       if (doc.status !== 'checking') throw new ApiError('Документ уже проверен', 409);
+      if (!approve) {
+        if (!reason || !rejectionReason[reason]) throw new ApiError('Выберите причину отклонения', 400);
+        const noteText = comment?.trim() ?? '';
+        if (textLength(noteText) > 500) fail('Комментарий должен быть не длиннее 500 символов');
+        if (reason === 'other' && !noteText) fail('Объясните, что нужно исправить');
+        if (hasContacts(noteText)) fail('Не указывайте контакты в комментарии');
+        doc.rejectionReason = reason;
+        doc.rejectionComment = noteText || null;
+      }
       doc.status = approve ? 'approved' : 'rejected';
       const tutor = s.tutors.find((t) => (s.documents[t.id] ?? []).some((d) => d.id === id));
-      if (tutor) tutor.documentsVerified = s.documents[tutor.id].some((d) => d.status === 'approved');
+      if (tutor) {
+        tutor.documentsVerified = s.documents[tutor.id].some((d) => d.status === 'approved');
+        if (!approve && reason) note(tutorUserId(tutor.id), 'system', 'Нужно заменить документ', rejectionReason[reason].instruction, `/tutor/documents#replace-${doc.id}`);
+      }
       save();
       return delay(doc);
     },

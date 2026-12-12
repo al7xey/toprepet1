@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
+import type { TutorMaterial } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { Button, Card, ConfirmDialog, EmptyState, FormError, PageHeader, QueryView, TextArea, TextField, useToast } from '../../ui';
 
@@ -8,10 +9,10 @@ import { Button, Card, ConfirmDialog, EmptyState, FormError, PageHeader, QueryVi
 export default function TutorMaterialsPage() {
   const toast = useToast();
   const list = useQuery('my-materials', () => api.listMyMaterials());
-  const [removing, setRemoving] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<TutorMaterial | null>(null);
   const [form, setForm] = useState({ title: '', subject: '', body: '' });
   const add = useMutation(() => api.addMaterial(form));
-  const remove = useMutation(async (id: string) => { await api.removeMaterial(id); list.reload(); toast('Материал удалён'); });
+  const remove = useMutation(async (material: TutorMaterial) => { await api.removeMaterial(material.id, Boolean(material.publishedTopicUrl)); list.reload(); toast('Материал убран'); return true; });
   const submit = async () => { if (await add.run()) { setForm({ title: '', subject: '', body: '' }); list.reload(); toast('Материал добавлен в анкету'); } };
   return (
     <AppLayout role="tutor">
@@ -32,14 +33,17 @@ export default function TutorMaterialsPage() {
               <Card key={m.id} pad="sm" className="lh-record">
                 <b>{m.title}</b>{m.subject && <small className="muted">{m.subject}</small>}
                 <p>{m.body}</p>
-                <Button variant="line" size="s" onClick={() => setRemoving(m.id)}>Удалить</Button>
+                <Button variant="line" size="s" onClick={() => { remove.reset(); setRemoving(m); }}>Удалить</Button>
               </Card>
             ))}
           </div>
         )}
       </QueryView>
-      <ConfirmDialog open={removing !== null} onClose={() => setRemoving(null)} title="Удалить материал?" text="Он исчезнет из вашей анкеты." confirmLabel="Удалить" variant="danger"
-        pending={remove.pending} error={remove.error} onConfirm={async () => { if (removing) await remove.run(removing); setRemoving(null); }} />
+      <ConfirmDialog open={removing !== null} onClose={() => { if (!remove.pending) { setRemoving(null); if (remove.error) list.reload(); } }}
+        title={removing?.publishedTopicUrl ? 'Снять опубликованный разбор?' : 'Удалить материал?'}
+        text={removing?.publishedTopicUrl ? <>Он исчезнет из анкеты и по адресу <code>{removing.publishedTopicUrl}</code>. Проверенные версии сохранятся у редактора.</> : 'Он исчезнет из вашей анкеты.'}
+        confirmLabel={removing?.publishedTopicUrl ? 'Снять разбор' : 'Удалить'} variant="danger"
+        pending={remove.pending} error={remove.error} onConfirm={async () => { if (removing && await remove.run(removing)) setRemoving(null); }} />
     </AppLayout>
   );
 }

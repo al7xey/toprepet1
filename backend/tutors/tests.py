@@ -247,3 +247,23 @@ def test_publication_is_marked_pending_until_review_and_hidden_revision_is_revie
     assert admin.post_ok(path, {'approve': True})['status'] == 'published'
     assert public.get_ok(f'/tutors/{tutor_id}')['moderationPending'] is False
     assert any(n['title'] == 'Анкета опубликована' for n in owner.get_ok('/me/notifications'))
+
+
+def test_filtered_catalog_keeps_exact_total_and_term_boundaries(api, demo):
+    from tutors.models import Tutor
+
+    # Legacy short-form subjects match the start of the requested name only.
+    Tutor.objects.filter(pk='ekaterina-morozova').update(subjects=['Английский'], help_topics=['Грамматика'])
+    filtered = {'query': 'английск', 'subject': 'Английский язык', 'limit': 1}
+    first = api.get_ok('/tutors', filtered)
+    assert first['total'] >= 1
+    assert first['items'][0]['id'] == 'ekaterina-morozova'
+    past_end = api.get_ok('/tutors', {**filtered, 'cursor': first['total']})
+    assert past_end == {'items': [], 'total': first['total'], 'nextCursor': None}
+    empty = api.get_ok('/tutors', {**filtered, 'query': 'Несуществующая тема Зоология'})
+    assert empty == {'items': [], 'total': 0, 'nextCursor': None}
+    topic_matches = api.get_ok('/tutors', {'subject': 'Грамматика'})
+    assert 'ekaterina-morozova' in [item['id'] for item in topic_matches['items']]
+    # Do not accept substrings or SQL pattern markers as array member matches.
+    for bad_subject in ('нглийский', 'Грамматик', 'Англ%'):
+        assert api.get_ok('/tutors', {'subject': bad_subject})['total'] == 0

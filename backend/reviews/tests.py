@@ -50,7 +50,7 @@ def test_rejected_review_stays_hidden_and_tutor_replies_once(world):
     olga, tutor, admin = world['olga'], world['tutor'], world['admin']
     review = olga.post_ok('/lessons/l-4/review', {'rating': 1, 'text': 'Ужасный урок, не советую никому.'}, 201)
     assert tutor.call('post', f'/reviews/{review["id"]}/reply', {'text': 'Спасибо'}).status_code == 400  # ещё не опубликован
-    admin.post_ok(f'/admin/reviews/{review["id"]}', {'approve': False})
+    admin.post_ok(f'/admin/reviews/{review["id"]}', {'approve': False, 'note': 'Опишите конкретные замечания о занятии.'})
     assert olga.get_ok('/tutors/ekaterina-morozova/reviews') == [] and Api().call('get', f'/reviews/{review["id"]}').status_code == 404
     other = olga.post_ok('/lessons/l-5/review', {'rating': 5, 'text': 'Всё отлично, заниматься одно удовольствие.'}, 201)
     admin.post_ok(f'/admin/reviews/{other["id"]}', {'approve': True})
@@ -86,3 +86,33 @@ def test_profile_moderation_cycle(world):
     assert admin.post_ok(f'/admin/profiles/{tutor_id}', {'approve': True})['status'] == 'published'
     assert tutor_id in [t['id'] for t in Api().get_ok('/tutors', {'limit': 50})['items']]
     assert any(n['title'] == 'Анкета опубликована' for n in newbie.get_ok('/me/notifications'))
+
+
+def test_rejected_review_can_be_corrected_in_place_and_only_published_revision_counts(world):
+    author, tutor, admin = world['olga'], world['tutor'], world['admin']
+    original = author.post_ok('/lessons/l-4/review', {'rating': 1, 'text': TEXT}, 201)
+    moderation = f"/admin/reviews/{original['id']}"
+    admin.call('post', moderation, {'approve': False}, 400)
+    note = 'Расскажите о содержании занятия без личных замечаний.'
+    rejected = admin.post_ok(moderation, {'approve': False, 'note': note, 'expectedRevision': 1})
+    assert rejected['status'] == 'rejected' and rejected['rejectionNote'] == note
+    assert author.get_ok(f"/reviews/{original['id']}")['rejectionNote'] == note
+    tutor.call('get', f"/reviews/{original['id']}", status=404)
+    assert any(n['link'] == '/me/lessons/l-4/review' and n['text'] == note for n in author.get_ok('/me/notifications'))
+    stranger = Api()
+    stranger.login_as('irina.demo@mail.ru')
+    url = '/lessons/l-4/review'
+    updated = {'rating': 4, 'text': 'Упражнения помогли лучше понять окончания и порядок слов.'}
+    stranger.call('patch', url, updated, 404)
+    author.call('patch', url, {'rating': 4, 'text': ' '}, 400)
+    sent = author.call('patch', url, updated, 200).json()
+    assert sent['id'] == original['id'] and sent['revision'] == 2 and sent['status'] == 'pending'
+    author.call('patch', url, updated, 409)
+    assert author.get_ok('/tutors/ekaterina-morozova/reviews') == []
+    admin.call('post', moderation, {'approve': True, 'expectedRevision': 1}, 409)
+    published = admin.post_ok(moderation, {'approve': True, 'expectedRevision': 2})
+    assert published['text'] == updated['text'] and published['rejectionNote'] is None
+    all_published = author.get_ok('/tutors/ekaterina-morozova/reviews')
+    assert [r['id'] for r in all_published] == [original['id']]
+    card = author.get_ok('/tutors/ekaterina-morozova')
+    assert (card['rating'], card['reviewsCount']) == (4.0, 1)

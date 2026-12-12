@@ -19,8 +19,11 @@ TR-___ | действие | ожидание | факт | проверка/за�
   Для релизного CI: Ubuntu 24.04, Node 22, pnpm 10, Python 3.13, PostgreSQL 16 с
   btree_gist. Локальный PG 17 не заменяет проверку 16. Сохранить хэши в двух чистых
   прогонах; изменения lock-файла, SHA Actions или digest образа проводить отдельно
-  через review и повторные проверки. Теги Docker подвижны: перед установкой закрепить
-  фактически проверенный образ по digest; отсутствие digest блокирует переключение.
+  через review и повторные проверки. Для Dockerfile и Compose закреплены
+  индексы с [Docker Official Images для Python](https://github.com/docker-library/repo-info/blob/master/repos/python/remote/3.13-slim.md)
+  и [PostgreSQL](https://github.com/docker-library/repo-info/blob/master/repos/postgres/remote/16.md).
+  При обновлении сверить digest с Docker Hub и повторить тест контейнеров. Не путать
+  закреплённый базовый образ с собранным приложением: записать digest последнего до установки.
   Не брать локальный Compose с DEBUG=1 на стенд. Проверить DEBUG=0, режим без платежей,
   HTTPS фронтенда и API, доступ к PG, расширение и из backend:
   `python manage.py check --deploy --fail-level WARNING`, `python manage.py check_release`.

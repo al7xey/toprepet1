@@ -166,3 +166,32 @@ def test_delete_rolls_back_without_removing_file_if_enqueue_fails(documents):
     with patch('tutors.documents.DocumentFileDeletion.objects.create', side_effect=RuntimeError('database write failed')):
         documents.call('delete', '/tutor/documents/' + doc.pk, status=500)
     assert TutorDocument.objects.filter(pk=doc.pk).exists() and filename.exists()
+
+
+def test_rejection_gives_specific_instruction_and_owner_replaces_same_document(documents, django_capture_on_commit_callbacks):
+    tutor = documents
+    doc = upload(tutor).json()
+    path = '/admin/documents/' + doc['id']
+    old_file = TutorDocument.objects.get(pk=doc['id']).file
+    admin = Api()
+    admin.login_as('admin@toprepet.ru')
+    admin.call('post', path, {'approve': False}, 400)
+    admin.call('post', path, {'approve': False, 'reason': 'other'}, 400)
+    result = admin.post_ok(path, {'approve': False, 'reason': 'unreadable', 'comment': 'На второй странице видны блики.'})
+    assert result['status'] == 'rejected' and result['rejectionReason'] == 'unreadable'
+    owner_view = next(d for d in tutor.get_ok('/tutor/documents') if d['id'] == doc['id'])
+    assert owner_view['rejectionComment'] == 'На второй странице видны блики.'
+    notice = next(n for n in tutor.get_ok('/me/notifications') if n['title'] == 'Нужно заменить документ')
+    assert notice['link'] == f"/tutor/documents#replace-{doc['id']}" and 'бликов' in notice['text']
+    url = f"/tutor/documents/{doc['id']}/replace"
+    foreign = Api()
+    foreign.login_as('anna@toprepet.ru')
+    foreign.call('post', url, {}, 404)
+    tutor.call('post', url, {}, 400)
+    with django_capture_on_commit_callbacks(execute=True):
+        replacement = SimpleUploadedFile('clear-version.pdf', PDF, 'application/pdf')
+        response = tutor.post(url, {'file': replacement}, format='multipart')
+    assert response.status_code == 200 and response.json()['id'] == doc['id']
+    assert response.json()['status'] == 'checking' and response.json()['rejectionReason'] is None
+    assert not old_file.storage.exists(old_file.name)
+    assert admin.post_ok(path, {'approve': True})['status'] == 'approved'

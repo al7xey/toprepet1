@@ -1,3 +1,4 @@
+from accounts.models import User
 from accounts.serializers import SIGNUP_TERMS_VERSION
 import json
 from datetime import timedelta
@@ -14,7 +15,6 @@ from .models import StudyTopic, TutorMaterial
 
 
 def published_tutor(name, subjects, **extra):
-    from accounts.models import User
     import uuid
 
     user = User.objects.create_user(email=f'{uuid.uuid4().hex}@example.com', role='tutor', name=name)
@@ -23,6 +23,8 @@ def published_tutor(name, subjects, **extra):
 
 @pytest.fixture
 def publish(db, tmp_path):
+    reviewer = User.objects.create_user('topic-reviewer@example.com', name='Тестовый редактор',
+                                        role='admin', email_verified=True)
     author = published_tutor('Тестовый автор', ['Математика'])
     quiz = tmp_path / 'quiz.json'
 
@@ -31,7 +33,7 @@ def publish(db, tmp_path):
         quiz.write_text(json.dumps([{**item, **changes}]), encoding='utf-8')
         material, _ = TutorMaterial.objects.get_or_create(
             tutor=author, subject='Математика', title=slug, defaults={'body': '10% составляют десятую часть.'})
-        call_command('publish_study_topic', material.id, 'math', slug, str(quiz), reviewer='Тестовый редактор')
+        call_command('publish_study_topic', material.id, 'math', slug, str(quiz), reviewer=reviewer.email, reason='Сверка учебного примера')
         return material
 
     return run
@@ -85,6 +87,58 @@ def test_coverage_fails_closed_and_url_survives_revision(publish, api):
     assert json.loads(buf.getvalue())[0]['missing'] == 0
     m.delete()
     api.call('get', '/learn/math/percent', status=404)
+
+
+def test_confirm_withdrawal_retains_two_versions_notifies_editor_and_restores_same_url(api, settings, tmp_path):
+    from django.contrib.auth import get_user_model
+    from core.models import SecurityEvent
+    from notifications.models import Notification
+
+    settings.DEBUG = False
+    user = get_user_model()
+    editor = user.objects.create_user('verified.editor@example.com', 'unused-test-pass', name='Проверенный редактор',
+                                     role='admin', email_verified=True)
+    owner = user.objects.create_user('verified.author@example.com', 'test-author-pass', name='Автор разбора',
+                                    role='tutor', email_verified=True)
+    tutor = Tutor.objects.create(user=owner, name=owner.name, status='published', subjects=['Математика'])
+    material = TutorMaterial.objects.create(tutor=tutor, title='Проценты', subject='Математика', body='Первое проверенное объяснение.')
+    quiz = tmp_path / 'quiz.json'
+    quiz.write_text(json.dumps([{'prompt': '10% от 70?', 'options': ['7', '17'], 'correct': 0, 'explanation': 'Делим на 10.'}]), encoding='utf-8')
+    command = ('publish_study_topic', material.id, 'math', 'percent', str(quiz))
+    with pytest.raises(CommandError, match='аккаунт редактора'):
+        call_command(*command, reviewer='Непроверенный редактор', reason='Проверил источник')
+    with pytest.raises(CommandError, match='основание'):
+        call_command(*command, reviewer=editor.email)
+    call_command(*command, reviewer=editor.email, reason='Сверили с учебником')
+    topic = StudyTopic.objects.get(material=material)
+    initial = topic.revisions.get()
+    assert initial.reviewer == editor and initial.reason == 'Сверили с учебником'
+    body = tmp_path / 'body.txt'
+    body.write_text('Второе проверенное объяснение.', encoding='utf-8')
+    call_command(*command, reviewer=editor.email, reason='Уточнили шаг', title='Проценты на практике', body_file=body)
+    assert topic.revisions.count() == 2
+    timeline = StringIO()
+    call_command('study_revisions', 'math', 'percent', stdout=timeline)
+    assert [row['reason'] for row in json.loads(timeline.getvalue())] == ['Сверили с учебником', 'Уточнили шаг']
+    assert editor.email not in timeline.getvalue()
+    assert api.get_ok('/learn/math/percent')['body'] == 'Второе проверенное объяснение.'
+
+    api.post_ok('/auth/login', {'email': owner.email, 'password': 'test-author-pass'})
+    endpoint = f'/tutor/materials/{material.id}'
+    assert api.get_ok('/tutor/materials')[0]['publishedTopicUrl'] == '/learn/math/percent/'
+    api.call('delete', endpoint, status=409)
+    assert topic.revisions.count() == 2 and api.get_ok('/learn/math/percent')['title'] == 'Проценты на практике'
+    api.call('delete', f'{endpoint}?withdraw=1', status=204)
+    api.call('delete', f'{endpoint}?withdraw=1', status=204)
+    api.call('get', '/learn/math/percent', status=404)
+    assert api.get_ok('/tutor/materials') == []
+    assert topic.revisions.count() == 2
+    assert SecurityEvent.objects.filter(action='study.topic.withdraw', outcome='coverage_gap').count() == 1
+    assert Notification.objects.get(user=editor).title == 'Не хватает учебных разборов'
+    call_command('study_revisions', 'math', 'percent', restore=initial.id, reviewer=editor.email, reason='Снова нужен первый вариант')
+    article = api.get_ok('/learn/math/percent')
+    assert article['title'] == 'Проценты' and article['body'] == 'Первое проверенное объяснение.'
+    assert topic.revisions.count() == 3
 
 
 def test_demo_is_idempotent_and_never_accepted_as_coverage(settings, api):

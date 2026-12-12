@@ -52,6 +52,20 @@ def _is_student_of(user, lesson) -> bool:
     return user.role == 'student' and lesson.student_id == user.id
 
 
+def _student_has_overlap(student_id, start, duration_min, *, exclude_id=None) -> bool:
+    end = start + timedelta(minutes=duration_min)
+    candidates = Lesson.objects.filter(
+        student_id=student_id, status__in=Lesson.ACTIVE, start__gt=start - timedelta(minutes=240), start__lt=end,
+    ).exclude(pk=exclude_id).only('start', 'duration_min')
+    return any(other.end > start for other in candidates)
+
+
+def _require_overlap_acknowledgement(student_id, start, duration_min, *, exclude_id=None):
+    if _student_has_overlap(student_id, start, duration_min, exclude_id=exclude_id):
+        # No information about the other appointment leaves the student's account.
+        raise ApiError('На это время уже есть запись. Подтвердите совпадающее время или выберите другое.', 409, 'student_overlap')
+
+
 def _other_party(user, lesson):
     return lesson.tutor.user if user.role == 'student' else lesson.student
 
@@ -116,12 +130,7 @@ def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
     # The current form displays overlaps and asks for an explicit acknowledgement. Existing integrations
     # without a quote keep working. Adjacent slots never overlap, and families may book for two children.
     if 'expectedPrice' in data and not data.get('allowOverlap'):
-        end = start + timedelta(minutes=duration)
-        candidates = Lesson.objects.filter(
-            student=user, status__in=Lesson.ACTIVE, start__gt=start - timedelta(minutes=240), start__lt=end,
-        ).only('start', 'duration_min')
-        if any(other.end > start for other in candidates):
-            raise ApiError('На это время уже есть запись. Подтвердите, что всё равно хотите записаться.', 409, 'student_overlap')
+        _require_overlap_acknowledgement(user.pk, start, duration)
     card = None
     if price and not settings.DIRECT_LESSON_PAYMENTS:
         cards = user.cards.all()
@@ -184,7 +193,7 @@ def _slot_free_for(lesson, start) -> bool:
 
 
 @transaction.atomic
-def propose_move(user, lesson_id: str, start) -> Lesson:
+def propose_move(user, lesson_id: str, start, allow_overlap: bool | None = None) -> Lesson:
     _lock_schedule(user, lesson_id)
     lesson = get_lesson(user, lesson_id, lock=True)
     if user.role == 'admin':
@@ -196,14 +205,16 @@ def propose_move(user, lesson_id: str, start) -> Lesson:
         raise ApiError('Начавшийся урок уже нельзя переносить')
     if not _slot_free_for(lesson, start):
         raise ApiError('Это время недоступно. Выберите другое.', 409, 'slot_taken')
+    if user.role == 'student' and allow_overlap is False:
+        _require_overlap_acknowledgement(user.pk, start, lesson.duration_min, exclude_id=lesson.pk)
     lesson.move_start, lesson.move_by = start, user.role
     lesson.save(update_fields=['move_start', 'move_by'])
     notify(_other_party(user, lesson), 'lesson', 'Предложен перенос урока', 'Подтвердите или отклоните новое время.', f'/tutor/lessons/{lesson.id}' if user.role == 'student' else f'/me/lessons/{lesson.id}')
     return lesson
 
 
-def answer_move(user, lesson_id: str, accept: bool) -> Lesson:
-    lesson, stale = _apply_move_answer(user, lesson_id, accept)
+def answer_move(user, lesson_id: str, accept: bool, allow_overlap: bool | None = None) -> Lesson:
+    lesson, stale = _apply_move_answer(user, lesson_id, accept, allow_overlap)
     if stale:
         # Report failure only after committing the discarded proposal.
         raise ApiError('Это время уже занято. Прежняя запись действует. Предложите другое время.', 409, 'slot_taken')
@@ -211,7 +222,11 @@ def answer_move(user, lesson_id: str, accept: bool) -> Lesson:
 
 
 @transaction.atomic
-def _apply_move_answer(user, lesson_id: str, accept: bool) -> tuple[Lesson, bool]:
+def _apply_move_answer(user, lesson_id: str, accept: bool, allow_overlap: bool | None = None) -> tuple[Lesson, bool]:
+    if user.role == 'student' and accept and allow_overlap is False:
+        from accounts.models import User
+        # Same order as create_booking: student before tutor. Keep the conflict check and move together.
+        User.objects.select_for_update(no_key=True).get(pk=user.pk)
     _lock_schedule(user, lesson_id)
     lesson = get_lesson(user, lesson_id, lock=True)
     if lesson.status not in Lesson.ACTIVE:
@@ -228,6 +243,8 @@ def _apply_move_answer(user, lesson_id: str, accept: bool) -> tuple[Lesson, bool
             lesson.save(update_fields=['move_start', 'move_by'])
             notify(_other_party(user, lesson), 'lesson', 'Время для переноса занято', 'Прежняя запись действует. Можно предложить другое время.', f'/tutor/lessons/{lesson.id}' if user.role == 'student' else f'/me/lessons/{lesson.id}')
             return lesson, True
+        if user.role == 'student' and allow_overlap is False:
+            _require_overlap_acknowledgement(user.pk, lesson.move_start, lesson.duration_min, exclude_id=lesson.pk)
         lesson.start = lesson.move_start
         if lesson.status == 'pending':
             lesson.confirm_by = min(lesson.start - 2 * HOUR, timezone.now() + DAY)

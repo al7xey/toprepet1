@@ -150,13 +150,34 @@ case "${1:-}" in
     check_processes
     ;;
   --check-probes)
+    # No worker runs during this probe. Record two successful passes first, then
+    # require the independent monitor to open exactly one database incident.
+    "${django[@]}" run_jobs >/dev/null
+    "${django[@]}" process_photos --once
+    check_event() {
+      "${django[@]}" check_operations --state "$state/alerts.json" | "${clean[@]}" "$PY" -c '
+import json, sys
+
+event = json.load(sys.stdin)
+key = sys.argv[1]
+for field in ("open", "closed"):
+    expected = ["database"] if key == field else []
+    if event[field] != expected:
+        raise SystemExit(f"{field} expected {expected}, got {event[field]}")
+print(f"Monitor: {key}")
+' "$1"
+    }
+    check_event healthy
     "${clean[@]}" pg_ctl -D "$state/pg" -w -m fast stop
     started=0
     [[ $(curl -s --noproxy '*' --max-time 5 -o /dev/null -w '%{http_code}' "$api/health") == 200 ]]
     [[ $(curl -s --noproxy '*' --max-time 5 -o /dev/null -w '%{http_code}' "$api/ready") == 503 ]]
+    check_event open
+    check_event unchanged
     "${clean[@]}" pg_ctl -D "$state/pg" -l "$state/postgres.log" -w -o "-h 127.0.0.1 -k '' -p 55431" start
     started=1
     curl -fsS --noproxy '*' --max-time 5 "$api/ready"
+    check_event closed
     echo ' PASS: database outage and recovery, same HTTP process'
     check_processes
     ;;

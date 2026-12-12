@@ -47,6 +47,7 @@ jobs:
           uname -smr
           node -v; pnpm -v; python -V; postgres --version
           test -f /usr/share/postgresql/16/extension/btree_gist.control
+          grep -hE '^(FROM | +image: )' backend/Dockerfile backend/docker-compose.yml
           sha256sum pnpm-lock.yaml backend/requirements*.txt
           python -m pip freeze | LC_ALL=C sort | sha256sum
           pnpm list --depth Infinity --json | node -e '

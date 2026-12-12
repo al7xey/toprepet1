@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError, LESSON_MINUTES, staticTutors, type Tutor } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
+import { studentLessonOverlap } from '../../lib/lesson-overlap';
 import { minutes, rub, bookingWhenLabel } from '../../lib/format';
 import { Button, Card, Checkbox, FormError, Note, PageHeader, QueryView, Rows, Section, SelectField, SlotPicker, TutorCard } from '../../ui';
 
@@ -57,12 +58,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
   const [overlapKey, setOverlapKey] = useState<string | null>(null);
   const [serverOverlap, setServerOverlap] = useState<string | null>(null);
   const slotKey = selectedStart ? `${selectedStart}|${duration}` : null;
-  const selectedMs = selectedStart ? Date.parse(selectedStart) : NaN;
-  const hasOverlap = !!slotKey && (serverOverlap === slotKey || (upcoming.data ?? []).some((l) =>
-    ['pending', 'confirmed'].includes(l.status) &&
-    Date.parse(l.start) < selectedMs + duration * 60_000 &&
-    Date.parse(l.start) + l.durationMin * 60_000 > selectedMs,
-  ));
+  const hasOverlap = !!slotKey && (serverOverlap === slotKey || studentLessonOverlap(upcoming.data ?? [], selectedStart, duration));
   const book = useMutation(async (input: Parameters<typeof api.createBooking>[0]) => {
     try {
       return await api.createBooking(input);
