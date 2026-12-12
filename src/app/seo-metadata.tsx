@@ -3,8 +3,10 @@ import { matchPath, useLocation } from 'react-router-dom';
 import pages from '../shared/config/seo-pages.json';
 import privatePages from '../shared/config/private-seo-pages.json';
 import { articles, articlePath, categories, categoryPath, hasPublished } from '../blog/data';
-import { teachers } from '../entities/teacher';
+import { teachers as demoTeachers } from '../entities/teacher';
 import { studyIndexInfo } from './study-metadata';
+
+const teachers = import.meta.env.VITE_API_URL ? [] : demoTeachers;
 
 export function SeoMetadata() {
   const { pathname } = useLocation();

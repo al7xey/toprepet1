@@ -1,6 +1,6 @@
 import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
 import { useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation } from '../../api/hooks';
 import { useSession } from '../../api/session';
@@ -157,10 +157,11 @@ function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () 
           <PasswordField label="Текущий пароль" autoComplete="current-password" noStrength value={password}
             error={passwordTooLong(password) ? passwordLengthMessage : undefined}
             onChange={(e) => setPassword(e.target.value)} />
-          <p>В копии будут данные аккаунта и ответы при настройке профиля. Переписка и данные других людей в неё не входят.</p>
+          <p>В файле только основные данные аккаунта, ответы при настройке и отметка о принятии правил, если она есть. Это не полная выгрузка: в файле нет переписки, истории уроков, документов и данных других людей.</p>
           <FormError error={download.error} />
-          <Button variant="line" disabled={!canSend} loading={download.pending} onClick={() => void exportData()}>Скачать данные аккаунта</Button>
-          <p>Запрос на удаление не удаляет аккаунт сразу. Уже подтверждённые занятия нужно провести или отменить.</p>
+          <Button variant="line" disabled={!canSend} loading={download.pending} onClick={() => void exportData()}>Скачать основные данные</Button>
+          {role === 'tutor' && <p>Если хотите только приостановить показ, откройте <Link to="/tutor/profile">«Моя анкета»</Link>. Скрытие анкеты не удаляет аккаунт.</p>}
+          <p>Можно отправить запрос на удаление аккаунта и получить его номер. Отправка запроса не удаляет аккаунт сразу. Уже подтверждённые занятия нужно провести или отменить.</p>
           {receipt && <output>Запрос принят. Номер: {receipt}</output>}
           <Button variant="line" disabled={!canSend} onClick={() => { deletion.reset(); setConfirm(true); }}>Запросить удаление аккаунта</Button>
         </div>

@@ -16,6 +16,8 @@ import type {
   ScheduleException, StudyRequest, RequestResponse, Tutor, TutorDocument, TutorProfileDraft, User, WeekSchedule,
 } from './types';
 import { LESSON_MINUTES } from './types';
+import { studentPriceOf } from './pricing';
+export { studentPriceOf } from './pricing';
 
 /**
  * Моковый бэкенд в браузере. Повторяет правила продукта, чтобы экраны вели себя как с настоящим сервером:
@@ -56,8 +58,6 @@ function profileOf(t: Tutor): TutorProfileDraft {
     price: t.price, introMinutes: t.introMinutes, durations: [LESSON_MINUTES], photo: t.photo || null, status: t.status, slug: t.id,
   };
 }
-
-export const studentPriceOf = (price: number) => Math.round(price * (1 + FEE));
 
 type Photos = Record<string, { src: string; srcSet: string }>;
 const photos = teacherPhotos as Photos;

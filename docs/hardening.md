@@ -32,7 +32,7 @@
 ## Проверки
 
 - `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm test`
-- `VITE_API_MODE=demo pnpm build`, `pnpm e2e`
+- `pnpm build:e2e`, `pnpm e2e`
 - Из backend: `python -m pytest`, `DEBUG=1 python manage.py makemigrations --check --dry-run`
 - `bash backend/scripts/contract.sh`, `bash backend/scripts/e2e.sh`
 - `pnpm audit --json`

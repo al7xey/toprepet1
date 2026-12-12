@@ -14,4 +14,4 @@ export type { Api } from './contract';
 export * from './types';
 // The seed snapshot is never authoritative for HTTP: placement may already have expired.
 export const staticTutors = () => base ? [] : demoTutors();
-export { studentPriceOf } from './mock';
+export { studentPriceOf } from './pricing';

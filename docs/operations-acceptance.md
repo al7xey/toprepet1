@@ -105,6 +105,20 @@ jobs на два интервала (120 с), возобновить и пров
 по X-Request-ID, зафиксировать время, версию, агрегаты, причину, действие и подтверждение
 восстановления. Ни строка запроса, ни IP, ни пользовательские данные для этого не нужны.
 
+### Локальная репетиция, не доставка дежурному
+
+На базе `46e8250`, команда из `backend`: `python -m pytest core/test_operations.py -q`.
+Время моделируется, команда проверки, файл состояния и обработчики настоящие.
+При паузе worker сигнал появился на 240-й секунде. Из двух задач одна просрочена,
+у каждой ровно один ответ. При паузе jobs сигнал появился на 120-й секунде,
+после возобновления заявка закрылась по сроку.
+
+Запись учебного инцидента TR-092 (12.12.2026, та же версия): причина — подставлены три
+ответа 503 с p95 2150 мс и 9% свободного места. Получили одно агрегированное открытие
+без повторов. Заменили окно на 200 с p95 2000 мс, свободное место — на 10%:
+одно закрытие. В отчёте и состоянии нет исходных идентификаторов и текста.
+Доставка, таймеры и журнал на целевом стенде проверяются отдельно.
+
 ## Воспроизводимые локальные проверки (093–096, 098–100)
 
 Чистая копия без .env, установленные зависимости и Playwright, утилиты PostgreSQL в PATH.
@@ -117,7 +131,9 @@ bash backend/scripts/staging.sh --check-new webkit
 bash backend/scripts/staging.sh --check-probes
 bash backend/scripts/restore-drill.sh
 bash backend/scripts/upgrade-drill.sh
-VITE_API_URL=https://api.release.invalid bash scripts/release-build.sh
+# Only for local verification, not editorial approval:
+BLOG_SNAPSHOT_APPROVED_SHA256="$(sha256sum src/blog/snapshot.json | cut -d' ' -f1)" \
+  VITE_API_URL=https://api.release.invalid bash scripts/release-build.sh
 bash backend/scripts/verify-compose.sh
 bash backend/scripts/check-compose-live.sh  # только одноразовый runner с Docker
 bash backend/scripts/staging.sh --check-speed
@@ -126,8 +142,9 @@ bash backend/scripts/staging.sh --check-catalog
 
 * Блог: синхронизация отдельно, затем редактор проверяет рубрики и статьи и утверждает
   хэш снимка в Git. Без доступа к источнику брать только предыдущий утверждённый снимок,
-  иначе остановить публикацию. Проверка структуры и совпадения с HEAD не доказывает
-  согласование редактором. Для выпуска заменить тестовый origin на утверждённый.
+  иначе остановить публикацию. CI-хэш текущих байтов проверяет механизм и не является
+  согласованием редактора. Для выпуска отдельно ввести утверждённые хэш и origin,
+  сохранить `work/release-bundle.json`. [Процедура](blog-release-snapshot.md).
 * Скорость: Chromium 390×844, холодный кэш, задержка 100 мс, 5/1 Мбит/с, три прогона.
   `work/performance.json` содержит SHA, исходные значения, медианы LCP/CLS и объём
   переданных JS/CSS. Сравнение с `docs/performance-baseline.json`: ухудшение ≥20%

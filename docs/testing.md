@@ -9,6 +9,7 @@
 | Контракт | `bash backend/scripts/contract.sh` | те же сценарии, что на моке, против настоящего Django |
 | SEO и Метрика | `node scripts/verify-seo.mjs`, `node scripts/verify-analytics.mjs` | после `pnpm build:e2e` |
 | Браузер, мок | `pnpm build:e2e && pnpm e2e` | сценарии ниже на 1440 и 390 px |
+| Публикационная HTTP-сборка | `node --test scripts/blog-snapshot.test.mjs`, [изолированная сборка](blog-release-snapshot.md) | проверяемый снимок, хэш, отсутствие демо при ошибке API |
 | Браузер, Django | `bash backend/scripts/e2e.sh` | вход → запись → подтверждение → админка на настоящем сервере |
 
 Сквозные сценарии (`e2e/`):
