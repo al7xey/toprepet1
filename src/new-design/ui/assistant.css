@@ -211,3 +211,43 @@
 @media (min-width: 761px) {
   .tr.tr .lesson.trk-lesson { grid-template-columns: minmax(220px, 340px) minmax(0, 1fr) auto; }
 }
+
+/* Keep attribution separate from the answer, and long drafts editable. */
+.tr .as-item .as-source { margin: 0 var(--s2); font-size: 13px; }
+.tr .as-thread .as-item { gap: var(--s1); min-width: 0; }
+.tr .as-thread .as-item .tg-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.tr .as-compose .tg-note, .tr .as-counter {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+}
+.tr .as-compose .tg-note a { text-decoration: underline; text-underline-offset: 3px; }
+.tr .as-counter { font-variant-numeric: tabular-nums; }
+.tr .as-counter strong { color: var(--ink); }
+.tr .as-history-note, .tr .as-photo-privacy {
+  margin: var(--s3) 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.tr .as-delete-title { font-weight: 700; overflow-wrap: anywhere; }
+.tr .as-history-list li .btn {
+  text-align: left;
+  height: auto;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--s4);
+  line-height: 1.4;
+}
+.tr .as-history-list [aria-current] .btn { box-shadow: inset 0 0 0 2px var(--accent-text); }
+.tr .as-crop { border-block: 1px solid var(--line); }
+.tr .as-crop summary {
+  padding: var(--s3) 0;
+  min-height: var(--target-min);
+  cursor: pointer;
+  font-weight: 700;
+}
+.tr .as-crop[open] { padding-bottom: var(--s3); }
+.tr .as-crop-side input { width: 100%; min-width: 0; accent-color: var(--accent-text); }
+.tr .as-crop-side output { font-variant-numeric: tabular-nums; text-align: right; }

@@ -9,7 +9,7 @@ import { readCatalogFilter, writeCatalogFilter } from '../../lib/catalog-filter'
 import { useSession } from '../../api/session';
 import { CatalogMetadata } from '../../../app/catalog-metadata';
 import { CATALOG_PAGE_SIZE as PAGE, listReducer, type ListState } from '../../lib/catalog-list';
-import { rub } from '../../lib/format';
+import { count, rub } from '../../lib/format';
 import { suggestSubject } from '../../lib/did-you-mean';
 import { Icon, Button, EmptyState, ErrorState, FilterMenu, PageHeader, SearchField, TutorGrid } from '../../ui';
 
@@ -107,6 +107,10 @@ export default function CatalogPage() {
   const suggestion = !loading && total === 0 && filter.query ? suggestSubject(filter.query, SUBJECTS) : null;
   const clearFilters = () => setFilter({ sort: filter.sort, query: filter.query });
 
+  const sortDescription = filter.sort === 'price_asc' ? 'Сначала дешевле' : filter.sort === 'price_desc' ? 'Сначала дороже' : '';
+  const emptyHint = filterCount > 0
+    ? 'Уберите одно из условий или сбросьте фильтры.'
+    : filter.query ? 'Попробуйте другое имя, предмет или тему.' : 'В каталоге пока нет опубликованных анкет.';
   const selectedSubjects = filter.subjects ?? (filter.subject ? [filter.subject] : []);
   const appliedFilters = [
     ...selectedSubjects.map((subject) => ({
@@ -149,10 +153,17 @@ export default function CatalogPage() {
         </div>}
       </section>
 
+      <div className="trh-catalog-summary">
+        <output aria-atomic="true">
+          {!fresh ? 'Ищем репетиторов…' : total != null ? count(total, 'репетитор', 'репетитора', 'репетиторов') : null}
+          {sortDescription && total != null && fresh && <span className="muted"> · {sortDescription}</span>}
+        </output>
+        {filterCount > 0 && total !== 0 && <button type="button" aria-label="Сбросить фильтры" onClick={clearFilters}>Сбросить</button>}
+      </div>
       <section className="trh-sec" aria-label="Преподаватели" aria-busy={loading}>
         {error && !cursor ? <ErrorState text={error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
         {!loading && total === 0 ? (
-          <EmptyState icon="search" title="Репетиторы не найдены" text={suggestion ? undefined : 'Попробуйте изменить запрос или фильтры.'}
+          <EmptyState icon="search" title="Репетиторы не найдены" text={suggestion ? undefined : emptyHint}
             actions={<>{suggestion ? <Button onClick={() => set({ query: suggestion })}>Возможно, вы искали: {suggestion}</Button> : null}{filterCount > 0 ? <Button onClick={clearFilters}>Сбросить фильтры</Button> : filter.query ? <Button onClick={() => set({ query: undefined })}>Очистить поиск</Button> : null}
               {(!user || user.role === 'student') && <Button to="/me/requests/new" variant="line">Создать заявку</Button>}</>} />
         ) : (

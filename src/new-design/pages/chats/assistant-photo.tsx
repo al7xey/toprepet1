@@ -74,7 +74,7 @@ export function PhotoReview({ file, status, caption, onCaption, onClose, onSend,
         if (el && el.naturalWidth * el.naturalHeight <= 20_000_000) setReady(true);
         else setProblem('Фото слишком большое: до 20 мегапикселей.');
       }} onError={() => setProblem('Не удалось открыть фото. Выберите JPG, PNG или WebP.')} />
-    <details>
+    <details className="as-crop">
       <summary>Обрезать фото</summary>
       {Object.entries(EDGES).map(([edge, label]) => {
         const side = edge as keyof Frame;
@@ -86,7 +86,7 @@ export function PhotoReview({ file, status, caption, onCaption, onClose, onSend,
     </details>
     <TextArea rows={2} label="Подпись к фото" hint={`${captionLength} / ${MAX_CAPTION}`} error={captionLength > MAX_CAPTION ? 'Сократите подпись перед отправкой.' : undefined}
       value={caption} disabled={busy} onChange={(e) => onCaption(e.target.value)} />
-    <p className="muted">{status.photoProvider === 'gigachat' ? 'Фото и подпись отправляются в GigaChat только для разбора задания.' : 'Фото обрабатывает тестовый помощник TopRepet.'}
+    <p className="muted as-photo-privacy">{status.photoProvider === 'gigachat' ? 'Фото и подпись отправляются в GigaChat только для разбора задания.' : 'Фото обрабатывает тестовый помощник TopRepet.'}
       {status.photoMaxAgeSeconds && <> Временную копию привязываем к заданию на срок до {Math.ceil(status.photoMaxAgeSeconds / 60)} мин и удаляем после обработки.</>}</p>
     <FormError error={problem || error} />
   </Modal>;

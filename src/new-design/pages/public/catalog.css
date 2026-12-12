@@ -32,3 +32,37 @@
   flex: none;
   overflow-wrap: anywhere;
 }
+
+/* Итог выбора всегда рядом с выдачей, вне прокручиваемой ленты условий. */
+.tr .trh-catalog-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--target-min, 44px);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tr .trh-catalog-summary output { line-height: 1.45; text-wrap: balance; }
+.tr .trh-catalog-summary .muted { display: inline-block; font-weight: 500; }
+.tr .trh-catalog-summary button {
+  min-height: var(--target-min, 44px);
+  flex: none;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.tr.tr .trh-tools .trh-applied-filter {
+  min-height: var(--target-min, 44px);
+  padding-inline: 14px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+}

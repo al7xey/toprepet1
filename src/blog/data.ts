@@ -4,7 +4,9 @@ export type Category = { id: string; name: string; slug: string; parent_id: stri
 export type Article = { id: string; title: string; slug: string; excerpt: string; content_html: string; cover_image_url: string | null; cover_image_alt: string | null; status: 'draft' | 'published'; category_id: string; author_name: string; seo_title: string | null; seo_description: string | null; published_at: string | null; modified_at: string | null; updated_at: string; view_count: number }
 export type Recommendation = { article_id: string; recommended_article_id: string; sort_order: number }
 export const categories = snapshot.categories as Category[]
-export const articles = snapshot.articles as Article[]
+export const articles = (snapshot.articles as Article[])
+  .filter((article) => article.status === 'published')
+  .sort((a, b) => (Date.parse(b.published_at || '') || 0) - (Date.parse(a.published_at || '') || 0))
 export const recommendations = snapshot.recommendations as Recommendation[]
 export const categoryById = (id: string) => categories.find(category => category.id === id)
 export const categoryPath = (category: Category) => {

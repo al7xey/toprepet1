@@ -8,6 +8,7 @@ import { timeLabel } from '../../lib/format';
 import { BackLink, Button, FormError, IconButton, Modal, SelectField, TutorCard } from '../../ui';
 import { PhotoReview } from './assistant-photo';
 
+const MESSAGE_LIMIT = 1500;
 const SOURCE_LABEL: Record<AssistantSource, string> = {
   gigachat: 'Ответ составила нейросеть GigaChat',
   rules: 'Ответ по правилам сайта',
@@ -42,6 +43,7 @@ function Bubble({ message }: { message: AssistantMessage }) {
           <small>{timeLabel(message.at)}</small>
         </div>
       </div>
+      {!mine && <SourceNote source={message.source} />}
       {!mine && message.subjectCatalogUrl && (
         <Button to={message.subjectCatalogUrl} variant="line">Репетиторы по этому предмету</Button>
       )}
@@ -70,6 +72,9 @@ export function AssistantPanel({ base }: { base: string }) {
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const status = useQuery('assistant-status', () => api.assistantStatus());
   const [text, setText] = useState('');
+  const length = text.trim().length;
+  const tooLong = length > MESSAGE_LIMIT;
+  const showCounter = length >= MESSAGE_LIMIT - 100;
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState('');
   const photoRequestKey = useRef<string | null>(null);
@@ -148,9 +153,15 @@ export function AssistantPanel({ base }: { base: string }) {
     measure();
     return () => { observer.disconnect(); main.style.removeProperty('--chat-composer-height'); };
   }, []);
+  useLayoutEffect(() => {
+    const input = composer.current?.querySelector('textarea');
+    if (!input) return;
+    input.style.height = 'auto';
+    input.style.height = input.scrollHeight + 'px';
+  }, [text, status.data?.photo]);
   const submit = async () => {
     const value = text.trim();
-    if (!value || !threadId || send.pending || photoBusy) return;
+    if (!value || tooLong || !threadId || send.pending || photoBusy) return;
     setText('');
     setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: 'user', text: value, at: new Date().toISOString(), source: null, tutors: [], draft: null }]);
     const result = await send.run(value);
@@ -204,14 +215,20 @@ export function AssistantPanel({ base }: { base: string }) {
         <span className="tg-peer"><span className="tg-head-text"><b>Ai-репет</b><small className="as-online">Помощник по учёбе</small></span></span>
         <IconButton icon="more" label="История разговоров с Ai-репетом" disabled={open.pending || send.pending || photo.pending} onClick={() => { setHistoryVersion((v) => v + 1); setHistoryOpen(true); }} />
       </header>
-      {open.error && <FormError error={open.error} />}
+
       <div className="tg-thread as-thread" ref={scroller} aria-live="polite">
+        {open.error && !threadId && !historyOpen && (
+          <div className="tg-note">
+            <FormError error={open.error} />
+            <Button variant="line" onClick={() => void chooseThread()}>Открыть разговор ещё раз</Button>
+          </div>
+        )}
         {open.pending && messages.length === 0 && <p className="muted tg-note">Открываем разговор…</p>}
         {messages.map((m) => <Bubble key={m.id} message={m} />)}
         {messages.at(-1)?.needsSubject && !send.pending && <div className="as-subject-pick">
           <SelectField key={messages.at(-1)?.id} label="Предмет для подбора" options={SUBJECT_OPTIONS} defaultValue="" onChange={(e) => { if (e.target.value) setText(e.target.value); }} />
         </div>}
-        {send.pending && <output className="as-typing">Ai-репет печатает…</output>}
+        {send.pending && <output className="as-typing">Готовим ответ…</output>}
         {photoBusy && !pollError && <output className="as-typing">{photo.pending ? 'Загружаем фото…' : 'Разбираем задание…'}</output>}
         {pollError && (
           <div className="tg-note">
@@ -225,12 +242,16 @@ export function AssistantPanel({ base }: { base: string }) {
         <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''}${!status.data?.photo ? ' as-no-photo' : ''}`}>
           <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="trk-sr" tabIndex={-1} aria-hidden="true" disabled={!status.data?.photo} onChange={(e) => pick(e.target.files?.[0])} />
           {status.data?.photo && <IconButton className="tg-attach" icon="attach" label="Прикрепить фото задания" disabled={!threadId || photoBusy || send.pending} onClick={() => fileInput.current?.click()} />}
-          <textarea rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} maxLength={1500}
-            aria-label="Сообщение Ai-репету" placeholder="Напишите задание или вопрос" className="tg-input" />
-          <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={!text.trim() || send.pending || photoBusy || !threadId} />
+          <textarea rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
+            aria-invalid={tooLong || undefined} aria-describedby={showCounter ? 'assistant-counter' : undefined}
+            aria-label="Сообщение Ai-репету" placeholder="Задайте вопрос" className="tg-input" />
+          <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={!length || tooLong || send.pending || photoBusy || !threadId} />
         </div>
-        {status.data && !status.data.photo && <p className="muted tg-note">Фото недоступны. {status.data.ai ? 'Введите задание текстом или откройте ' : 'Откройте '}
-          <Link to="/learn">разборы заданий</Link>. Подбор по-прежнему работает: напишите «подбери репетитора».</p>}
+        {showCounter && <div id="assistant-counter" className="as-counter">
+          {tooLong && <strong role="alert">Сократите вопрос.</strong>} {length} / {MESSAGE_LIMIT}
+        </div>}
+        {status.data && !status.data.photo && <p className="muted tg-note">Фото недоступны. {status.data.ai ? 'Введите условие или откройте ' : 'Можно подобрать репетитора или открыть '}
+          <Link to="/learn">разборы заданий</Link>.</p>}
         {status.error && <p className="muted tg-note">Не удалось проверить доступность фото. <Button type="button" variant="line" onClick={status.reload}>Проверить ещё раз</Button></p>}
       </form>
       {selectedFile && status.data?.photo && <PhotoReview file={selectedFile} status={status.data} caption={text} onCaption={setText} error={photo.error}
@@ -238,16 +259,18 @@ export function AssistantPanel({ base }: { base: string }) {
       <Modal open={historyOpen} onClose={() => { if (!remove.pending && !open.pending) { setHistoryOpen(false); setDeleteId(null); remove.reset(); } }}
         title={deleteId ? 'Удалить разговор?' : 'История Ai-репета'}>
         {deleteId ? <>
+          <p className="as-delete-title">{history.data?.find((item) => item.id === deleteId)?.title}</p>
           <p>Сообщения и временное фото этого разговора будут удалены. Уже опубликованные заявки останутся.</p>
           <FormError error={remove.error} />
           <div className="as-actions"><Button variant="line" disabled={remove.pending} onClick={() => setDeleteId(null)}>Отмена</Button>
             <Button loading={remove.pending || open.pending} onClick={() => void confirmDelete()}>Удалить разговор</Button></div>
         </> : <>
-          <Button variant="line" disabled={open.pending} onClick={() => void chooseThread('new')}>Новый разговор</Button>
+          <Button block disabled={open.pending} onClick={() => void chooseThread('new')}>Новый разговор</Button>
+          <p className="as-history-note">В истории остаётся текст разбора, без фото задания.</p>
           <FormError error={history.error ?? open.error} />
           {history.loading && <p>Загружаем историю…</p>}
-          <ul className="as-history-list">{history.data?.map((t) => <li key={t.id}>
-            <Button variant="line" aria-current={t.id === threadId ? 'true' : undefined} disabled={open.pending} onClick={() => void chooseThread(undefined, t.id)}>{t.title}{t.id === threadId ? ' (текущий)' : ''}</Button>
+          <ul className="as-history-list">{history.data?.map((t) => <li key={t.id} aria-current={t.id === threadId ? 'true' : undefined}>
+            <Button variant="line" disabled={open.pending} onClick={() => void chooseThread(undefined, t.id)}>{t.title}{t.id === threadId ? ' (текущий)' : ''}</Button>
             <IconButton icon="trash" label={t.id === threadId ? 'Удалить текущий разговор' : `Удалить: ${t.title}`} disabled={open.pending} onClick={() => { remove.reset(); setDeleteId(t.id); }} />
           </li>)}</ul>
         </>}

@@ -1,1 +1,1 @@
-export function sanitizeHtml(html: string): string;
+export function sanitizeHtml(html: string, options?: { articleBody?: boolean }): string;

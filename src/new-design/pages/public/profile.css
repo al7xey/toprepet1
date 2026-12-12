@@ -111,3 +111,24 @@
 @media (max-width: 760px) {
   .tr .trh-pf-calendar { scroll-margin-block-start: 16px; }
 }
+
+.tr .trh-pf-chosen {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.tr .trh-pf-copied {
+  position: fixed;
+  z-index: 120;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 12px 20px;
+  border-radius: var(--r-pill);
+  color: white;
+  background: var(--ink);
+  pointer-events: none;
+}

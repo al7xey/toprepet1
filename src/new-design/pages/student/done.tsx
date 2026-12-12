@@ -1,4 +1,4 @@
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
@@ -7,7 +7,6 @@ import { Button, Card, PageHeader, QueryView, Rows, Section, LessonStatus, Steps
 
 /** Подтверждённая запись или ещё ожидающий отклик: что будет дальше. */
 export default function BookDonePage() {
-  const { id = '' } = useParams();
   const [params] = useSearchParams();
   const lessonId = params.get('lesson') ?? '';
   const lesson = useQuery(lessonId ? `lesson-${lessonId}` : null, () => api.getLesson(lessonId));
@@ -19,6 +18,7 @@ export default function BookDonePage() {
             <div className="trk-book-done-heading"><PageHeader title={l.status === 'confirmed' ? 'Запись подтверждена' : 'Запись отправлена'} /><LessonStatus lesson={l} role="student" /></div>
             <Card>
               <Rows rows={[
+                ['Репетитор', l.tutorName],
                 ['Когда (МСК)', bookingWhenLabel(l.start)],
                 ['Предмет', l.subject],
                 ['Формат', l.kind === 'intro' ? 'Бесплатное знакомство' : 'Урок'],
@@ -37,7 +37,7 @@ export default function BookDonePage() {
             <div className="trk-book-result-actions">
               <Button to="/me/lessons" size="lg" block>Мои уроки</Button>
               <Button to={`/me/lessons/${l.id}`} variant="line" size="lg" block>Открыть запись</Button>
-              <Button to={`/me/chats/new?tutor=${id}`} variant="fill" size="lg" block icon="chat">{l.status === 'confirmed' ? 'Открыть чат' : 'Написать репетитору'}</Button>
+              <Button to={`/me/chats/new?tutor=${encodeURIComponent(l.tutorId)}`} variant="fill" size="lg" block icon="chat">{l.status === 'confirmed' ? 'Открыть чат' : 'Написать репетитору'}</Button>
             </div>
           </div>
         )}

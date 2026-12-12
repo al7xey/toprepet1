@@ -1,3 +1,4 @@
+import './public-reading.css';
 import type { ReactNode } from 'react';
 import { PublicLayout } from '../../layout/layouts';
 import { Button } from '../../ui';

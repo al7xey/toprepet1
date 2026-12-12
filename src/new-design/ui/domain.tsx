@@ -1,6 +1,6 @@
 import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { api, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
+import { api, LESSON_MINUTES, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
 import { useMutation } from '../api/hooks';
 import type { Card as PayCard, Lesson, Role, Slot, Tutor } from '../api/types';
 import { bookingDayKey, bookingDayLabel, bookingDayParts, bookingTimeLabel, minutes, plural, rub, timeLabel, until, lessonWhenLabel } from '../lib/format';
@@ -48,6 +48,8 @@ export function TutorCard({ tutor, priority, compact = false, onOpen }: { priori
   const subjects = tutor.subjects.filter((subject) => subject.trim()).map((subject) => subject.trim());
   const cardSubjects = [...new Set(subjects.length ? subjects : tutor.cardSubjects.split(' / ').filter(Boolean))];
   const description = tutorCardDescription(tutor);
+  // Сравнение всегда за час. При другом стандартном уроке показываем и его реальную цену.
+  const lessonLength = tutor.durations?.includes(LESSON_MINUTES) ? LESSON_MINUTES : tutor.durations?.[0] ?? LESSON_MINUTES;
   const { imageRef, failed, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
 
   if (!compact) return (
@@ -74,6 +76,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen }: { priori
             <span className="tutor-card-experience">{tutor.experience ? `Опыт ${tutor.experience.toLocaleLowerCase('ru-RU')}` : 'Начинающий репетитор'}</span>
           </span>
           <span className="trh-price">{rub(tutor.studentPrice)}<small> / час</small></span>
+          {lessonLength !== LESSON_MINUTES && <span className="tutor-card-lesson">Урок {minutes(lessonLength)} · {rub(Math.round(tutor.studentPrice * lessonLength / 60))}</span>}
         </span>
       </span>
     </Link>
@@ -173,7 +176,7 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
   const byDay = useMemo(() => {
     const map = new Map<string, Slot[]>();
     const seen = new Set<string>();
-    for (const s of slots) {
+    for (const s of [...slots].sort((a, b) => Date.parse(a.start) - Date.parse(b.start))) {
       if (!s.available || seen.has(s.start)) continue;
       seen.add(s.start);
       const key = bookingDayKey(s.start);
@@ -196,12 +199,13 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
         {byDay.map(([key, items]) => {
           const date = bookingDayParts(items[0].start);
           return (
-            <button key={key} type="button" role="tab" aria-selected={key === current} tabIndex={key === current ? 0 : -1} className={`date${key === current ? ' sel' : ''}`} onKeyDown={onChoiceTabKey} onClick={() => { if (key !== current) onDayChange?.(); setDay(key); }}>
+            <button key={key} type="button" role="tab" aria-selected={key === current} tabIndex={key === current ? 0 : -1} aria-label={bookingDayLabel(items[0].start)} className={`date${key === current ? ' sel' : ''}`} onKeyDown={onChoiceTabKey} onClick={() => { if (key !== current) onDayChange?.(); setDay(key); }}>
               <small>{date.weekday}</small><b>{date.day}</b>
             </button>
           );
         })}
       </div>
+      {list[0] && <span className="sm muted" aria-live="polite">{bookingDayLabel(list[0].start)}</span>}
       <div key={current} className="slots trh-slots" aria-label={list[0] ? bookingDayLabel(list[0].start) : undefined}>
         {list.map((s) => (
           <button key={s.start} type="button" className={`slot${(values ? values.includes(s.start) : s.start === value) ? ' sel' : ''}`} aria-pressed={values ? values.includes(s.start) : s.start === value} onClick={() => onChange(s.start)}>

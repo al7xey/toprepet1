@@ -1,7 +1,8 @@
+import './public-reading.css';
 import { useLayoutEffect } from 'react';
 import { Link, useHref, useLocation, useParams } from 'react-router-dom';
 import { PublicLayout } from '../../layout/layouts';
-import { Icon, PageHeader } from '../../ui';
+import { Button, Icon, PageHeader } from '../../ui';
 import { LEGAL_DOCUMENTS } from './legal-docs';
 import { NotFoundBody } from './notfound';
 
@@ -22,7 +23,7 @@ export default function LegalPage() {
     });
     return () => cancelAnimationFrame(frame);
   }, [doc, hash]);
-  if (slug && !doc) return <PublicLayout tight><NotFoundBody /></PublicLayout>;
+  if (slug && !doc) return <PublicLayout tight><NotFoundBody title="Документ не найден" action={<Button to="/legal/">Все документы</Button>} /></PublicLayout>;
   if (!doc) {
     return (
       <PublicLayout tight>
@@ -40,6 +41,7 @@ export default function LegalPage() {
       <PageHeader title={doc.title} lead={doc.description} back={{ to: '/legal/', label: 'Все документы' }} />
       <div className="trk-legal">
         <nav className="trk-legal-toc" aria-label="Содержание документа">
+          <strong>В этом документе</strong>
           <ol>{doc.sections.map((s) => <li key={s.id}><a href={`${docHref}#${s.id}`}>{s.title}</a></li>)}</ol>
         </nav>
         {doc.sections.map((s) => <section key={s.id} id={s.id}><h2 className="h3">{s.title}</h2>{s.content}</section>)}

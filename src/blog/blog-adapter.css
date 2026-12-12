@@ -14,23 +14,25 @@
 .blog-root .blog-admin-header nav a,.blog-root .blog-admin-header nav button { padding:9px 11px; border:0; border-radius:11px; background:none; font-size:.84rem; font-weight:750; }
 .blog-root .blog-admin-header nav a:hover,.blog-root .blog-admin-header nav button:hover { color:var(--ink); background:var(--surface); }
 .blog-root .blog-admin-main { max-width:1184px; min-height:70vh; padding-block:30px 90px; }
-.blog-root .blog-admin-main h1 { margin:8px 0 22px; font-size:clamp(2rem,3vw,2.8rem); font-weight:800; letter-spacing:-.055em; line-height:1.12; }
-.blog-root .blog-admin-title { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:20px; padding-bottom:27px; border-bottom:1px solid var(--line); }
+.blog-root .blog-admin-main h1,.blog-root .blog-login h1 { margin:var(--s2) 0 var(--s5); font-size:var(--page-size); font-weight:700; letter-spacing:-.035em; line-height:1.2; overflow-wrap:anywhere; }
+.blog-root :is(.blog-admin-title,.blog-admin-list,.blog-stats,.blog-admin-form,.blog-login) { min-width:0; overflow-wrap:anywhere; }
+.blog-root .blog-admin-title h1 { margin:0; }
+.blog-root .blog-admin-title { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--s4); padding-bottom:var(--s5); border-bottom:1px solid var(--line); }
 .blog-root .blog-admin-list { margin-top:26px; border-block:1px solid var(--line); }
 .blog-root .blog-admin-list > * { display:block; padding:14px 2px; border-bottom:1px solid var(--line); }
 .blog-root .blog-admin-list > *:last-child { border-bottom:0; }
 .blog-root .blog-admin-list small { display:block; margin-top:5px; color:var(--muted); font-size:.75rem; }
-.blog-root .blog-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-block:26px 36px; }
-.blog-root .blog-stats > div { padding:18px; border:1px solid var(--line); border-radius:20px; background:#fff; color:var(--muted); font-size:.78rem; }
-.blog-root .blog-stats strong { display:block; margin-top:6px; color:var(--ink); font-size:1.55rem; }
+.blog-root .blog-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--s3); margin-block:var(--s5) var(--s6); }
+.blog-root .blog-stats > div { padding:var(--s4); border:1px solid var(--line); border-radius:var(--r-card-compact); background:var(--surface); color:var(--muted); font-size:.875rem; }
+.blog-root .blog-stats strong { display:block; margin-top:6px; color:var(--ink); font-size:1.5rem; font-variant-numeric:tabular-nums; }
 .blog-root .blog-login { width:min(440px,calc(100% - 32px)); margin:8vh auto; padding:clamp(var(--s4),5vw,var(--s6)); border:1px solid var(--line); border-radius:var(--r-card); background:var(--surface); }
-.blog-root .blog-login h1 { margin:var(--s5) 0; font-size:clamp(24px,4vw,28px); line-height:1.2; }
-.blog-root .blog-login form,.blog-root .blog-admin-form { display:grid; gap:20px; }
+.blog-root .blog-login h1 { margin:var(--s5) 0; }
+.blog-root .blog-login form,.blog-root .blog-admin-form { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--s4); }
 .blog-root .blog-admin-form section { display:grid; gap:var(--s4); padding:var(--s5); border:1px solid var(--line); border-radius:var(--r-card); background:var(--surface); }
-.blog-root .blog-admin-form h2 { margin:0; font-size:1.3rem; }
+.blog-root .blog-admin-form h2 { margin:0; font-size:var(--section-size); line-height:1.2; }
 .blog-root .blog-admin-form label,.blog-root .blog-login label { display:grid; gap:var(--s2); font-size:14px; font-weight:700; }
-.blog-root .blog-admin-form input,.blog-root .blog-admin-form textarea,.blog-root .blog-admin-form select,.blog-root .blog-login input { width:100%; min-width:0; min-height:52px; padding:var(--s3) var(--s4); border:1px solid var(--line); border-radius:var(--r-control); background:var(--surface); color:var(--ink); font:inherit; font-size:16px; font-weight:500; }
-.blog-root .blog-admin-form textarea { min-height:85px; }
+.blog-root .blog-admin-form input,.blog-root .blog-admin-form textarea,.blog-root .blog-admin-form select,.blog-root .blog-login input { width:100%; min-width:0; min-height:52px; padding:var(--s3) var(--s4); border:1px solid var(--field-edge); border-radius:var(--r-control); background:var(--surface); color:var(--ink); font:inherit; font-size:16px; font-weight:500; }
+.blog-root .blog-admin-form textarea { min-height:96px; border-radius:var(--s4); line-height:1.5; }
 .blog-root .blog-actions,.blog-root .blog-preview-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
 .blog-root .blog-actions button:not(.blog-button),.blog-root .blog-preview-actions button { min-height:var(--action-min-height); padding:var(--action-padding); font:var(--action-font); border:1px solid var(--line); border-radius:var(--r-pill); background:var(--surface); color:var(--ink); }
 .blog-root .blog-error { color:#b42318; }

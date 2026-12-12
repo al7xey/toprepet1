@@ -1,3 +1,5 @@
+import './public-reading.css';
+import { useState } from 'react';
 import { sanitizeHtml } from '../../../blog/sanitize-html.mjs';
 import { Link, useParams } from 'react-router-dom';
 import { articles, articlePath, categories, categoryById, categoryPath, formatDate, hasPublished, relatedArticles, type Article, type Category } from '../../../blog/data';
@@ -13,14 +15,16 @@ function ArticleCard({ article }: { article: Article }) {
   const category = categoryById(article.category_id);
   return (
     <article className="trk-blog-card">
-      <Link to={articlePath(article)} className="trk-blog-media" aria-label={`Читать: ${article.title}`} tabIndex={-1}>
-        {article.cover_image_url && <img src={article.cover_image_url} alt="" loading="lazy" width="640" height="400" />}
-      </Link>
+      {article.cover_image_url && (
+        <Link to={articlePath(article)} className="trk-blog-media" aria-label={`Читать: ${article.title}`} tabIndex={-1}>
+          <img src={article.cover_image_url} alt="" loading="lazy" width="640" height="400" />
+        </Link>
+      )}
       <div className="trk-blog-body">
         {category && <Link to={categoryPath(category)} className="trk-blog-cat">{category.name}</Link>}
         <h3 className="trk-blog-title"><Link to={articlePath(article)}>{article.title}</Link></h3>
-        {article.excerpt && <p className="trk-blog-excerpt">{article.excerpt}</p>}
-        <p className="trk-blog-meta"><time dateTime={article.published_at || undefined}>{formatDate(article.published_at)}</time> · {readTime(article)}</p>
+        {article.excerpt?.trim() && article.excerpt.trim() !== article.title.trim() && <p className="trk-blog-excerpt">{article.excerpt}</p>}
+        <p className="trk-blog-meta">{article.published_at && <><time dateTime={article.published_at}>{formatDate(article.published_at)}</time> · </>}{readTime(article)}</p>
       </div>
     </article>
   );
@@ -37,31 +41,42 @@ function Crumbs({ category, title }: { category?: Category; title?: string }) {
   return (
     <nav className="trk-blog-crumbs" aria-label="Навигационная цепочка">
       <Link to="/blog/">Блог</Link>
-      {branch.map((item) => <span key={item.id}> / <Link to={categoryPath(item)}>{item.name}</Link></span>)}
-      {title && <span> / {title}</span>}
+      {branch.map((item) => (
+        <span key={item.id}> <span aria-hidden="true">/</span> {!title && item === category ? <span aria-current="page">{item.name}</span> : <Link to={categoryPath(item)}>{item.name}</Link>}</span>
+      ))}
+      {title && <span aria-current="page"> <span aria-hidden="true">/</span> {title}</span>}
     </nav>
   );
 }
 
 function Home() {
+  const [limit, setLimit] = useState(12);
   const roots = categories.filter((c) => !c.parent_id && hasPublished(c));
   return (
     <>
-      <PageHeader title="Блог" lead="Понятные разборы школьных тем и материалы для подготовки к ОГЭ и ЕГЭ." />
+      <PageHeader title="Блог" lead={articles.length ? "Материалы по школьным предметам" : undefined} />
       {roots.length > 0 && (
         <nav className="trk-blog-rubrics" aria-label="Направления блога">
           {roots.map((c) => <Link key={c.id} to={categoryPath(c)}>{c.name}</Link>)}
         </nav>
       )}
-      <Section title="Свежее">
-        {articles.length ? <ArticleGrid items={articles.slice(0, 12)} /> : <p className="muted">Пока нет опубликованных статей. Новые материалы появятся здесь.</p>}
-      </Section>
+      {articles.length ? (
+        <Section title="Свежее">
+          <ArticleGrid items={articles.slice(0, limit)} />
+          {articles.length > limit && <Button variant="line" onClick={() => setLimit((count) => count + 12)}>Показать ещё статьи</Button>}
+        </Section>
+      ) : (
+        <div className="p-blog-empty">
+          <p>Статей пока нет. Разборы задач и короткие тесты уже доступны без входа.</p>
+          <Button to="/learn" variant="line">Перейти к разборам</Button>
+        </div>
+      )}
     </>
   );
 }
 
 function Rubric() {
-  const { '*': slugPath } = useParams();
+  const slugPath = (useParams()['*'] || '').replace(/\/+$/, '');
   const category = categories.find((c) => categoryPath(c) === `/blog/rubrics/${slugPath}/`);
   if (!category || !hasPublished(category)) return <NotFoundBody title="Рубрика не найдена" action={<Button to="/blog/" size="lg">В блог</Button>} />;
   const ids = new Set([category.id]);
@@ -111,19 +126,19 @@ function ArticleView() {
         <ArticleMarkup article={article} />
         <header className="trk-pagehead">
           <h1 className="trh-h1">{article.title}</h1>
-          {article.excerpt && <p className="lead">{article.excerpt}</p>}
+          {article.excerpt?.trim() && article.excerpt.trim() !== article.title.trim() && <p className="lead">{article.excerpt}</p>}
           <p className="trk-blog-meta">
             <strong>{article.author_name}</strong>
             {article.published_at && <> · <time dateTime={article.published_at}>{formatDate(article.published_at)}</time></>}
             {' · '}{readTime(article)}
           </p>
         </header>
-        {article.cover_image_url && <figure className="trk-blog-cover"><img src={article.cover_image_url} alt={article.cover_image_alt || article.title} width="1200" height="675" /></figure>}
-        <section aria-label="Текст статьи" className="trk-blog-body-text" dangerouslySetInnerHTML={{ __html: sanitizeHtml(article.content_html) }} />
+        {article.cover_image_url && <figure className="trk-blog-cover"><img src={article.cover_image_url} alt={article.cover_image_alt || ''} width="1200" height="675" /></figure>}
+        <section aria-label="Текст статьи" className="trk-blog-body-text" dangerouslySetInnerHTML={{ __html: sanitizeHtml(article.content_html, { articleBody: true }) }} />
       </article>
       <aside className="trk-blog-cta">
         <h2 className="h3">Нужна помощь с этой темой?</h2>
-        <p>Выберите репетитора под свою цель и запишитесь на урок.</p>
+        <p>Сравните анкеты и напишите преподавателю, если хотите уточнить детали.</p>
         <Button to="/teachers" size="lg">Найти репетитора</Button>
       </aside>
       {related.length > 0 && <Section title="Читайте также"><ArticleGrid items={related} /></Section>}

@@ -27,7 +27,7 @@ export default function AdminProfilesPage() {
   const count = (s: Scope) => items.filter((i) => fits(s, i)).length;
   const scopes: { value: Scope; label: string; count?: number }[] = [
     { value: 'all', label: 'Все' },
-    { value: 'review', label: 'На проверке', count: count('review') },
+    { value: 'review', label: 'На проверке', count: queue.data ? count('review') : undefined },
     { value: 'published', label: 'В каталоге' },
     { value: 'hidden', label: 'Скрытые' },
   ];
@@ -45,6 +45,7 @@ export default function AdminProfilesPage() {
         </div>
         <Tabs<Scope> items={scopes} value={scope} onChange={setScope} />
       </div>
+      {queue.data && items.length > 0 && <output className="trk-queue-summary">Показано анкет: {shown.length} из {items.length}</output>}
       <QueryView query={queue} empty={(list) => list.length === 0 ? <EmptyState icon="school" title="Очередь пуста" text="Опубликованные и скрытые анкеты появятся здесь." /> : null}>
         {() => shown.length ? (
           <ul className="trk-admin-list">
@@ -65,7 +66,8 @@ export default function AdminProfilesPage() {
               );
             })}
           </ul>
-        ) : <EmptyState icon="search" title="Ничего не нашлось" text="Измените поиск или выберите другой статус." />}
+        ) : <EmptyState icon="search" title="Ничего не нашлось" text="Измените поиск или выберите другой статус."
+          actions={<Button variant="line" onClick={() => { setQuery(''); setScope('all'); }}>Показать все анкеты</Button>} />}
       </QueryView>
       {open && <ProfileModal item={open} onClose={() => setOpenId(null)} onDone={() => { queue.reload(); setOpenId(null); }} onDocumentChange={updateDocument} />}
     </AppLayout>

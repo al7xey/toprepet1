@@ -128,7 +128,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
             empty={() => noSlots ? <EmptyState
               icon="cal"
               title="Свободного времени на ближайшие дни нет."
-              text="Спросите репетитора, когда он сможет провести занятие."
+              text="На ближайшие 14 дней подходящих окон нет. Договоритесь о другом времени в чате."
               actions={<Button to={`/me/chats/new?tutor=${encodeURIComponent(tutor.id)}`} size="lg" icon="chat" disabled={tutorRefreshing}>Написать репетитору</Button>}
             /> : null}
           >
@@ -159,12 +159,13 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
             ['Когда (МСК)', selectedStart ? bookingWhenLabel(selectedStart) : 'Время не выбрано'],
             ['Длительность', minutes(duration)],
           ]} />
-          <div className="trk-total"><span>{kind === 'intro' ? 'Стоимость' : 'Стоимость урока'}</span><b className="tn trk-price-xl">{kind === 'intro' ? 'Бесплатно' : rub(total)}</b></div>
+          <div aria-live="polite" aria-atomic="true" className="trk-total"><span>{kind === 'intro' ? 'Стоимость' : 'Стоимость урока'}</span><b className="tn trk-price-xl">{kind === 'intro' ? 'Бесплатно' : rub(total)}</b></div>
           {kind === 'regular' && <p className="muted sm">Оплата напрямую репетитору. Согласуйте с ним способ оплаты и условия возврата. TopRepet не списывает деньги за урок.</p>}
           <div>
+            {!requestId && <p className="sm">Запись подтвердится сразу. В чате с репетитором появятся детали встречи.</p>}
             <details className="sm">
               <summary>Правила отмены и переноса</summary>
-              <p>Откройте запись в разделе «Занятия», чтобы отменить урок или предложить перенос. До согласия второй стороны время урока не меняется.{requestId ? ' Если репетитор не подтвердит запись вовремя, она отменится.' : ' Свободное время из расписания подтверждается сразу после записи.'}</p>
+              <p>Откройте запись в разделе «Занятия», чтобы отменить урок или предложить перенос. До согласия второй стороны время урока не меняется.{requestId ? ' Если репетитор не подтвердит запись вовремя, она отменится.' : ''}</p>
             </details>
             <Checkbox checked={agree} onChange={setAgree}>Согласен(на) с правилами отмены и переноса</Checkbox>
             {showErrors && problems.agree && <span className="trk-error">Подтвердите согласие</span>}

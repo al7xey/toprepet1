@@ -75,7 +75,7 @@ export function BackLink({ to, children, className, state }: { to: string; child
 
 /* ---------- Заголовки и секции ---------- */
 
-/** Заголовок страницы: 32 px на компьютере, 26 px на телефоне. Одна h1 на странице. */
+/** Заголовок страницы: 28 px на компьютере, 24 px на телефоне. Одна h1 на странице. */
 export function PageHeader({ title, lead, back, actions, center, backOnPhone }: { title: ReactNode; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string }; actions?: ReactNode; center?: boolean; /** раздел есть в боковом меню: на компьютере стрелка «назад» не нужна */ backOnPhone?: boolean }) {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
@@ -97,22 +97,11 @@ export function PageHeader({ title, lead, back, actions, center, backOnPhone }: 
   );
 }
 
-/** Секция с заголовком второго уровня: 24 px на компьютере, 21 px на телефоне. */
-export function Section({ title, action, lead, children, id, className, reveal = true }: { title?: ReactNode; action?: ReactNode; lead?: ReactNode; children?: ReactNode; id?: string; className?: string; reveal?: boolean }) {
+/** Секция с заголовком второго уровня: 26 px на компьютере, 23 px на телефоне. */
+export function Section({ title, action, lead, children, id, className }: { title?: ReactNode; action?: ReactNode; lead?: ReactNode; children?: ReactNode; id?: string; className?: string; reveal?: boolean }) {
   const headingId = useId();
-  const section = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (!reveal || !section.current || typeof IntersectionObserver === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      section.current?.setAttribute('data-section-visible', '');
-      observer.disconnect();
-    }, { threshold: .15 });
-    observer.observe(section.current);
-    return () => observer.disconnect();
-  }, [reveal]);
   return (
-    <section ref={section} className={cx('trh-sec', className)} id={id} aria-labelledby={title ? headingId : undefined}>
+    <section className={cx('trh-sec', className)} id={id} aria-labelledby={title ? headingId : undefined}>
       {(title || action) && (
         <div className="sec-h">
           {title && <h2 id={headingId} className="h2 trh-h2">{title}</h2>}

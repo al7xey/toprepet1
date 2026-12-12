@@ -6,9 +6,9 @@ import { TutorMetadata } from '../../../app/tutor-metadata';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
-import { minutes, rub } from '../../lib/format';
+import { lessonWhenLabel, minutes, rub } from '../../lib/format';
 import { MaterialsSection, ReviewsSection } from './profile-extras';
-import { BackLink, Button, ErrorState, Icon, IconButton, LoadingList, Note, PageHeader, Section, SelectField, SlotPicker, Status, Tags } from '../../ui';
+import { BackLink, Button, ErrorState, Icon, IconButton, LoadingList, Modal, Note, PageHeader, Section, SelectField, SlotPicker, Status, Tags, TextField } from '../../ui';
 import { NotFoundBody } from './notfound';
 import './profile.css';
 import { achievementIcon } from '../../ui/icon';
@@ -57,10 +57,24 @@ function Profile({ tutor }: { tutor: Tutor }) {
   const { back: fromChat, catalogKey } = (location.state as { back?: string; catalogKey?: string } | null) ?? {};
   // назад — по истории, если она есть; иначе к каталогу
   const close = () => { if (location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1); else void navigate(fromChat ?? '/teachers'); };
-  const share = () => {
-    const url = window.location.href;
-    if (navigator.share) void navigator.share({ title: tutor.name, url }).catch(() => undefined);
-    else void navigator.clipboard?.writeText(url).catch(() => undefined);
+  const [shareFallback, setShareFallback] = useState('');
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 3500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  const share = async () => {
+    const url = window.location.origin + window.location.pathname;
+    setCopied(false);
+    if (navigator.share) {
+      try { await navigator.share({ title: tutor.name, url }); return; }
+      catch (error) { if (error instanceof Error && error.name === 'AbortError') return; }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch { setShareFallback(url); }
   };
 
   const bookHref = `/book/${tutor.id}?kind=regular&subject=${encodeURIComponent(subject)}${selectedStart ? `&start=${encodeURIComponent(selectedStart)}` : ''}`;
@@ -69,12 +83,15 @@ function Profile({ tutor }: { tutor: Tutor }) {
   const write = () => navigate(`/me/chats/new?tutor=${tutor.id}`);
 
 
+  const achievements = tutor.achievements.filter((item) => item.title.trim() || item.text.trim());
+  const helpTopics = tutor.helpTopics.filter((topic) => topic.trim());
   const booking = (
     <div className="trh-sec trh-pf-booking">
       {tutor.subjects.length > 1
         ? <SelectField label="Предмет" value={subject} onChange={(event) => setSubject(event.target.value)} options={tutor.subjects} />
         : <div className="g4"><span className="sm muted">Предмет</span><b>{subject}</b></div>}
       <div className="fr fb"><span>Урок, {minutes(lessonMinutes)}</span><b className="tn trk-price-xl">{rub(lessonPrice)}</b></div>
+      {selectedStart && <output className="trh-pf-chosen">Выбрано: {lessonWhenLabel(selectedStart)}</output>}
       {isTutorAccount ? <Note tone="plain">Записываться могут ученики. Войдите в аккаунт ученика.</Note> : (
         <div className="trh-pf-actions">
           <Button to={bookHref} variant="line" size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
@@ -87,6 +104,10 @@ function Profile({ tutor }: { tutor: Tutor }) {
   return (
     <PublicLayout tight bareMobile>
       <TutorMetadata tutor={tutor} />
+      {copied && <output className="trh-pf-copied">Ссылка скопирована</output>}
+      <Modal open={!!shareFallback} onClose={() => setShareFallback('')} title="Поделиться анкетой">
+        <TextField label="Скопируйте ссылку" value={shareFallback} readOnly onFocus={(event) => event.target.select()} />
+      </Modal>
       <div className="trh-pf-backwrap"><BackLink to={fromChat ?? '/teachers'} state={catalogKey ? { restoreCatalogFrom: catalogKey } : undefined}>{fromChat && /^\/(me|tutor)\/chats/.test(fromChat) ? 'К сообщениям' : 'Все преподаватели'}</BackLink><IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share-top" /></div>
       <div className="trh-pf">
         <div className="trh-pf-main">
@@ -119,26 +140,34 @@ function Profile({ tutor }: { tutor: Tutor }) {
           </section>
 
           <div className="trh-pf-details">
-            <hr className="rule" />
-            <Section title="Образование и достижения">
-              <ul className="ach">
-                {tutor.achievements.filter((item) => item.title.trim() || item.text.trim()).map((item) => (
-                  <li key={item.title}>
-                    <span className="trh-pf-ach-icon"><Icon name={achievementIcon(item.title)} /></span>
-                    <div>{item.title.trim() && <b>{item.title}</b>}{item.text.trim() && <span className="d">{item.text}</span>}</div>
-                  </li>
-                ))}
-              </ul>
-            </Section>
+            {achievements.length > 0 && <>
+              <hr className="rule" />
+              <Section title="Образование и достижения">
+                <ul className="ach">
+                  {achievements.map((item) => (
+                    <li key={item.title}>
+                      <span className="trh-pf-ach-icon"><Icon name={achievementIcon(item.title)} /></span>
+                      <div>{item.title.trim() && <b>{item.title}</b>}{item.text.trim() && <span className="d">{item.text}</span>}</div>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            </>}
 
-            <hr className="rule" />
-            <Section title="Опыт"><div><Tags items={[tutor.experience]} /></div></Section>
+            {tutor.experience?.trim() && <>
+              <hr className="rule" />
+              <Section title="Опыт"><div><Tags items={[tutor.experience]} /></div></Section>
+            </>}
 
-            <hr className="rule" />
-            <Section title="С чем поможет"><div><Tags items={tutor.helpTopics} /></div></Section>
+            {helpTopics.length > 0 && <>
+              <hr className="rule" />
+              <Section title="С чем поможет"><div><Tags items={helpTopics} /></div></Section>
+            </>}
 
-            <hr className="rule" />
-            <Section title="Как проходят занятия"><p className="cap trh-pf-text">{tutor.approach}</p></Section>
+            {tutor.approach?.trim() && <>
+              <hr className="rule" />
+              <Section title="Как проходят занятия"><p className="cap trh-pf-text">{tutor.approach}</p></Section>
+            </>}
 
             <hr className="rule" />
             <Section title="Цены">
@@ -155,7 +184,10 @@ function Profile({ tutor }: { tutor: Tutor }) {
                 <Section title="Свободное время">
                   <span className="sm trk-tz"><Icon name="globe" />Время по МСК</span>
                   <span className="sm muted">Выбор времени не бронирует урок.</span>
-                  {slots.error ? <Note tone="bad">{slots.error}</Note> : <SlotPicker slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={setStart} onDayChange={() => setStart(null)} showTimezone={false} />}
+                  {slots.error ? <ErrorState text={slots.error} onRetry={slots.reload} /> : !slots.loading && !slots.data?.some((item) => item.available) ? <>
+                    <p className="muted">На ближайшие 14 дней нет свободного времени для урока такой длительности.</p>
+                    {!isTutorAccount && <Button variant="line" onClick={write}>Спросить о другом времени</Button>}
+                  </> : <SlotPicker slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={setStart} onDayChange={() => setStart(null)} showTimezone={false} />}
                 </Section>
               </section>
               {booking}

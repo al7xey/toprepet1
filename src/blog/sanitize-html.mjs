@@ -4,7 +4,8 @@ const isUuid = (value) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a
 
 const safeUrl = (value) => { try { const url = new URL(String(value)); return ['http:', 'https:'].includes(url.protocol) ? url.href : '' } catch { return '' } }
 const imageUrl = (value) => { const url = safeUrl(value); const host = config.url; return host && url.startsWith(`${host}/storage/v1/object/public/article-images/`) ? url : '' }
-export function sanitizeHtml(html) {
+export function sanitizeHtml(html, { articleBody = false } = {}) {
+  let previousHeading = 1
   const root = parseFragment(html)
   const allowedTags = new Set(['p','br','strong','em','s','a','h1','h2','h3','h4','h5','h6','ul','ol','li','blockquote','hr','figure','img','figcaption','div','table','thead','tbody','tr','th','td'])
   const dropWithContent = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template'])
@@ -27,6 +28,11 @@ export function sanitizeHtml(html) {
         continue
       }
       if (dropWithContent.has(tag)) continue
+      // Страница статьи уже содержит h1. Не меняем уровни в самом редакторе.
+      if (articleBody && /^h[1-6]$/.test(tag)) {
+        previousHeading = Math.max(2, Math.min(Number(tag[1]), previousHeading + 1))
+        child.tagName = child.nodeName = 'h' + previousHeading
+      }
       clean(child)
       if (!allowedTags.has(tag)) {
         for (const nested of child.childNodes || []) { nested.parentNode = parent; children.push(nested) }

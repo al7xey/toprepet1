@@ -65,8 +65,11 @@ function RequestPage() {
       <PageHeader title="Сброс пароля" center />
       <AuthCard>
         {sent ? (
-          <EmptyState icon="send" title="Письмо отправлено" text={<>Если аккаунт с адресом <b>{email.trim()}</b> есть, в письме будет ссылка для нового пароля. Проверьте и папку «Спам».</>}
-            actions={<Button to="/login" variant="line">Вернуться ко входу</Button>} />
+          <EmptyState icon="send" title="Письмо отправлено" text={<>Если аккаунт с адресом <b className="p-auth-email">{email.trim()}</b> есть, в письме будет ссылка для нового пароля. Проверьте и папку «Спам».</>}
+            actions={<>
+              <Button to="/login" variant="line">Вернуться ко входу</Button>
+              <Button variant="fill" onClick={() => setSent(false)}>Изменить почту</Button>
+            </>} />
         ) : (
           <form className="trk-form" method="post" onSubmit={submit} noValidate>
             <TextField readOnly={!ready} label="Почта" type="email" name="email" autoComplete="email" inputMode="email" placeholder="name@mail.ru" value={email} onChange={(e) => setEmail(e.target.value)} error={error} />

@@ -86,3 +86,44 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+
+/* Сначала смысл и выбор, затем фотография. На малом экране заголовок
+   не зависит от высоты обрезающей маски, а текст не скрывается. */
+.tr.tr .trh-hero .trh-hero-text { display: grid; align-content: center; gap: var(--s5, 24px); }
+.tr.tr .trh-hero .trh-hero-h {
+  margin: 0;
+  order: 0;
+  font-size: clamp(30px, 4.2vw, 56px);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.tr.tr .trh-hero-h > span { display: block; color: var(--accent-text); }
+.tr.tr .trh-hero .trh-hero-lead { display: block; margin: 0; max-width: 46ch; font-size: clamp(16px, 1.5vw, 19px); }
+.tr.tr .trh-hero .trh-hero-btns:not(.p-home-paths) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.tr.tr .trh-hero .p-home-paths > .btn { height: auto; min-height: 48px; padding-block: 10px; }
+.tr .p-home-example {
+  display: grid;
+  gap: 12px;
+  padding: clamp(16px, 3vw, 32px);
+  background: #fff6ef;
+  border-radius: var(--r-card-compact);
+  margin: 0;
+  line-height: 1.5;
+}
+.tr .p-home-example figcaption { color: var(--muted); font-size: 14px; }
+.tr .p-home-example strong { letter-spacing: -.025em; font-size: clamp(18px, 2vw, 22px); }
+.tr .p-home-example p, .tr .trh-intro p { margin: 0; }
+.tr .p-home-help { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
+.tr .p-home-help:hover { color: var(--accent-text); }
+.tr #pricing { scroll-margin-block-start: calc(92px + env(safe-area-inset-top)); }
+.tr #pricing .trk-calc-row { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 8px; }
+.tr #pricing .tn { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tr #pricing .trk-range { min-height: 44px; }
+.tr #price-hint { margin: 0 0 8px; font-size: 14px; line-height: 1.5; }
+@media (max-width: 760px) {
+  .tr.tr .trh-hero .trh-hero-text { gap: 16px; max-width: none; }
+  .tr.tr .trh-hero .trh-hero-btns { order: 0; }
+  .tr.tr .trh-hero .trh-hero-media { order: 1; }
+  .tr.tr .trh-hero .trh-hero-h { font-size: clamp(30px, 8.5vw, 38px); }
+  .tr .p-home-assistant .as-copy > .btn { width: 100%; }
+}

@@ -28,13 +28,14 @@ export function budgetText(request: Pick<StudyRequest, 'budgetMin' | 'budgetMax'
  */
 export function RequestCard({ request, actions, showStatus = true }: { request: StudyRequest; actions?: ReactNode; showStatus?: boolean; forTutor?: boolean }) {
   const s = REQUEST_STATUS[request.status];
+  const budget = budgetText(request);
   return (
     <Card as="article" className="trk-request">
       <div className="trk-request-head">
         <div className="g4"><h2>{request.subject}</h2><p>{request.goal} · {request.level.replaceAll(' ', ' ')}</p></div>
-        {budgetText(request) && <strong className="trk-request-price">{budgetText(request)}</strong>}
+        {budget && <div className="trk-request-budget"><span className="muted sm">Бюджет</span><strong className="trk-request-price tn">{budget}</strong></div>}
       </div>
-      <p className="trk-request-text">{request.description}</p>
+      {request.description && <p className="trk-request-text">{request.description}</p>}
       {request.schedule.length > 0 && <div className="trk-request-time"><span>Удобное время</span><strong>{request.schedule.join(', ')}</strong></div>}
       <StudentCard name={request.studentName} photo={request.studentPhoto} sub={`${ago(request.createdAt)} · ${count(request.responsesCount, 'отклик', 'отклика', 'откликов')}`} />
       {showStatus && request.status !== 'open' && <div><Status tone={s.tone} icon={s.icon}>{s.text}</Status></div>}

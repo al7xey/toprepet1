@@ -77,7 +77,7 @@ export function Messenger({ role }: { role: Side }) {
   const list = all.filter((c) => !q || c.peerName.toLowerCase().includes(q) || (c.lastMessage ?? '').toLowerCase().includes(q));
   return (
     <AppLayout role={role} chat={id ? 'thread' : 'list'}>
-      <div className={`tg${id ? ' open' : ''}`}>
+      <div className={`tg${id ? ' open' : ''}${id && id !== 'assistant' ? ' tg-pair' : ''}`}>
         <aside className="tg-list" aria-label="Диалоги">
           <div className="tg-list-head">
             <PageHeader title="Сообщения" back={!id && profileBack ? { to: profileBack, label: 'Профиль' } : undefined} />
@@ -87,7 +87,10 @@ export function Messenger({ role }: { role: Side }) {
           </div>
           {chats.error && <FormError error={chats.error} />}
           {chats.loading && !chats.data && <p className="muted tg-pad">Загружаем…</p>}
-          {chats.data && all.length > 0 && list.length === 0 && <p className="muted tg-pad">Диалоги не найдены.</p>}
+          {chats.data && all.length > 0 && list.length === 0 && <div className="tg-pad g12">
+            <output className="muted">Диалоги не найдены.</output>
+            <Button size="s" variant="line" onClick={() => setQuery('')}>Показать все диалоги</Button>
+          </div>}
           {chats.data && all.length === 0 && (
             <div className="tg-pad">
               <EmptyState icon="chat" title="Сообщений пока нет"
@@ -95,7 +98,7 @@ export function Messenger({ role }: { role: Side }) {
                 actions={role === 'student' ? <Button to="/teachers">Найти репетитора</Button> : undefined} />
             </div>
           )}
-          <nav className="tg-rows">
+          <nav className="tg-rows" aria-label="Список переписок">
             {role === 'student' && !q && <AssistantRow to={`${base}/assistant`} active={id === 'assistant'} />}
             {list.map((c) => (
               <NavLink key={c.id} className={`tg-row${c.id === id ? ' on' : ''}`} to={`${base}/${c.id}`}>
@@ -107,7 +110,10 @@ export function Messenger({ role }: { role: Side }) {
                     <b>{c.peerName}</b>
                     <span className="tg-last-message"><MessagePreview text={c.lastMessage || ''} /></span>
                   </span>
-                  {c.updatedAt && <time className="tg-row-time" dateTime={c.updatedAt}>{rowTime(c.updatedAt)}</time>}
+                  <span className="tg-row-meta">
+                    {c.updatedAt && <time className="tg-row-time" dateTime={c.updatedAt}>{rowTime(c.updatedAt)}</time>}
+                    {c.unread > 0 && <span className="tg-unread"><span className="trk-sr">Непрочитанных: {c.unread}</span><span aria-hidden="true">{c.unread > 99 ? '99+' : c.unread}</span></span>}
+                  </span>
                 </span>
               </NavLink>
             ))}
@@ -453,7 +459,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
   );
   return (
     <>
-      <div className="tg-thread" ref={scroller} aria-live="polite" onScroll={(event) => {
+      <div className="tg-thread" ref={scroller} role="log" aria-label={`Переписка: ${conversation.peerName}`} aria-relevant="additions" aria-atomic="false" onScroll={(event) => {
         const node = event.currentTarget;
         followLatest.current = node.scrollHeight - node.clientHeight - node.scrollTop < 80;
       }}>
@@ -476,6 +482,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
                     className={`tg-msg ${mine ? 'out' : 'in'}${joined ? ' joined' : ''}${menu?.m.id === m.id || pressedMessage === m.id ? ' selected' : ''}${m.imageUrl ? ' has-photo' : ''}${m.text || m.card ? ' has-caption' : ''}${vanishing.includes(m.id) ? ' dust' : ''}`} {...holdProps(m)}>
                     {m.imageUrl && <img className="tg-photo" src={m.imageUrl} crossOrigin="use-credentials" alt="Фото в сообщении" loading="lazy" onLoad={() => { if (followLatest.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight; }} />}
                     <div className="tg-message-body">
+                      <span className="trk-sr">{authorName(m)}: </span>
                       {m.card ? (
                         <div className="tg-card">
                           <b>{m.card.title}</b>

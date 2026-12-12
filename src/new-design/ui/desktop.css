@@ -92,7 +92,7 @@
 .tr.tr .trh-range .trh-filter-prices label > span { flex: none; white-space: nowrap; }
 @media (min-width: 761px) {
   .tr.tr .trk-wizard { width: 100%; max-width: none; }
-  .tr.tr .trk-wizard .trk-card { padding: 28px; border-radius: 32px; }
+  .tr.tr .trk-wizard .trk-card { padding: var(--s5); border-radius: var(--r-card); }
 }
 
 /* Success: green circle with a white check in the middle of the screen. */
@@ -142,7 +142,7 @@
   .tr.tr .trk-sidebar-link { padding-inline: 14px; }
 
   /* Одинаковое положение и размер заголовка на всех страницах: чуть выше и меньше. */
-  .tr.tr.tr .trh-h1 { font-size: 28px; line-height: 1.2; }
+  .tr.tr.tr .trh-h1 { font-size: var(--page-size); line-height: 1.2; }
   .tr.tr.tr .trk-app .trh-h1 { min-height: 44px; }
   .tr.tr.tr .trk-book-flow .trh-h1 { font-size: 26px; }
   .tr.tr.tr .trk-app .trh-main { padding-top: 0; }

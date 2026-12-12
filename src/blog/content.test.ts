@@ -19,6 +19,11 @@ describe('untrusted blog HTML', () => {
     expect(sanitizeHtml(html)).toContain('rel="noopener noreferrer"');
     expect(sanitizeHtml(html)).toContain('<td>текст</td>');
   });
+  it('reserves h1 for the public article title, keeping section anchors and editor markup', () => {
+    const source = '<h4 id="start">А</h4><div><h6>Б</h6></div><h1>В</h1>';
+    expect(sanitizeHtml(source, { articleBody: true })).toBe('<h2 id="start">А</h2><div><h3>Б</h3></div><h2>В</h2>');
+    expect(sanitizeHtml(source)).toBe(source);
+  });
   it('escapes text and rejects unsupported editor nodes', () => {
     expect(renderContent({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '<script>' }] }] }).html).toBe('<p>&lt;script&gt;</p>');
     expect(() => renderContent({ type: 'doc', content: [{ type: 'script' }] })).toThrow();

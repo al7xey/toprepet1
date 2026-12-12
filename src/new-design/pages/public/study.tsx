@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { StudyTopicMetadata } from '../../../app/study-metadata';
 import { subjects } from '../../../entities/lesson';
@@ -43,11 +43,11 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
       />
       {(selection ? [selection] : available).map((subject) => (
         <Section title={subject} key={subject} reveal={false}>
-          <div className="p-study-links">
+          <div className="p-study-links p-study-index">
             {topics
               .filter((t) => t.subject === subject)
               .map((t) => (
-                <Button to={topicPath(t)} key={topicPath(t)} variant="line">
+                <Button to={topicPath(t)} key={topicPath(t)} variant="line" iconAfter="arrow">
                   {t.title}
                 </Button>
               ))}
@@ -67,7 +67,7 @@ function TopicList() {
         lead="Выберите тему, посмотрите пример и проверьте себя."
         back={{ to: '/', label: 'На главную' }}
       />
-      <Section title="Есть своё задание?" className="p-study-block" reveal={false}>
+      <Section title="Есть своё задание?" lead="ИИ доступен после входа. Готовые разборы и тесты открыты всем." className="p-study-block" reveal={false}>
         <Button to="/assistant" variant="warm">
           Спросить ИИ по фото
         </Button>
@@ -96,16 +96,19 @@ function TopicList() {
 function Practice({ quiz }: { quiz: Question[] }) {
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [checked, setChecked] = useState(false);
+  const practice = useRef<HTMLDivElement>(null);
+  const remaining = quiz.length - Object.keys(answers).length;
   const score = quiz.filter(
     (question, i) => answers[i] === String(question.correct),
   ).length;
   return (
     <Section title="Проверьте себя" reveal={false}>
-      <div className="p-study-block">
+      <div className="p-study-block p-study-practice" ref={practice}>
         {quiz.map((question, i) => {
           const ok = answers[i] === String(question.correct);
           return (
             <Card className="p-study-block" key={i}>
+              {quiz.length > 1 && <span className="p-study-step">Вопрос {i + 1} из {quiz.length}</span>}
               <CardTitle>{question.prompt}</CardTitle>
               <ChoiceCards
                 label={question.prompt}
@@ -133,11 +136,13 @@ function Practice({ quiz }: { quiz: Question[] }) {
             </Card>
           );
         })}
-        <output>
-          {checked && (
-            <strong>
-              Верных ответов: {score} из {quiz.length}
-            </strong>
+        <output className="p-study-score" aria-atomic="true">
+          {checked ? (
+            <strong>Верных ответов: {score} из {quiz.length}</strong>
+          ) : remaining ? (
+            <>Осталось ответить: {remaining} из {quiz.length}</>
+          ) : (
+            'Все ответы выбраны. Можно проверить.'
           )}
         </output>
         {checked ? (
@@ -146,13 +151,16 @@ function Practice({ quiz }: { quiz: Question[] }) {
             onClick={() => {
               setAnswers({});
               setChecked(false);
+              const first = practice.current?.querySelector<HTMLInputElement>('input[type=radio]');
+              first?.focus({ preventScroll: true });
+              first?.closest('fieldset')?.scrollIntoView({ block: 'center', behavior: 'instant' });
             }}
           >
             Пройти ещё раз
           </Button>
         ) : (
           <Button
-            disabled={Object.keys(answers).length !== quiz.length}
+            disabled={remaining > 0}
             onClick={() => setChecked(true)}
           >
             Проверить

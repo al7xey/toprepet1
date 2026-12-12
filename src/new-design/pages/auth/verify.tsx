@@ -66,13 +66,14 @@ function VerificationForm({ user, sentAt }: { user: User; sentAt: number }) {
 
   return (
     <AuthLayout>
-      <PageHeader title="Проверьте почту" lead="Введите шестизначный код из письма. Он действует 10 минут. Если письма нет, запросите новый код." center />
+      <PageHeader title="Проверьте почту" lead="Введите шестизначный код из письма. Он действует 10 минут." center />
       <AuthCard>
-        <p>Почта аккаунта: <strong>{user.email}</strong></p>
+        <p className="p-auth-destination">Почта аккаунта: <strong>{user.email}</strong></p>
         <form className="trk-form" method="post" onSubmit={(event) => { event.preventDefault(); void submitCode(); }}>
           <TextField readOnly={!ready} label="Код из письма" name="verificationCode" value={code} onChange={(event) => { setCode(event.target.value.replace(/\D/g, '').slice(0, 6)); confirm.reset(); }} inputMode="numeric" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} maxLength={12} placeholder="000000" />
           <Button className="trk-contact-action" size="lg" type="submit" block disabled={!ready || code.length !== 6 || resend.pending} loading={confirm.pending}>Подтвердить почту</Button>
           <FormError error={resend.error ?? confirm.error} />
+          <p className="p-auth-resend">Нет письма? Проверьте папку «Спам» или запросите новый код.</p>
           <Button variant="line" size="lg" block onClick={sendAgain} disabled={!ready || left > 0 || confirm.pending} loading={resend.pending}>{left > 0 ? `Запросить код · ${left} с` : 'Отправить код ещё раз'}</Button>
         </form>
       </AuthCard>

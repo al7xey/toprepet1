@@ -31,6 +31,16 @@
   --action-font: 700 17px/1.2 'Manrope Variable', Arial, sans-serif;
   --action-padding: var(--s2) 14px;
   --line: #e3e5e8;
+  /* Field edges identify an editable region; passive cards need only a hairline. */
+  --field-edge: #828b99;
+  --page-size: 1.75rem;
+  --section-size: 1.625rem;
+  --card-title-size: 1.125rem;
+  --response-time: 160ms;
+  --reading-width: 68ch;
+}
+@media (max-width: 760px) {
+  :root { --page-size: 1.5rem; --section-size: 1.4375rem; }
 }
 * { box-sizing: border-box; }
 html, body, #root { width: 100%; max-width: 100%; overflow-x: clip; }

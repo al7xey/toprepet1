@@ -6,7 +6,6 @@ import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
 import { Button, Faq, Icon, IconButton, Section, Steps } from '../../ui';
-import { AiArt } from './ai-art';
 import { TutorShowcase } from '../../ui/tutor-showcase';
 import { HOW_STEPS, STUDENT_FAQ } from './content';
 import { publicAssetPath, publicAssetSrcSet } from '../../../shared/lib/public-assets';
@@ -29,10 +28,9 @@ export default function HomePage() {
       <section className="trh-hero" aria-labelledby="hero-title">
         <div className="trh-hero-text">
           <h1 id="hero-title" className="hero-h trh-hero-h">
-            <span className="trh-ln"><span>Топ репет —</span></span>
-            <span className="trh-ln trh-ln2"><span className="trh-shine">топ результат</span></span>
+            Разборы задач <span>и репетиторы</span>
           </h1>
-          <p className="trh-hero-lead">Разберите тему на примерах и проверьте себя в коротком тесте. Или выберите репетитора и напишите ему напрямую.</p>
+          <p className="trh-hero-lead">Разберитесь в теме бесплатно или найдите преподавателя и напишите ему напрямую.</p>
           <div className="trh-hero-btns p-home-paths">
             <Button to="/learn" size="lg" onClick={() => enter('learn')}>Разобраться с заданием</Button>
             <Button to="/teachers" size="lg" onClick={() => enter('search')}>Найти репетитора</Button>
@@ -40,11 +38,11 @@ export default function HomePage() {
           </div>
         </div>
         <div className="trh-hero-media">
-          <img src={publicAssetPath('/images/hero-slide-3-1200.webp')} srcSet={publicAssetSrcSet('/images/hero-slide-3-640.webp 640w, /images/hero-slide-3-1200.webp 1200w')} alt="Ученица занимается за ноутбуком" width={640} height={480} fetchPriority="high" />
+          <img src={publicAssetPath('/images/hero-slide-3-1200.webp')} srcSet={publicAssetSrcSet('/images/hero-slide-3-640.webp 640w, /images/hero-slide-3-1200.webp 1200w')} alt="" sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1280px) 46vw, 540px" width={640} height={480} fetchPriority="high" />
         </div>
       </section>
 
-      <Section title="Как всё устроено" id="how" className="p-home-steps" reveal={false}>
+      <Section title="Как выбрать репетитора" id="how" className="p-home-steps" reveal={false}>
         <Steps items={HOW_STEPS} revealOnScroll />
       </Section>
 
@@ -52,17 +50,23 @@ export default function HomePage() {
         <Section className="p-home-assistant-wrap" reveal={false}>
           <div className="p-home-assistant">
             <div className="as-copy">
-              <h2 className="h2 trh-h2">Ai-репет поможет с заданием</h2>
-              <p className="cap">Спросите, как решить задачу или разобрать тему: Ai-репет объяснит по шагам. А если нужен живой репетитор, он подберёт анкеты и объяснит, почему они подходят.</p>
+              <h2 className="h2 trh-h2">Как решить задачу по шагам</h2>
+              <p className="cap">Отправьте условие текстом или на фото. Если ИИ узнает предмет, после ответа можно перейти к репетиторам по этому предмету.</p>
+              <p className="muted">Помощник доступен после входа. На аккаунт действует лимит запросов.</p>
               <Button to="/assistant" size="lg" variant="line">Открыть Ai-репета</Button>
             </div>
-            <AiArt />
+            <figure className="p-home-example">
+              <figcaption>Пример разбора</figcaption>
+              <strong>15 % от 600. Сколько это?</strong>
+              <p>10 % от 600 = 60. Ещё 5 % составят половину от 60, то есть 30.</p>
+              <b>Ответ: 60 + 30 = 90</b>
+            </figure>
           </div>
         </Section>
       )}
 
       <Section
-        title="Топ репеты"
+        title="Репетиторы"
         reveal={false}
         action={<IconButton icon="arrow" label="Все репетиторы" to="/teachers" />}
       >
@@ -70,8 +74,9 @@ export default function HomePage() {
       </Section>
 
       <Section title="Познакомьтесь до первого занятия" className="trh-intro" reveal={false}>
+        <p className="muted">Некоторые репетиторы предлагают бесплатную встречу. Вот что можно обсудить.</p>
         <ol className="g16">
-          {([['target', 'Определим цель', 'Разберёмся, с чем нужна помощь.'], ['cal', 'Согласуем формат', 'Обсудим график и удобный темп.'], ['route', 'Составим план', 'Определим, с чего начать занятия.']] as const).map(([icon, title, text]) => (
+          {([['target', 'Ваша цель', 'Что пока не получается?'], ['cal', 'Формат', 'Как часто удобно заниматься?'], ['route', 'План занятий', 'С какой темы лучше начать?']] as const).map(([icon, title, text]) => (
             <li key={title} className="fr p-home-intro-step">
               <span className="ic-sq"><Icon name={icon} /></span>
               <div className="g4"><b className="u-fs18">{title}</b><span className="muted">{text}</span></div>
@@ -86,14 +91,15 @@ export default function HomePage() {
           <img
             className="p-home-trust-art"
             src={publicAssetPath('/images/payment-trust.webp')}
-            alt="Ученик читает книгу рядом с большим замком"
+            alt=""
             width={1536}
             height={1024}
             loading="lazy"
           />
           <div className="p-home-trust-copy">
             <h2 className="h2 trh-h2">Проверяем документы репетиторов</h2>
-            <p className="muted">Новые анкеты отмечаем, пока они ждут проверки. Если репетитор подтвердил документы, в анкете появляется отметка «Документы проверены». А если по занятию возник вопрос, напишите в поддержку: поможем разобраться.</p>
+            <p className="muted">Ищите отметку «Документы проверены» в анкете. Она появляется после проверки документов преподавателя.</p>
+            <Link to="/help" className="p-home-help">Как связаться с поддержкой</Link>
           </div>
         </div>
       </Section>
@@ -103,7 +109,7 @@ export default function HomePage() {
         <img
           className="p-home-journey-art"
           src={publicAssetPath('/images/learning-journey.svg')}
-          alt="Ученик выбирает репетитора, занимается онлайн и радуется своему результату"
+          alt=""
           width={1536}
           height={720}
           loading="lazy"
@@ -118,8 +124,8 @@ export default function HomePage() {
         <Faq items={STUDENT_FAQ} />
       </Section>
 
-      <Section title="Вы репетитор? Найдём для вас учеников" className="trh-recruit" reveal>
-        <Button to="/for-repetitor/" size="lg" block>Стать топ-репетом</Button>
+      <Section title="Вы преподаёте?" className="trh-recruit" reveal>
+        <Button to="/for-repetitor/" size="lg" block>Условия для репетиторов</Button>
       </Section>
     </PublicLayout>
   );

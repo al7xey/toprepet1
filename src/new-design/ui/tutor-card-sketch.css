@@ -136,3 +136,12 @@
 @media (max-width: 359px) {
   .tr.tr .tc.s.tutor-card--sketch { --portrait: 84px; }
 }
+
+.tr .tutor-card--sketch .tutor-card-lesson {
+  flex: 1 0 100%;
+  text-align: end;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useMutation, useQuery } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
@@ -18,9 +18,14 @@ const lastSidebar = new Map<Role, { pathname: string; top: string; width: number
 
 /** Положение и ширина каждого пункта относительно внутреннего края панели. Берём из вёрстки, поэтому слева и справа всё симметрично. */
 function cellsOf(host: HTMLElement) {
-  return Array.from(host.querySelectorAll<HTMLElement>('a.tab'), (tab) => ({
-    left: tab.offsetLeft, width: tab.offsetWidth,
-  }));
+  // На 320 px шаг равен 69,5 px. Целые offsetLeft/offsetWidth сдвигали последний пункт на 2 px.
+  const rect = host.getBoundingClientRect();
+  if (!rect.width || !host.offsetWidth) return [];
+  const scale = rect.width / host.offsetWidth;
+  return Array.from(host.querySelectorAll<HTMLElement>('a.tab'), (tab) => {
+    const bounds = tab.getBoundingClientRect();
+    return { left: (bounds.left - rect.left) / scale - host.clientLeft, width: bounds.width / scale };
+  });
 }
 
 /** Нижняя панель с плавно перемещающейся подложкой. При горизонтальном жесте он следует за пальцем, вкладка открывается при отпускании. */
@@ -37,7 +42,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
   const [width, setWidth] = useState(0);
   const [dragIndex, setDragIndex] = useState<number | null>(null); // пункт под пальцем: подсвечивает значок
   const tabSet = tabs.map((tab) => tab.to).join('|');
-  const target = tabs.findIndex((t) => [t.to, ...(t.also ?? [])].some((to) => pathname === to || pathname.startsWith(`${to}/`)));
+  const target = currentSection(tabs, pathname);
   const shown = dragIndex ?? target;
 
   // палец в долях пункта: 0 — первый пункт, n−1 — последний
@@ -58,7 +63,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
     if (!el || !host || w <= 0) return;
     if (motion.current?.dest === dest && motion.current.width === w) return;
     const bounds = placed.current && Math.abs(parseFloat(el.style.width) - w) < .1 ? el.getBoundingClientRect() : null;
-    const previous = !placed.current && lastPill?.tabs === tabSet && lastPill.cellWidth === w ? lastPill : null;
+    const previous = !placed.current && lastPill?.tabs === tabSet && Math.abs(lastPill.cellWidth - w) < .1 ? lastPill : null;
     const live = bounds ? (bounds.left - host.getBoundingClientRect().left) / (host.getBoundingClientRect().width / host.offsetWidth) : previous?.left ?? dest;
     const at = (left: number) => ({ transform: `translateX(${left}px)` });
     motion.current?.animation.cancel();
@@ -211,7 +216,8 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
       {tabs.map((t, i) => (
         <Link key={t.to} to={t.to} draggable={false} aria-current={i === target ? 'page' : undefined} className={cx('tab', i === shown && 'cur')}>
           {t.icon === 'user' && user ? <Avatar name={user.name} photo={user.photo} size={28} /> : <Icon name={t.icon} />}
-          <span className="trk-sr">{t.label}{t.badge ? ', есть новые' : ''}</span>
+          <span className="trk-dock-label">{t.label}</span>
+          {!!t.badge && <span className="trk-sr">, непрочитанных: {t.badge}</span>}
         </Link>
       ))}
     </nav>
@@ -370,6 +376,21 @@ export function AuthLayout({ children }: { children: ReactNode }) {
 
 interface NavItem { label: string; to: string; icon: string; badge?: number; /** Другие адреса, которые подсвечивают этот пункт. */ also?: string[] }
 
+// The most specific path wins: /me/chats/assistant belongs to the assistant, not both links.
+function currentSection(items: NavItem[], path: string) {
+  let index = -1;
+  let length = 0;
+  items.forEach((item, i) => {
+    for (const to of [item.to, ...(item.also ?? [])]) {
+      if (to.length > length && (path === to || path.startsWith(`${to}/`))) {
+        index = i;
+        length = to.length;
+      }
+    }
+  });
+  return index;
+}
+
 function useCounters(role: Role) {
   const { user } = useSession();
   const notes = useQuery(user ? `notes-${user.id}` : null, () => api.listNotifications());
@@ -396,16 +417,16 @@ const ready = (to: string) => READY.some((p) => to === p || to.startsWith(`${p}/
 
 const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
   student: {
-    top: [{ label: 'Найти репетитора', to: '/teachers', icon: 'search' }, { label: 'Ai-репет', to: '/me/chats/assistant', icon: 'chat-round' }, { label: 'Мои уроки', to: '/me/lessons', icon: 'cal' }, { label: 'История обучения', to: '/me/history', icon: 'chart' }, { label: 'Мои заявки', to: '/me/requests', icon: 'list' }, { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' }, { label: 'Сообщения', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Уведомления', to: '/me/notifications', icon: 'bell' }, { label: 'Профиль', to: '/me/account', icon: 'user' }],
-    tabs: [{ label: 'Поиск', to: '/teachers', icon: 'search' }, { label: 'Занятия', to: '/me/lessons', icon: 'book' }, { label: 'Чаты', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/history', '/me/tutors', '/me/requests', '/me/notifications'] }],
+    top: [{ label: 'Найти репетитора', to: '/teachers', icon: 'search' }, { label: 'Ai-репет', to: '/me/chats/assistant', icon: 'chat-round' }, { label: 'Мои уроки', to: '/me/lessons', icon: 'cal', also: ['/book', '/me/disputes'] }, { label: 'История обучения', to: '/me/history', icon: 'chart' }, { label: 'Мои заявки', to: '/me/requests', icon: 'list' }, { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' }, { label: 'Сообщения', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Уведомления', to: '/me/notifications', icon: 'bell' }, { label: 'Профиль', to: '/me/account', icon: 'user' }],
+    tabs: [{ label: 'Поиск', to: '/teachers', icon: 'search' }, { label: 'Занятия', to: '/me/lessons', icon: 'book', also: ['/book', '/me/disputes'] }, { label: 'Чаты', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/history', '/me/tutors', '/me/requests', '/me/notifications'] }],
   },
   tutor: {
-    top: [{ label: 'Уроки', to: '/tutor/lessons', icon: 'cal' }, { label: 'Расписание', to: '/tutor/schedule', icon: 'clock' }, { label: 'Заявки и отклики', to: '/tutor/requests', icon: 'list' }, { label: 'Сообщения', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Ученики', to: '/tutor/students', icon: 'person-plus' }, { label: 'Размещение', to: '/tutor/finance', icon: 'wallet' }, { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' }, { label: 'Анкета', to: '/tutor/profile', icon: 'pen' }, { label: 'Документы', to: '/tutor/documents', icon: 'doc' },{ label: 'Уведомления', to: '/tutor/notifications', icon: 'bell' }, { label: 'Профиль', to: '/tutor/account', icon: 'user' }],
-    tabs: [{ label: 'Заявки', to: '/tutor/requests', icon: 'circle-check' }, { label: 'Занятия', to: '/tutor/lessons', icon: 'book', also: ['/tutor/schedule'] }, { label: 'Чаты', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/tutor/account', icon: 'user', also: ['/tutor/documents', '/tutor/profile', '/tutor/finance', '/tutor/students', '/tutor/reviews', '/tutor/notifications'] }],
+    top: [{ label: 'Уроки', to: '/tutor/lessons', icon: 'cal', also: ['/tutor/disputes'] }, { label: 'Расписание', to: '/tutor/schedule', icon: 'clock' }, { label: 'Заявки и отклики', to: '/tutor/requests', icon: 'list' }, { label: 'Сообщения', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Ученики', to: '/tutor/students', icon: 'person-plus', also: ['/tutor/history', '/tutor/materials'] }, { label: 'Размещение', to: '/tutor/finance', icon: 'wallet' }, { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' }, { label: 'Анкета', to: '/tutor/profile', icon: 'pen' }, { label: 'Документы', to: '/tutor/documents', icon: 'doc' },{ label: 'Уведомления', to: '/tutor/notifications', icon: 'bell' }, { label: 'Профиль', to: '/tutor/account', icon: 'user' }],
+    tabs: [{ label: 'Заявки', to: '/tutor/requests', icon: 'circle-check' }, { label: 'Занятия', to: '/tutor/lessons', icon: 'book', also: ['/tutor/schedule', '/tutor/disputes'] }, { label: 'Чаты', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/tutor/account', icon: 'user', also: ['/tutor/documents', '/tutor/profile', '/tutor/finance', '/tutor/students', '/tutor/history', '/tutor/materials', '/tutor/reviews', '/tutor/notifications'] }],
   },
   admin: {
-    top: [{ label: 'Споры', to: '/admin/disputes', icon: 'flag' }, { label: 'Отмены', to: '/admin/cancellations', icon: 'cal' }, { label: 'Отзывы', to: '/admin/reviews', icon: 'star' }, { label: 'Анкеты', to: '/admin/profiles', icon: 'school' }, { label: 'Документы', to: '/admin/documents', icon: 'doc' }, { label: 'Метрики', to: '/admin/metrics', icon: 'chart' }],
-    tabs: [{ label: 'Споры', to: '/admin/disputes', icon: 'flag' }, { label: 'Отмены', to: '/admin/cancellations', icon: 'cal' }, { label: 'Отзывы', to: '/admin/reviews', icon: 'star' }, { label: 'Анкеты', to: '/admin/profiles', icon: 'school' }, { label: 'Документы', to: '/admin/documents', icon: 'doc' }],
+    top: [{ label: 'Споры', to: '/admin/disputes', icon: 'flag', also: ['/admin/chat-reports'] }, { label: 'Отмены', to: '/admin/cancellations', icon: 'cal' }, { label: 'Отзывы', to: '/admin/reviews', icon: 'star' }, { label: 'Анкеты', to: '/admin/profiles', icon: 'school' }, { label: 'Документы', to: '/admin/documents', icon: 'doc' }, { label: 'Метрики', to: '/admin/metrics', icon: 'chart' }],
+    tabs: [{ label: 'Споры', to: '/admin/disputes', icon: 'flag', also: ['/admin/chat-reports'] }, { label: 'Отмены', to: '/admin/cancellations', icon: 'cal' }, { label: 'Отзывы', to: '/admin/reviews', icon: 'star' }, { label: 'Анкеты', to: '/admin/profiles', icon: 'school' }, { label: 'Документы', to: '/admin/documents', icon: 'doc' }],
   },
 };
 
@@ -487,6 +508,7 @@ export function AppLayout({ role, children, narrow, chat }: { role: Role; childr
   const tabs = nav.tabs.filter((t) => ready(t.to)).map((t) => (t.icon === 'chat-bubble' ? { ...t, badge: counters.chats } : t));
   const accountTo = role === 'admin' ? '/admin/disputes' : `${counters.prefix}/account`;
   const { pathname } = useLocation();
+  const activeSection = currentSection(top, pathname);
   const adminMenu = useDropdownRef(role === 'admin');
   const sideNav = useRef<HTMLElement>(null);
   const sideDrag = useSidebarDrag(top);
@@ -511,8 +533,17 @@ export function AppLayout({ role, children, narrow, chat }: { role: Role; childr
         <Logo />
         <nav ref={sideNav} className={cx('trk-sidebar-nav', sidePill && 'has-pill')} aria-label="Разделы кабинета" style={sidePill} {...sideDrag}>
           <span className="trk-side-pill" aria-hidden="true" />
-          {/* у Ai-репета свой пункт меню, поэтому «Сообщения» в его чате не подсвечиваются */}
-          {top.map((item) => <NavLink key={item.to} to={item.to} draggable={false} className={({ isActive }) => cx('trk-sidebar-link', isActive && !(item.to.endsWith('/chats') && pathname.includes('/chats/assistant')) && 'cur')}><Icon name={item.icon} /><span>{item.label}</span>{((item.icon === 'chat-bubble' && counters.chats > 0) || (item.icon === 'bell' && counters.notifications > 0)) && <span className="trk-side-dot"><span className="trk-sr">, есть непрочитанные</span></span>}</NavLink>)}
+          {top.map((item, index) => {
+            const active = index === activeSection;
+            const unread = item.icon === 'chat-bubble' ? counters.chats : item.icon === 'bell' ? counters.notifications : 0;
+            return (
+              <Link key={item.to} to={item.to} draggable={false} aria-current={active ? 'page' : undefined}
+                className={cx('trk-sidebar-link', active && 'cur', ['wallet', 'bell', 'chart'].includes(item.icon) && 'trk-group-start')}>
+                <Icon name={item.icon} /><span>{item.label}</span>
+                {unread > 0 && <span className="trk-sr">, непрочитанных: {unread}</span>}
+              </Link>
+            );
+          })}
         </nav>
       </aside>
       <div className="trk-app-content">

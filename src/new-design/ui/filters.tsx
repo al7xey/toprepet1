@@ -388,6 +388,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
               setSubjectDraft(draft.subjects);
             }}>Все</button>
           </div>
+          <p className="sm muted">Достаточно совпадения по одному из выбранных предметов.</p>
           <div className="trh-fpage-opts trh-subject-preview">
             {shownSubjects.map((subject) => {
               const selected = draft.subjects.includes(subject);
@@ -404,6 +405,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
           </div>
         </div>}
         {inSubjectList && <div className="trh-fpage-group">
+          <p className="sm muted">Можно выбрать несколько. Покажем тех, кто ведёт хотя бы один из этих предметов.</p>
           <div className="trh-subject-choices">
             {orderedSubjects.map((option) => (
               <label key={option} className="trh-subject-choice">

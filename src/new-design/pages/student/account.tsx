@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
-import { Avatar, Icon, IconButton, NavigationRow, PageHeader } from '../../ui';
+import { Avatar, Button, Icon, IconButton, NavigationRow, PageHeader } from '../../ui';
 
 const STUDENT_SECTIONS = [
   { label: 'История обучения', to: '/me/history', icon: 'chart' },
@@ -22,30 +21,12 @@ const TUTOR_SECTIONS = [
   { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' },
 ];
 
-/** Число «отсчитывается» до значения, как в паттерне Odometer. */
-function CountUp({ value }: { value: number | null }) {
-  const [shown, setShown] = useState(0);
-  useEffect(() => {
-    if (value === null) return;
-    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700;
-    let frame = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const progress = duration ? Math.min(1, (now - start) / duration) : 1;
-      setShown(Math.round(value * (1 - (1 - progress) ** 3)));
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [value]);
-  return <>{value === null ? '—' : shown.toLocaleString('ru-RU')}</>;
-}
-
 /** Короткая статистика профиля на компьютере: разделы кабинета там уже есть в левом меню. */
 function ProfileStats({ role }: { role: 'student' | 'tutor' }) {
   const upcoming = useQuery('lessons-upcoming', () => api.listLessons('upcoming'));
   const past = useQuery('lessons-past', () => api.listLessons('past'));
   const people = useQuery<unknown[]>(role === 'tutor' ? 'my-students' : 'my-tutors', () => (role === 'tutor' ? api.listMyStudents() : api.listMyTutors()));
+  const failed = [upcoming, past, people].filter((query) => query.error);
   const count = (list: unknown[] | undefined) => (list ? list.length : null);
   const items: [string, number | null, string][] = [
     ['cal', count(upcoming.data), 'Предстоящие занятия'],
@@ -58,10 +39,14 @@ function ProfileStats({ role }: { role: 'student' | 'tutor' }) {
       {items.map(([icon, value, label]) => (
         <div key={label} className="trk-profile-stat">
           <span className="trk-profile-stat-ic" aria-hidden="true"><Icon name={icon} /></span>
-          <b><CountUp value={value} /></b>
+          <b className="tn">{value === null ? '—' : value.toLocaleString('ru-RU')}</b>
           <span className="muted">{label}</span>
         </div>
       ))}
+      {failed.length > 0 && <div className="trk-stats-retry" aria-live="polite">
+        Не вся статистика загрузилась.
+        <Button size="s" variant="line" onClick={() => failed.forEach((query) => query.reload())}>Повторить</Button>
+      </div>}
     </section>
   );
 }
@@ -81,6 +66,7 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
             <span className="trk-sr">Редактировать профиль </span>
             <Avatar name={user?.name ?? '•'} photo={user?.photo} size={64} />
             <div className="trk-profile-contact">
+              <span className="trk-profile-role">{role === 'tutor' ? 'Репетитор' : 'Ученик'}</span>
               <h2>{user?.name}</h2>
               <span className="muted">{user?.email}</span>
             </div>

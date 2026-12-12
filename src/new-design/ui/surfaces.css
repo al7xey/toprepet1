@@ -58,7 +58,9 @@ html:has(.tr) { scrollbar-gutter: stable; }
   background: var(--lg-button);
   box-shadow: none;
 }
-.tr .field.trk-input-box::after { box-shadow: inset 0 0 0 1px var(--line); }
+.tr .field.trk-input-box::after { box-shadow: inset 0 0 0 1px var(--field-edge); }
+.tr .field.trk-input-box.area { border-radius: var(--s4); }
+.tr .field.trk-input-box:has(.trk-input:focus-visible)::after { box-shadow: none; }
 .tr .has-error .field.trk-input-box::after { box-shadow: inset 0 0 0 2px var(--bad); }
 .tr .trk-input::placeholder { color: var(--muted); }
 .tr.tr .field.trk-input-box select.trk-input {
@@ -146,11 +148,11 @@ html:has(.tr) { scrollbar-gutter: stable; }
 .tr .trk-month-day.today:not(.on) { color: var(--lg-active-ink); box-shadow: inset 0 0 0 1px var(--line); }
 .tr .opt.on::before { animation: none; }
 .tr .trk-check > i {
-  border: 1px solid var(--lg-rim);
+  border: 1px solid var(--field-edge);
   background: var(--surface);
 }
 .tr .trk-check.on > i {
-  border-color: transparent;
+  border-color: var(--ink);
   color: var(--ink);
   background: var(--lg-selection);
 }
