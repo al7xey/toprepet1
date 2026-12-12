@@ -75,6 +75,7 @@ export function AssistantPanel({ base }: { base: string }) {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const history = useQuery(historyOpen ? `assistant-history-${historyVersion}` : null, () => api.listAssistantThreads());
   const scroller = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLFormElement>(null);
   const open = useMutation(async (action?: 'new', id?: string) => {
     if (action === 'new') return api.createAssistantThread();
     if (id) return api.getAssistantThread(id);
@@ -127,6 +128,23 @@ export function AssistantPanel({ base }: { base: string }) {
     return () => { active = false; window.clearTimeout(timer); };
   }, [threadId, jobId, pollError, maxPolls]);
   useLayoutEffect(() => { const node = scroller.current; if (node) node.scrollTop = node.scrollHeight; }, [messages.length, send.pending, photoBusy, pollError]);
+  // The composer is absolute. Availability/error messages make it taller on phones;
+  // reserve its actual height so the last recommendation and CTA can be tapped.
+  useLayoutEffect(() => {
+    const form = composer.current;
+    const thread = scroller.current;
+    const main = form?.closest<HTMLElement>('.tg-main');
+    if (!form || !thread || !main) return;
+    const measure = () => {
+      const wasAtBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 24;
+      main.style.setProperty('--chat-composer-height', `${form.getBoundingClientRect().height}px`);
+      if (wasAtBottom) thread.scrollTop = thread.scrollHeight;
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(form);
+    measure();
+    return () => { observer.disconnect(); main.style.removeProperty('--chat-composer-height'); };
+  }, []);
   const submit = async () => {
     const value = text.trim();
     if (!value || !threadId || send.pending || photoBusy) return;
@@ -199,7 +217,7 @@ export function AssistantPanel({ base }: { base: string }) {
           </div>
         )}
       </div>
-      <form className="tg-compose as-compose" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <form ref={composer} className="tg-compose as-compose" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         {(send.error || fileError) && <FormError error={send.error || fileError} />}
         <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''}${!status.data?.photo ? ' as-no-photo' : ''}`}>
           <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="trk-sr" tabIndex={-1} aria-hidden="true" disabled={!status.data?.photo} onChange={(e) => pick(e.target.files?.[0])} />

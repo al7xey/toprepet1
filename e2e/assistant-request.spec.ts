@@ -10,6 +10,14 @@ test('Подбор передаёт редактируемый черновик,
   await field.press('Enter');
   const next = page.getByRole('link', { name: 'Проверить и оформить заявку' }).last();
   await expect(next).toBeVisible();
+  // In demo the wrapping 'photo unavailable' message grows the mobile composer.
+  if (!process.env.E2E_API_URL) {
+    await expect(page.getByText('Фото недоступны.', { exact: false })).toBeVisible();
+    await expect.poll(() => page.locator('.tg-main').evaluate(main => {
+      const form = main.querySelector('.as-compose');
+      return Boolean(form) && parseFloat(getComputedStyle(main).getPropertyValue('--chat-composer-height')) >= (form?.getBoundingClientRect().height ?? 0);
+    })).toBe(true);
+  }
   let published = 0;
   page.on('request', (request) => { if (request.method() === 'POST' && request.url().endsWith('/requests')) published++; });
   await next.click();
