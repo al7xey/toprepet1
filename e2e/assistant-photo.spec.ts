@@ -49,6 +49,11 @@ test('Фото в Ai-репете: решение, нечитаемое фото
   await expect(answer.getByRole('link', { name: linkName })).toHaveCount(0);
   await send(await blank('orange'), /не получается разобрать фото/);
   await expect(answer.getByRole('link', { name: linkName })).toHaveCount(0);
+  // Return to the earlier answer as a reader would, not under floating chat controls.
+  // Keep the real pointer click; it must not pass through a dialog or overlay.
+  await knownLink.evaluate((link) => link.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(page.locator('.trk-modal-root')).toHaveCount(0);
+  await expect(knownLink.locator('xpath=ancestor::*[@inert]')).toHaveCount(0);
   await knownLink.click();
   await expect(page).toHaveURL(/\/teachers\/\?subject=/);
   expect([...new URL(page.url()).searchParams]).toEqual([['subject', 'Математика']]);
