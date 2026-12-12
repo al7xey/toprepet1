@@ -45,6 +45,9 @@
 - TR-094. GitHub [Release checks на PostgreSQL 16](https://github.com/al7xey/toprepet1/actions/runs/48910983422) прошёл в обоих движках. Локально PostgreSQL 17: Chromium и WebKit по 12 шагов до и после перезапуска на трёх размерах.
 - TR-098. `backend/scripts/staging.sh --check-speed`, HTTP-кандидат 518ade4, Chromium 390 px, 100 мс, 5/1 Мбит/с, три холодных прогона. Медианы LCP: главная 904 мс, каталог 1416, анкета 1248, тема 996. CLS каталога 0,0023 (прибавка с нуля), у остальных 0. Все результаты внутри локального бюджета; целевая инфраструктура здесь не измерялась.
 
+- TR-096. [Backend CI](https://github.com/al7xey/toprepet1/actions/runs/48911705526) поднял одноразовые PostgreSQL, web и worker, проверил общий закрытый том и UID 10001, затем убрал тома. Это не подтверждает настройки будущего целевого сервера.
+- TR-100. Закреплены проверенные индексы образов и SHA GitHub Actions. У двух независимых прогонов [Release checks](https://github.com/al7xey/toprepet1/actions/runs/48911521877) и [повтора](https://github.com/al7xey/toprepet1/actions/runs/48911705632) совпали контрольные суммы установленных зависимостей Python и pnpm (`6951960b`, `d824ad95`); версии и суммы входов пишутся в лог.
+
 ## Новая находка на проверке PR
 
 Проверка зависимостей GitHub Actions отклонила Django 6.1.3. Фиксируем патч 6.1.4 по [официальному релизу Django](https://www.djangoproject.com/weblog/2026/dec/02/security-releases/), не отключая аудит. Перед слиянием заново проверяем точный кандидат с обновлённой зависимостью.

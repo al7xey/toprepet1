@@ -68,7 +68,7 @@ test.describe('качество: доступность и вёрстка', () =
     await expect(price).not.toHaveCSS('background-color', orange);
     await expect(price).toHaveCSS('border-radius', '22px');
     await expect(price).toHaveCSS('color', 'rgb(32, 40, 56)');
-    await expect(price).toHaveText(/^от\s+\d[\d\s]*₽$/);
+    await expect(price).toHaveText(/^\d[\d\s]*₽\s*\/\s*час$/);
     await expect(price).toHaveCSS('font-weight', '700');
     await expect(page.locator('a.tutor-card .trh-card-reviews .rt').first()).toHaveCSS('font-weight', '700');
     const filter = page.getByRole('button', { name: 'Фильтры', exact: true });

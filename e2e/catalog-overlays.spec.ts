@@ -191,7 +191,7 @@ test('быстрые фильтры открывают свои разделы, 
   // В карточке нет отметки «Бесплатное знакомство»: она есть только в фильтрах и в анкете.
   await expect(card.locator('.tutor-card-intro')).toHaveCount(0);
   await expect(card.locator('.tutor-card-experience')).toHaveText('Опыт 5 лет');
-  await expect(card.locator('.trh-price')).toHaveText(/^от\s+\d[\d\s]*₽$/);
+  await expect(card.locator('.trh-price')).toHaveText(/^\d[\d\s]*₽\s*\/\s*час$/);
   const [photo, subject, name] = await Promise.all(
     ['.tutor-card-photo img', '.tutor-card-subject', '.trh-tutor-name'].map((selector) => card.locator(selector).boundingBox()),
   );
