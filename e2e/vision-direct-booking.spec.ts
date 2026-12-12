@@ -66,6 +66,26 @@ async function openWithData(page: Page, path: string, endpoint: string) {
   await response.finished();
 }
 
+async function openBookingChat(page: Page) {
+  const [messages] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        response.url().startsWith(api + '/conversations/') &&
+        new URL(response.url()).pathname.endsWith('/messages'),
+    ),
+    page.getByRole('link', { name: 'Открыть чат', exact: true }).click(),
+  ]);
+  expect(messages.status()).toBe(200);
+  await messages.finished();
+  await expect(page).toHaveURL(/\/me\/chats\/(?!new)[^/?]+$/);
+  const conversation = new URL(page.url()).pathname.split('/').pop();
+  expect(new URL(messages.url()).pathname).toBe(
+    '/conversations/' + conversation + '/messages',
+  );
+  return conversation;
+}
+
 test('стенд: свободное время сразу подтверждено и видно в чате обоим', async ({
   browser,
   page,
@@ -120,9 +140,7 @@ test('стенд: свободное время сразу подтвержде�
   ).toBeVisible();
   await expectNoHorizontalScroll(page);
 
-  await page.getByRole('link', { name: 'Открыть чат', exact: true }).click();
-  await expect(page).toHaveURL(/\/me\/chats\/(?!new)[^/?]+$/);
-  const conversation = new URL(page.url()).pathname.split('/').pop();
+  const conversation = await openBookingChat(page);
   const event = page
     .locator('.tg-thread .tg-sys')
     .filter({ hasText: /Запись подтверждена: урок,.*МСК/ });
@@ -335,9 +353,7 @@ for (const lastSlot of [false, true]) {
       await expect(
         page.getByRole('heading', { name: 'Запись подтверждена' }),
       ).toBeVisible();
-      await page
-        .getByRole('link', { name: 'Открыть чат', exact: true })
-        .click();
+      await openBookingChat(page);
       await expect(
         page.locator('.tg-thread .tg-sys').filter({
           hasText: /Запись подтверждена: урок,.*МСК/,
@@ -359,9 +375,14 @@ test('запись: смена дня снимает выбор времени �
     'Только демо или изолированный локальный Django',
   );
   const app = baseURL!;
-  if (api) await newStudent(page, app, api);
-  else await login(page, 'student');
-  await page.goto('/book/ekaterina-morozova?kind=regular');
+  const path = '/book/ekaterina-morozova?kind=regular';
+  if (api) {
+    await newStudent(page, app, api);
+    await openWithData(page, path, '/tutors/ekaterina-morozova/slots');
+  } else {
+    await login(page, 'student');
+    await page.goto(path);
+  }
   const calendar = page.getByRole('region', { name: 'Когда' });
   const summary = page.locator('.trk-summary');
   const timeButtons = calendar.locator('.slot');
