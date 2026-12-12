@@ -6,10 +6,11 @@ import type { TutorFilter } from '../api/types';
 import { Icon } from './icon';
 import { IconButton, Tabs } from './kit';
 
-/** Выпадающее меню фильтра из белого стекла. */
-export function Dropdown<T extends string | number>({ label, icon, value, options, onChange, allLabel, align, iconOnly, compact }: { iconOnly?: boolean; /** Подпись видна на компьютере, на телефоне — только значок. */ compact?: boolean; label: string; icon?: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T | null) => void; allLabel?: string; align?: 'right' }) {
+/** Закрываем раскрытый список по внешнему нажатию или Escape с возвратом фокуса. */
+export function useDropdownRef(enabled = true) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
+    if (!enabled) return;
     const outside = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) ref.current?.removeAttribute('open'); };
     const esc = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && ref.current?.open) {
@@ -21,7 +22,13 @@ export function Dropdown<T extends string | number>({ label, icon, value, option
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', esc); };
-  }, []);
+  }, [enabled]);
+  return ref;
+}
+
+/** Выпадающее меню фильтра из белого стекла. */
+export function Dropdown<T extends string | number>({ label, icon, value, options, onChange, allLabel, align, iconOnly, compact }: { iconOnly?: boolean; /** Подпись видна на компьютере, на телефоне — только значок. */ compact?: boolean; label: string; icon?: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T | null) => void; allLabel?: string; align?: 'right' }) {
+  const ref = useDropdownRef();
   const pick = (v: T | null) => {
     onChange(v);
     ref.current?.removeAttribute('open');

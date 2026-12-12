@@ -14,9 +14,22 @@
   --accent: var(--brand-orange);
   --accent-hover: var(--brand-orange);
   --surface: #fff;
-  --action-min-height: 48px;
+  /* The bright fill stays unchanged. Ordinary labels need more contrast than white (3.05:1). */
+  --on-accent: #161d2a;
+  --accent-text: #c8460f;
+  --focus-ring: var(--ink);
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px;
+  --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+  --r-control: 28px;
+  --r-card-compact: 28px;
+  --r-card: 32px;
+  --r-sheet: 36px;
+  --r-card-lg: 40px;
+  --r-pill: 999px;
+  --target-min: 44px;
+  --action-min-height: var(--s7);
   --action-font: 700 17px/1.2 'Manrope Variable', Arial, sans-serif;
-  --action-padding: 8px 14px;
+  --action-padding: var(--s2) 14px;
   --line: #e3e5e8;
 }
 * { box-sizing: border-box; }
@@ -30,7 +43,7 @@ p { line-height: 1.65; }
 h1, h2, h3, p { margin-top: 0; }
 h1, h2, h3 { font-weight: 620; }
 a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 4px;
 }
 main:focus { outline: 0; }
@@ -40,4 +53,11 @@ main:focus { outline: 0; }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
   *, *::before, *::after { scroll-behavior: auto !important; }
+}
+@media (forced-colors: active) {
+  :root { --focus-ring: Highlight; }
+  /* Box shadows disappear in this mode. Keep actions and editable fields identifiable. */
+  :is(.tr, .blog-root) :is(.btn, .trk-iconbtn, .trk-input-box, .trk-search, .trk-choice, .blog-button, .button-primary, .button-outline) {
+    border: 1px solid ButtonText;
+  }
 }

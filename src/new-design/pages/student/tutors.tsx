@@ -10,7 +10,7 @@ import {
   QueryView,
   Rows,
 } from '../../ui';
-import { whenLabel } from '../../lib/format';
+import { lessonWhenLabel } from '../../lib/format';
 export default function MyTutorsPage() {
   const tutors = useQuery('my-tutors', () => api.listMyTutors());
   return (
@@ -41,7 +41,7 @@ export default function MyTutorsPage() {
                     ['Уроков', String(t.lessonsCount)],
                     [
                       'Последний урок',
-                      t.lastLesson ? whenLabel(t.lastLesson) : 'Не было',
+                      t.lastLesson ? lessonWhenLabel(t.lastLesson) : 'Не было',
                     ],
                   ]}
                 />

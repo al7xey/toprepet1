@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type FocusEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { subjects } from '../../../entities/lesson';
 import { api, staticTutors, type TutorFilter } from '../../api';
@@ -12,6 +12,18 @@ import { CATALOG_PAGE_SIZE as PAGE, listReducer, type ListState } from '../../li
 import { rub } from '../../lib/format';
 import { suggestSubject } from '../../lib/did-you-mean';
 import { Icon, Button, EmptyState, ErrorState, FilterMenu, PageHeader, SearchField, TutorGrid } from '../../ui';
+
+import './catalog.css';
+
+// Браузер может считать частично видимый фильтр или поле под шапкой уже открытыми.
+function revealCatalogControl({ target }: FocusEvent<HTMLElement>) {
+  if (!target.matches(':focus-visible') || target.closest('dialog')) return;
+  requestAnimationFrame(() => {
+    if (document.activeElement === target) {
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }
+  });
+}
 
 const SUBJECTS = subjects.filter((s) => s !== 'Другой предмет');
 export default function CatalogPage() {
@@ -115,11 +127,11 @@ export default function CatalogPage() {
       <CatalogMetadata tutors={visibleItems} />
       <PageHeader title="Топ репеты" />
 
-      <search className="trh-catalog-search">
+      <search className="trh-catalog-search" onFocusCapture={revealCatalogControl}>
         <CatalogSearch key={filter.query ?? ''} query={filter.query ?? ''} onSearch={(query) => { if (query !== (filter.query ?? '')) setFilter({ ...filter, query: query || undefined }, false); trackGoal('teacher_search', { has_query: Boolean(query) }); }} />
       </search>
       <section className="trh-sec trh-tools">
-        <section className="trh-chips" aria-label="Фильтры каталога">
+        <section onFocusCapture={revealCatalogControl} className="trh-chips" aria-label="Фильтры каталога">
           <FilterMenu
             sort={filter.sort ?? 'recommended'}
             onSort={(sort) => set({ sort })}
@@ -158,8 +170,12 @@ export default function CatalogPage() {
   );
 }
 
+// Пререндер виден раньше обработчиков: ввод до гидрации потерялся бы при первом рендере.
+// После гидрации (в том числе при смене query) поиск доступен сразу, без таймера.
+const noSubscription = () => () => {};
 
 function CatalogSearch({ query, onSearch }: { query: string; onSearch: (query: string) => void }) {
+  const ready = useSyncExternalStore(noSubscription, () => true, () => false);
   const [input, setInput] = useState(query);
-  return <SearchField value={input} onChange={setInput} onSubmit={onSearch} label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет, задача или имя репетитора" />;
+  return <SearchField disabled={!ready} value={input} onChange={setInput} onSubmit={onSearch} submitIconLabel="Найти репетитора" label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет, тема или имя" />;
 }

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 const required = [
   'VISION.md',
   'ARCHITECTURE.md',
+  'DESIGN.md',
   'STATUS.md',
   'PLAN.md',
   'REQUIREMENTS.md',

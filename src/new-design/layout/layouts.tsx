@@ -4,7 +4,8 @@ import { api } from '../api';
 import { useMutation, useQuery } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
 import type { Role } from '../api/types';
-import { Avatar, Button, FormError, Icon, IconButton, SearchField, rubberPillFrames, useSlidingIndicator } from '../ui';
+import { Avatar, Button, FormError, Icon, IconButton, SearchField, rubberPillFrames, useDropdownRef, useSlidingIndicator } from '../ui';
+import './private.css';
 
 const cx = (...p: (string | false | undefined)[]) => p.filter(Boolean).join(' ');
 
@@ -396,7 +397,7 @@ const ready = (to: string) => READY.some((p) => to === p || to.startsWith(`${p}/
 const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
   student: {
     top: [{ label: 'Найти репетитора', to: '/teachers', icon: 'search' }, { label: 'Ai-репет', to: '/me/chats/assistant', icon: 'chat-round' }, { label: 'Мои уроки', to: '/me/lessons', icon: 'cal' }, { label: 'История обучения', to: '/me/history', icon: 'chart' }, { label: 'Мои заявки', to: '/me/requests', icon: 'list' }, { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' }, { label: 'Сообщения', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Уведомления', to: '/me/notifications', icon: 'bell' }, { label: 'Профиль', to: '/me/account', icon: 'user' }],
-    tabs: [{ label: 'Поиск', to: '/teachers', icon: 'search' }, { label: 'Занятия', to: '/me/lessons', icon: 'book' }, { label: 'Чаты', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/tutors', '/me/requests', '/me/notifications'] }],
+    tabs: [{ label: 'Поиск', to: '/teachers', icon: 'search' }, { label: 'Занятия', to: '/me/lessons', icon: 'book' }, { label: 'Чаты', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/history', '/me/tutors', '/me/requests', '/me/notifications'] }],
   },
   tutor: {
     top: [{ label: 'Уроки', to: '/tutor/lessons', icon: 'cal' }, { label: 'Расписание', to: '/tutor/schedule', icon: 'clock' }, { label: 'Заявки и отклики', to: '/tutor/requests', icon: 'list' }, { label: 'Сообщения', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Ученики', to: '/tutor/students', icon: 'person-plus' }, { label: 'Размещение', to: '/tutor/finance', icon: 'wallet' }, { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' }, { label: 'Анкета', to: '/tutor/profile', icon: 'pen' }, { label: 'Документы', to: '/tutor/documents', icon: 'doc' },{ label: 'Уведомления', to: '/tutor/notifications', icon: 'bell' }, { label: 'Профиль', to: '/tutor/account', icon: 'user' }],
@@ -486,6 +487,7 @@ export function AppLayout({ role, children, narrow, chat }: { role: Role; childr
   const tabs = nav.tabs.filter((t) => ready(t.to)).map((t) => (t.icon === 'chat-bubble' ? { ...t, badge: counters.chats } : t));
   const accountTo = role === 'admin' ? '/admin/disputes' : `${counters.prefix}/account`;
   const { pathname } = useLocation();
+  const adminMenu = useDropdownRef(role === 'admin');
   const sideNav = useRef<HTMLElement>(null);
   const sideDrag = useSidebarDrag(top);
   const sidePill = useSlidingIndicator(sideNav, '.trk-sidebar-link.cur', [pathname, top.length]);
@@ -524,7 +526,17 @@ export function AppLayout({ role, children, narrow, chat }: { role: Role; childr
           )}
         </header>
         <main id="main" tabIndex={-1} className={cx('trh-main', narrow && 'trk-narrow')}>
-          {role === 'admin' && <div className="trk-admin-tools"><details className="trh-drop"><summary className="chipf" aria-label="Меню администратора"><Icon name="settings" />Администратор</summary><div className="trh-drop-menu right"><Button size="s" variant="line" loading={exit.pending} onClick={() => { void exit.run(); }}>Выйти</Button></div></details></div>}
+          {role === 'admin' && (
+            <div className="trk-admin-tools">
+              <details className="trh-drop" ref={adminMenu}>
+                <summary className="chipf"><Icon name="settings" />Администратор<Icon name="down" /></summary>
+                <div className="trh-drop-menu right">
+                  <Button size="s" variant="line" block icon="chart" className="trh-mb-only" to="/admin/metrics">Метрики</Button>
+                  <Button size="s" variant="line" block loading={exit.pending} onClick={() => { void exit.run(); }}>Выйти</Button>
+                </div>
+              </details>
+            </div>
+          )}
           <FormError error={exit.error} />
           {children}
         </main>

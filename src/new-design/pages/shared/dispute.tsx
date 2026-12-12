@@ -4,7 +4,7 @@ import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Dispute, DisputeStatus, Lesson, Role } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { ago, whenLabel } from '../../lib/format';
+import { ago, lessonWhenLabel } from '../../lib/format';
 import { Button, Card, CardTitle, FormError, Note, PageHeader, QueryView, Rows, Section, Status, Steps, TextArea, lessonTitle, useToast, type StepItem, type Tone } from '../../ui';
 
 const STATUS: Record<DisputeStatus, { tone: Tone; text: string }> = {
@@ -61,7 +61,7 @@ function DisputeBody({ dispute, lesson, role, onChange }: { dispute: Dispute; le
       <Card>
         <CardTitle>{dispute.reason}</CardTitle>
         <p className="cap">{dispute.text}</p>
-        {lesson && <Rows rows={[['Урок', whenLabel(lesson.start)], [role === 'student' ? 'Репетитор' : 'Ученик', role === 'student' ? lesson.tutorName : lesson.studentName]]} />}
+        {lesson && <Rows rows={[['Урок', lessonWhenLabel(lesson.start)], [role === 'student' ? 'Репетитор' : 'Ученик', role === 'student' ? lesson.tutorName : lesson.studentName]]} />}
       </Card>
       {dispute.tutorReply && <Card><CardTitle>Ответ репетитора</CardTitle><p className="cap">{dispute.tutorReply}</p></Card>}
       {dispute.resolution && <Note tone="ok" icon="check">{dispute.resolution}</Note>}

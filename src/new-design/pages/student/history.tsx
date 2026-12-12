@@ -4,7 +4,7 @@ import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { LearningSummary, LessonRecord } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { whenLabel } from '../../lib/format';
+import { lessonWhenLabel } from '../../lib/format';
 import { Button, Card, EmptyState, FormError, Modal, Note, OptionChips, PageHeader, QueryView, SelectField, Section, useToast } from '../../ui';
 import { TASK_LABEL } from '../shared/lesson-record';
 
@@ -78,7 +78,7 @@ export default function LearningHistoryPage() {
                 <Card key={r.id} pad="sm" className="lh-record">
                   <label className="lh-pick"><input type="checkbox" checked={picked.includes(r.id)} onChange={() => toggle(r.id)} /><span>Выбрать для передачи</span></label>
                   <b>{r.subject}, {r.tutorName}</b>
-                  <small className="muted">{whenLabel(r.lessonStart)}</small>
+                  <small className="muted">{lessonWhenLabel(r.lessonStart)}</small>
                   <p><b>Разобрали:</b> {r.covered}</p>
                   {r.difficulties && <p><b>Трудности:</b> {r.difficulties}</p>}
                   {r.nextTask && <p><b>Задание:</b> {r.nextTask}</p>}

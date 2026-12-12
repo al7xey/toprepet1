@@ -85,3 +85,29 @@
 .pf-reviews { margin: 0; padding: 0; list-style: none; }
 .pf-reviews .rowline article { min-width: 0; overflow-wrap: anywhere; }
 .pf-reviews p { margin: .4em 0; white-space: pre-wrap; }
+
+/* С ширины 1081 календарь уже стоит рядом с анкетой. */
+.tr .trh-pf-jump { display: none; }
+@media (max-width: 1080px) {
+  .tr .trh-pf-contact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .tr .trh-pf-contact .trk-contact-action { flex: 1 1 140px; min-width: 0; }
+  .tr .trh-pf-jump {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--target-min, 44px);
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .tr .trh-pf-calendar { scroll-margin-block-start: calc(var(--tr-public-header-top) + var(--tr-public-header-height) + 12px); }
+}
+@media (max-width: 760px) {
+  .tr .trh-pf-calendar { scroll-margin-block-start: 16px; }
+}

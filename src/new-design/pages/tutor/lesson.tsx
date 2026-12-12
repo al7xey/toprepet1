@@ -4,7 +4,7 @@ import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { minutes, rub, until, bookingWhenLabel } from '../../lib/format';
+import { minutes, rub, until, bookingWhenLabel, lessonWhenLabel } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
 import { Button, Card, FormError, LessonStatus, Modal, Note, OptionChips, PageHeader, QueryView, Rows, SlotPicker, StudentCard, lessonTitle, useToast } from '../../ui';
 import { DeclineModal } from './lessons';
@@ -50,7 +50,7 @@ function View({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => v
 
   return (
     <>
-      <PageHeader title={lessonTitle(lesson)} back={{ to: '/tutor/lessons', label: 'Уроки' }} lead={<>{bookingWhenLabel(lesson.start)} МСК<span className="trk-lesson-state"><LessonStatus lesson={lesson} role="tutor" /></span></>} />
+      <PageHeader title={lessonTitle(lesson)} back={{ to: '/tutor/lessons', label: 'Уроки' }} lead={<>{lessonWhenLabel(lesson.start)}<span className="trk-lesson-state"><LessonStatus lesson={lesson} role="tutor" /></span></>} />
       <Card>
         <StudentCard name={lesson.studentName} photo={lesson.studentPhoto} sub={lesson.subject} />
         <Rows rows={[

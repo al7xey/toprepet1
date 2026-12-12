@@ -54,7 +54,7 @@
 .tr.tr.tr .search .trk-search-clear,
 .tr.tr.tr .search .trk-search-clear:is(:hover, :focus-visible, :active) {
   color: var(--ink);
-  background: #eceef1;
+  background-color: #e1e4e9;
   box-shadow: none;
 }
 
@@ -102,9 +102,7 @@
   z-index: 200;
   display: grid;
   place-items: center;
-  background: rgb(255 255 255 / 72%);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: var(--surface);
   animation: dk-fade-in .25s var(--dk-ease) both;
 }
 .tr .trk-success-card { display: grid; justify-items: center; gap: 10px; text-align: center; }
@@ -237,8 +235,8 @@
 
   /* ---------- Кнопки: наведение почти незаметно, текст не двигается и не бледнеет ---------- */
   .tr.tr :is(.btn, .chipf, .opt, .trk-iconbtn, .trh-applied-filter) { transition: box-shadow .15s var(--dk-ease), color .15s; }
-  /* Ничего не расширяется: при наведении лёгкое затемнение, как при обработке нажатия. */
-  .tr.tr.tr .btn-primary:not(:disabled):hover { box-shadow: inset 0 0 0 999px rgb(32 40 56 / 7%); }
+  /* Обводка не меняет цвет заливки под текстом. */
+  .tr.tr.tr .btn-primary:not(:disabled):hover { box-shadow: inset 0 0 0 2px rgb(32 40 56 / 22%); }
   .tr.tr.tr .btn:not(.btn-primary, .btn-icon, .btn-danger):not(:disabled):hover { box-shadow: inset 0 0 0 1.5px #aeb4bf; }
   .tr.tr.tr :is(.chipf, .opt):not(.on):hover { box-shadow: inset 0 0 0 1.5px #aeb4bf; }
   .tr.tr.tr .trk-iconbtn:not(.trk-addbtn):hover, .tr.tr.tr .btn-icon:hover { background: #fff; box-shadow: inset 0 0 0 1.5px #aeb4bf; }
@@ -263,16 +261,26 @@
 .tr :is(.btn, .chipf, .opt, .trk-iconbtn, a.tc) { touch-action: manipulation; }
 
 
-/* ---------- Поиск: серый, без эффекта при нажатии; крестик с равными отступами справа и сверху ---------- */
+/* Один контур на контейнере: сам input остаётся без второй рамки. */
 .tr.tr.tr .search, .tr.tr.tr .search:focus-within, .tr.tr.tr .search.trk-search:focus-within { box-shadow: none; outline: none; }
-.tr.tr.tr .search:focus-within { border-color: var(--line); }
+.tr.tr.tr .search.trk-search:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
 .tr.tr.tr .search input:focus, .tr.tr.tr .search input:focus-visible { outline: none; box-shadow: none; }
 .tr.tr.tr .search { --search-h: 52px; padding-inline-end: 0; }
-.tr.tr.tr .search .trk-search-clear { flex: 0 0 28px; width: 28px; height: 28px; margin: 0 calc((var(--search-h) - 28px) / 2 - 1px) 0 8px; }
-
-.tr.tr.tr .search .trk-search-clear { background: #e1e4e9; color: var(--ink); }
+/* Visible circle = 28px. The transparent edge belongs to the button, not to the input. */
+.tr.tr.tr .search .trk-search-clear {
+  flex: 0 0 var(--target-min);
+  width: var(--target-min);
+  height: var(--target-min);
+  margin: 0 calc((var(--search-h) - var(--target-min)) / 2 - 1px) 0 0;
+  border: var(--s2) solid transparent;
+  background-clip: padding-box;
+  outline-offset: -4px;
+}
 .tr.tr.tr .search .trk-search-clear .i { width: 16px; height: 16px; color: var(--ink); --icon-ink: var(--ink); stroke-width: 2.2; }
-.tr.tr.tr .search .trk-search-clear:hover { background: #d5d9df; }
+.tr.tr.tr .search .trk-search-clear:hover { background-color: #d5d9df; }
 
 /* ---------- Шапка в общем стиле: поиск как в каталоге, кнопка «Войти» той же высоты ---------- */
 @media (min-width: 761px) {

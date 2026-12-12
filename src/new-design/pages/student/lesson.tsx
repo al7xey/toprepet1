@@ -6,7 +6,7 @@ import type { Lesson } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { studentLessonOverlap } from '../../lib/lesson-overlap';
 import { useNow } from '../../lib/useNow';
-import { minutes, rub, bookingWhenLabel } from '../../lib/format';
+import { minutes, rub, bookingWhenLabel, lessonWhenLabel } from '../../lib/format';
 import { StudentRecordCard } from '../shared/lesson-record';
 import { StudentReviewProgress } from './review-progress';
 import { Button, Card, Checkbox, FormError, LessonStatus, Modal, Note, OptionChips, PageHeader, Person, QueryView, Rows, SlotPicker, TextArea, lessonTitle, useToast } from '../../ui';
@@ -59,8 +59,8 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
 
   return (
     <>
-      <PageHeader title={lessonTitle(lesson)} back={{ to: '/me/lessons', label: 'Мои уроки' }} lead={<>{bookingWhenLabel(lesson.start)} МСК<span className="trk-lesson-state"><LessonStatus lesson={lesson} role="student" /></span></>} />
-      <Card>
+      <PageHeader title={lessonTitle(lesson)} back={{ to: '/me/lessons', label: 'Мои уроки' }} lead={<>{lessonWhenLabel(lesson.start)}<span className="trk-lesson-state"><LessonStatus lesson={lesson} role="student" /></span></>} />
+      <Card className="trk-lesson-summary">
         <Person name={lesson.tutorName} photo={lesson.tutorPhoto} sub={lesson.subject} right={<Button to={`/teachers/${lesson.tutorId}/`} variant="line" size="s">Анкета</Button>} />
         <Rows rows={[
           ...(lesson.topic ? [['Тема', lesson.topic] as [string, string]] : []),

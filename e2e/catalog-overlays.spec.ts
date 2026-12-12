@@ -29,8 +29,7 @@ test('фильтры: клавиатура остаётся в окне, Escape 
   await expect(dialog.getByRole('button', { name: 'Отмена' })).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(dialog.getByRole('button', { name: 'Применить', exact: true })).toBeFocused();
-  // Белый текст на ярко-оранжевых кнопках — решение владельца (оранжевый не затемняем), поэтому контраст не проверяем.
-  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).disableRules(['color-contrast']).analyze();
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
@@ -171,7 +170,7 @@ test('быстрые фильтры открывают свои разделы, 
   const filter = bar.getByRole('button', { name: /^Фильтры/ });
   const sort = bar.getByRole('button', { name: /^Сортировка/ });
   await expect(bar.getByRole('button')).toHaveText(['', '', 'Цена', 'Предмет', 'Бесплатное знакомство']);
-  await expect(filter).toHaveCSS('width', '40px');
+  await expect(filter).toHaveCSS('width', '44px');
 
   const cards = page.locator('.tutor-card');
   const card = cards.first();
@@ -195,14 +194,16 @@ test('быстрые фильтры открывают свои разделы, 
   const [photo, subject, name] = await Promise.all(
     ['.tutor-card-photo img', '.tutor-card-subject', '.trh-tutor-name'].map((selector) => card.locator(selector).boundingBox()),
   );
-  // Фото всегда 3:4 и одного размера на любой ширине экрана.
-  expect(photo!.width).toBeCloseTo(144, 0);
-  expect(photo!.height).toBeCloseTo(192, 0);
+  // На 320 px фото всё ещё 3:4, но оставляет место для полного названия предмета.
+  expect(photo!.width).toBeCloseTo(84, 0);
+  expect(photo!.height).toBeCloseTo(112, 0);
   expect(photo!.x + photo!.width).toBeLessThan(subject!.x);
-  expect(name!.y + name!.height).toBeLessThanOrEqual(subject!.y + 1);
+  expect(subject!.y + subject!.height).toBeLessThanOrEqual(name!.y + 1);
   await expect(card.getByRole('button')).toHaveCount(0);
-  // У репетитора без отзывов в карточке нет ни подписи, ни оценки.
-  await expect(cards.filter({ hasNotText: 'отзыв' }).first().locator('.trh-card-reviews')).toHaveCount(0);
+  // Без отзывов показываем честную подпись, не рисуем оценку.
+  const unrated = cards.filter({ hasText: 'Пока нет отзывов' }).first();
+  await expect(unrated).toBeVisible();
+  await expect(unrated.locator('.trh-card-reviews')).toHaveCount(0);
 
   await bar.getByRole('button', { name: 'Цена', exact: true }).click();
   const price = page.getByRole('dialog', { name: 'Цена', exact: true });

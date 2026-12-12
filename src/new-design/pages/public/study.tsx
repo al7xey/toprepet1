@@ -67,12 +67,11 @@ function TopicList() {
         lead="Выберите тему, посмотрите пример и проверьте себя."
         back={{ to: '/', label: 'На главную' }}
       />
-      <Card className="p-study-block">
-        <CardTitle>Есть своё задание?</CardTitle>
+      <Section title="Есть своё задание?" className="p-study-block" reveal={false}>
         <Button to="/assistant" variant="warm">
           Спросить ИИ по фото
         </Button>
-      </Card>
+      </Section>
       <Section title="Разборы и тесты" reveal={false}>
         <QueryView
           query={query}

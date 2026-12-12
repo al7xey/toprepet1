@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { AdminProfile, TutorDocument } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { rub } from '../../lib/format';
-import { Avatar, Button, EmptyState, FormError, IconButton, Modal, PageHeader, QueryView, Rows, SearchField, Status, Tabs, Tags, TextArea, useToast } from '../../ui';
+import { Avatar, Button, EmptyState, FormError, IconButton, Modal, PageHeader, QueryView, Rows, SearchField, SelectField, Status, Tabs, Tags, TextArea, useToast } from '../../ui';
 
 type Scope = 'all' | 'review' | 'published' | 'hidden';
 const STATUS: Record<string, { tone: 'ok' | 'wait' | 'bad' | 'neutral'; label: string }> = {
@@ -25,6 +25,12 @@ export default function AdminProfilesPage() {
   const items = queue.data ?? [];
   const fits = (scope: Scope, item: AdminProfile) => scope === 'all' || item.profile.status === scope || (scope === 'review' && item.profile.moderationPending);
   const count = (s: Scope) => items.filter((i) => fits(s, i)).length;
+  const scopes: { value: Scope; label: string; count?: number }[] = [
+    { value: 'all', label: 'Все' },
+    { value: 'review', label: 'На проверке', count: count('review') },
+    { value: 'published', label: 'В каталоге' },
+    { value: 'hidden', label: 'Скрытые' },
+  ];
   const q = query.trim().toLowerCase();
   const shown = items.filter((i) => fits(scope, i) && (!q || i.profile.name.toLowerCase().includes(q) || i.email.toLowerCase().includes(q) || i.profile.subjects.join(' ').toLowerCase().includes(q)));
   const open = items.find((i) => i.tutorId === openId) ?? null;
@@ -33,7 +39,11 @@ export default function AdminProfilesPage() {
       <PageHeader title="Анкеты репетиторов" lead="Проверьте анкету, документы и решите: оставить в каталоге или скрыть." actions={<IconButton icon="repeat" label="Обновить список" onClick={queue.reload} />} />
       <div className="trk-admin-tools-row">
         <SearchField value={query} onChange={setQuery} label="Поиск анкеты" placeholder="Имя, почта или предмет" />
-        <Tabs<Scope> items={[{ value: 'all', label: 'Все' }, { value: 'review', label: 'На проверке', count: count('review') }, { value: 'published', label: 'В каталоге' }, { value: 'hidden', label: 'Скрытые' }]} value={scope} onChange={setScope} />
+        <div className="trk-profile-filter">
+          <SelectField label="Статус анкеты" value={scope} onChange={(event) => setScope(event.target.value as Scope)}
+            options={scopes.map(({ value, label, count }) => ({ value, label: count ? `${label} (${count})` : label }))} />
+        </div>
+        <Tabs<Scope> items={scopes} value={scope} onChange={setScope} />
       </div>
       <QueryView query={queue} empty={(list) => list.length === 0 ? <EmptyState icon="school" title="Очередь пуста" text="Опубликованные и скрытые анкеты появятся здесь." /> : null}>
         {() => shown.length ? (
@@ -43,7 +53,8 @@ export default function AdminProfilesPage() {
               const st = p.status === 'published' && p.moderationPending ? { tone: 'wait' as const, label: 'Видна, ждёт проверки' } : STATUS[p.status] ?? STATUS.draft;
               return (
                 <li key={item.tutorId}>
-                  <button type="button" className="trk-admin-row" onClick={() => setOpenId(item.tutorId)} aria-label={`Открыть анкету: ${p.name}`}>
+                  <button type="button" className="trk-admin-row" onClick={() => setOpenId(item.tutorId)}>
+                    <span className="trk-sr">Открыть анкету: </span>
                     <Avatar name={p.name} photo={p.photo} size={48} />
                     <span className="trk-admin-row-main"><b>{p.name}</b><span>{p.subjects.join(', ') || 'Предметы не указаны'}</span></span>
                     <span className="trk-admin-row-price tn">{rub(p.price)}</span>

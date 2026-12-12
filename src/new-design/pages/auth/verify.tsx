@@ -1,3 +1,4 @@
+import { useCredentialFormReady } from '../../../shared/lib/use-credential-form';
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
@@ -35,6 +36,7 @@ function VerificationForm({ user, sentAt }: { user: User; sentAt: number }) {
   const [now, setNow] = useState(Date.now);
   const left = Math.min(RESEND_SECONDS, Math.max(0, Math.ceil((lastSentAt + RESEND_SECONDS * 1000 - now) / 1000)));
   const [code, setCode] = useState('');
+  const ready = useCredentialFormReady();
   const resend = useMutation(async () => { await api.resendVerification(); return true; });
   const confirm = useMutation((token: string) => api.verifyEmail(token));
   const pending = resend.pending || confirm.pending;
@@ -46,7 +48,7 @@ function VerificationForm({ user, sentAt }: { user: User; sentAt: number }) {
   }, [left, now]);
 
   const sendAgain = async () => {
-    if (left > 0 || pending) return;
+    if (!ready || left > 0 || pending) return;
     confirm.reset();
     if (!(await resend.run())) return;
     const currentTime = Date.now();
@@ -56,7 +58,7 @@ function VerificationForm({ user, sentAt }: { user: User; sentAt: number }) {
     toast('Письмо отправлено ещё раз');
   };
   const submitCode = async () => {
-    if (!/^\d{6}$/.test(code) || pending) return;
+    if (!ready || !/^\d{6}$/.test(code) || pending) return;
     resend.reset();
     const verified = await confirm.run(code);
     if (verified) setUser(verified);
@@ -67,11 +69,11 @@ function VerificationForm({ user, sentAt }: { user: User; sentAt: number }) {
       <PageHeader title="Проверьте почту" lead="Введите шестизначный код из письма. Он действует 10 минут. Если письма нет, запросите новый код." center />
       <AuthCard>
         <p>Почта аккаунта: <strong>{user.email}</strong></p>
-        <form className="trk-form" onSubmit={(event) => { event.preventDefault(); void submitCode(); }}>
-          <TextField label="Код из письма" name="verificationCode" value={code} onChange={(event) => { setCode(event.target.value.replace(/\D/g, '').slice(0, 6)); confirm.reset(); }} inputMode="numeric" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} maxLength={12} placeholder="000000" />
-          <Button className="trk-contact-action" size="lg" type="submit" block disabled={code.length !== 6 || resend.pending} loading={confirm.pending}>Подтвердить почту</Button>
+        <form className="trk-form" method="post" onSubmit={(event) => { event.preventDefault(); void submitCode(); }}>
+          <TextField readOnly={!ready} label="Код из письма" name="verificationCode" value={code} onChange={(event) => { setCode(event.target.value.replace(/\D/g, '').slice(0, 6)); confirm.reset(); }} inputMode="numeric" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} maxLength={12} placeholder="000000" />
+          <Button className="trk-contact-action" size="lg" type="submit" block disabled={!ready || code.length !== 6 || resend.pending} loading={confirm.pending}>Подтвердить почту</Button>
           <FormError error={resend.error ?? confirm.error} />
-          <Button variant="line" size="lg" block onClick={sendAgain} disabled={left > 0 || confirm.pending} loading={resend.pending}>{left > 0 ? `Запросить код · ${left} с` : 'Отправить код ещё раз'}</Button>
+          <Button variant="line" size="lg" block onClick={sendAgain} disabled={!ready || left > 0 || confirm.pending} loading={resend.pending}>{left > 0 ? `Запросить код · ${left} с` : 'Отправить код ещё раз'}</Button>
         </form>
       </AuthCard>
     </AuthLayout>

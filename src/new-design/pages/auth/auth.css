@@ -1,0 +1,41 @@
+/* Сохраняем формат сегментов, но не ломаем слово в узкой карточке. */
+@media (max-width: 400px) {
+  .tr .trk-auth-card .p-auth-role-switch .trk-tabs button {
+    min-height: 44px;
+    padding: 8px 6px;
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    line-height: 1.3;
+  }
+
+  .tr .trk-auth-card .p-auth-role-switch .trk-tabs button .i {
+    display: none;
+  }
+
+  .tr .trk-auth-card .trk-demo-box {
+    padding: 8px;
+  }
+
+  .tr .trk-auth-card .trk-demo-roles {
+    gap: 4px;
+  }
+
+  .tr .trk-auth-card .trk-demo-role {
+    min-height: 44px;
+    padding: 8px 4px;
+  }
+
+  .tr .trk-auth-card .trk-demo-role b {
+    font-size: 13px;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+}
+
+/* Сама роль достаточна для входа; не дробим её пояснение на узких плитках. */
+@media (max-width: 360px) {
+  .tr .trk-auth-card .trk-demo-role > span:last-child {
+    display: none;
+  }
+}

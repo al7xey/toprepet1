@@ -4,7 +4,7 @@ import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson, Review } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { whenLabel } from '../../lib/format';
+import { lessonWhenLabel } from '../../lib/format';
 import { textLength } from '../../lib/request-limits';
 import { Button, Card, FormError, Note, PageHeader, Person, QueryView, RatingInput, TextArea, lessonTitle, useToast } from '../../ui';
 
@@ -25,7 +25,7 @@ function LessonReview({ lesson }: { lesson: Lesson }) {
   const review = useQuery(id ? `review-${id}` : null, () => api.getReview(id!));
   const overview = `/me/lessons/${lesson.id}`;
   return <>
-    <PageHeader title="Отзыв об уроке" back={{ to: overview, label: lessonTitle(lesson) }} lead={whenLabel(lesson.start)} />
+    <PageHeader title="Отзыв об уроке" back={{ to: overview, label: lessonTitle(lesson) }} lead={lessonWhenLabel(lesson.start)} />
     {lesson.status !== 'completed' || lesson.kind !== 'regular' ?
       <Note tone="plain" icon="info" action={<Button size="s" to={overview}>К уроку</Button>}>Отзыв можно оставить после проведённого занятия.</Note>
       : id ? <QueryView query={review}>

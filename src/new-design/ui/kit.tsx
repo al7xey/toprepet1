@@ -411,13 +411,15 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical 
 }
 
 /** Общее поле поиска: значок, поле и, если нужно, кнопка «Найти». Одно на каталог, сообщения и списки. */
-export function SearchField({ value, onChange, onSubmit, placeholder, label, submitLabel, className }: { value: string; onChange: (v: string) => void; onSubmit?: (v: string) => void; placeholder: string; label: string; submitLabel?: string; className?: string }) {
+export function SearchField({ value, onChange, onSubmit, placeholder, label, submitLabel, submitIconLabel, disabled, className }: { value: string; onChange: (v: string) => void; onSubmit?: (v: string) => void; placeholder: string; label: string; submitLabel?: string; submitIconLabel?: string; disabled?: boolean; className?: string }) {
   return (
     <form className={cx('search trk-search', className)} onSubmit={(e) => { e.preventDefault(); onSubmit?.(value.trim()); }}>
-      <Icon name="search" />
-      <input className="ym-disable-keys trh-search-input" type="search" autoComplete="off" name="query" aria-label={label} placeholder={placeholder} maxLength={200} value={value} onChange={(e) => onChange(e.target.value)} />
-      {value && <button type="button" className="trk-search-clear" aria-label="Очистить" onClick={() => { onChange(''); onSubmit?.(''); }}><Icon name="x" /></button>}
-      {submitLabel && <Button type="submit" size="s">{submitLabel}</Button>}
+      {submitIconLabel && onSubmit && !submitLabel
+        ? <button className="trk-search-submit" disabled={disabled} type="submit" aria-label={submitIconLabel}><Icon name="search" /></button>
+        : <Icon name="search" />}
+      <input className="ym-disable-keys trh-search-input" type="search" disabled={disabled} autoComplete="off" name="query" aria-label={label} placeholder={placeholder} maxLength={200} value={value} onChange={(e) => onChange(e.target.value)} />
+      {value && <button type="button" className="trk-search-clear" disabled={disabled} aria-label="Очистить" onClick={() => { onChange(''); onSubmit?.(''); }}><Icon name="x" /></button>}
+      {submitLabel && <Button type="submit" disabled={disabled} size="s">{submitLabel}</Button>}
     </form>
   );
 }
@@ -506,10 +508,12 @@ export function SelectField({ label, hint, error, options, id, ...select }: Fiel
   );
 }
 
-export function Checkbox({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+type CheckboxAttributes = Pick<InputHTMLAttributes<HTMLInputElement>, 'name' | 'disabled' | 'aria-invalid' | 'aria-describedby'>;
+
+export function Checkbox({ checked, onChange, children, ...input }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode } & CheckboxAttributes) {
   return (
     <label className={cx('chk trk-check', checked && 'on')}>
-      <input type="checkbox" className="trk-sr" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="trk-sr" checked={checked} onChange={(e) => onChange(e.target.checked)} {...input} />
       <i aria-hidden="true"><Icon name="check" /></i>
       <span>{children}</span>
     </label>

@@ -3,7 +3,7 @@ import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Dispute, Lesson } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { ago, rub, whenLabel } from '../../lib/format';
+import { ago, rub, lessonWhenLabel } from '../../lib/format';
 import { Button, Card, CardTitle, ConfirmDialog, EmptyState, FormError, PageHeader, QueryView, Rows, Status, Tabs, useToast, type Tone } from '../../ui';
 
 type Item = Dispute & { lesson: Lesson };
@@ -51,7 +51,7 @@ function DisputeCard({ item, onChange }: { item: Item; onChange: (d: Dispute) =>
       <div className="trk-exrow"><CardTitle>{item.reason}</CardTitle><Status tone={STATUS[item.status].tone}>{STATUS[item.status].text}</Status></div>
       <p className="cap">{item.text}</p>
       <Rows rows={[
-        ['Урок', `${l.subject}, ${whenLabel(l.start)}`],
+        ['Урок', `${l.subject}, ${lessonWhenLabel(l.start)}`],
         ['Ученик', l.studentName],
         ['Репетитор', l.tutorName],
         ['Сумма', rub(l.price)],

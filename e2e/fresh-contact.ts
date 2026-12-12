@@ -12,10 +12,8 @@ export async function auditContactScreen(page: Page) {
   for (const role of ['button', 'link'] as const) {
     await expect(page.getByRole(role, { name: paymentAction })).toHaveCount(0);
   }
-  // Same scope as e2e/quality.spec.ts. The brand palette isn't a contrast pass.
   const scan = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa'])
-    .disableRules(['color-contrast'])
     .analyze();
   expect(
     scan.violations.map((v) => v.id + ': ' + v.nodes[0]?.target.join(' ')),

@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
-import { whenLabel } from '../../lib/format';
+import { lessonWhenLabel } from '../../lib/format';
 import { Button, Card, FormError, Note, OptionChips, PageHeader, Person, QueryView, Rows, TextArea, lessonTitle } from '../../ui';
 
 const REASONS = ['Репетитор не пришёл', 'Не получилось подключиться', 'Урок прошёл не так, как договаривались', 'Другое'];
@@ -33,9 +33,9 @@ export default function ProblemPage() {
             {l.disputeId ? (
               <Note tone="plain" icon="info" action={<Button size="s" to={`/me/disputes/${l.disputeId}`}>Открыть спор</Button>}>По этому уроку уже есть обращение.</Note>
             ) : (
-              <Card>
+              <Card className="trk-lesson-summary trk-lesson-problem">
                 <Person name={l.tutorName} photo={l.tutorPhoto} sub={l.subject} />
-                <Rows rows={[['Когда', whenLabel(l.start)]]} />
+                <Rows rows={[['Когда', lessonWhenLabel(l.start)]]} />
                 <form className="trk-form" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
                   <OptionChips options={REASONS} value={reason} onChange={setReason} label="Что произошло" />
                   {touched && !reason && <span className="trk-error" role="alert">Выберите причину</span>}

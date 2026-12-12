@@ -1,6 +1,8 @@
+import { useCredentialFormReady } from '../../../shared/lib/use-credential-form';
 import { SIGNUP_TERMS_VERSION } from '../../lib/signup-terms';
 import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
-import { useState, type SyntheticEvent } from 'react';
+import { useId, useState, type SyntheticEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation } from '../../api/hooks';
@@ -8,7 +10,7 @@ import type { Role } from '../../api/types';
 import { useSession } from '../../api/session';
 import { AuthLayout } from '../../layout/layouts';
 import { Button, Tabs, Checkbox, FormError, PageHeader, PasswordField, TextField } from '../../ui';
-import { AuthCard, emailValid } from './shared';
+import { AuthCard, emailValid, focusFirstAuthError } from './shared';
 import { afterSignup, authPath, needsEmailVerification } from './navigation';
 
 type SignupRole = Exclude<Role, 'admin'>;
@@ -24,6 +26,8 @@ export default function SignupPage() {
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [agree, setAgree] = useState(false);
+  const ready = useCredentialFormReady();
+  const consentErrorId = useId();
   const [sentAt, setSentAt] = useState(0);
   const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string; repeat?: string; agree?: string }>({});
   // ошибка поля уходит, как только человек начал её исправлять
@@ -34,8 +38,9 @@ export default function SignupPage() {
     ? <Navigate to={authPath('/verify-email', next)} state={sentAt ? { sentAt, userId: user.id } : undefined} replace />
     : <Navigate to={afterSignup(user, next)} replace />;
 
-  const submit = async (e: SyntheticEvent) => {
+  const submit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!ready) return;
     const found = {
       name: name.trim().length >= 2 ? undefined : 'Введите имя',
       email: emailValid(email) ? undefined : 'Введите почту, например name@mail.ru',
@@ -43,8 +48,13 @@ export default function SignupPage() {
       repeat: repeat === password ? undefined : 'Пароли не совпадают',
       agree: agree ? undefined : 'Нужно согласие, чтобы создать аккаунт',
     };
-    setErrors(found);
-    if (Object.values(found).some(Boolean)) return;
+    if (Object.values(found).some(Boolean)) {
+      // Render aria-describedby before focusing, in the same user gesture on iOS.
+      flushSync(() => setErrors(found));
+      focusFirstAuthError(e.currentTarget, found);
+      return;
+    }
+    setErrors({});
     const created = await signup.run({ role, name: name.trim(), email: email.trim(), password, termsVersion: SIGNUP_TERMS_VERSION });
     if (created) {
       // Django sends the first message on signup, but not when an existing user logs in.
@@ -57,17 +67,20 @@ export default function SignupPage() {
     <AuthLayout>
       <PageHeader title="Регистрация" center />
       <AuthCard>
-        <form className="trk-form" onSubmit={submit} noValidate>
-          <Tabs<SignupRole> wide value={role} onChange={setRole} items={[
-            { value: 'student', label: 'Хочу учиться', icon: 'book' },
-            { value: 'tutor', label: 'Хочу преподавать', icon: 'school' },
-          ]} />
-          <TextField label="Имя" name="name" autoComplete="given-name" value={name} onChange={field('name', setName)} error={errors.name} />
-          <TextField label="Почта" type="email" name="email" autoComplete="email" inputMode="email" placeholder="name@mail.ru" value={email} onChange={field('email', setEmail)} error={errors.email} />
-          <PasswordField label="Пароль" name="password" autoComplete="new-password" placeholder="Введите пароль" value={password} onChange={field('password', setPassword)} error={errors.password} />
-          <PasswordField label="Повторите пароль" noStrength autoComplete="new-password" placeholder="Введите пароль ещё раз" value={repeat} onChange={field('repeat', setRepeat)} error={errors.repeat} />
-          <div>
-            <Checkbox checked={agree} onChange={(v) => { setAgree(v); setErrors((c) => (c.agree ? { ...c, agree: undefined } : c)); }}>
+        <form className="trk-form" method="post" onSubmit={submit} noValidate>
+          <div className="p-auth-role-switch">
+            <Tabs<SignupRole> wide value={role} onChange={setRole} items={[
+              { value: 'student', label: 'Хочу учиться', icon: 'book' },
+              { value: 'tutor', label: 'Хочу преподавать', icon: 'school' },
+            ]} />
+          </div>
+          <TextField readOnly={!ready} label="Имя" name="name" autoComplete="given-name" value={name} onChange={field('name', setName)} error={errors.name} />
+          <TextField readOnly={!ready} label="Почта" type="email" name="email" autoComplete="email" inputMode="email" placeholder="name@mail.ru" value={email} onChange={field('email', setEmail)} error={errors.email} />
+          <PasswordField readOnly={!ready} label="Пароль" name="password" autoComplete="new-password" placeholder="Введите пароль" value={password} onChange={field('password', setPassword)} error={errors.password} />
+          <PasswordField readOnly={!ready} label="Повторите пароль" name="repeat" noStrength autoComplete="new-password" placeholder="Ещё раз" value={repeat} onChange={field('repeat', setRepeat)} error={errors.repeat} />
+          <div className="p-auth-agreement">
+            <Checkbox checked={agree} name="agree" disabled={!ready} aria-invalid={errors.agree ? true : undefined}
+              aria-describedby={errors.agree ? consentErrorId : undefined} onChange={(v) => { setAgree(v); setErrors((c) => (c.agree ? { ...c, agree: undefined } : c)); }}>
               Принимаю правила регистрации
             </Checkbox>
             <p className="sm muted">
@@ -75,10 +88,10 @@ export default function SignupPage() {
               {' · '}
               <Link className="acc" to="/legal/terms/#registration-data" target="_blank" rel="noopener noreferrer">Как используются данные</Link>
             </p>
-            {errors.agree && <span className="trk-error">{errors.agree}</span>}
+            {errors.agree && <span className="trk-error" id={consentErrorId}>{errors.agree}</span>}
           </div>
           <FormError error={signup.error} />
-          <Button className="trk-contact-action" type="submit" size="lg" block loading={signup.pending}>Создать аккаунт</Button>
+          <Button className="trk-contact-action" type="submit" size="lg" block disabled={!ready} loading={signup.pending}>Создать аккаунт</Button>
         </form>
         <p className="muted trk-auth-foot">Уже есть аккаунт? <Link className="acc" to={authPath('/login', next)}>Войти</Link></p>
       </AuthCard>

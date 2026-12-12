@@ -77,3 +77,5 @@ export const bookingDayLabel = (value: string | Date) => {
 };
 export const bookingTimeLabel = (value: string | Date) => bookingClock.format(d(value));
 export const bookingWhenLabel = (value: string | Date) => `${bookingDayLabel(value)}, ${bookingTimeLabel(value)}`;
+/** Вне полей с явной подписью «МСК» поясняем, в каком часовом поясе урок. */
+export const lessonWhenLabel = (value: string | Date) => `${bookingWhenLabel(value)} МСК`;

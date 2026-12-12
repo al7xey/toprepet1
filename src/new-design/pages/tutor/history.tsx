@@ -1,7 +1,7 @@
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
-import { whenLabel } from '../../lib/format';
+import { lessonWhenLabel } from '../../lib/format';
 import { Card, EmptyState, PageHeader, QueryView, Section } from '../../ui';
 import { TASK_LABEL } from '../shared/lesson-record';
 
@@ -18,7 +18,7 @@ export default function TutorSharedHistoryPage() {
               {s.records.map((r) => (
                 <Card key={r.id} pad="sm" className="lh-record">
                   <b>{r.subject}, {r.tutorName}</b>
-                  <small className="muted">{whenLabel(r.lessonStart)}</small>
+                  <small className="muted">{lessonWhenLabel(r.lessonStart)}</small>
                   <p><b>Разобрали:</b> {r.covered}</p>
                   {r.difficulties && <p><b>Трудности:</b> {r.difficulties}</p>}
                   {r.nextTask && <p><b>Задание:</b> {r.nextTask}</p>}

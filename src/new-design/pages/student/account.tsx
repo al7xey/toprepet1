@@ -7,6 +7,7 @@ import { AppLayout } from '../../layout/layouts';
 import { Avatar, Icon, IconButton, NavigationRow, PageHeader } from '../../ui';
 
 const STUDENT_SECTIONS = [
+  { label: 'История обучения', to: '/me/history', icon: 'chart' },
   { label: 'Мои заявки', to: '/me/requests', icon: 'list' },
   { label: 'Мои репетиторы', to: '/me/tutors', icon: 'book' },
   { label: 'Уведомления', to: '/me/notifications', icon: 'bell' },
@@ -76,7 +77,8 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
       <PageHeader title="Профиль" actions={<IconButton icon="settings" label="Настройки" to={settings} />} />
       <div className="trk-profile-layout">
         <section className="trk-profile-identity" aria-label="Личные данные">
-          <Link className="trk-profile-edit-identity" to={edit} state={{ from: pathname }} aria-label={`Редактировать профиль ${user?.name ?? ''}`.trim()}>
+          <Link className="trk-profile-edit-identity" to={edit} state={{ from: pathname }}>
+            <span className="trk-sr">Редактировать профиль </span>
             <Avatar name={user?.name ?? '•'} photo={user?.photo} size={64} />
             <div className="trk-profile-contact">
               <h2>{user?.name}</h2>

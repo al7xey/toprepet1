@@ -1,0 +1,75 @@
+/* Управление учениками остаётся ниже заголовка и при возврате из профиля со стрелкой «назад». */
+.tr .trk-student-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+@media (max-width: 380px) {
+  .tr .trk-student-tools > .btn { flex: 1 1 100%; }
+}
+
+/* В карточке записи имя и рейтинг конкурируют за одну строку. Переносим рейтинг целиком. */
+.tr .trk-app .tutor-card--compact .tutor-card-head {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.tr .trk-app .tutor-card--compact .trh-card-reviews {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.tr .trk-app .tutor-card--compact .trh-card-reviews:empty { display: none; }
+.tr .trk-lesson-summary .trk-person { flex-wrap: wrap; }
+.tr .trk-lesson-summary .trk-person-text { flex: 1 1 160px; }
+.tr .trk-lesson-summary .trk-person-text :is(b, span),
+.tr .trk-lesson .lesson-when :is(b, span) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tr .trk-lesson-problem :is(.trk-form, .trk-fieldset, .optrow) { min-width: 0; }
+.tr .trk-lesson-problem .optrow .opt {
+  min-height: 44px;
+  max-width: 100%;
+  height: auto;
+  padding: 10px 16px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+.tr .trk-admin-tools summary.chipf { min-height: 44px; }
+.tr .trk-admin-tools .trh-drop-menu.right {
+  right: 0;
+  left: auto;
+  gap: 8px;
+  background: #fff;
+}
+
+/* Четыре фильтра не помещаются рядом с поиском при узкой рабочей области (включая планшет с сайдбаром). */
+.tr .trk-app .trk-admin-tools-row {
+  display: flex;
+  flex-wrap: wrap;
+  container-type: inline-size;
+}
+.tr .trk-admin-tools-row > .search { flex: 1 1 260px; }
+.tr .trk-admin-tools-row > .trk-profile-filter { display: none; }
+@container (max-width: 640px) {
+  .tr .trk-app .trk-admin-tools-row > .trk-tabs.trk-seg { display: none; }
+  .tr .trk-admin-tools-row > .trk-profile-filter { display: block; width: 100%; }
+}
+.tr .trk-admin-row-main :is(b, span) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .tr .trk-admin-list .trk-admin-row {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+  .tr .trk-admin-list .trk-admin-row .st { grid-column: 2; }
+}
+.tr .trk-admin-tools .trh-drop-menu .btn { justify-content: center; }
+@media (max-width: 520px) {
+  .tr .trk-lesson-problem .optrow .opt,
+  .tr .trk-lesson-summary .trk-person-right,
+  .tr .trk-lesson-summary .trk-person-right .btn { width: 100%; }
+}

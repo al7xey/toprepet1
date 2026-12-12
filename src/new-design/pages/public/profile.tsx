@@ -37,6 +37,11 @@ export default function ProfilePage() {
 
 function Profile({ tutor }: { tutor: Tutor }) {
   const navigate = useNavigate();
+  const calendar = useRef<HTMLElement>(null);
+  function showSchedule() {
+    calendar.current?.focus({ preventScroll: true });
+    calendar.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
   const { user } = useSession();
   const lessonMinutes = tutor.durations?.includes(LESSON_MINUTES) ? LESSON_MINUTES : tutor.durations?.[0] ?? LESSON_MINUTES;
   const lessonPrice = Math.round(tutor.studentPrice * lessonMinutes / 60);
@@ -102,7 +107,12 @@ function Profile({ tutor }: { tutor: Tutor }) {
                   {tutor.introMinutes > 0 && <span className="trh-pf-intro-tag"><Icon name="gift" />Бесплатное знакомство</span>}
                 </div>
               </div>
-              {!isTutorAccount && <Button className="trk-contact-action" icon="chat" size="lg" block onClick={write}>Написать</Button>}
+              {!isTutorAccount && (
+                <div className="trh-pf-contact">
+                  <Button className="trk-contact-action" icon="chat" size="lg" block onClick={write}>Написать</Button>
+                  <button type="button" className="trh-pf-jump" aria-controls="schedule" onClick={showSchedule}>Расписание</button>
+                </div>
+              )}
               <p className="trh-pf-intro">{tutor.intro}</p>
               {tutor.moderationPending && <div><Status tone="wait" icon="clock">Анкета ждёт проверки</Status></div>}
             </div>
@@ -127,9 +137,6 @@ function Profile({ tutor }: { tutor: Tutor }) {
             <hr className="rule" />
             <Section title="С чем поможет"><div><Tags items={tutor.helpTopics} /></div></Section>
 
-            <MaterialsSection tutorId={tutor.id} />
-            <ReviewsSection tutor={tutor} />
-
             <hr className="rule" />
             <Section title="Как проходят занятия"><p className="cap trh-pf-text">{tutor.approach}</p></Section>
 
@@ -144,15 +151,19 @@ function Profile({ tutor }: { tutor: Tutor }) {
 
             <hr className="rule" />
             <div className="trh-pf-scheduling">
-              <div className="trh-pf-calendar">
+              <section ref={calendar} className="trh-pf-calendar" id="schedule" aria-label="Расписание занятий" tabIndex={-1}>
                 <Section title="Свободное время">
                   <span className="sm trk-tz"><Icon name="globe" />Время по МСК</span>
                   <span className="sm muted">Выбор времени не бронирует урок.</span>
                   {slots.error ? <Note tone="bad">{slots.error}</Note> : <SlotPicker slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={setStart} onDayChange={() => setStart(null)} showTimezone={false} />}
                 </Section>
-              </div>
+              </section>
               {booking}
             </div>
+
+            {/* Загрузка отзывов и материалов не сдвигает календарь после перехода. */}
+            <MaterialsSection tutorId={tutor.id} />
+            <ReviewsSection tutor={tutor} />
           </div>
         </div>
       </div>

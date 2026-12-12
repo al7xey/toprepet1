@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { api, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
 import { useMutation } from '../api/hooks';
 import type { Card as PayCard, Lesson, Role, Slot, Tutor } from '../api/types';
-import { bookingDayKey, bookingDayLabel, bookingDayParts, bookingTimeLabel, minutes, plural, rub, timeLabel, until, whenLabel } from '../lib/format';
+import { bookingDayKey, bookingDayLabel, bookingDayParts, bookingTimeLabel, minutes, plural, rub, timeLabel, until, lessonWhenLabel } from '../lib/format';
 import { useNow } from '../lib/useNow';
 import { Icon } from './icon';
 import { Modal } from './overlay';
@@ -13,7 +13,10 @@ import { useTutorPortrait } from './tutor-portrait';
 /* ---------- Репетиторы ---------- */
 
 function tutorCardDescription(tutor: Tutor) {
-  const text = (tutor.headline?.trim() || tutor.intro?.trim() || '').replace(/\s+/gu, ' ');
+  const headline = tutor.headline?.trim() || '';
+  // У типовых анкет предмет уже вынесен в заголовок. Произвольный текст не режем по двоеточию.
+  const specialty = headline.replace(/^Репетитор (?:по [^:]+|начальных классов):\s*/iu, '');
+  const text = (specialty || tutor.intro?.trim() || headline).replace(/\s+/gu, ' ');
   const characters = Array.from(text);
   if (characters.length <= TUTOR_HEADLINE_MAX_LENGTH) return text;
 
@@ -50,22 +53,22 @@ export function TutorCard({ tutor, priority, compact = false, onOpen }: { priori
   if (!compact) return (
     <Link state={back ? { back, catalogKey: key } : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className="tc s tutor-card tutor-card--sketch" to={href} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
-        {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 150px, 88px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
+        {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 561px) 144px, (min-width: 360px) 96px, 84px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
       </span>
       <span className="tutor-card-content">
+        <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{canonicalSubject(subject)}</span>)}</span>
+        {description && <span className="tutor-card-description">{description}</span>}
         <span className="tutor-card-heading">
           <span className="tutor-card-title">
             <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
           </span>
-          {tutor.reviewsCount > 0 && (
+          {tutor.reviewsCount > 0 ? (
             <span className="trh-card-reviews">
               <span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>
               {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={19} />{rating}</span>}
             </span>
-          )}
+          ) : <span className="tutor-card-review-label">Пока нет отзывов</span>}
         </span>
-        <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{canonicalSubject(subject)}</span>)}</span>
-        {description && <span className="tutor-card-description">{description}</span>}
         <span className="tutor-card-footer">
           <span className="tutor-card-facts">
             <span className="tutor-card-experience">{tutor.experience ? `Опыт ${tutor.experience.toLocaleLowerCase('ru-RU')}` : 'Начинающий репетитор'}</span>
@@ -146,11 +149,12 @@ export const lessonHref = (l: Lesson, role: Role) => (role === 'tutor' ? `/tutor
 
 /** Карточка урока в списках ученика и репетитора. */
 export function LessonCard({ lesson, role, actions }: { lesson: Lesson; role: Role; actions?: ReactNode }) {
+  const when = lessonWhenLabel(lesson.start);
   const who = role === 'tutor' ? { name: lesson.studentName, photo: lesson.studentPhoto } : { name: lesson.tutorName, photo: lesson.tutorPhoto };
   return (
     <article className="lesson trk-lesson">
-      <Link className="trk-lesson-link" to={lessonHref(lesson, role)} aria-label={`${lessonTitle(lesson)}, ${whenLabel(lesson.start)}`} />
-      <div className="lesson-when"><b className="tn">{whenLabel(lesson.start)}</b><span>{lesson.subject} · {minutes(lesson.durationMin)}{lesson.kind === 'intro' && ' · Бесплатное знакомство'}</span></div>
+      <Link className="trk-lesson-link" to={lessonHref(lesson, role)} aria-label={`${lessonTitle(lesson)}, ${when}`} />
+      <div className="lesson-when"><b className="tn">{when}</b><span>{lesson.subject} · {minutes(lesson.durationMin)}{lesson.kind === 'intro' && ' · Бесплатное знакомство'}</span></div>
       <Person name={who.name} photo={who.photo} sub={lesson.status === 'pending' && lesson.confirmBy && role === 'tutor' ? `Ответьте ${until(lesson.confirmBy)}` : lesson.kind === 'intro' ? 'Бесплатно' : rub(role === 'tutor' ? lesson.tutorPrice : lesson.price)} />
       <div className="trk-lesson-status"><LessonStatus lesson={lesson} role={role} /></div>
       {actions && <div className="trk-lesson-actions">{actions}</div>}
