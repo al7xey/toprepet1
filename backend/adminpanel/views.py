@@ -48,7 +48,8 @@ class ResolveDispute(APIView):
 class ReviewQueue(APIView):
     def get(self, request):
         require_role(request, 'admin')
-        return Response([review_json(r) for r in Review.objects.filter(status='pending').order_by('created_at')])
+        pending = Review.objects.filter(status='pending').select_related('tutor').order_by('created_at')
+        return Response([{**review_json(r), 'tutorName': r.tutor.name} for r in pending])
 
 
 class ModerateReview(APIView):

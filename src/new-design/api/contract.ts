@@ -157,7 +157,7 @@ export interface Api {
   adminCancellations(): Promise<AdminCancellation[]>; // GET /admin/cancellations
   adminDisputes(): Promise<(Dispute & { lesson: Lesson })[]>; // GET /admin/disputes
   adminResolveDispute(id: Id, outcome: 'refund' | 'pay'): Promise<Dispute>; // POST /admin/disputes/:id/resolve
-  adminReviewQueue(): Promise<Review[]>; // GET /admin/reviews
+  adminReviewQueue(): Promise<Array<Review & { tutorName?: string }>>; // GET /admin/reviews
   adminModerateReview(id: Id, approve: boolean, note?: string, expectedRevision?: number): Promise<Review>; // POST /admin/reviews/:id
   adminModerateDocument(id: Id, approve: boolean, reason?: DocumentRejectionReason, comment?: string): Promise<TutorDocument>;
   adminProfileQueue(): Promise<AdminProfile[]>; // GET /admin/profiles

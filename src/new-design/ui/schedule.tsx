@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { WeekInterval, WeekSchedule } from '../api/types';
 import { IconButton } from './kit';
 import { Icon } from './icon';
@@ -9,11 +10,15 @@ const hourOf = (value: string) => Number(value.split(':')[0]);
 
 /** Проверка недели: «с» раньше «до», интервалы одного дня не пересекаются. Возвращает текст ошибки или null. */
 export function weekProblem(week: WeekSchedule): string | null {
+  return weekIssue(week)?.message ?? null;
+}
+
+function weekIssue(week: WeekSchedule) {
   for (const day of week.days) {
     const list = [...day.intervals].sort((a, b) => hourOf(a.from) - hourOf(b.from));
     for (let i = 0; i < list.length; i += 1) {
-      if (hourOf(list[i].from) >= hourOf(list[i].to)) return `${WEEKDAYS[day.weekday - 1]}: время «до» должно быть позже «с»`;
-      if (i > 0 && hourOf(list[i].from) < hourOf(list[i - 1].to)) return `${WEEKDAYS[day.weekday - 1]}: интервалы пересекаются`;
+      if (hourOf(list[i].from) >= hourOf(list[i].to)) return { interval: list[i], bound: 'to', message: `${WEEKDAYS[day.weekday - 1]}: время «до» должно быть позже «с»` };
+      if (i > 0 && hourOf(list[i].from) < hourOf(list[i - 1].to)) return { interval: list[i], bound: 'from', message: `${WEEKDAYS[day.weekday - 1]}: интервалы пересекаются` };
     }
   }
   return null;
@@ -21,11 +26,11 @@ export function weekProblem(week: WeekSchedule): string | null {
 
 export const weekIsEmpty = (week: WeekSchedule) => !week.days.some((d) => d.intervals.length);
 
-function HourSelect({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+function HourSelect({ label, value, errorId, onChange }: { label: string; errorId?: string; value: string; onChange: (v: string) => void }) {
   return (
     <label className="trk-hour">
       <span className="trk-sr">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
+      <select aria-invalid={errorId ? true : undefined} aria-describedby={errorId} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
         {HOURS.map((h) => <option key={h} value={hh(h)}>{hh(h)}</option>)}
       </select>
     </label>
@@ -33,7 +38,9 @@ function HourSelect({ label, value, onChange }: { label: string; value: string; 
 }
 
 /** Редактор недельного расписания: по дням недели списки интервалов «с — до» (шаг — час). Один для мастера анкеты и страницы расписания. */
-export function WeekEditor({ value, onChange }: { value: WeekSchedule; onChange: (week: WeekSchedule) => void }) {
+export function WeekEditor({ value, onChange, showError }: { value: WeekSchedule; onChange: (week: WeekSchedule) => void; showError?: boolean }) {
+  const id = useId();
+  const issue = showError ? weekIssue(value) : null;
   const dayOf = (weekday: number) => value.days.find((d) => d.weekday === weekday)?.intervals ?? [];
   const setDay = (weekday: number, intervals: WeekInterval[]) => {
     const has = value.days.some((d) => d.weekday === weekday);
@@ -49,12 +56,13 @@ export function WeekEditor({ value, onChange }: { value: WeekSchedule; onChange:
           <div className="trk-weekday" key={weekday}>
             <b className="trk-weekday-name">{name}</b>
             <div className="trk-weekday-body">
+              {issue && list.includes(issue.interval) && <span role="alert" className="trk-error" id={id}>{issue.message}</span>}
               {list.length === 0 && <span className="muted">Выходной</span>}
               {list.map((it, i) => (
                 <div className="trk-interval" key={i}>
-                  <HourSelect label={`${name}, начало`} value={it.from} onChange={(v) => setDay(weekday, list.map((x, j) => (j === i ? { ...x, from: v } : x)))} />
+                  <HourSelect label={`${name}, начало`} errorId={issue?.interval === it && issue.bound === 'from' ? id : undefined} value={it.from} onChange={(v) => setDay(weekday, list.map((x, j) => (j === i ? { ...x, from: v } : x)))} />
                   <span aria-hidden="true">—</span>
-                  <HourSelect label={`${name}, конец`} value={it.to} onChange={(v) => setDay(weekday, list.map((x, j) => (j === i ? { ...x, to: v } : x)))} />
+                  <HourSelect label={`${name}, конец`} errorId={issue?.interval === it && issue.bound === 'to' ? id : undefined} value={it.to} onChange={(v) => setDay(weekday, list.map((x, j) => (j === i ? { ...x, to: v } : x)))} />
                   <button type="button" className="trk-iconbtn" aria-label={`${name}: убрать интервал`} onClick={() => setDay(weekday, list.filter((_, j) => j !== i))}><Icon name="x" /></button>
                 </div>
               ))}

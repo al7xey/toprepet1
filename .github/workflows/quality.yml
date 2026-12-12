@@ -82,8 +82,23 @@ jobs:
           node scripts/verify-seo.mjs
           node scripts/verify-analytics.mjs
 
-      - name: End-to-end (desktop 1440 and phone 390)
+      - name: End-to-end, including five-width design scenarios
         run: pnpm e2e
+
+      - name: Route matrix across five widths (demo, no external traffic)
+        run: |
+          export E2E_BASE_URL=http://127.0.0.1:4179
+          pnpm exec vite preview --host 127.0.0.1 --port 4179 --strictPort &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          for i in {1..30}; do
+            curl --fail --silent "$E2E_BASE_URL/" >/dev/null && break
+            sleep 1
+          done
+          curl --fail --silent --show-error "$E2E_BASE_URL/" >/dev/null
+          for width in 320 390 768 1024 1440; do
+            WIDTH="$width" node scripts/check-design-routes.mjs
+          done
 
       - name: Upload report
         if: failure()
@@ -93,3 +108,4 @@ jobs:
           path: |
             playwright-report
             test-results
+            work/design-500/sweep-*.json

@@ -1174,13 +1174,17 @@ export function createMockApi(): Api {
     async listTutorMaterials(tutorId) { if (!load().tutors.some((t) => t.id === tutorId && visibleInDemo(t))) fail('Анкета не найдена', 404); return delay(learningOf().materials[tutorId] ?? []); },
     async adminMetrics() {
       const u = me(); if (u.role !== 'admin') fail('Раздел для администратора', 403);
-      const s = load(); const l = learningOf(); const a = assistantOf(); const count = (status: string) => s.lessons.filter((x) => x.status === status).length;
+      const s = load(); const l = learningOf(); const a = assistantOf();
+      // Same inclusive ±30-day observation window as the Django admin summary.
+      const now = Date.now();
+      const lessons = s.lessons.filter((x) => Math.abs(Date.parse(x.start) - now) <= 30 * DAY);
+      const count = (status: Lesson['status']) => lessons.filter((x) => x.status === status).length;
       const tasks = { assigned: 0, submitted: 0, checked: 0, revision: 0 }; for (const r of l.records) if (r.taskStatus in tasks) tasks[r.taskStatus as keyof typeof tasks] += 1;
       const metrics: AdminMetrics = {
         users: { students: s.users.filter((x) => x.role === 'student').length, tutors: s.users.filter((x) => x.role === 'tutor').length },
         tutors: { published: s.tutors.filter(visibleInDemo).length, readyNow: s.tutors.filter((t) => readyUntil(t.id)).length },
         lessons: { completed: count('completed'), confirmed: count('confirmed'), cancelled: count('cancelled'), pending: count('pending') },
-        requests: { open: s.requests.filter((r) => r.status === 'open').length, total: s.requests.length },
+        requests: { open: s.requests.filter((r) => r.status === 'open' && Date.parse(r.expiresAt) > now).length, total: s.requests.length },
         assistant: { threads: a.threads.length, userMessages: a.messages.filter((m) => m.role === 'user').length, withMatches: a.threads.filter((t) => a.messages.some((m) => m.threadId === t.id && m.matches.length)).length },
         learning: { records: l.records.filter((r) => r.covered).length, tasks, activeShares: l.shares.filter((x) => !x.revoked).length },
       };
@@ -1271,7 +1275,12 @@ export function createMockApi(): Api {
       if (l) { note(l.studentId, 'payment', 'Спор решён', dispute.resolution, `/me/disputes/${id}`); note(tutorUserId(l.tutorId), 'payment', 'Спор решён', dispute.resolution, `/tutor/disputes/${id}`); }
       save(); return delay(dispute);
     },
-    async adminReviewQueue() { return delay(load().reviews.filter((r) => r.status === 'pending')); },
+    async adminReviewQueue() {
+      if (me().role !== 'admin') fail('Раздел доступен только администратору', 403);
+      const s = load();
+      const names = new Map(s.tutors.map((t) => [t.id, t.name]));
+      return delay(s.reviews.filter((r) => r.status === 'pending').map((r) => ({ ...r, tutorName: names.get(r.tutorId) })));
+    },
     async adminModerateReview(id, approve, comment, expectedRevision) {
       if (me().role !== 'admin') fail('Раздел доступен только администратору', 403);
       const s = load(); const r = s.reviews.find((x) => x.id === id); if (!r) fail('Отзыв не найден', 404);

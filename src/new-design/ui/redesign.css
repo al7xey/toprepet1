@@ -1362,6 +1362,20 @@
 .tr .tg-menu-sheet button { width: 100%; min-height: 48px; border-radius: 18px; }
 @media (hover: none) { .tr .tg-msg, .tr .tg-msg * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 
+/* TRD-242/246/424/426: keep the complete peer name and touch targets in the
+   human chat. The measured header reserves its full wrapped height in the log. */
+.tr.tr .tg-pair .tg-head { grid-template-columns: var(--target-min) minmax(0, 1fr) var(--target-min); border-radius: var(--r-card); }
+.tr.tr .tg-pair .tg-head-reports { grid-template-columns: var(--target-min) minmax(0, 1fr) var(--target-min) var(--target-min); }
+.tr.tr .tg-pair .tg-head .tg-back.trk-round:not(.trk-addbtn),
+.tr.tr .tg-pair .tg-compose-row .trk-iconbtn.trk-round:not(.trk-addbtn) {
+  width: var(--target-min); min-width: var(--target-min); height: var(--target-min); min-height: var(--target-min);
+}
+.tr.tr .tg-pair .tg-peer-avatar { display: grid; place-items: center; width: var(--target-min); height: var(--target-min); }
+.tr.tr .tg-pair .tg-head-text b { white-space: normal; overflow-wrap: anywhere; }
+.tr.tr .tg-pair .tg-compose-row { grid-template-columns: var(--target-min) minmax(0, 1fr) var(--target-min); }
+.tr.tr .tg-pair .tg-input { min-height: var(--target-min); padding-block: 11px; }
+.tr.tr .tg-pair .tg-thread { padding-top: calc(20px + var(--chat-header-height, 58px)); }
+
 /* Reply and keyboard positioning share the same neutral composer surface. */
 .tr.tr .tg-compose { bottom: var(--chat-keyboard-inset, 0px); }
 .tr.tr .tg-thread { padding-bottom: calc(var(--chat-composer-height, 76px) + var(--chat-keyboard-inset, 0px) + 12px); }

@@ -19,7 +19,7 @@ export default function AdminReviewsPage() {
   );
 }
 
-function Item({ review, onDone }: { review: Review; onDone: () => void }) {
+function Item({ review, onDone }: { review: Review & { tutorName?: string }; onDone: () => void }) {
   const toast = useToast();
   const [returning, setReturning] = useState(false);
   const [note, setNote] = useState('');
@@ -28,13 +28,14 @@ function Item({ review, onDone }: { review: Review; onDone: () => void }) {
   return (
     <Card>
       <div className="trk-exrow"><div><b>{review.authorName}</b><br /><span className="muted">{review.authorNote} · {ago(review.createdAt)}</span></div><Stars value={review.rating} label /></div>
+      <p className="cap"><b>Репетитор:</b> {review.tutorName || review.tutorId}</p>
       <p className="cap">{review.text}</p>
       <FormError error={moderate.error} />
       {returning && <TextArea label="Что нужно исправить" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />}
       <div className="trk-actions">
         {returning ? <>
           <Button size="s" onClick={() => void act(false)} disabled={!note.trim()} loading={moderate.pending}>Вернуть на доработку</Button>
-          <Button size="s" variant="fill" onClick={() => { moderate.reset(); setReturning(false); }} disabled={moderate.pending}>Назад</Button>
+          <Button size="s" variant="fill" onClick={() => { moderate.reset(); setNote(''); setReturning(false); }} disabled={moderate.pending}>Назад</Button>
         </> : <>
           <Button size="s" icon="check" onClick={() => void act(true)} loading={moderate.pending}>Опубликовать</Button>
           <Button size="s" variant="fill" onClick={() => setReturning(true)} disabled={moderate.pending}>Нужна доработка</Button>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, studentPriceOf, TUTOR_HEADLINE_MAX_LENGTH } from '../../api';
 import { useMutation, useQuery, type Query } from '../../api/hooks';
@@ -32,18 +32,57 @@ export default function WizardPage() {
   );
 }
 
+// Браузер считает поле видимым даже под закреплённой панелью на маленьком экране.
+function revealFocusedInput({ currentTarget, target }: FocusEvent<HTMLDivElement>) {
+  if (!target.matches('input:not(.trk-sr), textarea, select')) return;
+  const dock = currentTarget.closest('.trk-app')?.querySelector('.trk-tabbar')?.getBoundingClientRect();
+  if (dock?.height && target.getBoundingClientRect().bottom > dock.top) {
+    (target.closest('.trk-field') ?? target).scrollIntoView({ block: 'center', behavior: 'instant' });
+  }
+}
+
 function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialWeek: WeekSchedule }) {
   const navigate = useNavigate();
   const location = useLocation();
   const returnTo = safeNext((location.state as { from?: string } | null)?.from, '/tutor/profile');
   const [step, setStep] = useStep(STEPS.length);
-  // новый шаг начинается с верха страницы, а не с места, где остался предыдущий
-  useEffect(() => { window.scrollTo({ top: 0 }); }, [step]);
+  const form = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const pendingError = useRef('');
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    title.current?.focus({ preventScroll: true });
+  }, [step]);
   const [draft, setDraft] = useState(initial);
+  // Черновик цены не должен уйти при сохранении другого шага после «Назад».
+  // null означает явное выключение знакомства, а пустая строка — замену числа.
+  const [priceInput, setPriceInput] = useState(String(initial.price || ''));
+  const [introInput, setIntroInput] = useState<string | null>(initial.introMinutes ? String(initial.introMinutes) : null);
+  const price = Number(priceInput);
+  const introMinutes = Number(introInput);
   const [savedTopicKeys, setSavedTopicKeys] = useState(initial.studyTopicKeys);
   const topics = useQuery(step === 2 || draft.studyTopicKeys !== savedTopicKeys ? 'tutor-study-topics' : null, () => studyApi.list());
   const [week, setWeek] = useState(initialWeek);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  useLayoutEffect(() => {
+    const field = pendingError.current;
+    if (!field) return;
+    pendingError.current = '';
+    const target = form.current?.querySelector<HTMLElement>(
+      field === 'week' && weekIsEmpty(week) ? '.trk-week button'
+        : field === 'subjects' || field === 'levels' ? `[data-group="${field}"] button`
+        : '[aria-invalid="true"]',
+    );
+    target?.focus({ preventScroll: true });
+    (target?.closest('.trk-field') ?? target)?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [errors, week]);
+  const clearError = (key: string) => {
+    setErrors((current) => current[key] ? { ...current, [key]: '' } : current);
+  };
+  const changeIntro = (value: string | null) => {
+    setIntroInput(value);
+    clearError('introMinutes');
+  };
   // ошибка поля исчезает, как только его начали исправлять
   const patch = (value: Partial<TutorProfileDraft>) => {
     setDraft((d) => ({ ...d, ...value }));
@@ -68,8 +107,8 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
       if (!draft.experience) found.experience = 'Укажите опыт';
     }
     if (step === 3) {
-      if (!Number.isInteger(draft.price) || draft.price < 300 || draft.price > 15000) found.price = 'Цена от 300 до 15 000 ₽ за урок';
-      if (draft.introMinutes > 0 && (!Number.isInteger(draft.introMinutes) || draft.introMinutes < 5 || draft.introMinutes > 60)) found.introMinutes = 'От 5 до 60 минут';
+      if (!Number.isInteger(price) || price < 300 || price > 15000) found.price = 'Цена от 300 до 15 000 ₽ за урок';
+      if (introInput !== null && (!Number.isInteger(introMinutes) || introMinutes < 5 || introMinutes > 60)) found.introMinutes = 'От 5 до 60 минут';
     }
     if (step === 4) {
       const problem = weekProblem(week);
@@ -82,8 +121,10 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
   const next = async () => {
     const found = validate();
     setErrors(found);
-    if (Object.keys(found).length) return;
+    pendingError.current = Object.keys(found)[0] ?? '';
+    if (pendingError.current) return;
     const { studyTopicKeys, ...profile } = draft;
+    if (step === 3) Object.assign(profile, { price, introMinutes });
     const saved = await saveProfile.run(studyTopicKeys === savedTopicKeys
       ? profile
       : {
@@ -95,9 +136,12 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
     if (!saved) return;
     // The server can remove topics after the tutor edits their subjects.
     setSavedTopicKeys(saved.studyTopicKeys);
-    setDraft((current) => current.studyTopicKeys === studyTopicKeys
-      ? { ...current, studyTopicKeys: saved.studyTopicKeys }
-      : current);
+    setDraft((current) => ({
+      ...current,
+      price: saved.price,
+      introMinutes: saved.introMinutes,
+      studyTopicKeys: current.studyTopicKeys === studyTopicKeys ? saved.studyTopicKeys : current.studyTopicKeys,
+    }));
     if (step === 4 && !(await saveWeek.run(week))) return;
     setStep(step + 1);
   };
@@ -112,9 +156,9 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
     <>
       {finished && <SuccessOverlay title={finished} onDone={() => { void navigate('/tutor/profile', { replace: true }); }} />}
       <WizardProgress step={step} total={STEPS.length} label={`Шаг ${step} из ${STEPS.length} · ${STEPS[step - 1]}`} />
-      <PageHeader title={STEPS[step - 1]} back={{ to: returnTo, label: "Выйти из редактирования" }} />
+      <PageHeader titleRef={title} title={STEPS[step - 1]} back={{ to: returnTo, label: "Выйти из редактирования" }} />
       <Card>
-        <div className="trk-form">
+        <div ref={form} className="trk-form" onFocusCapture={revealFocusedInput}>
           {step === 1 && (
             <>
               <div className="trk-photo-wrap">
@@ -126,34 +170,34 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
               <span className="muted sm">Так фото увидят ученики. Лицо крупно, спокойный фон. Подойдёт фото любого размера: мы сами его уменьшим.</span>
               <FormError error={photo.error} />
               <TextField label="Имя" value={draft.name} onChange={(e) => patch({ name: e.target.value })} error={errors.name} autoComplete="given-name" />
-              <TextField label="Коротко о вас" value={draft.headline} onChange={(e) => patch({ headline: e.target.value })} error={errors.headline} placeholder="Помогаю школьникам заговорить по-английски" hint={`Текст для карточки в каталоге, до ${TUTOR_HEADLINE_MAX_LENGTH} символов`} maxLength={TUTOR_HEADLINE_MAX_LENGTH} />
+              <TextField label="Коротко о вас" value={draft.headline} onChange={(e) => patch({ headline: e.target.value })} error={errors.headline} placeholder="Готовлю к ОГЭ" hint={`Текст для карточки в каталоге, до ${TUTOR_HEADLINE_MAX_LENGTH} символов`} maxLength={TUTOR_HEADLINE_MAX_LENGTH} />
               <TextArea label="О себе" value={draft.about} onChange={(e) => patch({ about: e.target.value })} error={errors.about} rows={6} hint="Как проходят занятия, чем вы можете помочь ученику" />
             </>
           )}
           {step === 2 && (
             <>
-              <SubjectPicker value={draft.subjects} onChange={(v) => patch({ subjects: v })} />
-              {errors.subjects && <span className="trk-error">{errors.subjects}</span>}
+              {errors.subjects && <span role="alert" className="trk-error">{errors.subjects}</span>}
+              <div data-group="subjects"><SubjectPicker value={draft.subjects} onChange={(v) => patch({ subjects: v })} /></div>
               <StudyTopicPicker topics={topics} subjects={draft.subjects} value={draft.studyTopicKeys} onChange={(v) => patch({ studyTopicKeys: v })} />
-              <OptionChips multiple options={LEVELS} value={draft.levels} onChange={(v) => patch({ levels: v })} label="С кем работаете" />
-              {errors.levels && <span className="trk-error">{errors.levels}</span>}
-              <SelectField label="Опыт преподавания" value={draft.experience} onChange={(e) => patch({ experience: e.target.value })} options={[{ value: '', label: 'Выберите' }, ...EXPERIENCE]} error={errors.experience} />
+              <div data-group="levels"><OptionChips multiple options={LEVELS} value={draft.levels} onChange={(v) => patch({ levels: v })} label="С кем работаете" /></div>
+              {errors.levels && <span role="alert" className="trk-error">{errors.levels}</span>}
+              <SelectField aria-invalid={errors.experience ? true : undefined} label="Опыт преподавания" value={draft.experience} onChange={(e) => patch({ experience: e.target.value })} options={[{ value: '', label: 'Выберите' }, ...EXPERIENCE]} error={errors.experience} />
               <TextArea label="Подход к занятиям" value={draft.approach} onChange={(e) => patch({ approach: e.target.value })} rows={4} hint="Необязательно" />
               <Education value={draft.education} onChange={(education) => patch({ education })} />
             </>
           )}
           {step === 3 && (
             <>
-              <TextField label="Цена за урок, ₽" type="number" inputMode="numeric" min={300} max={15000} step={50} value={draft.price || ''} onChange={(e) => patch({ price: Number(e.target.value) })} error={errors.price} hint={draft.price ? `Ученики увидят ${rub(studentPriceOf(draft.price))}. Вы получите ${rub(draft.price)} за каждый урок целиком` : 'Урок длится 60 минут'} />
-              <Switch checked={draft.introMinutes > 0} onChange={(on) => patch({ introMinutes: on ? 20 : 0 })} title="Бесплатное знакомство" text="Один раз на ученика, без оплаты." />
-              {draft.introMinutes > 0 && <TextField label="Длительность знакомства, минут" type="number" inputMode="numeric" min={5} max={60} step={5} value={draft.introMinutes || ''} onChange={(e) => patch({ introMinutes: Number(e.target.value) })} error={errors.introMinutes} hint="От 5 до 60 минут" />}
+              <TextField label="Цена за урок, ₽" type="number" inputMode="numeric" min={300} max={15000} step={50} value={priceInput} onChange={(e) => { setPriceInput(e.target.value); clearError('price'); }} error={errors.price} hint={price > 0 ? `Ученики увидят ${rub(studentPriceOf(price))}. Вы получите ${rub(price)} за каждый урок целиком` : 'Урок длится 60 минут'} />
+              <Switch checked={introInput !== null} onChange={(on) => changeIntro(on ? '20' : null)} title="Бесплатное знакомство" text="Один раз на ученика, без оплаты." />
+              {introInput !== null && <TextField label="Длительность знакомства, минут" type="number" inputMode="numeric" min={5} max={60} step={5} value={introInput} onChange={(e) => changeIntro(e.target.value)} error={errors.introMinutes} hint="От 5 до 60 минут" />}
             </>
           )}
           {step === 4 && (
             <>
               <p className="cap">Отметьте, когда готовы вести уроки. Ученики записываются на целые часы, время московское.</p>
-              <WeekEditor value={week} onChange={setWeek} />
-              {errors.week && <span className="trk-error">{errors.week}</span>}
+              {errors.week && weekIsEmpty(week) && <span role="alert" className="trk-error">{errors.week}</span>}
+              <WeekEditor value={week} showError={Boolean(errors.week)} onChange={(value) => { setWeek(value); clearError('week'); }} />
             </>
           )}
           {step === 5 && <Finish draft={draft} week={week} />}

@@ -81,14 +81,14 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange }: { item: Admin
   const [note, setNote] = useState('');
   const moderate = useMutation((approve: boolean, comment?: string) => api.adminModerateProfile(item.tutorId, approve, comment, item.submittedAt));
   const act = async (approve: boolean) => {
-    if (await moderate.run(approve, note)) { toast(approve ? 'Анкета доступна ученикам' : 'Анкета скрыта'); onDone(); }
+    if (await moderate.run(approve, approve ? undefined : note.trim())) { toast(approve ? 'Анкета доступна ученикам' : 'Анкета скрыта'); onDone(); }
   };
   const st = p.status === 'published' && p.moderationPending ? { tone: 'wait' as const, label: 'Видна, ждёт проверки' } : STATUS[p.status] ?? STATUS.draft;
   const canModerate = ['published', 'review', 'hidden'].includes(p.status);
   return (
     <Modal open onClose={onClose} title={p.name} footer={canModerate ? (rejecting
-      ? <><Button variant="fill" onClick={() => setRejecting(false)}>Назад</Button><Button onClick={() => void act(false)} loading={moderate.pending}>Скрыть анкету</Button></>
-      : <><Button variant="line" onClick={() => setRejecting(true)}>Скрыть</Button><Button icon="check" onClick={() => void act(true)} loading={moderate.pending}>{p.status === 'hidden' ? 'Восстановить' : p.status === 'review' ? 'Одобрить' : 'Оставить в каталоге'}</Button></>) : undefined}>
+      ? <><Button variant="fill" disabled={moderate.pending} onClick={() => { moderate.reset(); setNote(''); setRejecting(false); }}>Назад</Button><Button disabled={!note.trim()} onClick={() => void act(false)} loading={moderate.pending}>Скрыть анкету</Button></>
+      : <><Button variant="line" disabled={moderate.pending} onClick={() => setRejecting(true)}>Скрыть</Button><Button icon="check" onClick={() => void act(true)} loading={moderate.pending}>{p.status === 'hidden' ? 'Восстановить' : p.status === 'review' ? 'Одобрить' : 'Оставить в каталоге'}</Button></>) : undefined}>
       <div className="trk-admin-modal-head"><Avatar name={p.name} photo={p.photo} size={64} /><div><p className="muted">{p.headline || 'Без заголовка'}</p><Status tone={st.tone}>{st.label}</Status></div></div>
       {rejecting ? (
         <TextArea label="Комментарий для репетитора" rows={4} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Например: загрузите фото, где хорошо видно лицо" />

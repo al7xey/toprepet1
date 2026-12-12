@@ -43,6 +43,10 @@ server_env=("${clean[@]}" "DATABASE_URL=postgresql://stage:$(<"$state/password")
 if [[ ${1:-} == --check-contract ]]; then
   # Only this disposable, loopback-only run may expose test email tokens.
   server_env+=(CONTRACT_TESTS=1 AUTH_THROTTLE=100000/min)
+elif [[ ${1:-} == --check-new ]]; then
+  # Only this disposable, loopback-only run shares one IP among five sets of
+  # students and tutors. Never lift the default login cap in manual staging.
+  server_env+=(AUTH_THROTTLE=120/min)
 elif [[ ${1:-} == --check-catalog ]]; then
   # The isolated 20-client workload uses a single loopback address.
   server_env+=(ANON_THROTTLE=100000/min)
@@ -71,7 +75,7 @@ check_processes() {
   done
 }
 check_contact_metrics() {
-  # Three Playwright viewports + one new student per entry in each viewport.
+  # Five Playwright viewports + one new student per entry in each viewport.
   "${django[@]}" contact_metrics | "${clean[@]}" "$PY" -c '
 import json
 import sys
@@ -198,10 +202,10 @@ print(f"Monitor: {key}")
       echo "New student: $phase (${2:-chromium})"
       "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
         "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" E2E_NEW_PHASE="$phase" \
-        E2E_NEW_RUN="${state##*.}" E2E_NEW_BROWSER="${2:-chromium}" \
-        node node_modules/@playwright/test/cli.js test e2e/release-smoke.spec.ts --workers=1 --retries=0
+        E2E_NEW_STATE="$state" E2E_NEW_RUN="${state##*.}" E2E_NEW_BROWSER="${2:-chromium}" \
+        node node_modules/@playwright/test/cli.js test --config=playwright.student.config.ts e2e/release-smoke.spec.ts --workers=1 --retries=0
       check_processes
-      check_contact_metrics "$phase" 3
+      check_contact_metrics "$phase" 5
       if [[ $phase == signup ]]; then
         stop
         start
@@ -211,19 +215,22 @@ print(f"Monitor: {key}")
     "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
       "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" \
       E2E_NEW_PHASE=vision-booking "E2E_NEW_BROWSER=${2:-chromium}" node node_modules/@playwright/test/cli.js \
-      test e2e/vision-direct-booking.spec.ts --workers=1 --retries=0
+      test --config=playwright.student.config.ts e2e/vision-direct-booking.spec.ts --workers=1 --retries=0
     check_processes
     if [[ ${2:-chromium} == chromium ]]; then
       # Check the PostgreSQL-only request path after the restart metrics have
       # been verified. Each width creates its own account on this fixture DB.
-      "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}"         "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" E2E_NEW_PHASE=request         node node_modules/@playwright/test/cli.js test e2e/requests.spec.ts         --grep 'заявка ученика → отклик репетитора' --workers=1 --retries=0
+      "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
+        "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" E2E_NEW_PHASE=request \
+        node node_modules/@playwright/test/cli.js test --config=playwright.student.config.ts e2e/requests.spec.ts \
+        --grep 'заявка ученика → отклик репетитора' --workers=1 --retries=0
       check_processes
       # Validate the actual private photo worker-to-browser handoff with synthetic data.
       sample=$("${django[@]}" shell -v0 -c 'from assistant.photos import sample_image; import base64; print(base64.b64encode(sample_image().read()).decode())')
       "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
         "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" \
         E2E_NEW_PHASE=vision-photo "E2E_ASSISTANT_IMAGE=$sample" \
-        node node_modules/@playwright/test/cli.js test e2e/assistant-photo.spec.ts \
+        node node_modules/@playwright/test/cli.js test --config=playwright.student.config.ts e2e/assistant-photo.spec.ts \
         --grep 'решение, нечитаемое фото и сбой' --workers=1 --retries=0
       check_processes
     fi

@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { Query } from '../api/hooks';
 import { initial } from '../lib/format';
@@ -76,7 +76,7 @@ export function BackLink({ to, children, className, state }: { to: string; child
 /* ---------- Заголовки и секции ---------- */
 
 /** Заголовок страницы: 28 px на компьютере, 24 px на телефоне. Одна h1 на странице. */
-export function PageHeader({ title, lead, back, actions, center, backOnPhone }: { title: ReactNode; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string }; actions?: ReactNode; center?: boolean; /** раздел есть в боковом меню: на компьютере стрелка «назад» не нужна */ backOnPhone?: boolean }) {
+export function PageHeader({ title, titleRef, lead, back, actions, center, backOnPhone }: { title: ReactNode; titleRef?: Ref<HTMLHeadingElement>; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string }; actions?: ReactNode; center?: boolean; /** раздел есть в боковом меню: на компьютере стрелка «назад» не нужна */ backOnPhone?: boolean }) {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
   const profileBack = from && /^\/(me|tutor)\/account\/?(?:\?|$)/.test(from) && from.split('?')[0].replace(/\/$/, '') !== location.pathname.replace(/\/$/, '')
@@ -88,7 +88,7 @@ export function PageHeader({ title, lead, back, actions, center, backOnPhone }: 
       <div className="trk-pagehead-row">
         {destination && (destination.to ? <BackLink to={destination.to}>{destination.label}</BackLink> : <IconButton icon="back" label={destination.label} onClick={destination.onClick} className="trk-back" />)}
         <div className="trk-pagehead-text">
-          <h1 className="trh-h1">{title}</h1>
+          <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="trh-h1">{title}</h1>
           {lead && <p className="lead">{lead}</p>}
         </div>
         {actions && <div className="trk-pagehead-actions">{actions}</div>}

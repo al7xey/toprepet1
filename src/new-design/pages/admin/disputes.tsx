@@ -49,7 +49,7 @@ function DisputeCard({ item, onChange }: { item: Item; onChange: (d: Dispute) =>
   return (
     <Card>
       <div className="trk-exrow"><CardTitle>{item.reason}</CardTitle><Status tone={STATUS[item.status].tone}>{STATUS[item.status].text}</Status></div>
-      <p className="cap">{item.text}</p>
+      <div><b>Обращение ученика</b><p className="cap">{item.text}</p></div>
       <Rows rows={[
         ['Урок', `${l.subject}, ${lessonWhenLabel(l.start)}`],
         ['Ученик', l.studentName],

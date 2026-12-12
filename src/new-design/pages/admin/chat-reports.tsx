@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -14,16 +14,19 @@ export default function ChatReportsPage() {
   const id = params.get('id')?.trim() || '';
   const tab = params.get('status') === 'resolved' ? 'resolved' : 'open';
   const cursor = params.get('cursor') || undefined;
-  const [draft, setDraft] = useState(id);
   const reports = useQuery(`chat-reports-${id}-${tab}-${cursor ?? ''}`, () => api.adminChatReports({ id, status: tab, cursor }));
-  const search = (event: FormEvent) => { event.preventDefault(); setParams(draft.trim() ? { id: draft.trim() } : { status: tab }); };
+  const search = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const number = String(new FormData(event.currentTarget).get('id') ?? '').trim();
+    setParams(number ? { id: number, status: tab } : { status: tab });
+  };
 
   return <AppLayout role="admin">
     <PageHeader title="Жалобы на чаты" back={{ to: '/admin/disputes', label: 'Споры' }} lead="Взять жалобу в работу и записать результат. Текст переписки не показывается." />
     <Card>
       <form className="trk-list" onSubmit={search}>
-        <TextField label="Номер обращения" value={draft} maxLength={40} onChange={(e) => setDraft(e.target.value)} />
-        <div className="trk-actions"><Button type="submit">Найти</Button>{id && <Button variant="line" onClick={() => { setDraft(''); setParams({ status: tab }); }}>Сбросить поиск</Button>}</div>
+        <TextField key={id} name="id" label="Номер обращения" defaultValue={id} maxLength={40} />
+        <div className="trk-actions"><Button type="submit">Найти</Button>{id && <Button variant="line" onClick={() => setParams({ status: tab })}>Сбросить поиск</Button>}</div>
       </form>
     </Card>
     {!id && <Tabs items={[{ value: 'open', label: 'Открытые' }, { value: 'resolved', label: 'Рассмотренные' }]} value={tab} onChange={(status) => setParams({ status })} />}
@@ -39,7 +42,8 @@ export default function ChatReportsPage() {
           {cursor && <Button variant="line" onClick={() => setParams({ status: tab })}>В начало</Button>}
           {nextCursor && <Button onClick={() => setParams({ status: tab, cursor: nextCursor })}>Следующие жалобы</Button>}
         </div>}
-      </div> : <EmptyState icon="flag" title={id ? 'Жалоба с таким номером не найдена' : 'Жалоб в этом списке пока нет'} />}
+      </div> : <EmptyState icon="flag" title={id ? 'Жалоба с таким номером не найдена' : 'Жалоб в этом списке пока нет'}
+        actions={cursor && !id ? <Button variant="line" onClick={() => setParams({ status: tab })}>В начало</Button> : undefined} />}
     </QueryView>
   </AppLayout>;
 }

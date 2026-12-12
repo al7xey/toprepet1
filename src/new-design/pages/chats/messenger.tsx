@@ -390,17 +390,25 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
     };
   }, [conversation.blocked]);
   useLayoutEffect(() => {
+    const log = scroller.current;
+    const main = log?.closest<HTMLElement>('.tg-main');
+    const header = main?.querySelector<HTMLElement>('.tg-head');
     const form = input.current?.closest('form');
-    const main = form?.closest<HTMLElement>('.tg-main');
-    if (!form || !main) return;
+    if (!log || !main || !header) return;
     const resize = () => {
-      main.style.setProperty('--chat-composer-height', `${form.getBoundingClientRect().height}px`);
-      if (followLatest.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+      main.style.setProperty('--chat-header-height', `${header.offsetHeight}px`);
+      if (form) main.style.setProperty('--chat-composer-height', `${form.offsetHeight}px`);
+      if (followLatest.current) log.scrollTop = log.scrollHeight;
     };
     const observer = new ResizeObserver(resize);
-    observer.observe(form);
+    observer.observe(header);
+    if (form) observer.observe(form);
     resize();
-    return () => { observer.disconnect(); main.style.removeProperty('--chat-composer-height'); };
+    return () => {
+      observer.disconnect();
+      main.style.removeProperty('--chat-header-height');
+      main.style.removeProperty('--chat-composer-height');
+    };
   }, [conversation.blocked]);
   const grow = () => {
     const node = input.current;

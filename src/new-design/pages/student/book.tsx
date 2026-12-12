@@ -62,6 +62,11 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
   const slots = useQuery(`slots-${tutor.id}-${duration}`, () => api.getTutorSlots(tutor.id, from, 14, duration));
   const noSlots = !slots.loading && !slots.error && slots.data?.every((slot) => !slot.available) === true;
   const selectedStart = start && Date.parse(start) > Date.now() ? slots.data?.find((slot) => slot.available && Date.parse(slot.start) === Date.parse(start))?.start : null;
+  const when = !start ? 'Время не выбрано'
+    : slots.loading ? 'Проверяем выбранное время…'
+    : slots.error ? 'Не удалось проверить время'
+    : selectedStart ? bookingWhenLabel(selectedStart)
+    : 'Время недоступно';
   const upcoming = useQuery('booking-upcoming', () => api.listLessons('upcoming'));
   const [overlapKey, setOverlapKey] = useState<string | null>(null);
   const [serverOverlap, setServerOverlap] = useState<string | null>(null);
@@ -156,7 +161,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
           <Rows boxed rows={[
             ['Репетитор', tutor.name],
             ['Предмет', subject],
-            ['Когда (МСК)', selectedStart ? bookingWhenLabel(selectedStart) : 'Время не выбрано'],
+            ['Когда (МСК)', when],
             ['Длительность', minutes(duration)],
           ]} />
           <div aria-live="polite" aria-atomic="true" className="trk-total"><span>{kind === 'intro' ? 'Стоимость' : 'Стоимость урока'}</span><b className="tn trk-price-xl">{kind === 'intro' ? 'Бесплатно' : rub(total)}</b></div>

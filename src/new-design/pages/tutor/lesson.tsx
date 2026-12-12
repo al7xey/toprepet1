@@ -67,6 +67,11 @@ function View({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => v
       {lesson.status === 'declined' && <Note tone="plain" icon="x">Вы отклонили запись{lesson.declineReason ? `: ${lesson.declineReason}` : ''}.</Note>}
       {lesson.status === 'cancelled' && <Note tone="plain" icon="x">Урок отменён{lesson.cancelReason ? `: ${lesson.cancelReason}` : ''}.</Note>}
       {lesson.kind === 'regular' && ['cancelled', 'declined', 'expired'].includes(lesson.status) && <p className="cap">Если вы уже договорились об оплате, обсудите отмену с учеником напрямую.</p>}
+      {lesson.moveProposal?.by === 'tutor' && (
+        <Note tone="plain" icon="clock">
+          Вы предложили перенести урок на <b>{lessonWhenLabel(lesson.moveProposal.start)}</b>. Ждём ответ ученика.
+        </Note>
+      )}
       {proposal && (
         <Note tone="info" icon="repeat" action={<span className="trk-actions"><Button size="s" onClick={() => run(answer.run(true), 'Перенос подтверждён')} loading={answer.pending}>Принять</Button><Button size="s" variant="fill" onClick={() => run(answer.run(false), 'Перенос отклонён')}>Отклонить</Button></span>}>
           Ученик предлагает перенести урок на <b>{bookingWhenLabel(proposal.start)} МСК</b>.
@@ -89,10 +94,12 @@ function View({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => v
 
 function CancelModal({ lesson, open, onClose, onDone }: { lesson: Lesson; open: boolean; onClose: () => void; onDone: (l: Lesson) => void }) {
   const [reason, setReason] = useState<string | null>(null);
+  const close = () => { setReason(null); onClose(); };
   const cancel = useMutation((text: string) => api.cancelLesson(lesson.id, text));
   const submit = async () => { const updated = await cancel.run(reason ?? ''); if (updated) onDone(updated); };
   return (
-    <Modal open={open} onClose={onClose} title="Отменить урок?" footer={<><Button variant="fill" onClick={onClose}>Не отменять</Button><Button variant="danger" onClick={submit} disabled={!reason} loading={cancel.pending}>Отменить урок</Button></>}>
+    <Modal open={open} onClose={close} title="Отменить урок?" footer={<><Button variant="fill" onClick={close}>Не отменять</Button><Button variant="danger" onClick={submit} disabled={!reason} loading={cancel.pending}>Отменить урок</Button></>}>
+      <p className="cap">{lesson.studentName} · {lessonWhenLabel(lesson.start)}</p>
       {lesson.kind === 'regular' && <Note tone="info">Если вы уже договорились об оплате, обсудите отмену с учеником напрямую.</Note>}
       <OptionChips options={CANCEL_REASONS} value={reason} onChange={setReason} label="Причина" />
       <FormError error={cancel.error} />

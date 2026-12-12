@@ -101,13 +101,13 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
 
       {(lesson.status === 'completed' || lesson.status === 'confirmed') && lesson.kind === 'regular' && <StudentRecordCard lesson={lesson} />}
 
-      <CancelModal lesson={lesson} open={cancelOpen} onClose={() => setCancelOpen(false)} onDone={(l) => { onChange(l); setCancelOpen(false); toast('Урок отменён'); }} />
+      {cancelOpen && <CancelModal key={lesson.id} lesson={lesson} onClose={() => setCancelOpen(false)} onDone={(l) => { onChange(l); setCancelOpen(false); toast('Урок отменён'); }} />}
       <MoveModal lesson={lesson} upcoming={upcoming.data ?? []} open={moveOpen} onClose={() => setMoveOpen(false)} onDone={(l) => { onChange(l); setMoveOpen(false); toast('Предложение отправлено репетитору'); }} />
     </>
   );
 }
 
-function CancelModal({ lesson, open, onClose, onDone }: { lesson: Lesson; open: boolean; onClose: () => void; onDone: (l: Lesson) => void }) {
+function CancelModal({ lesson, onClose, onDone }: { lesson: Lesson; onClose: () => void; onDone: (l: Lesson) => void }) {
   const [reason, setReason] = useState<string | null>(null);
   const [other, setOther] = useState('');
   const cancel = useMutation((text: string) => api.cancelLesson(lesson.id, text));
@@ -117,7 +117,8 @@ function CancelModal({ lesson, open, onClose, onDone }: { lesson: Lesson; open: 
     if (updated) onDone(updated);
   };
   return (
-    <Modal open={open} onClose={onClose} title="Отменить урок?" footer={<><Button variant="fill" onClick={onClose}>Не отменять</Button><Button variant="danger" onClick={submit} disabled={!reason} loading={cancel.pending}>Отменить урок</Button></>}>
+    <Modal open onClose={() => { if (!cancel.pending) onClose(); }} title="Отменить урок?" footer={<><Button variant="fill" onClick={onClose} disabled={cancel.pending}>Не отменять</Button><Button variant="danger" onClick={submit} disabled={!reason} loading={cancel.pending}>Отменить урок</Button></>}>
+      <p className="cap">{lesson.tutorName} · {lessonWhenLabel(lesson.start)}</p>
       {lesson.kind === 'regular' && <Note tone="info">Если вы уже договорились об оплате, обсудите отмену с репетитором напрямую.</Note>}
       <OptionChips options={REASONS} value={reason} onChange={setReason} label="Причина" />
       {reason === 'Другое' && <TextArea label="Что случилось" value={other} onChange={(e) => setOther(e.target.value)} rows={3} />}
