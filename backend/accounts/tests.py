@@ -33,6 +33,19 @@ def test_signup_logs_in_and_sends_verification(api):
     assert len(mail.outbox) == 1 and 'Код подтверждения: ' in mail.outbox[0].body
 
 
+@pytest.mark.parametrize('role', ['student', 'tutor'])
+def test_signup_with_mandatory_verification_can_retry_after_mail_is_configured(api, settings, role):
+    settings.EMAIL_CONFIGURED = False
+    response = signup(api, role=role)
+    assert response.status_code == 503
+    assert response.json()['code'] == 'mail_unavailable'
+    assert not User.objects.filter(email='olga.test@mail.ru').exists()
+
+    settings.EMAIL_CONFIGURED = True
+    assert signup(api, role=role).status_code == 201
+    assert len(mail.outbox) == 1
+
+
 def test_signup_rejects_duplicate_and_empty_password_but_not_short_one(api):
     signup(api)
     assert signup(api).status_code == 409
