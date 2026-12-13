@@ -1,0 +1,32 @@
+import { expect, test } from '@playwright/test';
+import { expectNoHorizontalScroll, login } from './helpers';
+
+test('ученик: длинный черновик остаётся в своём диалоге, после сокращения отправляется один раз', async ({ page }) => {
+  await login(page, 'student');
+  await page.goto('/me/chats/c-1');
+  const box = page.getByLabel('Сообщение', { exact: true });
+  const send = page.getByRole('button', { name: 'Отправить', exact: true });
+  const limit = 'Подскажите, пожалуйста, '.repeat(90).slice(0, 1999) + '🙂';
+  const warning = page.locator('.tg-compose').getByText(/Сократите сообщение на 1 символ/);
+  await box.fill(limit + '?');
+  await box.press('Enter');
+  await expect(warning).toBeVisible();
+  await expect(send).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Прикрепить фото', exact: true })).toBeDisabled();
+  await expect(box).toHaveValue(limit + '?');
+  await expectNoHorizontalScroll(page);
+  await page.locator('.tg-head .tg-back').click();
+  await page.locator('.tg-rows a[href$="/chats/c-2"]').click();
+  await expect(box).toHaveValue('');
+  await expect(warning).toHaveCount(0);
+  await page.goBack();
+  await page.goBack();
+  await expect(box).toHaveValue(limit + '?');
+  await expect(warning).toBeVisible();
+  await box.fill(limit);
+  await expect(warning).toHaveCount(0);
+  await send.click();
+  await expect(box).toHaveValue('');
+  await expect(page.getByRole('log').getByText(limit, { exact: true })).toHaveCount(1);
+  await expectNoHorizontalScroll(page);
+});
