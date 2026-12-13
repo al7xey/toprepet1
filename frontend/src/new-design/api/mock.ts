@@ -6,7 +6,7 @@ import teacherPhotos from '../../shared/config/teacher-photos.json';
 import { publicAssetPath, publicAssetSrcSet } from '../../shared/lib/public-assets';
 import { optimizeImage } from '../lib/images';
 import { rejectionReason } from '../lib/document-rejection';
-import { REQUEST_DESCRIPTION_LIMIT, RESPONSE_MESSAGE_LIMIT, textLength } from '../lib/request-limits';
+import { CHAT_MESSAGE_LIMIT, REQUEST_DESCRIPTION_LIMIT, RESPONSE_MESSAGE_LIMIT, textLength } from '../lib/request-limits';
 import * as helper from '../lib/assistant-rules';
 import { studentLessonOverlap } from '../lib/lesson-overlap';
 import { bookingDayKey, bookingTimeLabel } from '../lib/format';
@@ -910,6 +910,7 @@ export function createMockApi(): Api {
       const c = myConversation(id);
       if (c.blocked) fail('Диалог заблокирован: писать в него нельзя');
       if (!text.trim()) fail('Напишите сообщение');
+      if (textLength(text) > CHAT_MESSAGE_LIMIT) fail('Сообщение слишком длинное');
       if (hasContacts(text)) fail(CONTACTS_MESSAGE);
       const m: Message = { id: nextId('m'), conversationId: id, authorId: u.id, kind: 'text', text: text.trim(), at: iso(Date.now()), read: false };
       s.messages.push(m); (c as Conversation).lastMessage = m.text; (c as Conversation).updatedAt = m.at;
@@ -923,6 +924,7 @@ export function createMockApi(): Api {
       if (c.blocked) fail('Диалог заблокирован: писать в него нельзя');
       if (!file.type.startsWith('image/')) fail('Нужна картинка: JPG, PNG или WebP.');
       const text = (caption ?? '').trim();
+      if (textLength(text) > CHAT_MESSAGE_LIMIT) fail('Сообщение слишком длинное');
       if (text && hasContacts(text)) fail(CONTACTS_MESSAGE);
       file = await optimizeImage(file);
       const imageUrl = await new Promise<string>((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(typeof r.result === 'string' ? r.result : ''); r.onerror = () => reject(new ApiError('Не удалось прочитать файл')); r.readAsDataURL(file); });
