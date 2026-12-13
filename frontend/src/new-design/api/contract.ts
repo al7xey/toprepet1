@@ -159,7 +159,7 @@ export interface Api {
   adminResolveDispute(id: Id, outcome: 'refund' | 'pay'): Promise<Dispute>; // POST /admin/disputes/:id/resolve
   adminReviewQueue(): Promise<Array<Review & { tutorName?: string }>>; // GET /admin/reviews
   adminModerateReview(id: Id, approve: boolean, note?: string, expectedRevision?: number): Promise<Review>; // POST /admin/reviews/:id
-  adminModerateDocument(id: Id, approve: boolean, reason?: DocumentRejectionReason, comment?: string): Promise<TutorDocument>;
+  adminModerateDocument(id: Id, approve: boolean, reason: DocumentRejectionReason | undefined, comment: string | undefined, expectedRevision: number): Promise<TutorDocument>;
   adminProfileQueue(): Promise<AdminProfile[]>; // GET /admin/profiles
   adminModerateProfile(tutorId: Id, approve: boolean, note?: string, expectedSubmittedAt?: IsoDate): Promise<TutorProfileDraft>; // POST /admin/profiles/:tutorId
 }

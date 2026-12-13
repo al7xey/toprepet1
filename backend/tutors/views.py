@@ -267,7 +267,10 @@ class PhotoView(APIView):
 
 
 class DocumentsView(APIView):
-    throttle_scope = 'upload'
+    @property
+    def throttle_scope(self):
+        # Reading the latest decision is not an upload. Normal account limits still apply.
+        return 'upload' if self.request.method == 'POST' else None
 
     def get(self, request):
         return Response([document_json(d, request) for d in my_tutor(request).documents.all()])

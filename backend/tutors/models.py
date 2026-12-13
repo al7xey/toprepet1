@@ -75,6 +75,7 @@ class ScheduleException(models.Model):
 
 class TutorDocument(models.Model):
     id = ShortIdField('d')
+    revision = models.PositiveIntegerField(default=1)
     tutor = models.ForeignKey(Tutor, on_delete=models.CASCADE, related_name='documents')
     title = models.CharField(max_length=200)
     file = models.FileField(upload_to='documents/', storage=PrivateDocumentStorage(), null=True, blank=True, db_index=True)

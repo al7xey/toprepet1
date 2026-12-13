@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson, LessonRecord, TaskStatus } from '../../api/types';
-import { Button, Card, FormError, Note, Rows, Section, TextArea, useToast } from '../../ui';
+import { Button, Card, FormError, Note, QueryView, Rows, Section, TextArea, useToast } from '../../ui';
 import { SourceNote } from '../chats/assistant';
 
 export const TASK_LABEL: Record<TaskStatus, string> = {
@@ -56,36 +56,91 @@ export function StudentRecordCard({ lesson }: { lesson: Lesson }) {
   );
 }
 
+// Tab может оставить кнопку под закреплённым меню, даже если браузер прокрутил её в окно.
+function revealPlanControl({ target }: FocusEvent<HTMLDivElement>) {
+  requestAnimationFrame(() => {
+    if (document.activeElement !== target) return;
+    const dock = target.closest('.trk-app')?.querySelector('.trk-tabbar')?.getBoundingClientRect();
+    if (dock?.height && target.getBoundingClientRect().bottom > dock.top) {
+      target.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+  });
+}
+
 function PlanAssistant({ lesson, record, onSaved }: { lesson: Lesson; record: LessonRecord | null; onSaved: (r: LessonRecord) => void }) {
   const toast = useToast();
+  const topicId = useId();
+  const planId = useId();
+  const revision = useRef(0);
   const [topic, setTopic] = useState(lesson.topic ?? '');
   const [text, setText] = useState<string | null>(null);
   const [source, setSource] = useState<'gigachat' | 'template' | null>(null);
   const draft = useMutation(() => api.draftLessonPlan({ subject: lesson.subject, topic: topic.trim(), studentNote: lesson.topic ?? '', minutes: lesson.durationMin }));
   const save = useMutation((share: boolean) => api.saveLessonPlan(lesson.id, (text ?? record?.plan ?? '').trim(), share));
   const current = text ?? record?.plan ?? '';
-  const generate = async () => { const plan = await draft.run(); if (plan) { setText(plan.text); setSource(plan.source === 'gigachat' ? 'gigachat' : 'template'); } };
-  const store = async (share: boolean) => { const saved = await save.run(share); if (saved) { onSaved(saved); toast(share ? 'План сохранён и показан ученику' : 'План сохранён'); } };
+  const changed = current !== (record?.plan ?? '');
+  const [focus, requestFocus] = useState<{ id: string; trigger: Element | null } | null>(null);
+  useLayoutEffect(() => {
+    // Поле появляется только после отрисовки ответа. Не уводим фокус, если пользователь уже перешёл дальше.
+    if (!focus || (document.activeElement !== document.body && document.activeElement !== focus.trigger)) return;
+    const field = document.getElementById(focus.id);
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [focus]);
+  const generate = async () => {
+    const trigger = document.activeElement;
+    const started = revision.current;
+    const plan = await draft.run();
+    // Поздний ответ по старой теме не должен затирать ручные правки.
+    if (started !== revision.current) return;
+    if (plan) {
+      setText(plan.text);
+      setSource(plan.source === 'gigachat' ? 'gigachat' : 'template');
+    }
+    requestFocus({ id: plan ? planId : topicId, trigger });
+  };
+  const revert = () => {
+    revision.current++;
+    setText(null);
+    setSource(null);
+    save.reset();
+    draft.reset();
+    requestFocus({ id: record?.plan ? planId : topicId, trigger: document.activeElement });
+  };
+  const store = async (share: boolean) => {
+    const trigger = document.activeElement;
+    const saved = await save.run(share);
+    if (saved) {
+      onSaved(saved);
+      setText(null);
+      setSource(null);
+      toast(share ? 'План сохранён и показан ученику' : 'План сохранён');
+    }
+    requestFocus({ id: planId, trigger });
+  };
   return (
     <Section title="План занятия" className="lr-section">
-      <Card>
-        <p className="cap">Помощник составит черновик по теме. Проверьте и исправьте текст: сохранится и уйдёт ученику только то, что вы подтвердите.</p>
-        <TextArea label="Тема занятия" rows={2} value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={300} />
-        <Button variant="line" onClick={() => void generate()} loading={draft.pending} disabled={!topic.trim()}>Составить черновик плана</Button>
-        <FormError error={draft.error} />
-        {(current || text !== null) && (
-          <>
-            {source && <SourceNote source={source} />}
-            <TextArea label="План занятия" rows={7} value={current} onChange={(e) => setText(e.target.value)} maxLength={3000} />
-            <FormError error={save.error} />
-            <div className="trk-actions">
-              <Button variant="line" onClick={() => void store(false)} loading={save.pending} disabled={!current.trim()}>Сохранить для себя</Button>
-              <Button onClick={() => void store(true)} loading={save.pending} disabled={!current.trim()}>Сохранить и показать ученику</Button>
-            </div>
-            {record?.planShared && <p className="muted">Ученик видит последнюю отправленную версию.</p>}
-          </>
-        )}
-      </Card>
+      <div onFocusCapture={revealPlanControl}>
+        <Card>
+          <p className="cap">Проверьте черновик. План можно сохранить только для себя или показать ученику.</p>
+          <TextArea id={topicId} label="Тема занятия" rows={2} value={topic} onChange={(e) => { revision.current++; setTopic(e.target.value); }} maxLength={300} />
+          <Button variant="line" onClick={() => void generate()} loading={draft.pending} disabled={changed || save.pending || !topic.trim()}>Составить черновик плана</Button>
+          <FormError error={draft.error} />
+          {(current || text !== null) && (
+            <>
+              {source && <SourceNote source={source} />}
+              <TextArea id={planId} label="План занятия" rows={7} value={current} readOnly={save.pending} onChange={(e) => { revision.current++; setText(e.target.value); }} maxLength={3000} />
+              <p className="cap"><output>{changed ? 'Есть несохранённые изменения.' : record?.planShared ? 'Ученик видит этот план.' : 'План виден только вам.'}</output></p>
+              <FormError error={save.error} />
+              <div className="trk-actions">
+                <Button variant="line" onClick={() => void store(false)} loading={save.pending} disabled={draft.pending || !current.trim() || (!changed && !record?.planShared)}>Сохранить для себя</Button>
+                <Button onClick={() => void store(true)} loading={save.pending} disabled={draft.pending || !current.trim() || (!changed && record?.planShared)}>Сохранить и показать ученику</Button>
+                {changed && <Button variant="fill" onClick={revert} disabled={save.pending}>Отменить правки</Button>}
+              </div>
+            </>
+          )}
+        </Card>
+      </div>
     </Section>
   );
 }
@@ -108,7 +163,7 @@ export function TutorRecordCard({ lesson }: { lesson: Lesson }) {
   if (!planOpen) return null;
   return (
     <>
-      <PlanAssistant lesson={lesson} record={r} onSaved={record.setData} />
+      <QueryView query={record}>{(loaded) => <PlanAssistant key={lesson.id} lesson={lesson} record={loaded} onSaved={record.setData} />}</QueryView>
       {completed && (
         <Section title="Итог занятия" className="lr-section">
           <Card>

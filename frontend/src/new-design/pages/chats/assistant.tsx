@@ -84,6 +84,26 @@ export function AssistantPanel({ base }: { base: string }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyVersion, setHistoryVersion] = useState(0);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const deleteActions = useRef<HTMLDivElement>(null);
+  const historyList = useRef<HTMLUListElement>(null);
+  const historyActions = useRef<HTMLDivElement>(null);
+  const previousDeleteId = useRef<string | null | undefined>(null);
+  useLayoutEffect(() => {
+    const previous = previousDeleteId.current;
+    previousDeleteId.current = deleteId;
+    if (!historyOpen) return;
+    if (deleteId) {
+      // The history and confirmation share one dialog; changing its content does not reopen it.
+      deleteActions.current?.querySelector<HTMLButtonElement>('.as-delete-cancel')?.focus();
+    } else if (previous !== null) {
+      const row = [...(historyList.current?.children ?? [])].find(
+        (item) => item instanceof HTMLElement && item.dataset.threadId === previous,
+      );
+      const button = row?.querySelector<HTMLButtonElement>('.as-history-remove');
+      const fallback = historyActions.current?.querySelector<HTMLButtonElement>('button');
+      (button ?? fallback)?.focus();
+    }
+  }, [deleteId, historyOpen]);
   const history = useQuery(historyOpen ? `assistant-history-${historyVersion}` : null, () => api.listAssistantThreads());
   const scroller = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLFormElement>(null);
@@ -226,6 +246,7 @@ export function AssistantPanel({ base }: { base: string }) {
       // When the current history is deleted, show a fresh conversation rather than another private thread.
       await chooseThread('new');
     }
+    previousDeleteId.current = undefined;
     setDeleteId(null);
     history.reload();
   };
@@ -283,16 +304,16 @@ export function AssistantPanel({ base }: { base: string }) {
           <p className="as-delete-title">{history.data?.find((item) => item.id === deleteId)?.title}</p>
           <p>Сообщения и временное фото этого разговора будут удалены. Уже опубликованные заявки останутся.</p>
           <FormError error={remove.error} />
-          <div className="as-actions"><Button variant="line" disabled={remove.pending} onClick={() => setDeleteId(null)}>Отмена</Button>
+          <div className="as-actions" ref={deleteActions}><Button className="as-delete-cancel" variant="line" disabled={remove.pending} onClick={() => setDeleteId(null)}>Отмена</Button>
             <Button loading={remove.pending || open.pending} onClick={() => void confirmDelete()}>Удалить разговор</Button></div>
         </> : <>
-          <Button block disabled={open.pending} onClick={() => void chooseThread('new')}>Новый разговор</Button>
+          <div ref={historyActions}><Button block disabled={open.pending} onClick={() => void chooseThread('new')}>Новый разговор</Button></div>
           <p className="as-history-note">В истории остаётся текст разбора, без фото задания.</p>
           <FormError error={history.error ?? open.error} />
           {history.loading && <p>Загружаем историю…</p>}
-          <ul className="as-history-list">{history.data?.map((t) => <li key={t.id} aria-current={t.id === threadId ? 'true' : undefined}>
+          <ul className="as-history-list" ref={historyList}>{history.data?.map((t) => <li key={t.id} data-thread-id={t.id} aria-current={t.id === threadId ? 'true' : undefined}>
             <Button variant="line" disabled={open.pending} onClick={() => void chooseThread(undefined, t.id)}>{t.title}{t.id === threadId ? ' (текущий)' : ''}</Button>
-            <IconButton icon="trash" label={t.id === threadId ? 'Удалить текущий разговор' : `Удалить: ${t.title}`} disabled={open.pending} onClick={() => { remove.reset(); setDeleteId(t.id); }} />
+            <IconButton icon="trash" className="as-history-remove" label={t.id === threadId ? 'Удалить текущий разговор' : `Удалить: ${t.title}`} disabled={open.pending} onClick={() => { remove.reset(); setDeleteId(t.id); }} />
           </li>)}</ul>
         </>}
       </Modal>

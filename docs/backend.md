@@ -52,7 +52,7 @@ VITE_API_URL=http://127.0.0.1:8000 pnpm dev
 - **Фоновые задания.** `python manage.py run_jobs` раз в минуту (cron или отдельный контейнер `jobs` в `docker-compose.yml`): истёкшие неподтверждённые записи, автозавершение уроков без отметки, истёкшие заявки и очистка старых buckets лимитов.
 - **Сброс пароля.** `POST /auth/password-reset` и `POST /auth/password-reset/confirm {token, password}`; frontend `/reset-password` принимает токен из ссылки.
 - **Переписки.** `GET /conversations/:id/messages?before=:messageId&limit=100` — страница истории без изменения прочитанности. `POST /conversations/:id/read {throughMessageId}` — отдельное подтверждение чтения.
-- **Документы.** Приватная выдача `/documents/:id/file`, отдельная модерация `/admin/documents/:id`. Фото чата доступны только участникам через `/conversations/:id/messages/:messageId/image`.
+- **Документы.** Приватная выдача `/documents/:id/file`, отдельная модерация `/admin/documents/:id`. Перед включением обновлённого API остановите старые процессы записи, выполните `python manage.py migrate` (tutors 0011) и запустите новые. Существующие документы и новые загрузки начинают с версии 1, каждая замена увеличивает её. Оба решения требуют `expectedRevision` из поля `revision` в очереди. Без версии или при несовпадении сервер вернёт `409 document_changed` без изменения статуса. В старой вкладке перезагрузите страницу и заново проверьте файл. Фото чата доступны только участникам через `/conversations/:id/messages/:messageId/image`.
 
 ## Деплой
 

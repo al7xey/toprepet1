@@ -102,7 +102,8 @@ class ModerateDocument(APIView):
         from tutors.documents import moderate_document
         admin = require_role(request, 'admin')
         doc = moderate_document(admin, document_id, boolean_input(request.data, 'approve'),
-                                request.data.get('reason', ''), request.data.get('comment', ''))
+                                request.data.get('reason', ''), request.data.get('comment', ''),
+                                expected_revision=request.data.get('expectedRevision'))
         return Response(document_json(doc, request))
 
 
@@ -111,7 +112,7 @@ class DocumentQueue(APIView):
         cursor = request.query_params.get('cursor', '')
         if len(cursor) > 40:
             raise ApiError('Неверный курсор')
-        query = TutorDocument.objects.filter(status='checking').select_related('tutor').only('id', 'title', 'status', 'file', 'rejection_reason', 'rejection_comment', 'tutor__name')
+        query = TutorDocument.objects.filter(status='checking').select_related('tutor').only('id', 'title', 'revision', 'status', 'file', 'rejection_reason', 'rejection_comment', 'tutor__name')
         if cursor:
             query = query.filter(pk__gt=cursor)
         docs = list(query.order_by('pk')[:101])

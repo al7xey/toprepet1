@@ -223,7 +223,7 @@ function seed(): State {
     disputes: [],
     weeks: { [anastasia.id]: structuredClone(DEFAULT_WEEK) },
     exceptions: {},
-    documents: { [anastasia.id]: [{ id: 'd-1', title: 'Диплом бакалавра', status: 'approved' }, { id: 'd-2', title: 'Сертификат Cambridge FCE', status: 'checking' }] },
+    documents: { [anastasia.id]: [{ id: 'd-1', revision: 1, title: 'Диплом бакалавра', status: 'approved' }, { id: 'd-2', revision: 1, title: 'Сертификат Cambridge FCE', status: 'checking' }] },
     profiles: { [anastasia.id]: profileOf(anastasia) },
     payouts: {},
     seq: 100,
@@ -257,6 +257,7 @@ function load(): State {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         state = JSON.parse(raw) as State;
+        for (const doc of Object.values(state.documents ?? {}).flat()) doc.revision ??= 1;
         // Keep saved demo media valid when Pages moves from /preview/ to the repository root.
         const relocate = (value: string): string => value.replace(/\/toprepet1\/preview\/images\//g, publicAssetPath('/images/'));
         state = JSON.parse(relocate(JSON.stringify(state))) as State;
@@ -1075,6 +1076,7 @@ export function createMockApi(): Api {
       if (file.size > 10_000_000) throw new ApiError('Файл больше 10 МБ', 413, 'upload_too_large');
       if (!/\.(pdf|jpe?g|png|webp)$/i.test(file.name)) fail('Подойдут PDF и изображения');
       doc.status = 'checking';
+      doc.revision = (doc.revision ?? 1) + 1;
       doc.rejectionReason = doc.rejectionComment = null;
       save(); return delay(doc);
     },
@@ -1084,7 +1086,7 @@ export function createMockApi(): Api {
       if (documents.length >= 20) throw new ApiError('Можно загрузить до 20 документов', 409, 'document_limit');
       if (file.size > 10_000_000) throw new ApiError('Файл больше 10 МБ', 413, 'upload_too_large');
       if (!/\.(pdf|jpe?g|png|webp)$/i.test(file.name)) fail('Подойдут PDF и изображения');
-      const d: TutorDocument = { id: nextId('d'), title: title.trim(), status: 'checking' };
+      const d: TutorDocument = { id: nextId('d'), revision: 1, title: title.trim(), status: 'checking' };
       s.documents[t.id] = [...documents, d]; save(); return delay(d, 600);
     },
     async listMyStudents() {
@@ -1315,11 +1317,12 @@ export function createMockApi(): Api {
       if (approve) note(tutorUserId(review.tutorId), 'review', 'Новый отзыв', `${review.authorName}: оценка ${review.rating}`, '/tutor/reviews');
       save(); return delay(review);
     },
-    async adminModerateDocument(id, approve, reason, comment) {
+    async adminModerateDocument(id, approve, reason, comment, expectedRevision) {
       if (me().role !== 'admin') fail('Нет доступа', 403);
       const s = load();
       const doc = Object.values(s.documents).flat().find((d) => d.id === id);
       if (!doc) throw new ApiError('Документ не найден', 404);
+      if (expectedRevision !== (doc.revision ?? 1)) throw new ApiError('Документ заменён. Обновите список и скачайте новый файл.', 409, 'document_changed');
       if (doc.status !== 'checking') throw new ApiError('Документ уже проверен', 409);
       if (!approve) {
         if (!reason || !rejectionReason[reason]) throw new ApiError('Выберите причину отклонения', 400);
