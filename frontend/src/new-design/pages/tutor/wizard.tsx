@@ -61,7 +61,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
   const price = Number(priceInput);
   const introMinutes = Number(introInput);
   const [savedTopicKeys, setSavedTopicKeys] = useState(initial.studyTopicKeys);
-  const topics = useQuery(step === 2 || draft.studyTopicKeys !== savedTopicKeys ? 'tutor-study-topics' : null, () => studyApi.list());
+  const topics = useQuery(step === 2 ? 'tutor-study-topics' : null, () => studyApi.list());
   const [week, setWeek] = useState(initialWeek);
   const [errors, setErrors] = useState<Record<string, string>>({});
   useLayoutEffect(() => {
@@ -123,26 +123,33 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
     setErrors(found);
     pendingError.current = Object.keys(found)[0] ?? '';
     if (pendingError.current) return;
-    const { studyTopicKeys, ...profile } = draft;
-    if (step === 3) Object.assign(profile, { price, introMinutes });
-    const saved = await saveProfile.run(studyTopicKeys === savedTopicKeys
-      ? profile
-      : {
-          ...profile,
-          studyTopicKeys: studyTopicsForSubjects(topics.data ?? [], profile.subjects)
-            .map(studyTopicKey)
-            .filter((key) => studyTopicKeys?.includes(key)),
-        });
-    if (!saved) return;
-    // The server can remove topics after the tutor edits their subjects.
-    setSavedTopicKeys(saved.studyTopicKeys);
-    setDraft((current) => ({
-      ...current,
-      price: saved.price,
-      introMinutes: saved.introMinutes,
-      studyTopicKeys: current.studyTopicKeys === studyTopicKeys ? saved.studyTopicKeys : current.studyTopicKeys,
-    }));
-    if (step === 4 && !(await saveWeek.run(week))) return;
+    // «Назад» оставляет незавершённые правки в форме. На сервер отправляем
+    // только поля проверенного шага, иначе можно стереть предметы вместе с темами.
+    if (step === 1) {
+      const { name, headline, about, photo } = draft;
+      if (!(await saveProfile.run({ name, headline, about, photo }))) return;
+    } else if (step === 2) {
+      const { subjects, levels, experience, approach, education, studyTopicKeys } = draft;
+      const profile = { subjects, levels, experience, approach, education };
+      const saved = await saveProfile.run(studyTopicKeys === savedTopicKeys
+        ? profile
+        : {
+            ...profile,
+            studyTopicKeys: studyTopicsForSubjects(topics.data ?? [], subjects)
+              .map(studyTopicKey)
+              .filter((key) => studyTopicKeys?.includes(key)),
+          });
+      if (!saved) return;
+      // После смены предметов сервер может убрать неподходящие темы.
+      setSavedTopicKeys(saved.studyTopicKeys);
+      setDraft((current) => current.studyTopicKeys === studyTopicKeys
+        ? { ...current, studyTopicKeys: saved.studyTopicKeys }
+        : current);
+    } else if (step === 3) {
+      const saved = await saveProfile.run({ price, introMinutes });
+      if (!saved) return;
+      setDraft((current) => ({ ...current, price: saved.price, introMinutes: saved.introMinutes }));
+    } else if (step === 4 && !(await saveWeek.run(week))) return;
     setStep(step + 1);
   };
 

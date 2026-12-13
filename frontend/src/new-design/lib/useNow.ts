@@ -1,19 +1,31 @@
 import { useSyncExternalStore } from 'react';
 
-/** Текущее время в миллисекундах, обновляется раз в минуту. На сервере (пререндер) — время сборки. */
+/** Расписание задаётся с точностью до минуты. На сервере (пререндер) — время сборки. */
 const listeners = new Set<() => void>();
 let now = Date.now();
-let timer: ReturnType<typeof setInterval> | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+function tick() {
+  clearTimeout(timer);
+  now = Date.now();
+  // Отсчёт от открытия страницы оставлял перенос доступным почти минуту после начала урока.
+  timer = setTimeout(tick, 60_000 - (now % 60_000));
+  listeners.forEach((listener) => listener());
+}
 
 function subscribe(listener: () => void) {
-  listeners.add(listener);
-  if (!timer) {
-    now = Date.now();
-    timer = setInterval(() => { now = Date.now(); listeners.forEach((l) => l()); }, 60_000);
+  if (listeners.size === 0) {
+    tick();
+    document.addEventListener('visibilitychange', tick);
   }
+  listeners.add(listener);
   return () => {
     listeners.delete(listener);
-    if (listeners.size === 0 && timer) { clearInterval(timer); timer = undefined; }
+    if (listeners.size === 0) {
+      clearTimeout(timer);
+      timer = undefined;
+      document.removeEventListener('visibilitychange', tick);
+    }
   };
 }
 
