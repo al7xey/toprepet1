@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { type MouseEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useLocation, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import { StudyTopicMetadata } from '../../seo/study-metadata';
 import { subjects } from '../../../entities/lesson';
 import { useQuery } from '../../api/hooks';
@@ -26,7 +26,35 @@ import {
 import { NotFoundBody } from './notfound';
 import './study.css';
 
+// Запоминаем ссылку в конкретной записи истории, а не позицию в изменяемом списке.
+function rememberTopic(event: MouseEvent<HTMLDivElement>) {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+  const link = event.target instanceof Element ? event.target.closest('a') : null;
+  if (!link) return;
+  try {
+    window.history.replaceState({ ...window.history.state, studyLink: link.href }, '');
+  } catch {
+    // Даже при запрете записи в историю переход должен сработать.
+  }
+}
+
 function Topics({ topics }: { topics: TopicSummary[] }) {
+  const { key } = useLocation();
+  const navigation = useNavigationType();
+  useLayoutEffect(() => {
+    if (navigation !== 'POP') return;
+    const href = window.history.state?.studyLink;
+    if (!href) return;
+    const link = Array.from(document.querySelectorAll<HTMLAnchorElement>('.p-study-index a'))
+      .find((item) => item.href === href);
+    if (!link) return;
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement !== document.body && document.activeElement !== link) return;
+      link.focus({ preventScroll: true });
+      link.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [key, navigation]);
   const [params, setParams] = useSearchParams();
   const available = [...new Set(topics.map((t) => t.subject))];
   const current = params.get('subject') ?? '';
@@ -43,7 +71,7 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
       />
       {(selection ? [selection] : available).map((subject) => (
         <Section title={subject} key={subject} reveal={false}>
-          <div className="p-study-links p-study-index">
+          <div className="p-study-links p-study-index" onClickCapture={rememberTopic}>
             {topics
               .filter((t) => t.subject === subject)
               .map((t) => (

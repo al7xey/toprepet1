@@ -292,6 +292,16 @@ html:has(.tr) { scrollbar-gutter: stable; }
 .tr.tr .tg-msg .tg-message-actions.trk-iconbtn .i { width: 17px; height: 17px; }
 .tr.tr .trk-modal-foot { display: flex; flex-wrap: wrap; gap: var(--s3); }
 .tr.tr .trk-modal-foot > .btn { flex: 1 1 140px; min-width: 0; }
+.tr.tr .trk-wizard :is(.trk-form, .trk-fieldset, .optrow) { min-width: 0; }
+.tr.tr .trk-wizard .optrow .opt {
+  min-height: 44px;
+  max-width: 100%;
+  height: auto;
+  padding: 10px 16px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
 .tr.tr .trk-wizard { display: grid; gap: 24px; min-width: 0; }
 .tr.tr .trk-progress { position: static; display: grid; gap: 10px; margin: 0 0 8px; }
 .tr.tr .trk-progress .prog { position: static; width: 100%; }
