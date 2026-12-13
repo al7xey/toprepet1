@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
 
+if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
+
 const sample = process.env.E2E_ASSISTANT_IMAGE;
 const local = /^http:\/\/127\.0\.0\.1:\d+$/;
 test.skip(!sample || !local.test(process.env.E2E_API_URL ?? ''), 'Нужны локальный Django, фоновый процесс и синтетическая задача.');
@@ -16,27 +18,39 @@ const blank = (page: Page, color: string) => page.evaluate((fill) => {
   return canvas.toDataURL().split(',')[1];
 }, color);
 
+async function openFreshConversation(page: Page) {
+  await page.getByRole('button', { name: 'История разговоров с Ai-репетом' }).click();
+  const history = page.getByRole('dialog', { name: 'История Ai-репета' });
+  await history.getByRole('button', { name: 'Новый разговор', exact: true }).click();
+  // setInputFiles can bypass the modal's inert background. Wait for the new
+  // conversation to open: the previous one can also have exactly one message.
+  await expect(history).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Прикрепить фото задания' })).toBeEnabled();
+  await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
+}
+
 test('Фото в Ai-репете: решение, нечитаемое фото и сбой', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/assistant');
   await expect(page.getByRole('button', { name: 'Прикрепить фото задания' })).toBeEnabled();
   // Viewports share a seeded user on the PostgreSQL lane, not a conversation.
-  await page.getByRole('button', { name: 'История разговоров с Ai-репетом' }).click();
-  await page.getByRole('button', { name: 'Новый разговор', exact: true }).click();
-  await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
+  await openFreshConversation(page);
 
   const send = async (png: string, expected: RegExp) => {
-    const next = page.waitForResponse((response) =>
-      response.request().method() === 'POST' && response.url().endsWith('/photo'));
-    await page.locator('.as-compose input[type=file]').setInputFiles({
-      name: 'synthetic.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),
-    });
-    await page.getByRole('button', { name: 'Отправить фото', exact: true }).click();
-    const accepted = await next;
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.getByRole('button', { name: 'Прикрепить фото задания' }).click(),
+    ]);
+    await chooser.setFiles({ name: 'synthetic.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    const [accepted] = await Promise.all([
+      page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/photo')),
+      page.getByRole('button', { name: 'Отправить фото', exact: true }).click(),
+    ]);
     expect(accepted.status()).toBe(202);
-    const { id } = await accepted.json();
-    await page.waitForResponse((response) => response.url().endsWith('/photo/' + id));
-    await expect(page.locator('.as-thread .tg-text').last()).toHaveText(expected, { timeout: 10000 });
+    expect(await accepted.json()).toMatchObject({ id: expect.any(String) });
+    // The first status request can arrive before the test reads the receipt.
+    // Wait for the settled answer instead; this still exercises the worker and polling.
+    await expect(page.locator('.as-thread .tg-text').last()).toHaveText(expected, { timeout: 15000 });
     await expect(page.getByRole('button', { name: 'Прикрепить фото задания' })).toBeEnabled();
     await expectNoHorizontalScroll(page);
   };
@@ -81,9 +95,7 @@ test('Предпросмотр фото, отмена, лимит подписи
   });
   await page.goto('/me/chats/assistant');
   await expect(page.getByRole('button', { name: 'Прикрепить фото задания' })).toBeEnabled();
-  await page.getByRole('button', { name: 'История разговоров с Ai-репетом' }).click();
-  await page.getByRole('button', { name: 'Новый разговор', exact: true }).click();
-  await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
+  await openFreshConversation(page);
   let submissions = 0;
   page.on('request', (request) => { if (request.method() === 'POST' && request.url().endsWith('/photo')) submissions++; });
   const pick = () => page.locator('.as-compose input[type=file]').setInputFiles({
