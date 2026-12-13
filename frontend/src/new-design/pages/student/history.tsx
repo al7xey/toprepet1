@@ -81,7 +81,6 @@ export default function LearningHistoryPage() {
   return (
     <AppLayout role="student">
       <PageHeader title="История обучения" />
-      {summary.data && summary.data.completedLessons + summary.data.bySubject.length > 0 && <Summary summary={summary.data} />}
       <QueryView query={history} empty={(data) => (data.items.length || subject !== ALL ? null : (
         <EmptyState icon="book" title="Записей пока нет" text="После занятия репетитор запишет, что вы разобрали и какое задание дал. Записи соберутся здесь." actions={<Button to="/me/lessons">К урокам</Button>} />
       ))}>
@@ -119,6 +118,8 @@ export default function LearningHistoryPage() {
           <FormError error={revoke.error} />
         </Section>
       )}
+      {/* Сводка загружается отдельно: её появление не должно сдвигать записи под пальцем. */}
+      {summary.data && summary.data.completedLessons + summary.data.bySubject.length > 0 && <Summary summary={summary.data} />}
       {open && <ShareModal selected={picked} onClose={() => setOpen(false)} onDone={() => { setOpen(false); setPicked([]); shares.reload(); toast('Записи переданы. Доступ можно отозвать ниже'); }} />}
     </AppLayout>
   );

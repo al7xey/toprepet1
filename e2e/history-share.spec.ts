@@ -13,9 +13,39 @@ async function prepare(page: Page, teacher: Page) {
   await expect(teacher.getByText('Итог занятия сохранён, ученик его увидит', { exact: true })).toBeVisible();
   if (teacher === page) await logout(page);
   await login(page, 'student');
-  await page.goto('/me/history');
-  await expect(page.getByText('Разобрали: Синтетический итог для выбора репетитора', { exact: true })).toBeVisible();
-  await page.getByLabel('Выбрать для передачи').first().check();
+  // Stop the optional summary until pointer-down: it used to move the record mid-click.
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  if (server) {
+    await page.route(server + '/me/learning-summary', async route => {
+      await wait;
+      await route.continue();
+    }, { times: 1 });
+  }
+  const record = page.locator('.lh-record').filter({ hasText: 'Разобрали: Синтетический итог для выбора репетитора' });
+  const pick = record.getByRole('checkbox', { name: 'Выбрать для передачи', exact: true });
+  try {
+    await page.goto('/me/history');
+    await expect(pick).toBeVisible();
+    if (server) {
+      const rect = (await pick.boundingBox())!;
+      await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      await page.mouse.down();
+      release();
+      await expect(page.getByRole('region', { name: 'Сводка' })).toBeVisible();
+      await page.mouse.up();
+      await expect(pick).toBeChecked();
+      await pick.press('Space');
+      await expect(pick).not.toBeChecked();
+    }
+  } finally { release(); }
+  const label = record.getByText('Выбрать для передачи', { exact: true });
+  if (test.info().project.use.hasTouch) await label.tap();
+  else await label.click();
+  await expect(pick).toBeChecked();
+  const launch = page.getByRole('button', { name: 'Передать другому репетитору' });
+  await expect(launch).toBeInViewport({ ratio: 1 });
+  await launch.click({ trial: true });
 }
 
 async function setup(page: Page, browser: import('@playwright/test').Browser, baseURL: string | undefined) {
@@ -86,7 +116,8 @@ test('Если список репетиторов не загрузился, е
   });
   const launch = page.getByRole('button', { name: 'Передать другому репетитору' });
   const dialog = page.getByRole('dialog', { name: 'Передать записи репетитору' });
-  await launch.press('Enter');
+  if (test.info().project.use.hasTouch) await launch.tap();
+  else await launch.click();
   const retry = dialog.getByRole('button', { name: 'Повторить', exact: true });
   await expect(dialog.getByRole('alert')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Передать', exact: true })).toBeDisabled();
