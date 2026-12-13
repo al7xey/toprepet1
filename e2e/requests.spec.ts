@@ -73,9 +73,9 @@ test('заявка ученика → отклик репетитора → пр
       }
     });
   }
-  // Replay the CI case: on Saturday only one free slot remains after the two-hour lead time.
+  // Replay the CI case: on Saturday morning in Moscow only one free slot remains after the two-hour lead time.
   // Leave the actual Django path on real time so the server validates real availability.
-  if (!api) await page.clock.setFixedTime(new Date('2026-12-12T09:29:00Z'));
+  if (!api) await page.clock.setFixedTime(new Date('2026-12-12T09:29:00+03:00'));
   await loginStudent();
   await page.goto('/');
   await page.locator('.p-home-request').getByRole('link', { name: 'Создать заявку' }).click();

@@ -7,6 +7,9 @@ on:
       - backend/**
       - frontend/src/new-design/api/**
       - e2e/real-backend.spec.ts
+      - e2e/history-share.spec.ts
+      - e2e/booking-summary-rhythm.spec.ts
+      - frontend/src/new-design/pages/student/book.tsx
       - .github/workflows/backend.yml
   push:
     branches:
@@ -17,6 +20,9 @@ on:
       - backend/**
       - frontend/src/new-design/api/**
       - e2e/real-backend.spec.ts
+      - e2e/history-share.spec.ts
+      - e2e/booking-summary-rhythm.spec.ts
+      - frontend/src/new-design/pages/student/book.tsx
       - .github/workflows/backend.yml
 
 permissions:
