@@ -1,18 +1,21 @@
 import { expect, test } from '@playwright/test';
 import { login } from './helpers';
 
-test('урок и знакомство сохраняют выбранный предмет и используют отдельные слоты', async ({ page, isMobile }) => {
+test('урок и знакомство сохраняют выбранный предмет и используют отдельные слоты', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/teachers');
   await expect(page.locator('a.tc[href$="/ekaterina-morozova/"] .rt')).toHaveText('5,0');
   await page.locator('a.tc[href$="/ekaterina-morozova/"]').click();
-  if (isMobile) {
+  // Закрепление портрета зависит от ширины, а не от сенсорного ввода на планшете.
+  if (await page.evaluate(() => matchMedia('(max-width: 760px)').matches)) {
     const sheet = page.locator('.trh-pf-sheet');
     const portrait = page.locator('.trh-pf-photo');
     await expect(sheet).toBeVisible();
     await sheet.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top + 8));
     await expect.poll(async () => (await sheet.boundingBox())!.y).toBeLessThanOrEqual(0);
     await expect.poll(async () => Math.abs((await portrait.boundingBox())!.y)).toBeLessThanOrEqual(1);
+  } else {
+    await expect(page.locator('.trh-pf-photo')).toHaveCSS('position', 'relative');
   }
   const booking = page.locator('.trh-pf-booking');
   // У репетитора один предмет: он показан текстом, без выпадающего списка.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { rejectionReason } from '../../lib/document-rejection';
 import type { TutorDocument } from '../../api/types';
@@ -45,7 +45,14 @@ export default function DocumentsPage() {
   };
   const docs = useQuery('documents', () => api.listDocuments());
   const { hash } = useLocation();
+  const [replacementId, setReplacementId] = useState<string | null>(null);
+  const replacementError = useRef<HTMLDivElement>(null);
   const replace = useMutation((id: string, file: File) => api.replaceDocument(id, file));
+  useEffect(() => {
+    if (!replace.error || !replacementError.current) return;
+    replacementError.current.focus({ preventScroll: true });
+    replacementError.current.scrollIntoView({ block: 'center' });
+  }, [replace.error, replacementId]);
   useEffect(() => {
     if (docs.data && /^#replace-[a-zA-Z0-9_-]+$/.test(hash)) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'center' });
   }, [docs.data, hash]);
@@ -124,16 +131,21 @@ export default function DocumentsPage() {
                   {doc.rejectionComment && <p className="cap">Комментарий: {doc.rejectionComment}</p>}
                   <FilePick accept=".pdf,.jpg,.jpeg,.png,.webp" loading={replace.pending}
                     onPick={async (file) => {
+                      setReplacementId(doc.id);
                       const next = await replace.run(doc.id, file);
                       if (next) { docs.setData((items) => (items ?? []).map((item) => item.id === next.id ? next : item)); toast('Замена отправлена на проверку'); }
                     }}>Заменить документ</FilePick>
+                  {replacementId === doc.id && replace.error && (
+                    <div tabIndex={-1} ref={replacementError}>
+                      <FormError error={replace.error} />
+                    </div>
+                  )}
                 </div>}
               </Card>
             ))}
           </div>
         )}
       </QueryView>
-      <FormError error={replace.error} />
       <ConfirmDialog
         open={!!removing}
         onClose={() => setRemoving(null)}
