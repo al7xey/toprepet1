@@ -135,7 +135,7 @@ function Dialog({ id, role, base, initial, onRead }: { id: string; role: Side; b
   const c = conversation.data ?? initial;
   const [reportOpen, setReportOpen] = useState(false);
   const tutorId = role === 'student' ? c?.tutorId : undefined;
-  const profile = tutorId ? `/teachers/${tutorId}/` : undefined;
+  const profile = tutorId && c?.profileVisible !== false ? `/teachers/${tutorId}/` : undefined;
   const profileState = { back: `${base}/${id}` };
   const messages = useQuery(`messages-${id}`, () => api.listMessages(id));
   const [older, setOlder] = useState<Message[]>([]);

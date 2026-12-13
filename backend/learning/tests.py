@@ -116,3 +116,33 @@ def test_admin_metrics_are_for_admins_only_and_have_no_money(world):
     data = world['admin'].get_ok('/admin/metrics')
     assert data['tutors']['published'] == 10 and data['learning']['records'] == 1 and data['learning']['tasks']['assigned'] == 1
     assert data['users']['students'] >= 1 and 'payments' not in data and 'revenue' not in data
+
+
+def test_metrics_counts_threads_only_after_an_actual_match(world):
+    student, admin = world['olga'], world['admin']
+    before = admin.get_ok('/admin/metrics')['assistant']['withMatches']
+    thread = student.post_ok('/assistant/threads', status=201)['thread']['id']
+    path = f'/assistant/threads/{thread}/messages'
+
+    empty = student.post_ok(path, {'text': 'Подбери репетитора по математике, до 1 рубля'})['messages'][1]
+    assert empty['draft'] is not None and empty['tutors'] == []
+    assert admin.get_ok('/admin/metrics')['assistant']['withMatches'] == before
+
+    for _ in range(2):
+        result = student.post_ok(path, {'text': 'Покажи репетиторов по математике до 3 тыс.'})['messages'][1]
+        assert result['tutors']
+        assert admin.get_ok('/admin/metrics')['assistant']['withMatches'] == before + 1
+
+
+def test_metrics_counts_the_same_available_tutors_as_the_public_list(world):
+    from tutors.models import Tutor
+
+    admin = world['admin']
+    world['tutor'].post_ok('/tutor/ready', {'minutes': 30})
+    assert len(Api().get_ok('/ready-tutors')) == admin.get_ok('/admin/metrics')['tutors']['readyNow'] == 1
+
+    Tutor.objects.filter(pk='ekaterina-morozova').update(owner_paused=True)
+    visible = Api().get_ok('/ready-tutors')
+    stats = admin.get_ok('/admin/metrics')['tutors']
+    assert len(visible) == stats['readyNow'] == 0
+    assert stats['published'] == 9

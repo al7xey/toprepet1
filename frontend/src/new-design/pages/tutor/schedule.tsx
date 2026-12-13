@@ -21,6 +21,7 @@ export default function SchedulePage() {
   const week = useQuery('my-week', () => api.getWeek());
   const exceptions = useQuery('my-exceptions', () => api.listExceptions());
   const lessons = useQuery('my-upcoming-lessons', () => api.listLessons('upcoming'));
+  const editor = useWeekDraft(week.setData);
   const timeZone = week.data?.timeZone ?? DEFAULT_SCHEDULE_TIME_ZONE;
   return (
     <AppLayout role="tutor">
@@ -33,7 +34,7 @@ export default function SchedulePage() {
               ? <BookingsPanel week={saved} exceptions={changes} lessons={lessons} timeZone={timeZone} />
               : <QueryView query={lessons}>
                 {(upcoming) => mode === 'week'
-                  ? <WeekPanel saved={saved} exceptions={changes} upcoming={upcoming} timeZone={timeZone} onSaved={week.setData} />
+                  ? <WeekPanel saved={saved} exceptions={changes} upcoming={upcoming} timeZone={timeZone} editor={editor} />
                   : <DatesPanel week={saved} exceptions={changes} upcoming={upcoming} timeZone={timeZone} onChanged={exceptions.setData} />}
               </QueryView>}
           </QueryView>
@@ -84,33 +85,44 @@ function BookingsPanel({ week, exceptions, lessons, timeZone }: { week: WeekSche
   );
 }
 
-function WeekPanel({ saved, exceptions, upcoming, timeZone, onSaved }: { saved: WeekSchedule; exceptions: ScheduleException[]; upcoming: Lesson[]; timeZone: string; onSaved: (w: WeekSchedule) => void }) {
+// Keep the draft and pending request alive while the tutor checks other schedule tabs.
+function useWeekDraft(onSaved: (week: WeekSchedule) => void) {
   const toast = useToast();
-  const [draft, setDraft] = useState(saved);
+  const [draft, setDraft] = useState<WeekSchedule | null>(null);
   const save = useMutation((value: WeekSchedule) => api.saveWeek(value));
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const submit = async () => {
+    if (!draft || weekProblem(draft)) return;
+    const done = await save.run(draft);
+    if (!done) return;
+    onSaved(done);
+    // Adopt the server's normalized week unless the tutor edited it again during the request.
+    setDraft((current) => current === draft ? null : current);
+    toast('Расписание сохранено');
+  };
+  const reset = () => { setDraft(null); save.reset(); };
+  return { draft, setDraft, save, submit, reset };
+}
+
+function WeekPanel({ saved, exceptions, upcoming, timeZone, editor }: { saved: WeekSchedule; exceptions: ScheduleException[]; upcoming: Lesson[]; timeZone: string; editor: ReturnType<typeof useWeekDraft> }) {
+  const { setDraft, save, submit, reset } = editor;
+  const draft = editor.draft ?? saved;
+  const dirty = draft !== saved && JSON.stringify(draft.days) !== JSON.stringify(saved.days);
   const problem = weekProblem(draft);
   const conflicts = useMemo(() => upcoming.filter((lesson) => {
     const day = scheduleStamp(new Date(lesson.start), timeZone).date;
     const exception = exceptions.find((x) => x.date === day);
     return lessonFits(lesson, timeZone, hoursOn(saved, day, exception)) && !lessonFits(lesson, timeZone, hoursOn(draft, day, exception));
   }), [draft, exceptions, saved, timeZone, upcoming]);
-  const submit = async () => {
-    if (problem) return;
-    const done = await save.run(draft);
-    if (done) { onSaved(done); toast('Расписание сохранено'); }
-  };
   return (
     <Card>
       <div className="trk-form">
         <p className="cap">Эти часы повторяются каждую неделю. Чтобы изменить отдельный день, откройте вкладку «Даты».</p>
-        <WeekEditor value={draft} onChange={setDraft} />
-        {problem && <span className="trk-error">{problem}</span>}
+        <WeekEditor value={draft} onChange={setDraft} showError />
         {dirty && !problem && <ScheduleConflicts lessons={conflicts} timeZone={timeZone} />}
         <FormError error={save.error} />
         <div className="trk-actions">
           <Button size="lg" onClick={submit} disabled={!dirty || Boolean(problem)} loading={save.pending}>Сохранить расписание</Button>
-          {dirty && <Button size="lg" variant="fill" onClick={() => setDraft(saved)}>Сбросить изменения</Button>}
+          {dirty && <Button size="lg" variant="fill" onClick={reset} disabled={save.pending}>Сбросить изменения</Button>}
         </div>
       </div>
     </Card>

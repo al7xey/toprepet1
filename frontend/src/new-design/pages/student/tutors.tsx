@@ -45,15 +45,25 @@ export default function MyTutorsPage() {
                     ],
                   ]}
                 />
-                <div className="trk-actions">
-                  <Button to={`/teachers/${t.tutorId}`}>Открыть анкету</Button>
-                  <Button
-                    variant="line"
-                    to={`/me/chats/new?tutor=${encodeURIComponent(t.tutorId)}`}
-                  >
-                    Написать
-                  </Button>
-                </div>
+                {t.profileVisible === false ? (
+                  <>
+                    <p className="muted sm">Анкета сейчас недоступна</p>
+                    <div className="trk-actions">
+                      {t.conversationId ? (
+                        <Button to={`/me/chats/${encodeURIComponent(t.conversationId)}`}>Открыть переписку</Button>
+                      ) : (
+                        <Button variant="line" to="/teachers">Найти другого репетитора</Button>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="trk-actions">
+                    <Button to={`/teachers/${t.tutorId}`}>Открыть анкету</Button>
+                    <Button variant="line" to={`/me/chats/new?tutor=${encodeURIComponent(t.tutorId)}`}>
+                      Написать
+                    </Button>
+                  </div>
+                )}
               </Card>
             ))}
           </div>

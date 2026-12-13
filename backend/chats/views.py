@@ -28,6 +28,8 @@ def conversation_json(c, user) -> dict:
         'peerRole': 'student' if tutor_side else 'tutor', 'lastMessage': c.last_message, 'updatedAt': iso(c.updated_at),
         'unread': c.unread_tutor if tutor_side else c.unread_student, 'tutorId': c.tutor_id, 'studentId': c.student_id,
     }
+    if user.role == 'student':
+        data['profileVisible'] = c.profile_visible if hasattr(c, 'profile_visible') else visible_tutors().filter(pk=c.tutor_id).exists()
     if c.blocked:
         data['blocked'] = True
     return data
@@ -48,14 +50,20 @@ def message_json(m, peer_read_at=None, viewer_id=None, request=None) -> dict:
     return data
 
 
-def mine(user, conversation_id: str, *, lock=False) -> Conversation:
+def participant_chats(user, *, include_profile=False):
     query = Conversation.objects.select_related('tutor', 'student')
     if user.role == 'student':
         query = query.filter(student=user)
-    elif user.role == 'tutor':
-        query = query.filter(tutor__user=user)
-    else:
-        query = query.none()
+        if include_profile:
+            query = query.annotate(profile_visible=Exists(visible_tutors().filter(pk=OuterRef('tutor_id'))))
+        return query
+    if user.role == 'tutor':
+        return query.filter(tutor__user=user)
+    return query.none()
+
+
+def mine(user, conversation_id: str, *, lock=False, include_profile=False) -> Conversation:
+    query = participant_chats(user, include_profile=include_profile)
     if lock:
         query = query.select_for_update(of=('self',))
     c = query.filter(id=conversation_id).first()
@@ -67,8 +75,7 @@ def mine(user, conversation_id: str, *, lock=False) -> Conversation:
 class ConversationsView(APIView):
     def get(self, request):
         user = require_user(request)
-        query = Conversation.objects.select_related('tutor', 'student')
-        query = query.filter(student=user) if user.role == 'student' else query.filter(tutor__user=user) if user.role == 'tutor' else query.none()
+        query = participant_chats(user, include_profile=True)
         if user.role == 'tutor':
             accepted = RequestResponse.objects.filter(
                 request__student_id=OuterRef('student_id'), tutor_id=OuterRef('tutor_id'), status='accepted',
@@ -90,7 +97,7 @@ class ConversationsView(APIView):
 class ConversationView(APIView):
     def get(self, request, conversation_id):
         user = require_user(request)
-        return Response(conversation_json(mine(user, conversation_id), user))
+        return Response(conversation_json(mine(user, conversation_id, include_profile=True), user))
 
 
 class MessagePageIn(serializers.Serializer):

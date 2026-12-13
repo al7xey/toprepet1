@@ -10,7 +10,7 @@ export type DayMark = 'off' | 'extra' | 'regular';
  * Месячный календарь для выбора даты. Прошлые дни недоступны.
  * Отметки под числом: «regular» — по недельному расписанию есть время, «extra» — добавлено время, «off» — выходной.
  */
-export function MonthCalendar({ todayKey, value, onChange, markOf }: { todayKey: string; value: string | null; onChange: (date: string) => void; markOf: (key: string) => DayMark | undefined }) {
+export function MonthCalendar({ todayKey, value, onChange, markOf }: { todayKey: string; value: string | null; onChange: (date: string | null) => void; markOf: (key: string) => DayMark | undefined }) {
   // The caller supplies the date in the schedule's own timezone. Use UTC
   // internally only as a stable representation of calendar dates, not instants.
   const [todayYear, todayMonth] = todayKey.split('-').map(Number);
@@ -24,7 +24,10 @@ export function MonthCalendar({ todayKey, value, onChange, markOf }: { todayKey:
   const days = calendarDate(year, monthIndex + 1, 0).getUTCDate();
   const cells: (Date | null)[] = [...Array.from({ length: first }, () => null), ...Array.from({ length: days }, (_, i) => calendarDate(year, monthIndex, i + 1))];
   const canGoBack = month.toISOString().slice(0, 7) > todayKey.slice(0, 7);
-  const shift = (delta: number) => setMonth(calendarDate(year, monthIndex + delta, 1));
+  const shift = (delta: number) => {
+    onChange(null);
+    setMonth(calendarDate(year, monthIndex + delta, 1));
+  };
 
   return (
     <div className="trk-month">

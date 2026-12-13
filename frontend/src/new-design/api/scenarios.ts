@@ -45,10 +45,53 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       await api.logout();
     });
 
+    it('метрики и публичный список не считают скрытого репетитора доступным сейчас', async () => {
+      await api.login('ekaterina@toprepet.ru', 'demo');
+      await api.setReady(30);
+      try {
+        expect((await api.listReadyTutors()).some((row) => row.tutor.id === tutor.id)).toBe(true);
+        await api.login('admin@toprepet.ru', 'demo');
+        const before = (await api.adminMetrics()).tutors;
+        expect(before.readyNow).toBe((await api.listReadyTutors()).length);
+
+        await api.login('ekaterina@toprepet.ru', 'demo');
+        await api.setTutorPaused(true);
+        expect((await api.listReadyTutors()).some((row) => row.tutor.id === tutor.id)).toBe(false);
+        await api.login('admin@toprepet.ru', 'demo');
+        expect((await api.adminMetrics()).tutors).toEqual({ published: before.published - 1, readyNow: before.readyNow - 1 });
+      } finally {
+        await api.login('ekaterina@toprepet.ru', 'demo');
+        await api.setTutorPaused(false);
+        await api.clearReady();
+        await api.logout();
+      }
+    });
+
     it('цена для ученика равна цене репетитора', () => {
       expect(studentPriceOf(2000)).toBe(2000);
       expect(studentPriceOf(1600)).toBe(1600);
       expect(studentPriceOf(1333)).toBe(1333);
+    });
+
+    it('пауза скрывает ссылку на анкету, а не прошлые занятия и чат', async () => {
+      await api.login('ekaterina@toprepet.ru', 'demo');
+      await api.setTutorPaused(true);
+      try {
+        await api.login('olga@mail.ru', 'demo');
+        await expect(api.getTutor(tutor.id)).rejects.toMatchObject({ status: 404 });
+        const row = (await api.listMyTutors()).find((t) => t.tutorId === tutor.id);
+        expect(row).toMatchObject({ profileVisible: false, conversationId: 'c-1' });
+        expect((await api.getConversation('c-1')).profileVisible).toBe(false);
+        expect((await api.listConversations()).find((c) => c.id === 'c-1')?.profileVisible).toBe(false);
+      } finally {
+        await api.login('ekaterina@toprepet.ru', 'demo');
+        await api.setTutorPaused(false);
+        await api.logout();
+      }
+      await api.login('olga@mail.ru', 'demo');
+      expect((await api.listMyTutors()).find((t) => t.tutorId === tutor.id)?.profileVisible).toBe(true);
+      expect((await api.getConversation('c-1')).profileVisible).toBe(true);
+      await api.logout();
     });
 
     it('прямая запись сразу подтверждается, повтор не добавляет запись или сообщение', async () => {

@@ -43,9 +43,9 @@ server_env=("${clean[@]}" "DATABASE_URL=postgresql://stage:$(<"$state/password")
 if [[ ${1:-} == --check-contract ]]; then
   # Only this disposable, loopback-only run may expose test email tokens.
   server_env+=(CONTRACT_TESTS=1 AUTH_THROTTLE=100000/min)
-elif [[ ${1:-} == --check-new ]]; then
-  # Only this disposable, loopback-only run shares one IP among five sets of
-  # students and tutors. Never lift the default login cap in manual staging.
+elif [[ ${1:-} == --check-new || ${1:-} == --check-tutor ]]; then
+  # Only these disposable, loopback-only checks share an IP across test users
+  # and viewports. Never lift the default login cap in manual staging.
   server_env+=(AUTH_THROTTLE=120/min)
 elif [[ ${1:-} == --check-catalog ]]; then
   # The isolated 20-client workload uses a single loopback address.
@@ -211,6 +211,14 @@ print(f"Monitor: {key}")
       check_processes
       check_contact_metrics "$phase" 0
     done
+    # Cover HTTP persistence and hidden tutor history without repeating all demo variants.
+    "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
+      "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" \
+      "E2E_NEW_BROWSER=${2:-chromium}" E2E_NEW_PHASE=my-tutors \
+      node node_modules/@playwright/test/cli.js test --config=playwright.student.config.ts \
+      e2e/my-tutors.spec.ts e2e/tutor-schedule-edit.spec.ts \
+      --grep 'скрытая анкета|после подтверждения нет несохранённых правок' --workers=1 --retries=0
+    check_processes
     ;;
   --check-new)
     # Real signup and messages before a full restart; no browser state is reused.
@@ -251,6 +259,12 @@ print(f"Monitor: {key}")
         --grep 'решение, нечитаемое фото и сбой' --workers=1 --retries=0
       check_processes
     fi
+    # The admin must keep keyboard focus when a failed metrics request is retried.
+    "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
+      "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" \
+      "E2E_NEW_BROWSER=${2:-chromium}" node node_modules/@playwright/test/cli.js \
+      test --config=playwright.student.config.ts e2e/admin-metrics.spec.ts --workers=1 --retries=0
+    check_processes
     ;;
   --check-photo-load)
     sample=$("${django[@]}" shell -v0 -c 'from assistant.photos import sample_image; import base64; print(base64.b64encode(sample_image().read()).decode())')

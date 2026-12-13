@@ -202,6 +202,19 @@ def test_lists_students_and_tutors_and_lesson_scopes(olga, anastasia):
     assert olga.call('get', '/tutor/students').status_code == 403
 
 
+def test_hidden_tutor_without_chat_has_no_action_to_create_one(olga):
+    from chats.models import Conversation
+
+    lesson = Lesson.objects.get(pk='l-6')
+    tutor = lesson.tutor
+    tutor.status = 'hidden'
+    tutor.save(update_fields=['status'])
+    row = next(t for t in olga.get_ok('/me/tutors') if t['tutorId'] == tutor.pk)
+    assert row['profileVisible'] is False
+    assert row['conversationId'] is None
+    assert not Conversation.objects.filter(student=lesson.student, tutor=tutor).exists()
+
+
 def test_direct_booking_confirms_at_once_and_writes_one_shared_event(olga, anastasia, settings):
     from chats.models import Conversation, Message
     from notifications.models import Notification
