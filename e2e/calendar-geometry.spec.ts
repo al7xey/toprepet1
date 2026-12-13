@@ -89,12 +89,24 @@ test('Расписание: интервалы недели и семь коло
   await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));
   await login(page, 'tutor');
   await page.goto('/tutor/schedule');
+  const todayRow = page.locator('.trk-tt-row[aria-current="date"]');
+  await expect(todayRow).toHaveCount(1);
+  const label = todayRow.locator('.trk-tt-day b');
+  await expect(label).toHaveText('Сегодня');
+  expect(
+    await label.evaluate((el) => getComputedStyle(el, '::after').content),
+  ).toBe('none');
   await page.getByRole('tab', { name: 'Неделя', exact: true }).click();
   await checkCells(page.locator('.trk-hour select'));
   await page.getByRole('tab', { name: 'Даты', exact: true }).click();
+  const today = page.locator('.trk-month-day[aria-current="date"]');
+  await expect(today).toHaveCount(1);
+  await expect(today).toHaveAccessibleName(/^15 января/);
   const date = page.getByRole('button', { name: /^16 января/ });
   await date.click();
   await expect(date).toHaveAttribute('aria-pressed', 'true');
+  await expect(today).toHaveAccessibleName(/^15 января/);
+  await expect(today).toHaveAttribute('aria-pressed', 'false');
   const days = await checkCells(page.locator('.trk-month-day'));
   expect(days.filter((cell) => cell.y === days[0].y)).toHaveLength(7);
   await page
@@ -103,6 +115,7 @@ test('Расписание: интервалы недели и семь коло
   await checkCells(page.locator('.trk-window .field.trk-input-box'));
   await expectNoHorizontalScroll(page);
   await page.getByRole('button', { name: 'Следующий месяц' }).click();
+  await expect(today).toHaveCount(0);
   await expect(page.locator('.trk-month-title')).toHaveText('Февраль 2029');
   await expect(page.locator('.trk-month-day[aria-pressed=true]')).toHaveCount(
     0,

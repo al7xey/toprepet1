@@ -63,7 +63,7 @@ function BookingsPanel({ week, exceptions, lessons, timeZone }: { week: WeekSche
               const hours = hoursOn(week, key, exception);
               const label = i === 0 ? 'Сегодня' : i === 1 ? 'Завтра' : d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
               return (
-                <div className={`trk-tt-row${i === 0 ? ' today' : ''}`} key={key}>
+                <div className={`trk-tt-row${i === 0 ? ' today' : ''}`} key={key} aria-current={i === 0 ? 'date' : undefined}>
                   <div className="trk-tt-day"><b>{label}</b><span>{i < 2 ? d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : DAY_NAMES[d.getUTCDay()]}</span></div>
                   <div className="trk-tt-items">
                     {items.map((l) => (

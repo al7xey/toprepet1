@@ -46,7 +46,7 @@ export function MonthCalendar({ todayKey, value, onChange, markOf }: { todayKey:
           const mark = past ? undefined : markOf(key);
           const label = `${date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })}${mark === 'off' ? ', выходной' : mark === 'extra' ? ', часы изменены' : mark === 'regular' ? ', есть время по расписанию' : past ? ', прошёл' : ', нет времени'}`;
           return (
-            <button key={key} type="button" disabled={past} aria-label={label} aria-pressed={value === key}
+            <button key={key} type="button" disabled={past} aria-label={label} aria-current={key === todayKey ? 'date' : undefined} aria-pressed={value === key}
               className={['trk-month-day', value === key && 'on', key === todayKey && 'today', mark && `m-${mark}`].filter(Boolean).join(' ')} onClick={() => onChange(key)}>
               <span>{date.getUTCDate()}</span>
             </button>
