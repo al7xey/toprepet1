@@ -35,8 +35,8 @@ export default function DisputePage({ role }: { role: 'student' | 'tutor' }) {
       <QueryView query={dispute} empty={() => null}>
         {(d) => (
           <>
-            <PageHeader title="Спор по уроку" back={{ to: lessonId ? `${base}/lessons/${lessonId}` : `${base}/lessons`, label: lesson.data ? lessonTitle(lesson.data) : 'Уроки' }} actions={<Status tone={STATUS[d.status].tone}>{STATUS[d.status].text}</Status>} />
-            <DisputeBody dispute={d} lesson={lesson.data} role={role} onChange={dispute.setData} />
+            <PageHeader title="Спор по уроку" back={{ to: lessonId ? `${base}/lessons/${lessonId}` : `${base}/lessons`, label: lesson.data ? lessonTitle(lesson.data) : 'Уроки' }} />
+            <DisputeBody dispute={d} lesson={lesson.data} lessonLoading={lesson.loading} role={role} onChange={dispute.setData} />
           </>
         )}
       </QueryView>
@@ -44,7 +44,7 @@ export default function DisputePage({ role }: { role: 'student' | 'tutor' }) {
   );
 }
 
-function DisputeBody({ dispute, lesson, role, onChange }: { dispute: Dispute; lesson: Lesson | undefined; role: Role; onChange: (d: Dispute) => void }) {
+function DisputeBody({ dispute, lesson, lessonLoading, role, onChange }: { dispute: Dispute; lesson: Lesson | undefined; lessonLoading: boolean; role: Role; onChange: (d: Dispute) => void }) {
   const toast = useToast();
   const [text, setText] = useState('');
   const [touched, setTouched] = useState(false);
@@ -59,6 +59,7 @@ function DisputeBody({ dispute, lesson, role, onChange }: { dispute: Dispute; le
   return (
     <>
       <Card>
+        <div><Status tone={STATUS[dispute.status].tone}>{STATUS[dispute.status].text}</Status></div>
         <CardTitle>{dispute.reason}</CardTitle>
         <p className="cap">{dispute.text}</p>
         {lesson && <Rows rows={[['Урок', lessonWhenLabel(lesson.start)], [role === 'student' ? 'Репетитор' : 'Ученик', role === 'student' ? lesson.tutorName : lesson.studentName]]} />}
@@ -66,7 +67,8 @@ function DisputeBody({ dispute, lesson, role, onChange }: { dispute: Dispute; le
       {dispute.tutorReply && <Card><CardTitle>Ответ репетитора</CardTitle><p className="cap">{dispute.tutorReply}</p></Card>}
       {dispute.resolution && <Note tone="ok" icon="check">{dispute.resolution}</Note>}
       <Section title="Что дальше"><Steps items={stepsFor(dispute, role)} /></Section>
-      {canReply && (
+      {canReply && lessonLoading && <output className="cap">Загружаем данные занятия…</output>}
+      {canReply && !lessonLoading && (
         <Card>
           <form className="trk-form" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
             <TextArea label="Ваш ответ" rows={5} maxLength={1500} placeholder="Расскажите, как всё было. Ответ увидит поддержка" value={text} onChange={(e) => setText(e.target.value)} error={touched && !text.trim() ? 'Напишите ответ' : undefined} />
