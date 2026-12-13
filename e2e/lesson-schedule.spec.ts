@@ -27,8 +27,8 @@ test('ученик подтверждает пересечение при при
     const original = state.lessons.find((lesson: { id: string }) => lesson.id === 'l-1');
     const overlapping = state.lessons.find((lesson: { id: string }) => lesson.id === 'l-3');
     // Known free Monday slot with the original tutor; another tutor already has a partially overlapping lesson.
-    original.moveProposal = { start: '2029-01-15T18:00:00.000Z', by: 'tutor' };
-    overlapping.start = '2029-01-15T18:30:00.000Z';
+    original.moveProposal = { start: new Date('2029-01-15T18:00:00+03:00').toISOString(), by: 'tutor' };
+    overlapping.start = new Date('2029-01-15T18:30:00+03:00').toISOString();
     overlapping.status = 'confirmed';
     localStorage.setItem(key, JSON.stringify(state));
   });
