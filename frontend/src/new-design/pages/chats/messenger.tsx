@@ -8,6 +8,7 @@ import type { Conversation, Message, Role } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { AssistantPanel, AssistantRow } from './assistant';
 import { ChatReportDialog } from './report';
+import { useChatDraft } from './drafts';
 import { timeLabel } from '../../lib/format';
 import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, FormError, Icon, IconButton, Modal, PageHeader, Rows, SearchField, useToast } from '../../ui';
 
@@ -207,19 +208,15 @@ function Dialog({ id, role, base, initial, onRead }: { id: string; role: Side; b
 
 function Thread({ conversation, list, loading, onSent, onRemoved, older, loadingOlder, loadOlder, markRead }: { conversation: Conversation; list: Message[]; loading: boolean; older: boolean; loadingOlder: boolean; loadOlder: () => Promise<unknown>; markRead: (id: string) => Promise<boolean | undefined>; onSent: (m: Message) => void; onRemoved: (id: string) => void }) {
   const { user } = useSession();
-  const [text, setText] = useState('');
+  const { text, setText, reply, setReply, pending, error, send } = useChatDraft(conversation.id);
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
-  const send = useMutation((value: string, file?: File) => file
-    ? api.sendPhoto(conversation.id, file, value || undefined)
-    : api.sendMessage(conversation.id, value));
   const toast = useToast();
   const remove = useMutation(async (m: Message) => { await api.deleteMessage(conversation.id, m.id); return true; });
   const [menu, setMenu] = useState<{ m: Message; x: number; y: number; mobile: boolean } | null>(null);
   const [forwarding, setForwarding] = useState<Message | null>(null);
   const [forwardTarget, setForwardTarget] = useState('');
   const destinations = useQuery(forwarding ? 'forward-chats' : null, () => api.listConversations());
-  const [reply, setReply] = useState<{ author: string; text: string } | null>(null);
   const [removing, setRemoving] = useState<Message | null>(null);
   const [vanishing, setVanishing] = useState<string[]>([]);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -400,12 +397,19 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
       if (form) main.style.setProperty('--chat-composer-height', `${form.offsetHeight}px`);
       if (followLatest.current) log.scrollTop = log.scrollHeight;
     };
-    const observer = new ResizeObserver(resize);
+    // Отступы меняют размер самой ленты, за которой следит отметка прочтения.
+    // Не запускаем обе цепочки ResizeObserver в одном цикле WebKit.
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(resize);
+    });
     observer.observe(header);
     if (form) observer.observe(form);
     resize();
     return () => {
       observer.disconnect();
+      cancelAnimationFrame(frame);
       main.style.removeProperty('--chat-header-height');
       main.style.removeProperty('--chat-composer-height');
     };
@@ -419,16 +423,14 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
   useLayoutEffect(grow, [text]);
 
   const submit = async (file?: File) => {
-    const snapshot = text;
-    const submittedReply = reply;
-    const value = snapshot.trim();
-    if ((!value && !file) || send.pending) return;
-    const quote = submittedReply ? `${REPLY}${submittedReply.author}: ${submittedReply.text.replace(/\s+/g, ' ').slice(0, 90)}\n` : '';
-    const sent = await send.run(quote + value, file);
+    const value = text.trim();
+    if ((!value && !file) || pending) return;
+    const quote = reply ? `${REPLY}${reply.author}: ${reply.text.replace(/\s+/g, ' ').slice(0, 90)}\n` : '';
+    const sent = await send(() => file
+      ? api.sendPhoto(conversation.id, file, (quote + value) || undefined)
+      : api.sendMessage(conversation.id, quote + value));
     if (sent) {
       followLatest.current = true;
-      setText((current) => current === snapshot ? '' : current);
-      setReply((current) => current === submittedReply ? null : current);
       onSent(sent);
       if (!file) input.current?.focus({ preventScroll: true });
     }
@@ -545,7 +547,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
       />
       {conversation.blocked ? <p className="tg-blocked">Диалог заблокирован: писать в него нельзя.</p> : (
         <form className={`tg-compose${reply ? ' replying' : ''}`} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-          {send.error && <FormError error={send.error} />}
+          {error && <FormError error={error} />}
           {reply && (
             <div className="tg-reply">
               <Icon name="reply" />
@@ -555,10 +557,10 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
           )}
           <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''}`}>
             <input ref={fileInput} type="file" accept="image/*" className="trk-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => void pickPhoto(e.target.files?.[0])} />
-            <IconButton className="tg-attach" icon="attach" label="Прикрепить фото" disabled={send.pending} onClick={() => fileInput.current?.click()} />
+            <IconButton className="tg-attach" icon="attach" label="Прикрепить фото" disabled={pending} onClick={() => fileInput.current?.click()} />
             <textarea ref={input} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               aria-label="Сообщение" placeholder="Сообщение" className="tg-input" />
-            <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={!text.trim() || send.pending} />
+            <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={!text.trim() || pending} />
           </div>
         </form>
       )}

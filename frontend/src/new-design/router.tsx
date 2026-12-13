@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { Route, Routes, useHref, useLocation } from 'react-router-dom';
 import { SessionProvider } from './api/session';
+import { ChatDraftsProvider } from './pages/chats/drafts';
 import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
 import { publicRoutes } from './routes/public';
@@ -63,16 +64,18 @@ export function NewApp() {
           <Suspense fallback={<div className="trk-route-loading"><LoadingList rows={3} height={88} /></div>}>
             <SkipToMain />
             <ScrollToTop />
-            <Routes>
-              {publicRoutes}
-              {authRoutes}
-              {studentRoutes}
-              {requestRoutes}
-              {tutorRoutes}
-              {tutorProfileRoutes}
-              {adminRoutes}
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
+            <ChatDraftsProvider>
+              <Routes>
+                {publicRoutes}
+                {authRoutes}
+                {studentRoutes}
+                {requestRoutes}
+                {tutorRoutes}
+                {tutorProfileRoutes}
+                {adminRoutes}
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </ChatDraftsProvider>
           </Suspense>
         </ToastProvider>
       </div>

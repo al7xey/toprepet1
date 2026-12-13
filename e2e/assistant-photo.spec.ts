@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
 
 const sample = process.env.E2E_ASSISTANT_IMAGE;
@@ -7,6 +7,15 @@ test.skip(!sample || !local.test(process.env.E2E_API_URL ?? ''), 'Нужны л�
 test.beforeEach(async ({ baseURL }) => {
   test.skip(!local.test(baseURL ?? ''), 'Фото-тест разрешён только на локальном стенде');
 });
+
+const blank = (page: Page, color: string) => page.evaluate((fill) => {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = fill;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL().split(',')[1];
+}, color);
+
 test('Фото в Ai-репете: решение, нечитаемое фото и сбой', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/assistant');
@@ -31,13 +40,6 @@ test('Фото в Ai-репете: решение, нечитаемое фото
     await expect(page.getByRole('button', { name: 'Прикрепить фото задания' })).toBeEnabled();
     await expectNoHorizontalScroll(page);
   };
-  const blank = (color: string) => page.evaluate((fill) => {
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = fill;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL().split(',')[1];
-  }, color);
   const answer = page.locator('.as-thread .as-item.in').last();
   const linkName = 'Репетиторы по этому предмету';
   await send(sample!, /Вычтем 2 из обеих частей/);
@@ -45,9 +47,9 @@ test('Фото в Ai-репете: решение, нечитаемое фото
   await expect(knownLink).toHaveCount(1);
   await expect(answer.getByRole('link', { name: linkName })).toBeVisible();
 
-  await send(await blank('#fff'), /Переснимите/);
+  await send(await blank(page, '#fff'), /Переснимите/);
   await expect(answer.getByRole('link', { name: linkName })).toHaveCount(0);
-  await send(await blank('orange'), /не получается разобрать фото/);
+  await send(await blank(page, 'orange'), /не получается разобрать фото/);
   await expect(answer.getByRole('link', { name: linkName })).toHaveCount(0);
   // Return to the earlier answer as a reader would, not under floating chat controls.
   // Keep the real pointer click; it must not pass through a dialog or overlay.
@@ -114,4 +116,51 @@ test('Предпросмотр фото, отмена, лимит подписи
   await page.reload();
   await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
   await expect(page.locator('.as-thread')).not.toContainText('x'.repeat(500));
+});
+
+test('Сбой фото и отправки: история без снимка, после удаления повтор открывает чистый разговор', async ({ page }) => {
+  await login(page, 'student');
+  await page.goto('/me/chats/assistant');
+  const history = page.getByRole('button', { name: 'История разговоров с Ai-репетом' });
+  const messages = page.locator('.as-thread .tg-text');
+  const field = page.getByRole('textbox', { name: 'Сообщение Ai-репету' });
+  await history.click();
+  await page.getByRole('button', { name: 'Новый разговор', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const caption = 'Посмотри на последнюю строку';
+  const png = await blank(page, 'orange');
+  await field.fill(caption);
+  await page.locator('.as-compose input[type=file]').setInputFiles({
+    name: 'synthetic.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),
+  });
+  await page.getByRole('button', { name: 'Отправить фото', exact: true }).click();
+  await expect(messages.last()).toHaveText(/не получается разобрать фото/, { timeout: 10000 });
+  await page.reload();
+  await expect(messages.nth(1)).toHaveText('Фото задания');
+  await expect(messages.last()).toHaveText(/не получается разобрать фото/);
+  await expect(page.locator('.as-thread')).not.toContainText(caption);
+  await expect(page.locator('.as-thread img, .as-thread a')).toHaveCount(0);
+
+  const draft = 'Как найти корень?';
+  await page.route('**/assistant/threads/*/messages', route => route.abort());
+  await field.fill(draft);
+  await field.press('Enter');
+  await expect(page.locator('.as-compose')).toContainText('Проверьте соединение');
+  await expect(field).toHaveValue(draft);
+  await history.click();
+  await page.getByRole('button', { name: 'Удалить текущий разговор' }).click();
+  // DELETE succeeds, but creating its replacement fails. Retrying must not open another conversation.
+  await page.route('**/assistant/threads', route => route.request().method() === 'POST' ? route.abort() : route.continue());
+  await page.getByRole('button', { name: 'Удалить разговор', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Проверьте соединение');
+  await page.getByRole('dialog').getByRole('button', { name: 'Закрыть' }).click();
+  await page.unroute('**/assistant/threads');
+  const fresh = page.waitForResponse(r => r.url().endsWith('/assistant/threads') && r.request().method() !== 'OPTIONS');
+  await page.getByRole('button', { name: 'Открыть разговор ещё раз' }).click();
+  expect((await fresh).status()).toBe(201);
+  await expect(messages).toHaveCount(1);
+  await expect(field).toHaveValue('');
+  await expect(page.locator('.as-compose')).not.toContainText('Проверьте соединение');
+  await expectNoHorizontalScroll(page);
 });
