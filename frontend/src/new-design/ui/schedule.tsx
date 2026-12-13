@@ -4,9 +4,29 @@ import { IconButton } from './kit';
 import { Icon } from './icon';
 
 export const WEEKDAYS = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
-const HOURS = Array.from({ length: 19 }, (_, i) => i + 5); // 05:00 … 23:00
-const hh = (h: number) => `${String(h).padStart(2, '0')}:00`;
-const hourOf = (value: string) => Number(value.split(':')[0]);
+const HOURS = Array.from({ length: 19 }, (_, i) => String(i + 5).padStart(2, '0') + ':00');
+
+// Existing API values can include minutes or 24:00. Never display them as 05:00.
+export function hourOptions(value: string) {
+  return HOURS.includes(value) ? HOURS : [...HOURS, value].sort();
+}
+
+/** Use only whole hours fully inside a gap, preferring the latest gap. */
+export function nextWindow(intervals: WeekInterval[]): WeekInterval | null {
+  if (!intervals.length) return { from: '17:00', to: '21:00' };
+  const { sorted, issue } = checkIntervals(intervals);
+  if (issue) return null;
+  for (let i = sorted.length; i >= 0; i--) {
+    const start = sorted[i - 1]?.to ?? HOURS[0];
+    const end = sorted[i]?.from ?? HOURS[HOURS.length - 1];
+    const gap = HOURS.filter(time => time >= start && time <= end);
+    if (gap.length < 2) continue;
+    // Extend forward after a shift, or backwards before the first one.
+    const from = i === 0 ? Math.max(0, gap.length - 3) : 0;
+    return { from: gap[from], to: gap[Math.min(from + 2, gap.length - 1)] };
+  }
+  return null;
+}
 
 /** Проверка недели: «с» раньше «до», интервалы одного дня не пересекаются. Возвращает текст ошибки или null. */
 export function weekProblem(week: WeekSchedule): string | null {
@@ -38,7 +58,7 @@ function HourSelect({ label, value, errorId, onChange }: { label: string; errorI
     <label className="trk-hour">
       <span className="trk-sr">{label}</span>
       <select aria-invalid={errorId ? true : undefined} aria-describedby={errorId} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
-        {HOURS.map((h) => <option key={h} value={hh(h)}>{hh(h)}</option>)}
+        {hourOptions(value).map((h) => <option key={h} value={h}>{h}</option>)}
       </select>
     </label>
   );
@@ -59,6 +79,7 @@ export function WeekEditor({ value, onChange, showError }: { value: WeekSchedule
       {WEEKDAYS.map((name, index) => {
         const weekday = index + 1;
         const list = dayOf(weekday);
+        const next = nextWindow(list);
         return (
           <div className="trk-weekday" key={weekday}>
             <b className="trk-weekday-name">{name}</b>
@@ -73,7 +94,7 @@ export function WeekEditor({ value, onChange, showError }: { value: WeekSchedule
                   <button type="button" className="trk-iconbtn" aria-label={`${name}: убрать интервал`} onClick={() => setDay(weekday, list.filter((_, j) => j !== i))}><Icon name="x" /></button>
                 </div>
               ))}
-              <IconButton icon="plus" label="Добавить время" onClick={() => setDay(weekday, [...list, { from: list.length ? list[list.length - 1].to : '17:00', to: list.length ? hh(Math.min(23, hourOf(list[list.length - 1].to) + 2)) : '21:00' }])} className="trk-addbtn" />
+              <IconButton icon="plus" label="Добавить время" disabled={!next} onClick={() => { if (next) setDay(weekday, checkIntervals([...list, next]).sorted); }} className="trk-addbtn" />
             </div>
           </div>
         );

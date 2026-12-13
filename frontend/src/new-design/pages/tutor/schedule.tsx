@@ -5,9 +5,8 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson, ScheduleException, WeekSchedule } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { DEFAULT_SCHEDULE_TIME_ZONE, effectiveHours, hoursOn, lessonFits, scheduleStamp, weekdayOf } from '../../lib/schedule-window';
-import { Button, Card, CardTitle, FormError, Icon, IconButton, LoadingList, MonthCalendar, OptionChips, PageHeader, QueryView, SelectField, Tabs, WeekEditor, checkIntervals, weekProblem, useToast, type DayMark } from '../../ui';
+import { Button, Card, CardTitle, FormError, Icon, IconButton, LoadingList, MonthCalendar, OptionChips, PageHeader, QueryView, SelectField, Tabs, WeekEditor, checkIntervals, hourOptions, nextWindow, weekProblem, useToast, type DayMark } from '../../ui';
 
-const HOURS = Array.from({ length: 19 }, (_, i) => `${String(i + 5).padStart(2, '0')}:00`);
 type Mode = 'bookings' | 'week' | 'dates';
 type DayKind = 'normal' | ScheduleException['kind'];
 const DAY_KINDS: { value: DayKind; label: string }[] = [
@@ -162,6 +161,7 @@ function DayPanel({ date, week, exception, upcoming, timeZone, onChanged }: { da
   const usual = week.days.find((d) => d.weekday === weekdayOf(date))?.intervals ?? [];
   const customHours = kind === 'extra' || kind === 'replace';
   const { sorted, issue } = checkIntervals(customHours ? windows : []);
+  const next = nextWindow(windows);
   const saved = checkIntervals(exception?.intervals ?? []).sorted;
   const changed = kind !== initialKind || (customHours && (sorted.length !== saved.length ||
     sorted.some((w, i) => w.from !== saved[i].from || w.to !== saved[i].to)));
@@ -190,13 +190,13 @@ function DayPanel({ date, week, exception, upcoming, timeZone, onChanged }: { da
         <div className="trk-form trk-day-windows">
           {windows.map((w, i) => (
             <div className="trk-two trk-window" key={i}>
-              <SelectField label="С" {...invalid(w, 'from')} value={w.from} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} options={HOURS} />
-              <SelectField label="До" {...invalid(w, 'to')} value={w.to} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))} options={HOURS} />
+              <SelectField label="С" {...invalid(w, 'from')} value={w.from} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} options={hourOptions(w.from)} />
+              <SelectField label="До" {...invalid(w, 'to')} value={w.to} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))} options={hourOptions(w.to)} />
               {windows.length > 1 && <IconButton icon="x" label={`Убрать окошко ${i + 1}`} onClick={() => setWindows(windows.filter((_, j) => j !== i))} />}
               {issue?.interval === w && <span id={errorId} role="alert" className="trk-error">Окошко {i + 1}: {issue.message}</span>}
             </div>
           ))}
-          <div><IconButton icon="plus" label="Добавить окошко" className="trk-addbtn" onClick={() => { const last = windows[windows.length - 1]; const h = Math.min(21, Number(last.to.slice(0, 2))); setWindows([...windows, { from: `${String(h).padStart(2, '0')}:00`, to: `${String(Math.min(23, h + 2)).padStart(2, '0')}:00` }]); }} /></div>
+          <div><IconButton icon="plus" label="Добавить окошко" className="trk-addbtn" disabled={!next} onClick={() => { if (next) setWindows(checkIntervals([...windows, next]).sorted); }} /></div>
         </div>
       )}
       {!issue && <>
