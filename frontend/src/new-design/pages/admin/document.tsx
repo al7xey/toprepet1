@@ -1,17 +1,22 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useMutation } from '../../api/hooks';
 import type { DocumentRejectionReason, TutorDocument } from '../../api/types';
 import { Button, FormError, SelectField, TextArea } from '../../ui';
 import { rejectionReason } from '../../lib/document-rejection';
 
-export function Document({
-  document: doc,
-  onModerated,
-}: {
+interface DocumentProps {
   document: TutorDocument;
   onModerated: (doc: TutorDocument) => void;
-}) {
+}
+
+export function Document(props: DocumentProps) {
+  // A new file needs a clean moderation form even when its ID has not changed.
+  return <DocumentReview key={props.document.revision} {...props} />;
+}
+
+function DocumentReview({ document: doc, onModerated }: DocumentProps) {
+  const [changed, setChanged] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState<DocumentRejectionReason | ''>('');
   const [comment, setComment] = useState('');
@@ -19,9 +24,16 @@ export function Document({
   const status = useRef<HTMLSpanElement>(null);
   const choices = useRef<HTMLDivElement>(null);
   const focusNext = useRef<'reason' | 'reject' | 'status' | null>(null);
-  const action = useMutation((approve: boolean) =>
-    api.adminModerateDocument(doc.id, approve, approve ? undefined : reason || undefined, comment),
-  );
+  const action = useMutation(async (approve: boolean) => {
+    try {
+      return await api.adminModerateDocument(doc.id, approve, approve ? undefined : reason || undefined, comment, doc.revision);
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.code !== 'document_changed') throw error;
+      focusNext.current = 'status';
+      setChanged(true);
+      return null;
+    }
+  });
   const decide = async (approve: boolean) => {
     const next = await action.run(approve);
     if (next) {
@@ -40,7 +52,14 @@ export function Document({
       : status.current;
     element?.focus({ preventScroll: true });
     element?.scrollIntoView({ block: 'center' });
-  }, [doc.status, reasonId, rejecting]);
+  }, [changed, doc.status, reasonId, rejecting]);
+
+  if (changed) return (
+    <div className="g8">
+      <b>{doc.title}</b>
+      <span tabIndex={-1} ref={status} role="alert">Документ заменён. Обновите список и скачайте новый файл.</span>
+    </div>
+  );
 
   return (
     <div className="g8">

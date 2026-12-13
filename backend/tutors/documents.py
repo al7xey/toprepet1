@@ -63,13 +63,16 @@ def validated_file(file):
 
 
 @transaction.atomic
-def moderate_document(admin, document_id, approve, reason='', comment=''):
+def moderate_document(admin, document_id, approve, reason='', comment='', *, expected_revision):
     if not admin.is_authenticated or not admin.is_active or admin.role != 'admin':
         from core.errors import forbidden
         raise forbidden()
     doc = TutorDocument.objects.select_for_update().filter(pk=document_id).first()
     if doc is None:
         raise not_found('Документ не найден')
+    # Compare under the same row lock as replace_document: the public ID survives a replacement.
+    if type(expected_revision) is not int or expected_revision != doc.revision:
+        raise ApiError('Документ заменён. Обновите список и скачайте новый файл.', 409, 'document_changed')
     if doc.status != 'checking':
         raise ApiError('Документ уже проверен', 409, 'document_processed')
     if not doc.file or not doc.file.storage.exists(doc.file.name):
@@ -108,8 +111,9 @@ def replace_document(request, document_id):
     original = doc.file.name
     doc.file.save(uuid.uuid4().hex + ext, file, save=False)
     doc.status = 'checking'
+    doc.revision += 1
     doc.rejection_reason = doc.rejection_comment = ''
-    doc.save(update_fields=['file', 'status', 'rejection_reason', 'rejection_comment'])
+    doc.save(update_fields=['file', 'revision', 'status', 'rejection_reason', 'rejection_comment'])
     record(request.user, 'document.replace', doc.pk)
     if original:
         task = DocumentFileDeletion.objects.create(name=original)
