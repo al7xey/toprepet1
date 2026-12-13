@@ -1,0 +1,40 @@
+import { expect, test } from '@playwright/test';
+import { expectNoHorizontalScroll } from './helpers';
+
+if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
+
+test('Назад из разбора возвращает к прочитанной теме, Tab ведёт к следующей', async ({ page }) => {
+  await page.goto('/learn/');
+  const links = page.locator('.p-study-index a');
+  await links.last().waitFor();
+  const index = (await links.count()) - 2;
+  const topic = links.nth(index);
+  const title = await topic.innerText();
+  await topic.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByLabel('Предмет', { exact: true })).toHaveValue('');
+  await expect(topic).toHaveText(title);
+  await expect(topic).toBeFocused();
+  await expect(topic).toBeInViewport({ ratio: 0.99 });
+  await page.keyboard.press('Tab');
+  await expect(links.nth(index + 1)).toBeFocused();
+  await expectNoHorizontalScroll(page);
+
+  const fresh = await page.context().newPage();
+  await fresh.goto('/learn/');
+  await expect(fresh.locator('.p-study-index a').last()).toBeVisible();
+  await expect(fresh.locator('.p-study-index a:focus')).toHaveCount(0);
+  await expect(fresh.getByRole('heading', { name: 'Разобраться с заданием' })).toBeInViewport();
+  await fresh.close();
+});
+
+test('«Все темы» из прямой ссылки ведёт к предмету, без старого фокуса', async ({ page }) => {
+  await page.goto('/learn/math/percent/');
+  await page.getByRole('link', { name: 'Все темы', exact: true }).click();
+  await expect(page.getByLabel('Предмет', { exact: true })).toHaveValue('Математика');
+  await expect(page.getByRole('link', { name: 'Линейные уравнения' })).toBeVisible();
+  await expect(page.locator('.p-study-index a:focus')).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+});
