@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
@@ -10,10 +11,16 @@ function Stat({ value, label }: { value: number; label: string }) {
 /** Простые метрики из базы: сколько чего есть. Деньги и оценки знаний сюда не попадают. */
 export default function MetricsPage() {
   const metrics = useQuery('admin-metrics', () => api.adminMetrics());
+  const title = useRef<HTMLHeadingElement>(null);
+  const retry = () => {
+    // The error and its button are removed while loading. Keep keyboard focus in this section.
+    title.current?.focus();
+    metrics.reload();
+  };
   return (
     <AppLayout role="admin">
-      <PageHeader title="Метрики" />
-      <QueryView query={metrics}>
+      <PageHeader title="Метрики" titleRef={title} />
+      <QueryView query={{ ...metrics, reload: retry }}>
         {(m) => (
           <>
             <Section title="Люди" reveal={false}><div className="lh-stats"><Stat value={m.users.students} label="учеников" /><Stat value={m.users.tutors} label="репетиторов" /><Stat value={m.tutors.published} label="анкет опубликовано" /><Stat value={m.tutors.readyNow} label="готовы помочь сейчас" /></div></Section>

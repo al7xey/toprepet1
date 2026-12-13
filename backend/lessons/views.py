@@ -1,5 +1,7 @@
 import re
 from core.inputs import boolean_input
+from chats.models import Conversation
+from tutors.placement import visible_tutors
 from django.utils import timezone
 from rest_framework.response import Response
 from core.views import APIView
@@ -137,8 +139,16 @@ class MyTutorsView(APIView):
         groups = {}
         for lesson in Lesson.objects.filter(student=user).select_related('tutor').order_by('start'):
             groups.setdefault(lesson.tutor_id, []).append(lesson)
+        # A hidden profile does not erase lessons or an existing private chat.
+        visible = set(visible_tutors().filter(pk__in=groups).values_list('pk', flat=True))
+        chats = dict(Conversation.objects.filter(student=user, tutor_id__in=groups).values_list('tutor_id', 'id'))
         out = []
         for tutor_id, lessons in groups.items():
             done = [l for l in lessons if l.status == 'completed']
-            out.append({'tutorId': tutor_id, 'name': lessons[0].tutor.name, 'photo': lessons[0].tutor.photo, 'subject': lessons[0].subject, 'lessonsCount': len(done), 'lastLesson': iso(done[-1].start) if done else None})
+            out.append({
+                'tutorId': tutor_id, 'name': lessons[0].tutor.name, 'photo': lessons[0].tutor.photo,
+                'subject': lessons[0].subject, 'lessonsCount': len(done),
+                'lastLesson': iso(done[-1].start) if done else None,
+                'profileVisible': tutor_id in visible, 'conversationId': chats.get(tutor_id),
+            })
         return Response(out)

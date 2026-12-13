@@ -45,7 +45,7 @@ export function WeekEditor({ value, onChange, showError }: { value: WeekSchedule
   const setDay = (weekday: number, intervals: WeekInterval[]) => {
     const has = value.days.some((d) => d.weekday === weekday);
     const days = has ? value.days.map((d) => (d.weekday === weekday ? { ...d, intervals } : d)) : [...value.days, { weekday, intervals }];
-    onChange({ days: days.sort((a, b) => a.weekday - b.weekday) });
+    onChange({ ...value, days: days.sort((a, b) => a.weekday - b.weekday) });
   };
   return (
     <div className="trk-week">

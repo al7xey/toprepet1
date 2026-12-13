@@ -404,7 +404,7 @@ const peerView = (c: Conversation): Conversation => {
   const u = me();
   const s = load();
   const unread = s.messages.filter((m) => m.conversationId === c.id && m.authorId && m.authorId !== u.id && m.read === false).length;
-  return u.role === 'tutor' ? { ...c, unread, peerName: s.users.find((x) => x.id === c.studentId)?.name ?? 'Ученик', peerPhoto: null, peerRole: 'student' } : { ...c, unread };
+  return u.role === 'tutor' ? { ...c, unread, peerName: s.users.find((x) => x.id === c.studentId)?.name ?? 'Ученик', peerPhoto: null, peerRole: 'student' } : { ...c, unread, profileVisible: s.tutors.some((t) => t.id === c.tutorId && visibleInDemo(t)) };
 };
 function visibleInDemo(tutor: Tutor) {
   return tutor.status === 'published' && !load().profiles[tutor.id]?.ownerPaused;
@@ -858,7 +858,7 @@ export function createMockApi(): Api {
         reply.status = 'accepted';
         note(tutorUserId(reply.tutorId), 'request', 'Отклик принят', 'Ученик выбрал ваш отклик. Можно обсудить занятие в чате.', `/tutor/chats/${chat.id}`);
       }
-      save(); return delay(chat);
+      save(); return delay(peerView(chat));
     },
     async listMyResponses() {
       const t = myTutor(); const s = load();
@@ -878,7 +878,7 @@ export function createMockApi(): Api {
     },
     async openConversation(tutorId) {
       const chat = openStudentConversation(tutorId);
-      save(); return delay(chat);
+      save(); return delay(peerView(chat));
     },
     async getConversation(id) { return delay(peerView(myConversation(id))); },
     async markConversationRead(id, throughMessageId) {
@@ -1183,7 +1183,7 @@ export function createMockApi(): Api {
       const tasks = { assigned: 0, submitted: 0, checked: 0, revision: 0 }; for (const r of l.records) if (r.taskStatus in tasks) tasks[r.taskStatus as keyof typeof tasks] += 1;
       const metrics: AdminMetrics = {
         users: { students: s.users.filter((x) => x.role === 'student').length, tutors: s.users.filter((x) => x.role === 'tutor').length },
-        tutors: { published: s.tutors.filter(visibleInDemo).length, readyNow: s.tutors.filter((t) => readyUntil(t.id)).length },
+        tutors: { published: s.tutors.filter(visibleInDemo).length, readyNow: s.tutors.filter((t) => visibleInDemo(t) && readyUntil(t.id)).length },
         lessons: { completed: count('completed'), confirmed: count('confirmed'), cancelled: count('cancelled'), pending: count('pending') },
         requests: { open: s.requests.filter((r) => r.status === 'open' && Date.parse(r.expiresAt) > now).length, total: s.requests.length },
         assistant: { threads: a.threads.length, userMessages: a.messages.filter((m) => m.role === 'user').length, withMatches: a.threads.filter((t) => a.messages.some((m) => m.threadId === t.id && m.matches.length)).length },
@@ -1259,9 +1259,17 @@ export function createMockApi(): Api {
       return delay({ source: 'template' as const, text: `Тема: ${input.topic}\n1. Повторить исходные знания ученика (${Math.max(5, Math.floor(minutes / 6))} мин).\n2. Разобрать тему на примерах (${Math.floor(minutes / 3)} мин).\n3. Ученик решает задачи сам, преподаватель разбирает ошибки (${Math.floor(minutes / 3)} мин).\n4. Подвести итог и дать задание на дом.` });
     },
     async listMyTutors() {
-      const u = me(); const byTutor = new Map<string, Lesson[]>();
-      load().lessons.filter((l) => l.studentId === u.id).forEach((l) => byTutor.set(l.tutorId, [...(byTutor.get(l.tutorId) ?? []), l]));
-      return delay([...byTutor.entries()].map(([tutorId, ls]) => ({ tutorId, name: ls[0].tutorName, photo: ls[0].tutorPhoto, subject: ls[0].subject, lessonsCount: ls.filter((l) => l.status === 'completed').length, lastLesson: ls.filter((l) => l.status === 'completed').map((l) => l.start).sort().at(-1) ?? null })));
+      const u = me(); const s = load(); const byTutor = new Map<string, Lesson[]>();
+      s.lessons.filter((l) => l.studentId === u.id).forEach((l) => byTutor.set(l.tutorId, [...(byTutor.get(l.tutorId) ?? []), l]));
+      return delay([...byTutor.entries()].map(([tutorId, ls]) => {
+        const done = ls.filter((l) => l.status === 'completed');
+        return {
+          tutorId, name: ls[0].tutorName, photo: ls[0].tutorPhoto, subject: ls[0].subject,
+          lessonsCount: done.length, lastLesson: done.map((l) => l.start).sort().at(-1) ?? null,
+          profileVisible: s.tutors.some((t) => t.id === tutorId && visibleInDemo(t)),
+          conversationId: s.conversations.find((c) => c.studentId === u.id && c.tutorId === tutorId)?.id ?? null,
+        };
+      }));
     },
 
     async adminCancellations() {

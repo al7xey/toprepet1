@@ -131,18 +131,23 @@ class Metrics(APIView):
         from learning.models import HistoryShare, LessonRecord, ReadyStatus
         from lessons.models import Lesson
         from requests_board.models import StudyRequest
-        from tutors.models import Tutor
+        from tutors.placement import visible_tutors
         now = timezone.now()
         month = now - timedelta(days=30)
+        visible = visible_tutors(at=now)
+        # A finished search can store matches=[]; it did not actually find anyone.
+        matched_threads = AssistantMessage.objects.filter(
+            role='assistant', payload__matches__0__isnull=False,
+        ).order_by().values('thread_id').distinct()
         lessons = {row['status']: row['n'] for row in Lesson.objects.filter(start__gte=month, start__lte=now + timedelta(days=30)).values('status').annotate(n=Count('id'))}
         tasks = {row['task_status']: row['n'] for row in LessonRecord.objects.exclude(task_status='none').values('task_status').annotate(n=Count('id'))}
         return Response({
             'users': {'students': User.objects.filter(role='student').count(), 'tutors': User.objects.filter(role='tutor').count()},
-            'tutors': {'published': Tutor.objects.filter(status='published').count(), 'readyNow': ReadyStatus.objects.filter(until__gt=now).count()},
+            'tutors': {'published': visible.count(), 'readyNow': ReadyStatus.objects.filter(tutor__in=visible, until__gt=now).count()},
             'lessons': {'completed': lessons.get('completed', 0), 'confirmed': lessons.get('confirmed', 0), 'cancelled': lessons.get('cancelled', 0), 'pending': lessons.get('pending', 0)},
             'requests': {'open': StudyRequest.objects.filter(status='open', expires_at__gt=now).count(), 'total': StudyRequest.objects.count()},
             'assistant': {'threads': AssistantThread.objects.count(), 'userMessages': AssistantMessage.objects.filter(role='user').count(),
-                          'withMatches': AssistantThread.objects.filter(messages__payload__has_key='matches').distinct().count()},
+                          'withMatches': matched_threads.count()},
             'learning': {'records': LessonRecord.objects.exclude(covered='').count(), 'tasks': {k: tasks.get(k, 0) for k in ('assigned', 'submitted', 'checked', 'revision')},
                          'activeShares': HistoryShare.objects.filter(revoked_at__isnull=True).count()},
         })

@@ -203,6 +203,8 @@ export interface Conversation {
   unread: number;
   tutorId: Id;
   studentId: Id;
+  /** У ученика ссылка на анкету доступна только при публичном показе. */
+  profileVisible?: boolean;
   /** Один из собеседников заблокировал диалог после жалобы. */
   blocked?: boolean;
 }
@@ -324,7 +326,7 @@ export type DocumentRejectionReason = 'unreadable' | 'incomplete' | 'wrong_type'
 export interface TutorDocument { downloadUrl?: string | null; id: Id; title: string; status: 'uploaded' | 'checking' | 'approved' | 'rejected'; rejectionReason?: DocumentRejectionReason | null; rejectionComment?: string | null }
 
 export interface StudentSummary { id: Id; name: string; note: string; lessonsCount: number; nextLesson: IsoDate | null }
-export interface TutorSummary { tutorId: Id; name: string; photo: string; subject: string; lessonsCount: number; lastLesson: IsoDate | null }
+export interface TutorSummary { tutorId: Id; name: string; photo: string; subject: string; lessonsCount: number; lastLesson: IsoDate | null; profileVisible: boolean; conversationId: Id | null }
 
 export interface AdminCancellation { lessonId: Id; tutorName: string; studentName: string; by: Role; reason: string; at: IsoDate; late: boolean | null }
 
