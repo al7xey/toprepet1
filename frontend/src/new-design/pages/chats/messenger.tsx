@@ -9,7 +9,8 @@ import { AppLayout } from '../../layout/layouts';
 import { AssistantPanel, AssistantRow } from './assistant';
 import { ChatReportDialog } from './report';
 import { useChatDraft } from './drafts';
-import { timeLabel } from '../../lib/format';
+import { CHAT_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
+import { plural, timeLabel } from '../../lib/format';
 import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, FormError, Icon, IconButton, Modal, PageHeader, Rows, SearchField, useToast } from '../../ui';
 
 type Side = Extract<Role, 'student' | 'tutor'>;
@@ -422,13 +423,16 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
   };
   useLayoutEffect(grow, [text]);
 
+  // Django считает и цитату, и текст, без пробелов по краям, по символам Unicode.
+  const quote = reply ? `${REPLY}${reply.author}: ${Array.from(reply.text.replace(/\s+/g, ' ')).slice(0, 90).join('')}\n` : '';
+  const value = quote + text.trim();
+  const excess = textLength(value) - CHAT_MESSAGE_LIMIT;
+  const tooLong = excess > 0;
   const submit = async (file?: File) => {
-    const value = text.trim();
-    if ((!value && !file) || pending) return;
-    const quote = reply ? `${REPLY}${reply.author}: ${reply.text.replace(/\s+/g, ' ').slice(0, 90)}\n` : '';
+    if ((!text.trim() && !file) || pending || tooLong) return;
     const sent = await send(() => file
-      ? api.sendPhoto(conversation.id, file, (quote + value) || undefined)
-      : api.sendMessage(conversation.id, quote + value));
+      ? api.sendPhoto(conversation.id, file, value || undefined)
+      : api.sendMessage(conversation.id, value));
     if (sent) {
       followLatest.current = true;
       onSent(sent);
@@ -547,7 +551,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
       />
       {conversation.blocked ? <p className="tg-blocked">Диалог заблокирован: писать в него нельзя.</p> : (
         <form className={`tg-compose${reply ? ' replying' : ''}`} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-          {error && <FormError error={error} />}
+          {tooLong ? <FormError error={`Сократите сообщение на ${excess} ${plural(excess, 'символ', 'символа', 'символов')}.`} /> : error && <FormError error={error} />}
           {reply && (
             <div className="tg-reply">
               <Icon name="reply" />
@@ -557,10 +561,10 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
           )}
           <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''}`}>
             <input ref={fileInput} type="file" accept="image/*" className="trk-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => void pickPhoto(e.target.files?.[0])} />
-            <IconButton className="tg-attach" icon="attach" label="Прикрепить фото" disabled={pending} onClick={() => fileInput.current?.click()} />
+            <IconButton className="tg-attach" icon="attach" label="Прикрепить фото" disabled={pending || tooLong} onClick={() => fileInput.current?.click()} />
             <textarea ref={input} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               aria-label="Сообщение" placeholder="Сообщение" className="tg-input" />
-            <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={!text.trim() || pending} />
+            <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={!text.trim() || pending || tooLong} />
           </div>
         </form>
       )}
