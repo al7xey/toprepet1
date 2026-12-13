@@ -233,11 +233,22 @@ for (const source of ['learn', 'search'] as const) {
       try {
         if (phase) await localOnly(recipient);
         const teacher = await recipient.newPage();
-        await login(teacher, tutor.split('-')[0] + '@toprepet.ru');
+        const teacherEmail = tutor.split('-')[0] + '@toprepet.ru';
+        const [signedIn] = await Promise.all([
+          teacher.waitForResponse(
+            (r) => r.url() === api + '/auth/login' && r.request().method() === 'POST',
+            { timeout: 20000 },
+          ),
+          login(teacher, teacherEmail),
+        ]);
+        expect(signedIn.status(), 'ответ входа тестового репетитора').toBe(200);
+        expect(await signedIn.json()).toMatchObject({ email: teacherEmail, role: 'tutor' });
         await teacher.goto('/tutor/chats');
-        await read(teacher, chat.id, text, () =>
-          teacher.locator('.tg-row').filter({ hasText: text }).click(),
-        );
+        // One tutor can have several identical previews across widths. Select the
+        // actual conversation that this student opened, then verify its preview.
+        const row = teacher.locator(`a.tg-row[href$="/tutor/chats/${chat.id}"]`);
+        await expect(row).toContainText(text);
+        await read(teacher, chat.id, text, () => row.click());
         await expect(teacher).toHaveURL(baseURL + '/tutor/chats/' + chat.id);
         await send(teacher, chat.id, answer);
         await read(page, chat.id, answer, () => page.reload());
