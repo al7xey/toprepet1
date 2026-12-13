@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { TutorMaterial } from '../../api/types';
@@ -11,14 +11,26 @@ export default function TutorMaterialsPage() {
   const list = useQuery('my-materials', () => api.listMyMaterials());
   const [removing, setRemoving] = useState<TutorMaterial | null>(null);
   const [form, setForm] = useState({ title: '', subject: '', body: '' });
-  const add = useMutation(() => api.addMaterial(form));
+  const revision = useRef(0);
+  const add = useMutation((draft: typeof form) => api.addMaterial(draft));
   const remove = useMutation(async (material: TutorMaterial) => { await api.removeMaterial(material.id, Boolean(material.publishedTopicUrl)); list.reload(); toast('Материал убран'); return true; });
-  const submit = async () => { if (await add.run()) { setForm({ title: '', subject: '', body: '' }); list.reload(); toast('Материал добавлен в анкету'); } };
+  const submit = async () => {
+    const submitted = revision.current;
+    if (!(await add.run(form))) return;
+    list.reload();
+    // A slow response confirms only the submitted version, not later edits.
+    if (revision.current !== submitted) {
+      toast('Материал добавлен. Новые правки остались в форме.', 'info');
+      return;
+    }
+    setForm({ title: '', subject: '', body: '' });
+    toast('Материал добавлен в анкету');
+  };
   return (
     <AppLayout role="tutor">
       <PageHeader title="Бесплатные материалы" back={{ to: '/tutor/students', label: 'Ученики' }} />
       <Card>
-        <form className="lr-form" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+        <form className="lr-form" onChange={() => { revision.current += 1; }} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <TextField label="Название" value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <TextField label="Предмет" value={form.subject} maxLength={80} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
           <TextArea label="Текст материала" rows={6} value={form.body} maxLength={4000} onChange={(e) => setForm({ ...form, body: e.target.value })} />
