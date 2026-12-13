@@ -265,6 +265,18 @@ print(f"Monitor: {key}")
       "E2E_NEW_BROWSER=${2:-chromium}" node node_modules/@playwright/test/cli.js \
       test --config=playwright.student.config.ts e2e/admin-metrics.spec.ts --workers=1 --retries=0
     check_processes
+    # Fresh chat notifications for each role; serialize the shared demo accounts.
+    "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
+      "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" \
+      E2E_NEW_PHASE=notifications "E2E_NEW_BROWSER=${2:-chromium}" node node_modules/@playwright/test/cli.js \
+      test --config=playwright.student.config.ts e2e/notifications.spec.ts --workers=1 --retries=0
+    check_processes
+    # Fresh consent and a recoverable public quiz over real local HTTP.
+    "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
+      "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" \
+      E2E_NEW_PHASE=history-share "E2E_NEW_BROWSER=${2:-chromium}" node node_modules/@playwright/test/cli.js \
+      test --config=playwright.student.config.ts e2e/history-share.spec.ts e2e/study-resume.spec.ts --workers=1 --retries=0
+    check_processes
     ;;
   --check-photo-load)
     sample=$("${django[@]}" shell -v0 -c 'from assistant.photos import sample_image; import base64; print(base64.b64encode(sample_image().read()).decode())')

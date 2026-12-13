@@ -23,11 +23,12 @@ function lockModal(node: HTMLElement) {
  * Модальное окно: на компьютере по центру, на телефоне шторкой снизу. Закрывается по Esc и клику по фону,
  * фокус переносится внутрь и возвращается обратно.
  */
-export function Modal({ open, onClose, title, children, footer, width = 520, className = '' }: { open: boolean; onClose: () => void; title: ReactNode; children?: ReactNode; footer?: ReactNode; width?: number; className?: string }) {
+export function Modal({ open, onClose, title, children, footer, width = 520, className = '', dismissible = true }: { open: boolean; onClose: () => void; title: ReactNode; children?: ReactNode; footer?: ReactNode; width?: number; className?: string; dismissible?: boolean }) {
   const box = useRef<HTMLDialogElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const closeRef = useRef(onClose);
-  useEffect(() => { closeRef.current = onClose; });
+  const requestClose = () => { if (dismissible) onClose(); };
+  const closeRef = useRef(requestClose);
+  useLayoutEffect(() => { closeRef.current = requestClose; });
   useLayoutEffect(() => {
     if (!open || !root.current) return;
     const previous = document.activeElement as HTMLElement | null;
@@ -58,7 +59,7 @@ export function Modal({ open, onClose, title, children, footer, width = 520, cla
   // на телефоне окно-шторку можно смахнуть вниз: жест начинается, только когда содержимое прокручено до верха
   useEffect(() => {
     const el = box.current;
-    if (!open || !el || !window.matchMedia('(max-width: 760px)').matches) return undefined;
+    if (!open || !dismissible || !el || !window.matchMedia('(max-width: 760px)').matches) return undefined;
     let startY = 0;
     let startAt = 0;
     let delta = 0;
@@ -107,16 +108,16 @@ export function Modal({ open, onClose, title, children, footer, width = 520, cla
       el.removeEventListener('touchend', onEnd);
       el.removeEventListener('touchcancel', onCancel);
     };
-  }, [open]);
+  }, [open, dismissible]);
   if (!open || typeof document === 'undefined') return null;
   return createPortal(
     <div className="tr trk-modal-root" ref={root}>
-      <div className="trk-scrim" onClick={onClose} aria-hidden="true" />
+      <div className="trk-scrim" onClick={requestClose} aria-hidden="true" />
       <dialog open tabIndex={-1} className={`trk-modal surf-strong ${className}`} aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} ref={box} style={{ maxWidth: width }}>
         <div className="grab trk-grab" aria-hidden="true" />
         <div className="trk-modal-head">
           <h2 className="trk-cardtitle">{title}</h2>
-          <button type="button" className="trk-iconbtn trk-modal-x trk-round" onClick={onClose} aria-label="Закрыть"><Icon name="x" /></button>
+          <button type="button" className="trk-iconbtn trk-modal-x trk-round" onClick={requestClose} disabled={!dismissible} aria-label="Закрыть"><Icon name="x" /></button>
         </div>
         {children && <div className="trk-modal-body">{children}</div>}
         {footer && <div className="trk-modal-foot">{footer}</div>}
