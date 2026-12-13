@@ -39,7 +39,7 @@ export default function CatalogPage() {
     const saved = getCatalogReturn(location);
     return saved ? { saved, locationKey: location.key, key } : undefined;
   });
-  const [list, dispatch] = useReducer(listReducer, undefined, (): ListState => restored
+  const [list, dispatch] = useReducer(listReducer, undefined, (): ListState => restored?.saved.list
     ? { ...restored.saved.list, key, more: false }
     : { key: '', items: staticTutors().slice(0, PAGE), total: null, cursor: null, more: false, error: null });
   const sentinel = useRef<HTMLDivElement>(null);
@@ -54,53 +54,71 @@ export default function CatalogPage() {
   const initialUnfiltered = items.length > 0 && list.key === '' && !filter.query && !filter.subject && !filter.subjects?.length && filter.priceMin == null && filter.priceMax == null && !filter.hasIntro && filter.sort === 'recommended';
   const visibleItems = fresh || initialUnfiltered ? items : [];
 
+  const returning = restored?.locationKey === catalogKey && restored.key === key;
+  const restoring = returning && !restorePainted;
+  const loadToAnchor = restoring && fresh && !error && cursor && items.length < restored.saved.count;
+
   // Let the mounted results and fonts settle before restoring scroll and keyboard focus.
   useEffect(() => {
-    if (!restored || restored.locationKey !== catalogKey) return;
+    if (!restoring || !fresh || loadToAnchor) return;
     let disposed = false;
     let frame = 0;
     void document.fonts.ready.then(() => {
       if (disposed) return;
       frame = requestAnimationFrame(() => {
         const card = [...document.querySelectorAll<HTMLAnchorElement>('main a[data-tutor-id]')].find((item) => item.dataset.tutorId === restored.saved.tutorId);
-        card?.focus({ preventScroll: true });
-        window.scrollTo({ top: restored.saved.scrollY, behavior: 'instant' });
+        if (card && document.activeElement === document.body) {
+          card.focus({ preventScroll: true });
+          window.scrollTo({ top: restored.saved.scrollY, behavior: 'instant' });
+          const bounds = card.getBoundingClientRect();
+          if (bounds.bottom <= 0 || bounds.top >= window.innerHeight)
+            card.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
         setRestorePainted(true);
       });
     });
     return () => { disposed = true; cancelAnimationFrame(frame); };
-  }, [restored, catalogKey]);
+  }, [restored, restoring, fresh, loadToAnchor]);
 
   // первая страница при смене фильтров
-  const reuseInitial = restored?.locationKey === catalogKey && restored.key === key;
+  const reuseInitial = returning && Boolean(restored.saved.list);
+  // Respect the API limit when reloading a long catalogue after a full refresh.
+  const limit = returning ? Math.min(50, Math.max(PAGE, restored.saved.count)) : PAGE;
   useEffect(() => {
     if (reuseInitial) return;
     let alive = true;
     const k = key;
-    api.listTutors({ ...filter, limit: PAGE }).then(
+    api.listTutors({ ...filter, limit }).then(
       (page) => { if (alive) dispatch({ type: 'first', key: k, items: page.items, total: page.total, cursor: page.nextCursor }); },
       (e: Error) => { if (alive) dispatch({ type: 'fail', key: k, message: e.message }); },
     );
     return () => { alive = false; };
-  }, [filter, key, reuseInitial]);
+  }, [filter, key, reuseInitial, limit]);
 
   // следующие страницы — автоматически при прокрутке
   useEffect(() => {
     const node = sentinel.current;
-    if (!node || !cursor || !fresh || error || !restorePainted) return;
+    if (!node || !cursor || !fresh || error || (restoring && !loadToAnchor)) return;
     let alive = true;
-    const io = new IntersectionObserver((entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return;
-      io.disconnect();
+    const loadMore = () => {
       dispatch({ type: 'more-start' });
       api.listTutors({ ...filter, limit: PAGE, cursor }).then(
         (page) => { if (alive) dispatch({ type: 'more', items: page.items, cursor: page.nextCursor }); },
         (e: Error) => { if (alive) dispatch({ type: 'more-fail', message: e.message }); },
       );
+    };
+    if (loadToAnchor) {
+      loadMore();
+      return () => { alive = false; };
+    }
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      loadMore();
     }, { rootMargin: '1600px 0px' });
     io.observe(node);
     return () => { alive = false; io.disconnect(); };
-  }, [cursor, fresh, filter, error, restorePainted]);
+  }, [cursor, fresh, filter, error, restoring, loadToAnchor]);
 
   const set = (patch: Partial<TutorFilter>) => setFilter({ ...filter, ...patch, cursor: null });
   const filterCount = Number(Boolean(filter.subject || filter.subjects?.length)) + Number(filter.priceMin != null || filter.priceMax != null) + Number(Boolean(filter.hasIntro));
@@ -168,7 +186,7 @@ export default function CatalogPage() {
               {(!user || user.role === 'student') && <Button to="/me/requests/new" variant="line">Создать заявку</Button>}</>} />
         ) : (
           <TutorGrid tutors={visibleItems} onOpen={(tutorId) => {
-            if (fresh && !location.hash) markCatalogReturn(catalogKey, { search: location.search, scrollY: window.scrollY, tutorId, list });
+            if (fresh && !location.hash) return markCatalogReturn(catalogKey, { search: location.search, scrollY: window.scrollY, tutorId, list });
           }}>
             {((!fresh && !initialUnfiltered) || (loading && cursor)) && Array.from({ length: 4 }, (_, i) => <span key={i} className="skel tutor-card-skeleton" aria-hidden="true" />)}
 

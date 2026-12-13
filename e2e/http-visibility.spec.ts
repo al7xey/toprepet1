@@ -42,3 +42,24 @@ test('невидимая анкета не даёт начать отклик д
   await expect(page.locator('main').getByRole('link', { name: 'Размещение', exact: true })).toHaveAttribute('href', '/tutor/finance');
   await expect(page.getByRole('button', { name: 'Откликнуться' })).toBeDisabled();
 });
+
+test('TRD-447: ошибка решения видна внутри диалога и не переносится на другое решение', async ({ page }) => {
+  await login(page, 'admin');
+  const message = 'Спор уже решён';
+  const date = new Date().toISOString();
+  const api = process.env.E2E_API_URL;
+  await page.route(api + '/admin/disputes', route => route.fulfill({ json: [{
+    id: 'check-dialog', reason: 'Не было занятия', text: 'Не удалось подключиться', status: 'open', createdAt: date,
+    lesson: { subject: 'Алгебра', start: date, studentName: 'Аня', tutorName: 'Борис', price: 1200 },
+  }] }));
+  await page.route(api + '/admin/disputes/check-dialog/resolve', route => route.fulfill({ status: 400, json: { message } }));
+  await page.goto('/admin/disputes');
+  const dialog = page.getByRole('dialog');
+  await page.getByRole('button', { name: 'Решить в пользу ученика' }).click();
+  await dialog.getByRole('button', { name: 'Подтвердить' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText(message);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Решить в пользу репетитора' }).click();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+});
