@@ -47,7 +47,7 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   const profileTo = role === 'tutor' ? '/tutor/account' : '/me/account';
 
   const openData = () => { setName(user?.name ?? ''); setTimezone(user?.timezone ?? 'Europe/Moscow'); setNameError(undefined); setView('data'); };
-  const openPassword = () => { setCurrent(''); setNext(''); setPasswordError({}); setView('password'); };
+  const openPassword = () => { password.reset(); setCurrent(''); setNext(''); setPasswordError({}); setView('password'); };
   const submitData = async (form: HTMLFormElement) => {
     if (!name.trim()) {
       setNameError('Введите имя');

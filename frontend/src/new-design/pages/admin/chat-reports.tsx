@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react';
+import { useLayoutEffect, useRef, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -15,6 +15,20 @@ export default function ChatReportsPage() {
   const tab = params.get('status') === 'resolved' ? 'resolved' : 'open';
   const cursor = params.get('cursor') || undefined;
   const reports = useQuery(`chat-reports-${id}-${tab}-${cursor ?? ''}`, () => api.adminChatReports({ id, status: tab, cursor }));
+  const title = useRef<HTMLHeadingElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const changedIndex = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (changedIndex.current === null) return;
+    // Кнопка исчезает после решения. Не переносим Enter на действие другой жалобы.
+    const numbers = list.current?.querySelectorAll<HTMLElement>('[data-report-number]');
+    const target = numbers?.[changedIndex.current] ?? numbers?.[numbers.length - 1] ?? title.current;
+    changedIndex.current = null;
+    // Пока ждали ответ, администратор мог уже перейти к поиску или другой карточке.
+    if (document.activeElement && document.activeElement !== document.body) return;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'center' });
+  }, [reports.data]);
   const search = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const number = String(new FormData(event.currentTarget).get('id') ?? '').trim();
@@ -22,7 +36,7 @@ export default function ChatReportsPage() {
   };
 
   return <AppLayout role="admin">
-    <PageHeader title="Жалобы на чаты" back={{ to: '/admin/disputes', label: 'Споры' }} lead="Взять жалобу в работу и записать результат. Текст переписки не показывается." />
+    <PageHeader titleRef={title} title="Жалобы на чаты" back={{ to: '/admin/disputes', label: 'Споры' }} lead="Взять жалобу в работу и записать результат. Текст переписки не показывается." />
     <Card>
       <form className="trk-list" onSubmit={search}>
         <TextField key={id} name="id" label="Номер обращения" defaultValue={id} maxLength={40} />
@@ -31,8 +45,9 @@ export default function ChatReportsPage() {
     </Card>
     {!id && <Tabs items={[{ value: 'open', label: 'Открытые' }, { value: 'resolved', label: 'Рассмотренные' }]} value={tab} onChange={(status) => setParams({ status })} />}
     <QueryView query={reports}>
-      {({ items, nextCursor }) => items.length ? <div className="trk-list">
-        {items.map((item) => <ChatReportCard key={item.id} item={item} onChange={(changed) => {
+      {({ items, nextCursor }) => items.length ? <div className="trk-list" ref={list}>
+        {items.map((item, index) => <ChatReportCard key={item.id} item={item} onChange={(changed) => {
+          changedIndex.current = index;
           reports.setData((prev) => ({
             nextCursor: prev?.nextCursor ?? null,
             items: (prev?.items ?? []).flatMap((entry) => entry.id === changed.id ? (!id && tab === 'open' && changed.resolvedAt ? [] : [changed]) : [entry]),
@@ -56,7 +71,7 @@ function ChatReportCard({ item, onChange }: { item: ChatReport; onChange: (entry
   };
   return <Card>
     <div className="trk-exrow"><CardTitle>Жалоба</CardTitle><Status tone={item.resolvedAt ? 'ok' : 'wait'}>{item.resolvedAt ? 'Рассмотрена' : item.assigneeName ? 'В работе' : 'Новая'}</Status></div>
-    <p className="cap" style={{ overflowWrap: 'anywhere' }}>Номер: <b>{item.id}</b></p>
+    <p data-report-number tabIndex={-1} className="cap" style={{ overflowWrap: 'anywhere' }}>Номер: <b>{item.id}</b></p>
     <p className="cap" style={{ overflowWrap: 'anywhere' }}>{item.reason}</p>
     <Rows rows={[
       ['От кого', item.fromRole === 'student' ? 'Ученик' : item.fromRole === 'tutor' ? 'Репетитор' : 'Не указан'],
