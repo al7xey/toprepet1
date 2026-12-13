@@ -34,8 +34,9 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
   const [moveOpen, setMoveOpen] = useState(false);
   const startMs = new Date(lesson.start).getTime();
   const active = lesson.status === 'pending' || lesson.status === 'confirmed';
+  const canMove = active && now < startMs;
   const problemOpen = (lesson.status === 'completed' || lesson.status === 'confirmed') && now >= startMs && now - startMs < 24 * HOUR + lesson.durationMin * 60_000;
-  const proposal = lesson.moveProposal && lesson.moveProposal.by !== 'student' ? lesson.moveProposal : null;
+  const proposal = canMove && lesson.moveProposal && lesson.moveProposal.by !== 'student' ? lesson.moveProposal : null;
   const upcoming = useQuery(moveOpen || proposal ? 'student-move-upcoming' : null, () => api.listLessons('upcoming'));
   const [acceptedOverlapStart, setAcceptedOverlapStart] = useState<string | null>(null);
   const [serverOverlapStart, setServerOverlapStart] = useState<string | null>(null);
@@ -88,11 +89,11 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
 
       {active && (
         <div className="trk-actions">
-          {active && lesson.moveProposal?.by !== 'student' && !proposal && <Button variant="line" size="lg" icon="repeat" onClick={() => setMoveOpen(true)}>Перенести</Button>}
-          {active && <Button variant="danger" size="lg" onClick={() => setCancelOpen(true)}>Отменить урок</Button>}
+          {canMove && !lesson.moveProposal && <Button variant="line" size="lg" icon="repeat" onClick={() => setMoveOpen(true)}>Перенести</Button>}
+          <Button variant="danger" size="lg" onClick={() => setCancelOpen(true)}>Отменить урок</Button>
         </div>
       )}
-      {lesson.moveProposal?.by === 'student' && <Note tone="plain" icon="clock">Вы предложили перенести урок на {bookingWhenLabel(lesson.moveProposal.start)} МСК. Ждём ответ репетитора.</Note>}
+      {canMove && lesson.moveProposal?.by === 'student' && <Note tone="plain" icon="clock">Вы предложили перенести урок на {bookingWhenLabel(lesson.moveProposal.start)} МСК. Ждём ответ репетитора.</Note>}
 
       {lesson.status === 'completed' && lesson.kind === 'regular' && <StudentReviewProgress lesson={lesson} />}
       {lesson.disputeId
@@ -102,7 +103,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
       {(lesson.status === 'completed' || lesson.status === 'confirmed') && lesson.kind === 'regular' && <StudentRecordCard lesson={lesson} />}
 
       {cancelOpen && <CancelModal key={lesson.id} lesson={lesson} onClose={() => setCancelOpen(false)} onDone={(l) => { onChange(l); setCancelOpen(false); toast('Урок отменён'); }} />}
-      <MoveModal lesson={lesson} upcoming={upcoming.data ?? []} open={moveOpen} onClose={() => setMoveOpen(false)} onDone={(l) => { onChange(l); setMoveOpen(false); toast('Предложение отправлено репетитору'); }} />
+      {moveOpen && canMove && <MoveModal key={lesson.id} lesson={lesson} upcoming={upcoming.data ?? []} onClose={() => setMoveOpen(false)} onDone={(l) => { onChange(l); setMoveOpen(false); toast('Предложение отправлено репетитору'); }} />}
     </>
   );
 }
@@ -127,10 +128,10 @@ function CancelModal({ lesson, onClose, onDone }: { lesson: Lesson; onClose: () 
   );
 }
 
-function MoveModal({ lesson, upcoming, open, onClose, onDone }: { lesson: Lesson; upcoming: Lesson[]; open: boolean; onClose: () => void; onDone: (l: Lesson) => void }) {
+function MoveModal({ lesson, upcoming, onClose, onDone }: { lesson: Lesson; upcoming: Lesson[]; onClose: () => void; onDone: (l: Lesson) => void }) {
   const [start, setStart] = useState<string | null>(null);
   const from = useState(() => new Date().toISOString())[0];
-  const slots = useQuery(open ? `slots-${lesson.tutorId}-move-${lesson.durationMin}` : null, () => api.getTutorSlots(lesson.tutorId, from, 14, lesson.durationMin));
+  const slots = useQuery(`slots-${lesson.tutorId}-move-${lesson.durationMin}`, () => api.getTutorSlots(lesson.tutorId, from, 14, lesson.durationMin));
   const [acceptedOverlapStart, setAcceptedOverlapStart] = useState<string | null>(null);
   const [serverOverlapStart, setServerOverlapStart] = useState<string | null>(null);
   const hasOverlap = !!start && (serverOverlapStart === start || studentLessonOverlap(upcoming, start, lesson.durationMin, lesson.id));
@@ -149,7 +150,7 @@ function MoveModal({ lesson, upcoming, open, onClose, onDone }: { lesson: Lesson
     if (updated) onDone(updated);
   };
   return (
-    <Modal open={open} onClose={onClose} width={640} title="Перенести урок" footer={<><Button variant="fill" onClick={onClose}>Закрыть</Button><Button onClick={submit} disabled={!start || (hasOverlap && !allowOverlap)} loading={move.pending}>Предложить это время</Button></>}>
+    <Modal open onClose={() => { if (!move.pending) onClose(); }} width={640} title="Перенести урок" footer={<><Button variant="fill" onClick={onClose} disabled={move.pending}>Закрыть</Button><Button onClick={submit} disabled={!start || (hasOverlap && !allowOverlap)} loading={move.pending}>Предложить это время</Button></>}>
       <p className="cap">Выберите новое время. Урок перенесётся, когда репетитор его подтвердит.</p>
       <SlotPicker slots={slots.data ?? []} value={start} onChange={setStart} onDayChange={() => { setStart(null); move.reset(); }} days={14} loading={slots.loading && !slots.data} />
       {hasOverlap && <OverlapWarning checked={allowOverlap} onChange={(checked) => setAcceptedOverlapStart(checked ? start : null)} />}

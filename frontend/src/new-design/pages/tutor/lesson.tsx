@@ -33,6 +33,7 @@ function View({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => v
   const [moveOpen, setMoveOpen] = useState(false);
   const startMs = new Date(lesson.start).getTime();
   const endMs = startMs + lesson.durationMin * 60_000;
+  const canMove = (lesson.status === 'confirmed' || lesson.status === 'pending') && now < startMs;
   const ended = lesson.status === 'confirmed' && now >= endMs;
   const confirm = useMutation(() => api.confirmLesson(lesson.id));
   const mark = useMutation((value: 'happened' | 'no_show_student') => api.markLessonResult(lesson.id, value));
@@ -44,7 +45,7 @@ function View({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => v
       throw error;
     }
   });
-  const proposal = lesson.moveProposal && lesson.moveProposal.by !== 'tutor' ? lesson.moveProposal : null;
+  const proposal = canMove && lesson.moveProposal && lesson.moveProposal.by !== 'tutor' ? lesson.moveProposal : null;
 
   const run = async <T extends Lesson>(p: Promise<T | undefined>, message: string) => { const done = await p; if (done) { onChange(done); toast(message); } };
 
@@ -67,7 +68,7 @@ function View({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => v
       {lesson.status === 'declined' && <Note tone="plain" icon="x">Вы отклонили запись{lesson.declineReason ? `: ${lesson.declineReason}` : ''}.</Note>}
       {lesson.status === 'cancelled' && <Note tone="plain" icon="x">Урок отменён{lesson.cancelReason ? `: ${lesson.cancelReason}` : ''}.</Note>}
       {lesson.kind === 'regular' && ['cancelled', 'declined', 'expired'].includes(lesson.status) && <p className="cap">Если вы уже договорились об оплате, обсудите отмену с учеником напрямую.</p>}
-      {lesson.moveProposal?.by === 'tutor' && (
+      {canMove && lesson.moveProposal?.by === 'tutor' && (
         <Note tone="plain" icon="clock">
           Вы предложили перенести урок на <b>{lessonWhenLabel(lesson.moveProposal.start)}</b>. Ждём ответ ученика.
         </Note>
@@ -82,12 +83,12 @@ function View({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => v
       <div className="trk-actions">
         {lesson.status === 'pending' && <><Button size="lg" onClick={() => run(confirm.run(), 'Запись подтверждена')} loading={confirm.pending}>Подтвердить</Button><Button size="lg" variant="fill" onClick={() => setDeclineOpen(true)}>Отклонить</Button></>}
         {ended && <><Button size="lg" onClick={() => run(mark.run('happened'), 'Урок отмечен как состоявшийся')} loading={mark.pending}>Урок состоялся</Button><Button size="lg" variant="fill" onClick={() => run(mark.run('no_show_student'), 'Отметили: ученик не пришёл')}>Ученик не пришёл</Button></>}
-        {lesson.status === 'confirmed' && !ended && <><Button size="lg" variant="line" icon="repeat" onClick={() => setMoveOpen(true)}>Предложить перенос</Button><Button size="lg" variant="danger" onClick={() => setCancelOpen(true)}>Отменить урок</Button></>}
+        {lesson.status === 'confirmed' && !ended && <>{canMove && <Button size="lg" variant="line" icon="repeat" onClick={() => setMoveOpen(true)}>Предложить перенос</Button>}<Button size="lg" variant="danger" onClick={() => setCancelOpen(true)}>Отменить урок</Button></>}
       </div>
       {lesson.kind === 'regular' && <TutorRecordCard lesson={lesson} />}
       <DeclineModal lesson={lesson} open={declineOpen} onClose={() => setDeclineOpen(false)} onDone={(l) => { onChange(l); setDeclineOpen(false); toast('Запись отклонена'); }} />
       <CancelModal lesson={lesson} open={cancelOpen} onClose={() => setCancelOpen(false)} onDone={(l) => { onChange(l); setCancelOpen(false); toast('Урок отменён'); }} />
-      <MoveModal lesson={lesson} open={moveOpen} onClose={() => setMoveOpen(false)} onDone={(l) => { onChange(l); setMoveOpen(false); toast('Предложение отправлено ученику'); }} />
+      {moveOpen && canMove && <MoveModal key={lesson.id} lesson={lesson} onClose={() => setMoveOpen(false)} onDone={(l) => { onChange(l); setMoveOpen(false); toast('Предложение отправлено ученику'); }} />}
     </>
   );
 }
@@ -107,14 +108,14 @@ function CancelModal({ lesson, open, onClose, onDone }: { lesson: Lesson; open: 
   );
 }
 
-function MoveModal({ lesson, open, onClose, onDone }: { lesson: Lesson; open: boolean; onClose: () => void; onDone: (l: Lesson) => void }) {
+function MoveModal({ lesson, onClose, onDone }: { lesson: Lesson; onClose: () => void; onDone: (l: Lesson) => void }) {
   const [start, setStart] = useState<string | null>(null);
   const from = useState(() => new Date().toISOString())[0];
-  const slots = useQuery(open ? `slots-${lesson.tutorId}-move-${lesson.durationMin}` : null, () => api.getTutorSlots(lesson.tutorId, from, 14, lesson.durationMin));
+  const slots = useQuery(`slots-${lesson.tutorId}-move-${lesson.durationMin}`, () => api.getTutorSlots(lesson.tutorId, from, 14, lesson.durationMin));
   const move = useMutation((value: string) => api.proposeMove(lesson.id, value));
   const submit = async () => { if (!start) return; const updated = await move.run(start); if (updated) onDone(updated); };
   return (
-    <Modal open={open} onClose={onClose} width={640} title="Предложить перенос" footer={<><Button variant="fill" onClick={onClose}>Закрыть</Button><Button onClick={submit} disabled={!start} loading={move.pending}>Предложить это время</Button></>}>
+    <Modal open onClose={() => { if (!move.pending) onClose(); }} width={640} title="Предложить перенос" footer={<><Button variant="fill" onClick={onClose} disabled={move.pending}>Закрыть</Button><Button onClick={submit} disabled={!start} loading={move.pending}>Предложить это время</Button></>}>
       <p className="cap">Выберите свободное время из своего расписания. Урок перенесётся, когда ученик согласится.</p>
       <SlotPicker slots={slots.data ?? []} value={start} onChange={setStart} onDayChange={() => { setStart(null); move.reset(); }} days={14} loading={slots.loading && !slots.data} />
       <FormError error={move.error} />
