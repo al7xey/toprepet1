@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Document } from './document';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -18,9 +19,23 @@ const STATUS: Record<string, { tone: 'ok' | 'wait' | 'bad' | 'neutral'; label: s
 /** Компактный список анкет: поиск, фильтр по статусу, просмотр и модерация в окне. */
 export default function AdminProfilesPage() {
   const queue = useQuery('admin-profiles', () => api.adminProfileQueue());
-  const [scope, setScope] = useState<Scope>('all');
+  // The queue status survives a reload. Names and emails never belong in the URL.
+  const [params, setParams] = useSearchParams();
+  const status = params.get('status');
+  const scope: Scope = status === 'review' || status === 'published' || status === 'hidden' ? status : 'all';
+  const setScope = (next: Scope) => setParams(next === 'all' ? {} : { status: next }, { replace: true });
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    if (openId || !opener.current) return;
+    const row = opener.current;
+    opener.current = null;
+    if (row.isConnected) {
+      row.focus({ preventScroll: true });
+      row.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+  }, [openId]);
   const updateDocument = (next: TutorDocument) => queue.setData((prev) => (prev ?? []).map((item) => ({ ...item, documents: item.documents?.map((doc) => doc.id === next.id ? next : doc) })));
   const items = queue.data ?? [];
   const fits = (scope: Scope, item: AdminProfile) => scope === 'all' || item.profile.status === scope || (scope === 'review' && item.profile.moderationPending);
@@ -54,7 +69,7 @@ export default function AdminProfilesPage() {
               const st = p.status === 'published' && p.moderationPending ? { tone: 'wait' as const, label: 'Видна, ждёт проверки' } : STATUS[p.status] ?? STATUS.draft;
               return (
                 <li key={item.tutorId}>
-                  <button type="button" className="trk-admin-row" onClick={() => setOpenId(item.tutorId)}>
+                  <button type="button" className="trk-admin-row" onClick={(event) => { opener.current = event.currentTarget; setOpenId(item.tutorId); }}>
                     <span className="trk-sr">Открыть анкету: </span>
                     <Avatar name={p.name} photo={p.photo} size={48} />
                     <span className="trk-admin-row-main"><b>{p.name}</b><span>{p.subjects.join(', ') || 'Предметы не указаны'}</span></span>
@@ -69,7 +84,7 @@ export default function AdminProfilesPage() {
         ) : <EmptyState icon="search" title="Ничего не нашлось" text="Измените поиск или выберите другой статус."
           actions={<Button variant="line" onClick={() => { setQuery(''); setScope('all'); }}>Показать все анкеты</Button>} />}
       </QueryView>
-      {open && <ProfileModal item={open} onClose={() => setOpenId(null)} onDone={() => { queue.reload(); setOpenId(null); }} onDocumentChange={updateDocument} />}
+      {open && <ProfileModal item={open} onClose={() => setOpenId(null)} onDone={() => { opener.current = null; queue.reload(); setOpenId(null); }} onDocumentChange={updateDocument} />}
     </AppLayout>
   );
 }
@@ -78,6 +93,19 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange }: { item: Admin
   const toast = useToast();
   const p = item.profile;
   const [rejecting, setRejecting] = useState(false);
+  const heading = useRef<HTMLDivElement>(null);
+  const previousStep = useRef(rejecting);
+  useLayoutEffect(() => {
+    if (previousStep.current === rejecting) return;
+    previousStep.current = rejecting;
+    // The longer profile can push the already focused action outside the visible sheet.
+    const action = heading.current?.closest('dialog')?.querySelector<HTMLElement>(
+      rejecting ? 'textarea' : '.trk-profile-hide',
+    );
+    if (!action) return;
+    action.focus({ preventScroll: true });
+    action.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [rejecting]);
   const [note, setNote] = useState('');
   const moderate = useMutation((approve: boolean, comment?: string) => api.adminModerateProfile(item.tutorId, approve, comment, item.submittedAt));
   const act = async (approve: boolean) => {
@@ -86,10 +114,10 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange }: { item: Admin
   const st = p.status === 'published' && p.moderationPending ? { tone: 'wait' as const, label: 'Видна, ждёт проверки' } : STATUS[p.status] ?? STATUS.draft;
   const canModerate = ['published', 'review', 'hidden'].includes(p.status);
   return (
-    <Modal open onClose={onClose} title={p.name} footer={canModerate ? (rejecting
+    <Modal open className="trk-profile-review" onClose={onClose} title={p.name} footer={canModerate ? (rejecting
       ? <><Button variant="fill" disabled={moderate.pending} onClick={() => { moderate.reset(); setNote(''); setRejecting(false); }}>Назад</Button><Button disabled={!note.trim()} onClick={() => void act(false)} loading={moderate.pending}>Скрыть анкету</Button></>
-      : <><Button variant="line" disabled={moderate.pending} onClick={() => setRejecting(true)}>Скрыть</Button><Button icon="check" onClick={() => void act(true)} loading={moderate.pending}>{p.status === 'hidden' ? 'Восстановить' : p.status === 'review' ? 'Одобрить' : 'Оставить в каталоге'}</Button></>) : undefined}>
-      <div className="trk-admin-modal-head"><Avatar name={p.name} photo={p.photo} size={64} /><div><p className="muted">{p.headline || 'Без заголовка'}</p><Status tone={st.tone}>{st.label}</Status></div></div>
+      : <><Button key="hide" className="trk-profile-hide" variant="line" disabled={moderate.pending} onClick={() => setRejecting(true)}>Скрыть</Button><Button icon="check" onClick={() => void act(true)} loading={moderate.pending}>{p.status === 'hidden' ? 'Восстановить' : p.status === 'review' ? 'Одобрить' : 'Оставить в каталоге'}</Button></>) : undefined}>
+      <div ref={heading} className="trk-admin-modal-head"><Avatar name={p.name} photo={p.photo} size={64} /><div><p className="muted">{p.headline || 'Без заголовка'}</p><Status tone={st.tone}>{st.label}</Status></div></div>
       {rejecting ? (
         <TextArea label="Комментарий для репетитора" rows={4} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Например: загрузите фото, где хорошо видно лицо" />
       ) : (

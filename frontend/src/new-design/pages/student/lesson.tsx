@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson } from '../../api/types';
@@ -28,8 +28,46 @@ export default function LessonPage() {
   );
 }
 
+/** A paused profile does not close an existing lesson chat. Never guess its ID from the lesson. */
+function LessonTutorActions({ tutorId }: { tutorId: string }) {
+  const tutors = useQuery(`lesson-tutor-${tutorId}`, () => api.listMyTutors());
+  const tutor = tutors.data?.find((item) => item.tutorId === tutorId);
+  const actions = useRef<HTMLDivElement>(null);
+  const retryFocus = useRef(false);
+  useEffect(() => {
+    if (!retryFocus.current || tutors.loading) return;
+    retryFocus.current = false;
+    if (document.activeElement === document.body) {
+      (actions.current?.querySelector<HTMLElement>('a, button') ?? actions.current)?.focus();
+    }
+  }, [tutors.loading]);
+  return (
+    <div className="g12" ref={actions} tabIndex={-1}>
+      {tutors.loading ? <output className="muted sm">Проверяем доступность анкеты и чата…</output>
+        : !tutor ? (
+          <Note tone="plain" icon="info" action={<Button variant="line" size="s" onClick={() => { retryFocus.current = true; tutors.reload(); }}>Повторить</Button>}>
+            Не удалось загрузить ссылки на анкету и чат.
+          </Note>
+        ) : (
+          <>
+            {tutor.profileVisible === false && <p className="muted sm">Анкета сейчас недоступна</p>}
+            {(tutor.profileVisible || tutor.conversationId) && (
+              <div className="trk-actions">
+                {tutor.profileVisible && <Button to={`/teachers/${encodeURIComponent(tutorId)}/`} variant="line" size="s">Анкета</Button>}
+                {tutor.conversationId
+                  ? <Button to={`/me/chats/${encodeURIComponent(tutor.conversationId)}`} variant="line" size="s" icon="chat">Открыть переписку</Button>
+                  : <Button to={`/me/chats/new?tutor=${encodeURIComponent(tutorId)}`} variant="line" size="s" icon="chat">Написать</Button>}
+              </div>
+            )}
+          </>
+        )}
+    </div>
+  );
+}
+
 function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => void }) {
   const toast = useToast();
+  const fromNotifications = useLocation().state?.from === '/me/notifications';
   const now = useNow();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
@@ -61,9 +99,10 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
 
   return (
     <>
-      <PageHeader title={lessonTitle(lesson)} back={{ to: '/me/lessons', label: 'Мои уроки' }} lead={<>{lessonWhenLabel(lesson.start)}<span className="trk-lesson-state"><LessonStatus lesson={lesson} role="student" /></span></>} />
+      <PageHeader title={lessonTitle(lesson)} back={fromNotifications ? { to: '/me/notifications', label: 'К уведомлениям' } : { to: '/me/lessons', label: 'Мои уроки' }} lead={<>{lessonWhenLabel(lesson.start)}<span className="trk-lesson-state"><LessonStatus lesson={lesson} role="student" /></span></>} />
       <Card className="trk-lesson-summary">
-        <Person name={lesson.tutorName} photo={lesson.tutorPhoto} sub={lesson.subject} right={<Button to={`/teachers/${lesson.tutorId}/`} variant="line" size="s">Анкета</Button>} />
+        <Person name={lesson.tutorName} photo={lesson.tutorPhoto} sub={lesson.subject} />
+        <LessonTutorActions tutorId={lesson.tutorId} />
         <Rows rows={[
           ...(lesson.topic ? [['Тема', lesson.topic] as [string, string]] : []),
           ['Когда (МСК)', bookingWhenLabel(lesson.start)],
@@ -75,7 +114,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
       </Card>
 
       {lesson.status === 'pending' && <Note tone="plain" icon="clock">Запись ещё не подтверждена{lesson.confirmBy ? <>, ответ ожидается до <b>{bookingWhenLabel(lesson.confirmBy)} МСК</b></> : null}. Если ответа не будет, запись отменится.</Note>}
-      {lesson.status === 'confirmed' && <Note tone="ok" icon="chat">Урок подтверждён. Видеозвонка на платформе нет. Детали занятия можно обсудить в чате.</Note>}
+      {lesson.status === 'confirmed' && <Note tone="ok" icon="chat">Урок подтверждён. Видеозвонка на платформе нет.</Note>}
       {lesson.status === 'declined' && <Note tone="bad">Репетитор отклонил запись{lesson.declineReason ? `: ${lesson.declineReason}` : ''}.</Note>}
       {lesson.status === 'expired' && <Note tone="plain" icon="clock">Репетитор не успел ответить, запись отменена.</Note>}
       {lesson.status === 'cancelled' && <Note tone="plain" icon="x">Урок отменён{lesson.cancelReason ? `: ${lesson.cancelReason}` : ''}.</Note>}

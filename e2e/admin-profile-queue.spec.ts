@@ -1,0 +1,117 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expectNoHorizontalScroll, login } from './helpers';
+
+const api = process.env.E2E_API_URL;
+const loopback = /^http:\/\/127\.0\.0\.1:\d+$/;
+if (process.env.E2E_NEW_BROWSER === 'webkit')
+  test.use({ browserName: 'webkit' });
+
+test.beforeEach(async ({ baseURL, page }) => {
+  test.skip(
+    !loopback.test(baseURL ?? '') || (!!api && !loopback.test(api)),
+    'Только локальные тестовые данные',
+  );
+  await page
+    .context()
+    .route('**/*', (route) =>
+      [baseURL, api].includes(new URL(route.request().url()).origin)
+        ? route.continue()
+        : route.abort(),
+    );
+  await login(page, 'admin');
+  await page.getByRole('link', { name: 'Анкеты', exact: true }).click();
+  await expect(page.locator('.trk-admin-row').first()).toBeVisible();
+});
+
+async function selectStatus(page: Page, status: 'published' | 'hidden') {
+  const select = page.getByRole('combobox', { name: 'Статус анкеты' });
+  if (await select.isVisible()) {
+    await select.selectOption(status);
+    await expect(select).toHaveValue(status);
+    return select;
+  }
+  const tab = page.getByRole('tab', {
+    name: status === 'published' ? 'В каталоге' : 'Скрытые',
+  });
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  return tab;
+}
+
+async function reachable(field: Locator) {
+  await expect(field).toBeFocused({ timeout: 2000 });
+  await expect
+    .poll(() =>
+      field.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        const top = document.elementFromPoint(
+          rect.x + rect.width / 2,
+          rect.y + rect.height / 2,
+        );
+        return el.contains(top);
+      }),
+    )
+    .toBe(true);
+}
+
+test('TRD-271: статус после обновления не теряется, адрес почты не попадает в URL', async ({
+  page,
+}) => {
+  const status = await selectStatus(page, 'hidden');
+  const search = page.getByLabel('Поиск анкеты');
+  await search.fill('ekaterina@toprepet.ru');
+  await expect(
+    page.getByText('Ничего не нашлось', { exact: true }),
+  ).toBeVisible();
+  expect(decodeURIComponent(page.url())).not.toContain('ekaterina');
+  await page.reload();
+  await expect(page.locator('.trk-queue-summary')).toBeVisible();
+  await expect(search).toHaveValue('');
+  await expectNoHorizontalScroll(page);
+  if (await page.getByRole('combobox', { name: 'Статус анкеты' }).isVisible())
+    await expect(status).toHaveValue('hidden', { timeout: 1500 });
+  else
+    await expect(status).toHaveAttribute('aria-selected', 'true', {
+      timeout: 1500,
+    });
+  await search.fill('несуществующий-предмет');
+  await page.getByRole('button', { name: 'Показать все анкеты' }).click();
+  await expect(page.locator('.trk-admin-row').first()).toBeVisible();
+  await expect(search).toHaveValue('');
+  expect(new URL(page.url()).searchParams.has('status')).toBe(false);
+});
+
+test('TRD-277: скрытие переводит к комментарию, отмена возвращает к анкете без решения', async ({
+  page,
+}) => {
+  const status = await selectStatus(page, 'published');
+  const search = page.getByLabel('Поиск анкеты');
+  await search.fill('Екатерина Морозова');
+  const row = page.locator('.trk-admin-row');
+  await expect(row).toHaveCount(1);
+  const original = await row.innerText();
+  await row.press('Enter');
+  const dialog = page.getByRole('dialog');
+  const hide = dialog.getByRole('button', { name: 'Скрыть', exact: true });
+  const comment = dialog.getByLabel('Комментарий для репетитора');
+  await dialog.getByText('Содержание анкеты', { exact: true }).click();
+  await hide.press('Enter');
+  await reachable(comment);
+  await expect(
+    dialog.getByRole('button', { name: 'Скрыть анкету' }),
+  ).toBeDisabled();
+  await comment.fill('Проверка отмены');
+  await page.keyboard.press('Tab');
+  const back = dialog.getByRole('button', { name: 'Назад' });
+  await reachable(back);
+  await back.press('Enter');
+  await reachable(hide);
+  await hide.press('Enter');
+  await expect(comment).toHaveValue('');
+  await page.keyboard.press('Escape');
+  await reachable(row);
+  await expect(search).toHaveValue('Екатерина Морозова');
+  await expect(status).toBeVisible();
+  await expect(row).toHaveText(original, { useInnerText: true });
+  await expectNoHorizontalScroll(page);
+});

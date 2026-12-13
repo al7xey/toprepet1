@@ -51,13 +51,17 @@ for (const role of ['student', 'tutor'] as const) {
     await expect(page.locator('.trk-pagehead .lead')).toContainText(when);
     if (role === 'student') {
       const summary = page.locator('.trk-lesson-summary');
-      for (const selector of [
-        '.trk-person-text b',
-        '.trk-person-text span',
-        '.trk-person-right .btn',
-      ]) {
+      for (const selector of ['.trk-person-text b', '.trk-person-text span']) {
         await fits(summary.locator(selector), summary);
       }
+      await fits(
+        summary.getByRole('link', { name: 'Анкета', exact: true }),
+        summary,
+      );
+      await fits(
+        summary.getByRole('link', { name: /^(Открыть переписку|Написать)$/ }),
+        summary,
+      );
     }
     await expectNoHorizontalScroll(page);
   });
