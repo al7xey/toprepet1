@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
@@ -9,6 +10,9 @@ import { Button, EmptyState, PageHeader, QueryView, TutorCard } from '../../ui';
 /** Репетиторы, которые отметили «Готов помочь сейчас». Список обновляется сам, когда срок отметки заканчивается. */
 export default function ReadyTutorsPage() {
   const { user } = useSession();
+  // Keep the search on this history entry only: a direct /ready visit starts clean.
+  const back = (useLocation().state as { catalogBack?: string } | null)?.catalogBack;
+  const catalog = typeof back === 'string' && /^\/teachers\/?(?:\?|$)/u.test(back) ? back : '/teachers';
   const list = useQuery('ready-tutors', () => api.listReadyTutors());
   const [now, setNow] = useState(Date.now);
   const { data, reload } = list;
@@ -35,8 +39,8 @@ export default function ReadyTutorsPage() {
   const active = { ...list, data: data?.filter(({ until }) => new Date(until).getTime() > now) };
   return (
     <PublicLayout tight>
-      <PageHeader title="Готовы помочь сейчас" back={{ to: '/teachers', label: 'Все репетиторы' }} />
-      <QueryView query={active} empty={(items) => (items.length ? null : <EmptyState icon="clock" title="Сейчас никто не отметился" text="Репетиторы включают отметку на 30 минут, час или два. Загляните позже или выберите анкету из каталога." actions={<Button to="/teachers">К каталогу</Button>} />)}>
+      <PageHeader title="Готовы помочь сейчас" back={{ to: catalog, label: 'Все репетиторы' }} />
+      <QueryView query={active} empty={(items) => (items.length ? null : <EmptyState icon="clock" title="Сейчас никто не отметился" text="Репетиторы включают отметку на 30 минут, час или два. Загляните позже или выберите анкету из каталога." actions={<Button to={catalog}>К каталогу</Button>} />)}>
         {(items) => (
           <ul className="ready-list">
             {items.map(({ tutor, until }) => (

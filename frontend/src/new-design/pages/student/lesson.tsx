@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson } from '../../api/types';
+import { LessonDispute } from '../shared/lesson-dispute';
 import { AppLayout } from '../../layout/layouts';
 import { studentLessonOverlap } from '../../lib/lesson-overlap';
 import { useNow } from '../../lib/useNow';
@@ -97,7 +98,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
 
       {lesson.status === 'completed' && lesson.kind === 'regular' && <StudentReviewProgress lesson={lesson} />}
       {lesson.disputeId
-        ? <Note tone="plain" icon="flag" action={<Button size="s" variant="line" to={`/me/disputes/${lesson.disputeId}`}>Открыть спор</Button>}>По этому уроку открыт спор с поддержкой.</Note>
+        ? <LessonDispute id={lesson.disputeId} role="student" />
         : problemOpen && <Note tone="plain" icon="flag" action={<Button size="s" variant="line" to={`/me/lessons/${lesson.id}/problem`}>Сообщить о проблеме</Button>}>Что-то пошло не так? Расскажите, и поддержка разберётся.</Note>}
 
       {(lesson.status === 'completed' || lesson.status === 'confirmed') && lesson.kind === 'regular' && <StudentRecordCard lesson={lesson} />}

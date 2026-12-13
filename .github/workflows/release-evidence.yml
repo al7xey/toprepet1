@@ -66,13 +66,13 @@ jobs:
           bash backend/scripts/staging.sh --check-new "$ENGINE"
           bash backend/scripts/staging.sh --check-tutor "$ENGINE"
           CMS_LOCAL_FIXTURE=1 pnpm exec playwright test -c playwright.cms.config.ts --project="$ENGINE"
-      - name: Notifications, study history and quizzes in isolated fixtures
+      - name: Notifications, study and marketplace flows in isolated fixtures
         if: matrix.suite == 'chromium' || matrix.suite == 'webkit'
         env:
           ENGINE: ${{ matrix.suite }}
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/tr-browsers
         run: |
-          for scenario in notifications history-share study-resume; do
+          for scenario in notifications history-share study-resume catalog-account-disputes; do
             bash backend/scripts/staging.sh --check-interactions "$ENGINE" "$scenario"
           done
       - name: Save synthetic browser failure evidence

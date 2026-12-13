@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson } from '../../api/types';
+import { LessonDispute } from '../shared/lesson-dispute';
 import { AppLayout } from '../../layout/layouts';
 import { minutes, rub, until, bookingWhenLabel, lessonWhenLabel } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
@@ -78,7 +79,7 @@ function View({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => v
           Ученик предлагает перенести урок на <b>{bookingWhenLabel(proposal.start)} МСК</b>.
         </Note>
       )}
-      {lesson.disputeId && <Note tone="bad" icon="flag" action={<Button size="s" to={`/tutor/disputes/${lesson.disputeId}`}>Открыть спор</Button>}>Ученик сообщил о проблеме с этим уроком. Ответьте поддержке.</Note>}
+      {lesson.disputeId && <LessonDispute id={lesson.disputeId} role="tutor" />}
       <FormError error={confirm.error ?? mark.error ?? answer.error} />
       <div className="trk-actions">
         {lesson.status === 'pending' && <><Button size="lg" onClick={() => run(confirm.run(), 'Запись подтверждена')} loading={confirm.pending}>Подтвердить</Button><Button size="lg" variant="fill" onClick={() => setDeclineOpen(true)}>Отклонить</Button></>}
