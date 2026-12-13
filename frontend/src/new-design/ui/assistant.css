@@ -79,12 +79,13 @@
 .tr .lh-list{display:grid;gap:12px;margin-top:12px}
 .tr .lh-record{display:grid;gap:6px;justify-items:start}
 .tr .lh-record p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
-.tr .lh-pick{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);cursor:pointer}
+.tr .lh-pick input{width:20px;height:20px;margin:0;accent-color:var(--accent);cursor:pointer}
+.tr .lh-pick{display:flex;min-height:44px;align-items:center;gap:8px;font-size:14px;color:var(--muted);cursor:pointer}
 .tr .lh-share{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 .tr .lh-bar{position:sticky;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 16px;border:1px solid var(--line);border-radius:26px;background:#fff}
 @media (max-width:760px){
   .tr .lh-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .tr .lh-bar{flex-direction:column;align-items:stretch}
+  .tr .lh-bar{bottom:calc(84px + env(safe-area-inset-bottom,0px));flex-direction:column;align-items:stretch}
   .tr .lh-bar .btn,.tr .lh-share .btn{width:100%}
 }
 
