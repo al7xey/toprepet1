@@ -20,12 +20,35 @@ test('Споры: после повтора фокус в очереди; пот
   await login(page, 'tutor');
   await page.goto('/tutor/lessons/l-7');
   await expect(page.locator('main')).toContainText('Ответьте поддержке.');
-  await page.getByRole('link', { name: 'Открыть спор' }).click();
-  await expect(page).toHaveURL(baseURL + '/tutor/disputes/' + id);
+  // The lesson details used to arrive above a clickable form and move the submit target.
+  let releaseLesson = () => {};
+  const waitForLesson = new Promise<void>(resolve => { releaseLesson = resolve; });
+  let replyRequests = 0;
+  page.on('request', request => {
+    if (request.method() === 'POST' && request.url() === api + '/disputes/' + id + '/reply') replyRequests++;
+  });
+  await page.route(api + '/lessons/l-7', async route => {
+    await waitForLesson;
+    if (process.env.E2E_DISPUTE_LESSON_UNAVAILABLE === '1') await route.abort('failed');
+    else await route.continue();
+  }, { times: 1 });
+  try {
+    await page.getByRole('link', { name: 'Открыть спор' }).click();
+    await expect(page).toHaveURL(baseURL + '/tutor/disputes/' + id);
+    await expect(page.getByRole('status').filter({ hasText: 'Загружаем данные занятия…' })).toBeVisible();
+    await expect(page.getByRole('textbox')).toHaveCount(0);
+    const heading = page.getByRole('heading', { name: 'Спор по уроку' });
+    await expect(heading).toBeVisible();
+    expect((await heading.boundingBox())?.height).toBeLessThan(72);
+    await expectNoHorizontalScroll(page);
+  } finally {
+    releaseLesson();
+  }
   const reply = 'Я ждала в комнате, но не видела ученика.';
   await page.getByRole('textbox').fill(reply);
   await page.getByRole('button', { name: 'Отправить ответ' }).click();
   await expect(page.getByText('Ответ репетитора', { exact: true })).toBeVisible();
+  expect(replyRequests).toBe(1);
   await page.goto('/tutor/lessons/l-7');
   await expect(page.locator('main')).toContainText('Поддержка рассматривает обращение.');
   await expect(page.locator('main')).not.toContainText('Ответьте поддержке.');
