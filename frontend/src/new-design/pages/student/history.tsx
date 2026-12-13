@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -36,16 +36,31 @@ function Summary({ summary }: { summary: LearningSummary }) {
   );
 }
 
-function ShareModal({ open, selected, onClose, onDone }: { open: boolean; selected: string[]; onClose: () => void; onDone: () => void }) {
-  const tutors = useQuery(open ? 'share-tutors' : null, () => api.listTutors({ limit: 50 }).then((page) => page.items));
+function ShareModal({ selected, onClose, onDone }: { selected: string[]; onClose: () => void; onDone: () => void }) {
+  const tutors = useQuery('share-tutors', () => api.listTutors({ limit: 50 }).then((page) => page.items));
   const [tutorId, setTutorId] = useState('');
-  const share = useMutation(() => api.shareHistory(tutorId, selected));
-  const submit = async () => { if (await share.run()) onDone(); };
+  const currentTutor = tutors.data?.find((option) => option.id === tutorId);
+  const share = useMutation((id: string) => api.shareHistory(id, selected));
+  const picker = useRef<HTMLDivElement>(null);
+  const retryFocus = useRef(false);
+  const retry = () => { retryFocus.current = true; tutors.reload(); };
+  useLayoutEffect(() => {
+    if (!retryFocus.current || tutors.loading) return;
+    retryFocus.current = false;
+    picker.current?.querySelector<HTMLElement>('select, button')?.focus();
+  }, [tutors.loading, tutors.error]);
+  const submit = async () => { if (currentTutor && await share.run(currentTutor.id)) onDone(); };
   return (
-    <Modal open={open} onClose={onClose} title="Передать записи репетитору" footer={<><Button variant="line" onClick={onClose}>Не передавать</Button><Button onClick={() => void submit()} disabled={!tutorId} loading={share.pending}>Передать</Button></>}>
+    <Modal open dismissible={!share.pending} onClose={onClose} title="Передать записи репетитору" footer={<><Button variant="line" disabled={share.pending} onClick={onClose}>Не передавать</Button><Button onClick={() => void submit()} disabled={!currentTutor} loading={share.pending}>Передать</Button></>}>
       <p className="cap">Репетитор увидит только выбранные записи: что разобрали, трудности и задание. Ваши ответы и переписка не передаются. Доступ можно отозвать в любой момент.</p>
-      <SelectField label="Репетитор" value={tutorId} onChange={(e) => setTutorId(e.target.value)}
-        options={[{ value: '', label: 'Выберите репетитора' }, ...(tutors.data ?? []).map((t) => ({ value: t.id, label: `${t.name}, ${t.cardSubjects}` }))]} />
+      <div ref={picker}>
+        <QueryView query={{ ...tutors, reload: retry }} loading={<output className="muted">Загружаем список репетиторов…</output>}>
+          {(options) => options.length > 0
+            ? <SelectField label="Репетитор" value={tutorId} disabled={share.pending} onChange={(e) => setTutorId(e.target.value)}
+                options={[{ value: '', label: 'Выберите репетитора' }, ...options.map((t) => ({ value: t.id, label: `${t.name}, ${t.cardSubjects}` }))]} />
+            : <p className="muted">Нет репетиторов, которым сейчас можно передать записи.</p>}
+        </QueryView>
+      </div>
       <p className="muted">Выбрано записей: {selected.length}</p>
       <FormError error={share.error} />
     </Modal>
@@ -104,7 +119,7 @@ export default function LearningHistoryPage() {
           <FormError error={revoke.error} />
         </Section>
       )}
-      <ShareModal open={open} selected={picked} onClose={() => setOpen(false)} onDone={() => { setOpen(false); setPicked([]); shares.reload(); toast('Записи переданы. Доступ можно отозвать ниже'); }} />
+      {open && <ShareModal selected={picked} onClose={() => setOpen(false)} onDone={() => { setOpen(false); setPicked([]); shares.reload(); toast('Записи переданы. Доступ можно отозвать ниже'); }} />}
     </AppLayout>
   );
 }

@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { StudyTopicMetadata } from '../../seo/study-metadata';
 import { subjects } from '../../../entities/lesson';
 import { useQuery } from '../../api/hooks';
@@ -8,8 +8,8 @@ import {
   topicPath,
   type StudyTopic,
   type TopicSummary,
-  type Question,
 } from '../../api/study';
+import { attemptKey, readAttempt, saveAttempt, type StudyAttempt } from '../../lib/study-attempt';
 import { PublicLayout } from '../../layout/layouts';
 import {
   Button,
@@ -93,14 +93,27 @@ function TopicList() {
   );
 }
 
-function Practice({ quiz }: { quiz: Question[] }) {
-  const [answers, setAnswers] = useState<Record<number, string>>({});
-  const [checked, setChecked] = useState(false);
+const noSubscription = () => () => {};
+
+function Practice({ topic }: { topic: StudyTopic }) {
+  const { quiz } = topic;
+  // Как в каталоге, на сервере и при гидратации показываем одну и ту же разметку.
+  const ready = useSyncExternalStore(noSubscription, () => true, () => false);
+  const [attempt, setAttempt] = useState(() => readAttempt(topic));
+  const { answers, checked }: StudyAttempt = ready ? attempt : { answers: {}, checked: false };
+  const revealScore = useRef(false);
+  function update(attempt: StudyAttempt) {
+    revealScore.current = attempt.checked;
+    setAttempt(attempt);
+    saveAttempt(topic, attempt);
+  }
   const practice = useRef<HTMLDivElement>(null);
   const summary = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     // Пояснения раскрываются выше кнопки и могут вытолкнуть фокус за экран.
-    if (checked) summary.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    // При возврате или обновлении не перехватываем прокрутку браузера.
+    if (checked && revealScore.current) summary.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    revealScore.current = false;
   }, [checked]);
   const remaining = quiz.length - Object.keys(answers).length;
   const score = quiz.filter(
@@ -124,8 +137,7 @@ function Practice({ quiz }: { quiz: Question[] }) {
                   value: String(j),
                 }))}
                 onChange={(choice) => {
-                  setAnswers({ ...answers, [i]: choice });
-                  setChecked(false);
+                  update({ answers: { ...answers, [i]: choice }, checked: false });
                 }}
               />
               {checked && (
@@ -155,8 +167,7 @@ function Practice({ quiz }: { quiz: Question[] }) {
             <Button
               variant="line"
               onClick={() => {
-                setAnswers({});
-                setChecked(false);
+                update({ answers: {}, checked: false });
                 const first = practice.current?.querySelector<HTMLInputElement>('input[type=radio]');
                 first?.focus({ preventScroll: true });
                 first?.closest('fieldset')?.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -167,7 +178,7 @@ function Practice({ quiz }: { quiz: Question[] }) {
           ) : (
             <Button
               disabled={remaining > 0}
-              onClick={() => setChecked(true)}
+              onClick={() => update({ answers, checked: true })}
             >
               Проверить
             </Button>
@@ -179,6 +190,7 @@ function Practice({ quiz }: { quiz: Question[] }) {
 }
 
 function Article({ data }: { data: StudyTopic }) {
+  const { key } = useLocation();
   // Keep the article slug and its title out of the catalog filter. An unknown
   // subject cannot be represented by this filter, so don't guess via free text.
   const subjectSearch =
@@ -205,7 +217,7 @@ function Article({ data }: { data: StudyTopic }) {
         )}
         <p className="p-study-text">{data.body}</p>
       </Card>
-      <Practice quiz={data.quiz} />
+      <Practice key={key + attemptKey(data)} topic={data} />
       {(data.authorId || subjectSearch) && (
         <Section title="Нужна помощь с темой?" reveal={false}>
           <div className="p-study-links">

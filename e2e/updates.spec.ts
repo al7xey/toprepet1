@@ -26,15 +26,21 @@ test('анкета: сразу можно написать, знакомство
   await expect(page.getByText('Выбор времени не бронирует урок.')).toBeVisible();
 });
 
-test('платежи и уведомления на всю ширину компьютера, кнопки не узкие', async ({ page }) => {
-  test.skip(isPhone(page), 'проверка для компьютера');
+test('уведомления занимают всю доступную ширину, кнопка чтения не узкая', async ({ page }) => {
   await login(page, 'student');
-  for (const path of ['/me/notifications']) {
-    await page.goto(path);
-    await expect(page.locator('.trk-list').first()).toBeVisible();
-    const main = await page.locator('.trk-list').first().boundingBox();
-    expect(main?.width ?? 0, path).toBeGreaterThan(900);
-  }
+  await page.goto('/me/notifications');
+  const list = page.locator('main .trk-list');
+  await expect(list).toBeVisible();
+  // At 768 and 1024 px the sidebar leaves less than 900 px for the entire column.
+  const available = await page.locator('main').evaluate(main => {
+    const styles = getComputedStyle(main);
+    return main.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
+  });
+  const box = (await list.boundingBox())!;
+  expect(Math.abs(box.width - available)).toBeLessThan(1);
+  if (page.viewportSize()!.width >= 1440) expect(box.width).toBeGreaterThan(900);
+  const control = await page.getByRole('button', { name: 'Прочитать все' }).boundingBox();
+  expect(Math.min(control!.width, control!.height)).toBeGreaterThanOrEqual(44);
 });
 
 test('в левом меню кабинета нет значков непрочитанного, верхней панели тоже нет', async ({ page }) => {

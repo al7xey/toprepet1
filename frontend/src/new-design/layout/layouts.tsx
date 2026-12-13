@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
-import { useMutation, useQuery } from '../api/hooks';
+import { useMutation, useQuery, type Query } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
-import type { Role } from '../api/types';
+import type { Notification, Role } from '../api/types';
 import { Avatar, Button, FormError, Icon, IconButton, SearchField, rubberPillFrames, useDropdownRef, useSlidingIndicator } from '../ui';
 import './private.css';
 
@@ -391,9 +391,11 @@ function currentSection(items: NavItem[], path: string) {
   return index;
 }
 
-function useCounters(role: Role) {
+function useCounters(role: Role, notificationList?: Query<Notification[]>) {
   const { user } = useSession();
-  const notes = useQuery(user ? `notes-${user.id}` : null, () => api.listNotifications());
+  // On the notifications page a late read must refresh the list and the bell together.
+  const background = useQuery(user && !notificationList ? `notes-${user.id}` : null, () => api.listNotifications());
+  const notes = notificationList ?? background;
   const reloadNotes = notes.reload;
   useEffect(() => {
     window.addEventListener('tr:notes', reloadNotes);
@@ -499,10 +501,10 @@ function useSidebarDrag(items: NavItem[]) {
  * Кабинет ученика, репетитора или администратора.
  * Компьютер: стеклянная шапка с разделами и значками. Телефон: без закреплённой шапки, снизу стеклянная панель вкладок.
  */
-export function AppLayout({ role, children, narrow, chat }: { role: Role; children: ReactNode; narrow?: boolean; chat?: 'list' | 'thread' }) {
+export function AppLayout({ role, children, narrow, chat, notificationList }: { role: Role; children: ReactNode; narrow?: boolean; chat?: 'list' | 'thread'; notificationList?: Query<Notification[]> }) {
   const { user, logout } = useSession();
   const exit = useMutation(() => logout());
-  const counters = useCounters(role);
+  const counters = useCounters(role, notificationList);
   const nav = NAV[role];
   const top = nav.top.filter((item) => ready(item.to));
   const tabs = nav.tabs.filter((t) => ready(t.to)).map((t) => (t.icon === 'chat-bubble' ? { ...t, badge: counters.chats } : t));

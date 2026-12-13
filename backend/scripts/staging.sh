@@ -7,8 +7,12 @@ case "${1:-}" in
   ""|--check) ;;
   --check-photo-load|--check-photo-restart|--check-contract|--check-catalog|--check-probes|--check-speed) [[ $# == 1 ]] || exit 2 ;;
   --check-new|--check-tutor) [[ ${2:-chromium} == chromium || ${2:-} == webkit ]] || exit 2 ;;
+  --check-interactions)
+    [[ $# == 3 && ($2 == chromium || $2 == webkit) ]] || exit 2
+    case "$3" in notifications|history-share|study-resume) ;; *) exit 2 ;; esac
+    ;;
   --run) [[ $# -ge 2 ]] || exit 2 ;;
-  *) echo "Usage: bash backend/scripts/staging.sh [--check | --check-contract | --check-catalog | --check-probes | --check-speed | --check-new [chromium|webkit] | --check-tutor [chromium|webkit] | --check-photo-load | --check-photo-restart | --run command ...]" >&2; exit 2 ;;
+  *) echo "Usage: bash backend/scripts/staging.sh [--check | --check-contract | --check-catalog | --check-probes | --check-speed | --check-new [chromium|webkit] | --check-tutor [chromium|webkit] | --check-interactions ENGINE SCENARIO | --check-photo-load | --check-photo-restart | --run command ...]" >&2; exit 2 ;;
 esac
 for file in backend/.env .env .env.local .env.production .env.production.local; do
   [[ ! -e "$file" ]] || { echo "Use a clean checkout without $file" >&2; exit 1; }
@@ -43,7 +47,7 @@ server_env=("${clean[@]}" "DATABASE_URL=postgresql://stage:$(<"$state/password")
 if [[ ${1:-} == --check-contract ]]; then
   # Only this disposable, loopback-only run may expose test email tokens.
   server_env+=(CONTRACT_TESTS=1 AUTH_THROTTLE=100000/min)
-elif [[ ${1:-} == --check-new || ${1:-} == --check-tutor ]]; then
+elif [[ ${1:-} == --check-new || ${1:-} == --check-tutor || ${1:-} == --check-interactions ]]; then
   # Only these disposable, loopback-only checks share an IP across test users
   # and viewports. Never lift the default login cap in manual staging.
   server_env+=(AUTH_THROTTLE=120/min)
@@ -264,6 +268,20 @@ print(f"Monitor: {key}")
       "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" \
       "E2E_NEW_BROWSER=${2:-chromium}" node node_modules/@playwright/test/cli.js \
       test --config=playwright.student.config.ts e2e/admin-metrics.spec.ts --workers=1 --retries=0
+    check_processes
+    ;;
+  --check-interactions)
+    # Do not reuse the long signup/booking run's database or its request budgets.
+    # Each invocation uses a fresh loopback fixture and runs all five viewports.
+    phase="$3"
+    if ! "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
+      "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" \
+      "E2E_NEW_PHASE=$phase" "E2E_NEW_BROWSER=$2" node node_modules/@playwright/test/cli.js \
+      test --config=playwright.student.config.ts "e2e/$phase.spec.ts" --workers=1 --retries=0; then
+      echo "Recent HTTP requests on the disposable $phase stand:"
+      tail -n 40 "$state/api.log"
+      exit 1
+    fi
     check_processes
     ;;
   --check-photo-load)

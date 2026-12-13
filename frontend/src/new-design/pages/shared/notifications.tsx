@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -16,9 +17,16 @@ export default function NotificationsPage() {
   const role = user?.role === 'tutor' ? 'tutor' : 'student';
   const list = useQuery(user ? `notes-page-${user.id}` : null, () => api.listNotifications());
   const { pathname } = useLocation();
+  const title = useRef<HTMLHeadingElement>(null);
+  const retry = () => {
+    title.current?.focus();
+    list.reload();
+  };
   const readAll = useMutation(async () => { await api.markNotificationsRead(); return true; });
   const unread = list.data?.some((n) => !n.read) ?? false;
   const markAll = async () => {
+    // The trigger is disabled during the request and disappears on success.
+    title.current?.focus();
     if (!(await readAll.run())) return;
     list.setData((prev) => (prev ?? []).map((n) => ({ ...n, read: true })));
     window.dispatchEvent(new Event('tr:notes'));
@@ -33,10 +41,10 @@ export default function NotificationsPage() {
     });
   };
   return (
-    <AppLayout role={role}>
-      <PageHeader title="Уведомления" actions={unread ? <IconButton icon="checks" label="Прочитать все" disabled={readAll.pending} onClick={() => void markAll()} /> : undefined} />
+    <AppLayout role={role} notificationList={list}>
+      <PageHeader title="Уведомления" titleRef={title} actions={unread ? <IconButton icon="checks" label="Прочитать все" disabled={readAll.pending} onClick={() => void markAll()} /> : undefined} />
       <FormError error={readAll.error} />
-      <QueryView query={list} empty={(items) => items.length === 0 ? <EmptyState icon="bell" title="Пока тихо" text="Здесь появятся ответы на заявки, подтверждения уроков и сообщения." /> : null}>
+      <QueryView query={{ ...list, reload: retry }} empty={(items) => items.length === 0 ? <EmptyState icon="bell" title="Пока тихо" text="Здесь появятся ответы на заявки, подтверждения уроков и сообщения." /> : null}>
         {(items) => (
           <div className="trk-list">
             {[...items].sort((a, b) => b.at.localeCompare(a.at)).map((n) => {
