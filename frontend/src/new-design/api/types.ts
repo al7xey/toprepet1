@@ -323,7 +323,7 @@ export interface TutorProfileDraft {
 }
 
 export type DocumentRejectionReason = 'unreadable' | 'incomplete' | 'wrong_type' | 'other';
-export interface TutorDocument { downloadUrl?: string | null; id: Id; title: string; status: 'uploaded' | 'checking' | 'approved' | 'rejected'; rejectionReason?: DocumentRejectionReason | null; rejectionComment?: string | null }
+export interface TutorDocument { revision: number; downloadUrl?: string | null; id: Id; title: string; status: 'uploaded' | 'checking' | 'approved' | 'rejected'; rejectionReason?: DocumentRejectionReason | null; rejectionComment?: string | null }
 
 export interface StudentSummary { id: Id; name: string; note: string; lessonsCount: number; nextLesson: IsoDate | null }
 export interface TutorSummary { tutorId: Id; name: string; photo: string; subject: string; lessonsCount: number; lastLesson: IsoDate | null; profileVisible: boolean; conversationId: Id | null }

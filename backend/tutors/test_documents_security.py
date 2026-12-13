@@ -64,8 +64,11 @@ def test_document_file_is_required_and_cannot_be_moderated_by_owner(documents):
     assert documents.call('post', path, {'approve': True}).status_code == 403
     admin = Api()
     admin.login_as('admin@toprepet.ru')
-    assert admin.post_ok(path, {'approve': True})['status'] == 'approved'
-    assert admin.call('post', path, {'approve': False}).status_code == 409
+    for approve in (True, False):
+        unversioned = admin.call('post', path, {'approve': approve, 'reason': 'unreadable'}, 409)
+        assert unversioned.json()['code'] == 'document_changed'
+    assert admin.post_ok(path, {'approve': True, 'expectedRevision': doc['revision']})['status'] == 'approved'
+    assert admin.call('post', path, {'approve': False, 'expectedRevision': doc['revision']}, 409).json()['code'] == 'document_processed'
     assert SecurityEvent.objects.filter(action='document.moderate', object_id=doc['id'], actor__role='admin', outcome='approved').count() == 1
 
 
@@ -98,7 +101,7 @@ def test_new_document_of_published_tutor_is_visible_to_moderators(documents):
     queue = admin.get_ok('/admin/profiles')
     item = next(item for item in queue if any(d['id'] == doc['id'] for d in item['documents']))
     assert item['profile']['status'] == 'published'
-    admin.post_ok('/admin/documents/' + doc['id'], {'approve': True})
+    admin.post_ok('/admin/documents/' + doc['id'], {'approve': True, 'expectedRevision': doc['revision']})
     from tutors.models import Tutor
     assert Tutor.objects.get(pk=item['tutorId']).status == 'published'
     assert TutorDocument.objects.get(pk=doc['id']).status == 'approved'
@@ -175,9 +178,9 @@ def test_rejection_gives_specific_instruction_and_owner_replaces_same_document(d
     old_file = TutorDocument.objects.get(pk=doc['id']).file
     admin = Api()
     admin.login_as('admin@toprepet.ru')
-    admin.call('post', path, {'approve': False}, 400)
-    admin.call('post', path, {'approve': False, 'reason': 'other'}, 400)
-    result = admin.post_ok(path, {'approve': False, 'reason': 'unreadable', 'comment': 'На второй странице видны блики.'})
+    admin.call('post', path, {'approve': False, 'expectedRevision': doc['revision']}, 400)
+    admin.call('post', path, {'approve': False, 'expectedRevision': doc['revision'], 'reason': 'other'}, 400)
+    result = admin.post_ok(path, {'approve': False, 'expectedRevision': doc['revision'], 'reason': 'unreadable', 'comment': 'На второй странице видны блики.'})
     assert result['status'] == 'rejected' and result['rejectionReason'] == 'unreadable'
     owner_view = next(d for d in tutor.get_ok('/tutor/documents') if d['id'] == doc['id'])
     assert owner_view['rejectionComment'] == 'На второй странице видны блики.'
@@ -194,4 +197,29 @@ def test_rejection_gives_specific_instruction_and_owner_replaces_same_document(d
     assert response.status_code == 200 and response.json()['id'] == doc['id']
     assert response.json()['status'] == 'checking' and response.json()['rejectionReason'] is None
     assert not old_file.storage.exists(old_file.name)
-    assert admin.post_ok(path, {'approve': True})['status'] == 'approved'
+    assert doc['revision'] == 1 and response.json()['revision'] == 2
+    latest = next(d for d in admin.get_ok('/admin/documents')['items'] if d['id'] == doc['id'])
+    assert latest['revision'] == 2
+    # Another tab may still be open on the previous file. No stale approval or rejection.
+    for approve in (True, False):
+        for version in ({}, {'expectedRevision': 1}, {'expectedRevision': None}, {'expectedRevision': '2'}):
+            stale = admin.call('post', path, {'approve': approve, 'reason': 'unreadable', **version}, 409)
+            assert stale.json()['code'] == 'document_changed'
+    assert TutorDocument.objects.get(pk=doc['id']).status == 'checking'
+    assert SecurityEvent.objects.filter(action='document.moderate', object_id=doc['id']).count() == 1
+    assert admin.post_ok(path, {'approve': True, 'expectedRevision': latest['revision']})['status'] == 'approved'
+
+
+def test_reading_document_status_does_not_consume_upload_quota(documents, settings):
+    from copy import deepcopy
+    from unittest.mock import patch
+    config = deepcopy(settings.REST_FRAMEWORK)
+    config['DEFAULT_THROTTLE_RATES']['upload'] = '1/min'
+    settings.REST_FRAMEWORK = config
+    # Keep one fixed quota window even across the minute boundary.
+    with patch('core.throttling.time.time', return_value=1797170700):
+        documents.get_ok('/tutor/documents')
+        assert upload(documents).status_code == 201
+        documents.get_ok('/tutor/documents')
+        assert upload(documents).status_code == 429
+        documents.get_ok('/tutor/documents')

@@ -196,7 +196,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     adminResolveDispute: (id, outcome) => post(`/admin/disputes/${id}/resolve`, { outcome }),
     adminReviewQueue: () => get('/admin/reviews'),
     adminModerateReview: (id, approve, note, expectedRevision) => post(`/admin/reviews/${id}`, { approve, note, expectedRevision }),
-    adminModerateDocument: (id, approve, reason, comment) => post('/admin/documents/' + encodeURIComponent(id), { approve, reason, comment }),
+    adminModerateDocument: (id, approve, reason, comment, expectedRevision) => post('/admin/documents/' + encodeURIComponent(id), { approve, reason, comment, expectedRevision }),
     adminDocuments: (cursor) => get('/admin/documents' + (cursor ? '?cursor=' + encodeURIComponent(cursor) : '')),
     adminChatReports: (filter) => get(`/admin/chat-reports${q(filter)}`),
     adminChatReportDecision: (id, action, outcome) => post(`/admin/chat-reports/${id}`, { action, outcome }),

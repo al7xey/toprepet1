@@ -210,7 +210,7 @@ test('Django: обновление очереди заменяет устаре�
   await page.goto('/admin/documents');
   const row = page.locator('.g8').filter({ has: page.locator(`a[href*="${id}"]`) });
   await expect(row.getByText('Ожидает проверки')).toBeVisible();
-  const reviewed = await page.request.post(api + '/admin/documents/' + id, { data: { approve: true }, headers: { Origin: origin } });
+  const reviewed = await page.request.post(api + '/admin/documents/' + id, { data: { approve: true, expectedRevision: 1 }, headers: { Origin: origin } });
   expect(reviewed.ok()).toBe(true);
   const queue = (url: URL) => url.pathname === '/admin/documents';
   await page.route(queue, (route) => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ message: 'Очередь временно недоступна' }) }));
