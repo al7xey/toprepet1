@@ -9,7 +9,7 @@ case "${1:-}" in
   --check-new|--check-tutor) [[ ${2:-chromium} == chromium || ${2:-} == webkit ]] || exit 2 ;;
   --check-interactions)
     [[ $# == 3 && ($2 == chromium || $2 == webkit) ]] || exit 2
-    case "$3" in notifications|history-share|study-resume|catalog-account-disputes) ;; *) exit 2 ;; esac
+    case "$3" in notifications|history-share|study-resume|catalog-account-disputes|request-close|booking-validation-focus|review-decision) ;; *) exit 2 ;; esac
     ;;
   --run) [[ $# -ge 2 ]] || exit 2 ;;
   *) echo "Usage: bash backend/scripts/staging.sh [--check | --check-contract | --check-catalog | --check-probes | --check-speed | --check-new [chromium|webkit] | --check-tutor [chromium|webkit] | --check-interactions ENGINE SCENARIO | --check-photo-load | --check-photo-restart | --run command ...]" >&2; exit 2 ;;
@@ -286,6 +286,13 @@ print(f"Monitor: {key}")
           tail -n 40 "$state/api.log"
           exit 1
         }
+    elif [[ $phase == review-decision ]]; then
+      # The seeded finished lesson can only be reviewed once in each fixture.
+      "${browser_run[@]}" --project=phone-compact e2e/review-decision.spec.ts || {
+        echo "Recent HTTP requests on the disposable $phase stand:"
+        tail -n 40 "$state/api.log"
+        exit 1
+      }
     elif ! "${browser_run[@]}" "e2e/$phase.spec.ts"; then
       echo "Recent HTTP requests on the disposable $phase stand:"
       tail -n 40 "$state/api.log"

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
@@ -9,13 +9,14 @@ type Scope = 'active' | 'closed';
 
 /** Мои заявки: активные и закрытые. */
 export default function MyRequestsPage() {
-  const [scope, setScope] = useState<Scope>('active');
+  const [params, setParams] = useSearchParams();
+  const scope = params.get('status') === 'closed' ? 'closed' : 'active';
   const requests = useQuery('my-requests', () => api.listMyRequests());
   return (
     <AppLayout role="student">
       <PageHeader title="Мои заявки" actions={<span className="trh-mb-only"><IconButton icon="plus" label="Новая заявка" to="/me/requests/new" className="trk-addbtn" /></span>} />
       <div className="trk-tabs-row">
-        <Tabs<Scope> items={[{ value: 'active', label: 'Активные' }, { value: 'closed', label: 'Закрытые' }]} value={scope} onChange={setScope} />
+        <Tabs<Scope> items={[{ value: 'active', label: 'Активные' }, { value: 'closed', label: 'Закрытые' }]} value={scope} onChange={(value) => setParams(value === 'closed' ? { status: value } : {}, { replace: true })} />
         <Button to="/me/requests/new" icon="plus" className="trh-dk-only">Новая заявка</Button>
       </div>
       <QueryView

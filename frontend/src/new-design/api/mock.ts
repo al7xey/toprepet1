@@ -811,7 +811,7 @@ export function createMockApi(): Api {
     async closeRequest(id) {
       const u = me(); const r = load().requests.find((x) => x.id === id);
       if (!r || r.studentId !== u.id) fail('Заявка не найдена', 404);
-      if ((r as StudyRequest).status !== 'open') fail('Заявка уже закрыта');
+      if (withExpiry(r as StudyRequest).status !== 'open') fail('Заявка уже закрыта');
       (r as StudyRequest).status = 'closed'; save(); return delay(r as StudyRequest);
     },
     async listResponses(requestId) {
