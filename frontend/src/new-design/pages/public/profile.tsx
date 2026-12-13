@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, LESSON_MINUTES, staticTutors, type Tutor } from '../../api';
 import { trackGoal } from '../../../features/analytics';
 import { TutorMetadata } from '../../seo/tutor-metadata';
+import type { CatalogAnchor } from '../../lib/catalog-return';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
@@ -54,7 +55,7 @@ function Profile({ tutor }: { tutor: Tutor }) {
   const slots = useQuery(`profile-slots-${tutor.id}-${lessonMinutes}`, () => api.getTutorSlots(tutor.id, from, 14, lessonMinutes));
   const selectedStart = start && slots.data?.some((slot) => slot.available && slot.start === start) ? start : null;
   const isTutorAccount = user?.role === 'tutor' || user?.role === 'admin';
-  const { back: fromChat, catalogKey } = (location.state as { back?: string; catalogKey?: string } | null) ?? {};
+  const { back: fromChat, catalogAnchor } = (location.state as { back?: string; catalogAnchor?: CatalogAnchor } | null) ?? {};
   // назад — по истории, если она есть; иначе к каталогу
   const close = () => { if (location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1); else void navigate(fromChat ?? '/teachers'); };
   const [shareFallback, setShareFallback] = useState('');
@@ -108,7 +109,7 @@ function Profile({ tutor }: { tutor: Tutor }) {
       <Modal open={!!shareFallback} onClose={() => setShareFallback('')} title="Поделиться анкетой">
         <TextField label="Скопируйте ссылку" value={shareFallback} readOnly onFocus={(event) => event.target.select()} />
       </Modal>
-      <div className="trh-pf-backwrap"><BackLink to={fromChat ?? '/teachers'} state={catalogKey ? { restoreCatalogFrom: catalogKey } : undefined}>{fromChat && /^\/(me|tutor)\/chats/.test(fromChat) ? 'К сообщениям' : 'Все преподаватели'}</BackLink><IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share-top" /></div>
+      <div className="trh-pf-backwrap"><BackLink to={fromChat ?? '/teachers'} state={catalogAnchor ? { catalogAnchor } : undefined}>{fromChat && /^\/(me|tutor)\/chats/.test(fromChat) ? 'К сообщениям' : 'Все преподаватели'}</BackLink><IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share-top" /></div>
       <div className="trh-pf">
         <div className="trh-pf-main">
           <section className="trh-pf-top" aria-labelledby="tutor-name">

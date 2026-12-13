@@ -1,5 +1,5 @@
 import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, LESSON_MINUTES, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
 import { useMutation } from '../api/hooks';
 import type { Card as PayCard, Lesson, Role, Slot, Tutor } from '../api/types';
@@ -8,6 +8,7 @@ import { useNow } from '../lib/useNow';
 import { Icon } from './icon';
 import { Modal } from './overlay';
 import { Button, FormError, Note, onChoiceTabKey, Person, Status, TextField, type Tone } from './kit';
+import type { CatalogAnchor } from '../lib/catalog-return';
 import { useTutorPortrait } from './tutor-portrait';
 
 /* ---------- Репетиторы ---------- */
@@ -30,8 +31,9 @@ const SUBJECT_NAMES = ['Математика', 'Русский язык', 'Ан�
 const canonicalSubject = (name: string) => SUBJECT_NAMES.find((full) => full.toLowerCase() === name.toLowerCase()) ?? SUBJECT_NAMES.find((full) => full.toLowerCase().startsWith(`${name.toLowerCase()} `)) ?? name;
 
 /** Карточка для сравнения репетиторов в каталоге и на витринах. */
-export function TutorCard({ tutor, priority, compact = false, onOpen }: { priority?: boolean; compact?: boolean; tutor: Tutor; onOpen?: (id: string) => void }) {
-  const { pathname, search, key } = useLocation();
+export function TutorCard({ tutor, priority, compact = false, onOpen }: { priority?: boolean; compact?: boolean; tutor: Tutor; onOpen?: (id: string) => CatalogAnchor | undefined }) {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
   const back = /^\/teachers\/?$/.test(pathname) ? pathname + search : undefined;
   const filters = back ? new URLSearchParams(search).getAll('subject') : [];
   const matches = tutor.subjects.filter((name) =>
@@ -40,7 +42,11 @@ export function TutorCard({ tutor, priority, compact = false, onOpen }: { priori
   const subjectSearch = matches.length === 1 ? '?' + new URLSearchParams({ subject: matches[0] }) : '';
   const href = `/teachers/${tutor.id}/${subjectSearch}`;
   const handleOpen = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onOpen?.(tutor.id);
+    if (!back || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const catalogAnchor = onOpen?.(tutor.id);
+    if (!catalogAnchor) return;
+    event.preventDefault();
+    void navigate(href, { state: { back, catalogAnchor } });
   };
   const rating = tutor.reviewsCount > 0 && tutor.rating != null
     ? tutor.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -53,7 +59,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen }: { priori
   const { imageRef, failed, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
 
   if (!compact) return (
-    <Link state={back ? { back, catalogKey: key } : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className="tc s tutor-card tutor-card--sketch" to={href} draggable={false}>
+    <Link state={back ? { back } : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className="tc s tutor-card tutor-card--sketch" to={href} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
         {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 561px) 144px, (min-width: 360px) 96px, 84px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
       </span>
@@ -84,7 +90,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen }: { priori
 
   // Компактная карточка (списки в кабинете): фото, имя, отзывы, предметы.
   return (
-    <Link state={back ? { back, catalogKey: key } : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className={`tc s tutor-card${compact ? ' tutor-card--compact' : ''}`} to={href} style={style} draggable={false}>
+    <Link state={back ? { back } : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className={`tc s tutor-card${compact ? ' tutor-card--compact' : ''}`} to={href} style={style} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
         {tutor.photo && !failed ? (
           <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 200px, 88px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
@@ -105,7 +111,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen }: { priori
 }
 
 /** Каталог и прокручиваемая витрина используют одну карточку. */
-export function TutorGrid({ tutors, layout = 'grid', children, onOpen }: { tutors: Tutor[]; layout?: 'grid' | 'row'; children?: ReactNode; onOpen?: (id: string) => void }) {
+export function TutorGrid({ tutors, layout = 'grid', children, onOpen }: { tutors: Tutor[]; layout?: 'grid' | 'row'; children?: ReactNode; onOpen?: (id: string) => CatalogAnchor | undefined }) {
   return (
     <div className={layout === 'row' ? 'tcg trh-teachers' : 'tcg trh-grid'}>
       {tutors.map((t, index) => <TutorCard key={t.id} tutor={t} onOpen={onOpen} priority={layout === 'row' || index < 8} />)}
