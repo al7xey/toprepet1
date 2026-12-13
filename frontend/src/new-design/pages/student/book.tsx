@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, ApiError, LESSON_MINUTES, staticTutors, type Tutor } from '../../api';
+import { api, ApiError, LESSON_MINUTES, type Tutor } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { studentLessonOverlap } from '../../lib/lesson-overlap';
@@ -11,11 +11,17 @@ import './student.css';
 /** Запись на урок или бесплатное знакомство: проверить сводку и подтвердить. */
 export default function BookPage() {
   const { id = '' } = useParams();
-  const initial = useMemo(() => staticTutors().find((t) => t.id === id), [id]);
-  const tutor = useQuery(`tutor-${id}`, () => api.getTutor(id), initial);
+  const [params] = useSearchParams();
+  // The public preview is not a quote: its durations and introductory offer may be stale.
+  const tutor = useQuery(`tutor-${id}`, () => api.getTutor(id));
   return (
     <AppLayout role="student" narrow>
-      <QueryView query={tutor} empty={() => null}>
+      <QueryView query={tutor} empty={(t) => params.get('kind') === 'intro' && !t.introMinutes ? (
+        <EmptyState icon="cal" title="Знакомство недоступно"
+          text="Репетитор больше не предлагает бесплатное знакомство."
+          actions={<Button to={`/teachers/${t.id}/`} size="lg">К анкете</Button>}
+        />
+      ) : null}>
         {(t) => <BookForm key={id} tutor={t} refreshTutor={tutor.reload} tutorRefreshing={tutor.loading || !!tutor.error} />}
       </QueryView>
     </AppLayout>
@@ -25,7 +31,7 @@ export default function BookPage() {
 function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refreshTutor: () => void; tutorRefreshing: boolean }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const wantIntro = params.get('kind') === 'intro' && tutor.introMinutes > 0;
+  const wantIntro = params.get('kind') === 'intro';
   const kind: 'intro' | 'regular' = wantIntro ? 'intro' : 'regular';
   const requestId = params.get('request') ?? undefined;
   const attempt = useRef<{ signature: string; key: string } | null>(null);
@@ -73,7 +79,8 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
     (target?.closest('.trk-check, .trk-field') ?? target)?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [focusRequest, validationId]);
   const durations = tutor.durations?.length ? tutor.durations : [LESSON_MINUTES];
-  const [regularDuration, setRegularDuration] = useState(durations.includes(LESSON_MINUTES) ? LESSON_MINUTES : durations[0]);
+  const [chosenDuration, setRegularDuration] = useState(LESSON_MINUTES);
+  const regularDuration = durations.includes(chosenDuration) ? chosenDuration : durations[0];
   const duration = kind === 'intro' ? tutor.introMinutes : regularDuration;
   const from = useMemo(() => new Date().toISOString(), []);
   const slots = useQuery(`slots-${tutor.id}-${duration}`, () => api.getTutorSlots(tutor.id, from, 14, duration));
