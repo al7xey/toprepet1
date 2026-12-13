@@ -3,14 +3,25 @@
  * Общая шкала геометрии и контрастные пары также нужны админке блога: см. src/app/base.css.
  */
 
-/* ---------- Общее: ссылки меню, фокус, текст в кнопках ---------- */
+/* ---------- Общее: цветовые роли, ссылки меню, фокус, текст в кнопках ---------- */
+.tr {
+  --accent: var(--action-orange);
+  --accent-soft: var(--surface-emphasis);
+  --bad: var(--error-ink);
+  --bad-soft: var(--error-surface);
+}
 .tr .hdr .trh-nav a { text-decoration: none !important; }
 .tr.tr .hdr .trh-nav a:is(.cur, :hover, :focus-visible) { color: var(--accent-text); }
 .tr.tr .btn.btn-primary { color: var(--on-accent); }
+.tr.tr .btn.btn-primary:not(.btn-icon) { font: var(--action-accent-font) !important; }
+.tr.tr .btn.btn-primary:is(:disabled, [aria-disabled=true]) { background: var(--surface-emphasis); color: var(--muted); opacity: 1; }
 .tr.tr .btn.btn-primary .i { --icon-ink: currentColor; }
-.tr.tr .btn.btn-primary:not(:disabled),
-.tr.tr .btn.btn-primary:hover:not(:disabled) { background: var(--accent); }
+.tr.tr .btn.btn-primary:not(:disabled, [aria-disabled=true]) { background: var(--accent); }
 .tr :is(a, button, summary, [tabindex]):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+/* The imported template gives :focus-visible a 12 px radius. Keep action outlines
+   and visible button shapes consistent in every state, not just at rest. */
+.tr.tr :is(.btn, .trk-iconbtn),
+.tr.tr :is(.btn, .trk-iconbtn):focus-visible { border-radius: var(--r-action); }
 .tr :is(.btn, .chipf, .opt, .trk-tabs button, .slot, .date) { text-align: center; justify-content: center; }
 /* Text actions share one scale even inside legacy headers, forms and sheets. */
 .tr .btn:not(.btn-icon) {
@@ -20,13 +31,6 @@
   font: var(--action-font) !important;
   max-width: 100%;
   white-space: normal;
-}
-
-/* White on brand orange is 3.05:1: use large bold type through first contact. */
-.tr .p-home-paths > .btn,
-.tr .btn.trk-contact-action {
-  --on-accent: #fff;
-  --action-font: 700 19px/1.2 'Manrope Variable', Arial, sans-serif;
 }
 
 /* Меню использует короткий общий переход; пункты доступны сразу. */
@@ -39,11 +43,11 @@
 .tr .trk-tabs.trk-seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; width: 100%; max-width: 100%; padding: 4px; border-radius: var(--r-pill); background: #fff; box-shadow: none; overflow-x: auto; scrollbar-width: none; }
 .tr .trk-tabs.trk-seg.wide { display: grid; width: 100%; }
 .tr .trk-tabs.trk-seg button { position: relative; z-index: 1; min-height: 44px; padding: 0 22px; border-radius: var(--r-pill); background: transparent; color: var(--muted); font-weight: 700; white-space: nowrap; box-shadow: none; transition: color 260ms var(--mo-out); }
-.tr .trk-tabs.trk-seg button.on { color: var(--accent); background: transparent; box-shadow: none; }
+.tr .trk-tabs.trk-seg button.on { color: var(--ink); background: transparent; box-shadow: none; }
 .tr .trk-tabs.trk-seg:not(.has-pill) button.on { background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); }
 .tr .trk-seg-pill { position: absolute; z-index: 0; left: 0; top: 0; width: var(--iw, 0); height: var(--ih, 0); transform: translate(var(--ix, 0), var(--iy, 0)); border-radius: var(--r-pill); background: #fff; box-shadow: inset 0 0 0 1.5px var(--line), 0 4px 12px rgb(242 106 46 / 14%); pointer-events: none; }
 .tr .trk-tabs.trk-seg:not(.has-pill) .trk-seg-pill { display: none; }
-.tr .trk-tabs.trk-seg .cnt2 { margin-left: 8px; min-width: 22px; height: 22px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 800; }
+.tr .trk-tabs.trk-seg .cnt2 { margin-left: 8px; min-width: 22px; height: 22px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: var(--r-pill); background: var(--surface-emphasis); color: var(--ink); font-size: 12px; font-weight: 800; }
 @media (prefers-reduced-motion: no-preference) {
   .tr .trk-seg-pill { transition: transform 460ms var(--mo-spring), width 460ms var(--mo-spring); }
 }
@@ -64,14 +68,19 @@
   .tr .trk-sidebar-nav.has-pill .trk-sidebar-link.cur { background: transparent; }
   .tr .trk-side-pill { position: absolute; z-index: 0; left: 0; top: 0; width: var(--iw, 0); height: var(--ih, 0); transform: translate(var(--ix, 0), var(--iy, 0)); border-radius: var(--r-pill); background: var(--accent-soft); pointer-events: none; }
   .tr .trk-sidebar-nav:not(.has-pill) .trk-side-pill { display: none; }
-  .tr .trk-sidebar-link.cur { color: var(--accent); }
+  .tr .trk-sidebar-link.cur { color: var(--ink); }
   .tr .trk-sidebar-link.cur .i { --icon-ink: var(--accent); }
   .tr .trk-sidebar { overflow-y: auto; scrollbar-width: none; }
 }
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
   .tr .trk-side-pill { transition: transform 480ms var(--mo-spring), height 300ms var(--mo-out), width 300ms var(--mo-out); }
 }
-/* Нижнее меню: активный значок оранжевый. */
+/* Short counters are too small for white on light orange. Keep them on neutral surfaces. */
+.tr.tr :is(.trk-badge, .cnt2, .tab .dot, .side .cnt) {
+  background: var(--surface-emphasis);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
 
 /* ---------- Каталог ---------- */
 .tr .trh-tools { display: grid; gap: 14px; }
@@ -111,7 +120,7 @@
   .tr .trh-chip-compact .trh-chip-text { display: none; }
   .tr .trh-chips .chipf.trh-chip-compact:not(.ico) { width: 52px; padding: 0; }
 }
-.tr .trh-grid-promo { display: grid; align-content: end; justify-items: start; gap: 10px; padding: 24px; border-radius: 40px; background: linear-gradient(160deg, #fff4ec, #fde3d4); min-height: 100%; }
+.tr .trh-grid-promo { display: grid; align-content: end; justify-items: start; gap: 10px; padding: 24px; border-radius: 40px; background: var(--surface-emphasis); min-height: 100%; }
 .tr .trh-grid-promo b { font-size: 21px; letter-spacing: -0.02em; }
 .tr .trh-grid-promo > span:not(.trh-grid-promo-ic) { color: var(--muted); line-height: 1.45; }
 .tr .trh-grid-promo-ic { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: auto; border-radius: 50%; background: #fff; }
@@ -354,8 +363,8 @@
 .tr .mo-steps { margin-block: 4px 8px; }
 .tr .trk-demo-pay { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px; border-radius: 24px; background: #fff; }
 .tr .trk-demo-pay > span:last-child { display: grid; gap: 2px; }
-.tr .trk-demo-pay-card { display: grid; align-content: space-between; width: 86px; height: 56px; padding: 8px 10px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 78%, #fff)); color: #fff; font-size: 12px; font-weight: 800; box-shadow: 0 8px 18px rgb(242 106 46 / 30%); }
-.tr .trk-demo-pay-card .i { width: 18px; height: 18px; --icon-ink: #fff; }
+.tr .trk-demo-pay-card { display: grid; align-content: space-between; width: 86px; height: 56px; padding: 8px 10px; border-radius: 12px; background: var(--surface-emphasis); color: var(--ink); font-size: 12px; font-weight: 800; box-shadow: 0 8px 18px rgb(242 106 46 / 30%); }
+.tr .trk-demo-pay-card .i { width: 18px; height: 18px; --icon-ink: var(--ink); }
 .tr .trk-slide-hint { margin: -6px 0 0; text-align: center; }
 .tr .trk-done-head { display: grid; justify-items: center; gap: 10px; text-align: center; }
 .tr .trk-done-head h1, .tr .trk-done-head p { margin: 0; }
@@ -402,7 +411,7 @@
 .tr .tg-fragment { flex: 0 0 auto; }
 .tr .tg-msg { padding-right: 12px; }
 .tr .tg-msg.in { background: #fff !important; box-shadow: inset 0 0 0 1px var(--line) !important; }
-.tr .tg-msg.out { background: #fdece3 !important; }
+.tr .tg-msg.out { background: var(--surface-emphasis) !important; }
 .tr .tg-msg small { align-self: flex-end; padding-left: 10px; }
 .tr .tg-msg-more { position: absolute; top: 50%; width: 32px; height: 32px; margin-top: -16px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgb(32 40 56 / 12%); opacity: 0; cursor: pointer; transition: opacity 160ms; }
 .tr .tg-msg-more .i { width: 18px; height: 18px; }
@@ -422,7 +431,8 @@
 .tr.tr .tg-input::placeholder { color: #697284; opacity: 1; }
 .tr .tg-send { background: var(--accent) !important; }
 .tr .tg-send .i { --icon-ink: #fff; }
-.tr .tg-send:disabled { background: var(--accent-soft) !important; }
+.tr .tg-send:disabled { background: var(--surface-emphasis) !important; }
+.tr .tg-send:disabled .i { --icon-ink: var(--muted); }
 .tr .tg-reply { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 6px 6px 14px; border-radius: 22px; background: var(--glass-bg); box-shadow: var(--glass-rim); }
 .tr .tg-reply > .i { --icon-ink: var(--accent); }
 .tr .tg-reply > span { display: grid; min-width: 0; font-size: 14px; }
@@ -956,7 +966,7 @@
 .tr.tr .trh-pf-photo .trk-iconbtn,
 .tr.tr .trh-pf-backwrap .trk-iconbtn { background: #fff; opacity: 1; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .tr .trh-pf-actions .btn { opacity: 1; }
-.tr .trh-pf-actions .btn:disabled { background: #ffe1cf; color: var(--ink); }
+.tr .trh-pf-actions .btn:disabled { background: var(--surface-emphasis); color: var(--muted); }
 
 @media (hover: hover) {
   .tr .trk-tabs.trk-seg button:hover .i { stroke-width: 2.1; }
@@ -1020,7 +1030,7 @@
 .tr .trk-book-flow .trk-slots { gap: 10px; }
 .tr .trk-book-flow .trk-slots .date { flex-basis: 48px; min-height: 56px; }
 .tr .trk-book-flow .trk-slots .date b { font-size: 18px; }
-.tr .trk-book-flow .trk-slots .slot { min-height: 42px; font-size: 15px; }
+.tr .trk-book-flow .trk-slots .slot { min-height: var(--target-min); font-size: 15px; }
 .tr .trk-book-flow .trk-price-xl { font-size: 22px; }
 .tr .trk-book-flow .rowline { padding-block: 10px; }
 .tr .trk-book-done-heading { display: grid; gap: 8px; }

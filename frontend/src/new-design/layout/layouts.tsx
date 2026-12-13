@@ -216,7 +216,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
       {tabs.map((t, i) => (
         <Link key={t.to} to={t.to} draggable={false} aria-current={i === target ? 'page' : undefined} className={cx('tab', i === shown && 'cur')}>
           {t.icon === 'user' && user ? <Avatar name={user.name} photo={user.photo} size={28} /> : <Icon name={t.icon} />}
-          <span className="trk-dock-label">{t.label}</span>
+          <span className="trk-sr">{t.label}</span>
           {!!t.badge && <span className="trk-sr">, непрочитанных: {t.badge}</span>}
         </Link>
       ))}

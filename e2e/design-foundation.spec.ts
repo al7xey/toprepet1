@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalScroll } from './helpers';
+import { expectNoHorizontalScroll, login } from './helpers';
+
+if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
 // axe can skip fixed, occluded or offscreen text. Cover the actual controls as well.
 test('небольшие кнопки на оранжевом читаемы до и после наведения', async ({ page }) => {
@@ -14,9 +16,9 @@ test('небольшие кнопки на оранжевом читаемы д�
     for (const hover of [false, true]) {
       if (hover) await button.hover();
       await expect(button).toHaveCSS('background-color', 'rgb(242, 106, 46)');
-      await expect(button).toHaveCSS('font-size', '17px');
-      // #161d2a on #f26a2e = 5.53:1. Hover may outline the edge, never tint the entire fill.
-      await expect(button).toHaveCSS('color', 'rgb(22, 29, 42)');
+      await expect(button).toHaveCSS('font-size', '19px');
+      // White on #f26a2e is 3.05:1. The 19 px bold label qualifies as large text.
+      await expect(button).toHaveCSS('color', 'rgb(255, 255, 255)');
       await expect(button).toHaveCSS('background-image', 'none');
       await expect(button).not.toHaveCSS('box-shadow', /999px/);
     }
@@ -48,7 +50,31 @@ test('в заявке действие раскрытия предметов ч�
   await page.goto('/me/requests/new');
   const more = page.getByRole('button', { name: 'Все', exact: true });
   await expect(more).toBeVisible();
-  await expect(more).toHaveCSS('color', 'rgb(200, 70, 15)');
+  await expect(more).toHaveCSS('color', 'rgb(32, 40, 56)');
   await more.click();
   await expect(page.getByRole('button', { name: 'Свернуть', exact: true })).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('Единый радиус кнопок сохраняется при клавиатурном фокусе', async ({ page }) => {
+  for (const [url, selector] of [
+    ['/reset-password', 'header .btn-primary, main .btn-primary'],
+    ['/blog/admin/login/', '.blog-login .blog-button'],
+    ['/book/ekaterina-morozova?kind=regular', '.trk-summary button.btn-primary'],
+  ]) {
+    if (url.startsWith('/book/')) await login(page, 'student');
+    await page.goto(url);
+    const buttons = page.locator(selector);
+    await expect(buttons.first(), url).toBeVisible();
+    await page.keyboard.press('Tab');
+    for (const button of await buttons.all()) {
+      await expect(button).toBeEnabled();
+      await expect(button).toHaveCSS('border-radius', '999px');
+      await button.focus();
+      await expect(button).toBeFocused();
+      expect(await button.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
+      await expect(button).toHaveCSS('border-radius', '999px');
+      await expect(button).toHaveCSS('outline-style', 'solid');
+    }
+    await expectNoHorizontalScroll(page);
+  }
 });

@@ -1,4 +1,4 @@
-import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, LESSON_MINUTES, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
 import { useMutation } from '../api/hooks';
@@ -135,12 +135,12 @@ export function StudentCard({ name, photo, sub, children, small }: { name: strin
 const STATUS: Record<Lesson['status'], { tone: Tone; icon: string; student: string; tutor: string }> = {
   pending: { tone: 'wait', icon: 'clock', student: 'Ждёт подтверждения', tutor: 'Нужно подтвердить' },
   confirmed: { tone: 'ok', icon: 'circle-check', student: 'Подтверждён', tutor: 'Подтверждён' },
-  declined: { tone: 'bad', icon: 'x', student: 'Отклонён', tutor: 'Вы отклонили' },
+  declined: { tone: 'neutral', icon: 'x', student: 'Отклонён', tutor: 'Вы отклонили' },
   expired: { tone: 'neutral', icon: 'clock', student: 'Не подтверждён вовремя', tutor: 'Время на ответ вышло' },
-  cancelled: { tone: 'bad', icon: 'x', student: 'Отменён', tutor: 'Отменён' },
+  cancelled: { tone: 'neutral', icon: 'x', student: 'Отменён', tutor: 'Отменён' },
   completed: { tone: 'ok', icon: 'check', student: 'Состоялся', tutor: 'Состоялся' },
-  no_show_student: { tone: 'bad', icon: 'alert', student: 'Неявка ученика', tutor: 'Ученик не пришёл' },
-  no_show_tutor: { tone: 'bad', icon: 'alert', student: 'Репетитор не пришёл', tutor: 'Неявка репетитора' },
+  no_show_student: { tone: 'neutral', icon: 'alert', student: 'Неявка ученика', tutor: 'Ученик не пришёл' },
+  no_show_tutor: { tone: 'neutral', icon: 'alert', student: 'Репетитор не пришёл', tutor: 'Неявка репетитора' },
   disputed: { tone: 'info', icon: 'flag', student: 'Спор по уроку', tutor: 'Спор по уроку' },
 };
 
@@ -196,6 +196,26 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
   const current = [day, selectedDay].find((key) => byDay.some(([available]) => available === key)) ?? byDay[0]?.[0] ?? null;
   const list = byDay.find(([k]) => k === current)?.[1] ?? [];
 
+  // The chosen day may be outside the visible strip after navigating to booking.
+  // Scroll only the strip, never the page or modal containing the picker.
+  const activeDate = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const button = activeDate.current;
+    const strip = button?.parentElement;
+    if (!button || !strip) return;
+    const reveal = () => {
+      const dayBounds = button.getBoundingClientRect();
+      const bounds = strip.getBoundingClientRect();
+      if (dayBounds.left < bounds.left) strip.scrollLeft += dayBounds.left - bounds.left;
+      else if (dayBounds.right > bounds.right) strip.scrollLeft += dayBounds.right - bounds.right;
+    };
+    reveal();
+    if (typeof ResizeObserver === 'undefined') return;
+    const resize = new ResizeObserver(reveal);
+    resize.observe(strip);
+    return () => resize.disconnect();
+  }, [current, loading]);
+
   if (loading) return <div className="trk-slot-skel" aria-busy="true"><span className="skel" /><span className="skel" /></div>;
   if (!byDay.length) return <p className="muted">Свободного времени на ближайшие дни нет. Напишите репетитору или загляните позже.</p>;
 
@@ -205,7 +225,7 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
         {byDay.map(([key, items]) => {
           const date = bookingDayParts(items[0].start);
           return (
-            <button key={key} type="button" role="tab" aria-selected={key === current} tabIndex={key === current ? 0 : -1} aria-label={bookingDayLabel(items[0].start)} className={`date${key === current ? ' sel' : ''}`} onKeyDown={onChoiceTabKey} onClick={() => { if (key !== current) onDayChange?.(); setDay(key); }}>
+            <button key={key} ref={key === current ? activeDate : undefined} type="button" role="tab" aria-selected={key === current} tabIndex={key === current ? 0 : -1} aria-label={bookingDayLabel(items[0].start)} className={`date${key === current ? ' sel' : ''}`} onKeyDown={onChoiceTabKey} onClick={() => { if (key !== current) onDayChange?.(); setDay(key); }}>
               <small>{date.weekday}</small><b>{date.day}</b>
             </button>
           );

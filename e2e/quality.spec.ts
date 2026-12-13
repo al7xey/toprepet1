@@ -57,7 +57,7 @@ test.describe('качество: доступность и вёрстка', () =
     await page.goto('/');
     const expectActionSize = async (control: import('@playwright/test').Locator, height: '44px' | '48px') => {
       await expect(control).toHaveCSS('height', height);
-      await expect(control).toHaveCSS('font-size', '17px');
+      await expect(control).toHaveCSS('font-size', '19px');
       await expect(control).toHaveCSS('font-weight', '700');
     };
     // The compact public header uses 44px; normal form actions remain 48px.
@@ -90,7 +90,7 @@ test.describe('качество: доступность и вёрстка', () =
     await expect(dialog.getByRole('button', { name: 'Отмена', exact: true })).toHaveCSS('color', 'rgb(32, 40, 56)');
     await dialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
     const apply = dialog.getByRole('button', { name: 'Применить', exact: true });
-    await expect(apply).toHaveCSS('color', 'rgb(22, 29, 42)');
+    await expect(apply).toHaveCSS('color', white);
     await expect(apply).toHaveCSS('background-color', orange);
     await expectActionSize(apply, '48px');
     await page.keyboard.press('Escape');

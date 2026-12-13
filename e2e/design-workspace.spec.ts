@@ -3,27 +3,57 @@ import { expectNoHorizontalScroll, login } from './helpers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
+const dockCases = [
+  { role: 'student', start: '/me/account', next: '/me/lessons', names: ['Поиск', 'Занятия', 'Чаты', 'Профиль'] },
+  { role: 'tutor', start: '/tutor/account', next: '/tutor/lessons', names: ['Заявки', 'Занятия', 'Чаты', 'Профиль'] },
+  { role: 'admin', start: '/admin/profiles', next: '/admin/cancellations', names: ['Споры', 'Отмены', 'Отзывы', 'Анкеты', 'Документы'] },
+];
+
+for (const { role, start, next, names } of dockCases) {
+  test(`TRD-205: ${role}, только значки внизу, названия доступны без мыши`, async ({ page }) => {
+    await login(page, role);
+    await page.goto(start);
+    const dock = page.locator('nav.trk-tabbar');
+    if ((page.viewportSize()?.width ?? 0) > 760) {
+      await expect(dock).toBeHidden();
+      await expect(page.locator('.trk-sidebar-link.cur > span').first()).toBeVisible();
+      return;
+    }
+    const tabs = dock.getByRole('link');
+    await expect(tabs).toHaveCount(names.length);
+    for (const [index, section] of names.entries()) {
+      const tab = tabs.nth(index);
+      await expect(tab).toHaveAccessibleName(section === 'Чаты' ? /^Чаты(?:\s*, непрочитанных: \d+)?$/ : section);
+      await expect(tab.locator('.i, .avatar')).toBeVisible();
+      const bounds = await tab.evaluate((node) => {
+        const rect = node.getBoundingClientRect();
+        const icon = node.querySelector('.i, .avatar')!.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        return {
+          centered: Math.abs(icon.left + icon.width / 2 - x) <= 1 && Math.abs(icon.top + icon.height / 2 - y) <= 1,
+          reachable: node.contains(document.elementFromPoint(x, y)) && rect.width >= 44 && rect.height >= 44,
+        };
+      });
+      expect(bounds, section).toEqual({ centered: true, reachable: true });
+      await expect(tab.getByText(section, { exact: true })).toHaveCSS('width', '1px');
+    }
+    await tabs.nth(1).focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(next);
+    await expect(tabs.nth(1)).toHaveAttribute('aria-current', 'page');
+    await expectNoHorizontalScroll(page);
+  });
+}
+
 for (const role of ['student', 'tutor'] as const) {
   const student = role === 'student';
   const base = student ? '/me' : '/tutor';
-  test(`TRD-201/204/207: ${role}, подписи и единственный родительский раздел`, async ({ page }) => {
+  test(`TRD-201/204/207: ${role}, роль и единственный родительский раздел`, async ({ page }) => {
     await login(page, role);
     await page.goto(base + '/account');
     await expect(page.locator('.trk-profile-role')).toHaveText(student ? 'Ученик' : 'Репетитор');
     const mobile = await page.locator('.trk-tabbar').isVisible();
-    if (mobile) {
-      const tabs = page.locator('.trk-tabbar .tab');
-      await expect(tabs).toHaveCount(4);
-      for (const tab of await tabs.all()) {
-        const label = tab.locator('.trk-dock-label');
-        await expect(label).toBeVisible();
-        expect(await label.evaluate((node) => {
-          const label = node.getBoundingClientRect();
-          const item = node.parentElement!.getBoundingClientRect();
-          return label.left >= item.left && label.right <= item.right && label.bottom <= item.bottom;
-        })).toBe(true);
-      }
-    }
     await page.goto(student ? '/me/chats/assistant' : '/tutor/materials');
     const current = page.locator((mobile ? '.trk-tabbar' : '.trk-sidebar-nav') + ' a[aria-current="page"]');
     await expect(current).toHaveCount(1);
@@ -48,7 +78,12 @@ test('TRD-241/243/252/256: поиск, выбор диалога, действи
     await expect(page.locator('.tg-row[aria-current="page"]')).toHaveCount(1);
   } else {
     await expect(page.locator('.tg-list')).toBeHidden();
-    const more = page.locator('.tg-msg-more').last();
+    const message = page.locator('.tg-msg').last();
+    // На ноутбуке меню появляется при наведении. На сенсорном экране оно видно сразу.
+    if (await page.evaluate(() => matchMedia('(min-width: 761px) and (hover: hover) and (pointer: fine)').matches)) {
+      await message.hover();
+    }
+    const more = message.locator('.tg-msg-more');
     await expect(more).toHaveCSS('opacity', '1');
     await more.click();
     await expect(page.getByRole('menuitem', { name: 'Ответить' })).toBeVisible();

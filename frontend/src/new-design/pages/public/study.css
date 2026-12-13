@@ -65,8 +65,8 @@
   box-sizing: border-box;
 }
 .tr .p-study-practice .trk-choice.on::before {
-  border-color: var(--accent-text);
-  background: var(--accent-text);
+  border-color: var(--accent);
+  background: var(--accent);
   box-shadow: inset 0 0 0 3px var(--surface);
 }
 .tr .p-study-practice .trk-choice:focus-within {

@@ -5,7 +5,8 @@ import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { studentLessonOverlap } from '../../lib/lesson-overlap';
 import { minutes, rub, bookingWhenLabel } from '../../lib/format';
-import { Button, Card, Checkbox, EmptyState, FormError, Note, PageHeader, QueryView, Rows, Section, SelectField, SlotPicker, TutorCard } from '../../ui';
+import { Button, Card, Checkbox, EmptyState, FormError, Icon, Note, PageHeader, QueryView, Rows, Section, SelectField, SlotPicker, TutorCard } from '../../ui';
+import './student.css';
 
 /** Запись на урок или бесплатное знакомство: проверить сводку и подтвердить. */
 export default function BookPage() {
@@ -198,20 +199,20 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
             ['Когда (МСК)', when],
             ['Длительность', minutes(duration)],
           ]} />
-          <div aria-live="polite" aria-atomic="true" className="trk-total"><span>{kind === 'intro' ? 'Стоимость' : 'Стоимость урока'}</span><b className="tn trk-price-xl">{kind === 'intro' ? 'Бесплатно' : rub(total)}</b></div>
-          {kind === 'regular' && <p className="muted sm">Оплата напрямую репетитору. Согласуйте с ним способ оплаты и условия возврата. TopRepet не списывает деньги за урок.</p>}
-          <div>
-            {!requestId && <p className="sm">Запись подтвердится сразу. В чате с репетитором появятся детали встречи.</p>}
-            <details className="sm">
-              <summary>Правила отмены и переноса</summary>
-              <p>Откройте запись в разделе «Занятия», чтобы отменить урок или предложить перенос. До согласия второй стороны время урока не меняется.{requestId ? ' Если репетитор не подтвердит запись вовремя, она отменится.' : ''}</p>
-            </details>
-            <div ref={rulesField}>
-              <Checkbox checked={agree} aria-invalid={showErrors && problems.agree || undefined}
-                aria-describedby={showErrors && problems.agree ? validationId + '-rules-error' : undefined}
-                onChange={setAgree}>Согласен(на) с правилами отмены и переноса</Checkbox>
-              {showErrors && problems.agree && <span className="trk-error" id={validationId + '-rules-error'}>Подтвердите согласие</span>}
-            </div>
+          <div className="p-student-book-price">
+            <div aria-live="polite" aria-atomic="true" className="trk-total"><span>{kind === 'intro' ? 'Стоимость' : 'Стоимость урока'}</span><b className="tn trk-price-xl">{kind === 'intro' ? 'Бесплатно' : rub(total)}</b></div>
+            {kind === 'regular' && <p className="muted sm">Оплата напрямую репетитору. Согласуйте с ним способ оплаты и условия возврата. TopRepet не списывает деньги за урок.</p>}
+          </div>
+          {!requestId && <p className="sm">Запись подтвердится сразу. В чате с репетитором появятся детали встречи.</p>}
+          <details className="p-student-book-rules sm">
+            <summary>Правила отмены и переноса<Icon name="down" /></summary>
+            <p>Откройте запись в разделе «Занятия», чтобы отменить урок или предложить перенос. До согласия второй стороны время урока не меняется.{requestId ? ' Если репетитор не подтвердит запись вовремя, она отменится.' : ''}</p>
+          </details>
+          <div className="p-student-book-consent" ref={rulesField}>
+            <Checkbox checked={agree} aria-invalid={showErrors && problems.agree || undefined}
+              aria-describedby={showErrors && problems.agree ? validationId + '-rules-error' : undefined}
+              onChange={setAgree}>Согласен(на) с правилами отмены и переноса</Checkbox>
+            {showErrors && problems.agree && <span className="trk-error" id={validationId + '-rules-error'}>Подтвердите согласие</span>}
           </div>
           <FormError error={(slotConflict ? null : book.error) ?? responses.error ?? (requestId && !responses.loading && !response ? 'Отклик больше недоступен. Вернитесь к заявке.' : null)} />
           <Button size="lg" block onClick={submit} disabled={tutorRefreshing || slots.loading || Boolean(slots.error || (requestId && (!response || responses.loading || allowedSubjects.length === 0)))} loading={book.pending}>{kind === 'intro' ? 'Записаться на знакомство' : 'Записаться'}</Button>
