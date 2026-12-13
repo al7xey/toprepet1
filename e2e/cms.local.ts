@@ -15,7 +15,7 @@ async function installCms(page: Page) {
   const blocked: string[] = [];
   const categories = [{ id: 'math', name: 'Математика', slug: 'math', parent_id: null, sort_order: 0 }];
   const articles: Record<string, unknown>[] = [];
-  const state = { allowed: false, failLoad: false };
+  const state = { allowed: false, failLoad: false, failSave: false, pendingSave: null as Promise<void> | null };
   await page.context().route('**/*', async route => {
     const req = route.request();
     const url = new URL(req.url());
@@ -51,6 +51,8 @@ async function installCms(page: Page) {
         if (url.searchParams.get('id') === 'eq.local-draft') return send(articles[0]);
         return send(url.searchParams.get('status') === 'eq.published' ? articles.filter(a => a.status === 'published') : articles);
       case 'POST /rest/v1/articles':
+        if (state.failSave) return send({ message: 'Публикация временно недоступна' }, 400);
+        if (state.pendingSave) await state.pendingSave;
         articles.push({ ...req.postDataJSON(), id: 'local-draft', updated_at: now });
         return send({ id: 'local-draft' }, 201);
       case 'PATCH /rest/v1/articles':
@@ -92,6 +94,65 @@ async function layout(page: Page, step: string) {
 
 for (const width of [320, 390, 768, 1024, 1440]) test.describe('CMS ' + width, () => {
   test.use({ viewport: { width, height: width === 320 ? 568 : 900 }, isMobile: width < 500, hasTouch: width < 500 });
+  async function newArticle(page: Page) {
+    const cms = await installCms(page);
+    cms.state.allowed = true;
+    await page.goto('/blog/admin/login/');
+    await signIn(page);
+    await page.getByRole('link', { name: 'Новая статья' }).click();
+    await page.getByLabel('Заголовок', { exact: true }).fill(title);
+    await page.getByRole('combobox', { name: 'Рубрика', exact: true }).selectOption('math');
+    const editor = page.locator('.ProseMirror[contenteditable=true]');
+    await editor.fill(body);
+    const publish = page.getByRole('button', { name: 'Опубликовать' });
+    return { cms, editor, publish };
+  }
+  test('ошибка публикации видна, текст остаётся, можно повторить', async ({ page }) => {
+    const { cms, editor, publish } = await newArticle(page);
+    cms.state.failSave = true;
+    await publish.click();
+    const error = page.getByRole('alert');
+    await expect(error).toContainText('Публикация не подтверждена');
+    await expect(error).toBeInViewport({ ratio: 1 });
+    await expect(error).toBeFocused();
+    if (process.env.CMS_CAPTURE === '1') await page.screenshot({ path: test.info().outputPath('publish-failure.png') });
+    expect(cms.articles).toHaveLength(0);
+    await expect(editor).toContainText(body);
+    cms.state.failSave = false;
+    await expect(publish).toBeEnabled();
+    await publish.click();
+    await expect(page).toHaveURL(/articles\/edit\/\?id=local-draft/);
+    await expect(editor).toContainText(body);
+    expect(cms.articles).toHaveLength(1);
+    expect(cms.calls.filter(call => call === 'POST /rest/v1/articles')).toHaveLength(2);
+    expect(cms.blocked).toEqual([]);
+  });
+  test('предпросмотр: во время отправки повторная публикация не создаёт дубль', async ({ page }) => {
+    const { cms, editor, publish } = await newArticle(page);
+    await page.getByRole('button', { name: 'Предпросмотр' }).click();
+    let release!: () => void;
+    cms.state.pendingSave = new Promise<void>(resolve => { release = resolve; });
+    try {
+      await publish.click();
+      await expect.poll(() => cms.calls.filter(call => call === 'POST /rest/v1/articles').length).toBe(1);
+      await expect(publish).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Сохранить', exact: true })).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Редактировать' })).toBeDisabled();
+      // DOM click() не ждёт разблокировки кнопки, в отличие от Playwright click().
+      await publish.evaluate(button => (button as HTMLButtonElement).click());
+    } finally {
+      release();
+    }
+    await expect(page).toHaveURL(/articles\/edit\/\?id=local-draft/);
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Обновить' })).toBeVisible();
+    await expect(editor).toContainText(body);
+    await expect(page.getByLabel('Заголовок', { exact: true })).toHaveValue(title);
+    expect(cms.calls.filter(call => call === 'POST /rest/v1/articles')).toHaveLength(1);
+    expect(cms.articles).toHaveLength(1);
+    expect(cms.articles[0]).toMatchObject({ title, status: 'published', category_id: 'math' });
+    expect(cms.blocked).toEqual([]);
+  });
   test('гость, отказ, вход редактора, рубрика, черновик, предпросмотр, публикация в фикстуре и выход', async ({ page }) => {
     const cms = await installCms(page);
     await page.goto('/blog/admin/articles/');
