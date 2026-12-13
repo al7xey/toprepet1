@@ -45,3 +45,10 @@
   min-height: var(--target-min);
   align-items: center;
 }
+
+/* When tabbing through this form, the floating dock is not usable viewport. */
+@media (max-width: 760px) {
+  html:has(.trk-book-flow) {
+    scroll-padding-block-end: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}

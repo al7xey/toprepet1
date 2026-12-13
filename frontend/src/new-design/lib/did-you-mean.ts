@@ -13,12 +13,13 @@ function distance(a: string, b: string): number {
   return row[b.length];
 }
 
-const norm = (value: string) => value.toLowerCase().replaceAll('ё', 'е').trim();
+const norm = (value: string) => value.toLowerCase().replaceAll('ё', 'е').trim().replace(/\s+/g, ' ');
 
 /** Ближайший предмет к запросу с опечаткой: «информатка» → «Информатика». Пусто, если ничего похожего нет. */
 export function suggestSubject(query: string, subjects: readonly string[]): string | null {
   const q = norm(query);
-  if (q.length < 4) return null;
+  // Exact multi-word subjects must win before fuzzy matching their first word.
+  if (q.length < 4 || subjects.some((subject) => norm(subject) === q)) return null;
   let best: { subject: string; score: number } | null = null;
   for (const subject of subjects) {
     const words = norm(subject).split(/\s+/);
