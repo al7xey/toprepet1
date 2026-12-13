@@ -1,3 +1,4 @@
+import './profile-editor.css';
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, studentPriceOf, TUTOR_HEADLINE_MAX_LENGTH } from '../../api';
@@ -162,23 +163,31 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
   return (
     <>
       {finished && <SuccessOverlay title={finished} onDone={() => { void navigate('/tutor/profile', { replace: true }); }} />}
-      <WizardProgress step={step} total={STEPS.length} label={`Шаг ${step} из ${STEPS.length} · ${STEPS[step - 1]}`} />
-      <PageHeader titleRef={title} title={STEPS[step - 1]} back={{ to: returnTo, label: "Выйти из редактирования" }} />
-      <Card>
-        <div ref={form} className="trk-form" onFocusCapture={revealFocusedInput}>
+      <div className="trk-editor-heading">
+        <WizardProgress step={step} total={STEPS.length} label={`Шаг ${step} из ${STEPS.length}`} />
+        <PageHeader titleRef={title} title={STEPS[step - 1]} back={{ to: returnTo, label: "Выйти из редактирования" }} />
+      </div>
+      <Card className="trk-editor-panel">
+        <div data-step={step} ref={form} className="trk-form" onFocusCapture={revealFocusedInput}>
           {step === 1 && (
             <>
-              <div className="trk-photo-wrap">
-                <div className="trk-photo-big">
-                  {draft.photo ? <img src={draft.photo} alt={`Фото: ${draft.name || 'вы'}`} /> : <div className="trk-photo-empty">Фото не загружено</div>}
+              <div className="trk-editor-intro">
+                <div className="trk-editor-photo">
+                  <div className="trk-photo-wrap">
+                    <div className="trk-photo-big">
+                      {draft.photo ? <img src={draft.photo} alt={`Фото: ${draft.name || 'вы'}`} /> : <div className="trk-photo-empty">Фото не загружено</div>}
+                    </div>
+                    <FilePick round={draft.photo ? 'edit' : 'add'} icon={draft.photo ? 'edit' : 'plus'} accept="image/*" loading={photo.pending} onPick={async (file) => { const done = await photo.run(file); if (done) patch({ photo: done.url }); }}>{draft.photo ? 'Заменить фото' : 'Загрузить фото'}</FilePick>
+                  </div>
+                  <span className="muted sm">Выберите портрет на спокойном фоне.</span>
+                  <FormError error={photo.error} />
                 </div>
-                <FilePick round={draft.photo ? 'edit' : 'add'} icon={draft.photo ? 'edit' : 'plus'} accept="image/*" loading={photo.pending} onPick={async (file) => { const done = await photo.run(file); if (done) patch({ photo: done.url }); }}>{draft.photo ? 'Заменить фото' : 'Загрузить фото'}</FilePick>
+                <div className="trk-editor-details">
+                  <TextField label="Имя" value={draft.name} onChange={(e) => patch({ name: e.target.value })} error={errors.name} autoComplete="given-name" />
+                  <TextArea id="profile-headline" aria-describedby={errors.headline ? "profile-headline-err" : "profile-headline-hint"} rows={2} label="Коротко о вас" value={draft.headline} onChange={(e) => patch({ headline: e.target.value.replace(/[\r\n]+/g, ' ') })} error={errors.headline} placeholder="Готовлю к ОГЭ" hint={`Для каталога, до ${TUTOR_HEADLINE_MAX_LENGTH} символов`} maxLength={TUTOR_HEADLINE_MAX_LENGTH} />
+                  <TextArea id="profile-about" aria-describedby={errors.about ? "profile-about-err" : "profile-about-hint"} label="О себе" value={draft.about} onChange={(e) => patch({ about: e.target.value })} error={errors.about} rows={5} hint="Чем вы поможете ученику? От 40 символов." />
+                </div>
               </div>
-              <span className="muted sm">Так фото увидят ученики. Лицо крупно, спокойный фон. Подойдёт фото любого размера: мы сами его уменьшим.</span>
-              <FormError error={photo.error} />
-              <TextField label="Имя" value={draft.name} onChange={(e) => patch({ name: e.target.value })} error={errors.name} autoComplete="given-name" />
-              <TextField label="Коротко о вас" value={draft.headline} onChange={(e) => patch({ headline: e.target.value })} error={errors.headline} placeholder="Готовлю к ОГЭ" hint={`Текст для карточки в каталоге, до ${TUTOR_HEADLINE_MAX_LENGTH} символов`} maxLength={TUTOR_HEADLINE_MAX_LENGTH} />
-              <TextArea label="О себе" value={draft.about} onChange={(e) => patch({ about: e.target.value })} error={errors.about} rows={6} hint="Как проходят занятия, чем вы можете помочь ученику" />
             </>
           )}
           {step === 2 && (
@@ -196,13 +205,13 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
           {step === 3 && (
             <>
               <TextField label="Цена за урок, ₽" type="number" inputMode="numeric" min={300} max={15000} step={50} value={priceInput} onChange={(e) => { setPriceInput(e.target.value); clearError('price'); }} error={errors.price} hint={price > 0 ? `Ученики увидят ${rub(studentPriceOf(price))}. Вы получите ${rub(price)} за каждый урок целиком` : 'Урок длится 60 минут'} />
-              <Switch checked={introInput !== null} onChange={(on) => changeIntro(on ? '20' : null)} title="Бесплатное знакомство" text="Один раз на ученика, без оплаты." />
+              <Switch checked={introInput !== null} onChange={(on) => changeIntro(on ? '20' : null)} title="Бесплатное знакомство" text="Один раз для каждого ученика." />
               {introInput !== null && <TextField label="Длительность знакомства, минут" type="number" inputMode="numeric" min={5} max={60} step={5} value={introInput} onChange={(e) => changeIntro(e.target.value)} error={errors.introMinutes} hint="От 5 до 60 минут" />}
             </>
           )}
           {step === 4 && (
             <>
-              <p className="cap">Отметьте, когда готовы вести уроки. Ученики записываются на целые часы, время московское.</p>
+              <p className="cap">Выберите часы для записи. Время московское, шаг один час.</p>
               {errors.week && weekIsEmpty(week) && <span role="alert" className="trk-error">{errors.week}</span>}
               <WeekEditor value={week} showError={Boolean(errors.week)} onChange={(value) => { setWeek(value); clearError('week'); }} />
             </>
@@ -288,7 +297,7 @@ function Finish({ draft, week }: { draft: TutorProfileDraft; week: WeekSchedule 
     <>
       <section className="trk-docs">
         <CardTitle>Документы</CardTitle>
-        <p className="muted">Диплом или сертификат подтверждают квалификацию: у проверенных анкет появляется метка «Документы проверены». Необязательно.</p>
+        <p className="muted">Диплом или сертификат необязательны. После проверки в анкете появится отметка «Документы проверены».</p>
         {(docs.data ?? []).length > 0 && (
           <ul className="trk-docrows">
             {(docs.data ?? []).map((d) => <li key={d.id}><span>{d.title}</span><Status tone={d.status === 'approved' ? 'ok' : d.status === 'rejected' ? 'bad' : 'wait'}>{DOC_STATUS[d.status]}</Status></li>)}

@@ -320,9 +320,31 @@
   }
 }
 @media (min-width: 761px) {
-  .tr dialog.trh-fpage { inset: 12px 12px 12px auto !important; width: min(460px, calc(100vw - 24px)) !important; border-radius: var(--r-card-lg); box-shadow: 0 30px 80px rgb(20 24 32 / 22%); overflow: hidden; }
-  .tr .trh-fpage-body, .tr .trh-fpage-foot { max-width: none !important; padding-inline: 24px !important; }
-  .tr .trh-fpage-head { padding-inline: 24px !important; }
+  .tr.tr.tr dialog.trh-fpage[open] {
+    inset: 0;
+    width: min(440px, calc(100vw - 48px));
+    height: fit-content;
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    border-radius: var(--r-card-lg);
+    box-shadow: 0 18px 56px rgb(20 24 32 / 20%);
+    overflow: hidden;
+  }
+  .tr.tr.tr .trh-fpage-head { flex: none; padding-inline: 24px; }
+  .tr.tr.tr .trh-fpage-body { flex: 0 1 auto; padding-inline: 24px; }
+  .tr.tr.tr .trh-fpage-foot {
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+    margin-top: 0;
+    padding: 8px 24px 24px;
+  }
+  .tr.tr.tr .trh-fpage-foot .btn { width: auto; min-width: 128px; }
+  .tr.tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill,
+  .tr.tr.tr .trh-fpage .trk-seg.vertical:not(.has-pill) button.on {
+    background: #fff;
+    box-shadow: inset 0 0 0 2px var(--line);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .tr dialog.trh-fpage[open] { animation: rd-sheet-up 460ms var(--mo-out) both; }
@@ -332,10 +354,10 @@
   .tr .trh-fpage-group:nth-child(3) { animation-delay: 120ms; }
 }
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
-  .tr dialog.trh-fpage[open] { animation-name: rd-sheet-side; }
+  .tr dialog.trh-fpage[open] { animation: rd-sheet-dialog 160ms ease-out both; }
 }
 @keyframes rd-sheet-up { from { opacity: .6; } }
-@keyframes rd-sheet-side { from { transform: translateX(60px); opacity: .6; } }
+@keyframes rd-sheet-dialog { from { transform: translateY(4px); opacity: .6; } }
 
 /* ---------- Анкета ---------- */
 .tr .trh-pf-backwrap { display: flex; align-items: center; gap: 10px; }
@@ -1055,16 +1077,30 @@
 }
 @keyframes trk-number-reveal { from { opacity: .9; } to { opacity: 1; } }
 
-/* Same neutral navigation treatment for the dock and sidebar. */
+/* Док и сегменты независимы от навигации кабинета. */
 .tr.tr .trk-tabbar:not(.press) .tab:not(.cur):hover { background: transparent; }
 .tr.tr .trk-tabbar .tab:not(.cur):not(:active):hover .i { stroke-width: 1.7; }
 .tr.tr .trk-tabs.trk-seg button:not(.on):hover .i { stroke-width: 1.7; }
 .tr.tr .trk-tabs.trk-seg:not(.has-pill) button.on:hover { background: var(--rubber-pillow); }
 @media (min-width: 761px) {
   .tr.tr .trk-sidebar-link:is(:hover, :focus-visible, .cur) { color: var(--ink); background: transparent; }
+  /* Единый ритм для всех разделов. Текущий раздел отмечен слева: белая поверхность
+     остаётся белой и при наведении, и при перетаскивании индикатора. */
+  .tr .trk-sidebar-nav { gap: 8px; }
+  .tr .trk-sidebar-nav .trk-sidebar-link { min-height: 44px; gap: 10px; }
   .tr .trk-sidebar-link.cur .i { --icon-ink: var(--ink); }
-  .tr .trk-side-pill,
-  .tr .trk-sidebar-nav:not(.has-pill) .trk-sidebar-link.cur { background: var(--rubber-pillow); }
+  .tr .trk-sidebar-nav .trk-side-pill { background: transparent; }
+  .tr .trk-side-pill::before,
+  .tr .trk-sidebar-nav:not(.has-pill) .trk-sidebar-link.cur::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    top: calc(50% - 12px);
+    width: 4px;
+    height: 24px;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+  }
   .tr .trk-app .trh-main.trk-narrow { margin-inline: 0; }
   .tr .trk-app .trk-pagehead.center { justify-items: stretch; text-align: left; }
   .tr .trk-app .trk-pagehead.center .trk-pagehead-row,
@@ -1152,8 +1188,9 @@
   .tr .trh-pf-actions > .btn { width: auto; }
   .tr .trh-pf-actions > .trh-pf-intro-action { flex: 0 0 100%; width: 100%; }
 }
-@media (min-width: 761px) and (hover: hover) {
-  .tr.tr .trk-sidebar-nav:not([data-dragging]) .trk-sidebar-link:not(.cur):hover { background: #f3f1ef; }
+@media (min-width: 761px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tr .trk-sidebar-link .i { transition: scale 150ms ease-out; }
+  .tr .trk-sidebar-nav:not([data-dragging]) .trk-sidebar-link:hover .i { scale: 1.07; }
 }
 @media (max-width: 760px) {
   .tr .trh-pf-top .trh-pf-photo .trk-iconbtn { top: calc(12px + env(safe-area-inset-top, 0px)); }

@@ -120,30 +120,26 @@ for (const source of ['learn', 'search'] as const) {
       const hero = page.locator('.trh-hero');
       // Initial route is lazy; wait for it before measuring the first viewport.
       await hero.waitFor({ state: 'visible', timeout: 20000 });
-      const learn = hero.getByRole('link', {
+      const mobile = (page.viewportSize()?.width ?? 0) <= 760;
+      const learn = (mobile ? hero : page.locator('.p-home-study-actions')).getByRole('link', {
         name: 'Разобраться с заданием',
         exact: true,
       });
-      const search = hero.getByRole('link', {
-        name: 'Найти репетитора',
-        exact: true,
-      });
-      await expect(learn).toBeInViewport({ ratio: 1 });
+      const search = hero.getByRole('link', { name: 'Найти репетитора', exact: true });
+      const secondary = mobile ? learn : hero.getByRole('link', { name: 'Создать заявку', exact: true });
+      await expect(learn).toHaveAttribute('href', '/learn');
       await expect(search).toBeInViewport({ ratio: 1 });
-      for (const prop of [
-        'background-color',
-        'height',
-        'width',
-        'font-size',
-        'font-weight',
-      ]) {
-        await expect(search).toHaveCSS(
-          prop,
-          await learn.evaluate(
-            (el, key) => getComputedStyle(el).getPropertyValue(key),
-            prop,
-          ),
-        );
+      await expect(secondary).toBeInViewport({ ratio: 1 });
+      const pairedSizing = mobile ? ['height', 'width', 'font-size', 'font-weight'] : ['height', 'width'];
+      for (const prop of pairedSizing) {
+        await expect(search).toHaveCSS(prop, await secondary.evaluate(
+          (el, key) => getComputedStyle(el).getPropertyValue(key), prop,
+        ));
+      }
+      if (!mobile) {
+        await expect(search).toHaveCSS('font-size', '19px');
+        await expect(secondary).toHaveCSS('font-size', '17px');
+        await expect(secondary).toHaveCSS('background-color', 'rgb(255, 255, 255)');
       }
       await expectNoHorizontalScroll(page);
       await expect(hero.locator('h1')).toBeInViewport({ ratio: 1 });

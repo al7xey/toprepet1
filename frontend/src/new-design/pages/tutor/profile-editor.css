@@ -1,0 +1,138 @@
+/* The phone keeps its single-column form. On desktop use the actual work area,
+   not the viewport: the sidebar and the card padding consume part of it. */
+.tr
+  :is(
+    .trk-owner-intro,
+    .trk-owner-summary,
+    .trk-editor-heading,
+    .trk-editor-intro,
+    .trk-editor-photo,
+    .trk-editor-details
+  ) {
+  display: contents;
+}
+@media (max-width: 760px) {
+  .tr .trk-editor-open span {
+    display: none;
+  }
+  .tr.tr .trk-pagehead-actions .btn.trk-editor-open {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+}
+@media (min-width: 761px) {
+  .tr
+    .trk-app
+    .trh-main.trk-narrow:has(> :is(.trk-owner-panel, .trk-editor-panel)) {
+    max-width: 864px;
+    container: profile-space / inline-size;
+  }
+  .tr .trk-editor-heading {
+    display: flex;
+    flex-flow: row-reverse wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  .tr .trk-editor-heading .trk-progress {
+    width: 152px;
+    margin: 0;
+  }
+  .tr .trk-editor-heading .trk-pagehead {
+    flex: 1 1 320px;
+  }
+  .tr .trk-editor-heading .trk-pagehead.has-back .trk-pagehead-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+  }
+  .tr .trk-editor-heading .trk-pagehead.has-back .trk-pagehead-text {
+    justify-items: start;
+    text-align: left;
+  }
+  /* Programmatic focus marks the current step, not an interactive pill. */
+  .tr .trk-editor-heading .trh-h1[tabindex='-1']:focus-visible {
+    outline: none;
+    text-decoration: underline;
+    text-underline-offset: 6px;
+    text-decoration-thickness: 2px;
+  }
+  .tr .trk-card.trk-owner-panel {
+    padding: 24px;
+  }
+  .tr .trk-editor-panel .trk-form {
+    gap: 24px;
+  }
+  .tr :is(.trk-editor-photo, .trk-editor-details, .trk-owner-summary) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    align-content: start;
+  }
+  .tr .trk-editor-photo {
+    gap: 12px;
+  }
+  .tr .trk-editor-photo .trk-photo-wrap {
+    width: min(100%, 208px);
+  }
+  .tr .trk-editor-details .trk-field:has(textarea[rows='2']) textarea {
+    min-height: 3em;
+  }
+  .tr .trk-editor-panel .trk-actions,
+  .tr .trk-profile-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+  .tr .trk-editor-panel .trk-actions {
+    justify-content: end;
+  }
+  .tr .trk-editor-panel .trk-actions > .btn,
+  .tr .trk-editor-panel .trk-docs-upload label,
+  .tr .trk-profile-actions > .btn {
+    width: auto;
+    max-width: 100%;
+    flex: 0 1 auto;
+    padding-inline: 24px;
+  }
+  .tr .trk-editor-panel .trk-actions > .btn {
+    min-width: 120px;
+  }
+  .tr .trk-owner-panel .trk-preview-photo {
+    max-width: 208px;
+  }
+  .tr .trk-owner-panel .trk-preview {
+    gap: 24px;
+  }
+  .tr .trk-editor-panel .trk-form > .cap {
+    margin: 0;
+  }
+  @container profile-space (min-width: 620px) {
+    .tr :is(.trk-owner-intro, .trk-editor-intro) {
+      display: grid;
+      grid-template-columns: clamp(152px, 24cqi, 208px) minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+    .tr .trk-editor-panel .trk-edu {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 16px;
+      padding: 16px;
+    }
+    .tr .trk-editor-panel .trk-edu > button {
+      margin-bottom: 6px;
+    }
+    .tr .trk-editor-panel .trk-form[data-step='5'] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+    .tr .trk-editor-panel .trk-form[data-step='5'] > :not(.trk-docs) {
+      grid-column: 1 / -1;
+    }
+  }
+}

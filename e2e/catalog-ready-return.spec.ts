@@ -21,7 +21,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await page.goto('/');
     const catalogLink = page
-      .locator('.p-home-paths')
+      .locator('.trh-hero')
       .getByRole('link', { name: 'Найти репетитора' });
     const search = page.getByRole('main').getByRole('searchbox', {
       name: 'Поиск по предмету, теме или имени преподавателя',

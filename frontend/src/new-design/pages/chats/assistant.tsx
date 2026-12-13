@@ -306,7 +306,7 @@ export function AssistantRow({ to, active }: { to: string; active: boolean }) {
     <Link className={`tg-row as-row${active ? ' on' : ''}`} to={to}>
       <span className="tg-row-avatar"><AiAvatar size={52} /></span>
       <span className="tg-row-link">
-        <span className="tg-row-text"><b>Ai-репет</b><span className="tg-last-message">Объяснит задание или подберёт репетитора</span></span>
+        <span className="tg-row-text"><b>Ai-репет</b><span className="tg-last-message">Разбор заданий с ИИ</span></span>
       </span>
     </Link>
   );

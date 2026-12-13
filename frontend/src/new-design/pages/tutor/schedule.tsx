@@ -44,7 +44,7 @@ export default function SchedulePage() {
   );
 }
 
-const DAY_NAMES = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+const DAY_NAMES = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
 
 /** Записи на две недели вперёд таблицей: по строке на день, в строке — кто записан и во сколько. Сегодня выделен. */
 function BookingsPanel({ week, exceptions, lessons, timeZone }: { week: WeekSchedule; exceptions: ScheduleException[]; lessons: ReturnType<typeof useQuery<Lesson[]>>; timeZone: string }) {
@@ -55,29 +55,37 @@ function BookingsPanel({ week, exceptions, lessons, timeZone }: { week: WeekSche
     <Card pad="sm">
       <QueryView query={lessons} loading={<LoadingList rows={4} height={64} />}>
         {() => (
-          <div className="trk-timetable" aria-label="Записи на ближайшие две недели">
-            {days.map((d, i) => {
-              const key = d.toISOString().slice(0, 10);
-              const items = active.filter((l) => scheduleStamp(new Date(l.start), timeZone).date === key).sort((a, b) => a.start.localeCompare(b.start));
-              const exception = exceptions.find((x) => x.date === key);
-              const hours = hoursOn(week, key, exception);
-              const label = i === 0 ? 'Сегодня' : i === 1 ? 'Завтра' : d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-              return (
-                <div className={`trk-tt-row${i === 0 ? ' today' : ''}`} key={key}>
-                  <div className="trk-tt-day"><b>{label}</b><span>{i < 2 ? d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : DAY_NAMES[d.getUTCDay()]}</span></div>
-                  <div className="trk-tt-items">
-                    {items.map((l) => (
-                      <Link key={l.id} className={`trk-tt-item ${l.status}`} to={`/tutor/lessons/${l.id}`}>
-                        <b>{scheduleStamp(new Date(l.start), timeZone).time} · {l.studentName}</b>
-                        <span>{l.kind === 'intro' ? 'Знакомство' : l.subject}{l.status === 'pending' ? ' · ждёт ответа' : ''}</span>
-                      </Link>
-                    ))}
-                    {/* часы работы видны и в день с уроками: так понятно, есть ли ещё свободное время */}
-                    {(items.length === 0 || hours.length > 0) && <span className="trk-tt-empty">{hours.length ? `${items.length ? 'Часы работы' : 'Свободно'}: ${hours.map((h) => `${h.from}–${h.to}`).join(', ')}` : 'Выходной'}</span>}
-                  </div>
-                </div>
-              );
-            })}
+          <div className="trk-timetable">
+            <div className="trk-tt-head" aria-hidden="true"><span>День</span><span>Часы работы</span><span>Записи</span></div>
+            <ol aria-label="Записи на ближайшие две недели">
+              {days.map((d, i) => {
+                const key = d.toISOString().slice(0, 10);
+                const items = active.filter((l) => scheduleStamp(new Date(l.start), timeZone).date === key).sort((a, b) => a.start.localeCompare(b.start));
+                const exception = exceptions.find((x) => x.date === key);
+                const hours = hoursOn(week, key, exception);
+                const label = i === 0 ? 'Сегодня' : i === 1 ? 'Завтра' : DAY_NAMES[d.getUTCDay()];
+                return (
+                  <li className={`trk-tt-row${i === 0 ? ' today' : ''}`} key={key} aria-current={i === 0 ? 'date' : undefined}>
+                    <time className="trk-tt-day" dateTime={key}>
+                      <b>{label}</b>
+                      <span>{d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</span>
+                    </time>
+                    <span className="trk-tt-hours">
+                      {hours.length ? <><span className="trk-sr">Часы работы: </span>{hours.map((h) => `${h.from}–${h.to}`).join(', ')}</> : 'Выходной'}
+                    </span>
+                    <div className="trk-tt-items">
+                      {items.map((l) => (
+                        <Link key={l.id} className={`trk-tt-item ${l.status}`} to={`/tutor/lessons/${l.id}`}>
+                          <b>{scheduleStamp(new Date(l.start), timeZone).time} · {l.studentName}</b>
+                          <span>{l.kind === 'intro' ? 'Знакомство' : l.subject}{l.status === 'pending' ? ' · ждёт ответа' : ''}</span>
+                        </Link>
+                      ))}
+                      {!items.length && <span className="trk-tt-empty"><span aria-hidden="true">—</span><span className="trk-sr">Нет записей</span></span>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           </div>
         )}
       </QueryView>
@@ -139,14 +147,14 @@ function DatesPanel({ week, exceptions, upcoming, timeZone, onChanged }: { week:
     return regular.has(weekdayOf(key)) ? 'regular' : undefined;
   };
   return (
-    <div className="trk-account">
+    <div className="trk-account trk-calendar-edit">
       <Card>
         <MonthCalendar todayKey={scheduleStamp(new Date(), timeZone).date} value={date} onChange={setDate} markOf={markOf} />
       </Card>
       <Card>
         {date
           ? <DayPanel key={date} date={date} week={week} exception={byDate.get(date)} upcoming={upcoming} timeZone={timeZone} onChanged={onChanged} />
-          : <div className="trk-form"><CardTitle>Выберите дату</CardTitle><p className="cap">Нажмите на день в календаре: можно сделать его выходным, добавить или заменить рабочие часы.</p></div>}
+          : <div className="trk-form"><CardTitle>Выберите дату</CardTitle><p className="cap">Здесь можно изменить часы работы или назначить выходной.</p></div>}
       </Card>
     </div>
   );
@@ -199,7 +207,7 @@ function DayPanel({ date, week, exception, upcoming, timeZone, onChanged }: { da
           <div><IconButton icon="plus" label="Добавить окошко" className="trk-addbtn" onClick={() => { const last = windows[windows.length - 1]; const h = Math.min(21, Number(last.to.slice(0, 2))); setWindows([...windows, { from: `${String(h).padStart(2, '0')}:00`, to: `${String(Math.min(23, h + 2)).padStart(2, '0')}:00` }]); }} /></div>
         </div>
       )}
-      <p className="cap"><b>После изменения:</b> {pendingHours.length ? pendingHours.map((i) => `${i.from}–${i.to}`).join(', ') : 'выходной'}.</p>
+      {(changed || exception) && <p className="cap"><b>После изменения:</b> {pendingHours.length ? pendingHours.map((i) => `${i.from}–${i.to}`).join(', ') : 'выходной'}.</p>}
       <ScheduleConflicts lessons={conflicts} timeZone={timeZone} />
       <FormError error={save.error} />
       <Button size="lg" block onClick={apply} disabled={!changed} loading={save.pending}>Сохранить</Button>

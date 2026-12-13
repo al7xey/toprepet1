@@ -1,3 +1,4 @@
+import './profile-editor.css';
 import { useState, type ReactNode } from 'react';
 import { achievementIcon } from '../../ui/icon';
 import { api, studentPriceOf } from '../../api';
@@ -5,7 +6,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { TutorStatus } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { minutes, rub } from '../../lib/format';
-import { Button, Card, ConfirmDialog, FormError, Icon, IconButton, Note, PageHeader, QueryView, Rows, Section, Status, Tags } from '../../ui';
+import { Button, Card, ConfirmDialog, FormError, Icon, Note, PageHeader, QueryView, Rows, Section, Status, Tags } from '../../ui';
 
 const STATUS: Record<TutorStatus, { tone: 'ok' | 'wait' | 'neutral' | 'bad'; text: string }> = {
   draft: { tone: 'neutral', text: 'Черновик' },
@@ -40,17 +41,21 @@ export default function TutorProfilePage() {
       <QueryView query={profile}>
         {(p) => (
           <>
-            <PageHeader title="Моя анкета" actions={<IconButton icon="edit" label="Редактировать анкету" to="/tutor/profile/edit" state={{ from: "/tutor/profile" }} />} />
+            <PageHeader title="Моя анкета" actions={<Button className="trk-editor-open" icon="edit" aria-label="Редактировать анкету" to="/tutor/profile/edit" state={{ from: "/tutor/profile" }}><span>Редактировать</span></Button>} />
             <div className="trk-profile-status"><Status tone={STATUS[p.status].tone}>{STATUS[p.status].text}</Status><span className="muted sm">{p.ownerPaused ? 'Показ приостановлен' : placement.data?.visible ? 'Видна ученикам' : placement.data ? 'Не видна ученикам' : 'Статус анкеты'}</span></div>
-            <Card pad="sm">
+            <Card pad="sm" className="trk-owner-panel">
               <article className="trk-preview">
-                <div className="trk-preview-photo">{p.photo ? <img src={p.photo} alt={`Фото: ${p.name}`} /> : <div className="trk-photo-empty">Фото не добавлено</div>}</div>
-                <div className="trk-preview-head">
-                  <h2>{p.name || 'Без имени'}</h2>
-                  <p className="muted">{p.headline || 'Короткое описание не заполнено'}</p>
-                  {p.introMinutes > 0 && <span className="trh-pf-intro-tag"><Icon name="gift" />Бесплатное знакомство</span>}
+                <div className="trk-owner-intro">
+                  <div className="trk-preview-photo">{p.photo ? <img src={p.photo} alt={`Фото: ${p.name}`} /> : <div className="trk-photo-empty">Фото не добавлено</div>}</div>
+                  <div className="trk-owner-summary">
+                    <div className="trk-preview-head">
+                      <h2>{p.name || 'Без имени'}</h2>
+                      <p className="muted">{p.headline || 'Короткое описание не заполнено'}</p>
+                      {p.introMinutes > 0 && <span className="trh-pf-intro-tag"><Icon name="gift" />Бесплатное знакомство</span>}
+                    </div>
+                    {p.about.trim() && <section><h3>О себе</h3><p>{p.about}</p></section>}
+                  </div>
                 </div>
-                {p.about.trim() && <section><h3>О себе</h3><p>{p.about}</p></section>}
                 {p.education.some((e) => e.title.trim() || e.text.trim()) && (
                   <section><h3>Образование и достижения</h3>
                     <ul className="ach">
@@ -81,7 +86,7 @@ export default function TutorProfilePage() {
             <ConfirmDialog open={confirmPause} onClose={() => setConfirmPause(false)} onConfirm={() => { void setPaused(true); }}
               title="Скрыть анкету?" text="Новые ученики не увидят анкету. Существующие чаты и уроки сохранятся."
               confirmLabel="Скрыть анкету" pending={visibility.pending} error={visibility.error} />
-            {p.status === 'review' && <Note tone="info" icon="clock">Мы проверяем анкету, обычно это занимает до одного рабочего дня. Когда она будет опубликована, придёт уведомление.</Note>}
+            {p.status === 'review' && <Note tone="info" icon="clock">Обычно проверка занимает до одного рабочего дня. Сообщим о публикации.</Note>}
             {p.status === 'hidden' && p.moderationNote && <Note tone="bad" icon="alert" action={<Button size="s" to="/tutor/profile/edit">Исправить</Button>}>Анкета скрыта администратором: {p.moderationNote}</Note>}
             {p.status === 'draft' && !p.moderationNote && <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Продолжить</Button>}>Анкета ещё не опубликована. Заполните её, и ученики смогут записываться.</Note>}
             <Section title="Документы">

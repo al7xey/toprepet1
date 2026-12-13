@@ -1,0 +1,145 @@
+/* Dates are smaller and less rounded than action pills. Keep full-size hit areas. */
+.tr {
+  --day-radius: 18px;
+}
+.tr.tr .trk-month .trk-month-day,
+.tr.tr .trk-slots :is(.date, .slot) {
+  border-radius: var(--day-radius);
+  font-variant-numeric: tabular-nums;
+}
+.tr.tr .trk-slots :is(.date, .slot) {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.tr.tr .trk-month .trk-month-day[aria-current="date"] span,
+.tr.tr .trk-slots .date[aria-current="date"] b {
+  text-decoration: underline 2px;
+  text-underline-offset: 2px;
+}
+.tr.tr .trk-month .trk-month-day.on,
+.tr.tr .trk-slots button.date.sel,
+.tr.tr .trk-slots button.slot.sel {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+  font-weight: 750;
+}
+.tr.tr .trk-slots button.date small { font-size: 16px; line-height: 19px; }
+.tr.tr .trk-slots button.date.sel small { color: inherit; font-weight: 750; font-size: 19px; line-height: 1; }
+.tr.tr .trk-month .trk-month-day.on,
+.tr.tr .trk-slots button.slot.sel { font-size: 19px; }
+.tr.tr .trk-slots button.date.sel b { font-weight: 800; }
+.tr.tr .trk-month .trk-month-day.on[class*="m-"]::after {
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.tr.tr .trk-month .trk-month-day.on.m-extra::after { background: #fff; }
+.tr .trk-month .trk-month-grid { row-gap: 6px; }
+.tr .trk-month .trk-month-day { min-height: 48px; }
+.tr .trk-month .trk-month-legend { padding-top: 12px; border-top: 1px solid var(--line); }
+.tr .trk-calendar-edit > .trk-card { container-type: inline-size; }
+.tr .trk-calendar-edit .trk-month { max-width: 500px; margin-inline: auto; }
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .tr .trk-account.trk-calendar-edit:has(.trk-month) {
+    grid-template-columns: minmax(348px, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .tr .trk-account.trk-calendar-edit > .trk-card { padding: 16px; }
+}
+@container (min-width: 252px) {
+  .tr .trk-calendar-edit .trk-fieldset .optrow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .tr .trk-calendar-edit .optrow .opt { justify-content: center; padding-inline: 8px; }
+}
+@container (max-width: 315px) {
+  .tr .trk-calendar-edit .trk-fieldset .optrow .opt { font-size: 14px; padding-inline: 4px; }
+}
+@media (min-width: 761px) {
+  .tr .trk-calendar-edit .trk-form > .btn { width: auto; justify-self: start; }
+  .tr .trk-month .trk-month-legend { justify-content: center; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .tr .trk-month-day span, .tr .trk-slots .date b, .tr .trk-slots .slot {
+    transition: scale 150ms ease-out;
+  }
+  .tr .trk-month-day:enabled:hover span, .tr .trk-slots .date:hover b { scale: 1.06; }
+  .tr .trk-slots .slot:enabled:hover { scale: 1.025; }
+}
+@media (forced-colors: active) {
+  .tr .trk-month .trk-month-day.on, .tr .trk-slots .date.sel, .tr .trk-slots .slot.sel {
+    border: 2px solid Highlight;
+  }
+}
+
+/* The column anchors depend on the space left by the sidebar, not viewport width. */
+.tr .trk-timetable {
+  display: grid;
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.tr .trk-timetable > ol { padding: 0; margin: 0; list-style: none; }
+.tr .trk-tt-head, .tr .trk-tt-empty { display: none; }
+.tr.tr .trk-timetable .trk-tt-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.tr.tr .trk-timetable .trk-tt-row.today { border-top: 0; }
+.tr .trk-tt-day { display: grid; gap: 2px; min-width: 0; }
+.tr .trk-tt-day b { font-size: 15px; }
+.tr .trk-tt-day span, .tr .trk-tt-item span { font-size: 14px; color: var(--muted); }
+.tr .trk-tt-hours { color: var(--muted); font-size: 15px; text-align: right; overflow-wrap: anywhere; }
+.tr .trk-tt-items { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; }
+.tr .trk-tt-items:has(.trk-tt-empty) { display: none; }
+.tr .trk-tt-item {
+  display: inline-grid;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  gap: 2px;
+  padding: 8px 16px;
+  border-radius: var(--day-radius);
+  box-shadow: inset 0 0 0 1px var(--line);
+  background: #fff;
+  color: var(--ink);
+  text-decoration: none;
+}
+.tr .trk-tt-item b { font-size: 15px; }
+.tr .trk-tt-row.today .trk-tt-day b { display: flex; align-items: center; gap: 8px; }
+.tr .trk-tt-row.today .trk-tt-day b::after {
+  content: "";
+  background: var(--accent);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+@container (min-width: 600px) {
+  .tr.tr .trk-timetable .trk-tt-head, .tr.tr .trk-timetable .trk-tt-row {
+    display: grid;
+    grid-template-columns: minmax(140px, 22%) minmax(160px, 24%) minmax(0, 1fr);
+    gap: 16px;
+    padding-inline: 16px;
+  }
+  .tr .trk-tt-head {
+    padding-block: 4px 12px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .tr.tr .trk-timetable .trk-tt-row.today {
+    border-radius: 20px;
+    background: #fff4ed;
+  }
+  .tr.tr .trk-timetable .trk-tt-row.today + .trk-tt-row { border-top: 0; }
+  .tr .trk-tt-day b, .tr .trk-tt-hours { font-size: 16px; }
+  .tr .trk-tt-hours { text-align: left; }
+  .tr .trk-tt-items, .tr .trk-tt-items:has(.trk-tt-empty) {
+    display: flex;
+    grid-column: auto;
+  }
+  .tr .trk-tt-empty { display: inline; color: var(--muted); }
+}

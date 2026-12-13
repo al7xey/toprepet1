@@ -25,16 +25,26 @@ export default function HomePage() {
 
   return (
     <PublicLayout>
-      <section className="trh-hero" aria-labelledby="hero-title">
+      <section className="trh-hero p-home-hero-recovery" aria-labelledby="hero-title">
         <div className="trh-hero-text">
           <h1 id="hero-title" className="hero-h trh-hero-h">
-            Разборы задач <span>и репетиторы</span>
+            <span className="p-home-desktop">Найдите своего репетитора</span>
+            <span className="p-home-mobile">Разборы задач <span className="p-home-mobile-accent">и репетиторы</span></span>
           </h1>
-          <p className="trh-hero-lead">Разберитесь в теме бесплатно или найдите преподавателя и напишите ему напрямую.</p>
-          <div className="trh-hero-btns p-home-paths">
-            <Button to="/learn" size="lg" onClick={() => enter('learn')}>Разобраться с заданием</Button>
-            <Button to="/teachers" size="lg" onClick={() => enter('search')}>Найти репетитора</Button>
-            {canRequest && <Link className="p-home-request-link" to="/me/requests/new">Создать заявку</Link>}
+          <div className="p-home-desktop p-home-recovery-copy">
+            <p className="trh-hero-lead">Сравните преподавателей и напишите напрямую. Или оставьте заявку и выберите из откликов.</p>
+            <div className="p-home-desktop-actions">
+              <Button to="/teachers" size="lg" onClick={() => enter('search')}>Найти репетитора</Button>
+              {canRequest && <Button to="/me/requests/new" size="lg" variant="line">Создать заявку</Button>}
+            </div>
+          </div>
+          <div className="p-home-mobile p-home-mobile-copy">
+            <p className="trh-hero-lead">Разберитесь в теме бесплатно или найдите преподавателя и напишите ему напрямую.</p>
+            <div className="trh-hero-btns p-home-paths">
+              <Button to="/learn" size="lg" onClick={() => enter('learn')}>Разобраться с заданием</Button>
+              <Button to="/teachers" size="lg" onClick={() => enter('search')}>Найти репетитора</Button>
+              {canRequest && <Link className="p-home-request-link" to="/me/requests/new">Создать заявку</Link>}
+            </div>
           </div>
         </div>
         <div className="trh-hero-media">
@@ -46,24 +56,29 @@ export default function HomePage() {
         <Steps items={HOW_STEPS} revealOnScroll />
       </Section>
 
-      {canRequest && (
-        <Section className="p-home-assistant-wrap" reveal={false}>
-          <div className="p-home-assistant">
-            <div className="as-copy">
-              <h2 className="h2 trh-h2">Как решить задачу по шагам</h2>
-              <p className="cap">Отправьте условие текстом или на фото. Если ИИ узнает предмет, после ответа можно перейти к репетиторам по этому предмету.</p>
-              <p className="muted">Помощник доступен после входа. На аккаунт действует лимит запросов.</p>
-              <Button to="/assistant" size="lg" variant="line">Открыть Ai-репета</Button>
+      <Section className="p-home-assistant-wrap" reveal={false}>
+        <div className="p-home-assistant">
+          <div className="as-copy">
+            <h2 className="h2 trh-h2">Как решить задачу по шагам</h2>
+            {canRequest ? (
+              <>
+                <p className="cap">Отправьте условие текстом или на фото. Если ИИ узнает предмет, после ответа можно перейти к репетиторам по этому предмету.</p>
+                <p className="muted">Помощник доступен после входа. На аккаунт действует лимит запросов.</p>
+              </>
+            ) : <p className="cap">Бесплатные авторские разборы и короткие тесты по школьным предметам.</p>}
+            <div className="p-home-study-actions">
+              <Button className="p-home-desktop" to="/learn" size="lg" variant="line" onClick={() => enter('learn')}>Разобраться с заданием</Button>
+              {canRequest && <Button to="/assistant" size="lg" variant="line">Открыть Ai-репета</Button>}
             </div>
-            <figure className="p-home-example">
-              <figcaption>Пример разбора</figcaption>
-              <strong>15 % от 600. Сколько это?</strong>
-              <p>10 % от 600 = 60. Ещё 5 % составят половину от 60, то есть 30.</p>
-              <b>Ответ: 60 + 30 = 90</b>
-            </figure>
           </div>
-        </Section>
-      )}
+          <figure className="p-home-example">
+            <figcaption>Пример разбора</figcaption>
+            <strong>15 % от 600. Сколько это?</strong>
+            <p>10 % от 600 = 60. Ещё 5 % составят половину от 60, то есть 30.</p>
+            <b>Ответ: 60 + 30 = 90</b>
+          </figure>
+        </div>
+      </Section>
 
       <Section
         title="Репетиторы"

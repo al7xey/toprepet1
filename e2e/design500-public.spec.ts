@@ -7,9 +7,10 @@ for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
     await page.goto('/', { waitUntil: 'networkidle' });
     const hero = page.locator('.trh-hero');
-    const actions = hero.locator('.p-home-paths .btn');
-    await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Разборы задач и репетиторы');
-    await expect(actions).toHaveText(['Разобраться с заданием', 'Найти репетитора']);
+    const mobile = width <= 760;
+    const actions = hero.locator(mobile ? '.p-home-paths .btn' : '.p-home-desktop-actions .btn');
+    await expect(hero.getByRole('heading', { level: 1 })).toHaveAccessibleName(mobile ? 'Разборы задач и репетиторы' : 'Найдите своего репетитора');
+    await expect(actions).toHaveText(mobile ? ['Разобраться с заданием', 'Найти репетитора'] : ['Найти репетитора', 'Создать заявку']);
     await expect(actions.nth(1)).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.p-home-assistant')).toContainText('лимит запросов');
     await expect(page.locator('.p-home-trust a')).toHaveAttribute('href', '/help');

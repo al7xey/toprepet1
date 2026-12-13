@@ -23,28 +23,40 @@ async function check(page: import('@playwright/test').Page, url: string) {
 }
 
 test.describe('качество: доступность и вёрстка', () => {
-  test('главная: два равных входа на первом экране и отдельная заявка', async ({ page }) => {
+  test('главная: выбор репетитора, заявка и разборы доступны со своей иерархией', async ({ page }) => {
     await page.goto('/');
     const hero = page.locator('.trh-hero');
     const learn = hero.getByRole('link', { name: 'Разобраться с заданием', exact: true });
     const catalog = hero.getByRole('link', { name: 'Найти репетитора', exact: true });
     const request = hero.getByRole('link', { name: 'Создать заявку', exact: true });
-    await expect(learn).toHaveAttribute('href', '/learn');
-    await expect(catalog).toHaveAttribute('href', '/teachers');
-    await expect(request).toHaveAttribute('href', '/me/requests/new');
-    await expect(request).toBeVisible();
-    for (const control of [learn, catalog]) {
-      await expect(control).toBeInViewport({ ratio: 1 });
-      await expect(control).toHaveCSS('background-color', 'rgb(242, 106, 46)');
-      await expect(control).toHaveCSS('color', 'rgb(255, 255, 255)');
-      await expect(control).toHaveCSS('font-size', '19px');
-      await expect(control).toHaveCSS('font-weight', '700');
-      await expect(control).toHaveCSS('height', '48px');
-    }
-    await expect(catalog).toHaveCSS('width', await learn.evaluate((el) => getComputedStyle(el).width));
-    if (isPhone(page)) {
-      const rowWidth = await hero.locator('.trh-hero-btns').evaluate((row) => row.clientWidth);
-      await expect(learn).toHaveCSS('width', `${rowWidth}px`);
+    if (!isPhone(page)) {
+      await expect(learn).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Разобраться с заданием', exact: true })).toHaveAttribute('href', '/learn');
+      await expect(request).toHaveAttribute('href', '/me/requests/new');
+      await expect(request).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+      await expect(catalog).toHaveCSS('background-color', 'rgb(242, 106, 46)');
+      for (const control of [catalog, request]) {
+        await expect(control).toBeInViewport({ ratio: 1 });
+        await expect(control).toHaveCSS('height', '48px');
+      }
+    } else {
+      await expect(learn).toHaveAttribute('href', '/learn');
+      await expect(catalog).toHaveAttribute('href', '/teachers');
+      await expect(request).toHaveAttribute('href', '/me/requests/new');
+      await expect(request).toBeVisible();
+      for (const control of [learn, catalog]) {
+        await expect(control).toBeInViewport({ ratio: 1 });
+        await expect(control).toHaveCSS('background-color', 'rgb(242, 106, 46)');
+        await expect(control).toHaveCSS('color', 'rgb(255, 255, 255)');
+        await expect(control).toHaveCSS('font-size', '19px');
+        await expect(control).toHaveCSS('font-weight', '700');
+        await expect(control).toHaveCSS('height', '48px');
+      }
+      await expect(catalog).toHaveCSS('width', await learn.evaluate((el) => getComputedStyle(el).width));
+      if (isPhone(page)) {
+        const rowWidth = await hero.locator('.trh-hero-btns').evaluate((row) => row.clientWidth);
+        await expect(learn).toHaveCSS('width', `${rowWidth}px`);
+      }
     }
     await catalog.click();
     await expect(page).toHaveURL(/\/teachers\/?$/);

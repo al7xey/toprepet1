@@ -1,3 +1,5 @@
+@import "./calendar.css";
+
 /* UI-кит TopRepet. Всё внутри .tr. Размеры заголовков: страница 28/24, секция 26/23, карточка 18. */
 
 .tr .trk-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
@@ -715,10 +717,8 @@ html{overflow-y:scroll}
   .tr .trk-month-grid{margin-inline:min(0px,(100% - min(308px,100vw - 12px))/2)}
 }
 .tr .trk-month-wd{text-align:center;font-size:13px;font-weight:700;color:var(--muted);padding-bottom:4px}
-.tr .trk-month-day{position:relative;min-width:0;min-height:var(--target-min);padding:0 0 4px;border:0;border-radius:var(--s3);background:transparent;color:var(--ink);font:inherit;font-size:16px;font-weight:600;display:grid;place-items:center;cursor:pointer}
+.tr .trk-month-day{position:relative;min-width:0;min-height:var(--target-min);padding:0 0 4px;border:0;border-radius:var(--day-radius);background:transparent;color:var(--ink);font:inherit;font-size:16px;font-weight:600;display:grid;place-items:center;cursor:pointer}
 .tr .trk-month-day:disabled{color:#a5adba;cursor:default}
-.tr .trk-month-day.today{box-shadow:inset 0 0 0 1.5px var(--line)}
-.tr .trk-month-day.on{background:#fdece3;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .tr .trk-month-day::after{content:"";position:absolute;bottom:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:transparent}
 .tr .trk-month-day.m-regular::after{background:#1f7a4d}
 .tr .trk-month-day.m-extra::after{background:var(--accent)}
@@ -919,8 +919,6 @@ html{overflow-y:scroll}
 .tr .btn-danger,.tr .btn-danger:hover{background:var(--bad-soft);color:var(--bad);box-shadow:none}
 /* окна: кнопки как на остальном сайте */
 .tr .trk-modal-foot .btn{height:52px;min-height:52px;padding:0 20px;font-size:var(--tr-button-label);font-weight:700;line-height:1}
-/* выбранный день в расписании по датам: без оранжевой заливки */
-.tr .trk-month-day.on{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .tr .trk-window{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:12px}
 /* подпись под формой входа и регистрации */
 .tr .trk-auth-foot{margin-top:20px;padding-top:4px;line-height:1.6}
@@ -995,20 +993,6 @@ html{overflow-y:scroll}
 .tr .trk-chosen{display:flex;flex-wrap:wrap;gap:8px}
 .tr .trk-chosen-chip{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 12px 0 16px;border:0;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
 .tr .trk-chosen-chip .i{width:16px;height:16px}
-.tr .trk-timetable{display:grid}
-.tr .trk-tt-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:start;padding:14px 4px;border-top:1px solid var(--line)}
-.tr .trk-tt-row:first-child{border-top:0}
-.tr .trk-tt-day{display:grid;gap:2px}
-.tr .trk-tt-day b{font-size:16px}
-.tr .trk-tt-day span{font-size:13px;color:var(--muted)}
-.tr .trk-tt-row.today{background:var(--surface-emphasis);border-radius:20px;padding-left:14px;padding-right:14px;margin:0 -10px;border-top-color:transparent}
-.tr .trk-tt-items{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.tr .trk-tt-item{display:inline-grid;gap:1px;padding:8px 14px;border-radius:var(--s3);background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink);text-decoration:none}
-.tr .trk-tt-item b{font-size:15px}
-.tr .trk-tt-item span{font-size:13px;color:var(--muted)}
-.tr .trk-tt-item.pending{box-shadow:inset 0 0 0 1.5px var(--line)}
-.tr .trk-tt-empty{color:var(--muted);font-size:14px}
-
 .tr .trk-filepick-preview{display:grid;flex:none;border-radius:50%}
 
 /* v55: «Показать» и «Сбросить» на странице фильтров — подписи короткие, шрифт как у основных кнопок; в окнах чуть меньше */

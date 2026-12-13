@@ -26,11 +26,16 @@ for (const viewport of sizes) {
   test.describe(`читабельность и цели · ${viewport.width}px`, () => {
     test.use({ viewport, hasTouch: viewport.width < 500, isMobile: viewport.width < 500 });
 
-    test('TRD-411/425/426: два равных входа и общий левый край', async ({ page }, info) => {
+    test('TRD-411/425/426: цели главной и общий левый край', async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'Пять профилей заданы явно');
       await page.goto('/');
       const hero = page.locator('.trh-hero');
-      const study = hero.getByRole('link', { name: 'Разобраться с заданием' });
+      const mobile = viewport.width <= 760;
+      const study = hero.getByRole('link', { name: mobile ? 'Разобраться с заданием' : 'Создать заявку' });
+      if (!mobile) {
+        await expect(hero.getByRole('link', { name: 'Разобраться с заданием' })).toHaveCount(0);
+        await expect(page.getByRole('link', { name: 'Разобраться с заданием' })).toHaveAttribute('href', '/learn');
+      }
       const catalog = hero.getByRole('link', { name: 'Найти репетитора' });
       for (const target of [study, catalog]) await fullTarget(target);
       const [studyBox, catalogBox] = await Promise.all([study.boundingBox(), catalog.boundingBox()]);

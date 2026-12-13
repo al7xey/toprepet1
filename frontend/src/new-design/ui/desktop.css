@@ -21,12 +21,7 @@
   background: #fff !important;
   box-shadow: var(--dk-ring) !important;
 }
-.tr.tr.tr :is(.trk-month-day.on, .trk-slots .date.sel, .trk-slots .slot.sel) {
-  color: var(--ink) !important;
-  background: #fff !important;
-  box-shadow: inset 0 0 0 2px var(--accent) !important;
-}
-.tr.tr.tr :is(.opt, .chipf, .trk-month-day, .trk-slots .date, .trk-slots .slot) {
+.tr.tr.tr :is(.opt, .chipf) {
   transition: box-shadow .2s var(--dk-ease), color .2s;
 }
 
@@ -246,12 +241,6 @@
   .tr.tr .trh-fpage[open] { height: min(720px, calc(100vh - 64px)); }
   .tr.tr .trh-fpage .trh-fpage-body { flex: 1 1 auto; }
 }
-
-/* ---------- Календарь: выбранный день мягко «щёлкает» (Jelly slider / Tab pill) ---------- */
-@media (prefers-reduced-motion: no-preference) {
-  .tr .trk-month-day.on, .tr .trk-slots .date.sel { animation: dk-select .32s var(--dk-pop); }
-}
-@keyframes dk-select { 0% { scale: .94; } 60% { scale: 1.05; } 100% { scale: 1; } }
 
 /* ---------- Переключатели: выбранный вариант в сортировке — яркая оранжевая обводка ---------- */
 .tr.tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill,

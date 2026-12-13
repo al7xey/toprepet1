@@ -191,6 +191,7 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
     return [...map.entries()].slice(0, days);
   }, [slots, days]);
   const visibleDay = value ?? dayHint;
+  const todayKey = bookingDayKey(new Date());
   const selectedDay = visibleDay ? bookingDayKey(visibleDay) : null;
   const [day, setDay] = useState<string | null>(null);
   const current = [day, selectedDay].find((key) => byDay.some(([available]) => available === key)) ?? byDay[0]?.[0] ?? null;
@@ -225,7 +226,7 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
         {byDay.map(([key, items]) => {
           const date = bookingDayParts(items[0].start);
           return (
-            <button key={key} ref={key === current ? activeDate : undefined} type="button" role="tab" aria-selected={key === current} tabIndex={key === current ? 0 : -1} aria-label={bookingDayLabel(items[0].start)} className={`date${key === current ? ' sel' : ''}`} onKeyDown={onChoiceTabKey} onClick={() => { if (key !== current) onDayChange?.(); setDay(key); }}>
+            <button key={key} ref={key === current ? activeDate : undefined} type="button" role="tab" aria-current={key === todayKey ? 'date' : undefined} aria-selected={key === current} tabIndex={key === current ? 0 : -1} aria-label={bookingDayLabel(items[0].start)} className={`date${key === current ? ' sel' : ''}`} onKeyDown={onChoiceTabKey} onClick={() => { if (key !== current) onDayChange?.(); setDay(key); }}>
               <small>{date.weekday}</small><b>{date.day}</b>
             </button>
           );
