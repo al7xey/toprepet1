@@ -758,6 +758,7 @@ html{overflow-y:scroll}
 .tr .trk-back:hover{background:#fff}
 .tr .trk-addbtn,.tr .trk-addbtn:hover{background:var(--accent);box-shadow:none;color:#fff}
 .tr .trk-addbtn .i{width:22px;height:22px}
+.tr :is(.trk-weekday,.trk-day-windows) .trk-addbtn:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .tr .trk-pagehead-row:has(.trk-addbtn){flex-wrap:nowrap;align-items:center}
 .tr .trk-pagehead-actions{width:auto;flex-shrink:0}
 .tr .trk-account{gap:12px}
