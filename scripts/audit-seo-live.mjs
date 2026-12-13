@@ -1,15 +1,22 @@
 import { parse } from 'parse5';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const args = process.argv.slice(2);
 const requireLive = args.includes('--require-live');
-const [frontend = 'https://toprepet.ru', ...extra] = args.filter(
-  (arg) => arg !== '--require-live',
-);
-if (extra.length)
+const positional = args.filter((arg) => arg !== '--require-live');
+const manifestOption = positional.indexOf('--legacy-profiles');
+const manifestPath =
+  manifestOption < 0 ? undefined : positional.splice(manifestOption, 2)[1];
+if (
+  positional.length > 1 ||
+  positional.some((arg) => arg.startsWith('--')) ||
+  (manifestOption >= 0 &&
+    (!manifestPath || manifestPath.startsWith('--') || positional.length !== 1))
+)
   throw new Error(
-    'Usage: node scripts/audit-seo-live.mjs [origin] [--require-live]',
+    'Usage: node scripts/audit-seo-live.mjs [origin] [--require-live] [--legacy-profiles <manifest.json> (explicit origin required)]',
   );
+const [frontend = 'https://toprepet.ru'] = positional;
 const configured = new URL(frontend);
 if (
   !['http:', 'https:'].includes(configured.protocol) ||
@@ -38,6 +45,49 @@ const maxEntries = 50_000;
 const concurrency = 6;
 const problems = [];
 const sitemaps = [];
+
+async function loadLegacyProfiles(file) {
+  let entries;
+  try {
+    entries = JSON.parse(await readFile(file, 'utf8'));
+  } catch {
+    throw new Error('Legacy profile manifest must be a readable JSON file');
+  }
+  if (!Array.isArray(entries) || !entries.length || entries.length > 1000) {
+    throw new Error('Legacy profile manifest must contain 1–1000 entries');
+  }
+  const seen = new Set();
+  for (const [index, entry] of entries.entries()) {
+    const fail = () => {
+      throw new Error(`Invalid legacy profile manifest entry ${index + 1}`);
+    };
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) fail();
+    const { path, disposition, target } = entry;
+    const isPath = (value) =>
+      typeof value === 'string' &&
+      livePaths.profiles.test(value) &&
+      new URL(value, origin).pathname === value;
+    if (
+      !isPath(path) ||
+      seen.has(path) ||
+      !['retained', 'moved', 'retired'].includes(disposition) ||
+      Object.keys(entry).some(
+        (key) => !['path', 'disposition', 'target'].includes(key),
+      ) ||
+      (disposition === 'moved'
+        ? !isPath(target) || target === path
+        : target !== undefined)
+    )
+      fail();
+    seen.add(path);
+  }
+  return entries;
+}
+
+// Validate the explicitly chosen expectation list before making any requests.
+const legacyEntries = manifestPath
+  ? await loadLegacyProfiles(manifestPath)
+  : [];
 
 async function get(path, readBody = true) {
   const url = new URL(path, origin);
@@ -302,6 +352,78 @@ async function inspectDynamic({ path, kind }) {
   return { path, kind, status: page.status, hydrationRequired: true };
 }
 
+function inspectProfileCanonical(path, page) {
+  if (
+    page.status !== 200 ||
+    !htmlMime.test(page.headers['content-type'] ?? '')
+  ) {
+    return false;
+  }
+  const head = walk(parse(page.html)).find((node) => node.tagName === 'head');
+  const canonicals = walk(head || {}).filter(
+    (node) =>
+      node.tagName === 'link' &&
+      (attr(node, 'rel') ?? '')
+        .toLowerCase()
+        .split(/\s+/)
+        .includes('canonical'),
+  );
+  return (
+    canonicals.length === 1 &&
+    attr(canonicals[0], 'href') === new URL(path, origin).href
+  );
+}
+
+async function inspectLegacyProfile({ path, disposition, target }) {
+  const original = await get(path, disposition === 'retained');
+  const record = {
+    path,
+    disposition,
+    status: original.status,
+    hydrationRequired: true,
+  };
+  if (disposition === 'retired') {
+    if (![404, 410].includes(original.status) && original.status !== null) {
+      problems.push(
+        `${path}: legacy retired profile expected HTTP 404 or 410, got ${original.status}`,
+      );
+    }
+    return record;
+  }
+
+  let page = original;
+  if (disposition === 'moved') {
+    record.target = target;
+    let location;
+    try {
+      if (original.headers.location) {
+        location = new URL(original.headers.location, original.url).href;
+      }
+    } catch {
+      /* Invalid Location never matches the expected target. */
+    }
+    if (original.status !== 301 || location !== new URL(target, origin).href) {
+      if (original.status !== null) {
+        problems.push(
+          `${path}: legacy moved profile expected HTTP 301 directly to ${target}`,
+        );
+      }
+      return record;
+    }
+    // Follow only the declared same-origin path, never a server-provided URL.
+    page = await get(target);
+    record.targetStatus = page.status;
+  }
+
+  record.selfCanonical = inspectProfileCanonical(target ?? path, page);
+  if (page.status !== null && !record.selfCanonical) {
+    problems.push(
+      `${path}: legacy ${disposition} profile expected direct HTTP 200 HTML with exactly one self-canonical (got HTTP ${page.status})`,
+    );
+  }
+  return record;
+}
+
 const entries = await discoverPages();
 if (!entries.length) problems.push('No page URLs were discovered');
 if (requireLive) {
@@ -322,6 +444,7 @@ const dynamic = await mapLimited(
   entries.filter(({ kind }) => kind !== 'static'),
   inspectDynamic,
 );
+const legacyProfiles = await mapLimited(legacyEntries, inspectLegacyProfile);
 const probes = await mapLimited(
   [
     '/robots.txt',
@@ -375,6 +498,7 @@ await writeFile(
       sitemaps,
       records,
       dynamic,
+      legacyProfiles,
       probes,
       problems,
     },
@@ -397,6 +521,7 @@ console.log(
       pages: records.length + dynamic.length,
       staticHtml: records.length,
       liveHttpOnly: dynamic.length,
+      legacyHttpOnly: legacyProfiles.length,
       requireLive,
       sitemapStatus,
       sitemaps,
