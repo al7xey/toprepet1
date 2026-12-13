@@ -921,7 +921,19 @@ html{overflow-y:scroll}
 .tr .trk-modal-foot .btn{height:52px;min-height:52px;padding:0 20px;font-size:var(--tr-button-label);font-weight:700;line-height:1}
 /* выбранный день в расписании по датам: без оранжевой заливки */
 .tr .trk-month-day.on{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.tr .trk-day-windows{container:day-windows / inline-size}
 .tr .trk-window{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:12px}
+.tr .trk-window .trk-error{grid-column:1/-1}
+.tr .trk-window .trk-select:has([aria-invalid=true])::after{box-shadow:inset 0 0 0 2px var(--bad)}
+@container day-windows (max-width:320px){
+  .tr .trk-window .trk-select{padding-inline:8px}
+  .tr .trk-window .trk-select select{padding-right:20px}
+  .tr .trk-window .trk-select .i{right:8px}
+}
+@container day-windows (max-width:248px){
+  .tr .trk-window{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tr .trk-window button{grid-column:2;justify-self:end}
+}
 /* подпись под формой входа и регистрации */
 .tr .trk-auth-foot{margin-top:20px;padding-top:4px;line-height:1.6}
 

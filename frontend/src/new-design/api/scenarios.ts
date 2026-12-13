@@ -270,7 +270,7 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       if (!available) throw new Error('В тестовом расписании нет доступного времени');
       const from = new Date(available.start);
       const slots = await api.getTutorSlots(tutorId, from.toISOString(), 1);
-      const key = new Intl.DateTimeFormat('sv-SE', { timeZone: api.mode === 'http' ? 'Europe/Moscow' : undefined }).format(from);
+      const key = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Moscow' }).format(from);
       await api.saveException({ date: key, kind: 'off', intervals: [] });
       expect(await api.getTutorSlots(tutorId, from.toISOString(), 1)).toHaveLength(0);
       await api.deleteException(key);
@@ -370,7 +370,11 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       expect((await api.getTutorReviews(review.tutorId)).some((r) => r.id === review.id)).toBe(true);
       expect((await api.getTutor(review.tutorId)).rating).toBe(5);
       await api.login('ekaterina@toprepet.ru', 'demo');
+      await expect(api.replyReview(review.id, 'Пишите на sample@example.org')).rejects.toThrow(/запрещены/);
       expect((await api.replyReview(review.id, 'Спасибо!')).reply).toBe('Спасибо!');
+      await expect(api.replyReview(review.id, 'Повторный ответ')).rejects.toMatchObject({ status: 409, code: 'reply_exists' });
+      expect((await api.getReview(review.id)).reply).toBe('Спасибо!');
+      expect((await api.getTutorReviews(review.tutorId)).find((r) => r.id === review.id)?.reply).toBe('Спасибо!');
     });
 
     it('проблема с уроком: спор, ответ репетитора, решение поддержки без движения денег', async () => {

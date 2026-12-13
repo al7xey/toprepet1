@@ -13,13 +13,20 @@ export function weekProblem(week: WeekSchedule): string | null {
   return weekIssue(week)?.message ?? null;
 }
 
+/** Sort a copy: retain the original interval objects so errors point to their row in edit order. */
+export function checkIntervals(intervals: WeekInterval[]) {
+  const sorted = [...intervals].sort((a, b) => a.from.localeCompare(b.from));
+  for (const [i, interval] of sorted.entries()) {
+    if (interval.from >= interval.to) return { sorted, issue: { interval, bound: 'to', message: 'время «до» должно быть позже «с»' } };
+    if (i > 0 && interval.from < sorted[i - 1].to) return { sorted, issue: { interval, bound: 'from', message: 'интервалы пересекаются' } };
+  }
+  return { sorted, issue: null };
+}
+
 function weekIssue(week: WeekSchedule) {
   for (const day of week.days) {
-    const list = [...day.intervals].sort((a, b) => hourOf(a.from) - hourOf(b.from));
-    for (let i = 0; i < list.length; i += 1) {
-      if (hourOf(list[i].from) >= hourOf(list[i].to)) return { interval: list[i], bound: 'to', message: `${WEEKDAYS[day.weekday - 1]}: время «до» должно быть позже «с»` };
-      if (i > 0 && hourOf(list[i].from) < hourOf(list[i - 1].to)) return { interval: list[i], bound: 'from', message: `${WEEKDAYS[day.weekday - 1]}: интервалы пересекаются` };
-    }
+    const { issue } = checkIntervals(day.intervals);
+    if (issue) return { ...issue, message: `${WEEKDAYS[day.weekday - 1]}: ${issue.message}` };
   }
   return null;
 }

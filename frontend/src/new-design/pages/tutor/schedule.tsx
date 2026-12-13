@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson, ScheduleException, WeekSchedule } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { DEFAULT_SCHEDULE_TIME_ZONE, effectiveHours, hoursOn, lessonFits, scheduleStamp, weekdayOf } from '../../lib/schedule-window';
-import { Button, Card, CardTitle, FormError, Icon, IconButton, LoadingList, MonthCalendar, OptionChips, PageHeader, QueryView, SelectField, Tabs, WeekEditor, weekProblem, useToast, type DayMark } from '../../ui';
+import { Button, Card, CardTitle, FormError, Icon, IconButton, LoadingList, MonthCalendar, OptionChips, PageHeader, QueryView, SelectField, Tabs, WeekEditor, checkIntervals, weekProblem, useToast, type DayMark } from '../../ui';
 
 const HOURS = Array.from({ length: 19 }, (_, i) => `${String(i + 5).padStart(2, '0')}:00`);
 type Mode = 'bookings' | 'week' | 'dates';
@@ -157,11 +157,16 @@ function DayPanel({ date, week, exception, upcoming, timeZone, onChanged }: { da
   const initialKind: DayKind = exception?.kind ?? 'normal';
   const [kind, setKind] = useState<DayKind>(initialKind);
   const [windows, setWindows] = useState<{ from: string; to: string }[]>(exception?.intervals.length ? exception.intervals : [{ from: '10:00', to: '14:00' }]);
-  const [error, setError] = useState<string | undefined>();
+  const errorId = useId();
   const save = useMutation((item: ScheduleException | null) => item ? api.saveException(item) : api.deleteException(date));
   const usual = week.days.find((d) => d.weekday === weekdayOf(date))?.intervals ?? [];
   const customHours = kind === 'extra' || kind === 'replace';
-  const changed = kind !== initialKind || (customHours && JSON.stringify(windows) !== JSON.stringify(exception?.intervals ?? []));
+  const { sorted, issue } = checkIntervals(customHours ? windows : []);
+  const saved = checkIntervals(exception?.intervals ?? []).sorted;
+  const changed = kind !== initialKind || (customHours && (sorted.length !== saved.length ||
+    sorted.some((w, i) => w.from !== saved[i].from || w.to !== saved[i].to)));
+  const invalid = (window: typeof windows[number], bound: 'from' | 'to') =>
+    issue?.interval === window && issue.bound === bound ? { 'aria-invalid': true, 'aria-describedby': errorId } : {};
   const pendingHours = effectiveHours(usual, kind === 'normal' ? undefined : { date, kind, intervals: customHours ? windows : [] });
   const conflicts = upcoming.filter((lesson) =>
     scheduleStamp(new Date(lesson.start), timeZone).date === date && !lessonFits(lesson, timeZone, pendingHours));
@@ -170,13 +175,7 @@ function DayPanel({ date, week, exception, upcoming, timeZone, onChanged }: { da
   const usualText = usual.length ? usual.map((i) => `${i.from}–${i.to}`).join(', ') : 'нет времени';
 
   const apply = async () => {
-    setError(undefined);
-    const hourOf = (v: string) => Number(v.slice(0, 2));
-    const sorted = [...windows].sort((a, b) => hourOf(a.from) - hourOf(b.from));
-    if (customHours) {
-      if (sorted.some((w) => hourOf(w.from) >= hourOf(w.to))) { setError('Время «до» должно быть позже «с»'); return; }
-      if (sorted.some((w, i) => i > 0 && hourOf(w.from) < hourOf(sorted[i - 1].to))) { setError('Окошки не должны пересекаться'); return; }
-    }
+    if (!changed || issue) return;
     const item: ScheduleException | null = kind === 'normal' ? null : { date, kind, intervals: customHours ? sorted : [] };
     const done = await save.run(item);
     if (done) { toast(kind === 'normal' ? 'День снова по расписанию' : 'Сохранено'); onChanged(done); }
@@ -188,21 +187,24 @@ function DayPanel({ date, week, exception, upcoming, timeZone, onChanged }: { da
       <p className="cap">По расписанию в этот день: {usualText}.</p>
       <OptionChips options={DAY_KINDS} value={kind} onChange={setKind} />
       {customHours && (
-        <div className="trk-form">
+        <div className="trk-form trk-day-windows">
           {windows.map((w, i) => (
             <div className="trk-two trk-window" key={i}>
-              <SelectField label="С" value={w.from} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} options={HOURS} />
-              <SelectField label="До" value={w.to} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))} options={HOURS} error={i === windows.length - 1 ? error : undefined} />
+              <SelectField label="С" {...invalid(w, 'from')} value={w.from} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} options={HOURS} />
+              <SelectField label="До" {...invalid(w, 'to')} value={w.to} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))} options={HOURS} />
               {windows.length > 1 && <IconButton icon="x" label={`Убрать окошко ${i + 1}`} onClick={() => setWindows(windows.filter((_, j) => j !== i))} />}
+              {issue?.interval === w && <span id={errorId} role="alert" className="trk-error">Окошко {i + 1}: {issue.message}</span>}
             </div>
           ))}
           <div><IconButton icon="plus" label="Добавить окошко" className="trk-addbtn" onClick={() => { const last = windows[windows.length - 1]; const h = Math.min(21, Number(last.to.slice(0, 2))); setWindows([...windows, { from: `${String(h).padStart(2, '0')}:00`, to: `${String(Math.min(23, h + 2)).padStart(2, '0')}:00` }]); }} /></div>
         </div>
       )}
-      <p className="cap"><b>После изменения:</b> {pendingHours.length ? pendingHours.map((i) => `${i.from}–${i.to}`).join(', ') : 'выходной'}.</p>
-      <ScheduleConflicts lessons={conflicts} timeZone={timeZone} />
+      {!issue && <>
+        <p className="cap"><b>После изменения:</b> {pendingHours.length ? pendingHours.map((i) => `${i.from}–${i.to}`).join(', ') : 'выходной'}.</p>
+        <ScheduleConflicts lessons={conflicts} timeZone={timeZone} />
+      </>}
       <FormError error={save.error} />
-      <Button size="lg" block onClick={apply} disabled={!changed} loading={save.pending}>Сохранить</Button>
+      <Button size="lg" block onClick={apply} disabled={!changed || Boolean(issue)} loading={save.pending}>Сохранить</Button>
     </div>
   );
 }

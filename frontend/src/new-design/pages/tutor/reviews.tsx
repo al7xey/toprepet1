@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { api } from '../../api';
+import { useEffect, useRef, useState } from 'react';
+import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Review } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
@@ -27,23 +27,58 @@ function ReviewItem({ review, onChange }: { review: Review; onChange: (r: Review
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
-  const reply = useMutation(() => api.replyReview(review.id, text.trim()));
+  const actions = useRef<HTMLDivElement>(null);
+  const editor = useRef<HTMLFormElement>(null);
+  const result = useRef<HTMLDivElement>(null);
+  const restoreFocus = useRef(false);
+  const reply = useMutation(async () => {
+    try {
+      return await api.replyReview(review.id, text.trim());
+    } catch (error) {
+      // A lost response or another tab can leave a published answer behind. Never replay the POST.
+      if (error instanceof ApiError && error.status < 500 && error.status !== 409) throw error;
+      const saved = await api.getReview(review.id).catch(() => null);
+      if (saved?.id !== review.id || saved.status !== 'published' || !saved.reply) throw error;
+      return saved;
+    }
+  });
+  useEffect(() => {
+    if (!restoreFocus.current) return;
+    restoreFocus.current = false;
+    const target = result.current ?? editor.current?.querySelector('textarea') ?? actions.current?.querySelector('button');
+    target?.focus();
+  }, [open, review.reply]);
+  const toggle = () => {
+    reply.reset();
+    restoreFocus.current = true;
+    setOpen(!open);
+  };
   const send = async () => {
-    if (text.trim().length < 3) return;
+    if (reply.pending || text.trim().length < 3) return;
     const done = await reply.run();
-    if (done) { onChange(done); setOpen(false); toast('Ответ опубликован'); }
+    // Keep focus on another review if the tutor moved on during a slow request.
+    const stillHere = document.activeElement === document.body || editor.current?.contains(document.activeElement);
+    if (!done) {
+      if (stillHere) editor.current?.querySelector('textarea')?.focus();
+      return;
+    }
+    restoreFocus.current = Boolean(stillHere);
+    onChange(done);
+    setOpen(false);
+    if (done.reply === text.trim()) toast('Ответ опубликован');
+    else toast('На этот отзыв уже ответили. Показываем опубликованный ответ.', 'info');
   };
   return (
     <Card>
       <div className="trk-exrow"><div><b>{review.authorName}</b><br /><span className="muted">{review.authorNote} · {ago(review.createdAt)}</span></div><Stars value={review.rating} label /></div>
       <p className="cap">{review.text}</p>
-      {review.reply ? <div className="trk-reply"><b>Ваш ответ</b><p className="cap">{review.reply}</p></div> : open ? (
-        <form className="trk-form" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-          <TextArea label="Ответ на отзыв" rows={3} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} />
+      {review.reply ? <div ref={result} className="trk-reply" tabIndex={-1}><b>Ваш ответ</b><p className="cap">{review.reply}</p></div> : open ? (
+        <form ref={editor} className="trk-form" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+          <TextArea readOnly={reply.pending} label="Ответ на отзыв" rows={3} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} />
           <FormError error={reply.error} />
-          <div className="trk-actions"><Button type="submit" size="s" loading={reply.pending} disabled={text.trim().length < 3}>Ответить</Button><Button size="s" variant="fill" onClick={() => setOpen(false)}>Отмена</Button></div>
+          <div className="trk-actions"><Button type="submit" size="s" loading={reply.pending} disabled={text.trim().length < 3}>Ответить</Button><Button size="s" variant="fill" disabled={reply.pending} onClick={toggle}>Отмена</Button></div>
         </form>
-      ) : <div className="trk-actions"><Button size="s" variant="line" icon="chat" onClick={() => setOpen(true)}>Ответить</Button></div>}
+      ) : <div ref={actions} className="trk-actions"><Button size="s" variant="line" icon="chat" onClick={toggle}>Ответить</Button></div>}
     </Card>
   );
 }

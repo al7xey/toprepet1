@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalScroll, login } from './helpers';
+import { expectNoHorizontalScroll, login, logout } from './helpers';
 
 const api = process.env.E2E_API_URL;
 const loopback = /^http:\/\/127\.0\.0\.1:\d+$/;
@@ -134,4 +134,113 @@ test('новый рабочий интервал в выходной можно 
   await expect(start).toHaveCount(0);
   await expect(save).toBeDisabled();
   await expectNoHorizontalScroll(page);
+});
+
+test('особые часы: ошибка у неверного интервала исчезает после исправления, сброс не меняет дату', async ({ page }) => {
+  await page.getByRole('tab', { name: 'Даты' }).click();
+  await page.getByRole('button', { name: 'Следующий месяц' }).click();
+  const day = page.locator('.trk-month-day').filter({ hasText: /^9$/ });
+  await day.click();
+  const save = page.getByRole('button', { name: 'Сохранить', exact: true });
+  await page.getByRole('button', { name: 'Заменить часы' }).click();
+  await page.getByRole('button', { name: 'Добавить окошко' }).click();
+  const row = page.locator('.trk-window');
+  const end = row.first().getByLabel('До', { exact: true });
+  const start = row.last().getByLabel('С', { exact: true });
+  await end.selectOption('09:00');
+  // The text of a native select may be clipped even when there is no horizontal scroll.
+  await page.evaluate(() => document.fonts.ready);
+  const clipped = await row.locator('select').evaluateAll(fields => fields.some(field => {
+    const select = field as HTMLSelectElement;
+    const style = getComputedStyle(select);
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    ctx.font = style.font;
+    return ctx.measureText(select.value).width > select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  }));
+  expect(clipped).toBeFalsy();
+  await expect(end).toHaveAccessibleDescription(/позже/, { timeout: 1500 });
+  await expect(save).toBeDisabled();
+  await end.selectOption('15:00');
+  await expect(end).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(start).toHaveAccessibleDescription(/пересека/);
+  await expect(save).toBeDisabled();
+  await expectNoHorizontalScroll(page);
+  await start.selectOption('15:00');
+  await expect(row.locator('[aria-invalid=true]')).toHaveCount(0);
+  await expect(save).toBeEnabled();
+  await page.getByRole('button', { name: 'Как обычно', exact: true }).click();
+  await expect(save).toBeDisabled();
+  await expect(day).not.toHaveAccessibleName(/часы изменены/);
+});
+
+test('особые часы: после сохранения в обратном порядке нет ложных изменений, часы остаются после обновления', async ({ page }) => {
+  const dates = page.getByRole('tab', { name: 'Даты' });
+  const next = page.getByRole('button', { name: 'Следующий месяц' });
+  const day = page.locator('.trk-month-day').filter({ hasText: /^10$/ });
+  await dates.click();
+  await next.click();
+  await day.click();
+  const save = page.getByRole('button', { name: 'Сохранить', exact: true });
+  await page.getByRole('button', { name: 'Заменить часы' }).click();
+  await page.getByRole('button', { name: 'Добавить окошко' }).click();
+  const row = page.locator('.trk-window');
+  await row.last().getByLabel('С', { exact: true }).selectOption('06:00');
+  await row.last().getByLabel('До', { exact: true }).selectOption('08:00');
+  await save.click();
+  await expect(day).toHaveAccessibleName(/часы изменены/);
+  await expect(save).toBeDisabled({ timeout: 1500 });
+  await page.reload();
+  await dates.click();
+  await next.click();
+  await day.click();
+  await expect(row.first().getByLabel('С', { exact: true })).toHaveValue('06:00');
+  await expect(row.last().getByLabel('С', { exact: true })).toHaveValue('10:00');
+  await expectNoHorizontalScroll(page);
+  await page.getByRole('button', { name: 'Как обычно', exact: true }).click();
+  await save.click();
+  await expect(day).not.toHaveAccessibleName(/часы изменены/);
+});
+
+test('особые часы: ученик и репетитор видят одинаковое утро по МСК из другого часового пояса', async ({ page, browser, baseURL }) => {
+  const offset = 2;
+  const day = new Date(Date.now() + offset * 86400000);
+  const number = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Moscow', day: 'numeric' });
+  const date = number.format(day);
+  const selectDate = async () => {
+    await page.getByRole('tab', { name: 'Даты' }).click();
+    if (Number(date) < Number(number.format(new Date()))) await page.getByRole('button', { name: 'Следующий месяц' }).click();
+    await page.locator('.trk-month-day').filter({ hasText: new RegExp('^' + date + '$') }).click();
+  };
+  await selectDate();
+  const save = page.getByRole('button', { name: 'Сохранить', exact: true });
+  await page.getByRole('button', { name: 'Заменить часы' }).click();
+  await page.getByLabel('С', { exact: true }).selectOption('07:00');
+  await page.getByLabel('До', { exact: true }).selectOption('11:00');
+  await save.click();
+  await expect(page.getByText('Сохранено', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.trk-tt-row').nth(offset)).toContainText('07:00–11:00');
+  const student = api ? await browser.newPage({ baseURL, viewport: page.viewportSize(), timezoneId: 'Pacific/Kiritimati' }) : page;
+  try {
+    if (!api) await logout(page);
+    else await student.route('**/*', route => [baseURL, api].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort());
+    await login(student, 'student');
+    await student.goto('/teachers/ekaterina-morozova/');
+    const calendar = student.locator('.trh-pf-calendar');
+    await calendar.getByRole('tab').filter({ has: student.locator('b').filter({ hasText: new RegExp('^' + date + '$') }) }).click({timeout: 5000});
+    const times = calendar.locator('button.slot');
+    await expect(times.first()).toBeVisible();
+    const available = await times.allTextContents();
+    expect(available.length).toBeGreaterThanOrEqual(3);
+    expect(available.every(time => /^(07|08|09|10):00$/.test(time)), available.join(', ')).toBeTruthy();
+    await expectNoHorizontalScroll(student);
+  } finally {
+    if (api) {
+      await student.close();
+      await selectDate();
+      await page.getByRole('button', { name: 'Как обычно', exact: true }).click();
+      await save.click();
+      await expect(save).toBeDisabled();
+    }
+  }
 });

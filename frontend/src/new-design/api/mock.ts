@@ -133,13 +133,9 @@ interface State {
 }
 
 const iso = (ms: number) => new Date(ms).toISOString();
-/** Ровный час через n дней в hh:00 по локальному времени. */
-const at = (days: number, hour: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  d.setHours(hour, 0, 0, 0);
-  return d.getTime();
-};
+/** Demo lessons and availability use the same Moscow dates as the tutor editor. */
+const moscowMidnight = (ms: number) => Date.parse(`${bookingDayKey(new Date(ms))}T00:00:00+03:00`);
+const at = (days: number, hour: number) => moscowMidnight(Date.now()) + days * DAY + hour * HOUR;
 
 function seed(): State {
   const now = Date.now();
@@ -432,12 +428,13 @@ function slotsFor(tutor: Tutor, fromMs: number, days: number, durationMin = 60) 
   const s = load();
   const busy = s.lessons.filter((l) => l.tutorId === tutor.id && ['pending', 'confirmed'].includes(l.status)).map((l) => [Date.parse(l.start), Date.parse(l.start) + l.durationMin * 60_000]);
   const out: { start: string; available: boolean }[] = [];
-  const base = new Date(fromMs); base.setHours(0, 0, 0, 0);
+  const base = moscowMidnight(fromMs);
   for (let d = 0; d < days; d += 1) {
-    const day = new Date(base.getTime() + d * DAY);
-    const weekday = ((day.getDay() + 6) % 7) + 1;
+    const midnight = base + d * DAY;
+    const key = bookingDayKey(new Date(midnight));
+    const day = new Date(key);
+    const weekday = ((day.getUTCDay() + 6) % 7) + 1;
     const rule = (s.weeks[tutor.id] ?? DEFAULT_WEEK).days.find((x) => x.weekday === weekday);
-    const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
     const exception = (s.exceptions[tutor.id] ?? []).find((x) => x.date === key);
     if (exception?.kind === 'off') continue;
     const spans = exception?.kind === 'replace' ? exception.intervals : [...(rule?.intervals ?? []), ...(exception?.kind === 'extra' ? exception.intervals : [])];
@@ -451,10 +448,9 @@ function slotsFor(tutor: Tutor, fromMs: number, days: number, durationMin = 60) 
     for (const [lo, hi] of merged) {
       for (let minute = lo; minute + durationMin <= hi; minute += 60) {
         const h = Math.floor(minute / 60);
-        const t = new Date(day); t.setHours(h, minute % 60, 0, 0);
-        const ms = t.getTime();
+        const ms = midnight + minute * 60_000;
         // у каждого репетитора своя «занятость», чтобы расписания отличались
-        const taken = (t.getDate() * 7 + h + tutor.id.length) % 5 === 0;
+        const taken = (day.getUTCDate() * 7 + h + tutor.id.length) % 5 === 0;
         out.push({ start: iso(ms), available: ms > Date.now() + 2 * HOUR && !busy.some(([lo, hi]) => lo < ms + durationMin * 60_000 && ms < hi) && !taken });
       }
     }
@@ -784,10 +780,22 @@ export function createMockApi(): Api {
       return delay(review);
     },
     async listMyReviews() { const u = me(); return delay(load().reviews.filter((r) => r.tutorId === u.tutorId && r.status === 'published')); },
-    async replyReview(id, text) { const r = load().reviews.find((x) => x.id === id); if (!r) fail('Отзыв не найден', 404); (r as Review).reply = text;
-      const l = load().lessons.find((x) => x.id === (r as Review).lessonId);
-      note(l?.studentId, 'review', 'Репетитор ответил на отзыв', `${l?.tutorName ?? 'Репетитор'} ответил на ваш отзыв.`, `/teachers/${(r as Review).tutorId}`);
-      save(); return delay(r as Review); },
+    async replyReview(id, text) {
+      const tutor = me();
+      if (tutor.role !== 'tutor') fail('Отвечать может только репетитор', 403);
+      const review = load().reviews.find((r) => r.id === id && r.tutorId === tutor.tutorId);
+      if (!review) return fail('Отзыв не найден', 404);
+      if (review.status !== 'published') fail('Отвечать можно на опубликованные отзывы');
+      if (review.reply) fail('Вы уже ответили на этот отзыв', 409, 'reply_exists');
+      const answer = text.trim();
+      if (!answer) fail('Напишите ответ');
+      if (hasContacts(answer)) fail(CONTACTS_MESSAGE);
+      review.reply = Array.from(answer).slice(0, 1000).join('');
+      const lesson = load().lessons.find((item) => item.id === review.lessonId);
+      note(lesson?.studentId, 'review', 'Репетитор ответил на отзыв', `${lesson?.tutorName ?? 'Репетитор'} ответил на ваш отзыв.`, `/teachers/${review.tutorId}`);
+      save();
+      return delay(review);
+    },
 
     async listMyRequests() { const u = me(); return delay(load().requests.filter((r) => r.studentId === u.id).map(withExpiry)); },
     async createRequest(input) {
