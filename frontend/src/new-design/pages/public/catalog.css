@@ -66,3 +66,38 @@
   font-size: 14px;
   font-weight: 650;
 }
+
+/* Только каталог: три ориентира для сравнения — предмет, человек, цена.
+   Витрина главной, мобильная и компактная карточки сохраняют свою сетку. */
+@media (min-width: 1024px) {
+  .trh-catalog-summary + .trh-sec .tcg > .tc.s.tutor-card--sketch {
+    gap: var(--s4);
+    transition: none;
+    /* Не растягиваем единственный результат поиска на два столбца. */
+    &:only-child { max-width: max(440px, calc((100% - var(--s4)) / 2)); }
+
+    & .tutor-card-photo { background: var(--surface); }
+    & .tutor-card-content { gap: var(--s1); }
+    & .tutor-card-subject-tag { font-size: 24px; letter-spacing: -.02em; }
+    & .tutor-card-description { font-size: 16px; }
+    & .tutor-card-heading {
+      flex-direction: column;
+      align-items: flex-start;
+      padding-block: var(--s3);
+      margin-block: auto;
+    }
+    & .tutor-card-title { max-width: 100%; }
+    & .trh-tutor-name { font-size: 17px; font-weight: 700; }
+    & .tutor-card-footer { margin-top: 0; align-items: baseline; }
+    & .tutor-card-lesson { order: -1; }
+    & .trh-price { font-size: 20px; font-variant-numeric: tabular-nums; }
+
+    /* На наведение отвечает только портрет, контур остаётся нейтральным.
+       Рамка клавиатурного фокуса задаётся общим компонентом. */
+    &:hover { border-color: var(--line); }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      & .tutor-card-photo img { transition: transform 160ms ease-out; }
+      &:hover .tutor-card-photo img { transform: scale(1.025); }
+    }
+  }
+}

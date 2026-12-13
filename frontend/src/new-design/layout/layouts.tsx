@@ -540,7 +540,7 @@ export function AppLayout({ role, children, narrow, chat, notificationList }: { 
             const unread = item.icon === 'chat-bubble' ? counters.chats : item.icon === 'bell' ? counters.notifications : 0;
             return (
               <Link key={item.to} to={item.to} draggable={false} aria-current={active ? 'page' : undefined}
-                className={cx('trk-sidebar-link', active && 'cur', ['wallet', 'bell', 'chart'].includes(item.icon) && 'trk-group-start')}>
+                className={cx('trk-sidebar-link', active && 'cur')}>
                 <Icon name={item.icon} /><span>{item.label}</span>
                 {unread > 0 && <span className="trk-sr">, непрочитанных: {unread}</span>}
               </Link>

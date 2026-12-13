@@ -1,0 +1,40 @@
+/* Desktop dialogs keep actions and close control visible. Only the body
+   scrolls, so native scrollbar tracks stay clear of rounded corners. On
+   short windows or phones keep the full-dialog scrolling/swipe contract. */
+@media (min-width: 761px) {
+  .tr dialog.trk-modal:not(.tg-actions-modal) > .trk-modal-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+  }
+  .tr dialog.trk-modal:not(.tg-actions-modal) > .trk-modal-foot > .btn {
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 100%;
+    padding: 12px 20px;
+    min-height: 48px;
+  }
+}
+@media (min-width: 761px) and (min-height: 480px) {
+  .tr dialog.trk-modal:not(.tg-actions-modal) {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 64px);
+    overflow: hidden;
+  }
+  .tr dialog.trk-modal > :is(.trk-modal-head, .trk-modal-foot) {
+    flex: none;
+  }
+  .tr dialog.trk-modal:not(.tg-actions-modal) > .trk-modal-body {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    grid-auto-rows: max-content;
+    align-content: start;
+    margin: -6px -10px;
+    padding: 6px 10px;
+    scroll-padding-block: 8px;
+  }
+}

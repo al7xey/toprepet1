@@ -8,7 +8,7 @@ for (const width of [320, 390, 768, 1440]) {
     const header = page.locator('.trh-public-nav > header');
     await expect(header).toBeVisible();
     const initial = (await header.boundingBox())!;
-    expect(initial.height).toBe(width <= 760 ? 56 : 44);
+    expect(initial.height).toBe(width <= 760 ? 56 : 64);
     const signIn = header.getByRole('link', { name: 'Войти', exact: true });
     await expect(signIn).toHaveCSS('height', '44px');
     const title = await page.locator('#hero-title').boundingBox();
