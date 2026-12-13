@@ -21,7 +21,16 @@ export default function RequestsFeedPage() {
     <PublicLayout tight>
       <PageHeader title="Заявки учеников" />
       <div><Dropdown label="Предмет" icon="book" value={subject} allLabel="Все предметы" options={SUBJECTS.map((s) => ({ value: s, label: s }))} onChange={setSubject} /></div>
-      <QueryView query={feed} loading={<LoadingList rows={3} height={200} />} empty={(list) => (list.length ? null : <EmptyState icon="list" title="Заявок по этому предмету нет" text="Загляните позже или выберите другой предмет." />)}>
+      <QueryView
+        query={feed}
+        loading={<LoadingList rows={3} height={200} />}
+        empty={(list) => {
+          if (list.length) return null;
+          return subject
+            ? <EmptyState icon="list" title="Заявок по этому предмету нет" text="Выберите другой предмет или посмотрите все заявки." actions={<Button variant="line" onClick={() => setSubject(null)}>Сбросить фильтр</Button>} />
+            : <EmptyState icon="list" title="Открытых заявок пока нет" text="Загляните позже." />;
+        }}
+      >
         {(list) => <div className="trk-list">{list.map((r) => <RequestCard key={r.id} request={r} forTutor showStatus={false} actions={respond} />)}</div>}
       </QueryView>
     </PublicLayout>

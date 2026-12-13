@@ -48,8 +48,12 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
 
   const openData = () => { setName(user?.name ?? ''); setTimezone(user?.timezone ?? 'Europe/Moscow'); setNameError(undefined); setView('data'); };
   const openPassword = () => { setCurrent(''); setNext(''); setPasswordError({}); setView('password'); };
-  const submitData = async () => {
-    if (!name.trim()) { setNameError('Введите имя'); return; }
+  const submitData = async (form: HTMLFormElement) => {
+    if (!name.trim()) {
+      setNameError('Введите имя');
+      form.querySelector<HTMLInputElement>('[name="name"]')?.focus();
+      return;
+    }
     setNameError(undefined);
     const updated = await save.run({ name: name.trim(), timezone });
     if (updated) { setUser(updated); toast('Изменения сохранены'); closeEdit(); }
@@ -58,14 +62,18 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
     const updated = await photo.run(file);
     if (updated) { setUser(updated); toast('Фото обновлено'); }
   };
-  const submitPassword = async () => {
+  const submitPassword = async (form: HTMLFormElement) => {
     const found: { current?: string; next?: string } = {};
     if (!current) found.current = 'Введите текущий пароль';
     else if (passwordTooLong(current)) found.current = passwordLengthMessage;
     if (!next) found.next = 'Введите новый пароль';
     else if (passwordTooLong(next)) found.next = passwordLengthMessage;
     setPasswordError(found);
-    if (found.current || found.next) return;
+    if (found.current || found.next) {
+      const field = found.current ? 'current-password' : 'new-password';
+      form.querySelector<HTMLInputElement>(`[name="${field}"]`)?.focus();
+      return;
+    }
     if (await password.run({ current, password: next })) { setCurrent(''); setNext(''); toast('Пароль изменён'); setView('menu'); }
   };
   const exit = useMutation(() => logout());
@@ -76,18 +84,18 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
       <AppLayout role={role} narrow>
         <PageHeader title="Личные данные" back={{ onClick: closeEdit, label: 'Назад' }} />
         <Card>
-          <div className="trk-form">
+          <form className="trk-form" onSubmit={(event) => { event.preventDefault(); void submitData(event.currentTarget); }}>
             <div className="trk-settings-who">
               <Avatar name={user?.name ?? '•'} photo={user?.photo} size={64} />
               <FilePick accept="image/*" round="edit" icon="pen" loading={photo.pending} onPick={(file) => void changePhoto(file)}>Изменить фото</FilePick>
             </div>
             <FormError error={photo.error} />
-            <TextField label="Имя" value={name} onChange={(e) => setName(e.target.value)} error={nameError} autoComplete="name" />
+            <TextField label="Имя" name="name" value={name} onChange={(e) => setName(e.target.value)} error={nameError} autoComplete="name" />
             <TextField label="Почта" value={user?.email ?? ''} readOnly hint="Почту изменить нельзя: она нужна для входа" />
             <SelectField label="Часовой пояс" value={timezone} onChange={(e) => setTimezone(e.target.value)} options={ZONES} hint="В этом поясе показываем время уроков" />
             <FormError error={save.error} />
-            <Button size="lg" block onClick={() => void submitData()} loading={save.pending}>Сохранить</Button>
-          </div>
+            <Button type="submit" size="lg" block loading={save.pending}>Сохранить</Button>
+          </form>
         </Card>
       </AppLayout>
     );
@@ -97,12 +105,12 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
       <AppLayout role={role} narrow>
         <PageHeader title="Смена пароля" back={{ onClick: () => setView('menu'), label: 'Назад к настройкам' }} />
         <Card>
-          <div className="trk-form">
-            <PasswordField label="Текущий пароль" value={current} onChange={(e) => setCurrent(e.target.value)} error={passwordError.current} autoComplete="current-password" />
-            <PasswordField label="Новый пароль" value={next} onChange={(e) => setNext(e.target.value)} error={passwordError.next} autoComplete="new-password" />
+          <form className="trk-form" onSubmit={(event) => { event.preventDefault(); void submitPassword(event.currentTarget); }}>
+            <PasswordField label="Текущий пароль" name="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} error={passwordError.current} autoComplete="current-password" />
+            <PasswordField label="Новый пароль" name="new-password" value={next} onChange={(e) => setNext(e.target.value)} error={passwordError.next} autoComplete="new-password" />
             <FormError error={password.error} />
-            <Button size="lg" block onClick={() => void submitPassword()} loading={password.pending}>Сменить пароль</Button>
-          </div>
+            <Button type="submit" size="lg" block loading={password.pending}>Сменить пароль</Button>
+          </form>
         </Card>
       </AppLayout>
     );

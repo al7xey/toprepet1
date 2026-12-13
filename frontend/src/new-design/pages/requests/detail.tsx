@@ -39,7 +39,12 @@ function Detail({ request, responses, onChange }: { request: StudyRequest; respo
         <QueryView
           query={responses}
           loading={<LoadingList rows={2} height={180} />}
-          empty={(list) => (list.length ? null : <EmptyState icon="inbox" title="Откликов пока нет" text="Здесь появятся предложения репетиторов. Вы сами решите, кому написать." />)}
+          empty={(list) => {
+            if (list.length) return null;
+            return open
+              ? <EmptyState icon="inbox" title="Откликов пока нет" text="Здесь появятся предложения репетиторов. Вы сами решите, кому написать." />
+              : <EmptyState icon="inbox" title="Откликов не было" text="Эта заявка больше не принимает отклики." />;
+          }}
         >
           {(list) => (
             <div className="trk-list">

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalScroll, isPhone, logout } from './helpers';
+import { expectNoHorizontalScroll, isPhone } from './helpers';
 
 test.describe('гость', () => {
   test('мобильное меню: Escape закрывает панель и возвращает фокус', async ({ page }) => {
@@ -55,7 +55,7 @@ test.describe('гость', () => {
     await expect(page).toHaveURL(/\/book\//);
   });
 
-  test('гость заполняет заявку до входа, введённое сохраняется; /requests ведёт на вход', async ({ page }) => {
+  test('гость заполняет заявку до входа, правит после входа и видит её в архиве', async ({ page }) => {
     await page.goto('/');
     // гость сначала видит форму, вход нужен только перед публикацией
     await page.locator('.p-home-request').getByRole('link', { name: 'Создать заявку' }).click();
@@ -68,17 +68,42 @@ test.describe('гость', () => {
     await page.getByLabel('Описание задачи').fill('Дроби и уравнения');
     await page.getByRole('button', { name: 'Войти и опубликовать' }).click();
     await expect(page).toHaveURL(/\/login/);
-    expect(new URL(page.url()).searchParams.get('next')).toBe('/me/requests/new');
+    expect(new URL(page.url()).searchParams.get('next')).toBe('/me/requests/new?step=2');
     await page.locator('input[type=email]').fill('olga@mail.ru');
     await page.locator('input[type=password]').fill('demo');
     await page.locator('main button[type=submit]').click();
     await expect(page).toHaveURL(/\/me\/requests\/new/);
     await expect(page.getByLabel('Описание задачи')).toHaveValue('Дроби и уравнения');
+    // После возврата из входа можно изменить первый шаг, не потеряв черновик.
+    await page.getByRole('button', { name: 'Назад', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Математика', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const level = page.getByRole('button', { name: '10–11 класс', exact: true });
+    await level.click();
+    await expect(level).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await expect(level).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Дальше' }).click();
+    await expect(page.getByLabel('Описание задачи')).toHaveValue('Дроби и уравнения');
     await page.getByRole('button', { name: 'Опубликовать', exact: true }).click();
     await expect(page).toHaveURL(/\/me\/requests\/(?!new)[^/]+$/);
-    await logout(page);
+    await expect(page.getByRole('article').getByText('10–11 класс')).toBeVisible();
+    expect(await page.evaluate(() => sessionStorage.getItem('toprepet-request-draft'))).toBeNull();
+    await page.getByRole('button', { name: 'Снять с публикации' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Снять', exact: true }).click();
+    await expect(page.getByText('Закрыта', { exact: true })).toBeVisible();
+    // Загружаем архив заново без состояния React. Второй reload после pushState
+    // в одной вкладке аварийно завершает WebKit 2215 (docs/design-qa-matrix.md).
+    const archive = await page.context().newPage();
+    await archive.goto(page.url());
+    await expect(archive.getByText('Откликов не было')).toBeVisible();
+    await expect(archive.getByText('Откликов пока нет')).toHaveCount(0);
+    await archive.close();
+  });
+
+  test('/requests ведёт на вход с возвратом в ленту', async ({ page }) => {
     await page.goto('/requests');
     await expect(page).toHaveURL(/\/login/);
+    expect(new URL(page.url()).searchParams.get('next')).toBe('/requests');
   });
 
   test('поиск: под полем две кнопки с иконками и быстрые фильтры', async ({ page }) => {

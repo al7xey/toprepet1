@@ -7,6 +7,7 @@ import type { CreateRequestInput } from '../../api/types';
 import { validPriceRange } from '../../ui/filters';
 import { AppLayout, PublicLayout } from '../../layout/layouts';
 import { useSession } from '../../api/session';
+import { rub } from '../../lib/format';
 import { useStep } from '../../lib/use-step';
 import { REQUEST_DESCRIPTION_LIMIT, textLength } from '../../lib/request-limits';
 import { Button, Card, CardTitle, FormError, Note, OptionChips, PageHeader, PriceRange, SuccessOverlay, TextArea, TextField } from '../../ui';
@@ -34,17 +35,25 @@ function fromAssistant(input?: CreateRequestInput): Draft | null {
     customGoal: GOALS.includes(input.goal) ? '' : input.goal.slice(0, 120),
     budget: [null, input.budgetMax ?? null], schedule: input.schedule.filter((s) => SCHEDULE.includes(s)), description: input.description };
 }
-const readDraft = (): Draft | null => {
-  try { const raw = sessionStorage.getItem(DRAFT_KEY); return raw ? JSON.parse(raw) as Draft : null; } catch { return null; }
+const readDraft = (owner?: string): Draft | null => {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const draft = JSON.parse(raw) as Draft & { owner?: string };
+    return !draft.owner || draft.owner === owner ? draft : null;
+  } catch { return null; }
 };
-const saveDraft = (draft: Draft) => { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* хранилище недоступно */ } };
+const saveDraft = (draft: Draft, owner?: string) => {
+  try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, owner })); } catch { /* хранилище недоступно */ }
+};
 const dropDraft = () => { try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* хранилище недоступно */ } };
 
 /** Новая заявка: два шага. Репетиторы по этим предметам могут откликнуться. Один мастер для страницы и для окна в профиле. */
 export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { onDone: (id: string) => void; embedded?: boolean; onSignIn?: () => void; assistantDraft?: CreateRequestInput }) {
   // гость заполняет заявку сразу, а вход просим только перед публикацией: введённое ждёт в sessionStorage
+  const { user } = useSession();
   const [prefill] = useState(() => fromAssistant(assistantDraft));
-  const [draft] = useState(() => prefill ?? (embedded ? null : readDraft()));
+  const [draft] = useState(() => prefill ?? (embedded ? null : readDraft(user?.id)));
   const [picked, setPicked] = useState<string[]>(draft?.picked ?? []);
   // На странице шаг хранится в адресе: «Назад» браузера возвращает к первому шагу. Второй шаг открывается,
   // только если предметы уже выбраны, иначе после обновления страницы заявка ушла бы пустой. В окне — обычное состояние.
@@ -52,7 +61,6 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   const [modalStep, setModalStep] = useState(1);
   const step = embedded ? modalStep : urlStep;
   const setStep = embedded ? setModalStep : setUrlStep;
-  useEffect(() => { if (draft && !embedded && !prefill) setUrlStep(2, true); }, [draft, embedded, prefill, setUrlStep]);
   const [custom, setCustom] = useState(draft?.custom ?? '');
   const [allSubjects, setAllSubjects] = useState(false);
   const [level, setLevel] = useState<string | null>(draft?.level ?? null);
@@ -71,6 +79,13 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   const popular = POPULAR.filter((subject) => (SUBJECTS as readonly string[]).includes(subject));
   const subjectOptions = allSubjects ? [...SUBJECTS, OTHER] : [...new Set([...popular, ...picked.filter((s) => s !== OTHER)]), OTHER];
   const goalText = [...goals.filter((g) => g !== OTHER_GOAL), ...(hasOtherGoal && customGoal.trim() ? [customGoal.trim()] : [])].join(', ');
+
+  // После входа сохраняем правки только начатого гостевого черновика и только для этого ученика.
+  // Шаг определяет адрес: восстановление данных не должно отменять кнопку «Назад».
+  useEffect(() => {
+    if (!draft || prefill || !user || published) return;
+    saveDraft({ picked, custom, level, goals, customGoal, budget: [budgetMin, budgetMax], schedule, description }, user.id);
+  }, [draft, prefill, user, published, picked, custom, level, goals, customGoal, budgetMin, budgetMax, schedule, description]);
 
   // ошибка поля уходит, как только его начали исправлять
   const clear = (...keys: string[]) => setErrors((current) => (keys.some((key) => current[key]) ? Object.fromEntries(Object.entries(current).filter(([key]) => !keys.includes(key))) : current));
@@ -109,7 +124,10 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
       subjects: picked.filter((s) => s !== OTHER), customSubject: hasOther ? custom.trim() : '',
       goal: goalText, level: level ?? '', budgetMin, budgetMax, schedule, description: description.trim(),
     }).finally(() => { publishing.current = false; });
-    if (created) { dropDraft(); setPublished(created.id); }
+    if (created) {
+      if (draft && !prefill) dropDraft();
+      setPublished(created.id);
+    }
   };
 
 
@@ -168,6 +186,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
               <div className="trk-form">
                 <CardTitle>Бюджет за урок</CardTitle>
                 <PriceRange min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => { setBudget([lo, hi]); clear('budget'); }} />
+                {budgetMax === null && <span className="muted sm">Правый край шкалы: {rub(BUDGET_LIMIT)} и больше. Верхней границы нет.</span>}
                 {errors.budget && <output className="trk-error">{errors.budget}</output>}
               </div>
             </Card>
@@ -199,6 +218,6 @@ export default function NewRequestPage() {
   const { user } = useSession();
   const { pathname, state } = useLocation();
   const done = (id: string) => void navigate(`/me/requests/${id}`, { replace: true });
-  if (!user) return <PublicLayout><RequestWizard onDone={done} onSignIn={() => void navigate(`/login?next=${encodeURIComponent(pathname)}`)} /></PublicLayout>;
-  return <AppLayout role="student"><RequestWizard onDone={done} assistantDraft={state?.assistantDraft} /></AppLayout>;
+  if (!user) return <PublicLayout><RequestWizard onDone={done} onSignIn={() => void navigate(`/login?next=${encodeURIComponent(pathname + '?step=2')}`)} /></PublicLayout>;
+  return <AppLayout role="student"><RequestWizard key={user.id} onDone={done} assistantDraft={state?.assistantDraft} /></AppLayout>;
 }
