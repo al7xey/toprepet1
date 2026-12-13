@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError, LESSON_MINUTES, staticTutors, type Tutor } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -55,6 +55,22 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
     ? preferredSubject : !requestId || allowedSubjects.length === 1 ? allowedSubjects[0] ?? '' : '';
   const [agree, setAgree] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
+  const validationId = useId();
+  const slotError = useRef<HTMLSpanElement>(null);
+  const rulesField = useRef<HTMLDivElement>(null);
+  const overlapField = useRef<HTMLDivElement>(null);
+  const [focusRequest, setFocusRequest] = useState<{ field: 'subject' | 'start' | 'overlap' | 'agree' } | null>(null);
+  useEffect(() => {
+    if (!focusRequest) return;
+    const target = {
+      subject: () => document.getElementById(validationId + '-subject'),
+      start: () => slotError.current ?? conflictNotice.current,
+      overlap: () => overlapField.current?.querySelector('input'),
+      agree: () => rulesField.current?.querySelector('input'),
+    }[focusRequest.field]();
+    target?.focus({ preventScroll: true });
+    (target?.closest('.trk-check, .trk-field') ?? target)?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [focusRequest, validationId]);
   const durations = tutor.durations?.length ? tutor.durations : [LESSON_MINUTES];
   const [regularDuration, setRegularDuration] = useState(durations.includes(LESSON_MINUTES) ? LESSON_MINUTES : durations[0]);
   const duration = kind === 'intro' ? tutor.introMinutes : regularDuration;
@@ -105,7 +121,14 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
 
   const submit = async () => {
     setShowErrors(true);
-    if (Object.values(problems).some(Boolean) || !selectedStart || slots.loading || slots.error || book.pending || tutorRefreshing) return;
+    if (slots.loading || slots.error || book.pending || tutorRefreshing) return;
+    const field = (['subject', 'start', 'overlap', 'agree'] as const).find((key) => problems[key]);
+    if (field) {
+      // The submit action sits below the calendar. Show the first problem where it can be fixed.
+      setFocusRequest({ field });
+      return;
+    }
+    if (!selectedStart) return;
     if (requestId && !response) return;
     const input = { tutorId: tutor.id, kind, start: selectedStart, durationMin: duration, subject, requestId, expectedPrice: total, allowOverlap: !!slotKey && overlapKey === slotKey };
     const signature = JSON.stringify(input);
@@ -118,7 +141,9 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
     <div className="trk-book-flow">
       <PageHeader title={kind === 'intro' ? 'Запись на знакомство' : 'Запись на урок'} back={{ to: `/teachers/${tutor.id}/?subject=${encodeURIComponent(subject)}`, label: 'К анкете' }} />
       <TutorCard tutor={tutor} compact />
-      {allowedSubjects.length > 1 && <SelectField label="Предмет" value={subject} onChange={(e) => setSubject(e.target.value)}
+      {allowedSubjects.length > 1 && <SelectField id={validationId + '-subject'} aria-invalid={showErrors && problems.subject || undefined}
+        aria-describedby={showErrors && problems.subject ? validationId + '-subject-err' : undefined}
+        label="Предмет" value={subject} onChange={(e) => setSubject(e.target.value)}
         options={[...(requestId ? [{ value: '', label: 'Выберите предмет из заявки' }] : []), ...allowedSubjects]}
         error={showErrors && problems.subject ? 'Выберите предмет' : undefined} />}
       {requestId && !responses.loading && allowedSubjects.length === 0 && <Note tone="bad">Подходящих предметов в анкете нет. Вернитесь к заявке и выберите другой отклик.</Note>}
@@ -128,6 +153,11 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
           {slotConflict && <div ref={conflictNotice} tabIndex={-1}>
             <Note tone="bad">{noSlots ? 'Выбранное время уже недоступно.' : slotConflict.message}</Note>
           </div>}
+          {!noSlots && !slotConflict && !slots.loading && !slots.error && showErrors && problems.start && (
+            <span className="trk-error" tabIndex={-1} ref={slotError}>
+              {start ? 'Это время больше недоступно. Выберите другое.' : 'Выберите время'}
+            </span>
+          )}
           <QueryView query={slots}
             loading={<SlotPicker slots={[]} value={start} onChange={chooseStart} days={14} loading />}
             empty={() => noSlots ? <EmptyState
@@ -148,10 +178,14 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
             />}
           </QueryView>
           {hasOverlap && <Note tone="info">В это время у вас уже есть запись. Если занятия для разных учеников, можно записаться и на это время.
-            <Checkbox checked={overlapKey === slotKey} onChange={(checked) => setOverlapKey(checked ? slotKey : null)}>Всё равно записаться</Checkbox>
-            {showErrors && problems.overlap && <span className="trk-error">Подтвердите совпадающее время или выберите другое</span>}
+            <div ref={overlapField}>
+              <Checkbox checked={overlapKey === slotKey} aria-invalid={showErrors && problems.overlap || undefined}
+                aria-describedby={showErrors && problems.overlap ? validationId + '-overlap-error' : undefined}
+                onChange={(checked) => setOverlapKey(checked ? slotKey : null)}>Всё равно записаться</Checkbox>
+              {showErrors && problems.overlap && <span className="trk-error" id={validationId + '-overlap-error'}>Подтвердите совпадающее время или выберите другое</span>}
+            </div>
           </Note>}
-          {!noSlots && (start && !selectedStart && !slots.loading && !slots.error ? <output className="muted">Это время больше недоступно. Выберите другое.</output> : !slotConflict && showErrors && problems.start && <span className="trk-error">Выберите время</span>)}
+          {!noSlots && !showErrors && start && !selectedStart && !slots.loading && !slots.error && <output className="muted">Это время больше недоступно. Выберите другое.</output>}
         </Card>
       </Section>
 
@@ -172,8 +206,12 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
               <summary>Правила отмены и переноса</summary>
               <p>Откройте запись в разделе «Занятия», чтобы отменить урок или предложить перенос. До согласия второй стороны время урока не меняется.{requestId ? ' Если репетитор не подтвердит запись вовремя, она отменится.' : ''}</p>
             </details>
-            <Checkbox checked={agree} onChange={setAgree}>Согласен(на) с правилами отмены и переноса</Checkbox>
-            {showErrors && problems.agree && <span className="trk-error">Подтвердите согласие</span>}
+            <div ref={rulesField}>
+              <Checkbox checked={agree} aria-invalid={showErrors && problems.agree || undefined}
+                aria-describedby={showErrors && problems.agree ? validationId + '-rules-error' : undefined}
+                onChange={setAgree}>Согласен(на) с правилами отмены и переноса</Checkbox>
+              {showErrors && problems.agree && <span className="trk-error" id={validationId + '-rules-error'}>Подтвердите согласие</span>}
+            </div>
           </div>
           <FormError error={(slotConflict ? null : book.error) ?? responses.error ?? (requestId && !responses.loading && !response ? 'Отклик больше недоступен. Вернитесь к заявке.' : null)} />
           <Button size="lg" block onClick={submit} disabled={tutorRefreshing || slots.loading || Boolean(slots.error || (requestId && (!response || responses.loading || allowedSubjects.length === 0)))} loading={book.pending}>{kind === 'intro' ? 'Записаться на знакомство' : 'Записаться'}</Button>

@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { StudyRequest } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { Button, ConfirmDialog, EmptyState, FormError, LoadingList, Note, PageHeader, QueryView, Section, useToast } from '../../ui';
+import { Button, ConfirmDialog, EmptyState, LoadingList, Note, PageHeader, QueryView, Section, useToast } from '../../ui';
 import { RequestCard, ResponseCard } from './parts';
 
 /** Ученик сам решает, с кем из откликнувшихся начать общение. */
@@ -24,15 +24,37 @@ export default function RequestDetailPage() {
 function Detail({ request, responses, onChange }: { request: StudyRequest; responses: ReturnType<typeof useQuery<Awaited<ReturnType<typeof api.listResponses>>>>; onChange: (r: StudyRequest) => void }) {
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
-  const close = useMutation(() => api.closeRequest(request.id));
+  const title = useRef<HTMLHeadingElement>(null);
+  const restore = useRef(false);
+  const close = useMutation(async () => {
+    try {
+      return await api.closeRequest(request.id);
+    } catch (error) {
+      // Ответ мог потеряться после записи. Проверяем состояние, не повторяя POST.
+      const current = await api.getRequest(request.id).catch(() => null);
+      if (!current || current.status === 'open') throw error;
+      return current;
+    }
+  });
   const open = request.status === 'open';
   const doClose = async () => {
     const done = await close.run();
-    if (done) { onChange(done); setConfirm(false); toast('Заявка снята с публикации'); }
+    if (!done) return;
+    restore.current = true;
+    onChange(done);
+    setConfirm(false);
+    responses.reload();
+    if (done.status === 'closed') toast('Заявка снята с публикации');
   };
+  useLayoutEffect(() => {
+    if (!restore.current || open) return;
+    restore.current = false;
+    title.current?.focus({ preventScroll: true });
+    title.current?.scrollIntoView({ block: 'center' });
+  }, [open]);
   return (
     <>
-      <PageHeader title="Заявка" back={{ to: '/me/requests', label: 'Мои заявки' }} />
+      <PageHeader title="Заявка" titleRef={title} back={{ to: open ? '/me/requests' : '/me/requests?status=closed', label: 'Мои заявки' }} />
       {request.status === 'booked' && <Note tone="ok">Вы записались по этой заявке. Уроки — в разделе «Занятия».</Note>}
       {request.status === 'expired' && <Note tone="plain" icon="clock">Срок заявки истёк. Создайте новую, если помощь ещё нужна.</Note>}
       <Section title="Отклики">
@@ -58,8 +80,9 @@ function Detail({ request, responses, onChange }: { request: StudyRequest; respo
       <Section title="Ваша заявка">
         <RequestCard request={request} actions={open ? <Button size="s" variant="line" onClick={() => setConfirm(true)}>Снять с публикации</Button> : undefined} />
       </Section>
-      <FormError error={close.error} />
-      <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} onConfirm={doClose} pending={close.pending} title="Снять заявку с публикации?" text="Репетиторы перестанут её видеть и не смогут откликаться. Уже полученные отклики останутся здесь." confirmLabel="Снять" variant="danger" />
+      <ConfirmDialog open={confirm} error={close.error}
+        onClose={() => { if (!close.pending) { close.reset(); setConfirm(false); } }}
+        onConfirm={doClose} pending={close.pending} title="Снять заявку с публикации?" text="Репетиторы перестанут её видеть и не смогут откликаться. Уже полученные отклики останутся здесь." confirmLabel="Снять" variant="danger" />
     </>
   );
 }

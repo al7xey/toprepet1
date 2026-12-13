@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Review } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
@@ -11,14 +11,15 @@ export default function AdminReviewsPage() {
   const queue = useQuery('admin-reviews', () => api.adminReviewQueue());
   const title = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const removed = useRef<number | null>(null);
+  const changed = useRef<number | null>(null);
   useLayoutEffect(() => {
-    if (removed.current === null) return;
+    if (changed.current === null) return;
     // После удаления — к следующему автору, а не к кнопке публикации чужого отзыва.
     const authors = list.current?.querySelectorAll<HTMLElement>('[data-review-author]');
-    const next = authors?.[removed.current] ?? authors?.[authors.length - 1] ?? title.current;
-    removed.current = null;
-    next?.focus();
+    const next = authors?.[changed.current] ?? authors?.[authors.length - 1] ?? title.current;
+    changed.current = null;
+    next?.focus({ preventScroll: true });
+    next?.scrollIntoView({ block: 'center' });
   }, [queue.data]);
 
   return (
@@ -27,9 +28,11 @@ export default function AdminReviewsPage() {
       <QueryView query={queue} empty={(items) => items.length === 0 ? <EmptyState icon="star" title="Очередь пуста" text="Новые отзывы появятся здесь после урока." /> : null}>
         {(items) => (
           <div className="trk-list" ref={list}>
-            {items.map((r, index) => <Item key={r.id} review={r} onDone={() => {
-              removed.current = index;
-              queue.setData((prev) => (prev ?? []).filter((x) => x.id !== r.id));
+            {items.map((r, index) => <Item key={r.id + ':' + r.revision} review={r} onResult={(next) => {
+              changed.current = index;
+              queue.setData((prev) => next.status === 'pending'
+                ? (prev ?? []).map((x) => x.id === r.id ? { ...x, ...next } : x)
+                : (prev ?? []).filter((x) => x.id !== r.id));
             }} />)}
           </div>
         )}
@@ -38,17 +41,53 @@ export default function AdminReviewsPage() {
   );
 }
 
-function Item({ review, onDone }: { review: Review & { tutorName?: string }; onDone: () => void }) {
+function Item({ review, onResult }: { review: Review & { tutorName?: string }; onResult: (next: Review) => void }) {
   const toast = useToast();
   const [returning, setReturning] = useState(false);
   const [note, setNote] = useState('');
   const fieldId = useId();
   const actions = useRef<HTMLDivElement>(null);
   const restore = useRef(false);
-  const moderate = useMutation((approve: boolean) => api.adminModerateReview(review.id, approve, note, review.revision));
-  const act = async (approve: boolean) => { if (await moderate.run(approve)) { onDone(); toast(approve ? 'Отзыв опубликован' : 'Отзыв возвращён автору'); } };
+  const [checkOnly, setCheckOnly] = useState(false);
+  const moderate = useMutation(async (approve: boolean | null) => {
+    let failure: unknown;
+    if (approve !== null) {
+      try {
+        return await api.adminModerateReview(review.id, approve, note, review.revision);
+      } catch (error) {
+        if (error instanceof ApiError && [401, 403].includes(error.status)) throw error;
+        failure = error;
+      }
+    }
+
+    // Другая вкладка могла принять решение или ответ на POST мог потеряться.
+    // Сверяем только этот отзыв: не стираем замечания к соседним карточкам.
+    const current = await api.getReview(review.id).catch(() => null);
+    if (!current) {
+      setCheckOnly(true);
+      throw new ApiError('Не удалось проверить статус отзыва. Проверьте его перед решением.');
+    }
+    setCheckOnly(false);
+    if (current.status === 'pending' && current.revision === review.revision) {
+      throw failure ?? new ApiError('Отзыв всё ещё ждёт проверки. Выберите решение.');
+    }
+    return current;
+  });
+  const act = async (approve: boolean | null) => {
+    const next = await moderate.run(approve);
+    if (!next) return;
+    onResult(next);
+    if (next.status === 'pending') toast('Автор обновил отзыв. Проверьте новый текст.', 'info');
+    else toast(next.status === 'published' ? 'Отзыв опубликован' : 'Отзыв возвращён автору');
+  };
 
   useLayoutEffect(() => {
+    if (checkOnly || (!returning && moderate.error)) {
+      const button = actions.current?.querySelector<HTMLButtonElement>('button');
+      button?.focus({ preventScroll: true });
+      button?.scrollIntoView({ block: 'center' });
+      return;
+    }
     if (returning) {
       const field = document.getElementById(fieldId);
       field?.focus({ preventScroll: true });
@@ -57,7 +96,7 @@ function Item({ review, onDone }: { review: Review & { tutorName?: string }; onD
       restore.current = false;
       actions.current?.querySelector<HTMLButtonElement>('button:last-child')?.focus();
     }
-  }, [returning, fieldId, moderate.error]);
+  }, [returning, fieldId, moderate.error, checkOnly]);
 
   return (
     <Card>
@@ -66,10 +105,10 @@ function Item({ review, onDone }: { review: Review & { tutorName?: string }; onD
       <p className="cap">{review.text}</p>
       {moderate.error && <div id={fieldId + '-error'}><FormError error={moderate.error} /></div>}
       {returning && <TextArea id={fieldId} label="Что нужно исправить" value={note} maxLength={500}
-        readOnly={moderate.pending} aria-describedby={moderate.error ? fieldId + '-error' : undefined}
+        readOnly={moderate.pending || checkOnly} aria-describedby={moderate.error ? fieldId + '-error' : undefined}
         onChange={(e) => { moderate.reset(); setNote(e.target.value); }} />}
       <div className="trk-actions" ref={actions}>
-        {returning ? <>
+        {checkOnly ? <Button size="s" onClick={() => void act(null)} loading={moderate.pending}>Проверить статус</Button> : returning ? <>
           <Button size="s" onClick={() => void act(false)} disabled={!note.trim()} loading={moderate.pending}>Вернуть на доработку</Button>
           <Button size="s" variant="fill" onClick={() => { restore.current = true; moderate.reset(); setNote(''); setReturning(false); }} disabled={moderate.pending}>Назад</Button>
         </> : <>
