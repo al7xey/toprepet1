@@ -497,6 +497,8 @@
 .tr .trk-admin-row-main span { color: var(--muted); font-size: 14px; }
 .tr .trk-admin-row-price { font-weight: 700; text-align: right; }
 .tr .trk-admin-row-docs { font-size: 14px; text-align: right; }
+/* При смене шага прокруткой управляет фокус, а не прежняя высота анкеты. */
+.tr dialog.trk-profile-review { overflow-anchor: none; }
 .tr .trk-admin-modal-head { display: flex; align-items: center; gap: 16px; }
 .tr .trk-admin-modal-head p { margin: 0 0 8px; }
 @media (max-width: 900px) {
