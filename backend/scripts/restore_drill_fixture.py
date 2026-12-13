@@ -3,15 +3,18 @@
 from pathlib import Path
 from stat import S_IMODE
 
+from accounts.models import User
+from chats.models import Conversation, Message
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
-
-from accounts.models import User
-from chats.models import Conversation, Message
 from tutors.models import Tutor
 
 EMAIL = 'restore-student@example.invalid'
+OWNER_EMAIL = 'drill-owner@example.invalid'
+SUBJECT = 'Математика'
+PRICE = 1_200
+BOOKING_KEY = 'synthetic-restore-direct-booking'
 AVATAR = 'avatars/restore.svg'
 AVATAR_BYTES = b'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
 ATTACHMENT = 'messages/restore.txt'
@@ -49,28 +52,82 @@ def verify():
 def seed_pair():
     """Only for the isolated restore drill; do not change the historical upgrade fixture."""
     import secrets
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+
+    from core.utils import iso
+    from django.utils import timezone
 
     seed()
     password = secrets.token_urlsafe(24)
     student = User.objects.get(email=EMAIL)
     student.set_password(password)
     student.save(update_fields=['password'])
-    owner = User.objects.create_user('drill-owner@example.invalid', name='Synthetic Tutor', role='tutor')
+    owner = User.objects.create_user(OWNER_EMAIL, password + '-tutor', name='Synthetic Tutor', role='tutor')
     tutor = Tutor.objects.get()
     tutor.user = owner
-    tutor.save(update_fields=['user'])
-    Message.objects.create(conversation=Conversation.objects.get(), author=owner, text='Synthetic response')
-    return password
+    tutor.subjects, tutor.price, tutor.durations = [SUBJECT], PRICE, [60]
+    start = (timezone.localtime(timezone.now(), ZoneInfo(tutor.timezone)) + timedelta(days=2)).replace(
+        hour=12, minute=0, second=0, microsecond=0,
+    )
+    tutor.week = [{'weekday': start.isoweekday(), 'intervals': [{'from': '12:00', 'to': '13:00'}]}]
+    tutor.save(update_fields=['user', 'subjects', 'price', 'durations', 'week'])
+    conversation = Conversation.objects.get(student=student)
+    Message.objects.create(conversation=conversation, author=owner, text='Synthetic response')
+    client = login(EMAIL, password, 'student')
+    response = client.get(f'/tutors/{tutor.pk}/slots', {'from': iso(start), 'days': 1})
+    assert response.status_code == 200 and response.json() == [{'start': iso(start), 'available': True}]
+    payload = {'tutorId': tutor.pk, 'kind': 'regular', 'subject': SUBJECT,
+               'start': iso(start), 'durationMin': 60, 'expectedPrice': PRICE}
+    lesson = book(client, payload)
+    assert lesson['status'] == 'confirmed' and lesson['payment'] == 'none' and 'confirmBy' not in lesson
+    event = conversation.messages.get(kind='event')
+    msk = start.astimezone(ZoneInfo('Europe/Moscow')).strftime('%d.%m.%Y в %H:%M МСК')
+    assert event.author_id is None and event.text == f'Запись подтверждена: урок, {msk}.'
+    return {'password': password, 'payload': payload, 'lesson': lesson, 'event_id': event.pk, 'event_text': event.text}
 
 
-def verify_pair(password):
-    from django.contrib.auth import authenticate
+def login(email, password, role):
+    from rest_framework.test import APIClient
+
+    client = APIClient(enforce_csrf_checks=True, HTTP_HOST='127.0.0.1', HTTP_ORIGIN='http://127.0.0.1:5173')
+    response = client.post('/auth/login', {'email': email, 'password': password}, format='json')
+    assert response.status_code == 200 and response.json()['role'] == role, f'Login failed for {role}'
+    return client
+
+
+def book(client, payload):
+    response = client.post('/bookings', payload, format='json', HTTP_IDEMPOTENCY_KEY=BOOKING_KEY)
+    assert response.status_code == 201, f'Direct booking failed: HTTP {response.status_code}'
+    return response.json()
+
+
+def verify_pair(receipt):
+    from lessons.models import Lesson
+    from payments.models import PaymentRecord
 
     verify()
-    student = authenticate(email=EMAIL, password=password)
-    assert student is not None, 'Restored login failed'
+    student = User.objects.get(email=EMAIL)
     assert User.objects.count() == 2 and Tutor.objects.filter(status='published').count() == 1
     conversation = Conversation.objects.get(student=student)
-    assert list(conversation.messages.values_list('author_id', 'text')) == [
-        (student.pk, MESSAGE), (conversation.tutor.user_id, 'Synthetic response')]
-    assert Message.objects.count() == 2
+    expected = receipt['lesson']
+    password = receipt['password']
+    learner = login(EMAIL, password, 'student')
+    tutor = login(OWNER_EMAIL, password + '-tutor', 'tutor')
+    for client in (learner, tutor):
+        lesson = client.get(f'/lessons/{expected["id"]}')
+        assert lesson.status_code == 200 and lesson.json() == expected, 'Booking changed after restoration'
+        chat = client.get(f'/conversations/{conversation.pk}/messages')
+        assert chat.status_code == 200
+        assert [(m['authorId'], m['kind'], m['text']) for m in chat.json()] == [
+            (student.pk, 'text', MESSAGE), (conversation.tutor.user_id, 'text', 'Synthetic response'),
+            (None, 'event', receipt['event_text']),
+        ], 'Restored chat must show both messages and exactly one system event'
+        assert chat.json()[-1]['id'] == receipt['event_id']
+    payload = receipt['payload']
+    slot = learner.get(f'/tutors/{payload["tutorId"]}/slots', {'from': payload['start'], 'days': 1})
+    assert slot.status_code == 200 and slot.json() == [{'start': payload['start'], 'available': False}], \
+        'Restored booking must still occupy its slot'
+    assert book(learner, payload) == expected, 'Retry did not return the restored booking'
+    assert Lesson.objects.count() == 1 and Message.objects.count() == 3, 'Retry duplicated booking or chat event'
+    assert not PaymentRecord.objects.exists(), 'Direct booking must not create a platform payment'

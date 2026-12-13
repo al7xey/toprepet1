@@ -20,6 +20,17 @@ def _day_bucket(label):
     return key, datetime.combine(day + timedelta(days=1), datetime.min.time(), UTC)
 
 
+def reserve_account_turn(user_id) -> bool:
+    """One budget per account across text and photo, independent of stored history."""
+    limit = settings.ASSISTANT_ACCOUNT_HOURLY_LIMIT
+    if limit <= 0:
+        return False
+    hour = timezone.now().replace(minute=0, second=0, microsecond=0)
+    key = salted_hmac('toprepet.assistant.account.hourly', f'{user_id}:{hour.isoformat()}', algorithm='sha256').hexdigest()
+    RateLimitBucket.objects.get_or_create(key=key, defaults={'expires_at': hour + timedelta(hours=1)})
+    return bool(RateLimitBucket.objects.filter(pk=key, hits__lt=limit).update(hits=F('hits') + 1))
+
+
 def reserve_provider_call() -> bool:
     limit = settings.ASSISTANT_DAILY_PROVIDER_CALLS
     if limit <= 0:

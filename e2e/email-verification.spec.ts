@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import type { User } from '../src/new-design/api/types';
+import type { User } from '../frontend/src/new-design/api/types';
 
 const apiOrigin = process.env.E2E_RELEASE_ORIGIN;
 const email = 'new-reader-for-email-check@example.invalid';

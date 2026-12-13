@@ -1,12 +1,13 @@
 import hashlib
 import json
 from datetime import timedelta, timezone as dt_timezone
+from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from chats.service import get_or_create_conversation, system_message
+from chats.service import system_message
 from core.errors import ApiError, forbidden, not_found
 from core.audit import record
 from notifications.service import notify, notify_admins
@@ -137,15 +138,29 @@ def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
         card = cards.filter(id=data['cardId']).first() if data.get('cardId') else (cards.filter(primary=True).first() or cards.first())
         if card is None:
             raise ApiError('Добавьте карту, чтобы записаться', 402, 'card_required')
-    now = timezone.now()
-    lesson = Lesson(kind=data['kind'], tutor=tutor, student=user, subject=data['subject'], topic=data.get('topic', ''), start=start, duration_min=duration, status='pending',
-                    price=price, tutor_price=tutor_price, confirm_by=min(start - 2 * HOUR, now + DAY), idempotency_key=idempotency_key, booking_fingerprint=fingerprint, request=study_request)
+    # A published slot is already offered by the tutor. An offered time in a
+    # student request is a separate flow; the isolated legacy payment tests
+    # also retain their pending/hold/capture rules.
+    instant = settings.DIRECT_LESSON_PAYMENTS and study_request is None
+    lesson = Lesson(kind=data['kind'], tutor=tutor, student=user, subject=data['subject'], topic=data.get('topic', ''), start=start, duration_min=duration,
+                    status='confirmed' if instant else 'pending', price=price, tutor_price=tutor_price,
+                    confirm_by=None if instant else min(start - 2 * HOUR, timezone.now() + DAY),
+                    idempotency_key=idempotency_key, booking_fingerprint=fingerprint, request=study_request)
     lesson.save()
-    money.hold(lesson, card)
-    lesson.save()
-    get_or_create_conversation(tutor, user)
-    system_message(tutor, user, f'Новая запись: {"бесплатное знакомство" if intro else "урок"}, {user.name}')
-    notify(tutor.user, 'lesson', 'Новая запись', f'Новая запись от {user.name}. Подтвердите её.', f'/tutor/lessons/{lesson.id}')
+    if not settings.DIRECT_LESSON_PAYMENTS:
+        money.hold(lesson, card)
+        lesson.save(update_fields=['payment'])
+
+    label = 'бесплатное знакомство' if intro else 'урок'
+    link = f'/tutor/lessons/{lesson.id}'
+    if instant:
+        when = start.astimezone(ZoneInfo('Europe/Moscow')).strftime('%d.%m.%Y в %H:%M МСК')
+        text = f'Запись подтверждена: {label}, {when}.'
+        system_message(tutor, user, text)
+        notify(tutor.user, 'lesson', 'Запись подтверждена', text, link)
+    else:
+        system_message(tutor, user, f'Новая запись: {label}, {user.name}')
+        notify(tutor.user, 'lesson', 'Новая запись', f'Новая запись от {user.name}. Подтвердите её.', link)
     return lesson
 
 

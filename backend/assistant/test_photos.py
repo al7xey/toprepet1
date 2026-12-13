@@ -444,3 +444,69 @@ def test_followup_uses_solution_without_resending_photo_caption_or_tutor_search(
         {'role': 'assistant', 'content': solution},
         {'role': 'user', 'content': question},
     ]
+
+
+def test_photo_answer_catalog_link_and_only_text_history(student):
+    from urllib.parse import parse_qs, urlsplit
+
+    caption = 'Приватная подпись к задаче'
+    path = submit(student, caption=caption)
+    job = PhotoJob.objects.get()
+    assert photos.storage.exists(job.photo_name)
+    assert photos.process_one()
+    answer = student.get_ok(path)['messages'][1]
+    link = urlsplit(answer['subjectCatalogUrl'])
+    assert link.path == '/teachers/' and parse_qs(link.query) == {'subject': ['Математика']}
+    assert caption not in str(student.get_ok(student.thread))
+    assert caption not in str(student.get_ok(path))
+    assert not photos.storage.exists(job.photo_name)
+
+
+def test_photo_recommendation_does_not_trust_invalid_subject(provider):
+    llm.complete.return_value = 'SUBJECT: Математика&query=приватное\nТолько объяснение.'
+    path = submit(provider)
+    assert photos.process_one()
+    answer = provider.get_ok(path)['messages'][1]
+    assert answer['text'] == 'Только объяснение.'
+    assert answer.get('subjectCatalogUrl') is None and not answer['needsSubject']
+
+
+def test_text_and_photos_share_account_cap_without_charging_photo_retry(student, settings, monkeypatch):
+    settings.ASSISTANT_ACCOUNT_HOURLY_LIMIT = 2
+    monkeypatch.setattr(llm, 'complete', Mock(return_value='Тестовое объяснение.'))
+    student.post_ok(student.thread + '/messages', {'text': 'Разбери пример'})
+    key = uuid4()
+    path = submit(student, key=key)
+    assert photos.process_one()
+    assert submit(student, key=key) == path  # one upload, one account turn
+    submit(student, expected=429)
+    another_tid = student.post_ok('/assistant/threads', status=201)['thread']['id']
+    response = student.call('post', f'/assistant/threads/{another_tid}/messages', {'text': 'Ещё пример'})
+    assert response.status_code == 429 and response.json()['code'] == 'throttled'
+    assert PhotoJob.objects.count() == 1
+
+
+def test_concurrent_text_and_photo_take_at_most_one_account_turn(student, settings, monkeypatch):
+    from threading import Barrier
+
+    if connection.vendor != 'postgresql':
+        pytest.skip('compare concurrent quota updates in PostgreSQL')
+    settings.ASSISTANT_ACCOUNT_HOURLY_LIMIT = 1
+    monkeypatch.setattr(llm, 'complete', Mock(return_value='Тестовое объяснение.'))
+    second = Api()
+    second.login_as('olga@mail.ru')
+    tid = second.post_ok('/assistant/threads', status=201)['thread']['id']
+    ready = Barrier(2)
+
+    def send(photo):
+        try:
+            ready.wait(timeout=5)
+            if photo:
+                return student.post(student.photo, {'file': photos.sample_image()}, format='multipart').status_code
+            return second.call('post', f'/assistant/threads/{tid}/messages', {'text': 'Объясни пример'}).status_code
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = sorted(pool.map(send, [True, False]))
+    assert results in ([200, 429], [202, 429])

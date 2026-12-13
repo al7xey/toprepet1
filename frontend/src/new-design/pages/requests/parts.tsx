@@ -1,0 +1,78 @@
+import type { ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api } from '../../api';
+import { useMutation } from '../../api/hooks';
+import type { RequestResponse, RequestStatus, StudyRequest } from '../../api/types';
+import { ago, bookingWhenLabel, count, fromRub, rub } from '../../lib/format';
+import { Button, Card, FormError, Icon, Person, Status, StudentCard } from '../../ui';
+
+export const REQUEST_STATUS: Record<RequestStatus, { tone: 'wait' | 'ok' | 'neutral'; icon: string; text: string }> = {
+  open: { tone: 'wait', icon: 'clock', text: 'Ищем репетитора' },
+  booked: { tone: 'ok', icon: 'check', text: 'Записались' },
+  expired: { tone: 'neutral', icon: 'clock', text: 'Срок истёк' },
+  closed: { tone: 'neutral', icon: 'x', text: 'Закрыта' },
+};
+
+/** Бюджет заявки словами: «от 1 000 ₽ до 2 500 ₽», «до 2 000 ₽». Без бюджета — пустая строка, и цену не показываем. */
+export function budgetText(request: Pick<StudyRequest, 'budgetMin' | 'budgetMax'>) {
+  const { budgetMin: min, budgetMax: max } = request;
+  if (min && max) return `от ${rub(min)} до ${rub(max)}`;
+  if (max) return `до ${rub(max)}`;
+  if (min) return `от ${rub(min)}`;
+  return '';
+}
+
+/**
+ * Карточка заявки: круглый аватар и имя того, кто её создал, а под ним таблица из ячеек с тем, чего хочет ученик,
+ * включая написанный им текст. Статус показываем только когда заявка уже не опубликована: про «Ищем репетитора» и так понятно.
+ */
+export function RequestCard({ request, actions, showStatus = true }: { request: StudyRequest; actions?: ReactNode; showStatus?: boolean; forTutor?: boolean }) {
+  const s = REQUEST_STATUS[request.status];
+  const budget = budgetText(request);
+  return (
+    <Card as="article" className="trk-request">
+      <div className="trk-request-head">
+        <div className="g4"><h2>{request.subject}</h2><p>{request.goal} · {request.level.replaceAll(' ', ' ')}</p></div>
+        {budget && <div className="trk-request-budget"><span className="muted sm">Бюджет</span><strong className="trk-request-price tn">{budget}</strong></div>}
+      </div>
+      {request.description && <p className="trk-request-text">{request.description}</p>}
+      {request.schedule.length > 0 && <div className="trk-request-time"><span>Удобное время</span><strong>{request.schedule.join(', ')}</strong></div>}
+      <StudentCard name={request.studentName} photo={request.studentPhoto} sub={`${ago(request.createdAt)} · ${count(request.responsesCount, 'отклик', 'отклика', 'откликов')}`} />
+      {showStatus && request.status !== 'open' && <div><Status tone={s.tone} icon={s.icon}>{s.text}</Status></div>}
+      {actions && <div className="trk-actions">{actions}</div>}
+    </Card>
+  );
+}
+
+/** Принимаем только отклик: собеседники сами решат, договариваться ли об уроке. */
+export function ResponseCard({ response, open }: { response: RequestResponse; open: boolean }) {
+  const navigate = useNavigate();
+  const accepted = response.status === 'accepted';
+  const chat = useMutation(() => api.acceptResponse(response.requestId, response.id));
+  const openChat = async () => {
+    const conversation = await chat.run();
+    if (conversation) void navigate(`/me/chats/${conversation.id}`);
+  };
+  return (
+    <Card as="article" className="trk-request">
+      <Person name={response.tutorName} photo={response.tutorPhoto} sub={response.tutorRating ? <span className="trk-response-rating">{String(response.tutorRating).replace('.', ',')}<Icon name="star" size={16} /></span> : 'Новый репетитор'} right={<b className="tn trk-request-price">{fromRub(response.price)}</b>} />
+      <p className="trk-request-text">{response.message}</p>
+      {accepted && <Status tone="ok" icon="check">Отклик принят</Status>}
+      {response.slots.length > 0 && open && (
+        <div className="g8">
+          <span className="muted sm">Предложенное время (МСК, без брони):</span>
+          <div className="trk-actions">{response.slots.map((slot) => accepted
+            ? <Button key={slot} size="s" variant="line" to={`/book/${response.tutorId}?kind=regular&start=${encodeURIComponent(slot)}&request=${response.requestId}`}>{bookingWhenLabel(slot)}</Button>
+            : <span key={slot} className="sm">{bookingWhenLabel(slot)}</span>)}</div>
+        </div>
+      )}
+      <div className="trk-actions">
+        {(accepted || (open && response.status === 'sent')) && (
+          <Button size="s" icon="chat" loading={chat.pending} onClick={openChat}>{accepted ? 'Открыть чат' : 'Принять и написать'}</Button>
+        )}
+        <Button size="s" variant="line" to={`/teachers/${response.tutorId}/`}>Анкета</Button>
+      </div>
+      <FormError error={chat.error} />
+    </Card>
+  );
+}

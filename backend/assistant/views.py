@@ -18,19 +18,17 @@ from services.contacts import CONTACTS_MESSAGE, has_contacts
 from tutors.placement import visible_tutors
 from tutors.serializers import tutor_json
 
-from . import llm, photos, rules
-from .formatting import plain
+from . import llm, photos, quota, recommendations, rules
 from .models import AssistantMessage, AssistantThread
 from .privacy import redact_contacts
 
-HOURLY_LIMIT = 40
 STUDY_LEASE = timedelta(seconds=30)  # Match the web worker timeout.
 FORCE = re.compile(r'подбери|покажи|давай\s+анкет|хватит\s+вопрос|сразу\s+подбор', re.I)
 GREETING = 'Привет! Я Ai-репет. Помогу разобраться с заданием по школьному предмету или подобрать репетитора. С чего начнём?'
 SEARCH = re.compile(r'репетитор|подбер|подобр|преподавател|заниматься|занятия по|найти учител|найти урок', re.I)
 HELP_SYSTEM = ('Ты Ai-репет, добрый и терпеливый репетитор сервиса TopRepet. Помогай ученику разобраться с заданием: объясняй по шагам, показывай ход решения, задавай наводящие вопросы и проверяй его решение. '
                'Если просят готовый ответ на контрольную или экзамен, объясни метод и разбери пример, но не пиши работу за ученика целиком. Пиши по-русски, ясно и коротко, без эмодзи. '
-               'Не используй LaTeX и разметку Markdown: формулы пиши обычным текстом, например x^2 - 5x + 6 = 0. Если ученику нужен живой репетитор, предложи написать «подбери репетитора».')
+               'Не используй LaTeX и разметку Markdown: формулы пиши обычным текстом, например x^2 - 5x + 6 = 0. ' + recommendations.SUBJECT_INSTRUCTION)
 UNAVAILABLE = 'Сейчас не получается связаться с нейросетью. Попробуйте написать чуть позже.'
 
 
@@ -43,10 +41,11 @@ def message_json(m: AssistantMessage, cache: dict | None = None) -> dict:
     matches = payload.get('matches') or []
     tutors = cache if cache is not None else _tutors_by_id([x['tutorId'] for x in matches])
     budget = (payload.get('draft') or {}).get('budgetMax')
-    return {'id': m.id, 'role': m.role, 'text': m.text, 'at': iso(m.created_at), 'source': payload.get('source'),
+    return {'id': m.id, 'role': m.role, 'text': 'Фото задания' if payload.get('photo') else m.text, 'at': iso(m.created_at), 'source': payload.get('source'),
             'tutors': [{'tutor': tutor_json(tutors[x['tutorId']]), 'reasons': x['reasons']} for x in matches
                        if x['tutorId'] in tutors and (budget is None or tutors[x['tutorId']].student_price <= budget)],
-            'draft': payload.get('draft'), 'needsSubject': payload.get('needsSubject', False)}
+            'draft': payload.get('draft'), 'needsSubject': payload.get('needsSubject', False),
+            'subjectCatalogUrl': recommendations.catalog_url(payload.get('catalogSubject')) if m.role == 'assistant' else None}
 
 
 def thread_json(t: AssistantThread, last: AssistantMessage | None = None) -> dict:
@@ -136,10 +135,9 @@ class MessagesView(APIView):
             User.objects.select_for_update(no_key=True).get(pk=user.pk)
             thread = own_thread(user, thread_id, lock=True)
             now = timezone.now()
-            if AssistantMessage.objects.filter(thread__user=user, role='user', created_at__gte=now - timedelta(hours=1)).count() >= HOURLY_LIMIT:
-                raise ApiError('Слишком много сообщений помощнику за час. Попробуйте чуть позже.', 429, 'throttled')
             state = dict(thread.state or {})
             if state.get('searching') or SEARCH.search(text):
+                self._reserve_turn(user)
                 return self._match(thread, text, state)
             # Do not let a second tab include an unanswered question in its context.
             # An interrupted web worker cannot block the conversation indefinitely.
@@ -149,9 +147,15 @@ class MessagesView(APIView):
                     raise ApiError('Дождитесь ответа на предыдущий вопрос и отправьте новый ещё раз.', 409, 'study_pending')
                 pending.payload = {'study': False}
                 pending.save(update_fields=['payload'])
+            self._reserve_turn(user)
             question = thread.messages.create(role='user', text=text, payload={'pendingStudy': True})
             history = _history(thread, 9)
         return self._help(user, thread_id, question, history)
+
+    @staticmethod
+    def _reserve_turn(user):
+        if not quota.reserve_account_turn(user.pk):
+            raise ApiError('Лимит помощника на этот час исчерпан. Попробуйте позже.', 429, 'throttled')
 
     def _match(self, thread, text, state):
         user_message = thread.messages.create(role='user', text=text, payload={'study': False})
@@ -186,14 +190,17 @@ class MessagesView(APIView):
         prompt = [{'role': 'system', 'content': HELP_SYSTEM}, *history,
                   {'role': 'user', 'content': redact_contacts(question.text)}]
         try:
-            reply, source = plain(llm.complete(prompt, max_tokens=800, temperature=0.5)), 'gigachat'
+            reply, subject = recommendations.study_answer(llm.complete(prompt, max_tokens=800, temperature=0.5))
         except llm.LlmUnavailable:
-            reply, source = UNAVAILABLE, 'rules'
+            reply, subject = '', None
+        source = 'gigachat' if reply else 'rules'
+        if not reply:
+            reply, subject = UNAVAILABLE, None
         with transaction.atomic():
             thread = own_thread(user, thread_id, lock=True)
             if not thread.messages.filter(pk=question.pk, payload__pendingStudy=True).update(payload={'study': True}):
                 raise ApiError('Разговор изменился. Обновите его и повторите вопрос.', 409, 'study_changed')
-            assistant = thread.messages.create(role='assistant', text=reply, payload={'source': source, 'study': True})
+            assistant = thread.messages.create(role='assistant', text=reply, payload={'source': source, 'study': source == 'gigachat', 'catalogSubject': subject})
             if thread.title == 'Новый подбор':
                 thread.title = question.text[:60]
             thread.save(update_fields=['title', 'updated_at'])

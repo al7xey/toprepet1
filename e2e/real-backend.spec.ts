@@ -57,7 +57,7 @@ test('Django: ошибка нового поиска скрывает стары
   await expect(page.locator('a.tc').first()).toContainText('Соколова');
 });
 
-test('Django: вход → запись → подтверждение репетитором → админ видит отмену', async ({ page, context }) => {
+test('Django: вход → мгновенная запись и сообщение обеим сторонам → админ видит отмену', async ({ page, context }) => {
   const cardReads: string[] = [];
   page.on('request', (request) => { if (new URL(request.url()).pathname === '/me/cards') cardReads.push(request.url()); });
   await page.goto('/login');
@@ -79,13 +79,23 @@ test('Django: вход → запись → подтверждение репе�
   expect((await sent).postDataJSON()).not.toHaveProperty('cardId');
   expect((await sent).postDataJSON()).toHaveProperty('expectedPrice');
   await expect(page).toHaveURL(/\/done/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Запись подтверждена' })).toBeVisible();
   expect(cardReads).toEqual([]);
+
+  const lessonId = new URL(page.url()).searchParams.get('lesson')!;
+  await page.getByRole('link', { name: 'Открыть чат' }).click();
+  await expect(page).toHaveURL(/\/me\/chats\/c-[^/]+$/);
+  const chatId = new URL(page.url()).pathname.split('/').at(-1);
+  const event = page.locator('.tg-sys').filter({ hasText: 'Запись подтверждена: урок' });
+  await expect(event).toHaveCount(1);
 
   await context.clearCookies();
   await login(page, 'tutor');
-  await page.goto('/tutor/lessons');
-  await page.getByRole('button', { name: 'Подтвердить' }).first().click();
-  await expect(page.getByText(/Подтверждён|Подтверждено/).first()).toBeVisible();
+  await page.goto(`/tutor/lessons/${lessonId}`);
+  await expect(page.getByText('Запись подтверждена.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Подтвердить', exact: true })).toHaveCount(0);
+  await page.goto(`/tutor/chats/${chatId}`);
+  await expect(event).toHaveCount(1);
 
   await context.clearCookies();
   await login(page, 'admin');

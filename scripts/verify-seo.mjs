@@ -2,10 +2,10 @@ import { httpMode } from '../dist-server/entry-server.js';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { routes, titles, descriptions, canonicalForRoute } from './seo-routes.mjs';
-import privatePages from '../src/shared/config/private-seo-pages.json' with { type: 'json' };
+import privatePages from '../frontend/src/shared/config/private-seo-pages.json' with { type: 'json' };
 
 const fail = message => { throw new Error(`SEO: ${message}`); };
-const photos = JSON.parse(await readFile('src/shared/config/teacher-photos.json', 'utf8'));
+const photos = JSON.parse(await readFile('frontend/src/shared/config/teacher-photos.json', 'utf8'));
 const seenTitles = new Set();
 const seenDescriptions = new Set();
 

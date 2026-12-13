@@ -1,0 +1,42 @@
+/* Справка и документы: разный путь при проблеме урока и общем вопросе. */
+.tr .p-help-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 24px;
+}
+.tr .p-help-ways > div {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: start;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.tr .p-help-ways :is(p,h3) { margin: 0; }
+.tr .p-help-ways p { color: var(--muted); line-height: 1.5; max-width: 42ch; }
+.tr .trh-main .faq summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; text-align: left; }
+.tr .trh-main .faq details[open] > summary { color: var(--ink); }
+.tr .trh-main .faq details p { max-width: 70ch; line-height: 1.6; }
+.tr .trk-legal-list a + a { border-block-start: 1px solid var(--line); }
+.tr .trk-legal-list a { row-gap: 6px; }
+.tr .trk-legal-list a:hover strong, .tr .trk-blog-rubrics a:hover, .tr .trk-blog-title a:hover { color: var(--accent-text); }
+.tr .trk-legal-toc { display: grid; gap: 12px; border-block: 1px solid var(--line); padding-block: 20px; }
+.tr .trk-legal-toc li a { display: inline-block; padding-block: 5px; }
+.tr .trk-legal section { scroll-margin-block-start: calc(96px + env(safe-area-inset-top)); }
+.tr .trk-legal section:target h2 { color: var(--accent-text); }
+.tr :is(.trk-legal, .trk-legal-list, .trk-blog-crumbs, .trk-blog-card, .trk-blog-rubrics) { overflow-wrap: anywhere; }
+/* Колонка чтения уже витрины. Служебные ссылки не конкурируют с заголовком. */
+.tr .trk-blog-body-text { max-width: 72ch; }
+.tr .trk-blog-card:not(:has(.trk-blog-media)) { padding-block-start: 16px; border-top: 1px solid var(--line); }
+.tr .trk-blog-body { gap: 10px; }
+.tr .trk-blog-cat { justify-self: start; color: var(--accent-text); }
+.tr .trk-blog-rubrics a { max-width: 100%; min-height: 44px; }
+.tr .trk-blog-meta { font-variant-numeric: tabular-nums; }
+.tr .trk-blog-body-text :is(h2,h3,h4) + * { margin-top: .65em; }
+.tr .p-blog-empty { display: grid; justify-items: start; gap: 16px; max-width: 46ch; }
+.tr .p-blog-empty p { margin: 0; font-size: 17px; line-height: 1.6; }
+.tr .trh-notfound .trh-404 { font-size: clamp(36px, 5vw, 60px); color: var(--accent-text); }
+.tr .trh-notfound .lead { max-width: 44ch; margin: 0; }
+@media (max-width: 480px) {
+  .tr :is(.p-help-ways, .p-blog-empty) .btn { width: 100%; white-space: normal; }
+}

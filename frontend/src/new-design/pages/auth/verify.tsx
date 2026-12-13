@@ -1,0 +1,107 @@
+import { useCredentialFormReady } from '../../../shared/lib/use-credential-form';
+import { useEffect, useState } from 'react';
+import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { api } from '../../api';
+import { useMutation, useQuery } from '../../api/hooks';
+import { useSession } from '../../api/session';
+import type { User } from '../../api/types';
+import { AuthLayout } from '../../layout/layouts';
+import { Button, EmptyState, ErrorState, FormError, LoadingList, PageHeader, TextField, useToast } from '../../ui';
+import { AuthCard } from './shared';
+import { afterEmailCheck, afterSignup, authPath, needsEmailVerification } from './navigation';
+
+const RESEND_SECONDS = 60;
+
+/** Reachable only for a signed-in HTTP user whose response explicitly says the email is not verified. */
+export default function VerifyEmailPage() {
+  const [params] = useSearchParams();
+  const next = params.get('next');
+  const { state } = useLocation();
+  const { user, checking, error, retry } = useSession();
+  if (checking || error) return <AuthLayout>
+    <PageHeader title="Подтверждение почты" center />
+    <AuthCard>{checking ? <LoadingList rows={2} /> : <ErrorState text={error!} onRetry={retry} />}</AuthCard>
+  </AuthLayout>;
+  if (!user) return <Navigate to={authPath('/login', next)} replace />;
+  if (!needsEmailVerification(user)) return <Navigate {...afterEmailCheck(user, next)} replace />;
+
+  const justSent = state?.userId === user.id && typeof state.sentAt === 'number' ? state.sentAt : 0;
+  return <VerificationForm key={user.id} user={user} sentAt={justSent} />;
+}
+
+function VerificationForm({ user, sentAt }: { user: User; sentAt: number }) {
+  const { setUser } = useSession();
+  const toast = useToast();
+  const [lastSentAt, setLastSentAt] = useState(sentAt);
+  const [now, setNow] = useState(Date.now);
+  const left = Math.min(RESEND_SECONDS, Math.max(0, Math.ceil((lastSentAt + RESEND_SECONDS * 1000 - now) / 1000)));
+  const [code, setCode] = useState('');
+  const ready = useCredentialFormReady();
+  const resend = useMutation(async () => { await api.resendVerification(); return true; });
+  const confirm = useMutation((token: string) => api.verifyEmail(token));
+  const pending = resend.pending || confirm.pending;
+
+  useEffect(() => {
+    if (left <= 0) return;
+    const timer = setTimeout(() => setNow(Date.now()), 1000);
+    return () => clearTimeout(timer);
+  }, [left, now]);
+
+  const sendAgain = async () => {
+    if (!ready || left > 0 || pending) return;
+    confirm.reset();
+    if (!(await resend.run())) return;
+    const currentTime = Date.now();
+    setLastSentAt(currentTime);
+    setNow(currentTime);
+    // Do not discard a code the user typed or autofilled while the resend was pending.
+    toast('Письмо отправлено ещё раз');
+  };
+  const submitCode = async () => {
+    if (!ready || !/^\d{6}$/.test(code) || pending) return;
+    resend.reset();
+    const verified = await confirm.run(code);
+    if (verified) setUser(verified);
+  };
+
+  return (
+    <AuthLayout>
+      <PageHeader title="Проверьте почту" lead="Введите шестизначный код из письма. Он действует 10 минут." center />
+      <AuthCard>
+        <p className="p-auth-destination">Почта аккаунта: <strong>{user.email}</strong></p>
+        <form className="trk-form" method="post" onSubmit={(event) => { event.preventDefault(); void submitCode(); }}>
+          <TextField readOnly={!ready} label="Код из письма" name="verificationCode" value={code} onChange={(event) => { setCode(event.target.value.replace(/\D/g, '').slice(0, 6)); confirm.reset(); }} inputMode="numeric" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} maxLength={12} placeholder="000000" />
+          <Button className="trk-contact-action" size="lg" type="submit" block disabled={!ready || code.length !== 6 || resend.pending} loading={confirm.pending}>Подтвердить почту</Button>
+          <FormError error={resend.error ?? confirm.error} />
+          <p className="p-auth-resend">Нет письма? Проверьте папку «Спам» или запросите новый код.</p>
+          <Button variant="line" size="lg" block onClick={sendAgain} disabled={!ready || left > 0 || confirm.pending} loading={resend.pending}>{left > 0 ? `Запросить код · ${left} с` : 'Отправить код ещё раз'}</Button>
+        </form>
+      </AuthCard>
+    </AuthLayout>
+  );
+}
+
+/** Ссылка из письма: /auth/verify?token=… */
+export function VerifyByTokenPage() {
+  const [params] = useSearchParams();
+  const token = params.get('token') ?? '';
+  const { setUser } = useSession();
+  const result = useQuery(token ? `verify-${token}` : null, () => api.verifyEmail(token));
+  const verified = result.data;
+  useEffect(() => { if (verified) setUser(verified); }, [verified, setUser]);
+
+  if (verified) return <Navigate to={afterSignup(verified)} replace />;
+  return (
+    <AuthLayout>
+      <PageHeader title="Подтверждаем почту" center />
+      <AuthCard>
+        {!token || result.error ? (
+          <ErrorState text={result.error ?? 'Ссылка устарела или неполная. Войдите и запросите письмо ещё раз.'} onRetry={token ? result.reload : undefined} />
+        ) : (
+          <EmptyState icon="clock" title="Секунду…" text="Проверяем ссылку из письма." />
+        )}
+        {(!token || result.error) && <Button to="/login" variant="line" block>Перейти ко входу</Button>}
+      </AuthCard>
+    </AuthLayout>
+  );
+}

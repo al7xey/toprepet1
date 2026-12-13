@@ -20,8 +20,8 @@ const run = (...args) => execFileSync(process.execPath, args, {
 
 run('node_modules/typescript/bin/tsc', '--noEmit');
 run('scripts/verify-analytics.mjs');
-run('node_modules/vite/bin/vite.js', 'build');
-run('node_modules/vite/bin/vite.js', 'build', '--ssr', 'src/app/entry-server.tsx', '--outDir', 'dist-server');
+run('node_modules/vite/bin/vite.js', 'build', '--emptyOutDir');
+run('node_modules/vite/bin/vite.js', 'build', '--ssr', 'src/app/entry-server.tsx', '--emptyOutDir');
 run('scripts/prerender.mjs');
 run('scripts/verify-seo.mjs');
 // Vite's resolver manifest is consumed by prerender, not by the website.

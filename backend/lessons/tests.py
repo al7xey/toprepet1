@@ -202,17 +202,84 @@ def test_lists_students_and_tutors_and_lesson_scopes(olga, anastasia):
     assert olga.call('get', '/tutor/students').status_code == 403
 
 
-def test_direct_booking_does_not_collect_or_charge_card(olga, anastasia, settings):
+def test_direct_booking_confirms_at_once_and_writes_one_shared_event(olga, anastasia, settings):
+    from chats.models import Conversation, Message
+    from notifications.models import Notification
+
     settings.DIRECT_LESSON_PAYMENTS = True
+    tutor_id = 'ekaterina-morozova'
+    student = Lesson.objects.get(id='l-1').student
+    # A direct booking may establish the chat without an earlier student message.
+    Conversation.objects.filter(tutor_id=tutor_id, student=student).delete()
     start = free_slot(olga)
     before = PaymentRecord.objects.count()
-    response = olga.call('post', '/bookings', {'tutorId': 'ekaterina-morozova', 'kind': 'regular', 'subject': 'Английский язык', 'start': start, 'durationMin': 60})
-    assert response.status_code == 201, response.content
-    lesson = Lesson.objects.get(pk=response.json()['id'])
+    payload = {'tutorId': tutor_id, 'kind': 'regular', 'subject': 'Английский язык', 'start': start, 'durationMin': 60}
+    response = olga.call('post', '/bookings', payload, 201, HTTP_IDEMPOTENCY_KEY='one-instant-booking')
+    booking = response.json()
+    assert booking['status'] == 'confirmed'
+    assert 'confirmBy' not in booking
+    lesson = Lesson.objects.get(pk=booking['id'])
+    assert lesson.confirm_by is None
     assert lesson.payment == 'none'
     assert lesson.price == lesson.tutor.price
     assert PaymentRecord.objects.count() == before
 
+    replay = olga.call('post', '/bookings', payload, 201, HTTP_IDEMPOTENCY_KEY='one-instant-booking').json()
+    assert replay == booking
+    assert Lesson.objects.filter(student=student, start=start).count() == 1
+    chat = Conversation.objects.get(tutor_id=tutor_id, student=student)
+    event = Message.objects.get(conversation=chat)
+    assert event.author_id is None and event.kind == 'event'
+    assert 'Запись подтверждена' in event.text and 'МСК' in event.text
+    assert chat.first_sent_at is None and chat.first_reply_at is None
+    for side in (olga, anastasia):
+        assert side.get_ok(f'/conversations/{chat.id}/messages')[0]['id'] == event.id
+    notice = Notification.objects.get(user=lesson.tutor.user, link=f'/tutor/lessons/{lesson.id}')
+    assert 'Подтвердите' not in notice.text and notice.title == 'Запись подтверждена'
+    assert anastasia.call('post', f'/lessons/{lesson.id}/confirm').status_code == 400
+    olga.post_ok(f'/conversations/{chat.id}/messages', {'text': 'Приготовить учебник к уроку?'}, 201)
+    chat.refresh_from_db()
+    assert chat.first_sent_at is not None and chat.first_reply_at is None
+    anastasia.post_ok(f'/conversations/{chat.id}/messages', {'text': 'Да, пожалуйста.'}, 201)
+    chat.refresh_from_db()
+    assert chat.first_reply_at is not None
+    jobs.expire_unconfirmed(lesson.start)
+    lesson.refresh_from_db()
+    assert lesson.status == 'confirmed'
+
+
+def test_direct_booking_rolls_back_if_chat_event_fails(olga, settings, monkeypatch):
+    from chats.models import Conversation, Message
+    from lessons import services
+
+    settings.DIRECT_LESSON_PAYMENTS = True
+    tutor_id = 'ekaterina-morozova'
+    student = Lesson.objects.get(id='l-1').student
+    Conversation.objects.filter(tutor_id=tutor_id, student=student).delete()
+    start = free_slot(olga)
+    before = (Lesson.objects.count(), Conversation.objects.count(), Message.objects.count(), PaymentRecord.objects.count())
+    original = services.system_message
+
+    def fail_after_write(*args):
+        original(*args)
+        raise RuntimeError('test chat failure')
+
+    monkeypatch.setattr(services, 'system_message', fail_after_write)
+    assert book(olga, start).status_code == 500
+    assert (Lesson.objects.count(), Conversation.objects.count(), Message.objects.count(), PaymentRecord.objects.count()) == before
+    monkeypatch.setattr(services, 'system_message', original)
+    assert book(olga, start).json()['status'] == 'confirmed'
+
+
+def test_direct_demo_pending_stays_pending_and_can_be_confirmed(olga, anastasia, settings):
+    settings.DIRECT_LESSON_PAYMENTS = True
+    old = Lesson.objects.get(id='l-2')
+    assert old.status == 'pending' and old.confirm_by is not None
+    previous_payment, previous_records = old.payment, PaymentRecord.objects.filter(lesson=old).count()
+    assert anastasia.post_ok(f'/lessons/{old.id}/confirm')['status'] == 'confirmed'
+    old.refresh_from_db()
+    assert old.payment == previous_payment
+    assert PaymentRecord.objects.filter(lesson=old).count() == previous_records
 
 def test_both_confirmed_lessons_lack_a_shared_room(olga, anastasia, settings):
     settings.DIRECT_LESSON_PAYMENTS = True
@@ -221,12 +288,11 @@ def test_both_confirmed_lessons_lack_a_shared_room(olga, anastasia, settings):
     assert olga.get_ok('/lessons/l-1')['meetingUrl'] is None
     ids = []
     for _ in range(2):
-        pending = book(olga, free_slot(olga)).json()
-        ids.append(pending['id'])
-        confirmed = anastasia.post_ok(f'/lessons/{pending["id"]}/confirm')
+        confirmed = book(olga, free_slot(olga)).json()
+        ids.append(confirmed['id'])
         assert confirmed['status'] == 'confirmed'
         assert confirmed['meetingUrl'] is None
-        assert olga.get_ok(f'/lessons/{pending["id"]}')['meetingUrl'] is None
+        assert anastasia.get_ok(f'/lessons/{confirmed["id"]}')['meetingUrl'] is None
     assert len(set(ids)) == 2
 
 
@@ -259,13 +325,19 @@ def test_changed_price_requires_another_confirmation_before_create(olga, setting
     start = free_slot(olga)
     Tutor.objects.filter(id=tutor_id).update(price=1500)
     payload = {'tutorId': tutor_id, 'kind': 'regular', 'subject': 'Английский язык', 'start': start, 'durationMin': 60}
+    from chats.models import Message
+
+    before_messages = Message.objects.count()
     rejected = olga.call('post', '/bookings', {**payload, 'expectedPrice': 1200}, 409)
     assert rejected.json()['code'] == 'price_changed'
     assert not Lesson.objects.filter(tutor_id=tutor_id, start=start).exists()
+    assert Message.objects.count() == before_messages
     selected = olga.call('post', '/bookings', {**payload, 'expectedPrice': 1500}, 201, HTTP_IDEMPOTENCY_KEY='new-price').json()
     repeated = olga.call('post', '/bookings', {**payload, 'expectedPrice': 1500}, 201, HTTP_IDEMPOTENCY_KEY='new-price').json()
     assert selected['price'] == 1500 and selected['id'] == repeated['id']
+    assert selected['status'] == 'confirmed'
     assert Lesson.objects.filter(tutor_id=tutor_id, start=start).count() == 1
+    assert Message.objects.count() == before_messages + 1
 
 
 def test_move_lost_slot_is_cleared_after_rejected_acceptance(olga, anastasia, settings):
@@ -305,7 +377,7 @@ def test_booking_overlap_warns_but_can_accept_for_two_children(olga, settings, o
     if should_warn:
         assert olga.call('post', '/bookings', payload, 409).json()['code'] == 'student_overlap'
         assert not Lesson.objects.filter(tutor_id='ekaterina-morozova', start=start).exists()
-    assert olga.post_ok('/bookings', {**payload, **({'allowOverlap': True} if should_warn else {})}, 201)['status'] == 'pending'
+    assert olga.post_ok('/bookings', {**payload, **({'allowOverlap': True} if should_warn else {})}, 201)['status'] == 'confirmed'
 
 
 @pytest.mark.parametrize('by_tutor', [False, True])

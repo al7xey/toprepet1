@@ -50,11 +50,9 @@ class TopicView(PublicAPIView):
         # The reviewed byline belongs to the article. Links are always resolved afresh.
         eligible = visible_tutors().filter(ArrayIncludes(F('subjects'), Value(material.subject)))
         author_id = material.tutor_id if eligible.filter(pk=material.tutor_id).exists() else None
-        related = eligible.exclude(pk=material.tutor_id).annotate(
-            selected_topic=ArrayIncludes(F('study_topic_keys'), Value(f'{topic.subject_key}/{topic.slug}'))
-        ).filter(
-            Q(selected_topic=True) | Q(ArrayIncludes(F('help_topics'), Value(material.title)))
-        ).order_by('-selected_topic', 'sort_order', 'created_at', 'pk')
+        # Retain this field for older clients, but never filter recommendations by the article's topic.
+        # The current UI links to the subject catalog, not to this short compatibility list.
+        related = eligible.exclude(pk=material.tutor_id).order_by('sort_order', 'created_at', 'pk')
         response = Response({
             **summary(topic), 'body': material.body, 'quiz': topic.quiz,
             'author': None if topic.demo else topic.author_credit, 'authorId': author_id,

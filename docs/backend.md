@@ -1,6 +1,6 @@
 # Бэкенд TopRepet (Django)
 
-Сервер лежит в `backend/`. Фронтенд переключается на него переменной `VITE_API_URL`; для демонстрации нужен явный `VITE_API_MODE=demo` (или `pnpm build:e2e`). Адреса, поля и ошибки описаны в `src/new-design/api/contract.ts` и `types.ts`. Подробный разбор защиты и порядок обновления существующей базы — [backend-security.md](backend-security.md).
+Сервер лежит в `backend/`. Фронтенд переключается на него переменной `VITE_API_URL`; для демонстрации нужен явный `VITE_API_MODE=demo` (или `pnpm build:e2e`). Адреса, поля и ошибки описаны в `frontend/src/new-design/api/contract.ts` и `types.ts`. Подробный разбор защиты и порядок обновления существующей базы — [backend-security.md](backend-security.md).
 
 ## Быстрый старт
 
@@ -17,7 +17,7 @@ VITE_API_URL=http://127.0.0.1:8000 pnpm dev
 ```
 
 Тесты: `cd backend && python -m pytest`. Контрактные тесты (те же сценарии, что у мока, но против сервера на чистой базе): `bash backend/scripts/contract.sh` из корня репозитория.
-Демо-каталог выгружается из фронтенда командой `EXPORT_DEMO=1 pnpm exec vitest run src/new-design/api/export-demo.test.ts` (файл `backend/tutors/fixtures/demo_tutors.json`).
+Демо-каталог выгружается из фронтенда командой `EXPORT_DEMO=1 pnpm exec vitest run frontend/src/new-design/api/export-demo.test.ts` (файл `backend/tutors/fixtures/demo_tutors.json`).
 
 ## Переменные окружения
 

@@ -1,4 +1,4 @@
-import pages from '../src/shared/config/seo-pages.json' with { type: 'json' };
+import pages from '../frontend/src/shared/config/seo-pages.json' with { type: 'json' };
 
 // Use the compiled Vite mode, not the environment of the separate Node script.
 import { httpMode } from '../dist-server/entry-server.js';

@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { bookFromChat, verifyBookingAfterRestart } from './student-persistence';
 import { expectNoHorizontalScroll, login } from './helpers';
 import {
   auditContactScreen,
@@ -13,9 +14,9 @@ if (phase && process.env.E2E_NEW_BROWSER === 'webkit')
   test.use({ browserName: 'webkit' });
 const flow =
   phase === 'restart'
-    ? 'повторный вход после перезапуска → оба сообщения'
+    ? 'повторный вход после перезапуска → сообщения и подтверждённый урок'
     : phase
-      ? 'новая регистрация → первое сообщение и ответ без оплаты'
+      ? 'регистрация → сообщение и ответ → запись без оплаты'
       : 'вход → первое сообщение и ответ';
 
 // Only the isolated database created by staging.sh: each device gets its own
@@ -99,6 +100,7 @@ for (const source of ['learn', 'search'] as const) {
         await localOnly(page.context());
         if (phase === 'restart') {
           await reopen(page, email, name, text, answer);
+          await verifyBookingAfterRestart(page, source, tutor, name);
           return;
         }
       }
@@ -231,15 +233,29 @@ for (const source of ['learn', 'search'] as const) {
       try {
         if (phase) await localOnly(recipient);
         const teacher = await recipient.newPage();
-        await login(teacher, tutor.split('-')[0] + '@toprepet.ru');
+        const teacherEmail = tutor.split('-')[0] + '@toprepet.ru';
+        const [signedIn] = await Promise.all([
+          teacher.waitForResponse(
+            (r) => r.url() === api + '/auth/login' && r.request().method() === 'POST',
+            { timeout: 20000 },
+          ),
+          login(teacher, teacherEmail),
+        ]);
+        expect(signedIn.status(), 'ответ входа тестового репетитора').toBe(200);
+        expect(await signedIn.json()).toMatchObject({ email: teacherEmail, role: 'tutor' });
         await teacher.goto('/tutor/chats');
-        await read(teacher, chat.id, text, () =>
-          teacher.locator('.tg-row').filter({ hasText: text }).click(),
-        );
+        // One tutor can have several identical previews across widths. Select the
+        // actual conversation that this student opened, then verify its preview.
+        const row = teacher.locator(`a.tg-row[href$="/tutor/chats/${chat.id}"]`);
+        await expect(row).toContainText(text);
+        await read(teacher, chat.id, text, () => row.click());
         await expect(teacher).toHaveURL(baseURL + '/tutor/chats/' + chat.id);
         await send(teacher, chat.id, answer);
         await read(page, chat.id, answer, () => page.reload());
-        if (phase) await verifyFreeListing(teacher);
+        if (phase) {
+          await bookFromChat(page, teacher, source, tutor, name, chat.id);
+          await verifyFreeListing(teacher);
+        }
       } finally {
         await recipient.close();
       }

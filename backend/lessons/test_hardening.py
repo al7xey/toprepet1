@@ -1,5 +1,6 @@
 from datetime import timedelta
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 import pytest
 from django.core.management import call_command
@@ -7,7 +8,9 @@ from django.db import close_old_connections, connection, connections
 from django.utils import timezone
 
 from accounts.models import User
+from chats.models import Message
 from conftest import Api
+from core.errors import ApiError
 from lessons.models import Lesson
 from lessons.services import create_booking
 from requests_board.models import StudyRequest, RequestResponse
@@ -79,9 +82,10 @@ def test_move_rechecks_full_duration(booking):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_concurrent_retries_use_one_booking():
+def test_concurrent_retries_use_one_booking(settings):
     if connection.vendor != 'postgresql':
         pytest.skip('PostgreSQL row-lock test runs in Backend CI')
+    settings.DIRECT_LESSON_PAYMENTS = True
     call_command('seed_demo', verbosity=0)
     tutor = Tutor.objects.get(pk='ekaterina-morozova')
     Lesson.objects.filter(tutor=tutor).update(status='cancelled')
@@ -101,3 +105,32 @@ def test_concurrent_retries_use_one_booking():
         ids = list(pool.map(lambda _: book(), range(2)))
     assert ids[0] == ids[1]
     assert Lesson.objects.filter(idempotency_key='parallel-key').count() == 1
+    assert Lesson.objects.get(idempotency_key='parallel-key').status == 'confirmed'
+    assert Message.objects.filter(kind='event', text__startswith='Запись подтверждена: урок,').count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_students_cannot_confirm_one_slot(booking, settings):
+    if connection.vendor != 'postgresql':
+        pytest.skip('PostgreSQL row-lock test runs in Backend CI')
+    settings.DIRECT_LESSON_PAYMENTS = True
+    tutor, data = booking
+    barrier = Barrier(2)
+
+    def book(email):
+        close_old_connections()
+        try:
+            student = User.objects.get(email=email)
+            barrier.wait(timeout=10)
+            try:
+                return create_booking(student, data, 'parallel-public-slot').status
+            except ApiError as error:
+                return error.code
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(book, ('olga@mail.ru', 'irina.demo@mail.ru')))
+    assert sorted(results) == ['confirmed', 'slot_taken']
+    assert Lesson.objects.filter(tutor=tutor, start=data['start'], status='confirmed').count() == 1
+    assert Message.objects.filter(conversation__tutor=tutor, kind='event', text__startswith='Запись подтверждена: урок,').count() == 1

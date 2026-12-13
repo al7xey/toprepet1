@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login, logout } from './helpers';
 
+if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
+
 test('главная: знакомство сохраняет условие', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Бесплатное знакомство', exact: true }).click();
@@ -43,8 +45,8 @@ test('главная: шаги появляются при прокрутке, �
   const request = page.getByRole('region', { name: 'Расскажите, какая помощь нужна' });
   await expect(request.getByRole('link', { name: 'Создать заявку' })).toHaveAttribute('href', /\/me\/requests\/new$/);
   const faq = page.getByRole('region', { name: 'Вопросы и ответы' });
-  const tutors = page.getByRole('region', { name: 'Вы репетитор? Найдём для вас учеников' });
-  await expect(tutors.getByRole('link', { name: 'Стать топ-репетом' })).toBeVisible();
+  const tutors = page.getByRole('region', { name: 'Вы преподаёте?' });
+  await expect(tutors.getByRole('link', { name: 'Условия для репетиторов' })).toBeVisible();
   expect((await request.boundingBox())!.y).toBeLessThan((await faq.boundingBox())!.y);
   expect((await faq.boundingBox())!.y).toBeLessThan((await tutors.boundingBox())!.y);
   // На телефоне кнопки этих блоков по центру; на компьютере блоки разложены колонками с кнопкой у текста.
@@ -126,5 +128,7 @@ test('мобильные шапки: компактные заголовки и 
     }
   }
   expect(positions.every((top) => Math.abs(top - positions[0]) < 1)).toBe(true);
-  expect(gaps).toEqual([20, 20]);
+  // TRD-411: от шапки страницы до поиска — шаг --s5. Не вычисляем
+  // эталон из CSS: регрессия общего токена должна уронить оба замера.
+  expect(gaps).toEqual([24, 24]);
 });

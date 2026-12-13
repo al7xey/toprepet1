@@ -1,0 +1,178 @@
+import { test, expect, type Page } from '@playwright/test';
+import { expectNoHorizontalScroll } from './helpers';
+
+const origin = 'http://127.0.0.1:4568';
+const email = 'editor@example.invalid';
+const admin = { id: '00000000-0000-4000-8000-000000000001', email, role: 'authenticated', aud: 'authenticated' };
+const title = 'Разбираемся с пропорциями';
+const body = 'Показываем, как найти неизвестную величину.';
+const now = '2026-03-10T12:00:00Z';
+
+// Only the isolated Vite bundle can address this in-memory fixture. Every mutation
+// is local to the test; no user session is pre-set and the normal role check runs.
+async function installCms(page: Page) {
+  const calls: string[] = [];
+  const blocked: string[] = [];
+  const categories = [{ id: 'math', name: 'Математика', slug: 'math', parent_id: null, sort_order: 0 }];
+  const articles: Record<string, unknown>[] = [];
+  const state = { allowed: false, failLoad: false };
+  await page.context().route('**/*', async route => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const path = url.pathname;
+    const method = req.method();
+    const reject = () => { blocked.push(method + ' ' + path); return route.abort(); };
+    if (url.origin !== origin) return reject();
+    if (!path.startsWith('/__cms/')) {
+      if (method === 'GET' && /^(?:\/blog\/admin(?:\/|$)|\/assets\/|\/images\/|\/fonts\/|\/favicon|\/icons\/)/.test(path)) {
+        return route.continue();
+      }
+      return reject();
+    }
+    const key = method + ' ' + path.slice('/__cms'.length);
+    calls.push(key);
+    const send = (json: unknown, status = 200) => route.fulfill({ json, status });
+    if (key === 'POST /auth/v1/token' && url.searchParams.get('grant_type') === 'password') {
+      if (req.postDataJSON().email !== email) return send({ message: 'Unknown fixture account' }, 400);
+      return send({ access_token: 'fixture-session', refresh_token: 'fixture-refresh', token_type: 'bearer', expires_in: 3600, user: admin });
+    }
+    if (req.headers().authorization !== 'Bearer fixture-session') return send({ message: 'No fixture session' }, 401);
+    if (key === 'GET /auth/v1/user') return send(admin);
+    if (key === 'POST /auth/v1/logout') return route.fulfill({ status: 204 });
+    if (key === 'POST /rest/v1/rpc/is_blog_admin') return send(state.allowed);
+    if (!state.allowed) return reject();
+    switch (key) {
+      case 'GET /rest/v1/categories': return send(categories);
+      case 'POST /rest/v1/categories':
+        categories.push({ ...req.postDataJSON(), id: 'new-category', sort_order: 1 });
+        return send(null, 201);
+      case 'GET /rest/v1/articles':
+        if (state.failLoad) return send({ message: 'Список временно недоступен' }, 400);
+        if (url.searchParams.get('id') === 'eq.local-draft') return send(articles[0]);
+        return send(url.searchParams.get('status') === 'eq.published' ? articles.filter(a => a.status === 'published') : articles);
+      case 'POST /rest/v1/articles':
+        articles.push({ ...req.postDataJSON(), id: 'local-draft', updated_at: now });
+        return send({ id: 'local-draft' }, 201);
+      case 'PATCH /rest/v1/articles':
+        if (url.searchParams.get('id') !== 'eq.local-draft' || !articles[0]) return reject();
+        Object.assign(articles[0], req.postDataJSON());
+        return send({ id: 'local-draft' });
+      case 'GET /rest/v1/article_recommendations':
+      case 'DELETE /rest/v1/article_recommendations':
+        if (url.searchParams.get('article_id') !== 'eq.local-draft') return reject();
+        return send([]);
+      default: return reject();
+    }
+  });
+  return { calls, blocked, state, categories, articles };
+}
+
+async function signIn(page: Page) {
+  await page.getByLabel('Электронная почта').fill(email);
+  await page.getByLabel('Пароль').fill('local-test-only');
+  await page.getByRole('button', { name: 'Войти' }).click();
+}
+
+async function layout(page: Page, step: string) {
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await expectNoHorizontalScroll(page);
+  const clipped = await page.locator('main :is(h1,h2,button,a):visible').evaluateAll(elements =>
+    elements.filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 2).map(el => el.textContent?.slice(0, 60)));
+  expect(clipped, step).toEqual([]);
+  const small = await page.locator('main :is(input, select, button):visible, header :is(a,button):visible').evaluateAll(nodes =>
+    nodes.filter(node => {
+      const { width, height } = node.getBoundingClientRect();
+      return width < 44 || height < 44;
+    }).map(node => node.getAttribute('aria-label') || node.textContent?.slice(0, 18)));
+  expect(small, step).toEqual([]);
+  if (process.env.CMS_CAPTURE === '1') {
+    await page.screenshot({ path: test.info().outputPath(step + '.png'), fullPage: true });
+  }
+}
+
+for (const width of [320, 390, 768, 1024, 1440]) test.describe('CMS ' + width, () => {
+  test.use({ viewport: { width, height: width === 320 ? 568 : 900 }, isMobile: width < 500, hasTouch: width < 500 });
+  test('гость, отказ, вход редактора, рубрика, черновик, предпросмотр, публикация в фикстуре и выход', async ({ page }) => {
+    const cms = await installCms(page);
+    await page.goto('/blog/admin/articles/');
+    await expect(page.getByRole('heading', { name: 'Вход в админку' })).toBeVisible();
+    await signIn(page);
+    await expect(page.getByRole('alert')).toContainText('нет доступа');
+    await layout(page, 'Вход');
+    expect(cms.calls).toContain('POST /auth/v1/logout');
+    expect(cms.calls.some(call => call.includes('/rest/v1/articles'))).toBe(false);
+    cms.state.allowed = true;
+    await signIn(page);
+    await expect(page.locator('.blog-stats strong')).toHaveText(['0', '0', '0']);
+    await layout(page, 'Обзор');
+    await expect(page.getByRole('button', { name: 'Выйти' })).toBeInViewport({ ratio: 1 });
+    await page.getByRole('link', { name: 'Рубрики', exact: true }).click();
+    await page.getByLabel('Название').fill('Пропорции');
+    await page.getByLabel('Родительская рубрика').selectOption('math');
+    await page.getByRole('button', { name: 'Создать рубрику' }).click();
+    await expect(page.locator('.blog-admin-list')).toContainText('Пропорции');
+    expect(cms.categories[1].parent_id).toBe('math');
+    await layout(page, 'Рубрики');
+    cms.state.failLoad = true;
+    await page.getByRole('link', { name: 'Статьи', exact: true }).click();
+    await expect(page.locator('.blog-error')).toContainText('временно недоступен');
+    cms.state.failLoad = false;
+    await page.reload();
+    await page.getByRole('link', { name: 'Новая статья' }).click();
+    await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('Укажите заголовок и рубрику');
+    await page.getByLabel('Заголовок', { exact: true }).fill(title);
+    await page.getByRole('combobox', { name: 'Рубрика', exact: true }).selectOption('new-category');
+    await page.getByRole('button', { name: 'Опубликовать' }).click();
+    await expect(page.getByRole('alert')).toContainText('Добавьте текст статьи');
+    expect(cms.articles).toHaveLength(0);
+    const editor = page.locator('.ProseMirror[contenteditable=true]');
+    await editor.fill(body);
+    await layout(page, 'Редактор');
+    const clearance = await page.locator('.simple-editor-toolbar').evaluate(toolbar => {
+      toolbar.scrollIntoView({ block: 'start' });
+      const bottom = document.querySelector('.blog-admin-header')!.getBoundingClientRect().bottom;
+      return toolbar.getBoundingClientRect().top - Math.max(0, bottom);
+    });
+    expect(clearance).toBeGreaterThanOrEqual(-1);
+    await page.getByRole('button', { name: 'Предпросмотр' }).click();
+    await expect(page.locator('.article-body')).toContainText(body);
+    await layout(page, 'Предпросмотр');
+    await page.getByRole('button', { name: 'Редактировать' }).click();
+    await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+    await expect(page).toHaveURL(/articles\/edit\/\?id=local-draft/);
+    // Wait until the edit form fetched the inserted draft before opening it in a fresh tab.
+    await expect(editor).toContainText(body);
+    const draftUrl = page.url();
+    const context = page.context();
+    await page.close();
+    const reopened = await context.newPage();
+    await reopened.goto(draftUrl);
+    // Headless WebKit 2215 crashes on plain HTML after pushState → reload → reload.
+    // Test a real editor reload in the fresh tab, separate from the article-list reload.
+    const checkDraft = async () => {
+      await expect(reopened).toHaveURL(draftUrl);
+      await expect(reopened.getByLabel('Заголовок', { exact: true })).toHaveValue(title);
+      await expect(reopened.locator('.ProseMirror[contenteditable=true]')).toContainText(body);
+    };
+    await checkDraft();
+    await reopened.reload();
+    await checkDraft();
+    await layout(reopened, 'Черновик');
+    expect(cms.articles).toHaveLength(1);
+    expect(cms.articles[0]).toMatchObject({ title, status: 'draft', category_id: 'new-category' });
+    await reopened.getByRole('button', { name: 'Опубликовать' }).click();
+    await expect(reopened.locator('.blog-notice')).toContainText('Опубликовано');
+    expect(cms.articles[0].status).toBe('published');
+    await reopened.getByRole('link', { name: 'Все статьи' }).click();
+    await expect(reopened.locator('.blog-admin-list')).toContainText(title);
+    await layout(reopened, 'Статьи');
+    await reopened.getByRole('link', { name: 'Обзор' }).click();
+    await expect(reopened.locator('.blog-stats strong')).toHaveText(['1', '1', '0']);
+    await reopened.getByRole('button', { name: 'Выйти' }).click();
+    await expect(reopened).toHaveURL(/\/blog\/admin\/login\//);
+    await reopened.goto('/blog/admin/');
+    await expect(reopened.getByRole('heading', { name: 'Вход в админку' })).toBeVisible();
+    expect(cms.blocked).toEqual([]);
+  });
+});

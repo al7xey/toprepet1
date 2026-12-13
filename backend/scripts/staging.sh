@@ -6,9 +6,9 @@ cd "$(dirname "$0")/../.."
 case "${1:-}" in
   ""|--check) ;;
   --check-photo-load|--check-photo-restart|--check-contract|--check-catalog|--check-probes|--check-speed) [[ $# == 1 ]] || exit 2 ;;
-  --check-new) [[ ${2:-chromium} == chromium || ${2:-} == webkit ]] || exit 2 ;;
+  --check-new|--check-tutor) [[ ${2:-chromium} == chromium || ${2:-} == webkit ]] || exit 2 ;;
   --run) [[ $# -ge 2 ]] || exit 2 ;;
-  *) echo "Usage: bash backend/scripts/staging.sh [--check | --check-contract | --check-catalog | --check-probes | --check-speed | --check-new [chromium|webkit] | --check-photo-load | --check-photo-restart | --run command ...]" >&2; exit 2 ;;
+  *) echo "Usage: bash backend/scripts/staging.sh [--check | --check-contract | --check-catalog | --check-probes | --check-speed | --check-new [chromium|webkit] | --check-tutor [chromium|webkit] | --check-photo-load | --check-photo-restart | --run command ...]" >&2; exit 2 ;;
 esac
 for file in backend/.env .env .env.local .env.production .env.production.local; do
   [[ ! -e "$file" ]] || { echo "Use a clean checkout without $file" >&2; exit 1; }
@@ -43,6 +43,10 @@ server_env=("${clean[@]}" "DATABASE_URL=postgresql://stage:$(<"$state/password")
 if [[ ${1:-} == --check-contract ]]; then
   # Only this disposable, loopback-only run may expose test email tokens.
   server_env+=(CONTRACT_TESTS=1 AUTH_THROTTLE=100000/min)
+elif [[ ${1:-} == --check-new ]]; then
+  # Only this disposable, loopback-only run shares one IP among five sets of
+  # students and tutors. Never lift the default login cap in manual staging.
+  server_env+=(AUTH_THROTTLE=120/min)
 elif [[ ${1:-} == --check-catalog ]]; then
   # The isolated 20-client workload uses a single loopback address.
   server_env+=(ANON_THROTTLE=100000/min)
@@ -50,7 +54,7 @@ fi
 django=("${server_env[@]}" "$PY" backend/manage.py)
 vite=("${clean[@]}" "VITE_API_URL=$api" node node_modules/vite/bin/vite.js)
 if [[ ${1:-} != --check-contract && ${1:-} != --check-catalog ]]; then
-  "${vite[@]}" build --outDir work/staging/site >"$state/build.log"
+  "${vite[@]}" build --emptyOutDir --outDir "$PWD/work/staging/site" >"$state/build.log"
 fi
 pids=()
 started=0
@@ -71,7 +75,7 @@ check_processes() {
   done
 }
 check_contact_metrics() {
-  # Three Playwright viewports + one new student per entry in each viewport.
+  # Five Playwright viewports + one new student per entry in each viewport.
   "${django[@]}" contact_metrics | "${clean[@]}" "$PY" -c '
 import json
 import sys
@@ -115,7 +119,7 @@ start() {
     echo 'Isolated HTTP server did not start.' >&2
     exit 1
   fi
-  "${vite[@]}" preview --outDir work/staging/site --host 127.0.0.1 --port 4417 --strictPort >"$state/web.log" 2>&1 &
+  "${vite[@]}" preview --outDir "$PWD/work/staging/site" --host 127.0.0.1 --port 4417 --strictPort >"$state/web.log" 2>&1 &
   pids+=("$!")
   if [[ ${1:-} == --check-photo-load ]]; then
     "${django[@]}" shell -v0 -c 'from scripts.photo_load_worker import run; run()' >"$state/worker.log" 2>&1 &
@@ -140,7 +144,7 @@ start "${1:-}"
 case "${1:-}" in
   --check-contract)
     "${clean[@]}" CONTRACT_ORIGIN="$web" CONTRACT_API_URL="$api" \
-      node node_modules/vitest/vitest.mjs run src/new-design/api/http.contract.test.ts
+      node node_modules/vitest/vitest.mjs run frontend/src/new-design/api/http.contract.test.ts
     check_processes
     ;;
   --check-catalog)
@@ -191,6 +195,23 @@ print(f"Monitor: {key}")
     node backend/scripts/staging-check.mjs tutor "$state/check.json"
     check_processes
     ;;
+  --check-tutor)
+    # Separate from student fixtures. A fresh Playwright process signs in after
+    # restarting the database, API and web server, with no browser state reused.
+    for phase in signup restart; do
+      if [[ $phase == restart ]]; then
+        stop
+        start --check-tutor
+      fi
+      echo "New tutor: $phase (${2:-chromium})"
+      "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
+        "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" E2E_NEW_PHASE="$phase" \
+        E2E_NEW_RUN="${state##*.}" E2E_NEW_BROWSER="${2:-chromium}" \
+        node node_modules/@playwright/test/cli.js test --config=playwright.student.config.ts e2e/tutor-persistence.spec.ts --workers=1 --retries=0
+      check_processes
+      check_contact_metrics "$phase" 0
+    done
+    ;;
   --check-new)
     # Real signup and messages before a full restart; no browser state is reused.
     check_contact_metrics baseline 0
@@ -198,19 +219,36 @@ print(f"Monitor: {key}")
       echo "New student: $phase (${2:-chromium})"
       "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
         "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" E2E_NEW_PHASE="$phase" \
-        E2E_NEW_RUN="${state##*.}" E2E_NEW_BROWSER="${2:-chromium}" \
-        node node_modules/@playwright/test/cli.js test e2e/release-smoke.spec.ts --workers=1 --retries=0
+        E2E_NEW_STATE="$state" E2E_NEW_RUN="${state##*.}" E2E_NEW_BROWSER="${2:-chromium}" \
+        node node_modules/@playwright/test/cli.js test --config=playwright.student.config.ts e2e/release-smoke.spec.ts --workers=1 --retries=0
       check_processes
-      check_contact_metrics "$phase" 3
+      check_contact_metrics "$phase" 5
       if [[ $phase == signup ]]; then
         stop
         start
       fi
     done
+    # Exercise the booking path on both engines against PostgreSQL.
+    "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
+      "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" \
+      E2E_NEW_PHASE=vision-booking "E2E_NEW_BROWSER=${2:-chromium}" node node_modules/@playwright/test/cli.js \
+      test --config=playwright.student.config.ts e2e/vision-direct-booking.spec.ts --workers=1 --retries=0
+    check_processes
     if [[ ${2:-chromium} == chromium ]]; then
       # Check the PostgreSQL-only request path after the restart metrics have
       # been verified. Each width creates its own account on this fixture DB.
-      "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}"         "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" E2E_NEW_PHASE=request         node node_modules/@playwright/test/cli.js test e2e/requests.spec.ts         --grep 'заявка ученика → отклик репетитора' --workers=1 --retries=0
+      "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
+        "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" E2E_NEW_PHASE=request \
+        node node_modules/@playwright/test/cli.js test --config=playwright.student.config.ts e2e/requests.spec.ts \
+        --grep 'заявка ученика → отклик репетитора' --workers=1 --retries=0
+      check_processes
+      # Validate the actual private photo worker-to-browser handoff with synthetic data.
+      sample=$("${django[@]}" shell -v0 -c 'from assistant.photos import sample_image; import base64; print(base64.b64encode(sample_image().read()).decode())')
+      "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
+        "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" \
+        E2E_NEW_PHASE=vision-photo "E2E_ASSISTANT_IMAGE=$sample" \
+        node node_modules/@playwright/test/cli.js test --config=playwright.student.config.ts e2e/assistant-photo.spec.ts \
+        --grep 'решение, нечитаемое фото и сбой' --workers=1 --retries=0
       check_processes
     fi
     ;;
