@@ -11,6 +11,7 @@ on:
       - e2e/booking-summary-rhythm.spec.ts
       - frontend/src/new-design/pages/student/book.tsx
       - .github/workflows/backend.yml
+      - .github/scripts/install-browser.sh
   push:
     branches:
       - design/**
@@ -24,6 +25,7 @@ on:
       - e2e/booking-summary-rhythm.spec.ts
       - frontend/src/new-design/pages/student/book.tsx
       - .github/workflows/backend.yml
+      - .github/scripts/install-browser.sh
 
 permissions:
   contents: read
@@ -109,7 +111,7 @@ jobs:
           cache-dependency-path: backend/requirements-dev.txt
       - run: pnpm install --frozen-lockfile
       - run: pip install -r backend/requirements-dev.txt
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: bash .github/scripts/install-browser.sh chromium
       - name: Browser scenario against the real server
         run: bash backend/scripts/e2e.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

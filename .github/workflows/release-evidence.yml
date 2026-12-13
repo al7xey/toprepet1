@@ -62,7 +62,7 @@ jobs:
           ENGINE: ${{ matrix.suite }}
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/tr-browsers
         run: |
-          pnpm exec playwright install --with-deps "$ENGINE"
+          bash .github/scripts/install-browser.sh "$ENGINE"
           bash backend/scripts/staging.sh --check-new "$ENGINE"
           bash backend/scripts/staging.sh --check-tutor "$ENGINE"
           CMS_LOCAL_FIXTURE=1 pnpm exec playwright test -c playwright.cms.config.ts --project="$ENGINE"
@@ -91,7 +91,7 @@ jobs:
           # A test-only pin for this immutable checkout. The .invalid origin is never deployed.
           export BLOG_SNAPSHOT_APPROVED_SHA256="$(sha256sum frontend/src/blog/snapshot.json | cut -d' ' -f1)"
           NODE_OPTIONS="--import=./scripts/reject-build-fetch.mjs" pnpm build
-          pnpm exec playwright install --with-deps chromium
+          bash .github/scripts/install-browser.sh chromium
           E2E_RELEASE_ORIGIN="$VITE_API_URL" pnpm exec playwright test e2e/release-bundle.spec.ts e2e/email-verification.spec.ts --project=desktop --project=phone --workers=1
           bash backend/scripts/staging.sh --check-probes
           bash backend/scripts/restore-drill.sh
@@ -108,6 +108,6 @@ jobs:
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/tr-browsers
         run: |
-          pnpm exec playwright install --with-deps chromium
+          bash .github/scripts/install-browser.sh chromium
           bash backend/scripts/staging.sh --check-catalog
           bash backend/scripts/staging.sh --check-speed
