@@ -15,7 +15,7 @@ async function installCms(page: Page) {
   const blocked: string[] = [];
   const categories = [{ id: 'math', name: 'Математика', slug: 'math', parent_id: null, sort_order: 0 }];
   const articles: Record<string, unknown>[] = [];
-  const state = { allowed: false, failLoad: false, failSave: false, pendingSave: null as Promise<void> | null };
+  const state = { allowed: false, failLoad: false, failSave: false, failRecommendations: false, failInsert: false, pendingSave: null as Promise<void> | null };
   await page.context().route('**/*', async route => {
     const req = route.request();
     const url = new URL(req.url());
@@ -48,19 +48,25 @@ async function installCms(page: Page) {
         return send(null, 201);
       case 'GET /rest/v1/articles':
         if (state.failLoad) return send({ message: 'Список временно недоступен' }, 400);
-        if (url.searchParams.get('id') === 'eq.local-draft') return send(articles[0]);
+        if (url.searchParams.get('id') === 'eq.local-draft') return send(articles.find(a => a.id === 'local-draft'));
         return send(url.searchParams.get('status') === 'eq.published' ? articles.filter(a => a.status === 'published') : articles);
       case 'POST /rest/v1/articles':
         if (state.failSave) return send({ message: 'Публикация временно недоступна' }, 400);
         if (state.pendingSave) await state.pendingSave;
         articles.push({ ...req.postDataJSON(), id: 'local-draft', updated_at: now });
         return send({ id: 'local-draft' }, 201);
-      case 'PATCH /rest/v1/articles':
-        if (url.searchParams.get('id') !== 'eq.local-draft' || !articles[0]) return reject();
-        Object.assign(articles[0], req.postDataJSON());
+      case 'PATCH /rest/v1/articles': {
+        const article = articles.find(a => a.id === 'local-draft');
+        if (url.searchParams.get('id') !== 'eq.local-draft' || !article) return reject();
+        Object.assign(article, req.postDataJSON());
         return send({ id: 'local-draft' });
+      }
+      case 'POST /rest/v1/article_recommendations':
+        if (state.failInsert) return send({ message: 'Временно недоступно' }, 400);
+        return send(null, 201);
       case 'GET /rest/v1/article_recommendations':
       case 'DELETE /rest/v1/article_recommendations':
+        if (method === 'DELETE' && state.failRecommendations) return send({ message: 'Временно недоступно' }, 400);
         if (url.searchParams.get('article_id') !== 'eq.local-draft') return reject();
         return send([]);
       default: return reject();
@@ -94,9 +100,10 @@ async function layout(page: Page, step: string) {
 
 for (const width of [320, 390, 768, 1024, 1440]) test.describe('CMS ' + width, () => {
   test.use({ viewport: { width, height: width === 320 ? 568 : 900 }, isMobile: width < 500, hasTouch: width < 500 });
-  async function newArticle(page: Page) {
+  async function newArticle(page: Page, withRecommendation = false) {
     const cms = await installCms(page);
     cms.state.allowed = true;
+    if (withRecommendation) cms.articles.push({ id: 'existing', title: 'Другой материал', status: 'published' });
     await page.goto('/blog/admin/login/');
     await signIn(page);
     await page.getByRole('link', { name: 'Новая статья' }).click();
@@ -107,6 +114,65 @@ for (const width of [320, 390, 768, 1024, 1440]) test.describe('CMS ' + width, (
     const publish = page.getByRole('button', { name: 'Опубликовать' });
     return { cms, editor, publish };
   }
+  test('после сбоя рекомендаций повтор обновляет уже созданную статью', async ({ page }) => {
+    const { cms, editor, publish } = await newArticle(page);
+    cms.state.failRecommendations = true;
+    await publish.click();
+    const alert = page.getByRole('alert');
+    await expect(alert).toContainText('Статья опубликована. Не удалось сохранить рекомендации. Нажмите «Обновить».');
+    await expect(alert).toBeFocused();
+    await expect(alert).toBeInViewport({ ratio: 1 });
+    if (process.env.CMS_CAPTURE === '1') await page.screenshot({ path: test.info().outputPath('partial.png') });
+    expect(cms.articles).toHaveLength(1);
+    await expect(editor).toContainText(body);
+    await page.getByLabel('Заголовок', { exact: true }).fill(title + ' вместе');
+    cms.state.failRecommendations = false;
+    await page.getByRole('button', { name: /^(Опубликовать|Обновить)$/ }).press('Enter');
+    await expect(page).toHaveURL(/articles\/edit\/\?id=local-draft/);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(cms.calls.filter(call => call === 'POST /rest/v1/articles')).toHaveLength(1);
+    expect(cms.calls.filter(call => call === 'PATCH /rest/v1/articles')).toHaveLength(1);
+    expect(cms.articles).toHaveLength(1);
+    await page.reload();
+    await expect(page.getByLabel('Заголовок', { exact: true })).toHaveValue(title + ' вместе');
+    await expect(editor).toContainText(body);
+    expect(cms.blocked).toEqual([]);
+  });
+  test('после сбоя вставки рекомендаций выбор сохраняется до повтора', async ({ page }) => {
+    const { cms, publish } = await newArticle(page, true);
+    const choice = page.getByRole('combobox', { name: 'Статья 1', exact: true });
+    await choice.selectOption('existing');
+    cms.state.failInsert = true;
+    await publish.click();
+    await expect(page.getByRole('alert')).toBeFocused();
+    await expect(choice).toHaveValue('existing');
+    cms.state.failInsert = false;
+    await page.getByRole('button', { name: 'Обновить' }).click();
+    await expect(page).toHaveURL(/articles\/edit\/\?id=local-draft/);
+    expect(cms.calls.filter(call => call === 'POST /rest/v1/article_recommendations')).toHaveLength(2);
+    expect(cms.calls.filter(call => call === 'POST /rest/v1/articles')).toHaveLength(1);
+    expect(cms.articles).toHaveLength(2);
+    expect(cms.blocked).toEqual([]);
+  });
+  test('после сбоя рекомендаций перезагрузка открывает сохранённый черновик', async ({ page }) => {
+    const { cms, editor } = await newArticle(page);
+    cms.state.failRecommendations = true;
+    const save = page.getByRole('button', { name: 'Сохранить', exact: true });
+    await save.click();
+    await expect(page.getByRole('alert')).toContainText('Черновик сохранён. Не удалось сохранить рекомендации.');
+    await expect(page).toHaveURL(/[?]id=local-draft$/);
+    await page.reload();
+    await expect(editor).toContainText(body);
+    await expect(page.getByLabel('Заголовок', { exact: true })).toHaveValue(title);
+    cms.state.failRecommendations = false;
+    await save.click();
+    await expect(page).toHaveURL(/articles\/edit\/\?id=local-draft/);
+    expect(cms.calls.filter(call => call === 'POST /rest/v1/articles')).toHaveLength(1);
+    expect(cms.calls.filter(call => call === 'PATCH /rest/v1/articles')).toHaveLength(1);
+    expect(cms.articles).toHaveLength(1);
+    expect(cms.articles[0]).toMatchObject({ title, status: 'draft' });
+    expect(cms.blocked).toEqual([]);
+  });
   test('ошибка публикации видна, текст остаётся, можно повторить', async ({ page }) => {
     const { cms, editor, publish } = await newArticle(page);
     cms.state.failSave = true;

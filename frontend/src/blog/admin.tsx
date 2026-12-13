@@ -2,7 +2,7 @@ import { useCredentialFormReady } from '../shared/lib/use-credential-form'
 import { lazy, Suspense, useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import './blog.css'
 import './blog-adapter.css'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { transliterate } from 'transliteration'
 import { Icon } from '../new-design/ui/icon'
 import { blogDb } from './client'
@@ -22,8 +22,16 @@ function ArticleList() { const [items,setItems] = useState<Article[]>([]); const
 function Categories() { const [items,setItems]=useState<Category[]>([]); const [name,setName]=useState(''); const [parent,setParent]=useState(''); const [error,setError]=useState(''); async function load(){const {data,error}=await blogDb.from('categories').select('id,name,slug,parent_id,description,sort_order').order('sort_order'); if(error)setError(error.message); else setItems((data||[]) as Category[])} useEffect(()=>{void Promise.resolve().then(load)},[]); async function create(event:SyntheticEvent){event.preventDefault();setError('');const {error}=await blogDb.from('categories').insert({name:name.trim(),slug:slugify(name),parent_id:parent||null});if(error){setError(error.message);return}setName('');await load()} return <main className="blog-container blog-admin-main"><h1>Рубрики</h1><form className="blog-admin-form" onSubmit={create}><h2>Новая рубрика</h2><label>Название<input required value={name} onChange={e=>setName(e.target.value)} /></label><label>Родительская рубрика<select value={parent} onChange={e=>setParent(e.target.value)}><option value="">Нет</option>{items.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label><button className="blog-button">Создать рубрику</button></form>{error&&<p className="blog-error">{error}</p>}<div className="blog-admin-list">{items.map(item=><div key={item.id}>{item.name}<small>{item.slug}</small></div>)}</div></main> }
 
 function ArticleEditor() {
+  const { pathname } = useLocation()
   const [params] = useSearchParams(); const id = params.get('id'); const navigate=useNavigate(); const [loaded,setLoaded]=useState(!id); const [error,setError]=useState(''); const [notice,setNotice]=useState(''); const [busy,setBusy]=useState(false); const [title,setTitle]=useState(''); const [slug,setSlug]=useState(''); const [excerpt,setExcerpt]=useState(''); const [categoryId,setCategoryId]=useState(''); const [categories,setCategories]=useState<Category[]>([]); const [json,setJson]=useState<Record<string,unknown>>(emptyDoc); const [status,setStatus]=useState<'draft'|'published'>('draft'); const [coverUrl,setCoverUrl]=useState(''); const [coverAlt,setCoverAlt]=useState(''); const [seoTitle,setSeoTitle]=useState(''); const [seoDescription,setSeoDescription]=useState(''); const [recommendations,setRecommendations]=useState<string[]>(['','','']); const [published,setPublished]=useState<Article[]>([]); const [preview,setPreview]=useState(false)
-  useEffect(()=>{void (async()=>{const [cat,other,rec] = await Promise.all([blogDb.from('categories').select('id,name,slug,parent_id,description,sort_order').order('sort_order'),blogDb.from('articles').select('id,title,slug,status').eq('status','published'),id ? blogDb.from('article_recommendations').select('recommended_article_id,sort_order').eq('article_id',id).order('sort_order') : Promise.resolve({data:[],error:null})]);if(cat.error){setError(cat.error.message);return}setCategories((cat.data||[]) as Category[]);setPublished((other.data||[]) as Article[]);if(rec.data)setRecommendations([0,1,2].map(index=>rec.data?.find(item=>item.sort_order===index)?.recommended_article_id||''));if(id){const {data,error}=await blogDb.from('articles').select('id,title,slug,excerpt,category_id,content_json,status,cover_image_url,cover_image_alt,seo_title,seo_description').eq('id',id).single();if(error){setError(error.message);return}setTitle(data.title);setSlug(data.slug);setExcerpt(data.excerpt);setCategoryId(data.category_id);setJson(data.content_json as Record<string,unknown>);setStatus(data.status);setCoverUrl(data.cover_image_url||'');setCoverAlt(data.cover_image_alt||'');setSeoTitle(data.seo_title||'');setSeoDescription(data.seo_description||'')}setLoaded(true)})()},[id])
+  // После частичного успеха меняем URL, но не затираем выбранные рекомендации повторным чтением.
+  const justCreated = useRef<string | null>(null)
+  useEffect(()=>{
+    if (id && justCreated.current === id) {
+      justCreated.current = null
+      return
+    }
+    void (async()=>{const [cat,other,rec] = await Promise.all([blogDb.from('categories').select('id,name,slug,parent_id,description,sort_order').order('sort_order'),blogDb.from('articles').select('id,title,slug,status').eq('status','published'),id ? blogDb.from('article_recommendations').select('recommended_article_id,sort_order').eq('article_id',id).order('sort_order') : Promise.resolve({data:[],error:null})]);if(cat.error){setError(cat.error.message);return}setCategories((cat.data||[]) as Category[]);setPublished((other.data||[]) as Article[]);if(rec.data)setRecommendations([0,1,2].map(index=>rec.data?.find(item=>item.sort_order===index)?.recommended_article_id||''));if(id){const {data,error}=await blogDb.from('articles').select('id,title,slug,excerpt,category_id,content_json,status,cover_image_url,cover_image_alt,seo_title,seo_description').eq('id',id).single();if(error){setError(error.message);return}setTitle(data.title);setSlug(data.slug);setExcerpt(data.excerpt);setCategoryId(data.category_id);setJson(data.content_json as Record<string,unknown>);setStatus(data.status);setCoverUrl(data.cover_image_url||'');setCoverAlt(data.cover_image_alt||'');setSeoTitle(data.seo_title||'');setSeoDescription(data.seo_description||'')}setLoaded(true)})()},[id])
   const [feedback, setFeedback] = useState<{ failed: boolean; text: string } | null>(null)
   const resultRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -46,6 +54,7 @@ function ArticleEditor() {
     if (new Set(selected).size !== selected.length || (id && selected.includes(id))) return fail('Рекомендации не должны повторяться')
     setBusy(true)
     setFeedback(null)
+    let savedId: string | null = null
     try {
       const content = renderContent(json)
       const payload = {title:cleanTitle,slug:cleanSlug,excerpt:excerpt.trim()||suggestedExcerpt(json),category_id:categoryId,content_json:json,content_html:content.html,toc_json:content.headings,reading_time_minutes:Math.max(1,Math.ceil(articlePlainText(json).split(/\s+/).length/180)),status:nextStatus,cover_image_url:coverUrl||null,cover_image_alt:coverAlt||null,seo_title:seoTitle||null,seo_description:seoDescription||null}
@@ -54,17 +63,29 @@ function ArticleEditor() {
         : await blogDb.from('articles').insert(payload).select('id').single()
       if (result.error) throw result.error
       const articleId = result.data.id
+      savedId = articleId
+      setSlug(cleanSlug)
+      setStatus(nextStatus)
       const deletion = await blogDb.from('article_recommendations').delete().eq('article_id',articleId)
       if (deletion.error) throw deletion.error
       if (selected.length) {
         const insertion = await blogDb.from('article_recommendations').insert(selected.map((recommended_article_id,sort_order)=>({article_id:articleId,recommended_article_id,sort_order})))
         if (insertion.error) throw insertion.error
       }
-      setSlug(cleanSlug)
-      setStatus(nextStatus)
       setFeedback({ failed: false, text: nextStatus === 'published' ? 'Опубликовано. Статья появится на сайте после обновления GitHub Pages.' : 'Черновик сохранён.' })
-      if (!id) void navigate(`/blog/admin/articles/edit/?id=${articleId}`,{replace:true})
+      if (!id || /\/new\/?$/.test(pathname)) void navigate(`/blog/admin/articles/edit/?id=${articleId}`,{replace:true})
     } catch {
+      if (savedId) {
+        if (!id) {
+          justCreated.current = savedId
+          // Смена пути перемонтирует редактор. Сохраняем ID в адресе для перезагрузки,
+          // а на канонический /edit переходим после успешной записи рекомендаций.
+          void navigate({ search: new URLSearchParams({ id: savedId }).toString() }, { replace: true })
+        }
+        const saved = nextStatus === 'published' ? 'Статья опубликована.' : 'Черновик сохранён.'
+        const action = nextStatus === 'published' ? 'Обновить' : 'Сохранить'
+        return fail(`${saved} Не удалось сохранить рекомендации. Нажмите «${action}».`)
+      }
       fail(nextStatus === 'published'
         ? 'Публикация не подтверждена. Перед повтором проверьте список статей.'
         : 'Сохранение не подтверждено. Перед повтором проверьте список статей.')
