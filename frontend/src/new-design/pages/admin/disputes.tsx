@@ -24,6 +24,11 @@ export default function AdminDisputesPage() {
   const restore = useRef(false);
   const list = useQuery('admin-disputes', () => api.adminDisputes());
   const count = list.data?.filter(OPEN).length ?? 0;
+  const focusTab = () => tabs.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus();
+  const retry = () => {
+    focusTab();
+    list.reload();
+  };
   const decided = (next: Dispute) => {
     restore.current = true;
     list.setData((prev) => (prev ?? []).map((x) => x.id === next.id ? { ...x, ...next } : x));
@@ -32,7 +37,7 @@ export default function AdminDisputesPage() {
     if (!restore.current) return;
     // После решения исходной кнопки больше нет в открытой очереди.
     restore.current = false;
-    tabs.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus();
+    focusTab();
   }, [list.data]);
   return (
     <AppLayout role="admin">
@@ -41,7 +46,7 @@ export default function AdminDisputesPage() {
         <Tabs items={[{ value: 'open', label: 'Открытые', count }, { value: 'resolved', label: 'Решённые' }]}
           value={tab} onChange={(value) => setParams(value === 'resolved' ? { status: value } : {})} />
       </div>
-      <QueryView query={list} empty={() => null}>
+      <QueryView query={{ ...list, reload: retry }} empty={() => null}>
         {(items) => {
           const shown = items.filter((d) => (tab === 'open' ? OPEN(d) : !OPEN(d)));
           return shown.length === 0
@@ -56,11 +61,25 @@ export default function AdminDisputesPage() {
 function DisputeCard({ item, onChange }: { item: Item; onChange: (d: Dispute) => void }) {
   const toast = useToast();
   const [outcome, setOutcome] = useState<'refund' | 'pay' | null>(null);
-  const resolve = useMutation((value: 'refund' | 'pay') => api.adminResolveDispute(item.id, value));
+  const resolve = useMutation(async (value: 'refund' | 'pay') => {
+    try {
+      return { dispute: await api.adminResolveDispute(item.id, value), recovered: false };
+    } catch (error) {
+      // The response can be lost after commit, or another tab may have decided first.
+      // Read the actual outcome once. Never replay a decision automatically.
+      const current = await api.getDispute(item.id).catch(() => null);
+      if (current?.id !== item.id || (current.status !== 'resolved_paid' && current.status !== 'resolved_refund')) throw error;
+      return { dispute: current, recovered: true };
+    }
+  });
   const confirm = async () => {
     if (!outcome) return;
     const done = await resolve.run(outcome);
-    if (done) { onChange(done); setOutcome(null); toast('Решение сохранено, стороны получили уведомление'); }
+    if (!done) return;
+    onChange(done.dispute);
+    setOutcome(null);
+    if (done.recovered) toast(`Спор уже решён. ${STATUS[done.dispute.status].text}`, 'info');
+    else toast('Решение сохранено, стороны получили уведомление');
   };
   const l = item.lesson;
   return (

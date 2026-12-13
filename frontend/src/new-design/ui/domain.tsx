@@ -141,7 +141,7 @@ const STATUS: Record<Lesson['status'], { tone: Tone; icon: string; student: stri
   completed: { tone: 'ok', icon: 'check', student: 'Состоялся', tutor: 'Состоялся' },
   no_show_student: { tone: 'bad', icon: 'alert', student: 'Неявка ученика', tutor: 'Ученик не пришёл' },
   no_show_tutor: { tone: 'bad', icon: 'alert', student: 'Репетитор не пришёл', tutor: 'Неявка репетитора' },
-  disputed: { tone: 'info', icon: 'flag', student: 'Разбираемся', tutor: 'Спор по уроку' },
+  disputed: { tone: 'info', icon: 'flag', student: 'Спор по уроку', tutor: 'Спор по уроку' },
 };
 
 export function LessonStatus({ lesson, role }: { lesson: Lesson; role: Role }) {

@@ -9,7 +9,7 @@ case "${1:-}" in
   --check-new|--check-tutor) [[ ${2:-chromium} == chromium || ${2:-} == webkit ]] || exit 2 ;;
   --check-interactions)
     [[ $# == 3 && ($2 == chromium || $2 == webkit) ]] || exit 2
-    case "$3" in notifications|history-share|study-resume) ;; *) exit 2 ;; esac
+    case "$3" in notifications|history-share|study-resume|catalog-account-disputes) ;; *) exit 2 ;; esac
     ;;
   --run) [[ $# -ge 2 ]] || exit 2 ;;
   *) echo "Usage: bash backend/scripts/staging.sh [--check | --check-contract | --check-catalog | --check-probes | --check-speed | --check-new [chromium|webkit] | --check-tutor [chromium|webkit] | --check-interactions ENGINE SCENARIO | --check-photo-load | --check-photo-restart | --run command ...]" >&2; exit 2 ;;
@@ -272,12 +272,21 @@ print(f"Monitor: {key}")
     ;;
   --check-interactions)
     # Do not reuse the long signup/booking run's database or its request budgets.
-    # Each invocation uses a fresh loopback fixture and runs all five viewports.
+    # Each invocation uses a fresh loopback fixture.
     phase="$3"
-    if ! "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
+    browser_run=("${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
       "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" \
       "E2E_NEW_PHASE=$phase" "E2E_NEW_BROWSER=$2" node node_modules/@playwright/test/cli.js \
-      test --config=playwright.student.config.ts "e2e/$phase.spec.ts" --workers=1 --retries=0; then
+      test --config=playwright.student.config.ts --workers=1 --retries=0)
+    if [[ $phase == catalog-account-disputes ]]; then
+      # Catalog and account cover five widths. The sample dispute is decided once per fixture.
+      "${browser_run[@]}" --project=desktop e2e/catalog-ready-return.spec.ts e2e/account-data-recovery.spec.ts &&
+        "${browser_run[@]}" --project=phone-compact e2e/admin-dispute.spec.ts || {
+          echo "Recent HTTP requests on the disposable $phase stand:"
+          tail -n 40 "$state/api.log"
+          exit 1
+        }
+    elif ! "${browser_run[@]}" "e2e/$phase.spec.ts"; then
       echo "Recent HTTP requests on the disposable $phase stand:"
       tail -n 40 "$state/api.log"
       exit 1

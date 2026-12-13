@@ -1,5 +1,5 @@
 import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -134,6 +134,7 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
 
 function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () => void }) {
   const toast = useToast();
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState(false);
   const receiptQuery = useQuery('account-deletion', () => api.getAccountDeletionRequest());
@@ -160,7 +161,7 @@ function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () 
   };
   return (
     <AppLayout role={role} narrow>
-      <PageHeader title="Управление данными" back={{ onClick: onBack, label: 'Назад к настройкам' }} />
+      <PageHeader title="Управление данными" titleRef={titleRef} back={{ onClick: onBack, label: 'Назад к настройкам' }} />
       <Card>
         <div className="trk-form">
           {api.mode === 'mock' && <p className="sm muted">Демо: обращения остаются в этом браузере.</p>}
@@ -176,7 +177,12 @@ function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () 
             {receiptQuery.loading && <output className="sm muted">Проверяем, есть ли ранее отправленный запрос…</output>}
             {receiptQuery.error && <div>
               <output className="sm muted">Не удалось проверить ранее отправленный запрос.</output>
-              <Button variant="line" onClick={receiptQuery.reload}>Проверить ещё раз</Button>
+              <Button variant="line" onClick={() => {
+                // The retry button disappears as soon as the lookup begins.
+                titleRef.current?.focus({ preventScroll: true });
+                titleRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+                receiptQuery.reload();
+              }}>Проверить ещё раз</Button>
             </div>}
             <Button variant="line" disabled={!canSend || receiptQuery.loading} onClick={() => { deletion.reset(); setConfirm(true); }}>Запросить удаление аккаунта</Button>
           </>}
