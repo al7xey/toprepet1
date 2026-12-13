@@ -72,6 +72,9 @@ export function AssistantPanel({ base }: { base: string }) {
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const status = useQuery('assistant-status', () => api.assistantStatus());
   const [text, setText] = useState('');
+  // Unsent questions stay in memory only, and never follow a student into another task.
+  const drafts = useRef(new Map<string, string>());
+  const needsFreshThread = useRef(false);
   const length = text.trim().length;
   const tooLong = length > MESSAGE_LIMIT;
   const showCounter = length >= MESSAGE_LIMIT - 100;
@@ -190,18 +193,36 @@ export function AssistantPanel({ base }: { base: string }) {
     return true;
   };
   const onKey = (event: KeyboardEvent<HTMLTextAreaElement>) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void submit(); } };
+  const resetComposer = (value: string) => {
+    setText(value);
+    setFileError('');
+    setSelectedFile(null);
+    photoRequestKey.current = null;
+    send.reset();
+    photo.reset();
+  };
   const chooseThread = async (action?: 'new', id?: string) => {
-    const detail = await load(action, id);
+    const detail = await load(needsFreshThread.current && !id ? 'new' : action, id);
     if (!detail) return;
+    if (threadId !== detail.thread.id) {
+      if (threadId && !needsFreshThread.current && text) drafts.current.set(threadId, text);
+      resetComposer(drafts.current.get(detail.thread.id) ?? '');
+      drafts.current.delete(detail.thread.id);
+    }
+    needsFreshThread.current = false;
     display(detail);
     setHistoryOpen(false);
   };
   const confirmDelete = async () => {
     if (!deleteId || !await remove.run(deleteId)) return;
+    drafts.current.delete(deleteId);
     if (deleteId === threadId) {
+      needsFreshThread.current = true;
+      resetComposer('');
       setThreadId(null);
       setMessages([]);
       setJobId(null);
+      setPollError(false);
       // When the current history is deleted, show a fresh conversation rather than another private thread.
       await chooseThread('new');
     }
