@@ -475,7 +475,8 @@ export function createMockApi(): Api {
       if (passwordTooLong(password)) fail(passwordLengthMessage);
       const s = load();
       const u = s.users.find((x) => x.email === email.trim().toLowerCase());
-      if (!u || (u.password !== password && password !== 'demo')) fail('Неверная почта или пароль');
+      // Демо-аккаунты получают стартовый пароль при создании, не постоянное исключение.
+      if (!u || u.password !== password) fail('Неверная почта или пароль');
       s.sessionUserId = (u as User).id; save();
       return delay(publicUser(u as User));
     },

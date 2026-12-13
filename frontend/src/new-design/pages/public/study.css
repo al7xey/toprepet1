@@ -78,5 +78,9 @@
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
+.tr .p-study-summary { scroll-margin-block-end: var(--s4); }
+@media (min-width: 761px) {
+  .tr .p-study-summary .btn { justify-self: center; }
+}
 .tr .p-study-score { text-align: center; }
 .tr .p-study-score strong { font-size: 16px; color: var(--ink); }

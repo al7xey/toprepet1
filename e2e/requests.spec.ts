@@ -84,6 +84,8 @@ test('заявка ученика → отклик репетитора → пр
   await page.getByRole('button', { name: 'Подготовка к ОГЭ или ЕГЭ' }).click();
   await page.getByRole('button', { name: 'Дальше' }).click();
   await page.getByRole('button', { name: 'Будни вечером' }).click();
+  await page.getByLabel('От, ₽', { exact: true }).fill('1200');
+  await expect(page.getByText('10 000 ₽ и больше')).toBeVisible();
   const tooLongDescription = 'а'.repeat(3001);
   await page.getByLabel('Описание задачи').fill(tooLongDescription);
   await page.getByRole('button', { name: /Опубликовать/ }).click();
@@ -105,6 +107,8 @@ test('заявка ученика → отклик репетитора → пр
   await page.getByRole('article').filter({ has: page.getByText(description, { exact: true }) })
     .getByRole('button', { name: 'Откликнуться', exact: true }).click();
   const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Бюджет ученика от 1 200 ₽')).toBeVisible();
+  await expectNoHorizontalScroll(page);
   await dialog.getByLabel('Ваша цена за урок, ₽').fill('1700');
   const tooLongResponse = 'я'.repeat(2001);
   await dialog.getByLabel('Сообщение ученику').fill(tooLongResponse);
@@ -153,6 +157,11 @@ test('заявка ученика → отклик репетитора → пр
     await send.click();
   }
   await expect(dialog).toBeHidden();
+  await page.reload();
+  const answered = page.getByRole('article').filter({ hasText: description });
+  await expect(answered.getByText('Вы откликнулись')).toBeVisible();
+  await expect(answered.getByRole('button', { name: 'Откликнуться' })).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
   await page.context().clearCookies();
   await logout(page);
 
@@ -185,6 +194,21 @@ test('заявка ученика → отклик репетитора → пр
   await page.getByRole('button', { name: 'Открыть чат' }).click();
   await expect(page.locator('.tg-thread').getByText(text)).toBeVisible({ timeout: 15_000 });
   await expect(page).toHaveURL(chatUrl);
+
+  if (!api) {
+    await page.goto(requestUrl);
+    await page.getByRole('button', { name: 'Снять с публикации' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Снять', exact: true }).click();
+    await expect(page.getByText('Закрыта', { exact: true })).toBeVisible();
+    await page.goto('/me/requests');
+    await page.getByRole('tab', { name: 'Закрытые' }).click();
+    await page.getByRole('article').filter({ hasText: description }).getByRole('link', { name: 'Отклики' }).click();
+    await expect(page).toHaveURL(requestUrl);
+    await expect(page.getByRole('button', { name: 'Снять с публикации' })).toHaveCount(0);
+    await responseCard.getByRole('button', { name: 'Открыть чат' }).click();
+    await expect(page.locator('.tg-thread').getByText(text)).toBeVisible();
+    await expect(page).toHaveURL(chatUrl);
+  }
 
   if (api) {
     expect((await localGet(page, api, '/me/conversations')).filter((chat: { tutorId: string }) => chat.tutorId === tutorId))
@@ -239,4 +263,30 @@ test('заявка со своим предметом видна репетит�
   await page.goto('/tutor/requests');
   await expect(page.getByText('Хочу научиться играть')).toBeVisible();
   await expect(page.getByText('Физика, Шахматы').first()).toBeVisible();
+});
+
+test('лента заявок: пустую выдачу можно сбросить, пустая доска не предлагает менять предмет', async ({ page }) => {
+  test.skip(Boolean(process.env.E2E_API_URL), 'Меняем только локальные демоданные');
+  await login(page, 'student');
+  await page.goto('/requests');
+  const cards = page.getByRole('article');
+  await expect(cards.first()).toBeVisible();
+  await page.locator('summary[aria-label="Предмет"]').click();
+  await page.getByRole('button', { name: 'Физика', exact: true }).click();
+  await expect(page.getByText('Заявок по этому предмету нет')).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  const reset = page.getByRole('button', { name: 'Сбросить фильтр' });
+  await expect(reset).toBeVisible();
+  await reset.click();
+  await expect(cards.first()).toBeVisible();
+
+  await page.evaluate(() => {
+    const key = 'toprepet-mock-v5';
+    const state = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify({ ...state, requests: [], responses: [] }));
+  });
+  await page.reload();
+  await expect(page.getByText('Открытых заявок пока нет')).toBeVisible();
+  await expect(reset).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
 });

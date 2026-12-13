@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { StudyTopicMetadata } from '../../seo/study-metadata';
 import { subjects } from '../../../entities/lesson';
@@ -97,6 +97,11 @@ function Practice({ quiz }: { quiz: Question[] }) {
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [checked, setChecked] = useState(false);
   const practice = useRef<HTMLDivElement>(null);
+  const summary = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // Пояснения раскрываются выше кнопки и могут вытолкнуть фокус за экран.
+    if (checked) summary.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [checked]);
   const remaining = quiz.length - Object.keys(answers).length;
   const score = quiz.filter(
     (question, i) => answers[i] === String(question.correct),
@@ -136,36 +141,38 @@ function Practice({ quiz }: { quiz: Question[] }) {
             </Card>
           );
         })}
-        <output className="p-study-score" aria-atomic="true">
+        <div className="p-study-block p-study-summary" ref={summary}>
+          <output className="p-study-score" aria-atomic="true">
+            {checked ? (
+              <strong>Верных ответов: {score} из {quiz.length}</strong>
+            ) : remaining ? (
+              <>Осталось ответить: {remaining} из {quiz.length}</>
+            ) : (
+              'Все ответы выбраны. Можно проверить.'
+            )}
+          </output>
           {checked ? (
-            <strong>Верных ответов: {score} из {quiz.length}</strong>
-          ) : remaining ? (
-            <>Осталось ответить: {remaining} из {quiz.length}</>
+            <Button
+              variant="line"
+              onClick={() => {
+                setAnswers({});
+                setChecked(false);
+                const first = practice.current?.querySelector<HTMLInputElement>('input[type=radio]');
+                first?.focus({ preventScroll: true });
+                first?.closest('fieldset')?.scrollIntoView({ block: 'center', behavior: 'instant' });
+              }}
+            >
+              Пройти ещё раз
+            </Button>
           ) : (
-            'Все ответы выбраны. Можно проверить.'
+            <Button
+              disabled={remaining > 0}
+              onClick={() => setChecked(true)}
+            >
+              Проверить
+            </Button>
           )}
-        </output>
-        {checked ? (
-          <Button
-            variant="line"
-            onClick={() => {
-              setAnswers({});
-              setChecked(false);
-              const first = practice.current?.querySelector<HTMLInputElement>('input[type=radio]');
-              first?.focus({ preventScroll: true });
-              first?.closest('fieldset')?.scrollIntoView({ block: 'center', behavior: 'instant' });
-            }}
-          >
-            Пройти ещё раз
-          </Button>
-        ) : (
-          <Button
-            disabled={remaining > 0}
-            onClick={() => setChecked(true)}
-          >
-            Проверить
-          </Button>
-        )}
+        </div>
       </div>
     </Section>
   );
