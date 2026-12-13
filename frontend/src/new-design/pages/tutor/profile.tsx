@@ -11,13 +11,13 @@ const STATUS: Record<TutorStatus, { tone: 'ok' | 'wait' | 'neutral' | 'bad'; tex
   draft: { tone: 'neutral', text: 'Черновик' },
   review: { tone: 'wait', text: 'На проверке' },
   published: { tone: 'ok', text: 'Опубликована' },
-  hidden: { tone: 'bad', text: 'Скрыта' },
+  hidden: { tone: 'neutral', text: 'Скрыта' },
 };
 const DOC: Record<string, { tone: 'ok' | 'wait' | 'neutral' | 'bad'; text: string }> = {
   uploaded: { tone: 'neutral', text: 'Загружен' },
   checking: { tone: 'wait', text: 'Проверяем' },
   approved: { tone: 'ok', text: 'Проверен' },
-  rejected: { tone: 'bad', text: 'Отклонён' },
+  rejected: { tone: 'neutral', text: 'Отклонён' },
 };
 
 /** Моя анкета: статус и вся основная информация в ячейках-таблице, ниже документы. */

@@ -1,0 +1,47 @@
+/* Each independent step has its own gap; keep supporting text with its field. */
+.tr .trk-book-flow .trk-card.trk-summary {
+  gap: var(--s4);
+}
+
+.tr .p-student-book-price,
+.tr .p-student-book-consent {
+  display: grid;
+  gap: var(--s2);
+}
+
+.tr .p-student-book-price .trk-total {
+  padding: 0;
+}
+
+.tr .p-student-book-rules {
+  border-block: 1px solid var(--line);
+}
+
+.tr .p-student-book-rules > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--target-min);
+  gap: var(--s2);
+  padding-block: var(--s3);
+  list-style: none;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.tr .p-student-book-rules > summary::-webkit-details-marker {
+  display: none;
+}
+
+.tr .p-student-book-rules[open] > summary .i {
+  transform: rotate(180deg);
+}
+
+.tr .p-student-book-rules > p {
+  margin-block: var(--s1) var(--s4);
+}
+
+.tr .p-student-book-consent .trk-check {
+  min-height: var(--target-min);
+  align-items: center;
+}

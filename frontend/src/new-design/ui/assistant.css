@@ -1,6 +1,6 @@
 /* Помощник: чат внутри мессенджера, карточки подбора, история. Только нейтральные обводки и оранжевый акцент. */
 .tr .as-avatar{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--accent)}
-.tr .as-online{color:var(--accent)}
+.tr .as-online{color:var(--ink)}
 .tr .as-head .trk-iconbtn{flex:none}
 /* Keep a focused or scrolled-to historical answer below the floating header
    and above the composer. Padding alone only protects the first/last item. */
@@ -57,7 +57,7 @@
 .tr .lr-text p,.tr .lr-plan{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .tr .lr-form{display:grid;gap:12px;margin-top:8px}
 .tr .lr-status{display:inline-block;margin:0 0 12px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;font-weight:600;background:#fff}
-.tr .lr-status.lr-revision{border-color:var(--accent);color:var(--accent)}
+.tr .lr-status.lr-revision{border-color:var(--accent);color:var(--ink)}
 @media (max-width:760px){.tr .lr-form .btn,.tr .lr-form .trk-actions .btn{width:100%}}
 .tr .pf-materials{display:grid;gap:8px}
 .tr .pf-material{border:1px solid var(--line);border-radius:22px;background:#fff;padding:0}

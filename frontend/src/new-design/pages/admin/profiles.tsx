@@ -11,7 +11,7 @@ type Scope = 'all' | 'review' | 'published' | 'hidden';
 const STATUS: Record<string, { tone: 'ok' | 'wait' | 'bad' | 'neutral'; label: string }> = {
   published: { tone: 'ok', label: 'В каталоге' },
   review: { tone: 'wait', label: 'На проверке' },
-  hidden: { tone: 'bad', label: 'Скрыта' },
+  hidden: { tone: 'neutral', label: 'Скрыта' },
   draft: { tone: 'neutral', label: 'Черновик' },
 };
 

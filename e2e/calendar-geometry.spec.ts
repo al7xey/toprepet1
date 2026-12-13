@@ -1,0 +1,110 @@
+import { expect, test, type Locator } from '@playwright/test';
+import { login, expectNoHorizontalScroll } from './helpers';
+
+if (process.env.E2E_NEW_BROWSER === 'webkit')
+  test.use({ browserName: 'webkit' });
+
+async function checkCells(cells: Locator) {
+  await expect(cells.first()).toBeVisible();
+  const boxes = await cells.evaluateAll((items) =>
+    items.map((item) => {
+      const style = getComputedStyle(item);
+      const { x, y, width, height } = item.getBoundingClientRect();
+      return {
+        x,
+        y,
+        width,
+        height,
+        radius: style.borderTopLeftRadius,
+        overflow: item.scrollWidth - item.clientWidth,
+      };
+    }),
+  );
+  for (const [index, box] of boxes.entries()) {
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.radius).toBe('12px');
+    expect(box.overflow).toBeLessThanOrEqual(1);
+    const prev = boxes[index - 1];
+    if (prev && prev.y === box.y)
+      expect(box.x).toBeGreaterThanOrEqual(prev.x + prev.width - 0.1);
+  }
+  return boxes;
+}
+
+test('Анкета и запись: дни и время прямоугольные, доступны с клавиатуры', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));
+  await login(page, 'student');
+  await page.goto('/teachers/ekaterina-morozova/');
+  const dates = page.locator('.trk-slots .date');
+  const slots = page.locator('.trk-slots .slot');
+  await dates.first().press('ArrowRight');
+  await expect(dates.nth(1)).toHaveAttribute('aria-selected', 'true');
+  await expect(dates.nth(1)).toBeFocused();
+  await slots.first().click();
+  await expect(slots.first()).toHaveAttribute('aria-pressed', 'true');
+  await checkCells(dates);
+  await checkCells(slots);
+  await expectNoHorizontalScroll(page);
+  await dates.nth(1).press('End');
+  await expect(dates.last()).toBeFocused();
+  await expect(dates.last()).toHaveAttribute('aria-selected', 'true');
+  await expect(slots.first()).toHaveAttribute('aria-pressed', 'false');
+  await slots.first().click();
+  const date = await dates.last().getAttribute('aria-label');
+  const time = await slots.first().innerText();
+  await page
+    .locator('.trh-pf-booking')
+    .getByRole('link', { name: 'Записаться на урок', exact: true })
+    .click();
+  await expect(
+    page.getByRole('heading', { name: 'Запись на урок' }),
+  ).toBeVisible();
+  await expect(page.locator('.date[aria-selected=true]')).toHaveAttribute(
+    'aria-label',
+    date!,
+  );
+  await expect(page.locator('.slot[aria-pressed=true]')).toHaveText(time);
+  await checkCells(dates);
+  await checkCells(slots);
+  await expectNoHorizontalScroll(page);
+  // The selected day should stay in the horizontal viewport after opening booking, without forcing a page scroll.
+  await expect
+    .poll(
+      () =>
+        page.locator('.date[aria-selected=true]').evaluate((button) => {
+          const bar = button.parentElement!.getBoundingClientRect();
+          const day = button.getBoundingClientRect();
+          return day.left >= bar.left - 1 && day.right <= bar.right + 1;
+        }),
+      { timeout: 2500 },
+    )
+    .toBe(true);
+});
+test('Расписание: интервалы недели и семь колонок дат без наложений', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));
+  await login(page, 'tutor');
+  await page.goto('/tutor/schedule');
+  await page.getByRole('tab', { name: 'Неделя', exact: true }).click();
+  await checkCells(page.locator('.trk-hour select'));
+  await page.getByRole('tab', { name: 'Даты', exact: true }).click();
+  const date = page.getByRole('button', { name: /^16 января/ });
+  await date.click();
+  await expect(date).toHaveAttribute('aria-pressed', 'true');
+  const days = await checkCells(page.locator('.trk-month-day'));
+  expect(days.filter((cell) => cell.y === days[0].y)).toHaveLength(7);
+  await page
+    .getByRole('button', { name: 'Заменить часы', exact: true })
+    .click();
+  await checkCells(page.locator('.trk-window .field.trk-input-box'));
+  await expectNoHorizontalScroll(page);
+  await page.getByRole('button', { name: 'Следующий месяц' }).click();
+  await expect(page.locator('.trk-month-title')).toHaveText('Февраль 2029');
+  await expect(page.locator('.trk-month-day[aria-pressed=true]')).toHaveCount(
+    0,
+  );
+});

@@ -10,13 +10,16 @@
   overflow-anchor: none;
   --ink: #202838;
   --muted: #626977;
+  /* Light orange is the only brand accent. Use white large bold labels on its fill. */
   --brand-orange: #f26a2e;
-  --accent: var(--brand-orange);
-  --accent-hover: var(--brand-orange);
+  --action-orange: var(--brand-orange);
+  --accent: var(--action-orange);
   --surface: #fff;
-  /* The bright fill stays unchanged. Ordinary labels need more contrast than white (3.05:1). */
-  --on-accent: #161d2a;
-  --accent-text: #c8460f;
+  --surface-emphasis: #f5f5f5;
+  --on-accent: #fff;
+  --accent-text: var(--ink);
+  --error-ink: #b42318;
+  --error-surface: #fdebe8;
   --focus-ring: var(--ink);
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px;
   --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
@@ -26,9 +29,11 @@
   --r-sheet: 36px;
   --r-card-lg: 40px;
   --r-pill: 999px;
+  --r-action: var(--r-pill);
   --target-min: 44px;
   --action-min-height: var(--s7);
   --action-font: 700 17px/1.2 'Manrope Variable', Arial, sans-serif;
+  --action-accent-font: 700 19px/1.2 'Manrope Variable', Arial, sans-serif;
   --action-padding: var(--s2) 14px;
   --line: #e3e5e8;
   /* Field edges identify an editable region; passive cards need only a hairline. */

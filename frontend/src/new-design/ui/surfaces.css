@@ -135,7 +135,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
   box-shadow: none;
 }
 .tr.tr .trk-slots :is(.date, .slot) {
-  border-radius: 999px;
+  border-radius: var(--s3);
   background: white;
   box-shadow: inset 0 0 0 1px var(--line);
 }
@@ -144,7 +144,6 @@ html:has(.tr) { scrollbar-gutter: stable; }
   background: #fff4ed;
   box-shadow: inset 0 0 0 1.5px var(--line);
 }
-.tr .trk-month-day { border-radius: 999px; }
 .tr .trk-month-day.today:not(.on) { color: var(--lg-active-ink); box-shadow: inset 0 0 0 1px var(--line); }
 .tr .opt.on::before { animation: none; }
 .tr .trk-check > i {
@@ -297,7 +296,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
 .tr.tr .trk-progress { position: static; display: grid; gap: 10px; margin: 0 0 8px; }
 .tr.tr .trk-progress .prog { position: static; width: 100%; }
 .tr.tr .trk-progress .prog .on { background: var(--accent); }
-.tr.tr .opt.on { color: var(--accent); background: #fff4ed; box-shadow: inset 0 0 0 1px var(--line); }
+.tr.tr .opt.on { color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent); }
 .tr.tr .trk-calc-row { align-items: center; color: var(--ink); }
 .tr.tr .trk-calc .trk-range { height: 32px; background: transparent; margin-block: 4px; }
 .tr.tr .trk-calc .trk-range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: var(--line); }
@@ -326,11 +325,12 @@ html:has(.tr) { scrollbar-gutter: stable; }
 .tr.tr .trh-pf-rating .i { color: var(--accent); width: 16px; height: 16px; }
 .tr.tr .trk-week-day { min-width: 0; }
 
-.tr.tr .trk-fieldset .opt.on { color: var(--accent); background: #fff4ed; box-shadow: inset 0 0 0 1px var(--line); }
+.tr.tr .trk-fieldset .opt.on { color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent); }
 .tr.tr .trk-weekday-body { min-width: 0; }
-.tr.tr .trk-interval { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) 44px; max-width: 100%; padding: 4px 8px; border-radius: 24px; background: var(--lg-button); }
+.tr.tr .trk-interval { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) 44px; max-width: 100%; padding: 4px 8px; border-radius: var(--s4); background: var(--lg-button); }
 .tr.tr .trk-hour { min-width: 0; }
-.tr.tr .trk-hour select { width: 100%; min-width: 0; }
+.tr.tr .trk-hour select { width: 100%; min-width: 0; min-height: var(--target-min); }
+.tr .trk-window .field.trk-input-box { border-radius: var(--s3); }
 .tr.tr .trk-tt-row.today { background: #fff4ed; margin-inline: 0; }
 
 .tr.tr .trk-review-reply { padding: 14px 16px; border-radius: 18px; background: var(--lg-button); border: 1px solid var(--line); display: grid; gap: 6px; }
