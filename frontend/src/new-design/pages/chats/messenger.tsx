@@ -69,7 +69,14 @@ export function Messenger({ role }: { role: Side }) {
   usePolling(reloadChats, LIST_POLL_MS);
   const all = chats.data ?? [];
   const [query, setQuery] = useState('');
+  const searchTools = useRef<HTMLDivElement>(null);
+  const changeQuery = (value: string) => {
+    setQuery(value);
+    if (!value) searchTools.current?.querySelector('input')?.focus();
+  };
   const q = query.trim().toLowerCase();
+  // Поиск по имени должен находить и видимый ученику диалог с помощником.
+  const showAssistant = role === 'student' && (!q || ['ai-репет', 'ии-репет', 'помощник'].some((name) => name.includes(q)));
   useLayoutEffect(() => {
     if (!id) return;
     const root = document.documentElement;
@@ -83,17 +90,17 @@ export function Messenger({ role }: { role: Side }) {
         <aside className="tg-list" aria-label="Диалоги">
           <div className="tg-list-head">
             <PageHeader title="Сообщения" back={!id && profileBack ? { to: profileBack, label: 'Профиль' } : undefined} />
-            <div className="tg-tools">
-              <SearchField value={query} onChange={setQuery} label="Поиск по сообщениям" placeholder="Поиск по имени или тексту" />
+            <div className="tg-tools" ref={searchTools}>
+              <SearchField value={query} onChange={changeQuery} label="Поиск по сообщениям" placeholder="Поиск по имени или тексту" />
             </div>
           </div>
           {chats.error && <FormError error={chats.error} />}
           {chats.loading && !chats.data && <p className="muted tg-pad">Загружаем…</p>}
-          {chats.data && all.length > 0 && list.length === 0 && <div className="tg-pad g12">
+          {chats.data && q && !showAssistant && list.length === 0 && <div className="tg-pad g12">
             <output className="muted">Диалоги не найдены.</output>
-            <Button size="s" variant="line" onClick={() => setQuery('')}>Показать все диалоги</Button>
+            <Button size="s" variant="line" onClick={() => changeQuery('')}>Показать все диалоги</Button>
           </div>}
-          {chats.data && all.length === 0 && (
+          {chats.data && !q && all.length === 0 && (
             <div className="tg-pad">
               <EmptyState icon="chat" title="Сообщений пока нет"
                 text={role === 'student' ? 'Напишите репетитору из его анкеты.' : 'Ученик пишет первым: когда это случится, диалог появится здесь.'}
@@ -101,7 +108,7 @@ export function Messenger({ role }: { role: Side }) {
             </div>
           )}
           <nav className="tg-rows" aria-label="Список переписок">
-            {role === 'student' && !q && <AssistantRow to={`${base}/assistant`} active={id === 'assistant'} />}
+            {showAssistant && <AssistantRow to={`${base}/assistant`} active={id === 'assistant'} />}
             {list.map((c) => (
               <NavLink key={c.id} className={`tg-row${c.id === id ? ' on' : ''}`} to={`${base}/${c.id}`}>
                 <span className="tg-row-avatar" aria-hidden="true">
