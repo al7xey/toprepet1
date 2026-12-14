@@ -140,3 +140,27 @@
   background: var(--ink);
   pointer-events: none;
 }
+
+/* В увеличенном тексте переносим целые даты, время и стоимость,
+   а не отдельные цифры. Сохраняем исходную сетку при обычном размере. */
+.tr .trh-pf-calendar :is(.trh-dates, .trh-slots) {
+  display: flex;
+  flex-wrap: wrap;
+  --cells: 4;
+}
+.tr .trh-pf-calendar .trh-dates { --cells: 7; }
+.tr .trh-pf-calendar :is(.date, .slot) {
+  flex: 0 0 calc((100% + var(--s2)) / var(--cells) - var(--s2));
+  min-width: max-content;
+  white-space: nowrap;
+}
+.tr .trh-pf-calendar .date b { min-width: 1.4em; }
+.tr .trh-pf-calendar .slot { min-width: 3.3em; }
+@container (width < 356px) {
+  .tr .trh-pf-calendar .trh-dates { flex-wrap: nowrap; --cells: var(--columns); }
+  .tr .trh-pf-calendar .date b { min-width: 1.5em; }
+  .tr .trh-pf-calendar .trh-slots { --cells: 3; }
+}
+.tr .trh-pf-booking > .fr.fb,
+.tr .trh-pf-details .rowline:has(> .tn, > .u-ok) { flex-wrap: wrap; }
+.tr .trh-pf .trh-pf-intro-tag { line-height: calc(20 / 13); }
