@@ -39,10 +39,12 @@ test('отзыв: у двух уроков одного репетитора р�
     await later.click();
     await page
       .getByRole('main')
-      .locator('a[href="/me/lessons"]')
-      .first()
+      .getByRole('link', { name: 'Мои уроки', exact: true })
       .click();
-    await page.getByRole('tab', { name: 'Прошедшие' }).click();
+    await expect(page.getByRole('tab', { name: 'Прошедшие' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     await page
       .locator('.trk-lesson-link[href="/me/lessons/' + id + '"]')
       .click();
