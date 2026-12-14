@@ -6,6 +6,7 @@ import { STUDY_TOPIC_LIMIT, studyApi, studyTopicKey, studyTopicsForSubjects, typ
 import type { Achievement, TutorProfileDraft, WeekSchedule } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { rub } from '../../lib/format';
+import { textLength } from '../../lib/request-limits';
 import { safeNext } from '../../lib/safeNext';
 import { useStep } from '../../lib/use-step';
 import { Button, Card, CardTitle, FilePick, FormError, IconButton, Note, OptionChips, PageHeader, QueryView, SelectField, Status, SubjectPicker, SuccessOverlay, Switch, TextArea, TextField, WeekEditor, WizardProgress, weekIsEmpty, weekProblem, useToast } from '../../ui';
@@ -14,6 +15,18 @@ const LEVELS = ['Дошкольники', '1–4 класс', '5–9 класс'
 const EXPERIENCE = ['Меньше года', '1–3 года', '3–5 лет', '5–10 лет', 'Больше 10 лет'];
 const STEPS = ['О себе', 'Что и как вы преподаёте', 'Сколько стоят занятия', 'Когда вы свободны', 'Документы и публикация'];
 const DOC_STATUS = { uploaded: 'Загружен', checking: 'Проверяем', approved: 'Проверен', rejected: 'Отклонён' } as const;
+
+// Как в ProfilePatchIn: без внешних пробелов, по кодовым точкам Unicode.
+// Не обрезаем вставленный текст: репетитор сам решает, что сократить.
+function lengthError(value: string, limit: number, min = 0, tooShort = '') {
+  const size = textLength(value);
+  if (size < min) return tooShort;
+  return size > limit ? `Не больше ${limit} символов` : '';
+}
+
+function achievementErrors(item: Achievement) {
+  return { title: lengthError(item.title, 200), text: lengthError(item.text, 1000) };
+}
 
 /** Мастер анкеты репетитора: пять шагов, черновик сохраняется на каждом шаге. */
 export default function WizardPage() {
@@ -99,14 +112,20 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
   const validate = (): Record<string, string> => {
     const found: Record<string, string> = {};
     if (step === 1) {
-      if (draft.name.trim().length < 2) found.name = 'Введите имя';
+      const name = lengthError(draft.name, 120, 2, 'Введите имя');
+      if (name) found.name = name;
       if (!draft.headline.trim()) found.headline = 'Напишите, чем вы занимаетесь';
-      if (draft.about.trim().length < 40) found.about = 'Расскажите о себе подробнее: не меньше 40 символов';
+      const about = lengthError(draft.about, 4000, 40, 'Расскажите о себе подробнее: не меньше 40 символов');
+      if (about) found.about = about;
     }
     if (step === 2) {
       if (!draft.subjects.length) found.subjects = 'Выберите хотя бы один предмет';
       if (!draft.levels.length) found.levels = 'Выберите, с кем работаете';
       if (!draft.experience) found.experience = 'Укажите опыт';
+      const approach = lengthError(draft.approach, 4000);
+      if (approach) found.approach = approach;
+      const invalid = draft.education.map(achievementErrors).find((row) => row.title || row.text);
+      if (invalid) found.education = invalid.title || invalid.text;
     }
     if (step === 3) {
       if (!validPrice) found.price = priceRange;
@@ -191,8 +210,8 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
               <div data-group="levels"><OptionChips multiple options={LEVELS} value={draft.levels} onChange={(v) => patch({ levels: v })} label="С кем работаете" /></div>
               {errors.levels && <span role="alert" className="trk-error">{errors.levels}</span>}
               <SelectField aria-invalid={errors.experience ? true : undefined} label="Опыт преподавания" value={draft.experience} onChange={(e) => patch({ experience: e.target.value })} options={[{ value: '', label: 'Выберите' }, ...EXPERIENCE]} error={errors.experience} />
-              <TextArea label="Подход к занятиям" value={draft.approach} onChange={(e) => patch({ approach: e.target.value })} rows={4} hint="Необязательно" />
-              <Education value={draft.education} onChange={(education) => patch({ education })} />
+              <TextArea label="Подход к занятиям" value={draft.approach} onChange={(e) => patch({ approach: e.target.value })} rows={4} error={errors.approach} hint="Необязательно" />
+              <Education showErrors={Boolean(errors.education)} value={draft.education} onChange={(education) => patch({ education })} />
             </>
           )}
           {step === 3 && (
@@ -257,18 +276,19 @@ function StudyTopicPicker({ topics, subjects, value, onChange }: { topics: Query
   );
 }
 
-function Education({ value, onChange }: { value: Achievement[]; onChange: (v: Achievement[]) => void }) {
+function Education({ value, onChange, showErrors }: { showErrors: boolean; value: Achievement[]; onChange: (v: Achievement[]) => void }) {
   const set = (i: number, part: Partial<Achievement>) => onChange(value.map((x, j) => (j === i ? { ...x, ...part } : x)));
   return (
     <div className="g12">
       <CardTitle>Образование и достижения</CardTitle>
-      {value.map((a, i) => (
-        <div className="trk-edu" key={i}>
-          <TextField label="Название" value={a.title} onChange={(e) => set(i, { title: e.target.value })} placeholder="Бакалавр, МГУ, 2022" />
-          <TextField label="Пояснение" value={a.text} onChange={(e) => set(i, { text: e.target.value })} />
+      {value.map((a, i) => {
+        const errors = showErrors ? achievementErrors(a) : undefined;
+        return <div className="trk-edu" key={i}>
+          <TextField label="Название" error={errors?.title} value={a.title} onChange={(e) => set(i, { title: e.target.value })} placeholder="Бакалавр, МГУ, 2022" />
+          <TextField label="Пояснение" error={errors?.text} value={a.text} onChange={(e) => set(i, { text: e.target.value })} />
           <IconButton icon="trash" label="Удалить достижение" onClick={() => onChange(value.filter((_, j) => j !== i))} />
-        </div>
-      ))}
+        </div>;
+      })}
       {value.length < 5 && <IconButton icon="plus" label="Добавить достижение" onClick={() => onChange([...value, { title: '', text: '' }])} className="trk-addbtn" />}
     </div>
   );
@@ -281,7 +301,7 @@ function Finish({ draft, week }: { draft: TutorProfileDraft; week: WeekSchedule 
   const upload = useMutation((file: File) => api.uploadDocument(file.name.replace(/\.[^.]+$/, ''), file));
   // фото и подробное описание сервер не требует, поэтому не называем их обязательными
   const checks: [string, boolean, string?][] = [
-    ['Фото и описание', Boolean(draft.photo) && draft.about.trim().length >= 40, 'Лучше добавить'],
+    ['Фото и описание', Boolean(draft.photo) && textLength(draft.about) >= 40, 'Лучше добавить'],
     ['Предметы и опыт', draft.subjects.length > 0 && Boolean(draft.experience)],
     ['Цена', draft.price > 0],
     ['Время для записи', !weekIsEmpty(week)],

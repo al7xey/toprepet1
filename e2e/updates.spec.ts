@@ -17,8 +17,18 @@ test('анкета: сразу можно написать, знакомство
   await expect(intro).toHaveAttribute('href', /kind=intro/);
   await expect(lesson).toHaveAttribute('href', /kind=regular/);
   if (!isPhone(page)) {
-    const [actions, introBox] = await Promise.all([booking.locator('.trh-pf-actions').boundingBox(), intro.boundingBox()]);
-    expect(Math.abs(actions!.width - introBox!.width)).toBeLessThan(1);
+    const [actions, introBox, lessonBox] = await Promise.all([
+      booking.locator('.trh-pf-actions').boundingBox(), intro.boundingBox(), lesson.boundingBox(),
+    ]);
+    const width = page.viewportSize()!.width;
+    for (const box of [introBox!, lessonBox!]) {
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x).toBeGreaterThanOrEqual(actions!.x - 1);
+      expect(box.x + box.width).toBeLessThanOrEqual(actions!.x + actions!.width + 1);
+      // The sticky sidebar stacks full-width buttons; tablet buttons stay compact.
+      if (width >= 1081) expect(Math.abs(actions!.width - box.width)).toBeLessThan(1);
+      else expect(box.width).toBeLessThan(actions!.width);
+    }
   }
   await expect(page.locator('.trh-pf-sheet').getByRole('button', { name: 'Написать', exact: true })).toBeVisible();
   await page.locator('.slot:not([disabled])').first().click();
