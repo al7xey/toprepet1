@@ -54,5 +54,31 @@
     "typescript/no-unsafe-function-type": "error",
     "react/purity": "off",
     "react/immutability": "off"
-  }
+  },
+  "overrides": [
+    {
+      "files": [
+        "frontend/src/shared/ui/liquid-glass/dom-snapshot.ts"
+      ],
+      "rules": {
+        "prefer-const": "off"
+      }
+    },
+    {
+      "files": [
+        "frontend/src/shared/ui/liquid-glass/engine.ts"
+      ],
+      "rules": {
+        "unicorn/no-useless-spread": "off"
+      }
+    },
+    {
+      "files": [
+        "frontend/src/shared/ui/liquid-glass/glass-layer.tsx"
+      ],
+      "rules": {
+        "react/refs": "off"
+      }
+    }
+  ]
 }

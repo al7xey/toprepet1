@@ -412,6 +412,10 @@ html:has(.tr) { scrollbar-gutter: stable; }
 .tr.tr .trh-public-nav { display: block; position: fixed; top: var(--tr-public-header-top); left: max(48px, calc((100% - 1184px) / 2)); right: max(48px, calc((100% - 1184px) / 2)); margin: 0; z-index: 100; }
 .tr.tr .trh-public-nav::before { content: ''; position: absolute; top: calc(-1 * var(--tr-public-header-top)); bottom: -8px; left: -100vw; right: -100vw; background: #fff; z-index: -1; pointer-events: none; }
 .tr.tr .trh-public-nav > .hdr.surf:not(.m) { --action-min-height: var(--target-min); position: relative; top: auto; margin: 0; border-radius: 999px; }
+/* Keep the white status-area strip; the decorative canvas draws only inside the header's layer. */
+.tr.tr .trh-public-nav > .hdr.trh-glass-home { isolation: isolate; }
+.tr .trh-glass-lens { position: absolute; inset: 0; z-index: -1; overflow: clip; border-radius: inherit; pointer-events: none; }
+
 .tr .trh-catalog-search { scroll-margin-block-start: calc(var(--tr-public-header-top) + var(--tr-public-header-height) + 10px); }
 @media (max-width: 760px) {
   .tr {
