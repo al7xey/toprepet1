@@ -115,3 +115,46 @@ test('TRD-272/300: администратор сбрасывает пустой 
   await expect(page.locator('.trk-admin-row').first()).toBeVisible();
   await expectNoHorizontalScroll(page);
 });
+
+for (const { role, start, next } of dockCases) {
+  test(`TRD-205: ${role}, одинаковые правые края строк и плашки бокового меню`, async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) <= 760, 'на телефоне левое меню скрыто');
+    await login(page, role);
+    await page.goto(start);
+    const menu = page.locator('nav.trk-sidebar-nav');
+    await expect(menu.locator('[aria-current="page"]')).toHaveAttribute('href', start);
+    const measure = () => menu.evaluate((nav) => {
+      const rail = nav.parentElement!;
+      const railBox = rail.getBoundingClientRect();
+      const railStyle = getComputedStyle(rail);
+      const { left, right } = nav.getBoundingClientRect();
+      const rows = [...nav.querySelectorAll('a')];
+      const active = nav.querySelector('a[aria-current="page"]')!.getBoundingClientRect();
+      const pill = nav.querySelector('.trk-side-pill')!.getBoundingClientRect();
+      const gap = left - railBox.left - parseFloat(railStyle.borderLeftWidth);
+      const endGap = railBox.right - right - parseFloat(railStyle.borderRightWidth);
+      const same = (a: number, b: number) => Math.abs(a - b) <= 0.1;
+      return {
+        gap, endGap,
+        sameEdges: rows.every((row) => {
+          const box = row.getBoundingClientRect();
+          return same(box.left, left) && same(box.right, right)
+            && getComputedStyle(row).paddingInlineEnd === getComputedStyle(rows[0]!).paddingInlineEnd;
+        }),
+        alignedPill: same(pill.left, active.left) && same(pill.right, active.right),
+      };
+    });
+    const check = () => expect.poll(measure).toEqual({ gap: 10, endGap: 10, sameEdges: true, alignedPill: true });
+    await check();
+    const target = menu.locator(`a[href="${next}"]`);
+    if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
+      await target.hover();
+      await check();
+    }
+    await target.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(next);
+    await expect(target).toHaveAttribute('aria-current', 'page');
+    await check();
+  });
+}

@@ -547,8 +547,8 @@ export function AppLayout({ role, children, narrow, chat, notificationList }: { 
     lastSidebar.set(role, { pathname, top: sideTop, width: nav.offsetWidth });
     if (!previous || previous.pathname === pathname || previous.top === sideTop || previous.width !== nav.offsetWidth || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const animation = indicator.animate([
-      { transform: `translate(var(--ix, 0), ${previous.top})` },
-      { transform: `translate(var(--ix, 0), ${sideTop})` },
+      { transform: `translateY(${previous.top})` },
+      { transform: `translateY(${sideTop})` },
     ], { duration: 340, easing: 'cubic-bezier(.22,.65,.25,1)' });
     return () => animation.cancel();
   }, [role, pathname, sideTop]);
