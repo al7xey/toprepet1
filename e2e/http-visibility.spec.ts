@@ -63,3 +63,33 @@ test('TRD-447: ошибка решения видна внутри диалог�
   await expect(dialog.getByRole('alert')).toHaveCount(0);
   await expectNoHorizontalScroll(page);
 });
+
+test('Liquid Glass: ждём ответ сервера до подключения линзы', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const downloads: string[] = [];
+  page.on('request', request => {
+    if (/glass-layer[-.]/.test(request.url())) downloads.push(request.url());
+  });
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/auth/me', async route => {
+    await pending;
+    await route.fulfill({ json: {
+      id: 's-header', role: 'student', name: 'Ученик', email: 'header@example.invalid',
+      emailVerified: true, timezone: 'Europe/Moscow', onboarded: true,
+    } });
+  });
+  await page.route('**/tutors?*', route => route.fulfill({ json: { items: [], total: 0, nextCursor: null } }));
+  const header = page.locator('.trh-public-nav > header');
+  try {
+    await Promise.all([page.waitForRequest('**/auth/me'), page.goto('/')]);
+    await expect(header).toBeVisible();
+    await expect(header).not.toHaveClass(/trh-glass-home/);
+    await expect(header.locator('canvas')).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(header.getByRole('link', { name: 'Кабинет', exact: true })).toBeVisible();
+  await expect(header.locator('canvas')).toHaveCount(0);
+  expect(downloads).toEqual([]);
+});

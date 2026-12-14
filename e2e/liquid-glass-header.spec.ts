@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalScroll } from './helpers';
+import { expectNoHorizontalScroll, login } from './helpers';
 
 const header = '.trh-public-nav > header';
 const scroll = async (page: import('@playwright/test').Page) => {
@@ -35,6 +35,8 @@ test('Liquid Glass: при уменьшенном движении не загр
     if (/glass-layer[-.]/.test(request.url())) requests.push(request.url());
   });
   await page.goto('/');
+  // Ждём подтверждения гостя: пустая шапка пререндера ещё не проверяет отключение эффекта.
+  await expect(page.locator(header)).toHaveClass(/trh-glass-home/);
   await expect(page.locator(header)).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await scroll(page);
   await expect(page.locator(header).locator('canvas')).toHaveCount(0);
@@ -68,4 +70,23 @@ test('Liquid Glass: линза не перехватывает меню и сс�
   await nav.getByRole('link', { name: 'Войти', exact: true }).press('Enter');
   await expect(page).toHaveURL(/\/login\/?$/);
   await expect(page.locator(header).locator('canvas')).toHaveCount(0);
+});
+
+test('Liquid Glass: при восстановлении сессии ученика движок не загружается', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await login(page, 'student');
+  await expect(page.locator('.trk-app')).toBeVisible();
+  const requests: string[] = [];
+  page.on('request', request => {
+    if (/glass-layer[-.]/.test(request.url())) requests.push(request.url());
+  });
+  await page.goto('/');
+  const nav = page.locator(header);
+  const account = nav.getByRole('link', { name: 'Кабинет', exact: true });
+  await expect(account).toBeVisible();
+  await expect(nav.locator('canvas')).toHaveCount(0);
+  await account.click();
+  await expect(page).toHaveURL(/\/me\/lessons\/?$/);
+  await expect(page.locator('.trk-app')).toBeVisible();
+  expect(requests).toEqual([]);
 });
