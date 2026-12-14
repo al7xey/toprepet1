@@ -117,7 +117,7 @@ test('TRD-272/300: администратор сбрасывает пустой 
 });
 
 for (const { role, start, next } of dockCases) {
-  test(`TRD-205: ${role}, одинаковые правые края строк и плашки бокового меню`, async ({ page }) => {
+  test(`TRD-205: ${role}, одинаковые промежутки и края строк бокового меню`, async ({ page }) => {
     test.skip((page.viewportSize()?.width ?? 0) <= 760, 'на телефоне левое меню скрыто');
     await login(page, role);
     await page.goto(start);
@@ -129,6 +129,7 @@ for (const { role, start, next } of dockCases) {
       const railStyle = getComputedStyle(rail);
       const { left, right } = nav.getBoundingClientRect();
       const rows = [...nav.querySelectorAll('a')];
+      const boxes = rows.map((row) => row.getBoundingClientRect());
       const active = nav.querySelector('a[aria-current="page"]')!.getBoundingClientRect();
       const pill = nav.querySelector('.trk-side-pill')!.getBoundingClientRect();
       const gap = left - railBox.left - parseFloat(railStyle.borderLeftWidth);
@@ -136,6 +137,7 @@ for (const { role, start, next } of dockCases) {
       const same = (a: number, b: number) => Math.abs(a - b) <= 0.1;
       return {
         gap, endGap,
+        rowGaps: boxes.slice(1).map((box, i) => box.top - boxes[i]!.bottom),
         sameEdges: rows.every((row) => {
           const box = row.getBoundingClientRect();
           return same(box.left, left) && same(box.right, right)
@@ -144,7 +146,13 @@ for (const { role, start, next } of dockCases) {
         alignedPill: same(pill.left, active.left) && same(pill.right, active.right),
       };
     });
-    const check = () => expect.poll(measure).toEqual({ gap: 10, endGap: 10, sameEdges: true, alignedPill: true });
+    const check = async () => {
+      const expectedGaps = Array<number>(await menu.getByRole('link').count() - 1).fill(4);
+      expect(expectedGaps.length).toBeGreaterThan(0);
+      await expect.poll(measure).toEqual({
+        gap: 10, endGap: 10, rowGaps: expectedGaps, sameEdges: true, alignedPill: true,
+      });
+    };
     await check();
     const target = menu.locator(`a[href="${next}"]`);
     if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
