@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation } from '../../api/hooks';
 import { useSession } from '../../api/session';
@@ -16,8 +16,12 @@ const GOALS = ['Подтянуть школьную программу', 'Под
 export default function OnboardingPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { setUser } = useSession();
+  const { user: student, setUser } = useSession();
   const [step, setStep] = useStep(3);
+  const { key } = useLocation();
+  // Ответ на «Готово» относится только к тому переходу и цели, с которыми его отправили.
+  const visit = useRef(0);
+  useLayoutEffect(() => () => { visit.current++; }, [key, student?.id]);
   const title = useRef<HTMLDivElement>(null);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -26,11 +30,26 @@ export default function OnboardingPage() {
   const [forWhom, setForWhom] = useState<(typeof FOR_WHOM)[number] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [goal, setGoal] = useState<string | null>(null);
+  const latestGoal = useRef(goal);
+  useLayoutEffect(() => { latestGoal.current = goal; }, [goal]);
+  const [remind, setRemind] = useState(false);
   const save = useMutation((input: { forWhom: string; subjects: string[]; goal: string }) => api.completeOnboarding(input));
 
   const finish = async () => {
+    const startedOn = visit.current;
+    // Адрес уже меняется, пока React ещё загружает страницу кабинета.
+    const address = window.location.href;
+    setRemind(false);
     const user = await save.run({ forWhom: forWhom ?? '', subjects: picked, goal: goal ?? '' });
-    if (!user) return;
+    if (startedOn !== visit.current || address !== window.location.href) {
+      save.reset();
+      return;
+    }
+    if (!user || user.id !== student?.id) return;
+    if (latestGoal.current !== goal) {
+      setRemind(true);
+      return;
+    }
     setUser(user);
     const fallback = picked[0] ? `/teachers?subject=${encodeURIComponent(picked[0])}` : '/teachers';
     const next = safeNext(params.get('next'), fallback);
@@ -49,7 +68,8 @@ export default function OnboardingPage() {
           {step === 1 && <ChoiceCards value={forWhom} onChange={setForWhom} label="Для кого занятия" options={FOR_WHOM.map((v) => ({ value: v, title: v, icon: v === 'Для себя' ? 'user' : 'school' }))} />}
           {step === 2 && <SubjectPicker value={picked} onChange={setPicked} />}
           {step === 3 && <OptionChips options={GOALS} value={goal} onChange={setGoal} label="Цель" />}
-          <FormError error={save.error} />
+          {step === 3 && remind && <output className="muted">Чтобы сохранить новую цель, нажмите «Готово» ещё раз.</output>}
+          {step === 3 && <FormError error={save.error} />}
           <div className="trk-actions trk-wizard-actions">
             {step > 1 && <Button variant="fill" onClick={() => setStep(step - 1)}>Назад</Button>}
             <Button className="trk-contact-action" onClick={next} loading={save.pending && step === 3}>{step < 3 ? 'Дальше' : 'Готово'}</Button>

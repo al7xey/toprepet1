@@ -75,3 +75,55 @@ test('TRD-327: обновление страницы сохраняет выбо
   await expectNoHorizontalScroll(page);
   expect(errors).toEqual([]);
 });
+
+test('TRD-327/328: повтор с длинными ответами показывает первый вариант, смена редакции очищает результат', async ({ page, baseURL }) => {
+  const api = process.env.E2E_API_URL;
+  const local = /^http:\/\/127\.0\.0\.1:\d+(?:\/.*)?$/;
+  test.skip(!local.test(baseURL ?? '') || !local.test(api ?? ''), 'Только локальный HTTP-режим');
+  const prompt = 'Как найти цену после скидки 20%?';
+  const options = [
+    'Умножить первоначальную цену товара на 0,8, поскольку после скидки осталось восемьдесят процентов цены.',
+    'Вычесть двадцать рублей из цены товара, потому что размер скидки всегда совпадает с суммой экономии.',
+    'Разделить цену товара на двадцать, чтобы получить стоимость после вычета всех процентов скидки.',
+    'Умножить цену товара на 0,2 и взять получившуюся сумму за новую цену товара после скидки.',
+    'Сначала прибавить к начальной цене двадцать процентов, а затем вычесть из результата ту же сумму.',
+  ];
+  const quiz = [{ prompt, options, correct: 0, explanation: 'После скидки остаётся 80% начальной цены.' }];
+  await page.route(api + '/learn/math/percent', (route) => route.fulfill({ json: {
+    title: 'Проценты от числа', subject: 'Математика', subjectKey: 'math', slug: 'percent',
+    body: 'Скидку считают от начальной цены товара.', author: 'Тестовый автор', authorId: null, related: [], quiz,
+  } }));
+  await page.goto('/learn/math/percent/');
+  const group = page.getByRole('group', { name: prompt });
+  const first = group.getByRole('radio').first();
+  const check = page.getByRole('button', { name: 'Проверить', exact: true });
+  const score = page.locator('.p-study-score');
+  await group.locator('label').last().click();
+  await check.press('Enter');
+  await expect(score).toHaveText('Верных ответов: 0 из 1');
+  await page.getByRole('button', { name: 'Пройти ещё раз' }).press('Enter');
+  await expect(first).toBeFocused();
+  await expect(check).toBeDisabled();
+  await expect(group.locator('input:checked')).toHaveCount(0);
+  for (const target of [page.getByRole('heading', { name: prompt }), group.locator('label').first()]) {
+    await expect(target).toBeInViewport({ ratio: 0.99 });
+    // Пересечение с экраном учитывает и область под закреплёнными панелями.
+    expect(await target.evaluate((element) => {
+      const { left, width, top, bottom } = element.getBoundingClientRect();
+      return [top + 3, bottom - 3].every((y) =>
+        element.contains(document.elementFromPoint(left + width / 2, y)),
+      );
+    })).toBe(true);
+  }
+  await page.keyboard.press('Space');
+  await check.press('Enter');
+  await expect(score).toHaveText('Верных ответов: 1 из 1');
+
+  quiz[0] = { ...quiz[0], options: [...options].reverse(), correct: options.length - 1 };
+  await page.reload();
+  await expect(first).toHaveAccessibleName(options[options.length - 1]);
+  await expect(check).toBeDisabled();
+  await expect(group.locator('input:checked')).toHaveCount(0);
+  await expect(score).toHaveText('Осталось ответить: 1 из 1');
+  await expectNoHorizontalScroll(page);
+});

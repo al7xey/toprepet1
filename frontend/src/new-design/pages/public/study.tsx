@@ -198,7 +198,7 @@ function Practice({ topic }: { topic: StudyTopic }) {
                 update({ answers: {}, checked: false });
                 const first = practice.current?.querySelector<HTMLInputElement>('input[type=radio]');
                 first?.focus({ preventScroll: true });
-                first?.closest('fieldset')?.scrollIntoView({ block: 'center', behavior: 'instant' });
+                first?.closest('fieldset')?.scrollIntoView({ block: 'start', behavior: 'instant' });
               }}
             >
               Пройти ещё раз
