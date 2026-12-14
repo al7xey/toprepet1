@@ -11,7 +11,8 @@ permissions:
 jobs:
   local-pg:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # WebKit installs extra OS packages on a cold runner. Keep all test stages.
+    timeout-minutes: ${{ matrix.suite == 'webkit' && 40 || 25 }}
     strategy:
       fail-fast: false
       matrix:
