@@ -448,3 +448,4 @@ html:has(.tr) { scrollbar-gutter: stable; }
   .tr.tr .hdr nav a:hover,.tr.tr .hdr .trh-nav a:hover,.tr.tr .trk-sidebar-link:hover { color:var(--accent-text); background:transparent; box-shadow:none; text-decoration:none; transform:none; }
   .tr.tr .hdr nav a:hover::after,.tr.tr .hdr nav a:hover::before { background:transparent; box-shadow:none; }
 }
+.tr .trh-catalog-jump.trh-jump-idle:not(:focus) { visibility: hidden; }

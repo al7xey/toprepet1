@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type FocusEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type FocusEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { subjects } from '../../../entities/lesson';
 import { api, staticTutors, type TutorFilter } from '../../api';
@@ -171,7 +171,13 @@ export default function CatalogPage() {
       <PageHeader title="Топ репеты" />
 
       <search ref={searchBar} className="trh-catalog-search" onFocusCapture={revealCatalogControl}>
-        <CatalogSearch key={filter.query ?? ''} query={filter.query ?? ''} onSearch={(query) => { if (query !== (filter.query ?? '')) setFilter({ ...filter, query: query || undefined }, false); trackGoal('teacher_search', { has_query: Boolean(query) }); }} />
+        <CatalogSearch query={filter.query ?? ''} onSearch={(query) => {
+          if (!query && searchBar.current?.querySelector('.trk-search-clear:focus-visible')) {
+            searchBar.current.querySelector('input')?.focus();
+          }
+          if (query !== (filter.query ?? '')) setFilter({ ...filter, query: query || undefined }, false);
+          trackGoal('teacher_search', { has_query: Boolean(query) });
+        }} />
       </search>
       <section ref={tools} className="trh-sec trh-tools">
         <section onFocusCapture={revealCatalogControl} className="trh-chips" aria-label="Фильтры каталога">
@@ -226,6 +232,20 @@ const noSubscription = () => () => {};
 
 function CatalogSearch({ query, onSearch }: { query: string; onSearch: (query: string) => void }) {
   const ready = useSyncExternalStore(noSubscription, () => true, () => false);
+  // Keep the actual input mounted across searches; Back/Forward still restore the URL value.
   const [input, setInput] = useState(query);
-  return <SearchField disabled={!ready} value={input} onChange={setInput} onSubmit={onSearch} submitIconLabel="Найти репетитора" label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет, тема или имя" />;
+  const submitted = useRef(query);
+  useLayoutEffect(() => {
+    // A routing update for our own submission must not erase a newer keystroke.
+    if (submitted.current !== query) {
+      submitted.current = query;
+      setInput(query);
+    }
+  }, [query]);
+  const submit = (value: string) => {
+    submitted.current = value;
+    setInput(value);
+    onSearch(value);
+  };
+  return <SearchField disabled={!ready} value={input} onChange={setInput} onSubmit={submit} submitIconLabel="Найти репетитора" label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет, тема или имя" />;
 }

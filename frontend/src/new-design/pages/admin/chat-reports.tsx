@@ -16,6 +16,9 @@ export default function ChatReportsPage() {
   const setParams = (next: Record<string, string>) => updateParams(next, { state });
   const id = params.get('id')?.trim() || '';
   const tab = params.get('status') === 'resolved' ? 'resolved' : 'open';
+  // Маршрутизатор может ещё рисовать старую вкладку в момент быстрого Enter.
+  const selectedTab = useRef<'open' | 'resolved'>(tab);
+  useLayoutEffect(() => { selectedTab.current = tab; }, [tab]);
   const cursor = params.get('cursor') || undefined;
   const reports = useQuery(`chat-reports-${id}-${tab}-${cursor ?? ''}`, () => api.adminChatReports({ id, status: tab, cursor }));
   const title = useRef<HTMLHeadingElement>(null);
@@ -35,7 +38,8 @@ export default function ChatReportsPage() {
   const search = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const number = String(new FormData(event.currentTarget).get('id') ?? '').trim();
-    setParams(number ? { id: number, status: tab } : { status: tab });
+    const status = selectedTab.current;
+    setParams(number ? { id: number, status } : { status });
   };
 
   return <AppLayout role="admin">
@@ -46,7 +50,7 @@ export default function ChatReportsPage() {
         <div className="trk-actions"><Button type="submit">Найти</Button>{id && <Button variant="line" onClick={() => setParams({ status: tab })}>Сбросить поиск</Button>}</div>
       </form>
     </Card>
-    {!id && <Tabs items={[{ value: 'open', label: 'Открытые' }, { value: 'resolved', label: 'Рассмотренные' }]} value={tab} onChange={(status) => setParams({ status })} />}
+    {!id && <Tabs items={[{ value: 'open', label: 'Открытые' }, { value: 'resolved', label: 'Рассмотренные' }]} value={tab} onChange={(status) => { selectedTab.current = status; setParams({ status }); }} />}
     <QueryView query={reports}>
       {({ items, nextCursor }) => items.length ? <div className="trk-list" ref={list}>
         {items.map((item, index) => <ChatReportCard key={item.id} item={item} onChange={(changed) => {
