@@ -105,7 +105,6 @@
   gap: 12px;
 }
 @media (min-width: 761px) {
-  .tr .trk-sidebar-nav .trk-group-start { margin-top: 12px; }
   .tr .trk-app .trk-profile-stats .trk-profile-stat {
     gap: 8px;
     padding: clamp(12px, 1.6vw, 24px);

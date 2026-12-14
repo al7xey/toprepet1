@@ -134,7 +134,7 @@
   html, html:has(.trh-tools) { scrollbar-gutter: stable !important; }
 
   /* Левое меню: равные отступы, подписи целиком. */
-  .tr.tr.tr .trk-sidebar { gap: 28px; padding: 12px 14px 12px 6px; }
+  .tr.tr.tr .trk-sidebar { gap: 28px; padding: 12px 10px; }
   .tr.tr.tr .trk-app { grid-template-columns: 244px minmax(0, 1fr); }
   .tr.tr.tr .trk-sidebar-link span { overflow: visible; text-overflow: clip; white-space: normal; line-height: 1.25; }
   .tr.tr .trk-sidebar > .logo { padding-inline: 14px; margin-bottom: 6px; }
