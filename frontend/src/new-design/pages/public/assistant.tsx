@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom';
-import { useSession } from '../../api/session';
+import { homeFor, useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
 import { Button, EmptyState, PageHeader } from '../../ui';
 
@@ -19,8 +19,10 @@ export default function AssistantEntryPage() {
       )}
       {user && (
         <EmptyState icon="chat-round" title="Ai-репет доступен ученикам"
-          text="Репетиторы и администраторы пользуются разделом уроков. Репетитор может составить план занятия с Ai-репетом в карточке завершённого урока."
-          actions={<Button to="/tutor/lessons">К урокам</Button>} />
+          text={user.role === 'tutor'
+            ? 'Составить план занятия с Ai-репетом можно в карточке завершённого урока.'
+            : 'Вы вошли как администратор. Для разбора задания нужен аккаунт ученика.'}
+          actions={<Button to={homeFor(user.role)}>{user.role === 'tutor' ? 'К урокам' : 'К спорам'}</Button>} />
       )}
     </PublicLayout>
   );
