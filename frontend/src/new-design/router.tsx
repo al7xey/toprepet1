@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { Route, Routes, useHref, useLocation } from 'react-router-dom';
 import { SessionProvider } from './api/session';
 import { ChatDraftsProvider } from './pages/chats/drafts';
+import { ReviewDraftsProvider } from './pages/student/review-drafts';
 import { adminRoutes } from './routes/admin';
 import { authRoutes } from './routes/auth';
 import { publicRoutes } from './routes/public';
@@ -65,16 +66,18 @@ export function NewApp() {
             <SkipToMain />
             <ScrollToTop />
             <ChatDraftsProvider>
-              <Routes>
-                {publicRoutes}
-                {authRoutes}
-                {studentRoutes}
-                {requestRoutes}
-                {tutorRoutes}
-                {tutorProfileRoutes}
-                {adminRoutes}
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
+              <ReviewDraftsProvider>
+                <Routes>
+                  {publicRoutes}
+                  {authRoutes}
+                  {studentRoutes}
+                  {requestRoutes}
+                  {tutorRoutes}
+                  {tutorProfileRoutes}
+                  {adminRoutes}
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </ReviewDraftsProvider>
             </ChatDraftsProvider>
           </Suspense>
         </ToastProvider>
