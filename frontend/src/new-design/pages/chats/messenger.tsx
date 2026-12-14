@@ -288,7 +288,24 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
   }, [menu]);
   const authorName = (m: Message) => (m.authorId === user?.id ? 'Вы' : conversation.peerName);
   const doReply = (m: Message) => { setReply({ author: authorName(m), text: splitReply(m.text ?? '').body || 'Фото' }); setMenu(null); requestAnimationFrame(() => input.current?.focus({ preventScroll: true })); };
-  const doCopy = (m: Message) => { void navigator.clipboard?.writeText(splitReply(m.text ?? '').body).then(() => toast('Текст скопирован'), () => toast('Не удалось скопировать')); setMenu(null); };
+  const [manualCopy, setManualCopy] = useState<string | null>(null);
+  const copyField = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (manualCopy !== null) {
+      copyField.current?.focus({ preventScroll: true });
+      copyField.current?.select();
+    }
+  }, [manualCopy]);
+  const doCopy = async (m: Message) => {
+    const body = splitReply(m.text ?? '').body;
+    setMenu(null);
+    try {
+      await navigator.clipboard.writeText(body);
+      toast('Текст скопирован');
+    } catch {
+      setManualCopy(body);
+    }
+  };
   const doRemove = async (m: Message) => {
     setMenu(null);
     setVanishing((v) => [...v, m.id]);
@@ -534,6 +551,9 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
           {menuActions}
         </div>
       ))}
+      <Modal open={manualCopy !== null} onClose={() => setManualCopy(null)} title="Скопируйте текст вручную" width={420}>
+        <textarea className="trk-input" aria-label="Текст для копирования" ref={copyField} readOnly rows={4} value={manualCopy ?? ''} />
+      </Modal>
       <Modal open={forwarding !== null} onClose={() => { if (!forwardMessage.pending) setForwarding(null); }} title="Переслать сообщение" footer={<Button disabled={!forwardTarget} loading={forwardMessage.pending} onClick={() => void forwardMessage.run()}>Переслать</Button>}>
         <FormError error={destinations.error || forwardMessage.error} />
         {destinations.loading && <p className="muted">Загружаем диалоги…</p>}
