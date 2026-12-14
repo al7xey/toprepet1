@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson, Review } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
@@ -59,16 +59,34 @@ function ReviewEditor({ lesson, existing }: { lesson: Lesson; existing?: Review 
     target?.focus({ preventScroll: true });
     target?.closest('.field-row')?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [attempt]);
-  const send = useMutation((stars: number, content: string) => existing
-    ? api.resubmitReview(lesson.id, stars, content) : api.createReview(lesson.id, stars, content));
+  const send = useMutation(async (stars: number, content: string) => {
+    try {
+      return existing
+        ? await api.resubmitReview(lesson.id, stars, content)
+        : await api.createReview(lesson.id, stars, content);
+    } catch (error) {
+      // После потери ответа сверяем именно отправленную редакцию. Запись не повторяем.
+      if (error instanceof ApiError && error.status < 500 && error.status !== 409) throw error;
+      const id = existing?.id ?? (await api.getLesson(lesson.id).catch(() => null))?.reviewId;
+      if (!id) throw error;
+      const saved = await api.getReview(id).catch(() => null);
+      if (saved?.id !== id || saved.lessonId !== lesson.id || saved.tutorId !== lesson.tutorId ||
+          saved.rating !== stars || saved.text !== content ||
+          saved.revision !== (existing ? (existing.revision ?? 1) + 1 : 1) ||
+          (saved.status !== 'pending' && saved.status !== 'published')) throw error;
+      return saved;
+    }
+  });
   const length = textLength(text);
   const textError = touched && (length < MIN ? `Напишите хотя бы ${MIN} символов` : length > MAX ? `Сократите текст до ${MAX} символов` : undefined);
   const submit = async () => {
     setAttempt((count) => count + 1);
     if (!rating || length < MIN || length > MAX) return;
-    if (await send.run(rating, text.trim())) {
+    const saved = await send.run(rating, text.trim());
+    if (saved) {
       drafts?.delete(key);
-      toast('Спасибо! Отзыв отправлен на проверку');
+      if (!form.current) return; // Ученик уже ушёл со страницы.
+      toast(saved.status === 'published' ? 'Ваш отзыв опубликован' : 'Спасибо! Отзыв отправлен на проверку');
       void navigate(`/me/lessons/${lesson.id}`);
     }
   };

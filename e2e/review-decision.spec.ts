@@ -27,10 +27,49 @@ test('TR-040: устаревшая вкладка не решает за нов�
   await page.goto('/me/lessons/l-4/review');
   await page.getByRole('radio', { name: /4 из 5/ }).check();
   await page.getByLabel('Ваш отзыв').fill(original);
-  await page.getByRole('button', { name: 'Отправить отзыв' }).click();
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  await expect(other.getByLabel('Ваш отзыв')).toBeVisible();
+  const writesByStudent: string[] = [];
+  await page.route(api + '/lessons/l-4/review', async (route) => {
+    const method = route.request().method();
+    if (method !== 'POST' && method !== 'PATCH') return route.continue();
+    writesByStudent.push(method);
+    // В первый раз запрос не дошёл. При ручном повторе и правке теряется лишь ответ.
+    if (writesByStudent.length > 1) {
+      const response = await route.fetch();
+      expect(response.status()).toBe(method === 'POST' ? 201 : 200);
+    }
+    await route.abort();
+  });
+  const send = page.getByRole('button', { name: 'Отправить отзыв' });
+  await send.press('Enter');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByLabel('Ваш отзыв')).toHaveValue(original);
+  await expect(page.getByRole('radio', { name: /4 из 5/ })).toBeChecked();
+  await expectNoHorizontalScroll(page);
+  expect(writesByStudent).toEqual(['POST']);
+  await send.press('Enter');
   await expect(
     page.getByText('Сейчас он ждёт проверки.', { exact: false }),
   ).toBeVisible();
+  // В соседней вкладке другой текст или другая оценка не считаются отправленными.
+  const otherText = other.getByLabel('Ваш отзыв');
+  const changedText = 'Мы вместе решили три задачи и обсудили ошибки.';
+  const conflict = other.getByText('Отзыв уже оставлен', { exact: true });
+  for (const [stars, content] of [[5, original], [4, changedText]] as const) {
+    await other.getByRole('radio').nth(stars - 1).check();
+    await otherText.fill(content);
+    const checked = other.waitForResponse((response) =>
+      response.url().startsWith(api + '/reviews/') && response.ok(),
+    );
+    await other.getByRole('button', { name: 'Отправить отзыв' }).press('Enter');
+    await checked;
+    await expect(conflict).toBeVisible();
+    await expect(otherText).toHaveValue(content);
+    await expect(other.getByRole('radio').nth(stars - 1)).toBeChecked();
+  }
+  await other.close();
   const context = await browser.newContext({
     baseURL,
     viewport,
@@ -69,6 +108,8 @@ test('TR-040: устаревшая вкладка не решает за нов�
     await expect(
       page.getByText('Сейчас он ждёт проверки.', { exact: false }),
     ).toBeVisible();
+    expect(writesByStudent).toEqual(['POST', 'POST', 'PATCH']);
+    await expect(page.getByRole('alert')).toHaveCount(0);
     await stale.bringToFront();
     await old
       .getByRole('button', { name: 'Вернуть на доработку' })

@@ -220,8 +220,8 @@ print(f"Monitor: {key}")
       "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" \
       "E2E_NEW_BROWSER=${2:-chromium}" E2E_NEW_PHASE=my-tutors \
       node node_modules/@playwright/test/cli.js test --config=playwright.student.config.ts \
-      e2e/my-tutors.spec.ts e2e/tutor-schedule-edit.spec.ts \
-      --grep 'скрытая анкета|после подтверждения нет несохранённых правок' --workers=1 --retries=0
+      e2e/my-tutors.spec.ts e2e/tutor-schedule-edit.spec.ts e2e/tutor-schedule-overlap.spec.ts \
+      --grep 'скрытая анкета|после подтверждения нет несохранённых правок|позднее подтверждение выходного' --workers=1 --retries=0
     check_processes
     ;;
   --check-new)
