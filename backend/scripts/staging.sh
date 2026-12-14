@@ -240,11 +240,11 @@ print(f"Monitor: {key}")
         start
       fi
     done
-    # Exercise the booking path on both engines against PostgreSQL.
+    # Exercise booking and delayed student onboarding on both engines against PostgreSQL.
     "${clean[@]}" "PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-}" \
       "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" \
       E2E_NEW_PHASE=vision-booking "E2E_NEW_BROWSER=${2:-chromium}" node node_modules/@playwright/test/cli.js \
-      test --config=playwright.student.config.ts e2e/vision-direct-booking.spec.ts --workers=1 --retries=0
+      test --config=playwright.student.config.ts e2e/vision-direct-booking.spec.ts e2e/onboarding-pending.spec.ts --workers=1 --retries=0
     check_processes
     if [[ ${2:-chromium} == chromium ]]; then
       # Check the PostgreSQL-only request path after the restart metrics have

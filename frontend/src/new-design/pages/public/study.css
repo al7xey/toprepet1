@@ -47,6 +47,8 @@
   flex: none;
   color: var(--accent-text);
 }
+/* При повторе оставляем над первым ответом место для закреплённой шапки и вопроса. */
+.tr .p-study-practice fieldset { scroll-margin-block-start: clamp(6rem, 36svh, 13rem); }
 .tr .p-study-practice .trk-choice {
   flex-direction: row;
   align-items: center;
