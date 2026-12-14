@@ -1,0 +1,77 @@
+.tr.tr .trh-main:has(>.sky-hero) {row-gap:clamp(36px,4vw,64px)}
+.tr .sky-hero {display:grid;justify-items:center;padding-top:clamp(20px,3vw,52px);text-align:center;min-width:0;grid-template-columns:100%}
+.tr .sky-hero h1 {font-size:clamp(40px,5.2vw,76px);line-height:1.04;font-weight:790;letter-spacing:-.058em;color:#092751}
+.tr .sky-search {
+  margin-top:32px;
+  width:min(680px,100%);
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:8px 8px 8px 24px;
+  border-radius:60px;
+  background:#ffffffec;
+  box-shadow:0 12px 40px #18579223,0 0 0 6px #ffffff42,inset 0 0 0 1px white;
+  transition:box-shadow .2s;
+}
+.tr .sky-search:focus-within {box-shadow:0 0 0 3px #145ad3,0 0 0 7px white}
+.tr .sky-search input {flex:1;min-width:0;border:0;background:none;outline:none;font-size:18px}
+.tr .sky-search input::placeholder {color:#516882}
+.tr .sky-search button {padding:0 24px;min-height:54px;font-weight:700;display:flex;align-items:center;gap:12px;border:0;border-radius:40px;cursor:pointer}
+.tr .sky-topics {display:flex;justify-content:center;flex-wrap:wrap;gap:0 22px;margin-top:12px;font-size:15px;font-weight:620}
+.tr .sky-topics a,.tr .sky-show .sec-h a {display:flex;align-items:center;min-height:44px;gap:8px}
+.tr .sky-topics a:hover,.tr .sky-show .sec-h a:hover {text-decoration:underline;text-underline-offset:4px}
+.tr .sky-paths {display:flex;justify-content:center;gap:16px;margin-top:40px;width:100%}
+.tr .sky-paths a {
+  display:flex;align-items:center;flex:1;gap:16px;max-width:400px;
+  padding:24px;text-align:left;border-radius:var(--r-card);
+  background:var(--sky-glass);border:1px solid #ffffffcf;
+  backdrop-filter:blur(16px) saturate(135%);box-shadow:var(--sky-shadow);
+  font-size:19px;font-weight:760;letter-spacing:-.025em;line-height:1.3;
+}
+.tr .sky-paths small {display:block;font-size:14px;color:var(--muted);font-weight:530;letter-spacing:0;margin-top:5px}
+.tr .sky-paths .i:first-child {width:52px;height:52px;padding:12px;border-radius:18px;background:linear-gradient(145deg,#fff,#d5ecff);box-shadow:inset 0 1px white,0 4px 10px #29569614;--icon-ink:#125ad1}
+.tr .sky-paths .i:last-child {margin-left:auto;width:18px}
+.tr .sky-show {display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.tr .sky-show .sec-h a {font-weight:700;color:var(--accent-press)}
+@media(prefers-reduced-motion:no-preference) {
+  .tr .sky-paths a,.tr .sky-paths .i,.tr .sky-search button .i {transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s}
+  .tr .sky-paths a:hover {transform:translateY(-3px);box-shadow:0 12px 32px #164c9220,inset 0 1px 2px white}
+  .tr .sky-paths a:hover .i:first-child {transform:rotate(-8deg)}
+  .tr .sky-search button:hover .i {transform:translateX(4px)}
+  .tr .sky-paths a:active {transform:scale(.985)}
+  .tr .sky-hero h1 {animation:sky-rise .55s ease-out}
+  @keyframes sky-rise {from{opacity:.6;transform:translateY(12px)}}
+}
+@media(max-width:1100px) {
+  .tr .sky-paths a {padding:18px;gap:10px;font-size:17px}
+  .tr .sky-paths .i:first-child {width:44px;height:44px;padding:10px}
+}
+@media(max-width:850px) {
+  .tr .sky-paths {display:grid;grid-template-columns:100%;gap:10px;margin-top:20px}
+  .tr .sky-paths a {max-width:none;padding:12px 16px;gap:14px}
+  .tr .sky-paths small {margin-top:2px}
+  .tr .sky-topics {max-width:350px;gap:0 16px;font-size:14px}
+  .tr .sky-search {padding:6px 6px 6px 16px;gap:8px;margin-top:24px}
+  .tr .sky-search button {min-height:46px;padding:0 16px;font-size:16px}
+  .tr .sky-search input {font-size:16px}
+  .tr .sky-search button .i {display:none}
+  .tr .sky-show .sec-h a {font-size:14px}
+  .tr .sky-hero h1 {font-size:clamp(32px,9vw,54px)}
+}
+@media(max-width:360px) {
+  .tr .sky-search>.i,.tr .sky-show .sec-h .i {display:none}
+  .tr .sky-paths a {padding:12px;gap:10px}
+  .tr .sky-paths small {font-size:13px}
+}
+
+.tr .sky-hero {position:relative}
+.tr .sky-flight {position:absolute;width:20%;top:5%;right:2%;pointer-events:none;filter:drop-shadow(0 6px 6px #1657a32b)}
+@media(prefers-reduced-motion:no-preference) {
+  .tr .sky-flight g {animation:glide 1.2s cubic-bezier(.22,.74,.3,1) both}
+  @keyframes glide {from {transform:translate(-50px,36px);opacity:0}}
+}
+@media(max-width:850px) {
+  .tr .sky-flight {display:none}
+  .tr .sky-topics {display:grid;grid-template-columns:repeat(2,auto);gap:0 20px}
+  .tr .sky-topics a {justify-content:center}
+}

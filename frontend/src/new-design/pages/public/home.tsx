@@ -1,18 +1,18 @@
 import { useEffect } from 'react';
 import { rememberEntry } from '../../lib/contact-entry';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, staticTutors } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
-import { Button, Faq, Icon, IconButton, Section, Steps } from '../../ui';
+import { Button, Faq, Icon, Section } from '../../ui';
 import { TutorShowcase } from '../../ui/tutor-showcase';
-import { HOW_STEPS, STUDENT_FAQ } from './content';
-import { publicAssetPath, publicAssetSrcSet } from '../../../shared/lib/public-assets';
-import './home-visual.css';
+import { STUDENT_FAQ } from './content';
+import './sky-home.css';
 
 
 export default function HomePage() {
+  const navigate = useNavigate();
   const { user } = useSession();
   useEffect(() => rememberEntry(), []);
   const canRequest = !user || user.role === 'student';
@@ -25,120 +25,45 @@ export default function HomePage() {
 
   return (
     <PublicLayout>
-      <section className="trh-hero p-home-hero" aria-labelledby="hero-title">
-        <div className="trh-hero-text">
-          <h1 id="hero-title" className="hero-h trh-hero-h">
-            Разборы задач <span>и репетиторы</span>
-          </h1>
-          <p className="trh-hero-lead">
-            {canRequest ? 'Выберите преподавателя сами или соберите отклики на заявку.' : 'Смотрите анкеты преподавателей и бесплатные разборы задач.'}
-          </p>
-          <div className="trh-hero-btns p-home-actions">
-            <div className="p-home-paths">
-              <Button to="/teachers" size="lg" onClick={() => enter('search')}>Найти репетитора</Button>
-              {canRequest && <Button to="/me/requests/new" size="lg" variant="line">Создать заявку</Button>}
-            </div>
-            <Link to="/learn" className="p-home-learn" onClick={() => enter('learn')}>Разобраться с заданием</Link>
-          </div>
+      <section className="sky-hero" aria-labelledby="hero-title">
+        <svg className="sky-flight" viewBox="0 0 260 155" fill="none" aria-hidden="true">
+          <path d="M2 142C143 169 143 52 88 81S122 166 185 60" stroke="white" strokeWidth="2" strokeDasharray="5 7" strokeLinecap="round"/>
+          <g>
+            <path fill="#ffffff" d="M142 39 252 5l-40 83-24-26-18 12 4-23z"/>
+            <path fill="#74aef3" d="m174 51 78-46-69 51-13 18z"/>
+            <path fill="#2667c9" d="m170 74 13-18 9 9z"/>
+            <path fill="#e1f3ff" d="M183 56 252 5l-40 83z"/>
+          </g>
+        </svg>
+        <h1 id="hero-title">Найдите своего<br/>репетитора</h1>
+        <form role="search" className="sky-search" onSubmit={(event) => {
+          event.preventDefault();
+          const query = String(new FormData(event.currentTarget).get('query') ?? '').trim();
+          enter('search');
+          void navigate(query ? '/teachers?' + new URLSearchParams({ query }) : '/teachers');
+        }}>
+          <Icon name="search" />
+          <input type="search" name="query" maxLength={200} aria-label="Предмет или имя репетитора" placeholder="Предмет или имя" />
+          <button type="submit" aria-label="Найти репетитора">Найти <Icon name="arrow" /></button>
+        </form>
+        <div className="sky-topics">
+          {['Математика', 'Английский язык', 'Физика', 'Русский язык'].map(subject =>
+            <Link key={subject} to={'/teachers?' + new URLSearchParams({subject})} onClick={() => enter('search')}>{subject}</Link>)}
         </div>
-        <div className="trh-hero-media">
-          <img src={publicAssetPath('/images/hero-slide-3-1200.webp')} srcSet={publicAssetSrcSet('/images/hero-slide-3-640.webp 640w, /images/hero-slide-3-1200.webp 1200w')} alt="" sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1280px) 46vw, 540px" width={640} height={480} fetchPriority="high" />
-        </div>
+        <nav className="sky-paths" aria-label="Помощь с учёбой">
+          {canRequest && <Link to="/me/requests/new"><Icon name="list" /><span>Создать заявку<small>Получайте отклики бесплатно</small></span><Icon name="right" /></Link>}
+          {canRequest && <Link to="/assistant"><Icon name="chat-round" /><span>Спросить ИИ<small>Задайте вопрос по теме</small></span><Icon name="right" /></Link>}
+          <Link to="/learn" onClick={() => enter('learn')}><Icon name="book" /><span>Разборы заданий<small>Изучайте решения по шагам</small></span><Icon name="right" /></Link>
+        </nav>
       </section>
 
-      <Section title="Как выбрать репетитора" id="how" className="p-home-steps" reveal={false}>
-        <div className="p-home-guide">
-          <Steps items={HOW_STEPS} revealOnScroll />
-          <img
-            src={publicAssetPath('/images/home-tutor-call.webp')}
-            alt=""
-            width={660}
-            height={440}
-            loading="lazy"
-            decoding="async"
-          />
+      <section className="sky-show" aria-labelledby="sky-tutors">
+        <div className="sec-h">
+          <h2 className="h2 trh-h2" id="sky-tutors">Репетиторы</h2>
+          <Link to="/teachers" onClick={() => enter('search')}>Все анкеты <Icon name="arrow" /></Link>
         </div>
-      </Section>
-
-      <Section
-        title="Репетиторы"
-        className="p-home-tutors"
-        reveal={false}
-        action={<IconButton icon="arrow" label="Все репетиторы" to="/teachers" />}
-      >
         <TutorShowcase query={tutors} />
-      </Section>
-
-      {canRequest && (
-        <Section className="p-home-assistant-wrap" reveal={false}>
-          <div className="p-home-assistant">
-            <div className="as-copy">
-              <h2 className="h2 trh-h2">Как решить задачу по шагам</h2>
-              <p>Пришлите условие текстом или на фото.</p>
-              <p className="muted">Нужен вход. Есть лимит запросов.</p>
-              <Button to="/assistant" size="lg" variant="line">Открыть Ai-репета</Button>
-            </div>
-            <figure className="p-home-example">
-              <figcaption>Как найти 15 % от 600?</figcaption>
-              <span className="sr-only">10 % от 600 — это 60. Ещё 5 % — половина от 60, то есть 30. Складываем: 60 плюс 30 равно 90.</span>
-              <div className="p-home-sum" aria-hidden="true">
-                <span>10 %<b>60</b></span>
-                <span>+</span>
-                <span>5 %<b>30</b></span>
-                <span>=</span>
-                <span>15 %<b>90</b></span>
-              </div>
-            </figure>
-          </div>
-        </Section>
-      )}
-
-      <Section title="Познакомьтесь до первого занятия" className="trh-intro" reveal={false}>
-        <p className="muted">Некоторые репетиторы предлагают бесплатную встречу.</p>
-        <ol className="g16">
-          {([['target', 'Ваша цель', 'Что пока не получается?'], ['cal', 'Формат', 'Как часто удобно заниматься?'], ['route', 'План занятий', 'С какой темы лучше начать?']] as const).map(([icon, title, text]) => (
-            <li key={title} className="fr p-home-intro-step">
-              <span className="ic-sq"><Icon name={icon} /></span>
-              <div className="g4"><b className="u-fs18">{title}</b><span className="muted">{text}</span></div>
-            </li>
-          ))}
-        </ol>
-        <Button to="/teachers?intro=1" size="lg" block>Бесплатное знакомство</Button>
-      </Section>
-
-      <Section className="p-home-trust" reveal>
-        <div className="p-home-trust-panel">
-          <img
-            className="p-home-trust-art"
-            src={publicAssetPath('/images/payment-trust.webp')}
-            alt=""
-            width={1536}
-            height={1024}
-            loading="lazy"
-          />
-          <div className="p-home-trust-copy">
-            <h2 className="h2 trh-h2">Проверяем документы репетиторов</h2>
-            <p className="muted">Ищите отметку «Документы проверены» в анкете.</p>
-            <Link to="/help" className="p-home-help">Как связаться с поддержкой</Link>
-          </div>
-        </div>
-      </Section>
-
-      {canRequest && (
-        <Section title="Расскажите, какая помощь нужна" className="p-home-request">
-          <img
-            className="p-home-journey-art"
-            src={publicAssetPath('/images/learning-journey.svg')}
-            alt=""
-            width={1536}
-            height={720}
-            loading="lazy"
-            decoding="async"
-          />
-          <p>Укажите цель, бюджет и время. Из откликов выберите, кому написать.</p>
-          <Button to="/me/requests/new" size="lg" variant="line">Создать заявку</Button>
-        </Section>
-      )}
+      </section>
 
       <Section title="Вопросы и ответы" className="home-faq">
         <Faq items={STUDENT_FAQ} />

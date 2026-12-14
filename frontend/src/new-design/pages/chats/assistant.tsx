@@ -280,6 +280,16 @@ export function AssistantPanel({ base }: { base: string }) {
         )}
         {open.pending && messages.length === 0 && <p className="muted tg-note">Открываем разговор…</p>}
         {messages.map((m) => <Bubble key={m.id} message={m} />)}
+        {threadId && messages.length === 1 && !text && !send.pending && !photoBusy && (
+          <div className="sky-prompts" role="group" aria-label="Начать вопрос">
+            {['Объясни по шагам, как ', 'Проверь моё решение: ', 'Подбери репетитора по '].map(prompt => (
+              <button key={prompt} type="button" onClick={() => {
+                setText(prompt);
+                composer.current?.querySelector('textarea')?.focus();
+              }}>{prompt.trim()}…</button>
+            ))}
+          </div>
+        )}
         {messages.at(-1)?.needsSubject && !send.pending && <div className="as-subject-pick">
           <SelectField key={messages.at(-1)?.id} label="Предмет для подбора" options={SUBJECT_OPTIONS} defaultValue="" onChange={(e) => { if (e.target.value) setText(e.target.value); }} />
         </div>}

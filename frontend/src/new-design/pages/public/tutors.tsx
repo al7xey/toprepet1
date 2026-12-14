@@ -8,7 +8,6 @@ import { rub } from '../../lib/format';
 import { Button, Faq, IconButton, Panel, Section, Steps } from '../../ui';
 import { TutorShowcase } from '../../ui/tutor-showcase';
 import { TUTOR_FAQ, TUTOR_STEPS } from './content';
-import { publicAssetPath, publicAssetSrcSet } from '../../../shared/lib/public-assets';
 
 /** Калькулятор: комиссии нет, ученик платит ровно цену репетитора. */
 function PriceCalc() {
@@ -42,27 +41,15 @@ export default function TutorsLandingPage() {
           <h1 id="hero-title" className="hero-h trh-hero-h">
             Разместите анкету <span>репетитора</span>
           </h1>
-          <p className="trh-hero-lead">Размещение бесплатно, карта не нужна. Ученики смогут написать вам или занять свободное время в расписании.</p>
+          <p className="trh-hero-lead">Размещение бесплатно. Назначайте цену сами и получайте оплату от ученика напрямую, без комиссии.</p>
           <div className="trh-hero-btns">
             <Button to={entryHref} size="lg" className="trh-cta">{entryLabel}</Button>
-            <Button variant="line" size="lg" onClick={() => document.getElementById("pricing")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })}>Цена и условия</Button>
           </div>
         </div>
-        <div className="trh-hero-media">
-          <img src={publicAssetPath('/images/for-repetitor-hero-1200.webp')} srcSet={publicAssetSrcSet('/images/for-repetitor-hero-640.webp 640w, /images/for-repetitor-hero-1200.webp 1200w')} sizes="(min-width:1440px) 640px, (min-width:761px) 46vw, calc(100vw - 32px)" alt="" width={1200} height={900} fetchPriority="high" />
-        </div>
+        <div className="trk-calc-wrap" id="pricing"><PriceCalc /></div>
       </section>
 
       <Section title="Как начать" reveal><Steps items={TUTOR_STEPS} revealOnScroll /></Section>
-
-      <section id="pricing" className="trk-split trk-price" aria-labelledby="price-title">
-        <div className="trh-sec" style={{ flex: '1 1 420px', minWidth: 0 }}>
-          <h2 id="price-title" className="h2 trh-h2">Цена занятия без комиссии</h2>
-          <p className="cap u-fs18">Вы назначаете цену и договариваетесь с учеником об оплате напрямую. TopRepet не удерживает часть стоимости урока.</p>
-        </div>
-        <div className="trk-calc-wrap"><PriceCalc /></div>
-      </section>
-
 
       {canReadRequests && (
         <Panel>

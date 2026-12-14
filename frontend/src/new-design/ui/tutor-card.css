@@ -13,12 +13,3 @@
 .tr.tr.tr .tutor-card--compact .tutor-card-review-label { color: var(--muted); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .tr.tr.tr .tutor-card--compact .tutor-card-subject-tag { display: inline-flex; max-width: 100%; padding: 3px 11px; border-radius: 999px; background: #f3f5f8; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .tr.tr.tr .tutor-card--compact .tutor-card-subject-tag::before { content: none; }
-
-.tr.tr.tr .trh-sec > .tcg.trh-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 14px; }
-@media (min-width: 761px) { .tr.tr.tr .trh-sec > .tcg.trh-grid { gap: 16px; } }
-
-/* At 1024px the catalog has about 912px of usable width. Reserve room for
-   two 440px cards there, but do not squeeze the portrait + text below that. */
-.tr.tr.tr .trh-catalog-summary + .trh-sec > .tcg.trh-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(440px, calc((100% - var(--s4)) / 2))), 1fr));
-}

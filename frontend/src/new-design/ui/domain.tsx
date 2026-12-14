@@ -64,8 +64,6 @@ export function TutorCard({ tutor, priority, compact = false, onOpen }: { priori
         {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 561px) 144px, (min-width: 360px) 96px, 84px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
       </span>
       <span className="tutor-card-content">
-        <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{canonicalSubject(subject)}</span>)}</span>
-        {description && <span className="tutor-card-description">{description}</span>}
         <span className="tutor-card-heading">
           <span className="tutor-card-title">
             <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
@@ -77,6 +75,8 @@ export function TutorCard({ tutor, priority, compact = false, onOpen }: { priori
             </span>
           ) : <span className="tutor-card-review-label">Пока нет отзывов</span>}
         </span>
+        <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{canonicalSubject(subject)}</span>)}</span>
+        {description && <span className="tutor-card-description">{description}</span>}
         <span className="tutor-card-footer">
           <span className="tutor-card-facts">
             <span className="tutor-card-experience">{tutor.experience ? `Опыт ${tutor.experience.toLocaleLowerCase('ru-RU')}` : 'Начинающий репетитор'}</span>

@@ -169,7 +169,7 @@ export default function CatalogPage() {
   return (
     <PublicLayout tight>
       <CatalogMetadata tutors={visibleItems} />
-      <PageHeader title="Топ репеты" />
+      <PageHeader title="Репетиторы" />
 
       <search ref={searchBar} className="trh-catalog-search" onFocusCapture={revealCatalogControl}>
         <CatalogSearch query={filter.query ?? ''} onSearch={(query) => {

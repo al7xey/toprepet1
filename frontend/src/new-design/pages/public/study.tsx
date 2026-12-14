@@ -2,7 +2,6 @@ import { type MouseEvent, useLayoutEffect, useRef, useState, useSyncExternalStor
 import { useLocation, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import { StudyTopicMetadata } from '../../seo/study-metadata';
 import { subjects } from '../../../entities/lesson';
-import { publicAssetPath } from '../../../shared/lib/public-assets';
 import { useQuery } from '../../api/hooks';
 import {
   studyApi,
@@ -98,15 +97,12 @@ function TopicList() {
       />
       <Section title="Есть своё задание?" className="p-study-assistant" reveal={false}>
         <div className="p-study-assistant-action">
-          <p>Помощник доступен после входа.</p>
-          <Button to="/assistant" variant="line">Спросить ИИ по фото</Button>
+          <p>Задайте вопрос по условию задачи.</p>
+          <Button to="/assistant" variant="line">Спросить ИИ</Button>
         </div>
-        <img className="p-study-photo-art" src={publicAssetPath('/images/learn-photo.webp')}
-          alt="" width={660} height={440} decoding="async" />
+
       </Section>
-      <Section title="Разборы и тесты" className="p-study-library" reveal={false}
-        action={<img className="p-study-index-art" src={publicAssetPath('/images/learn-notebook.webp')}
-          alt="" width={660} height={440} loading="lazy" decoding="async" />}>
+      <Section title="Разборы и тесты" className="p-study-library" reveal={false}>
         <QueryView
           query={query}
           empty={(items) =>

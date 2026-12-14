@@ -5,9 +5,9 @@ import type { GlassLayerProps } from '../../shared/ui/liquid-glass/glass-layer';
 // fallback, and the only interactive layer. No renderer in forms or cabinets.
 const noEffect = '(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active)';
 const optics = {
-  refraction: 0.8, bendMode: 'radial', bendDepth: 0.7, bendCurve: 10,
-  borderAlpha: 0, outlineAlpha: 0, dispersion: 0, cursorLight: false, light: 0, shadow: 0,
-  dark: { tintColor: '#ffffff', tint: 0.86, borderAlpha: 0, outlineAlpha: 0 },
+  refraction: 1.1, bendMode: 'radial', bendDepth: 0.7, bendCurve: 10,
+  borderAlpha: 0, outlineAlpha: 0, dispersion: 0, cursorLight: true, light: 0.24, shadow: 0,
+  dark: { tintColor: '#ffffff', tint: 0.37, borderAlpha: 0, outlineAlpha: 0 },
   tintColor: '#ffffff',
 } satisfies GlassLayerProps['optics'];
 
@@ -35,7 +35,7 @@ export default function PublicHeaderGlass() {
   return Layer ? (
     <div className="trh-glass-lens" data-glass-host aria-hidden="true">
       <Layer backdrop=".trh-page" except=".trh-public-nav-slot, form, [role=dialog], dialog, footer"
-        tint={0.86} blur={4} optics={optics} swell={false} pull={false} slack={{ fixedWidth: true }} />
+        tint={0.37} blur={4} optics={optics} swell={false} pull={false} slack={{ fixedWidth: true }} />
     </div>
   ) : null;
 }

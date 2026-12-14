@@ -410,7 +410,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
 }
 .tr .trh-public-nav-slot { height: var(--tr-public-header-height); flex: none; }
 .tr.tr .trh-public-nav { display: block; position: fixed; top: var(--tr-public-header-top); left: max(48px, calc((100% - 1184px) / 2)); right: max(48px, calc((100% - 1184px) / 2)); margin: 0; z-index: 100; }
-.tr.tr .trh-public-nav::before { content: ''; position: absolute; top: calc(-1 * var(--tr-public-header-top)); bottom: -8px; left: -100vw; right: -100vw; background: #fff; z-index: -1; pointer-events: none; }
+
 .tr.tr .trh-public-nav > .hdr.surf:not(.m) { --action-min-height: var(--target-min); position: relative; top: auto; margin: 0; border-radius: var(--r-pill); }
 /* Separate the white capsule from the safe-area cover without outlining the bar. */
 @media not (forced-colors: active) {
@@ -418,7 +418,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
     box-shadow: 0 2px 6px rgb(32 40 56 / 8%), 0 8px 24px rgb(32 40 56 / 9%);
   }
 }
-/* Keep the white status-area strip; the decorative canvas draws only inside the header's layer. */
+/* The decorative canvas draws only inside the header's layer. */
 .tr.tr .trh-public-nav > .hdr.trh-glass-home { isolation: isolate; }
 .tr .trh-glass-lens { position: absolute; inset: 0; z-index: -1; overflow: clip; border-radius: inherit; pointer-events: none; }
 

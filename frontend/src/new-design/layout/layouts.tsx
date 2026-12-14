@@ -366,7 +366,11 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
               <Logo />
               {catalog
                 ? <Button variant="line" size="s" icon="search" className={cx('trh-catalog-jump', !showJump && 'trh-jump-idle')} onClick={focusCatalogSearch}>К поиску</Button>
-                : <HeaderSearch />}
+                : pathname === '/' ? <nav className="sky-links" aria-label="Разделы сайта">
+                  <Link to="/teachers">Репетиторы</Link>
+                  <Link to="/learn">Разборы</Link>
+                  <Link to="/for-repetitor/">Преподавателям</Link>
+                </nav> : <HeaderSearch />}
               {!hideSignIn && <span className="fr trh-actions"><SessionActions /></span>}
               <button ref={menuButton} type="button" className="btn btn-icon trh-burger" aria-label="Открыть меню" aria-haspopup="dialog" aria-expanded={menu} aria-controls={menu ? 'public-menu' : undefined} onClick={() => setMenu(true)}><Icon name="menu" /></button>
             </header>
