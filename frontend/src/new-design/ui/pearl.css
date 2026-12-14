@@ -174,19 +174,12 @@
   .tr.tr .trh-catalog-search .trk-search:focus-within {outline:2px solid var(--focus-ring)}
   .tr.tr .trh-tools .trh-chips :is(button,.btn) {border:none!important;box-shadow:none!important;background:#fff9!important}
   .tr.tr .trh-tools .trh-chips :is(button,.btn).on {background:var(--ink)!important;color:white!important}
-  .tr.tr .trh-pf .trh-pf-main {background:#ffffffad;border-radius:36px;padding:24px;min-width:0}
-  .tr.tr .trh-pf .trh-pf-top {gap:24px}
-  .tr.tr .trh-pf .trh-pf-photo {flex-basis:36%}
-  .tr.tr .trh-pf .trh-pf-scheduling {border:none;box-shadow:none;background:#fff9;border-radius:28px;padding:20px}
-  .tr.tr .trh-pf .trh-pf-details .rule {display:none}
-  .tr.tr .trh-pf .trh-pf-details {gap:32px}
   .tr.tr .trk-wizard .trk-account-single {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}
   .tr.tr .trk-wizard .trk-account-single>.card {grid-column:auto}
   .tr.tr .trk-wizard .trk-account-single>.card:first-child,
   .tr.tr .trk-wizard .trk-account-single>.card:last-child:nth-child(even) {grid-column:1/-1}
-  .tr.tr .p-study-overview .p-study-library {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
   .tr.tr .p-study-library > :not(.p-study-subject) {grid-column:1/-1}
-  .tr.tr .p-study-library .p-study-subject {background:#fffa;padding:24px;border-radius:28px;align-content:start}
+  .tr.tr .p-study-library .p-study-subject {border-radius:28px;align-content:start}
   .tr.tr .p-study-library .p-study-index {display:grid;grid-template-columns:1fr}
   .tr.tr .p-study-library .p-study-index a {background:var(--fill);border:none}
   .tr.tr .trh-main>.trk-pagehead .trh-h1,.tr.tr .trh-main .trk-wizard .trh-h1 {font-size:clamp(32px,3vw,44px);letter-spacing:-.05em}

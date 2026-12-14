@@ -64,3 +64,84 @@
   font-size: 14px;
   line-height: 1.5;
 }
+
+/* Forms stay in a reading-width column even as the desktop shell gets wider. */
+@media (min-width: 961px) {
+  .tr.tr.tr .trh-main.trk-narrow:has(> .trk-auth-card) {
+    --auth-inset: 36px;
+    max-width: 560px;
+    gap: 16px;
+    padding-block: clamp(24px, 4vh, 60px);
+  }
+
+  .tr.tr.tr .trh-main.trk-narrow:has(> .trk-auth-card) > .trk-pagehead {
+    justify-items: start;
+    padding-inline: var(--auth-inset);
+    text-align: start;
+  }
+
+  .tr.tr.tr .trh-main.trk-narrow:has(> .trk-auth-card) > .trk-pagehead .trh-h1 {
+    font-size: clamp(28px, 2.5vw, 36px);
+  }
+
+  .tr.tr.tr .wash .trh-main > .trk-auth-card {
+    max-width: none;
+    padding: var(--auth-inset);
+    background: #fff;
+    gap: 24px;
+  }
+
+  .tr.tr.tr .trk-auth-card .trk-input-box:not(:focus-within, :has([aria-invalid='true'])) {
+    background: var(--fill);
+  }
+
+  .tr.tr.tr .trk-auth-card .trk-form > button[type='submit'] {
+    justify-self: start;
+    width: auto;
+    min-width: 124px;
+    max-width: 100%;
+    padding-inline: 24px;
+    border-radius: var(--r-pill);
+  }
+
+  .tr.tr.tr .wash .trk-auth-card .trk-form > .btn-primary:not(:disabled, [aria-disabled='true']) {
+    background: var(--action-orange) !important;
+    font-size: 19px;
+  }
+
+  .tr.tr .trk-auth-card .trk-auth-foot { margin: 0; padding: 0; text-align: start; }
+
+  .tr.tr .trk-auth-card :not(.has-error) > .trk-input-box:hover:not(:focus-within)::after {
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .tr.tr .trk-auth-card .trk-demo-box {
+    gap: 12px;
+    padding: 0 0 20px;
+    border-radius: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+  }
+
+  .tr.tr .trk-auth-card .trk-demo-role {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 10px;
+    gap: 6px;
+    border-radius: var(--r-pill);
+    background: var(--fill);
+    box-shadow: none;
+    transition: scale .28s var(--spring);
+  }
+
+  .tr.tr .trk-auth-card .trk-demo-role > span:last-child { display: none; }
+  .tr.tr .trk-auth-card .trk-demo-ic { width: auto; height: auto; margin: 0; background: none; }
+  .tr.tr .trk-auth-card .trk-demo-ic .i { width: 18px; height: 18px; --icon-ink: var(--ink); }
+  .tr.tr .trk-auth-card .trk-demo-role:hover { transform: none; box-shadow: none; }
+}
+
+@media (min-width: 961px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tr.tr .trk-auth-card .trk-demo-role:enabled:hover { scale: 1.02; }
+}
