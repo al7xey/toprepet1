@@ -7,6 +7,7 @@ import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
 import { textLength } from '../../lib/request-limits';
 import { Button, Card, FormError, Note, PageHeader, Person, QueryView, RatingInput, TextArea, lessonTitle, useToast } from '../../ui';
+import { useReviewDrafts } from './review-drafts';
 
 const MIN = 20;
 const MAX = 2000;
@@ -29,19 +30,26 @@ function LessonReview({ lesson }: { lesson: Lesson }) {
     {lesson.status !== 'completed' || lesson.kind !== 'regular' ?
       <Note tone="plain" icon="info" action={<Button size="s" to={overview}>К уроку</Button>}>Отзыв можно оставить после проведённого занятия.</Note>
       : id ? <QueryView query={review}>
-          {(entry) => entry.status === 'rejected' ? <ReviewEditor key={entry.id} lesson={lesson} existing={entry} /> :
+          {(entry) => entry.status === 'rejected' ? <ReviewEditor key={JSON.stringify([entry.id, entry.revision])} lesson={lesson} existing={entry} /> :
             <Note tone="plain" icon="info" action={<Button size="s" to={overview}>К уроку</Button>}>
               {entry.status === 'published' ? 'Ваш отзыв опубликован.' : 'Ваш отзыв ждёт проверки.'}
             </Note>}
-        </QueryView> : <ReviewEditor lesson={lesson} />}
+        </QueryView> : <ReviewEditor key={lesson.id} lesson={lesson} />}
   </>;
 }
 
 function ReviewEditor({ lesson, existing }: { lesson: Lesson; existing?: Review }) {
   const navigate = useNavigate();
   const toast = useToast();
-  const [rating, setRating] = useState(existing?.rating ?? 0);
-  const [text, setText] = useState(existing?.text ?? '');
+  const drafts = useReviewDrafts();
+  const key = JSON.stringify([lesson.id, existing?.id, existing?.revision]);
+  const [{ rating, text }, setDraft] = useState(() => drafts?.get(key) ?? {
+    rating: existing?.rating ?? 0, text: existing?.text ?? '',
+  });
+  const update = (next: { rating: number; text: string }) => {
+    drafts?.set(key, next);
+    setDraft(next);
+  };
   const [touched, setTouched] = useState(false);
   const send = useMutation((stars: number, content: string) => existing
     ? api.resubmitReview(lesson.id, stars, content) : api.createReview(lesson.id, stars, content));
@@ -51,6 +59,7 @@ function ReviewEditor({ lesson, existing }: { lesson: Lesson; existing?: Review 
     setTouched(true);
     if (!rating || length < MIN || length > MAX) return;
     if (await send.run(rating, text.trim())) {
+      drafts?.delete(key);
       toast('Спасибо! Отзыв отправлен на проверку');
       void navigate(`/me/lessons/${lesson.id}`);
     }
@@ -59,9 +68,9 @@ function ReviewEditor({ lesson, existing }: { lesson: Lesson; existing?: Review 
     {existing && <Note tone="info" icon="edit"><b>Модератор вернул отзыв на доработку.</b> {existing.rejectionNote ?? 'Отредактируйте текст и отправьте его повторно.'}</Note>}
     <Person name={lesson.tutorName} photo={lesson.tutorPhoto} sub={lesson.subject} />
     <form className="trk-form" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
-      <RatingInput value={rating} onChange={setRating} label="Как прошёл урок?" error={touched && !rating ? 'Поставьте оценку' : undefined} />
+      <RatingInput value={rating} onChange={(value) => update({ rating: value, text })} label="Как прошёл урок?" error={touched && !rating ? 'Поставьте оценку' : undefined} />
       <TextArea label="Ваш отзыв" rows={6} placeholder="Что понравилось, чему научились, что можно улучшить"
-        value={text} onChange={(e) => setText(e.target.value)} hint={`${length} символов. От ${MIN} до ${MAX}.`} error={textError || undefined} />
+        value={text} onChange={(e) => update({ rating, text: e.target.value })} hint={`${length} символов. От ${MIN} до ${MAX}.`} error={textError || undefined} />
       <FormError error={send.error} />
       <div className="trk-actions">
         <Button type="submit" size="lg" loading={send.pending}>{existing ? 'Отправить исправленный отзыв' : 'Отправить отзыв'}</Button>
