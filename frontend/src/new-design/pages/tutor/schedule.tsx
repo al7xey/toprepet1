@@ -21,6 +21,13 @@ export default function SchedulePage() {
   const exceptions = useQuery('my-exceptions', () => api.listExceptions());
   const lessons = useQuery('my-upcoming-lessons', () => api.listLessons('upcoming'));
   const editor = useWeekDraft(week.setData);
+  // Ответ содержит все даты на момент записи. Опоздавший снимок не должен отменять соседние правки.
+  const daySaved = (date: string, items: ScheduleException[]) => {
+    exceptions.setData((current) => [
+      ...(current ?? []).filter((item) => item.date !== date),
+      ...items.filter((item) => item.date === date),
+    ]);
+  };
   const timeZone = week.data?.timeZone ?? DEFAULT_SCHEDULE_TIME_ZONE;
   return (
     <AppLayout role="tutor">
@@ -40,7 +47,7 @@ export default function SchedulePage() {
                 {/* Сверка с другими вкладками не должна сбрасывать месяц, дату и несохранённые часы. */}
                 <Activity mode={mode === 'dates' ? 'visible' : 'hidden'}>
                   <QueryView query={lessons}>
-                    {(upcoming) => <DatesPanel week={saved} exceptions={changes} upcoming={upcoming} timeZone={timeZone} onChanged={exceptions.setData} />}
+                    {(upcoming) => <DatesPanel week={saved} exceptions={changes} upcoming={upcoming} timeZone={timeZone} onChanged={daySaved} />}
                   </QueryView>
                 </Activity>
               </>
@@ -137,8 +144,11 @@ function WeekPanel({ saved, exceptions, upcoming, timeZone, editor }: { saved: W
   );
 }
 
-function DatesPanel({ week, exceptions, upcoming, timeZone, onChanged }: { week: WeekSchedule; exceptions: ScheduleException[]; upcoming: Lesson[]; timeZone: string; onChanged: (items: ScheduleException[]) => void }) {
+function DatesPanel({ week, exceptions, upcoming, timeZone, onChanged }: { week: WeekSchedule; exceptions: ScheduleException[]; upcoming: Lesson[]; timeZone: string; onChanged: (date: string, items: ScheduleException[]) => void }) {
   const [date, setDate] = useState<string | null>(null);
+  // При возврате до ответа нужен тот же редактор с блокировкой повторной отправки.
+  const [saving, setSaving] = useState<string[]>([]);
+  const editors = date && !saving.includes(date) ? [...saving, date] : saving;
   const byDate = new Map(exceptions.map((x) => [x.date, x]));
   const regular = new Set(week.days.filter((d) => d.intervals.length).map((d) => d.weekday));
   const markOf = (key: string): DayMark | undefined => {
@@ -152,15 +162,19 @@ function DatesPanel({ week, exceptions, upcoming, timeZone, onChanged }: { week:
         <MonthCalendar todayKey={scheduleStamp(new Date(), timeZone).date} value={date} onChange={setDate} markOf={markOf} />
       </Card>
       <Card>
-        {date
-          ? <DayPanel key={date} date={date} week={week} exception={byDate.get(date)} upcoming={upcoming} timeZone={timeZone} onChanged={onChanged} />
-          : <div className="trk-form"><CardTitle>Выберите дату</CardTitle><p className="cap">Нажмите на день в календаре: можно сделать его выходным, добавить или заменить рабочие часы.</p></div>}
+        {editors.map((key) => (
+          <Activity key={key} mode={key === date ? 'visible' : 'hidden'}>
+            <DayPanel date={key} week={week} exception={byDate.get(key)} upcoming={upcoming} timeZone={timeZone} onChanged={onChanged}
+              onSaving={(pending) => setSaving((days) => pending ? [...days, key] : days.filter((d) => d !== key))} />
+          </Activity>
+        ))}
+        {!date && <div className="trk-form"><CardTitle>Выберите дату</CardTitle><p className="cap">Нажмите на день в календаре: можно сделать его выходным, добавить или заменить рабочие часы.</p></div>}
       </Card>
     </div>
   );
 }
 
-function DayPanel({ date, week, exception, upcoming, timeZone, onChanged }: { date: string; week: WeekSchedule; exception: ScheduleException | undefined; upcoming: Lesson[]; timeZone: string; onChanged: (items: ScheduleException[]) => void }) {
+function DayPanel({ date, week, exception, upcoming, timeZone, onChanged, onSaving }: { date: string; onSaving: (pending: boolean) => void; week: WeekSchedule; exception: ScheduleException | undefined; upcoming: Lesson[]; timeZone: string; onChanged: (date: string, items: ScheduleException[]) => void }) {
   const toast = useToast();
   const initialKind: DayKind = exception?.kind ?? 'normal';
   const [kind, setKind] = useState<DayKind>(initialKind);
@@ -184,10 +198,12 @@ function DayPanel({ date, week, exception, upcoming, timeZone, onChanged }: { da
   const usualText = usual.length ? usual.map((i) => `${i.from}–${i.to}`).join(', ') : 'нет времени';
 
   const apply = async () => {
-    if (!changed || issue) return;
+    if (!changed || issue || save.pending) return;
     const item: ScheduleException | null = kind === 'normal' ? null : { date, kind, intervals: customHours ? sorted : [] };
+    onSaving(true);
     const done = await save.run(item);
-    if (done) { toast(kind === 'normal' ? 'День снова по расписанию' : 'Сохранено'); onChanged(done); }
+    onSaving(false);
+    if (done) { toast(kind === 'normal' ? 'День снова по расписанию' : 'Сохранено'); onChanged(date, done); }
   };
 
   return (
