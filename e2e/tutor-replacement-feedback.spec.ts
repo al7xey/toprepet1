@@ -30,8 +30,8 @@ test('Замена документа: ошибка рядом с файлом, 
       id: 'doc-' + i,
       revision: 1,
       title: 'Диплом №' + (i + 1),
-      status: i < 2 ? 'rejected' : 'approved',
-      rejectionReason: i < 2 ? 'unreadable' : null,
+      status: i === 0 || i === 11 ? 'rejected' : 'approved',
+      rejectionReason: i === 0 || i === 11 ? 'unreadable' : null,
     }));
     localStorage.setItem(key, JSON.stringify(state));
   });
@@ -71,4 +71,23 @@ test('Замена документа: ошибка рядом с файлом, 
   await page.reload();
   await expect(first).toContainText('На проверке');
   await expect(page.getByText('Отклонён', { exact: true })).toHaveCount(1);
+  // Ссылка из уведомления ведёт к первому документу, но заменяем другой.
+  await expect(first).toBeInViewport();
+  const last = page.locator('.trk-card').filter({ hasText: 'Диплом №12' });
+  await last.scrollIntoViewIfNeeded();
+  const picker = last.locator('input[type=file]');
+  await picker.focus();
+  await picker.setInputFiles({
+    name: 'other.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n%%EOF'),
+  });
+  const result = last.getByText('На проверке', { exact: true });
+  await expect(result).toBeVisible();
+  await expect(result).toBeInViewport({ ratio: 1, timeout: 1500 });
+  await expect(last.locator('.trk-doc-info')).toBeFocused();
+  await expectNoHorizontalScroll(page);
+  await page.reload();
+  await expect(result).toBeVisible();
+  await expect(page.getByText('Отклонён', { exact: true })).toHaveCount(0);
 });
