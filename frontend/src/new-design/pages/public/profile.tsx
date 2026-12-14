@@ -188,7 +188,7 @@ function Profile({ tutor }: { tutor: Tutor }) {
                   {slots.error ? <ErrorState text={slots.error} onRetry={slots.reload} /> : !slots.loading && !slots.data?.some((item) => item.available) ? <>
                     <p className="muted">На ближайшие 14 дней нет свободного времени для урока такой длительности.</p>
                     {!isTutorAccount && <Button variant="line" onClick={write}>Спросить о другом времени</Button>}
-                  </> : <SlotPicker slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={setStart} onDayChange={() => setStart(null)} showTimezone={false} />}
+                  </> : <SlotPicker days={14} slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={setStart} onDayChange={() => setStart(null)} showTimezone={false} />}
                 </Section>
               </section>
               {booking}
