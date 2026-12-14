@@ -18,6 +18,12 @@ export default function AdminReviewsPage() {
     const authors = list.current?.querySelectorAll<HTMLElement>('[data-review-author]');
     const next = authors?.[changed.current] ?? authors?.[authors.length - 1] ?? title.current;
     changed.current = null;
+    // Пока ждали ответ, администратор мог перейти к соседней карточке.
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && list.current?.contains(active)) {
+      active.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      return;
+    }
     next?.focus({ preventScroll: true });
     next?.scrollIntoView({ block: 'center' });
   }, [queue.data]);
