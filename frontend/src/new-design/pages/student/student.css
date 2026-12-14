@@ -52,3 +52,41 @@
     scroll-padding-block-end: calc(84px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* При увеличении текста на новую строку переходит весь слот или цена. */
+.tr .trk-book-flow .trk-slots .trh-slots {
+  display: flex;
+  flex-wrap: wrap;
+  --booking-columns: 4;
+}
+
+@container (width < 356px) {
+  .tr .trk-book-flow .trk-slots .trh-slots { --booking-columns: 3; }
+}
+
+.tr .trk-book-flow .trk-slots .slot {
+  flex: 0 0 calc((100% + var(--s2)) / var(--booking-columns) - var(--s2));
+  min-width: 3.3em;
+  white-space: nowrap;
+}
+
+.tr .p-student-book-price .trk-total {
+  flex-wrap: wrap;
+}
+
+.tr .p-student-book-price .trk-price-xl {
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.tr .trk-book-flow .trk-summary .trk-rows .rowline:not(.block) {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--s1);
+}
+
+.tr .trk-book-flow .trk-summary .trk-rows .rowline:not(.block) > * {
+  flex: 1 1 min-content;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
