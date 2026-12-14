@@ -92,7 +92,7 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
             <FormError error={photo.error} />
             <TextField label="Имя" name="name" value={name} onChange={(e) => setName(e.target.value)} error={nameError} autoComplete="name" />
             <TextField label="Почта" value={user?.email ?? ''} readOnly hint="Почту изменить нельзя: она нужна для входа" />
-            <SelectField label="Часовой пояс" value={timezone} onChange={(e) => setTimezone(e.target.value)} options={ZONES} hint="В этом поясе показываем время уроков" />
+            <SelectField id="account-timezone" aria-describedby="account-timezone-hint" label="Часовой пояс" value={timezone} onChange={(e) => setTimezone(e.target.value)} options={ZONES} hint="Время уроков указано по Москве (МСК)." />
             <FormError error={save.error} />
             <Button type="submit" size="lg" block loading={save.pending}>Сохранить</Button>
           </form>
