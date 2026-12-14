@@ -294,6 +294,26 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
     input?.focus({ preventScroll: true });
   };
   const header = useRef<HTMLElement>(null);
+  const [showJump, setShowJump] = useState(false);
+  useLayoutEffect(() => {
+    const bar = header.current;
+    if (!catalog || !bar) return;
+    // Keep the header slot stable; a focused shortcut must survive manual scrolling.
+    const update = () => {
+      const field = document.querySelector('main .trh-catalog-search');
+      setShowJump(!!field && field.getBoundingClientRect().top < bar.getBoundingClientRect().bottom);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    const observer = new ResizeObserver(update);
+    observer.observe(document.body);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [catalog, user?.role]);
   const headerSlot = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = header.current;
@@ -342,7 +362,7 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
             <header ref={header} className="hdr surf trh-hdr">
               <Logo />
               {catalog
-                ? <Button variant="line" size="s" icon="search" className="trh-catalog-jump" onClick={focusCatalogSearch}>К поиску</Button>
+                ? <Button variant="line" size="s" icon="search" className={cx('trh-catalog-jump', !showJump && 'trh-jump-idle')} onClick={focusCatalogSearch}>К поиску</Button>
                 : <HeaderSearch />}
               {!hideSignIn && <span className="fr trh-actions"><SessionActions /></span>}
               <button ref={menuButton} type="button" className="btn btn-icon trh-burger" aria-label="Открыть меню" aria-haspopup="dialog" aria-expanded={menu} aria-controls={menu ? 'public-menu' : undefined} onClick={() => setMenu(true)}><Icon name="menu" /></button>
