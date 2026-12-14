@@ -87,7 +87,7 @@ function View({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => v
         {lesson.status === 'confirmed' && !ended && <>{canMove && <Button size="lg" variant="line" icon="repeat" onClick={() => setMoveOpen(true)}>Предложить перенос</Button>}<Button size="lg" variant="danger" onClick={() => setCancelOpen(true)}>Отменить урок</Button></>}
       </div>
       {lesson.kind === 'regular' && <TutorRecordCard lesson={lesson} />}
-      <DeclineModal lesson={lesson} open={declineOpen} onClose={() => setDeclineOpen(false)} onDone={(l) => { onChange(l); setDeclineOpen(false); toast('Запись отклонена'); }} />
+      {declineOpen && <DeclineModal lesson={lesson} open onClose={() => setDeclineOpen(false)} onDone={(l) => { onChange(l); setDeclineOpen(false); toast('Запись отклонена'); }} />}
       <CancelModal lesson={lesson} open={cancelOpen} onClose={() => setCancelOpen(false)} onDone={(l) => { onChange(l); setCancelOpen(false); toast('Урок отменён'); }} />
       {moveOpen && canMove && <MoveModal key={lesson.id} lesson={lesson} onClose={() => setMoveOpen(false)} onDone={(l) => { onChange(l); setMoveOpen(false); toast('Предложение отправлено ученику'); }} />}
     </>
