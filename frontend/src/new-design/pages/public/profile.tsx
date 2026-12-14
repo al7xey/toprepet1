@@ -111,7 +111,12 @@ function Profile({ tutor }: { tutor: Tutor }) {
       <Modal open={!!shareFallback} onClose={() => setShareFallback('')} title="Поделиться анкетой">
         <TextField label="Скопируйте ссылку" value={shareFallback} readOnly onFocus={(event) => event.target.select()} />
       </Modal>
-      <div className="trh-pf-backwrap"><BackLink to={returnPath ?? '/teachers'} state={catalogAnchor ? { catalogAnchor } : undefined}>{backLabel}</BackLink><IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share-top" /></div>
+      <div className="trh-pf-backwrap">
+        {returnPath === '/me/tutors'
+          ? <IconButton icon="back" label="К моим репетиторам" onClick={close} className="trk-back" />
+          : <BackLink to={returnPath ?? '/teachers'} state={catalogAnchor ? { catalogAnchor } : undefined}>{backLabel}</BackLink>}
+        <IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share-top" />
+      </div>
       <div className="trh-pf">
         <div className="trh-pf-main">
           <section className="trh-pf-top" aria-labelledby="tutor-name">
