@@ -66,14 +66,14 @@
   .tr .trk-sidebar-nav { position: relative; }
   .tr .trk-sidebar-link { position: relative; z-index: 1; border-radius: var(--r-pill); }
   .tr .trk-sidebar-nav.has-pill .trk-sidebar-link.cur { background: transparent; }
-  .tr .trk-side-pill { position: absolute; z-index: 0; left: 0; top: 0; width: var(--iw, 0); height: var(--ih, 0); transform: translate(var(--ix, 0), var(--iy, 0)); border-radius: var(--r-pill); background: var(--accent-soft); pointer-events: none; }
+  .tr .trk-side-pill { position: absolute; z-index: 0; inset-inline: 0; top: 0; height: var(--ih, 0); transform: translateY(var(--iy, 0)); border-radius: var(--r-pill); background: var(--accent-soft); pointer-events: none; }
   .tr .trk-sidebar-nav:not(.has-pill) .trk-side-pill { display: none; }
   .tr .trk-sidebar-link.cur { color: var(--ink); }
   .tr .trk-sidebar-link.cur .i { --icon-ink: var(--accent); }
   .tr .trk-sidebar { overflow-y: auto; scrollbar-width: none; }
 }
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
-  .tr .trk-side-pill { transition: transform 480ms var(--mo-spring), height 300ms var(--mo-out), width 300ms var(--mo-out); }
+  .tr .trk-side-pill { transition: transform 480ms var(--mo-spring), height 300ms var(--mo-out); }
 }
 /* Short counters are too small for white on light orange. Keep them on neutral surfaces. */
 .tr.tr :is(.trk-badge, .cnt2, .tab .dot, .side .cnt) {
@@ -1148,7 +1148,7 @@
 @media (min-width: 761px) {
   .tr .trk-sidebar-nav { user-select: none; }
   .tr .trk-sidebar-nav[data-dragging] .trk-side-pill {
-    transform: translate(var(--ix, 0), var(--side-drag-y, var(--iy, 0)));
+    transform: translateY(var(--side-drag-y, var(--iy, 0)));
     transition: none;
   }
   .tr .trh-pf-actions { display: flex; flex-wrap: wrap; }

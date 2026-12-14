@@ -547,8 +547,8 @@ export function AppLayout({ role, children, narrow, chat, notificationList }: { 
     lastSidebar.set(role, { pathname, top: sideTop, width: nav.offsetWidth });
     if (!previous || previous.pathname === pathname || previous.top === sideTop || previous.width !== nav.offsetWidth || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const animation = indicator.animate([
-      { transform: `translate(var(--ix, 0), ${previous.top})` },
-      { transform: `translate(var(--ix, 0), ${sideTop})` },
+      { transform: `translateY(${previous.top})` },
+      { transform: `translateY(${sideTop})` },
     ], { duration: 340, easing: 'cubic-bezier(.22,.65,.25,1)' });
     return () => animation.cancel();
   }, [role, pathname, sideTop]);
@@ -563,7 +563,7 @@ export function AppLayout({ role, children, narrow, chat, notificationList }: { 
             const unread = item.icon === 'chat-bubble' ? counters.chats : item.icon === 'bell' ? counters.notifications : 0;
             return (
               <Link key={item.to} to={item.to} draggable={false} aria-current={active ? 'page' : undefined}
-                className={cx('trk-sidebar-link', active && 'cur', ['wallet', 'bell', 'chart'].includes(item.icon) && 'trk-group-start')}>
+                className={cx('trk-sidebar-link', active && 'cur')}>
                 <Icon name={item.icon} /><span>{item.label}</span>
                 {unread > 0 && <span className="trk-sr">, непрочитанных: {unread}</span>}
               </Link>
