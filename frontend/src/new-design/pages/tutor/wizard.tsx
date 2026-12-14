@@ -59,6 +59,14 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
   const location = useLocation();
   const returnTo = safeNext((location.state as { from?: string } | null)?.from, '/tutor/profile');
   const [step, setStep] = useStep(STEPS.length);
+  const toast = useToast();
+  // Поздний ответ не должен отменять «Назад» или уводить с ещё не сохранённой правки.
+  const currentRoute = useRef<string | null>(location.key);
+  const revision = useRef(0);
+  useLayoutEffect(() => {
+    currentRoute.current = location.key;
+    return () => { currentRoute.current = null; };
+  }, [location.key]);
   const form = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const pendingError = useRef('');
@@ -95,11 +103,13 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
     setErrors((current) => current[key] ? { ...current, [key]: '' } : current);
   };
   const changeIntro = (value: string | null) => {
+    revision.current++;
     setIntroInput(value);
     clearError('introMinutes');
   };
   // ошибка поля исчезает, как только его начали исправлять
   const patch = (value: Partial<TutorProfileDraft>) => {
+    revision.current++;
     setDraft((d) => ({ ...d, ...value }));
     setErrors((current) => (Object.keys(value).some((key) => current[key]) ? Object.fromEntries(Object.entries(current).filter(([key]) => !(key in value))) : current));
   };
@@ -140,6 +150,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
   };
 
   const next = async () => {
+    const submittedRevision = revision.current;
     const found = validate();
     setErrors(found);
     pendingError.current = Object.keys(found)[0] ?? '';
@@ -171,6 +182,11 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
       if (!saved) return;
       setDraft((current) => ({ ...current, price: saved.price, introMinutes: saved.introMinutes }));
     } else if (step === 4 && !(await saveWeek.run(week))) return;
+    if (currentRoute.current !== location.key) return;
+    if (submittedRevision !== revision.current) {
+      toast('Чтобы сохранить новые правки, нажмите „Дальше“ ещё раз.', 'info');
+      return;
+    }
     setStep(step + 1);
   };
 
@@ -216,7 +232,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
           )}
           {step === 3 && (
             <>
-              <TextField label="Цена за урок, ₽" type="number" inputMode="numeric" min={300} max={15000} step={1} value={priceInput} onChange={(e) => { setPriceInput(e.target.value); clearError('price'); }} error={errors.price} hint={validPrice ? `Ученики увидят ${rub(studentPriceOf(price))}. Оплата напрямую вам` : priceInput ? priceRange : 'Урок длится 60 минут'} />
+              <TextField label="Цена за урок, ₽" type="number" inputMode="numeric" min={300} max={15000} step={1} value={priceInput} onChange={(e) => { revision.current++; setPriceInput(e.target.value); clearError('price'); }} error={errors.price} hint={validPrice ? `Ученики увидят ${rub(studentPriceOf(price))}. Оплата напрямую вам` : priceInput ? priceRange : 'Урок длится 60 минут'} />
               <Switch checked={introInput !== null} onChange={(on) => changeIntro(on ? '20' : null)} title="Бесплатное знакомство" text="Один раз на ученика, без оплаты." />
               {introInput !== null && <TextField label="Длительность знакомства, минут" type="number" inputMode="numeric" min={5} max={60} step={1} value={introInput} onChange={(e) => changeIntro(e.target.value)} error={errors.introMinutes} hint="От 5 до 60 минут" />}
             </>
@@ -225,7 +241,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
             <>
               <p className="cap">Отметьте, когда готовы вести уроки. Ученики записываются на целые часы, время московское.</p>
               {errors.week && weekIsEmpty(week) && <span role="alert" className="trk-error">{errors.week}</span>}
-              <WeekEditor value={week} showError={Boolean(errors.week)} onChange={(value) => { setWeek(value); clearError('week'); }} />
+              <WeekEditor value={week} showError={Boolean(errors.week)} onChange={(value) => { revision.current++; setWeek(value); clearError('week'); }} />
             </>
           )}
           {step === 5 && <Finish draft={draft} week={week} />}
