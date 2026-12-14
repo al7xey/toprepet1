@@ -54,3 +54,32 @@ test('Пустой каталог: сброс с клавиатуры возвр
   await expect(search).not.toBeFocused();
   expect(new URL(page.url()).search).toBe('?sort=price_desc');
 });
+
+test('Каталог: после Enter и очистки с клавиатуры можно сразу продолжать ввод', async ({ page }) => {
+  await page.goto('/teachers/?subject=Математика&sort=price_asc');
+  const main = page.getByRole('main');
+  const search = main.getByRole('searchbox');
+  await search.fill('Матема');
+  await search.press('Enter');
+  await expect.poll(() => new URL(page.url()).searchParams.get('query')).toBe('Матема');
+  await page.keyboard.insertText('тика');
+  await expect(search).toHaveValue('Математика');
+  await expect(search).toBeFocused();
+  await search.press('Tab');
+  const clear = main.getByRole('button', { name: 'Очистить', exact: true });
+  await expect(clear).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(search).toHaveValue('');
+  await expect(search).toBeFocused();
+  await expect(search).toBeInViewport({ ratio: 1 });
+  await page.keyboard.insertText('Алгебра');
+  await expect(search).toHaveValue('Алгебра');
+  await clear.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
+  const params = new URL(page.url()).searchParams;
+  expect(params.has('query')).toBe(false);
+  expect(params.get('subject')).toBe('Математика');
+  expect(params.get('sort')).toBe('price_asc');
+  await expectNoHorizontalScroll(page);
+});
