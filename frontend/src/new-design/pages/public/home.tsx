@@ -28,6 +28,7 @@ export default function HomePage() {
     <PublicLayout>
       <section className="sky-hero" aria-labelledby="hero-title">
         <DesktopLens id="search-optics" target=".sky-search" />
+        <DesktopLens id="path-optics" target=".sky-paths" />
         <svg className="sky-flight" viewBox="0 0 260 155" fill="none" aria-hidden="true">
           <path d="M2 142C143 169 143 52 88 81S122 166 185 60" stroke="white" strokeWidth="2" strokeDasharray="5 7" strokeLinecap="round"/>
           <g>

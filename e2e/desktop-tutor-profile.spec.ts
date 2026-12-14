@@ -8,19 +8,24 @@ test.describe('Desktop tutor profile', () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/teachers/ekaterina-morozova/');
       await expect(page.getByRole('heading', { name: 'Екатерина Морозова' })).toBeVisible();
-      await expect(page.locator('.trh-pf-photo')).toHaveCSS('width', '120px');
+      await expect(page.locator('.trh-pf-photo')).toBeVisible();
       const contact = page.getByRole('button', { name: 'Написать', exact: true });
       const schedule = page.getByRole('region', { name: 'Расписание занятий' });
       await expect(contact).toBeInViewport({ ratio: 1 });
-      await expect(schedule).toBeInViewport();
-      await expect(page.getByRole('button', { name: 'Поделиться', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Поделиться', exact: true }).first()).toBeVisible();
       const jump = page.getByRole('button', { name: 'Расписание', exact: true });
       if (width <= 1080) {
         await jump.press('Enter');
         await expect(schedule).toBeFocused();
+      } else {
+        await expect(schedule).toBeInViewport();
       }
       const slot = schedule.locator('.slot:not([disabled])').first();
       await expect(slot).toBeVisible();
+      const selectedDate = schedule.locator('.date.sel');
+      await expect(selectedDate).toBeVisible();
+      await expect(selectedDate).toHaveCSS('color', 'rgb(39, 33, 31)');
+      await expect(selectedDate).toHaveCSS('box-shadow', 'none');
       const book = page.getByRole('link', { name: 'Записаться на урок' });
       await expect(book).not.toHaveAttribute('href', /[?&]start=/);
       await slot.click();
