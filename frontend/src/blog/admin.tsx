@@ -23,15 +23,51 @@ function Categories() { const [items,setItems]=useState<Category[]>([]); const [
 
 function ArticleEditor() {
   const { pathname } = useLocation()
-  const [params] = useSearchParams(); const id = params.get('id'); const navigate=useNavigate(); const [loaded,setLoaded]=useState(!id); const [error,setError]=useState(''); const [notice,setNotice]=useState(''); const [busy,setBusy]=useState(false); const [title,setTitle]=useState(''); const [slug,setSlug]=useState(''); const [excerpt,setExcerpt]=useState(''); const [categoryId,setCategoryId]=useState(''); const [categories,setCategories]=useState<Category[]>([]); const [json,setJson]=useState<Record<string,unknown>>(emptyDoc); const [status,setStatus]=useState<'draft'|'published'>('draft'); const [coverUrl,setCoverUrl]=useState(''); const [coverAlt,setCoverAlt]=useState(''); const [seoTitle,setSeoTitle]=useState(''); const [seoDescription,setSeoDescription]=useState(''); const [recommendations,setRecommendations]=useState<string[]>(['','','']); const [published,setPublished]=useState<Article[]>([]); const [preview,setPreview]=useState(false)
+  const [params] = useSearchParams(); const id = params.get('id'); const navigate=useNavigate(); const [loadedId,setLoadedId]=useState<string | null>(null); const [error,setError]=useState(''); const [notice,setNotice]=useState(''); const [busy,setBusy]=useState(false); const [title,setTitle]=useState(''); const [slug,setSlug]=useState(''); const [excerpt,setExcerpt]=useState(''); const [categoryId,setCategoryId]=useState(''); const [categories,setCategories]=useState<Category[]>([]); const [json,setJson]=useState<Record<string,unknown>>(emptyDoc); const [status,setStatus]=useState<'draft'|'published'>('draft'); const [coverUrl,setCoverUrl]=useState(''); const [coverAlt,setCoverAlt]=useState(''); const [seoTitle,setSeoTitle]=useState(''); const [seoDescription,setSeoDescription]=useState(''); const [recommendations,setRecommendations]=useState<string[]>(['','','']); const [published,setPublished]=useState<Article[]>([]); const [preview,setPreview]=useState(false)
   // После частичного успеха меняем URL, но не затираем выбранные рекомендации повторным чтением.
   const justCreated = useRef<string | null>(null)
+  const [loadAttempt, setLoadAttempt] = useState(0)
   useEffect(()=>{
     if (id && justCreated.current === id) {
       justCreated.current = null
       return
     }
-    void (async()=>{const [cat,other,rec] = await Promise.all([blogDb.from('categories').select('id,name,slug,parent_id,description,sort_order').order('sort_order'),blogDb.from('articles').select('id,title,slug,status').eq('status','published'),id ? blogDb.from('article_recommendations').select('recommended_article_id,sort_order').eq('article_id',id).order('sort_order') : Promise.resolve({data:[],error:null})]);if(cat.error){setError(cat.error.message);return}setCategories((cat.data||[]) as Category[]);setPublished((other.data||[]) as Article[]);if(rec.data)setRecommendations([0,1,2].map(index=>rec.data?.find(item=>item.sort_order===index)?.recommended_article_id||''));if(id){const {data,error}=await blogDb.from('articles').select('id,title,slug,excerpt,category_id,content_json,status,cover_image_url,cover_image_alt,seo_title,seo_description').eq('id',id).single();if(error){setError(error.message);return}setTitle(data.title);setSlug(data.slug);setExcerpt(data.excerpt);setCategoryId(data.category_id);setJson(data.content_json as Record<string,unknown>);setStatus(data.status);setCoverUrl(data.cover_image_url||'');setCoverAlt(data.cover_image_alt||'');setSeoTitle(data.seo_title||'');setSeoDescription(data.seo_description||'')}setLoaded(true)})()},[id])
+    let stale = false
+    void (async () => {
+      const [cat, other, rec] = await Promise.all([
+        blogDb.from('categories').select('id,name,slug,parent_id,description,sort_order').order('sort_order'),
+        blogDb.from('articles').select('id,title,slug,status').eq('status','published'),
+        id ? blogDb.from('article_recommendations').select('recommended_article_id,sort_order').eq('article_id',id).order('sort_order') : Promise.resolve({data:[],error:null}),
+      ])
+      if (stale) return
+      // Сохранение заменяет связи целиком: сбой чтения нельзя принимать за пустой выбор.
+      if (id && (rec.error || other.error || !rec.data || !other.data)) {
+        setError('Не удалось загрузить рекомендации. Чтобы не потерять ваш выбор, откройте статью ещё раз.')
+        return
+      }
+      if (cat.error) { setError(cat.error.message); return }
+      setCategories((cat.data || []) as Category[])
+      setPublished((other.data || []) as Article[])
+      if (rec.data) setRecommendations([0,1,2].map(index => rec.data?.find(item => item.sort_order === index)?.recommended_article_id || ''))
+      if (id) {
+        const { data, error } = await blogDb.from('articles').select('id,title,slug,excerpt,category_id,content_json,status,cover_image_url,cover_image_alt,seo_title,seo_description').eq('id',id).single()
+        if (stale) return
+        if (error) { setError(error.message); return }
+        setTitle(data.title)
+        setSlug(data.slug)
+        setExcerpt(data.excerpt)
+        setCategoryId(data.category_id)
+        setJson(data.content_json as Record<string,unknown>)
+        setStatus(data.status)
+        setCoverUrl(data.cover_image_url || '')
+        setCoverAlt(data.cover_image_alt || '')
+        setSeoTitle(data.seo_title || '')
+        setSeoDescription(data.seo_description || '')
+      }
+      setLoadedId(id)
+    })()
+    return () => { stale = true }
+  }, [id, loadAttempt])
   const [feedback, setFeedback] = useState<{ failed: boolean; text: string } | null>(null)
   const resultRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -78,6 +114,7 @@ function ArticleEditor() {
       if (savedId) {
         if (!id) {
           justCreated.current = savedId
+          setLoadedId(savedId)
           // Смена пути перемонтирует редактор. Сохраняем ID в адресе для перезагрузки,
           // а на канонический /edit переходим после успешной записи рекомендаций.
           void navigate({ search: new URLSearchParams({ id: savedId }).toString() }, { replace: true })
@@ -93,7 +130,13 @@ function ArticleEditor() {
   }
   async function upload(file:File,alt:string,caption:string,cover=false){if(!alt.trim())throw new Error('Опишите изображение');const optimized=await compressImage(file,cover);const articleId=id||crypto.randomUUID();const path=`articles/${articleId}/${crypto.randomUUID()}.webp`;const {error:uploadError}=await blogDb.storage.from('article-images').upload(path,optimized.file,{contentType:'image/webp'});if(uploadError)throw uploadError;const url=blogDb.storage.from('article-images').getPublicUrl(path).data.publicUrl;const {data,error}=await blogDb.from('media').insert({article_id:id||null,storage_path:path,public_url:url,alt:alt.trim(),caption:caption||null,width:optimized.width,height:optimized.height,file_size:optimized.file.size,mime_type:'image/webp',status:'attached'}).select('id').single();if(error)throw error;setNotice(`Изображение сжато до ${Math.round(optimized.file.size/1024)} КБ`);return {id:data.id,url,width:optimized.width,height:optimized.height}}
   async function deleteImage(mediaId:string){const {data}=await blogDb.from('media').select('storage_path').eq('id',mediaId).maybeSingle();if(data){await blogDb.storage.from('article-images').remove([data.storage_path]);await blogDb.from('media').delete().eq('id',mediaId)}}
-  if(!loaded)return <main className="blog-container blog-admin-main">{error||'Загрузка…'}</main>
+  if (id && loadedId !== id) return <main className="blog-container blog-admin-main">
+    {error ? <>
+      <h1>Редактировать статью</h1>
+      <p className="blog-error blog-save-error" role="alert">{error}</p>
+      <button className="blog-button" onClick={() => { setError(''); setLoadAttempt(attempt => attempt + 1) }}>Повторить загрузку</button>
+    </> : 'Загрузка…'}
+  </main>
   const previewHtml=preview?renderContent(json).html:''
   const actions = <>
     {feedback && <div ref={resultRef} tabIndex={-1} role={feedback.failed ? 'alert' : 'status'}
