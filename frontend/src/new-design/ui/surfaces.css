@@ -327,7 +327,11 @@ html:has(.tr) { scrollbar-gutter: stable; }
 
 .tr.tr .foot { gap: 20px; padding-top: 24px; flex-wrap: wrap; }
 .tr.tr .foot nav { display: flex; flex-wrap: wrap; align-content: start; gap: 6px 20px; }
-.tr.tr .foot nav a { border: 0; min-height: 36px; font-size: 15px; }
+.tr.tr .foot nav a { border: 0; min-width: 44px; min-height: 44px; font-size: 15px; }
+@media (max-width: 480px) {
+  .tr.tr .foot nav { display: grid; width: 100%; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); justify-items: start; }
+  .tr.tr .foot nav a { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+}
 .tr.tr .foot .trh-foot-cap { font-size: 14px; }
 .tr.tr .trk-admin-tools { display: flex; justify-content: flex-end; }
 .tr.tr .trk-admin-tools .trh-drop-menu { min-width: 160px; }

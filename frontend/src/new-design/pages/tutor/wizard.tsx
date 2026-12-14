@@ -60,6 +60,8 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
   const [introInput, setIntroInput] = useState<string | null>(initial.introMinutes ? String(initial.introMinutes) : null);
   const price = Number(priceInput);
   const introMinutes = Number(introInput);
+  const validPrice = Number.isInteger(price) && price >= 300 && price <= 15000;
+  const priceRange = 'Цена от 300 до 15 000 ₽ за урок';
   const [savedTopicKeys, setSavedTopicKeys] = useState(initial.studyTopicKeys);
   const topics = useQuery(step === 2 ? 'tutor-study-topics' : null, () => studyApi.list());
   const [week, setWeek] = useState(initialWeek);
@@ -107,7 +109,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
       if (!draft.experience) found.experience = 'Укажите опыт';
     }
     if (step === 3) {
-      if (!Number.isInteger(price) || price < 300 || price > 15000) found.price = 'Цена от 300 до 15 000 ₽ за урок';
+      if (!validPrice) found.price = priceRange;
       if (introInput !== null && (!Number.isInteger(introMinutes) || introMinutes < 5 || introMinutes > 60)) found.introMinutes = 'От 5 до 60 минут';
     }
     if (step === 4) {
@@ -195,9 +197,9 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
           )}
           {step === 3 && (
             <>
-              <TextField label="Цена за урок, ₽" type="number" inputMode="numeric" min={300} max={15000} step={50} value={priceInput} onChange={(e) => { setPriceInput(e.target.value); clearError('price'); }} error={errors.price} hint={price > 0 ? `Ученики увидят ${rub(studentPriceOf(price))}. Вы получите ${rub(price)} за каждый урок целиком` : 'Урок длится 60 минут'} />
+              <TextField label="Цена за урок, ₽" type="number" inputMode="numeric" min={300} max={15000} step={1} value={priceInput} onChange={(e) => { setPriceInput(e.target.value); clearError('price'); }} error={errors.price} hint={validPrice ? `Ученики увидят ${rub(studentPriceOf(price))}. Оплата напрямую вам` : priceInput ? priceRange : 'Урок длится 60 минут'} />
               <Switch checked={introInput !== null} onChange={(on) => changeIntro(on ? '20' : null)} title="Бесплатное знакомство" text="Один раз на ученика, без оплаты." />
-              {introInput !== null && <TextField label="Длительность знакомства, минут" type="number" inputMode="numeric" min={5} max={60} step={5} value={introInput} onChange={(e) => changeIntro(e.target.value)} error={errors.introMinutes} hint="От 5 до 60 минут" />}
+              {introInput !== null && <TextField label="Длительность знакомства, минут" type="number" inputMode="numeric" min={5} max={60} step={1} value={introInput} onChange={(e) => changeIntro(e.target.value)} error={errors.introMinutes} hint="От 5 до 60 минут" />}
             </>
           )}
           {step === 4 && (
