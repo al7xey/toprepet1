@@ -1,3 +1,4 @@
+import { DesktopLens, movingLens } from '../../ui/desktop-lens';
 import { useEffect } from 'react';
 import { rememberEntry } from '../../lib/contact-entry';
 import { Link, useNavigate } from 'react-router-dom';
@@ -26,6 +27,7 @@ export default function HomePage() {
   return (
     <PublicLayout>
       <section className="sky-hero" aria-labelledby="hero-title">
+        <DesktopLens id="search-optics" target=".sky-search" />
         <svg className="sky-flight" viewBox="0 0 260 155" fill="none" aria-hidden="true">
           <path d="M2 142C143 169 143 52 88 81S122 166 185 60" stroke="white" strokeWidth="2" strokeDasharray="5 7" strokeLinecap="round"/>
           <g>
@@ -35,7 +37,7 @@ export default function HomePage() {
             <path fill="#e1f3ff" d="M183 56 252 5l-40 83z"/>
           </g>
         </svg>
-        <h1 id="hero-title">Найдите своего<br/>репетитора</h1>
+        <h1 id="hero-title">Найдите своего<br/><em>репетитора</em></h1>
         <form role="search" className="sky-search" onSubmit={(event) => {
           event.preventDefault();
           const query = String(new FormData(event.currentTarget).get('query') ?? '').trim();
@@ -46,11 +48,11 @@ export default function HomePage() {
           <input type="search" name="query" maxLength={200} aria-label="Предмет или имя репетитора" placeholder="Предмет или имя" />
           <button type="submit" aria-label="Найти репетитора">Найти <Icon name="arrow" /></button>
         </form>
-        <div className="sky-topics">
+        <div {...movingLens} className="sky-topics">
           {['Математика', 'Английский язык', 'Физика', 'Русский язык'].map(subject =>
             <Link key={subject} to={'/teachers?' + new URLSearchParams({subject})} onClick={() => enter('search')}>{subject}</Link>)}
         </div>
-        <nav className="sky-paths" aria-label="Помощь с учёбой">
+        <nav {...movingLens} className="sky-paths" aria-label="Помощь с учёбой">
           {canRequest && <Link to="/me/requests/new"><Icon name="list" /><span>Создать заявку<small>Получайте отклики бесплатно</small></span><Icon name="right" /></Link>}
           {canRequest && <Link to="/assistant"><Icon name="chat-round" /><span>Спросить ИИ<small>Задайте вопрос по теме</small></span><Icon name="right" /></Link>}
           <Link to="/learn" onClick={() => enter('learn')}><Icon name="book" /><span>Разборы заданий<small>Изучайте решения по шагам</small></span><Icon name="right" /></Link>

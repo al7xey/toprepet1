@@ -1,3 +1,4 @@
+import { DesktopLens, movingLens } from '../ui/desktop-lens';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
@@ -360,17 +361,20 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
     <>
       <div className={cx('wash trh-page', tight && 'trh-tight', bareMobile && 'trh-bare')}>
         <div ref={headerSlot} className="trh-public-nav-slot">
+          <DesktopLens id="nav-optics" target=".trh-public-nav > .hdr" />
           <div className="trh-public-nav">
             <header ref={header} className={cx('hdr surf trh-hdr', glassHome && 'trh-glass-home')}>
               {glassHome && <PublicHeaderGlass />}
               <Logo />
               {catalog
                 ? <Button variant="line" size="s" icon="search" className={cx('trh-catalog-jump', !showJump && 'trh-jump-idle')} onClick={focusCatalogSearch}>К поиску</Button>
-                : pathname === '/' ? <nav className="sky-links" aria-label="Разделы сайта">
+                : pathname !== '/' && <HeaderSearch />}
+              <nav {...movingLens} className={cx('sky-links', pathname !== '/' && 'pearl-nav', catalog && showJump && 'pearl-jump')} aria-label="Разделы сайта">
                   <Link to="/teachers">Репетиторы</Link>
                   <Link to="/learn">Разборы</Link>
+                  {(!user || user.role === 'student') && <Link className="pearl-extra" to="/me/requests/new">Создать заявку</Link>}
                   <Link to="/for-repetitor/">Преподавателям</Link>
-                </nav> : <HeaderSearch />}
+                </nav>
               {!hideSignIn && <span className="fr trh-actions"><SessionActions /></span>}
               <button ref={menuButton} type="button" className="btn btn-icon trh-burger" aria-label="Открыть меню" aria-haspopup="dialog" aria-expanded={menu} aria-controls={menu ? 'public-menu' : undefined} onClick={() => setMenu(true)}><Icon name="menu" /></button>
             </header>

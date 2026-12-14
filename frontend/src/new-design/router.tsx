@@ -23,6 +23,7 @@ import './ui/tutor-card.css';
 import './ui/tutor-card-sketch.css';
 import './ui/assistant.css';
 import './ui/sky.css';
+import './ui/pearl.css';
 import { useRevealOnScroll } from './ui/motion';
 
 const NotFoundPage = lazy(() => import('./pages/public/notfound'));

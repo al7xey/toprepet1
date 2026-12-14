@@ -3,7 +3,7 @@ import type { GlassLayerProps } from '../../shared/ui/liquid-glass/glass-layer';
 
 // A single optional lens. Keep the existing header as the first paint, the
 // fallback, and the only interactive layer. No renderer in forms or cabinets.
-const noEffect = '(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active)';
+const noEffect = '(min-width: 961px), (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active)';
 const optics = {
   refraction: 1.1, bendMode: 'radial', bendDepth: 0.7, bendCurve: 10,
   borderAlpha: 0, outlineAlpha: 0, dispersion: 0, cursorLight: true, light: 0.24, shadow: 0,

@@ -74,6 +74,16 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
           <IconButton icon="pen" label="Изменить фото и личные данные" to={edit} state={{ from: pathname }} />
         </section>
         <ProfileStats role={role} />
+        <nav className="pearl-shortcuts" aria-label="Быстрые действия">
+          {role === 'student' ? <>
+            <Link to="/me/requests/new">Создать заявку</Link>
+            <Link to="/me/chats/assistant">Спросить ИИ</Link>
+            <Link to="/learn">Разобрать задание</Link>
+          </> : <>
+            <Link to="/requests">Найти учеников</Link>
+            <Link to="/tutor/schedule">Настроить расписание</Link>
+          </>}
+        </nav>
         <nav className="trk-profile-sections trh-mb-only" aria-label="Разделы кабинета">
           {sections.map((section) => (
             <NavigationRow key={section.to} icon={section.icon} to={section.to}>
