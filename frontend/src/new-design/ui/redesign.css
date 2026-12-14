@@ -492,6 +492,7 @@
 .tr .trk-admin-list li + li .trk-admin-row::before { content: ''; position: absolute; top: 0; left: 80px; right: 16px; height: 1px; background: var(--line); }
 .tr .trk-admin-row { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr) 110px 140px 60px; gap: 16px; align-items: center; width: 100%; min-height: 76px; padding: 12px 16px; border: 0; background: #fff; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: background-color 200ms; }
 .tr .trk-admin-row:hover { background: #faf5f2; }
+.tr .trk-admin-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -3px; border-radius: var(--r-card); }
 .tr .trk-admin-row-main { display: grid; min-width: 0; gap: 2px; }
 .tr .trk-admin-row-main b, .tr .trk-admin-row-main span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tr .trk-admin-row-main span { color: var(--muted); font-size: 14px; }
