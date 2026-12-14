@@ -98,6 +98,7 @@ test('Споры: после повтора фокус в очереди; пот
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText('Спор уже решён. В пользу ученика')).toBeVisible();
   await expect(queue).toBeFocused();
+  await expect(queue).toBeInViewport({ ratio: 1 });
   await expect(card).toHaveCount(0);
   await page.getByRole('tab', { name: 'Решённые' }).press('Enter');
   await expect(card).toContainText('Решение в пользу ученика');
