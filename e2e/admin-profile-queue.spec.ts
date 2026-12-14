@@ -135,3 +135,29 @@ test('После сброса пустой выдачи первую анкет�
   await expect(first).toBeVisible();
   expect(new URL(page.url()).searchParams.has('status')).toBe(false);
 });
+
+test('После решения фокус остаётся на анкете или переходит на соседнюю в текущем фильтре', async ({ page }) => {
+  test.skip(!!api, 'Меняем только локальные демоданные');
+  await selectStatus(page, 'published');
+  const rows = page.locator('.trk-admin-row');
+  const current = rows.nth(1);
+  const name = await current.locator('b').first().innerText();
+  const next = await rows.nth(2).locator('b').first().innerText();
+  const dialog = page.getByRole('dialog');
+  await current.press('Enter');
+  await dialog.getByRole('button', { name: 'Оставить в каталоге' }).press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await reachable(current);
+  await expect(current).toContainText(name);
+  await page.keyboard.press('Enter');
+  await dialog.getByRole('button', { name: 'Скрыть', exact: true }).press('Enter');
+  await dialog.getByLabel('Комментарий для репетитора').fill('Уточните описание занятий');
+  await dialog.getByRole('button', { name: 'Скрыть анкету' }).press('Enter');
+  await expect(current).toContainText(next);
+  await reachable(current);
+  await expectNoHorizontalScroll(page);
+  await page.reload();
+  await expect(current).toContainText(next);
+  await selectStatus(page, 'hidden');
+  await expect(page.getByRole('button', { name: 'Открыть анкету: ' + name })).toBeVisible();
+});

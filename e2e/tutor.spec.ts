@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, logout } from './helpers';
+import { expectNoHorizontalScroll, login, logout } from './helpers';
 
 test.describe('репетитор и администратор', () => {
   test('регистрация → немедленная публикация → просмотр администратором', async ({ page }) => {
@@ -18,7 +18,10 @@ test.describe('репетитор и администратор', () => {
     await page.getByRole('button', { name: 'Дальше' }).click();
     await expect(page.getByText('Напишите, чем вы занимаетесь')).toBeVisible();
     await page.getByLabel('Коротко о вас').fill('Репетитор по математике для школьников');
-    await page.getByRole('textbox', { name: 'О себе', exact: true }).fill('Работаю со школьниками пятый год: разбираем темы с нуля, готовимся к ОГЭ и ЕГЭ.');
+    const bio = Array.from({ length: 14 }, (_, i) =>
+      'Тема ' + (i + 1) + '. Разбираем на занятиях задачи по математике, решаем уравнения, строим графики, работаем над ошибками, закрепляем материал короткими тестами и вместе проверяем домашние задания.',
+    ).join('\n');
+    await page.getByRole('textbox', { name: 'О себе', exact: true }).fill(bio);
     await page.getByRole('button', { name: 'Дальше' }).click();
 
     // шаг 2
@@ -44,12 +47,25 @@ test.describe('репетитор и администратор', () => {
 
     // Администратор видит уже опубликованную анкету.
     await login(page, 'admin');
-    await page.goto('/admin/profiles');
+    await page.goto('/admin/profiles?status=review');
+    await page.getByLabel('Поиск анкеты').fill('Ирина Тестова');
     const entry = page.getByRole('button', { name: 'Открыть анкету: Ирина Тестова' });
     await expect(entry).toContainText('Видна, ждёт проверки');
-    await entry.click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Оставить в каталоге' })).toBeVisible();
+    await entry.press('Enter');
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('summary', { hasText: 'Содержание анкеты' }).press('Enter');
+    await expect(dialog.getByText('Тема 14.')).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await dialog.getByRole('button', { name: 'Оставить в каталоге' }).press('Enter');
+    await expect(entry).toHaveCount(0);
+    const reset = page.getByRole('button', { name: 'Показать все анкеты' });
+    await expect(reset).toBeFocused();
+    await expect(reset).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.trk-admin-row').first()).toBeFocused();
+    await page.reload();
+    await expect(entry).toBeVisible();
+    await expect(entry).not.toContainText('ждёт проверки');
     await logout(page);
 
     // анкета появилась в каталоге

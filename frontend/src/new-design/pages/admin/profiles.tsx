@@ -49,6 +49,24 @@ export default function AdminProfilesPage() {
   const q = query.trim().toLowerCase();
   const shown = items.filter((i) => fits(scope, i) && (!q || i.profile.name.toLowerCase().includes(q) || i.email.toLowerCase().includes(q) || i.profile.subjects.join(' ').toLowerCase().includes(q)));
   const firstResult = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const resetLabel = useRef<HTMLSpanElement>(null);
+  const decision = useRef<{ row: HTMLButtonElement | null; index: number } | null>(null);
+  useLayoutEffect(() => {
+    const pending = decision.current;
+    if (!pending || queue.loading) return;
+    decision.current = null;
+    if (queue.error || openId) return;
+    // A decision may remove the opener from the filtered list. Do not steal focus
+    // if the moderator has moved on while the queue was refreshing.
+    const active = document.activeElement;
+    if (active !== document.body && active !== pending.row) return;
+    const rows = listRef.current?.querySelectorAll<HTMLButtonElement>('.trk-admin-row');
+    const target = pending.row?.isConnected ? pending.row
+      : rows?.[Math.max(0, Math.min(pending.index, rows.length - 1))] ?? resetLabel.current?.closest('button');
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [queue.loading, queue.error, openId]);
   const focusOnReset = useRef(false);
   useLayoutEffect(() => {
     if (!focusOnReset.current || query || scope !== 'all') return;
@@ -83,7 +101,7 @@ export default function AdminProfilesPage() {
       {queue.data && items.length > 0 && <output className="trk-queue-summary">Показано анкет: {shown.length} из {items.length}</output>}
       <QueryView query={queue} empty={(list) => list.length === 0 ? <EmptyState icon="school" title="Очередь пуста" text="Опубликованные и скрытые анкеты появятся здесь." /> : null}>
         {() => shown.length ? (
-          <ul className="trk-admin-list">
+          <ul ref={listRef} className="trk-admin-list">
             {shown.map((item, index) => {
               const p = item.profile;
               const st = p.status === 'published' && p.moderationPending ? { tone: 'wait' as const, label: 'Видна, ждёт проверки' } : STATUS[p.status] ?? STATUS.draft;
@@ -102,9 +120,14 @@ export default function AdminProfilesPage() {
             })}
           </ul>
         ) : <EmptyState icon="search" title="Ничего не нашлось" text="Измените поиск или выберите другой статус."
-          actions={<Button variant="line" onClick={() => { focusOnReset.current = true; setQuery(''); setScope('all'); }}>Показать все анкеты</Button>} />}
+          actions={<Button variant="line" onClick={() => { focusOnReset.current = true; setQuery(''); setScope('all'); }}><span ref={resetLabel}>Показать все анкеты</span></Button>} />}
       </QueryView>
-      {open && <ProfileModal item={open} onClose={() => setOpenId(null)} onDone={() => { opener.current = null; queue.reload(); setOpenId(null); }} onDocumentChange={updateDocument} />}
+      {open && <ProfileModal item={open} onClose={() => setOpenId(null)} onDone={() => {
+        decision.current = { row: opener.current, index: shown.indexOf(open) };
+        opener.current = null;
+        queue.reload();
+        setOpenId(null);
+      }} onDocumentChange={updateDocument} />}
     </AppLayout>
   );
 }
