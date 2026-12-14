@@ -97,7 +97,7 @@ function Profile({ tutor }: { tutor: Tutor }) {
       {selectedStart && <output className="trh-pf-chosen">Выбрано: {lessonWhenLabel(selectedStart)}</output>}
       {isTutorAccount ? <Note tone="plain">Записываться могут ученики. Войдите в аккаунт ученика.</Note> : (
         <div className="trh-pf-actions">
-          <Button to={bookHref} variant="line" size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
+          <Button to={bookHref} size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
           {tutor.introMinutes > 0 && subject && <Button to={introHref} variant="line" className="trh-pf-intro-action" block onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство</Button>}
         </div>
       )}
@@ -126,18 +126,18 @@ function Profile({ tutor }: { tutor: Tutor }) {
                   <h1 className="trh-h1" id="tutor-name">{tutor.name}</h1>
                 </div>
                 <Tags items={Array.from(new Set(tutor.subjects.length ? tutor.subjects : tutor.cardSubjects.split(' / ').filter(Boolean)))} />
-                <div className="fr fw u-gap8">
+                {(tutor.documentsVerified || tutor.introMinutes > 0) && <div className="fr fw u-gap8">
                   {tutor.documentsVerified && <Status tone="ok" icon="shield">Документы проверены</Status>}
                   {tutor.introMinutes > 0 && <span className="trh-pf-intro-tag"><Icon name="gift" />Бесплатное знакомство</span>}
-                </div>
+                </div>}
               </div>
+              {tutor.intro && <p className="trh-pf-intro" data-long={tutor.intro.length > 180 || undefined}>{tutor.intro}</p>}
               {!isTutorAccount && (
                 <div className="trh-pf-contact">
-                  <Button className="trk-contact-action" icon="chat" size="lg" block onClick={write}>Написать</Button>
+                  <Button className="trk-contact-action" variant="line" icon="chat" onClick={write}>Написать</Button>
                   <button type="button" className="trh-pf-jump" aria-controls="schedule" onClick={showSchedule}>Расписание</button>
                 </div>
               )}
-              <p className="trh-pf-intro">{tutor.intro}</p>
               {tutor.moderationPending && <div><Status tone="wait" icon="clock">Анкета ждёт проверки</Status></div>}
             </div>
           </section>
