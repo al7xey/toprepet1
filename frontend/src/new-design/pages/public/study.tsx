@@ -2,6 +2,7 @@ import { type MouseEvent, useLayoutEffect, useRef, useState, useSyncExternalStor
 import { useLocation, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import { StudyTopicMetadata } from '../../seo/study-metadata';
 import { subjects } from '../../../entities/lesson';
+import { publicAssetPath } from '../../../shared/lib/public-assets';
 import { useQuery } from '../../api/hooks';
 import {
   studyApi,
@@ -70,7 +71,7 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
         }
       />
       {(selection ? [selection] : available).map((subject) => (
-        <Section title={subject} key={subject} reveal={false}>
+        <Section title={subject} key={subject} className="p-study-subject" reveal={false}>
           <div className="p-study-links p-study-index" onClickCapture={rememberTopic}>
             {topics
               .filter((t) => t.subject === subject)
@@ -89,18 +90,23 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
 function TopicList() {
   const query = useQuery('study-topics', studyApi.list);
   return (
-    <>
+    <div className="p-study-overview">
       <PageHeader
         title="Разобраться с заданием"
-        lead="Выберите тему, посмотрите пример и проверьте себя."
+        lead="Готовые разборы и короткие тесты."
         back={{ to: '/', label: 'На главную' }}
       />
-      <Section title="Есть своё задание?" lead="ИИ доступен после входа. Готовые разборы и тесты открыты всем." className="p-study-block" reveal={false}>
-        <Button to="/assistant" variant="warm">
-          Спросить ИИ по фото
-        </Button>
+      <Section title="Есть своё задание?" className="p-study-assistant" reveal={false}>
+        <div className="p-study-assistant-action">
+          <p>Помощник доступен после входа.</p>
+          <Button to="/assistant" variant="line">Спросить ИИ по фото</Button>
+        </div>
+        <img className="p-study-photo-art" src={publicAssetPath('/images/learn-photo.webp')}
+          alt="" width={660} height={440} decoding="async" />
       </Section>
-      <Section title="Разборы и тесты" reveal={false}>
+      <Section title="Разборы и тесты" className="p-study-library" reveal={false}
+        action={<img className="p-study-index-art" src={publicAssetPath('/images/learn-notebook.webp')}
+          alt="" width={660} height={440} loading="lazy" decoding="async" />}>
         <QueryView
           query={query}
           empty={(items) =>
@@ -117,7 +123,7 @@ function TopicList() {
           {(topics) => <Topics topics={topics} />}
         </QueryView>
       </Section>
-    </>
+    </div>
   );
 }
 

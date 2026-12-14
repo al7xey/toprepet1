@@ -25,16 +25,20 @@ export default function HomePage() {
 
   return (
     <PublicLayout>
-      <section className="trh-hero" aria-labelledby="hero-title">
+      <section className="trh-hero p-home-hero" aria-labelledby="hero-title">
         <div className="trh-hero-text">
           <h1 id="hero-title" className="hero-h trh-hero-h">
             Разборы задач <span>и репетиторы</span>
           </h1>
-          <p className="trh-hero-lead">Разберитесь в теме бесплатно или найдите преподавателя и напишите ему напрямую.</p>
-          <div className="trh-hero-btns p-home-paths">
-            <Button to="/learn" size="lg" onClick={() => enter('learn')}>Разобраться с заданием</Button>
-            <Button to="/teachers" size="lg" onClick={() => enter('search')}>Найти репетитора</Button>
-            {canRequest && <Link className="p-home-request-link" to="/me/requests/new">Создать заявку</Link>}
+          <p className="trh-hero-lead">
+            {canRequest ? 'Выберите преподавателя сами или соберите отклики на заявку.' : 'Смотрите анкеты преподавателей и бесплатные разборы задач.'}
+          </p>
+          <div className="trh-hero-btns p-home-actions">
+            <div className="p-home-paths">
+              <Button to="/teachers" size="lg" onClick={() => enter('search')}>Найти репетитора</Button>
+              {canRequest && <Button to="/me/requests/new" size="lg" variant="line">Создать заявку</Button>}
+            </div>
+            <Link to="/learn" className="p-home-learn" onClick={() => enter('learn')}>Разобраться с заданием</Link>
           </div>
         </div>
         <div className="trh-hero-media">
@@ -43,7 +47,26 @@ export default function HomePage() {
       </section>
 
       <Section title="Как выбрать репетитора" id="how" className="p-home-steps" reveal={false}>
-        <Steps items={HOW_STEPS} revealOnScroll />
+        <div className="p-home-guide">
+          <Steps items={HOW_STEPS} revealOnScroll />
+          <img
+            src={publicAssetPath('/images/home-tutor-call.webp')}
+            alt=""
+            width={660}
+            height={440}
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+      </Section>
+
+      <Section
+        title="Репетиторы"
+        className="p-home-tutors"
+        reveal={false}
+        action={<IconButton icon="arrow" label="Все репетиторы" to="/teachers" />}
+      >
+        <TutorShowcase query={tutors} />
       </Section>
 
       {canRequest && (
@@ -51,30 +74,27 @@ export default function HomePage() {
           <div className="p-home-assistant">
             <div className="as-copy">
               <h2 className="h2 trh-h2">Как решить задачу по шагам</h2>
-              <p className="cap">Отправьте условие текстом или на фото. Если ИИ узнает предмет, после ответа можно перейти к репетиторам по этому предмету.</p>
-              <p className="muted">Помощник доступен после входа. На аккаунт действует лимит запросов.</p>
+              <p>Пришлите условие текстом или на фото.</p>
+              <p className="muted">Нужен вход. Есть лимит запросов.</p>
               <Button to="/assistant" size="lg" variant="line">Открыть Ai-репета</Button>
             </div>
             <figure className="p-home-example">
-              <figcaption>Пример разбора</figcaption>
-              <strong>15 % от 600. Сколько это?</strong>
-              <p>10 % от 600 = 60. Ещё 5 % составят половину от 60, то есть 30.</p>
-              <b>Ответ: 60 + 30 = 90</b>
+              <figcaption>Как найти 15 % от 600?</figcaption>
+              <span className="sr-only">10 % от 600 — это 60. Ещё 5 % — половина от 60, то есть 30. Складываем: 60 плюс 30 равно 90.</span>
+              <div className="p-home-sum" aria-hidden="true">
+                <span>10 %<b>60</b></span>
+                <span>+</span>
+                <span>5 %<b>30</b></span>
+                <span>=</span>
+                <span>15 %<b>90</b></span>
+              </div>
             </figure>
           </div>
         </Section>
       )}
 
-      <Section
-        title="Репетиторы"
-        reveal={false}
-        action={<IconButton icon="arrow" label="Все репетиторы" to="/teachers" />}
-      >
-        <TutorShowcase query={tutors} />
-      </Section>
-
       <Section title="Познакомьтесь до первого занятия" className="trh-intro" reveal={false}>
-        <p className="muted">Некоторые репетиторы предлагают бесплатную встречу. Вот что можно обсудить.</p>
+        <p className="muted">Некоторые репетиторы предлагают бесплатную встречу.</p>
         <ol className="g16">
           {([['target', 'Ваша цель', 'Что пока не получается?'], ['cal', 'Формат', 'Как часто удобно заниматься?'], ['route', 'План занятий', 'С какой темы лучше начать?']] as const).map(([icon, title, text]) => (
             <li key={title} className="fr p-home-intro-step">
@@ -98,7 +118,7 @@ export default function HomePage() {
           />
           <div className="p-home-trust-copy">
             <h2 className="h2 trh-h2">Проверяем документы репетиторов</h2>
-            <p className="muted">Ищите отметку «Документы проверены» в анкете. Она появляется после проверки документов преподавателя.</p>
+            <p className="muted">Ищите отметку «Документы проверены» в анкете.</p>
             <Link to="/help" className="p-home-help">Как связаться с поддержкой</Link>
           </div>
         </div>
@@ -106,17 +126,17 @@ export default function HomePage() {
 
       {canRequest && (
         <Section title="Расскажите, какая помощь нужна" className="p-home-request">
-        <img
-          className="p-home-journey-art"
-          src={publicAssetPath('/images/learning-journey.svg')}
-          alt=""
-          width={1536}
-          height={720}
-          loading="lazy"
-          decoding="async"
-        />
-          <p>Опишите задачу, укажите бюджет и удобное время. Репетиторы смогут откликнуться, а вы выберете, кому написать.</p>
-          <Button to="/me/requests/new" size="lg">Создать заявку</Button>
+          <img
+            className="p-home-journey-art"
+            src={publicAssetPath('/images/learning-journey.svg')}
+            alt=""
+            width={1536}
+            height={720}
+            loading="lazy"
+            decoding="async"
+          />
+          <p>Укажите цель, бюджет и время. Из откликов выберите, кому написать.</p>
+          <Button to="/me/requests/new" size="lg" variant="line">Создать заявку</Button>
         </Section>
       )}
 

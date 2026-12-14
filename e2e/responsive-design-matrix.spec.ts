@@ -26,23 +26,30 @@ for (const viewport of sizes) {
   test.describe(`читабельность и цели · ${viewport.width}px`, () => {
     test.use({ viewport, hasTouch: viewport.width < 500, isMobile: viewport.width < 500 });
 
-    test('TRD-411/425/426: два равных входа и общий левый край', async ({ page }, info) => {
+    test('TRD-411/425/426: поиск и заявка на одной линии или ровной колонкой', async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'Пять профилей заданы явно');
       await page.goto('/');
       const hero = page.locator('.trh-hero');
       const study = hero.getByRole('link', { name: 'Разобраться с заданием' });
       const catalog = hero.getByRole('link', { name: 'Найти репетитора' });
-      for (const target of [study, catalog]) await fullTarget(target);
-      const [studyBox, catalogBox] = await Promise.all([study.boundingBox(), catalog.boundingBox()]);
-      expect(studyBox!.height).toBe(catalogBox!.height);
-      expect(studyBox!.width).toBeCloseTo(catalogBox!.width, 0);
+      const request = hero.getByRole('link', { name: 'Создать заявку' });
+      for (const target of [study, catalog, request]) await fullTarget(target);
+      const [requestBox, catalogBox] = await Promise.all([request.boundingBox(), catalog.boundingBox()]);
+      expect(requestBox!.height).toBe(catalogBox!.height);
+      expect(requestBox!.width).toBeCloseTo(catalogBox!.width, 0);
+      if (viewport.width >= 1024) {
+        expect(requestBox!.y).toBeCloseTo(catalogBox!.y, 0);
+        expect(requestBox!.x - catalogBox!.x - catalogBox!.width).toBeCloseTo(12, 0);
+      } else {
+        expect(requestBox!.y - catalogBox!.y - catalogBox!.height).toBeCloseTo(12, 0);
+      }
       if (viewport.width < 500) {
         const title = hero.getByRole('heading', { level: 1 });
         const header = page.locator('header.hdr').first();
         const [titleBox, headerBox] = await Promise.all([title.boundingBox(), header.boundingBox()]);
         expect(titleBox!.x).toBeCloseTo(headerBox!.x, 0);
-        expect(studyBox!.x).toBeCloseTo(catalogBox!.x, 0);
-        expect(studyBox!.x).toBeCloseTo(titleBox!.x, 0);
+        expect(requestBox!.x).toBeCloseTo(catalogBox!.x, 0);
+        expect(requestBox!.x).toBeCloseTo(titleBox!.x, 0);
       }
       await expectNoHorizontalScroll(page);
     });

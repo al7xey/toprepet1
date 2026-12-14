@@ -63,7 +63,7 @@ test('TRD-445/459: фокус действий сообщения не уход�
 test('TRD-458: удвоение текста не обрезает шаги, имя или специализацию', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   for (const [url, selector] of [
-    ['/', '.p-home-paths .btn, #how h3, #how p, .trh-recruit > .btn'],
+    ['/', '.p-home-paths .btn, .p-home-learn, #how h3, #how p, .trh-recruit > .btn'],
     ['/teachers/', '.tutor-card--sketch .trh-tutor-name, .tutor-card--sketch .tutor-card-description'],
     [profile, '#tutor-name, .trk-contact-action, .trh-pf-jump'],
   ]) {

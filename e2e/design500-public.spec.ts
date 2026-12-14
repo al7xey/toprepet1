@@ -9,7 +9,10 @@ for (const width of [320, 390, 1440]) {
     const hero = page.locator('.trh-hero');
     const actions = hero.locator('.p-home-paths .btn');
     await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Разборы задач и репетиторы');
-    await expect(actions).toHaveText(['Разобраться с заданием', 'Найти репетитора']);
+    await expect(actions).toHaveText(['Найти репетитора', 'Создать заявку']);
+    const learn = hero.getByRole('link', { name: 'Разобраться с заданием' });
+    await expect(learn).toHaveAttribute('href', '/learn');
+    await expect(learn).toBeInViewport({ ratio: 1 });
     await expect(actions.nth(1)).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.p-home-assistant')).toContainText('лимит запросов');
     await expect(page.locator('.p-home-trust a')).toHaveAttribute('href', '/help');

@@ -1,16 +1,26 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
 
-for (const width of [320, 390, 768, 1440]) {
+for (const width of [320, 390, 768, 1024, 1440]) {
   test(`шапка остаётся над страницей до конца прокрутки: ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/');
     const header = page.locator('.trh-public-nav > header');
     await expect(header).toBeVisible();
     const initial = (await header.boundingBox())!;
-    expect(initial.height).toBe(width <= 760 ? 56 : 44);
+    expect(initial.height).toBe(width <= 760 ? 56 : 60);
+    expect(initial.y).toBeGreaterThanOrEqual(8);
+    // White on white needs separation even when the decorative lens is unavailable.
+    await expect(header).toHaveCSS('border-top-width', '0px');
+    await expect(header).toHaveCSS('outline-style', 'none');
+    await expect(header).not.toHaveCSS('box-shadow', /^(none|.*inset.*)$/);
+    expect(await header.evaluate(el => parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThanOrEqual(initial.height / 2);
     const signIn = header.getByRole('link', { name: 'Войти', exact: true });
     await expect(signIn).toHaveCSS('height', '44px');
+    const action = (await signIn.boundingBox())!;
+    expect(action.y - initial.y).toBeGreaterThanOrEqual(6);
+    expect(initial.y + initial.height - action.y - action.height).toBeGreaterThanOrEqual(6);
+    expect(initial.x + initial.width - action.x - action.width).toBeGreaterThanOrEqual(8);
     const title = await page.locator('#hero-title').boundingBox();
     expect(title!.y).toBeGreaterThanOrEqual(initial.y + initial.height);
     await page.locator('footer').scrollIntoViewIfNeeded();
