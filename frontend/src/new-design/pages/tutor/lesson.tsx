@@ -35,7 +35,9 @@ function View({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => v
   const [moveOpen, setMoveOpen] = useState(false);
   const startMs = new Date(lesson.start).getTime();
   const endMs = startMs + lesson.durationMin * 60_000;
-  const canMove = (lesson.status === 'confirmed' || lesson.status === 'pending') && now < startMs;
+  const active = lesson.status === 'pending' || lesson.status === 'confirmed';
+  const listPath = active && endMs > now ? '/tutor/lessons' : '/tutor/lessons?scope=past';
+  const canMove = active && now < startMs;
   const ended = lesson.status === 'confirmed' && now >= endMs;
   const confirm = useMutation(() => api.confirmLesson(lesson.id));
   const mark = useMutation((value: 'happened' | 'no_show_student') => api.markLessonResult(lesson.id, value));
@@ -53,7 +55,7 @@ function View({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => v
 
   return (
     <>
-      <PageHeader title={lessonTitle(lesson)} back={fromNotifications ? { to: '/tutor/notifications', label: 'К уведомлениям' } : { to: '/tutor/lessons', label: 'Уроки' }} lead={<>{lessonWhenLabel(lesson.start)}<span className="trk-lesson-state"><LessonStatus lesson={lesson} role="tutor" /></span></>} />
+      <PageHeader title={lessonTitle(lesson)} back={fromNotifications ? { to: '/tutor/notifications', label: 'К уведомлениям' } : { to: listPath, label: 'Уроки' }} lead={<>{lessonWhenLabel(lesson.start)}<span className="trk-lesson-state"><LessonStatus lesson={lesson} role="tutor" /></span></>} />
       <Card>
         <StudentCard name={lesson.studentName} photo={lesson.studentPhoto} sub={lesson.subject} />
         <Rows rows={[
