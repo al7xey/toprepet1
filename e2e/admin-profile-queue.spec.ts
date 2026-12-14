@@ -115,3 +115,23 @@ test('TRD-277: скрытие переводит к комментарию, от
   await expect(row).toHaveText(original, { useInnerText: true });
   await expectNoHorizontalScroll(page);
 });
+
+test('После сброса пустой выдачи первую анкету можно открыть с клавиатуры', async ({
+  page,
+}) => {
+  await selectStatus(page, 'published');
+  await page.getByLabel('Поиск анкеты').fill('несуществующий-предмет');
+  await page.getByRole('button', { name: 'Показать все анкеты' }).press('Enter');
+  const first = page.locator('.trk-admin-row').first();
+  await expect(first).toBeVisible();
+  await reachable(first);
+  await expect(first).toHaveCSS('outline-offset', '-3px');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await reachable(first);
+  await expectNoHorizontalScroll(page);
+  await page.reload();
+  await expect(first).toBeVisible();
+  expect(new URL(page.url()).searchParams.has('status')).toBe(false);
+});

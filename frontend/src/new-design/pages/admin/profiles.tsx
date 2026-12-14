@@ -48,6 +48,26 @@ export default function AdminProfilesPage() {
   ];
   const q = query.trim().toLowerCase();
   const shown = items.filter((i) => fits(scope, i) && (!q || i.profile.name.toLowerCase().includes(q) || i.email.toLowerCase().includes(q) || i.profile.subjects.join(' ').toLowerCase().includes(q)));
+  const firstResult = useRef<HTMLButtonElement>(null);
+  const focusOnReset = useRef(false);
+  useLayoutEffect(() => {
+    if (!focusOnReset.current || query || scope !== 'all') return;
+    focusOnReset.current = false;
+    const row = firstResult.current;
+    if (!row) return;
+    row.focus({ preventScroll: true });
+    // The URL reset scrolls to the top next frame. Check for the mobile dock afterwards.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (document.activeElement !== row) return;
+        const { left, width, top, bottom } = row.getBoundingClientRect();
+        if (![top + 2, (top + bottom) / 2, bottom - 2].every(y => row.contains(document.elementFromPoint(left + width / 2, y)))) {
+          row.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [query, scope]);
   const open = items.find((i) => i.tutorId === openId) ?? null;
   return (
     <AppLayout role="admin">
@@ -64,12 +84,12 @@ export default function AdminProfilesPage() {
       <QueryView query={queue} empty={(list) => list.length === 0 ? <EmptyState icon="school" title="Очередь пуста" text="Опубликованные и скрытые анкеты появятся здесь." /> : null}>
         {() => shown.length ? (
           <ul className="trk-admin-list">
-            {shown.map((item) => {
+            {shown.map((item, index) => {
               const p = item.profile;
               const st = p.status === 'published' && p.moderationPending ? { tone: 'wait' as const, label: 'Видна, ждёт проверки' } : STATUS[p.status] ?? STATUS.draft;
               return (
                 <li key={item.tutorId}>
-                  <button type="button" className="trk-admin-row" onClick={(event) => { opener.current = event.currentTarget; setOpenId(item.tutorId); }}>
+                  <button ref={index === 0 ? firstResult : undefined} type="button" className="trk-admin-row" onClick={(event) => { opener.current = event.currentTarget; setOpenId(item.tutorId); }}>
                     <span className="trk-sr">Открыть анкету: </span>
                     <Avatar name={p.name} photo={p.photo} size={48} />
                     <span className="trk-admin-row-main"><b>{p.name}</b><span>{p.subjects.join(', ') || 'Предметы не указаны'}</span></span>
@@ -82,7 +102,7 @@ export default function AdminProfilesPage() {
             })}
           </ul>
         ) : <EmptyState icon="search" title="Ничего не нашлось" text="Измените поиск или выберите другой статус."
-          actions={<Button variant="line" onClick={() => { setQuery(''); setScope('all'); }}>Показать все анкеты</Button>} />}
+          actions={<Button variant="line" onClick={() => { focusOnReset.current = true; setQuery(''); setScope('all'); }}>Показать все анкеты</Button>} />}
       </QueryView>
       {open && <ProfileModal item={open} onClose={() => setOpenId(null)} onDone={() => { opener.current = null; queue.reload(); setOpenId(null); }} onDocumentChange={updateDocument} />}
     </AppLayout>
