@@ -24,7 +24,12 @@ export default function AdminDisputesPage() {
   const restore = useRef(false);
   const list = useQuery('admin-disputes', () => api.adminDisputes());
   const count = list.data?.filter(OPEN).length ?? 0;
-  const focusTab = () => tabs.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus();
+  const focusTab = () => {
+    const target = tabs.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]');
+    // Mobile WebKit can focus the tab while leaving it above the viewport.
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  };
   const retry = () => {
     focusTab();
     list.reload();
