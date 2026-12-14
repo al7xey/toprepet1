@@ -5,6 +5,7 @@ import { useMutation, useQuery, type Query } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
 import type { Notification, Role } from '../api/types';
 import { Avatar, Button, FormError, Icon, IconButton, SearchField, rubberPillFrames, useDropdownRef, useSlidingIndicator } from '../ui';
+import PublicHeaderGlass from './public-header-glass';
 import './private.css';
 
 const cx = (...p: (string | false | undefined)[]) => p.filter(Boolean).join(' ');
@@ -281,6 +282,7 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
   const menuDialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const catalog = /^\/teachers\/?$/.test(pathname);
+  const glassHome = pathname === '/' && !user && !menu;
   const closeMenu = useCallback((restoreFocus = true) => {
     menuDialog.current?.close();
     setMenuAt(null);
@@ -359,7 +361,8 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
       <div className={cx('wash trh-page', tight && 'trh-tight', bareMobile && 'trh-bare')}>
         <div ref={headerSlot} className="trh-public-nav-slot">
           <div className="trh-public-nav">
-            <header ref={header} className="hdr surf trh-hdr">
+            <header ref={header} className={cx('hdr surf trh-hdr', glassHome && 'trh-glass-home')}>
+              {glassHome && <PublicHeaderGlass />}
               <Logo />
               {catalog
                 ? <Button variant="line" size="s" icon="search" className={cx('trh-catalog-jump', !showJump && 'trh-jump-idle')} onClick={focusCatalogSearch}>К поиску</Button>
