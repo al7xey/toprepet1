@@ -273,7 +273,7 @@ function SessionActions({ block, onClick }: { block?: boolean; onClick?: () => v
 /** Публичные страницы: стеклянная шапка с мобильной панелью меню, контент и подвал. */
 export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }: { children: ReactNode; tight?: boolean; bareMobile?: boolean; narrow?: boolean; hideSignIn?: boolean }) {
   const { pathname } = useLocation();
-  const { user } = useSession();
+  const { user, checking, error } = useSession();
   // меню закрывается само при переходе: открытым оно считается только на той странице, где его открыли
   const [menuAt, setMenuAt] = useState<string | null>(null);
   const menu = menuAt === pathname;
@@ -282,7 +282,7 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
   const menuDialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const catalog = /^\/teachers\/?$/.test(pathname);
-  const glassHome = pathname === '/' && !user && !menu;
+  const glassHome = pathname === '/' && !checking && error === null && !user && !menu;
   const closeMenu = useCallback((restoreFocus = true) => {
     menuDialog.current?.close();
     setMenuAt(null);
