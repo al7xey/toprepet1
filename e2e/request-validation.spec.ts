@@ -32,3 +32,36 @@ test('ошибка предмета возвращает ученика к вы�
   await page.goBack();
   await expect(button('Математика')).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('после открытия второго шага без данных выбор предмета не пропускает уровень и цель', async ({ page }) => {
+  await login(page, 'student');
+  await page.goto('/me/requests/new?step=2');
+  await expect(page).toHaveURL(/\/me\/requests\/new$/);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('Математика').press('Enter');
+  await expect(button('Математика')).toHaveAttribute('aria-pressed', 'true');
+  await button('Дальше').click();
+  await expect(button('Дошкольник')).toBeFocused();
+  await expect(page.getByText('Укажите, кто будет заниматься')).toBeInViewport();
+  await button('Студент').press('Enter');
+  await button('Домашние задания').press('Enter');
+  await button('Дальше').click();
+  await expect(button('Выходные')).toBeVisible();
+});
+
+test('неполный черновик возвращается к цели, заполненный сохраняет второй шаг', async ({ page }) => {
+  await login(page, 'student');
+  await page.evaluate(() => sessionStorage.setItem('toprepet-request-draft', JSON.stringify({
+    picked: ['Математика'], level: 'Студент', goals: [], custom: '', customGoal: '',
+    budget: [null, null], schedule: ['Выходные'], description: 'Повторить уравнения',
+  })));
+  await page.goto('/me/requests/new?step=2');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await expect(button('Математика')).toHaveAttribute('aria-pressed', 'true');
+  await button('Домашние задания').press('Enter');
+  await button('Дальше').click();
+  await expect(button('Выходные')).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.getByLabel('Описание задачи')).toHaveValue('Повторить уравнения');
+  await expect(button('Выходные')).toHaveAttribute('aria-pressed', 'true');
+});

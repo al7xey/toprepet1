@@ -75,7 +75,7 @@ export default function TutorProfilePage() {
                 {p.ownerPaused ? 'Возобновить показ' : 'Скрыть анкету'}
               </Button>}
               {p.status === 'published' && <Button to="/tutor/finance" variant="line" block>Размещение</Button>}
-              {placement.data?.visible && <Button to={`/teachers/${p.slug}/`} variant="line" icon="search" block>Открыть как ученик</Button>}
+              {placement.data?.visible && <Button to={`/teachers/${p.slug}/`} state={{ back: "/tutor/profile" }} variant="line" icon="search" block>Открыть как ученик</Button>}
             </div>
             {!confirmPause && <FormError error={visibility.error} />}
             <ConfirmDialog open={confirmPause} onClose={() => setConfirmPause(false)} onConfirm={() => { void setPaused(true); }}
