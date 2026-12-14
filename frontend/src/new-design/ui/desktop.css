@@ -247,12 +247,6 @@
   .tr.tr .trh-fpage .trh-fpage-body { flex: 1 1 auto; }
 }
 
-/* ---------- Календарь: выбранный день мягко «щёлкает» (Jelly slider / Tab pill) ---------- */
-@media (prefers-reduced-motion: no-preference) {
-  .tr .trk-month-day.on, .tr .trk-slots .date.sel { animation: dk-select .32s var(--dk-pop); }
-}
-@keyframes dk-select { 0% { scale: .94; } 60% { scale: 1.05; } 100% { scale: 1; } }
-
 /* ---------- Переключатели: выбранный вариант в сортировке — яркая оранжевая обводка ---------- */
 .tr.tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill,
 .tr.tr.tr .trh-fpage .trk-seg.vertical:not(.has-pill) button.on { background: #fff; box-shadow: inset 0 0 0 2px var(--accent); }
