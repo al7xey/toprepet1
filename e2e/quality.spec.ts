@@ -178,7 +178,7 @@ test.describe('ссылки', () => {
 });
 
 test.describe('телефон: шапка, кнопки, анкета', () => {
-  test('шапка выровнена по контенту, круглый бургер сохраняет положение при переходе ко входу', async ({ page }) => {
+  test('шапка выровнена по контенту, круглый бургер сохраняет положение при переходе к заявке', async ({ page }) => {
     test.skip(!isPhone(page), 'только телефон');
     for (const url of ['/teachers/', '/help/', '/for-repetitor/']) {
       await page.goto(url);
@@ -205,6 +205,8 @@ test.describe('телефон: шапка, кнопки, анкета', () => {
     expect(requestBox?.height).toBe(findBox?.height);
     await create.click();
     await expect(page).toHaveURL(/\/me\/requests\/new/);
+    // URL меняется до загрузки формы: на главной ещё видна старая кнопка меню.
+    await expect(page.getByRole('heading', { level: 1, name: 'Какая помощь нужна', exact: true })).toBeVisible();
     await expect(burger).toBeVisible();
     expect((await burger.boundingBox())!.x).toBeCloseTo(before!.x, 0);
   });
