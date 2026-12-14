@@ -477,7 +477,7 @@ export function TextArea({ label, hint, error, labelAction, id, ...area }: Field
   const fid = id ?? auto;
   return (
     <FieldWrap id={fid} label={label} hint={hint} error={error} labelAction={labelAction}>
-      <div className="field area ink trk-input-box"><textarea id={fid} className="trk-input" aria-invalid={error ? true : undefined} rows={4} {...area} /></div>
+      <div className="field area ink trk-input-box"><textarea id={fid} className="trk-input" aria-invalid={error ? true : undefined} aria-describedby={error ? `${fid}-err` : hint ? `${fid}-hint` : undefined} rows={4} {...area} /></div>
     </FieldWrap>
   );
 }
@@ -622,13 +622,13 @@ export function RatingInput({ value, onChange, label = 'Оценка', error }: 
       <div className="trk-rating">
         {[1, 2, 3, 4, 5].map((n) => (
           <label key={n} className={cx('trk-rating-star', n <= value && 'on')}>
-            <input type="radio" name={name} value={n} checked={value === n} onChange={() => onChange(n)} aria-label={`${n} из 5, ${RATING_WORDS[n].toLowerCase()}`} />
+            <input type="radio" name={name} value={n} aria-describedby={error ? `${name}-err` : undefined} checked={value === n} onChange={() => onChange(n)} aria-label={`${n} из 5, ${RATING_WORDS[n].toLowerCase()}`} />
             <Icon name={n <= value ? 'star-on' : 'star'} />
           </label>
         ))}
         <span className="trk-rating-word" aria-live="polite">{RATING_WORDS[value] ?? ''}</span>
       </div>
-      {error && <span className="trk-error" role="alert">{error}</span>}
+      {error && <span className="trk-error" id={`${name}-err`} role="alert">{error}</span>}
     </fieldset>
   );
 }

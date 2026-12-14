@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -50,13 +50,21 @@ function ReviewEditor({ lesson, existing }: { lesson: Lesson; existing?: Review 
     drafts?.set(key, next);
     setDraft(next);
   };
-  const [touched, setTouched] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const [attempt, setAttempt] = useState(0);
+  const touched = attempt > 0;
+  useLayoutEffect(() => {
+    if (!attempt) return;
+    const target = form.current?.querySelector<HTMLElement>('.has-error input, .has-error textarea');
+    target?.focus({ preventScroll: true });
+    target?.closest('.field-row')?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [attempt]);
   const send = useMutation((stars: number, content: string) => existing
     ? api.resubmitReview(lesson.id, stars, content) : api.createReview(lesson.id, stars, content));
   const length = textLength(text);
   const textError = touched && (length < MIN ? `Напишите хотя бы ${MIN} символов` : length > MAX ? `Сократите текст до ${MAX} символов` : undefined);
   const submit = async () => {
-    setTouched(true);
+    setAttempt((count) => count + 1);
     if (!rating || length < MIN || length > MAX) return;
     if (await send.run(rating, text.trim())) {
       drafts?.delete(key);
@@ -67,7 +75,7 @@ function ReviewEditor({ lesson, existing }: { lesson: Lesson; existing?: Review 
   return <Card>
     {existing && <Note tone="info" icon="edit"><b>Модератор вернул отзыв на доработку.</b> {existing.rejectionNote ?? 'Отредактируйте текст и отправьте его повторно.'}</Note>}
     <Person name={lesson.tutorName} photo={lesson.tutorPhoto} sub={lesson.subject} />
-    <form className="trk-form" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
+    <form ref={form} className="trk-form" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
       <RatingInput value={rating} onChange={(value) => update({ rating: value, text })} label="Как прошёл урок?" error={touched && !rating ? 'Поставьте оценку' : undefined} />
       <TextArea label="Ваш отзыв" rows={6} placeholder="Что понравилось, чему научились, что можно улучшить"
         value={text} onChange={(e) => update({ rating, text: e.target.value })} hint={`${length} символов. От ${MIN} до ${MAX}.`} error={textError || undefined} />
