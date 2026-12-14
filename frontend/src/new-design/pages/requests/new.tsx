@@ -55,12 +55,6 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   const [prefill] = useState(() => fromAssistant(assistantDraft));
   const [draft] = useState(() => prefill ?? (embedded ? null : readDraft(user?.id)));
   const [picked, setPicked] = useState<string[]>(draft?.picked ?? []);
-  // На странице шаг хранится в адресе: «Назад» браузера возвращает к первому шагу. Второй шаг открывается,
-  // только если предметы уже выбраны, иначе после обновления страницы заявка ушла бы пустой. В окне — обычное состояние.
-  const [urlStep, setUrlStep] = useStep(2, picked.length ? 2 : 1);
-  const [modalStep, setModalStep] = useState(1);
-  const step = embedded ? modalStep : urlStep;
-  const setStep = embedded ? setModalStep : setUrlStep;
   const [custom, setCustom] = useState(draft?.custom ?? '');
   const [allSubjects, setAllSubjects] = useState(false);
   const [level, setLevel] = useState<string | null>(draft?.level ?? null);
@@ -79,6 +73,32 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   const popular = POPULAR.filter((subject) => (SUBJECTS as readonly string[]).includes(subject));
   const subjectOptions = allSubjects ? [...SUBJECTS, OTHER] : [...new Set([...popular, ...picked.filter((s) => s !== OTHER)]), OTHER];
   const goalText = [...goals.filter((g) => g !== OTHER_GOAL), ...(hasOtherGoal && customGoal.trim() ? [customGoal.trim()] : [])].join(', ');
+
+  function firstStepErrors() {
+    const found: Record<string, string> = {};
+    if (!picked.length) found.subjects = 'Выберите хотя бы один предмет';
+    else if (picked.filter((s) => s !== OTHER).length > 12) found.subjects = 'Выберите не более 12 предметов';
+    if (hasOther && !custom.trim()) found.custom = 'Напишите, какой предмет нужен';
+    else if (hasOther && textLength(custom) > 120) found.custom = 'Название предмета должно быть не длиннее 120 символов';
+    if (!level) found.level = 'Укажите, кто будет заниматься';
+    if (!goals.length) found.goal = 'Выберите хотя бы одну цель';
+    if (hasOtherGoal && !customGoal.trim()) found.customGoal = 'Напишите свою цель';
+    else if (textLength(goalText) > 200) found.customGoal = 'Общий текст целей должен быть не длиннее 200 символов';
+    return found;
+  }
+
+  // Старый адрес шага 2 не должен пропускать проверку неполного черновика.
+  const complete = Object.keys(firstStepErrors()).length === 0;
+  const [urlStep, setUrlStep] = useStep(2, complete ? 2 : 1);
+  const { search } = useLocation();
+  useEffect(() => {
+    if (!embedded && !complete && Number(new URLSearchParams(search).get('step')) >= 2) {
+      setUrlStep(1, true);
+    }
+  }, [embedded, complete, search, setUrlStep]);
+  const [modalStep, setModalStep] = useState(1);
+  const step = embedded ? modalStep : urlStep;
+  const setStep = embedded ? setModalStep : setUrlStep;
 
   // После входа сохраняем правки только начатого гостевого черновика и только для этого ученика.
   // Шаг определяет адрес: восстановление данных не должно отменять кнопку «Назад».
@@ -103,17 +123,8 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   }, [errors]);
 
   const check = () => {
-    const found: Record<string, string> = {};
-    if (step === 1) {
-      if (!picked.length) found.subjects = 'Выберите хотя бы один предмет';
-      else if (picked.filter((s) => s !== OTHER).length > 12) found.subjects = 'Выберите не более 12 предметов';
-      if (hasOther && !custom.trim()) found.custom = 'Напишите, какой предмет нужен';
-      else if (hasOther && textLength(custom) > 120) found.custom = 'Название предмета должно быть не длиннее 120 символов';
-      if (!level) found.level = 'Укажите, кто будет заниматься';
-      if (!goals.length) found.goal = 'Выберите хотя бы одну цель';
-      if (hasOtherGoal && !customGoal.trim()) found.customGoal = 'Напишите свою цель';
-      else if (textLength(goalText) > 200) found.customGoal = 'Общий текст целей должен быть не длиннее 200 символов';
-    } else {
+    const found: Record<string, string> = step === 1 ? firstStepErrors() : {};
+    if (step === 2) {
       if (!schedule.length) found.schedule = 'Выберите хотя бы одно удобное время';
       if (!validPriceRange(budgetMin, budgetMax, BUDGET_LIMIT)) found.budget = 'Укажите суммы от 0 до 10 000 ₽. Нижняя граница не должна превышать верхнюю';
       if (!description.trim()) found.description = 'Опишите задачу';

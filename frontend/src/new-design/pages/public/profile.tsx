@@ -55,9 +55,11 @@ function Profile({ tutor }: { tutor: Tutor }) {
   const slots = useQuery(`profile-slots-${tutor.id}-${lessonMinutes}`, () => api.getTutorSlots(tutor.id, from, 14, lessonMinutes));
   const selectedStart = start && slots.data?.some((slot) => slot.available && slot.start === start) ? start : null;
   const isTutorAccount = user?.role === 'tutor' || user?.role === 'admin';
-  const { back: fromChat, catalogAnchor } = (location.state as { back?: string; catalogAnchor?: CatalogAnchor } | null) ?? {};
+  const { back: returnPath, catalogAnchor } = (location.state as { back?: string; catalogAnchor?: CatalogAnchor } | null) ?? {};
+  const backLabel = returnPath === '/tutor/profile' ? 'К моей анкете'
+    : returnPath && /^\/(me|tutor)\/chats/.test(returnPath) ? 'К сообщениям' : 'Все преподаватели';
   // назад — по истории, если она есть; иначе к каталогу
-  const close = () => { if (location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1); else void navigate(fromChat ?? '/teachers'); };
+  const close = () => { if (location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1); else void navigate(returnPath ?? '/teachers'); };
   const [shareFallback, setShareFallback] = useState('');
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -109,7 +111,7 @@ function Profile({ tutor }: { tutor: Tutor }) {
       <Modal open={!!shareFallback} onClose={() => setShareFallback('')} title="Поделиться анкетой">
         <TextField label="Скопируйте ссылку" value={shareFallback} readOnly onFocus={(event) => event.target.select()} />
       </Modal>
-      <div className="trh-pf-backwrap"><BackLink to={fromChat ?? '/teachers'} state={catalogAnchor ? { catalogAnchor } : undefined}>{fromChat && /^\/(me|tutor)\/chats/.test(fromChat) ? 'К сообщениям' : 'Все преподаватели'}</BackLink><IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share-top" /></div>
+      <div className="trh-pf-backwrap"><BackLink to={returnPath ?? '/teachers'} state={catalogAnchor ? { catalogAnchor } : undefined}>{backLabel}</BackLink><IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share-top" /></div>
       <div className="trh-pf">
         <div className="trh-pf-main">
           <section className="trh-pf-top" aria-labelledby="tutor-name">
