@@ -26,3 +26,21 @@ test('Из жалоб после поиска и перезагрузки воз
   await expect(resolved).toHaveAttribute('aria-selected', 'true');
   await expectNoHorizontalScroll(page);
 });
+
+test('Быстрый поиск учитывает только что выбранную вкладку жалоб', async ({ page, baseURL }) => {
+  test.skip(!!process.env.E2E_API_URL || !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(baseURL ?? ''), 'Только локальная демоверсия');
+  await login(page, 'admin');
+  await page.goto('/admin/chat-reports');
+  const query = page.getByLabel('Номер обращения');
+  await query.fill('unknown');
+  const reviewed = page.getByRole('tab', { name: 'Рассмотренные' });
+  // Обе команды до следующей отрисовки: быстрый Enter не должен восстанавливать старую вкладку.
+  await reviewed.evaluate((button: HTMLButtonElement) => {
+    button.click();
+    document.querySelector<HTMLFormElement>('main form')!.requestSubmit();
+  });
+  await expect(page.getByText('Жалоба с таким номером не найдена')).toBeVisible();
+  await page.getByRole('button', { name: 'Сбросить поиск' }).press('Enter');
+  await expect(reviewed).toHaveAttribute('aria-selected', 'true');
+  await expectNoHorizontalScroll(page);
+});

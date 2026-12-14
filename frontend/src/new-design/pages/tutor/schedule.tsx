@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { Activity, useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -29,13 +29,22 @@ export default function SchedulePage() {
       <QueryView query={week}>
         {(saved) => (
           <QueryView query={exceptions}>
-            {(changes) => mode === 'bookings'
-              ? <BookingsPanel week={saved} exceptions={changes} lessons={lessons} timeZone={timeZone} />
-              : <QueryView query={lessons}>
-                {(upcoming) => mode === 'week'
-                  ? <WeekPanel saved={saved} exceptions={changes} upcoming={upcoming} timeZone={timeZone} editor={editor} />
-                  : <DatesPanel week={saved} exceptions={changes} upcoming={upcoming} timeZone={timeZone} onChanged={exceptions.setData} />}
-              </QueryView>}
+            {(changes) => (
+              <>
+                {mode === 'bookings' && <BookingsPanel week={saved} exceptions={changes} lessons={lessons} timeZone={timeZone} />}
+                {mode === 'week' && (
+                  <QueryView query={lessons}>
+                    {(upcoming) => <WeekPanel saved={saved} exceptions={changes} upcoming={upcoming} timeZone={timeZone} editor={editor} />}
+                  </QueryView>
+                )}
+                {/* Сверка с другими вкладками не должна сбрасывать месяц, дату и несохранённые часы. */}
+                <Activity mode={mode === 'dates' ? 'visible' : 'hidden'}>
+                  <QueryView query={lessons}>
+                    {(upcoming) => <DatesPanel week={saved} exceptions={changes} upcoming={upcoming} timeZone={timeZone} onChanged={exceptions.setData} />}
+                  </QueryView>
+                </Activity>
+              </>
+            )}
           </QueryView>
         )}
       </QueryView>

@@ -244,3 +244,38 @@ test('особые часы: ученик и репетитор видят од�
     }
   }
 });
+
+test('даты: черновик особых часов не исчезает при сверке с неделей и записями', async ({ page }) => {
+  test.skip(!!api, 'Локальная демоверсия с отдельным хранилищем');
+  const dates = page.getByRole('tab', { name: 'Даты' });
+  const next = page.getByRole('button', { name: 'Следующий месяц' });
+  const day = page.locator('.trk-month-day').filter({ hasText: /^8$/ });
+  const start = page.getByLabel('С', { exact: true });
+  const save = page.getByRole('button', { name: 'Сохранить', exact: true });
+  await dates.press('Enter');
+  await next.press('Enter');
+  await day.press('Enter');
+  const label = (await day.getAttribute('aria-label')) ?? '';
+  await page.getByRole('button', { name: 'Заменить часы' }).press('Enter');
+  await start.selectOption('08:00');
+  await expect(save).toBeEnabled();
+  await page.getByRole('tab', { name: 'Неделя' }).press('Enter');
+  await expect(page.getByLabel('Понедельник, начало').first()).toBeVisible();
+  await expect(save).toBeHidden();
+  await page.getByRole('tab', { name: 'Записи' }).press('Enter');
+  await expect(page.locator('.trk-tt-row.today')).toBeVisible();
+  await dates.press('Enter');
+  await expect(day).toHaveAttribute('aria-label', label);
+  await expect(day).toHaveAttribute('aria-pressed', 'true');
+  await expect(start).toHaveValue('08:00');
+  await expect(save).toBeEnabled();
+  await expectNoHorizontalScroll(page);
+  await save.press('Enter');
+  await expect(day).toHaveAccessibleName(/часы изменены/);
+  await page.reload();
+  await dates.press('Enter');
+  await next.press('Enter');
+  await day.press('Enter');
+  await expect(start).toHaveValue('08:00');
+  await expect(save).toBeDisabled();
+});
