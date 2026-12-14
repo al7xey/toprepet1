@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { ChatReport, ChatReportOutcome } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { whenLabel } from '../../lib/format';
-import { Button, Card, CardTitle, EmptyState, FormError, PageHeader, QueryView, Rows, Status, Tabs, TextField } from '../../ui';
+import { Button, Card, CardTitle, EmptyState, FormError, PageHeader, QueryView, Rows, Status, Tabs, TextField, useToast } from '../../ui';
 
 const outcomes: Record<ChatReportOutcome, string> = { confirmed: 'Нарушение подтверждено', not_confirmed: 'Нарушение не подтверждено' };
 
@@ -71,7 +71,23 @@ export default function ChatReportsPage() {
 }
 
 function ChatReportCard({ item, onChange }: { item: ChatReport; onChange: (entry: ChatReport) => void }) {
-  const decision = useMutation((action: 'assign' | 'resolve', outcome?: ChatReportOutcome) => api.adminChatReportDecision(item.id, action, outcome));
+  const toast = useToast();
+  const decision = useMutation(async (action: 'assign' | 'resolve', outcome?: ChatReportOutcome) => {
+    try {
+      return await api.adminChatReportDecision(item.id, action, outcome);
+    } catch (error) {
+      // Ответ мог потеряться после записи или решение уже приняли в другой вкладке.
+      // Сверяем только эту жалобу. Не повторяем действие за администратора.
+      const current = (await api.adminChatReports({ id: item.id }).catch(() => null))?.items[0];
+      if (current?.id !== item.id) throw error;
+      if (current.resolvedAt && current.outcome) {
+        toast(`Жалоба уже рассмотрена. ${outcomes[current.outcome]}`, 'info');
+        return current;
+      }
+      if (action === 'assign' && current.assignedToMe) return current;
+      throw error;
+    }
+  });
   const apply = async (action: 'assign' | 'resolve', outcome?: ChatReportOutcome) => {
     const result = await decision.run(action, outcome);
     if (result) onChange(result);

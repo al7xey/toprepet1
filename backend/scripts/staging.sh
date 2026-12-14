@@ -281,7 +281,7 @@ print(f"Monitor: {key}")
     if [[ $phase == catalog-account-disputes ]]; then
       # Catalog and account cover five widths. The sample dispute is decided once per fixture.
       "${browser_run[@]}" --project=desktop e2e/catalog-ready-return.spec.ts e2e/account-data-recovery.spec.ts &&
-        "${browser_run[@]}" --project=phone-compact e2e/admin-dispute.spec.ts || {
+        "${browser_run[@]}" --project=phone-compact e2e/admin-dispute.spec.ts e2e/admin-report-recovery.spec.ts || {
           echo "Recent HTTP requests on the disposable $phase stand:"
           tail -n 40 "$state/api.log"
           exit 1
