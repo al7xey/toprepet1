@@ -4,6 +4,7 @@ import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
+import { lessonWhenLabel } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
 import { Button, EmptyState, FormError, IconButton, LessonCard, LoadingList, Modal, Note, OptionChips, PageHeader, QueryView, Section, Tabs, TextArea, useToast } from '../../ui';
 
@@ -23,7 +24,8 @@ export function DeclineModal({ lesson, open, onClose, onDone }: { lesson: Lesson
   };
   const ready = reason !== null && (reason !== 'Другое' || other.trim().length > 0);
   return (
-    <Modal open={open} onClose={onClose} title="Отклонить запись?" footer={<><Button variant="fill" onClick={onClose}>Не отклонять</Button><Button variant="danger" onClick={submit} disabled={!ready} loading={decline.pending}>Отклонить</Button></>}>
+    <Modal open={open} onClose={onClose} dismissible={!decline.pending} title="Отклонить запись?" footer={<><Button variant="fill" onClick={onClose} disabled={decline.pending}>Не отклонять</Button><Button variant="danger" onClick={submit} disabled={!ready} loading={decline.pending}>Отклонить</Button></>}>
+      <p className="cap">{lesson.studentName} · {lessonWhenLabel(lesson.start)}</p>
       <OptionChips options={DECLINE_REASONS} value={reason} onChange={setReason} label="Причина" />
       {reason === 'Другое' && <TextArea label="Что написать ученику" value={other} onChange={(e) => setOther(e.target.value)} rows={3} />}
       <FormError error={decline.error} />
