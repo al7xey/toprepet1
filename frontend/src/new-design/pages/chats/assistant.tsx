@@ -71,9 +71,10 @@ export function AssistantPanel({ base }: { base: string }) {
   const [threadId, setThreadId] = useState<string | null>(null);
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const status = useQuery('assistant-status', () => api.assistantStatus());
-  const [text, setText] = useState('');
+  const [{ text, other }, setDraft] = useState({ text: '', other: '' });
+  const setText = (value: string) => setDraft(current => ({ ...current, text: value }));
   // Unsent questions stay in memory only, and never follow a student into another task.
-  const drafts = useRef(new Map<string, string>());
+  const drafts = useRef(new Map<string, { text: string; other: string }>());
   const needsFreshThread = useRef(false);
   const length = text.trim().length;
   const tooLong = length > MESSAGE_LIMIT;
@@ -185,11 +186,15 @@ export function AssistantPanel({ base }: { base: string }) {
   const submit = async () => {
     const value = text.trim();
     if (!value || tooLong || !threadId || send.pending || photoBusy) return;
-    setText('');
+    // Keep the next question editable; a failed send must never overwrite it.
+    setDraft({ text: other, other: '' });
     setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: 'user', text: value, at: new Date().toISOString(), source: null, tutors: [], draft: null }]);
     const result = await send.run(value);
     if (result) setMessages((prev) => [...prev.filter((m) => !m.id.startsWith('local-')), ...result.messages]);
-    else { setMessages((prev) => prev.filter((m) => !m.id.startsWith('local-'))); setText((current) => current || value); }
+    else {
+      setMessages((prev) => prev.filter((m) => !m.id.startsWith('local-')));
+      setDraft(current => current.text ? { text: current.text, other: text } : { text, other: '' });
+    }
   };
   const pick = (file?: File) => {
     if (fileInput.current) fileInput.current.value = '';
@@ -213,8 +218,8 @@ export function AssistantPanel({ base }: { base: string }) {
     return true;
   };
   const onKey = (event: KeyboardEvent<HTMLTextAreaElement>) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void submit(); } };
-  const resetComposer = (value: string) => {
-    setText(value);
+  const resetComposer = (value = { text: '', other: '' }) => {
+    setDraft(value);
     setFileError('');
     setSelectedFile(null);
     photoRequestKey.current = null;
@@ -225,8 +230,8 @@ export function AssistantPanel({ base }: { base: string }) {
     const detail = await load(needsFreshThread.current && !id ? 'new' : action, id);
     if (!detail) return;
     if (threadId !== detail.thread.id) {
-      if (threadId && !needsFreshThread.current && text) drafts.current.set(threadId, text);
-      resetComposer(drafts.current.get(detail.thread.id) ?? '');
+      if (threadId && !needsFreshThread.current && (text || other)) drafts.current.set(threadId, { text, other });
+      resetComposer(drafts.current.get(detail.thread.id));
       drafts.current.delete(detail.thread.id);
     }
     needsFreshThread.current = false;
@@ -238,7 +243,7 @@ export function AssistantPanel({ base }: { base: string }) {
     drafts.current.delete(deleteId);
     if (deleteId === threadId) {
       needsFreshThread.current = true;
-      resetComposer('');
+      resetComposer();
       setThreadId(null);
       setMessages([]);
       setJobId(null);
@@ -281,6 +286,10 @@ export function AssistantPanel({ base }: { base: string }) {
       </div>
       <form ref={composer} className="tg-compose as-compose" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         {(send.error || fileError) && <FormError error={send.error || fileError} />}
+        {other && <Button type="button" variant="line" onClick={() => {
+          setDraft({ text: other, other: text });
+          composer.current?.querySelector('textarea')?.focus();
+        }}>Другой черновик</Button>}
         <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''}${!status.data?.photo ? ' as-no-photo' : ''}`}>
           <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="trk-sr" tabIndex={-1} aria-hidden="true" disabled={!status.data?.photo} onChange={(e) => pick(e.target.files?.[0])} />
           {status.data?.photo && <IconButton className="tg-attach" icon="attach" label="Прикрепить фото задания" disabled={!threadId || photoBusy || send.pending} onClick={() => fileInput.current?.click()} />}
