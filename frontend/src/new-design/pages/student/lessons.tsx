@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
@@ -8,7 +8,15 @@ type Scope = 'upcoming' | 'past';
 
 /** Мои уроки: предстоящие и прошедшие. */
 export default function LessonsPage() {
-  const [scope, setScope] = useState<Scope>('upcoming');
+  const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const scope: Scope = params.get('scope') === 'past' ? 'past' : 'upcoming';
+  function setScope(next: Scope) {
+    const query = new URLSearchParams(params);
+    if (next === 'past') query.set('scope', 'past');
+    else query.delete('scope');
+    setParams(query, { replace: true, state: location.state });
+  }
   const lessons = useQuery(`lessons-${scope}`, () => api.listLessons(scope));
   return (
     <AppLayout role="student">
@@ -23,7 +31,7 @@ export default function LessonsPage() {
             : <EmptyState icon="cal" title="Прошедших уроков пока нет" text="Здесь появятся состоявшиеся и отменённые уроки." />
         ))}
       >
-        {(items) => <div className="trk-list">{items.map((l) => <LessonCard key={l.id} lesson={l} role="student" />)}</div>}
+        {(items) => <div className="trk-list">{items.map((l) => <LessonCard key={l.id} lesson={l} role="student" from={scope === 'past' ? '/me/lessons?scope=past' : undefined} />)}</div>}
       </QueryView>
     </AppLayout>
   );

@@ -157,12 +157,12 @@ export const lessonTitle = (l: Lesson) => (l.kind === 'intro' ? 'Бесплат�
 export const lessonHref = (l: Lesson, role: Role) => (role === 'tutor' ? `/tutor/lessons/${l.id}` : `/me/lessons/${l.id}`);
 
 /** Карточка урока в списках ученика и репетитора. */
-export function LessonCard({ lesson, role, actions }: { lesson: Lesson; role: Role; actions?: ReactNode }) {
+export function LessonCard({ lesson, role, actions, from }: { lesson: Lesson; role: Role; actions?: ReactNode; from?: string }) {
   const when = lessonWhenLabel(lesson.start);
   const who = role === 'tutor' ? { name: lesson.studentName, photo: lesson.studentPhoto } : { name: lesson.tutorName, photo: lesson.tutorPhoto };
   return (
     <article className="lesson trk-lesson">
-      <Link className="trk-lesson-link" to={lessonHref(lesson, role)} aria-label={`${lessonTitle(lesson)}, ${when}`} />
+      <Link className="trk-lesson-link" to={lessonHref(lesson, role)} state={from ? { from } : undefined} aria-label={`${lessonTitle(lesson)}, ${when}`} />
       <div className="lesson-when"><b className="tn">{when}</b><span>{lesson.subject} · {minutes(lesson.durationMin)}{lesson.kind === 'intro' && ' · Бесплатное знакомство'}</span></div>
       <Person name={who.name} photo={who.photo} sub={lesson.status === 'pending' && lesson.confirmBy && role === 'tutor' ? `Ответьте ${until(lesson.confirmBy)}` : lesson.kind === 'intro' ? 'Бесплатно' : rub(role === 'tutor' ? lesson.tutorPrice : lesson.price)} />
       <div className="trk-lesson-status"><LessonStatus lesson={lesson} role={role} /></div>
