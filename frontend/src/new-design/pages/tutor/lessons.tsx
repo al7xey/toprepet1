@@ -1,3 +1,4 @@
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { ReadyCard } from './ready';
 import { useState } from 'react';
 import { api } from '../../api';
@@ -37,7 +38,15 @@ export function DeclineModal({ lesson, open, onClose, onDone }: { lesson: Lesson
 export default function TutorLessonsPage() {
   const toast = useToast();
   const now = useNow();
-  const [scope, setScope] = useState<Scope>('upcoming');
+  const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const scope: Scope = params.get('scope') === 'past' ? 'past' : 'upcoming';
+  function setScope(next: Scope) {
+    const query = new URLSearchParams(params);
+    if (next === 'past') query.set('scope', 'past');
+    else query.delete('scope');
+    setParams(query, { replace: true, state: location.state });
+  }
   const [declining, setDeclining] = useState<Lesson | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const profile = useQuery('my-profile', () => api.getMyProfile());
@@ -98,7 +107,7 @@ export default function TutorLessonsPage() {
         {(items) => (
           <div className="trk-list">
             {items.filter((l) => scope !== 'upcoming' || l.status !== 'pending').map((l) => (
-              <LessonCard key={l.id} lesson={l} role="tutor" actions={ended(l) ? <>
+              <LessonCard key={l.id} lesson={l} role="tutor" from={scope === 'past' ? '/tutor/lessons?scope=past' : undefined} actions={ended(l) ? <>
                 <Button size="s" onClick={() => mark(l, 'happened')} loading={busy === l.id}>Урок состоялся</Button>
                 <Button size="s" variant="fill" onClick={() => mark(l, 'no_show_student')}>Ученик не пришёл</Button>
               </> : undefined} />
