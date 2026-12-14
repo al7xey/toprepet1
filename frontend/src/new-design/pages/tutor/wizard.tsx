@@ -293,19 +293,40 @@ function StudyTopicPicker({ topics, subjects, value, onChange }: { topics: Query
 }
 
 function Education({ value, onChange, showErrors }: { showErrors: boolean; value: Achievement[]; onChange: (v: Achievement[]) => void }) {
+  const group = useRef<HTMLDivElement>(null);
+  const nextFocus = useRef<number | 'add' | null>(null);
+  // При пятой записи кнопка добавления исчезает; при удалении исчезает сама строка.
+  useLayoutEffect(() => {
+    const target = nextFocus.current;
+    if (target === null) return;
+    nextFocus.current = null;
+    const control = target === 'add'
+      ? group.current?.querySelector<HTMLButtonElement>('.trk-addbtn')
+      : group.current?.querySelectorAll('.trk-edu')[target]?.querySelector('input');
+    control?.focus({ preventScroll: true });
+    control?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [value.length]);
+  function add() {
+    nextFocus.current = value.length;
+    onChange([...value, { title: '', text: '' }]);
+  }
+  function remove(i: number) {
+    nextFocus.current = i === value.length - 1 ? 'add' : i;
+    onChange(value.filter((_, j) => j !== i));
+  }
   const set = (i: number, part: Partial<Achievement>) => onChange(value.map((x, j) => (j === i ? { ...x, ...part } : x)));
   return (
-    <div className="g12">
+    <div ref={group} className="g12">
       <CardTitle>Образование и достижения</CardTitle>
       {value.map((a, i) => {
         const errors = showErrors ? achievementErrors(a) : undefined;
         return <div className="trk-edu" key={i}>
           <TextField label="Название" error={errors?.title} value={a.title} onChange={(e) => set(i, { title: e.target.value })} placeholder="Бакалавр, МГУ, 2022" />
           <TextField label="Пояснение" error={errors?.text} value={a.text} onChange={(e) => set(i, { text: e.target.value })} />
-          <IconButton icon="trash" label="Удалить достижение" onClick={() => onChange(value.filter((_, j) => j !== i))} />
+          <IconButton icon="trash" label="Удалить достижение" onClick={() => remove(i)} />
         </div>;
       })}
-      {value.length < 5 && <IconButton icon="plus" label="Добавить достижение" onClick={() => onChange([...value, { title: '', text: '' }])} className="trk-addbtn" />}
+      {value.length < 5 && <IconButton icon="plus" label="Добавить достижение" onClick={add} className="trk-addbtn" />}
     </div>
   );
 }
