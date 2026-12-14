@@ -130,16 +130,16 @@ for (const source of ['learn', 'search'] as const) {
       });
       await expect(learn).toBeInViewport({ ratio: 1 });
       await expect(search).toBeInViewport({ ratio: 1 });
-      for (const prop of [
-        'background-color',
-        'height',
-        'width',
-        'font-size',
-        'font-weight',
-      ]) {
+      const request = hero.getByRole('link', { name: 'Создать заявку', exact: true });
+      await expect(request).toBeInViewport({ ratio: 1 });
+      await expect(search).toHaveCSS('background-color', 'rgb(242, 106, 46)');
+      await expect(request).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+      await expect(learn).toHaveAttribute('href', '/learn');
+      await expect(learn).toHaveCSS('text-decoration-line', 'underline');
+      for (const prop of ['height', 'width']) {
         await expect(search).toHaveCSS(
           prop,
-          await learn.evaluate(
+          await request.evaluate(
             (el, key) => getComputedStyle(el).getPropertyValue(key),
             prop,
           ),

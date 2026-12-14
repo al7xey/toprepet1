@@ -406,12 +406,18 @@ html:has(.tr) { scrollbar-gutter: stable; }
 .tr {
   --tr-public-safe-top: env(safe-area-inset-top, 0px);
   --tr-public-header-top: calc(var(--s2) + var(--tr-public-safe-top));
-  --tr-public-header-height: var(--target-min);
+  --tr-public-header-height: calc(var(--target-min) + 2 * var(--s2));
 }
 .tr .trh-public-nav-slot { height: var(--tr-public-header-height); flex: none; }
 .tr.tr .trh-public-nav { display: block; position: fixed; top: var(--tr-public-header-top); left: max(48px, calc((100% - 1184px) / 2)); right: max(48px, calc((100% - 1184px) / 2)); margin: 0; z-index: 100; }
 .tr.tr .trh-public-nav::before { content: ''; position: absolute; top: calc(-1 * var(--tr-public-header-top)); bottom: -8px; left: -100vw; right: -100vw; background: #fff; z-index: -1; pointer-events: none; }
-.tr.tr .trh-public-nav > .hdr.surf:not(.m) { --action-min-height: var(--target-min); position: relative; top: auto; margin: 0; border-radius: 999px; }
+.tr.tr .trh-public-nav > .hdr.surf:not(.m) { --action-min-height: var(--target-min); position: relative; top: auto; margin: 0; border-radius: var(--r-pill); }
+/* Separate the white capsule from the safe-area cover without outlining the bar. */
+@media not (forced-colors: active) {
+  .tr.tr .trh-public-nav > .hdr.surf:not(.m) {
+    box-shadow: 0 2px 6px rgb(32 40 56 / 8%), 0 8px 24px rgb(32 40 56 / 9%);
+  }
+}
 /* Keep the white status-area strip; the decorative canvas draws only inside the header's layer. */
 .tr.tr .trh-public-nav > .hdr.trh-glass-home { isolation: isolate; }
 .tr .trh-glass-lens { position: absolute; inset: 0; z-index: -1; overflow: clip; border-radius: inherit; pointer-events: none; }
@@ -427,6 +433,9 @@ html:has(.tr) { scrollbar-gutter: stable; }
   .tr.tr .trh-public-nav { left: var(--tr-public-header-inset-start); right: var(--tr-public-header-inset-end); }
   .tr.tr .trh-public-nav > .hdr.surf:not(.m) { min-height: var(--tr-public-header-height); height: auto; padding: 6px var(--tr-public-header-padding); column-gap: 8px; align-items: center; }
   .tr.tr .trh-public-nav > .hdr .logo { min-height: 44px; }
+  @media (min-width: 361px) {
+    .tr.tr .trh-public-nav > .hdr.surf:not(.m) { padding-inline-start: var(--s4); }
+  }
   .tr.tr .trh-public-nav > .hdr > .trh-catalog-jump { display: none; }
   .tr .trh-public-nav-slot { margin-block-start: var(--tr-public-safe-top); }
   .tr .trh-bare:has(.trh-pf) .trh-public-nav-slot { display: none; }
@@ -441,8 +450,9 @@ html:has(.tr) { scrollbar-gutter: stable; }
 
 /* Public desktop navigation stays in one row; hover changes text only. */
 @media (min-width:761px) {
-  .tr.tr .trh-public-nav > .hdr.surf:not(.m) { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:20px; height:44px; min-height:44px; padding:0 12px; }
-  .tr.tr .trh-public-nav > .hdr > .logo { grid-column:1; grid-row:1; }
+  .tr { --tr-public-header-top: calc(var(--s4) + var(--tr-public-safe-top)); }
+  .tr.tr .trh-public-nav > .hdr.surf:not(.m) { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:20px; height:auto; min-height:var(--tr-public-header-height); padding:var(--s2); }
+  .tr.tr .trh-public-nav > .hdr > .logo { grid-column:1; grid-row:1; margin-inline-start:var(--s3); }
   .tr.tr .trh-public-nav > .hdr > nav { grid-column:2; grid-row:1; display:flex; justify-content:center; flex-wrap:nowrap; gap:8px; min-width:0; }
   .tr.tr .trh-public-nav > .hdr > .trh-actions { grid-column:3; grid-row:1; }
   .tr.tr .trh-public-nav > .hdr > .trh-catalog-jump { grid-column:2; grid-row:1; justify-self:center; }

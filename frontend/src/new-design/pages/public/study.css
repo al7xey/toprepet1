@@ -86,3 +86,77 @@
 }
 .tr .p-study-score { text-align: center; }
 .tr .p-study-score strong { font-size: 16px; color: var(--ink); }
+
+/* Сужаем рабочую колонку на ПК, не меняя шапку и сам текст разбора. */
+.tr .p-study-overview {
+  display: grid;
+  width: min(100%, 880px);
+  margin-inline: auto;
+  gap: var(--s5);
+}
+.tr .p-study-library .p-study-subject .p-study-index .btn { width: 100%; }
+.tr .p-study-library .p-study-subject + .p-study-subject { margin-block-start: var(--s2); }
+/* Иллюстрация поясняет действие, но не оттесняет переход к теме. */
+.tr .p-study-assistant {
+  display: grid;
+  grid-template:
+    "heading art" auto
+    "action art" auto
+    / minmax(0, 1fr) minmax(0, 32%);
+  align-items: start;
+  gap: var(--s3) var(--s4);
+  padding: clamp(16px, 3vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.tr .p-study-assistant > .sec-h { grid-area: heading; }
+.tr .p-study-assistant > .sec-h > h2 { font-size: clamp(20px, 3vw, 26px); }
+.tr .p-study-assistant-action {
+  grid-area: action;
+  display: grid;
+  justify-items: start;
+  align-content: end;
+  gap: var(--s3);
+  min-width: 0;
+}
+.tr .p-study-assistant-action > p { margin: 0; color: var(--muted); line-height: 1.5; }
+.tr .p-study-assistant-action > .btn {
+  min-height: var(--action-min-height);
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  padding-block: 10px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+}
+.tr .p-study-photo-art {
+  grid-area: art;
+  align-self: center;
+  justify-self: end;
+  width: min(100%, 210px);
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+}
+.tr .p-study-library { --heading-content-gap: var(--s4); }
+.tr .p-study-subject { --heading-content-gap: var(--s4); }
+.tr .p-study-library > .sec-h { align-items: center; }
+.tr .p-study-index-art {
+  flex: none;
+  width: clamp(76px, 17vw, 132px);
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+}
+@media (max-width: 440px) {
+  .tr .p-study-assistant {
+    grid-template:
+      "heading art" auto
+      "action action" auto
+      / minmax(0, 1fr) minmax(0, 29%);
+    column-gap: var(--s2);
+  }
+  .tr .p-study-assistant > .sec-h { align-self: center; }
+}

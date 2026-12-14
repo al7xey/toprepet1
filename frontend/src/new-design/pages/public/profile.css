@@ -1,8 +1,9 @@
-/* The portrait uses the same 3:4 crop as the catalog cards. */
+/* Анкета: ровная колонка портрета рядом с описанием. */
 .tr .trh-pf-top { gap: clamp(18px, 3vw, 36px); }
 .tr .trh-pf-top .trh-pf-photo {
   flex-basis: min(40%, 300px);
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 4 / 5;
+  align-self: flex-start;
   border-radius: 28px;
 }
 .tr .trh-pf-top .trh-pf-sheet { flex-basis: 220px; align-self: center; }
@@ -32,6 +33,7 @@
     margin-inline: -16px;
     width: calc(100% + 32px);
     height: auto;
+    max-height: 48svh;
     border-radius: 0;
   }
   /* При возврате клавиатурой к фото браузер должен прокрутить анкету,
@@ -60,9 +62,11 @@
   .tr .trh-pf-top .trh-pf-sheet { animation: tr-profile-text-in 680ms var(--lg-spring) both; }
 }
 
-/* Keep the primary action on the first screen when the mobile viewport is short. */
-@media (max-width: 420px) and (max-height: 640px) {
-  .tr .trh-pf-top .trh-pf-photo { max-height: 52svh; }
+/* Описание рядом с именем, действия под ним. Длинный рассказ не должен
+   отодвигать контакт за первый экран. Все абзацы остаются доступны. */
+.tr .trh-pf-sheet .trh-pf-intro[data-long] { order: 1; }
+@media (max-height: 719px) {
+  .tr .trh-pf-sheet .trh-pf-intro { order: 1; }
 }
 
 @keyframes tr-profile-text-in { from { transform: translateY(24px); } to { transform: none; } }
@@ -75,6 +79,7 @@
 
 @media (min-width: 761px) {
   .tr .trh-pf-details { display: contents; }
+  .tr .trh-pf-contact .trk-contact-action { width: auto; }
   .tr .trh-pf-top .trh-pf-photo .trh-pf-back { display: none; }
 }
 
@@ -93,7 +98,7 @@
 .tr .trh-pf-jump { display: none; }
 @media (max-width: 1080px) {
   .tr .trh-pf-contact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-  .tr .trh-pf-contact .trk-contact-action { flex: 1 1 140px; min-width: 0; }
+  .tr .trh-pf-contact .trk-contact-action { flex: 1 1 140px; min-width: 0; max-width: 220px; }
   .tr .trh-pf-jump {
     display: inline-flex;
     align-items: center;
