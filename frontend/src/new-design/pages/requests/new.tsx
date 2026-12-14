@@ -100,12 +100,17 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   const step = embedded ? modalStep : urlStep;
   const setStep = embedded ? setModalStep : setUrlStep;
 
-  // После входа сохраняем правки только начатого гостевого черновика и только для этого ученика.
+  // Сохраняем и новую заявку вошедшего ученика. Окно и черновик ИИ не заменяют её.
   // Шаг определяет адрес: восстановление данных не должно отменять кнопку «Назад».
   useEffect(() => {
-    if (!draft || prefill || !user || published) return;
+    if (embedded || prefill || !user || published) return;
+    if (!picked.length && !custom && !level && !goals.length && !customGoal &&
+        budgetMin === null && budgetMax === null && !schedule.length && !description) {
+      if (readDraft(user.id)) dropDraft();
+      return;
+    }
     saveDraft({ picked, custom, level, goals, customGoal, budget: [budgetMin, budgetMax], schedule, description }, user.id);
-  }, [draft, prefill, user, published, picked, custom, level, goals, customGoal, budgetMin, budgetMax, schedule, description]);
+  }, [embedded, prefill, user, published, picked, custom, level, goals, customGoal, budgetMin, budgetMax, schedule, description]);
 
   // ошибка поля уходит, как только его начали исправлять
   const clear = (...keys: string[]) => setErrors((current) => (keys.some((key) => current[key]) ? Object.fromEntries(Object.entries(current).filter(([key]) => !keys.includes(key))) : current));
@@ -149,7 +154,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
       goal: goalText, level: level ?? '', budgetMin, budgetMax, schedule, description: description.trim(),
     }).finally(() => { publishing.current = false; });
     if (created) {
-      if (draft && !prefill) dropDraft();
+      if (!embedded && !prefill) dropDraft();
       setPublished(created.id);
     }
   };
