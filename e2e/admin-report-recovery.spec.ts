@@ -22,12 +22,17 @@ test('Жалобы: после потери подтверждения и в с�
   await query.fill(id);
   await query.press('Enter');
   await expect(page).toHaveURL(new RegExp('id=' + id));
+  // The URL can update before the previous, unfiltered list is replaced.
+  const numbers = page.locator('[data-report-number]');
+  await expect(numbers).toHaveCount(1);
+  await expect(numbers).toHaveText('Номер: ' + id);
+  const report = page.locator('.trk-card').filter({ has: numbers.getByText(id, { exact: true }) });
   await page.route(api + '/admin/chat-reports/' + id, async route => {
     if (route.request().method() !== 'POST') return route.continue();
     await route.fetch();
     await route.abort('failed');
   }, { times: 1 });
-  await page.getByRole('button', { name: 'Взять в работу' }).press('Enter');
+  await report.getByRole('button', { name: 'Взять в работу' }).press('Enter');
   await expect(page.getByText(/^Номер: /)).toBeFocused();
   const second = await page.context().newPage();
   await second.goto(page.url());
