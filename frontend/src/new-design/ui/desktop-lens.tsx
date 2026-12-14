@@ -70,14 +70,21 @@ export function DesktopLens({ id, target }: { id: string; target: string }) {
 }
 
 
+function placeMovingLens(host: HTMLElement, target: EventTarget | null) {
+  const link = target instanceof Element ? target.closest('a') : null;
+  if (!link || !host.contains(link)) return;
+  const { style } = host;
+  style.setProperty('--lens-left', link.offsetLeft + 'px');
+  style.setProperty('--lens-top', link.offsetTop + 'px');
+  style.setProperty('--lens-width', link.offsetWidth + 'px');
+  style.setProperty('--lens-height', link.offsetHeight + 'px');
+}
+
 export const movingLens = {
   onPointerOver(event: React.PointerEvent<HTMLElement>) {
-    const link = (event.target as Element).closest('a');
-    if (!link || event.pointerType === 'touch') return;
-    const style = event.currentTarget.style;
-    style.setProperty('--lens-left', link.offsetLeft + 'px');
-    style.setProperty('--lens-top', link.offsetTop + 'px');
-    style.setProperty('--lens-width', link.offsetWidth + 'px');
-    style.setProperty('--lens-height', link.offsetHeight + 'px');
+    if (event.pointerType !== 'touch') placeMovingLens(event.currentTarget, event.target);
+  },
+  onFocus(event: React.FocusEvent<HTMLElement>) {
+    placeMovingLens(event.currentTarget, event.target);
   },
 };

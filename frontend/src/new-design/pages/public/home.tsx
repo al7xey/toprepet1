@@ -38,6 +38,7 @@ export default function HomePage() {
           </g>
         </svg>
         <h1 id="hero-title">Найдите своего<br/><em>репетитора</em></h1>
+        {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Keep the actual submitting form as the search landmark and grid cell. */}
         <form role="search" className="sky-search" onSubmit={(event) => {
           event.preventDefault();
           const query = String(new FormData(event.currentTarget).get('query') ?? '').trim();
