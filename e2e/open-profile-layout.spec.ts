@@ -44,5 +44,41 @@ for (const viewport of [
       await expect(lesson).toHaveAttribute('href', /kind=regular/);
       await expect(lesson).toHaveCSS('color', 'rgb(255, 255, 255)');
     });
+
+    test('TRD-458: при 200% текста даты, время и цена не распадаются на цифры', async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop', 'Размеры заданы явно');
+      await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));
+      await page.goto('/teachers/anna-sokolova/');
+      const calendar = page.getByRole('region', { name: 'Расписание занятий' });
+      const time = calendar.locator('.slot').first();
+      await expect(time).toBeVisible();
+      await expect(page.locator('.trh-pf-booking .trk-price-xl')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+
+      // Имитируем увеличение именно текста, без изменения ширины окна.
+      await page.locator('.trh-pf *').evaluateAll(nodes => {
+        const labels = nodes.filter(el => Array.from(el.childNodes).some(n => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()));
+        const sizes = labels.map(el => parseFloat(getComputedStyle(el).fontSize));
+        labels.forEach((el, i) => (el as HTMLElement).style.setProperty('font-size', sizes[i] * 2 + 'px', 'important'));
+      });
+      const broken = await page.locator('.trh-pf :is(.date b, .slot, .trk-price-xl, .rowline > .tn, .rowline > .u-ok)').evaluateAll(nodes =>
+        nodes.filter(el => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const box = el.closest('button') ?? el;
+          return range.getClientRects().length > 1 || box.scrollWidth > box.clientWidth + 1;
+        }).map(el => el.textContent),
+      );
+      expect(broken).toEqual([]);
+      const small = await calendar.locator('.date, .slot').evaluateAll(nodes =>
+        nodes.some(el => el.clientWidth < 44 || el.clientHeight < 44),
+      );
+      expect(small).toBe(false);
+      await calendar.getByRole('tab', { selected: true }).press('Tab');
+      await expect(time).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(time).toHaveAttribute('aria-pressed', 'true');
+      await expectNoHorizontalScroll(page);
+    });
   });
 }
