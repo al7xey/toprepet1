@@ -103,7 +103,7 @@ interface State {
   directPaymentsSeeded?: boolean;
   demoReviewsSeeded?: boolean;
   sessionUserId: Id | null;
-  users: (User & { password: string })[];
+  users: (User & { password: DemoPassword })[];
   tutors: Tutor[];
   lessons: Lesson[];
   requests: StudyRequest[];
@@ -141,9 +141,9 @@ function seed(): State {
   const now = Date.now();
   const tutors = seedTutors();
   const anastasia = tutors.find((t) => t.id === 'ekaterina-morozova')!;
-  const student: User & { password: string } = { id: 'u-student', role: 'student', name: 'Ольга', email: 'olga@mail.ru', emailVerified: true, timezone: 'Europe/Moscow', onboarded: true, password: 'demo' };
-  const tutor: User & { password: string } = { id: 'u-tutor', role: 'tutor', name: anastasia.name, email: 'ekaterina@toprepet.ru', emailVerified: true, timezone: 'Europe/Moscow', tutorId: anastasia.id, onboarded: true, password: 'demo' };
-  const admin: User & { password: string } = { id: 'u-admin', role: 'admin', name: 'Поддержка', email: 'admin@toprepet.ru', emailVerified: true, timezone: 'Europe/Moscow', onboarded: true, password: 'demo' };
+  const student: User & { password: DemoPassword } = { id: 'u-student', role: 'student', name: 'Ольга', email: 'olga@mail.ru', emailVerified: true, timezone: 'Europe/Moscow', onboarded: true, password: 'demo' };
+  const tutor: User & { password: DemoPassword } = { id: 'u-tutor', role: 'tutor', name: anastasia.name, email: 'ekaterina@toprepet.ru', emailVerified: true, timezone: 'Europe/Moscow', tutorId: anastasia.id, onboarded: true, password: 'demo' };
+  const admin: User & { password: DemoPassword } = { id: 'u-admin', role: 'admin', name: 'Поддержка', email: 'admin@toprepet.ru', emailVerified: true, timezone: 'Europe/Moscow', onboarded: true, password: 'demo' };
   const lesson = (id: string, t: Tutor, start: number, status: Lesson['status'], extra: Partial<Lesson> = {}): Lesson => ({
     id, kind: 'regular', tutorId: t.id, tutorName: t.name, tutorPhoto: t.photo, studentId: student.id, studentName: student.name,
     subject: t.subjects[0], start: iso(start), durationMin: 60, status, price: t.studentPrice, tutorPrice: t.price,
@@ -198,7 +198,7 @@ function seed(): State {
     ({ id, userId, kind, title, text, at: iso(now - ago), read, link });
   return {
     sessionUserId: null,
-    users: [student, tutor, admin, ...tutors.filter((t) => t.id !== anastasia.id).map((t): User & { password: string } => (
+    users: [student, tutor, admin, ...tutors.filter((t) => t.id !== anastasia.id).map((t): User & { password: DemoPassword } => (
       { id: `u-${t.id}`, role: 'tutor', name: t.name, email: demoLogin(t.id), emailVerified: true, timezone: 'Europe/Moscow', tutorId: t.id, onboarded: true, password: 'demo' }))],
     tutors,
     lessons,
@@ -298,6 +298,36 @@ function load(): State {
   addDemoReviews(state);
   return state;
 }
+// Local demo only. A verifier avoids keeping a reusable secret on shared devices;
+// browser state is editable and never serves as authentication for the real API.
+type DemoPassword = string | { salt: number[]; digest: number[] };
+async function verifier(password: string, salt = crypto.getRandomValues(new Uint8Array(16))) {
+  if (!crypto.subtle) throw new ApiError('Откройте демо через HTTPS или localhost', 400);
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 600_000, hash: 'SHA-256' }, key, 256);
+  return { salt: [...salt], digest: [...new Uint8Array(bits)] };
+}
+async function matches(stored: DemoPassword, password: string) {
+  if (passwordTooLong(password)) return false;
+  if (typeof stored === 'string') return stored === password;
+  const { digest } = await verifier(password, new Uint8Array(stored.salt));
+  return digest.length === stored.digest.length && digest.every((byte, i) => byte === stored.digest[i]);
+}
+async function migratePasswords(s: State) {
+  let changed = false;
+  const defaults = new Set(['u-student', 'u-tutor', 'u-admin', ...seedTutors().filter((t) => t.id !== 'ekaterina-morozova').map((t) => 'u-' + t.id)]);
+  for (const user of s.users) {
+    const previous = user.password;
+    // The bundled demo logins have a public, documented default password.
+    if (typeof previous !== 'string' || (previous === 'demo' && defaults.has(user.id))) continue;
+    const updated = await verifier(previous);
+    if (user.password === previous) {
+      user.password = updated;
+      changed = true;
+    }
+  }
+  if (changed) save();
+}
 function save() {
   if (!hasStorage() || !state) return;
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* приватный режим */ }
@@ -308,13 +338,13 @@ const nextId = (prefix: string) => { const s = load(); s.seq += 1; return `${pre
 const fail = (message: string, status = 400, code?: string): never => { throw new ApiError(message, status, code); };
 const adminUserId = () => load().users.find((u) => u.role === 'admin')?.id;
 
-function me(): User & { password: string } {
+function me(): User & { password: DemoPassword } {
   const s = load();
   const user = s.users.find((u) => u.id === s.sessionUserId);
   if (!user) fail('Войдите, чтобы продолжить', 401);
-  return user as User & { password: string };
+  return user as User & { password: DemoPassword };
 }
-const publicUser = (u: User & { password?: string }): User => { const { password: _p, ...rest } = u; return rest; };
+const publicUser = (u: User & { password?: DemoPassword }): User => { const { password: _p, ...rest } = u; return rest; };
 const myTutor = () => { const u = me(); const t = load().tutors.find((x) => x.id === u.tutorId); if (!t) fail('Анкета не найдена', 404); return t as Tutor; };
 const ASSISTANT_GREETING = 'Привет! Я Ai-репет. Помогу разобраться с заданием по школьному предмету или подобрать репетитора. С чем начнём?';
 const ASSISTANT_SEARCH = /репетитор|подбер|подобр|преподавател|заниматься|занятия по|найти учител|найти урок/i;
@@ -467,13 +497,13 @@ export function createMockApi(): Api {
   return {
     mode: 'mock',
     async recordHomepageVisit() { /* No network or visit tracking in demo. */ },
-    async me() { const s = load(); const u = s.users.find((x) => x.id === s.sessionUserId); return delay(u ? publicUser(u) : null, 60); },
+    async me() { const s = load(); await migratePasswords(s); const u = s.users.find((x) => x.id === s.sessionUserId); return delay(u ? publicUser(u) : null, 60); },
     async login(email, password) {
       if (passwordTooLong(password)) fail(passwordLengthMessage);
       const s = load();
       const u = s.users.find((x) => x.email === email.trim().toLowerCase());
       // Демо-аккаунты получают стартовый пароль при создании, не постоянное исключение.
-      if (!u || u.password !== password) fail('Неверная почта или пароль');
+      if (!u || !(await matches(u.password, password))) fail('Неверная почта или пароль');
       s.sessionUserId = (u as User).id; save();
       return delay(publicUser(u as User));
     },
@@ -481,9 +511,10 @@ export function createMockApi(): Api {
     async signup({ role, name, email, password, termsVersion }) {
       if (!password || passwordTooLong(password)) fail(password ? passwordLengthMessage : 'Введите пароль');
       if (termsVersion !== SIGNUP_TERMS_VERSION) fail('Подтвердите актуальные правила регистрации');
+      const encoded = await verifier(password);
       const s = load();
       if (s.users.some((u) => u.email === email.trim().toLowerCase())) fail('Аккаунт с этой почтой уже есть. Войдите или восстановите пароль.');
-      const user = { id: nextId('u'), role, name: name.trim(), email: email.trim().toLowerCase(), emailVerified: true, timezone: 'Europe/Moscow', onboarded: false, password } as User & { password: string };
+      const user = { id: nextId('u'), role, name: name.trim(), email: email.trim().toLowerCase(), emailVerified: true, timezone: 'Europe/Moscow', onboarded: false, password: encoded } as User & { password: DemoPassword };
       if (role === 'tutor') {
         const tutorId = nextId('t');
         user.tutorId = tutorId;
@@ -507,7 +538,9 @@ export function createMockApi(): Api {
       const s = load(); const user = s.users.find((u) => u.email === s.resetFor);
       if (!token.trim() || !user) fail('Ссылка устарела. Запросите письмо ещё раз.');
       if (!password || passwordTooLong(password)) fail(password ? passwordLengthMessage : 'Введите пароль');
-      (user as User & { password: string }).password = password; s.resetFor = null; save(); return delay(undefined, 300);
+      const encoded = await verifier(password);
+      if (!user || s.resetFor !== user.email) return fail('Ссылка устарела. Запросите письмо ещё раз.');
+      user.password = encoded; s.resetFor = null; save(); return delay(undefined, 300);
     },
     async resendVerification() { me(); return delay(undefined); },
     async verifyEmail(token) {
@@ -526,16 +559,19 @@ export function createMockApi(): Api {
     },
     async changePassword(input) {
       const u = me();
-      if (u.password !== input.current) fail('Текущий пароль указан неверно');
       if (passwordTooLong(input.current) || passwordTooLong(input.password)) fail(passwordLengthMessage);
       if (!input.password) fail('Введите пароль');
-      u.password = input.password; save();
+      const previous = u.password;
+      if (!(await matches(previous, input.current))) fail('Текущий пароль указан неверно');
+      const encoded = await verifier(input.password);
+      if (u.password !== previous || me().id !== u.id) fail('Данные изменились. Повторите попытку.');
+      u.password = encoded; save();
       return delay(undefined);
     },
 
     async exportBasicAccount(password) {
       const u = me();
-      if (u.password !== password) fail('Текущий пароль указан неверно');
+      if (!(await matches(u.password, password))) fail('Текущий пароль указан неверно');
       const { name, email, role, timezone, emailVerified, onboarded } = u;
       const s = load();
       const receipt = s.signupReceipts?.[u.id];
@@ -554,7 +590,7 @@ export function createMockApi(): Api {
     },
     async requestAccountDeletion(password) {
       const u = me();
-      if (u.password !== password) fail('Текущий пароль указан неверно');
+      if (!(await matches(u.password, password))) fail('Текущий пароль указан неверно');
       const requests = load().deletionRequests ??= {};
       const requestId = requests[u.id] ??= nextId('DEMO-D');
       save();
