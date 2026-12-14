@@ -102,7 +102,8 @@ export default function CatalogPage() {
   }, [restored, restoring, fresh, loadToAnchor]);
 
   // первая страница при смене фильтров
-  const reuseInitial = returning && Boolean(restored.saved.list);
+  // Back can revisit this history entry after a second search replaced the list.
+  const reuseInitial = returning && fresh && Boolean(restored.saved.list);
   // Respect the API limit when reloading a long catalogue after a full refresh.
   const limit = returning ? Math.min(50, Math.max(PAGE, restored.saved.count)) : PAGE;
   useEffect(() => {
