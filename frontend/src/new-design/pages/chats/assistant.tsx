@@ -115,6 +115,7 @@ export function AssistantPanel({ base }: { base: string }) {
     return list[0] ? api.getAssistantThread(list[0].id) : api.createAssistantThread();
   });
   const remove = useMutation(async (id: string) => { await api.deleteAssistantThread(id); return true; });
+  const failedQuestion = useRef<string | null>(null);
   const send = useMutation((value: string) => api.sendAssistantMessage(threadId!, value));
   const photo = useMutation((file: File, caption: string, key: string) => api.sendAssistantPhoto(threadId!, file, caption || undefined, key));
   const [jobId, setJobId] = useState<string | null>(null);
@@ -190,6 +191,7 @@ export function AssistantPanel({ base }: { base: string }) {
     setDraft({ text: other, other: '' });
     setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: 'user', text: value, at: new Date().toISOString(), source: null, tutors: [], draft: null }]);
     const result = await send.run(value);
+    failedQuestion.current = result ? null : value;
     if (result) setMessages((prev) => [...prev.filter((m) => !m.id.startsWith('local-')), ...result.messages]);
     else {
       setMessages((prev) => prev.filter((m) => !m.id.startsWith('local-')));
@@ -211,6 +213,11 @@ export function AssistantPanel({ base }: { base: string }) {
     if (!threadId || !photoRequestKey.current || photoBusy || send.pending || [...caption].length > 500) return false;
     const result = await photo.run(file, caption, photoRequestKey.current);
     if (!result) return false;
+    // Only the accepted caption supersedes the failed text, not an unrelated pending draft.
+    if (failedQuestion.current === caption) {
+      failedQuestion.current = null;
+      send.reset();
+    }
     setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: 'user', text: caption ? `Фото задания. ${caption}` : 'Фото задания', at: new Date().toISOString(), source: null, tutors: [], draft: null }]);
     setText('');
     setSelectedFile(null);
@@ -223,6 +230,7 @@ export function AssistantPanel({ base }: { base: string }) {
     setFileError('');
     setSelectedFile(null);
     photoRequestKey.current = null;
+    failedQuestion.current = null;
     send.reset();
     photo.reset();
   };
