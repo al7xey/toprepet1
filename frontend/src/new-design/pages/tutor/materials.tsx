@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { TutorMaterial } from '../../api/types';
@@ -13,7 +13,28 @@ export default function TutorMaterialsPage() {
   const [form, setForm] = useState({ title: '', subject: '', body: '' });
   const revision = useRef(0);
   const add = useMutation((draft: typeof form) => api.addMaterial(draft));
-  const remove = useMutation(async (material: TutorMaterial) => { await api.removeMaterial(material.id, Boolean(material.publishedTopicUrl)); list.reload(); toast('Материал убран'); return true; });
+  const heading = useRef<HTMLHeadingElement>(null);
+  const records = useRef<HTMLDivElement>(null);
+  const focusIndex = useRef<number | null>(null);
+  const remove = useMutation(async (material: TutorMaterial) => {
+    await api.removeMaterial(material.id, Boolean(material.publishedTopicUrl));
+    focusIndex.current = list.data?.findIndex((item) => item.id === material.id) ?? -1;
+    list.setData((items) => (items ?? []).filter((item) => item.id !== material.id));
+    list.reload();
+    toast('Материал убран');
+    return true;
+  });
+  // После удаления у окна больше нет кнопки-источника. Фокус на заголовке
+  // соседа, а не на следующем «Удалить»: повторный Enter безопасен.
+  useLayoutEffect(() => {
+    if (removing || focusIndex.current === null) return;
+    const titles = records.current?.querySelectorAll<HTMLElement>('[data-material-title]');
+    const index = focusIndex.current;
+    focusIndex.current = null;
+    const target = titles?.[index] ?? titles?.[index - 1] ?? heading.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [removing]);
   const submit = async () => {
     const submitted = revision.current;
     if (!(await add.run(form))) return;
@@ -28,7 +49,7 @@ export default function TutorMaterialsPage() {
   };
   return (
     <AppLayout role="tutor">
-      <PageHeader title="Бесплатные материалы" back={{ to: '/tutor/students', label: 'Ученики' }} />
+      <PageHeader titleRef={heading} title="Бесплатные материалы" back={{ to: '/tutor/students', label: 'Ученики' }} />
       <Card>
         <form className="lr-form" onChange={() => { revision.current += 1; }} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <TextField label="Название" value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} />
@@ -40,12 +61,12 @@ export default function TutorMaterialsPage() {
       </Card>
       <QueryView query={list} empty={(items) => (items.length ? null : <EmptyState icon="book" title="Материалов пока нет" text="Добавьте короткий разбор темы или подборку задач: ученики увидят его в вашей анкете." />)}>
         {(items) => (
-          <div className="lh-list">
+          <div ref={records} className="lh-list">
             {items.map((m) => (
               <Card key={m.id} pad="sm" className="lh-record">
-                <b>{m.title}</b>{m.subject && <small className="muted">{m.subject}</small>}
+                <b data-material-title tabIndex={-1}>{m.title}</b>{m.subject && <small className="muted">{m.subject}</small>}
                 <p>{m.body}</p>
-                <Button variant="line" size="s" onClick={() => { remove.reset(); setRemoving(m); }}>Удалить</Button>
+                <Button variant="line" size="s" aria-label={`Удалить материал «${m.title}»`} onClick={() => { remove.reset(); setRemoving(m); }}>Удалить</Button>
               </Card>
             ))}
           </div>
@@ -53,7 +74,7 @@ export default function TutorMaterialsPage() {
       </QueryView>
       <ConfirmDialog open={removing !== null} onClose={() => { if (!remove.pending) { setRemoving(null); if (remove.error) list.reload(); } }}
         title={removing?.publishedTopicUrl ? 'Снять опубликованный разбор?' : 'Удалить материал?'}
-        text={removing?.publishedTopicUrl ? <>Он исчезнет из анкеты и по адресу <code>{removing.publishedTopicUrl}</code>. Проверенные версии сохранятся у редактора.</> : 'Он исчезнет из вашей анкеты.'}
+        text={<>Материал «{removing?.title}» исчезнет из вашей анкеты{removing?.publishedTopicUrl ? <> и по адресу <code>{removing.publishedTopicUrl}</code>. Проверенные версии сохранятся у редактора.</> : '.'}</>}
         confirmLabel={removing?.publishedTopicUrl ? 'Снять разбор' : 'Удалить'} variant="danger"
         pending={remove.pending} error={remove.error} onConfirm={async () => { if (removing && await remove.run(removing)) setRemoving(null); }} />
     </AppLayout>
