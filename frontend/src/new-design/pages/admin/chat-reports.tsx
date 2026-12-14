@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { ChatReport, ChatReportOutcome } from '../../api/types';
@@ -10,7 +10,10 @@ import { Button, Card, CardTitle, EmptyState, FormError, PageHeader, QueryView, 
 const outcomes: Record<ChatReportOutcome, string> = { confirmed: 'Нарушение подтверждено', not_confirmed: 'Нарушение не подтверждено' };
 
 export default function ChatReportsPage() {
-  const [params, setParams] = useSearchParams();
+  const [params, updateParams] = useSearchParams();
+  const { state } = useLocation();
+  // Фильтры и страницы жалоб не меняют вкладку споров, из которой пришёл администратор.
+  const setParams = (next: Record<string, string>) => updateParams(next, { state });
   const id = params.get('id')?.trim() || '';
   const tab = params.get('status') === 'resolved' ? 'resolved' : 'open';
   const cursor = params.get('cursor') || undefined;

@@ -44,7 +44,9 @@ export default function DocumentsPage() {
     }
   };
   const docs = useQuery('documents', () => api.listDocuments());
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
+  const loaded = !!docs.data;
+  const replaced = useRef<string | null>(null);
   const [replacementId, setReplacementId] = useState<string | null>(null);
   const replacementError = useRef<HTMLDivElement>(null);
   const replace = useMutation((id: string, file: File) => api.replaceDocument(id, file));
@@ -54,8 +56,16 @@ export default function DocumentsPage() {
     replacementError.current.scrollIntoView({ block: 'center' });
   }, [replace.error, replacementId]);
   useEffect(() => {
-    if (docs.data && /^#replace-[a-zA-Z0-9_-]+$/.test(hash)) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'center' });
-  }, [docs.data, hash]);
+    // Переходим к документу из уведомления при открытии, не при каждом обновлении списка.
+    if (loaded && /^#replace-[a-zA-Z0-9_-]+$/.test(hash)) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'center' });
+  }, [loaded, hash, key]);
+  useEffect(() => {
+    if (!replaced.current) return;
+    const info = document.getElementById(`replace-${replaced.current}`)?.querySelector<HTMLElement>('.trk-doc-info');
+    replaced.current = null;
+    info?.focus({ preventScroll: true });
+    info?.scrollIntoView({ block: 'center' });
+  }, [docs.data]);
   const upload = useMutation((file: File) =>
     api.uploadDocument(
       title.trim() || file.name.replace(/\.[^.]+$/, '') || 'Документ',
@@ -117,7 +127,7 @@ export default function DocumentsPage() {
               <Card key={doc.id}>
                 {/* название и статус слева, действия справа: так кнопки не теряются под текстом */}
                 <div className="trk-doc-row" id={`replace-${doc.id}`}>
-                  <div className="trk-doc-info">
+                  <div className="trk-doc-info" tabIndex={-1}>
                     <b>{doc.title}</b>
                     <Status tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'bad' : 'wait'}>{labels[doc.status]}</Status>
                   </div>
@@ -133,7 +143,11 @@ export default function DocumentsPage() {
                     onPick={async (file) => {
                       setReplacementId(doc.id);
                       const next = await replace.run(doc.id, file);
-                      if (next) { docs.setData((items) => (items ?? []).map((item) => item.id === next.id ? next : item)); toast('Замена отправлена на проверку'); }
+                      if (next) {
+                        replaced.current = next.id;
+                        docs.setData((items) => (items ?? []).map((item) => item.id === next.id ? next : item));
+                        toast('Замена отправлена на проверку');
+                      }
                     }}>Заменить документ</FilePick>
                   {replacementId === doc.id && replace.error && (
                     <div tabIndex={-1} ref={replacementError}>
