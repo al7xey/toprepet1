@@ -73,6 +73,8 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
   const [moveOpen, setMoveOpen] = useState(false);
   const startMs = new Date(lesson.start).getTime();
   const active = lesson.status === 'pending' || lesson.status === 'confirmed';
+  // Прямая ссылка не содержит from. Возвращаемся в тот же раздел, что и /me/lessons по статусу и времени окончания.
+  const listPath = active && startMs + lesson.durationMin * 60_000 > now ? '/me/lessons' : '/me/lessons?scope=past';
   const canMove = active && now < startMs;
   const problemOpen = (lesson.status === 'completed' || lesson.status === 'confirmed') && now >= startMs && now - startMs < 24 * HOUR + lesson.durationMin * 60_000;
   const proposal = canMove && lesson.moveProposal && lesson.moveProposal.by !== 'student' ? lesson.moveProposal : null;
@@ -99,7 +101,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
 
   return (
     <>
-      <PageHeader title={lessonTitle(lesson)} back={fromNotifications ? { to: '/me/notifications', label: 'К уведомлениям' } : { to: '/me/lessons', label: 'Мои уроки' }} lead={<>{lessonWhenLabel(lesson.start)}<span className="trk-lesson-state"><LessonStatus lesson={lesson} role="student" /></span></>} />
+      <PageHeader title={lessonTitle(lesson)} back={fromNotifications ? { to: '/me/notifications', label: 'К уведомлениям' } : { to: listPath, label: 'Мои уроки' }} lead={<>{lessonWhenLabel(lesson.start)}<span className="trk-lesson-state"><LessonStatus lesson={lesson} role="student" /></span></>} />
       <Card className="trk-lesson-summary">
         <Person name={lesson.tutorName} photo={lesson.tutorPhoto} sub={lesson.subject} />
         <LessonTutorActions tutorId={lesson.tutorId} />

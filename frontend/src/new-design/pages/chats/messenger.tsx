@@ -216,7 +216,7 @@ function Dialog({ id, role, base, initial, onRead }: { id: string; role: Side; b
 
 function Thread({ conversation, list, loading, onSent, onRemoved, older, loadingOlder, loadOlder, markRead }: { conversation: Conversation; list: Message[]; loading: boolean; older: boolean; loadingOlder: boolean; loadOlder: () => Promise<unknown>; markRead: (id: string) => Promise<boolean | undefined>; onSent: (m: Message) => void; onRemoved: (id: string) => void }) {
   const { user } = useSession();
-  const { text, setText, reply, setReply, pending, error, send } = useChatDraft(conversation.id);
+  const { text, setText, reply, setReply, pending, error, send, others, switchDraft } = useChatDraft(conversation.id);
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const toast = useToast();
@@ -579,6 +579,10 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
       {conversation.blocked ? <p className="tg-blocked">Диалог заблокирован: писать в него нельзя.</p> : (
         <form className={`tg-compose${reply ? ' replying' : ''}`} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           {tooLong ? <FormError error={`Сократите сообщение на ${excess} ${plural(excess, 'символ', 'символа', 'символов')}.`} /> : error && <FormError error={error} />}
+          {others.length > 0 && <Button type="button" variant="line" disabled={pending} onClick={() => {
+            switchDraft();
+            input.current?.focus({ preventScroll: true });
+          }}>Другой черновик</Button>}
           {reply && (
             <div className="tg-reply">
               <Icon name="reply" />
