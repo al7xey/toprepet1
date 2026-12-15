@@ -1,6 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
 
+if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
+
 const sizes = [
   { width: 320, height: 568 }, { width: 390, height: 844 },
   { width: 768, height: 900 }, { width: 1024, height: 900 },
@@ -26,31 +28,32 @@ for (const viewport of sizes) {
   test.describe(`читабельность и цели · ${viewport.width}px`, () => {
     test.use({ viewport, hasTouch: viewport.width < 500, isMobile: viewport.width < 500 });
 
-    test('TRD-411/425/426: поиск и заявка на одной линии или ровной колонкой', async ({ page }, info) => {
+    test('TRD-411/425/426: поиск и три пути читаются и не перекрываются', async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'Пять профилей заданы явно');
       await page.goto('/');
-      const hero = page.locator('.trh-hero');
-      const study = hero.getByRole('link', { name: 'Разобраться с заданием' });
-      const catalog = hero.getByRole('link', { name: 'Найти репетитора' });
-      const request = hero.getByRole('link', { name: 'Создать заявку' });
-      for (const target of [study, catalog, request]) await fullTarget(target);
-      const [requestBox, catalogBox] = await Promise.all([request.boundingBox(), catalog.boundingBox()]);
-      expect(requestBox!.height).toBe(catalogBox!.height);
-      expect(requestBox!.width).toBeCloseTo(catalogBox!.width, 0);
-      if (viewport.width >= 1024) {
-        expect(requestBox!.y).toBeCloseTo(catalogBox!.y, 0);
-        expect(requestBox!.x - catalogBox!.x - catalogBox!.width).toBeCloseTo(12, 0);
-      } else {
-        expect(requestBox!.y - catalogBox!.y - catalogBox!.height).toBeCloseTo(12, 0);
+      const hero = page.getByRole('region', { name: /Найдите своего/ });
+      const search = hero.getByRole('search');
+      const pathLinks = hero.getByRole('navigation', { name: 'Помощь с учёбой' }).getByRole('link');
+      await expect(pathLinks).toHaveCount(3);
+      await page.evaluate(() => document.fonts.ready);
+      for (const target of [search.getByRole('button', { name: 'Найти репетитора' }), ...await pathLinks.all()]) {
+        await fullTarget(target);
+        // Long labels can wrap, but must remain inside their clickable card.
+        expect(await target.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
       }
-      if (viewport.width < 500) {
-        const title = hero.getByRole('heading', { level: 1 });
-        const header = page.locator('header.hdr').first();
-        const [titleBox, headerBox] = await Promise.all([title.boundingBox(), header.boundingBox()]);
-        expect(titleBox!.x).toBeCloseTo(headerBox!.x, 0);
-        expect(requestBox!.x).toBeCloseTo(catalogBox!.x, 0);
-        expect(requestBox!.x).toBeCloseTo(titleBox!.x, 0);
-      }
+      const [request, assistant, learn] = await Promise.all(
+        [0, 1, 2].map(index => pathLinks.nth(index).boundingBox()),
+      );
+      const find = (await search.boundingBox())!;
+      expect(request!.x).toBeCloseTo(assistant!.x, 0);
+      expect(assistant!.x).toBeCloseTo(learn!.x, 0);
+      expect(request!.width).toBeCloseTo(learn!.width, 0);
+      const firstGap = assistant!.y - request!.y - request!.height;
+      const secondGap = learn!.y - assistant!.y - assistant!.height;
+      expect(firstGap).toBeGreaterThanOrEqual(4);
+      expect(firstGap).toBeCloseTo(secondGap, 0);
+      if (viewport.width >= 961) expect(request!.x).toBeGreaterThan(find.x + find.width);
+      else expect(request!.y).toBeGreaterThan(find.y + find.height);
       await expectNoHorizontalScroll(page);
     });
 
