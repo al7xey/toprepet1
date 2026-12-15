@@ -78,7 +78,7 @@ test('заявка ученика → отклик репетитора → пр
   if (!api) await page.clock.setFixedTime(new Date('2026-12-12T09:29:00+03:00'));
   await loginStudent();
   await page.goto('/');
-  await page.locator('.p-home-request').getByRole('link', { name: 'Создать заявку' }).click();
+  await page.getByRole('navigation', { name: 'Помощь с учёбой' }).getByRole('link', { name: /^Создать заявку/ }).click();
   await page.getByRole('button', { name: 'Английский язык', exact: true }).click();
   await page.getByRole('button', { name: '5–9 класс', exact: true }).click();
   await page.getByRole('button', { name: 'Подготовка к ОГЭ или ЕГЭ' }).click();

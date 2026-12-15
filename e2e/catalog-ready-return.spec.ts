@@ -21,40 +21,16 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await page.goto('/');
     const catalogLink = page
-      .locator('.p-home-paths')
-      .getByRole('link', { name: 'Найти репетитора' });
+      .getByRole('main')
+      .getByRole('link', { name: 'Все анкеты', exact: true });
     const search = page.getByRole('main').getByRole('searchbox', {
       name: 'Поиск по предмету, теме или имени преподавателя',
       exact: true,
     });
-    if (width === 1024) {
-      // While the catalog bundle is loading, the homepage header search is
-      // still visible on desktop. Exercise that overlap deliberately.
-      let releaseCatalog!: () => void;
-      const catalogLoading = new Promise<void>((resolve) => {
-        releaseCatalog = resolve;
-      });
-      await page.route(
-        /\/assets\/teachers-page-[^/]+\.js$/,
-        async (route) => {
-          await catalogLoading;
-          await route.continue();
-        },
-        { times: 1 },
-      );
-      try {
-        await catalogLink.click();
-        await expect(
-          page.getByRole('banner').getByRole('searchbox'),
-        ).toBeVisible();
-        await expect(search).toHaveCount(0);
-      } finally {
-        releaseCatalog();
-      }
-    } else {
-      await catalogLink.click();
-    }
+    await catalogLink.click();
     await expect(search).toBeEnabled();
+    // The catalog owns the search field; its header no longer renders a second one.
+    if (width === 1024) await expect(page.getByRole('banner').getByRole('searchbox')).toHaveCount(0);
     await search.fill('Математика');
     await search.press('Enter');
     await expect(page).toHaveURL(/query=/);

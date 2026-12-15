@@ -58,7 +58,7 @@ test.describe('гость', () => {
   test('гость заполняет заявку до входа, правит после входа и видит её в архиве', async ({ page }) => {
     await page.goto('/');
     // гость сначала видит форму, вход нужен только перед публикацией
-    await page.locator('.p-home-request').getByRole('link', { name: 'Создать заявку' }).click();
+    await page.getByRole('navigation', { name: 'Помощь с учёбой' }).getByRole('link', { name: /^Создать заявку/ }).click();
     await expect(page).toHaveURL(/\/me\/requests\/new/);
     await page.getByRole('button', { name: 'Математика', exact: true }).click();
     await page.getByRole('button', { name: '5–9 класс', exact: true }).click();
