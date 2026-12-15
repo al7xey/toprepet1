@@ -142,7 +142,7 @@
   }
   .tr.tr .sky-search button,
   .tr.tr .wash .trh-actions .btn.btn-primary:not(:disabled,[aria-disabled=true]) {
-    background:var(--brand-orange)!important;color:white!important;font-size:19px;font-weight:750;
+    font-size:19px;font-weight:750;
   }
   .tr.tr .sky-search button:hover {scale:1.02}
   .tr.tr .wash :is(.btn,.trk-iconbtn,button,.sky-topics a,.sky-show a,.sky-links a,.acc,.trk-sidebar-link,.trh-fpage-text-action,.trh-pf a):is(:link,:visited,:hover,:active,button) {

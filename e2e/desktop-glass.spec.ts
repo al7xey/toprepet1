@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
 
+if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
+
 test.describe('Desktop Liquid Glass: public entry', () => {
   test.skip(({ isMobile }) => isMobile, 'This desktop redesign starts at 961 px.');
   for (const width of [961, 980, 1280, 1440, 1920]) {
-    test(`steady shell, matching accents and readable cards at ${width}px`, async ({ page }) => {
+    test(`steady shell, black actions and readable cards at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/');
       const main = page.getByRole('main');
@@ -36,9 +38,17 @@ test.describe('Desktop Liquid Glass: public entry', () => {
       expect(metrics.header.width).toBeLessThanOrEqual(1185);
       expect(metrics.header.width).toBeGreaterThan(Math.min(860, width - 116));
       expect(metrics.headingSize).toBeGreaterThanOrEqual(56);
-      expect(metrics.searchFill).toBe('rgb(242, 106, 46)');
+      expect(metrics.searchFill).toBe('rgb(40, 34, 31)');
       expect(metrics.loginFill).toBe(metrics.searchFill);
-      expect(metrics.logoFill).toBe(metrics.searchFill);
+      expect(metrics.logoFill).toBe('rgb(242, 106, 46)');
+      const login = page.getByRole('banner').getByRole('link', { name: 'Войти', exact: true });
+      await expect(login).toHaveAttribute('href', '/login');
+      for (const action of [submit, login]) {
+        await expect(action).toHaveCSS('color', 'rgb(255, 255, 255)');
+        await action.hover();
+        await expect(action).toHaveCSS('background-color', metrics.searchFill);
+        await expect(action).toHaveCSS('color', 'rgb(255, 255, 255)');
+      }
 
       await search.getByRole('searchbox').fill('Математика');
       await submit.click();

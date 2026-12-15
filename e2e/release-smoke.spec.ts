@@ -130,8 +130,8 @@ for (const source of ['learn', 'search'] as const) {
       await expect(learn).toHaveAttribute('href', '/learn');
       await expect(request).toHaveAttribute('href', '/me/requests/new');
       if ((viewport?.width ?? 0) >= 961) {
-        const brand = page.locator('.trh-public-nav .logo-mark');
-        await expect(search).toHaveCSS('background-color', await brand.evaluate(el => getComputedStyle(el).backgroundColor));
+        await expect(search).toHaveCSS('background-color', 'rgb(40, 34, 31)');
+        await expect(search).toHaveCSS('color', 'rgb(255, 255, 255)');
       }
       await expectNoHorizontalScroll(page);
       await expect(hero.locator('h1')).toBeInViewport({ ratio: 1 });
