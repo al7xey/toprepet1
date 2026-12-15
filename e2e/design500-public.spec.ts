@@ -1,28 +1,35 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll } from './helpers';
 
+if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
+
 for (const width of [320, 390, 1440]) {
   test(`публичные страницы: выбор, цена и помощь при ${width}px`, async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'явные размеры экрана');
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
     await page.goto('/', { waitUntil: 'networkidle' });
-    const hero = page.locator('.trh-hero');
-    const actions = hero.locator('.p-home-paths .btn');
-    await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Разборы задач и репетиторы');
-    await expect(actions).toHaveText(['Найти репетитора', 'Создать заявку']);
-    const learn = hero.getByRole('link', { name: 'Разобраться с заданием' });
+    const home = page.getByRole('region', { name: /Найдите своего/ });
+    const search = home.getByRole('search').getByRole('button', { name: 'Найти репетитора' });
+    const paths = home.getByRole('navigation', { name: 'Помощь с учёбой' });
+    const learn = paths.getByRole('link', { name: /^Разборы заданий/ });
+    const request = paths.getByRole('link', { name: /^Создать заявку/ });
     await expect(learn).toHaveAttribute('href', '/learn');
-    await expect(learn).toBeInViewport({ ratio: 1 });
-    await expect(actions.nth(1)).toBeInViewport({ ratio: 1 });
-    await expect(page.locator('.p-home-assistant')).toContainText('лимит запросов');
-    await expect(page.locator('.p-home-trust a')).toHaveAttribute('href', '/help');
+    await expect(request).toHaveAttribute('href', '/me/requests/new');
+    await expect(paths.getByRole('link', { name: /^Спросить ИИ/ })).toHaveAttribute('href', '/assistant');
+    for (const action of [search, request]) await expect(action).toBeInViewport({ ratio: 1 });
+    // The short 320×568 viewport doesn't fit all three paths at once.
+    await expect(learn).toBeInViewport({ ratio: width === 320 ? 0.1 : 1 });
+    await learn.focus();
+    await expect(learn).toBeFocused();
+    await expect(learn).toBeInViewport({ ratio: 0.99 });
     await expectNoHorizontalScroll(page);
 
     await page.goto('/for-repetitor/', { waitUntil: 'networkidle' });
+    const hero = page.getByRole('region', { name: 'Разместите анкету репетитора' });
     await expect(hero.getByRole('link', { name: 'Создать анкету' })).toHaveAttribute('href', '/signup?role=tutor');
-    await expect(hero).toContainText('карта не нужна');
+    await expect(hero).toContainText('Размещение бесплатно');
+    await expect(hero).toContainText('без комиссии');
     await expect(page.locator('main')).not.toContainText('Записи подтверждаете сами');
-    await hero.getByRole('button', { name: 'Цена и условия' }).click();
     const slider = page.getByRole('slider', { name: 'Цена занятия' });
     await expect(slider).toBeInViewport();
     for (const [key, value] of [['Home', '500'], ['ArrowRight', '600'], ['End', '5000']]) {
