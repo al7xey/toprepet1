@@ -149,6 +149,8 @@
     text-decoration:none!important;
   }
   .tr.tr .wash :focus-visible:not(input,textarea) {outline:3px solid var(--focus-ring);outline-offset:3px}
+  /* The queue clips overflow; keep the keyboard ring inside the row. */
+  .tr.tr .wash .trk-admin-row:focus-visible {outline-offset:-3px}
   .tr.tr .wash .trh-main :is(.card.trk-card,.panel,.trk-profile-stat,.p-study-assistant,.trh-pf-aside,.trk-profile-identity) {
     background:#ffffffb8;border:none;box-shadow:none;border-radius:var(--r-card);
   }
