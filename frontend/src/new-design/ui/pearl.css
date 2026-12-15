@@ -157,8 +157,7 @@
   .tr.tr .trk-app .trk-sidebar {border:none;background:var(--pearl);box-shadow:var(--glint)}
   .tr.tr .trk-sidebar-nav .trk-sidebar-link.cur,.tr.tr .trk-sidebar-nav .trk-sidebar-link.cur .i {color:var(--ink);--icon-ink:currentColor}
   .tr.tr .trk-app .trk-sidebar-nav .trk-side-pill {background:#fff9;box-shadow:var(--glint)}
-  .tr.tr .trk-sidebar-nav .trk-sidebar-link:hover {scale:1.025;background:none}
-  .tr.tr .trk-sidebar-nav .trk-sidebar-link {transition:scale .32s var(--spring)}
+  /* Keep the row edges fixed; the selection pill supplies the motion. */
   .tr.tr .trk-profile-identity {padding:24px}
   .tr.tr .tg-thread.as-thread {background:linear-gradient(145deg,#fffaf4,#fff)}
   .tr.tr .sky-prompts button {color:var(--ink)}
