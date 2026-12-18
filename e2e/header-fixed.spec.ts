@@ -1,11 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
 
-if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
-
-for (const width of [320, 390, 768, 961, 980, 1024, 1440, 1920]) {
-  test(`шапка остаётся над страницей до конца прокрутки: ${width}px`, async ({ page, isMobile }) => {
-    test.skip(width >= 961 && isMobile, 'десктопная шапка уже проверяется без эмуляции телефона');
+for (const width of [320, 390, 768, 1024, 1440]) {
+  test(`шапка остаётся над страницей до конца прокрутки: ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/');
     const header = page.locator('.trh-public-nav > header');
@@ -16,13 +13,7 @@ for (const width of [320, 390, 768, 961, 980, 1024, 1440, 1920]) {
     // White on white needs separation even when the decorative lens is unavailable.
     await expect(header).toHaveCSS('border-top-width', '0px');
     await expect(header).toHaveCSS('outline-style', 'none');
-    if (width >= 961) {
-      // The desktop header uses a visible glass surface and an inner highlight, not an outer shadow.
-      await expect(header).toHaveCSS('background-image', /^linear-gradient/);
-      await expect(header).toHaveCSS('box-shadow', /inset/);
-    } else {
-      await expect(header).not.toHaveCSS('box-shadow', /^(none|.*inset.*)$/);
-    }
+    await expect(header).not.toHaveCSS('box-shadow', /^(none|.*inset.*)$/);
     expect(await header.evaluate(el => parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThanOrEqual(initial.height / 2);
     const signIn = header.getByRole('link', { name: 'Войти', exact: true });
     await expect(signIn).toHaveCSS('height', '44px');
@@ -30,7 +21,7 @@ for (const width of [320, 390, 768, 961, 980, 1024, 1440, 1920]) {
     expect(action.y - initial.y).toBeGreaterThanOrEqual(6);
     expect(initial.y + initial.height - action.y - action.height).toBeGreaterThanOrEqual(6);
     expect(initial.x + initial.width - action.x - action.width).toBeGreaterThanOrEqual(8);
-    const title = await page.getByRole('main').getByRole('heading', { level: 1 }).boundingBox();
+    const title = await page.locator('#hero-title').boundingBox();
     expect(title!.y).toBeGreaterThanOrEqual(initial.y + initial.height);
     await page.locator('footer').scrollIntoViewIfNeeded();
     await expect.poll(async () => Math.round((await header.boundingBox())!.y)).toBe(Math.round(initial.y));

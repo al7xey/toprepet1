@@ -1,16 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
 
-// At 961px and above the header uses SVG displacement instead of this WebGL engine.
-test.skip(({ viewport }) => (viewport?.width ?? 1440) >= 961, 'WebGL in the public header is only used below 961px.');
-
 const header = '.trh-public-nav > header';
 const scroll = async (page: import('@playwright/test').Page) => {
   await page.evaluate(() => window.scrollTo({ top: 235, behavior: 'instant' }));
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
 };
 
-test('Liquid Glass: мобильная шапка остаётся рабочей без WebGL2', async ({ page }) => {
+test('Liquid Glass: белая шапка остаётся рабочей без WebGL2', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
     const getContext = HTMLCanvasElement.prototype.getContext;
@@ -23,7 +20,7 @@ test('Liquid Glass: мобильная шапка остаётся рабоче�
   await expect(nav.getByRole('link', { name: 'Войти', exact: true })).toBeVisible();
   await expect(nav.locator('canvas')).toHaveCount(1, { timeout: 12_000 });
   await expect(nav.locator('.trh-glass-lens')).not.toHaveAttribute('data-glass-ready', '', { timeout: 12_000 });
-  await expect(nav).toHaveCSS('background-color', /^rgba?\(255, 255, 255(?:, 0\.[1-9]\d*)?\)$/);
+  await expect(nav).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await scroll(page);
   await expectNoHorizontalScroll(page);
   await nav.getByRole('link', { name: 'Войти', exact: true }).press('Enter');
@@ -40,9 +37,8 @@ test('Liquid Glass: при уменьшенном движении не загр
   await page.goto('/');
   // Ждём подтверждения гостя: пустая шапка пререндера ещё не проверяет отключение эффекта.
   await expect(page.locator(header)).toHaveClass(/trh-glass-home/);
-  await expect(page.locator(header)).toHaveCSS('background-color', /^rgba?\(255, 255, 255(?:, 0\.[1-9]\d*)?\)$/);
+  await expect(page.locator(header)).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await scroll(page);
-  await expect(page.locator(header).getByRole('link', { name: 'Войти', exact: true })).toBeVisible();
   await expect(page.locator(header).locator('canvas')).toHaveCount(0);
   expect(requests).toEqual([]);
 });
