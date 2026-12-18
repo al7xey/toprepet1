@@ -113,11 +113,6 @@
   .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-subject-tag {color:var(--accent)}
   .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-description {margin:4px 10px 12px}
   .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-footer {border:0;padding:12px 10px 0}
-  /* Keep the hourly price on one baseline in mixed-duration grids. The reserved
-     line is purely visual; standard lessons do not announce a second price. */
-  .tr.tr .tcg:has(> .tutor-card--sketch .tutor-card-lesson) > .tutor-card--sketch .tutor-card-footer:not(:has(.tutor-card-lesson))::after {
-    content:"";flex:1 0 100%;font-size:14px;block-size:1.4em;
-  }
 }
 
 @media (min-width:961px) {
