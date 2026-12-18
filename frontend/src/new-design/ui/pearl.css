@@ -167,14 +167,11 @@
   .tr.tr .tg-thread.as-thread {background:linear-gradient(145deg,#fffaf4,#fff)}
   .tr.tr .sky-prompts button {color:var(--ink)}
   .tr.tr .trh-main:has(>.trh-catalog-search) {
-    grid-template-columns:minmax(280px,1fr) min(664px,calc(100% - 296px));gap:24px 16px;align-items:center;
+    grid-template-columns:minmax(280px,1fr) auto;gap:24px 16px;align-items:center;
   }
   .tr.tr .trh-main:has(>.trh-catalog-search)>* {grid-column:1/-1}
   .tr.tr .trh-main:has(>.trh-catalog-search)>.trh-catalog-search {grid-column:1}
-  .tr.tr .trh-main:has(>.trh-catalog-search)>.trh-tools {grid-column:2;max-width:664px}
-  /* Desktop exposes the whole filter group. Wrap if needed instead of clipping
-     the final action or its keyboard ring inside the mobile scrolling strip. */
-  .tr.tr .trh-tools .trh-chips {flex-wrap:wrap;overflow:visible}
+  .tr.tr .trh-main:has(>.trh-catalog-search)>.trh-tools {grid-column:2;max-width:min(54vw,650px)}
   .tr.tr .trh-main:has(.trh-applied-filters)>.trh-tools,
   .tr.tr .trh-main:has(.trh-applied-filters)>.trh-catalog-search {grid-column:1/-1}
   .tr.tr .trh-catalog-search .trk-search {background:#ffffffb8;border:none;box-shadow:var(--glint)}
