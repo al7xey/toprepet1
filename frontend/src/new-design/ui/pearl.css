@@ -36,15 +36,6 @@
       radial-gradient(ellipse 44% 34% at 18% 63%,#fff5edaa,transparent 75%),#fffaf6;
     animation:pearl-drift 19s ease-in-out infinite alternate;
   }
-  /* The search and quick paths need a warm edge to refract; keep the catalogue backdrop unchanged. */
-  .tr.tr:has(.sky-hero)::before {
-    background:
-      radial-gradient(ellipse 32% 28% at 70% 35%,#ffb781 0%,#ffd1ac 52%,transparent 93%),
-      radial-gradient(ellipse 30% 20% at 36% 43%,#ffd0a4 0%,#ffe8d0 64%,transparent 94%),
-      radial-gradient(ellipse 38% 36% at 26% 12%,#ffd7af 0%,transparent 87%),
-      radial-gradient(ellipse 33% 37% at 99% 11%,#ffc39b 0%,transparent 82%),
-      #fffaf6;
-  }
   @keyframes pearl-drift {
     0% {transform:translate(-3%,-4%) rotate(-3deg)}
     52% {transform:translate(5%,3%) rotate(4deg) scale(1.05)}
@@ -122,36 +113,6 @@
   .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-subject-tag {color:var(--accent)}
   .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-description {margin:4px 10px 12px}
   .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-footer {border:0;padding:12px 10px 0}
-  /* Home showcase only: browse by name and subject, with the portrait as a cue. */
-  .tr.tr .sky-show .tcg > .tc.s.tutor-card--sketch,
-  .tr.tr .sky-show .tcg > .tc.s.tutor-card--sketch:hover {
-    display:grid;
-    grid-template-columns:80px minmax(0,1fr);
-    grid-template-areas:'photo heading' 'photo subject' 'specialty specialty' 'footer footer';
-    grid-template-rows:auto minmax(28px,1fr) auto auto;
-    align-items:start;
-    gap:4px 16px;
-    padding:20px;
-    background:#fffdfa;
-  }
-  .tr.tr .sky-show .tcg > .tc.s.tutor-card--sketch .tutor-card-photo {
-    width:80px;aspect-ratio:1;border-radius:16px;
-  }
-  .tr.tr .sky-show .tcg > .tc.s.tutor-card--sketch .tutor-card-photo img {
-    object-position:center 25%;
-  }
-  .tr.tr .sky-show .tcg > .tc.s.tutor-card--sketch:hover .tutor-card-photo img {scale:1}
-  .tr.tr .sky-show .tcg > .tc.s.tutor-card--sketch .tutor-card-heading {
-    flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:0;
-  }
-  .tr.tr .sky-show .tcg > .tc.s.tutor-card--sketch .tutor-card-subject {padding:0}
-  .tr.tr .sky-show .tcg > .tc.s.tutor-card--sketch .tutor-card-description {margin:8px 0}
-  .tr.tr .sky-show .tcg > .tc.s.tutor-card--sketch .tutor-card-footer {
-    padding:12px 0 0;border-top:1px solid var(--line);align-self:end;
-  }
-  @media (hover:hover) and (prefers-reduced-motion:no-preference) {
-    .tr.tr .sky-show .tcg > .tc.s.tutor-card--sketch:hover {scale:1.02}
-  }
   /* Keep the hourly price on one baseline in mixed-duration grids. The reserved
      line is purely visual; standard lessons do not announce a second price. */
   .tr.tr .tcg:has(> .tutor-card--sketch .tutor-card-lesson) > .tutor-card--sketch .tutor-card-footer:not(:has(.tutor-card-lesson))::after {
