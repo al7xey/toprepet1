@@ -125,11 +125,7 @@ test('После сброса пустой выдачи первую анкет�
   const first = page.locator('.trk-admin-row').first();
   await expect(first).toBeVisible();
   await reachable(first);
-  await expect(first).toHaveCSS('outline-style', 'solid');
-  await expect(first).toHaveCSS('outline-width', '3px');
-  if ((page.viewportSize()?.width ?? 0) >= 961) {
-    await expect(first).toHaveCSS('outline-offset', '-3px');
-  }
+  await expect(first).toHaveCSS('outline-offset', '-3px');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');

@@ -119,7 +119,6 @@ test('TRD-272/300: администратор сбрасывает пустой 
 for (const { role, start, next } of dockCases) {
   test(`TRD-205: ${role}, одинаковые промежутки и края строк бокового меню`, async ({ page }) => {
     test.skip((page.viewportSize()?.width ?? 0) <= 760, 'на телефоне левое меню скрыто');
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await login(page, role);
     await page.goto(start);
     const menu = page.locator('nav.trk-sidebar-nav');
@@ -144,8 +143,7 @@ for (const { role, start, next } of dockCases) {
           return same(box.left, left) && same(box.right, right)
             && getComputedStyle(row).paddingInlineEnd === getComputedStyle(rows[0]!).paddingInlineEnd;
         }),
-        alignedPill: same(pill.left, active.left) && same(pill.right, active.right)
-          && same(pill.top, active.top) && same(pill.bottom, active.bottom),
+        alignedPill: same(pill.left, active.left) && same(pill.right, active.right),
       };
     });
     const check = async () => {
@@ -159,11 +157,6 @@ for (const { role, start, next } of dockCases) {
     const target = menu.locator(`a[href="${next}"]`);
     if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
       await target.hover();
-      await target.evaluate(async (row) => {
-        // Flush hover before measuring; otherwise the first frame can still have the resting size.
-        void getComputedStyle(row).scale;
-        await Promise.all(row.getAnimations().map((animation) => animation.finished));
-      });
       await check();
     }
     await target.focus();

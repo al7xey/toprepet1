@@ -117,21 +117,33 @@ for (const source of ['learn', 'search'] as const) {
       await page.addInitScript(() => localStorage.setItem('toprepet-cookie-consent-v1',
         JSON.stringify({ version: 1, choice: 'all', at: Date.now() })));
       await page.goto('/');
-      const hero = page.getByRole('region', { name: /Найдите своего/ });
-      await expect(hero).toBeVisible({ timeout: 20000 });
-      const learningPaths = hero.getByRole('navigation', { name: 'Помощь с учёбой' });
-      const learn = learningPaths.getByRole('link', { name: /^Разборы заданий/ });
-      const request = learningPaths.getByRole('link', { name: /^Создать заявку/ });
-      const form = hero.getByRole('search');
-      const search = form.getByRole('button', { name: 'Найти репетитора', exact: true });
-      await expect(learn).toBeVisible();
-      await expect(request).toBeVisible();
+      const hero = page.locator('.trh-hero');
+      // Initial route is lazy; wait for it before measuring the first viewport.
+      await hero.waitFor({ state: 'visible', timeout: 20000 });
+      const learn = hero.getByRole('link', {
+        name: 'Разобраться с заданием',
+        exact: true,
+      });
+      const search = hero.getByRole('link', {
+        name: 'Найти репетитора',
+        exact: true,
+      });
+      await expect(learn).toBeInViewport({ ratio: 1 });
       await expect(search).toBeInViewport({ ratio: 1 });
+      const request = hero.getByRole('link', { name: 'Создать заявку', exact: true });
+      await expect(request).toBeInViewport({ ratio: 1 });
+      await expect(search).toHaveCSS('background-color', 'rgb(242, 106, 46)');
+      await expect(request).toHaveCSS('background-color', 'rgb(255, 255, 255)');
       await expect(learn).toHaveAttribute('href', '/learn');
-      await expect(request).toHaveAttribute('href', '/me/requests/new');
-      if ((viewport?.width ?? 0) >= 961) {
-        await expect(search).toHaveCSS('background-color', 'rgb(40, 34, 31)');
-        await expect(search).toHaveCSS('color', 'rgb(255, 255, 255)');
+      await expect(learn).toHaveCSS('text-decoration-line', 'underline');
+      for (const prop of ['height', 'width']) {
+        await expect(search).toHaveCSS(
+          prop,
+          await request.evaluate(
+            (el, key) => getComputedStyle(el).getPropertyValue(key),
+            prop,
+          ),
+        );
       }
       await expectNoHorizontalScroll(page);
       await expect(hero.locator('h1')).toBeInViewport({ ratio: 1 });
@@ -148,9 +160,10 @@ for (const source of ['learn', 'search'] as const) {
         if (phase) await auditContactScreen(page);
         await page.getByRole('link', { name: 'К тестовой анкете' }).click();
       } else {
-        await form.getByRole('searchbox').fill('Лебедева');
         await search.click();
-        await expect(page).toHaveURL(/\/teachers\/?\?query=/);
+        const query = page.getByRole('searchbox');
+        await query.fill('Лебедева');
+        await query.press('Enter');
         const profile = page.locator('a.tc').filter({ hasText: name });
         await expect(profile).toBeVisible();
         if (phase) await auditContactScreen(page);

@@ -281,7 +281,6 @@ export function AssistantPanel({ base }: { base: string }) {
         {open.pending && messages.length === 0 && <p className="muted tg-note">Открываем разговор…</p>}
         {messages.map((m) => <Bubble key={m.id} message={m} />)}
         {threadId && messages.length === 1 && !text && !send.pending && !photoBusy && (
-          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- This groups quick actions, not form fields.
           <div className="sky-prompts" role="group" aria-label="Начать вопрос">
             {['Объясни по шагам, как ', 'Проверь моё решение: ', 'Подбери репетитора по '].map(prompt => (
               <button key={prompt} type="button" onClick={() => {

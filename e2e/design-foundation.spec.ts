@@ -3,10 +3,10 @@ import { expectNoHorizontalScroll, login } from './helpers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
-// axe can skip fixed, occluded or offscreen text. The public header and search
-// actions are covered separately in desktop-glass.spec.ts.
+// axe can skip fixed, occluded or offscreen text. Cover the actual controls as well.
 test('небольшие кнопки на оранжевом читаемы до и после наведения', async ({ page }) => {
   for (const [url, selector] of [
+    ['/', 'header .btn-primary'],
     ['/reset-password', 'main .btn-primary'],
     ['/blog/admin/login/', '.blog-login .blog-button'],
   ]) {

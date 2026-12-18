@@ -6,8 +6,8 @@
     --muted:#665752;
     --accent:#a53a14;
     --accent-press:#7f2b10;
-    --brand-orange:#f26a2e;
-    --action-orange:var(--brand-orange);
+    --brand-orange:var(--accent);
+    --action-orange:var(--accent);
     --accent-text:var(--accent);
     --accent-soft:#ffe1ce;
     --accent-tint:#fff4ec;
@@ -30,10 +30,10 @@
     content:"";position:fixed;inset:-12% -12% -10%;z-index:-1;pointer-events:none;
     background:
       radial-gradient(ellipse 29% 42% at 73% 17%,#fff5ec 5%,transparent 80%),
-      radial-gradient(ellipse 38% 30% at 64% 38%,#ffd5ba 0%,#ffe8d699 44%,transparent 80%),
-      radial-gradient(ellipse 42% 60% at 96% 25%,#ffe4d7,transparent 77%),
+      radial-gradient(ellipse 38% 30% at 64% 38%,#ffab74 0%,#ffb58699 44%,transparent 80%),
+      radial-gradient(ellipse 42% 60% at 96% 25%,#ffb2a1,transparent 77%),
       radial-gradient(ellipse 50% 59% at 24% 14%,#ffebd4,transparent 76%),
-      radial-gradient(ellipse 44% 34% at 18% 63%,#fff5edaa,transparent 75%),#fffaf6;
+      radial-gradient(ellipse 44% 34% at 18% 63%,#f6dfefaa,transparent 75%),#fffaf6;
     animation:pearl-drift 19s ease-in-out infinite alternate;
   }
   @keyframes pearl-drift {
@@ -48,11 +48,8 @@
     backdrop-filter:blur(15px) saturate(135%) var(--refraction,brightness(1));
   }
   .tr.tr .sky-search {backdrop-filter:blur(4px) saturate(155%) var(--refraction,brightness(1))}
-  .tr.tr .logo .logo-mark {
-    background:var(--brand-orange) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'><path d='M17 9v14a4 4 0 0 0 4 4h3M11 15h13' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>") center/contain no-repeat;
-    box-shadow:none;border-radius:50%;
-  }
-  .tr.tr .logo .logo-mark::after {content:none}
+  .tr.tr .logo .logo-mark {background:#29211f;box-shadow:none;border-radius:50%}
+  .tr.tr .logo .logo-mark::after {font:italic 700 31px/1 Georgia;transform:translateY(-2px)}
   .tr.tr .trh-main:has(>.sky-hero) {gap:52px}
   .tr.tr .sky-hero {
     display:grid;grid-template-columns: minmax(0,1.55fr) minmax(340px,1fr);
@@ -65,11 +62,12 @@
   .tr.tr .sky-search {margin-top:32px;width:100%;padding:8px 8px 8px 24px}
   .tr.tr .sky-search input::placeholder {color:#625551}
   .tr.tr .sky-search:focus-within {outline:2px solid var(--focus-ring);outline-offset:3px}
-  .tr.tr .sky-topics,.tr.tr .sky-search button>.i {display:none}
+  .tr.tr .sky-topics {justify-content:start;gap:0;margin:8px -12px 0;font-size:14px}
+  .tr.tr .sky-topics a {padding:0 12px}
   .tr.tr .sky-paths {
     grid-area:1/2/4/3;align-self:center;flex-direction:column;gap:4px;
     margin:0;padding:12px;background:linear-gradient(115deg,#ffffff59,#ffffff27);
-    border-radius:40px;box-shadow:var(--glint);backdrop-filter:saturate(128%) blur(10px) var(--refraction,brightness(1));
+    border-radius:40px;box-shadow:var(--glint);backdrop-filter:saturate(130%) blur(10px);
   }
   .tr.tr .sky-paths a,.tr.tr .sky-paths a:hover {
     background:none;box-shadow:none;border:none;backdrop-filter:none;
@@ -87,7 +85,7 @@
     opacity:0;border-radius:28px;background:var(--pearl);box-shadow:var(--glint);
     transition:transform .38s var(--spring),width .32s ease,height .32s ease,opacity .18s;
   }
-  .tr.tr :is(.sky-links,.sky-paths,.sky-topics):has(a:hover,a:focus-visible)::before {
+  .tr.tr :is(.sky-links,.sky-paths,.sky-topics):has(a:hover)::before {
     opacity:1;transform:translate(var(--lens-left,0),var(--lens-top,0)) scale(1);
   }
   .tr.tr .hdr .sky-links a:hover {background:none}
@@ -95,7 +93,7 @@
   .tr.tr .sky-show .sec-h h2 {font-size:32px;letter-spacing:-.05em}
   .tr.tr .sky-show .sec-h a:hover .i {transform:translateX(5px)}
   .tr.tr .trh-main .tcg:is(.trh-teachers,.trh-grid) {
-    grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:22px;
+    grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:24px;
   }
   .tr.tr .tcg .tc.s.tutor-card--sketch,.tr.tr .tcg .tc.s.tutor-card--sketch:hover {
     display:flex;flex-direction:column;align-items:stretch;gap:0;position:relative;
@@ -103,7 +101,7 @@
     transition:scale .35s var(--spring);
   }
   .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-photo {
-    width:100%;aspect-ratio:1.8;border-radius:24px;background:var(--fill);display:grid;place-items:center;
+    width:100%;aspect-ratio:1.5;border-radius:24px;background:var(--fill);display:grid;place-items:center;
   }
   .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-photo img {object-position:50% 30%;transition:scale .55s var(--spring)}
   .tr.tr .tcg .tc.tutor-card--sketch:hover .tutor-card-photo img {scale:1.065}
@@ -117,10 +115,8 @@
 
 @media (min-width:961px) {
   .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-photo img {object-position:center 6%}
-  .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-heading {flex-wrap:wrap;row-gap:4px}
-  .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-heading>.tutor-card-review-label {display:inline}
-  .tr.tr .tcg .tc.tutor-card--sketch .trh-tutor-name {font-size:21px}
-  .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-subject-tag {color:var(--ink)}
+  .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-heading>.tutor-card-review-label {display:none}
+  .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-photo {aspect-ratio:1.35}
   .tr.tr .wash :is(.btn,.trk-iconbtn,.opt,.chipf,.trh-ready-chip,.sky-prompts button,.trh-applied-filter,.trk-profile-stat,.p-study-links a) {
     border-color:transparent!important;
     box-shadow:none!important;
@@ -140,24 +136,19 @@
     background:#28221f!important;color:white!important;box-shadow:none;
     transition:scale .32s var(--spring);
   }
-  .tr.tr .sky-search button,
-  .tr.tr .wash .trh-actions .btn.btn-primary:not(:disabled,[aria-disabled=true]) {
-    font-size:19px;font-weight:750;
-  }
-  .tr.tr .sky-search button:hover {scale:1.02}
+  .tr.tr .sky-search button:hover {scale:1.045}
   .tr.tr .wash :is(.btn,.trk-iconbtn,button,.sky-topics a,.sky-show a,.sky-links a,.acc,.trk-sidebar-link,.trh-fpage-text-action,.trh-pf a):is(:link,:visited,:hover,:active,button) {
     text-decoration:none!important;
   }
   .tr.tr .wash :focus-visible:not(input,textarea) {outline:3px solid var(--focus-ring);outline-offset:3px}
-  /* The queue clips overflow; keep the keyboard ring inside the row. */
-  .tr.tr .wash .trk-admin-row:focus-visible {outline-offset:-3px}
   .tr.tr .wash .trh-main :is(.card.trk-card,.panel,.trk-profile-stat,.p-study-assistant,.trh-pf-aside,.trk-profile-identity) {
     background:#ffffffb8;border:none;box-shadow:none;border-radius:var(--r-card);
   }
   .tr.tr .trk-app .trk-sidebar {border:none;background:var(--pearl);box-shadow:var(--glint)}
   .tr.tr .trk-sidebar-nav .trk-sidebar-link.cur,.tr.tr .trk-sidebar-nav .trk-sidebar-link.cur .i {color:var(--ink);--icon-ink:currentColor}
   .tr.tr .trk-app .trk-sidebar-nav .trk-side-pill {background:#fff9;box-shadow:var(--glint)}
-  /* Keep the row edges fixed; the selection pill supplies the motion. */
+  .tr.tr .trk-sidebar-nav .trk-sidebar-link:hover {scale:1.025;background:none}
+  .tr.tr .trk-sidebar-nav .trk-sidebar-link {transition:scale .32s var(--spring)}
   .tr.tr .trk-profile-identity {padding:24px}
   .tr.tr .tg-thread.as-thread {background:linear-gradient(145deg,#fffaf4,#fff)}
   .tr.tr .sky-prompts button {color:var(--ink)}
@@ -183,8 +174,9 @@
   .tr.tr .trk-wizard .trk-account-single>.card {grid-column:auto}
   .tr.tr .trk-wizard .trk-account-single>.card:first-child,
   .tr.tr .trk-wizard .trk-account-single>.card:last-child:nth-child(even) {grid-column:1/-1}
+  .tr.tr .p-study-overview .p-study-library {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
   .tr.tr .p-study-library > :not(.p-study-subject) {grid-column:1/-1}
-  .tr.tr .p-study-library .p-study-subject {border-radius:28px;align-content:start}
+  .tr.tr .p-study-library .p-study-subject {background:#fffa;padding:24px;border-radius:28px;align-content:start}
   .tr.tr .p-study-library .p-study-index {display:grid;grid-template-columns:1fr}
   .tr.tr .p-study-library .p-study-index a {background:var(--fill);border:none}
   .tr.tr .trh-main>.trk-pagehead .trh-h1,.tr.tr .trh-main .trk-wizard .trh-h1 {font-size:clamp(32px,3vw,44px);letter-spacing:-.05em}
@@ -208,7 +200,9 @@
   .tr.tr .trh-public-nav>.hdr>.sky-links.pearl-nav,.tr.tr .sky-links .pearl-extra {display:none}
 }
 @media(min-width:961px) {
-  .tr.tr .trh-public-nav>.hdr>.trh-hsearch,.tr.tr .trh-public-nav>.hdr>.trh-catalog-jump {display:none}
+  .tr.tr .trh-public-nav>.hdr>.trh-hsearch,
+  .tr.tr .trh-public-nav>.hdr>.sky-links.pearl-jump,
+  .tr.tr .trh-public-nav>.hdr:has(.trh-catalog-jump:focus)>.sky-links {display:none}
   .tr.tr .trh-public-nav>.hdr>.sky-links {gap:0}
   .tr.tr .trh-public-nav>.hdr>.sky-links a {padding-inline:clamp(8px,1vw,16px)}
   .tr.tr .trh-public-nav>.hdr.surf:not(.m) {background:linear-gradient(115deg,#ffffff97,#ffffff5c 55%,#ffffffa6)}
@@ -220,13 +214,8 @@
   .tr .pearl-shortcuts a:hover {scale:1.04;text-decoration:none}
   .tr.tr .wash .trk-slots :is(.date,.slot) {background:var(--fill);box-shadow:none;border:0;transition:scale .3s var(--spring)}
   .tr.tr .wash .trk-slots :is(.date,.slot):hover {scale:1.05;box-shadow:none}
-  /* The legacy outline left white numerals on a white selected date. */
-  .tr.tr.tr .wash .trk-slots :is(.date,.slot).sel,
-  .tr.tr.tr .wash .trk-slots :is(.date,.slot).sel:hover {
-    background:var(--fill-strong)!important;color:var(--ink)!important;
-    box-shadow:none!important;border-color:transparent;
-  }
-  .tr.tr.tr .wash .trk-slots .date.sel * {color:var(--ink)}
+  .tr.tr .wash .trk-slots :is(.date,.slot).sel {background:var(--ink);color:white}
+  .tr.tr .wash .trk-slots .date.sel * {color:white}
   .tr.tr .trh-main:has(>.trk-auth-card) {padding-block:clamp(24px,6vh,80px);gap:24px}
   .tr.tr .trk-auth-card .trk-input-box:not(:focus-within,:has([aria-invalid=true])) {background:#fff;border-color:transparent;box-shadow:none}
   .tr.tr .trk-auth-card a.acc {font-weight:680;color:var(--accent)}
@@ -242,13 +231,4 @@
   .tr.tr .sky-paths a {padding:16px;gap:12px}
   .tr.tr .trh-main:has(>.trh-catalog-search)>.trh-tools,
   .tr.tr .trh-main:has(>.trh-catalog-search)>.trh-catalog-search {grid-column:1/-1;max-width:none}
-}
-
-
-@media (min-width:961px) and (prefers-reduced-transparency:reduce), (min-width:961px) and (forced-colors:active) {
-  .tr.tr .trh-public-nav>.hdr.surf:not(.m),
-  .tr.tr .trh-public-nav>.hdr.surf.trh-glass-home:not(.m),
-  .tr.tr .sky-search,.tr.tr .sky-paths {
-    background:#fff;backdrop-filter:none;box-shadow:none;
-  }
 }

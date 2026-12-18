@@ -11,7 +11,6 @@ import { rub } from '../../lib/format';
 import { useStep } from '../../lib/use-step';
 import { REQUEST_DESCRIPTION_LIMIT, textLength } from '../../lib/request-limits';
 import { Button, Card, CardTitle, FormError, Note, OptionChips, PageHeader, PriceRange, SuccessOverlay, TextArea, TextField } from '../../ui';
-import './new.css';
 
 const OTHER = 'Другой предмет';
 const SUBJECTS = allSubjects.filter((s) => s !== OTHER);
@@ -168,9 +167,8 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   }, [step]);
 
   return (
-    <div ref={wrap} className={embedded ? 'trk-wizard' : 'trk-wizard p-request-desktop'} data-request-step={embedded ? undefined : step}>
+    <div ref={wrap} className="trk-wizard">
       {!embedded && <PageHeader title={step === 1 ? 'Какая помощь нужна' : 'Расскажите подробнее'} back={{ to: '/me/requests', label: 'Мои заявки' }} />}
-      {!embedded && <p className="p-request-step">Шаг {step} из 2</p>}
       {prefill && <Note tone="plain" icon="check">Проверьте черновик помощника. Можно изменить любое поле. Заявка появится только после нажатия «Опубликовать».</Note>}
       <div className="trk-account trk-account-single">
         {step === 1 ? (

@@ -1,15 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
 
-if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
-
 for (const role of ['admin', 'tutor', 'student', 'guest'] as const) {
   test('Публичные разборы → помощник: ' + role, async ({ page }) => {
     if (role !== 'guest') await login(page, role);
     await page.goto('/learn/');
     const main = page.getByRole('main');
-    const ask = main.getByRole('link', { name: 'Спросить ИИ', exact: true });
-    await expect(ask).toHaveAttribute('href', '/assistant');
+    const ask = main.getByRole('link', { name: 'Спросить ИИ по фото' });
     await ask.press('Enter');
     if (role === 'student') {
       await expect(page).toHaveURL(/\/me\/chats\/assistant$/);
