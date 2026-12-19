@@ -260,6 +260,8 @@
 .tr .trk-interval{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 4px;border-radius:var(--s3);background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
 .tr .trk-hour select{border:0;background:transparent;font:inherit;font-weight:650;padding:8px 6px;border-radius:var(--s3);cursor:pointer;color:var(--ink)}
 .tr .trk-filepick{cursor:pointer}
+.tr .trk-filepick:has(input:disabled){cursor:default}
+.tr .trk-filepick:not(.is-loading):has(input:disabled){opacity:.58;pointer-events:none}
 .tr .trk-filepick:has(input:focus-visible){outline:2px solid var(--focus-ring);outline-offset:2px}
 @media (max-width:760px){.tr .trk-weekday{grid-template-columns:1fr;gap:8px}}
 

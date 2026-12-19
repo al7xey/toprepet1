@@ -386,3 +386,7 @@
 .tr.tr .trh-filter-prices label:has(input[aria-invalid=true]) {
   box-shadow:inset 0 0 0 1.5px var(--error-ink);
 }
+
+/* Документы: пока идёт запись, недоступные действия выглядят недоступными. */
+.tr.tr .trk-form input[name="documentTitle"]:disabled { background:var(--fill); cursor:default }
+.tr.tr .trk-doc-actions .trk-iconbtn:disabled { opacity:.48; cursor:default }

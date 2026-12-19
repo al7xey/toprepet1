@@ -49,6 +49,7 @@ export default function DocumentsPage() {
   const replaced = useRef<string | null>(null);
   const [replacementId, setReplacementId] = useState<string | null>(null);
   const replacementError = useRef<HTMLDivElement>(null);
+  const uploadError = useRef<HTMLDivElement>(null);
   const replace = useMutation((id: string, file: File) => api.replaceDocument(id, file));
   useEffect(() => {
     if (!replace.error || !replacementError.current) return;
@@ -72,6 +73,12 @@ export default function DocumentsPage() {
       file,
     ),
   );
+  useEffect(() => {
+    if (!upload.error || !uploadError.current) return;
+    uploadError.current.focus({ preventScroll: true });
+    uploadError.current.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [upload.error]);
+  const documentBusy = upload.pending || replace.pending || remove.pending;
   return (
     <AppLayout role="tutor">
       <PageHeader
@@ -90,6 +97,7 @@ export default function DocumentsPage() {
             name="documentTitle"
             autoComplete="off"
             value={title}
+            disabled={upload.pending}
             onChange={(event) => setTitle(event.target.value)}
             maxLength={200}
             placeholder="Например, диплом…"
@@ -97,16 +105,22 @@ export default function DocumentsPage() {
           <FilePick
             accept=".pdf,.jpg,.jpeg,.png,.webp"
             loading={upload.pending}
+            disabled={documentBusy}
             onPick={async (file) => {
               if (await upload.run(file)) {
                 setTitle('');
                 docs.reload();
+                toast('Документ отправлен на проверку');
               }
             }}
           >
             Загрузить документ
           </FilePick>
-          <FormError error={upload.error} />
+          {upload.error && (
+            <div tabIndex={-1} ref={uploadError}>
+              <FormError error={upload.error} />
+            </div>
+          )}
         </div>
       </Card>
       <QueryView
@@ -133,13 +147,13 @@ export default function DocumentsPage() {
                   </div>
                   <div className="trk-doc-actions">
                     {doc.downloadUrl && <Button href={doc.downloadUrl} variant="line" size="s" icon="doc">Скачать документ</Button>}
-                    <IconButton icon="trash" label="Удалить документ" onClick={() => { remove.reset(); setRemoving(doc); }} />
+                    <IconButton icon="trash" label="Удалить документ" disabled={documentBusy} onClick={() => { remove.reset(); setRemoving(doc); }} />
                   </div>
                 </div>
                 {doc.status === 'rejected' && <div className="g8">
                   <p className="cap">{doc.rejectionReason ? rejectionReason[doc.rejectionReason].instruction : 'Загрузите исправленный документ.'}</p>
                   {doc.rejectionComment && <p className="cap">Комментарий: {doc.rejectionComment}</p>}
-                  <FilePick accept=".pdf,.jpg,.jpeg,.png,.webp" loading={replace.pending}
+                  <FilePick accept=".pdf,.jpg,.jpeg,.png,.webp" loading={replace.pending && replacementId === doc.id} disabled={documentBusy}
                     onPick={async (file) => {
                       setReplacementId(doc.id);
                       const next = await replace.run(doc.id, file);

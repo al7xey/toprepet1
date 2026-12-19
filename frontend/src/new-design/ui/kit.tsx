@@ -583,8 +583,8 @@ export function ArrowLink({ to, label }: { to: string; label: string }) {
 }
 
 /** Выбор файла: кнопка-метка с настоящим input[type=file] внутри (работает с клавиатуры). */
-export function FilePick({ children, accept, onPick, loading, icon = 'upload', round, preview }: { children: ReactNode; accept?: string; onPick: (file: File) => void; loading?: boolean; icon?: string; round?: 'add' | 'edit'; preview?: ReactNode }) {
-  const input = <input type="file" className="trk-sr" accept={accept} disabled={loading} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) onPick(file); }} />;
+export function FilePick({ children, accept, onPick, loading, disabled, icon = 'upload', round, preview }: { children: ReactNode; accept?: string; onPick: (file: File) => void; loading?: boolean; disabled?: boolean; icon?: string; round?: 'add' | 'edit'; preview?: ReactNode }) {
+  const input = <input type="file" className="trk-sr" accept={accept} disabled={disabled || loading} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) onPick(file); }} />;
   if (preview) return <label className="trk-filepick trk-filepick-preview">{input}<span className="trk-sr">{children}</span>{preview}</label>;
   if (round) {
     return (
