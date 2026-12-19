@@ -139,6 +139,7 @@ type CatalogFilters = {
   subjects: string[];
   priceMin: number | null;
   priceMax: number | null;
+  readyNow?: boolean;
   hasIntro: boolean;
 };
 
@@ -187,7 +188,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   const prices = useQuery(loadPrices ? 'catalog-price-bounds' : null, catalogPriceBounds);
   const bounds = prices.data ?? null;
   const inSubjectList = subjectDraft !== null;
-  const filtersActive = value.priceMin !== null || value.priceMax !== null || value.hasIntro || value.subjects.length > 0;
+  const filtersActive = value.readyNow || value.priceMin !== null || value.priceMax !== null || value.hasIntro || value.subjects.length > 0;
   const section = SECTIONS.find(({ key }) => key === panel);
   const title = inSubjectList ? 'Предмет' : panel === 'sort' ? 'Сортировка' : section?.label ?? 'Фильтры';
   const sortLabel = SORTS.find(({ value }) => value === sort)?.label;
@@ -196,7 +197,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
     validPriceRange(draft.priceMin, draft.priceMax, bounds?.max)
     && (!bounds || [draft.priceMin, draft.priceMax].every((price) => price === null || price >= bounds.min))
   );
-  const filtersChanged = priceChanged || draft.hasIntro !== value.hasIntro || !sameSubjects(draft.subjects, value.subjects);
+  const filtersChanged = draft.readyNow !== value.readyNow || priceChanged || draft.hasIntro !== value.hasIntro || !sameSubjects(draft.subjects, value.subjects);
   const changed = inSubjectList ? !sameSubjects(subjectDraft, draft.subjects) : panel === 'sort' ? draftSort !== sort : filtersChanged;
   const orderedSubjects = [...new Set([...EXAM_SUBJECTS, ...options])].filter((subject) => options.includes(subject));
   const shownSubjects = orderedSubjects.filter((subject, index) => index < SUBJECT_PREVIEW_COUNT || draft.subjects.includes(subject));
@@ -402,6 +403,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         {panel === 'all' && !inSubjectList && <div className="trh-fpage-group">
           <b>Формат</b>
           <div className="trh-fpage-opts">
+            <button type="button" className={draft.readyNow ? "opt on" : "opt"} aria-pressed={Boolean(draft.readyNow)} onClick={() => setDraft(current => ({ ...current, readyNow: !current.readyNow }))}>Готовы помочь сейчас</button>
             <button type="button" className={draft.hasIntro ? 'opt on' : 'opt'} aria-pressed={draft.hasIntro}
               onClick={() => setDraft((current) => ({ ...current, hasIntro: !current.hasIntro }))}>Бесплатное знакомство</button>
           </div>

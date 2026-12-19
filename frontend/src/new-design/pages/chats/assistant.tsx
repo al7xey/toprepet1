@@ -66,7 +66,7 @@ function Bubble({ message }: { message: AssistantMessage }) {
           <small>{timeLabel(message.at)}</small>
         </div>
       </div>
-      {!mine && <SourceNote source={message.source} />}
+
       {!mine && message.subjectCatalogUrl && (
         <Button to={message.subjectCatalogUrl} variant="line">Репетиторы по этому предмету</Button>
       )}

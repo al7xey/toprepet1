@@ -67,6 +67,7 @@ export interface TutorFilter {
   subjects?: string[];
   priceMin?: number | null;
   priceMax?: number | null;
+  readyNow?: boolean;
   hasIntro?: boolean;
   sort?: 'recommended' | 'price_asc' | 'price_desc';
   cursor?: string | null;

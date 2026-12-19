@@ -11,7 +11,7 @@ for (const [width, height] of [
   [1024, 768],
   [1440, 900],
 ]) {
-  test(`TRD-148: оба выхода из «Готовы помочь сейчас» сохраняют выбор гостя, ${width}px`, async ({
+  test(`TRD-148: включение и сброс «Готовы помочь сейчас» сохраняют выбор гостя, ${width}px`, async ({
     page,
   }, testInfo) => {
     test.skip(
@@ -48,25 +48,17 @@ for (const [width, height] of [
     const cards = page.locator('a.tc');
     await expect(cards.first()).toBeVisible();
     const id = await cards.first().getAttribute('data-tutor-id');
-    const ready = page.getByRole('link', {
+    const ready = page.getByRole('button', {
       name: 'Готовы помочь сейчас',
       exact: true,
     });
-    for (const name of ['К каталогу', 'Все репетиторы']) {
-      await expect(page).toHaveURL(url);
-      await ready.focus();
-      await expect(ready).toBeInViewport();
+    for (const reload of [true, false]) {
       await ready.press('Enter');
-      await expect(page).toHaveURL(/\/ready\/?$/);
-      await expect(
-        page.getByText('Сейчас никто не отметился', { exact: true }),
-      ).toBeVisible();
-      await expectNoHorizontalScroll(page);
-      if (name === 'К каталогу') await page.reload();
-      await page
-        .getByRole('main')
-        .getByRole('link', { name, exact: true })
-        .click();
+      await expect(page).toHaveURL(/teachers.*ready=1/);
+      if (reload) await page.reload();
+      await expect(ready).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByText('Репетиторы не найдены', { exact: true })).toBeVisible();
+      await ready.press('Enter');
       await expect(page).toHaveURL(url);
       await expect(cards.first()).toHaveAttribute('data-tutor-id', id!);
       await expect(search).toHaveValue('Математика');

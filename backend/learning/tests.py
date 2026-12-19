@@ -88,6 +88,7 @@ def test_ready_now_has_expiry_and_lists_only_active_published_tutors(world):
     assert olga.call('post', '/tutor/ready', {'minutes': 30}).status_code == 403
     until = tutor.post_ok('/tutor/ready', {'minutes': 30})['until']
     ready = Api().get_ok('/ready-tutors')
+    assert [row['id'] for row in Api().get_ok('/tutors', {'readyNow': 'true'})['items']] == [row['tutor']['id'] for row in ready]
     assert ready[0]['tutor']['id'] == 'ekaterina-morozova' and ready[0]['until'] == until
     from learning.models import ReadyStatus
     from django.utils import timezone

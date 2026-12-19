@@ -13,6 +13,7 @@ from core.views import TutorAPIView as APIView, PublicAPIView
 from core.errors import ApiError, not_found
 from core.perm import my_tutor
 from core.utils import parse_iso
+from learning.models import ReadyStatus
 from learning.topics import keys_belonging_to_subjects, published_topics
 from notifications.service import notify_admins
 from services.contacts import CONTACTS_MESSAGE, has_contacts
@@ -69,6 +70,8 @@ class TutorListView(PublicAPIView):
             items = items.filter(student_amount__lte=price_max)
         if price_min is not None:
             items = items.filter(student_amount__gte=price_min)
+        if q.get('readyNow'):
+            items = items.filter(pk__in=ReadyStatus.objects.filter(until__gt=timezone.now()).values('tutor_id'))
         if q.get('hasIntro'):
             items = items.filter(intro_minutes__gt=0)
         if tokens:

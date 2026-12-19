@@ -72,7 +72,7 @@ export default function CatalogPage() {
   const error = fresh ? list.error : null;
   // The build snapshot is valid only for the unfiltered catalogue. Never let a
   // quick click on stale results open an unrelated tutor while filters load.
-  const initialUnfiltered = items.length > 0 && list.key === '' && !filter.query && !filter.subject && !filter.subjects?.length && filter.priceMin == null && filter.priceMax == null && !filter.hasIntro && filter.sort === 'recommended';
+  const initialUnfiltered = items.length > 0 && list.key === '' && !filter.query && !filter.subject && !filter.subjects?.length && filter.priceMin == null && filter.priceMax == null && !filter.readyNow && !filter.hasIntro && filter.sort === 'recommended';
   const visibleItems = fresh || initialUnfiltered ? items : [];
 
   const returning = restored?.locationKey === catalogKey && restored.key === key;
@@ -143,7 +143,7 @@ export default function CatalogPage() {
   }, [cursor, fresh, filter, error, restoring, loadToAnchor]);
 
   const set = (patch: Partial<TutorFilter>) => setFilter({ ...filter, ...patch, cursor: null });
-  const filterCount = Number(Boolean(filter.subject || filter.subjects?.length)) + Number(filter.priceMin != null || filter.priceMax != null) + Number(Boolean(filter.hasIntro));
+  const filterCount = Number(Boolean(filter.readyNow)) + Number(Boolean(filter.subject || filter.subjects?.length)) + Number(filter.priceMin != null || filter.priceMax != null) + Number(Boolean(filter.hasIntro));
   const suggestion = !loading && total === 0 && filter.query ? suggestSubject(filter.query, SUBJECTS) : null;
   const clearFilters = () => recover(0, () => setFilter({ sort: filter.sort, query: filter.query }));
 
@@ -163,6 +163,7 @@ export default function CatalogPage() {
         : filter.priceMin != null ? `За час: от ${rub(filter.priceMin)}` : `За час: до ${rub(filter.priceMax!)}`,
       remove: () => set({ priceMin: undefined, priceMax: undefined }),
     }] : []),
+    ...(filter.readyNow ? [{ label: 'Готовы помочь сейчас', remove: () => set({ readyNow: undefined }) }] : []),
     ...(filter.hasIntro ? [{ label: 'Бесплатное знакомство', remove: () => set({ hasIntro: undefined }) }] : []),
   ];
 
@@ -185,14 +186,14 @@ export default function CatalogPage() {
           <FilterMenu
             sort={filter.sort ?? 'recommended'}
             onSort={(sort) => set({ sort })}
-            value={{ subjects: filter.subjects ?? (filter.subject ? [filter.subject] : []), priceMin: filter.priceMin ?? null, priceMax: filter.priceMax ?? null, hasIntro: Boolean(filter.hasIntro) }}
+            value={{ subjects: filter.subjects ?? (filter.subject ? [filter.subject] : []), priceMin: filter.priceMin ?? null, priceMax: filter.priceMax ?? null, readyNow: Boolean(filter.readyNow), hasIntro: Boolean(filter.hasIntro) }}
             options={SUBJECTS}
             onApply={(draft) => {
-              set({ ...draft, subject: undefined, hasIntro: draft.hasIntro || undefined });
+              set({ ...draft, readyNow: draft.readyNow || undefined, subject: undefined, hasIntro: draft.hasIntro || undefined });
               trackGoal('teacher_filter', { subject: draft.subjects.length > 1 ? 'multiple' : draft.subjects[0] ? safeChoice(draft.subjects[0]) : 'all' });
             }}
           />
-          <Button to="/ready" state={{ catalogBack: location.pathname + location.search }} variant="line" size="s" className="trh-ready-chip">Готовы помочь сейчас</Button>
+          <button type="button" className={filter.readyNow ? "chipf on" : "chipf"} aria-pressed={Boolean(filter.readyNow)} onClick={() => set({ readyNow: filter.readyNow ? undefined : true })}>Готовы помочь сейчас</button>
         </section>
         {appliedFilters.length > 0 && <div onFocusCapture={revealCatalogControl} className="trh-applied-filters" aria-label="Применённые фильтры">
           {appliedFilters.map((item, index) => <button key={item.label} className="trh-applied-filter" type="button" onClick={() => recover(index, item.remove)} aria-label={`Убрать фильтр: ${item.label}`}><span className="trh-applied-label">{item.label}</span><span className="trh-applied-x" aria-hidden="true"><Icon name="x" size={12} /></span></button>)}

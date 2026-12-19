@@ -1,7 +1,6 @@
 import { type MouseEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import { StudyTopicMetadata } from '../../seo/study-metadata';
-import { publicAssetPath } from '../../../shared/lib/public-assets';
 import { subjects } from '../../../entities/lesson';
 import { useQuery } from '../../api/hooks';
 import {
@@ -116,10 +115,8 @@ function TopicList() {
           <p>Задайте вопрос текстом без входа. Для разбора по фото войдите.</p>
           <Button to="/assistant" variant="line">Спросить ИИ</Button>
         </div>
-        <img className="p-study-photo-art" src={publicAssetPath('images/learn-photo.webp')} width="210" height="140" alt="" />
       </Section>
-      <Section title="Разборы и тесты" className="p-study-library" reveal={false}
-        action={<img className="p-study-index-art" src={publicAssetPath('images/learn-notebook.webp')} width="90" height="60" alt="" loading="lazy" />}>
+      <Section title="Разборы и тесты" className="p-study-library" reveal={false}>
         <QueryView
           query={query}
           empty={(items) =>

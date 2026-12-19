@@ -622,6 +622,7 @@ export function createMockApi(): Api {
         .filter((t) => !subjects.length || subjects.some((subject) => t.helpTopics.includes(subject) || t.subjects.some((x) => subject.startsWith(x))))
         .filter((t) => filter.priceMax == null || t.studentPrice <= filter.priceMax)
         .filter((t) => filter.priceMin == null || t.studentPrice >= filter.priceMin)
+        .filter((t) => !filter.readyNow || readyUntil(t.id))
         .filter((t) => !filter.hasIntro || t.introMinutes > 0)
         .filter((t) => !query || tokens.every((token) => searchable(t).some((text) => text.includes(token))));
       if (filter.sort === 'price_asc') items = [...items].sort((a, b) => a.studentPrice - b.studentPrice);

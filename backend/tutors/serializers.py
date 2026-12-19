@@ -116,6 +116,7 @@ class TutorQueryIn(serializers.Serializer):
     priceMax = serializers.IntegerField(min_value=0, max_value=1000000, required=False)
     limit = serializers.IntegerField(min_value=1, max_value=50, required=False, default=8)
     cursor = serializers.IntegerField(min_value=0, max_value=10000000, required=False, default=0)
+    readyNow = serializers.BooleanField(required=False, default=False)
     hasIntro = serializers.BooleanField(required=False, default=False)
     sort = serializers.ChoiceField(choices=['recommended', 'price_asc', 'price_desc'], default='recommended')
 

@@ -141,9 +141,7 @@
   }
   .tr.tr .as-history-pane .as-history-controls { padding-block:var(--s2); }
 }
-.tr.tr.tr .assistant-workspace .as-conversation .as-item.in .tg-msg {
-  background:transparent!important; box-shadow:none!important; border:0;
-}
+
 
 /* With a soft keyboard in a short viewport keep the entire input usable.
    Optional status and errors remain reachable by scrolling the composer. */

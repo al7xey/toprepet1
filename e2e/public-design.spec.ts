@@ -35,7 +35,7 @@ test('Tab открывает весь фильтр, возврат к поиск
     const host = el.parentElement!.getBoundingClientRect();
     return r.left >= host.left && r.right <= host.right + 1 && r.right <= innerWidth;
   })).toBe(true);
-  const ready = bar.getByRole('link', { name: 'Готовы помочь сейчас' });
+  const ready = bar.getByRole('button', { name: 'Готовы помочь сейчас' });
   await expect(ready).toHaveCSS('height', '44px');
   // Увеличенная подпись должна переноситься, не выталкивая зону фокуса за край ленты.
   await ready.evaluate(el => { el.style.maxWidth = '140px'; });

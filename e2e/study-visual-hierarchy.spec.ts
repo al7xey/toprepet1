@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll } from './helpers';
 
-test('Разборы: иллюстрации объясняют выбор, а заголовки не сливаются с содержимым', async ({ page }) => {
+test('Разборы: без боковых иллюстраций, заголовки не сливаются с содержимым', async ({ page }) => {
   await page.goto('/learn/');
   const main = page.getByRole('main');
   const h1 = main.getByRole('heading', { name: 'Разобраться с заданием', level: 1 });
@@ -11,11 +11,8 @@ test('Разборы: иллюстрации объясняют выбор, а �
   await expect(ai).toBeVisible();
   const radius = await ai.evaluate(el => parseFloat(getComputedStyle(el).borderTopLeftRadius));
   expect(radius).toBeGreaterThanOrEqual(24);
-  for (const art of [ai.locator('img'), topics.locator('img')]) {
-    await art.scrollIntoViewIfNeeded();
-    await expect.poll(() => art.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true);
-    await expect(art).toHaveAttribute('alt', '');
-  }
+  await expect(ai.locator('img')).toHaveCount(0);
+  await expect(topics.locator('img')).toHaveCount(0);
   const button = ai.getByRole('link', { name: 'Спросить ИИ', exact: true });
   const aiTitle = await ai.getByRole('heading').boundingBox();
   const helper = await ai.getByText('Задайте вопрос текстом без входа. Для разбора по фото войдите.').boundingBox();

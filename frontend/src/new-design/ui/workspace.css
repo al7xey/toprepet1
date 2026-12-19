@@ -275,7 +275,7 @@
     transform:translate(var(--ix,0px),var(--iy,0px));background:transparent;
     box-shadow:var(--rim);backdrop-filter:blur(4px);border-radius:26px;z-index:-1;
   }
-  .tr.tr .trk-app .trk-sidebar-link {position:relative;min-height:44px;font-size:15px;padding:10px 14px}
+  .tr.tr .trk-app .trk-sidebar-link {position:relative;min-height:44px;font-size:15px;padding:10px 10px;gap:9px;white-space:nowrap}
   .tr.tr .trk-app .trk-sidebar-link.cur {font-weight:710;text-shadow:none;background:transparent}
 }
 .tr.tr .trk-onboarding-progress {width:100%;margin-bottom:4px}
@@ -310,7 +310,7 @@
 }
 .tr.tr.tr .tg-compose-row .tg-send:disabled {background:transparent!important;opacity:.4}
 .tr.tr.tr .tg-compose-row :is(.tg-send,.tg-attach) .i {--icon-ink:var(--ink);color:var(--ink)}
-.tr.tr.tr .tg-compose-row .tg-input:focus-visible {outline:2px solid var(--focus-ring)!important;outline-offset:-2px;border-radius:12px}
+.tr.tr.tr .tg-compose-row .tg-input:focus-visible {outline:2px solid var(--focus-ring)!important;outline-offset:-2px;border-radius:24px}
 
 /* Graphite and cool glass palette, latest owner direction. */
 .tr.tr {--glass-sheet:linear-gradient(125deg,#f9fbfff6,#eeeffaed);--brand-orange:#303139;--action-orange:#303139;--accent:#303139;--accent-press:#24252c;--focus-ring:#66718f;--selection-edge:#626c88;--lg-selection:#dce5fa;--tint:linear-gradient(175deg,#484952,#24252c);--panel:linear-gradient(125deg,#ffffff80,#ffffff40);--water:linear-gradient(125deg,#ffffff70,#ffffff28);--field:linear-gradient(125deg,#ffffff90,#ffffff50)}
