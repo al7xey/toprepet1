@@ -1,5 +1,5 @@
 import type {
-  AdminCancellation, AdminMetrics, AdminProfile, ChatReport, ChatReportOutcome, AssistantSource, AssistantStatus, AssistantPhoto, AssistantThread, AssistantThreadDetail, AssistantMessage, Card, HistoryShare, LearningHistory, LearningSummary, LessonRecord, LessonRecordInput, ReadyTutor, SharedStudentHistory, TutorMaterial, Conversation, CreateBookingInput, CreateRequestInput, Dispute, DocumentRejectionReason, Finance, Id, IsoDate, Lesson,
+  AdminCancellation, AdminMetrics, AdminProfile, ChatReport, ChatReportOutcome, AssistantSource, AssistantStatus, AssistantPhoto, AssistantThread, AssistantHistoryPage, AssistantThreadDetail, AssistantMessage, Card, HistoryShare, LearningHistory, LearningSummary, LessonRecord, LessonRecordInput, ReadyTutor, SharedStudentHistory, TutorMaterial, Conversation, CreateBookingInput, CreateRequestInput, Dispute, DocumentRejectionReason, Finance, Id, IsoDate, Lesson,
   Message, Notification, Page, PaymentRecord, PayoutSettings, ProblemInput, RequestResponse, Review, Role, ScheduleException,
   Slot, StudentSummary, StudyRequest, Tutor, TutorDocument, TutorFilter, TutorProfileDraft, TutorSummary, User, WeekSchedule,
 } from './types';
@@ -117,6 +117,7 @@ export interface Api {
   // Помощник
   assistantStatus(): Promise<AssistantStatus>; // GET /assistant/status
   listAssistantThreads(): Promise<AssistantThread[]>; // GET /assistant/threads (ученик)
+  listAssistantHistory(cursor?: string): Promise<AssistantHistoryPage>; // GET /assistant/threads?cursor=...
   createAssistantThread(): Promise<AssistantThreadDetail>; // POST /assistant/threads
   getAssistantThread(id: Id): Promise<AssistantThreadDetail>; // GET /assistant/threads/:id
   deleteAssistantThread(id: Id): Promise<void>; // DELETE /assistant/threads/:id

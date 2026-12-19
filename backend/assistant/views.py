@@ -4,7 +4,9 @@ from uuid import UUID, uuid4
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework.response import Response
 
 from accounts.models import User
@@ -22,6 +24,7 @@ from . import llm, photos, quota, recommendations, rules
 from .models import AssistantMessage, AssistantThread
 from .privacy import redact_contacts
 
+HISTORY_PAGE_SIZE = 50
 STUDY_LEASE = timedelta(seconds=30)  # Match the web worker timeout.
 FORCE = re.compile(r'подбери|покажи|давай\s+анкет|хватит\s+вопрос|сразу\s+подбор', re.I)
 GREETING = 'Привет! Я ИИ-помощник. Помогу разобраться с заданием по школьному предмету или подобрать репетитора. С чего начнём?'
@@ -82,7 +85,28 @@ class StatusView(APIView):
 class ThreadsView(APIView):
     def get(self, request):
         user = student_user(request)
-        return Response([thread_json(t) for t in AssistantThread.objects.filter(user=user)[:50]])
+        threads = AssistantThread.objects.filter(user=user).order_by('-updated_at', '-id')
+        cursor = request.query_params.get('cursor')
+        if cursor is None:
+            # Existing callers expect an array; only an explicit cursor requests a page.
+            return Response([thread_json(t) for t in threads[:HISTORY_PAGE_SIZE]])
+        if cursor:
+            if len(cursor) > 80:
+                raise ApiError('Не удалось продолжить загрузку истории', code='invalid_cursor')
+            updated, _, thread_id = cursor.partition('|')
+            try:
+                at = parse_datetime(updated)
+            except ValueError:
+                at = None
+            if at is None or timezone.is_naive(at) or not re.fullmatch(r'at-[a-zA-Z0-9_-]{1,37}', thread_id):
+                raise ApiError('Не удалось продолжить загрузку истории', code='invalid_cursor')
+            # Store the order key itself so deleting the boundary thread cannot break paging.
+            threads = threads.filter(Q(updated_at__lt=at) | Q(updated_at=at, id__lt=thread_id))
+        page = list(threads[:HISTORY_PAGE_SIZE + 1])
+        more = len(page) > HISTORY_PAGE_SIZE
+        page = page[:HISTORY_PAGE_SIZE]
+        next_cursor = f'{page[-1].updated_at.isoformat()}|{page[-1].id}' if more else None
+        return Response({'items': [thread_json(t) for t in page], 'nextCursor': next_cursor})
 
     @transaction.atomic
     def post(self, request):

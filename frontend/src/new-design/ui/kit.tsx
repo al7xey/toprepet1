@@ -41,6 +41,7 @@ export interface ButtonProps {
   className?: string;
   style?: CSSProperties;
   'aria-label'?: string;
+  'aria-disabled'?: boolean;
 }
 
 /** Единственная кнопка интерфейса: все действия и ссылки-кнопки собираются из неё. */
@@ -51,7 +52,7 @@ export function Button({ children, variant = 'primary', size = 'md', block, icon
   if (to && !inactive) return <Link className={cls} to={to} state={state} style={style} aria-label={rest['aria-label']} onClick={onClick}>{inner}</Link>;
   if (href && !inactive) return <a className={cls} href={href} target="_blank" rel="noreferrer" style={style} aria-label={rest['aria-label']} onClick={onClick}>{inner}</a>;
   return (
-    <button type={type} className={cls} onClick={onClick} disabled={inactive} aria-busy={loading || undefined} style={style} aria-label={rest['aria-label']}>
+    <button type={type} className={cls} onClick={onClick} disabled={inactive} aria-busy={loading || undefined} style={style} aria-label={rest['aria-label']} aria-disabled={rest['aria-disabled'] || undefined}>
       {inner}
     </button>
   );

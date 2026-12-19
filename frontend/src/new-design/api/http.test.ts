@@ -31,3 +31,17 @@ it('passes stable tutor topic keys, preserves omission, and sends an explicit cl
     { studyTopicKeys: [] },
   ]);
 });
+
+it('opts into assistant history pagination without changing the existing list call', async () => {
+  const calls: string[] = [];
+  const cursor = '2026-12-19T07:00:00.123456+00:00|at-thread';
+  const api = createHttpApi('https://example.test', async (url) => {
+    calls.push(String(url));
+    const query = new URL(String(url)).searchParams;
+    return Response.json(query.get('cursor') === '' ? { items: [], nextCursor: cursor } : []);
+  });
+  expect(await api.listAssistantThreads()).toEqual([]);
+  expect(await api.listAssistantHistory()).toEqual({ items: [], nextCursor: cursor });
+  expect(await api.listAssistantHistory(cursor)).toEqual({ items: [], nextCursor: null });
+  expect(calls.map((url) => new URL(url).search)).toEqual(['', '?cursor=', '?cursor=' + encodeURIComponent(cursor)]);
+});

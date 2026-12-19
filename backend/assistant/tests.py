@@ -80,6 +80,42 @@ def test_threads_are_private_and_students_only(world):
     assert Api().call('get', '/assistant/threads').status_code == 401
 
 
+def test_history_cursor_keeps_equal_timestamps_private_and_survives_deletion(world):
+    from django.utils import timezone
+
+    from accounts.models import User
+    from assistant.models import AssistantThread
+
+    owner = User.objects.get(email='olga@mail.ru')
+    other = User.objects.get(email='irina.demo@mail.ru')
+    ids = [f'at-history-{i:03d}' for i in range(104)]
+    AssistantThread.objects.bulk_create([AssistantThread(id=thread_id, user=owner) for thread_id in ids])
+    AssistantThread.objects.create(id='at-other-student', user=other)
+    # Force duplicate timestamps to exercise the ID tie-break, with microseconds.
+    AssistantThread.objects.all().update(updated_at=timezone.now().replace(microsecond=123456))
+    client = world['olga']
+    first = client.get_ok('/assistant/threads', {'cursor': ''})
+    legacy = client.get_ok('/assistant/threads')
+    assert first['items'] == legacy
+    assert [item['id'] for item in legacy] == ids[54:][::-1]
+    assert first['nextCursor']
+
+    # A stable cursor does not require the boundary row to exist.
+    client.call('delete', f'/assistant/threads/{ids[54]}', status=204)
+    middle = client.get_ok('/assistant/threads', {'cursor': first['nextCursor']})
+    last = client.get_ok('/assistant/threads', {'cursor': middle['nextCursor']})
+    assert [item['id'] for item in middle['items'] + last['items']] == ids[:54][::-1]
+    assert last['nextCursor'] is None
+    assert client.get_ok(f'/assistant/threads/{ids[0]}')['thread']['id'] == ids[0]
+
+    assert world['other'].get_ok('/assistant/threads', {'cursor': first['nextCursor']}) == {
+        'items': [], 'nextCursor': None,
+    }
+    world['other'].call('get', f'/assistant/threads/{ids[0]}', status=404)
+    world['tutor'].call('get', '/assistant/threads', {'cursor': ''}, status=403)
+    client.call('get', '/assistant/threads', {'cursor': 'bad-date|at-history-042'}, status=400)
+
+
 def test_request_is_created_only_after_confirmation_and_only_once(world):
     olga = world['olga']
     thread = olga.post_ok('/assistant/threads', status=201)['thread']

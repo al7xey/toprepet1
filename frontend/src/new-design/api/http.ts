@@ -2,6 +2,7 @@ import { contactEntry, rememberEntry } from '../lib/contact-entry';
 import { clearEntryVisits, entryVisit } from '../lib/entry-visit';
 import { optimizeImage } from '../lib/images';
 import { ApiError, type AccountDeletionReceipt, type Api } from './contract';
+import type { AssistantHistoryPage, AssistantThread } from './types';
 
 /** Реальный клиент: включается, когда задан VITE_API_URL. Сессия — в httpOnly cookie, поэтому credentials: 'include'. */
 /** `fetchImpl` нужен тестам в Node (там нет cookie-хранилища браузера); в приложении используется обычный fetch. */
@@ -169,6 +170,11 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
 
     assistantStatus: () => get('/assistant/status'),
     listAssistantThreads: () => get('/assistant/threads'),
+    listAssistantHistory: async (cursor = '') => {
+      const page = await get<AssistantHistoryPage | AssistantThread[]>('/assistant/threads?cursor=' + encodeURIComponent(cursor));
+      // Older API deployments ignore the query; keep the latest page usable until they update.
+      return Array.isArray(page) ? { items: page, nextCursor: null } : page;
+    },
     createAssistantThread: () => post('/assistant/threads'),
     getAssistantThread: (id) => get(`/assistant/threads/${encodeURIComponent(id)}`),
     deleteAssistantThread: (id) => request('DELETE', `/assistant/threads/${encodeURIComponent(id)}`),

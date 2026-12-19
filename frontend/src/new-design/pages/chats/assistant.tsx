@@ -2,8 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { Link } from 'react-router-dom';
 import { subjects } from '../../../entities/lesson';
 import { api } from '../../api';
+import { ApiError } from '../../api/contract';
 import { useMutation, useQuery } from '../../api/hooks';
-import type { AssistantMessage, AssistantSource, AssistantThreadDetail } from '../../api/types';
+import type { AssistantMessage, AssistantSource, AssistantThread, AssistantThreadDetail } from '../../api/types';
 import { timeLabel } from '../../lib/format';
 import { Button, FormError, IconButton, Modal, SelectField, TutorCard } from '../../ui';
 import { PhotoReview } from './assistant-photo';
@@ -84,6 +85,13 @@ export function AssistantPanel() {
   const photoRequestKey = useRef<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyVersion, setHistoryVersion] = useState(0);
+  const historyGeneration = useRef(0);
+  const [olderHistory, setOlderHistory] = useState<{ items: AssistantThread[]; nextCursor: string | null }>();
+  const [olderError, setOlderError] = useState('');
+  const [olderPending, setOlderPending] = useState(false);
+  const [removedHistoryIds, setRemovedHistoryIds] = useState<Set<string>>(() => new Set());
+  const moreHistory = useRef<HTMLDivElement>(null);
+  const nextHistoryFocus = useRef<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const deleteActions = useRef<HTMLDivElement>(null);
   const historyList = useRef<HTMLUListElement>(null);
@@ -105,7 +113,48 @@ export function AssistantPanel() {
       (button ?? fallback)?.focus();
     }
   }, [deleteId, historyOpen]);
-  const history = useQuery(historyOpen ? `assistant-history-${historyVersion}` : null, () => api.listAssistantThreads());
+  const history = useQuery(historyOpen ? `assistant-history-${historyVersion}` : null, () => api.listAssistantHistory());
+  const historyItems = [...new Map([...(history.data?.items ?? []), ...(olderHistory?.items ?? [])]
+    .filter((thread) => !removedHistoryIds.has(thread.id))
+    .map((thread) => [thread.id, thread])).values()];
+  const nextHistoryCursor = olderHistory ? olderHistory.nextCursor : history.data?.nextCursor;
+  const showHistory = () => {
+    setHistoryVersion(++historyGeneration.current);
+    setOlderHistory(undefined);
+    setOlderError('');
+    setOlderPending(false);
+    setRemovedHistoryIds(new Set());
+    setHistoryOpen(true);
+  };
+  const loadOlderHistory = async () => {
+    if (!nextHistoryCursor || olderPending) return;
+    const generation = historyGeneration.current;
+    setOlderPending(true);
+    setOlderError('');
+    try {
+      const page = await api.listAssistantHistory(nextHistoryCursor);
+      if (historyGeneration.current !== generation) return;
+      if (moreHistory.current?.contains(document.activeElement)) {
+        const knownIds = new Set(historyItems.map((thread) => thread.id));
+        nextHistoryFocus.current = page.items.find((thread) => !knownIds.has(thread.id) && !removedHistoryIds.has(thread.id))?.id
+          ?? (!page.nextCursor ? historyItems.at(-1)?.id ?? null : null);
+      }
+      setOlderHistory((current) => ({ items: [...(current?.items ?? []), ...page.items], nextCursor: page.nextCursor }));
+    } catch (reason) {
+      if (historyGeneration.current === generation) {
+        setOlderError(reason instanceof ApiError ? reason.message : 'Не удалось загрузить старые разговоры.');
+      }
+    } finally {
+      if (historyGeneration.current === generation) setOlderPending(false);
+    }
+  };
+  useLayoutEffect(() => {
+    const id = nextHistoryFocus.current;
+    nextHistoryFocus.current = null;
+    if (!id || !historyOpen) return;
+    const row = Array.from(historyList.current?.children ?? []).find((item) => (item as HTMLElement).dataset.threadId === id);
+    row?.querySelector<HTMLButtonElement>('button')?.focus();
+  }, [olderHistory, historyOpen]);
   const scroller = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLFormElement>(null);
   const open = useMutation(async (action?: 'new', id?: string) => {
@@ -263,7 +312,7 @@ export function AssistantPanel() {
     }
     previousDeleteId.current = undefined;
     setDeleteId(null);
-    history.reload();
+    setRemovedHistoryIds((ids) => new Set(ids).add(deleteId));
   };
   return (
     <>
@@ -271,7 +320,7 @@ export function AssistantPanel() {
         <div className="tg-peer"><div className="tg-head-text"><h1>ИИ-помощник</h1><small className="as-online">Разбор заданий и подбор репетиторов</small></div></div>
         <div className="as-head-actions">
           <IconButton icon="plus" label="Начать новый разговор" disabled={open.pending || send.pending || photoBusy} onClick={() => void chooseThread('new')} />
-          <IconButton icon="clock" label="История разговоров с ИИ-помощником" disabled={open.pending || send.pending || photoBusy} onClick={() => { setHistoryVersion((v) => v + 1); setHistoryOpen(true); }} />
+          <IconButton icon="clock" label="История разговоров с ИИ-помощником" disabled={open.pending || send.pending || photoBusy} onClick={showHistory} />
         </div>
       </header>
 
@@ -329,10 +378,10 @@ export function AssistantPanel() {
       </form>
       {selectedFile && status.data?.photo && <PhotoReview file={selectedFile} status={status.data} caption={text} onCaption={setText} error={photo.error}
         onClose={() => setSelectedFile(null)} onSend={sendPhoto} />}
-      <Modal open={historyOpen} dismissible={!remove.pending && !open.pending} onClose={() => { if (!remove.pending && !open.pending) { setHistoryOpen(false); setDeleteId(null); remove.reset(); } }}
+      <Modal open={historyOpen} dismissible={!remove.pending && !open.pending} onClose={() => { if (!remove.pending && !open.pending) { historyGeneration.current++; setHistoryOpen(false); setDeleteId(null); remove.reset(); } }}
         title={deleteId ? 'Удалить разговор?' : 'История ИИ-помощника'}>
         {deleteId ? <>
-          <p className="as-delete-title">{history.data?.find((item) => item.id === deleteId)?.title}</p>
+          <p className="as-delete-title">{historyItems.find((item) => item.id === deleteId)?.title}</p>
           <p>Сообщения и временное фото этого разговора будут удалены. Уже опубликованные заявки останутся.</p>
           <FormError error={remove.error} />
           <div className="as-actions" ref={deleteActions}><Button className="as-delete-cancel" variant="line" disabled={remove.pending} onClick={() => setDeleteId(null)}>Отмена</Button>
@@ -343,10 +392,17 @@ export function AssistantPanel() {
           <FormError error={history.error ?? open.error} />
           {history.loading && <p>Загружаем историю…</p>}
           {history.error && <Button variant="line" onClick={history.reload}>Повторить загрузку истории</Button>}
-          <ul className="as-history-list" ref={historyList}>{history.data?.map((t) => <li key={t.id} data-thread-id={t.id} aria-current={t.id === threadId ? 'true' : undefined}>
+          {!history.loading && !history.error && !historyItems.length && <p>Пока нет сохранённых разговоров.</p>}
+          <ul className="as-history-list" ref={historyList}>{historyItems.map((t) => <li key={t.id} data-thread-id={t.id} aria-current={t.id === threadId ? 'true' : undefined}>
             <Button variant="line" disabled={open.pending} onClick={() => void chooseThread(undefined, t.id)}>{t.title}{t.id === threadId ? ' (текущий)' : ''}</Button>
             <IconButton icon="trash" className="as-history-remove" label={t.id === threadId ? 'Удалить текущий разговор' : `Удалить: ${t.title}`} disabled={open.pending} onClick={() => { remove.reset(); setDeleteId(t.id); }} />
           </li>)}</ul>
+          {nextHistoryCursor && <div className="as-history-more" ref={moreHistory}>
+            <FormError error={olderError} />
+            <Button block variant="line" aria-disabled={olderPending} onClick={() => void loadOlderHistory()}>
+              {olderPending ? 'Загружаем старые разговоры…' : olderError ? 'Повторить загрузку старых разговоров' : 'Показать старые разговоры'}
+            </Button>
+          </div>}
         </>}
       </Modal>
     </>

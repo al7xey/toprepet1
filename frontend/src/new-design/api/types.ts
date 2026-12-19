@@ -358,6 +358,7 @@ export interface AssistantThread {
   matchedCount: number;
   requestId: Id | null;
 }
+export interface AssistantHistoryPage { items: AssistantThread[]; nextCursor: string | null }
 export interface AssistantThreadDetail { thread: AssistantThread; messages: AssistantMessage[]; pendingPhotoId?: Id | null }
 export type AssistantPhoto =
   | { id: Id; status: 'queued' | 'running' }

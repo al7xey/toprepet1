@@ -494,6 +494,14 @@ function slotsFor(tutor: Tutor, fromMs: number, days: number, durationMin = 60) 
 
 
 export function createMockApi(): Api {
+  const assistantHistory = () => {
+    const { id, role } = me();
+    if (role !== 'student') fail('Раздел для учеников', 403);
+    return assistantOf().threads.filter((t) => t.userId === id).sort((a, b) =>
+      a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : a.id < b.id ? 1 : a.id > b.id ? -1 : 0,
+    );
+  };
+
   return {
     mode: 'mock',
     async recordHomepageVisit() { /* No network or visit tracking in demo. */ },
@@ -1240,7 +1248,14 @@ export function createMockApi(): Api {
       return delay(metrics);
     },
     async assistantStatus() { me(); return delay({ ai: false, provider: null, photo: false, matching: true, photoProvider: null, photoMaxAgeSeconds: null }); },
-    async listAssistantThreads() { const u = me(); return delay(assistantOf().threads.filter((t) => t.userId === u.id).map(threadView)); },
+    async listAssistantThreads() { return delay(assistantHistory().slice(0, 50).map(threadView)); },
+    async listAssistantHistory(cursor = '') {
+      const [updated, id] = cursor.split('|');
+      const threads = assistantHistory();
+      const page = (cursor ? threads.filter((t) => t.updatedAt < updated || (t.updatedAt === updated && t.id < id)) : threads).slice(0, 51);
+      const last = page[49];
+      return delay({ items: page.slice(0, 50).map(threadView), nextCursor: page.length > 50 ? `${last.updatedAt}|${last.id}` : null });
+    },
     async createAssistantThread() {
       const u = me(); if (u.role !== 'student') fail('Раздел для учеников', 403);
       const store = assistantOf(); const now = iso(Date.now());
