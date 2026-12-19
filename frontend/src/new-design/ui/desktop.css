@@ -177,8 +177,7 @@
   .tr.tr .trk-profile-stat-ic .i { width: 22px; height: 22px; --icon-ink: var(--accent); color: var(--accent); }
 
   /* Чат: без видимой полосы прокрутки. */
-  html.trk-conversation-open { scrollbar-width: none; scrollbar-gutter: auto !important; }
-  html.trk-conversation-open::-webkit-scrollbar { display: none; }
+  /* Reserve the same gutter as other account pages when the thread owns scrolling. */
   .tr.tr :is(.tg-thread, .tg-messages, .tg-list, .trk-chat-scroll, [class*="tg-"][class*="scroll"]) { scrollbar-width: none; }
   .tr.tr :is(.tg-thread, .tg-messages, .tg-list, .trk-chat-scroll, [class*="tg-"][class*="scroll"])::-webkit-scrollbar { display: none; }
 }
