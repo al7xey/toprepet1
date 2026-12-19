@@ -270,7 +270,7 @@ export function AddCardModal({ open, onClose, onAdded }: { open: boolean; onClos
     if (card) { setNumber(''); setExpiry(''); setCvc(''); onAdded(card); }
   };
   return (
-    <Modal open={open} onClose={onClose} title="Новая карта" footer={<><Button variant="fill" onClick={onClose}>Отмена</Button><Button onClick={save} loading={add.pending}>Сохранить карту</Button></>}>
+    <Modal open={open} dismissible={!add.pending} onClose={onClose} title="Новая карта" footer={<><Button variant="fill" disabled={add.pending} onClick={onClose}>Отмена</Button><Button onClick={save} loading={add.pending}>Сохранить карту</Button></>}>
       {api.mode === 'mock' && <Note tone="plain" icon="lock">Не вводите настоящие данные карты. Для проверки используйте номер 4000 0000 0000 0002.</Note>}
       <TextField label="Номер карты" inputMode="numeric" autoComplete="cc-number" placeholder="0000 0000 0000 0000" value={number} onChange={(e) => setNumber(e.target.value)} />
       <div className="trk-two">

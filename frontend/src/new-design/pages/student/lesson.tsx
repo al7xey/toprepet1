@@ -160,7 +160,7 @@ function CancelModal({ lesson, onClose, onDone }: { lesson: Lesson; onClose: () 
     if (updated) onDone(updated);
   };
   return (
-    <Modal open onClose={() => { if (!cancel.pending) onClose(); }} title="Отменить урок?" footer={<><Button variant="fill" onClick={onClose} disabled={cancel.pending}>Не отменять</Button><Button variant="danger" onClick={submit} disabled={!reason} loading={cancel.pending}>Отменить урок</Button></>}>
+    <Modal open dismissible={!cancel.pending} onClose={onClose} title="Отменить урок?" footer={<><Button variant="fill" onClick={onClose} disabled={cancel.pending}>Не отменять</Button><Button variant="danger" onClick={submit} disabled={!reason} loading={cancel.pending}>Отменить урок</Button></>}>
       <p className="cap">{lesson.tutorName} · {lessonWhenLabel(lesson.start)}</p>
       {lesson.kind === 'regular' && <Note tone="info">Если вы уже договорились об оплате, обсудите отмену с репетитором напрямую.</Note>}
       <OptionChips options={REASONS} value={reason} onChange={setReason} label="Причина" />
@@ -192,7 +192,7 @@ function MoveModal({ lesson, upcoming, onClose, onDone }: { lesson: Lesson; upco
     if (updated) onDone(updated);
   };
   return (
-    <Modal open onClose={() => { if (!move.pending) onClose(); }} width={640} title="Перенести урок" footer={<><Button variant="fill" onClick={onClose} disabled={move.pending}>Закрыть</Button><Button onClick={submit} disabled={!start || (hasOverlap && !allowOverlap)} loading={move.pending}>Предложить это время</Button></>}>
+    <Modal open dismissible={!move.pending} onClose={onClose} width={640} title="Перенести урок" footer={<><Button variant="fill" onClick={onClose} disabled={move.pending}>Закрыть</Button><Button onClick={submit} disabled={!start || (hasOverlap && !allowOverlap)} loading={move.pending}>Предложить это время</Button></>}>
       <p className="cap">Выберите новое время. Урок перенесётся, когда репетитор его подтвердит.</p>
       <SlotPicker slots={slots.data ?? []} value={start} onChange={setStart} onDayChange={() => { setStart(null); move.reset(); }} days={14} loading={slots.loading && !slots.data} />
       {hasOverlap && <OverlapWarning checked={allowOverlap} onChange={(checked) => setAcceptedOverlapStart(checked ? start : null)} />}

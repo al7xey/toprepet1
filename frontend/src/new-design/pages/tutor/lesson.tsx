@@ -103,7 +103,7 @@ function CancelModal({ lesson, open, onClose, onDone }: { lesson: Lesson; open: 
   const cancel = useMutation((text: string) => api.cancelLesson(lesson.id, text));
   const submit = async () => { const updated = await cancel.run(reason ?? ''); if (updated) onDone(updated); };
   return (
-    <Modal open={open} onClose={close} title="Отменить урок?" footer={<><Button variant="fill" onClick={close}>Не отменять</Button><Button variant="danger" onClick={submit} disabled={!reason} loading={cancel.pending}>Отменить урок</Button></>}>
+    <Modal open={open} dismissible={!cancel.pending} onClose={close} title="Отменить урок?" footer={<><Button variant="fill" onClick={close}>Не отменять</Button><Button variant="danger" onClick={submit} disabled={!reason} loading={cancel.pending}>Отменить урок</Button></>}>
       <p className="cap">{lesson.studentName} · {lessonWhenLabel(lesson.start)}</p>
       {lesson.kind === 'regular' && <Note tone="info">Если вы уже договорились об оплате, обсудите отмену с учеником напрямую.</Note>}
       <OptionChips options={CANCEL_REASONS} value={reason} onChange={setReason} label="Причина" />
@@ -119,7 +119,7 @@ function MoveModal({ lesson, onClose, onDone }: { lesson: Lesson; onClose: () =>
   const move = useMutation((value: string) => api.proposeMove(lesson.id, value));
   const submit = async () => { if (!start) return; const updated = await move.run(start); if (updated) onDone(updated); };
   return (
-    <Modal open onClose={() => { if (!move.pending) onClose(); }} width={640} title="Предложить перенос" footer={<><Button variant="fill" onClick={onClose} disabled={move.pending}>Закрыть</Button><Button onClick={submit} disabled={!start} loading={move.pending}>Предложить это время</Button></>}>
+    <Modal open dismissible={!move.pending} onClose={onClose} width={640} title="Предложить перенос" footer={<><Button variant="fill" onClick={onClose} disabled={move.pending}>Закрыть</Button><Button onClick={submit} disabled={!start} loading={move.pending}>Предложить это время</Button></>}>
       <p className="cap">Выберите свободное время из своего расписания. Урок перенесётся, когда ученик согласится.</p>
       <SlotPicker slots={slots.data ?? []} value={start} onChange={setStart} onDayChange={() => { setStart(null); move.reset(); }} days={14} loading={slots.loading && !slots.data} />
       <FormError error={move.error} />

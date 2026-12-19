@@ -82,7 +82,7 @@ function RespondModal({ request, defaultPrice, onClose, onDone }: { request: Stu
     if (await send.run({ price, message: message.trim(), slots })) onDone();
   };
   return (
-    <Modal open onClose={onClose} width={640} title="Отклик на заявку" footer={<><Button variant="fill" onClick={onClose}>Отмена</Button><Button onClick={submit} loading={send.pending}>Отправить</Button></>}>
+    <Modal open dismissible={!send.pending} onClose={onClose} width={640} title="Отклик на заявку" footer={<><Button variant="fill" disabled={send.pending} onClick={onClose}>Отмена</Button><Button onClick={submit} loading={send.pending}>Отправить</Button></>}>
       <Note tone="plain" icon="info"><b className="trk-note-title">{request.subject}</b><span className="trk-note-line">{request.level}</span><span className="trk-note-line">{budget ? `Бюджет ученика ${budget}` : 'Бюджет обсудите с учеником'}</span></Note>
       <TextField label="Ваша цена за урок, ₽" type="number" inputMode="numeric" min={300} step={50} value={price || ''} onChange={(e) => { setPrice(Number(e.target.value)); setError((c) => ({ ...c, price: undefined })); }} error={error.price} hint={price ? `Ученик увидит ${rub(studentPriceOf(price))}. Вы получите ${rub(price)} за урок` : undefined} />
       <TextArea label="Сообщение ученику" rows={4} value={message} onChange={(e) => { setMessage(e.target.value); setError((c) => ({ ...c, message: undefined })); }} error={error.message} hint={`Как будете заниматься. Без телефонов и ссылок. ${textLength(message)} из ${RESPONSE_MESSAGE_LIMIT} символов.`} />

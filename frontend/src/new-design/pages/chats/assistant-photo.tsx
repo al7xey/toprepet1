@@ -62,7 +62,7 @@ export function PhotoReview({ file, status, caption, onCaption, onClose, onSend,
     finally { busyRef.current = false; setBusy(false); }
   };
   const close = () => { if (!busyRef.current) onClose(); };
-  return <Modal open onClose={close} title="Проверьте фото задания" className="as-photo-review" footer={<>
+  return <Modal open dismissible={!busy} onClose={close} title="Проверьте фото задания" className="as-photo-review" footer={<>
     <Button type="button" variant="line" disabled={busy} onClick={close}>Отмена</Button>
     <Button type="button" loading={busy} disabled={!ready || captionLength > MAX_CAPTION} onClick={() => void send()}>Отправить фото</Button>
   </>}>

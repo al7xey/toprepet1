@@ -14,7 +14,7 @@ export function ChatReportDialog({ id, alreadyBlocked, onClose, onBlock }: { id:
     if (block) onBlock();
     setCaseId(result.id);
   };
-  return <Modal open onClose={() => { if (!report.pending) onClose(); }} title={caseId ? 'Жалоба отправлена' : 'Пожаловаться на диалог'}
+  return <Modal open dismissible={!report.pending} onClose={onClose} title={caseId ? 'Жалоба отправлена' : 'Пожаловаться на диалог'}
     footer={caseId ? <Button onClick={onClose}>Готово</Button> : <Button onClick={() => void submit()} disabled={!reason.trim() || Array.from(reason.trim()).length > 300} loading={report.pending}>Отправить жалобу</Button>}>
     {caseId ? <p className="cap">Сохраните номер обращения <b>{caseId}</b>. Результат появится в уведомлениях.</p> : <>
       <TextArea label="Причина жалобы" value={reason} onChange={(e) => setReason(e.target.value)} disabled={report.pending}

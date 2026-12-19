@@ -1,5 +1,5 @@
 import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -46,7 +46,7 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   const password = useMutation((input: { current: string; password: string }) => api.changePassword(input).then(() => true));
   const profileTo = role === 'tutor' ? '/tutor/account' : '/me/account';
 
-  const openData = () => { setName(user?.name ?? ''); setTimezone(user?.timezone ?? 'Europe/Moscow'); setNameError(undefined); setView('data'); };
+  const openData = () => { setName(user?.name ?? ''); setTimezone(user?.timezone ?? 'Europe/Moscow'); setNameError(undefined); save.reset(); photo.reset(); setView('data'); };
   const openPassword = () => { password.reset(); setCurrent(''); setNext(''); setPasswordError({}); setView('password'); };
   const submitData = async (form: HTMLFormElement) => {
     if (!name.trim()) {
@@ -90,7 +90,7 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
               <FilePick accept="image/*" round="edit" icon="pen" loading={photo.pending} onPick={(file) => void changePhoto(file)}>Изменить фото</FilePick>
             </div>
             <FormError error={photo.error} />
-            <TextField label="Имя" name="name" value={name} onChange={(e) => setName(e.target.value)} error={nameError} autoComplete="name" />
+            <TextField label="Имя" name="name" value={name} onChange={(e) => { setName(e.target.value); setNameError(undefined); save.reset(); }} error={nameError} autoComplete="name" />
             <TextField label="Почта" value={user?.email ?? ''} readOnly hint="Почту изменить нельзя: она нужна для входа" />
             <SelectField id="account-timezone" aria-describedby="account-timezone-hint" label="Часовой пояс" value={timezone} onChange={(e) => setTimezone(e.target.value)} options={ZONES} hint="Время уроков указано по Москве (МСК)." />
             <FormError error={save.error} />
@@ -106,8 +106,8 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
         <PageHeader title="Смена пароля" back={{ onClick: () => setView('menu'), label: 'Назад к настройкам' }} />
         <Card>
           <form className="trk-form" onSubmit={(event) => { event.preventDefault(); void submitPassword(event.currentTarget); }}>
-            <PasswordField label="Текущий пароль" name="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} error={passwordError.current} autoComplete="current-password" />
-            <PasswordField label="Новый пароль" name="new-password" value={next} onChange={(e) => setNext(e.target.value)} error={passwordError.next} autoComplete="new-password" />
+            <PasswordField label="Текущий пароль" name="current-password" value={current} onChange={(e) => { setCurrent(e.target.value); setPasswordError((errors) => ({ ...errors, current: undefined })); password.reset(); }} error={passwordError.current} autoComplete="current-password" />
+            <PasswordField label="Новый пароль" name="new-password" value={next} onChange={(e) => { setNext(e.target.value); setPasswordError((errors) => ({ ...errors, next: undefined })); password.reset(); }} error={passwordError.next} autoComplete="new-password" />
             <FormError error={password.error} />
             <Button type="submit" size="lg" block loading={password.pending}>Сменить пароль</Button>
           </form>
@@ -139,6 +139,13 @@ function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () 
   const [confirm, setConfirm] = useState(false);
   const receiptQuery = useQuery('account-deletion', () => api.getAccountDeletionRequest());
   const [submittedReceipt, setSubmittedReceipt] = useState('');
+  const receiptRef = useRef<HTMLOutputElement>(null);
+  useEffect(() => {
+    if (!submittedReceipt) return;
+    // Wait until the dialog releases its focus trap and background lock.
+    const frame = requestAnimationFrame(() => receiptRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [submittedReceipt]);
   const receipt = submittedReceipt || receiptQuery.data?.requestId;
   const download = useMutation((value: string) => api.exportBasicAccount(value));
   const deletion = useMutation((value: string) => api.requestAccountDeletion(value));
@@ -173,7 +180,7 @@ function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () 
           <Button variant="line" disabled={!canSend} loading={download.pending} onClick={() => void exportData()}>Скачать основные данные</Button>
           {role === 'tutor' && <p>Если хотите только приостановить показ, откройте <Link to="/tutor/profile">«Моя анкета»</Link>. Скрытие анкеты не удаляет аккаунт.</p>}
           <p>Можно отправить запрос на удаление аккаунта и получить его номер. Отправка запроса не удаляет аккаунт сразу. Уже подтверждённые занятия нужно провести или отменить.</p>
-          {receipt ? <output>Запрос принят. Номер: {receipt}</output> : <>
+          {receipt ? <output ref={receiptRef} tabIndex={-1}>Запрос принят. Номер: {receipt}</output> : <>
             {receiptQuery.loading && <output className="sm muted">Проверяем, есть ли ранее отправленный запрос…</output>}
             {receiptQuery.error && <div>
               <output className="sm muted">Не удалось проверить ранее отправленный запрос.</output>

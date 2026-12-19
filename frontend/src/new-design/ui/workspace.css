@@ -365,3 +365,14 @@
 @media (prefers-reduced-transparency:reduce),(forced-colors:active) {
   .tr.tr .trk-choice-optic {display:none}
 }
+
+.tr.tr .trk-modal-head {align-items:flex-start}
+.tr.tr .trk-modal-head > .trk-cardtitle {min-width:0;overflow-wrap:anywhere}
+.tr.tr .trk-modal-head > .trk-modal-x {flex:none}
+.tr.tr .trk-modal {overscroll-behavior:contain}
+@supports (height:100dvh) {
+  .tr.tr .trk-modal {max-height:calc(100dvh - 32px)}
+  @media(max-width:760px) {
+    .tr.tr .trk-modal {max-height:calc(100dvh - max(16px, env(safe-area-inset-top)))}
+  }
+}

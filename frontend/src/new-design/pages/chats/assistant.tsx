@@ -329,7 +329,7 @@ export function AssistantPanel() {
       </form>
       {selectedFile && status.data?.photo && <PhotoReview file={selectedFile} status={status.data} caption={text} onCaption={setText} error={photo.error}
         onClose={() => setSelectedFile(null)} onSend={sendPhoto} />}
-      <Modal open={historyOpen} onClose={() => { if (!remove.pending && !open.pending) { setHistoryOpen(false); setDeleteId(null); remove.reset(); } }}
+      <Modal open={historyOpen} dismissible={!remove.pending && !open.pending} onClose={() => { if (!remove.pending && !open.pending) { setHistoryOpen(false); setDeleteId(null); remove.reset(); } }}
         title={deleteId ? 'Удалить разговор?' : 'История ИИ-помощника'}>
         {deleteId ? <>
           <p className="as-delete-title">{history.data?.find((item) => item.id === deleteId)?.title}</p>

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './icon';
 import { Button, FormError, type ButtonVariant } from './kit';
@@ -24,6 +24,7 @@ function lockModal(node: HTMLElement) {
  * фокус переносится внутрь и возвращается обратно.
  */
 export function Modal({ open, onClose, title, children, footer, width = 520, className = '', dismissible = true }: { open: boolean; onClose: () => void; title: ReactNode; children?: ReactNode; footer?: ReactNode; width?: number; className?: string; dismissible?: boolean }) {
+  const titleId = useId();
   const box = useRef<HTMLDialogElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const requestClose = () => { if (dismissible) onClose(); };
@@ -33,10 +34,10 @@ export function Modal({ open, onClose, title, children, footer, width = 520, cla
     if (!open || !root.current) return;
     const previous = document.activeElement as HTMLElement | null;
     const unlock = lockModal(root.current);
-    const focusable = () => [...(box.current?.querySelectorAll<HTMLElement>('a[href],button,input,textarea,select,[tabindex]') ?? [])]
-      .filter((node) => node.tabIndex >= 0 && !node.matches(':disabled') && node.getClientRects().length > 0);
+    const focusable = () => [...(box.current?.querySelectorAll<HTMLElement>('a[href],button,input,textarea,select,summary,[contenteditable=true],[tabindex]') ?? [])]
+      .filter((node) => node.tabIndex >= 0 && !node.matches(':disabled') && !node.closest('[inert],[aria-hidden=true]') && node.getClientRects().length > 0 && getComputedStyle(node).visibility === 'visible');
     const onKey = (e: KeyboardEvent) => {
-      if (root.current?.inert) return;
+      if (root.current?.inert || e.defaultPrevented || e.isComposing) return;
       if (e.key === 'Escape') { e.preventDefault(); closeRef.current(); }
       if (e.key !== 'Tab') return;
       const nodes = focusable();
@@ -60,6 +61,7 @@ export function Modal({ open, onClose, title, children, footer, width = 520, cla
   useEffect(() => {
     const el = box.current;
     if (!open || !dismissible || !el || !window.matchMedia('(max-width: 760px)').matches) return undefined;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let startY = 0;
     let startAt = 0;
     let delta = 0;
@@ -67,12 +69,18 @@ export function Modal({ open, onClose, title, children, footer, width = 520, cla
     let canDrag = false;
     let closeTimer: number | undefined;
     const scrim = el.parentElement?.querySelector<HTMLElement>('.trk-scrim');
+    const restore = () => {
+      el.style.transition = '';
+      el.style.transform = '';
+      if (scrim) { scrim.style.opacity = ''; scrim.style.transition = ''; }
+    };
     const onStart = (e: TouchEvent) => {
+      if (closeTimer !== undefined) return;
       startY = e.touches[0].clientY; startAt = Date.now(); delta = 0; dragging = false;
       canDrag = e.touches.length === 1 && !(e.target instanceof Element && e.target.closest('input,textarea,select,button,a,[contenteditable]'));
     };
     const onMove = (e: TouchEvent) => {
-      if (!canDrag || e.touches.length !== 1 || window.getSelection()?.isCollapsed === false) return;
+      if (reduceMotion.matches || !canDrag || e.touches.length !== 1 || window.getSelection()?.isCollapsed === false) return;
       const dy = e.touches[0].clientY - startY;
       if (!dragging) { if (dy > 8 && el.scrollTop <= 0) dragging = true; else return; }
       delta = Math.max(0, dy);
@@ -89,7 +97,12 @@ export function Modal({ open, onClose, title, children, footer, width = 520, cla
         el.style.transition = 'transform .22s ease-in';
         el.style.transform = 'translateY(105%)';
         if (scrim) { scrim.style.transition = 'opacity .22s'; scrim.style.opacity = '0'; }
-        closeTimer = window.setTimeout(() => closeRef.current(), 200);
+        closeTimer = window.setTimeout(() => {
+          closeTimer = undefined;
+          closeRef.current();
+          // A caller can refuse dismissal while a request is in flight.
+          restore();
+        }, 200);
       } else {
         el.style.transition = 'transform .3s cubic-bezier(.32,.72,0,1)';
         el.style.transform = '';
@@ -99,10 +112,15 @@ export function Modal({ open, onClose, title, children, footer, width = 520, cla
     el.addEventListener('touchstart', onStart, { passive: true });
     el.addEventListener('touchmove', onMove, { passive: false });
     el.addEventListener('touchend', onEnd);
-    const onCancel = () => { delta = 0; onEnd(); };
+    const onCancel = () => {
+      dragging = false;
+      canDrag = false;
+      restore();
+    };
     el.addEventListener('touchcancel', onCancel);
     return () => {
       window.clearTimeout(closeTimer);
+      restore();
       el.removeEventListener('touchstart', onStart);
       el.removeEventListener('touchmove', onMove);
       el.removeEventListener('touchend', onEnd);
@@ -113,10 +131,10 @@ export function Modal({ open, onClose, title, children, footer, width = 520, cla
   return createPortal(
     <div className="tr trk-modal-root" ref={root}>
       <div className="trk-scrim" onClick={requestClose} aria-hidden="true" />
-      <dialog open tabIndex={-1} className={`trk-modal surf-strong ${className}`} aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} ref={box} style={{ maxWidth: width }}>
+      <dialog open tabIndex={-1} className={`trk-modal surf-strong ${className}`} aria-modal="true" aria-labelledby={titleId} ref={box} style={{ maxWidth: width }}>
         <div className="grab trk-grab" aria-hidden="true" />
         <div className="trk-modal-head">
-          <h2 className="trk-cardtitle">{title}</h2>
+          <h2 id={titleId} className="trk-cardtitle">{title}</h2>
           <button type="button" className="trk-iconbtn trk-modal-x trk-round" onClick={requestClose} disabled={!dismissible} aria-label="Закрыть"><Icon name="x" /></button>
         </div>
         {children && <div className="trk-modal-body">{children}</div>}
@@ -130,7 +148,7 @@ export function Modal({ open, onClose, title, children, footer, width = 520, cla
 /** Подтверждение необратимого действия. */
 export function ConfirmDialog({ open, onClose, onConfirm, title, text, confirmLabel, variant = 'primary', pending, error }: { open: boolean; onClose: () => void; onConfirm: () => void; title: string; text?: ReactNode; confirmLabel: string; variant?: ButtonVariant; pending?: boolean; error?: string | null }) {
   return (
-    <Modal open={open} onClose={onClose} title={title} footer={<><Button variant="line" onClick={onClose}>Не сейчас</Button><Button variant={variant} onClick={onConfirm} loading={pending}>{confirmLabel}</Button></>}>
+    <Modal open={open} onClose={onClose} dismissible={!pending} title={title} footer={<><Button variant="line" disabled={pending} onClick={onClose}>Не сейчас</Button><Button variant={variant} onClick={onConfirm} loading={pending}>{confirmLabel}</Button></>}>
       {text && <p className="cap">{text}</p>}
       <FormError error={error} />
     </Modal>

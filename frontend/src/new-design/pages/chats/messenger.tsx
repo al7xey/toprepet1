@@ -553,7 +553,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
       <Modal open={manualCopy !== null} onClose={() => setManualCopy(null)} title="Скопируйте текст вручную" width={420}>
         <textarea className="trk-input" aria-label="Текст для копирования" ref={copyField} readOnly rows={4} value={manualCopy ?? ''} />
       </Modal>
-      <Modal open={forwarding !== null} onClose={() => { if (!forwardMessage.pending) setForwarding(null); }} title="Переслать сообщение" footer={<Button disabled={!forwardTarget} loading={forwardMessage.pending} onClick={() => void forwardMessage.run()}>Переслать</Button>}>
+      <Modal open={forwarding !== null} dismissible={!forwardMessage.pending} onClose={() => setForwarding(null)} title="Переслать сообщение" footer={<Button disabled={!forwardTarget} loading={forwardMessage.pending} onClick={() => void forwardMessage.run()}>Переслать</Button>}>
         <FormError error={destinations.error || forwardMessage.error} />
         {destinations.loading && <p className="muted">Загружаем диалоги…</p>}
         <div className="tg-forward-targets">
