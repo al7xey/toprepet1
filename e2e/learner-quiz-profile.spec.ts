@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll } from './helpers';
-import { fillQuiz, percentages, scoreText, wrongChoice } from './study-answers';
+import { fillQuiz, percentages, scoreText, wrongChoice, quizSubmit } from './study-answers';
 
 const { quiz } = percentages;
 const fullScore = `${quiz.length} из ${quiz.length}`;
@@ -17,10 +17,16 @@ test('ученик проверяет ответы из разбора и вид
   const title = (await topic.innerText()).trim();
   await topic.focus();
   await page.keyboard.press('Enter');
+  const submitted: string[] = [];
+  page.on('request', request => {
+    if (request.method() === 'POST' && request.url().endsWith('/me/study-results/math/percent')) submitted.push(request.url());
+  });
   await fillQuiz(page, quiz, quiz.map(wrongChoice));
-  await page.getByRole('button', { name: 'Проверить', exact: true }).click();
+  expect(submitted).toHaveLength(0);
+  await quizSubmit(page).click();
   await expect(page.getByText(scoreText(0, quiz))).toBeVisible();
   await expect(page.getByRole('link', { name: 'Результаты в профиле' })).toBeVisible({ timeout: 5000 });
+  expect(submitted).toHaveLength(process.env.E2E_API_URL ? 1 : 0);
   await page.getByRole('link', { name: 'Результаты в профиле' }).click();
   const results = page.getByRole('region', { name: 'Результаты тестов' });
   await expect(results).toContainText(title.trim());
@@ -34,7 +40,7 @@ test('ученик проверяет ответы из разбора и вид
   await page.locator('a[href="/learn"]:visible, a[href="/learn/"]:visible').first().click();
   await topic.click();
   await fillQuiz(page, quiz);
-  await page.getByRole('button', { name: 'Проверить', exact: true }).click();
+  await quizSubmit(page).click();
   await page.getByRole('link', { name: 'Результаты в профиле' }).click();
   await expect(results).toContainText('100%');
   await expect(results).toContainText(fullScore);
@@ -51,7 +57,7 @@ test('недоступная запись результата оставляе�
   await page.route('**/me/study-results/math/percent', (route) => route.abort(), { times: 1 });
   await page.goto('/learn/math/percent');
   await fillQuiz(page, quiz);
-  await page.getByRole('button', { name: 'Проверить', exact: true }).click();
+  await quizSubmit(page).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Результат не сохранён' })).toBeVisible();
   await expect(page.getByText(scoreText(quiz.length, quiz))).toBeVisible();
   await page.getByRole('button', { name: 'Сохранить результат' }).click();
@@ -76,7 +82,7 @@ test('встроенная практика сохраняет результа�
   await fillQuiz(page, quiz);
   const response = page.waitForResponse(hit => hit.request().method() === 'POST'
     && hit.url() === apiOrigin + '/me/study-results/math/percent');
-  await page.getByRole('button', { name: 'Проверить', exact: true }).click();
+  await quizSubmit(page).click();
   const saved = await response;
   expect(saved.ok()).toBe(true);
   expect(await saved.json()).toMatchObject({ bundled: true, score: quiz.length, total: quiz.length });

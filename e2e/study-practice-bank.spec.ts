@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import bank from '../backend/learning/fixtures/study_examples.json' with { type: 'json' };
 
+import { correctChoices, fillQuiz, quizReview, quizSubmit, wrongChoice } from './study-answers';
+
 const local = /^http:\/\/127\.0\.0\.1:\d+$/;
 const bySubject = new Map<string, typeof bank>();
 for (const topic of bank) {
@@ -18,21 +20,18 @@ for (const [subject, topics] of bySubject) {
       if (request.method() === 'POST' && request.url().includes('/study-results/')) unexpectedWrites.push(request.url());
     });
     for (const { slug, quiz } of topics) {
-      expect(quiz.length).toBeGreaterThanOrEqual(10);
+      expect(quiz.length).toBe(10);
       await page.goto(`/learn/${subject}/${slug}?practice=library`);
-      const check = page.getByRole('button', { name: 'Проверить', exact: true });
-      await expect(check).toBeDisabled();
+      await expect(quizSubmit(page)).toHaveCount(0);
       // Exactly one deliberately wrong answer: checks the full denominator and rounding.
       const last = quiz.length - 1;
-      for (const [index, item] of quiz.entries()) {
-        const picked = index === last ? (item.correct + 1) % item.options.length : item.correct;
-        await page.getByRole('group', { name: item.prompt, exact: true })
-          .getByText(item.options[picked], { exact: true }).click();
-      }
-      await check.click();
+      await fillQuiz(page, quiz, correctChoices(quiz).map((answer, i) => i === last ? wrongChoice(quiz[i]) : answer));
+      await quizSubmit(page).click();
       const score = quiz.length - 1;
       await expect(page.locator('[data-score-fraction]')).toHaveText(`Верных ответов: ${score} из ${quiz.length}`);
       await expect(page.getByText(`${Math.round(score * 100 / quiz.length)}%`, { exact: true })).toBeVisible();
+      await quizReview(page).click();
+      await expect(page.getByText(/^(Правильный ответ:|Неверно)/)).toHaveCount(1);
       await expect(page.getByRole('link', { name: 'Результаты в профиле' })).toHaveCount(0);
     }
     expect(unexpectedWrites).toEqual([]);

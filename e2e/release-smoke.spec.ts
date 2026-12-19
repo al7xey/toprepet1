@@ -2,7 +2,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { bookFromChat, verifyBookingAfterRestart } from './student-persistence';
 import { expectNoHorizontalScroll, login } from './helpers';
 import { inspectHomeEntry } from './home-entry';
-import { fillQuiz, percentages, scoreText } from './study-answers';
+import { fillQuiz, percentages, scoreText, quizSubmit } from './study-answers';
 import {
   auditContactScreen,
   register,
@@ -127,9 +127,7 @@ for (const source of ['learn', 'search'] as const) {
         await page.getByRole('link', { name: 'Проценты от числа' }).click();
         await expect(page).toHaveURL(/\/learn\/math\/percent\/?$/);
         await fillQuiz(page, percentages.quiz);
-        await page
-          .getByRole('button', { name: 'Проверить', exact: true })
-          .click();
+        await quizSubmit(page).click();
         await expect(page.getByText(scoreText(percentages.quiz.length, percentages.quiz))).toBeVisible();
         if (phase) await auditContactScreen(page);
         await page.getByRole('link', { name: 'Анкета по предмету' }).click();

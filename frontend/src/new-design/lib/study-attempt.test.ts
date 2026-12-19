@@ -55,3 +55,26 @@ it('запрет браузера на доступ к истории не ме�
   expect(readAttempt(topic)).toEqual(empty);
   expect(() => saveAttempt(topic, attempt)).not.toThrow();
 });
+
+it('восстанавливает текущий вопрос после пропуска без ответов в этой записи истории', () => {
+  const history = mockHistory();
+  saveAttempt(topic, { answers: {}, checked: false, step: 4 });
+  expect(readAttempt(topic)).toEqual({ answers: {}, checked: false, step: 4 });
+  expect(history.state).toMatchObject({ idx: 4, key: 'lesson', usr: { from: '/learn' } });
+
+  saveAttempt(topic, { answers: { 0: '1' }, checked: false, step: 7 });
+  expect(readAttempt(topic)).toEqual({ answers: { 0: '1' }, checked: false, step: 7 });
+  expect(readAttempt({ ...topic, slug: 'other' })).toEqual(empty);
+
+  saveAttempt(topic, empty);
+  expect(readAttempt(topic)).toEqual(empty);
+  expect(history.state).not.toHaveProperty('studyAttempt');
+});
+
+it('не открывает несуществующий номер и не показывает итог неполной попытки', () => {
+  mockHistory();
+  for (const step of [topic.quiz.length, Infinity, 1.5, -1, 0]) {
+    saveAttempt(topic, { answers: { 0: '1' }, checked: true, step });
+    expect(readAttempt(topic)).toEqual({ answers: { 0: '1' }, checked: false });
+  }
+});

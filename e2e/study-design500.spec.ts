@@ -1,25 +1,46 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
-import { chooseAnswer, correctChoices, fillQuiz, percentages, quizScore, scoreText, wrongChoice } from './study-answers';
+import { chooseAnswer, expectQuizStep, expectUngradedQuiz, percentages, quizBack, quizGroup, quizNext, quizRepeat, quizReview, quizScore, quizSubmit, scoreText, wrongChoice } from './study-answers';
 
-test('TRD-322/326/327: прогресс, исправление и повтор без потери фокуса', async ({ page }) => {
+test('TRD-322/326/327: один вопрос, пропуск, возврат к выбору, сдача и повтор', async ({ page }) => {
   await page.goto('/learn/math/percent/');
   const { quiz } = percentages;
-  const status = quizScore(page);
-  await expect(status).toHaveText(`Осталось ответить: ${quiz.length} из ${quiz.length}`);
-  const correct = correctChoices(quiz);
-  await fillQuiz(page, quiz, correct.map((choice, i) => i === 0 ? wrongChoice(quiz[0]) : choice));
-  await expect(status).toHaveText('Все ответы выбраны. Можно проверить.');
-  const check = page.getByRole('button', { name: 'Проверить', exact: true });
-  await check.click();
-  await expect(status).toHaveText(scoreText(quiz.length - 1, quiz));
-  await chooseAnswer(page, quiz[0], correct[0]);
-  await expect(page.getByText(/Правильный ответ:/)).toHaveCount(0);
-  await check.click();
-  await expect(status).toHaveText(scoreText(quiz.length, quiz));
-  await page.getByRole('button', { name: 'Пройти ещё раз' }).click();
-  await expect(page.getByRole('radio').first()).toBeFocused();
-  await expect(check).toBeDisabled();
+  const last = quiz.length - 1;
+  await expectQuizStep(page, quiz, 0);
+  await expect(quizBack(page)).toBeDisabled();
+  const firstWrong = wrongChoice(quiz[0]);
+  await chooseAnswer(page, quiz[0], firstWrong);
+  await quizNext(page).click();
+  await expectQuizStep(page, quiz, 1);
+  await expect(quizGroup(page, quiz[0])).toHaveCount(0);
+  await quizBack(page).click();
+  const retained = quizGroup(page, quiz[0]).getByRole('radio', { name: quiz[0].options[firstWrong], exact: true });
+  await expect(retained).toBeChecked();
+  await quizNext(page).click();
+  // Skip the second question. Navigation stays available; grading does not.
+  for (let i = 1; i < quiz.length; i++) {
+    await expectQuizStep(page, quiz, i);
+    if (i !== 1) await chooseAnswer(page, quiz[i], quiz[i].correct);
+    if (i !== last) await quizNext(page).click();
+  }
+  await expect(quizSubmit(page)).toBeDisabled();
+  await expectUngradedQuiz(page);
+  await expect(page.getByText(`Осталось ответить: 1 из ${quiz.length}`, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'К пропущенному вопросу', exact: true }).click();
+  await expectQuizStep(page, quiz, 1);
+  await chooseAnswer(page, quiz[1], quiz[1].correct);
+  for (let i = 1; i < last; i++) await quizNext(page).click();
+  await expect(quizSubmit(page)).toBeEnabled();
+  await expectUngradedQuiz(page);
+  await quizSubmit(page).click();
+  await expect(quizScore(page)).toHaveText(scoreText(last, quiz));
+  await expect(page.getByText(/Правильный ответ:/).filter({ visible: true })).toHaveCount(0);
+  await quizReview(page).click();
+  await expect(page.getByText(/Правильный ответ:/)).toBeVisible();
+  await quizRepeat(page).click();
+  await expectQuizStep(page, quiz, 0);
+  await expect(page.locator('.p-study-practice input:checked')).toHaveCount(0);
+  await expectUngradedQuiz(page);
   await expectNoHorizontalScroll(page);
 });
 

@@ -2,6 +2,7 @@
 Если модель недоступна, выбрасывается LlmUnavailable, а помощник отвечает по правилам и честно пишет об этом."""
 import json
 import logging
+import math
 import re
 import ssl
 import threading
@@ -73,8 +74,15 @@ def _access_token(timeout: int = 15) -> str:
         if not isinstance(token, str) or not token:
             raise LlmUnavailable('GigaChat не выдал токен')
         try:
-            _token['until'] = float(data.get('expires_at', 0)) / 1000 or time.time() + 1500
-        except (ValueError, TypeError) as error:
+            expires = float(data.get('expires_at', 0))
+            if not math.isfinite(expires) or expires < 0:
+                raise ValueError
+            # The provider documents both Unix seconds and Unix milliseconds.
+            if expires >= 100_000_000_000:
+                expires /= 1000
+            now = time.time()
+            _token['until'] = min(expires, now + 1800) if expires else now + 1500
+        except (OverflowError, ValueError, TypeError) as error:
             raise LlmUnavailable('Некорректный срок токена') from error
         _token['value'] = token
         return token

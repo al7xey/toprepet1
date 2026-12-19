@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseAnswer, percentages, quizGroup } from './study-answers';
+import { percentages, quizNext, quizRepeat, quizScore, quizGroup, quizSubmit, chooseAnswer } from './study-answers';
 import { expectNoHorizontalScroll } from './helpers';
 
 test('гость находит тест, возвращается к поиску и может сбросить пустую выдачу', async ({ page }) => {
@@ -42,8 +42,14 @@ test('выбор ответа не меняет высоту стеклянно�
   expect(await measure()).toEqual(before);
   await options.nth(1).hover();
   expect(await measure()).toEqual(before);
-  for (const question of quiz.slice(1)) await chooseAnswer(page, question, question.correct);
-  await page.getByRole('button', { name: 'Проверить', exact: true }).click();
-  await expect(page.locator('[data-score-fraction]')).toBeVisible();
+  for (const question of quiz.slice(1)) {
+    await quizNext(page).click();
+    await chooseAnswer(page, question, question.correct);
+  }
+  await quizSubmit(page).click();
+  await expect(quizScore(page)).toBeVisible();
+  await expect(options).toHaveCount(0);
+  await quizRepeat(page).click();
+  await expect(options.first()).toBeVisible();
   expect(await measure()).toEqual(before);
 });

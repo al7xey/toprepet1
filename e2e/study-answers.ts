@@ -11,8 +11,23 @@ export const percentages = builtInTopic('math', 'percent');
 export const remainder = builtInTopic('cs', 'remainder');
 
 type Quiz = ReturnType<typeof builtInTopic>['quiz'];
-export const quizCheck = (page: Page) => page.getByRole('button', { name: 'Проверить', exact: true });
-export const quizScore = (page: Page) => page.locator('.p-study-score, [data-score-fraction]');
+export const quizSubmit = (page: Page) => page.getByRole('button', { name: 'Сдать тест', exact: true });
+export const quizNext = (page: Page) => page.getByRole('button', { name: 'Далее', exact: true });
+export const quizBack = (page: Page) => page.getByRole('button', { name: 'Назад', exact: true });
+export const quizRepeat = (page: Page) => page.getByRole('button', { name: 'Пройти ещё раз', exact: true });
+export const quizScore = (page: Page) => page.locator('[data-score-fraction]');
+export const quizReview = (page: Page) => page.getByText('Разбор ответов', { exact: true });
+export async function expectQuizStep(page: Page, quiz: Quiz, index: number) {
+  await expect(page.locator('.p-study-practice fieldset:visible')).toHaveCount(1);
+  await expect(quizGroup(page, quiz[index])).toBeVisible();
+  await expect(page.getByText(`Вопрос ${index + 1} из ${quiz.length}`, { exact: true })).toBeVisible();
+}
+
+export async function expectUngradedQuiz(page: Page) {
+  await expect(quizScore(page)).toHaveCount(0);
+  await expect(quizReview(page)).toHaveCount(0);
+  await expect(page.getByText(/^(Верно!|Правильный ответ:)/)).toHaveCount(0);
+}
 export const scoreText = (score: number, quiz: Quiz) => `Верных ответов: ${score} из ${quiz.length}`;
 export const correctChoices = (quiz: Quiz) => quiz.map((question) => question.correct);
 export const wrongChoice = (question: Quiz[number]) => (question.correct + 1) % question.options.length;
@@ -28,6 +43,11 @@ export async function chooseAnswer(page: Page, question: Quiz[number], index: nu
 }
 
 export async function fillQuiz(page: Page, quiz: Quiz, answers = correctChoices(quiz)) {
-  await expect(page.locator('.p-study-practice fieldset')).toHaveCount(quiz.length);
-  for (const [i, choice] of answers.entries()) await chooseAnswer(page, quiz[i], choice);
+  await expectQuizStep(page, quiz, 0);
+  for (const [i, choice] of answers.entries()) {
+    await chooseAnswer(page, quiz[i], choice);
+    if (i < quiz.length - 1) await quizNext(page).click();
+  }
+  await expectQuizStep(page, quiz, Math.min(answers.length, quiz.length - 1));
+  await expectUngradedQuiz(page);
 }

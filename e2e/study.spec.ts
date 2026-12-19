@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { login } from './helpers';
-import { correctChoices, fillQuiz, percentages, quizCheck, scoreText } from './study-answers';
+import { correctChoices, fillQuiz, percentages, quizNext, quizReview, quizSubmit, scoreText } from './study-answers';
 
 test('гость: выбор темы, проверка, повтор, прямая ссылка, каталог', async ({
   page,
@@ -19,16 +19,19 @@ test('гость: выбор темы, проверка, повтор, прям�
   const incorrect = quiz[0].options.indexOf('130');
   expect(incorrect).toBeGreaterThanOrEqual(0);
   expect(incorrect).not.toBe(answers[0]);
-  const check = quizCheck(page);
-  await expect(check).toBeDisabled();
+  const check = quizSubmit(page);
+  await expect(quizNext(page)).toBeVisible();
+  await expect(check).toHaveCount(0);
   await fillQuiz(page, quiz, answers.map((choice, i) => i === 0 ? incorrect : choice));
   await check.click();
+  await quizReview(page).click();
   await expect(page.getByText(/Правильный ответ: 30/)).toBeVisible();
   await expect(page.getByText(scoreText(quiz.length - 1, quiz))).toBeVisible();
   await page.getByRole('button', { name: 'Пройти ещё раз' }).click();
   await fillQuiz(page, quiz);
   await check.click();
   await expect(page.getByText(scoreText(quiz.length, quiz))).toBeVisible();
+  await quizReview(page).click();
   expect(quiz[0].explanation).toMatch(/^Один процент/);
   await expect(page.getByText(`Верно! ${quiz[0].explanation}`, { exact: true })).toBeVisible();
   expect(

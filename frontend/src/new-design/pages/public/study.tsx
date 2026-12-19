@@ -155,6 +155,7 @@ function TopicList() {
 }
 
 const noSubscription = () => () => {};
+const emptyAttempt: StudyAttempt = { answers: {}, checked: false };
 
 function Practice({ topic }: { topic: StudyTopic }) {
   const { quiz } = topic;
@@ -168,102 +169,120 @@ function Practice({ topic }: { topic: StudyTopic }) {
     const saved = await writeResult.run(quiz.map((_, i) => Number(choices[i])));
     setRecorded(Boolean(saved));
   }
-  // Как в каталоге, на сервере и при гидратации показываем одну и ту же разметку.
+  // Для сервера и первого прохода гидратации не читаем личные данные истории.
   const ready = useSyncExternalStore(noSubscription, () => true, () => false);
-  const [attempt, setAttempt] = useState(() => readAttempt(topic));
-  const { answers, checked }: StudyAttempt = ready ? attempt : { answers: {}, checked: false };
-  const revealScore = useRef(false);
-  function update(attempt: StudyAttempt) {
-    if (!attempt.checked) {
-      setRecorded(false);
-      writeResult.reset();
-    }
-    revealScore.current = attempt.checked;
-    setAttempt(attempt);
+  const [draft, setDraft] = useState(() => readAttempt(topic));
+  const { answers, checked, step = 0 } = ready ? draft : emptyAttempt;
+  const prompt = useRef<HTMLLegendElement>(null);
+  const result = useRef<HTMLHeadingElement>(null);
+  const focusAfterUpdate = useRef(false);
+
+  function update(attempt: StudyAttempt, moveFocus = false) {
+    focusAfterUpdate.current = moveFocus;
+    setDraft(attempt);
     saveAttempt(topic, attempt);
   }
-  const practice = useRef<HTMLDivElement>(null);
-  const summary = useRef<HTMLDivElement>(null);
+
   useLayoutEffect(() => {
-    // Пояснения раскрываются выше кнопки и могут вытолкнуть фокус за экран.
-    // При возврате или обновлении не перехватываем прокрутку браузера.
-    if (checked && revealScore.current) summary.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    revealScore.current = false;
-  }, [checked]);
-  const remaining = quiz.length - Object.keys(answers).length;
-  const score = quiz.filter(
-    (question, i) => answers[i] === String(question.correct),
-  ).length;
+    // Только по действию в тесте: при входе на страницу разбор остаётся видимым.
+    if (!focusAfterUpdate.current) return;
+    focusAfterUpdate.current = false;
+    const target = checked ? result.current : prompt.current;
+    target?.focus({ preventScroll: true });
+    target?.closest('.p-study-question, .p-study-summary')?.scrollIntoView({
+      block: 'start', behavior: 'instant',
+    });
+  }, [checked, step]);
+
+  const question = quiz[step];
+  if (!question) return null;
+  const total = quiz.length;
+  const firstSkipped = quiz.findIndex((_, i) => answers[i] === undefined);
+  const answered = Object.keys(answers).length;
+  const last = step === total - 1;
+  const moveTo = (i: number) => update({ answers, checked: false, step: i }, true);
+
   return (
     <Section title="Проверьте себя" reveal={false}>
-      <div className="p-study-block p-study-practice" ref={practice}>
-        {quiz.map((question, i) => {
-          const ok = answers[i] === String(question.correct);
-          return (
-            <Card className="p-study-block" key={i}>
-              {quiz.length > 1 && <span className="p-study-step">Вопрос {i + 1} из {quiz.length}</span>}
-              <CardTitle>{question.prompt}</CardTitle>
-              <ChoiceCards
-                disabled={writeResult.pending}
-                label={question.prompt}
-                columns={1}
-                value={answers[i] ?? null}
-                options={question.options.map((title, j) => ({
-                  title,
-                  value: String(j),
-                }))}
-                onChange={(choice) => {
-                  update({ answers: { ...answers, [i]: choice }, checked: false });
-                }}
-              />
-              {checked && (
-                <Note tone={ok ? 'ok' : 'bad'}>
-                  {ok
-                    ? 'Верно!'
-                    : 'Правильный ответ: ' +
-                      question.options[question.correct] +
-                      '.'}{' '}
-                  {question.explanation}
-                </Note>
+      <div className="p-study-block p-study-practice">
+        {!checked ? (
+          <Card className="p-study-block p-study-question">
+            <div className="p-study-progress">
+              <span className="p-study-step">Вопрос {step + 1} из {total}</span>
+              <span className="p-study-progress-count">Ответы: {answered} из {total}</span>
+              <progress max={total} value={step + 1} aria-hidden="true" />
+            </div>
+            <ChoiceCards
+              key={step}
+              label={question.prompt}
+              legendRef={prompt}
+              columns={1}
+              value={answers[step] ?? null}
+              options={question.options.map((title, j) => ({ title, value: String(j) }))}
+              onChange={(choice) => update({ answers: { ...answers, [step]: choice }, checked: false, step })}
+            />
+            <div className="p-study-navigation">
+              <Button variant="line" disabled={step === 0} onClick={() => moveTo(step - 1)}>Назад</Button>
+              {last ? (
+                <Button disabled={firstSkipped !== -1} onClick={() => {
+                  update({ answers, checked: true, step }, true);
+                  void capture(answers);
+                }}>Сдать тест</Button>
+              ) : (
+                <Button onClick={() => moveTo(step + 1)}>Далее</Button>
+              )}
+            </div>
+            {last && firstSkipped !== -1 && (
+              <div className="p-study-navigation-help">
+                <span>Осталось ответить: {total - answered} из {total}</span>
+                {firstSkipped < step && (
+                  <Button size="s" variant="line" onClick={() => moveTo(firstSkipped)}>К пропущенному вопросу</Button>
+                )}
+              </div>
+            )}
+          </Card>
+        ) : (
+          <>
+            <Card className="p-study-block p-study-summary">
+              <h3 ref={result} tabIndex={-1} className="trk-cardtitle">Результат теста</h3>
+              <output className="p-study-result">
+                <QuizScore
+                  score={quiz.filter((item, i) => answers[i] === String(item.correct)).length}
+                  total={total}
+                />
+              </output>
+              <Button variant="line" disabled={writeResult.pending} onClick={() => {
+                setRecorded(false);
+                writeResult.reset();
+                update(emptyAttempt, true);
+              }}>Пройти ещё раз</Button>
+              {personal && recorded && <Link to="/me/account#study-results">Результаты в профиле</Link>}
+              {personal && writeResult.error && <span role="alert">Результат не сохранён. {writeResult.error}</span>}
+              {personal && !recorded && !writeResult.pending && (
+                <Button size="s" variant="line" onClick={() => void capture(answers)}>Сохранить результат</Button>
               )}
             </Card>
-          );
-        })}
-        <div className="p-study-block p-study-summary" ref={summary}>
-          <output className={checked ? 'p-study-result' : 'p-study-score'} aria-atomic="true">
-            {checked ? (
-              <QuizScore score={score} total={quiz.length} />
-            ) : remaining ? (
-              <>Осталось ответить: {remaining} из {quiz.length}</>
-            ) : (
-              'Все ответы выбраны. Можно проверить.'
-            )}
-          </output>
-          {checked ? (
-            <Button
-              variant="line"
-              disabled={writeResult.pending}
-              onClick={() => {
-                update({ answers: {}, checked: false });
-                const first = practice.current?.querySelector<HTMLInputElement>('input[type=radio]');
-                first?.focus({ preventScroll: true });
-                first?.closest('fieldset')?.scrollIntoView({ block: 'start', behavior: 'instant' });
-              }}
-            >
-              Пройти ещё раз
-            </Button>
-          ) : (
-            <Button
-              disabled={remaining > 0 || writeResult.pending}
-              onClick={() => { update({ answers, checked: true }); void capture(answers); }}
-            >
-              Проверить
-            </Button>
-          )}
-          {checked && personal && recorded && <Link to="/me/account#study-results">Результаты в профиле</Link>}
-          {checked && personal && writeResult.error && <span role="alert">Результат не сохранён. {writeResult.error}</span>}
-          {checked && personal && !recorded && !writeResult.pending && <Button size="s" variant="line" onClick={() => void capture(answers)}>Сохранить результат</Button>}
-        </div>
+            <details className="p-study-review">
+              <summary>Разбор ответов</summary>
+              <ol className="p-study-review-list">
+                {quiz.map((item, i) => {
+                  const picked = Number(answers[i]);
+                  const ok = picked === item.correct;
+                  return (
+                    <li key={i}>
+                      <CardTitle>{item.prompt}</CardTitle>
+                      {!ok && <p className="p-study-review-picked">Ваш ответ: {item.options[picked]}</p>}
+                      <Note tone={ok ? 'ok' : 'bad'}>
+                        {ok ? 'Верно!' : 'Правильный ответ: ' + item.options[item.correct] + '.'}{' '}
+                        {item.explanation}
+                      </Note>
+                    </li>
+                  );
+                })}
+              </ol>
+            </details>
+          </>
+        )}
       </div>
     </Section>
   );

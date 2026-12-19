@@ -47,8 +47,6 @@
   flex: none;
   color: var(--accent-text);
 }
-/* При повторе оставляем над первым ответом место для закреплённой шапки и вопроса. */
-.tr .p-study-practice fieldset { scroll-margin-block-start: clamp(6rem, 36svh, 13rem); }
 .tr .p-study-practice .trk-choice {
   flex-direction: row;
   align-items: center;
@@ -75,18 +73,6 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
-.tr .p-study-step, .tr .p-study-score {
-  color: var(--muted);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-.tr .p-study-summary { scroll-margin-block-end: var(--s4); }
-@media (min-width: 761px) {
-  .tr .p-study-summary .btn { justify-self: center; }
-}
-.tr .p-study-score { text-align: center; }
-.tr .p-study-score strong { font-size: 16px; color: var(--ink); }
-
 /* Сужаем рабочую колонку на ПК, не меняя шапку и сам текст разбора. */
 .tr .p-study-overview {
   display: grid;
@@ -167,13 +153,6 @@
 .tr .p-study-topic .p-study-text { max-inline-size: 70ch; }
 .tr .p-study-topic > :is(article, section) { inline-size: min(100%, 880px); min-inline-size: 0; }
 .tr .p-study-practice .trk-cardtitle { font-size: 1.125rem; line-height: 1.4; }
-.tr .p-study-topic .p-study-summary { justify-items: start; }
-.tr .p-study-topic .p-study-score { text-align: start; }
-.tr .p-study-topic .p-study-summary .btn { justify-self: start; }
-@media (max-width: 480px) {
-  .tr .p-study-topic .p-study-summary .btn { justify-self: stretch; }
-}
-
 .tr.tr .p-study-assistant.trh-sec { display: grid; align-items: center; }
 .tr.tr .p-study-assistant .p-study-assistant-action { display: grid; justify-items: start; }
 .tr .p-study-assistant .p-study-photo-art { width: min(100%, 132px); border-radius: var(--s4); }
@@ -232,13 +211,9 @@
 }
 .tr.tr.tr .p-study-topic .trk-pagehead.center .trh-h1 { justify-content: center; }
 .tr.tr.tr .p-study-topic .trk-pagehead.center .trk-back { grid-area: 1 / 1; align-self: start; justify-self: start; }
-.tr.tr .p-study-topic .p-study-summary {
-  justify-items: center; text-align: center; gap: var(--s3);
-  padding-block: var(--s3); scroll-margin-block-end: 1.25rem;
-}
+.tr.tr .p-study-topic .p-study-summary { justify-items: center; text-align: center; gap: var(--s3); }
 .tr.tr .p-study-topic .p-study-summary .btn { justify-self: center; width: fit-content; }
 .tr .p-study-summary .trk-quiz-score { flex-direction: column; }
-.tr .p-study-practice .p-study-step { font-weight: 650; color: var(--muted); }
 @media (max-width: 560px) {
   .tr .p-study-filters { grid-template-columns: minmax(0,1fr); gap: var(--s3); }
 }
@@ -258,3 +233,88 @@
   border-radius: var(--r-control);
   gap: var(--s3);
 }
+
+/* Один вопрос, одна рабочая панель. При переходе оставляем место под шапкой. */
+.tr .p-study-practice :is(.p-study-question, .p-study-summary) {
+  scroll-margin-block-start: calc(5.5rem + env(safe-area-inset-top, 0px));
+}
+.tr .p-study-practice :is(.p-study-question legend, .p-study-summary h3):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
+  border-radius: var(--s1);
+}
+.tr.tr .p-study-question .trk-choices {
+  min-inline-size: 0;
+  margin: 0;
+}
+.tr .p-study-question legend {
+  margin-block-end: var(--s3);
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+.tr .p-study-progress {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s2);
+  color: var(--muted);
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+.tr .p-study-step { color: var(--ink); font-weight: 700; }
+.tr .p-study-progress-count { text-align: end; }
+.tr .p-study-progress progress {
+  appearance: none;
+  grid-column: 1 / -1;
+  inline-size: 100%;
+  block-size: 6px;
+  border: 0;
+  border-radius: var(--r-pill);
+  overflow: hidden;
+  color: var(--accent);
+  background: var(--line);
+}
+.tr .p-study-progress progress::-webkit-progress-bar { background: var(--line); }
+.tr .p-study-progress progress::-webkit-progress-value { background: var(--accent); border-radius: var(--r-pill); }
+.tr .p-study-progress progress::-moz-progress-bar { background: var(--accent); border-radius: var(--r-pill); }
+.tr .p-study-navigation,
+.tr .p-study-navigation-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s3);
+}
+.tr .p-study-navigation > .btn { padding-inline: var(--s5); }
+.tr .p-study-navigation-help > span { color: var(--muted); font-size: .875rem; }
+.tr .p-study-review {
+  min-inline-size: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--panel, var(--surface));
+}
+.tr .p-study-review summary {
+  display: list-item;
+  min-block-size: var(--target-min);
+  cursor: pointer;
+  margin: 0;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-card);
+  color: var(--ink);
+  font-weight: 700;
+}
+.tr .p-study-review summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.tr .p-study-review-list {
+  display: grid;
+  gap: var(--s4);
+  margin: 0;
+  padding: 0 var(--s4) var(--s4) calc(var(--s4) + 1.6rem);
+}
+.tr .p-study-review-list > li + li {
+  border-top: 1px solid var(--line);
+  padding-block-start: var(--s4);
+}
+.tr .p-study-review-list .trk-cardtitle,
+.tr .p-study-review-picked { margin: 0 0 var(--s2); }
+.tr .p-study-review-picked { color: var(--muted); }

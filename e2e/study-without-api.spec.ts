@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { correctChoices, fillQuiz, remainder, scoreText } from './study-answers';
+import { correctChoices, fillQuiz, remainder, scoreText, quizSubmit } from './study-answers';
 
 // Run against a local HTTP-mode frontend with VITE_API_URL set to a CLOSED loopback port.
 // No intercepts, fixtures served in place of HTTP, accounts or real credentials.
@@ -22,7 +22,7 @@ test('без запущенного Django: с главной найти тес�
   await fillQuiz(page, quiz, correctChoices(quiz).map((choice, i) => i === 0 ? wrong : choice));
   const score = quiz.length - 1;
   const percent = Math.round(score * 100 / quiz.length) + '%';
-  await page.getByRole('button', { name: 'Проверить', exact: true }).click();
+  await quizSubmit(page).click();
   await expect(page.getByText(percent, { exact: true })).toBeVisible();
   await expect(page.locator('[data-score-fraction]')).toHaveText(scoreText(score, quiz));
   await expect(page.getByRole('link', { name: 'Результаты в профиле' })).toHaveCount(0);

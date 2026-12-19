@@ -562,11 +562,11 @@ export function OptionChips<T extends string>(props: OptionChipsProps<T>) {
 export interface ChoiceOption<T extends string> { value: T; title: string; text?: ReactNode; icon?: string }
 
 /** Крупные карточки выбора (роль, онбординг, причина). Выбранная — с оранжевой обводкой. */
-export function ChoiceCards<T extends string>({ options, value, onChange, columns = 2, label, disabled = false }: { options: ChoiceOption<T>[]; disabled?: boolean; value: T | null; onChange: (v: T) => void; columns?: 1 | 2 | 3; label?: string }) {
+export function ChoiceCards<T extends string>({ options, value, onChange, columns = 2, label, legendRef, disabled = false }: { options: ChoiceOption<T>[]; disabled?: boolean; value: T | null; onChange: (v: T) => void; columns?: 1 | 2 | 3; label?: string; legendRef?: Ref<HTMLLegendElement> }) {
   const name = useId();
   return (
     <fieldset disabled={disabled} className={cx('trk-choices trk-fieldset', `c${columns}`)}>
-      {label && <legend className="trk-sr">{label}</legend>}
+      {label && <legend ref={legendRef} className={legendRef ? "trk-cardtitle" : "trk-sr"} tabIndex={legendRef ? -1 : undefined}>{label}</legend>}
       {options.map((o) => (
         <label key={o.value} className={cx('trk-choice', value === o.value && 'on')}>
           <input type="radio" className="trk-sr" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} />
