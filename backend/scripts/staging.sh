@@ -9,7 +9,7 @@ case "${1:-}" in
   --check-new|--check-tutor) [[ ${2:-chromium} == chromium || ${2:-} == webkit ]] || exit 2 ;;
   --check-interactions)
     [[ $# == 3 && ($2 == chromium || $2 == webkit) ]] || exit 2
-    case "$3" in notifications|history-share|study-resume|catalog-account-disputes|request-close|booking-validation-focus|review-decision|lesson-contact|admin-profile-queue|lesson-plan|student-history-recovery|tutor-owner-profile|student-start-recovery|tutor-wizard-visible-state) ;; *) exit 2 ;; esac
+    case "$3" in notifications|history-share|study-resume|catalog-account-disputes|request-close|booking-validation-focus|review-decision|lesson-contact|admin-profile-queue|lesson-plan|student-history-recovery|tutor-owner-profile|student-start-recovery|tutor-wizard-visible-state|chat-actions-recovery) ;; *) exit 2 ;; esac
     ;;
   --run) [[ $# -ge 2 ]] || exit 2 ;;
   *) echo "Usage: bash backend/scripts/staging.sh [--check | --check-contract | --check-catalog | --check-probes | --check-speed | --check-new [chromium|webkit] | --check-tutor [chromium|webkit] | --check-interactions ENGINE SCENARIO | --check-photo-load | --check-photo-restart | --run command ...]" >&2; exit 2 ;;
@@ -303,6 +303,12 @@ print(f"Monitor: {key}")
       }
     elif [[ $phase == student-start-recovery || $phase == tutor-wizard-visible-state ]]; then
       "${browser_run[@]}" --project=phone-compact --project=phone --project=desktop "e2e/$phase.spec.ts" || {
+        echo "Recent HTTP requests on the disposable $phase stand:"
+        tail -n 40 "$state/api.log"
+        exit 1
+      }
+    elif [[ $phase == chat-actions-recovery ]]; then
+      "${browser_run[@]}" --project=phone --project=desktop e2e/chat-actions-recovery.spec.ts || {
         echo "Recent HTTP requests on the disposable $phase stand:"
         tail -n 40 "$state/api.log"
         exit 1

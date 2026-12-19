@@ -10,7 +10,7 @@ import { ChatReportDialog } from './report';
 import { useChatDraft } from './drafts';
 import { CHAT_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 import { plural, timeLabel } from '../../lib/format';
-import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, FormError, Icon, IconButton, Modal, PageHeader, Rows, SearchField, useToast } from '../../ui';
+import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, ErrorState, FormError, Icon, IconButton, Modal, PageHeader, Rows, SearchField, useToast } from '../../ui';
 
 type Side = Extract<Role, 'student' | 'tutor'>;
 
@@ -224,9 +224,21 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
   const [forwarding, setForwarding] = useState<Message | null>(null);
   const [forwardTarget, setForwardTarget] = useState('');
   const destinations = useQuery(forwarding ? 'forward-chats' : null, () => api.listConversations());
+  const forwardTargets = destinations.error ? [] : (destinations.data ?? []).filter((c) => !c.blocked);
+  const canForward = !destinations.loading && forwardTargets.some((c) => forwardTarget === c.id);
+  const forwardList = useRef<HTMLElement>(null);
   const [removing, setRemoving] = useState<Message | null>(null);
   const [vanishing, setVanishing] = useState<string[]>([]);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuOrigin = useRef<HTMLButtonElement | null>(null);
+  const restoreMenuFocus = () => {
+    const origin = menuOrigin.current;
+    requestAnimationFrame(() => {
+      if (origin?.isConnected && !origin.closest('[inert]') && document.activeElement === document.body)
+        origin.focus({ preventScroll: true });
+    });
+  };
+  const closeForward = () => { setForwarding(null); restoreMenuFocus(); };
   // долгое нажатие или правая кнопка мыши открывает меню сообщения, как в Telegram
   const hold = useRef<{ timer: number; x: number; y: number; ready: boolean } | null>(null);
   const recentTouch = useRef(0);
@@ -252,7 +264,8 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
     setPressedMessage(null);
   };
   useEffect(() => () => { stopHold(); releaseClickGuard.current?.(); }, []);
-  const openMenu = (m: Message, x: number, y: number) => {
+  const openMenu = (m: Message, x: number, y: number, origin: HTMLButtonElement | null = null) => {
+    menuOrigin.current = origin;
     const w = 220; const h = 170;
     setMenu({ m, mobile: window.matchMedia('(max-width: 760px), (pointer: coarse)').matches, x: Math.max(8, Math.min(x, window.innerWidth - w - 8)), y: Math.max(8, Math.min(y, window.innerHeight - h - 8)) });
   };
@@ -280,11 +293,26 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
   useEffect(() => {
     if (!menu || menu.mobile) return;
     menuRef.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
-    const close = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === 'Escape' : !menuRef.current?.contains(e.target as Node)) setMenu(null); };
+    const close = (e: Event) => {
+      if (e instanceof window.KeyboardEvent) {
+        if (e.key === 'Escape') { e.preventDefault(); setMenu(null); restoreMenuFocus(); }
+      } else if (!menuRef.current?.contains(e.target as Node)) setMenu(null);
+    };
     document.addEventListener('keydown', close);
     document.addEventListener('pointerdown', close);
     return () => { document.removeEventListener('keydown', close); document.removeEventListener('pointerdown', close); };
   }, [menu]);
+  const moveMenuFocus = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    const items = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]')];
+    if (!items.length) return;
+    event.preventDefault();
+    const index = items.findIndex((item) => item === document.activeElement);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
+      : event.key === 'ArrowDown' ? (index + 1) % items.length
+      : index <= 0 ? items.length - 1 : index - 1;
+    items[next]?.focus({ preventScroll: true });
+  };
   const authorName = (m: Message) => (m.authorId === user?.id ? 'Вы' : conversation.peerName);
   const doReply = (m: Message) => { setReply({ author: authorName(m), text: splitReply(m.text ?? '').body || 'Фото' }); setMenu(null); requestAnimationFrame(() => input.current?.focus({ preventScroll: true })); };
   const [manualCopy, setManualCopy] = useState<string | null>(null);
@@ -472,7 +500,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
   };
 
   const forwardMessage = useMutation(async () => {
-    if (!forwarding || !forwardTarget) return;
+    if (!forwarding || !canForward) return;
     const content = splitReply(forwarding.text || '').body || (forwarding.card ? `${forwarding.card.title}\n${forwarding.card.rows.map(([k, v]) => `${k}: ${v}`).join('\n')}` : '');
     const value = `${FORWARD}${forwarding.authorId === user?.id ? user.name : conversation.peerName}\n${content}`;
     let sent: Message;
@@ -483,7 +511,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
       sent = await api.sendPhoto(forwardTarget, new File([blob], 'forwarded-photo.jpg', { type: blob.type }), value);
     } else sent = await api.sendMessage(forwardTarget, value);
     if (forwardTarget === conversation.id) onSent(sent);
-    setForwarding(null);
+    closeForward();
     toast('Сообщение переслано');
   });
   const menuActions = menu && (
@@ -528,12 +556,12 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
                       ) : m.text && (() => { const { quote, forwarded, body } = splitReply(m.text); return <span className="tg-text">{quote && <QuoteBlock text={quote} />}{forwarded && <span className="tg-forwarded">Переслано от <b>{forwarded}</b></span>}{body}</span>; })()}
                       <small>{timeLabel(m.at)}{mine && <span className="tg-receipt" title={m.read ? 'Прочитано' : 'Отправлено'}><Icon name={m.read ? 'ticks' : 'tick'} /><span className="trk-sr">{m.read ? 'Прочитано' : 'Отправлено'}</span></span>}</small>
                     </div>
-                    <button type="button" className="tg-msg-more" aria-label="Действия с сообщением" onKeyDown={(event) => {
+                    <button type="button" className="tg-msg-more" aria-label="Действия с сообщением" aria-haspopup="true" aria-expanded={menu?.m.id === m.id} onKeyDown={(event) => {
                       if (event.key === 'Delete' && mine) {
                         event.preventDefault();
                         setRemoving(m);
                       }
-                    }} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu(m, r.left, r.bottom + 4); }}><Icon name="more" /></button>
+                    }} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu(m, r.left, r.bottom + 4, e.currentTarget); }}><Icon name="more" /></button>
                   </div>
                 )}
             </div>
@@ -543,22 +571,29 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
       {menu && (menu.mobile ? (
         <Modal open onClose={() => setMenu(null)} title="Действия с сообщением" width={320} className="tg-actions-modal">
           <div className="tg-action-preview"><b>{authorName(menu.m)}</b><span>{splitReply(menu.m.text || '').body || (menu.m.imageUrl ? 'Фото' : menu.m.card?.title || 'Сообщение')}</span></div>
-          <div className="tg-menu tg-menu-sheet" role="menu" aria-label="Действия с сообщением">{menuActions}</div>
+          <div className="tg-menu tg-menu-sheet" role="menu" tabIndex={-1} aria-label="Действия с сообщением" onKeyDown={moveMenuFocus}>{menuActions}</div>
         </Modal>
       ) : (
-        <div ref={menuRef} className="tg-menu" role="menu" aria-label="Действия с сообщением" style={{ left: menu.x, top: menu.y }}>
+        <div ref={menuRef} className="tg-menu" role="menu" tabIndex={-1} aria-label="Действия с сообщением" onKeyDown={moveMenuFocus} style={{ left: menu.x, top: menu.y }}>
           {menuActions}
         </div>
       ))}
       <Modal open={manualCopy !== null} onClose={() => setManualCopy(null)} title="Скопируйте текст вручную" width={420}>
         <textarea className="trk-input" aria-label="Текст для копирования" ref={copyField} readOnly rows={4} value={manualCopy ?? ''} />
       </Modal>
-      <Modal open={forwarding !== null} dismissible={!forwardMessage.pending} onClose={() => setForwarding(null)} title="Переслать сообщение" footer={<Button disabled={!forwardTarget} loading={forwardMessage.pending} onClick={() => void forwardMessage.run()}>Переслать</Button>}>
-        <FormError error={destinations.error || forwardMessage.error} />
-        {destinations.loading && <p className="muted">Загружаем диалоги…</p>}
-        <div className="tg-forward-targets">
-          {(destinations.data || []).filter((c) => !c.blocked).map((c) => <button type="button" className={forwardTarget === c.id ? 'on' : ''} key={c.id} onClick={() => setForwardTarget(c.id)} aria-pressed={forwardTarget === c.id}><Avatar name={c.peerName} photo={c.peerPhoto} size={40} /><span>{c.peerName}</span><Icon name={forwardTarget === c.id ? 'tick' : 'right'} /></button>)}
-        </div>
+      <Modal open={forwarding !== null} dismissible={!forwardMessage.pending} onClose={closeForward} title="Переслать сообщение" footer={<Button disabled={!canForward} loading={forwardMessage.pending} onClick={() => void forwardMessage.run()}>Переслать</Button>}>
+        <FormError error={forwardMessage.error} />
+        <section ref={forwardList} tabIndex={-1} aria-label="Диалоги для пересылки">
+          {destinations.loading ? <output className="muted">Загружаем диалоги…</output>
+            : destinations.error ? <ErrorState text={destinations.error} onRetry={() => {
+              forwardList.current?.focus({ preventScroll: true });
+              destinations.reload();
+            }} />
+            : forwardTargets.length === 0 ? <EmptyState icon="chat" title="Нет доступных диалогов" text="Сообщение можно переслать в один из открытых диалогов." />
+            : <div className="tg-forward-targets">
+              {forwardTargets.map((c) => <button type="button" className={forwardTarget === c.id ? 'on' : ''} key={c.id} disabled={forwardMessage.pending} onClick={() => { setForwardTarget(c.id); forwardMessage.reset(); }} aria-pressed={forwardTarget === c.id}><Avatar name={c.peerName} photo={c.peerPhoto} size={40} /><span>{c.peerName}</span><Icon name={forwardTarget === c.id ? 'tick' : 'right'} /></button>)}
+            </div>}
+        </section>
       </Modal>
       {remove.error && <FormError error={remove.error} />}
       <ConfirmDialog
@@ -586,7 +621,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
             <div className="tg-reply">
               <Icon name="reply" />
               <span><b>{reply.author}</b><span>{reply.text}</span></span>
-              <IconButton icon="x" label="Отменить ответ" onClick={() => setReply(null)} />
+              <IconButton icon="x" label="Отменить ответ" onClick={() => { setReply(null); input.current?.focus({ preventScroll: true }); }} />
             </div>
           )}
           <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''}`}>

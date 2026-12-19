@@ -1410,7 +1410,8 @@
 .tr .tg-receipt { display: inline-flex; align-items: center; }
 .tr .tg-forward-targets { display: grid; gap: 6px; }
 .tr .tg-forward-targets button { display: grid; grid-template-columns: 40px minmax(0, 1fr) 22px; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 22px; color: var(--ink); background: #fff; text-align: left; font: inherit; cursor: pointer; }
-.tr .tg-forward-targets button:is(.on,:hover) { background: #f3f4f6; }
+.tr .tg-forward-targets button:is(.on,:hover:not(:disabled)) { background: #f3f4f6; }
+.tr .tg-forward-targets button:disabled:not(.on) { opacity: .6; }
 .tr .trk-modal.tg-actions-modal .trk-modal-head, .tr .trk-modal.tg-actions-modal .trk-grab { display: none; }
 .tr .trk-modal.tg-actions-modal .trk-modal-body { padding: 12px; gap: 8px; }
 @media (max-width: 760px) {
