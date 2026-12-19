@@ -1,5 +1,5 @@
 // Test-only build, no real blog host or credentials. Never write into dist.
-import { build, preview } from 'vite';
+import { build, preview, normalizePath } from 'vite';
 import { fileURLToPath } from 'node:url';
 if (process.env.CMS_LOCAL_FIXTURE !== '1') throw new Error('The local fixture requires CMS_LOCAL_FIXTURE=1.');
 const configPath = fileURLToPath(new URL('../frontend/src/blog/supabase-config.json', import.meta.url));
@@ -22,8 +22,8 @@ await build({
   plugins: [{
     name: 'cms-isolated-fixture', enforce: 'pre',
     load(id) {
-      if (id === snapshotPath) return JSON.stringify({ version: 1, categories: [category], articles: [fixtureArticle], recommendations: [] });
-      if (id !== configPath) return;
+      if (normalizePath(id) === normalizePath(snapshotPath)) return JSON.stringify({ version: 1, categories: [category], articles: [fixtureArticle], recommendations: [] });
+      if (normalizePath(id) !== normalizePath(configPath)) return;
       replaced = true;
       return JSON.stringify(fake);
     },
