@@ -6,6 +6,8 @@ import { ApiError } from './contract';
 import { ErrorState, LoadingList, PageHeader } from '../ui/kit';
 import type { Role, User } from './types';
 
+type UserSettingsPatch = Partial<Pick<User, 'name' | 'timezone' | 'photo'>>;
+
 interface Session {
   user: User | null;
   /** true, пока не выяснили, вошёл ли пользователь. */
@@ -13,10 +15,11 @@ interface Session {
   error: string | null;
   retry: () => void;
   setUser: (user: User | null) => void;
+  patchUserSettings: (id: User['id'], patch: UserSettingsPatch) => void;
   logout: () => Promise<void>;
 }
 
-const SessionContext = createContext<Session>({ user: null, checking: true, error: null, retry: () => {}, setUser: () => {}, logout: async () => {} });
+const SessionContext = createContext<Session>({ user: null, checking: true, error: null, retry: () => {}, setUser: () => {}, patchUserSettings: () => {}, logout: async () => {} });
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
@@ -28,6 +31,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const acceptUser = useCallback((next: User | null) => {
     epoch.current += 1;
     setUser(next); setError(null); setChecking(false);
+  }, []);
+  // Profile endpoints return a full snapshot, which may predate another update.
+  const patchUserSettings = useCallback((id: User['id'], patch: UserSettingsPatch) => {
+    setUser((current) => current?.id === id ? { ...current, ...patch } : current);
   }, []);
   const retry = useCallback(() => {
     epoch.current += 1;
@@ -43,7 +50,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => { alive = false; };
   }, [attempt]);
   const logout = useCallback(async () => { await api.logout(); startTransition(() => { navigate('/', { replace: true }); acceptUser(null); }); }, [acceptUser, navigate]);
-  const value = useMemo(() => ({ user, checking, error, retry, setUser: acceptUser, logout }), [user, checking, error, retry, acceptUser, logout]);
+  const value = useMemo(() => ({ user, checking, error, retry, setUser: acceptUser, patchUserSettings, logout }), [user, checking, error, retry, acceptUser, patchUserSettings, logout]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 

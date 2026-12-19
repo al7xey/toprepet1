@@ -1,5 +1,5 @@
 import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -23,7 +23,7 @@ type View = 'menu' | 'data' | 'password' | 'privacy';
 
 /** Настройки: отдельная страница. Фото, личные данные, пароль и выход. */
 export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
-  const { user, setUser, logout } = useSession();
+  const { user, patchUserSettings, logout } = useSession();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const location = useLocation();
@@ -34,6 +34,11 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   const view: View = section === 'data' || section === 'password' || section === 'privacy' ? section : 'menu';
   const setView = (next: View) => setParams(next === 'menu' ? {} : { section: next }, { replace: true, state: { from: location.pathname } });
   const closeEdit = () => { void navigate(editReturn, { replace: true }); };
+  const activeLocation = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    activeLocation.current = location.key;
+    return () => { activeLocation.current = null; };
+  }, [location.key]);
   const [confirmExit, setConfirmExit] = useState(false);
   const [name, setName] = useState(user?.name ?? '');
   const [timezone, setTimezone] = useState(user?.timezone ?? 'Europe/Moscow');
@@ -41,12 +46,34 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [passwordError, setPasswordError] = useState<{ current?: string; next?: string }>({});
+  const editVersion = useRef(0);
+  const photoStatus = useRef<'ready' | 'pending' | 'error'>('ready');
+  const passwordErrorBox = useRef<HTMLDivElement>(null);
+  const passwordSubmit = useRef<{ key: string; form: HTMLFormElement; origin: Element | null } | null>(null);
   const save = useMutation((input: { name: string; timezone: string }) => api.updateMe(input));
   const photo = useMutation((file: File) => api.uploadMyPhoto(file));
   const password = useMutation((input: { current: string; password: string }) => api.changePassword(input).then(() => true));
   const profileTo = role === 'tutor' ? '/tutor/account' : '/me/account';
 
-  const openData = () => { setName(user?.name ?? ''); setTimezone(user?.timezone ?? 'Europe/Moscow'); setNameError(undefined); save.reset(); photo.reset(); setView('data'); };
+  const wrongCurrentPassword = password.error === 'Текущий пароль указан неверно';
+  useLayoutEffect(() => {
+    const request = passwordSubmit.current;
+    if (!password.error || !request || request.key !== location.key || !request.form.isConnected) return;
+    if (document.activeElement !== request.origin && document.activeElement !== document.body) return;
+    if (wrongCurrentPassword) {
+      const field = request.form.querySelector<HTMLInputElement>('[name="current-password"]');
+      field?.focus();
+      field?.select();
+    } else passwordErrorBox.current?.focus();
+  }, [location.key, password.error, wrongCurrentPassword]);
+
+  const openData = () => {
+    setName(user?.name ?? ''); setTimezone(user?.timezone ?? 'Europe/Moscow');
+    setNameError(undefined); save.reset(); photo.reset();
+    if (photoStatus.current !== 'pending') photoStatus.current = 'ready';
+    setView('data');
+  };
+  const touchData = () => { editVersion.current += 1; save.reset(); };
   const openPassword = () => { password.reset(); setCurrent(''); setNext(''); setPasswordError({}); setView('password'); };
   const submitData = async (form: HTMLFormElement) => {
     if (!name.trim()) {
@@ -55,12 +82,27 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
       return;
     }
     setNameError(undefined);
+    const version = editVersion.current;
     const updated = await save.run({ name: name.trim(), timezone });
-    if (updated) { setUser(updated); toast('Изменения сохранены'); closeEdit(); }
+    if (!updated || updated.id !== user?.id) return;
+    patchUserSettings(updated.id, { name: updated.name, timezone: updated.timezone });
+    if (activeLocation.current !== location.key) return;
+    if (editVersion.current !== version) {
+      toast('Отправленная версия сохранена. Новые правки ещё не сохранены.', 'info');
+      return;
+    }
+    toast('Изменения сохранены');
+    // Do not hide an unfinished upload or its error by closing the editor.
+    if (photoStatus.current === 'ready') closeEdit();
   };
   const changePhoto = async (file: File) => {
+    if (photoStatus.current === 'pending') return;
+    photoStatus.current = 'pending';
     const updated = await photo.run(file);
-    if (updated) { setUser(updated); toast('Фото обновлено'); }
+    photoStatus.current = updated ? 'ready' : 'error';
+    if (!updated || updated.id !== user?.id) return;
+    patchUserSettings(updated.id, { photo: updated.photo });
+    if (activeLocation.current === location.key) toast('Фото обновлено');
   };
   const submitPassword = async (form: HTMLFormElement) => {
     const found: { current?: string; next?: string } = {};
@@ -74,7 +116,11 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
       form.querySelector<HTMLInputElement>(`[name="${field}"]`)?.focus();
       return;
     }
-    if (await password.run({ current, password: next })) { setCurrent(''); setNext(''); toast('Пароль изменён'); setView('menu'); }
+    if (password.pending) return;
+    passwordSubmit.current = { key: location.key, form, origin: document.activeElement };
+    if (await password.run({ current, password: next }) && activeLocation.current === location.key) {
+      setCurrent(''); setNext(''); toast('Пароль изменён'); setView('menu');
+    }
   };
   const exit = useMutation(() => logout());
 
@@ -90,9 +136,9 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
               <FilePick accept="image/*" round="edit" icon="pen" loading={photo.pending} onPick={(file) => void changePhoto(file)}>Изменить фото</FilePick>
             </div>
             <FormError error={photo.error} />
-            <TextField label="Имя" name="name" value={name} onChange={(e) => { setName(e.target.value); setNameError(undefined); save.reset(); }} error={nameError} autoComplete="name" />
+            <TextField label="Имя" name="name" value={name} onChange={(e) => { setName(e.target.value); setNameError(undefined); touchData(); }} error={nameError} autoComplete="name" />
             <TextField label="Почта" value={user?.email ?? ''} readOnly hint="Почту изменить нельзя: она нужна для входа" />
-            <SelectField id="account-timezone" aria-describedby="account-timezone-hint" label="Часовой пояс" value={timezone} onChange={(e) => setTimezone(e.target.value)} options={ZONES} hint="Время уроков указано по Москве (МСК)." />
+            <SelectField id="account-timezone" aria-describedby="account-timezone-hint" label="Часовой пояс" value={timezone} onChange={(e) => { setTimezone(e.target.value); touchData(); }} options={ZONES} hint="Время уроков указано по Москве (МСК)." />
             <FormError error={save.error} />
             <Button type="submit" size="lg" block loading={save.pending}>Сохранить</Button>
           </form>
@@ -106,9 +152,10 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
         <PageHeader title="Смена пароля" back={{ onClick: () => setView('menu'), label: 'Назад к настройкам' }} />
         <Card>
           <form className="trk-form" onSubmit={(event) => { event.preventDefault(); void submitPassword(event.currentTarget); }}>
-            <PasswordField label="Текущий пароль" name="current-password" value={current} onChange={(e) => { setCurrent(e.target.value); setPasswordError((errors) => ({ ...errors, current: undefined })); password.reset(); }} error={passwordError.current} autoComplete="current-password" />
-            <PasswordField label="Новый пароль" name="new-password" value={next} onChange={(e) => { setNext(e.target.value); setPasswordError((errors) => ({ ...errors, next: undefined })); password.reset(); }} error={passwordError.next} autoComplete="new-password" />
-            <FormError error={password.error} />
+            <PasswordField label="Текущий пароль" name="current-password" value={current} onChange={(e) => { setCurrent(e.target.value); setPasswordError((errors) => ({ ...errors, current: undefined })); password.reset(); }} error={passwordError.current} autoComplete="current-password" readOnly={password.pending}
+              {...(wrongCurrentPassword ? { 'aria-invalid': true as const, 'aria-describedby': 'account-password-error' } : {})} />
+            <PasswordField label="Новый пароль" name="new-password" value={next} onChange={(e) => { setNext(e.target.value); setPasswordError((errors) => ({ ...errors, next: undefined })); password.reset(); }} error={passwordError.next} autoComplete="new-password" readOnly={password.pending} />
+            {password.error && <div id="account-password-error" tabIndex={-1} ref={passwordErrorBox}><FormError error={password.error} /></div>}
             <Button type="submit" size="lg" block loading={password.pending}>Сменить пароль</Button>
           </form>
         </Card>
