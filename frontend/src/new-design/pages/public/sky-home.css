@@ -96,3 +96,86 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
+
+/* The phone keeps the desktop's search → actions hierarchy, without its wide rail. */
+@media (max-width: 760px) {
+  .tr.tr.tr .wash.trh-page:has(> .trh-main > .sky-hero) {
+    background:
+      radial-gradient(ellipse 111% 320px at 108% 105px, #b299f1c7, transparent 96%),
+      radial-gradient(ellipse 98% 300px at -19% 434px, #be9df0bd, transparent),
+      radial-gradient(ellipse 85% 268px at 93% 625px, #d7bcfbb0, transparent),
+      linear-gradient(177deg, #f1e9ff 0, #e1d3fc 325px, #f2e9ff 785px, #f9f6ff 1220px) !important;
+  }
+  .tr .sky-hero .sky-topics { display: none; }
+  .tr .sky-hero .sky-paths {
+    gap: 10px;
+    margin-block-start: 16px;
+  }
+  .tr .sky-hero .sky-paths > a {
+    --home-quick-radius: 30px;
+    min-inline-size: 0;
+    min-block-size: 68px;
+    padding: 10px 14px;
+    gap: 12px;
+    border-radius: var(--home-quick-radius);
+    border: 1px solid #ffffffc7;
+    background: linear-gradient(148deg, #ffffffbf, #ffffff67 55%, #f9f2ffa1);
+    -webkit-backdrop-filter: blur(13px) saturate(128%);
+    backdrop-filter: blur(13px) saturate(128%);
+    box-shadow: inset 0 1px 1px #ffffffed, inset 0 -2px 6px #ffffff6b,
+      0 4px 14px #49287116;
+    color: #242428;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .tr .sky-hero .sky-paths small {
+    margin-block-start: 3px;
+    line-height: 1.4;
+    color: #4a415c;
+  }
+  .tr .sky-hero .sky-paths a > .i:first-child {
+    flex: none;
+    border-radius: 50%;
+    background: linear-gradient(150deg, #ffffffc7, #ede1ff79);
+    box-shadow: inset 0 1px 1px #ffffffeb, 0 2px 8px #54417f15;
+    --icon-ink: #383345;
+  }
+  .tr .sky-hero .sky-paths a > .i:last-child { display: none; }
+  .tr .sky-hero .sky-paths a:focus-visible {
+    outline: 2px solid #554272;
+    outline-offset: 3px;
+  }
+  .tr .sky-hero .sky-paths > a:is(:hover, :active),
+  .tr .sky-hero .sky-paths > a:hover > .i:first-child { transform: none; }
+}
+
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .tr .sky-hero .sky-paths > a { transition: scale .18s ease-out; }
+  .tr .sky-hero .sky-paths > a:active { scale: .985; }
+  .tr .sky-hero .sky-paths a > .i:first-child { transition: none; }
+}
+
+@media (max-width: 760px) and (prefers-reduced-transparency: reduce),
+       (max-width: 760px) and (prefers-contrast: more),
+       (max-width: 760px) and (forced-colors: active) {
+  .tr.tr.tr .wash.trh-page:has(> .trh-main > .sky-hero) { background: #f9f6ff !important; }
+  .tr .sky-hero .sky-paths > a {
+    border-color: #605377;
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .tr .sky-hero .sky-paths a > .i:first-child {
+    background: #f4edff;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 760px) and (forced-colors: active) {
+  .tr.tr.tr .wash.trh-page:has(> .trh-main > .sky-hero) { background: Canvas !important; }
+  .tr .sky-hero .sky-paths > a { background: Canvas; border-color: LinkText; color: LinkText; }
+  .tr .sky-hero .sky-paths small { color: CanvasText; }
+  .tr .sky-hero .sky-paths a:focus-visible { outline-color: Highlight; }
+  .tr .sky-hero .sky-paths a > .i:first-child { background: Canvas; --icon-ink: LinkText; }
+}

@@ -78,3 +78,25 @@ it('не открывает несуществующий номер и не по
     expect(readAttempt(topic)).toEqual({ answers: { 0: '1' }, checked: false });
   }
 });
+
+
+it('восстанавливает подтверждение записи только для той же сессии и завершённой попытки', () => {
+  const history = mockHistory();
+  const accepted = { ...attempt, recorded: true as const };
+  saveAttempt(topic, accepted, 'learner-one');
+  expect(readAttempt(topic, 'learner-one')).toEqual(accepted);
+  expect(readAttempt(topic, 'learner-two')).toEqual(empty);
+  expect(readAttempt(topic)).toEqual(empty);
+  saveAttempt(topic, { ...accepted, checked: false }, 'learner-one');
+  expect(readAttempt(topic, 'learner-one')).toEqual({ answers: attempt.answers, checked: false });
+  // Старые записи без владельца нельзя считать заведомо гостевыми.
+  delete (history.state.studyAttempt as { owner?: string }).owner;
+  expect(readAttempt(topic)).toEqual(empty);
+});
+
+it('ответ API не переписывает состояние другой записи истории, открытой во время сохранения', () => {
+  const history = mockHistory();
+  const original = structuredClone(history.state);
+  saveAttempt(topic, { ...attempt, recorded: true }, 'learner-one', 'another-entry');
+  expect(history.state).toEqual(original);
+});

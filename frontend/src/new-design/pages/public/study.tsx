@@ -158,21 +158,29 @@ const noSubscription = () => () => {};
 const emptyAttempt: StudyAttempt = { answers: {}, checked: false };
 
 function Practice({ topic }: { topic: StudyTopic }) {
-  const { quiz } = topic;
   const { user } = useSession();
-  const personal = user?.role === 'student';
-  const [recorded, setRecorded] = useState(false);
+  const owner = user?.id ?? null;
+  // Гостевая и личная попытки не подменяют друг друга при выходе или смене аккаунта.
+  return <PracticeAttempt key={owner ?? 'guest'} topic={topic} owner={owner} personal={user?.role === 'student'} />;
+}
+
+function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner: string | null; personal: boolean }) {
+  const { quiz } = topic;
+  const { key: routeKey } = useLocation();
   const writeResult = useMutation(async (choices: number[]) =>
     api.checkStudyResult(topic.subjectKey, topic.slug, choices, await resultRevision(topic), topic.included));
-  async function capture(choices: Record<number, string>) {
+  async function capture(attempt: StudyAttempt) {
     if (!personal) return;
-    const saved = await writeResult.run(quiz.map((_, i) => Number(choices[i])));
-    setRecorded(Boolean(saved));
+    const saved = await writeResult.run(quiz.map((_, i) => Number(attempt.answers[i])));
+    if (!saved) return;
+    const accepted = { ...attempt, recorded: true as const };
+    setDraft(accepted);
+    saveAttempt(topic, accepted, owner, routeKey);
   }
   // Для сервера и первого прохода гидратации не читаем личные данные истории.
   const ready = useSyncExternalStore(noSubscription, () => true, () => false);
-  const [draft, setDraft] = useState(() => readAttempt(topic));
-  const { answers, checked, step = 0 } = ready ? draft : emptyAttempt;
+  const [draft, setDraft] = useState(() => readAttempt(topic, owner));
+  const { answers, checked, step = 0, recorded } = ready ? draft : emptyAttempt;
   const prompt = useRef<HTMLLegendElement>(null);
   const result = useRef<HTMLHeadingElement>(null);
   const focusAfterUpdate = useRef(false);
@@ -180,7 +188,7 @@ function Practice({ topic }: { topic: StudyTopic }) {
   function update(attempt: StudyAttempt, moveFocus = false) {
     focusAfterUpdate.current = moveFocus;
     setDraft(attempt);
-    saveAttempt(topic, attempt);
+    saveAttempt(topic, attempt, owner, routeKey);
   }
 
   useLayoutEffect(() => {
@@ -225,8 +233,9 @@ function Practice({ topic }: { topic: StudyTopic }) {
               <Button variant="line" disabled={step === 0} onClick={() => moveTo(step - 1)}>Назад</Button>
               {last ? (
                 <Button disabled={firstSkipped !== -1} onClick={() => {
-                  update({ answers, checked: true, step }, true);
-                  void capture(answers);
+                  const attempt = { answers, checked: true, step };
+                  update(attempt, true);
+                  void capture(attempt);
                 }}>Сдать тест</Button>
               ) : (
                 <Button onClick={() => moveTo(step + 1)}>Далее</Button>
@@ -252,14 +261,13 @@ function Practice({ topic }: { topic: StudyTopic }) {
                 />
               </output>
               <Button variant="line" disabled={writeResult.pending} onClick={() => {
-                setRecorded(false);
                 writeResult.reset();
                 update(emptyAttempt, true);
               }}>Пройти ещё раз</Button>
               {personal && recorded && <Link to="/me/account#study-results">Результаты в профиле</Link>}
               {personal && writeResult.error && <span role="alert">Результат не сохранён. {writeResult.error}</span>}
               {personal && !recorded && !writeResult.pending && (
-                <Button size="s" variant="line" onClick={() => void capture(answers)}>Сохранить результат</Button>
+                <Button size="s" variant="line" onClick={() => void capture(draft)}>Сохранить результат</Button>
               )}
             </Card>
             <details className="p-study-review">

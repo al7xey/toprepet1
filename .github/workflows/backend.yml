@@ -11,6 +11,9 @@ on:
       - e2e/http-visibility.spec.ts
       - e2e/catalog-http-regressions.spec.ts
       - e2e/history-share.spec.ts
+      - e2e/study-journey-regression.spec.ts
+      - frontend/src/new-design/lib/study-attempt.ts
+      - frontend/src/new-design/pages/public/study.tsx
       - e2e/booking-summary-rhythm.spec.ts
       - frontend/src/new-design/pages/student/book.tsx
       - .github/workflows/backend.yml
@@ -28,6 +31,9 @@ on:
       - e2e/http-visibility.spec.ts
       - e2e/catalog-http-regressions.spec.ts
       - e2e/history-share.spec.ts
+      - e2e/study-journey-regression.spec.ts
+      - frontend/src/new-design/lib/study-attempt.ts
+      - frontend/src/new-design/pages/public/study.tsx
       - e2e/booking-summary-rhythm.spec.ts
       - frontend/src/new-design/pages/student/book.tsx
       - .github/workflows/backend.yml

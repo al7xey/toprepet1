@@ -4,6 +4,7 @@ export interface StudyAttempt {
   answers: Record<number, string>;
   checked: boolean;
   step?: number;
+  recorded?: true;
 }
 
 // Та же ссылка может вести к обновлённому тесту. Номера вариантов имеют
@@ -15,12 +16,12 @@ export function attemptKey(topic: StudyTopic) {
   return topicPath(topic) + ':' + hash;
 }
 
-export function readAttempt(topic: StudyTopic): StudyAttempt {
+export function readAttempt(topic: StudyTopic, owner: string | null = null): StudyAttempt {
   const empty = { answers: {}, checked: false };
   if (typeof window === 'undefined') return empty;
   try {
     const saved = window.history.state?.studyAttempt;
-    if (saved?.key !== attemptKey(topic)) return empty;
+    if (saved?.key !== attemptKey(topic) || saved.owner !== owner) return empty;
     const answers: Record<number, string> = {};
     for (const [i, choice] of Object.entries(saved.answers)) {
       const index = Number(i);
@@ -31,7 +32,8 @@ export function readAttempt(topic: StudyTopic): StudyAttempt {
     const step = Number.isInteger(saved.step) && saved.step > 0 && saved.step < topic.quiz.length
       ? (saved.step as number) : undefined;
     const checked = saved.checked === true && topic.quiz.length > 0 && Object.keys(answers).length === topic.quiz.length;
-    return { answers, checked, ...(step === undefined ? {} : { step }) };
+    return { answers, checked, ...(step === undefined ? {} : { step }),
+      ...(checked && owner !== null && saved.recorded === true ? { recorded: true as const } : {}) };
   } catch {
     return empty;
   }
@@ -39,10 +41,12 @@ export function readAttempt(topic: StudyTopic): StudyAttempt {
 
 // Только эта запись истории: ни в URL каталога, ни в новом открытии темы
 // не должно быть чужих ответов. Храним номер вопроса без дополнительных переходов браузера.
-export function saveAttempt(topic: StudyTopic, attempt: StudyAttempt) {
+export function saveAttempt(topic: StudyTopic, attempt: StudyAttempt, owner: string | null = null, routeKey?: string) {
   try {
     const state = { ...window.history.state };
-    if (Object.keys(attempt.answers).length || (attempt.step ?? 0) > 0) state.studyAttempt = { key: attemptKey(topic), ...attempt };
+    // The result request can finish after the learner leaves this entry.
+    if (routeKey !== undefined && (state.key ?? 'default') !== routeKey) return;
+    if (Object.keys(attempt.answers).length || (attempt.step ?? 0) > 0) state.studyAttempt = { key: attemptKey(topic), owner, ...attempt };
     else delete state.studyAttempt;
     window.history.replaceState(state, '');
   } catch {
