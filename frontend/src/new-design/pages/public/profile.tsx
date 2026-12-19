@@ -18,6 +18,14 @@ import { achievementIcon } from '../../ui/icon';
 /** Анкета репетитора: написать можно сразу, не выбирая слот или формат урока. */
 export default function ProfilePage() {
   const { id = '' } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { back, afterBooking = false } = (location.state as TutorProfileOrigin | null) ?? {};
+  const backToMyTutors = back === '/me/tutors' ? () => {
+    if (!afterBooking && location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1);
+    else void navigate('/me/tutors', { state: { myTutorId: id } });
+  } : undefined;
+  const profileBack = backToMyTutors ? { label: 'К моим репетиторам', onClick: backToMyTutors } : undefined;
   const viewed = useRef<Tutor | null>(null);
   const initial = useMemo(() => staticTutors().find((t) => t.id === id), [id]);
   const tutorQuery = useQuery(`tutor-${id}`, () => api.getTutor(id), initial);
@@ -29,14 +37,14 @@ export default function ProfilePage() {
     trackGoal('teacher_profile_view');
   }, [confirmedPublicProfile]);
   if (tutorQuery.status === 404 || (!tutor && !tutorQuery.loading && !tutorQuery.error)) {
-    return <PublicLayout tight><TutorMetadata tutor={null} /><NotFoundBody title="Анкета не найдена" text="Возможно, ссылка устарела или анкета снята с публикации." action={<Button to="/teachers" size="lg">К преподавателям</Button>} /></PublicLayout>;
+    return <PublicLayout tight><TutorMetadata tutor={null} /><NotFoundBody title="Анкета не найдена" text="Возможно, ссылка устарела или анкета снята с публикации." action={backToMyTutors ? <Button onClick={backToMyTutors} size="lg">К моим репетиторам</Button> : <Button to="/teachers" size="lg">К преподавателям</Button>} /></PublicLayout>;
   }
-  if (tutorQuery.error) return <PublicLayout tight><PageHeader title="Анкета преподавателя" /><ErrorState text={tutorQuery.error} onRetry={tutorQuery.reload} /></PublicLayout>;
-  if (!tutor) return <PublicLayout tight><PageHeader title="Анкета преподавателя" /><LoadingList rows={3} /></PublicLayout>;
-  return <Profile key={id} tutor={tutor} />;
+  if (tutorQuery.error) return <PublicLayout tight><PageHeader title="Анкета преподавателя" back={profileBack} /><ErrorState text={tutorQuery.error} onRetry={tutorQuery.reload} /></PublicLayout>;
+  if (!tutor) return <PublicLayout tight><PageHeader title="Анкета преподавателя" back={profileBack} /><LoadingList rows={3} /></PublicLayout>;
+  return <Profile key={id} tutor={tutor} backToMyTutors={backToMyTutors} />;
 }
 
-function Profile({ tutor }: { tutor: Tutor }) {
+function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () => void }) {
   const navigate = useNavigate();
   const calendar = useRef<HTMLElement>(null);
   const reviews = useRef<HTMLElement>(null);
@@ -61,6 +69,7 @@ function Profile({ tutor }: { tutor: Tutor }) {
   const backLabel = returnPath === '/tutor/profile' ? 'К моей анкете'
     : returnPath && /^\/(me|tutor)\/chats/.test(returnPath) ? 'К сообщениям' : 'Все преподаватели';
   const close = () => {
+    if (backToMyTutors) return backToMyTutors();
     // When the booking form links back to a profile it creates a new entry;
     // another history Back would reopen the form instead of the catalogue.
     if (!afterBooking && location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1);

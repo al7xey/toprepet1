@@ -1,18 +1,34 @@
+import { useLayoutEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
 import { Button, Card, EmptyState, PageHeader, Person, QueryView, Rows } from '../../ui';
+import { STUDENT_TOOL_ORIGIN, rememberStudentTool, type StudentTool } from './student-tools-navigation';
 
 /** Ученики: с кем были уроки и когда следующий. */
 export default function TutorStudentsPage() {
+  const { state } = useLocation();
+  const tools = useRef<HTMLElement>(null);
+  const returnTool = (state as { studentTool?: StudentTool } | null)?.studentTool;
+  useLayoutEffect(() => {
+    if (returnTool !== '/tutor/history' && returnTool !== '/tutor/materials') return;
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      const target = tools.current?.querySelector<HTMLAnchorElement>(`a[href$="${returnTool}"]`);
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [returnTool]);
   const students = useQuery('my-students', () => api.listMyStudents());
   return (
     <AppLayout role="tutor">
       <PageHeader title="Ученики" />
-      <nav className="trk-student-tools" aria-label="Работа с учениками">
-        <Button to="/tutor/history" variant="line" size="s">Истории учеников</Button>
-        <Button to="/tutor/materials" variant="line" size="s">Материалы</Button>
+      <nav ref={tools} className="trk-student-tools" aria-label="Работа с учениками">
+        <Button to="/tutor/history" state={STUDENT_TOOL_ORIGIN} onClick={() => rememberStudentTool('/tutor/history')} variant="line" size="s">Истории учеников</Button>
+        <Button to="/tutor/materials" state={STUDENT_TOOL_ORIGIN} onClick={() => rememberStudentTool('/tutor/materials')} variant="line" size="s">Материалы</Button>
       </nav>
       <QueryView query={students} empty={(items) => (items.length ? null : <EmptyState icon="person-plus" title="Учеников пока нет" text="Когда кто-то запишется на урок или знакомство, он появится здесь." />)}>
         {(items) => (

@@ -4,13 +4,15 @@ import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
 import { Card, EmptyState, PageHeader, QueryView, Section } from '../../ui';
 import { TASK_LABEL } from '../shared/lesson-record';
+import { useStudentsBack } from './student-tools-navigation';
 
 /** Записи, которыми ученики сами поделились. Отозванный доступ исчезает отсюда сразу. */
 export default function TutorSharedHistoryPage() {
+  const back = useStudentsBack();
   const shared = useQuery('shared-history', () => api.listSharedHistory());
   return (
     <AppLayout role="tutor">
-      <PageHeader title="Истории учеников" back={{ to: '/tutor/students', label: 'Ученики' }} />
+      <PageHeader title="Истории учеников" back={back} />
       <QueryView query={shared} empty={(items) => (items.length ? null : <EmptyState icon="book" title="Пока никто не поделился" text="Когда ученик решит показать вам записи прошлых занятий, они появятся здесь." />)}>
         {(items) => items.map((s) => (
           <Section key={s.shareId} title={s.studentName} reveal={false}>

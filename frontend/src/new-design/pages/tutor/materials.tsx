@@ -5,10 +5,12 @@ import type { TutorMaterial } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { TUTOR_MATERIAL_COUNT_LIMIT } from '../../lib/request-limits';
 import { Button, Card, ConfirmDialog, EmptyState, FormError, Note, PageHeader, QueryView, TextArea, TextField, useToast } from '../../ui';
+import { useStudentsBack } from './student-tools-navigation';
 
 /** Бесплатные материалы: показываются в анкете, помогают ученику познакомиться с подачей репетитора. */
 export default function TutorMaterialsPage() {
   const toast = useToast();
+  const back = useStudentsBack();
   const list = useQuery('my-materials', () => api.listMyMaterials());
   const [removing, setRemoving] = useState<TutorMaterial | null>(null);
   const [form, setForm] = useState({ title: '', subject: '', body: '' });
@@ -65,7 +67,7 @@ export default function TutorMaterialsPage() {
   };
   return (
     <AppLayout role="tutor">
-      <PageHeader titleRef={heading} title="Бесплатные материалы" back={{ to: '/tutor/students', label: 'Ученики' }} />
+      <PageHeader titleRef={heading} title="Бесплатные материалы" back={back} />
       <Card>
         <form className="lr-form" onChange={() => { revision.current += 1; }} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <TextField label="Название" value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} />
