@@ -1,10 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useLocation, useParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { StudyRequest } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { Button, ConfirmDialog, EmptyState, LoadingList, Note, PageHeader, QueryView, Section, useToast } from '../../ui';
+import { Button, ConfirmDialog, EmptyState, ErrorState, LoadingList, Note, PageHeader, QueryView, Section, useToast } from '../../ui';
 import { RequestCard, ResponseCard } from './parts';
 
 /** Ученик сам решает, с кем из откликнувшихся начать общение. */
@@ -12,19 +12,32 @@ export default function RequestDetailPage() {
   const { id = '' } = useParams();
   const request = useQuery(`request-${id}`, () => api.getRequest(id));
   const responses = useQuery(`responses-${id}`, () => api.listResponses(id));
+  const { state } = useLocation();
+  const title = useRef<HTMLHeadingElement>(null);
+  const back = typeof state?.from === 'string' && /^\/me\/notifications\/?$/.test(state.from)
+    ? { to: '/me/notifications', label: 'Уведомления' }
+    : { to: request.data && request.data.status !== 'open' ? '/me/requests?status=closed' : '/me/requests', label: 'Мои заявки' };
+  const unavailable = !request.data && (request.status === 403 || request.status === 404);
+  const reload = () => {
+    title.current?.focus({ preventScroll: true });
+    request.reload();
+    responses.reload();
+  };
   return (
     <AppLayout role="student" narrow>
-      <QueryView query={request} empty={() => null}>
-        {(r) => <Detail request={r} responses={responses} onChange={request.setData} />}
-      </QueryView>
+      <PageHeader title="Заявка" titleRef={title} back={back} />
+      {unavailable ? <ErrorState text={request.error ?? 'Заявка недоступна'} /> : (
+        <QueryView query={{ ...request, reload }} empty={() => null}>
+          {(r) => <Detail request={r} responses={responses} onChange={request.setData} title={title} />}
+        </QueryView>
+      )}
     </AppLayout>
   );
 }
 
-function Detail({ request, responses, onChange }: { request: StudyRequest; responses: ReturnType<typeof useQuery<Awaited<ReturnType<typeof api.listResponses>>>>; onChange: (r: StudyRequest) => void }) {
+function Detail({ request, responses, onChange, title }: { request: StudyRequest; responses: ReturnType<typeof useQuery<Awaited<ReturnType<typeof api.listResponses>>>>; onChange: (r: StudyRequest) => void; title: RefObject<HTMLHeadingElement | null> }) {
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
-  const title = useRef<HTMLHeadingElement>(null);
   const restore = useRef(false);
   const close = useMutation(async () => {
     try {
@@ -51,10 +64,9 @@ function Detail({ request, responses, onChange }: { request: StudyRequest; respo
     restore.current = false;
     title.current?.focus({ preventScroll: true });
     title.current?.scrollIntoView({ block: 'center' });
-  }, [open]);
+  }, [open, title]);
   return (
     <>
-      <PageHeader title="Заявка" titleRef={title} back={{ to: open ? '/me/requests' : '/me/requests?status=closed', label: 'Мои заявки' }} />
       {request.status === 'booked' && <Note tone="ok">Вы записались по этой заявке. Уроки — в разделе «Занятия».</Note>}
       {request.status === 'expired' && <Note tone="plain" icon="clock">Срок заявки истёк. Создайте новую, если помощь ещё нужна.</Note>}
       <Section title="Отклики">
