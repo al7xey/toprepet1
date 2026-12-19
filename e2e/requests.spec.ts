@@ -78,7 +78,7 @@ test('заявка ученика → отклик репетитора → пр
   if (!api) await page.clock.setFixedTime(new Date('2026-12-12T09:29:00+03:00'));
   await loginStudent();
   await page.goto('/');
-  await page.locator('.p-home-request').getByRole('link', { name: 'Создать заявку' }).click();
+  await page.getByRole('main').getByRole('link', { name: /^Создать заявку/ }).click();
   await page.getByRole('button', { name: 'Английский язык', exact: true }).click();
   await page.getByRole('button', { name: '5–9 класс', exact: true }).click();
   await page.getByRole('button', { name: 'Подготовка к ОГЭ или ЕГЭ' }).click();
@@ -119,7 +119,7 @@ test('заявка ученика → отклик репетитора → пр
   // Only free slots for the selected date are rendered. Use day tabs, not an
   // assumption that the first day's remaining availability includes two times.
   const dayTabs = dialog.getByRole('tablist', { name: 'День' }).getByRole('tab');
-  const slotGroup = dialog.locator('.slots[aria-label]');
+  const slotGroup = dialog.getByRole('tabpanel');
   const availableSlots = slotGroup.locator('button.slot:enabled');
   await expect(dayTabs.first()).toBeVisible();
   if (!api) await expect(availableSlots).toHaveCount(1);
@@ -131,7 +131,7 @@ test('заявка ученика → отклик репетитора → пр
     await expect(day).toHaveAttribute('aria-selected', 'true');
   }
   expect(await availableSlots.count(), 'Нужен день с двумя доступными окнами').toBeGreaterThanOrEqual(2);
-  const chosenDay = await slotGroup.getAttribute('aria-label');
+  const chosenDay = await dayTabs.filter({ visible: true }).and(dialog.getByRole('tab', { selected: true })).getAttribute('aria-label');
   const chosenTimes = [await availableSlots.nth(0).innerText(), await availableSlots.nth(1).innerText()];
   expect(new Set(chosenTimes).size).toBe(2);
   await availableSlots.nth(0).click();

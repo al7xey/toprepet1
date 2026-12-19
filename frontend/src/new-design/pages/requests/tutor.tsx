@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { api, studentPriceOf } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { StudyRequest } from '../../api/types';
@@ -13,6 +14,11 @@ type Scope = 'feed' | 'mine';
 /** Заявки учеников и мои отклики для репетитора. */
 export default function TutorRequestsPage() {
   const [scope, setScope] = useState<Scope>('feed');
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const rows = useRef<HTMLDivElement>(null);
+  const restore = useRef<string | null>(null);
   const [sent, setSent] = useState(false);
   const [responding, setResponding] = useState<StudyRequest | null>(null);
   const profile = useQuery('my-profile', () => api.getMyProfile());
@@ -21,23 +27,57 @@ export default function TutorRequestsPage() {
   const mine = useQuery('my-responses', () => api.listMyResponses());
   const answered = new Set((mine.data ?? []).map((x) => x.requestId));
   const published = profile.data?.status === 'published';
+  const canRespond = published && !!placement.data?.visible && mine.data !== undefined && !mine.error;
+  const target = id && !feed.loading && !feed.error ? feed.data?.find((r) => r.id === id) : undefined;
+  const unavailable = Boolean(id && feed.data && !feed.loading && !feed.error && !target);
+  const targetAnswered = Boolean(target && answered.has(target.id));
+  const selected = responding ?? (target && canRespond && !targetAnswered ? target : null);
+  const currentScope = id ? 'feed' : scope;
+
+  useEffect(() => {
+    if (id || restore.current === null) return;
+    const frame = requestAnimationFrame(() => {
+      const row = Array.from(rows.current?.children ?? []).find((item) => item.getAttribute('data-request-row') === restore.current);
+      restore.current = null;
+      const button = row?.querySelector<HTMLButtonElement>('button:not(:disabled)');
+      const element = button ?? heading.current;
+      element?.focus({ preventScroll: true });
+      element?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [id]);
+
+  const leaveLinkedRequest = (restoreId?: string) => {
+    if (!id) return;
+    restore.current = restoreId ?? null;
+    void navigate('/tutor/requests', { replace: true });
+  };
+  const dismiss = () => {
+    setResponding(null);
+    leaveLinkedRequest(selected?.id ?? '');
+  };
 
   return (
     <AppLayout role="tutor">
-      <PageHeader title="Заявки" />
+      <PageHeader title="Заявки" titleRef={heading} />
       {profile.data && !published && <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Заполнить анкету</Button>}>Откликаться можно после публикации анкеты.</Note>}
       {published && placement.data && !placement.data.visible && <Note tone="info" icon="info" action={<Button size="s" to="/tutor/finance">Размещение</Button>}>Для отклика анкета должна быть видна ученикам.</Note>}
       {published && placement.error && <Note tone="info" icon="info" action={<Button size="s" onClick={placement.reload}>Повторить</Button>}>Не удалось проверить видимость анкеты.</Note>}
-      <Tabs<Scope> items={[{ value: 'feed', label: 'Новые заявки' }, { value: 'mine', label: 'Мои отклики', count: mine.data?.length }]} value={scope} onChange={setScope} />
-      {scope === 'feed' ? (
+      {published && mine.error && currentScope === 'feed' && <Note tone="info" action={<Button size="s" onClick={mine.reload}>Повторить</Button>}>Не удалось проверить ваши отклики.</Note>}
+      {unavailable && <Note tone="info" action={<Button size="s" onClick={() => leaveLinkedRequest('')}>К новым заявкам</Button>}>Эта заявка больше не доступна для отклика.</Note>}
+      {targetAnswered && <Note tone="plain" icon="check">На эту заявку вы уже откликнулись.</Note>}
+      <Tabs<Scope> items={[{ value: 'feed', label: 'Новые заявки' }, { value: 'mine', label: 'Мои отклики', count: mine.data?.length }]} value={currentScope} onChange={(value) => { setScope(value); leaveLinkedRequest(); }} />
+      {currentScope === 'feed' ? (
         <>
           <QueryView query={feed} loading={<LoadingList rows={3} height={200} />} empty={(list) => (list.length ? null : <EmptyState icon="list" title="Новых заявок нет" text="Здесь появляются заявки по вашим предметам и заявки с другим предметом. Загляните позже." />)}>
             {(list) => (
-              <div className="trk-list">
+              <div className="trk-list" ref={rows}>
                 {list.map((r) => (
-                  <RequestCard key={r.id} request={r} forTutor showStatus={false} actions={answered.has(r.id)
-                    ? <Status tone="ok" icon="check">Вы откликнулись</Status>
-                    : <Button size="s" onClick={() => setResponding(r)} disabled={!published || !placement.data?.visible}>Откликнуться</Button>} />
+                  <div key={r.id} data-request-row={r.id}>
+                    <RequestCard request={r} forTutor showStatus={false} actions={answered.has(r.id)
+                      ? <Status tone="ok" icon="check">Вы откликнулись</Status>
+                      : <Button size="s" onClick={() => setResponding(r)} disabled={!canRespond}>Откликнуться</Button>} />
+                  </div>
                 ))}
               </div>
             )}
@@ -54,7 +94,7 @@ export default function TutorRequestsPage() {
           )}
         </QueryView>
       )}
-      {responding && profile.data && <RespondModal request={responding} defaultPrice={profile.data.price} onClose={() => setResponding(null)} onDone={() => { setResponding(null); setSent(true); }} />}
+      {selected && profile.data && <RespondModal key={selected.id} request={selected} defaultPrice={profile.data.price} onClose={dismiss} onDone={() => { setResponding(null); leaveLinkedRequest(); setSent(true); }} />}
       {sent && <SuccessOverlay title="Отклик отправлен" text="Ученик увидит его в заявке" delay={1300} onDone={() => { setSent(false); feed.reload(); mine.reload(); }} />}
     </AppLayout>
   );

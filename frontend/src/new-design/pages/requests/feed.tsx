@@ -9,14 +9,11 @@ import { RequestCard } from './parts';
 
 const SUBJECTS = subjects.filter((s) => s !== 'Другой предмет');
 
-/** Лента заявок для всех: репетитор видит, чего ищут ученики. Откликнуться можно после входа в кабинет репетитора. */
+/** Лента открытых заявок для вошедших учеников и репетиторов. */
 export default function RequestsFeedPage() {
   const { user } = useSession();
   const [subject, setSubject] = useState<string | null>(null);
   const feed = useQuery(`open-requests-${subject ?? 'all'}`, () => api.listOpenRequests(subject));
-  const respond = user?.role === 'tutor'
-    ? <Button size="s" to="/tutor/requests">Откликнуться</Button>
-    : !user ? <Button size="s" to={`/login?next=${encodeURIComponent('/tutor/requests')}`}>Войти и откликнуться</Button> : null;
   return (
     <PublicLayout tight>
       <PageHeader title="Заявки учеников" />
@@ -31,7 +28,7 @@ export default function RequestsFeedPage() {
             : <EmptyState icon="list" title="Открытых заявок пока нет" text="Загляните позже." />;
         }}
       >
-        {(list) => <div className="trk-list">{list.map((r) => <RequestCard key={r.id} request={r} forTutor showStatus={false} actions={respond} />)}</div>}
+        {(list) => <div className="trk-list">{list.map((r) => <RequestCard key={r.id} request={r} forTutor showStatus={false} actions={user?.role === 'tutor' ? <Button size="s" to={`/tutor/requests/${encodeURIComponent(r.id)}`}>Откликнуться</Button> : undefined} />)}</div>}
       </QueryView>
     </PublicLayout>
   );
