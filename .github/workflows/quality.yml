@@ -37,6 +37,7 @@ jobs:
           node scripts/verify-agent-docs.mjs
           node --test scripts/verify-agent-docs.test.mjs
           node --test scripts/design-evidence-index.test.mjs
+          node --test scripts/dev-real.test.mjs
           node scripts/design-evidence-index.mjs
 
       - name: Verify the browser installer handles dependency failures

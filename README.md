@@ -54,14 +54,14 @@ pnpm dev
 
 ### ИИ-помощник на Windows
 
-Нужен Python 3.13 в PATH (проверьте `python --version`). Из корня проекта в PowerShell:
+Нужен Python 3.13 (проверьте `py -3.13 --version` или `python --version`). Из корня проекта в PowerShell:
 
 ```powershell
 if (!(Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
 notepad.exe backend/.env
 ```
 
-Заполните только `GIGACHAT_AUTH_KEY=` ключом авторизации из личного кабинета GigaChat, без префикса `Basic`. Сохраните файл, запустите `pnpm.cmd dev:ai` и откройте [ИИ-помощник](http://127.0.0.1:5173/assistant). Команда поднимает Django с отдельной локальной SQLite, не рабочую БД.
+Заполните только `GIGACHAT_AUTH_KEY=` ключом авторизации из личного кабинета GigaChat, без префикса `Basic`. Сохраните файл, запустите `pnpm.cmd dev:ai` и откройте [ИИ-помощник](http://127.0.0.1:5173/assistant). Команда поднимает Django с отдельной локальной SQLite, не рабочую БД. Чтобы проверить только ключ и доступную модель, запустите `pnpm.cmd dev:ai --check`: генерация текста и расход токенов не требуются.
 
 Для локального запуска по умолчанию: `GIGACHAT_API_PERS`, модель `GigaChat-2` и до шести обращений к модели в день (до трёх для гостя). Если в старом `backend/.env` явно задано `ASSISTANT_DAILY_PROVIDER_CALLS=0`, вызовы выключены; закомментируйте эту строку для локального лимита. Для ошибки сертификата или иной версии доступа см. [настройку GigaChat](backend/README.md#помощник-и-gigachat).
 
