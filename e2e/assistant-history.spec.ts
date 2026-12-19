@@ -39,6 +39,7 @@ test('История ИИ-помощника: черновик остаётся 
   await remove.click();
   await page.getByRole('button', { name: 'Удалить разговор', exact: true }).click();
   await expect(messages).toHaveCount(1);
+  await page.getByRole('button', { name: 'Закрыть историю' }).click();
   await expect(field).toHaveValue('');
   await expectNoHorizontalScroll(page);
   await page.reload();

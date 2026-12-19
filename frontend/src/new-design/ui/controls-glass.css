@@ -100,15 +100,12 @@
 .tr.tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill,.tr.tr.tr .trk-slots .slot.sel,.tr.tr.tr .trk-slots .slot:hover {background:var(--water)!important;backdrop-filter:blur(10px);box-shadow:var(--rim)!important;border-radius:24px}
 .tr.tr.tr .trk-slots .slot.sel {outline:2px solid #667493!important;outline-offset:-2px}
 .tr.tr.tr .wash .tg .tg-list-head,.tr.tr.tr .tg-list-head .trk-search {background:transparent!important}
-.tr.tr.tr .wash .tg .tg-msg.out {background:#fff!important;border-radius:24px;box-shadow:var(--depth)}
+.tr.tr.tr .wash .tg .tg-msg.out {background:var(--surface-emphasis)!important;border-radius:24px;box-shadow:var(--depth)}
 .tr.tr.tr .wash .assistant-workspace .as-item.in .tg-msg {background:#ffffff94!important;border:1px solid #ffffffb0;box-shadow:var(--depth)!important;padding:16px 20px;border-radius:24px;line-height:1.55}
-.tr.tr.tr .wash .tg-compose .tg-compose-row .tg-input {border-radius:24px;min-width:0;padding:10px 14px}
-.tr.tr.tr .wash .tg-compose .tg-compose-row .trk-iconbtn {display:grid;place-items:center;align-self:center;justify-self:center;padding:0;width:44px;height:44px;min-width:44px;min-height:44px}
 .tr.tr.tr .tg-compose .trk-iconbtn .i {margin:0;transform:none;display:block}
 @media(min-width:961px) {
   .tr.tr.tr .wash .trh-pf .trh-pf-main {grid-template-columns:minmax(0,1fr) min(48%,385px);column-gap:24px}
 }
 
-.tr.tr.tr .wash .tg-compose-row .tg-send.trk-iconbtn:not(:disabled) .i {--icon-ink:#242428!important;color:#242428}
 .tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.ico) {white-space:normal;height:auto!important}
 @media(max-width:760px){.tr.tr.tr .wash .trh-tools .trh-chips .chipf {min-height:44px!important}}

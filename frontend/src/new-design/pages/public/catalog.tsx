@@ -193,7 +193,7 @@ export default function CatalogPage() {
               trackGoal('teacher_filter', { subject: draft.subjects.length > 1 ? 'multiple' : draft.subjects[0] ? safeChoice(draft.subjects[0]) : 'all' });
             }}
           />
-          <button type="button" className={filter.readyNow ? "chipf on" : "chipf"} aria-pressed={Boolean(filter.readyNow)} onClick={() => set({ readyNow: filter.readyNow ? undefined : true })}>Готовы помочь сейчас</button>
+          <button type="button" className={`chipf trh-ready-chip${filter.readyNow ? " on" : ""}`} aria-pressed={Boolean(filter.readyNow)} onClick={() => set({ readyNow: filter.readyNow ? undefined : true })}>Готовы помочь сейчас</button>
         </section>
         {appliedFilters.length > 0 && <div onFocusCapture={revealCatalogControl} className="trh-applied-filters" aria-label="Применённые фильтры">
           {appliedFilters.map((item, index) => <button key={item.label} className="trh-applied-filter" type="button" onClick={() => recover(index, item.remove)} aria-label={`Убрать фильтр: ${item.label}`}><span className="trh-applied-label">{item.label}</span><span className="trh-applied-x" aria-hidden="true"><Icon name="x" size={12} /></span></button>)}

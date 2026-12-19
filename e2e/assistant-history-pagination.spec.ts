@@ -76,7 +76,6 @@ test('История ИИ: остаётся доступной при сбое, 
   await page.goto('/me/chats/assistant');
   await expect(page.getByText('Ответ: Задача 1', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'История разговоров с ИИ-помощником' }).click();
-  const docked = page.viewportSize()!.width >= 1100;
   const dialog = page.getByRole('complementary', { name: 'История ИИ-помощника' });
   await expect(dialog.getByText('Временный сбой истории')).toBeVisible();
   await dialog.getByRole('button', { name: 'Повторить загрузку истории' }).click();
@@ -95,8 +94,7 @@ test('История ИИ: остаётся доступной при сбое, 
   await expect(dialog.getByText('Временный сбой открытия разговора')).toBeVisible();
   await expect(rows).toHaveCount(51);
   await dialog.getByRole('button', { name: 'Повторить открытие разговора' }).click();
-  if (docked) await expect(dialog).toBeVisible();
-  else await expect(dialog).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
   await expect(page.getByText('Ответ: Задача 51', { exact: true })).toBeVisible();
   expect(getAttempts).toEqual([threads[0].id, threads[50].id, threads[50].id]);
   expect([firstAttempts, olderAttempts]).toEqual([2, 2]);

@@ -113,17 +113,7 @@
   .tr.tr .tg-msg :is(.tg-text,.tg-message-body) {filter:none}
   .tr.tr .tg-day span,.tr.tr .tg-sys {padding:6px 12px;border-radius:20px;background:#ffffff8c}
   .tr.tr .tg-compose {padding:12px 20px 18px;background:transparent}
-  .tr.tr.tr .tg-compose .tg-compose-row {
-    background:var(--water);border:0;border-radius:30px;box-shadow:var(--rim);padding:6px;
-    backdrop-filter:blur(12px);gap:6px;
-  }
-  .tr.tr.tr .tg-compose .tg-input {padding:10px 12px;background:transparent}
   .tr.tr .as-avatar {background:var(--tint);box-shadow:var(--dome);color:white;--icon-ink:white}
-  .tr.tr.tr .tg-send.trk-iconbtn:not(:disabled) {
-    background:var(--tint)!important;box-shadow:var(--dome);color:white;--icon-ink:white;
-  }
-  .tr.tr.tr .tg-compose.as-compose .tg-compose-row {grid-template-columns:48px minmax(0,1fr) 48px}
-  .tr.tr.tr .tg-compose.as-compose .tg-compose-row.as-no-photo {grid-template-columns:minmax(0,1fr) 48px}
   .tr.tr.tr .tg-head.as-head {grid-template-columns:48px minmax(0,1fr) 48px}
   .tr.tr .tg-attach {background:transparent;box-shadow:none;color:var(--ink)}
   .tr.tr .tg-peer-avatar img,.tr.tr .tg-row img {transform:none;scale:none}
@@ -235,15 +225,13 @@
 .tr.tr .sky-show .sec-h a:hover {text-decoration:none}
 .tr.tr .trk-slots :is(.date,.slot):hover {box-shadow:var(--rim)!important}
 .tr.tr.tr .trk-slots :is(.date,.slot).sel {outline:2px solid var(--selection-edge)!important;outline-offset:-2px;background:transparent!important}
-.tr.tr.tr .trh-pf :is(.trh-pf-share,.trh-pf-share-top),.tr.tr.tr .tg-send.trk-iconbtn:not(:disabled) {background:transparent!important;color:var(--ink);--icon-ink:currentColor;box-shadow:var(--rim)}
+.tr.tr.tr .trh-pf :is(.trh-pf-share,.trh-pf-share-top) {background:transparent!important;color:var(--ink);--icon-ink:currentColor;box-shadow:var(--rim)}
 
 .tr.tr .guest-assistant .guest-conversation {display:grid;gap:16px;max-height:380px;overflow:auto}
 .tr.tr .guest-assistant .guest-message {padding:16px 20px;border-radius:26px;background:transparent;box-shadow:var(--rim)}
 .tr.tr .guest-assistant .guest-message.user {margin-left:48px}
 .tr.tr .guest-assistant .guest-message.assistant {margin-right:24px}
 .tr.tr .guest-assistant .guest-message p {margin:8px 0 0;white-space:pre-wrap}
-.tr.tr .guest-assistant .guest-compose {display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:end;gap:12px}
-.tr.tr .guest-assistant .guest-compose>.trk-iconbtn {margin-bottom:4px;background:transparent}
 
 /* Shared desktop density: public pages, onboarding and account screens. */
 @media(min-width:961px) {
@@ -296,22 +284,6 @@
   outline:2px solid var(--focus-ring)!important;outline-offset:2px;
   box-shadow:inset 0 0 0 2px var(--selection-edge)!important;
 }
-.tr.tr.tr .tg-compose .tg-compose-row {
-  display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;
-  gap:8px;background:var(--water);border:0;outline:0;box-shadow:var(--rim);padding:6px;border-radius:30px;
-}
-.tr.tr.tr .tg-compose.as-compose .tg-compose-row {grid-template-columns:44px minmax(0,1fr) 44px}
-.tr.tr.tr .tg-compose.as-compose .tg-compose-row.as-no-photo {grid-template-columns:minmax(0,1fr) 44px}
-.tr.tr.tr .tg-compose-row:is(:focus-within,.has-draft) {background:var(--water);box-shadow:var(--rim);outline:0}
-.tr.tr.tr .tg-compose .tg-input {outline:none;box-shadow:none;background:transparent;border:0;padding:10px 8px;line-height:24px;min-height:44px}
-.tr.tr.tr .tg-compose-row :is(.tg-send,.tg-attach) {
-  display:grid;place-items:center;align-self:center;justify-self:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:10px;
-  background:transparent!important;border-radius:50%;box-shadow:var(--rim);opacity:1;color:var(--ink);
-}
-.tr.tr.tr .tg-compose-row .tg-send:disabled {background:transparent!important;opacity:.4}
-.tr.tr.tr .tg-compose-row :is(.tg-send,.tg-attach) .i {--icon-ink:var(--ink);color:var(--ink)}
-.tr.tr.tr .tg-compose-row .tg-input:focus-visible {outline:2px solid var(--focus-ring)!important;outline-offset:-2px;border-radius:24px}
-
 /* Graphite and cool glass palette, latest owner direction. */
 .tr.tr {--glass-sheet:linear-gradient(125deg,#f9fbfff6,#eeeffaed);--brand-orange:#303139;--action-orange:#303139;--accent:#303139;--accent-press:#24252c;--focus-ring:#66718f;--selection-edge:#626c88;--lg-selection:#dce5fa;--tint:linear-gradient(175deg,#484952,#24252c);--panel:linear-gradient(125deg,#ffffff80,#ffffff40);--water:linear-gradient(125deg,#ffffff70,#ffffff28);--field:linear-gradient(125deg,#ffffff90,#ffffff50)}
 .tr.tr:not(.trk-modal-root) {background:linear-gradient(125deg,#b8d9ff,#e7eafb 48%,#cabcf6)!important;background-attachment:fixed!important}

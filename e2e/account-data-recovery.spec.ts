@@ -30,6 +30,9 @@ for (const [index, viewport] of viewports.entries()) {
     await expect(heading).toBeFocused();
     await expect(heading).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Tab');
+    // The contextual Back control follows the heading in the shared heading rail.
+    await expect(page.getByRole('button', { name: 'Назад к настройкам' })).toBeFocused();
+    await page.keyboard.press('Tab');
     const password = page.getByLabel('Текущий пароль', { exact: true });
     await expect(password).toBeFocused();
     const downloadButton = page.getByRole('button', { name: 'Скачать основные данные', exact: true });

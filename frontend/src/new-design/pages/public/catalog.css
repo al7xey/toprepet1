@@ -149,6 +149,12 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* Keep the centered sheet anchored while price data adds/removes presets. */
+@media (min-width: 961px) {
+  .tr.tr.tr dialog.trh-fpage[open][data-panel="all"] {
+    block-size: min(680px, calc(100dvh - 64px));
+  }
+}
 @media (max-height: 620px) {
   .tr.tr.tr dialog.trh-fpage[open] .trh-fpage-head { padding-block: var(--s2) !important; }
   .tr.tr.tr dialog.trh-fpage[open] .trh-fpage-foot {

@@ -4,7 +4,9 @@ import { expectNoHorizontalScroll, login } from './helpers';
 test('Каталог: быстрые фильтры не скрыты, в короткой панели доступны цена и действие', async ({ page }) => {
   await page.goto('/teachers/?subject=' + encodeURIComponent('Математика'));
   const bar = page.getByRole('region', { name: 'Фильтры каталога' });
-  await expect(bar.getByRole('link', { name: 'Готовы помочь сейчас' })).toBeVisible();
+  const ready = bar.getByRole('button', { name: 'Готовы помочь сейчас' });
+  await expect(ready).toBeVisible();
+  await expect(ready).toHaveAttribute('aria-pressed', 'false');
   expect(await bar.evaluate(node => {
     const viewport = node.getBoundingClientRect();
     return [...node.querySelectorAll('button,a')].every(item => {
@@ -14,6 +16,7 @@ test('Каталог: быстрые фильтры не скрыты, в кор
   })).toBe(true);
   if ((await page.viewportSize())!.width <= 460) {
     const verify = await bar.locator('.trh-intro-chip, .trh-ready-chip').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().top));
+    expect(verify).toHaveLength(2);
     expect(Math.abs(verify[0] - verify[1])).toBeLessThanOrEqual(1);
   }
   await bar.getByRole('button', { name: 'Фильтры', exact: true }).click();
@@ -22,11 +25,18 @@ test('Каталог: быстрые фильтры не скрыты, в кор
   const body = panel.locator('.trh-fpage-body');
   await expect(head).toBeVisible();
   expect(await head.evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
-  expect((await head.boundingBox())!.y + (await head.boundingBox())!.height).toBeLessThanOrEqual((await body.boundingBox())!.y + 1);
+  expect(await panel.evaluate(node =>
+    node.querySelector('.trh-fpage-head')!.getBoundingClientRect().bottom -
+    node.querySelector('.trh-fpage-body')!.getBoundingClientRect().top,
+  )).toBeLessThanOrEqual(1);
   const input = panel.getByLabel('До, ₽');
   await expect(input).toBeVisible();
   expect((await input.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await input.fill('1600');
+  if (page.viewportSize()!.width >= 961) {
+    await page.setViewportSize({ width: 1100, height: 520 });
+    await expect(input).toBeInViewport();
+  }
   const apply = panel.getByRole('button', { name: 'Применить', exact: true });
   await expect(apply).toBeInViewport({ ratio: 1 });
   if ((await page.viewportSize())!.height <= 620) expect((await panel.locator('.trh-fpage-foot').boundingBox())!.height).toBeLessThan(80);

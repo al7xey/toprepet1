@@ -1,0 +1,72 @@
+/* One input surface and identical send states in the messenger and both AI chats. */
+.tr.tr.tr .tg-compose-row.tr-chat-entry {
+  --chat-target: max(44px, var(--target-min, 44px));
+  display: grid;
+  grid-template-columns: var(--chat-target) minmax(0, 1fr) var(--chat-target);
+  align-items: end;
+  gap: var(--s1);
+  min-inline-size: 0;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card-compact, 24px);
+  background: var(--field, var(--surface));
+  box-shadow: var(--rim);
+}
+.tr.tr.tr .tg-compose-row.tr-chat-entry--text {
+  grid-template-columns: minmax(0, 1fr) var(--chat-target);
+}
+.tr.tr.tr .tr-chat-entry .tg-input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--chat-target);
+  max-height: min(132px, 30dvh);
+  padding: calc((var(--chat-target) - 22px) / 2) 8px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 22px;
+  resize: none;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.tr.tr.tr .tr-chat-entry .trk-iconbtn.trk-round:not(.trk-addbtn) {
+  display: grid;
+  place-items: center;
+  inline-size: var(--chat-target);
+  block-size: var(--chat-target);
+  min-inline-size: var(--chat-target);
+  min-block-size: var(--chat-target);
+  padding: 0;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.tr.tr.tr .tr-chat-entry .tg-send:not(:disabled) {
+  background: var(--tint,var(--ink)) !important;
+  color: #fff;
+  box-shadow: var(--dome);
+}
+.tr.tr.tr .tr-chat-entry .tg-send:disabled {
+  background: var(--surface-emphasis) !important;
+  color: var(--muted);
+  box-shadow: none;
+  opacity: 1;
+}
+.tr.tr.tr .tr-chat-entry .tg-send .i {
+  margin: 0;
+  inline-size: 20px;
+  block-size: 20px;
+  color: inherit;
+  --icon-ink: currentColor !important;
+}
+.tr.tr.tr .tr-chat-entry:has(.tg-input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.tr.tr.tr .tr-chat-entry .tg-input:focus-visible { outline: none; }
+@media (forced-colors: active) {
+  .tr.tr.tr .tr-chat-entry .tg-send { border: 1px solid ButtonText; }
+  .tr.tr.tr .tr-chat-entry .tg-send:disabled { border-color: GrayText; }
+}

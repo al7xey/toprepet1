@@ -54,6 +54,7 @@ test('Гостевые чаты восстанавливаются, перекл
   await openHistory(page);
   await expect(panel.getByRole('button', { name: 'Объясни чётные числа', exact: true })).toHaveCount(0);
   await expect(panel.getByRole('button', { name: 'Как найти процент от числа?', exact: true })).toBeVisible();
+  await panel.getByRole('button', { name: 'К чату' }).click();
   const link = page.getByRole('link', { name: 'Войти для фото', exact: true });
   await expect(link).toHaveAttribute('href', '/login?next=%2Fme%2Fchats%2Fassistant');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual((await page.viewportSize())!.width + 1);
@@ -130,4 +131,31 @@ test('HTTP отправляет только текст с 6 последним�
   await page.reload();
   await expect(page.locator('.guest-message.assistant').last()).toContainText('Задача 5');
   expect(sent).toHaveLength(6);
+});
+
+test('Поле и отправка выровнены, история не сжимает чат и не теряет черновик', async ({ page }) => {
+  test.skip(Boolean(apiOrigin), 'Изолированное демо');
+  await page.goto('/assistant/');
+  const box = page.getByRole('textbox', { name: 'Сообщение помощнику' });
+  const button = page.getByRole('button', { name: 'Отправить сообщение' });
+  await expect(button).toBeDisabled();
+  await box.fill('Объясни по шагам');
+  await box.press('Shift+Enter');
+  await box.press('2');
+  await expect(box).toHaveValue('Объясни по шагам\n2');
+  const round = (await button.boundingBox())!;
+  const field = (await box.boundingBox())!;
+  expect(round.width).toBe(round.height);
+  expect(round.width).toBeGreaterThanOrEqual(44);
+  expect(Math.abs(round.y + round.height - field.y - field.height)).toBeLessThan(2);
+  const panel = await openHistory(page);
+  await expect(box).toBeHidden();
+  await expect(button).toBeHidden();
+  await expect(panel.getByRole('heading', { name: 'История чатов' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole('button', { name: /^История/ })).toBeFocused();
+  await expect(box).toHaveValue('Объясни по шагам\n2');
+  await box.press('Enter');
+  await expect(page.locator('.guest-message.assistant')).toContainText('Помощник · демо');
 });

@@ -1,23 +1,22 @@
-/* One shell, two roles: local navigation and a readable chat surface. */
+/* Switch between chat and history without squeezing the transcript. */
 .tr.tr .guest-assistant {
   inline-size: min(100%, 66rem);
   min-inline-size: 0;
   display: grid;
-  grid-template-areas: "toolbar toolbar" "history chat";
-  grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s3) var(--s4);
   margin: 0;
-  --guest-tint: color-mix(in srgb, var(--surface) 92%, var(--ink));
+  --guest-tint: var(--surface-emphasis);
 }
 .tr .p-guest-toolbar {
-  grid-area: toolbar;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--s2);
 }
 .tr .p-guest-toolbar > .btn { min-block-size: var(--target-min); width: fit-content; }
-.tr .p-guest-toolbar .p-guest-history-toggle { display: none; }
+.tr .guest-assistant :is(.p-guest-toolbar, .p-guest-chat, .p-guest-history)[hidden] { display: none; }
+.tr .p-guest-history-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--s2); }
 .tr .p-guest-history,
 .tr .p-guest-chat {
   display: grid;
@@ -28,7 +27,6 @@
   background: var(--surface);
 }
 .tr .p-guest-history {
-  grid-area: history;
   align-self: start;
   gap: var(--s3);
   padding: var(--s4);
@@ -83,7 +81,6 @@
 .tr .p-guest-count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .8125rem; }
 .tr .p-guest-small { margin: 0; color: var(--muted); font-size: .8125rem; line-height: 1.45; }
 .tr .p-guest-chat {
-  grid-area: chat;
   gap: var(--s4);
   padding: clamp(16px, 3vw, 32px);
 }
@@ -139,21 +136,7 @@
 }
 .tr .p-guest-failure { display: grid; gap: var(--s3); }
 .tr .p-guest-inline-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.tr.tr .guest-assistant .guest-compose {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: var(--s2);
-}
-.tr .guest-compose label { min-inline-size: 0; }
-.tr.tr.tr .guest-compose .trk-input-box:has(textarea) { min-block-size: 64px; padding: 8px 12px; }
-.tr.tr.tr .guest-compose textarea.trk-input { resize: vertical; min-block-size: 48px; max-block-size: 14rem; }
-.tr.tr .guest-compose .p-guest-send {
-  inline-size: 48px;
-  min-block-size: 48px;
-  padding: 0;
-  border-radius: var(--r-action);
-}
-.tr .p-guest-send .i { inline-size: 22px; block-size: 22px; }
+.tr.tr .guest-assistant .guest-compose { display: block; min-inline-size: 0; }
 .tr .p-guest-footer {
   display: flex;
   align-items: center;
@@ -183,20 +166,13 @@
   .tr .p-guest-history-link[aria-current] { border-color: Highlight; }
 }
 @media (max-width: 760px) {
-  .tr.tr .guest-assistant {
-    grid-template-areas: "toolbar" "history" "chat";
-    grid-template-columns: minmax(0, 1fr);
-  }
   .tr.tr.tr .guest-assistant .p-guest-toolbar > .btn {
-    display: inline-flex;
     width: auto;
     inline-size: auto;
     min-inline-size: 0;
-    flex: 1 1 7rem;
     white-space: normal;
     text-align: center;
   }
-  .tr .p-guest-history[data-open="false"] { display: none; }
   .tr .p-guest-history-list { max-block-size: 16rem; }
   .tr .p-guest-chat, .tr .p-guest-history { border-radius: var(--r-card-compact); }
   .tr.tr .guest-assistant .guest-message { padding: var(--s3); }
@@ -204,13 +180,11 @@
 
 @media (max-width:380px) {
   .tr .p-guest-chat { gap:var(--s3); }
-  .tr.tr.tr .guest-compose .trk-input-box:has(textarea) { padding-inline:var(--s2); }
   .tr .p-guest-footer { row-gap:var(--s3); }
   .tr .p-guest-footer .btn { min-block-size:var(--target-min); }
 }
 @media (max-height:520px) {
   .tr.tr .guest-assistant .guest-conversation { max-block-size:min(42svh, 15rem); }
-  .tr.tr.tr .guest-compose textarea.trk-input { max-block-size:clamp(72px, 30svh, 10rem); }
 }
 
 /* Keep the guest helper neutral, without changing the existing main page. */

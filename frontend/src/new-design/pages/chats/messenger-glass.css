@@ -10,10 +10,6 @@
 .tr.tr.tr .tg-identity .tg-head-text {min-width:0; text-align:start}
 .tr .tg-identity > :first-child {flex:none}
 .tr .tg-identity:focus-visible {outline:2px solid var(--focus-ring);outline-offset:1px}
-.tr.tr.tr .tg-pair .tg-compose-row .tg-send:not(:disabled) {
-  background:var(--tint,var(--ink))!important;box-shadow:var(--dome,none);color:white;--icon-ink:white;
-}
-.tr.tr.tr .tg-pair .tg-compose-row .tg-send:not(:disabled) .i {color:white;--icon-ink:white}
 .tr.tr.tr .trk-app .tg .tg-rows .tg-row.on {
   background:var(--field,var(--fill));box-shadow:var(--depth, inset 0 0 0 1px var(--line));
 }

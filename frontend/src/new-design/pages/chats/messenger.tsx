@@ -13,6 +13,7 @@ import { plural, timeLabel } from '../../lib/format';
 import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, ErrorState, FormError, Icon, IconButton, Modal, Note, PageHeader, Rows, Skeleton, SearchField, useToast } from '../../ui';
 
 import './messenger-glass.css';
+import './chat-entry.css';
 
 type Side = Extract<Role, 'student' | 'tutor'>;
 
@@ -651,12 +652,12 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
               <IconButton icon="x" label="Отменить ответ" onClick={() => { setReply(null); input.current?.focus({ preventScroll: true }); }} />
             </div>
           )}
-          <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''}`}>
+          <div className={`tg-compose-row tr-chat-entry${text.trim() ? ' has-draft' : ''}`}>
             <input ref={fileInput} type="file" accept="image/*" className="trk-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => void pickPhoto(e.target.files?.[0])} />
             <IconButton className="tg-attach" icon="attach" label="Прикрепить фото" disabled={pending || tooLong} onClick={() => fileInput.current?.click()} />
             <textarea ref={input} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               aria-label="Сообщение" placeholder="Сообщение" className="tg-input" />
-            <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={!text.trim() || pending || tooLong} />
+            <IconButton type="submit" className="tg-send" icon="send" label="Отправить" disabled={!text.trim() || pending || tooLong} />
           </div>
         </form>
       )}

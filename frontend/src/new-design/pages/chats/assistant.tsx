@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { subjects } from '../../../entities/lesson';
 import { api } from '../../api';
@@ -11,6 +11,7 @@ import { Button, FormError, Icon, IconButton, Modal, SearchField, SelectField, S
 import { PhotoReview } from './assistant-photo';
 
 import './assistant-history.css';
+import './chat-entry.css';
 
 import { ASSISTANT_MESSAGE_LIMIT as MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 const SOURCE_LABEL: Record<AssistantSource, string> = {
@@ -19,14 +20,6 @@ const SOURCE_LABEL: Record<AssistantSource, string> = {
   template: 'Шаблон без нейросети',
 };
 const SUBJECT_OPTIONS = [{ value: '', label: 'Выберите предмет' }, ...subjects.filter((s) => s !== 'Другой предмет')];
-const HISTORY_WIDE = '(min-width: 1100px), (min-width: 620px) and (max-width: 760px) and (max-height: 520px)';
-const isHistoryWide = () => window.matchMedia(HISTORY_WIDE).matches;
-const watchHistoryWidth = (onChange: () => void) => {
-  const media = window.matchMedia(HISTORY_WIDE);
-  media.addEventListener('change', onChange);
-  return () => media.removeEventListener('change', onChange);
-};
-const serverHistoryWidth = () => false;
 const historyDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
 const historyFullDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
 const historyQueryKey = (text: string) => text.normalize('NFKC').toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
@@ -112,7 +105,6 @@ function AssistantConversation() {
   const [fileError, setFileError] = useState('');
   const photoRequestKey = useRef<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const docked = useSyncExternalStore(watchHistoryWidth, isHistoryWide, serverHistoryWidth);
   const [historySearch, setHistorySearch] = useState('');
   const [newInHistory, setNewInHistory] = useState<AssistantThread[]>([]);
   const dockHeading = useRef<HTMLHeadingElement>(null);
@@ -142,7 +134,7 @@ function AssistantConversation() {
     previousDeleteId.current = deleteId;
     if (!historyOpen) return;
     if (deleteId) {
-      // Confirm only deletion in a dialog; browsing leaves the conversation visible.
+      // Confirm deletion in a dialog over the dedicated history view.
       deleteActions.current?.querySelector<HTMLButtonElement>('.as-delete-cancel')?.focus();
     } else if (previous !== null) {
       const row = [...(historyList.current?.children ?? [])].find(
@@ -179,7 +171,7 @@ ${thread.lastText}`).includes(search);
       focusAfterHistory.current = false;
       historyTrigger.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
     }
-  }, [historyOpen, docked]);
+  }, [historyOpen]);
   const showHistory = () => {
     setHistoryVersion(++historyGeneration.current);
     setOlderHistory(undefined);
@@ -333,10 +325,10 @@ ${thread.lastText}`).includes(search);
   }, []);
   useLayoutEffect(() => {
     const input = composer.current?.querySelector('textarea');
-    if (!input) return;
+    if (!input || historyOpen) return;
     input.style.height = 'auto';
     input.style.height = input.scrollHeight + 'px';
-  }, [text, status.data?.photo]);
+  }, [text, status.data?.photo, historyOpen]);
   const submit = async () => {
     const value = text.trim();
     if (!value || tooLong || !threadId || open.pending || remove.pending || send.pending || photoBusy) return;
@@ -390,7 +382,7 @@ ${thread.lastText}`).includes(search);
     photo.reset();
   };
   const lastOpenAction = useRef<{ action?: 'new'; id?: string }>({});
-  const chooseThread = async (action?: 'new', id?: string) => {
+  const chooseThread = async (action?: 'new', id?: string, keepHistory = false) => {
     lastOpenAction.current = { action, id };
     setOpeningSelection(id ?? 'new');
     const detail = await load(needsFreshThread.current && !id ? 'new' : action, id);
@@ -403,12 +395,7 @@ ${thread.lastText}`).includes(search);
     }
     needsFreshThread.current = false;
     display(detail);
-    if (historyOpen && docked) {
-      if (!id) {
-        setHistorySearch('');
-        placeInHistory(detail.thread);
-      }
-    } else if (historyOpen) {
+    if (historyOpen && !keepHistory) {
       closeHistory(false);
       requestAnimationFrame(() => chatHeading.current?.focus({ preventScroll: true }));
     }
@@ -424,7 +411,7 @@ ${thread.lastText}`).includes(search);
       setJobId(null);
       setPollError(false);
       // When the current history is deleted, show a fresh conversation rather than another private thread.
-      await chooseThread('new');
+      await chooseThread('new', undefined, true);
     }
     previousDeleteId.current = undefined;
     setDeleteId(null);
@@ -498,7 +485,7 @@ ${thread.lastText}`).includes(search);
           const preview = thread.lastText.trim();
           return <li key={thread.id} data-thread-id={thread.id} aria-current={active ? 'true' : undefined}>
             <button type="button" className="as-history-select" aria-label={title} aria-busy={openingSelection === thread.id || undefined} disabled={locked}
-              onClick={() => { if (!active || open.error) void chooseThread(undefined, thread.id); else if (!docked) dismissHistory(); }}>
+              onClick={() => { if (!active || open.error) void chooseThread(undefined, thread.id); else dismissHistory(); }}>
               <span className="as-history-row-top"><b title={title}>{title}</b><HistoryDate value={thread.updatedAt} /></span>
               <span className="as-history-row-bottom">
                 {preview && preview !== title && <span className="as-history-preview">{preview}</span>}
@@ -519,11 +506,11 @@ ${thread.lastText}`).includes(search);
       </div>}
     </div>
   </>;
-  const renderHistory = (inline: boolean) => (
-    <aside id={panelId} ref={dock} className={`as-history-pane${inline ? ' is-inline' : ''}`} aria-labelledby={historyTitleId}>
+  const historyView = (
+    <aside id={panelId} ref={dock} className="as-history-pane" aria-labelledby={historyTitleId}>
       <header className="as-history-head">
         <h2 id={historyTitleId} ref={dockHeading} tabIndex={-1} aria-label="История ИИ-помощника">История чатов</h2>
-        <IconButton icon="x" label="Закрыть историю" onClick={dismissHistory} disabled={!canCloseHistory} />
+        <Button type="button" size="s" variant="line" aria-label="Закрыть историю" onClick={dismissHistory} disabled={!canCloseHistory}>К чату</Button>
       </header>
       <div className="as-history-body">{historyBody}</div>
     </aside>
@@ -539,8 +526,8 @@ ${thread.lastText}`).includes(search);
     </div>
   </>;
   return (
-    <div className={`as-workspace-grid${docked && historyOpen ? ' with-history' : ''}`}>
-      <div className={`as-conversation${historyOpen && !docked ? ' with-inline-history' : ''}`}>
+    <div className="as-workspace-grid">
+      <div className="as-conversation" hidden={historyOpen}>
         <header className="tg-head as-head">
           <div className="tg-peer"><div className="tg-head-text"><h1 ref={chatHeading} tabIndex={-1}>ИИ-помощник</h1><small className="as-online">Разбор заданий и подбор репетиторов</small></div></div>
           <div className="as-head-actions">
@@ -553,7 +540,6 @@ ${thread.lastText}`).includes(search);
           </div>
         </header>
 
-        {historyOpen && !docked && renderHistory(true)}
         <div className="tg-thread as-thread" ref={scroller} aria-live="polite">
           {open.error && !historyOpen && (
             <div className="tg-note">
@@ -591,13 +577,13 @@ ${thread.lastText}`).includes(search);
             setDraft({ text: other, other: text });
             composer.current?.querySelector('textarea')?.focus();
           }}>Другой черновик</Button>}
-          <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''}${!status.data?.photo ? ' as-no-photo' : ''}`}>
+          <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''} tr-chat-entry${!status.data?.photo ? ' tr-chat-entry--text' : ''}`}>
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="trk-sr" tabIndex={-1} aria-hidden="true" disabled={!status.data?.photo} onChange={(e) => pick(e.target.files?.[0])} />
             {status.data?.photo && <IconButton className="tg-attach" icon="attach" label="Прикрепить фото задания" disabled={!threadId || locked} onClick={() => fileInput.current?.click()} />}
             <textarea rows={1} readOnly={open.pending || remove.pending} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               aria-invalid={tooLong || undefined} aria-describedby={showCounter ? 'assistant-counter' : undefined}
               aria-label="Сообщение ИИ-помощнику" placeholder="Задайте вопрос" className="tg-input" />
-            <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={!length || tooLong || locked || !threadId} />
+            <IconButton type="submit" className="tg-send" icon="send" label="Отправить" disabled={!length || tooLong || locked || !threadId} />
           </div>
           {showCounter && <div id="assistant-counter" className="as-counter">
             {tooLong && <strong role="alert">Сократите вопрос.</strong>} {length} / {MESSAGE_LIMIT}
@@ -608,7 +594,7 @@ ${thread.lastText}`).includes(search);
         {selectedFile && status.data?.photo && <PhotoReview file={selectedFile} status={status.data} caption={text} onCaption={setText} error={photo.error}
           onClose={() => setSelectedFile(null)} onSend={sendPhoto} />}
       </div>
-      {docked && historyOpen && renderHistory(false)}
+      {historyOpen && historyView}
       <Modal open={historyOpen && Boolean(deleteId)}
         dismissible={canCloseHistory} onClose={dismissHistory}
         className="as-history-dialog as-history-confirm"

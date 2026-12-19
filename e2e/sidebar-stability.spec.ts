@@ -5,7 +5,7 @@ test('Кабинет сохраняет положение меню и шири�
   await page.setViewportSize({width:1440,height:900});
   await login(page,'student');
   const menu = page.locator('.trk-sidebar');
-  const sizes = [];
+  const sizes: number[][] = [];
   for (const name of ['Мои уроки','Найти репетитора','ИИ-помощник','История обучения','Сообщения','Профиль']) {
     await menu.getByText(name,{exact:true}).click();
     await expect(menu.locator('[aria-current=page]')).toHaveText(name);

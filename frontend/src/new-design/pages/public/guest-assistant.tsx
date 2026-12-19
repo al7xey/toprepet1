@@ -1,7 +1,8 @@
 import './guest-assistant.css';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import '../chats/chat-entry.css';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../api';
-import { Button, ConfirmDialog, Icon, Note, TextArea } from '../../ui';
+import { Button, ConfirmDialog, Icon, IconButton, Note } from '../../ui';
 import {
   EMPTY_GUEST_HISTORY,
   GUEST_MAX_LENGTH,
@@ -39,6 +40,7 @@ export function GuestAssistant() {
   const [failure, setFailure] = useState<FailedRequest | null>(null);
   const [deleting, setDeleting] = useState<GuestThread | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const historyTitleRef = useRef<HTMLHeadingElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const newRef = useRef<HTMLButtonElement>(null);
@@ -108,6 +110,30 @@ export function GuestAssistant() {
     setDrafts(previous => ({ ...previous, [key]: value.slice(0, GUEST_MAX_LENGTH) }));
   }
 
+  useLayoutEffect(() => {
+    const input = formRef.current?.querySelector('textarea');
+    if (!input || historyOpen) return;
+    input.style.height = 'auto';
+    input.style.height = `${input.scrollHeight}px`;
+  }, [draft, historyOpen]);
+
+  function closeHistory() {
+    setHistoryOpen(false);
+    requestAnimationFrame(() => historyToggleRef.current?.focus({ preventScroll: true }));
+  }
+
+  useEffect(() => {
+    if (!historyOpen || deleting) return;
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || !(event.target instanceof Node) ||
+          !historyTitleRef.current?.closest('aside')?.contains(event.target)) return;
+      event.preventDefault();
+      closeHistory();
+    }
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [historyOpen, deleting]);
+
   function showThread(id: string | null) {
     setHistoryOpen(false);
     update(previous => ({ ...previous, activeId: id }));
@@ -117,7 +143,7 @@ export function GuestAssistant() {
   function revealLatest() {
     requestAnimationFrame(() => {
       const log = logRef.current;
-      if (log) log.scrollTop = log.scrollHeight;
+      if (log && log.clientHeight) log.scrollTop = log.scrollHeight;
     });
   }
 
@@ -198,7 +224,7 @@ export function GuestAssistant() {
       return next;
     });
     setDeleting(null);
-    requestAnimationFrame(() => (historyOpen ? historyToggleRef.current : newRef.current)?.focus());
+    requestAnimationFrame(() => (historyOpen ? historyTitleRef.current : newRef.current)?.focus());
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -212,8 +238,8 @@ export function GuestAssistant() {
 
   return (
     <section className="guest-assistant" aria-label="Гостевой чат">
-      <div className="p-guest-toolbar" aria-label="Управление чатами">
-        <button ref={historyToggleRef} type="button" className="btn btn-line btn-s p-guest-history-toggle" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => setHistoryOpen(open => !open)}>
+      <div className="p-guest-toolbar" hidden={historyOpen} aria-label="Управление чатами">
+        <button ref={historyToggleRef} type="button" className="btn btn-line btn-s p-guest-history-toggle" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => { setHistoryOpen(true); requestAnimationFrame(() => historyTitleRef.current?.focus({ preventScroll: true })); }}>
           <Icon name="list" />История{history.threads.length > 0 && <span className="p-guest-count">{history.threads.length}</span>}
         </button>
         <button ref={newRef} type="button" className="btn btn-line btn-s" onClick={() => showThread(null)} disabled={!loaded}>
@@ -221,8 +247,11 @@ export function GuestAssistant() {
         </button>
       </div>
 
-      <aside className="p-guest-history" id={historyId} data-open={historyOpen} aria-label="История гостевых чатов">
-        <h2 className="trk-cardtitle">История</h2>
+      <aside className="p-guest-history" id={historyId} hidden={!historyOpen} aria-label="История гостевых чатов">
+        <header className="p-guest-history-head">
+          <h2 className="trk-cardtitle" ref={historyTitleRef} tabIndex={-1}>История чатов</h2>
+          <Button type="button" variant="line" size="s" onClick={closeHistory}>К чату</Button>
+        </header>
         {history.threads.length === 0 && <p className="p-guest-small">Здесь появятся ваши чаты.</p>}
         <ul className="p-guest-history-list">
           {history.threads.map(thread => (
@@ -239,7 +268,7 @@ export function GuestAssistant() {
         <p className="p-guest-small">{localAvailable ? 'В этом браузере, без синхронизации.' : 'Браузер не сохраняет историю.'}</p>
       </aside>
 
-      <div className="p-guest-chat">
+      <div className="p-guest-chat" hidden={historyOpen}>
         <header className="p-guest-chat-head">
           <h2 className="trk-cardtitle" ref={titleRef} tabIndex={-1}>{active ? active.title : 'Разберите задание'}</h2>
           {!active && <p>Напишите задачу или задайте вопрос по теме.</p>}
@@ -275,16 +304,19 @@ export function GuestAssistant() {
         </div>}
         <p className="p-guest-privacy">{localAvailable ? 'История только в этом браузере.' : 'История доступна только до закрытия страницы.'} Вопрос и последние сообщения передаются ИИ. Не указывайте личные данные.</p>
         <form className="guest-compose" ref={formRef} onSubmit={submit} aria-controls={logId}>
-          <TextArea label="Сообщение помощнику" value={draft} onChange={event => setDraft(draftKey, event.target.value)}
-            onKeyDown={event => {
-              if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                send(draft);
-              }
-            }}
-            placeholder="Напишите вопрос" rows={2} maxLength={GUEST_MAX_LENGTH} />
-          <button type="submit" className="btn btn-primary p-guest-send" aria-label="Отправить сообщение"
-            disabled={!loaded || !draft.trim() || Boolean(request) || Boolean(unanswered)}><Icon name="arrow-up" /></button>
+          <div className={`tg-compose-row tr-chat-entry tr-chat-entry--text${draft.trim() ? ' has-draft' : ''}`}>
+            <textarea className="tg-input" aria-label="Сообщение помощнику" value={draft}
+              onChange={event => setDraft(draftKey, event.target.value)}
+              onKeyDown={event => {
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  send(draft);
+                }
+              }}
+              placeholder="Напишите вопрос" rows={1} maxLength={GUEST_MAX_LENGTH} />
+            <IconButton type="submit" className="tg-send" icon="send" label="Отправить сообщение"
+              disabled={!loaded || !draft.trim() || Boolean(request) || Boolean(unanswered)} />
+          </div>
         </form>
         <footer className="p-guest-footer">
           <p>Фото заданий и чаты в аккаунте доступны после входа. Гостевые чаты не переносятся в аккаунт.</p>

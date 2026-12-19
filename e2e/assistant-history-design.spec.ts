@@ -8,7 +8,6 @@ test('История ИИ: поиск, смена разговора, новый
   const field = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' });
   const trigger = page.getByRole('button', { name: 'История разговоров с ИИ-помощником' });
   const buttons = page.locator('.as-history-list .as-history-select');
-  const wide = page.viewportSize()!.width >= 1100;
   const panel = page.getByRole('complementary', { name: 'История ИИ-помощника' });
   const chat = page.locator('.as-conversation');
   const heading = page.getByRole('heading', { name: 'ИИ-помощник', exact: true });
@@ -26,13 +25,10 @@ test('История ИИ: поиск, смена разговора, новый
   await makeQuestion(recent);
   await trigger.click();
   await expect(panel).toBeVisible();
-  expect(await trigger.getAttribute('aria-expanded')).toBe('true');
+  await expect(chat).toBeHidden();
+  await expect(field).toBeHidden();
   await expect(panel.locator('time')).toHaveCount(2);
   await expect(panel.locator('.as-history-list li[aria-current=true]')).toContainText(recent);
-  if (wide) {
-    const a = (await chat.boundingBox())!, b = (await panel.boundingBox())!;
-    expect(b.x).toBeGreaterThanOrEqual(a.x + a.width);
-  }
   const search = panel.getByRole('searchbox', { name: 'Поиск по истории' });
   await search.fill('ТРЕХЧЛЕН');
   await expect(buttons).toHaveCount(1);
@@ -45,22 +41,19 @@ test('История ИИ: поиск, смена разговора, новый
   await expect(buttons).toHaveCount(2);
   await old.click();
   await expect(page.locator('.as-thread .tg-text').nth(1)).toHaveText(question);
-  if (wide) {
-    await expect(panel).toBeVisible();
-    await expect(panel.locator('.as-history-list li[aria-current=true]')).toContainText(question);
-  } else {
-    await expect(panel).toHaveCount(0);
-    await expect(heading).toBeFocused();
-    await trigger.click();
-  }
+  await expect(panel).toHaveCount(0);
+  await expect(heading).toBeFocused();
+  await trigger.click();
+  await expect(panel.locator('.as-history-list li[aria-current=true]')).toContainText(question);
   await panel.getByRole('button', { name: 'Новый разговор', exact: true }).click();
   await expect(field).toHaveValue('');
   await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
-  if (wide) {
-    await makeQuestion('Как решить уравнение с дробями?');
-    await expect(panel.locator('.as-history-list li[aria-current=true]')).toContainText('Как решить уравнение с дробями?');
-  } else {
-    await expect(panel).toHaveCount(0);
-  }
+  await expect(panel).toHaveCount(0);
+  await makeQuestion('Как решить уравнение с дробями?');
+  await trigger.click();
+  await expect(panel.locator('.as-history-list li[aria-current=true]')).toContainText('Как решить уравнение с дробями?');
+  await page.keyboard.press('Escape');
+  await expect(field).toBeVisible();
+  await expect(trigger).toBeFocused();
   await expectNoHorizontalScroll(page);
 });
