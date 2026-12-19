@@ -1,6 +1,6 @@
 import { DesktopLens, movingLens } from '../ui/desktop-lens';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useMutation, useQuery, type Query } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
@@ -241,19 +241,19 @@ function Footer() {
       <nav aria-label="Ссылки в подвале">
         <Link to="/teachers">Репетиторы</Link>
         <Link to="/learn">Разборы</Link>
-        <Link to="/for-repetitor/">Для репетиторов</Link>
         <Link to="/help">Помощь</Link>
-        <Link to="/blog">Блог</Link>
         <Link to="/legal/">Документы</Link>
       </nav>
     </footer>
   );
 }
 
-const PUBLIC_NAV: [string, string][] = [
-  ['Главная', '/'], ['Репетиторы', '/teachers'], ['Разборы', '/learn'],
-  ['Для репетиторов', '/for-repetitor/'], ['Блог', '/blog'],
-];
+const PUBLIC_NAV = [
+  { label: 'Главная', to: '/' },
+  { label: 'Репетиторы', to: '/teachers' },
+  { label: 'ИИ-помощник', to: '/assistant', assistant: true },
+  { label: 'Разборы', to: '/learn' },
+] as const;
 
 function publicMenuCurrent(pathname: string, destination: string) {
   const clean = (path: string) => path.replace(/\/+$/, '') || '/';
@@ -297,6 +297,7 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
   const menuDialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const catalog = /^\/teachers\/?$/.test(pathname);
+  const publicSections = PUBLIC_NAV.filter(section => !('assistant' in section) || user?.role !== 'tutor');
   const glassHome = pathname === '/' && !checking && error === null && !user && !menu;
   const closeMenu = useCallback((restoreFocus = true) => {
     menuDialog.current?.close();
@@ -380,18 +381,16 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
             <header ref={header} className={cx('hdr surf trh-hdr', glassHome && 'trh-glass-home')}>
               {glassHome && <PublicHeaderGlass />}
               <Logo />
-              {catalog
-                ? <Button variant="line" size="s" icon="search" className={cx('trh-catalog-jump', !showJump && 'trh-jump-idle')} onClick={focusCatalogSearch}>К поиску</Button>
-                : pathname !== '/' && <HeaderSearch />}
+              {!catalog && pathname !== '/' && <HeaderSearch />}
               <nav {...movingLens} className={cx('sky-links', pathname !== '/' && 'pearl-nav', pathname === '/' && 'home-nav')} aria-label="Разделы сайта">
-                  <NavLink end className="crystal-home" to="/">Главная</NavLink>
-                  <NavLink to="/teachers">Репетиторы</NavLink>
-                  <NavLink className="crystal-ai" to="/assistant">ИИ-помощник</NavLink>
-                  <NavLink to="/learn">Разборы</NavLink>
-                  {(!user || user.role === 'student') && <NavLink className="pearl-extra" to="/me/requests/new">Создать заявку</NavLink>}
-                  <NavLink to="/for-repetitor/">Преподавателям</NavLink>
+                {publicSections.map(({label, to}) => (
+                  <Link key={to} to={to} aria-current={publicMenuCurrent(pathname, to)}>{label}</Link>
+                ))}
                 </nav>
-              {!hideSignIn && <span className="fr trh-actions"><SessionActions /></span>}
+              {!hideSignIn && <span className="fr trh-actions">
+                {catalog && <IconButton icon="search" label="К поиску" className={cx('trh-catalog-jump', !showJump && 'trh-jump-idle')} onClick={focusCatalogSearch} />}
+                <SessionActions />
+              </span>}
               <button ref={menuButton} type="button" className="btn btn-icon trh-burger" aria-label="Открыть меню" aria-haspopup="dialog" aria-expanded={menu} aria-controls={menu ? 'public-menu' : undefined} onClick={() => setMenu(true)}><Icon name="menu" /></button>
             </header>
             {menu && (
@@ -400,7 +399,7 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
                 <button ref={closeButton} type="button" className="btn btn-icon trh-menu-close" aria-label="Закрыть меню" onClick={() => closeMenu()}><Icon name="x" /></button>
                 <div className="trh-menu">
                   <nav className="trh-menu-list" aria-label="Меню">
-                    {[...PUBLIC_NAV, ...(user?.role === 'tutor' ? [] : [['ИИ-помощник', '/assistant']]), ...(user ? [['Заявки учеников', '/requests']] : []), ['Помощь', '/help'], ...(user ? [] : [['Регистрация', '/signup']])].map(([label, to]) => (
+                    {publicSections.map(({label, to}) => (
                       <Link key={to} to={to} aria-current={publicMenuCurrent(pathname, to)} onClick={() => closeMenu(false)}>{label}</Link>
                     ))}
                   </nav>

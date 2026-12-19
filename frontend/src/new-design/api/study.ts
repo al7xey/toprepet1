@@ -6,6 +6,12 @@ export interface TopicSummary {
   slug: string;
   title: string;
 }
+export interface StudyResult extends TopicSummary {
+  score: number;
+  total: number;
+  checkedAt: string;
+}
+
 export interface Question {
   prompt: string;
   options: string[];
@@ -18,6 +24,7 @@ export interface StudyTopic extends TopicSummary {
   authorId: string | null;
   related: { id: string; name: string }[];
   quiz: Question[];
+  quizRevision?: string;
 }
 
 export const STUDY_TOPIC_LIMIT = 20;

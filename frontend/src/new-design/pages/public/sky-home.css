@@ -53,7 +53,7 @@
   .tr .sky-topics {max-width:350px;gap:0 16px;font-size:14px}
   .tr .sky-search {padding:6px 6px 6px 16px;gap:8px;margin-top:24px}
   .tr .sky-search button {min-height:46px;padding:0 16px;font-size:16px}
-  .tr .sky-search input {font-size:16px}
+  .tr .sky-search input {min-block-size:44px;font-size:16px}
   .tr .sky-search button .i {display:none}
   .tr .sky-show .sec-h a {font-size:14px}
   .tr .sky-hero h1 {font-size:clamp(32px,9vw,54px)}

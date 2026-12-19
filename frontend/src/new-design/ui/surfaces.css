@@ -436,7 +436,6 @@ html:has(.tr) { scrollbar-gutter: stable; }
   @media (min-width: 361px) {
     .tr.tr .trh-public-nav > .hdr.surf:not(.m) { padding-inline-start: var(--s4); }
   }
-  .tr.tr .trh-public-nav > .hdr > .trh-catalog-jump { display: none; }
   .tr .trh-public-nav-slot { margin-block-start: var(--tr-public-safe-top); }
   .tr .trh-bare:has(.trh-pf) .trh-public-nav-slot { display: none; }
 
@@ -448,6 +447,11 @@ html:has(.tr) { scrollbar-gutter: stable; }
   .tr .trh-public-nav:has(.trh-menu-frame[open]) .trh-burger { visibility: hidden; }
 }
 
+/* Account for the full desktop glass rail in keyboard/anchor scroll offsets. */
+@media (min-width:961px) {
+  .tr { --tr-public-header-height:64px; }
+}
+
 /* Public desktop navigation stays in one row; hover changes text only. */
 @media (min-width:761px) {
   .tr { --tr-public-header-top: calc(var(--s4) + var(--tr-public-safe-top)); }
@@ -455,7 +459,6 @@ html:has(.tr) { scrollbar-gutter: stable; }
   .tr.tr .trh-public-nav > .hdr > .logo { grid-column:1; grid-row:1; margin-inline-start:var(--s3); }
   .tr.tr .trh-public-nav > .hdr > nav { grid-column:2; grid-row:1; display:flex; justify-content:center; flex-wrap:nowrap; gap:8px; min-width:0; }
   .tr.tr .trh-public-nav > .hdr > .trh-actions { grid-column:3; grid-row:1; }
-  .tr.tr .trh-public-nav > .hdr > .trh-catalog-jump { grid-column:2; grid-row:1; justify-self:center; }
   .tr.tr .hdr .trh-nav a { white-space:nowrap; padding:8px; }
 }
 @media (hover:hover) {

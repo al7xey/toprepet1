@@ -49,11 +49,10 @@
   .tr.tr.tr .msw-week .trk-interval { grid-template-columns:minmax(4.875rem,1fr) minmax(4.875rem,1fr) minmax(44px,max-content); }
   .tr.tr.tr .msw-week .trk-interval > span[aria-hidden=true] { display:none; }
 }
-@media (min-height:540px) {
+/* A two-row floating save strip hides the time editor above the mobile dock.
+   Keep it in the document on phones; wide layouts retain the compact sticky action. */
+@media (min-height:540px) and (min-width:761px) {
   .tr .msw-save.is-dirty { position:sticky; inset-block-end:var(--s4); z-index:3; background:var(--surface,#fff); }
-}
-@media (min-height:540px) and (max-width:760px) {
-  .tr .msw-save.is-dirty { inset-block-end:calc(88px + env(safe-area-inset-bottom,0px)); }
 }
 @container day-windows (max-width:18rem) {
   /* Native time numerals and the caret must both fit on the 320px date editor. */

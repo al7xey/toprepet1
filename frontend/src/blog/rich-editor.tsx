@@ -5,7 +5,7 @@ import StarterKit from '@tiptap/starter-kit'
 import TiptapImage from '@tiptap/extension-image'
 import { TableKit } from '@tiptap/extension-table'
 import { Icon } from '../new-design/ui/icon'
-import { useCallback, useRef, useState, type SyntheticEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type SyntheticEvent, type ReactNode } from 'react'
 
 const ArticleImage = TiptapImage.extend({
   addAttributes() {
@@ -39,6 +39,31 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const linkRange = useRef<{ from: number; to: number } | null>(null)
+
+  const panelElement = useRef<HTMLDivElement | null>(null)
+  const toolbar = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (panel) panelElement.current?.querySelector<HTMLElement>('input,button')?.focus()
+  }, [panel])
+
+  const dismissPanel = useCallback(() => {
+    if (!panel || busy) return
+    toolbar.current?.querySelector<HTMLButtonElement>(`[aria-controls="editor-${panel}-panel"]`)?.focus()
+    setPanel(null)
+    setError('')
+  }, [busy, panel])
+  useEffect(() => {
+    const group = panelElement.current
+    if (!group || !panel) return
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || busy) return
+      event.preventDefault()
+      event.stopPropagation()
+      dismissPanel()
+    }
+    group.addEventListener('keydown', onEscape)
+    return () => group.removeEventListener('keydown', onEscape)
+  }, [busy, panel, dismissPanel])
 
   const chooseImage = useCallback((image: File) => {
     setFile(image)
@@ -94,11 +119,14 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
     active = false,
     disabled = false,
     icon?: ReactNode,
+    opens?: typeof panel,
   ) => (
     <button
       type="button"
       aria-label={label}
       aria-pressed={active}
+      aria-controls={opens === panel && opens ? `editor-${opens}-panel` : undefined}
+      aria-expanded={opens ? opens === panel : undefined}
       title={label}
       data-active={active}
       disabled={disabled || busy}
@@ -189,7 +217,7 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
 
   return (
     <div className="paper simple-editor">
-      <div className="simple-editor-toolbar" role="toolbar" aria-label="Форматирование статьи">
+      <div ref={toolbar} className="simple-editor-toolbar" role="toolbar" aria-label="Форматирование статьи">
         <select
           aria-label="Стиль текста"
           value={block}
@@ -216,10 +244,12 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
             type="button"
             aria-label="Ссылка"
             aria-pressed={editor.isActive('link') || panel === 'link'}
+            aria-controls={panel === 'link' ? 'editor-link-panel' : undefined}
+            aria-expanded={panel === 'link'}
             title="Ссылка"
             data-active={editor.isActive('link') || panel === 'link'}
             disabled={busy}
-            onClick={openLinkPanel}
+            onClick={() => panel === 'link' ? dismissPanel() : openLinkPanel()}
           >
             <Icon name="link" size={18} />
           </button>
@@ -229,8 +259,8 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
           {command('Нумерованный список', () => editor.chain().focus().toggleOrderedList().run(), editor.isActive('orderedList'), false, <Icon name="list-ordered" size={18} />)}
           {command('Цитата', () => editor.chain().focus().toggleBlockquote().run(), editor.isActive('blockquote'), false, <Icon name="quote" size={18} />)}
           {command('Разделитель', () => editor.chain().focus().setHorizontalRule().run(), false, false, <Icon name="minus" size={18} />)}
-          {command('Добавить изображение', () => { setPanel(panel === 'image' ? null : 'image'); setError('') }, panel === 'image', false, <Icon name="image-plus" size={18} />)}
-          {command('Таблица', () => { setPanel(panel === 'table' ? null : 'table'); setError('') }, editor.isActive('table') || panel === 'table', false, <Icon name="table" size={18} />)}
+          {command('Добавить изображение', () => { setPanel(panel === 'image' ? null : 'image'); setError('') }, panel === 'image', false, <Icon name="image-plus" size={18} />, 'image')}
+          {command('Таблица', () => { setPanel(panel === 'table' ? null : 'table'); setError('') }, editor.isActive('table') || panel === 'table', false, <Icon name="table" size={18} />, 'table')}
         </div>
         <div className="simple-editor-history">
           {command('Отменить', () => editor.chain().focus().undo().run(), false, !editor.can().undo())}
@@ -238,6 +268,7 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
         </div>
       </div>
 
+      {panel && <div ref={panelElement} id={`editor-${panel}-panel`}>
       {panel === 'link' && (
         <form className="simple-editor-inline-panel" onSubmit={applyLink}>
           <label className="label" htmlFor="editor-link">Адрес ссылки</label>
@@ -254,7 +285,7 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
             />
             <button type="submit" className="button-primary">Применить</button>
             {editor.isActive('link') && <button type="button" className="button-outline" onClick={() => { const range = linkRange.current; const chain = editor.chain().focus(); if (range) chain.setTextSelection(range); chain.unsetLink().run(); linkRange.current = null; setPanel(null) }}>Убрать ссылку</button>}
-            <button type="button" className="button-outline" onClick={() => setPanel(null)}>Отмена</button>
+            <button type="button" className="button-outline" onClick={dismissPanel}>Отмена</button>
           </div>
         </form>
       )}
@@ -281,7 +312,7 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
           </div>
           <div className="simple-editor-image-actions">
             <button type="submit" className="button-primary" disabled={busy}>{busy ? 'Подготавливаем и сжимаем…' : 'Добавить'}</button>
-            <button type="button" className="button-outline" disabled={busy} onClick={() => setPanel(null)}>Отмена</button>
+            <button type="button" className="button-outline" disabled={busy} onClick={dismissPanel}>Отмена</button>
           </div>
         </form>
       )}
@@ -305,6 +336,8 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
           )}
         </div>
       )}
+
+      </div>}
 
       {error && <p role="alert" className="simple-editor-error">{error}</p>}
       {block === 'h1' && <p className="editor-hint">H1 обычно используется для названия статьи. Для разделов лучше использовать H2–H6.</p>}

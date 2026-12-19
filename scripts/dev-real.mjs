@@ -10,7 +10,12 @@ const apiPort = process.env.API_PORT ?? '8010';
 const webPort = process.env.WEB_PORT ?? '5173';
 const venvPython = [resolve(backend, '.venv/Scripts/python.exe'), resolve(backend, '.venv/bin/python')].find(existsSync);
 const python = venvPython ?? (process.platform === 'win32' ? 'python' : 'python3');
-const env = { ...process.env, DEBUG: '1', PYTHONUTF8: '1', ALLOWED_ORIGINS: `http://127.0.0.1:${webPort},http://localhost:${webPort}` };
+// The teaching fixtures must never be written to a database inherited from .env or a shell.
+const env = {
+  ...process.env, DEBUG: '1', PYTHONUTF8: '1',
+  DATABASE_URL: 'sqlite:///toprepet-local-preview.sqlite3', EMAIL_URL: '',
+  ALLOWED_ORIGINS: `http://127.0.0.1:${webPort},http://localhost:${webPort}`,
+};
 
 if (!venvPython) {
   console.log('Создаю виртуальное окружение и ставлю зависимости сервера…');
@@ -20,9 +25,14 @@ if (!venvPython) {
   process.env.__VENV = created;
 }
 const py = venvPython ?? process.env.__VENV;
-const run = (args) => spawnSync(py, args, { cwd: backend, env, stdio: 'inherit' });
+const run = (args) => {
+  const result = spawnSync(py, args, { cwd: backend, env, stdio: 'inherit' });
+  if (result.error) throw result.error;
+  if (result.status !== 0) process.exit(result.status ?? 1);
+};
 run(['manage.py', 'migrate', '-v0']);
 run(['manage.py', 'seed_demo']);
+run(['manage.py', 'seed_study_demo']);
 
 const api = spawn(py, ['manage.py', 'runserver', `127.0.0.1:${apiPort}`, '--noreload'], { cwd: backend, env, stdio: 'inherit' });
 const web = spawn(process.execPath, [resolve(root, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', webPort, '--strictPort'], {

@@ -1,8 +1,10 @@
 import { type MouseEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { useLocation, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import { StudyTopicMetadata } from '../../seo/study-metadata';
 import { subjects } from '../../../entities/lesson';
-import { useQuery } from '../../api/hooks';
+import { useMutation, useQuery } from '../../api/hooks';
+import { api } from '../../api';
+import { useSession } from '../../api/session';
 import {
   studyApi,
   topicPath,
@@ -141,12 +143,26 @@ const noSubscription = () => () => {};
 
 function Practice({ topic }: { topic: StudyTopic }) {
   const { quiz } = topic;
+  const { user, checking } = useSession();
+  const personal = user?.role === 'student';
+  const [recorded, setRecorded] = useState(false);
+  const writeResult = useMutation((choices: number[]) =>
+    api.checkStudyResult(topic.subjectKey, topic.slug, choices, topic.quizRevision));
+  async function capture(choices: Record<number, string>) {
+    if (!personal) return;
+    const saved = await writeResult.run(quiz.map((_, i) => Number(choices[i])));
+    setRecorded(Boolean(saved));
+  }
   // Как в каталоге, на сервере и при гидратации показываем одну и ту же разметку.
   const ready = useSyncExternalStore(noSubscription, () => true, () => false);
   const [attempt, setAttempt] = useState(() => readAttempt(topic));
   const { answers, checked }: StudyAttempt = ready ? attempt : { answers: {}, checked: false };
   const revealScore = useRef(false);
   function update(attempt: StudyAttempt) {
+    if (!attempt.checked) {
+      setRecorded(false);
+      writeResult.reset();
+    }
     revealScore.current = attempt.checked;
     setAttempt(attempt);
     saveAttempt(topic, attempt);
@@ -173,6 +189,7 @@ function Practice({ topic }: { topic: StudyTopic }) {
               {quiz.length > 1 && <span className="p-study-step">Вопрос {i + 1} из {quiz.length}</span>}
               <CardTitle>{question.prompt}</CardTitle>
               <ChoiceCards
+                disabled={writeResult.pending}
                 label={question.prompt}
                 columns={1}
                 value={answers[i] ?? null}
@@ -210,6 +227,7 @@ function Practice({ topic }: { topic: StudyTopic }) {
           {checked ? (
             <Button
               variant="line"
+              disabled={writeResult.pending}
               onClick={() => {
                 update({ answers: {}, checked: false });
                 const first = practice.current?.querySelector<HTMLInputElement>('input[type=radio]');
@@ -221,12 +239,17 @@ function Practice({ topic }: { topic: StudyTopic }) {
             </Button>
           ) : (
             <Button
-              disabled={remaining > 0}
-              onClick={() => update({ answers, checked: true })}
+              disabled={remaining > 0 || checking || writeResult.pending}
+              onClick={() => { update({ answers, checked: true }); void capture(answers); }}
             >
               Проверить
             </Button>
           )}
+          {checked && personal && recorded && <Link to="/me/account#study-results">Результаты в профиле</Link>}
+          {checked && personal && writeResult.error && <>
+            <span role="alert">Результат не сохранён. {writeResult.error}</span>
+            <Button size="s" variant="line" onClick={() => void capture(answers)}>Сохранить результат</Button>
+          </>}
         </div>
       </div>
     </Section>
@@ -252,11 +275,7 @@ function Article({ data }: { data: StudyTopic }) {
         back={back}
       />
       <Card as="article" className="p-study-block">
-        {data.author ? (
-          <strong>Автор: {data.author}</strong>
-        ) : (
-          <Note>Демонстрационный пример. Не проверен преподавателем.</Note>
-        )}
+        {data.author && <strong>Автор: {data.author}</strong>}
         <p className="p-study-text">{data.body}</p>
       </Card>
       <Practice key={key + attemptKey(data)} topic={data} />
@@ -265,7 +284,7 @@ function Article({ data }: { data: StudyTopic }) {
           <div className="p-study-links">
             {data.authorId && (
               <Button to={tutorPath(data.authorId)}>
-                {data.author ? 'К автору разбора' : 'К тестовой анкете'}
+                {data.author ? 'К автору разбора' : 'Анкета по предмету'}
               </Button>
             )}
             {subjectSearch && (

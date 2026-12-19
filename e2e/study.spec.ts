@@ -53,7 +53,7 @@ test('стенд: ссылка из разбора открывает анкет
     'Проверка ссылки на анкету требует тестового Django',
   );
   await page.goto('/learn/math/percent/');
-  await page.getByRole('link', { name: 'К тестовой анкете' }).click();
+  await page.getByRole('link', { name: 'Анкета по предмету' }).click();
   await expect(page).toHaveURL(/\/teachers\/anna-sokolova\/?\?subject=/);
   expect(new URL(page.url()).searchParams.get('subject')).toBe('Математика');
   await expect(page.getByText('Анна Соколова').first()).toBeVisible();

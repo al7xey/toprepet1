@@ -1,3 +1,4 @@
+import type { StudyResult } from './study';
 import type {
   AdminCancellation, AdminMetrics, AdminProfile, ChatReport, ChatReportOutcome, AssistantSource, AssistantStatus, AssistantPhoto, AssistantThread, AssistantHistoryPage, AssistantThreadDetail, AssistantMessage, GuestAssistantInput, GuestAssistantReply, Card, HistoryShare, LearningHistory, LearningSummary, LessonRecord, LessonRecordInput, ReadyTutor, SharedStudentHistory, TutorMaterial, Conversation, CreateBookingInput, CreateRequestInput, Dispute, DocumentRejectionReason, Finance, Id, IsoDate, Lesson,
   Message, Notification, Page, PaymentRecord, PayoutSettings, ProblemInput, RequestResponse, Review, Role, ScheduleException,
@@ -134,6 +135,8 @@ export interface Api {
   answerLessonTask(lessonId: Id, text: string): Promise<LessonRecord>; // POST /lessons/:id/record/answer (ученик)
   reviewLessonTask(lessonId: Id, accept: boolean, feedback: string): Promise<LessonRecord>; // POST /lessons/:id/record/review (репетитор)
   saveLessonPlan(lessonId: Id, text: string, share: boolean): Promise<LessonRecord>; // PUT /lessons/:id/plan (репетитор, после проверки текста)
+  listStudyResults(): Promise<StudyResult[]>;
+  checkStudyResult(subjectKey: string, slug: string, answers: number[], revision?: string): Promise<StudyResult>;
   getLearningHistory(subject?: string | null): Promise<LearningHistory>; // GET /me/learning-history
   getLearningSummary(): Promise<LearningSummary>; // GET /me/learning-summary
   listHistoryShares(): Promise<HistoryShare[]>; // GET /me/history-shares

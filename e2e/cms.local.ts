@@ -431,3 +431,38 @@ test('обзор CMS: ошибка и повтор без ложных нуле�
   await page.getByRole('link', { name: 'Новая статья' }).click();
   await expect(page.getByRole('link', { name: 'Статьи', exact: true })).toHaveAttribute('aria-current', 'page');
 });
+
+for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 768, height: 400 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }]) {
+  test.describe('Клавиатура редактора ' + viewport.width, () => {
+    test.use({ viewport });
+    test('панель изображения передаёт фокус полю, Escape возвращает его кнопке', async ({ page }) => {
+      const fixture = await installCms(page);
+      fixture.state.allowed = true;
+      await page.goto('/blog/admin/login/');
+      await signIn(page);
+      await page.getByRole('link', { name: 'Новая статья' }).click();
+      const image = page.getByRole('button', { name: 'Добавить изображение' });
+      await image.press('Enter');
+      const file = page.getByLabel('Изображение', { exact: true });
+      await expect(file).toBeVisible();
+      if (process.env.CMS_CAPTURE === '1') await page.screenshot({ path: test.info().outputPath('image-panel.png'), animations: 'disabled' });
+      await expect(file).toBeFocused({ timeout: 2000 });
+      await expect(file).toBeInViewport({ ratio: 1 });
+      await expectNoHorizontalScroll(page);
+      await page.keyboard.press('Escape');
+      await expect(file).toHaveCount(0);
+      await expect(image).toBeFocused();
+      await image.press('Enter');
+      await page.getByRole('button', { name: 'Отмена', exact: true }).click();
+      await expect(image).toBeFocused();
+      const table = page.getByRole('button', { name: 'Таблица', exact: true });
+      await table.press('Enter');
+      const size = page.getByRole('button', { name: '2×2' });
+      await expect(size).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(table).toBeFocused();
+      await expect(size).toHaveCount(0);
+      expect(fixture.blocked).toEqual([]);
+    });
+  });
+}

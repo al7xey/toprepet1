@@ -1,19 +1,31 @@
-import type { Ref } from 'react';
+import { useRef, useState, type Ref } from 'react';
 import { api, type Tutor } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { plural } from '../../lib/format';
-import { Icon, QueryView, Section } from '../../ui';
+import { Button, Icon, QueryView, Section } from '../../ui';
 
 /** Бесплатные тематические материалы репетитора. Раздела нет, пока нет ни одного материала. */
 export function MaterialsSection({ tutorId }: { tutorId: string }) {
   const materials = useQuery(`materials-${tutorId}`, () => api.listTutorMaterials(tutorId));
-  if (!materials.data?.length) return null;
+  const section = useRef<HTMLElement>(null);
+  const [retried, setRetried] = useState(false);
+  if (!materials.data?.length && !materials.error && !retried) return null;
+  const retry = () => {
+    section.current?.focus({ preventScroll: true });
+    setRetried(true);
+    materials.reload();
+  };
   return (
     <>
       <hr className="rule" />
-      <Section title="Бесплатные материалы">
+      <Section title="Бесплатные материалы" ref={section} tabIndex={-1}>
+        {materials.error && <div className="pf-material-recovery" role="alert">
+          <span>Не удалось загрузить материалы.</span>
+          <Button variant="line" size="s" onClick={retry}>Повторить</Button>
+        </div>}
+        {retried && !materials.error && !materials.data?.length && <output className="sm muted">{materials.loading ? 'Загружаем материалы…' : 'Пока нет материалов'}</output>}
         <div className="pf-materials">
-          {materials.data.map((m) => (
+          {materials.data?.map((m) => (
             <details key={m.id} className="pf-material">
               <summary>
                 <span className="pf-material-label"><b>{m.title}</b>{m.subject && <span className="muted">{m.subject}</span>}</span>

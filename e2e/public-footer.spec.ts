@@ -19,6 +19,7 @@ test('TRD-426: ссылки в подвале не пересекаются и �
     await links.nth(index).click({ trial: true });
   }
   await expectNoHorizontalScroll(page);
-  await nav.getByRole('link', { name: 'Блог' }).click();
-  await expect(page).toHaveURL(/\/blog\/?$/);
+  await expect(nav.getByRole('link', { name: 'Блог' })).toHaveCount(0);
+  await nav.getByRole('link', { name: 'Документы' }).click();
+  await expect(page).toHaveURL(/\/legal\/?$/);
 });

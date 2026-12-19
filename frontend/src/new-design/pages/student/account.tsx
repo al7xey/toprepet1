@@ -1,3 +1,4 @@
+import { QuizResults } from './quiz-results';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
@@ -76,6 +77,7 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
           <IconButton icon="pen" label="Изменить фото и личные данные" to={edit} state={{ from: pathname }} />
         </section>
         <ProfileStats role={role} />
+        {role === 'student' && user && <QuizResults key={user.id} studentId={user.id} timezone={user.timezone} />}
         <nav className="pearl-shortcuts" aria-label="Быстрые действия">
           {role === 'student' ? <>
             <Link to="/me/requests/new">Создать заявку</Link>

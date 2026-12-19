@@ -8,7 +8,7 @@
 .tr .home-guide h3 {font-size:20px;letter-spacing:-.03em}
 .tr .home-guide p {color:var(--muted);line-height:1.55}
 @media(max-width:960px) {
-  .tr.tr .trh-public-nav>.hdr>.sky-links.pearl-nav,.tr.tr .sky-links :is(.pearl-extra,.crystal-home,.crystal-ai) {display:none}
+  .tr.tr .trh-public-nav>.hdr>.sky-links.pearl-nav {display:none}
 }
 @media(min-width:961px) {
   .tr.tr {
@@ -76,7 +76,7 @@
   }
 
   .tr.tr.tr .trh-public-nav>.hdr.surf:not(.m)::before {content:none}
-  .tr.tr .trh-public-nav>.hdr>:is(.trh-hsearch,.trh-catalog-jump,.trh-burger),.tr.tr .sky-links .pearl-extra {display:none}
+  .tr.tr .trh-public-nav>.hdr>:is(.trh-hsearch,.trh-burger) {display:none}
   .tr.tr .trh-public-nav>.hdr>.logo {margin:0;padding:0}
   .tr.tr .trh-public-nav>.hdr>.logo .logo-mark {width:34px;height:34px}
   .tr.tr .trh-public-nav>.hdr>.sky-links {width:max-content;max-width:none;justify-self:center;gap:0;position:relative;isolation:isolate}
@@ -200,7 +200,6 @@
 }
 @media(min-width:961px) and (max-width:1120px) {
   .tr.tr .trh-public-nav>.hdr>.sky-links a {padding-inline:8px;font-size:16px}
-  .tr.tr .trh-public-nav>.hdr>.sky-links .crystal-home {display:none}
   .tr.tr .trh-main .tcg:is(.trh-teachers,.trh-grid) {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(min-width:961px) and (prefers-reduced-motion:reduce) {

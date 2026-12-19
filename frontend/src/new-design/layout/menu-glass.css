@@ -98,13 +98,14 @@
 @media (min-width:761px) and (max-width:960px) {
   .tr.tr.tr .trh-public-nav { left:24px; right:24px; }
   .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) {
+    border:0;
     display:grid;
     grid-template-columns:minmax(0,1fr) auto var(--target-min);
     gap:var(--s2);
     padding:6px var(--s2) 6px var(--s3);
   }
   .tr.tr.tr .trh-public-nav > .hdr > .logo { margin:0; justify-self:start; }
-  .tr.tr.tr .trh-public-nav > .hdr > :is(nav,.trh-hsearch,.trh-catalog-jump) { display:none; }
+  .tr.tr.tr .trh-public-nav > .hdr > :is(nav,.trh-hsearch) { display:none; }
   .tr.tr.tr .trh-public-nav > .hdr > .trh-actions { grid-column:2; grid-row:1; }
   .tr.tr.tr .trh-public-nav > .hdr > .trh-burger {
     display:grid;
@@ -159,7 +160,17 @@
 @media (max-width:760px) {
   .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) {
     background:var(--surface);
+    border:0;
     border-radius:var(--r-pill);
+  }
+  .tr.tr .trh-public-nav::before {
+    content:"";
+    position:absolute;
+    inset-block-start:calc(-1 * var(--tr-public-header-top));
+    inset-inline:calc(-1 * var(--tr-public-header-inset-start)) calc(-1 * var(--tr-public-header-inset-end));
+    block-size:var(--tr-public-safe-top);
+    background:var(--surface);
+    pointer-events:none;
   }
   .tr.tr.tr .trh-public-nav > .hdr .trh-burger {
     border-radius:50%;
@@ -169,7 +180,7 @@
   @media (max-width:760px) and (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
     .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) {
       background:var(--water);
-      box-shadow:var(--rim), inset 0 1px 0 rgb(255 255 255 / 62%), 0 8px 22px rgb(32 40 56 / 10%);
+      box-shadow:inset 0 0 0 1px rgb(255 255 255 / 62%), 0 8px 22px rgb(32 40 56 / 10%);
       backdrop-filter:blur(14px) saturate(142%) var(--refraction, brightness(1));
       -webkit-backdrop-filter:blur(14px) saturate(142%);
     }
@@ -182,5 +193,22 @@
       box-shadow:var(--rim), var(--depth);
       backdrop-filter:blur(18px) saturate(135%);
     }
+  }
+}
+
+/* Only the dialog's sign-in is actionable or visible while the menu is open. */
+.tr .trh-public-nav:has(.trh-menu-frame[open]) > .hdr .trh-actions { visibility:hidden; }
+
+@media (max-width:960px) {
+  .tr.tr.tr .trh-public-nav > .hdr .trh-actions > .trh-catalog-jump { display:none; }
+}
+@media (min-width:961px) {
+  .tr.tr .trh-public-nav > .hdr .trh-actions:has(.trh-catalog-jump) { gap:var(--s2); }
+  .tr.tr .trh-public-nav > .hdr .trh-actions > .trh-catalog-jump {
+    inline-size:var(--target-min);
+    block-size:var(--target-min);
+    min-inline-size:var(--target-min);
+    min-block-size:var(--target-min);
+    padding:0;
   }
 }

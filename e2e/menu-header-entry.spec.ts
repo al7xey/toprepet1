@@ -72,3 +72,27 @@ test('Мобильное публичное меню показывает акт
   await expect(back(page)).toHaveCount(0);
   await expect(menu).toHaveCount(0);
 });
+
+test('Публичное меню на телефоне повторяет шапку и открывает регистрацию через вход', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/assistant/');
+  const desktop = page.getByRole('navigation', { name: 'Разделы сайта' });
+  const expected = ['Главная', 'Репетиторы', 'ИИ-помощник', 'Разборы'];
+  await expect(desktop.getByRole('link')).toHaveText(expected);
+  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 667, height: 360 }, { width: 768, height: 700 }]) {
+    await page.setViewportSize(viewport);
+    const trigger = page.getByRole('button', { name: 'Открыть меню' });
+    await trigger.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Меню сайта' });
+    await expect(dialog.getByRole('navigation', { name: 'Меню' }).getByRole('link')).toHaveText(expected);
+    await expect(dialog.getByRole('link', { name: 'ИИ-помощник' })).toHaveAttribute('aria-current', 'page');
+    await expect(dialog.getByRole('link', { name: 'Войти' })).toHaveCount(1);
+    await dialog.getByRole('link', { name: 'Войти' }).click({ trial: true });
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+  }
+  await page.getByRole('button', { name: 'Открыть меню' }).click();
+  await page.getByRole('dialog', { name: 'Меню сайта' }).getByRole('link', { name: 'Войти' }).click();
+  await page.getByRole('link', { name: 'Зарегистрироваться' }).click();
+  await expect(page).toHaveURL(/\/signup/);
+});

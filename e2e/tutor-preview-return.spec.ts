@@ -3,7 +3,8 @@ import { expectNoHorizontalScroll, login } from './helpers';
 
 test('Репетитор возвращается из просмотра к своей анкете', async ({ page }) => {
   await login(page, 'tutor');
-  await page.goto('/tutor/profile');
+  await page.getByRole('link', { name: 'Профиль', exact: true }).first().click();
+  await page.getByRole('link', { name: /^(Моя анкета|Анкета)$/ }).first().click();
   const title = page.getByRole('heading', { name: 'Моя анкета' });
   await expect(title).toBeVisible();
   const name = await page.locator('.trk-preview-head h2').innerText();

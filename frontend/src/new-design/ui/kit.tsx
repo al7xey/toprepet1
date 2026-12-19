@@ -562,10 +562,10 @@ export function OptionChips<T extends string>(props: OptionChipsProps<T>) {
 export interface ChoiceOption<T extends string> { value: T; title: string; text?: ReactNode; icon?: string }
 
 /** Крупные карточки выбора (роль, онбординг, причина). Выбранная — с оранжевой обводкой. */
-export function ChoiceCards<T extends string>({ options, value, onChange, columns = 2, label }: { options: ChoiceOption<T>[]; value: T | null; onChange: (v: T) => void; columns?: 1 | 2 | 3; label?: string }) {
+export function ChoiceCards<T extends string>({ options, value, onChange, columns = 2, label, disabled = false }: { options: ChoiceOption<T>[]; disabled?: boolean; value: T | null; onChange: (v: T) => void; columns?: 1 | 2 | 3; label?: string }) {
   const name = useId();
   return (
-    <fieldset className={cx('trk-choices trk-fieldset', `c${columns}`)}>
+    <fieldset disabled={disabled} className={cx('trk-choices trk-fieldset', `c${columns}`)}>
       {label && <legend className="trk-sr">{label}</legend>}
       {options.map((o) => (
         <label key={o.value} className={cx('trk-choice', value === o.value && 'on')}>

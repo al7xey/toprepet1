@@ -12,3 +12,14 @@
 @media (max-width:760px) {
   .tr.tr .trk-profile-layout .trk-profile-identity {padding:var(--s3);border-radius:var(--r-card-compact);background:var(--panel,var(--surface));box-shadow:inset 0 0 0 1px var(--line)}
 }
+.tr .trk-profile-quiz {min-width:0;grid-column:1/-1}
+.tr .trk-profile-quiz > .trk-card {display:grid;gap:var(--s3)}
+.tr .trk-profile-quiz h2 {margin:0;scroll-margin-block-start:6rem}
+.tr .trk-profile-quiz .trk-profile-quiz-list {list-style:none;padding:0;margin:0}
+.tr .trk-profile-quiz-list li {display:flex;justify-content:space-between;align-items:center;gap:var(--s3);padding-block:var(--s2)}
+.tr .trk-profile-quiz-list li+li {border-block-start:1px solid var(--line)}
+.tr .trk-profile-quiz-list li>div {display:grid;min-width:0;gap:4px;overflow-wrap:anywhere}
+.tr .trk-profile-score {flex:none;font-variant-numeric:tabular-nums;color:var(--ink)}
+.tr .trk-profile-quiz .btn {justify-self:start}
+.tr .trk-profile-quiz-empty p {margin:0}
+.tr .trk-profile-quiz-empty a {display:inline-flex;align-items:center;min-height:var(--target-min);text-decoration:underline;text-underline-offset:.18em}

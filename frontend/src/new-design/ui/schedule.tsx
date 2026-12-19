@@ -100,6 +100,22 @@ export function IntervalActions({ intervals, onAdd, label }: { intervals: WeekIn
   </div>;
 }
 
+/** Removing a focused interval must not send the next Tab to the page header. */
+export function focusAfterIntervalRemoval(group: HTMLElement | null, removed: number) {
+  requestAnimationFrame(() => {
+    if (!group?.isConnected || (document.activeElement !== document.body && !group.contains(document.activeElement))) return;
+    // Each time field is wrapped separately. Choose the first field of the next surviving row.
+    const rows = group.querySelectorAll<HTMLElement>('[data-time-row]');
+    const next = rows.length ? rows[Math.min(removed, rows.length - 1)].querySelector<HTMLSelectElement>('select') : null;
+    const target = next ?? group.querySelector<HTMLButtonElement>('.msw-add-bar button:not(:disabled),.trk-addbtn');
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    const bounds = target.getBoundingClientRect();
+    const hit = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+    if (!target.contains(hit)) target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  });
+}
+
 /** Редактор недельного расписания: по дням недели списки интервалов «с — до» (шаг — час). Один для мастера анкеты и страницы расписания. */
 export function WeekEditor({ value, onChange, showError, workbench = false }: { value: WeekSchedule; onChange: (week: WeekSchedule) => void; showError?: boolean; workbench?: boolean }) {
   const id = useId();
@@ -126,11 +142,15 @@ export function WeekEditor({ value, onChange, showError, workbench = false }: { 
               {issue && list.includes(issue.interval) && <span role="alert" className="trk-error" id={id}>{issue.message}</span>}
               {!workbench && list.length === 0 && <span className="muted">Выходной</span>}
               {list.map((it, i) => (
-                <div className="trk-interval" key={i}>
+                <div className="trk-interval" data-time-row="" key={i}>
                   <HourSelect label={`${name}, начало`} errorId={issue?.interval === it && issue.bound === 'from' ? id : undefined} value={it.from} onChange={(v) => setDay(weekday, list.map((x, j) => (j === i ? { ...x, from: v } : x)))} />
                   <span aria-hidden="true">—</span>
                   <HourSelect label={`${name}, конец`} errorId={issue?.interval === it && issue.bound === 'to' ? id : undefined} value={it.to} onChange={(v) => setDay(weekday, list.map((x, j) => (j === i ? { ...x, to: v } : x)))} />
-                  <button type="button" className="trk-iconbtn" aria-label={`${name}: убрать интервал`} onClick={() => setDay(weekday, list.filter((_, j) => j !== i))}><Icon name="x" /></button>
+                  <button type="button" className="trk-iconbtn" aria-label={`${name}: убрать интервал`} onClick={(event) => {
+                    const group = event.currentTarget.closest<HTMLElement>('.trk-weekday-body');
+                    setDay(weekday, list.filter((_, j) => j !== i));
+                    focusAfterIntervalRemoval(group, i);
+                  }}><Icon name="x" /></button>
                 </div>
               ))}
               {workbench

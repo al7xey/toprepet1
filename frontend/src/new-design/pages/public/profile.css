@@ -340,3 +340,23 @@
 }
 .tr .trh-pf-scheduling :is(.trk-error, .trh-pf-chosen, .trh-pf-booking > .fr) { overflow-wrap: anywhere; }
 .tr .trh-pf-calendar:focus-visible { outline-offset: 4px; border-radius: var(--r-control); }
+
+/* Match the material disclosure instead of introducing a warm alert surface. */
+.tr .pf-material-recovery {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s3);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-card-compact);
+  background: var(--panel, var(--surface));
+  box-shadow: var(--rim);
+}
+.tr .pf-material-recovery > span { flex: 1 1 13rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.tr.tr.tr .pf-material-recovery > .btn {
+  flex: none;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-block-size: var(--target-min, 44px);
+}

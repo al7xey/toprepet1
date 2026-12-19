@@ -15,7 +15,7 @@ test.describe('гость', () => {
     const rect = await panel.boundingBox();
     expect(rect!.height).toBeLessThan(page.viewportSize()!.height);
     await page.keyboard.press('Tab');
-    await expect(panel.getByRole('link', { name: 'Репетиторы', exact: true })).toBeFocused();
+    await expect(panel.getByRole('link', { name: 'Главная', exact: true })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);
     await expect(trigger).toBeFocused();
@@ -26,18 +26,21 @@ test.describe('гость', () => {
     const header = await page.locator('.trh-public-nav > header').boundingBox();
     const openPanel = await panel.boundingBox();
     expect(openPanel!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
-    await panel.getByRole('link', { name: 'Помощь', exact: true }).click();
-    await expect(page).toHaveURL(/\/help\/?$/);
+    await panel.getByRole('link', { name: 'Разборы', exact: true }).click();
+    await expect(page).toHaveURL(/\/learn\/?$/);
     await expect(panel).toHaveCount(0);
   });
 
-  test('шапка: одна кнопка «Войти», регистрация есть в меню телефона', async ({ page }) => {
+  test('шапка: одна кнопка «Войти», регистрация доступна только через вход', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('header a', { hasText: 'Войти' })).toHaveCount(1);
     await expect(page.locator('header a', { hasText: 'Регистрация' })).toHaveCount(0);
     if (isPhone(page)) {
       await page.getByRole('button', { name: 'Открыть меню' }).click();
-      await page.getByRole('link', { name: /Регистрация/ }).click();
+      const menu = page.getByRole('dialog', { name: 'Меню сайта' });
+      await expect(menu.getByRole('link', { name: 'Регистрация' })).toHaveCount(0);
+      await menu.getByRole('link', { name: 'Войти', exact: true }).click();
+      await page.getByRole('link', { name: 'Зарегистрироваться', exact: true }).click();
       await expect(page).toHaveURL(/\/signup/);
     }
   });
@@ -58,7 +61,7 @@ test.describe('гость', () => {
   test('гость заполняет заявку до входа, правит после входа и видит её в архиве', async ({ page }) => {
     await page.goto('/');
     // гость сначала видит форму, вход нужен только перед публикацией
-    await page.locator('.p-home-request').getByRole('link', { name: 'Создать заявку' }).click();
+    await page.getByRole('navigation', { name: 'Помощь с учёбой' }).getByRole('link', { name: /^Создать заявку/ }).click();
     await expect(page).toHaveURL(/\/me\/requests\/new/);
     await page.getByRole('button', { name: 'Математика', exact: true }).click();
     await page.getByRole('button', { name: '5–9 класс', exact: true }).click();

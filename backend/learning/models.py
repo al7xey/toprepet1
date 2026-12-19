@@ -101,3 +101,20 @@ class StudyTopicRevision(models.Model):
 
     class Meta:
         ordering = ['pk']
+
+
+class StudyResult(models.Model):
+    """Last checked result per learner and topic. No submitted answers or private messages."""
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    subject_key = models.SlugField()
+    slug = models.SlugField()
+    subject = models.CharField(max_length=80)
+    title = models.CharField(max_length=120)
+    score = models.PositiveSmallIntegerField()
+    total = models.PositiveSmallIntegerField()
+    checked_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=('student', 'subject_key', 'slug'),
+                                              name='one_latest_student_study_result')]
+        ordering = ['-checked_at', '-pk']

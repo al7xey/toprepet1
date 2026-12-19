@@ -147,7 +147,8 @@ def test_demo_is_idempotent_and_never_accepted_as_coverage(settings, api):
     call_command('seed_demo')
     call_command('seed_study_demo')
     call_command('seed_study_demo')
-    assert len(api.get_ok('/learn')) == 20
+    assert len(api.get_ok('/learn')) == 24
+    assert sum(len(t.quiz) for t in StudyTopic.objects.all()) == 34
     assert api.get_ok('/learn/math/percent')['author'] is None
     with pytest.raises(CommandError):
         call_command('study_matrix', check=True)
@@ -235,3 +236,27 @@ def test_tutor_cannot_select_unlisted_or_wrong_subject_topics(api, client_factor
     api.call('patch', profile_path, {'studyTopicKeys': ['math/percent']}, 400)
     assert api.call('patch', profile_path, {'price': 1500}, 200).json()['studyTopicKeys'] == ['math/percent']
     assert public.get_ok('/learn') == []
+
+
+def test_fixture_refresh_preserves_reviewed_and_withdrawn_work(api, settings, publish):
+    settings.DEBUG = True
+    reviewed = publish('percent')
+    call_command('seed_demo')
+    call_command('seed_study_demo')
+    sample = StudyTopic.objects.get(subject_key='cs', slug='remainder')
+    sample.material.body = 'Демо, без авторской проверки. Устаревший текст'
+    sample.material.save(update_fields=['body'])
+    hidden = StudyTopic.objects.get(subject_key='physics', slug='density')
+    hidden.withdrawn_at = timezone.now()
+    hidden.save(update_fields=['withdrawn_at'])
+    call_command('seed_study_demo')
+    assert api.get_ok('/learn/cs/remainder')['body'].startswith('Демо')
+    call_command('seed_study_demo', refresh_examples=True)
+    article = api.get_ok('/learn/cs/remainder')
+    assert 'Три полных стола' in article['body'] and 'Демо' not in article['body']
+    assert [q['options'][q['correct']] for q in article['quiz']] == ['3', 'n % 7 == 0', '1']
+    assert api.get_ok('/learn/math/percent')['body'] == reviewed.body
+    api.call('get', '/learn/physics/density', status=404)
+    out = StringIO()
+    call_command('seed_study_demo', refresh_examples=True, stdout=out)
+    assert 'тем: 0. Обновлено: 0.' in out.getvalue()

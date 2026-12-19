@@ -25,6 +25,8 @@ const SCHEDULE = ['Будни утром', 'Будни днём', 'Будни в
 const BUDGET_LIMIT = 10000; // правый край ползунка бюджета: «10 000 ₽ и больше»
 
 const DRAFT_KEY = 'toprepet-request-draft';
+// A guest edit is local to this tab, not a pending transfer to the next signed-in account.
+const GUEST_DRAFT_KEY = 'toprepet-guest-request-draft';
 interface Draft { picked: string[]; custom: string; level: string | null; goals: string[]; customGoal: string; budget: [number | null, number | null]; schedule: string[]; description: string }
 function fromAssistant(input?: CreateRequestInput): Draft | null {
   if (!input?.subjects?.length) return null;
@@ -37,25 +39,25 @@ function fromAssistant(input?: CreateRequestInput): Draft | null {
     customGoal: GOALS.includes(input.goal) ? '' : input.goal.slice(0, 120),
     budget: [null, input.budgetMax ?? null], schedule: input.schedule.filter((s) => SCHEDULE.includes(s)), description: input.description };
 }
-const readDraft = (owner?: string): Draft | null => {
+const readDraft = (owner?: string, key = DRAFT_KEY): Draft | null => {
   try {
-    const raw = sessionStorage.getItem(DRAFT_KEY);
+    const raw = sessionStorage.getItem(key);
     if (!raw) return null;
     const draft = JSON.parse(raw) as Draft & { owner?: string };
     return !draft.owner || draft.owner === owner ? draft : null;
   } catch { return null; }
 };
-const saveDraft = (draft: Draft, owner?: string) => {
-  try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, owner })); } catch { /* хранилище недоступно */ }
+const saveDraft = (draft: Draft, owner?: string, key = DRAFT_KEY) => {
+  try { sessionStorage.setItem(key, JSON.stringify({ ...draft, owner })); } catch { /* хранилище недоступно */ }
 };
-const dropDraft = () => { try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* хранилище недоступно */ } };
+const dropDraft = (key = DRAFT_KEY) => { try { sessionStorage.removeItem(key); } catch { /* хранилище недоступно */ } };
 
 /** Новая заявка: два шага. Репетиторы по этим предметам могут откликнуться. Один мастер для страницы и для окна в профиле. */
 export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { onDone: (id: string) => void; embedded?: boolean; onSignIn?: () => void; assistantDraft?: CreateRequestInput }) {
   // гость заполняет заявку сразу, а вход просим только перед публикацией: введённое ждёт в sessionStorage
   const { user } = useSession();
   const [prefill] = useState(() => fromAssistant(assistantDraft));
-  const [draft] = useState(() => prefill ?? (embedded ? null : readDraft(user?.id)));
+  const [draft] = useState(() => prefill ?? (embedded ? null : user ? readDraft(user.id) : readDraft(undefined, GUEST_DRAFT_KEY) ?? readDraft()));
   const [picked, setPicked] = useState<string[]>(draft?.picked ?? []);
   const [custom, setCustom] = useState(draft?.custom ?? '');
   const [allSubjects, setAllSubjects] = useState(false);
@@ -111,13 +113,14 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   // Сохраняем и новую заявку вошедшего ученика. Окно и черновик ИИ не заменяют её.
   // Шаг определяет адрес: восстановление данных не должно отменять кнопку «Назад».
   useEffect(() => {
-    if (embedded || prefill || !user || published) return;
+    if (embedded || prefill || published) return;
+    const key = user ? DRAFT_KEY : GUEST_DRAFT_KEY;
     if (!picked.length && !custom && !level && !goals.length && !customGoal &&
         budgetMin === null && budgetMax === null && !schedule.length && !description) {
-      if (readDraft(user.id)) dropDraft();
+      if (readDraft(user?.id, key)) dropDraft(key);
       return;
     }
-    saveDraft({ picked, custom, level, goals, customGoal, budget: [budgetMin, budgetMax], schedule, description }, user.id);
+    saveDraft({ picked, custom, level, goals, customGoal, budget: [budgetMin, budgetMax], schedule, description }, user?.id, key);
   }, [embedded, prefill, user, published, picked, custom, level, goals, customGoal, budgetMin, budgetMax, schedule, description]);
 
   // Не оставляем ошибку предыдущей попытки рядом с уже исправленными данными.
@@ -163,6 +166,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
     if (step === 1) { setStep(2); return; }
     if (onSignIn) {
       saveDraft({ picked, custom, level, goals, customGoal, budget: [budgetMin, budgetMax], schedule, description });
+      dropDraft(GUEST_DRAFT_KEY);
       onSignIn();
       return;
     }

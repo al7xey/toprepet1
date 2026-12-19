@@ -1,4 +1,4 @@
-import { Activity, useId, useMemo, useState } from 'react';
+import { Activity, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -9,7 +9,7 @@ import { Button, Card, CardTitle, FormError, Icon, IconButton, LoadingList, Mont
 
 import './schedule-layout.css';
 import './schedule-workbench.css';
-import { IntervalActions } from '../../ui/schedule';
+import { IntervalActions, focusAfterIntervalRemoval } from '../../ui/schedule';
 
 type Mode = 'bookings' | 'week' | 'dates';
 type DayKind = 'normal' | ScheduleException['kind'];
@@ -190,6 +190,7 @@ function DayPanel({ date, week, exception, upcoming, timeZone, onChanged, onSavi
   const [kind, setKind] = useState<DayKind>(initialKind);
   const [windows, setWindows] = useState<{ from: string; to: string }[]>(exception?.intervals.length ? exception.intervals : [{ from: '10:00', to: '14:00' }]);
   const errorId = useId();
+  const group = useRef<HTMLDivElement>(null);
   const save = useMutation((item: ScheduleException | null) => item ? api.saveException(item) : api.deleteException(date));
   const usual = week.days.find((d) => d.weekday === weekdayOf(date))?.intervals ?? [];
   const customHours = kind === 'extra' || kind === 'replace';
@@ -222,12 +223,15 @@ function DayPanel({ date, week, exception, upcoming, timeZone, onChanged, onSavi
       <fieldset className="trk-form trk-fieldset" disabled={save.pending}>
         <OptionChips options={DAY_KINDS} value={kind} onChange={setKind} />
         {customHours && (
-          <div className="trk-form trk-day-windows">
+          <div ref={group} className="trk-form trk-day-windows">
             {windows.map((w, i) => (
-              <div className="trk-two trk-window" key={i}>
+              <div className="trk-two trk-window" data-time-row="" key={i}>
                 <SelectField label="С" {...invalid(w, 'from')} value={w.from} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} options={hourOptions(w.from)} />
                 <SelectField label="До" {...invalid(w, 'to')} value={w.to} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))} options={hourOptions(w.to)} />
-                {windows.length > 1 && <IconButton icon="x" label={`Убрать окошко ${i + 1}`} onClick={() => setWindows(windows.filter((_, j) => j !== i))} />}
+                {windows.length > 1 && <IconButton icon="x" label={`Убрать окошко ${i + 1}`} onClick={() => {
+                  setWindows(windows.filter((_, j) => j !== i));
+                  focusAfterIntervalRemoval(group.current, i);
+                }} />}
                 {issue?.interval === w && <span id={errorId} role="alert" className="trk-error">Окошко {i + 1}: {issue.message}</span>}
               </div>
             ))}

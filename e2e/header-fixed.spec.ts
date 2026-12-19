@@ -8,12 +8,14 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     const header = page.locator('.trh-public-nav > header');
     await expect(header).toBeVisible();
     const initial = (await header.boundingBox())!;
-    expect(initial.height).toBe(width <= 760 ? 56 : 60);
+    expect(initial.height).toBe(width <= 760 ? 56 : width <= 960 ? 60 : 64);
     expect(initial.y).toBeGreaterThanOrEqual(8);
     // White on white needs separation even when the decorative lens is unavailable.
     await expect(header).toHaveCSS('border-top-width', '0px');
     await expect(header).toHaveCSS('outline-style', 'none');
-    await expect(header).not.toHaveCSS('box-shadow', /^(none|.*inset.*)$/);
+    expect(await header.evaluate(element => getComputedStyle(element).boxShadow
+      .split(/,(?![^(]*\))/)
+      .some(layer => !/inset|none/.test(layer)))).toBe(true);
     expect(await header.evaluate(el => parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThanOrEqual(initial.height / 2);
     const signIn = header.getByRole('link', { name: 'Войти', exact: true });
     await expect(signIn).toHaveCSS('height', '44px');
@@ -92,7 +94,7 @@ test('белая подложка закрывает верхний безопа
 });
 
 test('TRD-110: из середины каталога доступны меню и поиск без долгой прокрутки', async ({ page }) => {
-  for (const width of [320, 390, 1440]) {
+  for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 568 });
     await page.goto('/teachers/');
     const header = page.locator('.trh-public-nav > header');
@@ -102,7 +104,7 @@ test('TRD-110: из середины каталога доступны меню 
     await page.evaluate(() => window.scrollTo({ top: 700, behavior: 'instant' }));
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
     expect((await header.boundingBox())!.y).toBe(initial.y);
-    if (width <= 760) await page.getByRole('button', { name: 'Открыть меню', exact: true }).click();
+    if (width <= 960) await page.getByRole('button', { name: 'Открыть меню', exact: true }).click();
     await page.getByRole('button', { name: 'К поиску', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Меню сайта' })).toHaveCount(0);
     await expect(search).toBeFocused();

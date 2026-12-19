@@ -1,3 +1,6 @@
+import hashlib
+import json
+
 from django.conf import settings
 from django.db.models import F, Q, Value
 from rest_framework.response import Response
@@ -8,6 +11,11 @@ from core.views import PublicAPIView
 from tutors.placement import visible_tutors
 
 from .models import StudyTopic
+
+
+def quiz_revision(quiz):
+    # Stable content version so a stale tab cannot record a score for a newer quiz.
+    return hashlib.sha256(json.dumps(quiz, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
 def published_topics():
@@ -54,7 +62,7 @@ class TopicView(PublicAPIView):
         # The current UI links to the subject catalog, not to this short compatibility list.
         related = eligible.exclude(pk=material.tutor_id).order_by('sort_order', 'created_at', 'pk')
         response = Response({
-            **summary(topic), 'body': material.body, 'quiz': topic.quiz,
+            **summary(topic), 'body': material.body, 'quiz': topic.quiz, 'quizRevision': quiz_revision(topic.quiz),
             'author': None if topic.demo else topic.author_credit, 'authorId': author_id,
             'related': list(related.values('id', 'name')[:3]),
         })

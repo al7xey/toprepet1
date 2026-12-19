@@ -87,7 +87,6 @@
 .tr.tr.tr .p-study-assistant .p-study-assistant-action {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
 .tr.tr.tr .wash .trk-settings-group .trk-profile-sections {background:var(--water);box-shadow:var(--rim);backdrop-filter:blur(16px);border-radius:26px;padding:4px 18px}
 .tr.tr.tr .trk-settings-group .trk-profile-sections .trk-navrow {background:transparent;padding:14px 4px;gap:14px}
-.tr.tr .trk-pagehead:has(+ .trk-settings-group) .trk-back {order:-1}
 .tr.tr .trk-pagehead:has(+ .trk-settings-group) .trk-pagehead-row {justify-content:flex-start;gap:14px}
 .tr.tr.tr .wash .trh-pf-backwrap {margin-top:16px;padding-inline:4px}
 .tr.tr.tr .wash :is(.trh-pf-backwrap,.tg-head) .trk-iconbtn {background:var(--water)!important;box-shadow:var(--rim);border:0}

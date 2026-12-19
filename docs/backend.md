@@ -11,6 +11,7 @@ pip install -r requirements-dev.txt
 export DEBUG=1
 python manage.py migrate
 python manage.py seed_demo          # демо-данные: olga@mail.ru, ekaterina@toprepet.ru, admin@toprepet.ru, пароль demo
+python manage.py seed_study_demo    # разборы и короткие тесты на отдельной локальной БД
 python manage.py runserver 8000
 # в другом терминале, в корне репозитория:
 VITE_API_URL=http://127.0.0.1:8000 pnpm dev

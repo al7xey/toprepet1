@@ -12,7 +12,7 @@ import * as helper from '../lib/assistant-rules';
 import { studentLessonOverlap } from '../lib/lesson-overlap';
 import { bookingDayKey, bookingTimeLabel } from '../lib/format';
 import { ApiError, type Api } from './contract';
-import { STUDY_TOPIC_LIMIT, studyApi, studyTopicKey, studyTopicsForSubjects } from './study';
+import { STUDY_TOPIC_LIMIT, type StudyResult, studyApi, studyTopicKey, studyTopicsForSubjects } from './study';
 import type {
   AdminProfile, AdminMetrics, ChatReport, AssistantMessage, AssistantThread, Card, HistoryShare, LessonRecord, ReadyTutor, SharedStudentHistory, TutorMaterial, LearningSummary, Conversation, Dispute, Id, Lesson, Message, Notification, PaymentRecord, PayoutSettings, Review,
   ScheduleException, StudyRequest, RequestResponse, Tutor, TutorDocument, TutorProfileDraft, User, WeekSchedule,
@@ -128,6 +128,7 @@ interface State {
   /** Учебная история, избранное, «готов сейчас» и материалы. */
   learning?: { records: (LessonRecord & { studentId: Id })[]; shares: (HistoryShare & { studentId: Id; revoked?: boolean })[]; ready: Record<Id, string>; materials: Record<Id, TutorMaterial[]> };
   /** Разговоры с помощником: у каждого ученика свои. */
+  studyResults?: Record<Id, StudyResult[]>;
   assistant?: { threads: (AssistantThread & { userId: Id; state: helper.AssistantState })[]; messages: (Omit<AssistantMessage, 'tutors'> & { threadId: Id; matches: helper.Match[] })[] };
   /** Для какой почты запрошено письмо со сбросом пароля (в моке письма нет). */
   resetFor?: string | null;
@@ -1182,6 +1183,24 @@ export function createMockApi(): Api {
       r.plan = plan; r.planShared = share; r.updatedAt = iso(Date.now());
       if (share) notify(lesson.studentId, { kind: 'lesson', title: 'План занятия', text: `${lesson.tutorName} подготовил план занятия`, link: `/me/lessons/${lesson.id}` });
       save(); return delay(recordView(r, 'tutor'));
+    },
+    async listStudyResults() {
+      const user = me();
+      if (user.role !== 'student') fail('Раздел для учеников', 403);
+      return delay(load().studyResults?.[user.id] ?? []);
+    },
+    async checkStudyResult(subjectKey, slug, answers) {
+      const user = me();
+      if (user.role !== 'student') fail('Раздел для учеников', 403);
+      const topic = await studyApi.topic(subjectKey, slug);
+      if (!topic.quiz.length || answers.length !== topic.quiz.length || answers.some((a, i) =>
+        !Number.isInteger(a) || a < 0 || a >= topic.quiz[i].options.length)) fail('Выберите один вариант для каждого вопроса.');
+      const result = { subjectKey, slug, subject: topic.subject, title: topic.title,
+        score: topic.quiz.filter((q, i) => q.correct === answers[i]).length, total: topic.quiz.length, checkedAt: iso(Date.now()) };
+      const store = load().studyResults ??= {};
+      store[user.id] = [result, ...(store[user.id] ?? []).filter((r) => r.subjectKey !== subjectKey || r.slug !== slug)];
+      save();
+      return delay(result);
     },
     async getLearningHistory(subject) {
       const records = myRecords();

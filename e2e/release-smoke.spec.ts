@@ -131,7 +131,7 @@ for (const source of ['learn', 'search'] as const) {
           .click();
         await expect(page.getByText('Верных ответов: 1 из 1')).toBeVisible();
         if (phase) await auditContactScreen(page);
-        await page.getByRole('link', { name: 'К тестовой анкете' }).click();
+        await page.getByRole('link', { name: 'Анкета по предмету' }).click();
       } else {
         await home.input.fill('Лебедева');
         await home.submit.click();

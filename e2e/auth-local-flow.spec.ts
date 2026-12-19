@@ -3,11 +3,25 @@ import { expect, test } from '@playwright/test';
 const loopback = /^http:\/\/127\.0\.0\.1:\d+$/;
 const backend = process.env.E2E_AUTH_CAPTURE_ORIGIN;
 test.setTimeout(90000);
-for (const role of ['student', 'tutor'] as const) {
-  test(`Локальный Django: форма входа → регистрация ${role} → код → сброс → вход`, async ({ page, context, baseURL }, info) => {
+const auditViewports = [
+  { width: 320, height: 568 }, { width: 390, height: 844 },
+  { width: 768, height: 1024 }, { width: 1024, height: 768 },
+  { width: 1440, height: 900 }, { width: 667, height: 360 },
+];
+const viewports = process.env.E2E_AUTH_MATRIX
+  ? auditViewports.filter(size => !process.env.E2E_AUTH_WIDTH || size.width === Number(process.env.E2E_AUTH_WIDTH))
+  : [undefined];
+if (process.env.E2E_AUTH_MATRIX) {
+  // Focus and layout checks do not need a compositor or WebGL context. Verify the lens separately.
+  test.use({ launchOptions: { args: ['--disable-gpu', '--disable-webgl'] } });
+}
+for (const viewport of viewports) for (const role of ['student', 'tutor'] as const) {
+  test(`Локальный Django: форма входа → регистрация ${role} → код → сброс → вход${viewport ? ` (${viewport.width}×${viewport.height})` : ''}`, async ({ page, context, baseURL }, info) => {
     test.skip(!loopback.test(backend ?? '') || !loopback.test(baseURL ?? ''), 'Только изолированный Django с почтой в памяти');
+    test.skip(Boolean(viewport) && info.project.name !== 'desktop', 'Для матрицы размеры задаются внутри сценария');
+    if (viewport) await page.setViewportSize(viewport);
     const check = expect.configure({ timeout: 20000 });
-    const email = `qa-auth-${role}-${info.project.name}-${Date.now()}@example.invalid`;
+    const email = `qa-auth-${role}-${info.project.name}-${viewport?.width ?? 'default'}-${Date.now()}@example.invalid`;
     const password = 'Synthetic-auth-layout-19!';
     const newPassword = 'Synthetic-auth-layout-42!';
     const allowedOrigins = [new URL(baseURL!).origin, backend];
@@ -21,7 +35,7 @@ for (const role of ['student', 'tutor'] as const) {
     };
     const screen = async (key: string) => {
       const path = process.env.E2E_AUTH_QA_SHOTS;
-      if (path) await page.screenshot({ path: `${path}/${key}-${role}-${info.project.name}.png` });
+      if (path) await page.screenshot({ path: `${path}/${key}-${role}-${info.project.name}-${viewport?.width ?? 'default'}.png` });
     };
     page.setDefaultTimeout(18000);
     await page.goto('/');
@@ -30,10 +44,24 @@ for (const role of ['student', 'tutor'] as const) {
     if (!await entry.isVisible()) await page.getByRole('button', { name: 'Открыть меню' }).click();
     await page.locator('a[href="/login"]:visible').first().press('Enter');
     await check(page.getByRole('heading', { name: 'Вход', exact: true })).toBeVisible({ timeout: 30000 });
+    await screen('login');
     await page.getByRole('link', { name: 'Зарегистрироваться', exact: true }).click();
     const card = page.locator('.trk-auth-card');
     const signup = card.getByRole('button', { name: 'Создать аккаунт', exact: true });
     await card.getByRole('tab', { name: role === 'tutor' ? 'Хочу преподавать' : 'Хочу учиться' }).click();
+    const coordinates = await card.locator('.trk-input-box').evaluateAll(fields =>
+      fields.map(node => {
+        const { x, y, height, width } = node.getBoundingClientRect();
+        return { x, y, height, width };
+      }),
+    );
+    expect(coordinates).toHaveLength(4);
+    for (let index = 1; index < coordinates.length; index += 1) {
+      expect(Math.abs(coordinates[index].x - coordinates[0].x)).toBeLessThan(2);
+      expect(Math.abs(coordinates[index].width - coordinates[0].width)).toBeLessThan(2);
+      expect(coordinates[index].y).toBeGreaterThanOrEqual(coordinates[index - 1].y + coordinates[index - 1].height);
+    }
+    await screen('signup');
     await card.getByLabel('Имя', { exact: true }).fill('Синтетическая проверка');
     await card.getByLabel('Почта', { exact: true }).fill(email);
     await card.getByLabel('Пароль', { exact: true }).fill(password);
@@ -48,6 +76,7 @@ for (const role of ['student', 'tutor'] as const) {
     await code.fill(received === '000000' ? '999999' : '000000');
     await confirm.click();
     await check(card.getByRole('alert')).toBeInViewport();
+    await check(card.getByRole('alert')).toContainText(/код/i);
     await screen('verify-code-error');
     await code.fill(received);
     await confirm.click();
@@ -87,8 +116,9 @@ for (const role of ['student', 'tutor'] as const) {
     const pass = card.getByLabel('Пароль', {exact:true});
     await pass.fill(password + 'wrong');
     await pass.press('Enter');
-    await check(card.getByRole('alert')).toBeVisible();
+    await check(card.getByRole('alert')).toBeInViewport();
     await check(card.getByLabel('Почта', {exact:true})).toHaveValue(email);
+    await screen('login-wrong-password');
     await pass.fill(password);
     await pass.press('Enter');
     await check(page).toHaveURL(baseURL + destination);

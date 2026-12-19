@@ -1,4 +1,5 @@
 import '../shared/workspace-records.css';
+import { useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
@@ -12,20 +13,26 @@ export default function DocumentsPage() {
   const queue = useQuery('admin-documents-' + cursor, () =>
     api.adminDocuments(cursor),
   );
+  const title = useRef<HTMLHeadingElement>(null);
+  const retry = () => {
+    title.current?.focus();
+    queue.reload();
+  };
   return (
     <AppLayout role="admin">
-      <PageHeader title="Проверка документов" actions={<>
+      <PageHeader title="Проверка документов" titleRef={title} actions={<>
         {cursor && (
           <Button variant="line" onClick={() => setParams({})}>
             К началу очереди
           </Button>
         )}
-        <Button variant="line" onClick={queue.reload}>
-          Обновить очередь
+        <Button variant="line" aria-disabled={queue.loading} aria-busy={queue.loading}
+          onClick={() => { if (!queue.loading) queue.reload(); }}>
+          {queue.loading ? 'Обновляем очередь…' : 'Обновить очередь'}
         </Button>
       </>} />
       <QueryView
-        query={queue}
+        query={{ ...queue, reload: retry }}
         empty={(page) =>
           page.items.length ? null : (
             <EmptyState
