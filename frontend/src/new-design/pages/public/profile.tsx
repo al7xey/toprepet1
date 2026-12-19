@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, LESSON_MINUTES, staticTutors, type Tutor } from '../../api';
 import { trackGoal } from '../../../features/analytics';
@@ -81,6 +81,19 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const portraitKey = JSON.stringify([tutor.photo, tutor.photoSrcSet]);
   const portraitStage = portraitFailure?.key === portraitKey ? portraitFailure.stage : 'responsive';
   const portraitSet = portraitStage === 'responsive' ? tutor.photoSrcSet : undefined;
+  const portraitImage = useRef<HTMLImageElement>(null);
+  const nextPortraitStage = portraitSet ? 'original' : 'placeholder';
+  const handlePortraitError = useCallback(() => {
+    setPortraitFailure((previous) =>
+      previous?.key === portraitKey && (previous.stage === nextPortraitStage || previous.stage === 'placeholder')
+        ? previous
+        : { key: portraitKey, stage: nextPortraitStage });
+  }, [portraitKey, nextPortraitStage]);
+  useEffect(() => {
+    const image = portraitImage.current;
+    // A prerendered portrait can fail before React attaches the error handler.
+    if (image?.complete && image.naturalWidth === 0) handlePortraitError();
+  }, [handlePortraitError]);
   useEffect(() => {
     if (!copied) return;
     const timer = window.setTimeout(() => setCopied(false), 3500);
@@ -145,9 +158,9 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
           <section className="trh-pf-top" aria-labelledby="tutor-name">
             <div className="trh-pf-photo">
               {tutor.photo && portraitStage !== 'placeholder' ? (
-                <img key={portraitKey + portraitStage} src={tutor.photo} srcSet={portraitSet}
+                <img key={portraitKey + portraitStage} ref={portraitImage} src={tutor.photo} srcSet={portraitSet}
                   sizes="(min-width: 761px) 300px, 100vw" alt={`Фото: ${tutor.name}`} fetchPriority="high" decoding="async"
-                  onError={() => setPortraitFailure({ key: portraitKey, stage: portraitSet ? 'original' : 'placeholder' })} />
+                  onError={handlePortraitError} />
               ) : <Icon name="user" size={40} />}
               <IconButton icon="back" label="Назад" onClick={close} className="trh-pf-back" />
               <IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share" />

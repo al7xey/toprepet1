@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
@@ -62,12 +62,46 @@ test('ИИ-помощник отделён от переписок: новый �
   await expectNoHorizontalScroll(page);
 });
 
+const portraitProfile = '/teachers/ekaterina-morozova/';
+const portraitRendition = /\/images\/teachers\/ekaterina-morozova-480\.webp$/;
+
+async function openWithFailedPrerenderedPortrait(page: Page) {
+  let releaseScripts!: () => void;
+  const scriptGate = new Promise<void>((resolve) => { releaseScripts = resolve; });
+  await page.route('**/assets/*.js', async (route) => {
+    await scriptGate;
+    await route.continue();
+  });
+  const portrait = page.locator('.trh-pf-photo');
+  try {
+    await page.goto(portraitProfile, { waitUntil: 'commit' });
+    // Make the prerendered resource fail before React can attach onError,
+    // regardless of browser scheduling or machine speed.
+    await expect.poll(() => portrait.locator('img').evaluate((node) => {
+      const image = node as HTMLImageElement;
+      return image.complete && image.naturalWidth === 0;
+    })).toBe(true);
+  } finally {
+    releaseScripts();
+  }
+  return portrait;
+}
+
 test('анкета сохраняет расписание, если портрет не загрузился', async ({ page }) => {
   await page.route('**/*', (route) => route.request().resourceType() === 'image' ? route.abort() : route.continue());
-  await page.goto('/teachers/ekaterina-morozova/');
-  const portrait = page.locator('.trh-pf-photo');
+  const portrait = await openWithFailedPrerenderedPortrait(page);
   await expect(page.getByRole('heading', { name: 'Екатерина Морозова' })).toBeVisible();
   await expect(portrait.locator('img')).toHaveCount(0);
-  await expect(portrait.locator('svg.i').first()).toBeVisible();
-  await expect(page.locator('#schedule')).toBeVisible();
+  await expect(portrait.locator(':scope > svg.i')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Расписание занятий' })).toBeVisible();
+});
+
+test('после ошибки адаптивной копии анкета загружает исходный портрет', async ({ page }) => {
+  await page.route(portraitRendition, (route) => route.abort());
+  const portrait = await openWithFailedPrerenderedPortrait(page);
+  const original = portrait.getByRole('img', { name: 'Фото: Екатерина Морозова' });
+  await expect(original).not.toHaveAttribute('srcset');
+  await expect.poll(() => original.evaluate((node) => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect(portrait.locator(':scope > svg.i')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Расписание занятий' })).toBeVisible();
 });

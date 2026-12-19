@@ -26,31 +26,48 @@ for (const viewport of sizes) {
   test.describe(`читабельность и цели · ${viewport.width}px`, () => {
     test.use({ viewport, hasTouch: viewport.width < 500, isMobile: viewport.width < 500 });
 
-    test('TRD-411/425/426: поиск и заявка на одной линии или ровной колонкой', async ({ page }, info) => {
+    test('TRD-411/425/426: поиск и все быстрые действия видимы без наложений', async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'Пять профилей заданы явно');
       await page.goto('/');
-      const hero = page.locator('.trh-hero');
-      const study = hero.getByRole('link', { name: 'Разобраться с заданием' });
-      const catalog = hero.getByRole('link', { name: 'Найти репетитора' });
-      const request = hero.getByRole('link', { name: 'Создать заявку' });
-      for (const target of [study, catalog, request]) await fullTarget(target);
-      const [requestBox, catalogBox] = await Promise.all([request.boundingBox(), catalog.boundingBox()]);
-      expect(requestBox!.height).toBe(catalogBox!.height);
-      expect(requestBox!.width).toBeCloseTo(catalogBox!.width, 0);
+      const hero = page.getByRole('region', { name: 'Найдите своего репетитора' });
+      const heading = hero.getByRole('heading', { level: 1 });
+      const form = hero.locator('.sky-search');
+      const search = form.getByRole('searchbox');
+      const submit = form.getByRole('button', { name: 'Найти репетитора' });
+      const shortcuts = hero.getByRole('navigation', { name: 'Помощь с учёбой' });
+      const actions = [
+        shortcuts.getByRole('link', { name: /^Создать заявку/ }),
+        shortcuts.getByRole('link', { name: /^ИИ-помощник/ }),
+        shortcuts.getByRole('link', { name: /^Разборы заданий/ }),
+      ];
+      for (const target of [search, submit, ...actions]) await fullTarget(target);
+      await expect(actions[0]).toHaveAttribute('href', '/me/requests/new');
+      await expect(actions[1]).toHaveAttribute('href', '/assistant');
+      await expect(actions[2]).toHaveAttribute('href', '/learn');
+      const [title, searchBox, actionsBox] = await Promise.all([
+        heading.boundingBox(), form.boundingBox(), shortcuts.boundingBox(),
+      ]);
+      expect(title!.y + title!.height).toBeLessThan(searchBox!.y);
+      expect(searchBox!.y + searchBox!.height).toBeLessThan(actionsBox!.y);
+      const boxes = await Promise.all(actions.map(target => target.boundingBox()));
       if (viewport.width >= 1024) {
-        expect(requestBox!.y).toBeCloseTo(catalogBox!.y, 0);
-        expect(requestBox!.x - catalogBox!.x - catalogBox!.width).toBeCloseTo(12, 0);
+        expect(searchBox!.x).toBeCloseTo(actionsBox!.x, 0);
+        expect(searchBox!.width).toBeGreaterThanOrEqual(actionsBox!.width - 1);
+        for (let i = 1; i < boxes.length; i++) {
+          expect(boxes[i]!.y).toBeCloseTo(boxes[i - 1]!.y, 0);
+          expect(boxes[i]!.x).toBeGreaterThanOrEqual(boxes[i - 1]!.x + boxes[i - 1]!.width - 1);
+        }
       } else {
-        expect(requestBox!.y - catalogBox!.y - catalogBox!.height).toBeCloseTo(12, 0);
+        for (let i = 1; i < boxes.length; i++) {
+          expect(boxes[i]!.x).toBeCloseTo(boxes[i - 1]!.x, 0);
+          expect(boxes[i]!.width).toBeCloseTo(boxes[i - 1]!.width, 0);
+          expect(boxes[i]!.y).toBeGreaterThanOrEqual(boxes[i - 1]!.y + boxes[i - 1]!.height);
+        }
       }
-      if (viewport.width < 500) {
-        const title = hero.getByRole('heading', { level: 1 });
-        const header = page.locator('header.hdr').first();
-        const [titleBox, headerBox] = await Promise.all([title.boundingBox(), header.boundingBox()]);
-        expect(titleBox!.x).toBeCloseTo(headerBox!.x, 0);
-        expect(requestBox!.x).toBeCloseTo(catalogBox!.x, 0);
-        expect(requestBox!.x).toBeCloseTo(titleBox!.x, 0);
-      }
+      await page.keyboard.press('Tab');
+      await search.focus();
+      await expect(search).toBeFocused();
+      await expect(form).toHaveCSS('outline-style', 'solid');
       await expectNoHorizontalScroll(page);
     });
 
@@ -65,7 +82,11 @@ for (const viewport of sizes) {
       expect(left!.width).toBeCloseTo(right!.width, 0);
       if (viewport.width >= 1024) {
         expect(left!.y).toBeCloseTo(right!.y, 0);
-        expect(right!.x - left!.x - left!.width).toBeCloseTo(16, 0);
+        const gap = right!.x - left!.x - left!.width;
+        expect(gap).toBeGreaterThanOrEqual(16);
+        expect(gap).toBeLessThanOrEqual(24);
+        const gridGap = await page.locator('.trh-grid').evaluate(el => parseFloat(getComputedStyle(el).columnGap));
+        expect(gap).toBeCloseTo(gridGap, 0);
         const [leftPrice, rightPrice] = await Promise.all([
           first.locator('.trh-price').boundingBox(), second.locator('.trh-price').boundingBox(),
         ]);

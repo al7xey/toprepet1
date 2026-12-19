@@ -4,7 +4,20 @@ import { expectNoHorizontalScroll, login } from './helpers';
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
 // axe can skip fixed, occluded or offscreen text. Cover the actual controls as well.
-test('небольшие кнопки на оранжевом читаемы до и после наведения', async ({ page }) => {
+function luminance(color: string) {
+  const values = color.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+  const linear = values.map(value => {
+    const n = value / 255;
+    return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+function contrast(first: string, second: string) {
+  const pair = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (pair[0] + 0.05) / (pair[1] + 0.05);
+}
+
+test('основные кнопки контрастны до и после наведения', async ({ page }) => {
   for (const [url, selector] of [
     ['/', 'header .btn-primary'],
     ['/reset-password', 'main .btn-primary'],
@@ -15,11 +28,14 @@ test('небольшие кнопки на оранжевом читаемы д�
     await expect(button).toBeVisible();
     for (const hover of [false, true]) {
       if (hover) await button.hover();
-      await expect(button).toHaveCSS('background-color', 'rgb(242, 106, 46)');
-      await expect(button).toHaveCSS('font-size', '19px');
-      // White on #f26a2e is 3.05:1. The 19 px bold label qualifies as large text.
-      await expect(button).toHaveCSS('color', 'rgb(255, 255, 255)');
-      await expect(button).toHaveCSS('background-image', 'none');
+      const colors = await button.evaluate(el => {
+        const { backgroundColor, backgroundImage, color, fontSize, fontWeight } = getComputedStyle(el);
+        return { color, backgrounds: backgroundImage.match(/rgba?\([^)]+\)/g) ?? [backgroundColor], large: parseFloat(fontSize) >= 24 || (parseFloat(fontSize) >= 18.67 && Number(fontWeight) >= 700) };
+      });
+      const target = colors.large ? 3 : 4.5;
+      for (const background of colors.backgrounds) {
+        expect(contrast(colors.color, background), `${url}, ${hover ? 'hover' : 'rest'}: ${colors.color} / ${background}`).toBeGreaterThanOrEqual(target);
+      }
       await expect(button).not.toHaveCSS('box-shadow', /999px/);
     }
     await expectNoHorizontalScroll(page);
@@ -34,9 +50,14 @@ test('фокус обводит всё поле, а у кнопок внутри
     await page.goto(url);
     const field = page.locator('main').locator(wrapper).filter({ has: page.locator(input) }).first();
     const control = field.locator(input);
+    await page.keyboard.press('Tab');
+    await control.focus();
+    await expect(control).toBeFocused();
     await control.fill('text');
     await expect(field).toHaveCSS('outline-style', 'solid');
-    await expect(field).toHaveCSS('outline-color', 'rgb(32, 40, 56)');
+    await expect(field).toHaveCSS('outline-width', '2px');
+    const outline = await field.evaluate(el => getComputedStyle(el).outlineColor);
+    expect(contrast(outline, 'rgb(255,255,255)')).toBeGreaterThanOrEqual(3);
     await expect(control).toHaveCSS('outline-style', 'none');
     const action = field.locator(button);
     await expect(action).toBeVisible();

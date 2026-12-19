@@ -28,7 +28,10 @@ for (const [width, height] of sizes) test.describe('Администратор '
     await page.getByLabel('Причина жалобы').fill(reason);
     await page.getByRole('button', { name: 'Отправить жалобу' }).click();
     const receipt = page.getByRole('dialog', { name: 'Жалоба отправлена' });
-    const id = await receipt.locator('p b').innerText();
+    const caseNumber = receipt.locator('.p-report-receipt > b');
+    await expect(caseNumber).toBeVisible();
+    await expect(caseNumber).not.toHaveText('');
+    const id = await caseNumber.innerText();
     await logout(page);
     await login(page, 'admin');
     await page.goto('/admin/disputes');
@@ -197,7 +200,7 @@ for (const [width, height] of sizes) test.describe('Администратор '
     await expect(page.locator('.trk-admin-row')).toHaveCount(1);
     const count = page.locator('.trk-admin-row-docs');
     await expect(count).toBeVisible();
-    await expect(count).toHaveText('2 док.');
+    await expect(count).toHaveText('Документы: 2');
     await checkLayout(page);
     await page.locator('.trk-admin-row').click();
     const dialog = page.getByRole('dialog');
@@ -243,7 +246,8 @@ for (const [width, height] of sizes) test.describe('Администратор '
     await expect(ready.getByLabel('Комментарий (необязательно)')).toBeVisible();
     await checkLayout(page);
     await ready.getByRole('button', { name: 'Отклонить и сообщить' }).click();
-    const rejected = ready.getByText('Отклонён', { exact: true });
+    const rejected = ready.locator('[data-document-status]');
+    await expect(rejected).toHaveText('Отклонён');
     await expect(rejected).toBeFocused();
     await expect(rejected).toBeInViewport({ ratio: 1 });
     await page.reload();

@@ -91,3 +91,8 @@
   .tr.tr.tr .sky-hero .sky-paths { margin-block-start: 16px; }
   .tr.tr.tr .sky-show .sec-h h2 { font-size: clamp(26px, 1.5vw, 29px); }
 }
+
+.tr.tr.tr .wash .sky-hero .sky-search:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}

@@ -187,3 +187,16 @@
     inline-size: min(100%, clamp(760px, calc(23vw + 458px), 900px));
   }
 }
+
+/* A glass rim alone does not distinguish an active input from the idle field. */
+.tr.tr.tr .wash .trh-catalog-search .search.trk-search:has(.trh-search-input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.tr.tr.tr .trh-catalog-search .search.catalog-search-main .trk-search-clear {
+  inline-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  block-size: var(--target-min);
+  min-block-size: var(--target-min);
+}

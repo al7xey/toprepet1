@@ -62,14 +62,47 @@ test('чат: ввод не скрывает отправку, скрепка и
   const input = page.getByRole('textbox', { name: 'Сообщение', exact: true });
   const send = page.getByRole('button', { name: 'Отправить', exact: true });
   await input.fill('Проверка видимой кнопки отправки');
-  await expect(send).toBeVisible();
+  await expect(send).toBeInViewport();
   await expect(send).toBeEnabled();
-  await expect(send.locator('.i')).toHaveCSS('stroke', 'rgb(36, 36, 40)');
+  const arrow = send.locator('[data-icon="send"]');
+  await expect(arrow).toBeVisible();
+  const paint = await arrow.evaluate((element) => {
+    const icon = getComputedStyle(element);
+    const button = getComputedStyle(element.closest('button')!);
+    const stops = button.backgroundImage === 'none'
+      ? [button.backgroundColor]
+      : button.backgroundImage.match(/rgba?\([^)]+\)/g) ?? [];
+    const luminance = (color: string) => {
+      const match = /^rgba?\((\d+), (\d+), (\d+)(?:, 1)?\)$/.exec(color);
+      if (!match) throw new Error('Expected an opaque sRGB paint: ' + color);
+      return match.slice(1).map(Number).map((channel) => {
+        const v = channel / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      }).reduce((sum, v, index) => sum + v * [0.2126, 0.7152, 0.0722][index], 0);
+    };
+    const stroke = luminance(icon.stroke);
+    return {
+      opacity: Number(icon.opacity) * Number(icon.strokeOpacity) * Number(button.opacity),
+      contrasts: stops.map((stop) => {
+        const background = luminance(stop);
+        return (Math.max(stroke, background) + 0.05) / (Math.min(stroke, background) + 0.05);
+      }),
+    };
+  });
+  // Meaningful icon against the least contrasting opaque stop (WCAG 2.2, 1.4.11).
+  expect(paint.opacity).toBe(1);
+  expect(paint.contrasts.length).toBeGreaterThan(0);
+  expect(Math.min(...paint.contrasts)).toBeGreaterThanOrEqual(3);
   await expect(input).toBeFocused();
-  await expect(input).toHaveCSS('outline-width', '2px');
+  const frame = page.locator('.tr-chat-entry').filter({ has: input });
+  await expect(frame).toHaveCSS('outline-width', '2px');
+  await expect(frame).toHaveCSS('outline-style', 'solid');
+  await expect(frame).toHaveCSS('outline-offset', '2px');
   await expect(input).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   const attach = await page.getByRole('button', { name: 'Прикрепить фото', exact: true }).boundingBox();
   const submit = await send.boundingBox();
+  expect(submit!.width).toBeGreaterThanOrEqual(44);
+  expect(submit!.width).toBe(submit!.height);
   expect(Math.abs(attach!.y + attach!.height / 2 - submit!.y - submit!.height / 2)).toBeLessThan(1);
   await send.click();
   await expect(input).toHaveValue('');
