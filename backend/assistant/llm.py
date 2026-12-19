@@ -80,25 +80,25 @@ def _access_token(timeout: int = 15) -> str:
         return token
 
 
-def complete(messages: list[dict], max_tokens: int = 500, temperature: float = 0.4, model: str | None = None) -> str:
+def complete(messages: list[dict], max_tokens: int = 500, temperature: float = 0.4, model: str | None = None, *, guest: bool = False) -> str:
     if not enabled():
         raise LlmUnavailable('Модель не включена')
     if model is not None:
-        return _complete(messages, max_tokens, temperature, model, 40, 15)
+        return _complete(messages, max_tokens, temperature, model, 40, 15, guest=guest)
     lease = quota.lock_interactive()
     if not lease:
         raise LlmUnavailable('Помощник занят. Попробуйте чуть позже.')
     try:
         # Two attempts (only on 401), each at most 4s for OAuth + 8s for completion.
-        return _complete(messages, max_tokens, temperature, settings.GIGACHAT_MODEL, 8, 4)
+        return _complete(messages, max_tokens, temperature, settings.GIGACHAT_MODEL, 8, 4, guest=guest)
     finally:
         quota.unlock_interactive(lease)
 
 
-def _complete(messages, max_tokens, temperature, model, request_timeout, auth_timeout):
+def _complete(messages, max_tokens, temperature, model, request_timeout, auth_timeout, *, guest=False):
     payload = json.dumps({'model': model or settings.GIGACHAT_MODEL, 'messages': messages, 'max_tokens': max_tokens, 'temperature': temperature}).encode()
     for attempt in (1, 2):
-        if not quota.reserve_provider_call():
+        if not quota.reserve_provider_call(guest=guest):
             raise LlmUnavailable('Дневной лимит помощника исчерпан')
         request = urllib.request.Request(CHAT_URL, data=payload, method='POST', headers={
             'Authorization': f'Bearer {_access_token(auth_timeout)}', 'Content-Type': 'application/json', 'Accept': 'application/json'})

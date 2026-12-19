@@ -113,7 +113,7 @@ function TopicList() {
       />
       <Section title="Есть своё задание?" className="p-study-assistant" reveal={false}>
         <div className="p-study-assistant-action">
-          <p>Для разбора своего задания войдите в аккаунт ученика.</p>
+          <p>Задайте вопрос текстом без входа. Для разбора по фото войдите.</p>
           <Button to="/assistant" variant="line">Спросить ИИ</Button>
         </div>
         <img className="p-study-photo-art" src={publicAssetPath('images/learn-photo.webp')} width="210" height="140" alt="" />

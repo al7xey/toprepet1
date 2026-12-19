@@ -23,16 +23,13 @@ from tutors.serializers import tutor_json
 from . import llm, photos, quota, recommendations, rules
 from .models import AssistantMessage, AssistantThread
 from .privacy import redact_contacts
+from .prompts import HELP_SYSTEM, UNAVAILABLE
 
 HISTORY_PAGE_SIZE = 50
 STUDY_LEASE = timedelta(seconds=30)  # Match the web worker timeout.
 FORCE = re.compile(r'подбери|покажи|давай\s+анкет|хватит\s+вопрос|сразу\s+подбор', re.I)
 GREETING = 'Привет! Я ИИ-помощник. Помогу разобраться с заданием по школьному предмету или подобрать репетитора. С чего начнём?'
 SEARCH = re.compile(r'репетитор|подбер|подобр|преподавател|заниматься|занятия по|найти учител|найти урок', re.I)
-HELP_SYSTEM = ('Ты ИИ-помощник, добрый и терпеливый репетитор сервиса TopRepet. Помогай ученику разобраться с заданием: объясняй по шагам, показывай ход решения, задавай наводящие вопросы и проверяй его решение. '
-               'Если просят готовый ответ на контрольную или экзамен, объясни метод и разбери пример, но не пиши работу за ученика целиком. Пиши по-русски, ясно и коротко, без эмодзи. '
-               'Не используй LaTeX и разметку Markdown: формулы пиши обычным текстом, например x^2 - 5x + 6 = 0. ' + recommendations.SUBJECT_INSTRUCTION)
-UNAVAILABLE = 'Сейчас не получается связаться с нейросетью. Попробуйте написать чуть позже.'
 
 
 def _tutors_by_id(ids):

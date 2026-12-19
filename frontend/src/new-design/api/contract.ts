@@ -1,5 +1,5 @@
 import type {
-  AdminCancellation, AdminMetrics, AdminProfile, ChatReport, ChatReportOutcome, AssistantSource, AssistantStatus, AssistantPhoto, AssistantThread, AssistantHistoryPage, AssistantThreadDetail, AssistantMessage, Card, HistoryShare, LearningHistory, LearningSummary, LessonRecord, LessonRecordInput, ReadyTutor, SharedStudentHistory, TutorMaterial, Conversation, CreateBookingInput, CreateRequestInput, Dispute, DocumentRejectionReason, Finance, Id, IsoDate, Lesson,
+  AdminCancellation, AdminMetrics, AdminProfile, ChatReport, ChatReportOutcome, AssistantSource, AssistantStatus, AssistantPhoto, AssistantThread, AssistantHistoryPage, AssistantThreadDetail, AssistantMessage, GuestAssistantInput, GuestAssistantReply, Card, HistoryShare, LearningHistory, LearningSummary, LessonRecord, LessonRecordInput, ReadyTutor, SharedStudentHistory, TutorMaterial, Conversation, CreateBookingInput, CreateRequestInput, Dispute, DocumentRejectionReason, Finance, Id, IsoDate, Lesson,
   Message, Notification, Page, PaymentRecord, PayoutSettings, ProblemInput, RequestResponse, Review, Role, ScheduleException,
   Slot, StudentSummary, StudyRequest, Tutor, TutorDocument, TutorFilter, TutorProfileDraft, TutorSummary, User, WeekSchedule,
 } from './types';
@@ -115,6 +115,7 @@ export interface Api {
   listMyTutors(): Promise<TutorSummary[]>; // GET /me/tutors
 
   // Помощник
+  sendGuestAssistantMessage(input: GuestAssistantInput): Promise<GuestAssistantReply>; // POST /assistant/guest/messages
   assistantStatus(): Promise<AssistantStatus>; // GET /assistant/status
   listAssistantThreads(): Promise<AssistantThread[]>; // GET /assistant/threads (ученик)
   listAssistantHistory(cursor?: string): Promise<AssistantHistoryPage>; // GET /assistant/threads?cursor=...

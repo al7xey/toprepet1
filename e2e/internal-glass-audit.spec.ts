@@ -56,7 +56,8 @@ test('ИИ-помощник отделён от переписок: новый �
   await question.fill('а'.repeat(1500) + '🚀');
   await expect(page.getByRole('button', { name: 'Отправить', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'История разговоров с ИИ-помощником' }).click();
-  await expect(page.getByRole('dialog', { name: 'История ИИ-помощника' })).toBeVisible();
+  const historyRole = page.viewportSize()!.width >= 1100 ? 'complementary' : 'dialog';
+  await expect(page.getByRole(historyRole, { name: 'История ИИ-помощника' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'История разговоров с ИИ-помощником' })).toBeFocused();
   await expectNoHorizontalScroll(page);

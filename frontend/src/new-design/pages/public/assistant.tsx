@@ -2,9 +2,9 @@ import { GuestAssistant } from './guest-assistant';
 import { Navigate } from 'react-router-dom';
 import { homeFor, useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
-import { Button, EmptyState, PageHeader } from '../../ui';
+import { Button, EmptyState, LoadingList, PageHeader } from '../../ui';
 
-/** Вход в помощника: ученики попадают в чат, остальным объясняем, что нужно сделать. */
+/** Ученики открывают приватную историю; гости пользуются отдельным текстовым чатом. */
 export default function AssistantEntryPage() {
   const { user, checking } = useSession();
   const assistant = '/me/chats/assistant';
@@ -12,9 +12,8 @@ export default function AssistantEntryPage() {
   return (
     <PublicLayout tight>
       <PageHeader title="ИИ-помощник" />
-      {!checking && !user && (
-        <GuestAssistant />
-      )}
+      {checking && <LoadingList rows={2} height={72} />}
+      {!checking && !user && <GuestAssistant />}
       {user && (
         <EmptyState icon="chat-round" title="ИИ-помощник доступен ученикам"
           text={user.role === 'tutor'

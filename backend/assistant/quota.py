@@ -1,4 +1,5 @@
 """Conservative cross-process limits for external model work, not a currency estimate."""
+import ipaddress
 import logging
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
@@ -31,7 +32,27 @@ def reserve_account_turn(user_id) -> bool:
     return bool(RateLimitBucket.objects.filter(pk=key, hits__lt=limit).update(hits=F('hits') + 1))
 
 
-def reserve_provider_call() -> bool:
+def _take(key, until, limit):
+    RateLimitBucket.objects.get_or_create(key=key, defaults={'expires_at': until})
+    return bool(RateLimitBucket.objects.filter(pk=key, hits__lt=limit).update(hits=F('hits') + 1))
+
+
+def reserve_guest_turn(identity):
+    """HMAC expires each hour; rotate temporary IPv6 addresses within one /64 together."""
+    hour = timezone.now().replace(minute=0, second=0, microsecond=0)
+    if ':' in identity:  # client_ip has already canonicalized a valid IP or returned 'unknown'.
+        address = ipaddress.IPv6Address(identity)
+        identity = str(address.ipv4_mapped or ipaddress.ip_network((address, 64), strict=False))
+    key = salted_hmac('toprepet.assistant.guest.hour', f'{hour.isoformat()}:{identity}', algorithm='sha256').hexdigest()
+    limit = settings.ASSISTANT_GUEST_HOURLY_LIMIT
+    return limit > 0 and _take(key, hour + timedelta(hours=1), limit)
+
+
+class GuestDailyLimit(Exception):
+    pass
+
+
+def reserve_provider_call(*, guest=False) -> bool:
     limit = settings.ASSISTANT_DAILY_PROVIDER_CALLS
     if limit <= 0:
         return False
@@ -40,8 +61,17 @@ def reserve_provider_call() -> bool:
         # Keep a failed write from poisoning the caller's transaction; do not make a paid
         # request if the shared allowance could not be reserved, even on a transient error.
         with transaction.atomic():
-            RateLimitBucket.objects.get_or_create(key=key, defaults={'expires_at': until})
-            return bool(RateLimitBucket.objects.filter(pk=key, hits__lt=limit).update(hits=F('hits') + 1))
+            if guest:
+                # The guest pool is a subset, never an additional allowance. Keep at least
+                # half the total for existing flows. Each OAuth retry is a separate attempt.
+                cap = min(settings.ASSISTANT_GUEST_DAILY_CALLS, limit // 2)
+                if cap <= 0 or not _take(*_day_bucket('toprepet.assistant.guest.daily'), cap):
+                    raise GuestDailyLimit
+            if _take(key, until, limit):
+                return True
+            if guest:  # Undo the unused guest reservation too.
+                raise GuestDailyLimit
+            return False
     except DatabaseError:
         log.warning('External AI quota reservation unavailable; provider request not sent')
         return False

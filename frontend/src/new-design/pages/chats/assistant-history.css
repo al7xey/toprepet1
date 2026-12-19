@@ -1,0 +1,87 @@
+/* Desktop can read the thread and browse history together; smaller screens use the app sheet. */
+.tr .assistant-workspace .as-workspace-grid {
+  display:grid; grid-template-columns:minmax(0,1fr); min-height:0; height:100%;
+}
+.tr .assistant-workspace .as-conversation {
+  position:relative; display:flex; flex-direction:column; min-width:0; min-height:0;
+}
+.tr .assistant-workspace .as-head .tg-head-text { text-align:start }
+.tr .assistant-workspace .as-history-trigger { display:flex }
+.tr.tr .assistant-workspace .as-history-trigger button[aria-expanded=true] { background:var(--field,var(--fill)); box-shadow:var(--rim) }
+.tr .assistant-workspace .as-workspace-grid.with-history { grid-template-columns:minmax(0,1fr) clamp(270px,27%,340px); gap:var(--s2) }
+.tr .as-history-pane {
+  display:grid; grid-template-rows:auto auto minmax(0,1fr); align-content:start;
+  min-width:0; min-height:0; margin:var(--s2) var(--s2) var(--s2) 0;
+  border-radius:var(--r-card-compact,24px); background:var(--panel,var(--fill)); box-shadow:var(--depth,var(--rim));
+  backdrop-filter:var(--lens); overflow:hidden;
+}
+.tr .as-history-head { display:flex; align-items:center; justify-content:space-between; gap:var(--s2); padding:var(--s3) var(--s3) 0 }
+.tr .as-history-head h2 { margin:0; min-width:0; font-size:clamp(18px,2vw,22px); letter-spacing:-.025em; overflow-wrap:anywhere }
+.tr .as-history-controls { display:grid; gap:var(--s2); }
+.tr .as-history-pane .as-history-controls { padding:var(--s3) }
+.tr .as-history-controls .as-history-note,.tr .as-history-more .as-history-note { margin:0; font-size:13px }
+.tr .as-history-controls .trk-search { width:100%; min-width:0; min-height:var(--target-min,44px); padding-inline:var(--s2) }
+.tr .as-history-controls .trk-search .trh-search-input { min-width:0; min-height:var(--target-min,44px); font-size:14px }
+.tr .as-history-controls .trk-search .trh-search-clear { flex:none; }
+.tr .as-history-pane .as-history-scroll { min-height:0; padding:0 var(--s3) var(--s3); overflow:auto; overscroll-behavior:contain }
+.tr .as-history-dialog .trk-modal-body { display:grid; grid-template-rows:auto minmax(0,1fr); min-height:0; gap:var(--s2); }
+.tr .as-history-dialog:not(.as-history-confirm) .as-history-scroll { max-height:47dvh; overflow:auto; overscroll-behavior:contain; padding:2px 3px 4px }
+.tr .as-history-loading { display:grid; gap:var(--s2); padding-block:var(--s1) }
+.tr .as-history-state {
+  display:grid; gap:var(--s2); margin:0 0 var(--s2); padding:var(--s3);
+  border-radius:var(--r-control,18px); background:var(--water,var(--fill)); color:var(--ink);
+  overflow-wrap:anywhere; font-size:14px; line-height:1.45;
+}
+.tr .as-history-state > span:not(.as-history-state-icon) { color:var(--muted) }
+.tr .as-history-state-icon { display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:var(--field,var(--fill)); box-shadow:var(--rim) }
+.tr.tr .as-history-list { gap:var(--s1); margin:0; min-width:0 }
+.tr.tr .as-history-list li {
+  grid-template-columns:minmax(0,1fr) var(--target-min,44px); gap:2px; padding:0 3px 0 0;
+  border-radius:var(--r-control,18px); min-width:0;
+}
+.tr .as-history-list li[aria-current] { background:var(--field,var(--fill)); box-shadow:var(--rim) }
+.tr .as-history-list .as-history-select {
+  display:grid; gap:4px; min-height:58px; min-width:0; padding:8px;
+  border:0; border-radius:var(--r-control,18px); background:transparent;
+  text-align:start; font:inherit; font-size:14px; color:var(--ink); cursor:pointer;
+}
+.tr .as-history-list .as-history-select:disabled { cursor:wait }
+.tr .as-history-list .as-history-remove { background:transparent; box-shadow:none; width:var(--target-min,44px); height:var(--target-min,44px); }
+.tr .as-history-list .as-history-remove .i { width:18px; height:18px; color:var(--muted) }
+.tr .as-history-row-top,.tr .as-history-row-bottom { display:flex; gap:var(--s1); align-items:baseline; min-width:0 }
+.tr .as-history-row-top { justify-content:space-between }
+.tr .as-history-row-top b,.tr .as-history-preview { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
+.tr .as-history-row-top time,.tr .as-history-preview { color:var(--muted); font-size:12px }
+.tr .as-history-row-top time { flex:none; font-variant-numeric:tabular-nums }
+.tr .as-history-current { flex:none; padding:2px 7px; border-radius:var(--r-pill); background:var(--tint,var(--ink)); color:white; font-size:11px; font-weight:750 }
+.tr .as-history-dialog.as-history-confirm .trk-modal-body { grid-template-rows:auto; }
+.tr .as-history-dialog .as-delete-title { font-weight:750; }
+.tr .as-history-dialog .as-actions { width:100%; }
+@media(hover:hover) {
+  .tr .as-history-list li:not([aria-current]):hover { background:var(--water,var(--fill)) }
+  .tr .as-history-list .as-history-remove:hover { background:var(--water,var(--fill)) }
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  .tr .as-history-pane { background:var(--surface); backdrop-filter:none }
+  .tr .as-history-list li[aria-current] { outline:1px solid var(--ink); outline-offset:-1px }
+}
+@media (max-width:760px) {
+  .tr .as-history-dialog:not(.as-history-confirm) .as-history-scroll { max-height:calc(50dvh - env(safe-area-inset-bottom,0px)); }
+}
+.tr.tr.tr .assistant-workspace .as-conversation .tg-head.as-head { grid-template-columns:minmax(0,1fr) max-content; }
+.tr .assistant-workspace .as-head .tg-peer { margin-inline-end:0; }
+.tr .assistant-workspace .as-head .tg-head-text { width:auto; min-width:0; grid-template-columns:minmax(0,1fr); }
+.tr.tr.tr .assistant-workspace .as-conversation .as-thread {
+  --assistant-head-offset:calc(var(--assistant-header-height, 76px) + max(8px, env(safe-area-inset-top)) + 12px);
+  --assistant-compose-offset:calc(var(--chat-composer-height, 76px) + var(--chat-keyboard-inset, 0px) + var(--s4));
+  align-items:stretch; justify-content:start;
+  padding-block-start:var(--assistant-head-offset);
+  scroll-padding-block-start:var(--assistant-head-offset);
+  /* Keep the last action scrollable above the floating composer at every width. */
+  padding-block-end:var(--assistant-compose-offset);
+  scroll-padding-block-end:var(--assistant-compose-offset);
+}
+.tr .as-history-head h2 { font-size:clamp(17px,1.3vw,19px) }
+.tr.tr.tr .assistant-workspace .as-conversation .as-item.in .tg-msg {
+  background:transparent!important; box-shadow:none!important; border:0;
+}

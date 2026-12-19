@@ -2,6 +2,7 @@ import { passwordLengthMessage, passwordTooLong } from '../lib/password';
 import { SIGNUP_TERMS_VERSION } from '../lib/signup-terms';
 import { teachers } from '../../entities/teacher';
 import { PRICE } from '../../shared/config/site';
+import { studyExamples } from '../../shared/config/public-data';
 import teacherPhotos from '../../shared/config/teacher-photos.json';
 import { publicAssetPath, publicAssetSrcSet } from '../../shared/lib/public-assets';
 import { optimizeImage } from '../lib/images';
@@ -1247,6 +1248,20 @@ export function createMockApi(): Api {
         learning: { records: l.records.filter((r) => r.covered).length, tasks, activeShares: l.shares.filter((x) => !x.revoked).length },
       };
       return delay(metrics);
+    },
+    async sendGuestAssistantMessage({ text: input, history }) {
+      const text = input.trim();
+      if (!text || textLength(text) > ASSISTANT_MESSAGE_LIMIT || history.length > 6) {
+        throw new ApiError('Введите вопрос до 1500 символов.', 400);
+      }
+      const terms = text.toLocaleLowerCase('ru').match(/[\p{L}\p{N}]{4,}/gu) ?? [];
+      const lesson = studyExamples.find((topic) => terms.some((term) =>
+        topic.title.toLocaleLowerCase('ru').includes(term.slice(0, Math.max(4, term.length - 2)))));
+      return delay({
+        text: lesson?.body ?? 'На демонстрационном стенде есть готовые примеры. Попробуйте спросить, как найти процент от числа.',
+        source: 'demo' as const,
+        subjectCatalogUrl: null,
+      }, 350);
     },
     async assistantStatus() { me(); return delay({ ai: false, provider: null, photo: false, matching: true, photoProvider: null, photoMaxAgeSeconds: null }); },
     async listAssistantThreads() { return delay(assistantHistory().slice(0, 50).map(threadView)); },

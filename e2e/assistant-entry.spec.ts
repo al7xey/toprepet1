@@ -14,10 +14,10 @@ for (const role of ['admin', 'tutor', 'student', 'guest'] as const) {
         main.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' }),
       ).toBeVisible();
     } else if (role === 'guest') {
-      await expect(main.getByRole('heading', { name: 'Разберёмся вместе' })).toBeVisible();
+      await expect(main.getByRole('heading', { name: 'Разберите задание' })).toBeVisible();
       await main.getByRole('button', { name: 'Как найти процент от числа?' }).click();
       await expect(main.locator('.guest-message.assistant')).toContainText('Процент');
-      const loginLink = main.getByRole('link', { name: 'Войти для диалога с ИИ', exact: true });
+      const loginLink = main.getByRole('link', { name: 'Войти для фото', exact: true });
       await expect(loginLink).toHaveAttribute('href', '/login?next=%2Fme%2Fchats%2Fassistant');
       await loginLink.press('Enter');
       await expect(page.locator('input[type=email]')).toBeVisible();

@@ -7,11 +7,11 @@ import type { AssistantHistoryPage, AssistantThread } from './types';
 /** Реальный клиент: включается, когда задан VITE_API_URL. Сессия — в httpOnly cookie, поэтому credentials: 'include'. */
 /** `fetchImpl` нужен тестам в Node (там нет cookie-хранилища браузера); в приложении используется обычный fetch. */
 export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) => fetch(...args)): Api {
-  const request = async <T>(method: string, path: string, body?: unknown, extraHeaders?: Record<string, string>): Promise<T> => {
+  const request = async <T>(method: string, path: string, body?: unknown, extraHeaders?: Record<string, string>, credentials: RequestCredentials = 'include'): Promise<T> => {
     const isForm = body instanceof FormData;
     const response = await fetchImpl(`${base}${path}`, {
       method,
-      credentials: 'include',
+      credentials,
       headers: { ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}), ...extraHeaders },
       signal: AbortSignal.timeout(30_000),
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
@@ -168,6 +168,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     removeMaterial: (id, withdraw) => request('DELETE', `/tutor/materials/${encodeURIComponent(id)}${withdraw ? '?withdraw=1' : ''}`),
     listTutorMaterials: (tutorId) => get(`/tutors/${encodeURIComponent(tutorId)}/materials`),
 
+    sendGuestAssistantMessage: (input) => request('POST', '/assistant/guest/messages', input, undefined, 'omit'),
     assistantStatus: () => get('/assistant/status'),
     listAssistantThreads: () => get('/assistant/threads'),
     listAssistantHistory: async (cursor = '') => {

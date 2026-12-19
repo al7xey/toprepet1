@@ -18,7 +18,7 @@ test('Разборы: иллюстрации объясняют выбор, а �
   }
   const button = ai.getByRole('link', { name: 'Спросить ИИ', exact: true });
   const aiTitle = await ai.getByRole('heading').boundingBox();
-  const helper = await ai.getByText('Для разбора своего задания войдите в аккаунт ученика.').boundingBox();
+  const helper = await ai.getByText('Задайте вопрос текстом без входа. Для разбора по фото войдите.').boundingBox();
   expect(helper!.y - (aiTitle!.y + aiTitle!.height)).toBeGreaterThanOrEqual(10);
   expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const title = await topics.getByRole('heading', { name: 'Разборы и тесты', exact: true }).boundingBox();
@@ -26,5 +26,5 @@ test('Разборы: иллюстрации объясняют выбор, а �
   expect(filter!.y - (title!.y + title!.height)).toBeGreaterThanOrEqual(16);
   await expectNoHorizontalScroll(page);
   await button.press('Enter');
-  await expect(page.getByRole('main').getByRole('link', { name: 'Войти для диалога с ИИ', exact: true })).toHaveAttribute('href', '/login?next=%2Fme%2Fchats%2Fassistant');
+  await expect(page.getByRole('main').getByRole('link', { name: 'Войти для фото', exact: true })).toHaveAttribute('href', '/login?next=%2Fme%2Fchats%2Fassistant');
 });

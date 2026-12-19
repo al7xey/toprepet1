@@ -358,6 +358,22 @@ export interface AssistantThread {
   matchedCount: number;
   requestId: Id | null;
 }
+export interface GuestAssistantTurn {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+export interface GuestAssistantInput {
+  text: string;
+  history: GuestAssistantTurn[];
+}
+
+export interface GuestAssistantReply {
+  text: string;
+  source: 'gigachat' | 'demo';
+  subjectCatalogUrl: string | null;
+}
+
 export interface AssistantHistoryPage { items: AssistantThread[]; nextCursor: string | null }
 export interface AssistantThreadDetail { thread: AssistantThread; messages: AssistantMessage[]; pendingPhotoId?: Id | null }
 export type AssistantPhoto =

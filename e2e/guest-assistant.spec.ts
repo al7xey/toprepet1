@@ -1,0 +1,133 @@
+import { expect, test, type Page } from '@playwright/test';
+import type { GuestAssistantInput } from '../frontend/src/new-design/api/types';
+
+const apiOrigin = process.env.E2E_API_URL;
+const storageKey = 'toprepet-guest-assistant-v1';
+
+async function openHistory(page: Page) {
+  await expect(page.getByRole('textbox', { name: 'Сообщение помощнику' })).toBeVisible();
+  const panel = page.getByRole('complementary', { name: 'История гостевых чатов' });
+  if (!await panel.isVisible()) await page.getByRole('button', { name: /^История/ }).click();
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
+async function ask(page: Page, text: string) {
+  const box = page.getByRole('textbox', { name: 'Сообщение помощнику' });
+  await box.fill(text);
+  await page.getByRole('button', { name: 'Отправить сообщение' }).click();
+}
+
+test('Гостевые чаты восстанавливаются, переключаются и удаляются в этом браузере', async ({ page }) => {
+  test.skip(Boolean(apiOrigin), 'Демонстрационные ответы, без внешнего API');
+  await page.goto('/assistant/');
+  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('ИИ-помощник');
+  await expect(page.getByText('Вопрос и последние сообщения передаются ИИ', { exact: false })).toBeVisible();
+  await expect(page.locator('input[type=file]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Как найти процент от числа?' }).click();
+  await expect(page.locator('.guest-message.assistant').last()).toContainText('Помощник · демо');
+  await page.getByRole('button', { name: 'Новый чат' }).click();
+  await expect(page.getByRole('heading', { name: 'Разберите задание' })).toBeFocused();
+  await expect(page.getByRole('log')).toBeHidden();
+  await ask(page, 'Объясни чётные числа');
+  await expect(page.locator('.guest-message.assistant').last()).toContainText('Помощник · демо');
+
+  await page.reload();
+  await expect(page.getByRole('main').getByRole('heading', { name: 'Объясни чётные числа' })).toBeVisible();
+  const panel = await openHistory(page);
+  await expect(panel.getByRole('button', { name: 'Объясни чётные числа', exact: true })).toHaveAttribute('aria-current', 'true');
+  await panel.getByRole('button', { name: 'Как найти процент от числа?', exact: true }).click();
+  await expect(page.getByRole('log')).toContainText('Как найти процент от числа?');
+  await expect(page.getByRole('log')).not.toContainText('Объясни чётные числа');
+
+  await openHistory(page);
+  await panel.getByRole('button', { name: 'Удалить чат: Объясни чётные числа' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveAccessibleName('Удалить чат?');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Удалить чат: Объясни чётные числа' }).click();
+  await dialog.getByRole('button', { name: 'Удалить чат', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Объясни чётные числа', exact: true })).toHaveCount(0);
+  await page.reload();
+  await openHistory(page);
+  await expect(panel.getByRole('button', { name: 'Объясни чётные числа', exact: true })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Как найти процент от числа?', exact: true })).toBeVisible();
+  const link = page.getByRole('link', { name: 'Войти для фото', exact: true });
+  await expect(link).toHaveAttribute('href', '/login?next=%2Fme%2Fchats%2Fassistant');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual((await page.viewportSize())!.width + 1);
+});
+
+test('без доступного локального хранилища чат работает и явно предупреждает о сроке хранения', async ({ page }) => {
+  test.skip(Boolean(apiOrigin), 'Изолированное демо');
+  await page.addInitScript((key) => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name, value) {
+      if (name === key) throw new DOMException('Storage blocked');
+      return set.call(this, name, value);
+    };
+  }, storageKey);
+  await page.goto('/assistant/');
+  await ask(page, 'Что такое проценты?');
+  await expect(page.getByText('История доступна только до закрытия страницы.', { exact: false })).toBeVisible();
+  await expect(page.locator('.guest-message.assistant')).toContainText('Помощник · демо');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Разберите задание' })).toBeVisible();
+  await expect(page.getByRole('log')).toBeHidden();
+});
+
+test('HTTP отправляет только текст с 6 последними сообщениями, а ошибка не становится ответом', async ({ page }) => {
+  test.skip(!apiOrigin, 'Нужна локальная сборка VITE_API_URL + E2E_API_URL');
+  const sent: GuestAssistantInput[] = [];
+  let unblock!: () => void;
+  const wait = new Promise<void>(resolve => { unblock = resolve; });
+  await page.route(url => url.origin === new URL(apiOrigin!).origin, async route => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    const headers = {
+      'access-control-allow-origin': req.headers().origin ?? '*',
+      'access-control-allow-credentials': 'true',
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'Content-Type',
+    };
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    if (path.endsWith('/auth/me')) return route.fulfill({ status: 401, headers, json: { message: 'Гость' } });
+    if (path.endsWith('/assistant/guest/messages') && req.method() === 'POST') {
+      const body = req.postDataJSON() as GuestAssistantInput;
+      sent.push(body);
+      if (sent.length === 1) {
+        await wait;
+        return route.fulfill({ status: 503, headers, json: { message: 'Временно недоступно' } });
+      }
+      return route.fulfill({ headers, json: {
+        text: `Проверочный ответ: ${body.text}`, source: 'gigachat',
+        subjectCatalogUrl: sent.length === 3 ? 'https://example.invalid/unsafe' : '/teachers?subject=' + encodeURIComponent('Математика'),
+      } });
+    }
+    return route.fulfill({ status: 404, headers, json: {} });
+  });
+  await page.goto('/assistant/');
+  await ask(page, 'Задача 1');
+  await expect(page.getByText('Готовлю ответ…')).toBeVisible();
+  await page.getByRole('textbox', { name: 'Сообщение помощнику' }).fill('Не дублировать');
+  await expect(page.getByRole('button', { name: 'Отправить сообщение' })).toBeDisabled();
+  unblock();
+  await expect(page.getByRole('alert')).toContainText('Не удалось получить ответ');
+  await expect(page.locator('.guest-message.assistant')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Повторить', exact: true }).click();
+  await expect(page.locator('.guest-message.assistant')).toHaveText(/Проверочный ответ: Задача 1/);
+  expect(sent.slice(0, 2)).toEqual([{ text: 'Задача 1', history: [] }, { text: 'Задача 1', history: [] }]);
+
+  for (let n = 2; n <= 5; n++) {
+    await ask(page, `Задача ${n}`);
+    await expect(page.locator('.guest-message.assistant').last()).toContainText(`Задача ${n}`);
+  }
+  expect(sent.at(-1)?.history.filter(m => m.role === 'user').map(m => m.text)).toEqual(['Задача 2', 'Задача 3', 'Задача 4']);
+  expect(sent.at(-1)?.history).toHaveLength(6);
+  await expect(page.getByRole('link', { name: 'Найти репетитора по предмету' })).toHaveCount(4);
+  await expect(page.locator('a[href*="example.invalid"]')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.guest-message.assistant').last()).toContainText('Задача 5');
+  expect(sent).toHaveLength(6);
+});

@@ -222,6 +222,8 @@ GIGACHAT_CA_BUNDLE = env('GIGACHAT_CA_BUNDLE', '')
 # A real external model cannot consume quota until an explicit shared cap is configured.
 ASSISTANT_DAILY_PROVIDER_CALLS = int(env('ASSISTANT_DAILY_PROVIDER_CALLS', '0'))
 # Preserve the previous text limit by default; text and photos share this account ceiling.
+ASSISTANT_GUEST_HOURLY_LIMIT = int(env('ASSISTANT_GUEST_HOURLY_LIMIT', '5'))
+ASSISTANT_GUEST_DAILY_CALLS = int(env('ASSISTANT_GUEST_DAILY_CALLS', '24'))
 ASSISTANT_ACCOUNT_HOURLY_LIMIT = int(env('ASSISTANT_ACCOUNT_HOURLY_LIMIT', '40'))
 
 # Первый выпуск бесплатный. Старые переменные окружения не включают сроки или оплату.

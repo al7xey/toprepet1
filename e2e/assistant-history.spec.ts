@@ -7,6 +7,9 @@ test('История ИИ-помощника: черновик остаётся 
   await page.goto('/me/chats/assistant');
   const field = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' });
   const history = page.getByRole('button', { name: 'История разговоров с ИИ-помощником' });
+  const showHistory = async () => {
+    if (!(await page.locator('.as-history-list').isVisible())) await history.click();
+  };
   const messages = page.locator('.as-thread .tg-text');
   const question = 'Объясни условие задачи';
   const draft = 'Как понять второй шаг?';
@@ -18,17 +21,17 @@ test('История ИИ-помощника: черновик остаётся 
   await expect(messages.nth(1)).toHaveText(question);
   await expect(page.locator('.as-thread .as-matches')).toHaveCount(0);
   await field.fill(draft);
-  await history.click();
+  await showHistory();
   await page.getByRole('button', { name: 'Новый разговор', exact: true }).click();
   await expect(messages).toHaveCount(1);
   await expect(field).toHaveValue('');
   await expectNoHorizontalScroll(page);
 
-  await history.click();
+  await showHistory();
   await page.getByRole('button', { name: question, exact: true }).click();
   await expect(messages.nth(1)).toHaveText(question);
   await expect(field).toHaveValue(draft);
-  await history.click();
+  await showHistory();
   const remove = page.getByRole('button', { name: 'Удалить текущий разговор' });
   await remove.click();
   await page.getByRole('button', { name: 'Отмена', exact: true }).click();
@@ -40,7 +43,7 @@ test('История ИИ-помощника: черновик остаётся 
   await expectNoHorizontalScroll(page);
   await page.reload();
   await expect(messages).toHaveCount(1);
-  await history.click();
+  await showHistory();
   await expect(page.locator('.as-history-list li')).toHaveCount(2);
   await expect(page.locator('.as-history-list')).not.toContainText(question);
 });

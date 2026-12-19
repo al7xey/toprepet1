@@ -1,35 +1,298 @@
-import './public-reading.css';
-import { useState } from 'react';
-import { studyExamples } from '../../../shared/config/public-data';
-import { Card, Button, IconButton, TextField } from '../../ui';
+import './guest-assistant.css';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { api, ApiError } from '../../api';
+import { Button, ConfirmDialog, Icon, Note, TextArea } from '../../ui';
+import {
+  EMPTY_GUEST_HISTORY,
+  GUEST_MAX_LENGTH,
+  GUEST_STORAGE_KEY,
+  guestContext,
+  guestTitle,
+  limitGuestHistory,
+  normalGuestAnswer,
+  readGuestHistory,
+  type GuestHistory,
+  type GuestThread,
+  type GuestTurn,
+} from './guest-assistant-history';
+
+const loginHref = '/login?next=%2Fme%2Fchats%2Fassistant';
+const example = 'Как найти процент от числа?';
+const newId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
+type RequestState = { threadId: string; turnId: string };
+type FailedRequest = RequestState & { message: string };
 
 export function GuestAssistant() {
-  const [text, setText] = useState('');
-  const [messages, setMessages] = useState<{ role: 'user' | 'assistant'; text: string }[]>([]);
-  const send = (question: string) => {
-    if (!question.trim()) return;
-    const terms = question.toLocaleLowerCase('ru').match(/[\p{L}\p{N}]{4,}/gu) ?? [];
-    const lesson = studyExamples.find(topic => terms.some(term => topic.title.toLocaleLowerCase('ru').includes(term.slice(0, Math.max(4, term.length - 2)))));
-    setMessages(current => [...current, { role: 'user', text: question.trim() }, {
-      role: 'assistant',
-      text: lesson?.body ?? 'Сейчас здесь демонстрационный режим с примерами объяснений. Для свободного диалога по вашему заданию войдите в аккаунт ученика.',
-    }]);
-    setText('');
-  };
-  return <Card className="guest-assistant">
-    <h2 className="trk-cardtitle">Разберёмся вместе</h2>
-    <p>Попробуйте объяснение по шагам — например, как найти процент от числа.</p>
-    <small>Демо без входа: готовые примеры ответов. История остаётся только на этой странице.</small>
-    <div className="guest-conversation" role="log" aria-label="Диалог с помощником" aria-live="polite">
-      {messages.map((message, index) => <div key={index} className={'guest-message ' + message.role}>
-        <small>{message.role === 'user' ? 'Вы' : 'Помощник · демо'}</small><p>{message.text}</p>
-      </div>)}
-    </div>
-    {!messages.length && <Button variant="line" onClick={() => send('Как найти проценты от числа?')}>Как найти процент от числа?</Button>}
-    <form className="guest-compose" onSubmit={event => { event.preventDefault(); send(text); }}>
-      <TextField label="Сообщение помощнику" value={text} onChange={event => setText(event.target.value)} placeholder="Напишите вопрос" maxLength={1000} />
-      <IconButton icon="arrow-up" label="Отправить сообщение" type="submit" disabled={!text.trim()} />
-    </form>
-    <Button to="/login?next=%2Fme%2Fchats%2Fassistant" variant="line">Войти для диалога с ИИ</Button>
-  </Card>;
+  const historyId = useId();
+  const logId = useId();
+  const [history, setHistory] = useState<GuestHistory>(EMPTY_GUEST_HISTORY);
+  const historyRef = useRef(history);
+  const [loaded, setLoaded] = useState(false);
+  const [localAvailable, setLocalAvailable] = useState(true);
+  const localAvailableRef = useRef(true);
+  const cachedIds = useRef<Set<string>>(new Set());
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [request, setRequest] = useState<RequestState | null>(null);
+  const inFlight = useRef<RequestState | null>(null);
+  const [failure, setFailure] = useState<FailedRequest | null>(null);
+  const [deleting, setDeleting] = useState<GuestThread | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
+  const newRef = useRef<HTMLButtonElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const historyToggleRef = useRef<HTMLButtonElement>(null);
+
+  function show(next: GuestHistory) {
+    historyRef.current = next;
+    setHistory(next);
+  }
+
+  function setStorageAvailable(available: boolean) {
+    localAvailableRef.current = available;
+    setLocalAvailable(available);
+  }
+
+  useEffect(() => {
+    let dispose = false;
+    queueMicrotask(() => {
+      if (dispose) return;
+      try {
+        const saved = readGuestHistory(localStorage.getItem(GUEST_STORAGE_KEY));
+        cachedIds.current = new Set(saved.threads.map(t => t.id));
+        show(saved);
+      } catch { setStorageAvailable(false); }
+      setLoaded(true);
+    });
+    function onStorage(event: StorageEvent) {
+      if (event.key !== GUEST_STORAGE_KEY && event.key !== null) return;
+      const synced = readGuestHistory(event.newValue);
+      cachedIds.current = new Set(synced.threads.map(t => t.id));
+      const activeId = historyRef.current.activeId;
+      show({ ...synced, activeId: synced.threads.some(t => t.id === activeId) ? activeId : null });
+    }
+    window.addEventListener('storage', onStorage);
+    return () => { dispose = true; window.removeEventListener('storage', onStorage); };
+  }, []);
+
+  function update(change: (current: GuestHistory) => GuestHistory, requirePersist = false) {
+    let source = historyRef.current;
+    try {
+      if (localAvailableRef.current) {
+        const saved = readGuestHistory(localStorage.getItem(GUEST_STORAGE_KEY));
+        source = { threads: saved.threads, activeId: source.activeId };
+      }
+    } catch { setStorageAvailable(false); }
+    const next = limitGuestHistory(change(source));
+    try {
+      localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(next));
+      cachedIds.current = new Set(next.threads.map(t => t.id));
+      setStorageAvailable(true);
+    } catch {
+      setStorageAvailable(false);
+      if (requirePersist) return false;
+    }
+    show(next);
+    return true;
+  }
+
+  const active = history.threads.find(thread => thread.id === history.activeId);
+  const draftKey = active?.id ?? 'new';
+  const draft = drafts[draftKey] ?? '';
+  const unanswered = active?.turns.at(-1)?.answer === null ? active.turns.at(-1) : undefined;
+  const pendingHere = request?.threadId === active?.id && Boolean(request);
+
+  function setDraft(key: string, value: string) {
+    setDrafts(previous => ({ ...previous, [key]: value.slice(0, GUEST_MAX_LENGTH) }));
+  }
+
+  function showThread(id: string | null) {
+    setHistoryOpen(false);
+    update(previous => ({ ...previous, activeId: id }));
+    requestAnimationFrame(() => titleRef.current?.focus({ preventScroll: true }));
+  }
+
+  function revealLatest() {
+    requestAnimationFrame(() => {
+      const log = logRef.current;
+      if (log) log.scrollTop = log.scrollHeight;
+    });
+  }
+
+  useEffect(() => { revealLatest(); }, [active?.id]);
+
+  async function getAnswer(threadId: string, turn: GuestTurn, prior: GuestTurn[]) {
+    if (inFlight.current) return;
+    const operation = { threadId, turnId: turn.id };
+    inFlight.current = operation;
+    setRequest(operation);
+    setFailure(null);
+    revealLatest();
+    try {
+      const answer = normalGuestAnswer(await api.sendGuestAssistantMessage({ text: turn.question, history: guestContext(prior, api.mode === 'mock') }));
+      if (!answer) throw new Error('Empty response');
+      const log = logRef.current;
+      const isNearBottom = !log || log.scrollHeight - log.clientHeight - log.scrollTop < 90;
+      update(previous => ({
+        ...previous,
+        threads: previous.threads.map(thread => thread.id !== threadId ? thread : {
+          ...thread, updatedAt: Date.now(),
+          turns: thread.turns.map(item => item.id === turn.id ? { ...item, answer } : item),
+        }),
+      }));
+      if (historyRef.current.activeId === threadId && isNearBottom) revealLatest();
+    } catch (error) {
+      setFailure({
+        ...operation,
+        message: error instanceof ApiError && error.status === 429
+          ? 'Слишком много запросов. Попробуйте позже.'
+          : 'Не удалось получить ответ. Вопрос сохранён в этом чате.',
+      });
+    } finally {
+      if (inFlight.current === operation) { inFlight.current = null; setRequest(null); }
+    }
+  }
+
+  function send(text: string) {
+    const question = text.slice(0, GUEST_MAX_LENGTH).trim();
+    if (!loaded || !question || inFlight.current || unanswered) return;
+    const turn: GuestTurn = { id: newId(), question, answer: null };
+    const id = active?.id ?? newId();
+    const prior = active?.turns ?? [];
+    update(previous => ({
+      activeId: id,
+      threads: [{ id, title: active?.title ?? guestTitle(question), turns: [...(previous.threads.find(t => t.id === id)?.turns ?? []), turn], updatedAt: Date.now() }, ...previous.threads.filter(t => t.id !== id)],
+    }));
+    setDraft(draftKey, '');
+    void getAnswer(id, turn, prior);
+  }
+
+  function editQuestion() {
+    if (!active || !unanswered || inFlight.current) return;
+    const previousTurns = active.turns.slice(0, -1);
+    update(previous => ({
+      activeId: previousTurns.length ? active.id : null,
+      threads: previous.threads.flatMap(t => t.id !== active.id ? [t] : previousTurns.length ? [{ ...t, turns: previousTurns }] : []),
+    }));
+    setDraft(previousTurns.length ? active.id : 'new', unanswered.question);
+    setFailure(null);
+    requestAnimationFrame(() => formRef.current?.querySelector('textarea')?.focus());
+  }
+
+  function deleteThread() {
+    if (!deleting) return;
+    const id = deleting.id;
+    const removed = update(previous => ({
+      activeId: previous.activeId === id ? null : previous.activeId,
+      threads: previous.threads.filter(thread => thread.id !== id),
+    }), cachedIds.current.has(id));
+    if (!removed) {
+      setDeleteError('Не удалось удалить сохранённый чат. Проверьте доступ сайта к хранилищу браузера.');
+      return;
+    }
+    setDrafts(previous => {
+      const next = { ...previous };
+      delete next[id];
+      return next;
+    });
+    setDeleting(null);
+    requestAnimationFrame(() => (historyOpen ? historyToggleRef.current : newRef.current)?.focus());
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    send(draft);
+  }
+
+  const failureText = failure && failure.threadId === active?.id && failure.turnId === unanswered?.id
+    ? failure.message : 'Ответ не получен. Вопрос можно отправить снова.';
+  const replyStatus = pendingHere ? 'Готовлю ответ…' : request ? 'В другом чате ещё готовится ответ.' : '';
+
+  return (
+    <section className="guest-assistant" aria-label="Гостевой чат">
+      <div className="p-guest-toolbar" aria-label="Управление чатами">
+        <button ref={historyToggleRef} type="button" className="btn btn-line btn-s p-guest-history-toggle" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => setHistoryOpen(open => !open)}>
+          <Icon name="list" />История{history.threads.length > 0 && <span className="p-guest-count">{history.threads.length}</span>}
+        </button>
+        <button ref={newRef} type="button" className="btn btn-line btn-s" onClick={() => showThread(null)} disabled={!loaded}>
+          <Icon name="plus" />Новый чат
+        </button>
+      </div>
+
+      <aside className="p-guest-history" id={historyId} data-open={historyOpen} aria-label="История гостевых чатов">
+        <h2 className="trk-cardtitle">История</h2>
+        {history.threads.length === 0 && <p className="p-guest-small">Здесь появятся ваши чаты.</p>}
+        <ul className="p-guest-history-list">
+          {history.threads.map(thread => (
+            <li key={thread.id}>
+              <button type="button" className="p-guest-history-link" aria-current={active?.id === thread.id ? 'true' : undefined} onClick={() => showThread(thread.id)}>
+                <Icon name="chat" /><span>{thread.title}</span>
+              </button>
+              <button type="button" className="trk-iconbtn trk-round p-guest-remove" aria-label={`Удалить чат: ${thread.title}`} onClick={() => { setDeleteError(null); setDeleting(thread); }}>
+                <Icon name="trash" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="p-guest-small">{localAvailable ? 'В этом браузере, без синхронизации.' : 'Браузер не сохраняет историю.'}</p>
+      </aside>
+
+      <div className="p-guest-chat">
+        <header className="p-guest-chat-head">
+          <h2 className="trk-cardtitle" ref={titleRef} tabIndex={-1}>{active ? active.title : 'Разберите задание'}</h2>
+          {!active && <p>Напишите задачу или задайте вопрос по теме.</p>}
+        </header>
+        {/* Scrollable transcript needs a keyboard entry point in browsers that do not focus scroll containers. */}
+        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+        <div className="guest-conversation" id={logId} ref={logRef} role="log" aria-label="Диалог с помощником" aria-live="polite" tabIndex={active ? 0 : undefined} data-empty={!active}>
+          {active?.turns.map(turn => (
+            <div className="p-guest-turn" key={turn.id}>
+              <div className="guest-message user">
+                <small>Вы</small><p>{turn.question}</p>
+              </div>
+              {turn.answer && <div className="guest-message assistant">
+                <small>{turn.answer.source === 'demo' ? 'Помощник · демо' : 'Помощник'}</small>
+                <p>{turn.answer.text}</p>
+                {turn.answer.subjectCatalogUrl && <Button to={turn.answer.subjectCatalogUrl} variant="line" size="s">Найти репетитора по предмету</Button>}
+              </div>}
+            </div>
+          ))}
+        </div>
+        <output className="p-guest-status" aria-live="polite">{replyStatus}</output>
+        {unanswered && !pendingHere && (
+          <div className="p-guest-failure">
+            <Note tone="bad">{failureText}</Note>
+            <div className="p-guest-inline-actions">
+              <Button variant="line" size="s" disabled={Boolean(request)} onClick={() => active && getAnswer(active.id, unanswered, active.turns.slice(0, -1))}>Повторить</Button>
+              <Button variant="line" size="s" disabled={Boolean(request)} onClick={editQuestion}>Изменить вопрос</Button>
+            </div>
+          </div>
+        )}
+        {!active && <div className="p-guest-examples">
+          <Button variant="line" size="s" disabled={!loaded || Boolean(request)} onClick={() => send(example)}>{example}</Button>
+        </div>}
+        <p className="p-guest-privacy">{localAvailable ? 'История только в этом браузере.' : 'История доступна только до закрытия страницы.'} Вопрос и последние сообщения передаются ИИ. Не указывайте личные данные.</p>
+        <form className="guest-compose" ref={formRef} onSubmit={submit} aria-controls={logId}>
+          <TextArea label="Сообщение помощнику" value={draft} onChange={event => setDraft(draftKey, event.target.value)}
+            onKeyDown={event => {
+              if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                send(draft);
+              }
+            }}
+            placeholder="Напишите вопрос" rows={2} maxLength={GUEST_MAX_LENGTH} />
+          <button type="submit" className="btn btn-primary p-guest-send" aria-label="Отправить сообщение"
+            disabled={!loaded || !draft.trim() || Boolean(request) || Boolean(unanswered)}><Icon name="arrow-up" /></button>
+        </form>
+        <footer className="p-guest-footer">
+          <p>Фото заданий и чаты в аккаунте доступны после входа. Гостевые чаты не переносятся в аккаунт.</p>
+          <Button to={loginHref} variant="line" size="s">Войти для фото</Button>
+        </footer>
+      </div>
+      <ConfirmDialog open={Boolean(deleting)} onClose={() => setDeleting(null)} onConfirm={deleteThread}
+        title="Удалить чат?" error={deleteError} text="Переписка будет удалена из истории этого браузера." variant="danger" confirmLabel="Удалить чат" />
+    </section>
+  );
 }
