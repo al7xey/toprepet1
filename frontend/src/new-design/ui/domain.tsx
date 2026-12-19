@@ -32,7 +32,7 @@ const SUBJECT_NAMES = ['Математика', 'Русский язык', 'Ан�
 const canonicalSubject = (name: string) => SUBJECT_NAMES.find((full) => full.toLowerCase() === name.toLowerCase()) ?? SUBJECT_NAMES.find((full) => full.toLowerCase().startsWith(`${name.toLowerCase()} `)) ?? name;
 
 /** Карточка для сравнения репетиторов в каталоге и на витринах. */
-export function TutorCard({ tutor, priority, compact = false, onOpen }: { priority?: boolean; compact?: boolean; tutor: Tutor; onOpen?: (id: string) => CatalogAnchor | undefined }) {
+export function TutorCard({ tutor, priority, compact = false, onOpen, profileLink }: { priority?: boolean; compact?: boolean; tutor: Tutor; onOpen?: (id: string) => CatalogAnchor | undefined; profileLink?: { to: string; state?: unknown } }) {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const back = /^\/teachers\/?$/.test(pathname) ? pathname + search : undefined;
@@ -92,7 +92,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen }: { priori
 
   // Компактная карточка (списки в кабинете): фото, имя, отзывы, предметы.
   return (
-    <Link state={back ? { back } : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className={`tc s tutor-card${compact ? ' tutor-card--compact' : ''}`} to={href} style={style} draggable={false}>
+    <Link state={profileLink?.state ?? (back ? { back } : undefined)} onClick={handleOpen} data-tutor-id={tutor.id} className="tc s tutor-card tutor-card--compact" to={profileLink?.to ?? href} style={style} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
         {tutor.photo && !failed ? (
           <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 200px, 88px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />

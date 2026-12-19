@@ -164,3 +164,44 @@
 .tr .trh-pf-booking > .fr.fb,
 .tr .trh-pf-details .rowline:has(> .tn, > .u-ok) { flex-wrap: wrap; }
 .tr .trh-pf .trh-pf-intro-tag { line-height: calc(20 / 13); }
+
+/* Рейтинг остаётся рядом с именем, а не теряется после расписания.
+   Линза выделяет действие, не скрывая контур клавиатурного фокуса. */
+.tr .trh-pf .trh-pf-review-jump {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 5px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.tr .trh-pf .trh-pf-review-jump .i { flex: none; }
+@media (hover: hover) {
+  .tr .trh-pf .trh-pf-review-jump:hover { background: var(--water); backdrop-filter: var(--lens); }
+}
+.tr .trh-pf .trh-pf-reviews {
+  scroll-margin-block-start: calc(var(--tr-public-header-top) + var(--tr-public-header-height) + 12px);
+}
+.tr .trh-pf .trh-pf-reviews:focus-visible { outline-offset: 6px; border-radius: var(--r-card-compact, 24px); }
+@media (max-width: 760px) {
+  .tr .trh-pf .trh-pf-reviews { scroll-margin-block-start: 16px; }
+}
+.tr .trh-pf :is(.trh-pf-intro, .trh-pf-text) { white-space: pre-line; }
+
+/* Оставляем минимум 52px, но при увеличении текста переносим целые кнопки. */
+@media (min-width: 961px) {
+  .tr.tr.tr .trh-pf-calendar .date {
+    flex-basis: max(52px, calc((100% + var(--s2)) / var(--cells) - var(--s2)));
+    min-inline-size: max-content;
+  }
+}

@@ -77,7 +77,7 @@ export function BackLink({ to, children, className, state }: { to: string; child
 /* ---------- Заголовки и секции ---------- */
 
 /** Заголовок страницы: 28 px на компьютере, 24 px на телефоне. Одна h1 на странице. */
-export function PageHeader({ title, titleRef, lead, back, actions, center, backOnPhone }: { title: ReactNode; titleRef?: Ref<HTMLHeadingElement>; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string }; actions?: ReactNode; center?: boolean; /** раздел есть в боковом меню: на компьютере стрелка «назад» не нужна */ backOnPhone?: boolean }) {
+export function PageHeader({ title, titleRef, lead, back, actions, center, backOnPhone }: { title: ReactNode; titleRef?: Ref<HTMLHeadingElement>; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string; state?: unknown }; actions?: ReactNode; center?: boolean; /** раздел есть в боковом меню: на компьютере стрелка «назад» не нужна */ backOnPhone?: boolean }) {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
   const profileBack = from && /^\/(me|tutor)\/account\/?(?:\?|$)/.test(from) && from.split('?')[0].replace(/\/$/, '') !== location.pathname.replace(/\/$/, '')
@@ -87,7 +87,7 @@ export function PageHeader({ title, titleRef, lead, back, actions, center, backO
   return (
     <header className={cx('trk-pagehead', center && 'center', destination && 'has-back', profileBack && 'from-profile', backOnPhone && !profileBack && 'back-phone')}>
       <div className="trk-pagehead-row">
-        {destination && (destination.to ? <BackLink to={destination.to}>{destination.label}</BackLink> : <IconButton icon="back" label={destination.label} onClick={destination.onClick} className="trk-back" />)}
+        {destination && (destination.to ? <BackLink to={destination.to} state={destination.state}>{destination.label}</BackLink> : <IconButton icon="back" label={destination.label} onClick={destination.onClick} className="trk-back" />)}
         <div className="trk-pagehead-text">
           <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="trh-h1">{title}</h1>
           {lead && <p className="lead">{lead}</p>}
@@ -99,10 +99,10 @@ export function PageHeader({ title, titleRef, lead, back, actions, center, backO
 }
 
 /** Секция с заголовком второго уровня: 26 px на компьютере, 23 px на телефоне. */
-export function Section({ title, action, lead, children, id, className }: { title?: ReactNode; action?: ReactNode; lead?: ReactNode; children?: ReactNode; id?: string; className?: string; reveal?: boolean }) {
+export function Section({ title, action, lead, children, id, className, ref, tabIndex }: { title?: ReactNode; action?: ReactNode; lead?: ReactNode; children?: ReactNode; id?: string; className?: string; reveal?: boolean; ref?: Ref<HTMLElement>; tabIndex?: number }) {
   const headingId = useId();
   return (
-    <section className={cx('trh-sec', className)} id={id} aria-labelledby={title ? headingId : undefined}>
+    <section className={cx('trh-sec', className)} id={id} ref={ref} tabIndex={tabIndex} aria-labelledby={title ? headingId : undefined}>
       {(title || action) && (
         <div className="sec-h">
           {title && <h2 id={headingId} className="h2 trh-h2">{title}</h2>}

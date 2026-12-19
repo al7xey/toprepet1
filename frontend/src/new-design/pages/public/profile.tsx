@@ -3,11 +3,11 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, LESSON_MINUTES, staticTutors, type Tutor } from '../../api';
 import { trackGoal } from '../../../features/analytics';
 import { TutorMetadata } from '../../seo/tutor-metadata';
-import type { CatalogAnchor } from '../../lib/catalog-return';
+import type { TutorBookingState, TutorProfileOrigin } from '../../lib/catalog-return';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
-import { lessonWhenLabel, minutes, rub } from '../../lib/format';
+import { lessonWhenLabel, minutes, plural, rub } from '../../lib/format';
 import { MaterialsSection, ReviewsSection } from './profile-extras';
 import { BackLink, Button, ErrorState, Icon, IconButton, LoadingList, Modal, Note, PageHeader, Section, SelectField, SlotPicker, Status, Tags, TextField } from '../../ui';
 import { NotFoundBody } from './notfound';
@@ -39,9 +39,10 @@ export default function ProfilePage() {
 function Profile({ tutor }: { tutor: Tutor }) {
   const navigate = useNavigate();
   const calendar = useRef<HTMLElement>(null);
-  function showSchedule() {
-    calendar.current?.focus({ preventScroll: true });
-    calendar.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  const reviews = useRef<HTMLElement>(null);
+  function showSection(section: HTMLElement | null) {
+    section?.focus({ preventScroll: true });
+    section?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
   const { user } = useSession();
   const lessonMinutes = tutor.durations?.includes(LESSON_MINUTES) ? LESSON_MINUTES : tutor.durations?.[0] ?? LESSON_MINUTES;
@@ -55,15 +56,22 @@ function Profile({ tutor }: { tutor: Tutor }) {
   const slots = useQuery(`profile-slots-${tutor.id}-${lessonMinutes}`, () => api.getTutorSlots(tutor.id, from, 14, lessonMinutes));
   const selectedStart = start && slots.data?.some((slot) => slot.available && slot.start === start) ? start : null;
   const isTutorAccount = user?.role === 'tutor' || user?.role === 'admin';
-  const { back: returnPath, catalogAnchor } = (location.state as { back?: string; catalogAnchor?: CatalogAnchor } | null) ?? {};
+  const { back: returnPath, catalogAnchor, afterBooking = false } = (location.state as TutorProfileOrigin | null) ?? {};
+  const bookingState: TutorBookingState | undefined = returnPath ? { profileOrigin: { back: returnPath, catalogAnchor } } : undefined;
   const backLabel = returnPath === '/tutor/profile' ? 'К моей анкете'
     : returnPath && /^\/(me|tutor)\/chats/.test(returnPath) ? 'К сообщениям' : 'Все преподаватели';
-  // назад — по истории, если она есть; иначе к каталогу
-  const close = () => { if (location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1); else void navigate(returnPath ?? '/teachers'); };
+  const close = () => {
+    // When the booking form links back to a profile it creates a new entry;
+    // another history Back would reopen the form instead of the catalogue.
+    if (!afterBooking && location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1);
+    else void navigate(returnPath ?? '/teachers', { state: catalogAnchor ? { catalogAnchor } : undefined });
+  };
   const [shareFallback, setShareFallback] = useState('');
   const [copied, setCopied] = useState(false);
-  const [failedPortrait, setFailedPortrait] = useState<string>();
-  const portraitKey = `${tutor.photo ?? ''}|${tutor.photoSrcSet ?? ''}`;
+  const [portraitFailure, setPortraitFailure] = useState<{ key: string; stage: 'original' | 'placeholder' }>();
+  const portraitKey = JSON.stringify([tutor.photo, tutor.photoSrcSet]);
+  const portraitStage = portraitFailure?.key === portraitKey ? portraitFailure.stage : 'responsive';
+  const portraitSet = portraitStage === 'responsive' ? tutor.photoSrcSet : undefined;
   useEffect(() => {
     if (!copied) return;
     const timer = window.setTimeout(() => setCopied(false), 3500);
@@ -88,6 +96,10 @@ function Profile({ tutor }: { tutor: Tutor }) {
   const write = () => navigate(`/me/chats/new?tutor=${tutor.id}`);
 
 
+  const rating = tutor.reviewsCount > 0 && tutor.rating != null
+    ? tutor.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    : null;
+  const reviewsLabel = `${tutor.reviewsCount} ${plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}`;
   const achievements = tutor.achievements.filter((item) => item.title.trim() || item.text.trim());
   const helpTopics = tutor.helpTopics.filter((topic) => topic.trim());
   const booking = (
@@ -99,8 +111,8 @@ function Profile({ tutor }: { tutor: Tutor }) {
       {selectedStart && <output className="trh-pf-chosen">Выбрано: {lessonWhenLabel(selectedStart)}</output>}
       {isTutorAccount ? <Note tone="plain">Записываться могут ученики. Войдите в аккаунт ученика.</Note> : (
         <div className="trh-pf-actions">
-          <Button to={bookHref} size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
-          {tutor.introMinutes > 0 && subject && <Button to={introHref} variant="line" className="trh-pf-intro-action" block onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство</Button>}
+          <Button to={bookHref} state={bookingState} size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
+          {tutor.introMinutes > 0 && subject && <Button to={introHref} state={bookingState} variant="line" className="trh-pf-intro-action" block onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство</Button>}
         </div>
       )}
     </div>
@@ -123,7 +135,11 @@ function Profile({ tutor }: { tutor: Tutor }) {
         <div className="trh-pf-main">
           <section className="trh-pf-top" aria-labelledby="tutor-name">
             <div className="trh-pf-photo">
-              {tutor.photo && failedPortrait !== portraitKey ? <img key={portraitKey} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 300px, 100vw" alt={`Фото: ${tutor.name}`} fetchPriority="high" decoding="async" onError={() => setFailedPortrait(portraitKey)} /> : <Icon name="user" size={40} />}
+              {tutor.photo && portraitStage !== 'placeholder' ? (
+                <img key={portraitKey + portraitStage} src={tutor.photo} srcSet={portraitSet}
+                  sizes="(min-width: 761px) 300px, 100vw" alt={`Фото: ${tutor.name}`} fetchPriority="high" decoding="async"
+                  onError={() => setPortraitFailure({ key: portraitKey, stage: portraitSet ? 'original' : 'placeholder' })} />
+              ) : <Icon name="user" size={40} />}
               <IconButton icon="back" label="Назад" onClick={close} className="trh-pf-back" />
               <IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share" />
             </div>
@@ -131,6 +147,9 @@ function Profile({ tutor }: { tutor: Tutor }) {
               <div className="trh-sec">
                 <div className="trk-profile-name-row">
                   <h1 className="trh-h1" id="tutor-name">{tutor.name}</h1>
+                  {rating && <button type="button" className="trh-pf-review-jump" aria-label={`Отзывы: ${rating} из 5, ${reviewsLabel}`} aria-controls="profile-reviews" onClick={() => showSection(reviews.current)}>
+                    <Icon name="star-on" size={18} /><span>{rating}</span>
+                  </button>}
                 </div>
                 <Tags items={Array.from(new Set(tutor.subjects.length ? tutor.subjects : tutor.cardSubjects.split(' / ').filter(Boolean)))} />
                 {(tutor.documentsVerified || tutor.introMinutes > 0) && <div className="fr fw u-gap8">
@@ -142,7 +161,7 @@ function Profile({ tutor }: { tutor: Tutor }) {
               {!isTutorAccount && (
                 <div className="trh-pf-contact">
                   <Button className="trk-contact-action" variant="line" icon="chat" onClick={write}>Написать</Button>
-                  <button type="button" className="trh-pf-jump" aria-controls="schedule" onClick={showSchedule}>Расписание</button>
+                  <button type="button" className="trh-pf-jump" aria-controls="schedule" onClick={() => showSection(calendar.current)}>Расписание</button>
                 </div>
               )}
             </div>
@@ -204,7 +223,7 @@ function Profile({ tutor }: { tutor: Tutor }) {
 
             {/* Загрузка отзывов и материалов не сдвигает календарь после перехода. */}
             <MaterialsSection tutorId={tutor.id} />
-            <ReviewsSection tutor={tutor} />
+            <ReviewsSection tutor={tutor} sectionRef={reviews} />
           </div>
         </div>
       </div>

@@ -1,9 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError, LESSON_MINUTES, type Tutor } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { studentLessonOverlap } from '../../lib/lesson-overlap';
+import type { TutorBookingState } from '../../lib/catalog-return';
 import { minutes, rub, bookingWhenLabel } from '../../lib/format';
 import { Button, Card, Checkbox, EmptyState, FormError, Icon, Note, PageHeader, QueryView, Rows, Section, SelectField, SlotPicker, TutorCard } from '../../ui';
 import './student.css';
@@ -12,6 +13,8 @@ import './student.css';
 export default function BookPage() {
   const { id = '' } = useParams();
   const [params] = useSearchParams();
+  const origin = (useLocation().state as TutorBookingState | null)?.profileOrigin;
+  const profileState = { ...origin, afterBooking: true };
   // The public preview is not a quote: its durations and introductory offer may be stale.
   const tutor = useQuery(`tutor-${id}`, () => api.getTutor(id));
   return (
@@ -19,16 +22,16 @@ export default function BookPage() {
       <QueryView query={tutor} empty={(t) => params.get('kind') === 'intro' && !t.introMinutes ? (
         <EmptyState icon="cal" title="Знакомство недоступно"
           text="Репетитор больше не предлагает бесплатное знакомство."
-          actions={<Button to={`/teachers/${t.id}/`} size="lg">К анкете</Button>}
+          actions={<Button to={`/teachers/${t.id}/?${new URLSearchParams({ subject: params.get('subject') ?? '' })}`} state={profileState} size="lg">К анкете</Button>}
         />
       ) : null}>
-        {(t) => <BookForm key={id} tutor={t} refreshTutor={tutor.reload} tutorRefreshing={tutor.loading || !!tutor.error} />}
+        {(t) => <BookForm key={id} tutor={t} refreshTutor={tutor.reload} profileState={profileState} tutorRefreshing={tutor.loading || !!tutor.error} />}
       </QueryView>
     </AppLayout>
   );
 }
 
-function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refreshTutor: () => void; tutorRefreshing: boolean }) {
+function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tutor: Tutor; profileState?: TutorBookingState['profileOrigin']; refreshTutor: () => void; tutorRefreshing: boolean }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const wantIntro = params.get('kind') === 'intro';
@@ -145,10 +148,11 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing }: { tutor: Tutor; refr
     if (lesson) void navigate(`/book/${tutor.id}/done?lesson=${lesson.id}`, { replace: true });
   };
 
+  const profileLink = { to: `/teachers/${tutor.id}/?${new URLSearchParams({ subject })}`, state: profileState };
   return (
     <div className="trk-book-flow">
-      <PageHeader title={kind === 'intro' ? 'Запись на знакомство' : 'Запись на урок'} back={{ to: `/teachers/${tutor.id}/?subject=${encodeURIComponent(subject)}`, label: 'К анкете' }} />
-      <TutorCard tutor={tutor} compact />
+      <PageHeader title={kind === 'intro' ? 'Запись на знакомство' : 'Запись на урок'} back={{ ...profileLink, label: 'К анкете' }} />
+      <TutorCard tutor={tutor} compact profileLink={profileLink} />
       {allowedSubjects.length > 1 && <SelectField id={validationId + '-subject'} aria-invalid={showErrors && problems.subject || undefined}
         aria-describedby={showErrors && problems.subject ? validationId + '-subject-err' : undefined}
         label="Предмет" value={subject} onChange={(e) => setSubject(e.target.value)}

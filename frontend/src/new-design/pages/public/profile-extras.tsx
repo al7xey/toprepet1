@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { api, type Tutor } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { plural } from '../../lib/format';
@@ -25,7 +26,7 @@ export function MaterialsSection({ tutorId }: { tutorId: string }) {
 }
 
 /** Show only reports already published by moderation; never derive public names or text from a private lesson. */
-export function ReviewsSection({ tutor }: { tutor: Tutor }) {
+export function ReviewsSection({ tutor, sectionRef }: { tutor: Tutor; sectionRef: Ref<HTMLElement> }) {
   const reviews = useQuery(`reviews-${tutor.id}`, () => api.getTutorReviews(tutor.id));
   const rating = tutor.reviewsCount && tutor.rating != null
     ? tutor.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -33,7 +34,7 @@ export function ReviewsSection({ tutor }: { tutor: Tutor }) {
   return (
     <>
       <hr className="rule" />
-      <Section title="Отзывы">
+      <Section title="Отзывы" id="profile-reviews" className="trh-pf-reviews" ref={sectionRef} tabIndex={-1}>
         {Boolean(rating) && <p><b>{rating} из 5</b> · {tutor.reviewsCount} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</p>}
         <QueryView query={reviews} empty={(items) => items.some((item) => item.status === 'published') ? null : <p className="muted">Пока нет отзывов</p>}>
           {(items) => <ul className="pf-reviews">{items.filter((item) => item.status === 'published').map((item) => (

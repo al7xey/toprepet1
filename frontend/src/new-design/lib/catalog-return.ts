@@ -7,6 +7,35 @@ interface CatalogSnapshot {
   list: ListState;
 }
 
+/** Preserve the catalogue breadcrumb when the profile opens a booking form. */
+export interface TutorProfileOrigin {
+  back?: string;
+  catalogAnchor?: CatalogAnchor;
+  afterBooking?: boolean;
+}
+
+export interface TutorBookingState {
+  profileOrigin?: TutorProfileOrigin;
+}
+
+export interface BookingAuthContinuation {
+  booking: { destination: string; state: TutorBookingState };
+}
+
+/** Keep only catalogue navigation from the exact booking URL that required sign-in. */
+export function bookingAuthContinuation(path: string, search: string, state: unknown): BookingAuthContinuation | undefined {
+  if (!/^\/book\/[a-z0-9_-]+\/?$/i.test(path)) return;
+  const origin = (state as TutorBookingState | null)?.profileOrigin;
+  if (!origin?.back || !/^\/teachers\/?(?:\?|$)/.test(origin.back)) return;
+  return { booking: { destination: path + search, state: { profileOrigin: origin } } };
+}
+
+export function resumeBookingState(state: unknown, destination: string): TutorBookingState | undefined {
+  const booking = (state as BookingAuthContinuation | null)?.booking;
+  return booking?.destination === destination ? booking.state : undefined;
+}
+
+
 export interface CatalogAnchor {
   key: string;
   savedAt: number;

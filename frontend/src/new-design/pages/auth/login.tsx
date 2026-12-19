@@ -2,11 +2,12 @@ import { useCredentialFormReady } from '../../../shared/lib/use-credential-form'
 import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
 import { useState, type SyntheticEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation } from '../../api/hooks';
 import { homeFor, useSession } from '../../api/session';
 import { AuthLayout } from '../../layout/layouts';
+import { resumeBookingState } from '../../lib/catalog-return';
 import { safeNext } from '../../lib/safeNext';
 import { Button, FormError, PageHeader, PasswordField, TextField } from '../../ui';
 import { authPath, needsEmailVerification } from './navigation';
@@ -15,6 +16,7 @@ import { AuthCard, DemoHint, emailValid, focusFirstAuthError } from './shared';
 /** Вход: почта и пароль. После входа возвращает туда, откуда пришли (?next=). */
 export default function LoginPage() {
   const [params] = useSearchParams();
+  const location = useLocation();
   const { user, setUser } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -25,7 +27,9 @@ export default function LoginPage() {
 
   if (user) {
     const destination = safeNext(next, homeFor(user.role));
-    return <Navigate to={needsEmailVerification(user) ? authPath('/verify-email', next) : destination} replace />;
+    const verify = needsEmailVerification(user);
+    return <Navigate to={verify ? authPath('/verify-email', next) : destination}
+      state={!verify && user.role === 'student' ? resumeBookingState(location.state, destination) : undefined} replace />;
   }
 
   const finish = (u: Awaited<ReturnType<typeof api.login>> | undefined) => {
