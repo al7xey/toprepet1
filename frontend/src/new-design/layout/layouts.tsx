@@ -5,7 +5,7 @@ import { api } from '../api';
 import { useMutation, useQuery, type Query } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
 import type { Notification, Role } from '../api/types';
-import { Avatar, Button, FormError, Icon, IconButton, SearchField, rubberPillFrames, useDropdownRef } from '../ui';
+import { Avatar, Button, FormError, Icon, IconButton, SearchField, useSlidingIndicator, rubberPillFrames, useDropdownRef } from '../ui';
 import PublicHeaderGlass from './public-header-glass';
 import './private.css';
 
@@ -448,17 +448,17 @@ function useCounters(role: Role, notificationList?: Query<Notification[]>) {
  * Разделы кабинета, у которых уже есть страницы. Остальных в меню нет, чтобы ни одна кнопка не вела на 404.
  * По мере сборки страниц сюда добавляются адреса (заявки, чаты, платежи, уведомления, админка).
  */
-const READY = ['/me/tutors', '/admin/metrics', '/me/history', '/tutor/history', '/tutor/materials', '/tutor/documents', '/teachers', '/me/lessons', '/me/account', '/me/requests', '/me/chats', '/tutor/requests', '/tutor/chats', '/tutor/lessons', '/tutor/schedule', '/tutor/finance', '/tutor/profile', '/tutor/students', '/tutor/account', '/me/notifications', '/tutor/notifications', '/tutor/reviews', '/admin'];
+const READY = ['/learn', '/me/tutors', '/admin/metrics', '/me/history', '/tutor/history', '/tutor/materials', '/tutor/documents', '/teachers', '/me/lessons', '/me/account', '/me/requests', '/me/chats', '/tutor/requests', '/tutor/chats', '/tutor/lessons', '/tutor/schedule', '/tutor/finance', '/tutor/profile', '/tutor/students', '/tutor/account', '/me/notifications', '/tutor/notifications', '/tutor/reviews', '/admin'];
 const ready = (to: string) => READY.some((p) => to === p || to.startsWith(`${p}/`));
 
 const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
   student: {
-    top: [{ label: 'Найти репетитора', to: '/teachers', icon: 'search' }, { label: 'ИИ-помощник', to: '/me/chats/assistant', icon: 'chat-round' }, { label: 'Мои уроки', to: '/me/lessons', icon: 'cal', also: ['/book', '/me/disputes'] }, { label: 'История обучения', to: '/me/history', icon: 'chart' }, { label: 'Мои заявки', to: '/me/requests', icon: 'list' }, { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' }, { label: 'Сообщения', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Уведомления', to: '/me/notifications', icon: 'bell' }, { label: 'Профиль', to: '/me/account', icon: 'user' }],
-    tabs: [{ label: 'Поиск', to: '/teachers', icon: 'search' }, { label: 'Занятия', to: '/me/lessons', icon: 'book', also: ['/book', '/me/disputes'] }, { label: 'Чаты', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/history', '/me/tutors', '/me/requests', '/me/notifications'] }],
+    top: [{ label: 'Найти репетитора', to: '/teachers', icon: 'search' }, { label: 'Разборы заданий', to: '/learn', icon: 'book' }, { label: 'ИИ-помощник', to: '/me/chats/assistant', icon: 'chat-round' }, { label: 'Мои уроки', to: '/me/lessons', icon: 'cal', also: ['/book', '/me/disputes'] }, { label: 'История обучения', to: '/me/history', icon: 'chart' }, { label: 'Мои заявки', to: '/me/requests', icon: 'list' }, { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' }, { label: 'Сообщения', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Уведомления', to: '/me/notifications', icon: 'bell' }, { label: 'Профиль', to: '/me/account', icon: 'user' }],
+    tabs: [{ label: 'Поиск', to: '/teachers', icon: 'search' }, { label: 'Разборы', to: '/learn', icon: 'book' }, { label: 'Занятия', to: '/me/lessons', icon: 'book', also: ['/book', '/me/disputes'] }, { label: 'Чаты', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/history', '/me/tutors', '/me/requests', '/me/notifications'] }],
   },
   tutor: {
-    top: [{ label: 'Уроки', to: '/tutor/lessons', icon: 'cal', also: ['/tutor/disputes'] }, { label: 'Расписание', to: '/tutor/schedule', icon: 'clock' }, { label: 'Заявки и отклики', to: '/tutor/requests', icon: 'list' }, { label: 'Сообщения', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Ученики', to: '/tutor/students', icon: 'person-plus', also: ['/tutor/history', '/tutor/materials'] }, { label: 'Размещение', to: '/tutor/finance', icon: 'wallet' }, { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' }, { label: 'Анкета', to: '/tutor/profile', icon: 'pen' }, { label: 'Документы', to: '/tutor/documents', icon: 'doc' },{ label: 'Уведомления', to: '/tutor/notifications', icon: 'bell' }, { label: 'Профиль', to: '/tutor/account', icon: 'user' }],
-    tabs: [{ label: 'Заявки', to: '/tutor/requests', icon: 'circle-check' }, { label: 'Занятия', to: '/tutor/lessons', icon: 'book', also: ['/tutor/schedule', '/tutor/disputes'] }, { label: 'Чаты', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/tutor/account', icon: 'user', also: ['/tutor/documents', '/tutor/profile', '/tutor/finance', '/tutor/students', '/tutor/history', '/tutor/materials', '/tutor/reviews', '/tutor/notifications'] }],
+    top: [{ label: 'Уроки', to: '/tutor/lessons', icon: 'cal', also: ['/tutor/disputes'] }, { label: 'Разборы заданий', to: '/learn', icon: 'book' }, { label: 'Расписание', to: '/tutor/schedule', icon: 'clock' }, { label: 'Заявки и отклики', to: '/tutor/requests', icon: 'list' }, { label: 'Сообщения', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Ученики', to: '/tutor/students', icon: 'person-plus', also: ['/tutor/history', '/tutor/materials'] }, { label: 'Размещение', to: '/tutor/finance', icon: 'wallet' }, { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' }, { label: 'Анкета', to: '/tutor/profile', icon: 'pen' }, { label: 'Документы', to: '/tutor/documents', icon: 'doc' },{ label: 'Уведомления', to: '/tutor/notifications', icon: 'bell' }, { label: 'Профиль', to: '/tutor/account', icon: 'user' }],
+    tabs: [{ label: 'Заявки', to: '/tutor/requests', icon: 'circle-check' }, { label: 'Разборы', to: '/learn', icon: 'book' }, { label: 'Занятия', to: '/tutor/lessons', icon: 'book', also: ['/tutor/schedule', '/tutor/disputes'] }, { label: 'Чаты', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/tutor/account', icon: 'user', also: ['/tutor/documents', '/tutor/profile', '/tutor/finance', '/tutor/students', '/tutor/history', '/tutor/materials', '/tutor/reviews', '/tutor/notifications'] }],
   },
   admin: {
     top: [{ label: 'Споры', to: '/admin/disputes', icon: 'flag', also: ['/admin/chat-reports'] }, { label: 'Отмены', to: '/admin/cancellations', icon: 'cal' }, { label: 'Отзывы', to: '/admin/reviews', icon: 'star' }, { label: 'Анкеты', to: '/admin/profiles', icon: 'school' }, { label: 'Документы', to: '/admin/documents', icon: 'doc' }, { label: 'Метрики', to: '/admin/metrics', icon: 'chart' }],
@@ -481,6 +481,9 @@ export function AppLayout({ role, children, narrow, chat, notificationList }: { 
   const accountTo = role === 'admin' ? '/admin/disputes' : `${counters.prefix}/account`;
   const { pathname } = useLocation();
   const activeSection = currentSection(top, pathname);
+  const sideNav = useRef<HTMLElement>(null);
+  const [sidePreview, setSidePreview] = useState<string | null>(null);
+  const sideIndicator = useSlidingIndicator(sideNav, sidePreview === null ? 'a[aria-current="page"]' : 'a[data-preview]', [pathname, sidePreview]);
   const adminMenu = useDropdownRef(role === 'admin');
 
   return (
@@ -488,13 +491,14 @@ export function AppLayout({ role, children, narrow, chat, notificationList }: { 
       <DesktopLens id="sidebar-optics" target=".trk-sidebar" />
       <aside className="trk-sidebar" aria-label="Кабинет">
         <Logo />
-        <nav className="trk-sidebar-nav has-pill" aria-label="Разделы кабинета" {...movingLens}>
+        <nav ref={sideNav} style={sideIndicator} className="trk-sidebar-nav has-pill" aria-label="Разделы кабинета" onPointerLeave={() => setSidePreview(null)}>
           <span className="trk-side-pill" aria-hidden="true" />
           {top.map((item, index) => {
             const active = index === activeSection;
             const unread = item.icon === 'chat-bubble' ? counters.chats : item.icon === 'bell' ? counters.notifications : 0;
             return (
               <Link key={item.to} to={item.to} draggable={false} aria-current={active ? 'page' : undefined}
+                data-preview={sidePreview === item.to ? "" : undefined} onPointerEnter={() => setSidePreview(item.to)}
                 className={cx('trk-sidebar-link', active && 'cur')}>
                 <Icon name={item.icon} /><span>{item.label}</span>
                 {unread > 0 && <span className="trk-sr">, непрочитанных: {unread}</span>}

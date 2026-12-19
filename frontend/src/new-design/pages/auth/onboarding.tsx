@@ -6,13 +6,13 @@ import { useSession } from '../../api/session';
 import { AuthLayout } from '../../layout/layouts';
 import { safeNext } from '../../lib/safeNext';
 import { useStep } from '../../lib/use-step';
-import { Button, ChoiceCards, FormError, OptionChips, SubjectPicker, PageHeader, WizardProgress } from '../../ui';
+import { Button, Tabs, FormError, OptionChips, SubjectPicker, PageHeader, WizardProgress } from '../../ui';
 import { AuthCard } from './shared';
 
 const FOR_WHOM = ['Для себя', 'Для ребёнка'] as const;
 const GOALS = ['Подтянуть школьную программу', 'Подготовиться к экзамену', 'Разговорная практика', 'Работа и карьера', 'Другое'];
 
-/** Онбординг ученика: три коротких вопроса, чтобы открыть каталог с нужным предметом. Ответы необязательны. */
+/** Онбординг ученика: три коротких вопроса; ответы не включают фильтры каталога автоматически. Ответы необязательны. */
 export default function OnboardingPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -51,7 +51,7 @@ export default function OnboardingPage() {
       return;
     }
     setUser(user);
-    const fallback = picked[0] ? `/teachers?subject=${encodeURIComponent(picked[0])}` : '/teachers';
+    const fallback = '/teachers';
     const next = safeNext(params.get('next'), fallback);
     void navigate(next.startsWith('/onboarding') ? fallback : next, { replace: true });
   };
@@ -61,11 +61,11 @@ export default function OnboardingPage() {
 
   return (
     <AuthLayout>
-      <WizardProgress step={step} total={3} label={`Шаг ${step} из 3`} />
+      <div className="trk-onboarding-progress"><WizardProgress step={step} total={3} label={`Шаг ${step} из 3`} /></div>
       <div ref={title} tabIndex={-1}><PageHeader title={titles[step - 1]} lead={step === 2 ? 'Можно выбрать несколько предметов или пропустить этот шаг.' : 'Можно ничего не выбирать.'} center /></div>
       <AuthCard>
         <div className="trk-form trk-onboarding-form">
-          {step === 1 && <ChoiceCards value={forWhom} onChange={setForWhom} label="Для кого занятия" options={FOR_WHOM.map((v) => ({ value: v, title: v, icon: v === 'Для себя' ? 'user' : 'school' }))} />}
+          {step === 1 && <Tabs wide value={forWhom ?? ""} onChange={(value) => setForWhom(value as (typeof FOR_WHOM)[number])} items={FOR_WHOM.map((v) => ({ value: v, label: v, icon: v === 'Для себя' ? 'user' : 'school' }))} />}
           {step === 2 && <SubjectPicker value={picked} onChange={setPicked} />}
           {step === 3 && <OptionChips options={GOALS} value={goal} onChange={setGoal} label="Цель" />}
           {step === 3 && remind && <output className="muted">Чтобы сохранить новую цель, нажмите «Готово» ещё раз.</output>}

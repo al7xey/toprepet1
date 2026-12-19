@@ -117,7 +117,7 @@
 .tr.tr .p-study-assistant-action {display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .tr.tr .trh-hero .trk-calc-wrap {width:100%;min-width:0}
 .tr.tr .trh-hero .trk-calc {width:100%}
-.tr.tr .trh-main :focus-visible:not(input) {outline:3px solid #ff8036;outline-offset:3px}
+.tr.tr .trh-main :focus-visible:not(input,textarea) {outline:3px solid #ff8036;outline-offset:3px}
 
 .tr.tr .tg-thread.as-thread {background:linear-gradient(#fff6ed,#fff)}
 .tr .sky-prompts {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}

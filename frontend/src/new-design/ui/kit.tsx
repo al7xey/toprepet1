@@ -392,7 +392,7 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical 
     >
       <span ref={pill} className="trk-seg-pill" aria-hidden="true" />
       {items.map((item) => (
-        <button key={item.value} data-preview={preview === item.value ? "" : undefined} onPointerEnter={(event) => { if (event.pointerType !== "touch") setPreview(item.value); }} type="button" role="tab" aria-selected={item.value === value} tabIndex={item.value === value ? 0 : -1} className={item.value === value ? 'on' : undefined} onKeyDown={onChoiceTabKey} onClick={() => onChange(item.value)}>
+        <button key={item.value} data-preview={preview === item.value ? "" : undefined} onPointerEnter={(event) => { if (event.pointerType !== "touch") setPreview(item.value); }} type="button" role="tab" aria-selected={item.value === value} tabIndex={item.value === value || (index < 0 && item.value === items[0]?.value) ? 0 : -1} className={item.value === value ? 'on' : undefined} onKeyDown={onChoiceTabKey} onClick={() => onChange(item.value)}>
           {item.icon && <Icon name={item.icon} />}{item.label}{item.count ? <span className="cnt2">{item.count}</span> : null}
         </button>
       ))}
@@ -420,7 +420,7 @@ export function WizardProgress({ step, total, label }: { step: number; total: nu
     <div className="trk-progress">
       <progress className="trk-sr" aria-label={label ?? 'Заполнение формы'} value={step} max={total} aria-valuetext={`Шаг ${step} из ${total}`} />
       {label && <span className="mini">{label}</span>}
-      <div className="prog" aria-hidden="true">{Array.from({ length: total }, (_, i) => <i key={i} className={i < step ? 'on' : undefined}>{i < step - 1 && <Icon name="check" />}</i>)}</div>
+      <div className="prog" aria-hidden="true">{Array.from({ length: total }, (_, i) => <i key={i} className={i < step ? 'on' : undefined} />)}</div>
     </div>
   );
 }
