@@ -11,16 +11,16 @@ export default function AssistantEntryPage() {
   if (user?.role === 'student') return <Navigate to={assistant} replace />;
   return (
     <PublicLayout tight>
-      <PageHeader title="Ai-репет" />
+      <PageHeader title="ИИ-помощник" />
       {!checking && !user && (
-        <EmptyState icon="chat-round" title="Войдите, чтобы поговорить с Ai-репетом"
-          text="Ai-репет помнит ваш разговор, поэтому ему нужен аккаунт ученика."
+        <EmptyState icon="chat-round" title="Войдите, чтобы поговорить с ИИ-помощником"
+          text="ИИ-помощник помнит ваш разговор, поэтому ему нужен аккаунт ученика."
           actions={<><Button to={`/login?${next}`}>Войти</Button><Button to={`/signup?${next}`} variant="line">Зарегистрироваться</Button></>} />
       )}
       {user && (
-        <EmptyState icon="chat-round" title="Ai-репет доступен ученикам"
+        <EmptyState icon="chat-round" title="ИИ-помощник доступен ученикам"
           text={user.role === 'tutor'
-            ? 'Составить план занятия с Ai-репетом можно в карточке завершённого урока.'
+            ? 'Составить план занятия с ИИ-помощником можно в карточке завершённого урока.'
             : 'Вы вошли как администратор. Для разбора задания нужен аккаунт ученика.'}
           actions={<Button to={homeFor(user.role)}>{user.role === 'tutor' ? 'К урокам' : 'К спорам'}</Button>} />
       )}

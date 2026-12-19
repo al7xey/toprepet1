@@ -4,7 +4,7 @@ import { login } from './helpers';
 test('Подбор передаёт редактируемый черновик, не публикует его автоматически', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/me/chats/assistant');
-  const field = page.getByRole('textbox', { name: 'Сообщение Ai-репету' });
+  const field = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' });
   await expect(page.locator('.as-thread .tg-text').first()).toBeVisible();
   await field.fill('Подбери репетитора по химии для 9 класса, ОГЭ, бюджет до 2 тыс., будни вечером');
   await field.press('Enter');

@@ -11,7 +11,7 @@ for (const role of ['admin', 'tutor', 'student', 'guest'] as const) {
     if (role === 'student') {
       await expect(page).toHaveURL(/\/me\/chats\/assistant$/);
       await expect(
-        main.getByRole('textbox', { name: 'Сообщение Ai-репету' }),
+        main.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' }),
       ).toBeVisible();
     } else if (role === 'guest') {
       const loginLink = main.getByRole('link', { name: 'Войти', exact: true });
@@ -25,9 +25,9 @@ for (const role of ['admin', 'tutor', 'student', 'guest'] as const) {
       await loginLink.press('Enter');
       await expect(page.locator('input[type=email]')).toBeVisible();
     } else {
-      await expect(main.getByText('Ai-репет доступен ученикам')).toBeVisible();
+      await expect(main.getByText('ИИ-помощник доступен ученикам')).toBeVisible();
       await page.reload();
-      await expect(main.getByText('Ai-репет доступен ученикам')).toBeVisible();
+      await expect(main.getByText('ИИ-помощник доступен ученикам')).toBeVisible();
       await expectNoHorizontalScroll(page);
       const link = main.getByRole('link').first();
       await link.focus();

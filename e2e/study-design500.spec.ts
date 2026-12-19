@@ -25,7 +25,7 @@ test('TRD-338/371/372/373: длинное условие не обрезаетс
   await login(page, 'student');
   await page.goto('/me/chats/assistant');
   await expect(page.locator('.as-thread .tg-text').first()).toBeVisible();
-  const field = page.getByRole('textbox', { name: 'Сообщение Ai-репету' });
+  const field = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' });
   await expect.poll(() => field.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
   await field.fill('Условие задачи');
   await field.press('Shift+Enter');
@@ -41,7 +41,7 @@ test('TRD-338/371/372/373: длинное условие не обрезаетс
   await expect(send).toBeDisabled();
   await field.fill(question.slice(0, 1500));
   await expect(send).toBeEnabled();
-  await page.getByRole('button', { name: 'История разговоров с Ai-репетом' }).click();
+  await page.getByRole('button', { name: 'История разговоров с ИИ-помощником' }).click();
   const current = page.locator('.as-history-list li[aria-current="true"]');
   await expect(current).toHaveCount(1);
   await expect(page.getByText(/без фото задания/)).toBeVisible();

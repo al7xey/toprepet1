@@ -76,7 +76,7 @@ export function Messenger({ role }: { role: Side }) {
   };
   const q = query.trim().toLowerCase();
   // Поиск по имени должен находить и видимый ученику диалог с помощником.
-  const showAssistant = role === 'student' && (!q || ['ai-репет', 'ии-репет', 'помощник'].some((name) => name.includes(q)));
+  const showAssistant = role === 'student' && (!q || ['ии-помощник', 'ai-репет', 'ии-репет', 'помощник'].some((name) => name.includes(q)));
   useLayoutEffect(() => {
     if (!id) return;
     const root = document.documentElement;

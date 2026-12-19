@@ -346,7 +346,7 @@ function me(): User & { password: DemoPassword } {
 }
 const publicUser = (u: User & { password?: DemoPassword }): User => { const { password: _p, ...rest } = u; return rest; };
 const myTutor = () => { const u = me(); const t = load().tutors.find((x) => x.id === u.tutorId); if (!t) fail('Анкета не найдена', 404); return t as Tutor; };
-const ASSISTANT_GREETING = 'Привет! Я Ai-репет. Помогу разобраться с заданием по школьному предмету или подобрать репетитора. С чем начнём?';
+const ASSISTANT_GREETING = 'Привет! Я ИИ-помощник. Помогу разобраться с заданием по школьному предмету или подобрать репетитора. С чем начнём?';
 const ASSISTANT_SEARCH = /репетитор|подбер|подобр|преподавател|заниматься|занятия по|найти учител|найти урок/i;
 const ASSISTANT_OFFLINE = 'Сейчас не получается связаться с нейросетью. Попробуйте написать чуть позже.';
 const assistantOf = () => { const s = load(); s.assistant ??= { threads: [], messages: [] }; return s.assistant; };

@@ -1,3 +1,4 @@
+import { DesktopLens } from '../../ui/desktop-lens';
 import { useCredentialFormReady } from '../../../shared/lib/use-credential-form';
 import { SIGNUP_TERMS_VERSION } from '../../lib/signup-terms';
 import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
@@ -69,6 +70,7 @@ export default function SignupPage() {
       <AuthCard>
         <form className="trk-form" method="post" onSubmit={submit} noValidate>
           <div className="p-auth-role-switch">
+            <DesktopLens id="role-optics" target=".p-auth-role-switch .trk-seg-pill" />
             <Tabs<SignupRole> wide value={role} onChange={setRole} items={[
               { value: 'student', label: 'Хочу учиться', icon: 'book' },
               { value: 'tutor', label: 'Хочу преподавать', icon: 'school' },

@@ -29,7 +29,7 @@ for (const viewport of viewports) {
     await login(page, 'student');
     await page.goto('/me/chats/assistant');
     const trigger = page.getByRole('button', {
-      name: 'История разговоров с Ai-репетом',
+      name: 'История разговоров с ИИ-помощником',
     });
     await expect(trigger).toBeEnabled();
     await trigger.focus();
@@ -50,7 +50,7 @@ for (const viewport of viewports) {
     await expect(cancel).toBeInViewport({ ratio: 1 });
     await cancel.press('Enter');
 
-    const history = page.getByRole('dialog', { name: 'История Ai-репета' });
+    const history = page.getByRole('dialog', { name: 'История ИИ-помощника' });
     await expect(history).toBeVisible();
     await expect(remove).toBeFocused();
     await expectNoHorizontalScroll(page);
@@ -77,7 +77,7 @@ test('После удаления неактивного разговора фо
   await login(page, 'student');
   await page.goto('/me/chats/assistant');
   const trigger = page.getByRole('button', {
-    name: 'История разговоров с Ai-репетом',
+    name: 'История разговоров с ИИ-помощником',
   });
   await trigger.click();
   const next = page.getByRole('button', {

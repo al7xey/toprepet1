@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll } from './helpers';
 
-test('Ai-репет: после отказа сервиса можно повторить вопрос без потери текста', async ({ page }) => {
+test('ИИ-помощник: после отказа сервиса можно повторить вопрос без потери текста', async ({ page }) => {
   const api = process.env.E2E_API_URL;
   test.skip(!api, 'Требуется HTTP-сборка; ответы подменены локально.');
   const question = '  Почему 3 × 3 = 9?\nОбъясни по шагам.  ';
@@ -30,7 +30,7 @@ test('Ai-репет: после отказа сервиса можно повт�
     return route.fulfill({ json: [] });
   });
   await page.goto('/me/chats/assistant');
-  const field = page.getByRole('textbox', { name: 'Сообщение Ai-репету' });
+  const field = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' });
   await expect(page.getByText('Задайте вопрос', { exact: true })).toBeVisible();
   await field.fill(question);
   await field.press('Enter');

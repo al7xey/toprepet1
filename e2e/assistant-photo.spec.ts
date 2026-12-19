@@ -19,8 +19,8 @@ const blank = (page: Page, color: string) => page.evaluate((fill) => {
 }, color);
 
 async function openFreshConversation(page: Page) {
-  await page.getByRole('button', { name: 'История разговоров с Ai-репетом' }).click();
-  const history = page.getByRole('dialog', { name: 'История Ai-репета' });
+  await page.getByRole('button', { name: 'История разговоров с ИИ-помощником' }).click();
+  const history = page.getByRole('dialog', { name: 'История ИИ-помощника' });
   await history.getByRole('button', { name: 'Новый разговор', exact: true }).click();
   // setInputFiles can bypass the modal's inert background. Wait for the new
   // conversation to open: the previous one can also have exactly one message.
@@ -29,7 +29,7 @@ async function openFreshConversation(page: Page) {
   await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
 }
 
-test('Фото в Ai-репете: решение, нечитаемое фото и сбой', async ({ page }) => {
+test('Фото в ИИ-помощнике: решение, нечитаемое фото и сбой', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/assistant');
   await expect(page.getByRole('button', { name: 'Прикрепить фото задания' })).toBeEnabled();
@@ -101,7 +101,7 @@ test('Предпросмотр фото, отмена, лимит подписи
   const pick = () => page.locator('.as-compose input[type=file]').setInputFiles({
     name: 'synthetic.png', mimeType: 'image/png', buffer: Buffer.from(sample!, 'base64'),
   });
-  const text = page.getByRole('textbox', { name: 'Сообщение Ai-репету' });
+  const text = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' });
   await text.fill('x'.repeat(501));
   await pick();
   await expect(page.getByRole('img', { name: 'Локальный предпросмотр фото задания' })).toBeVisible();
@@ -121,7 +121,7 @@ test('Предпросмотр фото, отмена, лимит подписи
   expect(receipt).toEqual({ caption: 'x'.repeat(500), type: 'image/jpeg', size: [240, 160] });
   await expect(page.locator('.as-thread .tg-text').last()).toHaveText(/не получается разобрать фото/);
   await expectNoHorizontalScroll(page);
-  await page.getByRole('button', { name: 'История разговоров с Ai-репетом' }).click();
+  await page.getByRole('button', { name: 'История разговоров с ИИ-помощником' }).click();
   await page.getByRole('button', { name: 'Удалить текущий разговор', exact: true }).click();
   await page.getByRole('button', { name: 'Удалить разговор', exact: true }).click();
   await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
@@ -133,9 +133,9 @@ test('Предпросмотр фото, отмена, лимит подписи
 test('Сбой фото и отправки: история без снимка, после удаления повтор открывает чистый разговор', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/me/chats/assistant');
-  const history = page.getByRole('button', { name: 'История разговоров с Ai-репетом' });
+  const history = page.getByRole('button', { name: 'История разговоров с ИИ-помощником' });
   const messages = page.locator('.as-thread .tg-text');
-  const field = page.getByRole('textbox', { name: 'Сообщение Ai-репету' });
+  const field = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' });
   await history.click();
   await page.getByRole('button', { name: 'Новый разговор', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);

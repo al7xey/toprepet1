@@ -93,7 +93,7 @@ test.describe('catalog and study entry continuity', () => {
     await page.getByRole('button', { name: 'Готово', exact: true }).click();
     await expect(page).toHaveURL(/\/me\/chats\/assistant$/);
     await expect(
-      page.locator('main .as-head').getByText('Ai-репет', { exact: true }),
+      page.locator('main .as-head').getByText('ИИ-помощник', { exact: true }),
     ).toBeVisible();
   });
 

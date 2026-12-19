@@ -1,0 +1,154 @@
+/* Desktop application surfaces share the public Liquid Glass theme.
+   Structural rules remain in the component styles. Mobile layouts keep their geometry. */
+@media (min-width:961px) {
+  .tr.tr {
+    --workspace-gap:24px;
+    --workspace-pad:24px;
+    --workspace-radius:30px;
+    --field-radius:18px;
+    --panel:linear-gradient(128deg,#ffffffdb,#fffaf4b8);
+    --field:linear-gradient(125deg,#ffffffc9,#ffffff85);
+    --track:linear-gradient(125deg,#ffe0c4a8,#fff4e8bd);
+    --r-card-lg:32px;
+    --r-card-compact:24px;
+    --r-control:18px;
+    --r-action:999px;
+    --hover-bg:transparent;
+  }
+  .tr.tr.trk-modal-root {background:transparent;isolation:isolate}
+  .tr.tr.trk-modal-root::before {content:none}
+  .tr.tr .trh-main {row-gap:var(--workspace-gap)}
+  .tr.tr .trk-app .trh-main > .trk-pagehead {margin-bottom:0}
+  .tr.tr .trh-main > .trk-pagehead .trh-h1 {font-size:34px;line-height:1.15;letter-spacing:-.04em}
+  .tr.tr .trk-cardtitle {font-size:22px;letter-spacing:-.025em}
+  .tr.tr .trk-form,.tr.tr .trk-account,.tr.tr .trk-stack {gap:var(--workspace-gap)}
+  .tr.tr .trk-actions,.tr.tr .trk-pagehead-actions,.tr.tr .trk-modal-foot {gap:12px}
+
+  /* One material for content, a clearer lens for controls. */
+  .tr.tr.tr .trh-main :is(.card.trk-card,.panel,.trk-profile-stat,.trk-profile-identity,
+    .trk-lesson,.trk-request,.trk-preview,.trk-empty,.p-study-subject,.trh-pf-main,.trh-pf-scheduling),
+  .tr.tr :is(.as-match,.as-draft,.lh-stats>div,.lh-subjects li,.lh-open a) {
+    background:var(--panel);border:0;border-radius:var(--workspace-radius);
+    box-shadow:var(--depth);backdrop-filter:blur(12px);color:var(--ink);
+  }
+  .tr.tr .trh-main :is(.card.trk-card,.trk-lesson,.trk-request,.trk-preview,.trk-empty) {padding:var(--workspace-pad)}
+  .tr.tr .trk-card .trk-card,.tr.tr .trk-card .panel {background:#ffffff80;box-shadow:none;border-radius:22px}
+  .tr.tr .trk-profile-stats {gap:16px}
+  .tr.tr .trk-profile-stat {padding:24px}
+  .tr.tr :is(.trk-profile-sections,.trk-admin-list,.lh-list) {gap:12px}
+  .tr.tr :is(.trk-profile-section,.trk-admin-row,.trk-notification,.trk-doc,.pf-material) {
+    border:0;border-radius:22px;background:var(--panel);box-shadow:var(--depth);color:var(--ink);
+  }
+  .tr.tr :is(.trk-admin-row,.trk-profile-section,.trk-notification,.trk-doc) {padding:18px 22px}
+  .tr.tr .trk-admin-row:hover {background:var(--panel);box-shadow:var(--depth),inset 0 0 0 2px #fff}
+  .tr.tr :is(.trk-admin-content,.trk-drop-menu,.trh-drop-menu,.tg-menu) {border:0;border-radius:22px;background:#fff9f1f0;box-shadow:var(--rim);backdrop-filter:blur(18px)}
+  .tr.tr .trk-admin-list {box-shadow:none;overflow:visible}
+  .tr.tr .trk-admin-list li + li .trk-admin-row::before {content:none}
+  .tr.tr .trk-admin-tools-row {gap:16px}
+  .tr.tr .trk-settings-group {display:grid;gap:16px}
+
+  /* Shared field geometry and validation. */
+  .tr.tr.tr :is(.trk-input-box,.search.trk-search,.trk-interval,.trk-time-input) {
+    background:var(--field);border:0;border-radius:var(--field-radius);
+    box-shadow:inset 0 0 0 1px #78645232,inset 0 1px 2px #fff;
+    color:var(--ink);min-height:var(--control);
+  }
+  .tr.tr .trk-input-box {padding:12px 16px}
+  .tr.tr .trk-input-box::after {box-shadow:none}
+  .tr.tr .trk-input-box:hover::after {box-shadow:none}
+  .tr.tr .trk-input-box:focus-within::after {box-shadow:inset 0 0 0 2px var(--focus-ring)}
+  .tr.tr .has-error .trk-input-box::after {box-shadow:inset 0 0 0 2px var(--bad)}
+  .tr.tr .trk-input,.tr.tr .tg-input {font-size:17px;line-height:1.5;color:var(--ink)}
+  .tr.tr :is(.trk-input,.tg-input)::placeholder {color:#68605a;opacity:1}
+  .tr.tr :is(.trk-label,.trk-label-row) {font-size:16px}
+  .tr.tr .search.trk-search {padding-inline:16px;box-shadow:var(--rim);border-radius:999px}
+  .tr.tr .search.trk-search .trh-search-input {font-size:17px;min-height:48px}
+  .tr.tr .search.trk-search:focus-within {outline:0;box-shadow:var(--rim)}
+  .tr.tr .trk-choice,.tr.tr .trk-choice:is(:hover,.on,:active) {
+    padding:24px;border:0;border-radius:26px;background:var(--water);box-shadow:var(--rim);gap:16px;
+  }
+  .tr.tr .trk-choice.on {outline:2px solid #6f5741;outline-offset:-3px}
+  .tr.tr .trk-choice .ic-sq,.tr.tr .trk-choice:hover .ic-sq {background:#fff8;box-shadow:var(--rim);border:0;border-radius:50%}
+  .tr.tr .trk-choice .trk-choice-text {padding-right:0}
+  .tr.tr .trk-choice-text b {font-size:20px}
+  .tr.tr .trk-choice-text span {font-size:16px}
+  .tr.tr .chk>i {border-color:#9c806d;border-radius:8px;background:#fffc}
+  .tr.tr .chk.on>i {background:#fff;border-color:#785337;color:var(--ink)}
+  .tr.tr .trk-switch-row .switch {border:0;box-shadow:inset 0 2px 4px #92531c28}
+  .tr.tr .trk-switch-row input:not(:checked) + .switch {background:var(--track)}
+  .tr.tr .trk-switch-row input:checked + .switch {background:var(--tint)}
+
+  /* Profile, filters and calendar. */
+  .tr.tr .trh-pf {gap:24px}
+  .tr.tr .trh-pf :is(.trh-pf-main,.trh-pf-scheduling,.trh-pf-aside) {padding:24px}
+  .tr.tr .trh-pf .trh-pf-aside .trh-pf-scheduling {padding:0;background:transparent;box-shadow:none}
+  .tr.tr .trh-pf-details {gap:24px}
+  .tr.tr .trh-pf-ach-icon,.tr.tr .ach .ic-sq {background:var(--water);border:0;box-shadow:var(--rim);border-radius:16px}
+  .tr.tr .trh-tools .trh-chips {gap:12px}
+  .tr.tr .trk-applied-filter,.tr.tr .trh-applied-filter {background:var(--water);border:0;box-shadow:var(--rim);border-radius:24px}
+  .tr.tr .trk-weekday {padding:18px 0;border-color:#8f765226}
+  .tr.tr .trk-timetable {padding:0}
+  .tr.tr .trk-tt-row {padding:18px 16px;border-color:#8f765226}
+  .tr.tr .trk-tt-row.today {background:#ffffff70;border-radius:18px}
+  .tr.tr .trk-tt-item {border:0;border-radius:18px;background:var(--water);box-shadow:var(--rim);color:var(--ink)}
+  .tr.tr .trk-month-day {border-radius:16px;background:#ffffff65;color:var(--ink)}
+  .tr.tr .trk-month-day:hover,.tr.tr .trk-month-day.on {background:#ffffff65;color:var(--ink)}
+  .tr.tr .trk-month-day.on {outline:2px solid #6f5741;outline-offset:-3px}
+
+  /* Messenger shell and composer use the same material as navigation. */
+  .tr.tr.tr .trk-app .tg {background:var(--water);border:0!important;border-radius:30px;box-shadow:var(--rim);overflow:hidden}
+  .tr.tr.tr .trk-app .tg-list {background:#ffffff26;padding:16px;border-right:1px solid #846d4f20!important}
+  .tr.tr.tr .trk-app .tg-main,.tr.tr.tr .trk-app .tg-thread,
+  .tr.tr.tr .trk-app .tg-thread.as-thread {background:transparent}
+  .tr.tr .tg-head {padding:14px 20px;min-height:72px;background:var(--water);border:0;box-shadow:0 1px 0 #846d4f20;backdrop-filter:blur(16px)}
+  .tr.tr .tg-title {font-size:24px;padding:4px 8px 16px}
+  .tr.tr .tg-pad {padding:8px}
+  .tr.tr.tr .trk-app .tg .tg-row {padding:14px!important;border-radius:22px;gap:12px;min-height:80px;background:transparent}
+  .tr.tr.tr .trk-app .tg .tg-row:is(.on,:hover,:focus-visible) {background:transparent;box-shadow:var(--rim)}
+  .tr.tr .tg-row-text b {font-size:17px}
+  .tr.tr .tg-row-text span {font-size:14px}
+  .tr.tr .tg-thread {padding:24px;scroll-padding-top:20px}
+  .tr.tr .tg-msg.in {background:#ffffffdf;box-shadow:var(--depth);border-radius:22px 22px 22px 8px}
+  .tr.tr .tg-msg.out {background:linear-gradient(125deg,#ffe1c6eb,#fff0e1e3);box-shadow:var(--depth);border-radius:22px 22px 8px 22px;color:var(--ink)}
+  .tr.tr .tg-msg {padding:12px 16px;font-size:16px}
+  .tr.tr .tg-msg :is(.tg-text,.tg-message-body) {filter:none}
+  .tr.tr .tg-day span,.tr.tr .tg-sys {padding:6px 12px;border-radius:20px;background:#ffffff8c}
+  .tr.tr .tg-compose {padding:12px 20px 18px;background:transparent}
+  .tr.tr.tr .tg-compose .tg-compose-row {
+    background:var(--water);border:0;border-radius:30px;box-shadow:var(--rim);padding:6px;
+    backdrop-filter:blur(12px);gap:6px;
+  }
+  .tr.tr.tr .tg-compose .tg-input {padding:10px 12px;background:transparent}
+  .tr.tr .as-avatar {background:var(--tint);box-shadow:var(--dome);color:white;--icon-ink:white}
+  .tr.tr.tr .tg-send.trk-iconbtn:not(:disabled) {
+    background:var(--tint)!important;box-shadow:var(--dome);color:white;--icon-ink:white;
+  }
+  .tr.tr.tr .tg-compose.as-compose .tg-compose-row {grid-template-columns:48px minmax(0,1fr) 48px}
+  .tr.tr.tr .tg-compose.as-compose .tg-compose-row.as-no-photo {grid-template-columns:minmax(0,1fr) 48px}
+  .tr.tr.tr .tg-head.as-head {grid-template-columns:48px minmax(0,1fr) 48px}
+  .tr.tr .tg-attach {background:transparent;box-shadow:none;color:var(--ink)}
+  .tr.tr .tg-peer-avatar img,.tr.tr .tg-row img {transform:none;scale:none}
+  .tr.tr .as-thread:has(.sky-prompts) .tg-note {font-size:16px;max-width:440px;line-height:1.55}
+  .tr.tr .as-avatar {border:0}
+  .tr.tr .as-match,.tr.tr .as-draft {padding:20px}
+  .tr.tr .as-history li.on {background:transparent;box-shadow:var(--rim)}
+  .tr.tr .as-history-list .btn {justify-content:flex-start;white-space:normal}
+
+  /* Portals deliberately inherit the same tokens without painting a second page backdrop. */
+  .tr.tr .trk-scrim {background:#49362932;backdrop-filter:blur(8px)}
+  .tr.tr.tr .trk-modal {background:linear-gradient(125deg,#fffaf3ee,#fff3e7e8);border:0;border-radius:32px;padding:28px;gap:24px;box-shadow:var(--rim),0 24px 80px #49301525;backdrop-filter:blur(22px)}
+  .tr.tr .trk-modal-head,.tr.tr .trk-modal-body {gap:20px}
+  .tr.tr .trk-modal-foot {padding-top:8px}
+  .tr.tr .trk-modal .trk-input-box {background:#fff}
+  .tr.tr .trk-toast {background:#fff8edee;border:0;border-radius:24px;box-shadow:var(--rim)}
+  .tr.tr .trk-loading {color:transparent!important;text-shadow:none}
+  .tr.tr :is(.trk-iconbtn,.btn-icon,.trk-search-submit,.trk-search-clear) {width:48px;min-width:48px;height:48px;min-height:48px;border-radius:50%;background:var(--water);border:0;box-shadow:var(--rim);color:var(--ink)}
+  .tr.tr .tg-compose .tg-send:disabled {box-shadow:none}
+  .tr.tr .tg-msg-more,.tr.tr .tg-message-actions {box-shadow:none;background:transparent}
+  .tr.tr .trk-modal :is(.btn:not(.btn-icon),.opt,.chipf) {min-height:48px}
+}
+@media(min-width:961px) and (prefers-reduced-transparency:reduce), (min-width:961px) and (prefers-contrast:more), (min-width:961px) and (forced-colors:active) {
+  .tr.tr {--panel:white;--field:white;--track:white}
+  .tr.tr :is(.tg,.tg-list,.tg-head,.tg-compose-row,.trk-modal,.trk-toast,.trk-choice,.trk-tt-item) {background:white!important;backdrop-filter:none!important}
+  .tr.tr .trk-scrim {backdrop-filter:none}
+}

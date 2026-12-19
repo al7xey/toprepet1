@@ -8,7 +8,7 @@ import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
 import { Button, Faq, Icon, Section } from '../../ui';
 import { TutorShowcase } from '../../ui/tutor-showcase';
-import { STUDENT_FAQ } from './content';
+import { HOW_STEPS, STUDENT_FAQ } from './content';
 import './sky-home.css';
 
 
@@ -37,8 +37,9 @@ export default function HomePage() {
             <path fill="#e1f3ff" d="M183 56 252 5l-40 83z"/>
           </g>
         </svg>
-        <h1 id="hero-title">Найдите своего<br/><em>репетитора</em></h1>
-        <form role="search" className="sky-search" onSubmit={(event) => {
+        <h1 id="hero-title">Найдите своего <br/><em>репетитора</em></h1>
+        <p className="hero-copy">Сравните цены и расписание. Напишите преподавателю напрямую или оставьте заявку.</p>
+        <search className="hero-search"><form className="sky-search" onSubmit={(event) => {
           event.preventDefault();
           const query = String(new FormData(event.currentTarget).get('query') ?? '').trim();
           enter('search');
@@ -47,15 +48,16 @@ export default function HomePage() {
           <Icon name="search" />
           <input type="search" name="query" maxLength={200} aria-label="Предмет или имя репетитора" placeholder="Предмет или имя" />
           <button type="submit" aria-label="Найти репетитора">Найти <Icon name="arrow" /></button>
-        </form>
+        </form></search>
         <div {...movingLens} className="sky-topics">
           {['Математика', 'Английский язык', 'Физика', 'Русский язык'].map(subject =>
             <Link key={subject} to={'/teachers?' + new URLSearchParams({subject})} onClick={() => enter('search')}>{subject}</Link>)}
         </div>
+        <DesktopLens id="actions-optics" target=".sky-paths" />
         <nav {...movingLens} className="sky-paths" aria-label="Помощь с учёбой">
-          {canRequest && <Link to="/me/requests/new"><Icon name="list" /><span>Создать заявку<small>Получайте отклики бесплатно</small></span><Icon name="right" /></Link>}
-          {canRequest && <Link to="/assistant"><Icon name="chat-round" /><span>Спросить ИИ<small>Задайте вопрос по теме</small></span><Icon name="right" /></Link>}
-          <Link to="/learn" onClick={() => enter('learn')}><Icon name="book" /><span>Разборы заданий<small>Изучайте решения по шагам</small></span><Icon name="right" /></Link>
+          {canRequest && <Link to="/me/requests/new"><Icon name="list" /><span>Создать заявку<small>Укажите цель и бюджет</small></span><Icon name="right" /></Link>}
+          {canRequest && <Link to="/assistant"><Icon name="chat-round" /><span>ИИ-помощник<small>Разберите задачу по шагам</small></span><Icon name="right" /></Link>}
+          <Link to="/learn" onClick={() => enter('learn')}><Icon name="book" /><span>Разборы заданий<small>Изучите готовые решения</small></span><Icon name="right" /></Link>
         </nav>
       </section>
 
@@ -67,12 +69,24 @@ export default function HomePage() {
         <TutorShowcase query={tutors} />
       </section>
 
+      <Section title="Как это работает" className="home-guide">
+        <ol>
+          {HOW_STEPS.map(({title, text}, index) => (
+            <li key={title}>
+              <span aria-hidden="true">{index + 1}</span>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
       <Section title="Вопросы и ответы" className="home-faq">
         <Faq items={STUDENT_FAQ} />
       </Section>
 
-      <Section title="Вы преподаёте?" className="trh-recruit" reveal>
-        <Button to="/for-repetitor/" size="lg" block>Условия для репетиторов</Button>
+      <Section title="Вы преподаёте?" className="trh-recruit">
+        <Button to="/for-repetitor/" size="lg" block>Стать репетитором</Button>
       </Section>
     </PublicLayout>
   );

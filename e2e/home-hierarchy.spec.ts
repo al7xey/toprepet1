@@ -41,7 +41,7 @@ test('Главная: белые кнопки заявки, читаемые ш�
   await example.scrollIntoViewIfNeeded();
   await expect(example.locator('figcaption')).toHaveText('Как найти 15 % от 600?');
   await expect(example.locator('b')).toHaveText(['60', '30', '90']);
-  const assistant = page.getByRole('link', { name: 'Открыть Ai-репета' });
+  const assistant = page.getByRole('link', { name: 'Открыть ИИ-помощника' });
   await expect(assistant).toHaveAttribute('href', '/assistant');
   // On tablets the diagram used to squeeze the action and subject names into fragments.
   const width = page.viewportSize()?.width;

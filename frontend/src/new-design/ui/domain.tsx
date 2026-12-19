@@ -61,7 +61,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen }: { priori
   if (!compact) return (
     <Link state={back ? { back } : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className="tc s tutor-card tutor-card--sketch" to={href} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
-        {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 961px) 340px, (min-width: 561px) 144px, (min-width: 360px) 96px, 84px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
+        {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 961px) 82px, (min-width: 561px) 144px, (min-width: 360px) 96px, 84px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
       </span>
       <span className="tutor-card-content">
         <span className="tutor-card-heading">
@@ -77,6 +77,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen }: { priori
         </span>
         <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{canonicalSubject(subject)}</span>)}</span>
         {description && <span className="tutor-card-description">{description}</span>}
+        {tutor.intro && tutor.intro.trim() !== description && <span className="tutor-preview">{tutor.intro}</span>}
         <span className="tutor-card-footer">
           <span className="tutor-card-facts">
             <span className="tutor-card-experience">{tutor.experience ? `Опыт ${tutor.experience.toLocaleLowerCase('ru-RU')}` : 'Начинающий репетитор'}</span>

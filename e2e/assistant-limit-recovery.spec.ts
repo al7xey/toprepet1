@@ -45,7 +45,7 @@ for (const sameQuestion of [true, false]) {
       return route.fulfill({ json: [] });
     });
     await page.goto('/me/chats/assistant');
-    const field = page.getByRole('textbox', { name: 'Сообщение Ai-репету' });
+    const field = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' });
     await expect(page.getByText('Задайте вопрос', { exact: true })).toBeVisible();
     const other = 'Как найти периметр?';
     await field.fill(sameQuestion ? question : other);

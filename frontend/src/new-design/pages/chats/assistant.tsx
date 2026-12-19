@@ -21,7 +21,7 @@ export function SourceNote({ source }: { source: AssistantSource | null }) {
   return source ? <span className="as-source">{SOURCE_LABEL[source]}</span> : null;
 }
 
-/** Значок Ai-репета: оранжевый круг с искрами. */
+/** Значок ИИ-помощника: оранжевый круг с искрами. */
 export function AiAvatar({ size = 40 }: { size?: number }) {
   return (
     <span className="as-avatar" style={{ width: size, height: size }} aria-hidden="true">
@@ -39,7 +39,7 @@ function Bubble({ message }: { message: AssistantMessage }) {
     <div className={`tg-fragment as-item ${mine ? 'out' : 'in'}`}>
       <div className={`tg-msg ${mine ? 'out' : 'in'}`}>
         <div className="tg-message-body">
-          <span className="tg-text">{message.text}</span>
+          <span className="tg-text">{mine ? message.text : message.text.replace(/^Привет! Я Ai-репет\./, 'Привет! Я ИИ-помощник.')}</span>
           <small>{timeLabel(message.at)}</small>
         </div>
       </div>
@@ -66,7 +66,7 @@ function Bubble({ message }: { message: AssistantMessage }) {
   );
 }
 
-/** Чат с Ai-репетом внутри мессенджера: объясняет задания и подбирает репетиторов. Разговор хранится на сервере. */
+/** Чат с ИИ-помощником внутри мессенджера: объясняет задания и подбирает репетиторов. Разговор хранится на сервере. */
 export function AssistantPanel({ base }: { base: string }) {
   const [threadId, setThreadId] = useState<string | null>(null);
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
@@ -267,8 +267,8 @@ export function AssistantPanel({ base }: { base: string }) {
     <>
       <header className="tg-head as-head">
         <BackLink to={base} className="tg-back">Назад к списку</BackLink>
-        <span className="tg-peer"><span className="tg-head-text"><b>Ai-репет</b><small className="as-online">Помощник по учёбе</small></span></span>
-        <IconButton icon="more" label="История разговоров с Ai-репетом" disabled={open.pending || send.pending || photo.pending} onClick={() => { setHistoryVersion((v) => v + 1); setHistoryOpen(true); }} />
+        <span className="tg-peer"><span className="tg-head-text"><b>ИИ-помощник</b><small className="as-online">Разбор заданий и подбор репетиторов</small></span></span>
+        <IconButton icon="more" label="История разговоров с ИИ-помощником" disabled={open.pending || send.pending || photo.pending} onClick={() => { setHistoryVersion((v) => v + 1); setHistoryOpen(true); }} />
       </header>
 
       <div className="tg-thread as-thread" ref={scroller} aria-live="polite">
@@ -281,14 +281,14 @@ export function AssistantPanel({ base }: { base: string }) {
         {open.pending && messages.length === 0 && <p className="muted tg-note">Открываем разговор…</p>}
         {messages.map((m) => <Bubble key={m.id} message={m} />)}
         {threadId && messages.length === 1 && !text && !send.pending && !photoBusy && (
-          <div className="sky-prompts" role="group" aria-label="Начать вопрос">
+          <fieldset className="sky-prompts" aria-label="Начать вопрос">
             {['Объясни по шагам, как ', 'Проверь моё решение: ', 'Подбери репетитора по '].map(prompt => (
               <button key={prompt} type="button" onClick={() => {
                 setText(prompt);
                 composer.current?.querySelector('textarea')?.focus();
               }}>{prompt.trim()}…</button>
             ))}
-          </div>
+          </fieldset>
         )}
         {messages.at(-1)?.needsSubject && !send.pending && <div className="as-subject-pick">
           <SelectField key={messages.at(-1)?.id} label="Предмет для подбора" options={SUBJECT_OPTIONS} defaultValue="" onChange={(e) => { if (e.target.value) setText(e.target.value); }} />
@@ -313,7 +313,7 @@ export function AssistantPanel({ base }: { base: string }) {
           {status.data?.photo && <IconButton className="tg-attach" icon="attach" label="Прикрепить фото задания" disabled={!threadId || photoBusy || send.pending} onClick={() => fileInput.current?.click()} />}
           <textarea rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
             aria-invalid={tooLong || undefined} aria-describedby={showCounter ? 'assistant-counter' : undefined}
-            aria-label="Сообщение Ai-репету" placeholder="Задайте вопрос" className="tg-input" />
+            aria-label="Сообщение ИИ-помощнику" placeholder="Задайте вопрос" className="tg-input" />
           <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={!length || tooLong || send.pending || photoBusy || !threadId} />
         </div>
         {showCounter && <div id="assistant-counter" className="as-counter">
@@ -326,7 +326,7 @@ export function AssistantPanel({ base }: { base: string }) {
       {selectedFile && status.data?.photo && <PhotoReview file={selectedFile} status={status.data} caption={text} onCaption={setText} error={photo.error}
         onClose={() => setSelectedFile(null)} onSend={sendPhoto} />}
       <Modal open={historyOpen} onClose={() => { if (!remove.pending && !open.pending) { setHistoryOpen(false); setDeleteId(null); remove.reset(); } }}
-        title={deleteId ? 'Удалить разговор?' : 'История Ai-репета'}>
+        title={deleteId ? 'Удалить разговор?' : 'История ИИ-помощника'}>
         {deleteId ? <>
           <p className="as-delete-title">{history.data?.find((item) => item.id === deleteId)?.title}</p>
           <p>Сообщения и временное фото этого разговора будут удалены. Уже опубликованные заявки останутся.</p>
@@ -348,13 +348,13 @@ export function AssistantPanel({ base }: { base: string }) {
   );
 }
 
-/** Строка Ai-репета в списке диалогов: всегда первая. */
+/** Строка ИИ-помощника в списке диалогов: всегда первая. */
 export function AssistantRow({ to, active }: { to: string; active: boolean }) {
   return (
     <Link className={`tg-row as-row${active ? ' on' : ''}`} to={to}>
       <span className="tg-row-avatar"><AiAvatar size={52} /></span>
       <span className="tg-row-link">
-        <span className="tg-row-text"><b>Ai-репет</b><span className="tg-last-message">Объяснит задание или подберёт репетитора</span></span>
+        <span className="tg-row-text"><b>ИИ-помощник</b><span className="tg-last-message">Объяснит задание или подберёт репетитора</span></span>
       </span>
     </Link>
   );

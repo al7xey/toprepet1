@@ -1,11 +1,11 @@
 import { DesktopLens, movingLens } from '../ui/desktop-lens';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useMutation, useQuery, type Query } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
 import type { Notification, Role } from '../api/types';
-import { Avatar, Button, FormError, Icon, IconButton, SearchField, rubberPillFrames, useDropdownRef, useSlidingIndicator } from '../ui';
+import { Avatar, Button, FormError, Icon, IconButton, SearchField, rubberPillFrames, useDropdownRef } from '../ui';
 import PublicHeaderGlass from './public-header-glass';
 import './private.css';
 
@@ -16,7 +16,6 @@ const MOVE_MS = 440;
 
 // Keep the indicator position across route layouts that remount the tab bar.
 let lastPill: { left: number; cellWidth: number; tabs: string } | null = null;
-const lastSidebar = new Map<Role, { pathname: string; top: string; width: number }>();
 
 /** Положение и ширина каждого пункта относительно внутреннего края панели. Берём из вёрстки, поэтому слева и справа всё симметрично. */
 function cellsOf(host: HTMLElement) {
@@ -234,11 +233,13 @@ function Footer() {
   return (
     <footer className="foot">
       <div className="g8 u-align-start">
-        <span className="logo logo-l"><i className="logo-mark" aria-hidden="true" />toprepet</span>
-        <p className="cap trh-foot-cap">Сервис частных репетиторов</p>
+        <Logo />
+
         <p className="muted sm">© 2026 TopRepet</p>
       </div>
       <nav aria-label="Ссылки в подвале">
+        <Link to="/teachers">Репетиторы</Link>
+        <Link to="/learn">Разборы</Link>
         <Link to="/for-repetitor/">Для репетиторов</Link>
         <Link to="/help">Помощь</Link>
         <Link to="/blog">Блог</Link>
@@ -369,11 +370,13 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
               {catalog
                 ? <Button variant="line" size="s" icon="search" className={cx('trh-catalog-jump', !showJump && 'trh-jump-idle')} onClick={focusCatalogSearch}>К поиску</Button>
                 : pathname !== '/' && <HeaderSearch />}
-              <nav {...movingLens} className={cx('sky-links', pathname !== '/' && 'pearl-nav', catalog && showJump && 'pearl-jump')} aria-label="Разделы сайта">
-                  <Link to="/teachers">Репетиторы</Link>
-                  <Link to="/learn">Разборы</Link>
-                  {(!user || user.role === 'student') && <Link className="pearl-extra" to="/me/requests/new">Создать заявку</Link>}
-                  <Link to="/for-repetitor/">Преподавателям</Link>
+              <nav {...movingLens} className={cx('sky-links', pathname !== '/' && 'pearl-nav', pathname === '/' && 'home-nav')} aria-label="Разделы сайта">
+                  <NavLink end className="crystal-home" to="/">Главная</NavLink>
+                  <NavLink to="/teachers">Репетиторы</NavLink>
+                  <NavLink className="crystal-ai" to="/assistant">ИИ-помощник</NavLink>
+                  <NavLink to="/learn">Разборы</NavLink>
+                  {(!user || user.role === 'student') && <NavLink className="pearl-extra" to="/me/requests/new">Создать заявку</NavLink>}
+                  <NavLink to="/for-repetitor/">Преподавателям</NavLink>
                 </nav>
               {!hideSignIn && <span className="fr trh-actions"><SessionActions /></span>}
               <button ref={menuButton} type="button" className="btn btn-icon trh-burger" aria-label="Открыть меню" aria-haspopup="dialog" aria-expanded={menu} aria-controls={menu ? 'public-menu' : undefined} onClick={() => setMenu(true)}><Icon name="menu" /></button>
@@ -384,7 +387,7 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
                 <button ref={closeButton} type="button" className="btn btn-icon trh-menu-close" aria-label="Закрыть меню" onClick={() => closeMenu()}><Icon name="x" /></button>
                 <div className="trh-menu">
                   <nav className="trh-menu-list" aria-label="Меню">
-                    {[...PUBLIC_NAV, ...(user?.role === 'tutor' ? [] : [['Ai-репет', '/assistant']]), ...(user ? [['Заявки учеников', '/requests']] : []), ['Помощь', '/help'], ...(user ? [] : [['Регистрация', '/signup']])].map(([label, to]) => <Link key={to} to={to} onClick={() => closeMenu(false)}>{label}<Icon name="right" /></Link>)}
+                    {[...PUBLIC_NAV, ...(user?.role === 'tutor' ? [] : [['ИИ-помощник', '/assistant']]), ...(user ? [['Заявки учеников', '/requests']] : []), ['Помощь', '/help'], ...(user ? [] : [['Регистрация', '/signup']])].map(([label, to]) => <Link key={to} to={to} onClick={() => closeMenu(false)}>{label}<Icon name="right" /></Link>)}
                   </nav>
                   {catalog && <Button variant="line" block icon="search" onClick={focusCatalogSearch}>К поиску</Button>}
                   <div className="g10 u-mt-auto"><SessionActions block onClick={() => closeMenu(false)} /></div>
@@ -450,7 +453,7 @@ const ready = (to: string) => READY.some((p) => to === p || to.startsWith(`${p}/
 
 const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
   student: {
-    top: [{ label: 'Найти репетитора', to: '/teachers', icon: 'search' }, { label: 'Ai-репет', to: '/me/chats/assistant', icon: 'chat-round' }, { label: 'Мои уроки', to: '/me/lessons', icon: 'cal', also: ['/book', '/me/disputes'] }, { label: 'История обучения', to: '/me/history', icon: 'chart' }, { label: 'Мои заявки', to: '/me/requests', icon: 'list' }, { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' }, { label: 'Сообщения', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Уведомления', to: '/me/notifications', icon: 'bell' }, { label: 'Профиль', to: '/me/account', icon: 'user' }],
+    top: [{ label: 'Найти репетитора', to: '/teachers', icon: 'search' }, { label: 'ИИ-помощник', to: '/me/chats/assistant', icon: 'chat-round' }, { label: 'Мои уроки', to: '/me/lessons', icon: 'cal', also: ['/book', '/me/disputes'] }, { label: 'История обучения', to: '/me/history', icon: 'chart' }, { label: 'Мои заявки', to: '/me/requests', icon: 'list' }, { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' }, { label: 'Сообщения', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Уведомления', to: '/me/notifications', icon: 'bell' }, { label: 'Профиль', to: '/me/account', icon: 'user' }],
     tabs: [{ label: 'Поиск', to: '/teachers', icon: 'search' }, { label: 'Занятия', to: '/me/lessons', icon: 'book', also: ['/book', '/me/disputes'] }, { label: 'Чаты', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/history', '/me/tutors', '/me/requests', '/me/notifications'] }],
   },
   tutor: {
@@ -463,70 +466,6 @@ const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
   },
 };
 
-function useSidebarDrag(items: NavItem[]) {
-  const navigate = useNavigate();
-  const gesture = useRef<{ pointer: number; y: number; top: number; moved: boolean } | null>(null);
-  const suppressClick = useRef(false);
-
-  const end = (event: ReactPointerEvent<HTMLElement>, commit = false) => {
-    const drag = gesture.current;
-    if (drag?.pointer !== event.pointerId) return;
-    gesture.current = null;
-    const nav = event.currentTarget;
-    nav.style.removeProperty('--side-drag-y');
-    nav.removeAttribute('data-dragging');
-    if (!drag.moved) return;
-    suppressClick.current = true;
-    window.setTimeout(() => { suppressClick.current = false; }, 0);
-    if (!commit) return;
-
-    const bounds = nav.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) return;
-    const rows = [...nav.querySelectorAll<HTMLAnchorElement>('.trk-sidebar-link')];
-    const y = drag.top + event.clientY - drag.y;
-    const target = rows.reduce<HTMLAnchorElement | null>((nearest, row) =>
-      !nearest || Math.abs(row.offsetTop - y) < Math.abs(nearest.offsetTop - y) ? row : nearest, null);
-    if (target && !target.classList.contains('cur')) {
-      const item = items[rows.indexOf(target)];
-      if (item) void navigate(item.to);
-    }
-  };
-
-  return {
-    onPointerDown(event: ReactPointerEvent<HTMLElement>) {
-      if (!event.isPrimary || event.pointerType !== 'mouse' || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      const row = (event.target as Element).closest<HTMLAnchorElement>('.trk-sidebar-link');
-      if (row) gesture.current = { pointer: event.pointerId, y: event.clientY, top: row.offsetTop, moved: false };
-    },
-    onPointerMove(event: ReactPointerEvent<HTMLElement>) {
-      const drag = gesture.current;
-      if (drag?.pointer !== event.pointerId || event.buttons !== 1) return;
-      const difference = event.clientY - drag.y;
-      if (!drag.moved && Math.abs(difference) < DRAG_PX) return;
-      const nav = event.currentTarget;
-      const rows = nav.querySelectorAll<HTMLElement>('.trk-sidebar-link');
-      const first = rows[0];
-      const last = rows[rows.length - 1];
-      if (!first || !last) return;
-      if (!drag.moved) {
-        drag.moved = true;
-        try { nav.setPointerCapture(event.pointerId); } catch { /* указатель уже отпущен */ }
-        nav.setAttribute('data-dragging', '');
-        nav.querySelector('.trk-side-pill')?.getAnimations().forEach((animation) => animation.cancel());
-      }
-      nav.style.setProperty('--side-drag-y', `${Math.min(last.offsetTop, Math.max(first.offsetTop, drag.top + difference))}px`);
-    },
-    onPointerUp: (event: ReactPointerEvent<HTMLElement>) => end(event, true),
-    onPointerCancel: (event: ReactPointerEvent<HTMLElement>) => end(event),
-    onLostPointerCapture: (event: ReactPointerEvent<HTMLElement>) => end(event),
-    onPointerLeave(event: ReactPointerEvent<HTMLElement>) {
-      if (!gesture.current?.moved) end(event);
-    },
-    onClickCapture(event: React.MouseEvent<HTMLElement>) {
-      if (suppressClick.current) event.preventDefault();
-    },
-  };
-}
 
 /**
  * Кабинет ученика, репетитора или администратора.
@@ -543,28 +482,13 @@ export function AppLayout({ role, children, narrow, chat, notificationList }: { 
   const { pathname } = useLocation();
   const activeSection = currentSection(top, pathname);
   const adminMenu = useDropdownRef(role === 'admin');
-  const sideNav = useRef<HTMLElement>(null);
-  const sideDrag = useSidebarDrag(top);
-  const sidePill = useSlidingIndicator(sideNav, '.trk-sidebar-link.cur', [pathname, top.length]);
-  const sideTop = (sidePill as Record<string, string> | undefined)?.['--iy'];
-  useLayoutEffect(() => {
-    const nav = sideNav.current;
-    const indicator = nav?.querySelector('.trk-side-pill');
-    if (!nav || !indicator || !sideTop || !nav.offsetWidth) return;
-    const previous = lastSidebar.get(role);
-    lastSidebar.set(role, { pathname, top: sideTop, width: nav.offsetWidth });
-    if (!previous || previous.pathname === pathname || previous.top === sideTop || previous.width !== nav.offsetWidth || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const animation = indicator.animate([
-      { transform: `translateY(${previous.top})` },
-      { transform: `translateY(${sideTop})` },
-    ], { duration: 340, easing: 'cubic-bezier(.22,.65,.25,1)' });
-    return () => animation.cancel();
-  }, [role, pathname, sideTop]);
+
   return (
     <div className={cx('wash trh-page trh-tight trk-app', `tabs-${tabs.length}`, chat && `trk-chat-${chat}`)} style={{ '--n': tabs.length } as CSSProperties}>
+      <DesktopLens id="sidebar-optics" target=".trk-sidebar" />
       <aside className="trk-sidebar" aria-label="Кабинет">
         <Logo />
-        <nav ref={sideNav} className={cx('trk-sidebar-nav', sidePill && 'has-pill')} aria-label="Разделы кабинета" style={sidePill} {...sideDrag}>
+        <nav className="trk-sidebar-nav has-pill" aria-label="Разделы кабинета" {...movingLens}>
           <span className="trk-side-pill" aria-hidden="true" />
           {top.map((item, index) => {
             const active = index === activeSection;

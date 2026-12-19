@@ -89,12 +89,12 @@ test.describe('учебная история, помощник и дополни
     await expect(page.getByText('Бесплатные материалы')).toBeVisible();
   });
 
-  test('Ai-репет подбирает анкету и помнит разговор после перезагрузки', async ({ page }) => {
+  test('ИИ-помощник подбирает анкету и помнит разговор после перезагрузки', async ({ page }) => {
     await login(page, 'student');
     await page.goto('/assistant');
     await expect(page).toHaveURL(/\/me\/chats\/assistant/);
-    await expect(page.getByText('Я Ai-репет').first()).toBeVisible();
-    const box = page.getByLabel('Сообщение Ai-репету');
+    await expect(page.getByText('Я ИИ-помощник').first()).toBeVisible();
+    const box = page.getByLabel('Сообщение ИИ-помощнику');
     await box.fill('Подбери репетитора по химии для 9 класса, ОГЭ');
     await box.press('Enter');
     await expect(page.getByText('Михаил Орлов').first()).toBeVisible();

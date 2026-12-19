@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
 
-test('История Ai-репета: черновик остаётся в своём разговоре и исчезает после удаления', async ({ page }) => {
+test('История ИИ-помощника: черновик остаётся в своём разговоре и исчезает после удаления', async ({ page }) => {
   test.skip(Boolean(process.env.E2E_API_URL), 'Изолированное демо: не удаляем историю общего аккаунта.');
   await login(page, 'student');
   await page.goto('/me/chats/assistant');
-  const field = page.getByRole('textbox', { name: 'Сообщение Ai-репету' });
-  const history = page.getByRole('button', { name: 'История разговоров с Ai-репетом' });
+  const field = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' });
+  const history = page.getByRole('button', { name: 'История разговоров с ИИ-помощником' });
   const messages = page.locator('.as-thread .tg-text');
   const question = 'Объясни условие задачи';
   const draft = 'Как понять второй шаг?';

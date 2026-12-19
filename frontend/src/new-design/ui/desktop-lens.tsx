@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 // The optical field is static in surface coordinates. Only its backdrop moves.
 function displacement(width: number, height: number, radius: number) {
-  const scale = Math.min(1, 960 / width, 240 / height);
+  const scale = Math.min(1, 960 / width, 640 / height);
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(width * scale);
   canvas.height = Math.ceil(height * scale);
@@ -63,7 +63,7 @@ export function DesktopLens({ id, target }: { id: string; target: string }) {
     <defs>
       <filter id={id} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
         <feImage ref={map} width="100%" height="100%" preserveAspectRatio="none" result="field" />
-        <feDisplacementMap in="SourceGraphic" in2="field" scale="30" xChannelSelector="R" yChannelSelector="G" />
+        <feDisplacementMap in="SourceGraphic" in2="field" scale="42" xChannelSelector="R" yChannelSelector="G" />
       </filter>
     </defs>
   </svg>;
