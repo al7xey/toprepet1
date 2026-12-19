@@ -234,20 +234,23 @@ const noSubscription = () => () => {};
 
 function CatalogSearch({ query, onSearch }: { query: string; onSearch: (query: string) => void }) {
   const ready = useSyncExternalStore(noSubscription, () => true, () => false);
-  // Keep the actual input mounted across searches; Back/Forward still restore the URL value.
+  // The browser owns unsubmitted text. Catalogue results and pagination can
+  // re-render before WebKit delivers the next input event.
+  const field = useRef<HTMLInputElement>(null);
   const [input, setInput] = useState(query);
   const submitted = useRef(query);
   useLayoutEffect(() => {
-    // A routing update for our own submission must not erase a newer keystroke.
-    if (submitted.current !== query) {
-      submitted.current = query;
-      setInput(query);
-    }
+    // Back/Forward restores the URL value; our own submission must not erase a newer edit.
+    if (submitted.current === query) return;
+    submitted.current = query;
+    if (field.current) field.current.value = query;
+    setInput(query);
   }, [query]);
   const submit = (value: string) => {
     submitted.current = value;
+    if (field.current && field.current.value !== value) field.current.value = value;
     setInput(value);
     onSearch(value);
   };
-  return <SearchField disabled={!ready} value={input} onChange={setInput} onSubmit={submit} submitLabel="Найти" className="catalog-search-main" label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет, тема или имя" />;
+  return <SearchField nativeDraft={field} disabled={!ready} value={input} onChange={setInput} onSubmit={submit} submitLabel="Найти" className="catalog-search-main" label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет, тема или имя" />;
 }

@@ -102,3 +102,133 @@ def test_bundled_result_updates_identical_live_quiz_instead_of_duplicating_it(ap
     updated = api.post_ok(CHECK, {'revision': bundled_quiz_revision(practice), 'answers': [q['correct'] for q in practice], 'bundled': True})
     assert (updated['bundled'], updated['score']) == (False, len(practice))
     assert api.get_ok(MINE) == [updated]
+
+
+def test_rejected_retake_preserves_existing_score_and_completion_time(api, topic):
+    sign_in(api, 'retake-validation')
+    revision = api.get_ok('/learn/math/percent')['quizRevision']
+    saved = api.post_ok(CHECK, {'revision': revision, 'answers': [0]})
+
+    topic.quiz[0]['explanation'] = '70 × 0,1 = 7.'
+    topic.save(update_fields=['quiz'])
+    changed = api.get_ok('/learn/math/percent')['quizRevision']
+    assert changed != revision
+    api.call('post', CHECK, {'revision': revision, 'answers': [1]}, 409)
+    api.call('post', CHECK, {'revision': changed, 'answers': [0.0]}, 400)
+    api.call('post', CHECK, {'revision': changed, 'answers': ['0']}, 400)
+
+    assert api.get_ok(MINE) == [saved]
+    assert StudyResult.objects.get().score == 1
+
+
+def test_reordering_choices_requires_reload_and_grades_new_indices(api, topic):
+    sign_in(api, 'quiz-order')
+    old = api.get_ok('/learn/math/percent')
+    current_question = topic.quiz[0]
+    # Same correct answer text, but a different choice index.
+    current_question['options'].reverse()
+    current_question['correct'] = 1
+    topic.save(update_fields=['quiz'])
+    new = api.get_ok('/learn/math/percent')
+    assert old['quiz'][0]['options'][0] == new['quiz'][0]['options'][1] == '7'
+    assert new['quizRevision'] != old['quizRevision']
+
+    api.call('post', CHECK, {'revision': old['quizRevision'], 'answers': [0]}, 409)
+    assert api.get_ok(MINE) == []
+    wrong = api.post_ok(CHECK, {'revision': new['quizRevision'], 'answers': [0]})
+    correct = api.post_ok(CHECK, {'revision': new['quizRevision'], 'answers': [1]})
+    assert [wrong['score'], correct['score']] == [0, 1]
+    assert api.get_ok(MINE) == [correct]
+
+
+def test_result_history_orders_by_last_completion_including_zero_score(api, topic):
+    from datetime import datetime, timedelta, timezone
+    from unittest.mock import patch
+
+    second_material = TutorMaterial.objects.create(
+        tutor=topic.material.tutor, title='Составление пропорций', subject='Математика', body='Пример.',
+    )
+    StudyTopic.objects.create(material=second_material, subject_key='math', slug='ratio-check',
+                              published=True, quiz=topic.quiz)
+    second_check = MINE + '/math/ratio-check'
+    sign_in(api, 'latest-first')
+    revision = api.get_ok('/learn/math/percent')['quizRevision']
+
+    now = datetime.now(timezone.utc)
+
+    def submit_at(seconds, path, answer):
+        with patch('django.utils.timezone.now', return_value=now + timedelta(seconds=seconds)):
+            return api.post_ok(path, {'revision': revision, 'answers': [answer]})
+
+    first = submit_at(1, CHECK, 0)
+    second = submit_at(2, second_check, 0)
+    assert api.get_ok(MINE) == [second, first]
+
+    latest = submit_at(3, CHECK, 1)
+    assert latest['score'] == 0
+    assert api.get_ok(MINE) == [latest, second]
+    assert StudyResult.objects.count() == 2
+
+
+def test_withdrawn_topic_cannot_be_submitted_but_preserves_private_result(api, topic):
+    from django.utils import timezone
+
+    sign_in(api, 'withdrawn-after-attempt')
+    revision = api.get_ok('/learn/math/percent')['quizRevision']
+    saved = api.post_ok(CHECK, {'revision': revision, 'answers': [0]})
+    # A withdrawn date must block both routes even if a legacy publish flag remains set.
+    topic.withdrawn_at = timezone.now()
+    topic.save(update_fields=['withdrawn_at'])
+
+    assert all(row['slug'] != 'percent' for row in api.get_ok('/learn'))
+    api.call('get', '/learn/math/percent', status=404)
+    api.call('post', CHECK, {'revision': revision, 'answers': [1]}, 404)
+    assert api.get_ok(MINE) == [saved]
+
+
+def test_production_hides_debug_quiz_without_disabling_explicit_practice(api, topic, settings):
+    from learning.study_results import bundled_quiz_revision, bundled_topics
+
+    settings.DEBUG = True
+    topic.demo = True
+    topic.save(update_fields=['demo'])
+    sign_in(api, 'no-debug-topic')
+    revision = api.get_ok('/learn/math/percent')['quizRevision']
+    settings.DEBUG = False
+    api.call('get', '/learn/math/percent', status=404)
+    api.call('post', CHECK, {'revision': revision, 'answers': [0]}, 404)
+
+    quiz = bundled_topics()[('math', 'percent')]['quiz']
+    practice = api.post_ok(CHECK, {'revision': bundled_quiz_revision(quiz),
+                                    'answers': [q['correct'] for q in quiz], 'bundled': True})
+    assert practice['bundled'] is True
+    assert practice['title'] != topic.material.title
+    assert api.get_ok(MINE) == [practice]
+
+
+def test_private_result_response_is_not_cached_or_added_to_lesson_history(api, topic):
+    sign_in(api, 'private-validation')
+    revision = api.get_ok('/learn/math/percent')['quizRevision']
+    result = api.call('post', CHECK, {'revision': revision, 'answers': [1]}, 200)
+    listing = api.call('get', MINE, status=200)
+
+    assert result.headers['Cache-Control'] == listing.headers['Cache-Control'] == 'no-store'
+    assert set(result.json()) == {'subjectKey', 'slug', 'subject', 'title', 'score', 'total', 'checkedAt', 'bundled'}
+    assert listing.json() == [result.json()]
+    assert api.get_ok('/me/learning-history')['items'] == []
+    summary = api.get_ok('/me/learning-summary')
+    assert summary['completedLessons'] == 0 and summary['openTasks'] == []
+
+
+def test_removing_student_erases_only_their_test_results(api, topic):
+    revision = api.get_ok('/learn/math/percent')['quizRevision']
+    sign_in(api, 'remove-learner')
+    api.post_ok(CHECK, {'revision': revision, 'answers': [0]})
+    sign_in(api, 'keep-learner')
+    kept = api.post_ok(CHECK, {'revision': revision, 'answers': [1]})
+
+    # Exercise the actual database deletion, not the pending deletion request.
+    User.objects.get(email='remove-learner@example.invalid').delete()
+
+    assert StudyResult.objects.count() == 1
+    assert api.get_ok(MINE) == [kept]

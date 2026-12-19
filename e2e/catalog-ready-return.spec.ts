@@ -89,3 +89,44 @@ for (const [width, height] of [
     await direct.close();
   });
 }
+
+test('TRD-148: native search draft survives a catalogue update before its input event', async ({ page }) => {
+  const api = process.env.E2E_API_URL;
+  test.skip(!/^http:\/\/127\.0\.0\.1:\d+$/.test(api ?? ''), 'Порядок ответа проверяется на локальном HTTP-стенде');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const firstCataloguePage = (url: URL) => url.origin === api &&
+    url.pathname === '/tutors' && url.searchParams.get('sort') === 'recommended' &&
+    !url.searchParams.has('query') && !url.searchParams.has('cursor');
+  let release = () => {};
+  const waitForEdit = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(firstCataloguePage, async (route) => {
+    await waitForEdit;
+    await route.continue();
+  });
+  try {
+    await page.goto('/');
+    await page.getByRole('region', { name: 'Найдите своего репетитора' })
+      .getByRole('button', { name: 'Найти репетитора', exact: true })
+      .click();
+    const search = page.getByRole('main').getByRole('searchbox', {
+      name: 'Поиск по предмету, теме или имени преподавателя', exact: true,
+    });
+    await expect(search).toBeEnabled();
+    await search.focus();
+    await expect(page.getByRole('status').filter({ hasText: 'Ищем репетиторов' })).toBeVisible();
+    // Model the browser changing its native value before the input event is
+    // delivered. An independent results render must not write the old value back.
+    await search.evaluate((editor: HTMLInputElement) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!
+        .set!.call(editor, 'Математика');
+    });
+    release();
+    await expect(page.getByRole('region', { name: 'Преподаватели', exact: true }))
+      .toHaveAttribute('aria-busy', 'false');
+    await expect(search).toHaveValue('Математика');
+    await search.press('Enter');
+    await expect.poll(() => new URL(page.url()).searchParams.get('query')).toBe('Математика');
+  } finally {
+    release();
+  }
+});
