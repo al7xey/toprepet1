@@ -19,7 +19,7 @@ export default function VerifyEmailPage() {
   const { state } = useLocation();
   const { user, checking, error, retry } = useSession();
   if (checking || error) return <AuthLayout>
-    <PageHeader title="Подтверждение почты" center />
+    <PageHeader title="Подтверждение почты" />
     <AuthCard>{checking ? <LoadingList rows={2} /> : <ErrorState text={error!} onRetry={retry} />}</AuthCard>
   </AuthLayout>;
   if (!user) return <Navigate to={authPath('/login', next)} replace />;
@@ -66,7 +66,7 @@ function VerificationForm({ user, sentAt }: { user: User; sentAt: number }) {
 
   return (
     <AuthLayout>
-      <PageHeader title="Проверьте почту" lead="Введите шестизначный код из письма. Он действует 10 минут." center />
+      <PageHeader title="Проверьте почту" lead="Введите шестизначный код из письма. Он действует 10 минут." />
       <AuthCard>
         <p className="p-auth-destination">Почта аккаунта: <strong>{user.email}</strong></p>
         <form className="trk-form" method="post" onSubmit={(event) => { event.preventDefault(); void submitCode(); }}>
@@ -93,7 +93,7 @@ export function VerifyByTokenPage() {
   if (verified) return <Navigate to={afterSignup(verified)} replace />;
   return (
     <AuthLayout>
-      <PageHeader title="Подтверждаем почту" center />
+      <PageHeader title="Подтверждаем почту" />
       <AuthCard>
         {!token || result.error ? (
           <ErrorState text={result.error ?? 'Ссылка устарела или неполная. Войдите и запросите письмо ещё раз.'} onRetry={token ? result.reload : undefined} />

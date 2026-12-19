@@ -1,3 +1,4 @@
+import './workspace-records.css';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../../api';
@@ -5,7 +6,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { Dispute, DisputeStatus, Lesson, Role } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { ago, lessonWhenLabel } from '../../lib/format';
-import { Button, Card, CardTitle, FormError, Note, PageHeader, QueryView, Rows, Section, Status, Steps, TextArea, lessonTitle, useToast, type StepItem, type Tone } from '../../ui';
+import { Button, Card, FormError, Note, PageHeader, QueryView, Rows, Section, Status, Steps, TextArea, lessonTitle, useToast, type StepItem, type Tone } from '../../ui';
 
 const STATUS: Record<DisputeStatus, { tone: Tone; text: string }> = {
   open: { tone: 'wait', text: 'Ждём ответ репетитора' },
@@ -32,12 +33,10 @@ export default function DisputePage({ role }: { role: 'student' | 'tutor' }) {
   const base = role === 'student' ? '/me' : '/tutor';
   return (
     <AppLayout role={role} narrow>
+      <PageHeader title="Спор по уроку" back={{ to: lessonId ? `${base}/lessons/${lessonId}` : `${base}/lessons`, label: lesson.data ? lessonTitle(lesson.data) : 'Уроки' }} />
       <QueryView query={dispute} empty={() => null}>
         {(d) => (
-          <>
-            <PageHeader title="Спор по уроку" back={{ to: lessonId ? `${base}/lessons/${lessonId}` : `${base}/lessons`, label: lesson.data ? lessonTitle(lesson.data) : 'Уроки' }} />
-            <DisputeBody dispute={d} lesson={lesson.data} lessonLoading={lesson.loading} role={role} onChange={dispute.setData} />
-          </>
+          <DisputeBody dispute={d} lesson={lesson.data} lessonLoading={lesson.loading} role={role} onChange={dispute.setData} />
         )}
       </QueryView>
     </AppLayout>
@@ -59,12 +58,11 @@ function DisputeBody({ dispute, lesson, lessonLoading, role, onChange }: { dispu
   return (
     <>
       <Card>
-        <div><Status tone={STATUS[dispute.status].tone}>{STATUS[dispute.status].text}</Status></div>
-        <CardTitle>{dispute.reason}</CardTitle>
-        <p className="cap">{dispute.text}</p>
+        <div className="wr-placement-head"><h2 className="trk-cardtitle wr-record-name">{dispute.reason}</h2><Status tone={STATUS[dispute.status].tone}>{STATUS[dispute.status].text}</Status></div>
+        <p className="wr-review-text">{dispute.text}</p>
         {lesson && <Rows rows={[['Урок', lessonWhenLabel(lesson.start)], [role === 'student' ? 'Репетитор' : 'Ученик', role === 'student' ? lesson.tutorName : lesson.studentName]]} />}
       </Card>
-      {dispute.tutorReply && <Card><CardTitle>Ответ репетитора</CardTitle><p className="cap">{dispute.tutorReply}</p></Card>}
+      {dispute.tutorReply && <Card><h2 className="trk-cardtitle">Ответ репетитора</h2><p className="wr-review-text">{dispute.tutorReply}</p></Card>}
       {dispute.resolution && <Note tone="ok" icon="check">{dispute.resolution}</Note>}
       <Section title="Что дальше"><Steps items={stepsFor(dispute, role)} /></Section>
       {canReply && lessonLoading && <output className="cap">Загружаем данные занятия…</output>}

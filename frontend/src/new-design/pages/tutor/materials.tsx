@@ -1,3 +1,4 @@
+import '../shared/workspace-records.css';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -68,7 +69,7 @@ export default function TutorMaterialsPage() {
   return (
     <AppLayout role="tutor">
       <PageHeader titleRef={heading} title="Бесплатные материалы" back={back} />
-      <Card>
+      <Card className="wr-material-editor">
         <form className="lr-form" onChange={() => { revision.current += 1; }} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <TextField label="Название" value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <TextField label="Предмет" value={form.subject} maxLength={80} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
@@ -82,8 +83,8 @@ export default function TutorMaterialsPage() {
         {(items) => (
           <div ref={records} className="lh-list">
             {items.map((m) => (
-              <Card key={m.id} pad="sm" className="lh-record">
-                <b data-material-title tabIndex={-1}>{m.title}</b>{m.subject && <small className="muted">{m.subject}</small>}
+              <Card key={m.id} pad="sm" className="lh-record wr-material-entry">
+                <h2 className="trk-cardtitle wr-record-name" data-material-title tabIndex={-1}>{m.title}</h2>{m.subject && <small className="muted">{m.subject}</small>}
                 <p>{m.body}</p>
                 <Button variant="line" size="s" aria-label={`Удалить материал «${m.title}»`} onClick={() => { remove.reset(); setRemoving(m); }}>Удалить</Button>
               </Card>

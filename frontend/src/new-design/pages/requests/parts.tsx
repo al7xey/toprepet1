@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation } from '../../api/hooks';
 import type { RequestResponse, RequestStatus, StudyRequest } from '../../api/types';
-import { ago, bookingWhenLabel, count, fromRub, rub } from '../../lib/format';
+import { ago, bookingWhenLabel, count, rub } from '../../lib/format';
 import { Button, Card, FormError, Icon, Person, Status, StudentCard } from '../../ui';
 
 export const REQUEST_STATUS: Record<RequestStatus, { tone: 'wait' | 'ok' | 'neutral'; icon: string; text: string }> = {
@@ -49,30 +49,40 @@ export function ResponseCard({ response, open }: { response: RequestResponse; op
   const navigate = useNavigate();
   const accepted = response.status === 'accepted';
   const chat = useMutation(() => api.acceptResponse(response.requestId, response.id));
+  const actions = useRef<HTMLDivElement>(null);
+  const retryFocus = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!chat.error) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && !actions.current?.contains(active)) return;
+    retryFocus.current?.focus({ preventScroll: true });
+    retryFocus.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [chat.error]);
   const openChat = async () => {
     const conversation = await chat.run();
     if (conversation) void navigate(`/me/chats/${conversation.id}`);
   };
   return (
-    <Card as="article" className="trk-request">
-      <Person name={response.tutorName} photo={response.tutorPhoto} sub={response.tutorRating ? <span className="trk-response-rating">{String(response.tutorRating).replace('.', ',')}<Icon name="star" size={16} /></span> : 'Новый репетитор'} right={<b className="tn trk-request-price">{fromRub(response.price)}</b>} />
+    <Card as="article" className="trk-request p-response-card">
+      <Person name={response.tutorName} photo={response.tutorPhoto} sub={response.tutorRating ? <span className="trk-response-rating">{String(response.tutorRating).replace('.', ',')}<Icon name="star" size={16} /></span> : 'Новый репетитор'}
+        right={<span className="p-response-price"><b className="tn trk-request-price">{rub(response.price)}</b><span>за урок</span></span>} />
       <p className="trk-request-text">{response.message}</p>
       {accepted && <Status tone="ok" icon="check">Отклик принят</Status>}
       {response.slots.length > 0 && open && (
-        <div className="g8">
+        <div className="p-response-schedule">
           <span className="muted sm">Предложенное время (МСК, без брони):</span>
-          <div className="trk-actions">{response.slots.map((slot) => accepted
-            ? <Button key={slot} size="s" variant="line" to={`/book/${response.tutorId}?kind=regular&start=${encodeURIComponent(slot)}&request=${response.requestId}`}>{bookingWhenLabel(slot)}</Button>
-            : <span key={slot} className="sm">{bookingWhenLabel(slot)}</span>)}</div>
+          <ul className="p-response-slots">{response.slots.map((slot) => <li key={slot}>{accepted
+            ? <Button size="s" variant="line" to={`/book/${response.tutorId}?kind=regular&start=${encodeURIComponent(slot)}&request=${response.requestId}`}>{bookingWhenLabel(slot)}</Button>
+            : <span className="p-response-time">{bookingWhenLabel(slot)}</span>}</li>)}</ul>
         </div>
       )}
-      <div className="trk-actions">
+      {chat.error && <div ref={retryFocus} className="p-response-error" tabIndex={-1}><FormError error={chat.error} /></div>}
+      <div ref={actions} className="trk-actions p-response-actions">
         {(accepted || (open && response.status === 'sent')) && (
           <Button size="s" icon="chat" loading={chat.pending} onClick={openChat}>{accepted ? 'Открыть чат' : 'Принять и написать'}</Button>
         )}
         <Button size="s" variant="line" to={`/teachers/${response.tutorId}/`}>Анкета</Button>
       </div>
-      <FormError error={chat.error} />
     </Card>
   );
 }

@@ -50,7 +50,8 @@ test('в заявке действие раскрытия предметов ч�
   await page.goto('/me/requests/new');
   const more = page.getByRole('button', { name: 'Все', exact: true });
   await expect(more).toBeVisible();
-  await expect(more).toHaveCSS('color', 'rgb(32, 40, 56)');
+  expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(more).toHaveCSS('color', 'rgb(36, 36, 40)');
   await more.click();
   await expect(page.getByRole('button', { name: 'Свернуть', exact: true })).toHaveAttribute('aria-expanded', 'true');
 });

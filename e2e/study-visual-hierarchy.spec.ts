@@ -8,15 +8,17 @@ test('Разборы: иллюстрации объясняют выбор, а �
   const ai = main.getByRole('region', { name: 'Есть своё задание?' });
   const topics = main.getByRole('region', { name: 'Разборы и тесты' });
   await expect(h1).toBeVisible();
-  await expect(ai).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(ai).toBeVisible();
+  const radius = await ai.evaluate(el => parseFloat(getComputedStyle(el).borderTopLeftRadius));
+  expect(radius).toBeGreaterThanOrEqual(24);
   for (const art of [ai.locator('img'), topics.locator('img')]) {
     await art.scrollIntoViewIfNeeded();
     await expect.poll(() => art.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true);
     await expect(art).toHaveAttribute('alt', '');
   }
-  const button = ai.getByRole('link', { name: 'Спросить ИИ по фото' });
+  const button = ai.getByRole('link', { name: 'Спросить ИИ', exact: true });
   const aiTitle = await ai.getByRole('heading').boundingBox();
-  const helper = await ai.getByText('Помощник доступен после входа.').boundingBox();
+  const helper = await ai.getByText('Для разбора своего задания войдите в аккаунт ученика.').boundingBox();
   expect(helper!.y - (aiTitle!.y + aiTitle!.height)).toBeGreaterThanOrEqual(10);
   expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const title = await topics.getByRole('heading', { name: 'Разборы и тесты', exact: true }).boundingBox();
@@ -24,5 +26,5 @@ test('Разборы: иллюстрации объясняют выбор, а �
   expect(filter!.y - (title!.y + title!.height)).toBeGreaterThanOrEqual(16);
   await expectNoHorizontalScroll(page);
   await button.press('Enter');
-  await expect(page.getByRole('main').getByRole('link', { name: 'Войти', exact: true })).toHaveAttribute('href', '/login?next=%2Fme%2Fchats%2Fassistant');
+  await expect(page.getByRole('main').getByRole('link', { name: 'Войти для диалога с ИИ', exact: true })).toHaveAttribute('href', '/login?next=%2Fme%2Fchats%2Fassistant');
 });

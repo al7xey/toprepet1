@@ -5,7 +5,7 @@ import { api } from '../api';
 import { useMutation, useQuery, type Query } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
 import type { Conversation, Notification, Role } from '../api/types';
-import { Avatar, Button, FormError, Icon, IconButton, SearchField, useSlidingIndicator, rubberPillFrames, useDropdownRef } from '../ui';
+import { Avatar, Button, FormError, Icon, IconButton, SearchField, ShellHeaderActions, useSlidingIndicator, rubberPillFrames, useDropdownRef } from '../ui';
 import PublicHeaderGlass from './public-header-glass';
 import './private.css';
 
@@ -504,6 +504,17 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
   const [sidePreview, setSidePreview] = useState<string | null>(null);
   const sideIndicator = useSlidingIndicator(sideNav, sidePreview === null ? 'a[aria-current="page"]' : 'a[data-preview]', [pathname, sidePreview]);
   const adminMenu = useDropdownRef(role === 'admin');
+  const adminActions = role === 'admin' ? (
+    <div className="trk-admin-tools">
+      <details className="trh-drop" ref={adminMenu}>
+        <summary className="chipf" aria-label="Администратор"><Icon name="settings" /><span>Администратор</span><Icon name="down" /></summary>
+        <div className="trh-drop-menu right">
+          <Button size="s" variant="line" block icon="chart" className="trh-mb-only" to="/admin/metrics">Метрики</Button>
+          <Button size="s" variant="line" block loading={exit.pending} onClick={() => { void exit.run(); }}>Выйти</Button>
+        </div>
+      </details>
+    </div>
+  ) : null;
 
   return (
     <div className={cx('wash trh-page trh-tight trk-app', `tabs-${tabs.length}`, chat && `trk-chat-${chat}`)} style={{ '--n': tabs.length } as CSSProperties}>
@@ -537,19 +548,8 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
           )}
         </header>
         <main id="main" tabIndex={-1} className={cx('trh-main', narrow && 'trk-narrow')} onFocusCapture={revealAboveTabBar}>
-          {role === 'admin' && (
-            <div className="trk-admin-tools">
-              <details className="trh-drop" ref={adminMenu}>
-                <summary className="chipf"><Icon name="settings" />Администратор<Icon name="down" /></summary>
-                <div className="trh-drop-menu right">
-                  <Button size="s" variant="line" block icon="chart" className="trh-mb-only" to="/admin/metrics">Метрики</Button>
-                  <Button size="s" variant="line" block loading={exit.pending} onClick={() => { void exit.run(); }}>Выйти</Button>
-                </div>
-              </details>
-            </div>
-          )}
           <FormError error={exit.error} />
-          {children}
+          <ShellHeaderActions.Provider value={adminActions}>{children}</ShellHeaderActions.Provider>
         </main>
       </div>
       <TabBar tabs={tabs} />

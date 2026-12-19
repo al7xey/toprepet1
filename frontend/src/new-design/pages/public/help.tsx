@@ -36,7 +36,7 @@ export default function HelpPage() {
           </div>
         </div>
       </Section>
-      <Section title="Вопросы и ответы"><Faq items={FAQ} /></Section>
+      <Section title="Вопросы и ответы" className="p-help-faq"><Faq items={FAQ} /></Section>
     </PublicLayout>
   );
 }

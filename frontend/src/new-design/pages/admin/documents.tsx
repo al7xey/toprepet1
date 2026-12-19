@@ -1,3 +1,4 @@
+import '../shared/workspace-records.css';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
@@ -13,8 +14,7 @@ export default function DocumentsPage() {
   );
   return (
     <AppLayout role="admin">
-      <PageHeader title="Проверка документов" />
-      <div className="trk-actions">
+      <PageHeader title="Проверка документов" actions={<>
         {cursor && (
           <Button variant="line" onClick={() => setParams({})}>
             К началу очереди
@@ -23,7 +23,7 @@ export default function DocumentsPage() {
         <Button variant="line" onClick={queue.reload}>
           Обновить очередь
         </Button>
-      </div>
+      </>} />
       <QueryView
         query={queue}
         empty={(page) =>
@@ -40,10 +40,10 @@ export default function DocumentsPage() {
         }
       >
         {(page) => (
-          <div className="trk-list">
+          <div className="wr-records">
             {page.items.map((doc) => (
               <Card key={doc.id}>
-                <p className="muted">{doc.tutorName}</p>
+                <p className="muted wr-record-author">Репетитор: {doc.tutorName}</p>
                 <Document
                   document={doc}
                   loadCurrent={async (id) => (await api.adminDocuments(cursor)).items.find((item) => item.id === id)}
@@ -58,13 +58,11 @@ export default function DocumentsPage() {
                 />
               </Card>
             ))}
-            <div className="trk-actions">
-              {page.nextCursor && (
+            {page.nextCursor && <div className="trk-actions">
                 <Button onClick={() => setParams({ cursor: page.nextCursor! })}>
                   Следующие документы
                 </Button>
-              )}
-            </div>
+            </div>}
           </div>
         )}
       </QueryView>

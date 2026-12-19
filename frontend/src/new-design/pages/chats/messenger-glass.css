@@ -1,0 +1,40 @@
+/* One anchored identity, rather than a name and a second identical profile destination. */
+.tr.tr.tr .tg-pair .tg-head.tg-head-reports {
+  grid-template-columns:var(--target-min) minmax(0,1fr) var(--target-min);
+}
+.tr.tr.tr .tg-head .tg-identity {
+  display:flex; width:auto; min-width:0; max-width:100%; min-height:var(--target-min);
+  gap:var(--s2);justify-self:center;align-items:center;justify-content:center;
+  border-radius:var(--r-pill);text-decoration:none;padding-inline:var(--s1);
+}
+.tr.tr.tr .tg-identity .tg-head-text {min-width:0; text-align:start}
+.tr .tg-identity > :first-child {flex:none}
+.tr .tg-identity:focus-visible {outline:2px solid var(--focus-ring);outline-offset:1px}
+.tr.tr.tr .tg-pair .tg-compose-row .tg-send:not(:disabled) {
+  background:var(--tint,var(--ink))!important;box-shadow:var(--dome,none);color:white;--icon-ink:white;
+}
+.tr.tr.tr .tg-pair .tg-compose-row .tg-send:not(:disabled) .i {color:white;--icon-ink:white}
+.tr.tr.tr .trk-app .tg .tg-rows .tg-row.on {
+  background:var(--field,var(--fill));box-shadow:var(--depth, inset 0 0 0 1px var(--line));
+}
+.tr .tg-row-time {font-variant-numeric:tabular-nums}
+.tr.tr .tg-thread .tg-day span {padding:4px 12px;border-radius:var(--r-pill);background:var(--panel,var(--fill));color:var(--muted);font-weight:680}
+.tr.tr .tg-pair .tg-compose.replying {background:var(--panel,var(--surface));border:0;box-shadow:var(--rim)}
+.tr .tg-forward-sheet .tg-forward-targets button {
+  min-height:var(--target-min);border:0;border-radius:var(--r-control);background:var(--water,var(--fill));
+}
+.tr .tg-forward-sheet .tg-forward-targets button > span:not(:first-child) {min-width:0;overflow-wrap:anywhere}
+.tr .tg-forward-sheet .tg-forward-targets button.on {
+  background:var(--field,var(--fill));box-shadow:var(--rim,inset 0 0 0 1px var(--ink));
+}
+.tr .tg-copy-sheet textarea {display:block;width:100%;min-width:0;resize:vertical;padding:var(--s3);border-radius:var(--r-control);background:var(--field,var(--fill));color:var(--ink)}
+.tr .tg-actions-modal .tg-action-preview {background:var(--field,var(--fill));border-radius:var(--r-control)}
+.tr .tg-menu [role=menuitem]:focus-visible {outline:2px solid var(--focus-ring);outline-offset:-2px}
+@media (max-width:760px) {
+  .tr.tr.tr .tg-pair .tg-head {background:var(--panel,rgb(255 255 255 / 92%));border:0;box-shadow:var(--rim,inset 0 0 0 1px var(--line))}
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  .tr.tr.tr .tg-pair :is(.tg-head,.tg-compose.replying),.tr.tr .tg-thread .tg-day span {
+    background:var(--surface);backdrop-filter:none;
+  }
+}

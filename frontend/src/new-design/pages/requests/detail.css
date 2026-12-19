@@ -1,0 +1,73 @@
+.tr .p-request-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--workspace-gap, var(--s4));
+}
+.tr .p-request-detail :is(.p-request-replies,.p-request-context) { min-width: 0; margin: 0; padding: 0 }
+.tr .p-request-detail .sec-h { margin-block-end: var(--s3) }
+.tr .p-request-detail .p-request-replies .trk-list { grid-template-columns: minmax(0, 1fr); gap: var(--s3) }
+.tr .trk-app .trh-main:has(.p-request-detail) { container: request-detail / inline-size }
+@container request-detail (min-width: 770px) {
+  .tr .p-request-detail { grid-template-columns: minmax(0, 1.28fr) minmax(0, .72fr) }
+}
+@container request-detail (min-width: 540px) and (max-width: 769px) {
+  .tr .p-request-detail { grid-template-columns: minmax(0, 620px) }
+}
+.tr.tr.tr .p-request-detail .trk-request { gap: var(--s3); transition: none }
+.tr.tr.tr .p-request-detail .trk-request:hover { box-shadow: var(--depth, var(--rim)) }
+.tr .p-request-detail .trk-request-text { line-height: 1.58 }
+.tr .p-request-detail .p-response-card .trk-person {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) max-content;
+  gap: var(--s2);
+  align-items: start;
+}
+.tr .p-request-detail .p-response-card .trk-person-text {
+  min-width: 0; white-space: normal; overflow-wrap: anywhere;
+}
+.tr .p-request-detail .trk-person-text b { white-space: normal; overflow-wrap: anywhere }
+.tr .p-request-detail .p-response-price {
+  display: grid; justify-items: end; gap: 2px;
+  max-width: 100%; color: var(--muted); font-size: 13px;
+}
+.tr .p-request-detail .p-response-price b { line-height: 1.2; font-size: clamp(14px, 1.5vw, 18px); white-space: nowrap }
+.tr .p-request-detail .p-response-schedule {
+  display: grid; gap: var(--s2);
+  padding-block-start: var(--s3); border-block-start: 1px solid var(--line);
+}
+.tr .p-request-detail .p-response-slots {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); list-style: none;
+  padding: 0; margin: 0;
+}
+.tr .p-request-detail .p-response-slots li { max-inline-size: 100% }
+.tr .p-request-detail .p-response-time {
+  display: inline-block; padding: 6px var(--s2);
+  background: var(--water, var(--fill)); border-radius: var(--r-pill); color: var(--ink);
+  font-size: 13px; font-variant-numeric: tabular-nums; line-height: 1.35;
+}
+.tr.tr.tr .p-request-detail .p-response-slots .btn { width: auto; font-variant-numeric:tabular-nums; max-inline-size:100% }
+.tr .p-request-detail .p-response-actions {
+  display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center;
+}
+.tr.tr.tr .p-request-detail .p-response-actions .btn { flex: 0 1 auto; width: auto; max-inline-size: 100%; white-space: normal }
+@container (max-width: 264px) {
+  .tr .p-request-detail .p-response-card .trk-person { grid-template-columns: auto minmax(0,1fr) }
+  .tr .p-request-detail .p-response-card .trk-person-right { grid-column: 2; justify-self: start; margin-inline-start: 0 }
+  .tr.tr.tr .p-request-detail .p-response-actions .btn { flex:1 1 100% }
+  .tr .p-request-detail .p-response-price { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s1) }
+}
+.tr .p-response-error:focus-visible { outline:2px solid var(--focus-ring); outline-offset:3px; border-radius:var(--r-control) }
+.tr .p-request-unavailable { max-inline-size: 34rem }
+.tr .p-request-unavailable > span { overflow-wrap: anywhere }
+.tr .p-request-close-sheet .trk-modal-body { display:grid; gap:var(--s3) }
+.tr .p-request-close-sheet .trk-modal-body > p { margin:0; line-height:1.55 }
+.tr.tr .p-request-close-sheet { animation:none !important }
+.tr.tr.tr dialog.trk-modal.p-request-close-sheet .trk-modal-foot > .btn { min-height: max(50px,var(--control,50px)) !important; scale:1 !important }
+@container (min-width:265px) and (max-width:420px) {
+  .tr.tr.tr .p-request-detail .p-response-actions {
+    display:grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items:stretch;
+  }
+  .tr.tr.tr .p-request-detail .p-response-actions .btn { min-inline-size:0; justify-self:stretch }
+  .tr.tr.tr .p-request-detail .p-response-actions .btn .i { display:none }
+}

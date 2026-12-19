@@ -1,0 +1,39 @@
+.tr.tr .ready-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--s4); }
+.tr.tr .ready-list > li {
+  grid-template-rows: 1fr auto;
+  align-content: stretch;
+  min-inline-size: 0;
+  gap: var(--s2);
+  padding: var(--s4);
+  border-radius: var(--r-card);
+  background: var(--panel, var(--surface));
+  box-shadow: var(--rim);
+}
+.tr.tr.tr .ready-list > li > .tc.tutor-card--sketch {
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: var(--s2);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.tr.tr .ready-row {
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  padding: var(--s2) 0 0;
+  border-block-start: 1px solid var(--line);
+}
+.tr.tr .ready-availability {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  color: var(--ink);
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+.tr.tr .ready-availability > .i { inline-size: 16px; block-size: 16px; }
+.tr.tr .ready-row .btn { min-block-size: var(--target-min); }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .tr.tr .ready-list > li { background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
+}

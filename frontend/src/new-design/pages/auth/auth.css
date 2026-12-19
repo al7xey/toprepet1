@@ -127,3 +127,34 @@
   overflow-wrap: anywhere;
   text-align: start;
 }
+
+/* The actual sign-in comes first; testing identities live in a secondary disclosure. */
+.tr .trk-auth-card details.trk-demo-box {
+  display:block; min-inline-size:0; border:0; padding:0;
+  background:transparent; color:var(--ink); border-radius:var(--r-control);
+}
+.tr .trk-auth-card .trk-demo-summary {
+  display:flex; align-items:center; justify-content:space-between; gap:var(--s2);
+  min-height:var(--target-min,44px); padding:0 var(--s3); list-style:none; cursor:pointer;
+  border-radius:var(--r-control); background:var(--water,var(--fill)); font-weight:650;
+}
+.tr .trk-demo-summary::-webkit-details-marker {display:none}
+.tr .trk-demo-summary .i {flex:none}
+.tr .trk-demo-box[open] .trk-demo-summary .i {transform:rotate(180deg)}
+.tr .trk-demo-box>p {margin:var(--s3) var(--s1);line-height:1.45}
+.tr .trk-auth-card .trk-demo-role {
+  border-radius:var(--r-control); background:var(--field,var(--surface));
+  box-shadow:inset 0 0 0 1px var(--lg-rim); transition:background-color .15s;
+}
+.tr .trk-auth-card .trk-demo-role:hover {transform:none; background-color:var(--fill);box-shadow:inset 0 0 0 1px var(--lg-rim)}
+.tr .trk-auth-card .trk-auth-foot {
+  display:flex;justify-content:center;align-items:center;flex-wrap:wrap;
+  gap:0 .4em;margin:0;padding:0;
+}
+.tr .trk-auth-card :is(.trk-auth-foot a,.acc.sm) {
+  display:inline-flex;align-items:center;min-height:var(--target-min,44px);
+  white-space:normal;overflow-wrap:anywhere;line-height:1.35;
+}
+.tr .trk-auth-card :is(.trk-demo-summary,.trk-demo-role,.trk-auth-foot a,.acc.sm):focus-visible {
+  outline:2px solid var(--focus-ring);outline-offset:2px;
+}

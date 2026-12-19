@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../api';
 import { useMutation } from '../../api/hooks';
 import type { DocumentRejectionReason, TutorDocument } from '../../api/types';
-import { Button, FormError, SelectField, TextArea } from '../../ui';
+import { Button, FormError, Status, SelectField, TextArea } from '../../ui';
 import { rejectionReason } from '../../lib/document-rejection';
 
 interface DocumentProps {
@@ -81,8 +81,8 @@ function DocumentReview({ document: doc, onModerated, loadCurrent, onRecovered }
   }, [changed, doc.status, reasonId, rejecting]);
 
   if (changed) return (
-    <div className="g8">
-      <b>{doc.title}</b>
+    <div className="wr-doc-review">
+      <h2 className="trk-cardtitle wr-record-name">{doc.title}</h2>
       <span tabIndex={-1} ref={status} role="alert">Документ заменён. Обновите его перед проверкой.</span>
       <div className="trk-actions">
         <Button size="s" variant="line" aria-disabled={reload.pending} onClick={() => void loadNewVersion()}>
@@ -94,19 +94,19 @@ function DocumentReview({ document: doc, onModerated, loadCurrent, onRecovered }
   );
 
   return (
-    <div className="g8">
-      <b>{doc.title}</b>
+    <div className="wr-doc-review">
+      <h2 className="trk-cardtitle wr-record-name">{doc.title}</h2>
       {doc.downloadUrl && (
-        <a href={doc.downloadUrl} target="_blank" rel="noopener noreferrer">
+        <a className="btn btn-line btn-s" href={doc.downloadUrl} target="_blank" rel="noopener noreferrer">
           Скачать документ
         </a>
       )}
       <span className="muted" tabIndex={-1} ref={status} data-document-status>
-        {doc.status === 'checking'
+        <Status tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'bad' : 'neutral'}>{doc.status === 'checking'
           ? 'Ожидает проверки'
           : doc.status === 'approved'
             ? 'Проверен'
-            : 'Отклонён'}
+            : 'Отклонён'}</Status>
       </span>
       {doc.status === 'checking' && !doc.downloadUrl && <p className="sm">Файл не приложен. Проверка станет доступна после загрузки документа.</p>}
       {doc.status === 'rejected' && doc.rejectionReason && <p className="cap">{rejectionReason[doc.rejectionReason].instruction} {doc.rejectionComment}</p>}

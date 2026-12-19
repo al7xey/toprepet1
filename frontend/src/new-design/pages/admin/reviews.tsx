@@ -1,10 +1,11 @@
+import { ReviewByline } from '../shared/workspace-records';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Review } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { ago } from '../../lib/format';
-import { Button, Card, EmptyState, FormError, PageHeader, QueryView, Stars, TextArea, useToast } from '../../ui';
+import { Button, Card, EmptyState, FormError, PageHeader, QueryView, TextArea, useToast } from '../../ui';
 
 /** Очередь отзывов: опубликовать или вернуть автору. */
 export default function AdminReviewsPage() {
@@ -105,10 +106,10 @@ function Item({ review, onResult }: { review: Review & { tutorName?: string }; o
   }, [returning, fieldId, moderate.error, checkOnly]);
 
   return (
-    <Card>
-      <div className="trk-exrow"><div><b data-review-author tabIndex={-1}>{review.authorName}</b><br /><span className="muted">{review.authorNote} · {ago(review.createdAt)}</span></div><Stars value={review.rating} label /></div>
+    <Card as="article" className="wr-review">
+      <ReviewByline author={review.authorName} note={review.authorNote} date={ago(review.createdAt)} rating={review.rating} focusable />
       <p className="cap"><b>Репетитор:</b> {review.tutorName || review.tutorId}</p>
-      <p className="cap">{review.text}</p>
+      <p className="wr-review-text">{review.text}</p>
       {moderate.error && <div id={fieldId + '-error'}><FormError error={moderate.error} /></div>}
       {returning && <TextArea id={fieldId} label="Что нужно исправить" value={note} maxLength={500}
         readOnly={moderate.pending || checkOnly} aria-describedby={moderate.error ? fieldId + '-error' : undefined}

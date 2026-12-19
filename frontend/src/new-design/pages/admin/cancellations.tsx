@@ -1,3 +1,4 @@
+import '../shared/workspace-records.css';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import type { Role } from '../../api/types';
@@ -16,21 +17,21 @@ export default function AdminCancellationsPage() {
         onClick={() => { if (!list.loading) list.reload(); }}>{list.loading ? 'Обновляем…' : 'Обновить'}</Button>} />
       <QueryView query={list} empty={(items) => items.length === 0 ? <EmptyState icon="x" title="Отмен пока нет" /> : null}>
         {(items) => (
-          <div className="trk-list">
+          <div className="wr-records">
             {items.map((c) => {
               const actor = c.cancelledBy === undefined ? c.by : c.cancelledBy;
               return (
-                <Card key={c.lessonId}>
-                  <div className="trk-exrow">
-                    <div className="g4">
-                      <b>{c.studentName} → {c.tutorName}</b>
+                <Card key={c.lessonId} as="article">
+                  <div className="wr-placement-head">
+                      <h2 className="trk-cardtitle wr-record-name">{c.studentName} → {c.tutorName}</h2>
+                      {c.late === true ? <Status tone="wait">Менее чем за 4 часа</Status> : c.late === false ? <Status tone="neutral">За 4 часа или раньше</Status> : null}
+                  </div>
+                  <div className="wr-cancel-facts">
                       <span className="muted">Урок: {lessonWhenLabel(c.at)}</span>
                       <span className="muted">{c.cancelledAt ? `Отмена: ${lessonWhenLabel(c.cancelledAt)}` : 'Время отмены неизвестно'}</span>
                       <span className="muted">{actor ? actorLabels[actor] ?? 'Кто отменил: неизвестно' : 'Кто отменил: неизвестно'}</span>
-                    </div>
-                    {c.late === true ? <Status tone="wait">Менее чем за 4 часа</Status> : c.late === false ? <Status tone="neutral">За 4 часа или раньше</Status> : null}
                   </div>
-                  {c.reason && <p className="cap">Причина: {c.reason}</p>}
+                  {c.reason && <p className="wr-review-text">Причина: {c.reason}</p>}
                 </Card>
               );
             })}

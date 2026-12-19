@@ -53,9 +53,8 @@ export default function LoginPage() {
 
   return (
     <AuthLayout>
-      <PageHeader title="Вход" center />
+      <PageHeader title="Вход" />
       <AuthCard>
-        <DemoHint disabled={!ready} pending={login.pending ? email : null} onPick={async (e, p) => { setEmail(e); setPassword(p); setErrors({}); finish(await login.run(e, p)); }} />
         <form className="trk-form" method="post" onSubmit={submit} noValidate>
           <TextField readOnly={!ready} label="Почта" type="email" name="email" autoComplete="username" inputMode="email" placeholder="name@mail.ru" value={email} onChange={(e) => { setEmail(e.target.value); setErrors((c) => ({ ...c, email: undefined })); }} error={errors.email} />
           <PasswordField readOnly={!ready} label="Пароль" name="password" autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); setErrors((c) => ({ ...c, password: undefined })); }} error={errors.password} labelAction={<Link className="acc sm" to={recovery.reset} state={recovery.state}>Забыли пароль?</Link>} />
@@ -63,6 +62,7 @@ export default function LoginPage() {
           <Button className="trk-contact-action" type="submit" size="lg" block disabled={!ready} loading={login.pending}>Войти</Button>
         </form>
         <p className="muted trk-auth-foot">Нет аккаунта? <Link className="acc" to={authPath('/signup', next)}>Зарегистрироваться</Link></p>
+        <DemoHint disabled={!ready} pending={login.pending ? email : null} onPick={async (e, p) => { setEmail(e); setPassword(p); setErrors({}); finish(await login.run(e, p)); }} />
       </AuthCard>
     </AuthLayout>
   );

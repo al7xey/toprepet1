@@ -7,3 +7,112 @@
 .tr .trk-request-fields:disabled :is(button,input,textarea) {
   cursor: wait;
 }
+
+/* Request workspace, including when mounted inside the profile dialog. */
+.tr.tr .p-request-wizard {
+  width: 100%;
+  max-inline-size: 58rem;
+  gap: var(--s4);
+  container: request-wizard / inline-size;
+}
+.tr .p-request-wizard.embedded { max-inline-size: none }
+.tr:not(:has(.trk-app)) .p-request-wizard:not(.embedded) { margin-inline: auto }
+.tr.tr.tr .p-request-wizard .trk-pagehead-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s2);
+}
+.tr.tr.tr .p-request-wizard .trk-pagehead-text { order: -1; justify-items: start; text-align: start }
+.tr.tr.tr .p-request-wizard .trh-h1 { justify-content: start; overflow-wrap: anywhere }
+.tr.tr .p-request-progress {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  max-inline-size: 33rem;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  border-radius: var(--r-card-compact);
+  background: var(--track, var(--panel, var(--fill)));
+  box-shadow: var(--rim);
+}
+.tr .p-request-progress > li {
+  display: flex;
+  min-inline-size: 0;
+  min-height: var(--target-min, 44px);
+  align-items: center;
+  gap: var(--s2);
+  padding: 6px var(--s2);
+  border-radius: var(--r-control);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.25;
+}
+.tr .p-request-progress > li[aria-current="step"] {
+  color: var(--ink);
+  background: var(--field, var(--fill));
+  box-shadow: var(--rim);
+}
+.tr .p-request-progress > li > span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 23px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-variant-numeric: tabular-nums;
+}
+.tr .p-request-progress > li[aria-current="step"] > span { background:var(--tint,var(--ink)); color:white }
+.tr.tr.tr .p-request-wizard .p-request-step {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  align-items: start;
+  gap: var(--s3);
+}
+@container request-wizard (min-width: 720px) {
+  .tr.tr.tr .p-request-wizard .p-request-step { grid-template-columns: repeat(2, minmax(0,1fr)); gap:var(--s4) }
+  .tr .p-request-wizard .p-request-wide { grid-column: 1 / -1 }
+}
+.tr.tr .p-request-wizard .trk-form { gap: var(--s3) }
+.tr.tr .p-request-wizard .trk-card-head { display:grid; grid-template-columns:minmax(0, 1fr) max-content; gap:var(--s2) }
+.tr .p-request-wizard .trk-card-head .trk-cardtitle { overflow-wrap:anywhere }
+.tr .p-request-wizard .p-request-see-all {
+  display: inline-flex; gap: 4px; place-items: center; justify-content: center;
+  min-height: var(--target-min,44px); padding-inline: var(--s3);
+  border: 0; border-radius: var(--r-pill); background: var(--water,var(--fill)); color: var(--ink);
+  font: inherit; font-size: 14px; cursor: pointer;
+}
+.tr .p-request-wizard .p-request-see-all:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px }
+.tr .p-request-wizard .p-request-see-all[aria-expanded="true"] .i { transform:rotate(180deg) }
+.tr.tr.tr .p-request-wizard .optrow .opt.on {
+  color: white; background: var(--tint,var(--ink)); border-color: transparent; box-shadow: var(--dome);
+}
+.tr.tr .p-request-wizard .optrow .opt:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px }
+.tr .p-request-wizard .p-request-field-title {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap: 4px var(--s2); justify-content:space-between;
+}
+.tr.tr .p-request-wizard .trh-filter-prices { gap: var(--s2) }
+.tr .p-request-wizard .p-request-count { text-align:end; font-variant-numeric:tabular-nums; align-self:end }
+.tr.tr.tr .p-request-wizard .trk-form > .trk-error {
+  max-inline-size: fit-content; padding: 4px var(--s2); border-radius: var(--r-control);
+  color: var(--bad); background: color-mix(in srgb, var(--bad) 6%, var(--surface)); line-height: 1.4;
+}
+.tr .p-request-wizard .p-request-submit-error:focus-visible,
+.tr .p-request-wizard .p-request-progress:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+  border-radius: var(--r-control);
+}
+.tr.tr .p-request-wizard .trk-wizard-actions {
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2);
+}
+.tr.tr .p-request-wizard .trk-wizard-actions > .btn { flex: 0 1 auto; min-width: 0; max-width: 100%; white-space: normal }
+@container request-wizard (max-width: 440px) {
+  .tr.tr .p-request-wizard .trk-wizard-actions > .btn:last-child { flex:1 1 11rem }
+  .tr.tr .p-request-wizard .trk-wizard-actions > .btn:not(:last-child) { width:auto }
+  .tr.tr .p-request-wizard .p-request-see-all { padding-inline: var(--s2) }
+  .tr.tr .p-request-wizard .optrow { gap: var(--s2) }
+  .tr.tr .p-request-wizard .optrow .opt { padding-inline:12px }
+}
+@media (forced-colors:active) {
+  .tr .p-request-progress > li[aria-current="step"],.tr.tr.tr .p-request-wizard .optrow .opt.on { border:2px solid Highlight }
+}

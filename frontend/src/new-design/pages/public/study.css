@@ -90,12 +90,12 @@
 /* Сужаем рабочую колонку на ПК, не меняя шапку и сам текст разбора. */
 .tr .p-study-overview {
   display: grid;
-  width: min(100%, 880px);
-  margin-inline: auto;
+  width: 100%;
+  margin: 0;
   gap: var(--s5);
 }
 .tr .p-study-library .p-study-subject .p-study-index .btn { width: 100%; }
-.tr .p-study-library .p-study-subject + .p-study-subject { margin-block-start: var(--s2); }
+.tr.tr .p-study-library .p-study-subject > h3 { margin: 0; font-size: 1.125rem; line-height: 1.4; }
 /* Иллюстрация поясняет действие, но не оттесняет переход к теме. */
 .tr .p-study-assistant {
   display: grid;
@@ -160,3 +160,22 @@
   }
   .tr .p-study-assistant > .sec-h { align-self: center; }
 }
+
+/* Align the library to the page grid without stretching reading lines. */
+.tr .p-study-subject { align-content: start; }
+.tr .p-study-subject .p-study-links { grid-template-columns: minmax(0, 1fr); align-content: start; }
+.tr .p-study-topic .p-study-text { max-inline-size: 70ch; }
+.tr .p-study-topic > :is(article, section) { inline-size: min(100%, 880px); min-inline-size: 0; }
+.tr .p-study-practice .trk-cardtitle { font-size: 1.125rem; line-height: 1.4; }
+.tr .p-study-topic .p-study-summary { justify-items: start; }
+.tr .p-study-topic .p-study-score { text-align: start; }
+.tr .p-study-topic .p-study-summary .btn { justify-self: start; }
+@media (max-width: 480px) {
+  .tr .p-study-topic .p-study-summary .btn { justify-self: stretch; }
+}
+
+.tr.tr .p-study-assistant.trh-sec { display: grid; align-items: center; }
+.tr.tr .p-study-assistant .p-study-assistant-action { display: grid; justify-items: start; }
+.tr .p-study-assistant .p-study-photo-art { width: min(100%, 132px); border-radius: var(--s4); }
+.tr .p-study-library .p-study-index-art { width: clamp(56px, 8vw, 90px); border-radius: var(--s3); }
+.tr.tr .p-study-library > .trk-field { max-inline-size: 32rem; }

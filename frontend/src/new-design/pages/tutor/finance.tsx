@@ -1,3 +1,4 @@
+import '../shared/workspace-records.css';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
@@ -10,7 +11,7 @@ export default function PlacementPage() {
     <AppLayout role="tutor" narrow>
       <PageHeader title="Размещение" />
       <Card>
-        <div className="trk-form">
+        <div className="wr-placement-head">
           <h2 className="trk-cardtitle">Анкета в каталоге</h2>
           <QueryView query={placement}>
             {({ visible }) => (
@@ -21,13 +22,13 @@ export default function PlacementPage() {
               </div>
             )}
           </QueryView>
-          <p>Сейчас размещение бесплатно для всех. Продлевать анкету и привязывать карту не нужно.</p>
-          <Button variant="line" to="/tutor/profile">Моя анкета</Button>
         </div>
+          <p className="wr-placement-copy">Сейчас размещение бесплатно для всех. Продлевать анкету и привязывать карту не нужно.</p>
+          <Button variant="line" to="/tutor/profile">Моя анкета</Button>
       </Card>
       <Card>
         <h2 className="trk-cardtitle">Оплата занятий</h2>
-        <p>Ученик платит вам напрямую. TopRepet не принимает оплату за уроки и не берёт комиссию.</p>
+        <p className="wr-placement-copy">Ученик платит вам напрямую. TopRepet не принимает оплату за уроки и не берёт комиссию.</p>
         <Button variant="line" to="/help">Помощь</Button>
       </Card>
     </AppLayout>

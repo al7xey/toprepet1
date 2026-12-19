@@ -68,8 +68,10 @@ test('аватар в списке открывает переписку, ава
   await page.locator('.tg-row').filter({ hasText: 'Екатерина' }).locator('.tg-row-avatar').click();
   await expect(page).toHaveURL(/\/me\/chats\/(?!new)[^/?]+$/);
   const chatUrl = page.url();
-  await expect(page.locator('.tg-head')).toHaveCSS('box-shadow', 'none');
-  await expect(page.locator('.tg-compose-row')).toHaveCSS('box-shadow', 'none');
+  // The lens edge may use an inset shadow. The real constraint is a single reachable identity.
+  const identity = page.locator('.tg-head a.tg-peer-avatar');
+  await expect(identity).toHaveCount(1);
+  expect((await identity.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   // Демо не располагает данными о присутствии; жалоба доступна в шапке.
   await expect(page.locator('.tg-head-text small')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Пожаловаться на диалог', exact: true })).toBeVisible();

@@ -8,6 +8,7 @@ import type { TutorBookingState } from '../../lib/catalog-return';
 import { minutes, rub, bookingWhenLabel } from '../../lib/format';
 import { Button, Card, Checkbox, EmptyState, FormError, Icon, Note, PageHeader, QueryView, Rows, Section, SelectField, SlotPicker, TutorCard } from '../../ui';
 import './student.css';
+import './booking-glass.css';
 
 /** Запись на урок или бесплатное знакомство: проверить сводку и подтвердить. */
 export default function BookPage() {
@@ -18,7 +19,7 @@ export default function BookPage() {
   // The public preview is not a quote: its durations and introductory offer may be stale.
   const tutor = useQuery(`tutor-${id}`, () => api.getTutor(id));
   return (
-    <AppLayout role="student" narrow>
+    <AppLayout role="student">
       <QueryView query={tutor} empty={(t) => params.get('kind') === 'intro' && !t.introMinutes ? (
         <EmptyState icon="cal" title="Знакомство недоступно"
           text="Репетитор больше не предлагает бесплатное знакомство."
@@ -172,6 +173,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
   return (
     <div className="trk-book-flow">
       <PageHeader title={kind === 'intro' ? 'Запись на знакомство' : 'Запись на урок'} back={{ ...profileLink, label: 'К анкете' }} />
+      <div className="p-book-choices">
       <TutorCard tutor={tutor} compact profileLink={profileLink} />
       {allowedSubjects.length > 1 && <SelectField id={validationId + '-subject'} aria-invalid={showErrors && problems.subject || undefined}
         aria-describedby={showErrors && problems.subject ? validationId + '-subject-err' : undefined}
@@ -228,9 +230,10 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
       </Section>
 
 
-      {!noSlots && <Section title="Итог">
+      </div>
+      {!noSlots && <Section title="Итог" className="p-book-review">
         <Card className="trk-summary">
-          <Rows boxed rows={[
+          <Rows rows={[
             ['Репетитор', tutor.name],
             ['Предмет', subject],
             ['Когда (МСК)', when],

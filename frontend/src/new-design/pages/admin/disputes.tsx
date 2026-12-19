@@ -1,3 +1,4 @@
+import '../shared/workspace-records.css';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
@@ -5,7 +6,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { Dispute, Lesson } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { ago, rub, lessonWhenLabel } from '../../lib/format';
-import { Button, Card, CardTitle, ConfirmDialog, EmptyState, PageHeader, QueryView, Rows, Status, Tabs, useToast, type Tone } from '../../ui';
+import { Button, Card, ConfirmDialog, EmptyState, PageHeader, QueryView, Rows, Status, Tabs, useToast, type Tone } from '../../ui';
 
 type Item = Dispute & { lesson: Lesson };
 const OPEN = (d: Dispute) => d.status === 'open' || d.status === 'tutor_replied';
@@ -84,8 +85,8 @@ function DisputeCard({ item, onChange }: { item: Item; onChange: (d: Dispute) =>
   const l = item.lesson;
   return (
     <Card>
-      <div className="trk-exrow"><CardTitle>{item.reason}</CardTitle><Status tone={STATUS[item.status].tone}>{STATUS[item.status].text}</Status></div>
-      <div><b>Обращение ученика</b><p className="cap">{item.text}</p></div>
+      <div className="wr-placement-head"><h2 className="trk-cardtitle wr-record-name">{item.reason}</h2><Status tone={STATUS[item.status].tone}>{STATUS[item.status].text}</Status></div>
+      <div><h3 className="wr-side-title">Обращение ученика</h3><p className="wr-review-text">{item.text}</p></div>
       <Rows rows={[
         ['Урок', `${l.subject}, ${lessonWhenLabel(l.start)}`],
         ['Ученик', l.studentName],
@@ -93,7 +94,7 @@ function DisputeCard({ item, onChange }: { item: Item; onChange: (d: Dispute) =>
         ['Сумма', rub(l.price)],
         ['Создан', ago(item.createdAt)],
       ]} />
-      {item.tutorReply ? <div className="trk-reply"><b>Ответ репетитора</b><p className="cap">{item.tutorReply}</p></div> : OPEN(item) && <p className="muted">Репетитор ещё не ответил. Можно принять решение и без ответа.</p>}
+      {item.tutorReply ? <div className="trk-reply"><h3 className="wr-side-title">Ответ репетитора</h3><p className="wr-review-text">{item.tutorReply}</p></div> : OPEN(item) && <p className="muted">Репетитор ещё не ответил. Можно принять решение и без ответа.</p>}
       {item.resolution && <p className="cap"><b>Решение:</b> {item.resolution}</p>}
       {OPEN(item) && (
         <div className="trk-actions">

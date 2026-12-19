@@ -25,12 +25,12 @@ test('Метрики: клавиатурный повтор после обры�
   await expect(page.getByRole('alert')).toHaveCount(0);
 
   const stats = page.getByRole('region', { name: 'Люди', exact: true });
-  const published = stats.getByText('анкет опубликовано', { exact: true }).locator('..').locator('b');
-  const ready = stats.getByText('готовы помочь сейчас', { exact: true }).locator('..').locator('b');
+  const published = stats.getByText('анкет опубликовано', { exact: true }).locator('..').locator('dd');
+  const ready = stats.getByText('готовы помочь сейчас', { exact: true }).locator('..').locator('dd');
   await expect(published).toHaveText(String(tutors.published));
   await expect(ready).toHaveText(String(tutors.readyNow));
   await expectNoHorizontalScroll(page);
-  const clipped = await stats.locator('.lh-stats span').evaluateAll(nodes =>
+  const clipped = await stats.locator('dl dt').evaluateAll(nodes =>
     nodes.filter(node => node.scrollWidth > node.clientWidth + 2).map(node => node.textContent));
   expect(clipped).toEqual([]);
 

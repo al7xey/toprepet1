@@ -170,7 +170,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
               {!isTutorAccount && (
                 <div className="trh-pf-contact">
                   <Button className="trk-contact-action" variant="line" icon="chat" onClick={write}>Написать</Button>
-                  <button type="button" className="trh-pf-jump" aria-controls="schedule" onClick={() => showSection(calendar.current)}>Расписание</button>
+                  <button type="button" className="btn btn-line btn-s trh-pf-jump" aria-controls="schedule" onClick={() => showSection(calendar.current)}>Расписание</button>
                 </div>
               )}
             </div>

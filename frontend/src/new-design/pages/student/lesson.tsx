@@ -21,6 +21,7 @@ export default function LessonPage() {
   const lesson = useQuery(`lesson-${id}`, () => api.getLesson(id));
   return (
     <AppLayout role="student" narrow>
+      {lesson.data === undefined && <PageHeader title="Урок" back={{ to: '/me/lessons', label: 'Уроки' }} />}
       <QueryView query={lesson} empty={() => null}>
         {(l) => <LessonView lesson={l} onChange={lesson.setData} />}
       </QueryView>

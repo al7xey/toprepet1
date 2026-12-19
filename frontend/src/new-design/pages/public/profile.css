@@ -42,7 +42,7 @@
   .tr .trh-pf-top .trh-pf-photo .trh-pf-back { display: grid; left: 12px; }
   .tr .trh-pf-top .trh-pf-sheet {
     margin: calc(-48px - var(--profile-gap)) -16px 0;
-    padding: 26px 20px 12px;
+    padding: var(--s5) var(--s4) var(--s3);
     border-radius: 32px 32px 0 0;
     background: white;
   }
@@ -99,20 +99,12 @@
 @media (max-width: 1080px) {
   .tr .trh-pf-contact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
   .tr .trh-pf-contact .trk-contact-action { flex: 1 1 140px; min-width: 0; max-width: 220px; }
-  .tr .trh-pf-jump {
+  .tr .trh-pf-contact .trh-pf-jump {
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--target-min, 44px);
-    background: none;
-    border: 0;
-    padding: 0;
-    cursor: pointer;
-    color: var(--ink);
-    font-size: 15px;
-    font-weight: 700;
-    text-decoration: underline;
-    text-underline-offset: 4px;
+    max-inline-size: 100%;
+    min-block-size: var(--target-min);
+    white-space: normal;
+    text-align: center;
   }
   .tr .trh-pf-calendar { scroll-margin-block-start: calc(var(--tr-public-header-top) + var(--tr-public-header-height) + 12px); }
 }
@@ -225,5 +217,16 @@
     background:#fff!important;
     -webkit-backdrop-filter:none;
     backdrop-filter:none;
+  }
+}
+
+@media (min-width: 1081px) {
+  .tr .trh-pf-contact .btn.trh-pf-jump { display: none; }
+}
+@media (max-width: 1080px) {
+  .tr.tr .trh-pf-contact > .trh-pf-jump {
+    width: fit-content;
+    justify-self: start;
+    flex: 0 1 auto;
   }
 }

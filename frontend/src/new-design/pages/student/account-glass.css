@@ -1,0 +1,14 @@
+/* Keep the role attached to the relevant person, rather than spanning the full card. */
+.tr .trk-profile-contact .trk-profile-role {
+  justify-self:start;max-width:100%;padding:2px 9px;border-radius:var(--r-pill);
+  background:var(--water,var(--fill));color:var(--muted);font-size:13px;font-weight:650;
+}
+.tr .trk-profile-stats .trk-profile-stat-ic {
+  border-radius:50%;background:var(--water,var(--fill));color:var(--ink);
+}
+.tr .trk-profile-stats .trk-profile-stat {align-content:start;min-width:0}
+.tr .trk-profile-stats .trk-profile-stat .tn {font-variant-numeric:tabular-nums}
+.tr .trk-profile-layout .pearl-shortcuts a {display:inline-flex;align-items:center;justify-content:center;min-height:var(--target-min);max-width:100%;text-align:center;line-height:1.35}
+@media (max-width:760px) {
+  .tr.tr .trk-profile-layout .trk-profile-identity {padding:var(--s3);border-radius:var(--r-card-compact);background:var(--panel,var(--surface));box-shadow:inset 0 0 0 1px var(--line)}
+}

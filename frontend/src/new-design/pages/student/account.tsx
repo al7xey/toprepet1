@@ -5,6 +5,8 @@ import { useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
 import { Avatar, Button, Icon, IconButton, NavigationRow, PageHeader } from '../../ui';
 
+import './account-glass.css';
+
 const STUDENT_SECTIONS = [
   { label: 'История обучения', to: '/me/history', icon: 'chart' },
   { label: 'Мои заявки', to: '/me/requests', icon: 'list' },

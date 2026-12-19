@@ -1,0 +1,41 @@
+/* The same route has one reading order, whether choices and review sit beside or below each other. */
+.tr .p-book-choices {
+  display:grid; min-width:0; align-content:start;
+  gap:var(--workspace-gap,var(--s4));
+}
+.tr .trk-book-flow .p-book-review {min-width:0;align-content:start}
+.tr .trk-app .trh-main:has(> .trk-book-flow) {container:booking-page / inline-size}
+@container booking-page (min-width:820px) {
+  .tr.tr.tr .trk-book-flow {
+    grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);
+    gap:var(--workspace-gap,var(--s5));align-items:start;
+  }
+  .tr.tr .trk-book-flow > .trk-pagehead {grid-column:1/-1}
+  .tr.tr.tr .trk-book-flow > .trk-pagehead .trk-pagehead-row {
+    display:flex;justify-content:flex-start;gap:var(--s3);
+  }
+  .tr.tr.tr .trk-book-flow > .trk-pagehead .trk-pagehead-text {order:-1;flex:1;justify-items:start;text-align:start}
+  .tr.tr.tr .trk-book-flow > .trk-pagehead .trh-h1 {justify-content:flex-start}
+  .tr.tr.tr .trk-book-flow > .trk-pagehead .trh-h1 {font-size:clamp(28px,2.4vw,34px);line-height:1.15}
+  .tr.tr.tr .trk-book-flow:not(:has(.p-book-review)) {grid-template-columns:minmax(0,720px)}
+}
+.tr .trk-book-flow .p-student-book-rules {
+  border:0; padding-inline:var(--s3); border-radius:var(--r-control);
+  background:var(--water,var(--fill));
+}
+.tr .p-student-book-rules summary:focus-visible {outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:var(--r-control)}
+.tr .trk-book-flow .p-student-book-rules p {margin:0;padding-block:0 var(--s3);line-height:1.5}
+.tr .trk-book-flow .trk-summary .trk-rows {gap:0;min-width:0}
+.tr .trk-book-flow .p-student-book-price {padding-block-start:var(--s3);border-block-start:1px solid var(--line)}
+/* Selected hours and days read as controls, not text with a focus outline. */
+.tr.tr.tr .trk-book-flow .trk-slots :is(.date,.slot).sel:not(:disabled) {
+  background:var(--tint,var(--ink))!important;color:white!important;
+  box-shadow:var(--dome,none)!important;
+}
+.tr .trk-book-flow .trk-slots .date.sel :is(b,span,small) {color:inherit}
+.tr.tr.tr .trk-book-flow .trk-slots .slot {border-radius:var(--r-pill,999px);font-variant-numeric:tabular-nums}
+.tr.tr.tr .trk-book-flow .trk-slots .date {border-radius:var(--r-control)}
+.tr .trk-book-flow .trk-slots :is(.date,.slot):focus-visible {outline:2px solid var(--focus-ring)!important;outline-offset:2px}
+@media (forced-colors:active){
+  .tr.tr.tr .trk-book-flow .trk-slots :is(.date,.slot).sel:not(:disabled){border:2px solid Highlight!important}
+}

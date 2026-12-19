@@ -45,7 +45,7 @@ function NewPasswordPage({ token, links }: { token: string; links: RecoveryLinks
   };
   return (
     <AuthLayout>
-      <PageHeader title="Новый пароль" center />
+      <PageHeader title="Новый пароль" />
       <AuthCard>
         <form className="trk-form" method="post" onSubmit={submit} noValidate>
           <PasswordField readOnly={!ready || confirm.pending} label="Новый пароль" name="new-password" autoComplete="new-password"
@@ -95,7 +95,7 @@ function RequestPage({ links }: { links: RecoveryLinks }) {
 
   return (
     <AuthLayout>
-      <PageHeader title="Сброс пароля" center />
+      <PageHeader title="Сброс пароля" />
       <AuthCard>
         {sentEmail ? (
           <section className="p-auth-reset-result" aria-labelledby={titleId}>

@@ -18,8 +18,9 @@ export const DEMO_ACCOUNTS = [
 export function DemoHint({ onPick, pending, disabled }: { onPick: (email: string, password: string) => void; pending?: string | null; disabled?: boolean }) {
   if (import.meta.env.VITE_API_URL || api.mode !== 'mock') return null;
   return (
-    <section className="trk-demo-box" aria-labelledby="demo-title">
-      <div className="trk-demo-head"><b id="demo-title">Быстрый демо-вход</b><span className="muted sm">Данные хранятся в вашем браузере, пароль — demo</span></div>
+    <details className="trk-demo-box">
+      <summary className="trk-demo-summary">Быстрый демо-вход<Icon name="down" /></summary>
+      <p className="muted sm">Данные хранятся в вашем браузере, пароль — demo</p>
       <div className="trk-demo-roles">
         {DEMO_ACCOUNTS.map((a) => (
           <button key={a.email} type="button" className="trk-demo-role" disabled={disabled} aria-busy={pending === a.email || undefined} onClick={() => onPick(a.email, 'demo')}>
@@ -28,7 +29,7 @@ export function DemoHint({ onPick, pending, disabled }: { onPick: (email: string
           </button>
         ))}
       </div>
-    </section>
+    </details>
   );
 }
 

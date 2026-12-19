@@ -4,8 +4,10 @@ import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { StudyRequest } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { Button, ConfirmDialog, EmptyState, ErrorState, LoadingList, Note, PageHeader, QueryView, Section, useToast } from '../../ui';
+import { Button, EmptyState, FormError, Icon, LoadingList, Modal, Note, PageHeader, QueryView, Section, useToast } from '../../ui';
 import { RequestCard, ResponseCard } from './parts';
+
+import './detail.css';
 
 /** Ученик сам решает, с кем из откликнувшихся начать общение. */
 export default function RequestDetailPage() {
@@ -24,9 +26,12 @@ export default function RequestDetailPage() {
     responses.reload();
   };
   return (
-    <AppLayout role="student" narrow>
+    <AppLayout role="student">
       <PageHeader title="Заявка" titleRef={title} back={back} />
-      {unavailable ? <ErrorState text={request.error ?? 'Заявка недоступна'} /> : (
+      {unavailable ? <div className="trk-empty p-request-unavailable" role="alert">
+        <Icon name="inbox" /><b>Заявка недоступна</b><span>{request.error}</span>
+        <div className="trk-empty-actions"><Button to={back.to} variant="fill">{back.label === 'Уведомления' ? 'К уведомлениям' : 'К моим заявкам'}</Button></div>
+      </div> : (
         <QueryView query={{ ...request, reload }} empty={() => null}>
           {(r) => <Detail request={r} responses={responses} onChange={request.setData} title={title} />}
         </QueryView>
@@ -39,6 +44,7 @@ function Detail({ request, responses, onChange, title }: { request: StudyRequest
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
   const restore = useRef(false);
+  const closeError = useRef<HTMLDivElement>(null);
   const close = useMutation(async () => {
     try {
       return await api.closeRequest(request.id);
@@ -49,6 +55,16 @@ function Detail({ request, responses, onChange, title }: { request: StudyRequest
       return current;
     }
   });
+  useLayoutEffect(() => {
+    if (!close.error || !confirm) return;
+    closeError.current?.focus({ preventScroll: true });
+    closeError.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [close.error, confirm]);
+  const dismiss = () => {
+    if (close.pending) return;
+    close.reset();
+    setConfirm(false);
+  };
   const open = request.status === 'open';
   const doClose = async () => {
     const done = await close.run();
@@ -69,32 +85,42 @@ function Detail({ request, responses, onChange, title }: { request: StudyRequest
     <>
       {request.status === 'booked' && <Note tone="ok">Вы записались по этой заявке. Уроки — в разделе «Занятия».</Note>}
       {request.status === 'expired' && <Note tone="plain" icon="clock">Срок заявки истёк. Создайте новую, если помощь ещё нужна.</Note>}
-      <Section title="Отклики">
-        <QueryView
-          query={responses}
-          loading={<LoadingList rows={2} height={180} />}
-          empty={(list) => {
-            if (list.length) return null;
-            return open
-              ? <EmptyState icon="inbox" title="Откликов пока нет" text="Здесь появятся предложения репетиторов. Вы сами решите, кому написать." />
-              : <EmptyState icon="inbox" title="Откликов не было" text="Эта заявка больше не принимает отклики." />;
-          }}
-        >
-          {(list) => (
-            <div className="trk-list">
-              {list.map((r) => (
-                <ResponseCard key={r.id} response={r} open={open} />
-              ))}
-            </div>
-          )}
-        </QueryView>
-      </Section>
-      <Section title="Ваша заявка">
-        <RequestCard request={request} actions={open ? <Button size="s" variant="line" onClick={() => setConfirm(true)}>Снять с публикации</Button> : undefined} />
-      </Section>
-      <ConfirmDialog open={confirm} error={close.error}
-        onClose={() => { if (!close.pending) { close.reset(); setConfirm(false); } }}
-        onConfirm={doClose} pending={close.pending} title="Снять заявку с публикации?" text="Репетиторы перестанут её видеть и не смогут откликаться. Уже полученные отклики останутся здесь." confirmLabel="Снять" variant="danger" />
+      {request.status === 'closed' && <Note tone="plain" icon="check">Заявка снята с публикации. Полученные отклики остаются здесь.</Note>}
+      <div className="p-request-detail">
+        <Section title="Отклики" className="p-request-replies">
+          <QueryView
+            query={responses}
+            loading={<LoadingList rows={2} height={180} />}
+            empty={(list) => {
+              if (list.length) return null;
+              return open
+                ? <EmptyState icon="inbox" title="Откликов пока нет" text="Здесь появятся предложения репетиторов. Вы сами решите, кому написать." />
+                : <EmptyState icon="inbox" title="Откликов не было" text="Эта заявка больше не принимает отклики." />;
+            }}
+          >
+            {(list) => (
+              <div className="trk-list">
+                {list.map((r) => (
+                  <ResponseCard key={r.id} response={r} open={open} />
+                ))}
+              </div>
+            )}
+          </QueryView>
+        </Section>
+        <Section title="Ваша заявка" className="p-request-context">
+          <RequestCard request={request} actions={open ? <Button size="s" variant="line" onClick={() => setConfirm(true)}>Снять с публикации</Button> : undefined} />
+        </Section>
+      </div>
+      <Modal open={confirm} dismissible={!close.pending} className="p-request-close-sheet"
+        onClose={dismiss}
+        title="Снять заявку с публикации?"
+        footer={<>
+          <Button variant="line" disabled={close.pending} onClick={dismiss}>Не сейчас</Button>
+          <Button variant="danger" onClick={doClose} loading={close.pending}>Снять</Button>
+        </>}>
+        <p className="cap">Репетиторы перестанут её видеть и не смогут откликаться. Уже полученные отклики останутся здесь.</p>
+        {close.error && <div ref={closeError} className="p-response-error" tabIndex={-1}><FormError error={close.error} /></div>}
+      </Modal>
     </>
   );
 }

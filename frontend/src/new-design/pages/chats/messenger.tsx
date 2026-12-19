@@ -12,6 +12,8 @@ import { CHAT_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 import { plural, timeLabel } from '../../lib/format';
 import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, ErrorState, FormError, Icon, IconButton, Modal, PageHeader, Rows, SearchField, useToast } from '../../ui';
 
+import './messenger-glass.css';
+
 type Side = Extract<Role, 'student' | 'tutor'>;
 
 const LIST_POLL_MS = 10_000;
@@ -191,15 +193,15 @@ function Dialog({ id, role, base, initial, onRead }: { id: string; role: Side; b
       <header className="tg-head tg-head-reports">
         <BackLink to={base} className="tg-back">Назад к списку</BackLink>
         {profile ? (
-          <Link className="tg-peer" to={profile} state={profileState} aria-label={`Анкета: ${c.peerName}`}>
+          <Link className="tg-peer tg-peer-avatar tg-identity" to={profile} state={profileState} aria-label={`Анкета: ${c.peerName}`}>
+            <Avatar name={c.peerName} photo={c.peerPhoto} size={36} />
             <span className="tg-head-text"><b>{c.peerName}</b>{presence && <small>{presence}</small>}</span>
           </Link>
         ) : (
-          <span className="tg-peer"><span className="tg-head-text"><b>{c.peerName}</b>{presence && <small>{presence}</small>}</span></span>
+          <span className="tg-peer tg-identity"><Avatar name={c.peerName} photo={c.peerPhoto} size={36} />
+            <span className="tg-head-text"><b>{c.peerName}</b>{presence && <small>{presence}</small>}</span>
+          </span>
         )}
-        {profile
-          ? <Link className="tg-peer-avatar" to={profile} state={profileState} aria-label={`Профиль: ${c.peerName}`}><Avatar name={c.peerName} photo={c.peerPhoto} size={40} /></Link>
-          : <Avatar name={c.peerName} photo={c.peerPhoto} size={40} />}
         <IconButton icon="flag" label="Пожаловаться на диалог" className="tg-flag" onClick={() => setReportOpen(true)} />
       </header>
       {reportOpen && <ChatReportDialog id={c.id} alreadyBlocked={!!c.blocked} onClose={() => setReportOpen(false)}
@@ -578,10 +580,10 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
           {menuActions}
         </div>
       ))}
-      <Modal open={manualCopy !== null} onClose={() => setManualCopy(null)} title="Скопируйте текст вручную" width={420}>
+      <Modal open={manualCopy !== null} onClose={() => setManualCopy(null)} title="Скопируйте текст вручную" className="tg-copy-sheet" width={420}>
         <textarea className="trk-input" aria-label="Текст для копирования" ref={copyField} readOnly rows={4} value={manualCopy ?? ''} />
       </Modal>
-      <Modal open={forwarding !== null} dismissible={!forwardMessage.pending} onClose={closeForward} title="Переслать сообщение" footer={<Button disabled={!canForward} loading={forwardMessage.pending} onClick={() => void forwardMessage.run()}>Переслать</Button>}>
+      <Modal open={forwarding !== null} dismissible={!forwardMessage.pending} onClose={closeForward} title="Переслать сообщение" className="tg-forward-sheet" footer={<Button disabled={!canForward} loading={forwardMessage.pending} onClick={() => void forwardMessage.run()}>Переслать</Button>}>
         <FormError error={forwardMessage.error} />
         <section ref={forwardList} tabIndex={-1} aria-label="Диалоги для пересылки">
           {destinations.loading ? <output className="muted">Загружаем диалоги…</output>

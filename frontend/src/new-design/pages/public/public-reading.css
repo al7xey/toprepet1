@@ -35,8 +35,74 @@
 .tr .trk-blog-body-text :is(h2,h3,h4) + * { margin-top: .65em; }
 .tr .p-blog-empty { display: grid; justify-items: start; gap: 16px; max-width: 46ch; }
 .tr .p-blog-empty p { margin: 0; font-size: 17px; line-height: 1.6; }
-.tr .trh-notfound .trh-404 { font-size: clamp(36px, 5vw, 60px); color: var(--accent-text); }
+.tr.tr .trh-main .trh-notfound { padding-block-start: 0; align-content: start; }
 .tr .trh-notfound .lead { max-width: 44ch; margin: 0; }
 @media (max-width: 480px) {
   .tr :is(.p-help-ways, .p-blog-empty) .btn { width: 100%; white-space: normal; }
+}
+
+/* Reading surfaces: a single lens for a group, not a filter on every row. */
+.tr .p-help-ways > div,
+.tr .p-help-faq .faq,
+.tr .trk-legal-list,
+.tr .trk-legal-toc {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.tr .p-help-ways > div { padding: var(--s5); align-content: start; }
+.tr .p-help-ways h3 { font-size: 1.125rem; line-height: 1.4; }
+.tr .p-help-ways p { margin-block-end: var(--s2); }
+.tr .p-help-faq .faq { padding: var(--s2) var(--s5); }
+.tr .p-help-faq .faq details { border: 0; }
+.tr .p-help-faq .faq details + details { border-block-start: 1px solid var(--line); }
+.tr .p-help-faq .faq summary { min-block-size: var(--target-min); padding-block: var(--s4); line-height: 1.45; }
+.tr .p-help-faq .faq details[open] > p { margin: 0 0 var(--s4); }
+.tr .p-help-faq summary:focus-visible { outline-offset: 0; border-radius: var(--s2); }
+.tr .trk-legal-list { gap: 0; padding: var(--s2) var(--s4); }
+.tr .trk-legal-list a { padding: var(--s4) var(--s2); row-gap: var(--s1); }
+.tr .trk-legal-list a:focus-visible { border-radius: var(--s2); outline-offset: 0; }
+.tr .trk-legal-list a:is(:hover, :focus-visible) strong { text-decoration: none; }
+.tr .trk-legal-toc { padding: var(--s5); gap: var(--s3); }
+.tr .trk-legal-toc ol { gap: 0; padding-inline-start: var(--s5); }
+.tr .trk-legal-toc li a {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  border-radius: var(--s2);
+  padding: var(--s2);
+  box-sizing: border-box;
+  text-decoration: none;
+  line-height: 1.45;
+}
+.tr .trk-legal section { gap: var(--s4); }
+.tr .trk-legal section h2 { font-size: clamp(1.375rem, 2vw, 1.625rem); }
+.tr .trk-legal section:target h2 { border-inline-start: 3px solid currentColor; padding-inline-start: var(--s3); }
+.tr.tr .guest-assistant { margin-inline: 0; }
+.tr.tr .guest-assistant .guest-conversation:empty { display: none; }
+.tr.tr .guest-assistant .guest-message p { overflow-wrap: anywhere; }
+@media (min-width: 961px) {
+  .tr .p-help-faq { max-inline-size: 880px; }
+  .tr .trk-legal { gap: var(--s6); }
+}
+@supports (backdrop-filter: blur(1px)) {
+  @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+    .tr .p-help-ways > div, .tr .p-help-faq .faq, .tr .trk-legal-list, .tr .trk-legal-toc {
+      background: var(--panel, rgb(255 255 255 / 84%));
+      box-shadow: var(--rim);
+      backdrop-filter: var(--lens, blur(5px));
+    }
+  }
+}
+@media (hover: hover) {
+  .tr .trk-legal-list a:hover, .tr .trk-legal-toc li a:hover { background: var(--water, var(--fill)); border-radius: var(--s2); }
+}
+@media (max-width: 480px) {
+  .tr .p-help-ways > div, .tr .trk-legal-toc { padding: var(--s4); }
+  .tr .p-help-ways { gap: var(--s4); }
+  .tr .p-help-faq .faq { padding-inline: var(--s4); }
+  .tr.tr .guest-assistant .guest-message.user { margin-left: var(--s4); }
+  .tr.tr .guest-assistant .guest-message.assistant { margin-right: var(--s4); }
 }

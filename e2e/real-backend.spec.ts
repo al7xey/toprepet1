@@ -208,7 +208,7 @@ test('Django: обновление очереди заменяет устаре�
   await context.clearCookies();
   await login(page, 'admin');
   await page.goto('/admin/documents');
-  const row = page.locator('.g8').filter({ has: page.locator(`a[href*="${id}"]`) });
+  const row = page.locator('.wr-doc-review').filter({ has: page.locator(`a[href*="${id}"]`) });
   await expect(row.getByText('Ожидает проверки')).toBeVisible();
   const reviewed = await page.request.post(api + '/admin/documents/' + id, { data: { approve: true, expectedRevision: 1 }, headers: { Origin: origin } });
   expect(reviewed.ok()).toBe(true);

@@ -19,7 +19,6 @@
   .tr.tr.trk-modal-root::before {content:none}
   .tr.tr .trh-main {row-gap:var(--workspace-gap)}
   .tr.tr .trk-app .trh-main > .trk-pagehead {margin-bottom:0}
-  .tr.tr .trh-main > .trk-pagehead .trh-h1 {font-size:34px;line-height:1.15;letter-spacing:-.04em}
   .tr.tr .trk-cardtitle {font-size:22px;letter-spacing:-.025em}
   .tr.tr .trk-form,.tr.tr .trk-account,.tr.tr .trk-stack {gap:var(--workspace-gap)}
   .tr.tr .trk-actions,.tr.tr .trk-pagehead-actions,.tr.tr .trk-modal-foot {gap:12px}
@@ -40,7 +39,7 @@
     border:0;border-radius:22px;background:var(--panel);box-shadow:var(--depth);color:var(--ink);
   }
   .tr.tr :is(.trk-admin-row,.trk-profile-section,.trk-notification,.trk-doc) {padding:18px 22px}
-  .tr.tr .trk-admin-row:hover {background:var(--panel);box-shadow:var(--depth),inset 0 0 0 2px #fff}
+  .tr.tr .trk-admin-row:hover {background:var(--panel);box-shadow:var(--depth)}
   .tr.tr :is(.trk-admin-content,.trk-drop-menu,.trh-drop-menu,.tg-menu) {border:0;border-radius:22px;background:#fffffff0;box-shadow:var(--rim);backdrop-filter:blur(18px)}
   .tr.tr .trk-admin-list {box-shadow:none;overflow:visible}
   .tr.tr .trk-admin-list li + li .trk-admin-row::before {content:none}
@@ -136,7 +135,7 @@
 
   /* Portals deliberately inherit the same tokens without painting a second page backdrop. */
   .tr.tr .trk-scrim {background:#45465032;backdrop-filter:blur(8px)}
-  .tr.tr.tr .trk-modal {background:linear-gradient(125deg,#fffaf3ee,#fff3e7e8);border:0;border-radius:32px;padding:28px;gap:24px;box-shadow:var(--rim),0 24px 80px #45465025;backdrop-filter:blur(22px)}
+  .tr.tr.tr .trk-modal {background:var(--glass-sheet,linear-gradient(125deg,#fffffff5,#ffffffed));border:0;border-radius:var(--r-card);padding:var(--s5);gap:var(--s5);box-shadow:var(--rim),0 24px 80px #45465025;backdrop-filter:blur(22px)}
   .tr.tr .trk-modal-head,.tr.tr .trk-modal-body {gap:20px}
   .tr.tr .trk-modal-foot {padding-top:8px}
   .tr.tr .trk-modal .trk-input-box {background:#fff}
@@ -182,7 +181,7 @@
   .tr.tr dialog.trh-fpage[open] {
     position:fixed;inset:0!important;margin:auto!important;width:min(680px,calc(100vw - 64px))!important;
     height:fit-content;max-height:calc(100dvh - 64px);border:0;border-radius:32px;
-    background:linear-gradient(125deg,#fffaf3f2,#fff1e6eb);box-shadow:var(--rim),0 24px 80px #45465025;
+    background:var(--glass-sheet,linear-gradient(125deg,#fffffff5,#ffffffed));box-shadow:var(--rim),0 24px 80px #45465025;
     backdrop-filter:blur(20px);animation:none!important;transform:none!important;translate:none!important;
   }
   .tr.tr dialog.trh-fpage::backdrop {background:#45465032;backdrop-filter:blur(8px)}
@@ -229,7 +228,6 @@
 /* White page and transparent controls: owner review, desktop first. */
 .tr.tr:not(.trk-modal-root),.tr.tr .wash,.tr.tr .wash.trh-page {background:#fff!important}
 .tr.tr::before {background:#fff!important}
-.tr.tr dialog.trh-fpage[open],.tr.tr.tr .trk-modal {background:linear-gradient(125deg,#fffffff5,#ffffffed)}
 .tr.tr .trh-fpage .trh-filter-prices label {background:transparent}
 .tr.tr.tr .trh-fpage .trh-fpage-text-action {color:var(--ink);background:transparent;border:0;border-radius:999px;min-height:44px;padding:8px 16px;box-shadow:var(--rim);font:inherit;font-weight:650}
 .tr.tr.tr .wash .trk-tabs.trk-seg button.on {font-weight:710!important}
@@ -252,7 +250,7 @@
   .tr.tr {--label:16px;--control:44px;--workspace-gap:24px;--selection-edge:#dce5fa}
   .tr.tr .trh-main {padding-top:32px}
   .tr.tr .trk-app .trh-main {padding-top:24px}
-  .tr.tr.tr .wash .trk-pagehead .trh-h1 {font-size:28px;line-height:1.2}
+  .tr.tr.tr .wash .trk-pagehead .trh-h1 {font-size:var(--page-size);line-height:1.2}
   .tr.tr .sky-hero h1 {font-size:clamp(34px,3vw,44px)}
   .tr.tr .sky-hero .hero-copy {font-size:17px}
   .tr.tr .sky-show .sec-h h2,.tr.tr .home-guide h2 {font-size:25px}
@@ -315,7 +313,7 @@
 .tr.tr.tr .tg-compose-row .tg-input:focus-visible {outline:2px solid var(--focus-ring)!important;outline-offset:-2px;border-radius:12px}
 
 /* Graphite and cool glass palette, latest owner direction. */
-.tr.tr {--brand-orange:#303139;--action-orange:#303139;--accent:#303139;--accent-press:#24252c;--focus-ring:#66718f;--selection-edge:#626c88;--lg-selection:#dce5fa;--tint:linear-gradient(175deg,#484952,#24252c);--panel:linear-gradient(125deg,#ffffff80,#ffffff40);--water:linear-gradient(125deg,#ffffff70,#ffffff28);--field:linear-gradient(125deg,#ffffff90,#ffffff50)}
+.tr.tr {--glass-sheet:linear-gradient(125deg,#f9fbfff6,#eeeffaed);--brand-orange:#303139;--action-orange:#303139;--accent:#303139;--accent-press:#24252c;--focus-ring:#66718f;--selection-edge:#626c88;--lg-selection:#dce5fa;--tint:linear-gradient(175deg,#484952,#24252c);--panel:linear-gradient(125deg,#ffffff80,#ffffff40);--water:linear-gradient(125deg,#ffffff70,#ffffff28);--field:linear-gradient(125deg,#ffffff90,#ffffff50)}
 .tr.tr:not(.trk-modal-root) {background:linear-gradient(125deg,#b8d9ff,#e7eafb 48%,#cabcf6)!important;background-attachment:fixed!important}
 .tr.tr .wash,.tr.tr .wash.trh-page {background:transparent!important}
 .tr.tr::before {background:radial-gradient(ellipse at 10% 10%,#a6d3ff,transparent 65%),radial-gradient(ellipse at 95% 0%,#b49aef99,transparent 65%),linear-gradient(130deg,#edf4ff,#f7f7ff)!important}
@@ -390,3 +388,53 @@
 /* Документы: пока идёт запись, недоступные действия выглядят недоступными. */
 .tr.tr .trk-form input[name="documentTitle"]:disabled { background:var(--fill); cursor:default }
 .tr.tr .trk-doc-actions .trk-iconbtn:disabled { opacity:.48; cursor:default }
+
+/* The standard heading rail stays put when a sibling adds Back or toolbar actions.
+   Centered auth and standalone flows explicitly opt out. */
+.tr.tr .trk-pagehead:not(.center) .trk-pagehead-row {
+  align-items: start;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s3);
+}
+.tr.tr .trk-pagehead:not(.center) .trk-pagehead-text {
+  flex: 1 1 min(180px, 100%);
+  justify-items: start;
+  text-align: start;
+}
+.tr.tr .trk-pagehead:not(.center) .trk-pagehead-text h1 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: var(--target-min);
+}
+.tr.tr .trk-pagehead:not(.center) .trk-pagehead-actions {
+  align-items: center;
+  align-self: start;
+  gap: var(--s2);
+}
+.tr.tr.tr .trk-pagehead.has-back:not(.center) .trk-pagehead-row {
+  display: flex;
+}
+.tr.tr .trk-pagehead.has-back:not(.center) .trk-pagehead-row > .trk-back {
+  order: 1;
+  flex: none;
+}
+@media (max-width: 760px) {
+  .tr.tr .trk-pagehead:not(.center) .trk-pagehead-row:has(.trk-admin-tools) .trk-pagehead-actions {
+    flex: 0 1 auto;
+  }
+  .tr.tr .trk-pagehead:not(.center) .trk-pagehead-row:has(.trk-admin-tools) .trk-pagehead-text {
+    flex-basis: min(200px, 100%);
+  }
+  .tr.tr .trk-admin-tools summary.chipf {
+    inline-size: var(--target-min);
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .tr.tr .trk-admin-tools summary.chipf > :not(:first-child) { display: none; }
+}
+.tr.tr .trk-admin-tools summary.chipf {
+  border-radius: var(--r-action);
+  background: var(--water);
+  box-shadow: var(--rim);
+}

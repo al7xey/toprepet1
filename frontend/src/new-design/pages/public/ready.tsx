@@ -5,7 +5,8 @@ import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
 import { timeLabel as clockLabel } from '../../lib/format';
-import { Button, EmptyState, PageHeader, QueryView, TutorCard } from '../../ui';
+import { Button, EmptyState, Icon, PageHeader, QueryView, TutorCard } from '../../ui';
+import './ready.css';
 
 /** Репетиторы, которые отметили «Готов помочь сейчас». Список обновляется сам, когда срок отметки заканчивается. */
 export default function ReadyTutorsPage() {
@@ -42,12 +43,12 @@ export default function ReadyTutorsPage() {
       <PageHeader title="Готовы помочь сейчас" back={{ to: catalog, label: 'Все репетиторы' }} />
       <QueryView query={active} empty={(items) => (items.length ? null : <EmptyState icon="clock" title="Сейчас никто не отметился" text="Репетиторы включают отметку на 30 минут, час или два. Загляните позже или выберите анкету из каталога." actions={<Button to={catalog}>К каталогу</Button>} />)}>
         {(items) => (
-          <ul className="ready-list">
+          <ul className="ready-list" aria-label="Репетиторы онлайн">
             {items.map(({ tutor, until }) => (
               <li key={tutor.id}>
                 <TutorCard tutor={tutor} />
                 <div className="ready-row">
-                  <span className="muted">Готов помочь до {clockLabel(until)}</span>
+                  <span className="ready-availability"><Icon name="clock" />До <time dateTime={until}>{clockLabel(until)}</time></span>
                   {(!user || user.role === 'student') && <Button to={`/me/chats/new?tutor=${encodeURIComponent(tutor.id)}`}>Написать в чат</Button>}
                 </div>
               </li>

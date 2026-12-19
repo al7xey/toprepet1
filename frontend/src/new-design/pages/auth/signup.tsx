@@ -74,7 +74,7 @@ export default function SignupPage() {
 
   return (
     <AuthLayout>
-      <PageHeader title="Регистрация" center />
+      <PageHeader title="Регистрация" />
       <AuthCard>
         <form className="trk-form" method="post" onSubmit={submit} noValidate>
           <div className="p-auth-role-switch">

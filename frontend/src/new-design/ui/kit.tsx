@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { Query } from '../api/hooks';
 import { initial } from '../lib/format';
@@ -76,6 +76,8 @@ export function BackLink({ to, children, className, state }: { to: string; child
 
 /* ---------- Заголовки и секции ---------- */
 
+export const ShellHeaderActions = createContext<ReactNode>(null);
+
 /** Заголовок страницы: 28 px на компьютере, 24 px на телефоне. Одна h1 на странице. */
 export function PageHeader({ title, titleRef, lead, back, actions, center, backOnPhone }: { title: ReactNode; titleRef?: Ref<HTMLHeadingElement>; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string; state?: unknown }; actions?: ReactNode; center?: boolean; /** раздел есть в боковом меню: на компьютере стрелка «назад» не нужна */ backOnPhone?: boolean }) {
   const location = useLocation();
@@ -84,6 +86,7 @@ export function PageHeader({ title, titleRef, lead, back, actions, center, backO
     ? { to: from, label: 'Назад в профиль' }
     : undefined;
   const destination: typeof back = profileBack ?? back;
+  const shellActions = useContext(ShellHeaderActions);
   return (
     <header className={cx('trk-pagehead', center && 'center', destination && 'has-back', profileBack && 'from-profile', backOnPhone && !profileBack && 'back-phone')}>
       <div className="trk-pagehead-row">
@@ -92,7 +95,7 @@ export function PageHeader({ title, titleRef, lead, back, actions, center, backO
           <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="trh-h1">{title}</h1>
           {lead && <p className="lead">{lead}</p>}
         </div>
-        {actions && <div className="trk-pagehead-actions">{actions}</div>}
+        {(actions || shellActions) && <div className="trk-pagehead-actions">{actions}{shellActions}</div>}
       </div>
     </header>
   );

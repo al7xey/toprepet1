@@ -7,6 +7,7 @@ import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
 import { Button, Card, EmptyState, FormError, Modal, Note, OptionChips, PageHeader, QueryView, SelectField, Section, useToast } from '../../ui';
 import { TASK_LABEL } from '../shared/lesson-record';
+import { MetricStrip } from '../shared/workspace-records';
 import './history.css';
 
 const ALL = 'Все предметы';
@@ -15,12 +16,7 @@ function Summary({ summary }: { summary: LearningSummary }) {
   const { tasks } = summary;
   return (
     <Section title="Сводка" className="lh-summary" reveal={false}>
-      <div className="lh-stats">
-        <div><b>{summary.completedLessons}</b><span>завершённых занятий</span></div>
-        <div><b>{tasks.assigned + tasks.revision}</b><span>заданий ждут ответа</span></div>
-        <div><b>{tasks.submitted}</b><span>на проверке</span></div>
-        <div><b>{tasks.checked}</b><span>проверено</span></div>
-      </div>
+      <MetricStrip entries={[[summary.completedLessons, 'завершённых занятий'], [tasks.assigned + tasks.revision, 'заданий ждут ответа'], [tasks.submitted, 'на проверке'], [tasks.checked, 'проверено']]} />
       <Note tone="plain" icon="info">Количество занятий не показывает, насколько выросли знания. Ориентируйтесь на темы, задания и комментарии репетиторов.</Note>
       {summary.bySubject.length > 0 && (
         <ul className="lh-subjects">
@@ -91,9 +87,9 @@ export default function LearningHistoryPage() {
             <div className="lh-list">
               {data.items.map((r: LessonRecord) => (
                 <Card key={r.id} pad="sm" className="lh-record">
-                  <label className="lh-pick"><input type="checkbox" checked={picked.includes(r.id)} onChange={() => toggle(r.id)} /><span>Выбрать для передачи</span></label>
-                  <b>{r.subject}, {r.tutorName}</b>
+                  <h2 className="trk-cardtitle wr-record-name">{r.subject}, {r.tutorName}</h2>
                   <small className="muted">{lessonWhenLabel(r.lessonStart)}</small>
+                  <label className="lh-pick"><input type="checkbox" checked={picked.includes(r.id)} onChange={() => toggle(r.id)} /><span>Выбрать для передачи</span></label>
                   <p><b>Разобрали:</b> {r.covered}</p>
                   {r.difficulties && <p><b>Трудности:</b> {r.difficulties}</p>}
                   {r.nextTask && <p><b>Задание:</b> {r.nextTask}</p>}

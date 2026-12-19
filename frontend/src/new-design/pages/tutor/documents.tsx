@@ -1,3 +1,4 @@
+import '../shared/workspace-records.css';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { rejectionReason } from '../../lib/document-rejection';
@@ -86,12 +87,12 @@ export default function DocumentsPage() {
         back={{ to: '/tutor/profile', label: 'Анкета' }}
         backOnPhone
       />
-      <Card>
+      <Card className="wr-document-upload">
         <div className="trk-form">
-          <p>
-            Загрузите дипломы и сертификаты. Файлы доступны только вам и
-            администратору. PDF, JPG, PNG или WebP, до 10 МБ.
-          </p>
+          <div className="wr-document-copy"><h2 className="trk-cardtitle">Дипломы и сертификаты</h2>
+            <p>Файлы доступны только вам и администратору.</p>
+            <span className="muted">PDF, JPG, PNG или WebP, до 10 МБ.</span>
+          </div>
           <TextField
             label="Название документа (необязательно)"
             name="documentTitle"
@@ -136,13 +137,13 @@ export default function DocumentsPage() {
         }
       >
         {(items) => (
-          <div className="trk-list">
+          <div className="wr-records">
             {items.map((doc) => (
               <Card key={doc.id}>
                 {/* название и статус слева, действия справа: так кнопки не теряются под текстом */}
-                <div className="trk-doc-row" id={`replace-${doc.id}`}>
+                <div className="trk-doc-row wr-document-row" id={`replace-${doc.id}`}>
                   <div className="trk-doc-info" tabIndex={-1}>
-                    <b>{doc.title}</b>
+                    <h2 className="trk-cardtitle wr-record-name">{doc.title}</h2>
                     <Status tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'bad' : 'wait'}>{labels[doc.status]}</Status>
                   </div>
                   <div className="trk-doc-actions">

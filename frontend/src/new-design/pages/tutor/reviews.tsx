@@ -1,3 +1,4 @@
+import { ReviewByline } from '../shared/workspace-records';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -5,7 +6,7 @@ import type { Review } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { ago } from '../../lib/format';
 import { REVIEW_REPLY_LIMIT, textLength } from '../../lib/request-limits';
-import { Button, Card, EmptyState, FormError, PageHeader, QueryView, Stars, TextArea, useToast } from '../../ui';
+import { Button, Card, EmptyState, FormError, PageHeader, QueryView, TextArea, useToast } from '../../ui';
 
 /** Отзывы о репетиторе: можно ответить один раз. Видны только опубликованные. */
 export default function TutorReviewsPage() {
@@ -73,9 +74,9 @@ function ReviewItem({ review, onChange }: { review: Review; onChange: (r: Review
     else toast('На этот отзыв уже ответили. Показываем опубликованный ответ.', 'info');
   };
   return (
-    <Card>
-      <div className="trk-exrow"><div><b>{review.authorName}</b><br /><span className="muted">{review.authorNote} · {ago(review.createdAt)}</span></div><Stars value={review.rating} label /></div>
-      <p className="cap">{review.text}</p>
+    <Card as="article" className="wr-review">
+      <ReviewByline author={review.authorName} note={review.authorNote} date={ago(review.createdAt)} rating={review.rating} />
+      <p className="wr-review-text">{review.text}</p>
       {review.reply ? <div ref={result} className="trk-reply" tabIndex={-1}><b>Ваш ответ</b><p className="cap">{review.reply}</p></div> : open ? (
         <form ref={editor} className="trk-form" onSubmit={(e) => { e.preventDefault(); void send(); }}>
           <TextArea readOnly={reply.pending} label="Ответ на отзыв" rows={3} value={text}

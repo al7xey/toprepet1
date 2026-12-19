@@ -3,7 +3,7 @@ import { api, staticTutors } from '../../api';
 import { homeFor, useSession } from '../../api/session';
 import { useQuery } from '../../api/hooks';
 import { PublicLayout } from '../../layout/layouts';
-import { Button, Faq, IconButton, Panel, Section, Steps } from '../../ui';
+import { Button, Faq, IconButton, PageHeader, Panel, Section, Steps } from '../../ui';
 import { TutorShowcase } from '../../ui/tutor-showcase';
 import { TUTOR_FAQ, TUTOR_STEPS } from './content';
 
@@ -16,17 +16,9 @@ export default function TutorsLandingPage() {
   const tutors = useQuery('tutors-landing', () => api.listTutors({ limit: 6 }).then((p) => p.items), first.length ? first : undefined);
   return (
     <PublicLayout>
-      <section className="trh-hero" aria-labelledby="hero-title">
-        <div className="trh-hero-text">
-          <h1 id="hero-title" className="hero-h trh-hero-h">
-            Разместите анкету <span>репетитора</span>
-          </h1>
-          <p className="trh-hero-lead">Размещение бесплатно. Назначайте цену сами и получайте оплату от ученика напрямую, без комиссии.</p>
-          <div className="trh-hero-btns">
-            <Button to={entryHref} size="lg" className="trh-cta">{entryLabel}</Button>
-          </div>
-        </div>
-      </section>
+      <PageHeader title="Разместите анкету репетитора"
+        lead="Размещение бесплатно. Назначайте цену сами и получайте оплату от ученика напрямую, без комиссии." />
+      <div className="trk-actions"><Button to={entryHref}>{entryLabel}</Button></div>
 
       <Section title="Как начать" reveal><Steps items={TUTOR_STEPS} revealOnScroll /></Section>
 

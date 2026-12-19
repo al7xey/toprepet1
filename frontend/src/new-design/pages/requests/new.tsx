@@ -10,7 +10,7 @@ import { useSession } from '../../api/session';
 import { rub } from '../../lib/format';
 import { useStep } from '../../lib/use-step';
 import { REQUEST_DESCRIPTION_LIMIT, textLength } from '../../lib/request-limits';
-import { Button, Card, CardTitle, FormError, Note, OptionChips, PageHeader, PriceRange, SuccessOverlay, TextArea, TextField } from '../../ui';
+import { Button, Card, CardTitle, FormError, Icon, Note, OptionChips, PageHeader, PriceRange, SuccessOverlay, TextArea, TextField } from '../../ui';
 
 import './new.css';
 
@@ -66,6 +66,9 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   const [[budgetMin, budgetMax], setBudget] = useState<[number | null, number | null]>(draft?.budget ?? [null, null]);
   const publishing = useRef(false);
   const wrap = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const progress = useRef<HTMLOListElement>(null);
+  const previousStep = useRef<number | null>(null);
   const submitError = useRef<HTMLDivElement>(null);
   const submitAction = useRef<HTMLDivElement>(null);
   const budgetErrorId = useId();
@@ -175,24 +178,34 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   };
 
 
-  // при переходе между шагами список начинается сверху: и в окне, и на странице
+  // Возвращаемся к заголовку шагов, а не оставляем фокус на старом действии внизу.
   useEffect(() => {
-    wrap.current?.closest('dialog')?.scrollTo({ top: 0 });
-    window.scrollTo({ top: 0 });
+    const changed = previousStep.current !== null && previousStep.current !== step;
+    previousStep.current = step;
+    if (!changed) return;
+    (heading.current ?? progress.current)?.focus({ preventScroll: true });
+    const dialog = wrap.current?.closest('dialog');
+    if (dialog) dialog.scrollTo({ top: 0 });
+    else window.scrollTo({ top: 0 });
   }, [step]);
 
   return (
-    <div ref={wrap} className="trk-wizard">
-      {!embedded && <PageHeader title={step === 1 ? 'Какая помощь нужна' : 'Расскажите подробнее'} back={{ to: '/me/requests', label: 'Мои заявки' }} />}
+    <div ref={wrap} className={`trk-wizard p-request-wizard${embedded ? ' embedded' : ''}`}>
+      {!embedded && <PageHeader title={step === 1 ? 'Какая помощь нужна' : 'Расскажите подробнее'} titleRef={heading} back={onSignIn ? { to: '/', label: 'На главную' } : { to: '/me/requests', label: 'Мои заявки' }} />}
+      <ol ref={progress} className="p-request-progress" tabIndex={embedded ? -1 : undefined} aria-label="Шаги заявки">
+        {['Предмет и цель', 'Время и бюджет'].map((name, i) => <li key={name} aria-current={step === i + 1 ? 'step' : undefined}>
+          <span aria-hidden="true">{i + 1}</span><b>{name}</b>
+        </li>)}
+      </ol>
       {prefill && <Note tone="plain" icon="check">Проверьте черновик помощника. Можно изменить любое поле. Заявка появится только после нажатия «Опубликовать».</Note>}
-      <fieldset className="trk-account trk-account-single trk-request-fields" aria-label="Данные заявки" disabled={create.pending}>
+      <fieldset className={`trk-account trk-request-fields p-request-step p-request-step-${step}`} aria-label="Данные заявки" disabled={create.pending}>
         {step === 1 ? (
           <>
-            <Card>
+            <Card className="p-request-wide">
               <div className="trk-form">
                 <div className="trk-card-head">
                   <CardTitle>{allSubjects ? 'Все предметы' : 'Популярные предметы'}</CardTitle>
-                  <button type="button" className="trh-fpage-text-action" aria-expanded={allSubjects} onClick={() => setAllSubjects((v) => !v)}>{allSubjects ? 'Свернуть' : 'Все'}</button>
+                  <button type="button" className="p-request-see-all" aria-expanded={allSubjects} onClick={() => setAllSubjects((v) => !v)}>{allSubjects ? 'Свернуть' : 'Все'}<Icon name="down" size={16} /></button>
                 </div>
                 {errors.subjects && <span role="alert" className="trk-error">{errors.subjects}</span>}
                 <OptionChips multiple options={subjectOptions} value={picked} onChange={(v) => { setPicked(v); clear('subjects'); }} />
@@ -228,27 +241,26 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
             </Card>
             <Card>
               <div className="trk-form">
-                <CardTitle>Бюджет за урок</CardTitle>
+                <div className="p-request-field-title"><CardTitle>Бюджет за урок</CardTitle><span className="muted sm">Необязательно</span></div>
                 <PriceRange min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" errorId={errors.budget ? budgetErrorId : undefined} bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => { setBudget([lo, hi]); clear('budget'); }} />
-                {budgetMax === null && <span className="muted sm">Правый край шкалы: {rub(BUDGET_LIMIT)} и больше. Верхней границы нет.</span>}
+                <span className="muted sm">Правый край шкалы: {rub(BUDGET_LIMIT)} и больше.</span>
                 {errors.budget && <span id={budgetErrorId} className="trk-error">{errors.budget}</span>}
               </div>
             </Card>
-            <div className="trk-account-wide">
-              <Card>
-                <div className="trk-form">
-                  <CardTitle>Что нужно</CardTitle>
-                  <TextArea label="Описание задачи" rows={5} value={description} onChange={(e) => { setDescription(e.target.value); clear('description'); }} error={errors.description} hint={`Тема, сроки, что не получается. Без телефонов и ссылок. ${textLength(description)} из ${REQUEST_DESCRIPTION_LIMIT} символов.`} />
-                </div>
-              </Card>
-            </div>
+            <Card className="p-request-wide">
+              <div className="trk-form">
+                <CardTitle>Что нужно</CardTitle>
+                <TextArea label="Описание задачи" rows={5} value={description} onChange={(e) => { setDescription(e.target.value); clear('description'); }} error={errors.description} hint="Тема, сроки, что не получается. Без телефонов и ссылок." />
+                <span className="p-request-count muted sm">{textLength(description)} из {REQUEST_DESCRIPTION_LIMIT} символов</span>
+              </div>
+            </Card>
           </>
         )}
       </fieldset>
       {step === 2 && onSignIn && <Note tone="plain" icon="user">Чтобы опубликовать заявку, войдите или зарегистрируйтесь. Введённое сохранится.</Note>}
       {step === 2 && draft && !prefill && !onSignIn && !published && !create.pending && <Note tone="plain" icon="check">Черновик сохранён. Заявка ещё не опубликована.</Note>}
-      {step === 2 && create.error && <div ref={submitError} tabIndex={-1}><FormError error={create.error} /></div>}
-      <output className={create.pending ? 'sm muted' : 'trk-sr'}>{create.pending ? 'Публикуем заявку…' : ''}</output>
+      {step === 2 && create.error && <div ref={submitError} tabIndex={-1} className="p-request-submit-error"><FormError error={create.error} /></div>}
+      <output className={create.pending ? 'p-request-pending sm muted' : 'trk-sr'}>{create.pending ? 'Публикуем заявку…' : ''}</output>
       <div ref={submitAction} className="trk-actions trk-wizard-actions">
         {step === 2 && <Button variant="fill" size="lg" disabled={create.pending} onClick={() => { create.reset(); setStep(1); }}>Назад</Button>}
         <Button size="lg" onClick={next} loading={create.pending}>{step === 1 ? 'Дальше' : onSignIn ? 'Войти и опубликовать' : create.pending ? 'Публикуем заявку…' : 'Опубликовать'}</Button>
