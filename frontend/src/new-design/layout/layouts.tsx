@@ -5,7 +5,7 @@ import { api } from '../api';
 import { useMutation, useQuery, type Query } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
 import type { Conversation, Notification, Role } from '../api/types';
-import { Avatar, Button, FormError, Icon, IconButton, SearchField, ShellHeaderActions, ShellMenuEntry, useSlidingIndicator, rubberPillFrames, useDropdownRef } from '../ui';
+import { Avatar, BrandMark, Button, FormError, Icon, IconButton, SearchField, ShellHeaderActions, ShellMenuEntry, useSlidingIndicator, rubberPillFrames, useDropdownRef } from '../ui';
 import PublicHeaderGlass from './public-header-glass';
 import './private.css';
 import './menu-glass.css';
@@ -227,7 +227,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
 }
 
 function Logo() {
-  return <Link className="logo" to="/" aria-label="TopRepet, главная"><i className="logo-mark" aria-hidden="true" />toprepet</Link>;
+  return <Link className="logo" to="/" aria-label="TopRepet, главная"><BrandMark className="logo-mark" />toprepet</Link>;
 }
 
 function Footer() {
@@ -254,6 +254,15 @@ const PUBLIC_NAV: [string, string][] = [
   ['Главная', '/'], ['Репетиторы', '/teachers'], ['Разборы', '/learn'],
   ['Для репетиторов', '/for-repetitor/'], ['Блог', '/blog'],
 ];
+
+function publicMenuCurrent(pathname: string, destination: string) {
+  const clean = (path: string) => path.replace(/\/+$/, '') || '/';
+  const page = clean(pathname);
+  const target = clean(destination);
+  if (page === target) return 'page';
+  if (target !== '/' && page.startsWith(`${target}/`)) return 'location';
+  return undefined;
+}
 
 /** Поиск в шапке на компьютере вместо меню: ведёт в каталог с запросом. */
 function HeaderSearch() {
@@ -392,7 +401,7 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
                 <div className="trh-menu">
                   <nav className="trh-menu-list" aria-label="Меню">
                     {[...PUBLIC_NAV, ...(user?.role === 'tutor' ? [] : [['ИИ-помощник', '/assistant']]), ...(user ? [['Заявки учеников', '/requests']] : []), ['Помощь', '/help'], ...(user ? [] : [['Регистрация', '/signup']])].map(([label, to]) => (
-                      <NavLink key={to} to={to} end onClick={() => closeMenu(false)}>{label}</NavLink>
+                      <Link key={to} to={to} aria-current={publicMenuCurrent(pathname, to)} onClick={() => closeMenu(false)}>{label}</Link>
                     ))}
                   </nav>
                   {catalog && <Button variant="line" block icon="search" onClick={focusCatalogSearch}>К поиску</Button>}

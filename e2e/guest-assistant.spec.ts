@@ -22,15 +22,21 @@ test('Гостевые чаты восстанавливаются, перекл
   test.skip(Boolean(apiOrigin), 'Демонстрационные ответы, без внешнего API');
   await page.goto('/assistant/');
   await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('ИИ-помощник');
-  await expect(page.getByText('Вопрос и последние сообщения передаются ИИ', { exact: false })).toBeVisible();
+  await expect(page.getByText('Вопрос и последние сообщения передаются ИИ', { exact: false })).toBeHidden();
+  const privacy = page.getByRole('button', { name: 'Конфиденциальность' });
+  await privacy.click();
+  const info = page.getByRole('dialog', { name: 'Конфиденциальность чата' });
+  await expect(info.getByText('Вопрос и последние сообщения передаются ИИ', { exact: false })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(privacy).toBeFocused();
   await expect(page.locator('input[type=file]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Как найти процент от числа?' }).click();
-  await expect(page.locator('.guest-message.assistant').last()).toContainText('Помощник · демо');
+  await expect(page.locator('.guest-message.assistant p').last()).not.toBeEmpty();
   await page.getByRole('button', { name: 'Новый чат' }).click();
   await expect(page.getByRole('heading', { name: 'Разберите задание' })).toBeFocused();
   await expect(page.getByRole('log')).toBeHidden();
   await ask(page, 'Объясни чётные числа');
-  await expect(page.locator('.guest-message.assistant').last()).toContainText('Помощник · демо');
+  await expect(page.locator('.guest-message.assistant p').last()).not.toBeEmpty();
 
   await page.reload();
   await expect(page.getByRole('main').getByRole('heading', { name: 'Объясни чётные числа' })).toBeVisible();
@@ -55,7 +61,7 @@ test('Гостевые чаты восстанавливаются, перекл
   await expect(panel.getByRole('button', { name: 'Объясни чётные числа', exact: true })).toHaveCount(0);
   await expect(panel.getByRole('button', { name: 'Как найти процент от числа?', exact: true })).toBeVisible();
   await panel.getByRole('button', { name: 'К чату' }).click();
-  const link = page.getByRole('link', { name: 'Войти для фото', exact: true });
+  const link = page.getByRole('link', { name: 'Войти, чтобы прикрепить фото', exact: true });
   await expect(link).toHaveAttribute('href', '/login?next=%2Fme%2Fchats%2Fassistant');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual((await page.viewportSize())!.width + 1);
 });
@@ -71,8 +77,10 @@ test('без доступного локального хранилища чат
   }, storageKey);
   await page.goto('/assistant/');
   await ask(page, 'Что такое проценты?');
-  await expect(page.getByText('История доступна только до закрытия страницы.', { exact: false })).toBeVisible();
-  await expect(page.locator('.guest-message.assistant')).toContainText('Помощник · демо');
+  await page.getByRole('button', { name: 'Конфиденциальность' }).click();
+  await expect(page.getByText('История доступна только до закрытия страницы.', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.guest-message.assistant p')).not.toBeEmpty();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Разберите задание' })).toBeVisible();
   await expect(page.getByRole('log')).toBeHidden();
@@ -157,5 +165,27 @@ test('Поле и отправка выровнены, история не сж�
   await expect(page.getByRole('button', { name: /^История/ })).toBeFocused();
   await expect(box).toHaveValue('Объясни по шагам\n2');
   await box.press('Enter');
-  await expect(page.locator('.guest-message.assistant')).toContainText('Помощник · демо');
+  await expect(page.locator('.guest-message.assistant p')).not.toBeEmpty();
+  await expect(page.getByRole('button', { name: 'История', exact: true })).toBeVisible();
+  const outgoing = page.locator('.guest-message.user').last();
+  await expect(outgoing).toHaveText('Объясни по шагам\n2');
+  await expect(outgoing).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(page.locator('.guest-message.assistant img')).toHaveAttribute('src', /toprepet-mark\.svg$/);
+  await expect(page.locator('.guest-assistant')).not.toContainText('Помощник · демо');
+});
+
+test('На узком экране шапка использует фирменный знак и отмечает текущий раздел', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/assistant/');
+  const header = page.locator('.trh-public-nav > .hdr');
+  const brand = header.locator('.logo-mark');
+  await expect(brand).toHaveAttribute('src', /toprepet-mark\.svg$/);
+  await expect(brand).toHaveCSS('border-radius', '50%');
+  await expect.poll(() => header.evaluate(node => getComputedStyle(node).backdropFilter)).toContain('blur');
+  await header.getByRole('button', { name: 'Открыть меню' }).click();
+  const menu = page.getByRole('dialog', { name: 'Меню сайта' });
+  await expect(menu.getByRole('link', { name: 'ИИ-помощник' })).toHaveAttribute('aria-current', 'page');
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(header.getByRole('button', { name: 'Открыть меню' })).toBeFocused();
 });

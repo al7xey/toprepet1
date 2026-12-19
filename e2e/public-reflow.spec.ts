@@ -22,7 +22,6 @@ test('Каталог: быстрые фильтры не скрыты, в кор
   await bar.getByRole('button', { name: 'Фильтры', exact: true }).click();
   const panel = page.getByRole('dialog', { name: 'Фильтры', exact: true });
   const head = panel.locator('.trh-fpage-head');
-  const body = panel.locator('.trh-fpage-body');
   await expect(head).toBeVisible();
   expect(await head.evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
   expect(await panel.evaluate(node =>

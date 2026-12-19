@@ -2,7 +2,7 @@ import './guest-assistant.css';
 import '../chats/chat-entry.css';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../api';
-import { Button, ConfirmDialog, Icon, IconButton, Note } from '../../ui';
+import { BrandMark, Button, ConfirmDialog, Icon, IconButton, Modal, Note } from '../../ui';
 import {
   EMPTY_GUEST_HISTORY,
   GUEST_MAX_LENGTH,
@@ -34,6 +34,7 @@ export function GuestAssistant() {
   const localAvailableRef = useRef(true);
   const cachedIds = useRef<Set<string>>(new Set());
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [request, setRequest] = useState<RequestState | null>(null);
   const inFlight = useRef<RequestState | null>(null);
@@ -240,7 +241,7 @@ export function GuestAssistant() {
     <section className="guest-assistant" aria-label="Гостевой чат">
       <div className="p-guest-toolbar" hidden={historyOpen} aria-label="Управление чатами">
         <button ref={historyToggleRef} type="button" className="btn btn-line btn-s p-guest-history-toggle" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => { setHistoryOpen(true); requestAnimationFrame(() => historyTitleRef.current?.focus({ preventScroll: true })); }}>
-          <Icon name="list" />История{history.threads.length > 0 && <span className="p-guest-count">{history.threads.length}</span>}
+          <Icon name="list" />История
         </button>
         <button ref={newRef} type="button" className="btn btn-line btn-s" onClick={() => showThread(null)} disabled={!loaded}>
           <Icon name="plus" />Новый чат
@@ -265,13 +266,12 @@ export function GuestAssistant() {
             </li>
           ))}
         </ul>
-        <p className="p-guest-small">{localAvailable ? 'В этом браузере, без синхронизации.' : 'Браузер не сохраняет историю.'}</p>
+        {!localAvailable && <output className="p-guest-small">Браузер не сохраняет историю.</output>}
       </aside>
 
       <div className="p-guest-chat" hidden={historyOpen}>
         <header className="p-guest-chat-head">
           <h2 className="trk-cardtitle" ref={titleRef} tabIndex={-1}>{active ? active.title : 'Разберите задание'}</h2>
-          {!active && <p>Напишите задачу или задайте вопрос по теме.</p>}
         </header>
         {/* Scrollable transcript needs a keyboard entry point in browsers that do not focus scroll containers. */}
         {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
@@ -279,10 +279,10 @@ export function GuestAssistant() {
           {active?.turns.map(turn => (
             <div className="p-guest-turn" key={turn.id}>
               <div className="guest-message user">
-                <small>Вы</small><p>{turn.question}</p>
+                <p>{turn.question}</p>
               </div>
               {turn.answer && <div className="guest-message assistant">
-                <small>{turn.answer.source === 'demo' ? 'Помощник · демо' : 'Помощник'}</small>
+                <BrandMark size={26} className="p-guest-avatar" />
                 <p>{turn.answer.text}</p>
                 {turn.answer.subjectCatalogUrl && <Button to={turn.answer.subjectCatalogUrl} variant="line" size="s">Найти репетитора по предмету</Button>}
               </div>}
@@ -302,9 +302,9 @@ export function GuestAssistant() {
         {!active && <div className="p-guest-examples">
           <Button variant="line" size="s" disabled={!loaded || Boolean(request)} onClick={() => send(example)}>{example}</Button>
         </div>}
-        <p className="p-guest-privacy">{localAvailable ? 'История только в этом браузере.' : 'История доступна только до закрытия страницы.'} Вопрос и последние сообщения передаются ИИ. Не указывайте личные данные.</p>
         <form className="guest-compose" ref={formRef} onSubmit={submit} aria-controls={logId}>
-          <div className={`tg-compose-row tr-chat-entry tr-chat-entry--text${draft.trim() ? ' has-draft' : ''}`}>
+          <div className={`tg-compose-row tr-chat-entry${draft.trim() ? ' has-draft' : ''}`}>
+            <IconButton to={loginHref} className="tg-attach" icon="attach" label="Войти, чтобы прикрепить фото" />
             <textarea className="tg-input" aria-label="Сообщение помощнику" value={draft}
               onChange={event => setDraft(draftKey, event.target.value)}
               onKeyDown={event => {
@@ -318,11 +318,15 @@ export function GuestAssistant() {
               disabled={!loaded || !draft.trim() || Boolean(request) || Boolean(unanswered)} />
           </div>
         </form>
-        <footer className="p-guest-footer">
-          <p>Фото заданий и чаты в аккаунте доступны после входа. Гостевые чаты не переносятся в аккаунт.</p>
-          <Button to={loginHref} variant="line" size="s">Войти для фото</Button>
-        </footer>
+        <div className="p-guest-meta">
+          <button type="button" className="p-guest-privacy-link" onClick={() => setPrivacyOpen(true)}>Конфиденциальность</button>
+        </div>
       </div>
+      <Modal open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Конфиденциальность чата">
+        <p>{localAvailable ? 'Гостевая история хранится в этом браузере и не переносится в аккаунт.' : 'История доступна только до закрытия страницы.'}</p>
+        <p>Вопрос и последние сообщения передаются ИИ. Не указывайте личные данные.</p>
+        {api.mode === 'mock' && <p>В этой сборке ответы учебные, без подключения к ИИ.</p>}
+      </Modal>
       <ConfirmDialog open={Boolean(deleting)} onClose={() => setDeleting(null)} onConfirm={deleteThread}
         title="Удалить чат?" error={deleteError} text="Переписка будет удалена из истории этого браузера." variant="danger" confirmLabel="Удалить чат" />
     </section>

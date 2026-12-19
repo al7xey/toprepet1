@@ -62,8 +62,6 @@
   .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) :is(.opt,.chipf,.trk-slots .date,.trk-slots .slot,.trk-tabs button) .i {--icon-ink:currentColor}
   .tr.tr :is(.wash,.trk-modal,.trh-fpage) :focus-visible:not(input,textarea) {outline:3px solid var(--focus-ring);outline-offset:3px}
   .tr.tr :is(.wash,.trk-modal,.trh-fpage) :is(.btn,.sky-links a,.sky-paths a,.tc,.trk-sidebar-link):hover {text-decoration:none!important;filter:none!important}
-  .tr.tr .logo .logo-mark {background:url('/images/toprepet-mark.svg') center/contain no-repeat,var(--brand-orange);box-shadow:none;border-radius:50%}
-  .tr.tr .logo .logo-mark::after {content:none}
   .tr.tr .trh-public-nav {max-width:1216px;margin-inline:auto}
   .tr.tr.tr .trh-public-nav>.hdr.surf:not(.m),.tr.tr .trk-app .trk-sidebar,
   .tr.tr .sky-search,.tr.tr .sky-paths {

@@ -70,3 +70,13 @@
   .tr.tr.tr .tr-chat-entry .tg-send { border: 1px solid ButtonText; }
   .tr.tr.tr .tr-chat-entry .tg-send:disabled { border-color: GrayText; }
 }
+
+.tr.tr .as-thread .tg-text,
+.tr.tr .tg-pair .tg-thread .tg-text {
+  word-spacing: .035em;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+.tr.tr .tr-chat-entry .tg-attach {
+  color:var(--ink);
+}

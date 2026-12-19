@@ -7,7 +7,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import type { AssistantMessage, AssistantSource, AssistantThread, AssistantThreadDetail } from '../../api/types';
 import { timeLabel } from '../../lib/format';
-import { Button, FormError, Icon, IconButton, Modal, SearchField, SelectField, Skeleton, TutorCard } from '../../ui';
+import { BrandMark, Button, FormError, Icon, IconButton, Modal, SearchField, SelectField, Skeleton, TutorCard } from '../../ui';
 import { PhotoReview } from './assistant-photo';
 
 import './assistant-history.css';
@@ -37,16 +37,9 @@ export function SourceNote({ source }: { source: AssistantSource | null }) {
   return source ? <span className="as-source">{SOURCE_LABEL[source]}</span> : null;
 }
 
-/** Значок ИИ-помощника: оранжевый круг с искрами. */
+/** Тот же знак TopRepet, что в меню сайта. */
 export function AiAvatar({ size = 40 }: { size?: number }) {
-  return (
-    <span className="as-avatar" style={{ width: size, height: size }} aria-hidden="true">
-      <svg viewBox="0 0 32 32" width={size * 0.6} height={size * 0.6} fill="none">
-        <path d="M14 5l2.2 6.3L22.5 13.5 16.2 15.7 14 22l-2.2-6.3L5.5 13.5l6.3-2.2L14 5z" fill="#fff" />
-        <path d="M24 17l1.1 3 3 1.1-3 1.1L24 25l-1.1-2.8-3-1.1 3-1.1L24 17z" fill="#fff" />
-      </svg>
-    </span>
-  );
+  return <BrandMark size={size} className="as-avatar" />;
 }
 
 function Bubble({ message }: { message: AssistantMessage }) {
@@ -452,7 +445,6 @@ ${thread.lastText}`).includes(search);
           if (!value) filterInput.current?.querySelector('input')?.focus();
         }} label="Поиск по истории" placeholder="Поиск" />
       </div>}
-      <p className="as-history-note">В истории остаётся текст разбора, без фото задания.</p>
     </div>
     <div className="as-history-scroll" aria-busy={history.loading || open.pending}>
       {history.error && <div className="as-history-state">

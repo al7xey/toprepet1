@@ -7,3 +7,5 @@ export * from './month';
 export * from './motion';
 export * from './subject-picker';
 export * from './success';
+
+export * from './brand-mark';
