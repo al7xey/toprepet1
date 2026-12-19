@@ -107,7 +107,10 @@ test('TR-039: решение из старой вкладки не меняет 
       pdf(2).buffer,
     );
     await approve.click();
-    await expect(card.getByText('Проверен', { exact: true })).toBeFocused();
+    const decisionStatus = card.locator('[data-document-status]');
+    await expect(decisionStatus).toHaveText('Проверен');
+    await expect(decisionStatus).toBeFocused();
+    await expect(decisionStatus).toBeInViewport({ ratio: 1 });
     await admin.reload();
     await expect(
       admin.getByRole('heading', { name: 'Проверка документов' }),

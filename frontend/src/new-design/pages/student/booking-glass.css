@@ -24,7 +24,8 @@
   background:var(--water,var(--fill));
 }
 .tr .p-student-book-rules summary:focus-visible {outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:var(--r-control)}
-.tr .trk-book-flow .p-student-book-rules p {margin:0;padding-block:0 var(--s3);line-height:1.5}
+.tr .trk-book-flow .p-student-book-rules[open] {padding-block-end:var(--s4)}
+.tr .trk-book-flow .p-student-book-rules p {margin:var(--s1) 0 0;padding:0;line-height:1.5}
 .tr .trk-book-flow .trk-summary .trk-rows {gap:0;min-width:0}
 .tr .trk-book-flow .p-student-book-price {padding-block-start:var(--s3);border-block-start:1px solid var(--line)}
 /* Selected hours and days read as controls, not text with a focus outline. */
@@ -59,6 +60,7 @@
   border-radius:var(--r-control); padding:var(--s1) var(--s2); background:var(--water,var(--fill));
 }
 .tr .trk-book-flow :is(.p-student-book-consent,.p-book-overlap-choice) > .trk-check { min-block-size:var(--target-min,44px); padding:0 }
+.tr .trk-book-flow .p-student-book-consent { gap:var(--s2) }
 .tr .trk-book-flow .p-student-book-consent.invalid { box-shadow:inset 0 0 0 1px var(--bad) }
 .tr .trk-book-flow .p-book-calendar > .trk-empty { box-shadow:none; padding-inline:var(--s2); background:transparent; backdrop-filter:none }
 @media (max-width:900px) { .tr .p-book-loading { grid-template-columns:minmax(0,1fr) } }

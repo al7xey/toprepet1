@@ -25,7 +25,8 @@ export default function BookPage() {
   const profilePath = `/teachers/${id}/?${new URLSearchParams({ subject: params.get('subject') ?? '' })}`;
   return (
     <AppLayout role="student">
-      {(!tutor.data || unavailableIntro) && <PageHeader title={title} back={tutor.data ? { to: profilePath, label: 'К анкете', state: profileState } : undefined} />}
+      {/* The unavailable offer already has a return action in its own notice. */}
+      {(!tutor.data || unavailableIntro) && <PageHeader title={title} />}
       {missingTutor ? <div className="p-book-unavailable" role="alert">
         <EmptyState icon="cal" title="Запись недоступна" text={tutor.error}
           actions={<Button to="/teachers" variant="fill">К репетиторам</Button>} />

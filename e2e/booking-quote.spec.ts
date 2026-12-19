@@ -29,8 +29,8 @@ test('Отключённое знакомство не становится пл
   await expect(page.locator('.trk-total')).toHaveCount(0);
   await expectNoHorizontalScroll(page);
   const back = page.getByRole('link', { name: 'К анкете', exact: true });
-  await back.focus();
-  await page.keyboard.press('Enter');
+  await expect(back).toHaveCount(1);
+  await back.press('Enter');
   await expect(page).toHaveURL(/teachers\/ekaterina-morozova/);
   await expect(
     page

@@ -37,6 +37,7 @@ for (const kind of ['regular', 'intro']) {
     const rules = card.locator('details');
     const toggle = rules.locator('summary');
     const body = rules.locator('p');
+    const consentSurface = card.locator('.p-student-book-consent');
     const consent = card.getByRole('checkbox', { name: /Согласен/ });
     const label = card
       .locator('label')
@@ -75,7 +76,13 @@ for (const kind of ['regular', 'intro']) {
       expect(disclosure.top - info.bottom).toBeGreaterThanOrEqual(16);
       expect(check.top - disclosure.bottom).toBeGreaterThanOrEqual(16);
       expect(action.top - check.bottom).toBeGreaterThanOrEqual(16);
-      for (const block of [info, disclosure, check, action])
+      // Compare peer surfaces; the checkbox has padding inside its own panel.
+      const surface = await bounds(consentSurface);
+      const inset = await consentSurface.evaluate((element) =>
+        parseFloat(getComputedStyle(element).paddingInlineStart),
+      );
+      expect(check.left - surface.left).toBeCloseTo(inset, 0);
+      for (const block of [info, disclosure, surface, action])
         expect(Math.abs(block.left - price.left)).toBeLessThanOrEqual(1);
       await expect(consent).not.toBeChecked();
       await expectNoHorizontalScroll(page);
