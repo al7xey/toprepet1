@@ -6,7 +6,6 @@ import { useMutation, useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import type { Conversation, Message, Role } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { AssistantPanel } from './assistant';
 import { ChatReportDialog } from './report';
 import { useChatDraft } from './drafts';
 import { CHAT_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
@@ -75,8 +74,6 @@ export function Messenger({ role }: { role: Side }) {
     if (!value) searchTools.current?.querySelector('input')?.focus();
   };
   const q = query.trim().toLowerCase();
-  // Поиск по имени должен находить и видимый ученику диалог с помощником.
-  const showAssistant = false;
   useLayoutEffect(() => {
     if (!id) return;
     const root = document.documentElement;
@@ -86,7 +83,7 @@ export function Messenger({ role }: { role: Side }) {
   const list = all.filter((c) => !q || c.peerName.toLowerCase().includes(q) || (c.lastMessage ?? '').toLowerCase().includes(q));
   return (
     <AppLayout role={role} chat={id ? 'thread' : 'list'}>
-      <div className={`tg${id ? ' open' : ''}${id && id !== 'assistant' ? ' tg-pair' : ''}${id === 'assistant' ? ' assistant-workspace' : ''}`}>
+      <div className={`tg${id ? ' open' : ''}${id ? ' tg-pair' : ''}`}>
         <aside className="tg-list" aria-label="Диалоги">
           <div className="tg-list-head">
             <PageHeader title="Сообщения" back={!id && profileBack ? { to: profileBack, label: 'Профиль' } : undefined} />
@@ -96,7 +93,7 @@ export function Messenger({ role }: { role: Side }) {
           </div>
           {chats.error && <FormError error={chats.error} />}
           {chats.loading && !chats.data && <p className="muted tg-pad">Загружаем…</p>}
-          {chats.data && q && !showAssistant && list.length === 0 && <div className="tg-pad g12">
+          {chats.data && q && list.length === 0 && <div className="tg-pad g12">
             <output className="muted">Диалоги не найдены.</output>
             <Button size="s" variant="line" onClick={() => changeQuery('')}>Показать все диалоги</Button>
           </div>}
@@ -128,7 +125,7 @@ export function Messenger({ role }: { role: Side }) {
           </nav>
         </aside>
         <section className="tg-main">
-          {id === 'assistant' && role === 'student' ? <AssistantPanel base={base} /> : id ? <Dialog key={id} id={id} role={role} base={base} initial={all.find((c) => c.id === id)} onRead={reloadChats} /> : (
+          {id ? <Dialog key={id} id={id} role={role} base={base} initial={all.find((c) => c.id === id)} onRead={reloadChats} /> : (
             <div className="tg-placeholder"><Icon name="chat" /><span>Выберите диалог слева</span></div>
           )}
         </section>
@@ -207,13 +204,16 @@ function Dialog({ id, role, base, initial, onRead }: { id: string; role: Side; b
       </header>
       {reportOpen && <ChatReportDialog id={c.id} alreadyBlocked={!!c.blocked} onClose={() => setReportOpen(false)}
         onBlock={() => { conversation.setData({ ...c, blocked: true }); onRead(); }} />}
-      {(messages.error || history.error || mark.error) && <FormError error={messages.error ?? history.error ?? mark.error} />}
-      <Thread conversation={c} list={list} markRead={mark.run} older={hasOlder && Boolean(older.length || messages.data?.length === 100)} loadingOlder={history.pending} loadOlder={history.run} loading={messages.loading && !messages.data} onSent={(m) => { messages.setData((prev) => [...(prev ?? []), m]); onRead(); }} onRemoved={(removed) => { setOlder((prev) => prev.filter((m) => m.id !== removed)); messages.setData((prev) => (prev ?? []).filter((m) => m.id !== removed)); }} />
+      {(messages.error || history.error || mark.error) && <div className="tg-pad">
+        <FormError error={messages.error ?? history.error ?? mark.error} />
+        {messages.error && <Button size="s" variant="line" onClick={messages.reload}>Повторить загрузку сообщений</Button>}
+      </div>}
+      <Thread conversation={c} list={list} markRead={mark.run} older={hasOlder && Boolean(older.length || messages.data?.length === 100)} loadingOlder={history.pending} loadOlder={history.run} loading={messages.loading && !messages.data} failed={!messages.data && Boolean(messages.error)} onSent={(m) => { messages.setData((prev) => [...(prev ?? []), m]); onRead(); }} onRemoved={(removed) => { setOlder((prev) => prev.filter((m) => m.id !== removed)); messages.setData((prev) => (prev ?? []).filter((m) => m.id !== removed)); }} />
     </>
   );
 }
 
-function Thread({ conversation, list, loading, onSent, onRemoved, older, loadingOlder, loadOlder, markRead }: { conversation: Conversation; list: Message[]; loading: boolean; older: boolean; loadingOlder: boolean; loadOlder: () => Promise<unknown>; markRead: (id: string) => Promise<boolean | undefined>; onSent: (m: Message) => void; onRemoved: (id: string) => void }) {
+function Thread({ conversation, list, loading, failed, onSent, onRemoved, older, loadingOlder, loadOlder, markRead }: { conversation: Conversation; list: Message[]; loading: boolean; failed: boolean; older: boolean; loadingOlder: boolean; loadOlder: () => Promise<unknown>; markRead: (id: string) => Promise<boolean | undefined>; onSent: (m: Message) => void; onRemoved: (id: string) => void }) {
   const { user } = useSession();
   const { text, setText, reply, setReply, pending, error, send, others, switchDraft } = useChatDraft(conversation.id);
   const scroller = useRef<HTMLDivElement>(null);
@@ -502,7 +502,7 @@ function Thread({ conversation, list, loading, onSent, onRemoved, older, loading
       }}>
         {older && <Button variant="line" size="s" loading={loadingOlder} onClick={() => void previousPage()}>Предыдущие сообщения</Button>}
         {loading && <p className="muted tg-note">Загружаем сообщения…</p>}
-        {!loading && list.length === 0 && <p className="tg-note">Напишите первое сообщение: представьтесь и расскажите, чем нужна помощь.</p>}
+        {!loading && !failed && list.length === 0 && <p className="tg-note">Напишите первое сообщение: представьтесь и расскажите, чем нужна помощь.</p>}
         {list.map((m, i) => {
           const prev = list[i - 1];
           const newDay = !prev || dayKey(prev.at) !== dayKey(m.at);

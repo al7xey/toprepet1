@@ -1,4 +1,4 @@
-/* Помощник: чат внутри мессенджера, карточки подбора, история. Только нейтральные обводки и оранжевый акцент. */
+/* Самостоятельное рабочее пространство ИИ-помощника. */
 .tr .as-avatar{display:inline-grid;place-items:center;flex:none;border-radius:50%;background:var(--accent)}
 .tr .as-online{color:var(--ink)}
 .tr .as-head .trk-iconbtn{flex:none}
@@ -38,7 +38,12 @@
   .tr .as-draft .btn,.tr .as-draft a{width:100%}
 }
 .tr.tr .tg-head.as-head{grid-template-columns:40px minmax(0,1fr) 40px}
+.tr.tr.tr .assistant-workspace .as-head{grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .tr .as-head-actions{display:flex;gap:4px}
+.tr .as-head h1{margin:0;font-size:clamp(18px,3vw,26px);line-height:1.15;letter-spacing:-.025em;font-weight:750}
+.tr .as-head small{overflow-wrap:anywhere;white-space:normal}
+.tr .as-head-actions .trk-iconbtn{background:var(--water);box-shadow:var(--rim)}
+@media(max-width:760px){.tr.tr .assistant-workspace .as-head{padding-inline:10px}}
 .tr.tr.tr .as-compose .tg-compose-row{grid-template-columns:40px minmax(0,1fr) 44px}
 .tr.tr.tr .as-compose .tg-compose-row.as-no-photo{grid-template-columns:minmax(0,1fr) 44px}
 .tr .as-photo-review .trk-modal-body{display:grid;gap:12px}

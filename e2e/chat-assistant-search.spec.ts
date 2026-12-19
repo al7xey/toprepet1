@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
 
 for (const role of ['student', 'tutor'] as const) {
-  test('Поиск диалогов: ИИ-помощник и собеседники, ' + role, async ({ page }) => {
+  test('Поиск человеческих диалогов отдельно от ИИ-помощника, ' + role, async ({ page }) => {
     await login(page, role);
     await page.goto(role === 'student' ? '/me/chats' : '/tutor/chats');
     const field = page.getByLabel('Поиск по сообщениям', { exact: true });
@@ -12,8 +12,8 @@ for (const role of ['student', 'tutor'] as const) {
     await expect(other).toBeVisible();
     const name = await other.locator('b').innerText();
     await field.fill('ИИ-помощник');
-    await expect(row).toHaveCount(role === 'student' ? 1 : 0);
-    await expect(empty).toHaveCount(role === 'student' ? 0 : 1);
+    await expect(row).toHaveCount(0);
+    await expect(empty).toBeVisible();
     await field.fill(name);
     await expect(other.locator('b')).toHaveText(name);
     await expect(row).toHaveCount(0);
@@ -32,11 +32,7 @@ for (const role of ['student', 'tutor'] as const) {
     await expect(field).toHaveValue('');
     await expect(other).toBeVisible();
     if (role === 'student') {
-      await field.fill('ИИ');
-      await expect(row).toBeVisible();
-      await expect(row).toBeInViewport({ ratio: 0.999 });
-      await expectNoHorizontalScroll(page);
-      await row.press('Enter');
+      await page.goto('/me/chats/assistant');
       await expect(page).toHaveURL(/\/me\/chats\/assistant$/);
       await page.reload();
       await expect(

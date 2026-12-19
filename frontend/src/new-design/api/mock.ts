@@ -6,7 +6,7 @@ import teacherPhotos from '../../shared/config/teacher-photos.json';
 import { publicAssetPath, publicAssetSrcSet } from '../../shared/lib/public-assets';
 import { optimizeImage } from '../lib/images';
 import { rejectionReason } from '../lib/document-rejection';
-import { CHAT_MESSAGE_LIMIT, REQUEST_DESCRIPTION_LIMIT, RESPONSE_MESSAGE_LIMIT, textLength } from '../lib/request-limits';
+import { ASSISTANT_MESSAGE_LIMIT, CHAT_MESSAGE_LIMIT, REQUEST_DESCRIPTION_LIMIT, RESPONSE_MESSAGE_LIMIT, textLength } from '../lib/request-limits';
 import * as helper from '../lib/assistant-rules';
 import { studentLessonOverlap } from '../lib/lesson-overlap';
 import { bookingDayKey, bookingTimeLabel } from '../lib/format';
@@ -1252,7 +1252,7 @@ export function createMockApi(): Api {
     async deleteAssistantThread(id) { const s = assistantOf(); myThread(id); s.threads = s.threads.filter((t) => t.id !== id); s.messages = s.messages.filter((m) => m.threadId !== id); save(); return delay(undefined); },
     async sendAssistantMessage(id, input) {
       const t = myThread(id); const text = input.trim(); const store = assistantOf();
-      if (!text) fail('Напишите сообщение'); if (text.length > 1500) fail('Сообщение слишком длинное: до 1500 символов');
+      if (!text) fail('Напишите сообщение'); if (textLength(text) > ASSISTANT_MESSAGE_LIMIT) fail(`Сообщение слишком длинное: до ${ASSISTANT_MESSAGE_LIMIT} символов`);
       const userMessage = { id: nextId('am'), threadId: id, role: 'user' as const, text, at: iso(Date.now()), source: null, draft: null, matches: [] };
       if (!t.state.searching && !ASSISTANT_SEARCH.test(text)) {
         const offline = { id: nextId('am'), threadId: id, role: 'assistant' as const, text: ASSISTANT_OFFLINE, at: iso(Date.now() + 1), source: 'rules' as const, draft: null, matches: [] };

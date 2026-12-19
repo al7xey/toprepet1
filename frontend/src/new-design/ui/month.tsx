@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useChoiceLens } from './choice-lens';
 import { IconButton } from './kit';
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -23,6 +24,7 @@ export function MonthCalendar({ todayKey, value, onChange, markOf }: { todayKey:
   const first = (month.getUTCDay() + 6) % 7; // понедельник — первый столбец
   const days = calendarDate(year, monthIndex + 1, 0).getUTCDate();
   const cells: (Date | null)[] = [...Array.from({ length: first }, () => null), ...Array.from({ length: days }, (_, i) => calendarDate(year, monthIndex, i + 1))];
+  const lens = useChoiceLens(value ?? title, true);
   const canGoBack = month.toISOString().slice(0, 7) > todayKey.slice(0, 7);
   const shift = (delta: number) => {
     onChange(null);
@@ -36,7 +38,8 @@ export function MonthCalendar({ todayKey, value, onChange, markOf }: { todayKey:
         <b className="trk-month-title">{title}</b>
         <IconButton className="trk-month-nav" icon="right" label="Следующий месяц" onClick={() => shift(1)} />
       </div>
-      <div className="trk-month-grid">
+      <div className="trk-month-grid trk-optic-choices" {...lens.host}>
+        {lens.indicator}
         {WEEKDAYS.map((w) => <span key={w} className="trk-month-wd" aria-hidden="true">{w}</span>)}
         {cells.map((date, i) => {
           if (!date) return <span key={`gap-${i}`} />;
@@ -46,7 +49,7 @@ export function MonthCalendar({ todayKey, value, onChange, markOf }: { todayKey:
           const mark = past ? undefined : markOf(key);
           const label = `${date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })}${mark === 'off' ? ', выходной' : mark === 'extra' ? ', часы изменены' : mark === 'regular' ? ', есть время по расписанию' : past ? ', прошёл' : ', нет времени'}`;
           return (
-            <button key={key} type="button" disabled={past} aria-label={label} aria-current={key === todayKey ? 'date' : undefined} aria-pressed={value === key}
+            <button key={key} data-choice={key} type="button" disabled={past} aria-label={label} aria-current={key === todayKey ? 'date' : undefined} aria-pressed={value === key}
               className={['trk-month-day', value === key && 'on', key === todayKey && 'today', mark && `m-${mark}`].filter(Boolean).join(' ')} onClick={() => onChange(key)}>
               <span>{date.getUTCDate()}</span>
             </button>

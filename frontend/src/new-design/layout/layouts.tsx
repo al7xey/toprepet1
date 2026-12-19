@@ -488,7 +488,7 @@ export function AppLayout({ role, children, narrow, chat, notificationList }: { 
 
   return (
     <div className={cx('wash trh-page trh-tight trk-app', `tabs-${tabs.length}`, chat && `trk-chat-${chat}`)} style={{ '--n': tabs.length } as CSSProperties}>
-      <DesktopLens id="sidebar-optics" target=".trk-sidebar" />
+      <DesktopLens id="sidebar-optics" target=".trk-sidebar-nav .trk-side-pill" />
       <aside className="trk-sidebar" aria-label="Кабинет">
         <Logo />
         <nav ref={sideNav} style={sideIndicator} className="trk-sidebar-nav has-pill" aria-label="Разделы кабинета" onPointerLeave={() => setSidePreview(null)}>
@@ -498,7 +498,7 @@ export function AppLayout({ role, children, narrow, chat, notificationList }: { 
             const unread = item.icon === 'chat-bubble' ? counters.chats : item.icon === 'bell' ? counters.notifications : 0;
             return (
               <Link key={item.to} to={item.to} draggable={false} aria-current={active ? 'page' : undefined}
-                data-preview={sidePreview === item.to ? "" : undefined} onPointerEnter={() => setSidePreview(item.to)}
+                data-preview={sidePreview === item.to ? "" : undefined} onPointerEnter={(event) => { if (event.pointerType !== 'touch') setSidePreview(item.to); }}
                 className={cx('trk-sidebar-link', active && 'cur')}>
                 <Icon name={item.icon} /><span>{item.label}</span>
                 {unread > 0 && <span className="trk-sr">, непрочитанных: {unread}</span>}

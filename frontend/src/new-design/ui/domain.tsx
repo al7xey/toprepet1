@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, LESSON_MINUTES, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
 import { useMutation } from '../api/hooks';
@@ -9,6 +9,7 @@ import { Icon } from './icon';
 import { Modal } from './overlay';
 import { Button, FormError, Note, onChoiceTabKey, Person, Status, TextField, type Tone } from './kit';
 import type { CatalogAnchor } from '../lib/catalog-return';
+import { useChoiceLens } from './choice-lens';
 import { useTutorPortrait } from './tutor-portrait';
 
 /* ---------- Репетиторы ---------- */
@@ -197,6 +198,10 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
   const current = [day, selectedDay].find((key) => byDay.some(([available]) => available === key)) ?? byDay[0]?.[0] ?? null;
   const list = byDay.find(([k]) => k === current)?.[1] ?? [];
 
+  const panelId = useId();
+  const dateLens = useChoiceLens(current, !loading && !!current);
+  const timeLens = useChoiceLens(values ?? value ?? current, !loading && !!current);
+
   // The chosen day may be outside the visible strip after navigating to booking.
   // Scroll only the strip, never the page or modal containing the picker.
   const activeDate = useRef<HTMLButtonElement>(null);
@@ -222,20 +227,22 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
 
   return (
     <div className="trk-slots">
-      <div className="dates trh-dates" role="tablist" aria-label="День">
+      <div className="dates trh-dates trk-optic-choices" role="tablist" aria-label="День" {...dateLens.host}>
+        {dateLens.indicator}
         {byDay.map(([key, items]) => {
           const date = bookingDayParts(items[0].start);
           return (
-            <button key={key} ref={key === current ? activeDate : undefined} type="button" role="tab" aria-selected={key === current} tabIndex={key === current ? 0 : -1} aria-label={bookingDayLabel(items[0].start)} className={`date${key === current ? ' sel' : ''}`} onKeyDown={onChoiceTabKey} onClick={() => { if (key !== current) onDayChange?.(); setDay(key); }}>
+            <button key={key} ref={key === current ? activeDate : undefined} type="button" role="tab" id={`${panelId}-${key}`} aria-controls={panelId} data-choice={key} aria-selected={key === current} tabIndex={key === current ? 0 : -1} aria-label={bookingDayLabel(items[0].start)} className={`date${key === current ? ' sel' : ''}`} onKeyDown={onChoiceTabKey} onClick={() => { if (key !== current) onDayChange?.(); setDay(key); }}>
               <small>{date.weekday}</small><b>{date.day}</b>
             </button>
           );
         })}
       </div>
       {list[0] && <span className="sm muted" aria-live="polite">{bookingDayLabel(list[0].start)}</span>}
-      <div key={current} className="slots trh-slots" aria-label={list[0] ? bookingDayLabel(list[0].start) : undefined}>
+      <div id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${current}`} className="slots trh-slots trk-optic-choices" {...timeLens.host}>
+        {timeLens.indicator}
         {list.map((s) => (
-          <button key={s.start} type="button" className={`slot${(values ? values.includes(s.start) : s.start === value) ? ' sel' : ''}`} aria-pressed={values ? values.includes(s.start) : s.start === value} onClick={() => onChange(s.start)}>
+          <button key={s.start} data-choice={s.start} type="button" className={`slot${(values ? values.includes(s.start) : s.start === value) ? ' sel' : ''}`} aria-pressed={values ? values.includes(s.start) : s.start === value} onClick={() => onChange(s.start)}>
             {bookingTimeLabel(s.start)}
           </button>
         ))}

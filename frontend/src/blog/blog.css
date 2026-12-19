@@ -163,7 +163,7 @@
 .blog-root .editor-toolbar { position:sticky; top:72px; z-index:10; display:flex; gap:3px; overflow-x:auto; white-space:nowrap; padding:10px; background:#fff; border-bottom:1px solid var(--line); }
 .blog-root .editor-toolbar select { flex:none; border:1px solid var(--line); border-radius:8px; background:#fff; padding:8px; font-size:.85rem; }
 .blog-root .editor-toolbar button { flex:none; padding:8px; border-radius:8px; }
-.blog-root .editor-toolbar button:hover,.blog-root .editor-toolbar button[data-active="true"] { background:#fff1e7; color:var(--ink); }
+.blog-root .editor-toolbar button:hover,.blog-root .editor-toolbar button[data-active="true"] { background:#eef1fb; color:var(--ink); }
 .blog-root .editor-more { display:flex; flex-wrap:wrap; align-items:center; gap:4px; border-bottom:1px solid var(--line); background:#fff; padding:8px 16px; }
 .blog-root .editor-more button { min-width:40px; min-height:40px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; }
 .blog-root .editor-panel { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; border-top:1px solid var(--line); background:#fff; padding:20px; }
@@ -187,7 +187,7 @@
 .blog-root .share-menu { position:absolute; right:0; top:100%; z-index:20; display:flex; width:210px; flex-direction:column; gap:3px; margin-top:8px; padding:8px; box-shadow:none; }
 .blog-root .share-menu a,.blog-root .share-menu button { border-radius:8px; padding:9px 11px; text-align:left; }
 .blog-root .share-menu a:hover,.blog-root .share-menu button:hover { background:var(--surface); }
-.blog-root .preview-banner { margin-bottom:28px; border-radius:12px; background:#fff0e5; padding:14px 18px; font-size:.85rem; }
+.blog-root .preview-banner { margin-bottom:28px; border-radius:12px; background:#eef1fb; padding:14px 18px; font-size:.85rem; }
 .blog-root .admin-shell { padding-block:30px; min-height:70vh; }
 .blog-root .admin-header { position:sticky; top:0; z-index:1000; background:rgb(255 255 255 / 94%);  }
 .blog-root .admin-header-inner { min-height:62px; display:flex; align-items:center; gap:18px; }

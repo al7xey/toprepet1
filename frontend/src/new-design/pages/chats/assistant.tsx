@@ -5,10 +5,10 @@ import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { AssistantMessage, AssistantSource, AssistantThreadDetail } from '../../api/types';
 import { timeLabel } from '../../lib/format';
-import { BackLink, Button, FormError, IconButton, Modal, SelectField, TutorCard } from '../../ui';
+import { Button, FormError, IconButton, Modal, SelectField, TutorCard } from '../../ui';
 import { PhotoReview } from './assistant-photo';
 
-const MESSAGE_LIMIT = 1500;
+import { ASSISTANT_MESSAGE_LIMIT as MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 const SOURCE_LABEL: Record<AssistantSource, string> = {
   gigachat: 'Ответ составила нейросеть GigaChat',
   rules: 'Ответ по правилам сайта',
@@ -67,7 +67,7 @@ function Bubble({ message }: { message: AssistantMessage }) {
 }
 
 /** Чат с ИИ-помощником внутри мессенджера: объясняет задания и подбирает репетиторов. Разговор хранится на сервере. */
-export function AssistantPanel({ base }: { base: string }) {
+export function AssistantPanel() {
   const [threadId, setThreadId] = useState<string | null>(null);
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const status = useQuery('assistant-status', () => api.assistantStatus());
@@ -76,7 +76,7 @@ export function AssistantPanel({ base }: { base: string }) {
   // Unsent questions stay in memory only, and never follow a student into another task.
   const drafts = useRef(new Map<string, { text: string; other: string }>());
   const needsFreshThread = useRef(false);
-  const length = text.trim().length;
+  const length = textLength(text.trim());
   const tooLong = length > MESSAGE_LIMIT;
   const showCounter = length >= MESSAGE_LIMIT - 100;
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -234,7 +234,9 @@ export function AssistantPanel({ base }: { base: string }) {
     send.reset();
     photo.reset();
   };
+  const lastOpenAction = useRef<{ action?: 'new'; id?: string }>({});
   const chooseThread = async (action?: 'new', id?: string) => {
+    lastOpenAction.current = { action, id };
     const detail = await load(needsFreshThread.current && !id ? 'new' : action, id);
     if (!detail) return;
     if (threadId !== detail.thread.id) {
@@ -266,16 +268,18 @@ export function AssistantPanel({ base }: { base: string }) {
   return (
     <>
       <header className="tg-head as-head">
-        <BackLink to={base} className="tg-back">Назад к списку</BackLink>
-        <span className="tg-peer"><span className="tg-head-text"><b>ИИ-помощник</b><small className="as-online">Разбор заданий и подбор репетиторов</small></span></span>
-        <Button variant="line" icon="clock" aria-label="История разговоров с ИИ-помощником" disabled={open.pending || send.pending || photo.pending} onClick={() => { setHistoryVersion((v) => v + 1); setHistoryOpen(true); }}>История разговоров</Button>
+        <div className="tg-peer"><div className="tg-head-text"><h1>ИИ-помощник</h1><small className="as-online">Разбор заданий и подбор репетиторов</small></div></div>
+        <div className="as-head-actions">
+          <IconButton icon="plus" label="Начать новый разговор" disabled={open.pending || send.pending || photoBusy} onClick={() => void chooseThread('new')} />
+          <IconButton icon="clock" label="История разговоров с ИИ-помощником" disabled={open.pending || send.pending || photoBusy} onClick={() => { setHistoryVersion((v) => v + 1); setHistoryOpen(true); }} />
+        </div>
       </header>
 
       <div className="tg-thread as-thread" ref={scroller} aria-live="polite">
-        {open.error && !threadId && !historyOpen && (
+        {open.error && !historyOpen && (
           <div className="tg-note">
             <FormError error={open.error} />
-            <Button variant="line" onClick={() => void chooseThread()}>Открыть разговор ещё раз</Button>
+            <Button variant="line" onClick={() => void chooseThread(lastOpenAction.current.action, lastOpenAction.current.id)}>Открыть разговор ещё раз</Button>
           </div>
         )}
         {open.pending && messages.length === 0 && <p className="muted tg-note">Открываем разговор…</p>}
@@ -338,6 +342,7 @@ export function AssistantPanel({ base }: { base: string }) {
           <p className="as-history-note">В истории остаётся текст разбора, без фото задания.</p>
           <FormError error={history.error ?? open.error} />
           {history.loading && <p>Загружаем историю…</p>}
+          {history.error && <Button variant="line" onClick={history.reload}>Повторить загрузку истории</Button>}
           <ul className="as-history-list" ref={historyList}>{history.data?.map((t) => <li key={t.id} data-thread-id={t.id} aria-current={t.id === threadId ? 'true' : undefined}>
             <Button variant="line" disabled={open.pending} onClick={() => void chooseThread(undefined, t.id)}>{t.title}{t.id === threadId ? ' (текущий)' : ''}</Button>
             <IconButton icon="trash" className="as-history-remove" label={t.id === threadId ? 'Удалить текущий разговор' : `Удалить: ${t.title}`} disabled={open.pending} onClick={() => { remove.reset(); setDeleteId(t.id); }} />

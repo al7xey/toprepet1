@@ -31,7 +31,7 @@
   content:''; position:absolute; inset:0; margin:auto; width:20px; height:20px; border-radius:50%;
   border:3px solid rgb(32 40 56 / 20%); border-top-color:var(--ink); pointer-events:none;
 }
-.tr :is(.btn-ink,.btn-danger).trk-loading::after { border-color:rgb(255 255 255 / 35%);border-top-color:white; }
+.tr :is(.btn-ink,.btn-primary,.btn-danger).trk-loading::after { border-color:rgb(255 255 255 / 35%);border-top-color:white; }
 @media (prefers-reduced-motion:no-preference) {
   .tr .btn.trk-loading::after { animation:trk-spin .8s linear infinite; }
 }
@@ -548,7 +548,7 @@
 .tr main .btn.btn-primary{font-size:var(--tr-button-label);font-weight:800}
 
 /* ---- v10: детальный просмотр репетитора ---- */
-.tr .trh-pf-intro-tag{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;background:#fdece3;color:var(--ink);font-size:14px;font-weight:700}
+.tr .trh-pf-intro-tag{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;background:#eef1fb;color:var(--ink);font-size:14px;font-weight:700}
 .tr .trh-pf-intro-tag .i{width:16px;height:16px}
 .tr .trk-iconbtn.trh-pf-share{display:none}
 @media(max-width:760px){
@@ -718,7 +718,7 @@ html{overflow-y:scroll}
 .tr .trk-month-day{position:relative;min-width:0;min-height:var(--target-min);padding:0 0 4px;border:0;border-radius:var(--s3);background:transparent;color:var(--ink);font:inherit;font-size:16px;font-weight:600;display:grid;place-items:center;cursor:pointer}
 .tr .trk-month-day:disabled{color:#a5adba;cursor:default}
 .tr .trk-month-day.today{box-shadow:inset 0 0 0 1.5px var(--line)}
-.tr .trk-month-day.on{background:#fdece3;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.tr .trk-month-day.on{background:#eef1fb;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .tr .trk-month-day::after{content:"";position:absolute;bottom:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:transparent}
 .tr .trk-month-day.m-regular::after{background:#1f7a4d}
 .tr .trk-month-day.m-extra::after{background:var(--accent)}
@@ -782,7 +782,7 @@ html{overflow-y:scroll}
   .tr .tg-list-title .tg-title{min-height:0;margin:0}
 }
 .tr .trk-student{display:flex;align-items:center;gap:14px;min-width:0}
-.tr .trk-student-photo{flex:none;display:grid;place-items:center;width:72px;height:72px;border-radius:18px;overflow:hidden;background:#fdece3;color:var(--accent)}
+.tr .trk-student-photo{flex:none;display:grid;place-items:center;width:72px;height:72px;border-radius:18px;overflow:hidden;background:#eef1fb;color:var(--accent)}
 .tr .trk-student-photo img{width:100%;height:100%;object-fit:cover;display:block}
 .tr .trk-student-photo .i{width:32px;height:32px}
 .tr .trk-student-text{display:grid;gap:2px;min-width:0}
@@ -899,7 +899,7 @@ html{overflow-y:scroll}
 .tr .chk > i .i{display:none;width:16px;height:16px}
 .tr .chk.on > i .i{display:block}
 .tr .trk-eye .i{width:22px;height:22px}
-.tr .btn-icon:hover,.tr .hdr nav a:hover,.tr .trh-drop-menu button:hover,.tr .trk-iconbtn:hover{background:#fdece3}
+.tr .btn-icon:hover,.tr .hdr nav a:hover,.tr .trh-drop-menu button:hover,.tr .trk-iconbtn:hover{background:#eef1fb}
 .tr .trk-iconbtn.trk-back:hover,.tr .trk-iconbtn.trk-round:hover{background:#fff}
 .tr .trk-iconbtn.trk-addbtn:hover{background:var(--accent)}
 .tr .trk-choice .ic-sq .i{width:24px;height:24px}
@@ -941,7 +941,7 @@ html{overflow-y:scroll}
 /* v46: карточки «Хочу учиться / Хочу преподавать» не серятся ни при наведении, ни при нажатии, ни при выборе */
 .tr,.tr * { -webkit-tap-highlight-color: transparent; }
 .tr .trk-choice,.tr .trk-choice:hover,.tr .trk-choice:active,.tr .trk-choice:focus,.tr .trk-choice:focus-within,.tr .trk-choice.on{background:#fff;transition:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.tr .trk-choice .ic-sq,.tr .trk-choice:hover .ic-sq,.tr .trk-choice:active .ic-sq{background:#fdece3;transition:none}
+.tr .trk-choice .ic-sq,.tr .trk-choice:hover .ic-sq,.tr .trk-choice:active .ic-sq{background:#eef1fb;transition:none}
 .tr .trk-choice,.tr .trk-choice *{filter:none;opacity:1}
 .tr .trk-choice:hover{box-shadow:inset 0 0 0 1px var(--line)}
 .tr .trk-choice.on:hover,.tr .trk-choice.on:active{box-shadow:inset 0 0 0 2px var(--line)}

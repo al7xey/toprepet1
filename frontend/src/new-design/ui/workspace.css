@@ -109,7 +109,7 @@
   .tr.tr .tg-row-text span {font-size:14px}
   .tr.tr .tg-thread {padding:24px;scroll-padding-top:20px}
   .tr.tr .tg-msg.in {background:#ffffffdf;box-shadow:var(--depth);border-radius:22px 22px 22px 8px}
-  .tr.tr .tg-msg.out {background:linear-gradient(125deg,#eef1fbeb,#fff0e1e3);box-shadow:var(--depth);border-radius:22px 22px 8px 22px;color:var(--ink)}
+  .tr.tr .tg-msg.out {background:linear-gradient(125deg,#eef1fbeb,#f8fbffe3);box-shadow:var(--depth);border-radius:22px 22px 8px 22px;color:var(--ink)}
   .tr.tr .tg-msg {padding:12px 16px;font-size:16px}
   .tr.tr .tg-msg :is(.tg-text,.tg-message-body) {filter:none}
   .tr.tr .tg-day span,.tr.tr .tg-sys {padding:6px 12px;border-radius:20px;background:#ffffff8c}
@@ -155,7 +155,7 @@
 /* Shared control geometry, including the native-dialog filter portal. */
 .tr ::selection {background:#eef1fb;color:#242428}
 .tr input {accent-color:#303139}
-.tr.tr .trh-fpage {--brand-orange:#303139;--accent:#49494f;--accent-press:#49494f;--focus-ring:#303139;--line:#dedee1;--fill:#fff1e5;--ink:#242428}
+.tr.tr .trh-fpage {--brand-orange:#303139;--accent:#49494f;--accent-press:#49494f;--focus-ring:#303139;--line:#dedee1;--fill:#eef1fb;--ink:#242428}
 .tr.tr .trh-fpage .btn-primary {background:linear-gradient(175deg,#dce5fa,#303139 48%,#303139)!important;color:white!important}
 .tr.tr .trh-fpage .opt {background:transparent!important;color:var(--ink)!important}
 .tr.tr .trh-fpage .opt.on {outline:none;box-shadow:var(--rim)!important;font-weight:710}
@@ -235,8 +235,8 @@
 .tr.tr.tr .wash .trk-tabs.trk-seg button.on {font-weight:710!important}
 .tr.tr .trh-public-nav>.hdr>.sky-links a[aria-current] {font-weight:650;text-shadow:none}
 .tr.tr .sky-show .sec-h a:hover {text-decoration:none}
-.tr.tr .trk-slots :is(.date,.slot):hover {box-shadow:var(--rim)!important;outline:1px solid #dce5fa;outline-offset:-1px}
-.tr.tr.tr .trk-slots :is(.date,.slot).sel {outline:2px solid #dce5fa!important;outline-offset:-2px;background:transparent!important}
+.tr.tr .trk-slots :is(.date,.slot):hover {box-shadow:var(--rim)!important}
+.tr.tr.tr .trk-slots :is(.date,.slot).sel {outline:2px solid var(--selection-edge)!important;outline-offset:-2px;background:transparent!important}
 .tr.tr.tr .trh-pf :is(.trh-pf-share,.trh-pf-share-top),.tr.tr.tr .tg-send.trk-iconbtn:not(:disabled) {background:transparent!important;color:var(--ink);--icon-ink:currentColor;box-shadow:var(--rim)}
 
 .tr.tr .guest-assistant .guest-conversation {display:grid;gap:16px;max-height:380px;overflow:auto}
@@ -291,7 +291,7 @@
   box-shadow:inset 0 0 0 1px #eeeeef!important;
 }
 .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) :is(.opt.on,.opt[aria-pressed=true],.trk-slots .date.sel,.trk-slots .slot.sel,.trk-month-day.on) {
-  outline:2px solid #dce5fa!important;outline-offset:-2px;box-shadow:inset 0 1px 2px white!important;font-weight:710!important;
+  outline:2px solid var(--selection-edge)!important;outline-offset:-2px;box-shadow:inset 0 1px 2px white!important;font-weight:710!important;
 }
 .tr.tr.tr .tg-compose .tg-compose-row {
   display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;
@@ -300,14 +300,14 @@
 .tr.tr.tr .tg-compose.as-compose .tg-compose-row {grid-template-columns:44px minmax(0,1fr) 44px}
 .tr.tr.tr .tg-compose.as-compose .tg-compose-row.as-no-photo {grid-template-columns:minmax(0,1fr) 44px}
 .tr.tr.tr .tg-compose-row:is(:focus-within,.has-draft) {background:var(--water);box-shadow:var(--rim);outline:0}
-.tr.tr.tr .tg-compose .tg-input,.tr.tr.tr .tg-compose .tg-input:focus-visible {outline:none!important;box-shadow:none;background:transparent;border:0;padding:10px 8px;line-height:24px;min-height:44px}
+.tr.tr.tr .tg-compose .tg-input {outline:none;box-shadow:none;background:transparent;border:0;padding:10px 8px;line-height:24px;min-height:44px}
 .tr.tr.tr .tg-compose-row :is(.tg-send,.tg-attach) {
   display:grid;place-items:center;align-self:center;justify-self:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:10px;
   background:transparent!important;border-radius:50%;box-shadow:var(--rim);opacity:1;color:var(--ink);
 }
 .tr.tr.tr .tg-compose-row .tg-send:disabled {background:transparent!important;opacity:.4}
 .tr.tr.tr .tg-compose-row :is(.tg-send,.tg-attach) .i {--icon-ink:var(--ink);color:var(--ink)}
-.tr.tr.tr .tg-compose-row .tg-input:focus {outline:0!important}
+.tr.tr.tr .tg-compose-row .tg-input:focus-visible {outline:2px solid var(--focus-ring)!important;outline-offset:-2px;border-radius:12px}
 
 /* Graphite and cool glass palette, latest owner direction. */
 .tr.tr {--brand-orange:#303139;--action-orange:#303139;--accent:#303139;--accent-press:#24252c;--focus-ring:#66718f;--selection-edge:#626c88;--lg-selection:#dce5fa;--tint:linear-gradient(175deg,#484952,#24252c);--panel:linear-gradient(125deg,#ffffff80,#ffffff40);--water:linear-gradient(125deg,#ffffff70,#ffffff28);--field:linear-gradient(125deg,#ffffff90,#ffffff50)}
@@ -317,7 +317,6 @@
 .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) :is(.btn-primary,.sky-search button) {background:linear-gradient(175deg,#484952,#24252c)!important;box-shadow:inset 0 1px 1px #ffffff40,0 4px 10px #24252c25!important}
 .tr.tr .logo .logo-mark {background-color:#303139!important}
 .tr.tr.tr .tcg .tc.tutor-card--sketch,.tr.tr.tr .trh-main :is(.card.trk-card,.panel,.trk-empty) {background:var(--panel);backdrop-filter:blur(18px)}
-.tr.tr .trk-app .trk-sidebar-nav .trk-side-pill {background:transparent!important;backdrop-filter:blur(3px) var(--refraction,brightness(1.04));box-shadow:var(--rim)}
 .tr.tr ::selection {background:#dce5fa;color:#24252c}
 
 /* Predominantly white optical surfaces. */
@@ -329,16 +328,40 @@
   radial-gradient(ellipse 48% 48% at 100% 65%,#ffffffed,transparent 90%),
   radial-gradient(ellipse 58% 50% at 10% 100%,#cfe7ff99,transparent 90%),
   linear-gradient(135deg,#e6f1ff,#f9fbff 50%,#eeeafa)!important}
-.tr.tr.tr .tcg .tc.tutor-card--sketch:is(:hover,:focus-visible) {outline:none!important;border-color:transparent!important;box-shadow:var(--depth)!important}
+.tr.tr.tr .tcg .tc.tutor-card--sketch:hover {border-color:transparent!important;box-shadow:var(--depth)!important}
+.tr.tr.tr .tcg .tc.tutor-card--sketch:focus-visible {outline:2px solid var(--focus-ring)!important;outline-offset:3px}
 @media(min-width:961px) {
 .tr.tr.tr .trk-app .trh-main .tcg {grid-template-columns:repeat(2,minmax(0,1fr))!important}
 .tr.tr .trk-app .trk-sidebar-link:is(.cur,:hover,:active) {background:transparent!important;box-shadow:none!important}
-.tr.tr .trk-app .trk-sidebar-nav .trk-side-pill {background:transparent!important;backdrop-filter:blur(2px) brightness(1.025);box-shadow:inset 0 1px 1px #fff,inset 1px 0 1px #ffffffcc,inset -1px 0 1px #ffffffaa,0 2px 8px #32384610!important}
+.tr.tr .trk-app .trk-sidebar-nav .trk-side-pill {background:transparent!important;backdrop-filter:blur(2px) var(--refraction, brightness(1.025));-webkit-backdrop-filter:blur(2px) brightness(1.025);box-shadow:inset 0 1px 1px #fff,inset 1px 0 1px #ffffffcc,inset -1px 0 1px #ffffffaa,0 2px 8px #32384610!important}
 .tr.tr.tr .assistant-workspace {display:block!important;position:relative}
-.tr.tr .assistant-workspace>.tg-list {display:none!important}
 .tr.tr .assistant-workspace>.tg-main {height:100%;width:100%}
-.tr.tr .assistant-workspace .as-head {grid-template-columns:44px minmax(0,1fr) auto!important;padding:20px 28px}
+.tr.tr .assistant-workspace .as-head {padding:20px 28px}
 .tr.tr .assistant-workspace .as-thread {padding-inline:max(28px,calc((100% - 800px)/2));align-items:stretch}
 .tr.tr .assistant-workspace .as-item.in .tg-msg {background:transparent;box-shadow:none;border:0;border-radius:0;font-size:17px;line-height:1.65}
 .tr.tr .assistant-workspace .tg-compose {padding-inline:max(28px,calc((100% - 800px)/2))}
+}
+
+/* The date/time groups use the same measured lens as the navigation. */
+.tr.tr .trk-optic-choices {position:relative;isolation:isolate}
+.tr.tr .trk-choice-optic {
+  position:absolute;inset:0 auto auto 0;width:var(--iw,0px);height:var(--ih,0px);
+  transform:translate(var(--ix,0px),var(--iy,0px));border-radius:16px;pointer-events:none;
+  background:linear-gradient(130deg,#ffffff54,#ffffff12);
+  box-shadow:inset 0 1px 2px #ffffffed,inset 0 -1px 2px #67718c24;
+  -webkit-backdrop-filter:blur(3px) brightness(1.05);
+  backdrop-filter:blur(3px) var(--refraction, brightness(1.05));
+}
+.tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-optic-choices button[data-choice] {position:relative;background:transparent!important}
+.tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-optic-choices button[data-choice]:focus-visible {
+  outline:2px solid var(--focus-ring)!important;outline-offset:1px;
+}
+.tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-optic-choices button[data-choice]:is([aria-selected=true],[aria-pressed=true]) {
+  box-shadow:inset 0 0 0 2px var(--selection-edge),inset 0 1px 2px white!important;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .tr.tr .trk-choice-optic {transition:transform .28s var(--spring),width .22s ease,height .22s ease}
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+  .tr.tr .trk-choice-optic {display:none}
 }

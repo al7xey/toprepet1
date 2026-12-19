@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 // The optical field is static in surface coordinates. Only its backdrop moves.
 function displacement(width: number, height: number, radius: number) {
@@ -29,10 +29,10 @@ function displacement(width: number, height: number, radius: number) {
   return canvas.toDataURL();
 }
 
-export function DesktopLens({ id, target }: { id: string; target: string }) {
+export function DesktopLens({ id, target, elementRef }: { id: string; target?: string; elementRef?: RefObject<HTMLElement | null> }) {
   const map = useRef<SVGFEImageElement>(null);
   useEffect(() => {
-    const element = document.querySelector<HTMLElement>(target);
+    const element = elementRef?.current ?? (target ? document.querySelector<HTMLElement>(target) : null);
     const image = map.current;
     if (!element || !image || !window.ResizeObserver) return;
     const disabled = matchMedia('(max-width: 960px), (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active)');
@@ -58,7 +58,7 @@ export function DesktopLens({ id, target }: { id: string; target: string }) {
       disabled.removeEventListener('change', update);
       element.style.removeProperty('--refraction');
     };
-  }, [target, id]);
+  }, [target, id, elementRef]);
   return <svg aria-hidden="true" width="0" height="0" style={{position:'absolute',pointerEvents:'none'}}>
     <defs>
       <filter id={id} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">

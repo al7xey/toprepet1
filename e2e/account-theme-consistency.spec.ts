@@ -22,7 +22,7 @@ test('онбординг: компактный переключатель, ви�
   const subject = page.getByRole('button', { name: 'Программирование', exact: true });
   await subject.click();
   await expect(subject).toHaveAttribute('aria-pressed', 'true');
-  await expect(subject).toHaveCSS('outline-color', 'rgb(255, 154, 89)');
+  await expect(subject).toHaveCSS('outline-color', 'rgb(98, 108, 136)');
   await page.getByRole('button', { name: 'Дальше', exact: true }).click();
   await page.getByRole('button', { name: 'Готово', exact: true }).click();
   await expect(page).toHaveURL(/\/teachers\/?$/);
@@ -65,7 +65,9 @@ test('чат: ввод не скрывает отправку, скрепка и
   await expect(send).toBeVisible();
   await expect(send).toBeEnabled();
   await expect(send.locator('.i')).toHaveCSS('stroke', 'rgb(36, 36, 40)');
-  await expect(input).toHaveCSS('outline-width', '0px');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveCSS('outline-width', '2px');
+  await expect(input).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   const attach = await page.getByRole('button', { name: 'Прикрепить фото', exact: true }).boundingBox();
   const submit = await send.boundingBox();
   expect(Math.abs(attach!.y + attach!.height / 2 - submit!.y - submit!.height / 2)).toBeLessThan(1);

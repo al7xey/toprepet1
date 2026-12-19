@@ -62,6 +62,8 @@ function Profile({ tutor }: { tutor: Tutor }) {
   const close = () => { if (location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1); else void navigate(returnPath ?? '/teachers'); };
   const [shareFallback, setShareFallback] = useState('');
   const [copied, setCopied] = useState(false);
+  const [failedPortrait, setFailedPortrait] = useState<string>();
+  const portraitKey = `${tutor.photo ?? ''}|${tutor.photoSrcSet ?? ''}`;
   useEffect(() => {
     if (!copied) return;
     const timer = window.setTimeout(() => setCopied(false), 3500);
@@ -121,7 +123,7 @@ function Profile({ tutor }: { tutor: Tutor }) {
         <div className="trh-pf-main">
           <section className="trh-pf-top" aria-labelledby="tutor-name">
             <div className="trh-pf-photo">
-              {tutor.photo ? <img src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 300px, 100vw" alt={`Фото: ${tutor.name}`} fetchPriority="high" decoding="async" /> : <Icon name="user" size={40} />}
+              {tutor.photo && failedPortrait !== portraitKey ? <img key={portraitKey} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 300px, 100vw" alt={`Фото: ${tutor.name}`} fetchPriority="high" decoding="async" onError={() => setFailedPortrait(portraitKey)} /> : <Icon name="user" size={40} />}
               <IconButton icon="back" label="Назад" onClick={close} className="trh-pf-back" />
               <IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share" />
             </div>

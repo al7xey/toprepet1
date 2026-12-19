@@ -33,8 +33,11 @@ test('урок и знакомство сохраняют выбранный п�
   await booking.getByRole('link', { name: /Бесплатное знакомство/ }).click();
   const introHeading = page.getByRole('heading', { name: 'Запись на знакомство' });
   await expect(introHeading).toBeVisible();
-  expect(await introHeading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeLessThanOrEqual(26);
-  await expect(page.getByRole('button', { name: 'Записаться на знакомство', exact: true })).toHaveCSS('min-height', '48px');
+  const compact = await page.evaluate(() => matchMedia('(max-width: 960px)').matches);
+  // The documented desktop scale is 28 px with a 44 px action; compact layouts keep the previous rhythm.
+  expect(await introHeading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeLessThanOrEqual(compact ? 26 : 28);
+  const submit = page.getByRole('button', { name: 'Записаться на знакомство', exact: true });
+  expect((await submit.boundingBox())!.height).toBeGreaterThanOrEqual(compact ? 48 : 44);
   expect(new URL(page.url()).searchParams.get('kind')).toBe('intro');
   await expect(page.locator('.slot:not([disabled])').first()).toBeVisible();
   await expect(page.locator('.slot[aria-pressed=true]')).toHaveCount(0);

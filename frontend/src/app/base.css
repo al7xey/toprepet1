@@ -10,8 +10,8 @@
   overflow-anchor: none;
   --ink: #202838;
   --muted: #626977;
-  /* Light orange is the only brand accent. Use white large bold labels on its fill. */
-  --brand-orange: #f26a2e;
+  /* Legacy token name kept for CSS consumers; the active accent is graphite. */
+  --brand-orange: #303139;
   --action-orange: var(--brand-orange);
   --accent: var(--action-orange);
   --surface: #fff;
@@ -62,7 +62,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
   outline-offset: 4px;
 }
 main:focus { outline: 0; }
-::selection { background: #ffe0d2; }
+::selection { background: #dce5fa; color: #24252c; }
 .skip-link { position: fixed; top: -100px; clip-path: inset(50%); left: 15px; z-index: 1100; background: #fff; padding: 12px; }
 .skip-link:focus { top: 10px; clip-path: none; }
 @media (prefers-reduced-motion: reduce) {
