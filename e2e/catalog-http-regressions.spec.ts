@@ -284,7 +284,9 @@ test.describe('catalog regressions against the HTTP contract', () => {
       'Физика. Синтетический разбор на стенде.',
     );
     await page.getByRole('link', { name: 'Все темы' }).click();
-    await page.getByRole('link', { name: 'Мощность' }).click();
+    const publishedPower = page.getByRole('link', { name: 'Мощность', exact: true });
+    await expect(publishedPower).toHaveAttribute('href', '/learn/phys/power');
+    await publishedPower.click();
     await expect(page).toHaveTitle('Мощность: разбор и тест — TopRepet');
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
       'href',
