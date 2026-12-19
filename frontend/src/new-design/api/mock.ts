@@ -6,7 +6,7 @@ import teacherPhotos from '../../shared/config/teacher-photos.json';
 import { publicAssetPath, publicAssetSrcSet } from '../../shared/lib/public-assets';
 import { optimizeImage } from '../lib/images';
 import { rejectionReason } from '../lib/document-rejection';
-import { ASSISTANT_MESSAGE_LIMIT, CHAT_MESSAGE_LIMIT, REQUEST_DESCRIPTION_LIMIT, RESPONSE_MESSAGE_LIMIT, REVIEW_REPLY_LIMIT, textLength } from '../lib/request-limits';
+import { TUTOR_MATERIAL_COUNT_LIMIT, ASSISTANT_MESSAGE_LIMIT, CHAT_MESSAGE_LIMIT, REQUEST_DESCRIPTION_LIMIT, RESPONSE_MESSAGE_LIMIT, REVIEW_REPLY_LIMIT, textLength } from '../lib/request-limits';
 import * as helper from '../lib/assistant-rules';
 import { studentLessonOverlap } from '../lib/lesson-overlap';
 import { bookingDayKey, bookingTimeLabel } from '../lib/format';
@@ -1225,7 +1225,7 @@ export function createMockApi(): Api {
     async addMaterial(input) {
       const t = myTutor(); const title = need(input.title, 120, true); const body = need(input.body, 4000, true); const subject = need(input.subject, 80);
       if (hasContacts(title) || hasContacts(body)) fail(CONTACTS_MESSAGE);
-      const list = learningOf().materials[t.id] ??= []; if (list.length >= 20) fail('Можно добавить до 20 материалов', 409);
+      const list = learningOf().materials[t.id] ??= []; if (list.length >= TUTOR_MATERIAL_COUNT_LIMIT) fail(`Можно добавить до ${TUTOR_MATERIAL_COUNT_LIMIT} материалов`, 409);
       const m: TutorMaterial = { id: nextId('tm'), title, subject, body, createdAt: iso(Date.now()) }; list.unshift(m); save(); return delay(m);
     },
     async removeMaterial(id) { const t = myTutor(); const store = learningOf(); const list = store.materials[t.id] ?? []; if (!list.some((m) => m.id === id)) fail('Материал не найден', 404); store.materials[t.id] = list.filter((m) => m.id !== id); save(); return delay(undefined); },

@@ -3,7 +3,8 @@ import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { TutorMaterial } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { Button, Card, ConfirmDialog, EmptyState, FormError, PageHeader, QueryView, TextArea, TextField, useToast } from '../../ui';
+import { TUTOR_MATERIAL_COUNT_LIMIT } from '../../lib/request-limits';
+import { Button, Card, ConfirmDialog, EmptyState, FormError, Note, PageHeader, QueryView, TextArea, TextField, useToast } from '../../ui';
 
 /** Бесплатные материалы: показываются в анкете, помогают ученику познакомиться с подачей репетитора. */
 export default function TutorMaterialsPage() {
@@ -14,6 +15,9 @@ export default function TutorMaterialsPage() {
   const revision = useRef(0);
   const add = useMutation((draft: typeof form) => api.addMaterial(draft));
   const heading = useRef<HTMLHeadingElement>(null);
+  const submitError = useRef<HTMLDivElement>(null);
+  const submitSource = useRef<{ element: Element | null; revision: number } | null>(null);
+  const atLimit = (list.data?.length ?? 0) >= TUTOR_MATERIAL_COUNT_LIMIT;
   const records = useRef<HTMLDivElement>(null);
   const focusIndex = useRef<number | null>(null);
   const remove = useMutation(async (material: TutorMaterial) => {
@@ -35,9 +39,21 @@ export default function TutorMaterialsPage() {
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [removing]);
+  useLayoutEffect(() => {
+    const submitted = submitSource.current;
+    if (!add.error || !submitted || submitted.revision !== revision.current) return;
+    if (document.activeElement !== document.body && document.activeElement !== submitted.element) return;
+    submitError.current?.focus({ preventScroll: true });
+    submitError.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [add.error]);
+
   const submit = async () => {
+    if (atLimit || add.pending) return;
     const submitted = revision.current;
-    if (!(await add.run(form))) return;
+    submitSource.current = { element: document.activeElement, revision: submitted };
+    const material = await add.run(form);
+    if (!material) return;
+    if (list.data) list.setData((items) => [material, ...(items ?? []).filter((item) => item.id !== material.id)]);
     list.reload();
     // A slow response confirms only the submitted version, not later edits.
     if (revision.current !== submitted) {
@@ -55,8 +71,9 @@ export default function TutorMaterialsPage() {
           <TextField label="Название" value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <TextField label="Предмет" value={form.subject} maxLength={80} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
           <TextArea label="Текст материала" rows={6} value={form.body} maxLength={4000} onChange={(e) => setForm({ ...form, body: e.target.value })} />
-          <FormError error={add.error} />
-          <Button type="submit" loading={add.pending} disabled={!form.title.trim() || !form.body.trim()}>Добавить в анкету</Button>
+          {atLimit && <Note tone="plain">Достигнут лимит в {TUTOR_MATERIAL_COUNT_LIMIT} материалов. Удалите один, чтобы добавить новый.</Note>}
+          {add.error && <div ref={submitError} tabIndex={-1}><FormError error={add.error} /></div>}
+          <Button type="submit" loading={add.pending} disabled={atLimit || !form.title.trim() || !form.body.trim()}>Добавить в анкету</Button>
         </form>
       </Card>
       <QueryView query={list} empty={(items) => (items.length ? null : <EmptyState icon="book" title="Материалов пока нет" text="Добавьте короткий разбор темы или подборку задач: ученики увидят его в вашей анкете." />)}>
