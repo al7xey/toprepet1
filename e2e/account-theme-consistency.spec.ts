@@ -76,3 +76,24 @@ test('чат: ввод не скрывает отправку, скрепка и
   await expect(page.locator('.tg-thread').getByText('Проверка видимой кнопки отправки', { exact: true })).toBeVisible();
   await expectNoHorizontalScroll(page);
 });
+
+test('у выбранного предмета клавиатурный фокус образует отдельный внешний контур', async ({ page }) => {
+  await page.goto('/signup');
+  await page.getByLabel('Имя', { exact: true }).fill('Проверка контура');
+  await page.getByLabel('Почта', { exact: true }).fill('focus-' + Date.now() + '@example.invalid');
+  await page.getByLabel('Пароль', { exact: true }).fill('Test-only-local-42!');
+  await page.getByLabel('Повторите пароль', { exact: true }).fill('Test-only-local-42!');
+  await page.getByText('Принимаю правила регистрации', { exact: true }).click();
+  await page.getByRole('button', { name: 'Создать аккаунт', exact: true }).click();
+  await expect(page).toHaveURL(/onboarding/);
+  await page.getByRole('button', { name: 'Дальше', exact: true }).click();
+  const subject = page.getByRole('button', { name: 'Программирование', exact: true });
+  await subject.click();
+  await expect(subject).toHaveAttribute('aria-pressed', 'true');
+  await expect(subject).toHaveCSS('outline-offset', '-2px');
+  await subject.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(subject).toBeFocused();
+  await expect(subject).toHaveCSS('outline-offset', '2px');
+  await expect(subject).toHaveCSS('box-shadow', /98, 108, 136/);
+});

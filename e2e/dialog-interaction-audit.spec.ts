@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { login } from './helpers';
 
+if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
+
 test('жалоба не закрывается на середине отправки и возвращает фокус после ответа', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/me/chats/c-1');

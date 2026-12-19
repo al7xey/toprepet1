@@ -293,6 +293,11 @@
 .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) :is(.opt.on,.opt[aria-pressed=true],.trk-slots .date.sel,.trk-slots .slot.sel,.trk-month-day.on) {
   outline:2px solid var(--selection-edge)!important;outline-offset:-2px;box-shadow:inset 0 1px 2px white!important;font-weight:710!important;
 }
+/* A pressed chip still needs its own, separate keyboard-focus marker. */
+.tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .opt:is(.on,[aria-pressed=true]):focus-visible {
+  outline:2px solid var(--focus-ring)!important;outline-offset:2px;
+  box-shadow:inset 0 0 0 2px var(--selection-edge)!important;
+}
 .tr.tr.tr .tg-compose .tg-compose-row {
   display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;
   gap:8px;background:var(--water);border:0;outline:0;box-shadow:var(--rim);padding:6px;border-radius:30px;
