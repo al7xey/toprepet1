@@ -335,7 +335,7 @@
   }
 }
 @media (max-width: 760px) and (max-height: 540px) {
-  .tr.tr .trh-pf-top .trh-pf-photo { max-block-size: 34svh; }
+  .tr.tr .trh-pf-top .trh-pf-photo { max-block-size: max(124px, 34svh); }
   .tr.tr.tr .trh-pf-top .trh-pf-sheet { padding-block-start: var(--s4); }
 }
 .tr .trh-pf-scheduling :is(.trk-error, .trh-pf-chosen, .trh-pf-booking > .fr) { overflow-wrap: anywhere; }
