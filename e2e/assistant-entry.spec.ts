@@ -6,7 +6,7 @@ for (const role of ['admin', 'tutor', 'student', 'guest'] as const) {
     if (role !== 'guest') await login(page, role);
     await page.goto('/learn/');
     const main = page.getByRole('main');
-    const ask = main.getByRole('link', { name: 'Спросить ИИ по фото' });
+    const ask = main.getByRole('link', { name: 'Спросить ИИ' });
     await ask.press('Enter');
     if (role === 'student') {
       await expect(page).toHaveURL(/\/me\/chats\/assistant$/);
@@ -14,14 +14,11 @@ for (const role of ['admin', 'tutor', 'student', 'guest'] as const) {
         main.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' }),
       ).toBeVisible();
     } else if (role === 'guest') {
-      const loginLink = main.getByRole('link', { name: 'Войти', exact: true });
-      await expect(loginLink).toHaveAttribute(
-        'href',
-        '/login?next=%2Fme%2Fchats%2Fassistant',
-      );
-      await expect(
-        main.getByRole('link', { name: 'Зарегистрироваться' }),
-      ).toHaveAttribute('href', '/signup?next=%2Fme%2Fchats%2Fassistant');
+      await expect(main.getByRole('heading', { name: 'Разберёмся вместе' })).toBeVisible();
+      await main.getByRole('button', { name: 'Как найти процент от числа?' }).click();
+      await expect(main.locator('.guest-message.assistant')).toContainText('Процент');
+      const loginLink = main.getByRole('link', { name: 'Войти для диалога с ИИ', exact: true });
+      await expect(loginLink).toHaveAttribute('href', '/login?next=%2Fme%2Fchats%2Fassistant');
       await loginLink.press('Enter');
       await expect(page.locator('input[type=email]')).toBeVisible();
     } else {

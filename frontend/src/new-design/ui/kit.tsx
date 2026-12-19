@@ -303,7 +303,8 @@ export function onChoiceTabKey(event: KeyboardEvent<HTMLButtonElement>) {
 /** Сегментный переключатель: одна форма для всех пар состояний. Выбранный сегмент — переезжающая подложка. */
 export function Tabs<T extends string>({ items, value, onChange, wide, vertical }: { items: { value: T; label: string; count?: number; icon?: string }[]; value: T; onChange: (v: T) => void; wide?: boolean; vertical?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
-  const indicator = useSlidingIndicator(host, 'button[aria-selected="true"]', [value, items.length]);
+  const [preview, setPreview] = useState<T | null>(null);
+  const indicator = useSlidingIndicator(host, preview === null ? 'button[aria-selected="true"]' : 'button[data-preview]', [value, preview, items.length]);
   const pill = useRef<HTMLSpanElement>(null);
   const previousIndex = useRef(items.findIndex((item) => item.value === value));
   const index = items.findIndex((item) => item.value === value);
@@ -381,7 +382,7 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical 
         gesture.current = null;
         setOffset(null);
       }}
-      onPointerLeave={() => { if (!gesture.current?.moved) gesture.current = null; }}
+      onPointerLeave={() => { setPreview(null); if (!gesture.current?.moved) gesture.current = null; }}
       onClickCapture={(event) => {
         if (!suppressClick.current || event.detail === 0) return;
         suppressClick.current = false;
@@ -391,7 +392,7 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical 
     >
       <span ref={pill} className="trk-seg-pill" aria-hidden="true" />
       {items.map((item) => (
-        <button key={item.value} type="button" role="tab" aria-selected={item.value === value} tabIndex={item.value === value ? 0 : -1} className={item.value === value ? 'on' : undefined} onKeyDown={onChoiceTabKey} onClick={() => onChange(item.value)}>
+        <button key={item.value} data-preview={preview === item.value ? "" : undefined} onPointerEnter={(event) => { if (event.pointerType !== "touch") setPreview(item.value); }} type="button" role="tab" aria-selected={item.value === value} tabIndex={item.value === value ? 0 : -1} className={item.value === value ? 'on' : undefined} onKeyDown={onChoiceTabKey} onClick={() => onChange(item.value)}>
           {item.icon && <Icon name={item.icon} />}{item.label}{item.count ? <span className="cnt2">{item.count}</span> : null}
         </button>
       ))}

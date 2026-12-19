@@ -143,7 +143,6 @@ function Profile({ tutor }: { tutor: Tutor }) {
                   <button type="button" className="trh-pf-jump" aria-controls="schedule" onClick={showSchedule}>Расписание</button>
                 </div>
               )}
-              {tutor.moderationPending && <div><Status tone="wait" icon="clock">Анкета ждёт проверки</Status></div>}
             </div>
           </section>
 

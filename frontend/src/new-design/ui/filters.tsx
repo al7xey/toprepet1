@@ -355,7 +355,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
       >
         {inSubjectList && <IconButton icon="back" label="Назад к фильтрам" className="trh-fpage-back" onClick={dismissPanel} />}
         <h2>{title}</h2>
-        {!inSubjectList && <button type="button" className="trh-fpage-text-action trh-fpage-cancel" onClick={dismissPanel}>Отмена</button>}
+        {!inSubjectList && <IconButton icon="x" label="Закрыть фильтры" className="trh-fpage-cancel" onClick={dismissPanel} />}
       </div>
       <div className="trh-fpage-body" ref={panelBody}>
         {panel === 'sort' && <Tabs items={SORT_TABS} value={draftSort} onChange={setDraftSort} vertical wide />}

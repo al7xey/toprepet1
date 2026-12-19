@@ -93,7 +93,6 @@ function TopicList() {
       <PageHeader
         title="Разобраться с заданием"
         lead="Готовые разборы и короткие тесты."
-        back={{ to: '/', label: 'На главную' }}
       />
       <Section title="Есть своё задание?" className="p-study-assistant" reveal={false}>
         <div className="p-study-assistant-action">

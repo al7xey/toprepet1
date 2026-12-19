@@ -248,5 +248,5 @@ function CatalogSearch({ query, onSearch }: { query: string; onSearch: (query: s
     setInput(value);
     onSearch(value);
   };
-  return <SearchField disabled={!ready} value={input} onChange={setInput} onSubmit={submit} submitIconLabel="Найти репетитора" label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет, тема или имя" />;
+  return <SearchField disabled={!ready} value={input} onChange={setInput} onSubmit={submit} submitLabel="Найти" className="catalog-search-main" label="Поиск по предмету, теме или имени преподавателя" placeholder="Предмет, тема или имя" />;
 }

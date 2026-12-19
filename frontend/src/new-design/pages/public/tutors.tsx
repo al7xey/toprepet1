@@ -1,31 +1,11 @@
-import { useState } from 'react';
 import './home-visual.css';
-import { api, staticTutors, studentPriceOf } from '../../api';
+import { api, staticTutors } from '../../api';
 import { homeFor, useSession } from '../../api/session';
 import { useQuery } from '../../api/hooks';
 import { PublicLayout } from '../../layout/layouts';
-import { rub } from '../../lib/format';
 import { Button, Faq, IconButton, Panel, Section, Steps } from '../../ui';
 import { TutorShowcase } from '../../ui/tutor-showcase';
 import { TUTOR_FAQ, TUTOR_STEPS } from './content';
-
-/** Калькулятор: комиссии нет, ученик платит ровно цену репетитора. */
-function PriceCalc() {
-  const [price, setPrice] = useState(2000);
-  const student = studentPriceOf(price);
-  return (
-    <div className="card trk-card pad-md trk-calc">
-      <div className="trk-calc-row">
-        <label htmlFor="example-price">Цена занятия</label>
-        <b className="tn trk-calc-price">{rub(price)}</b>
-      </div>
-      <input id="example-price" type="range" min={500} max={5000} step={100} value={price} onChange={(e) => setPrice(Number(e.target.value))} aria-valuetext={rub(price)} aria-describedby="price-hint" className="trk-range" />
-      <p className="muted" id="price-hint">Это пример. Цена в анкете не изменится.</p>
-      <div className="trk-calc-row"><span>Комиссия за урок</span><b className="tn">{rub(student - price)}</b></div>
-      <div className="trk-calc-row trk-calc-total"><span>Ученик заплатит вам</span><b className="tn">{rub(student)}</b></div>
-    </div>
-  );
-}
 
 export default function TutorsLandingPage() {
   const { user } = useSession();
@@ -46,7 +26,6 @@ export default function TutorsLandingPage() {
             <Button to={entryHref} size="lg" className="trh-cta">{entryLabel}</Button>
           </div>
         </div>
-        <div className="trk-calc-wrap" id="pricing"><PriceCalc /></div>
       </section>
 
       <Section title="Как начать" reveal><Steps items={TUTOR_STEPS} revealOnScroll /></Section>

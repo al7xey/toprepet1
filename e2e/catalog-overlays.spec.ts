@@ -26,7 +26,7 @@ test('фильтры: клавиатура остаётся в окне, Escape 
   if (originalViewport) await page.setViewportSize(originalViewport);
   await dialog.getByRole('button', { name: 'Применить', exact: true }).focus();
   await page.keyboard.press('Tab');
-  await expect(dialog.getByRole('button', { name: 'Отмена' })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Закрыть фильтры' })).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(dialog.getByRole('button', { name: 'Применить', exact: true })).toBeFocused();
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
@@ -61,7 +61,7 @@ test('фильтры сохраняют черновик только по кн�
   await trigger.click();
   await english.click();
   await dialog.getByLabel('До, ₽').fill('');
-  await dialog.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Закрыть фильтры', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await expect(page).toHaveURL(/subject=.*priceMax=2000/);
@@ -148,7 +148,7 @@ test('нижняя панель закрывается движением вни
   const trigger = page.getByRole('button', { name: 'Цена', exact: true });
   await trigger.click();
   const panel = page.getByRole('dialog', { name: 'Цена', exact: true });
-  const cancel = panel.getByRole('button', { name: 'Отмена', exact: true });
+  const cancel = panel.getByRole('button', { name: 'Закрыть фильтры', exact: true });
   await expect(cancel).toHaveCSS('outline-style', 'none');
   const head = panel.locator('.trh-fpage-head');
   const bounds = (await head.boundingBox())!;
@@ -328,7 +328,7 @@ test('«Отмена» закрывает черновик, нижняя кно�
   const panel = page.getByRole('dialog', { name: 'Фильтры', exact: true });
   const english = panel.getByRole('button', { name: 'Английский язык', exact: true });
   await english.click();
-  await panel.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await panel.getByRole('button', { name: 'Закрыть фильтры', exact: true }).click();
   await expect(panel).toHaveCount(0);
   await expect(page.locator('body')).toHaveCSS('overflow-y', 'visible');
 
@@ -355,7 +355,7 @@ test('«Отмена» закрывает черновик, нижняя кно�
   await sort.click();
   const sortPanel = page.getByRole('dialog', { name: 'Сортировка', exact: true });
   await sortPanel.getByRole('tab', { name: 'Дороже', exact: true }).click();
-  await sortPanel.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await sortPanel.getByRole('button', { name: 'Закрыть фильтры', exact: true }).click();
   await expect(sortPanel).toHaveCount(0);
   await expect(page).not.toHaveURL(/sort=/);
   await expect(sort).toBeFocused();
