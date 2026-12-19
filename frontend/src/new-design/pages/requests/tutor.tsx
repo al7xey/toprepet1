@@ -94,22 +94,28 @@ export default function TutorRequestsPage() {
           )}
         </QueryView>
       )}
-      {selected && profile.data && <RespondModal key={selected.id} request={selected} defaultPrice={profile.data.price} onClose={dismiss} onDone={() => { setResponding(null); leaveLinkedRequest(); setSent(true); }} />}
+      {selected && profile.data && <RespondModal key={selected.id} request={selected} tutorSlug={profile.data.slug} defaultPrice={profile.data.price} onClose={dismiss} onDone={() => { setResponding(null); leaveLinkedRequest(); setSent(true); }} />}
       {sent && <SuccessOverlay title="Отклик отправлен" text="Ученик увидит его в заявке" delay={1300} onDone={() => { setSent(false); feed.reload(); mine.reload(); }} />}
     </AppLayout>
   );
 }
 
-function RespondModal({ request, defaultPrice, onClose, onDone }: { request: StudyRequest; defaultPrice: number; onClose: () => void; onDone: () => void }) {
+function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { request: StudyRequest; tutorSlug: string; defaultPrice: number; onClose: () => void; onDone: () => void }) {
   const budget = budgetText(request);
   const [price, setPrice] = useState(defaultPrice || 1500);
   const [message, setMessage] = useState('');
   const [slots, setSlots] = useState<string[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
   const [error, setError] = useState<{ price?: string; message?: string }>({});
-  const me = useQuery('my-profile', () => api.getMyProfile());
+  const timeLabel = useRef<HTMLElement>(null);
   const from = useState(() => new Date().toISOString())[0];
-  const mySlots = useQuery(me.data ? `my-slots-${me.data.slug}` : null, () => api.getTutorSlots(me.data?.slug ?? '', from, 14));
+  const mySlots = useQuery(`my-slots-${tutorSlug}`, () => api.getTutorSlots(tutorSlug, from, 14));
+  const pendingAvailability = mySlots.loading;
+  const emptyAvailability = !pendingAvailability && !mySlots.data?.some((slot) => slot.available);
+  const reloadAvailability = () => {
+    timeLabel.current?.focus({ preventScroll: true });
+    mySlots.reload();
+  };
   const send = useMutation((input: { price: number; message: string; slots: string[] }) => api.respondToRequest(request.id, input));
 
   const submit = async () => {
@@ -127,8 +133,10 @@ function RespondModal({ request, defaultPrice, onClose, onDone }: { request: Stu
       <TextField label="Ваша цена за урок, ₽" type="number" inputMode="numeric" min={300} step={50} value={price || ''} onChange={(e) => { setPrice(Number(e.target.value)); setError((c) => ({ ...c, price: undefined })); }} error={error.price} hint={price ? `Ученик увидит ${rub(studentPriceOf(price))}. Вы получите ${rub(price)} за урок` : undefined} />
       <TextArea label="Сообщение ученику" rows={4} value={message} onChange={(e) => { setMessage(e.target.value); setError((c) => ({ ...c, message: undefined })); }} error={error.message} hint={`Как будете заниматься. Без телефонов и ссылок. ${textLength(message)} из ${RESPONSE_MESSAGE_LIMIT} символов.`} />
       <div className="g8">
-        <b className="label">Время, на которое можно записаться ({slots.length} из 6)</b>
-        <SlotPicker slots={mySlots.data ?? []} value={picked} values={slots} onChange={(start) => { if (slots.length < 6 || slots.includes(start)) setPicked(start); setSlots((list) => (list.includes(start) ? list.filter((x) => x !== start) : list.length >= 6 ? list : [...list, start])); }} days={14} loading={mySlots.loading && !mySlots.data} />
+        <b className="label" ref={timeLabel} tabIndex={-1}>Время, на которое можно записаться ({slots.length} из 6)</b>
+        {mySlots.error ? <Note tone="bad" action={<Button variant="line" size="s" onClick={reloadAvailability}>Повторить загрузку времени</Button>}>Не удалось загрузить ваше расписание. Можно отправить отклик без времени.</Note>
+          : emptyAvailability ? <p className="muted">Свободных окон на ближайшие дни нет. Можно отправить отклик без времени.</p>
+            : <SlotPicker slots={mySlots.data ?? []} value={picked} values={slots} onChange={(start) => { if (slots.length < 6 || slots.includes(start)) setPicked(start); setSlots((list) => (list.includes(start) ? list.filter((x) => x !== start) : list.length >= 6 ? list : [...list, start])); }} days={14} loading={pendingAvailability} />}
         {slots.length > 0 && <div className="trk-chosen">{slots.map((s) => <button key={s} type="button" className="trk-chosen-chip" onClick={() => setSlots(slots.filter((x) => x !== s))} aria-label={`Убрать ${bookingWhenLabel(s)}`}>{bookingWhenLabel(s)}<Icon name="x" /></button>)}</div>}
       </div>
       <FormError error={send.error} />
