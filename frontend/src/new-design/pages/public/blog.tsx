@@ -1,4 +1,5 @@
 import './public-reading.css';
+import '../../../blog/public-article.css';
 import { useState } from 'react';
 import { sanitizeHtml } from '../../../blog/sanitize-html.mjs';
 import { Link, useParams } from 'react-router-dom';

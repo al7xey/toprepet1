@@ -45,7 +45,8 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
       await expect(title).toBeFocused();
       await expect(title).toBeInViewport({ ratio: 1 });
       const notice = page.getByRole('region', { name: 'Проверьте почту', exact: true });
-      await expect(notice).toContainText('Если аккаунт с адресом olga@mail.ru есть');
+      await expect(notice.getByText('olga@mail.ru', { exact: true })).toBeVisible();
+      await expect(notice).toContainText('Если этот адрес привязан к аккаунту');
       const back = notice.getByRole('link', { name: 'Вернуться ко входу', exact: true });
       await expect(back).toHaveAttribute('href', returnHref);
       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);

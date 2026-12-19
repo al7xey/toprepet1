@@ -209,3 +209,22 @@
   box-shadow: 0 0 0 1px var(--fill);
   pointer-events: none;
 }
+
+/* The compact admin trigger may wrap under the title, at the left edge.
+   Anchor its menu to the whole heading rail, not the 44px icon. */
+@media (max-width:760px) {
+  .tr.tr .trk-pagehead-row:has(.trk-admin-tools details[open]) {
+    position:relative;
+    isolation:isolate;
+    z-index:6;
+  }
+  .tr.tr .trk-admin-tools details.trh-drop { position:static; }
+  .tr.tr .trk-admin-tools .trh-drop-menu.right {
+    inset:calc(100% + var(--s2)) 0 auto auto;
+    inline-size:min(100%, 16rem);
+    min-inline-size:0;
+    max-block-size:min(42dvh, 18rem);
+    overflow:auto;
+    overscroll-behavior:contain;
+  }
+}

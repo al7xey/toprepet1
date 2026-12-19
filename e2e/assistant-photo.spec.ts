@@ -20,7 +20,7 @@ const blank = (page: Page, color: string) => page.evaluate((fill) => {
 
 async function openFreshConversation(page: Page) {
   const docked = page.viewportSize()!.width >= 1100;
-  const history = page.getByRole(docked ? 'complementary' : 'dialog', { name: 'История ИИ-помощника' });
+  const history = page.getByRole('complementary', { name: 'История ИИ-помощника' });
   if (!(await history.isVisible())) await page.getByRole('button', { name: 'История разговоров с ИИ-помощником' }).click();
   await history.getByRole('button', { name: 'Новый разговор', exact: true }).click();
   // setInputFiles can bypass the modal's inert background. Wait for the new

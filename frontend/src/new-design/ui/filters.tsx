@@ -442,7 +442,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
           {label}
         </button>
       ))}
-      <button type="button" className={value.hasIntro ? 'chipf on' : 'chipf'} aria-pressed={value.hasIntro}
+      <button type="button" className={`chipf trh-intro-chip${value.hasIntro ? ' on' : ''}`} aria-pressed={value.hasIntro}
         onClick={() => onApply({ ...value, hasIntro: !value.hasIntro })}>Бесплатное знакомство</button>
       {page && createPortal(page, document.querySelector('.tr') ?? document.body)}
     </>

@@ -9,7 +9,7 @@ test('История ИИ: поиск, смена разговора, новый
   const trigger = page.getByRole('button', { name: 'История разговоров с ИИ-помощником' });
   const buttons = page.locator('.as-history-list .as-history-select');
   const wide = page.viewportSize()!.width >= 1100;
-  const panel = page.getByRole(wide ? 'complementary' : 'dialog', { name: 'История ИИ-помощника' });
+  const panel = page.getByRole('complementary', { name: 'История ИИ-помощника' });
   const chat = page.locator('.as-conversation');
   const heading = page.getByRole('heading', { name: 'ИИ-помощник', exact: true });
   const question = 'Как разложить квадратный трёхчлен?';

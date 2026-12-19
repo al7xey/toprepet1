@@ -19,7 +19,7 @@ const SOURCE_LABEL: Record<AssistantSource, string> = {
   template: 'Шаблон без нейросети',
 };
 const SUBJECT_OPTIONS = [{ value: '', label: 'Выберите предмет' }, ...subjects.filter((s) => s !== 'Другой предмет')];
-const HISTORY_WIDE = '(min-width: 1100px)';
+const HISTORY_WIDE = '(min-width: 1100px), (min-width: 620px) and (max-width: 760px) and (max-height: 520px)';
 const isHistoryWide = () => window.matchMedia(HISTORY_WIDE).matches;
 const watchHistoryWidth = (onChange: () => void) => {
   const media = window.matchMedia(HISTORY_WIDE);
@@ -142,7 +142,7 @@ function AssistantConversation() {
     previousDeleteId.current = deleteId;
     if (!historyOpen) return;
     if (deleteId) {
-      // Mobile swaps the sheet body; wide screens place confirmation over the dock.
+      // Confirm only deletion in a dialog; browsing leaves the conversation visible.
       deleteActions.current?.querySelector<HTMLButtonElement>('.as-delete-cancel')?.focus();
     } else if (previous !== null) {
       const row = [...(historyList.current?.children ?? [])].find(
@@ -174,7 +174,7 @@ ${thread.lastText}`).includes(search);
     setDeleteId(null);
   };
   useLayoutEffect(() => {
-    if (historyOpen && docked) dockHeading.current?.focus({ preventScroll: true });
+    if (historyOpen) dockHeading.current?.focus({ preventScroll: true });
     else if (!historyOpen && focusAfterHistory.current) {
       focusAfterHistory.current = false;
       historyTrigger.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
@@ -226,6 +226,7 @@ ${thread.lastText}`).includes(search);
     row?.querySelector<HTMLButtonElement>('button')?.focus();
   }, [olderHistory, historyOpen, nextHistoryCursor]);
   const scroller = useRef<HTMLDivElement>(null);
+  const followLatest = useRef(true);
   const composer = useRef<HTMLFormElement>(null);
   const open = useMutation(async (action?: 'new', id?: string) => {
     if (action === 'new') return api.createAssistantThread();
@@ -279,29 +280,55 @@ ${thread.lastText}`).includes(search);
     let timer = window.setTimeout(poll, 800);
     return () => { active = false; window.clearTimeout(timer); };
   }, [threadId, jobId, pollError, maxPolls]);
-  useLayoutEffect(() => { const node = scroller.current; if (node) node.scrollTop = node.scrollHeight; }, [messages.length, send.pending, photoBusy, pollError]);
-  // The composer is absolute. Availability/error messages make it taller on phones;
-  // reserve its actual height so the last recommendation and CTA can be tapped.
   useLayoutEffect(() => {
-    const form = composer.current;
-    const thread = scroller.current;
-    const main = form?.closest<HTMLElement>('.tg-main');
-    const head = main?.querySelector<HTMLElement>('.as-head');
-    if (!form || !thread || !main) return;
-    const measure = () => {
-      const wasAtBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 24;
-      main.style.setProperty('--chat-composer-height', `${form.getBoundingClientRect().height}px`);
-      if (head) main.style.setProperty('--assistant-header-height', `${head.getBoundingClientRect().height}px`);
-      if (wasAtBottom) thread.scrollTop = thread.scrollHeight;
+    const node = scroller.current;
+    if (!node) return;
+    followLatest.current = true;
+    node.scrollTop = node.scrollHeight;
+  }, [threadId, messages.length, send.pending, photoBusy, pollError]);
+  useLayoutEffect(() => {
+    const node = scroller.current;
+    if (!node) return;
+    const track = () => { followLatest.current = node.scrollHeight - node.clientHeight - node.scrollTop < 24; };
+    const observer = new ResizeObserver(() => {
+      if (followLatest.current) node.scrollTop = node.scrollHeight;
+    });
+    observer.observe(node);
+    node.addEventListener('scroll', track, { passive: true });
+    return () => { observer.disconnect(); node.removeEventListener('scroll', track); };
+  }, []);
+  // The header, scroll area and composer occupy distinct grid rows. On
+  // mobile, a keyboard can reduce the visual viewport without resizing that
+  // grid's layout viewport. Reserve only the actually obscured space.
+  useEffect(() => {
+    const input = composer.current?.querySelector('textarea');
+    const main = input?.closest<HTMLElement>('.tg-main');
+    const viewport = window.visualViewport;
+    if (!input || !main || !viewport) return;
+    let frame = 0;
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const mobile = window.matchMedia('(max-width: 760px)').matches;
+        const inset = mobile && viewport.scale === 1 && document.activeElement === input
+          ? Math.max(0, main.getBoundingClientRect().bottom - viewport.offsetTop - viewport.height)
+          : 0;
+        main.style.setProperty('--assistant-keyboard-offset', `${inset}px`);
+        main.classList.toggle('as-keyboard-open', inset > 60);
+      });
     };
-    const observer = new ResizeObserver(measure);
-    observer.observe(form);
-    if (head) observer.observe(head);
-    measure();
+    viewport.addEventListener('resize', update);
+    viewport.addEventListener('scroll', update);
+    input.addEventListener('focus', update);
+    input.addEventListener('blur', update);
     return () => {
-      observer.disconnect();
-      main.style.removeProperty('--chat-composer-height');
-      main.style.removeProperty('--assistant-header-height');
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener('resize', update);
+      viewport.removeEventListener('scroll', update);
+      input.removeEventListener('focus', update);
+      input.removeEventListener('blur', update);
+      main.style.removeProperty('--assistant-keyboard-offset');
+      main.classList.remove('as-keyboard-open');
     };
   }, []);
   useLayoutEffect(() => {
@@ -415,7 +442,7 @@ ${thread.lastText}`).includes(search);
     }
   };
   useEffect(() => {
-    if (!docked || !historyOpen || deleteId || !canCloseHistory) return;
+    if (!historyOpen || deleteId || !canCloseHistory) return;
     const escape = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || !(event.target instanceof Node) || !dock.current?.contains(event.target)) return;
       event.preventDefault();
@@ -426,17 +453,17 @@ ${thread.lastText}`).includes(search);
     };
     document.addEventListener('keydown', escape);
     return () => document.removeEventListener('keydown', escape);
-  }, [docked, historyOpen, deleteId, canCloseHistory]);
+  }, [historyOpen, deleteId, canCloseHistory]);
   const historyBody = <>
     <div className="as-history-controls">
       <div className="as-history-new" ref={historyActions}>
-        <Button block icon="plus" loading={open.pending && openingSelection === 'new'} disabled={locked} onClick={() => void chooseThread('new')}>Новый разговор</Button>
+        <Button className="as-history-new-button" variant="line" size="s" icon="plus" aria-label="Новый разговор" loading={open.pending && openingSelection === 'new'} disabled={locked} onClick={() => void chooseThread('new')}><span>Новый</span></Button>
       </div>
       {(historyItems.length > 0 || search) && <div ref={filterInput} className="as-history-filter">
         <SearchField value={historySearch} onChange={(value) => {
           setHistorySearch(value);
           if (!value) filterInput.current?.querySelector('input')?.focus();
-        }} label="Поиск по истории" placeholder="Поиск по истории" />
+        }} label="Поиск по истории" placeholder="Поиск" />
       </div>}
       <p className="as-history-note">В истории остаётся текст разбора, без фото задания.</p>
     </div>
@@ -492,6 +519,15 @@ ${thread.lastText}`).includes(search);
       </div>}
     </div>
   </>;
+  const renderHistory = (inline: boolean) => (
+    <aside id={panelId} ref={dock} className={`as-history-pane${inline ? ' is-inline' : ''}`} aria-labelledby={historyTitleId}>
+      <header className="as-history-head">
+        <h2 id={historyTitleId} ref={dockHeading} tabIndex={-1} aria-label="История ИИ-помощника">История чатов</h2>
+        <IconButton icon="x" label="Закрыть историю" onClick={dismissHistory} disabled={!canCloseHistory} />
+      </header>
+      <div className="as-history-body">{historyBody}</div>
+    </aside>
+  );
   const deleteThread = historyItems.find((item) => item.id === deleteId);
   const deleteBody = <>
     <p className="as-delete-title">{deleteThread && historyTitle(deleteThread)}</p>
@@ -504,19 +540,20 @@ ${thread.lastText}`).includes(search);
   </>;
   return (
     <div className={`as-workspace-grid${docked && historyOpen ? ' with-history' : ''}`}>
-      <div className="as-conversation">
+      <div className={`as-conversation${historyOpen && !docked ? ' with-inline-history' : ''}`}>
         <header className="tg-head as-head">
           <div className="tg-peer"><div className="tg-head-text"><h1 ref={chatHeading} tabIndex={-1}>ИИ-помощник</h1><small className="as-online">Разбор заданий и подбор репетиторов</small></div></div>
           <div className="as-head-actions">
             <IconButton icon="plus" label="Начать новый разговор" disabled={locked} onClick={() => void chooseThread('new')} />
             <div className="as-history-trigger" ref={historyTrigger}>
               <button type="button" className="trk-iconbtn trk-round" aria-label="История разговоров с ИИ-помощником"
-                aria-expanded={historyOpen} aria-controls={docked && historyOpen ? panelId : undefined} aria-haspopup={docked ? undefined : 'dialog'}
+                aria-expanded={historyOpen} aria-controls={historyOpen ? panelId : undefined}
                 disabled={locked} onClick={historyOpen ? dismissHistory : showHistory}><Icon name="clock" /></button>
             </div>
           </div>
         </header>
 
+        {historyOpen && !docked && renderHistory(true)}
         <div className="tg-thread as-thread" ref={scroller} aria-live="polite">
           {open.error && !historyOpen && (
             <div className="tg-note">
@@ -565,25 +602,18 @@ ${thread.lastText}`).includes(search);
           {showCounter && <div id="assistant-counter" className="as-counter">
             {tooLong && <strong role="alert">Сократите вопрос.</strong>} {length} / {MESSAGE_LIMIT}
           </div>}
-          {status.data && !status.data.photo && <p className="muted tg-note">Фото недоступны. {status.data.ai ? 'Введите условие или откройте ' : 'Можно подобрать репетитора или открыть '}
-            <Link to="/learn">разборы заданий</Link>.</p>}
+          {status.data && !status.data.photo && <p className="muted tg-note">Фото недоступны. <Link to="/learn">Разборы заданий</Link></p>}
           {status.error && <p className="muted tg-note">Не удалось проверить доступность фото. <Button type="button" variant="line" onClick={status.reload}>Проверить ещё раз</Button></p>}
         </form>
         {selectedFile && status.data?.photo && <PhotoReview file={selectedFile} status={status.data} caption={text} onCaption={setText} error={photo.error}
           onClose={() => setSelectedFile(null)} onSend={sendPhoto} />}
       </div>
-      {docked && historyOpen && <aside id={panelId} ref={dock} className="as-history-pane" aria-labelledby={historyTitleId}>
-        <header className="as-history-head">
-          <h2 id={historyTitleId} ref={dockHeading} tabIndex={-1}>История ИИ-помощника</h2>
-          <IconButton icon="x" label="Закрыть историю" onClick={dismissHistory} disabled={!canCloseHistory} />
-        </header>
-        {historyBody}
-      </aside>}
-      <Modal open={historyOpen && (!docked || Boolean(deleteId))}
+      {docked && historyOpen && renderHistory(false)}
+      <Modal open={historyOpen && Boolean(deleteId)}
         dismissible={canCloseHistory} onClose={dismissHistory}
-        className={deleteId ? 'as-history-dialog as-history-confirm' : 'as-history-dialog'}
-        title={deleteId ? 'Удалить разговор?' : 'История ИИ-помощника'}>
-        {deleteId ? deleteBody : historyBody}
+        className="as-history-dialog as-history-confirm"
+        title="Удалить разговор?">
+        {deleteBody}
       </Modal>
     </div>
   );

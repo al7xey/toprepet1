@@ -16,7 +16,7 @@ async function installCms(page: Page) {
   const categories = [{ id: 'math', name: 'Математика', slug: 'math', parent_id: null, sort_order: 0 }];
   const articles: Record<string, unknown>[] = [];
   let savedRecommendations: { recommended_article_id: string; sort_order: number }[] = [];
-  const state = { failReadRecommendations: false, allowed: false, failLoad: false, failSave: false, failRecommendations: false, failInsert: false, pendingSave: null as Promise<void> | null };
+  const state = { failReadRecommendations: false, allowed: false, failLoad: false, failSave: false, failRecommendations: false, failInsert: false, pendingLoad: null as Promise<void> | null, pendingSave: null as Promise<void> | null };
   await page.context().route('**/*', async route => {
     const req = route.request();
     const url = new URL(req.url());
@@ -48,6 +48,7 @@ async function installCms(page: Page) {
         categories.push({ ...req.postDataJSON(), id: 'new-category', sort_order: 1 });
         return send(null, 201);
       case 'GET /rest/v1/articles':
+        if (state.pendingLoad) await state.pendingLoad;
         if (state.failLoad) return send({ message: 'Список временно недоступен' }, 400);
         if (url.searchParams.get('id') === 'eq.local-draft') return send(articles.find(a => a.id === 'local-draft'));
         return send(url.searchParams.get('status') === 'eq.published' ? articles.filter(a => a.status === 'published') : articles);
@@ -292,8 +293,13 @@ for (const width of [320, 390, 768, 1024, 1440]) test.describe('CMS ' + width, (
     const editor = page.locator('.ProseMirror[contenteditable=true]');
     await editor.fill(body);
     await layout(page, 'Редактор');
-    const clearance = await page.locator('.simple-editor-toolbar').evaluate(toolbar => {
-      toolbar.scrollIntoView({ block: 'start' });
+    const clearance = await page.locator('.simple-editor-toolbar').evaluate(async toolbar => {
+      // The focused editor schedules a caret reveal after input. Finish it
+      // before measuring the requested scroll, rather than sampling mid-frame.
+      (document.activeElement as HTMLElement | null)?.blur();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      toolbar.scrollIntoView({ block: 'start', behavior: 'instant' });
+      await new Promise(resolve => requestAnimationFrame(resolve));
       const bottom = document.querySelector('.blog-admin-header')!.getBoundingClientRect().bottom;
       return toolbar.getBoundingClientRect().top - Math.max(0, bottom);
     });
@@ -338,4 +344,90 @@ for (const width of [320, 390, 768, 1024, 1440]) test.describe('CMS ' + width, (
     await expect(reopened.getByRole('heading', { name: 'Вход в админку' })).toBeVisible();
     expect(cms.blocked).toEqual([]);
   });
+});
+
+for (const viewport of [{ width: 320, height: 480 }, { width: 768, height: 400 }]) {
+  test.describe('Короткий экран CMS ' + viewport.width, () => {
+    test.use({ viewport });
+
+    test('команды таблицы можно нажать после ввода длинной статьи', async ({ page }) => {
+      const fixture = await installCms(page);
+      fixture.state.allowed = true;
+      const capture = async (label: string) => {
+        if (process.env.CMS_CAPTURE === '1') await page.screenshot({ path: test.info().outputPath(label + '.png'), animations: 'disabled' });
+      };
+      await page.goto('/blog/admin/login/');
+      await expect(page.getByRole('heading', { name: 'Вход в админку' })).toBeVisible();
+      await capture('Вход');
+      await signIn(page);
+      await expect(page.getByRole('heading', { name: 'Обзор' })).toBeVisible();
+      await capture('Обзор');
+      await page.getByRole('link', { name: 'Новая статья' }).click();
+      const editor = page.getByRole('textbox', { name: 'Текст статьи' });
+      await editor.fill(Array.from({ length: 22 }, (_, i) => 'Абзац ' + (i + 1) + '. Разберём примеры подробно.').join('\n'));
+      const tableButton = page.getByRole('button', { name: 'Таблица', exact: true });
+      await tableButton.click();
+      await page.getByRole('button', { name: '2×2' }).click();
+      const table = editor.locator('table');
+      await table.locator('th').first().click();
+      await tableButton.click();
+      const commands = page.locator('[aria-label="Настройки таблицы"] .simple-editor-inline-row');
+      await expect(commands.getByRole('button', { name: 'Добавить строку', exact: true })).toBeVisible();
+      expect(await commands.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      await expectNoHorizontalScroll(page);
+      // A regular pointer click also proves the target is not hidden under a sticky header.
+      const last = commands.getByRole('button', { name: 'Удалить таблицу', exact: true });
+      await last.scrollIntoViewIfNeeded();
+      await capture('Команды таблицы');
+      await last.click();
+      await expect(table).toHaveCount(0);
+      expect(fixture.blocked).toEqual([]);
+    });
+  });
+}
+
+test.describe('Публичная таблица на узком экране', () => {
+  test.use({ viewport: { width: 320, height: 480 } });
+
+  test('из рубрики в статью: цифры читаются, прокручивается только таблица', async ({ page }) => {
+    await page.context().route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await page.goto('/blog/');
+    await page.getByRole('navigation', { name: 'Направления блога' }).getByRole('link', { name: 'Математика' }).click();
+    await page.getByRole('heading', { name: 'Сравниваем большие числа' }).getByRole('link').click();
+    const table = page.locator('.trk-blog-body-text table');
+    const result = await table.evaluate(el => {
+      const row = el.querySelector('td')!;
+      el.scrollLeft = el.scrollWidth;
+      return { cellHeight: row.getBoundingClientRect().height, scrollLeft: el.scrollLeft };
+    });
+    expect(result.cellHeight).toBeLessThan(72);
+    expect(result.scrollLeft).toBeGreaterThan(0);
+    await expectNoHorizontalScroll(page);
+    await page.goto('/blog/articles/missing-fixture/');
+    await expect(page.getByRole('heading', { name: 'Статья не найдена' })).toBeVisible();
+    await page.getByRole('link', { name: 'В блог', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Блог', exact: true })).toBeVisible();
+  });
+});
+
+test('обзор CMS: ошибка и повтор без ложных нулей, затем пустой список и активный пункт меню', async ({ page }) => {
+  const fixture = await installCms(page);
+  fixture.state.allowed = true;
+  fixture.state.failLoad = true;
+  let finishLoad!: () => void;
+  fixture.state.pendingLoad = new Promise(resolve => { finishLoad = resolve; });
+  await page.goto('/blog/admin/login/');
+  await signIn(page);
+  await expect(page.getByRole('status')).toHaveText('Загружаем статьи…');
+  await expect(page.locator('.blog-stats')).toHaveCount(0);
+  finishLoad();
+  await expect(page.getByRole('alert')).toContainText('Не удалось загрузить данные');
+  await expect(page.locator('.blog-stats')).toHaveCount(0);
+  fixture.state.failLoad = false;
+  await page.getByRole('button', { name: 'Попробовать снова' }).click();
+  await expect(page.locator('.blog-stats strong')).toHaveText(['0', '0', '0']);
+  await expect(page.getByText('Статей пока нет.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Обзор', exact: true })).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('link', { name: 'Новая статья' }).click();
+  await expect(page.getByRole('link', { name: 'Статьи', exact: true })).toHaveAttribute('aria-current', 'page');
 });

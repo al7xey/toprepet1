@@ -212,8 +212,9 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
     const reveal = () => {
       const dayBounds = button.getBoundingClientRect();
       const bounds = strip.getBoundingClientRect();
-      if (dayBounds.left < bounds.left) strip.scrollLeft += dayBounds.left - bounds.left;
-      else if (dayBounds.right > bounds.right) strip.scrollLeft += dayBounds.right - bounds.right;
+      const inset = Number.parseFloat(getComputedStyle(strip).scrollPaddingInlineStart) || 0;
+      if (dayBounds.left < bounds.left + inset) strip.scrollLeft += dayBounds.left - bounds.left - inset;
+      else if (dayBounds.right > bounds.right - inset) strip.scrollLeft += dayBounds.right - bounds.right + inset;
     };
     reveal();
     if (typeof ResizeObserver === 'undefined') return;

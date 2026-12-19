@@ -1,6 +1,6 @@
 import { useCredentialFormReady } from '../../../shared/lib/use-credential-form';
 import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
-import { useState, type SyntheticEvent } from 'react';
+import { useRef, useState, type SyntheticEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
@@ -9,9 +9,9 @@ import { homeFor, useSession } from '../../api/session';
 import { AuthLayout } from '../../layout/layouts';
 import { resumeBookingState } from '../../lib/catalog-return';
 import { safeNext } from '../../lib/safeNext';
-import { Button, FormError, PageHeader, PasswordField, TextField } from '../../ui';
+import { Button, PageHeader, PasswordField, TextField } from '../../ui';
 import { authPath, needsEmailVerification, recoveryLinks } from './navigation';
-import { AuthCard, DemoHint, emailValid, focusFirstAuthError } from './shared';
+import { AuthCard, AuthSubmissionError, DemoHint, emailValid, focusFirstAuthError } from './shared';
 
 /** Вход: почта и пароль. После входа возвращает туда, откуда пришли (?next=). */
 export default function LoginPage() {
@@ -25,6 +25,7 @@ export default function LoginPage() {
   const next = params.get('next');
   const recovery = recoveryLinks(next, location.state);
   const login = useMutation((e: string, p: string) => api.login(e, p));
+  const submittedFrom = useRef<Element | null>(null);
 
   if (user) {
     const destination = safeNext(next, homeFor(user.role));
@@ -40,7 +41,7 @@ export default function LoginPage() {
 
   const submit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!ready) return;
+    if (!ready || login.pending) return;
     const found = { email: emailValid(email) ? undefined : 'Введите почту, например name@mail.ru', password: !password ? 'Введите пароль' : passwordTooLong(password) ? passwordLengthMessage : undefined };
     if (found.email || found.password) {
       flushSync(() => setErrors(found));
@@ -48,6 +49,7 @@ export default function LoginPage() {
       return;
     }
     setErrors({});
+    submittedFrom.current = document.activeElement;
     finish(await login.run(email.trim(), password));
   };
 
@@ -55,14 +57,14 @@ export default function LoginPage() {
     <AuthLayout>
       <PageHeader title="Вход" />
       <AuthCard>
-        <form className="trk-form" method="post" onSubmit={submit} noValidate>
-          <TextField readOnly={!ready} label="Почта" type="email" name="email" autoComplete="username" inputMode="email" placeholder="name@mail.ru" value={email} onChange={(e) => { setEmail(e.target.value); setErrors((c) => ({ ...c, email: undefined })); }} error={errors.email} />
-          <PasswordField readOnly={!ready} label="Пароль" name="password" autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); setErrors((c) => ({ ...c, password: undefined })); }} error={errors.password} labelAction={<Link className="acc sm" to={recovery.reset} state={recovery.state}>Забыли пароль?</Link>} />
-          <FormError error={login.error} />
+        <form className="trk-form p-auth-login-form" method="post" onSubmit={submit} noValidate>
+          <TextField readOnly={!ready || login.pending} label="Почта" type="email" name="email" autoComplete="username" inputMode="email" placeholder="name@mail.ru" value={email} onChange={(e) => { setEmail(e.target.value); login.reset(); setErrors((c) => ({ ...c, email: undefined })); }} error={errors.email} />
+          <PasswordField readOnly={!ready || login.pending} label="Пароль" name="password" autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); login.reset(); setErrors((c) => ({ ...c, password: undefined })); }} error={errors.password} labelAction={<Link className="acc sm" to={recovery.reset} state={recovery.state}>Забыли пароль?</Link>} />
+          <AuthSubmissionError error={login.error} submittedFrom={submittedFrom} />
           <Button className="trk-contact-action" type="submit" size="lg" block disabled={!ready} loading={login.pending}>Войти</Button>
         </form>
         <p className="muted trk-auth-foot">Нет аккаунта? <Link className="acc" to={authPath('/signup', next)}>Зарегистрироваться</Link></p>
-        <DemoHint disabled={!ready} pending={login.pending ? email : null} onPick={async (e, p) => { setEmail(e); setPassword(p); setErrors({}); finish(await login.run(e, p)); }} />
+        <DemoHint disabled={!ready || login.pending} pending={login.pending ? email : null} onPick={async (e, p) => { setEmail(e); setPassword(p); setErrors({}); submittedFrom.current = document.activeElement; finish(await login.run(e, p)); }} />
       </AuthCard>
     </AuthLayout>
   );

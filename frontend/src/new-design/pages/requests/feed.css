@@ -1,0 +1,47 @@
+/* Route-only styles: this feed can be narrow even on a desktop with sidebar. */
+.tr .p-request-feed {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--s4);
+  container-type: inline-size;
+}
+.tr .p-request-feed > .trk-field {
+  min-inline-size: 0;
+  max-inline-size: min(100%, 22rem);
+}
+.tr.tr.tr .p-request-feed > .trk-field select {
+  min-block-size: max(44px, var(--target-min, 44px));
+  scroll-margin-block: var(--s4);
+}
+.tr .p-request-feed .trk-request-head > *,
+.tr .p-request-feed .trk-request-time > strong {
+  min-inline-size: 0;
+}
+.tr .p-request-feed .trk-request-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tr .p-request-feed .trk-request-time > strong {
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.tr .p-request-feed .trk-request .trk-actions .btn {
+  max-inline-size: 100%;
+  white-space: normal;
+}
+@container (inline-size < 460px) {
+  .tr.tr .p-request-feed .trk-request-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s2);
+  }
+  .tr.tr .p-request-feed .trk-request-budget {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    min-inline-size: 0;
+    column-gap: var(--s2);
+    row-gap: var(--s1);
+  }
+  .tr.tr .p-request-feed .trk-request-price { text-align: start; }
+}

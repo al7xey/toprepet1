@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { achievementIcon } from '../../ui/icon';
 import { api, studentPriceOf } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -124,10 +124,12 @@ export default function TutorProfilePage() {
               confirmLabel="Скрыть анкету" pending={visibility.pending} error={visibility.error} />
             {p.status === 'review' && <Note tone="info" icon="clock">Мы проверяем анкету, обычно это занимает до одного рабочего дня. Когда она будет опубликована, придёт уведомление.</Note>}
             {p.status === 'draft' && !p.moderationNote && <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Продолжить</Button>}>Анкета ещё не опубликована. Заполните её, и ученики смогут записываться.</Note>}
-            <Section title="Документы">
+            <Section title="Документы" className="p-owner-documents">
               <Button to="/tutor/documents" variant="line" state={{ from: "/tutor/profile" }}>Все документы</Button>
               <QueryView query={documents} loading={<span className="muted">Загружаем…</span>} empty={(items) => (items.length ? null : <p className="muted">Документов пока нет. Диплом и сертификаты можно добавить в мастере анкеты.</p>)}>
-                {(items) => <Rows boxed rows={items.map((d) => [d.title, <Status key={d.id} tone={DOC[d.status].tone}>{DOC[d.status].text}</Status>] as [string, ReactNode])} />}
+                {(items) => <ul className="p-owner-doclist">
+                  {items.map((d) => <li key={d.id}><span>{d.title}</span><Status tone={DOC[d.status].tone}>{DOC[d.status].text}</Status></li>)}
+                </ul>}
               </QueryView>
             </Section>
           </>;

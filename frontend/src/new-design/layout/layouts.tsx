@@ -335,10 +335,10 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
   useLayoutEffect(() => {
     if (!menu || !menuDialog.current) return;
     const dialog = menuDialog.current;
-    const mobile = window.matchMedia('(max-width: 760px)');
+    const compact = window.matchMedia('(max-width: 960px)');
     // Resizing to desktop must also remove the modal state and restore the page.
-    const closeOnDesktop = () => { if (!mobile.matches) setMenuAt(null); };
-    if (!mobile.matches) { closeOnDesktop(); return; }
+    const closeOnDesktop = () => { if (!compact.matches) setMenuAt(null); };
+    if (!compact.matches) { closeOnDesktop(); return; }
     dialog.showModal();
     closeButton.current?.focus({ preventScroll: true });
     const dismissBackdrop = (event: MouseEvent) => { if (event.target === dialog) closeMenu(); };
@@ -352,9 +352,9 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
     };
     dialog.addEventListener('click', dismissBackdrop);
     dialog.addEventListener('keydown', wrapFocus);
-    mobile.addEventListener('change', closeOnDesktop);
+    compact.addEventListener('change', closeOnDesktop);
     return () => {
-      mobile.removeEventListener('change', closeOnDesktop);
+      compact.removeEventListener('change', closeOnDesktop);
       dialog.removeEventListener('click', dismissBackdrop);
       dialog.removeEventListener('keydown', wrapFocus);
       dialog.close();

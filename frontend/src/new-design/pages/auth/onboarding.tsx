@@ -22,7 +22,7 @@ export default function OnboardingPage() {
   // Ответ на «Готово» относится только к тому переходу и цели, с которыми его отправили.
   const visit = useRef(0);
   useLayoutEffect(() => () => { visit.current++; }, [key, student?.id]);
-  const title = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   // Устанавливаем фокус шага до того, как его новые поля станут доступны.
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -70,12 +70,15 @@ export default function OnboardingPage() {
 
   return (
     <AuthLayout>
-      <div className="trk-onboarding-progress"><WizardProgress step={step} total={3} label={`Шаг ${step} из 3`} /></div>
-      <div ref={title} tabIndex={-1}><PageHeader title={titles[step - 1]} lead={step === 2 ? 'Можно выбрать несколько предметов или пропустить этот шаг.' : 'Можно ничего не выбирать.'} /></div>
+      <PageHeader titleRef={title} title={titles[step - 1]} lead={step === 2 ? 'Можно выбрать несколько предметов.' : 'Можно ничего не выбирать.'} />
       <AuthCard>
+        <div className="trk-onboarding-progress"><WizardProgress step={step} total={3} label={`Шаг ${step} из 3`} /></div>
         <div className="trk-form trk-onboarding-form">
           {step === 1 && <Tabs wide value={forWhom ?? ""} onChange={(value) => setForWhom(value as (typeof FOR_WHOM)[number])} items={FOR_WHOM.map((v) => ({ value: v, label: v, icon: v === 'Для себя' ? 'user' : 'school' }))} />}
-          {step === 2 && <SubjectPicker value={picked} onChange={setPicked} />}
+          {step === 2 && <>
+            {!picked.length && <Button variant="line" size="s" className="p-auth-onboarding-skip" onClick={() => setStep(3)}>Пропустить выбор предметов</Button>}
+            <SubjectPicker value={picked} onChange={setPicked} />
+          </>}
           {step === 3 && <OptionChips options={GOALS} value={goal} onChange={setGoal} label="Цель" />}
           {step === 3 && remind && <output className="muted">Чтобы сохранить новую цель, нажмите «Готово» ещё раз.</output>}
           {step === 3 && <AuthSubmissionError error={save.error} submittedFrom={submittedFrom} />}

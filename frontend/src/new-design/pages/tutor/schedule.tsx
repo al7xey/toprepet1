@@ -5,7 +5,11 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson, ScheduleException, WeekSchedule } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { DEFAULT_SCHEDULE_TIME_ZONE, effectiveHours, hoursOn, lessonFits, scheduleStamp, weekdayOf } from '../../lib/schedule-window';
-import { Button, Card, CardTitle, FormError, Icon, IconButton, LoadingList, MonthCalendar, OptionChips, PageHeader, QueryView, SelectField, Tabs, WeekEditor, checkIntervals, hourOptions, nextWindow, weekProblem, useToast, type DayMark } from '../../ui';
+import { Button, Card, CardTitle, FormError, Icon, IconButton, LoadingList, MonthCalendar, OptionChips, PageHeader, QueryView, SelectField, Tabs, WeekEditor, checkIntervals, hourOptions, weekProblem, useToast, type DayMark } from '../../ui';
+
+import './schedule-layout.css';
+import './schedule-workbench.css';
+import { IntervalActions } from '../../ui/schedule';
 
 type Mode = 'bookings' | 'week' | 'dates';
 type DayKind = 'normal' | ScheduleException['kind'];
@@ -67,7 +71,7 @@ function BookingsPanel({ week, exceptions, lessons, timeZone }: { week: WeekSche
   const days = Array.from({ length: 14 }, (_, i) => new Date(today + i * 86_400_000));
   const active = (lessons.data ?? []).filter((l) => ['pending', 'confirmed'].includes(l.status));
   return (
-    <Card pad="sm">
+    <Card pad="sm" className="ms-book-card">
       <QueryView query={lessons} loading={<LoadingList rows={4} height={64} />}>
         {() => (
           <div className="trk-timetable" aria-label="Записи на ближайшие две недели">
@@ -129,15 +133,21 @@ function WeekPanel({ saved, exceptions, upcoming, timeZone, editor }: { saved: W
     return lessonFits(lesson, timeZone, hoursOn(saved, day, exception)) && !lessonFits(lesson, timeZone, hoursOn(draft, day, exception));
   }), [draft, exceptions, saved, timeZone, upcoming]);
   return (
-    <Card>
+    <Card className="ms-week-card">
       <div className="trk-form">
-        <p className="cap">Эти часы повторяются каждую неделю. Чтобы изменить отдельный день, откройте вкладку «Даты».</p>
-        <WeekEditor value={draft} onChange={setDraft} showError />
+        <div className="msw-intro">
+          <h2 className="trk-cardtitle">Рабочие часы недели</h2>
+          <p>Повторяются каждую неделю. Для разовых изменений откройте «Даты».</p>
+        </div>
+        <WeekEditor value={draft} onChange={setDraft} showError workbench />
         {dirty && !problem && <ScheduleConflicts lessons={conflicts} timeZone={timeZone} />}
         <FormError error={save.error} />
-        <div className="trk-actions">
+        <div className={dirty ? 'msw-save is-dirty' : 'msw-save'}>
+          <output className="muted">{save.pending ? 'Сохраняем…' : dirty ? 'Есть несохранённые изменения' : 'Изменений нет'}</output>
+          <div className="trk-actions">
           <Button size="lg" onClick={submit} disabled={!dirty || Boolean(problem)} loading={save.pending}>Сохранить расписание</Button>
           {dirty && <Button size="lg" variant="fill" onClick={reset} disabled={save.pending}>Сбросить изменения</Button>}
+          </div>
         </div>
       </div>
     </Card>
@@ -157,11 +167,11 @@ function DatesPanel({ week, exceptions, upcoming, timeZone, onChanged }: { week:
     return regular.has(weekdayOf(key)) ? 'regular' : undefined;
   };
   return (
-    <div className="trk-account">
-      <Card>
+    <div className="trk-account ms-dates-layout">
+      <Card className="ms-month-card">
         <MonthCalendar todayKey={scheduleStamp(new Date(), timeZone).date} value={date} onChange={setDate} markOf={markOf} />
       </Card>
-      <Card>
+      <Card className="ms-day-panel">
         {editors.map((key) => (
           <Activity key={key} mode={key === date ? 'visible' : 'hidden'}>
             <DayPanel date={key} week={week} exception={byDate.get(key)} upcoming={upcoming} timeZone={timeZone} onChanged={onChanged}
@@ -184,7 +194,6 @@ function DayPanel({ date, week, exception, upcoming, timeZone, onChanged, onSavi
   const usual = week.days.find((d) => d.weekday === weekdayOf(date))?.intervals ?? [];
   const customHours = kind === 'extra' || kind === 'replace';
   const { sorted, issue } = checkIntervals(customHours ? windows : []);
-  const next = nextWindow(windows);
   const saved = checkIntervals(exception?.intervals ?? []).sorted;
   const changed = kind !== initialKind || (customHours && (sorted.length !== saved.length ||
     sorted.some((w, i) => w.from !== saved[i].from || w.to !== saved[i].to)));
@@ -222,7 +231,7 @@ function DayPanel({ date, week, exception, upcoming, timeZone, onChanged, onSavi
                 {issue?.interval === w && <span id={errorId} role="alert" className="trk-error">Окошко {i + 1}: {issue.message}</span>}
               </div>
             ))}
-            <div><IconButton icon="plus" label="Добавить окошко" className="trk-addbtn" disabled={!next} onClick={() => { if (next) setWindows(checkIntervals([...windows, next]).sorted); }} /></div>
+            <IntervalActions label="Добавить окошко" intervals={windows} onAdd={(range) => setWindows(checkIntervals([...windows, range]).sorted)} />
           </div>
         )}
       </fieldset>
@@ -240,7 +249,7 @@ function DayPanel({ date, week, exception, upcoming, timeZone, onChanged, onSavi
 function ScheduleConflicts({ lessons, timeZone }: { lessons: Lesson[]; timeZone: string }) {
   if (!lessons.length) return null;
   return (
-    <div className="trk-form" aria-live="polite">
+    <div className="trk-form ms-conflicts" aria-live="polite">
       <b>Записи вне новых рабочих часов</b>
       <p className="cap">Сохранение часов не отменяет эти занятия. Откройте запись, чтобы предложить перенос.</p>
       <ul>{lessons.map((lesson) => {

@@ -60,3 +60,56 @@
 @media(max-width:759px){
   .blog-root .header-contact { display:none; }
 }
+
+/* The CMS is independent of the marketplace shell. Bound each editor column
+   to its card: wide data tables scroll locally, never the entire workspace. */
+.blog-root .blog-admin-form > section { grid-template-columns:minmax(0,1fr); min-inline-size:0; }
+.blog-root .simple-editor,
+.blog-root .simple-editor-area,
+.blog-root .simple-editor-content,
+.blog-root .simple-editor-inline-panel { min-inline-size:0; }
+.blog-root .simple-editor .tableWrapper { inline-size:100%; overflow-x:auto; overscroll-behavior-inline:contain; }
+.blog-root .simple-editor-inline-row { flex-wrap:wrap; }
+.blog-root .simple-editor-inline-row :is(.field,.button-primary,.button-outline) { max-inline-size:100%; overflow-wrap:anywhere; }
+.blog-root .simple-editor-inline-panel[aria-label="Настройки таблицы"] .simple-editor-inline-row {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));
+  align-items:stretch;
+}
+.blog-root .simple-editor-inline-panel[aria-label="Настройки таблицы"] .label { grid-column:1/-1; margin:0; }
+.blog-root .simple-editor-inline-panel[aria-label="Настройки таблицы"] .button-outline {
+  inline-size:100%; white-space:normal; padding-inline:var(--s2); line-height:1.35;
+}
+.blog-root .simple-editor-toolbar :focus-visible { outline-offset:-3px; }
+.blog-root .blog-cover-preview { max-inline-size:min(100%,320px); height:auto; }
+.blog-root .blog-login > a,
+.blog-root :is(.blog-admin-title,.blog-admin-form section) > a { display:inline-flex; align-items:center; min-block-size:var(--target-min); justify-self:start; }
+.blog-root .blog-article { min-inline-size:0; overflow-wrap:anywhere; }
+.blog-root .blog-article :is(pre,.article-table-scroll) { max-inline-size:100%; overflow-x:auto; }
+@media (max-height:520px) {
+  /* In landscape or with the on-screen keyboard open, reserve space for the
+     current paragraph rather than putting two sticky toolbars on top of it. */
+  .blog-root.blog-admin .blog-admin-header,
+  .blog-root.blog-admin .simple-editor-toolbar { position:static; }
+  .blog-root .blog-login { margin-block:var(--s2); padding-block:var(--s3); }
+  .blog-root .blog-login h1 { margin-block:var(--s2) var(--s3); }
+  .blog-root .blog-login form { gap:var(--s2); }
+  .blog-root .blog-login input { min-block-size:var(--target-min); }
+  .blog-root .blog-admin-main { padding-block:var(--s3) var(--s5); }
+  .blog-root .blog-admin-title { gap:var(--s2); padding-block-end:var(--s3); }
+}
+.blog-root .blog-admin-header nav a[aria-current="page"] {
+  background:var(--surface-emphasis);
+  color:var(--ink);
+  box-shadow:inset 0 0 0 1px var(--line);
+}
+.blog-root .blog-dashboard-state { display:block; margin-block:var(--s4); overflow-wrap:anywhere; }
+.blog-root .blog-dashboard-state p { margin-block-end:var(--s3); }
+.blog-root .blog-empty-recent { padding-block-start:var(--s2); color:var(--muted); }
+@media (min-width:701px) and (min-height:521px) {
+  /* Native scroll-to-focus resolves the toolbar's border box. Keep that
+     destination below the persistent navigation as well as while sticky. */
+  .blog-root.blog-admin .simple-editor-toolbar {
+    scroll-margin-block-start:calc(var(--header-height) + var(--s2));
+  }
+}

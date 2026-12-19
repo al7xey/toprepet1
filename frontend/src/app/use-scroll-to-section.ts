@@ -38,6 +38,12 @@ export function useScrollToSection() {
       const section = document.getElementById(sectionId);
       if (section) {
         mutations?.disconnect();
+        const publicHeader = section.hasAttribute('data-public-anchor') ? document.querySelector('.trh-public-nav') : null;
+        if (publicHeader) {
+          const clearance = Math.max(0, publicHeader.getBoundingClientRect().bottom) + 16;
+          window.scrollBy({ top: section.getBoundingClientRect().top - clearance, behavior: 'instant' });
+          return;
+        }
         const headingId = section.getAttribute('aria-labelledby');
         const target = (headingId && document.getElementById(headingId)) || section;
         // offsetTop excludes reveal-animation transforms and section padding.

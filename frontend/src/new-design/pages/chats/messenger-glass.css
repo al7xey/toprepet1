@@ -78,3 +78,33 @@
 }
 
 .tr .p-chat-report .p-report-choice { min-width:0; margin:0; border:0 }
+
+/* Human chat: reserve real space for controls instead of covering the log. */
+.tr.tr.tr .tg-pair .tg-main { padding-block-end:var(--chat-keyboard-inset,0px) }
+.tr.tr.tr .tg-pair .tg-head { position:relative; inset:auto; margin:8px 8px 0 }
+.tr.tr.tr .tg-pair .tg-thread { padding-block:12px; scroll-padding-block:12px }
+.tr.tr.tr .tg-pair .tg-compose { position:relative; inset:auto }
+.tr.tr.tr .tg-pair .tg-compose.replying { margin:0 10px max(8px,env(safe-area-inset-bottom,0px)) }
+.tr .tg-pair .tg-feedback {
+  display:grid; justify-items:start; gap:var(--s2); flex:none;
+  max-block-size:min(34%,12rem); overflow-y:auto; padding-block:var(--s2);
+}
+.tr .tg-pair .tg-feedback > * { max-inline-size:100% }
+.tr .tg-menu:not(.tg-menu-sheet) { min-inline-size:min(210px,calc(100vw - 16px)); overflow:auto }
+.tr .tg-menu:not(.tg-menu-sheet) > button { min-inline-size:0; overflow-wrap:anywhere }
+@media (max-width:760px) {
+  .tr.tr.tr .tg-pair .tg-head { margin-block-start:max(8px,env(safe-area-inset-top,0px)) }
+  .tr.tr.tr .tg-pair .tg-main.keyboard-open .tg-head {
+    padding-block:0; margin-block-start:max(4px,env(safe-area-inset-top,0px));
+  }
+  .tr.tr.tr .tg-pair .tg-main.keyboard-open .tg-head-text b {
+    white-space:nowrap; text-overflow:ellipsis; overflow:hidden;
+  }
+  .tr.tr.tr .tg-pair .tg-main.keyboard-open .tg-thread { padding-block:4px; scroll-padding-block:4px }
+  .tr.tr.tr .tg-pair .tg-main.keyboard-open .tg-compose .tg-input {
+    max-block-size:clamp(44px,calc(var(--chat-visible-height,320px) * .19),92px);
+  }
+  .tr.tr.tr .tg-pair .tg-main.keyboard-open .tg-compose.replying { bottom:auto; margin-block-end:6px }
+  .tr.tr.tr .tg-pair .tg-main.keyboard-open .tg-compose.replying .tg-compose-row { padding-block:0 }
+  .tr.tr.tr .tg-pair .tg-main.keyboard-open .tg-reply { padding-block:0 }
+}

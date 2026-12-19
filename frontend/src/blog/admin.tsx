@@ -2,7 +2,7 @@ import { useCredentialFormReady } from '../shared/lib/use-credential-form'
 import { lazy, Suspense, useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import './blog.css'
 import './blog-adapter.css'
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { transliterate } from 'transliteration'
 import { Icon } from '../new-design/ui/icon'
 import { blogDb } from './client'
@@ -15,9 +15,60 @@ const emptyDoc: Record<string, unknown> = { type: 'doc', content: [{ type: 'para
 const slugify = (value: string) => transliterate(value).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const message = (error: unknown) => error instanceof Error ? error.message : 'Не удалось выполнить действие'
 
-function AdminNav() { const navigate = useNavigate(); return <header className="blog-admin-header"><div className="blog-container"><Link to="/blog/admin/">TopRepet · Админка</Link><nav><Link to="/blog/admin/">Обзор</Link><Link to="/blog/admin/articles/">Статьи</Link><Link to="/blog/admin/categories/">Рубрики</Link><Link to="/blog/">Блог</Link><button type="button" onClick={async () => { await blogDb.auth.signOut(); void navigate('/blog/admin/login/') }}>Выйти</button></nav></div></header> }
+function AdminNav() {
+  const navigate = useNavigate();
+  return <header className="blog-admin-header"><div className="blog-container">
+    <Link to="/blog/admin/">TopRepet · Админка</Link>
+    <nav aria-label="Управление блогом">
+      <NavLink end to="/blog/admin/">Обзор</NavLink>
+      <NavLink to="/blog/admin/articles">Статьи</NavLink>
+      <NavLink to="/blog/admin/categories">Рубрики</NavLink>
+      <Link to="/blog/">Блог</Link>
+      <button type="button" onClick={async () => { await blogDb.auth.signOut(); void navigate('/blog/admin/login/') }}>Выйти</button>
+    </nav>
+  </div></header>;
+}
 function Login() { const navigate = useNavigate(); const [email,setEmail] = useState(''); const [password,setPassword] = useState(''); const [error,setError] = useState(''); const [busy,setBusy] = useState(false); const ready = useCredentialFormReady(); async function submit(event: SyntheticEvent) { event.preventDefault(); if (!ready) return; setBusy(true); setError(''); const { error: signError } = await blogDb.auth.signInWithPassword({ email, password }); if (signError) { setError('Не удалось войти. Проверьте логин и пароль.'); setBusy(false); return } const { data, error: adminError } = await blogDb.rpc('is_blog_admin'); if (adminError || !data) { await blogDb.auth.signOut(); setError('Для этого аккаунта нет доступа к админке.'); setBusy(false); return } void navigate('/blog/admin/') } return <div className="blog-root blog-admin ym-hide-content ym-disable-keys"><main className="blog-login"><Link to="/blog/"><Icon name="back" size={18} /> Блог</Link><h1>Вход в админку</h1><form method="post" onSubmit={submit}><label>Электронная почта<input type="email" name="email" required readOnly={!ready} autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} /></label><label>Пароль<input type="password" name="password" required readOnly={!ready} autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} /></label>{error && <p role="alert" className="blog-error">{error}</p>}<button className="blog-button" type="submit" disabled={!ready || busy}>Войти</button></form></main></div> }
-function Dashboard() { const [count,setCount] = useState({all:0,published:0,draft:0}); const [recent,setRecent] = useState<Article[]>([]); const [error,setError] = useState(''); useEffect(() => { void (async () => { const { data, error } = await blogDb.from('articles').select('id,title,slug,status,published_at,updated_at').order('updated_at', { ascending:false }).limit(100); if (error) { setError(error.message); return } const rows = (data || []) as Article[]; setRecent(rows.slice(0,5)); setCount({all:rows.length,published:rows.filter(x=>x.status==='published').length,draft:rows.filter(x=>x.status==='draft').length}) })() },[]); return <main className="blog-container blog-admin-main"><h1>Обзор</h1><Link className="blog-button" to="/blog/admin/articles/new/">+ Новая статья</Link>{error && <p className="blog-error">Не удалось загрузить данные: {error}</p>}<div className="blog-stats"><div>Всего статей<strong>{count.all}</strong></div><div>Опубликовано<strong>{count.published}</strong></div><div>Черновики<strong>{count.draft}</strong></div></div><h2>Последние статьи</h2><div className="blog-admin-list">{recent.map(item=><Link key={item.id} to={`/blog/admin/articles/edit/?id=${item.id}`}>{item.title}<small>{item.status==='published'?'Опубликована':'Черновик'} · {formatDate(item.updated_at)}</small></Link>)}</div></main> }
+function Dashboard() {
+  const [rows, setRows] = useState<Article[] | null>(null);
+  const [error,setError] = useState('');
+  const [attempt,setAttempt] = useState(0);
+  useEffect(() => {
+    let current = true;
+    void (async () => {
+      try {
+        const { data, error: resultError } = await blogDb.from('articles')
+          .select('id,title,slug,status,published_at,updated_at').order('updated_at', { ascending:false }).limit(100);
+        if (!current) return;
+        if (resultError) setError(resultError.message);
+        else setRows((data || []) as Article[]);
+      } catch (cause) {
+        if (current) setError(message(cause));
+      }
+    })();
+    return () => { current = false; };
+  },[attempt]);
+  return <main className="blog-container blog-admin-main">
+    <h1>Обзор</h1>
+    <Link className="blog-button" to="/blog/admin/articles/new/">+ Новая статья</Link>
+    {error ? <div className="blog-dashboard-state">
+      <p className="blog-error" role="alert">Не удалось загрузить данные: {error}</p>
+      <button type="button" className="blog-button" onClick={() => { setError(''); setAttempt(n => n + 1); }}>Попробовать снова</button>
+    </div> : rows === null ? <output className="blog-dashboard-state">Загружаем статьи…</output> : <>
+      {rows.length === 100 && <p className="blog-dashboard-state">Показатели по последним 100 статьям</p>}
+      <div className="blog-stats">
+        <div>Всего статей<strong>{rows.length}</strong></div>
+        <div>Опубликовано<strong>{rows.filter(x => x.status === 'published').length}</strong></div>
+        <div>Черновики<strong>{rows.filter(x => x.status === 'draft').length}</strong></div>
+      </div>
+      <h2>Последние статьи</h2>
+      {rows.length ? <div className="blog-admin-list">{rows.slice(0,5).map(item =>
+        <Link key={item.id} to={`/blog/admin/articles/edit/?id=${item.id}`}>{item.title}
+          <small>{item.status === 'published' ? 'Опубликована' : 'Черновик'} · {formatDate(item.updated_at)}</small>
+        </Link>)}</div> : <p className="blog-empty-recent">Статей пока нет.</p>}
+    </>}
+  </main>;
+}
 function ArticleList() { const [items,setItems] = useState<Article[]>([]); const [error,setError] = useState(''); useEffect(()=>{void (async()=>{const {data,error}=await blogDb.from('articles').select('id,title,slug,status,published_at,updated_at,category_id').order('updated_at',{ascending:false}); if(error)setError(error.message); else setItems((data||[]) as Article[])})()},[]); return <main className="blog-container blog-admin-main"><div className="blog-admin-title"><h1>Статьи</h1><Link className="blog-button" to="/blog/admin/articles/new/">Новая статья</Link></div>{error && <p className="blog-error">Не удалось загрузить данные: {error}</p>}<div className="blog-admin-list">{items.map(item=><Link to={`/blog/admin/articles/edit/?id=${item.id}`} key={item.id}>{item.title}<small>{item.status==='published'?'Опубликована':'Черновик'} · {formatDate(item.updated_at)}</small></Link>)}</div></main> }
 function Categories() { const [items,setItems]=useState<Category[]>([]); const [name,setName]=useState(''); const [parent,setParent]=useState(''); const [error,setError]=useState(''); async function load(){const {data,error}=await blogDb.from('categories').select('id,name,slug,parent_id,description,sort_order').order('sort_order'); if(error)setError(error.message); else setItems((data||[]) as Category[])} useEffect(()=>{void Promise.resolve().then(load)},[]); async function create(event:SyntheticEvent){event.preventDefault();setError('');const {error}=await blogDb.from('categories').insert({name:name.trim(),slug:slugify(name),parent_id:parent||null});if(error){setError(error.message);return}setName('');await load()} return <main className="blog-container blog-admin-main"><h1>Рубрики</h1><form className="blog-admin-form" onSubmit={create}><h2>Новая рубрика</h2><label>Название<input required value={name} onChange={e=>setName(e.target.value)} /></label><label>Родительская рубрика<select value={parent} onChange={e=>setParent(e.target.value)}><option value="">Нет</option>{items.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label><button className="blog-button">Создать рубрику</button></form>{error&&<p className="blog-error">{error}</p>}<div className="blog-admin-list">{items.map(item=><div key={item.id}>{item.name}<small>{item.slug}</small></div>)}</div></main> }
 

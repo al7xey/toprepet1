@@ -22,6 +22,7 @@ const examples = {
   '/me/chats/new': '/me/chats/new?tutor=ekaterina-morozova',
   '/tutor/lessons/:id': '/tutor/lessons/l-1',
   '/tutor/requests/:id': '/tutor/requests/r-2',
+  '/tutor/requests/:id?': '/tutor/requests',
   '/tutor/chats/:id': '/tutor/chats/c-1',
   '/tutor/disputes/:id': '/tutor/disputes/no-demo-dispute',
   '*': '/missing-design-test',

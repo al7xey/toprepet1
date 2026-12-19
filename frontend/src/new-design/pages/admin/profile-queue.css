@@ -53,3 +53,49 @@
 .tr.tr dialog .ap-document-cards .wr-doc-review .st {
   max-width:100%; min-width:0; white-space:normal; overflow-wrap:anywhere; line-height:1.35;
 }
+
+/* The reviewer should never lose both Close and the moderation actions under a long profile. */
+.tr.tr dialog.trk-profile-review {
+  overflow:hidden;
+  grid-template-areas:'grab' 'head' 'body' 'foot';
+  grid-template-rows:auto auto minmax(0,1fr) auto;
+  gap:0;
+}
+.tr.tr .trk-profile-review > .trk-grab { grid-area:grab; margin-block-end:var(--s2); }
+.tr.tr .trk-profile-review > .trk-modal-head { grid-area:head; padding-block-end:var(--s3); }
+.tr.tr .trk-profile-review > .trk-modal-head > .trk-cardtitle {
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+  overflow:hidden; min-width:0; max-height:2.4em;
+}
+.tr.tr .trk-profile-review > .trk-modal-head > .trk-iconbtn { flex:none; }
+.tr.tr .trk-profile-review > .trk-modal-body {
+  grid-area:body; overflow:auto; overscroll-behavior:contain;
+  align-content:start; min-height:0; padding:2px 3px var(--s3) 2px;
+  scrollbar-gutter:stable;
+}
+.tr.tr .trk-profile-review .ap-full-name { margin:0; color:var(--ink); font-weight:700; overflow-wrap:anywhere; }
+.tr.tr .trk-profile-review > .trk-modal-foot { grid-area:foot; padding-block-start:var(--s3); }
+@media (max-height:520px) {
+  .tr.tr .trk-profile-review > .trk-modal-foot { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-flow:row; gap:var(--s2); }
+  .tr.tr.tr dialog.trk-profile-review > .trk-modal-foot > .btn {
+    min-height:44px; height:auto; padding:var(--s2); font-size:.875rem; line-height:1.25;
+    flex-wrap:nowrap; white-space:normal; overflow-wrap:normal; word-break:normal;
+  }
+}
+
+/* "Keep" is a compact decision, not a full-width call to action. */
+.tr.tr.tr dialog.ap-review-keep .trk-modal-foot {
+  display: flex;
+  flex: none;
+  flex-flow: row wrap;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+.tr.tr.tr dialog.ap-review-keep .trk-modal-foot > .btn {
+  flex: 0 1 auto;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-block-size: var(--target-min, 44px);
+  white-space: normal;
+  text-align: center;
+}

@@ -66,6 +66,7 @@ test('регистрация: подпись роли целиком видна 
 
 test('демо-вход: подписи всех трёх ролей помещаются', async ({ page }) => {
   await page.goto('/login');
+  await page.getByText('Быстрый демо-вход', { exact: true }).click();
   for (const word of ['Ученик', 'Репетитор', 'Админ']) {
     const role = page.getByRole('button', { name: new RegExp(`^${word}`) });
     await expectReadableWord(role, word);

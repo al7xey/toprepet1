@@ -1,3 +1,4 @@
+import '../shared/lesson-list-layout.css';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { ReadyCard } from './ready';
 import { useState } from 'react';
@@ -84,7 +85,7 @@ export default function TutorLessonsPage() {
       <Tabs<Scope> items={[{ value: 'upcoming', label: 'Предстоящие' }, { value: 'past', label: 'Прошедшие' }]} value={scope} onChange={setScope} />
       {scope === 'upcoming' && pending.length > 0 && (
         <Section title="Ждут подтверждения">
-          <div className="trk-list">
+          <div className="trk-list ll-fit">
             {pending.map((l) => (
               <LessonCard key={l.id} lesson={l} role="tutor" actions={<>
                 <Button size="s" onClick={() => answer(l)} loading={busy === l.id}>Подтвердить</Button>
@@ -105,7 +106,7 @@ export default function TutorLessonsPage() {
         ))}
       >
         {(items) => (
-          <div className="trk-list">
+          <div className="trk-list ll-fit">
             {items.filter((l) => scope !== 'upcoming' || l.status !== 'pending').map((l) => (
               <LessonCard key={l.id} lesson={l} role="tutor" from={scope === 'past' ? '/tutor/lessons?scope=past' : undefined} actions={ended(l) ? <>
                 <Button size="s" onClick={() => mark(l, 'happened')} loading={busy === l.id}>Урок состоялся</Button>

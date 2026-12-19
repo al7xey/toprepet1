@@ -212,7 +212,7 @@ function Dialog({ id, role, base, initial, onRead }: { id: string; role: Side; b
       </header>
       {reportOpen && <ChatReportDialog id={c.id} alreadyBlocked={!!c.blocked} onClose={() => setReportOpen(false)}
         onBlock={() => { conversation.setData({ ...c, blocked: true }); onRead(); }} />}
-      {(messages.error || history.error || mark.error) && <div className="tg-pad">
+      {(messages.error || history.error || mark.error) && <div className="tg-pad tg-feedback">
         <FormError error={messages.error ?? history.error ?? mark.error} />
         {messages.error && <Button size="s" variant="line" onClick={messages.reload}>Повторить загрузку сообщений</Button>}
       </div>}
@@ -274,8 +274,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
   useEffect(() => () => { stopHold(); releaseClickGuard.current?.(); }, []);
   const openMenu = (m: Message, x: number, y: number, origin: HTMLButtonElement | null = null) => {
     menuOrigin.current = origin;
-    const w = 220; const h = 170;
-    setMenu({ m, mobile: window.matchMedia('(max-width: 760px), (pointer: coarse)').matches, x: Math.max(8, Math.min(x, window.innerWidth - w - 8)), y: Math.max(8, Math.min(y, window.innerHeight - h - 8)) });
+    setMenu({ m, mobile: window.matchMedia('(max-width: 760px), (pointer: coarse)').matches, x, y });
   };
   const holdProps = (m: Message) => ({
     onPointerDown: (event: { clientX: number; clientY: number; pointerType: string; isPrimary: boolean }) => {
@@ -298,6 +297,34 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
     },
     onContextMenu: (e: { preventDefault: () => void; clientX: number; clientY: number }) => { e.preventDefault(); if (Date.now() - recentTouch.current < 1000) return; stopHold(); openMenu(m, e.clientX, e.clientY); },
   });
+  useLayoutEffect(() => {
+    const popup = menuRef.current;
+    if (!menu || menu.mobile || !popup) return;
+    const viewport = window.visualViewport;
+    const place = () => {
+      const edge = 8;
+      const x = viewport?.offsetLeft ?? 0;
+      const y = viewport?.offsetTop ?? 0;
+      const width = viewport?.width ?? window.innerWidth;
+      const height = viewport?.height ?? window.innerHeight;
+      popup.style.maxInlineSize = `${Math.max(1, width - 2 * edge)}px`;
+      popup.style.maxBlockSize = `${Math.max(1, height - 2 * edge)}px`;
+      popup.style.left = `${Math.max(x + edge, Math.min(menu.x, x + width - popup.offsetWidth - edge))}px`;
+      popup.style.top = `${Math.max(y + edge, Math.min(menu.y, y + height - popup.offsetHeight - edge))}px`;
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(popup);
+    window.addEventListener('resize', place);
+    viewport?.addEventListener('resize', place);
+    viewport?.addEventListener('scroll', place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', place);
+      viewport?.removeEventListener('resize', place);
+      viewport?.removeEventListener('scroll', place);
+    };
+  }, [menu]);
   useEffect(() => {
     if (!menu || menu.mobile) return;
     menuRef.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
@@ -416,21 +443,21 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
     if (node) node.scrollTop = node.scrollHeight;
   }, [list.length, latestMessage]);
 
-  // Move only the composer: resizing the entire thread during iOS focus pans causes jumps.
+  // Keep the entire stack inside the keyboard's visible area, not just the input.
   useEffect(() => {
     const viewport = window.visualViewport;
-    const main = input.current?.closest<HTMLElement>('.tg-main');
+    const main = scroller.current?.closest<HTMLElement>('.tg-main');
     if (!viewport || !main) return;
     let raf = 0;
     const update = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        if (viewport.scale !== 1) return;
-        const bottom = main.getBoundingClientRect().bottom;
-        const inset = window.matchMedia('(max-width: 760px)').matches ? Math.max(0, bottom - viewport.offsetTop - viewport.height) : 0;
+        const bounds = main.getBoundingClientRect();
+        const mobile = window.matchMedia('(max-width: 760px)').matches;
+        const inset = mobile && viewport.scale === 1 ? Math.max(0, bounds.bottom - viewport.offsetTop - viewport.height) : 0;
         main.style.setProperty('--chat-keyboard-inset', `${inset}px`);
+        main.style.setProperty('--chat-visible-height', `${Math.max(0, bounds.height - inset)}px`);
         main.classList.toggle('keyboard-open', inset > 80);
-        if (followLatest.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
       });
     };
     viewport.addEventListener('resize', update);
@@ -443,37 +470,23 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
       viewport.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
       main.style.removeProperty('--chat-keyboard-inset');
+      main.style.removeProperty('--chat-visible-height');
       main.classList.remove('keyboard-open');
     };
-  }, [conversation.blocked]);
+  }, []);
   useLayoutEffect(() => {
     const log = scroller.current;
-    const main = log?.closest<HTMLElement>('.tg-main');
-    const header = main?.querySelector<HTMLElement>('.tg-head');
-    const form = input.current?.closest('form');
-    if (!log || !main || !header) return;
-    const resize = () => {
-      main.style.setProperty('--chat-header-height', `${header.offsetHeight}px`);
-      if (form) main.style.setProperty('--chat-composer-height', `${form.offsetHeight}px`);
-      if (followLatest.current) log.scrollTop = log.scrollHeight;
-    };
-    // Отступы меняют размер самой ленты, за которой следит отметка прочтения.
-    // Не запускаем обе цепочки ResizeObserver в одном цикле WebKit.
+    if (!log) return;
+    // The log shrinks when the composer, error banner, or keyboard takes space.
     let frame = 0;
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(resize);
+      frame = requestAnimationFrame(() => { if (followLatest.current) log.scrollTop = log.scrollHeight; });
     });
-    observer.observe(header);
-    if (form) observer.observe(form);
-    resize();
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-      main.style.removeProperty('--chat-header-height');
-      main.style.removeProperty('--chat-composer-height');
-    };
-  }, [conversation.blocked]);
+    observer.observe(log);
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, []);
+
   const grow = () => {
     const node = input.current;
     if (!node) return;

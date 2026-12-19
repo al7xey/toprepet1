@@ -35,3 +35,17 @@
   .tr .p-owner-actions > .btn { width: 100%; padding-inline: 10px; white-space: normal; text-align: center; }
   .tr .p-owner-actions > :nth-child(3) { grid-column: 1 / -1; }
 }
+
+/* File names are user supplied; a single word cannot steal the status column. */
+.tr .p-owner-documents { container-type:inline-size; }
+.tr .p-owner-documents > .btn { justify-self:start; min-height:44px; }
+.tr .p-owner-doclist { list-style:none; margin:0; padding:var(--s3) var(--s4); display:grid; background:var(--panel); box-shadow:var(--rim); border-radius:var(--r-card); }
+.tr .p-owner-doclist > li { display:grid; grid-template-columns:minmax(0,1fr) minmax(6rem,max-content); align-items:start; gap:var(--s2) var(--s4); min-width:0; padding-block:var(--s3); }
+.tr .p-owner-doclist > li + li { border-block-start:1px solid var(--line); }
+.tr .p-owner-doclist > li > span:first-child { min-inline-size:0; line-height:1.45; overflow-wrap:anywhere; }
+.tr .p-owner-doclist .st { min-inline-size:0; max-inline-size:100%; justify-self:start; white-space:normal; overflow-wrap:anywhere; line-height:1.35; }
+.tr .p-owner-preview > section > p { white-space:pre-wrap; max-inline-size:65ch; }
+.tr .p-owner-preview .ach li .d { white-space:pre-wrap; }
+@container (max-width:25rem) {
+  .tr .p-owner-doclist > li { grid-template-columns:minmax(0,1fr); }
+}

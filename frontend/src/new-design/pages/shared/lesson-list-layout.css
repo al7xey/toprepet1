@@ -1,0 +1,26 @@
+/* The side rail takes up to 280px; use the actual list width, not the browser width. */
+.tr .ll-fit { container-type:inline-size; min-inline-size:0; }
+.tr.tr.tr .ll-fit > .trk-lesson {
+  display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) max-content;
+  grid-template-areas:'when person state' 'actions actions actions';
+  align-items:center; gap:var(--s3) var(--s4);
+}
+.tr.tr.tr .ll-fit > .trk-lesson:not(:has(.trk-lesson-actions)) { grid-template-areas:'when person state'; }
+.tr.tr.tr .ll-fit .trk-lesson > .lesson-when { grid-area:when; min-inline-size:0; }
+.tr.tr.tr .ll-fit .trk-lesson > .trk-person { grid-area:person; min-inline-size:0; }
+.tr.tr.tr .ll-fit .trk-lesson > .trk-lesson-status { grid-area:state; justify-self:start; max-inline-size:100%; min-inline-size:0; }
+.tr.tr.tr .ll-fit .trk-lesson > .trk-lesson-actions { grid-area:actions; min-inline-size:0; margin:0; }
+.tr .ll-fit .lesson-when :is(b,span) { line-height:1.4; white-space:normal; overflow-wrap:anywhere; }
+.tr .ll-fit .trk-lesson .st { max-inline-size:100%; white-space:normal; overflow-wrap:anywhere; line-height:1.35; }
+.tr .ll-fit .trk-lesson-actions > .btn { min-height:44px; max-inline-size:100%; white-space:normal; text-align:center; }
+@container (max-width:42rem) {
+  .tr.tr.tr .ll-fit > .trk-lesson { grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); grid-template-areas:'when person' 'state state' 'actions actions'; }
+  .tr.tr.tr .ll-fit > .trk-lesson:not(:has(.trk-lesson-actions)) { grid-template-areas:'when person' 'state state'; }
+}
+@container (max-width:29rem) {
+  .tr.tr.tr .ll-fit > .trk-lesson { grid-template-columns:minmax(0,1fr); grid-template-areas:'when' 'person' 'state' 'actions'; }
+  .tr.tr.tr .ll-fit > .trk-lesson:not(:has(.trk-lesson-actions)) { grid-template-areas:'when' 'person' 'state'; }
+}
+@container (max-width:21rem) {
+  .tr .ll-fit .trk-lesson-actions > .btn { flex:1 1 9rem; }
+}

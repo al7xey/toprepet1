@@ -259,7 +259,7 @@
 .tr .trh-tz .i{width:16px;height:16px}
 /* Show whole days, not a cut-off button. Use the actual card width even in sidebars. */
 @container (width < 356px){
-  .tr .trh-dates{--columns:6;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:max(var(--target-min),calc((100% + var(--s2))/var(--columns) - var(--s2)));overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+  .tr .trh-dates{--columns:6;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:max(var(--target-min),calc((100% + var(--s2))/var(--columns) - var(--s2)));overflow-x:auto;scroll-snap-type:x mandatory;padding:4px;scroll-padding-inline:4px}
   .tr .trh-dates .date{scroll-snap-align:start}
   .tr .trh-slots{grid-template-columns:repeat(3,minmax(0,1fr))}
 }

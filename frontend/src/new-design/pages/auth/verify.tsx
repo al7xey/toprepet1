@@ -6,8 +6,8 @@ import { useMutation, useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import type { User } from '../../api/types';
 import { AuthLayout } from '../../layout/layouts';
-import { Button, ErrorState, FormError, Icon, LoadingList, PageHeader, TextField, useToast } from '../../ui';
-import { AuthCard } from './shared';
+import { Button, ErrorState, Icon, LoadingList, PageHeader, TextField, useToast } from '../../ui';
+import { AuthCard, AuthSubmissionError } from './shared';
 import { afterEmailCheck, afterSignup, authPath, needsEmailVerification } from './navigation';
 
 const RESEND_SECONDS = 60;
@@ -40,6 +40,7 @@ function VerificationForm({ user, sentAt }: { user: User; sentAt: number }) {
   const resend = useMutation(async () => { await api.resendVerification(); return true; });
   const confirm = useMutation((token: string) => api.verifyEmail(token));
   const pending = resend.pending || confirm.pending;
+  const submittedFrom = useRef<Element | null>(null);
 
   useEffect(() => {
     if (left <= 0) return;
@@ -50,6 +51,7 @@ function VerificationForm({ user, sentAt }: { user: User; sentAt: number }) {
   const sendAgain = async () => {
     if (!ready || left > 0 || pending) return;
     confirm.reset();
+    submittedFrom.current = document.activeElement;
     if (!(await resend.run())) return;
     const currentTime = Date.now();
     setLastSentAt(currentTime);
@@ -60,6 +62,7 @@ function VerificationForm({ user, sentAt }: { user: User; sentAt: number }) {
   const submitCode = async () => {
     if (!ready || !/^\d{6}$/.test(code) || pending) return;
     resend.reset();
+    submittedFrom.current = document.activeElement;
     const verified = await confirm.run(code);
     if (verified) setUser(verified);
   };
@@ -72,7 +75,7 @@ function VerificationForm({ user, sentAt }: { user: User; sentAt: number }) {
         <form className="trk-form" method="post" onSubmit={(event) => { event.preventDefault(); void submitCode(); }}>
           <TextField readOnly={!ready} label="Код из письма" name="verificationCode" value={code} onChange={(event) => { setCode(event.target.value.replace(/\D/g, '').slice(0, 6)); confirm.reset(); }} inputMode="numeric" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} maxLength={12} placeholder="000000" />
           <Button className="trk-contact-action" size="lg" type="submit" block disabled={!ready || code.length !== 6 || resend.pending} loading={confirm.pending}>Подтвердить почту</Button>
-          <FormError error={resend.error ?? confirm.error} />
+          <AuthSubmissionError error={resend.error ?? confirm.error} submittedFrom={submittedFrom} />
           <div className="p-auth-resend-panel">
             <p className="p-auth-resend">Нет письма? Проверьте папку «Спам» или запросите новый код.</p>
             <Button variant="line" size="lg" block onClick={sendAgain} disabled={!ready || left > 0 || confirm.pending} loading={resend.pending}>Отправить код ещё раз</Button>

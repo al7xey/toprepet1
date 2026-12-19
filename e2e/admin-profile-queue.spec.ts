@@ -161,3 +161,18 @@ test('После решения фокус остаётся на анкете и
   await selectStatus(page, 'hidden');
   await expect(page.getByRole('button', { name: 'Открыть анкету: ' + name })).toBeVisible();
 });
+
+test('«Оставить» в опубликованной анкете занимает одну строку и не растягивается', async ({ page }) => {
+  await selectStatus(page, 'published');
+  await page.locator('.trk-admin-row').first().press('Enter');
+  const dialog = page.getByRole('dialog');
+  const keep = dialog.getByRole('button', { name: 'Оставить в каталоге', exact: true });
+  const hide = dialog.getByRole('button', { name: 'Скрыть', exact: true });
+  await expect(keep).toHaveText('Оставить');
+  const [a, b, d] = await Promise.all([keep.boundingBox(), hide.boundingBox(), dialog.boundingBox()]);
+  expect(Math.abs(a!.y - b!.y)).toBeLessThanOrEqual(2);
+  expect(a!.width).toBeLessThan(d!.width / 2);
+  expect(a!.height).toBeGreaterThanOrEqual(44);
+  await keep.scrollIntoViewIfNeeded();
+  await expect(keep).toBeInViewport({ ratio: 1 });
+});

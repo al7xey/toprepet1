@@ -14,8 +14,9 @@ test('Подбор передаёт редактируемый черновик,
   if (!process.env.E2E_API_URL) {
     await expect(page.getByText('Фото недоступны.', { exact: false })).toBeVisible();
     await expect.poll(() => page.locator('.tg-main').evaluate(main => {
-      const form = main.querySelector('.as-compose');
-      return Boolean(form) && parseFloat(getComputedStyle(main).getPropertyValue('--chat-composer-height')) >= (form?.getBoundingClientRect().height ?? 0);
+      const form = main.querySelector('.as-compose')?.getBoundingClientRect();
+      const log = main.querySelector('.as-thread')?.getBoundingClientRect();
+      return Boolean(form && log && form.top >= log.bottom + 6);
     })).toBe(true);
   }
   let published = 0;

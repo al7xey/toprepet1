@@ -50,7 +50,7 @@ for (const viewport of viewports) {
     await expect(cancel).toBeInViewport({ ratio: 1 });
     await cancel.press('Enter');
 
-    const history = page.getByRole(viewport.width >= 1100 ? 'complementary' : 'dialog', { name: 'История ИИ-помощника' });
+    const history = page.getByRole('complementary', { name: 'История ИИ-помощника' });
     await expect(history).toBeVisible();
     await expect(remove).toBeFocused();
     await expectNoHorizontalScroll(page);

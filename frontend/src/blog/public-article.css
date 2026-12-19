@@ -1,0 +1,10 @@
+/* A comparison table scrolls within the reading column. Do not squeeze a
+   word or a number to one character per line to fit all columns at once. */
+.tr .trk-blog-body-text table {
+  overscroll-behavior-inline: contain;
+}
+.tr .trk-blog-body-text :is(th, td) {
+  min-inline-size: 7rem;
+  overflow-wrap: normal;
+  word-break: normal;
+}

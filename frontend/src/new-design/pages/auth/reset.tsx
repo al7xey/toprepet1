@@ -6,9 +6,9 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { api } from '../../api';
 import { useMutation } from '../../api/hooks';
 import { AuthLayout } from '../../layout/layouts';
-import { Button, FormError, Icon, PageHeader, PasswordField, TextField, useToast } from '../../ui';
+import { Button, Icon, PageHeader, PasswordField, TextField, useToast } from '../../ui';
 import { recoveryLinks } from './navigation';
-import { AuthCard, emailValid, focusFirstAuthError } from './shared';
+import { AuthCard, AuthSubmissionError, emailValid, focusFirstAuthError } from './shared';
 
 /** Сброс пароля: письмо со ссылкой, по ссылке (?token=) — форма нового пароля. Не раскрываем, есть ли такая почта в сервисе. */
 export default function ResetPasswordPage() {
@@ -27,10 +27,11 @@ function NewPasswordPage({ token, links }: { token: string; links: RecoveryLinks
   const [password, setPassword] = useState('');
   const ready = useCredentialFormReady();
   const [error, setError] = useState<string | undefined>();
+  const submittedFrom = useRef<Element | null>(null);
   const confirm = useMutation(async (value: string) => { await api.confirmPasswordReset(token, value); return true; });
   const submit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!ready) return;
+    if (!ready || confirm.pending) return;
     const message = !password ? 'Введите пароль' : passwordTooLong(password) ? passwordLengthMessage : undefined;
     if (message) {
       flushSync(() => setError(message));
@@ -38,6 +39,7 @@ function NewPasswordPage({ token, links }: { token: string; links: RecoveryLinks
       return;
     }
     setError(undefined);
+    submittedFrom.current = document.activeElement;
     if (await confirm.run(password)) {
       toast('Пароль изменён. Войдите с новым паролем');
       void navigate(links.login, { replace: true, state: links.state });
@@ -49,8 +51,8 @@ function NewPasswordPage({ token, links }: { token: string; links: RecoveryLinks
       <AuthCard>
         <form className="trk-form" method="post" onSubmit={submit} noValidate>
           <PasswordField readOnly={!ready || confirm.pending} label="Новый пароль" name="new-password" autoComplete="new-password"
-            value={password} onChange={(e) => { setPassword(e.target.value); setError(undefined); }} error={error} />
-          <FormError error={confirm.error} />
+            value={password} onChange={(e) => { setPassword(e.target.value); setError(undefined); confirm.reset(); }} error={error} />
+          <AuthSubmissionError error={confirm.error} submittedFrom={submittedFrom} />
           <Button type="submit" size="lg" block disabled={!ready} loading={confirm.pending}>Сохранить пароль</Button>
           <p className="muted trk-auth-foot"><Link className="acc" to={links.reset} state={links.state}>Запросить новую ссылку</Link></p>
         </form>
@@ -68,6 +70,7 @@ function RequestPage({ links }: { links: RecoveryLinks }) {
   const edit = useRef(false);
   const titleId = useId();
   const title = useRef<HTMLHeadingElement>(null);
+  const submittedFrom = useRef<Element | null>(null);
   const reset = useMutation(async (value: string) => { await api.requestPasswordReset(value); return true; });
 
   useEffect(() => {
@@ -81,7 +84,7 @@ function RequestPage({ links }: { links: RecoveryLinks }) {
 
   const submit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!ready) return;
+    if (!ready || reset.pending) return;
     const address = email.trim();
     if (!emailValid(address)) {
       const message = 'Введите почту, например name@mail.ru';
@@ -90,6 +93,7 @@ function RequestPage({ links }: { links: RecoveryLinks }) {
       return;
     }
     setError(undefined);
+    submittedFrom.current = document.activeElement;
     if (await reset.run(address)) setSentEmail(address);
   };
 
@@ -101,17 +105,18 @@ function RequestPage({ links }: { links: RecoveryLinks }) {
           <section className="p-auth-reset-result" aria-labelledby={titleId}>
             <span className="p-auth-reset-icon" aria-hidden="true"><Icon name="send" size={25} /></span>
             <h2 id={titleId} ref={title} tabIndex={-1}>Проверьте почту</h2>
-            <p>Если аккаунт с адресом <b className="p-auth-email">{sentEmail}</b> есть, мы отправим ссылку для нового пароля. Проверьте и папку «Спам».</p>
+            <b className="p-auth-email">{sentEmail}</b>
+            <p>Если этот адрес привязан к аккаунту, на него придёт ссылка для нового пароля. Проверьте и папку «Спам».</p>
             <div className="p-auth-reset-actions">
-              <Button to={links.login} state={links.state} size="lg" block>Вернуться ко входу</Button>
-              <Button variant="line" size="lg" block onClick={() => { edit.current = true; setEmail(sentEmail); setSentEmail(null); }}>Изменить почту</Button>
+              <Button to={links.login} state={links.state} size="s">Вернуться ко входу</Button>
+              <Button variant="line" size="s" onClick={() => { edit.current = true; setEmail(sentEmail); setSentEmail(null); }}>Изменить почту</Button>
             </div>
           </section>
         ) : (
           <form ref={form} className="trk-form" method="post" onSubmit={submit} noValidate>
             <TextField readOnly={!ready || reset.pending} label="Почта" type="email" name="email" autoComplete="email" inputMode="email" placeholder="name@mail.ru"
               value={email} onChange={(e) => { setEmail(e.target.value); setError(undefined); if (reset.error) reset.reset(); }} error={error} />
-            <FormError error={reset.error} />
+            <AuthSubmissionError error={reset.error} submittedFrom={submittedFrom} />
             <Button type="submit" size="lg" block disabled={!ready} loading={reset.pending}>Отправить ссылку</Button>
             <p className="muted trk-auth-foot"><Link className="acc" to={links.login} state={links.state}>Вернуться ко входу</Link></p>
           </form>

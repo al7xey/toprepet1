@@ -32,7 +32,7 @@ export default function SignupPage() {
   const [sentAt, setSentAt] = useState(0);
   const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string; repeat?: string; agree?: string }>({});
   // ошибка поля уходит, как только человек начал её исправлять
-  const field = (key: keyof typeof errors, set: (value: string) => void) => (e: { target: { value: string } }) => { set(e.target.value); setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current)); };
+  const field = (key: keyof typeof errors, set: (value: string) => void) => (e: { target: { value: string } }) => { set(e.target.value); signup.reset(); setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current)); };
   const submittedFrom = useRef<Element | null>(null);
   const signup = useMutation(async (input: Parameters<typeof api.signup>[0]) => {
     try { return await api.signup(input); }
@@ -76,28 +76,29 @@ export default function SignupPage() {
     <AuthLayout>
       <PageHeader title="Регистрация" />
       <AuthCard>
-        <form className="trk-form" method="post" onSubmit={submit} noValidate>
-          <div className="p-auth-role-switch">
+        <form className="trk-form p-auth-signup-form" method="post" onSubmit={submit} noValidate>
+          <fieldset className="p-auth-role-switch" disabled={signup.pending} aria-label="Роль аккаунта">
             <DesktopLens id="role-optics" target=".p-auth-role-switch .trk-seg-pill" />
             <Tabs<SignupRole> wide value={role} onChange={setRole} items={[
               { value: 'student', label: 'Хочу учиться', icon: 'book' },
               { value: 'tutor', label: 'Хочу преподавать', icon: 'school' },
             ]} />
+          </fieldset>
+          <div className="p-auth-signup-fields">
+            <TextField readOnly={!ready || signup.pending} label="Имя" name="name" autoComplete="given-name" value={name} onChange={field('name', setName)} error={errors.name} />
+            <TextField readOnly={!ready || signup.pending} label="Почта" type="email" name="email" autoComplete="email" inputMode="email" placeholder="name@mail.ru" value={email} onChange={field('email', setEmail)} error={errors.email} />
+            <PasswordField readOnly={!ready || signup.pending} label="Пароль" name="password" autoComplete="new-password" placeholder="Введите пароль" value={password} onChange={field('password', setPassword)} error={errors.password} />
+            <PasswordField readOnly={!ready || signup.pending} label="Повторите пароль" name="repeat" noStrength autoComplete="new-password" placeholder="Ещё раз" value={repeat} onChange={field('repeat', setRepeat)} error={errors.repeat} />
           </div>
-          <TextField readOnly={!ready} label="Имя" name="name" autoComplete="given-name" value={name} onChange={field('name', setName)} error={errors.name} />
-          <TextField readOnly={!ready} label="Почта" type="email" name="email" autoComplete="email" inputMode="email" placeholder="name@mail.ru" value={email} onChange={field('email', setEmail)} error={errors.email} />
-          <PasswordField readOnly={!ready} label="Пароль" name="password" autoComplete="new-password" placeholder="Введите пароль" value={password} onChange={field('password', setPassword)} error={errors.password} />
-          <PasswordField readOnly={!ready} label="Повторите пароль" name="repeat" noStrength autoComplete="new-password" placeholder="Ещё раз" value={repeat} onChange={field('repeat', setRepeat)} error={errors.repeat} />
           <div className="p-auth-agreement">
-            <Checkbox checked={agree} name="agree" disabled={!ready} aria-invalid={errors.agree ? true : undefined}
+            <Checkbox checked={agree} name="agree" disabled={!ready || signup.pending} aria-invalid={errors.agree ? true : undefined}
               aria-describedby={errors.agree ? consentErrorId : undefined} onChange={(v) => { setAgree(v); setErrors((c) => (c.agree ? { ...c, agree: undefined } : c)); }}>
               Принимаю правила регистрации
             </Checkbox>
-            <p className="sm muted">
+            <div className="p-auth-agreement-links sm">
               <Link className="acc" to="/legal/terms/" target="_blank" rel="noopener noreferrer">Условия использования</Link>
-              {' · '}
               <Link className="acc" to="/legal/terms/#registration-data" target="_blank" rel="noopener noreferrer">Как используются данные</Link>
-            </p>
+            </div>
             {errors.agree && <span className="trk-error" id={consentErrorId}>{errors.agree}</span>}
           </div>
           <AuthSubmissionError error={signup.error} submittedFrom={submittedFrom} />

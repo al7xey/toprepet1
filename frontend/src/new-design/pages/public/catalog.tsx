@@ -195,11 +195,11 @@ export default function CatalogPage() {
           <Button to="/ready" state={{ catalogBack: location.pathname + location.search }} variant="line" size="s" className="trh-ready-chip">Готовы помочь сейчас</Button>
         </section>
         {appliedFilters.length > 0 && <div onFocusCapture={revealCatalogControl} className="trh-applied-filters" aria-label="Применённые фильтры">
-          {appliedFilters.map((item, index) => <button key={item.label} className="trh-applied-filter" type="button" onClick={() => recover(index, item.remove)} aria-label={`Убрать фильтр: ${item.label}`}>{item.label}<span className="trh-applied-x" aria-hidden="true"><Icon name="x" size={12} /></span></button>)}
+          {appliedFilters.map((item, index) => <button key={item.label} className="trh-applied-filter" type="button" onClick={() => recover(index, item.remove)} aria-label={`Убрать фильтр: ${item.label}`}><span className="trh-applied-label">{item.label}</span><span className="trh-applied-x" aria-hidden="true"><Icon name="x" size={12} /></span></button>)}
         </div>}
       </section>
 
-      <div className="trh-catalog-summary">
+      <div className={`trh-catalog-summary${fresh && total === 0 ? " trk-sr" : ""}`}>
         <output aria-atomic="true">
           {!fresh ? 'Ищем репетиторов…' : total != null ? count(total, 'репетитор', 'репетитора', 'репетиторов') : null}
           {sortDescription && total != null && fresh && <span className="trh-catalog-order muted">{sortDescription}</span>}

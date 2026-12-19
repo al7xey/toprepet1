@@ -1,16 +1,16 @@
-/* Desktop can read the thread and browse history together; smaller screens use the app sheet. */
+/* Dock history on wide screens; on narrow screens give it its own in-flow row. */
 .tr .assistant-workspace .as-workspace-grid {
-  display:grid; grid-template-columns:minmax(0,1fr); min-height:0; height:100%;
+  display:grid; grid-template-columns:minmax(0,1fr); min-height:0; height:calc(100% - var(--assistant-keyboard-offset, 0px));
 }
 .tr .assistant-workspace .as-conversation {
-  position:relative; display:flex; flex-direction:column; min-width:0; min-height:0;
+  position:relative; display:grid; grid-template-rows:auto minmax(0,1fr) auto; row-gap:var(--s2); min-width:0; min-height:0;
 }
 .tr .assistant-workspace .as-head .tg-head-text { text-align:start }
 .tr .assistant-workspace .as-history-trigger { display:flex }
 .tr.tr .assistant-workspace .as-history-trigger button[aria-expanded=true] { background:var(--field,var(--fill)); box-shadow:var(--rim) }
 .tr .assistant-workspace .as-workspace-grid.with-history { grid-template-columns:minmax(0,1fr) clamp(270px,27%,340px); gap:var(--s2) }
 .tr .as-history-pane {
-  display:grid; grid-template-rows:auto auto minmax(0,1fr); align-content:start;
+  display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); align-content:start;
   min-width:0; min-height:0; margin:var(--s2) var(--s2) var(--s2) 0;
   border-radius:var(--r-card-compact,24px); background:var(--panel,var(--fill)); box-shadow:var(--depth,var(--rim));
   backdrop-filter:var(--lens); overflow:hidden;
@@ -23,9 +23,37 @@
 .tr .as-history-controls .trk-search { width:100%; min-width:0; min-height:var(--target-min,44px); padding-inline:var(--s2) }
 .tr .as-history-controls .trk-search .trh-search-input { min-width:0; min-height:var(--target-min,44px); font-size:14px }
 .tr .as-history-controls .trk-search .trh-search-clear { flex:none; }
-.tr .as-history-pane .as-history-scroll { min-height:0; padding:0 var(--s3) var(--s3); overflow:auto; overscroll-behavior:contain }
-.tr .as-history-dialog .trk-modal-body { display:grid; grid-template-rows:auto minmax(0,1fr); min-height:0; gap:var(--s2); }
-.tr .as-history-dialog:not(.as-history-confirm) .as-history-scroll { max-height:47dvh; overflow:auto; overscroll-behavior:contain; padding:2px 3px 4px }
+.tr .as-history-pane .as-history-scroll { min-inline-size:0; min-height:0; padding:0 var(--s3) var(--s3); overflow:auto; overscroll-behavior:contain }
+.tr .as-history-body {
+  display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr);
+  min-inline-size:0; min-block-size:0;
+}
+.tr .as-conversation.with-inline-history { grid-template-rows:auto auto minmax(0,1fr) auto; }
+.tr .as-history-pane.is-inline {
+  margin:0 var(--s2); max-block-size:clamp(92px, 36dvh, 208px);
+  border:1px solid var(--line); box-shadow:var(--rim);
+}
+.tr .as-history-pane.is-inline .as-history-head { padding:2px var(--s2) 2px var(--s3); }
+.tr .as-history-pane.is-inline .as-history-body {
+  display:block; overflow:auto; overscroll-behavior:contain;
+  scroll-padding:var(--s2);
+}
+.tr .as-history-pane.is-inline .as-history-controls {
+  grid-template-columns:auto minmax(0,1fr); align-items:center;
+  padding:0 var(--s3) var(--s2);
+}
+.tr.tr .as-history-pane.is-inline .as-history-new .btn {
+  min-inline-size:var(--target-min); min-block-size:var(--target-min);
+  padding-inline:var(--s2); border-radius:var(--r-control);
+}
+.tr .as-history-pane.is-inline .as-history-scroll { overflow:visible; }
+.tr .as-history-pane.is-inline .as-history-controls .as-history-note {
+  position:absolute; inline-size:1px; block-size:1px; clip-path:inset(50%); overflow:hidden;
+}
+@media (max-width:520px) {
+  .tr.tr .as-history-pane.is-inline .as-history-new .btn { inline-size:var(--target-min); }
+  .tr .as-history-pane.is-inline .as-history-new .btn > span { display:none; }
+}
 .tr .as-history-loading { display:grid; gap:var(--s2); padding-block:var(--s1) }
 .tr .as-history-state {
   display:grid; gap:var(--s2); margin:0 0 var(--s2); padding:var(--s3);
@@ -65,23 +93,119 @@
   .tr .as-history-pane { background:var(--surface); backdrop-filter:none }
   .tr .as-history-list li[aria-current] { outline:1px solid var(--ink); outline-offset:-1px }
 }
-@media (max-width:760px) {
-  .tr .as-history-dialog:not(.as-history-confirm) .as-history-scroll { max-height:calc(50dvh - env(safe-area-inset-bottom,0px)); }
+/* Keep the chrome in flow. Neither control can paint above the transcript,
+   even when the keyboard, validation or a long draft changes available space. */
+.tr.tr.tr .assistant-workspace .as-conversation .tg-head.as-head {
+  position:relative; inset:auto;
+  margin:8px 8px 0;
+  grid-template-columns:minmax(0,1fr) max-content;
 }
-.tr.tr.tr .assistant-workspace .as-conversation .tg-head.as-head { grid-template-columns:minmax(0,1fr) max-content; }
 .tr .assistant-workspace .as-head .tg-peer { margin-inline-end:0; }
 .tr .assistant-workspace .as-head .tg-head-text { width:auto; min-width:0; grid-template-columns:minmax(0,1fr); }
 .tr.tr.tr .assistant-workspace .as-conversation .as-thread {
-  --assistant-head-offset:calc(var(--assistant-header-height, 76px) + max(8px, env(safe-area-inset-top)) + 12px);
-  --assistant-compose-offset:calc(var(--chat-composer-height, 76px) + var(--chat-keyboard-inset, 0px) + var(--s4));
   align-items:stretch; justify-content:start;
-  padding-block-start:var(--assistant-head-offset);
-  scroll-padding-block-start:var(--assistant-head-offset);
-  /* Keep the last action scrollable above the floating composer at every width. */
-  padding-block-end:var(--assistant-compose-offset);
-  scroll-padding-block-end:var(--assistant-compose-offset);
+  padding-block:var(--s3);
+  scroll-padding-block:var(--s3);
+  scrollbar-gutter:stable;
+  background:transparent;
 }
+.tr.tr.tr .assistant-workspace .as-conversation .as-compose {
+  position:relative; inset:auto;
+  padding-inline:max(12px,calc((100% - 800px)/2)) !important;
+  min-inline-size:0;
+}
+.tr.tr.tr .as-compose .tg-input {
+  max-block-size:clamp(44px, 17dvh, 132px);
+  overscroll-behavior:contain;
+}
+.tr.tr .as-compose .tg-note {
+  overflow-wrap:anywhere;
+  min-inline-size:0;
+}
+.tr.tr .as-compose .trk-error { margin:0; }
+.tr.tr .assistant-workspace .as-item :is(.as-matches, .as-match, .as-actions) { min-inline-size:0; }
+.tr.tr .assistant-workspace .as-item .btn { max-inline-size:100%; height:auto; white-space:normal; overflow-wrap:anywhere; }
 .tr .as-history-head h2 { font-size:clamp(17px,1.3vw,19px) }
+@media (max-width:760px) {
+  .tr.tr.tr .assistant-workspace .as-conversation .tg-head.as-head {
+    margin-block-start:max(8px,env(safe-area-inset-top,0px));
+  }
+}
+@media (max-height:520px) {
+  .tr.tr.tr .assistant-workspace .as-conversation .tg-head.as-head {
+    min-block-size:0; padding-block:var(--s2);
+  }
+  .tr.tr.tr .assistant-workspace .as-conversation .as-thread,
+  .tr.tr.tr .assistant-workspace .as-conversation .as-compose {
+    padding-block:var(--s2) !important;
+  }
+  .tr.tr .as-history-pane .as-history-controls { padding-block:var(--s2); }
+}
 .tr.tr.tr .assistant-workspace .as-conversation .as-item.in .tg-msg {
   background:transparent!important; box-shadow:none!important; border:0;
+}
+
+/* With a soft keyboard in a short viewport keep the entire input usable.
+   Optional status and errors remain reachable by scrolling the composer. */
+.tr.tr.tr .assistant-workspace .as-keyboard-open .as-conversation .as-compose {
+  max-block-size:clamp(76px, calc((100dvh - var(--assistant-keyboard-offset)) * .46), 168px);
+  align-content:start;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.tr.tr.tr .as-keyboard-open .as-conversation .as-compose .tg-input {
+  max-block-size:clamp(44px, calc((100dvh - var(--assistant-keyboard-offset)) * .2), 80px);
+}
+
+/* Нейтральная поверхность, без тёплой подложки из старой темы. */
+.tr.tr.tr .assistant-workspace > .tg-main {
+  background:linear-gradient(160deg, #f1f3f8, #fff 80%);
+}
+@media (forced-colors:active) {
+  .tr.tr.tr .assistant-workspace > .tg-main { background:Canvas; }
+}
+
+/* Landscape phone: place history to the side instead of using scarce height. */
+@media (min-width:620px) and (max-width:760px) and (max-height:520px) {
+  .tr.tr .assistant-workspace .as-workspace-grid.with-history {
+    grid-template-columns:minmax(0,1fr) minmax(0,36%);
+  }
+  .tr .as-history-pane { margin-block:max(8px,env(safe-area-inset-top,0px)) var(--s2); }
+  .tr .as-history-head { padding:2px var(--s2) 2px var(--s3); }
+  .tr .as-history-pane .as-history-body {
+    display:block; overflow:auto; overscroll-behavior:contain;
+    scroll-padding:var(--s2);
+  }
+  .tr .as-history-pane .as-history-scroll { overflow:visible; }
+}
+
+/* Search is the only wide control. Creating a conversation is a small secondary action. */
+.tr.tr .as-history-pane .as-history-controls {
+  display:grid;
+  grid-template-columns:max-content minmax(0,1fr);
+  align-items:center;
+}
+.tr.tr .as-history-pane .as-history-controls > .as-history-note { grid-column:1 / -1; }
+.tr.tr.tr .as-history-pane .as-history-new-button {
+  inline-size:fit-content;
+  max-inline-size:100%;
+  min-block-size:var(--target-min) !important;
+  padding-inline:var(--s2) !important;
+  gap:var(--s1);
+  white-space:nowrap;
+  font-size:.875rem !important;
+}
+.tr.tr .as-history-pane .as-history-controls .trk-search {
+  gap:var(--s1);
+}
+@media (max-width:760px) {
+  .tr.tr.tr .as-history-pane .as-history-new-button {
+    inline-size:var(--target-min);
+    padding-inline:0 !important;
+  }
+  .tr .as-history-pane .as-history-new-button > span { display:none; }
+}
+@media (min-width:620px) and (max-width:760px) and (max-height:520px) {
+  .tr .as-history-pane .as-history-controls > .as-history-note { display:none; }
+  .tr .as-history-pane .as-history-head h2 { font-size:1rem; }
 }

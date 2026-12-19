@@ -1,3 +1,4 @@
+import '../shared/lesson-list-layout.css';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
@@ -31,7 +32,7 @@ export default function LessonsPage() {
             : <EmptyState icon="cal" title="Прошедших уроков пока нет" text="Здесь появятся состоявшиеся и отменённые уроки." />
         ))}
       >
-        {(items) => <div className="trk-list">{items.map((l) => <LessonCard key={l.id} lesson={l} role="student" from={scope === 'past' ? '/me/lessons?scope=past' : undefined} />)}</div>}
+        {(items) => <div className="trk-list ll-fit">{items.map((l) => <LessonCard key={l.id} lesson={l} role="student" from={scope === 'past' ? '/me/lessons?scope=past' : undefined} />)}</div>}
       </QueryView>
     </AppLayout>
   );

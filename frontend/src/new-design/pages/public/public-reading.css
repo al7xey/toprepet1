@@ -188,3 +188,13 @@
   }
 }
 .tr .p-cookie-actions { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+
+/* Fragment targets take keyboard focus rather than leaving Tab inside the offscreen index. */
+.tr.tr .trk-legal section {
+  scroll-margin-block-start: calc(var(--tr-public-header-top, 16px) + var(--tr-public-header-height, 64px) + var(--s5));
+}
+.tr .trk-legal section h2:focus-visible {
+  outline-offset: 3px;
+  border-radius: var(--s1);
+}
+.tr .p-cookie-choices :is(.p-cookie-actions, .trk-cookie-result) { overflow-wrap: anywhere; }

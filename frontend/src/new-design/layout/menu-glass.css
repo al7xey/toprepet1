@@ -92,3 +92,64 @@
   }
   .tr.tr.tr :is(.trk-sidebar-nav .trk-side-pill, .trk-tabbar .tabpill) { display: none; }
 }
+
+/* At 761–960px the old full menu overlapped the logo on home and vanished
+   on inner routes. Reuse the compact glass menu only at this breakpoint. */
+@media (min-width:761px) and (max-width:960px) {
+  .tr.tr.tr .trh-public-nav { left:24px; right:24px; }
+  .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto var(--target-min);
+    gap:var(--s2);
+    padding:6px var(--s2) 6px var(--s3);
+  }
+  .tr.tr.tr .trh-public-nav > .hdr > .logo { margin:0; justify-self:start; }
+  .tr.tr.tr .trh-public-nav > .hdr > :is(nav,.trh-hsearch,.trh-catalog-jump) { display:none; }
+  .tr.tr.tr .trh-public-nav > .hdr > .trh-actions { grid-column:2; grid-row:1; }
+  .tr.tr.tr .trh-public-nav > .hdr > .trh-burger {
+    display:grid;
+    place-items:center;
+    grid-column:3;
+    grid-row:1;
+    inline-size:var(--target-min);
+    block-size:var(--target-min);
+    min-inline-size:var(--target-min);
+    margin:0;
+    padding:0;
+    border-radius:var(--r-pill);
+  }
+  .tr.tr.tr .trh-menu-frame {
+    position:fixed;
+    inset:var(--tr-public-header-top) 24px auto auto;
+    inline-size:min(340px, calc(100vw - 48px));
+    max-block-size:none;
+    margin:0;
+    padding:calc(var(--tr-public-header-height) + var(--s2)) 0 0;
+    border:0;
+    background:transparent;
+    color:inherit;
+    overflow:visible;
+  }
+  .tr.tr .trh-menu-frame::backdrop { background:rgb(20 26 36 / 24%); }
+  .tr.tr.tr .trh-menu-frame .trh-menu {
+    position:static;
+    display:flex;
+    max-block-size:calc(100dvh - var(--tr-public-header-top) - var(--tr-public-header-height) - var(--s4));
+    padding:var(--s3);
+    background:linear-gradient(135deg,#fff,#eaf0fb);
+  }
+  .tr.tr.tr .trh-menu-frame .trh-menu-close {
+    position:absolute;
+    inset:6px var(--s2) auto auto;
+    display:grid;
+    place-items:center;
+    inline-size:var(--target-min);
+    block-size:var(--target-min);
+    padding:0;
+    border-radius:var(--r-pill);
+    background:var(--surface);
+  }
+  .tr .trh-public-nav:has(.trh-menu-frame[open]) .trh-burger { visibility:hidden; }
+  .tr .trh-menu-frame .trh-menu-list a { min-block-size:var(--target-min); }
+  html:has(.trh-menu-frame[open]) { overflow-y:hidden; }
+}

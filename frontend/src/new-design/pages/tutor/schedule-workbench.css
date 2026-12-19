@@ -1,0 +1,64 @@
+/* The daily editors sit on quiet glass; each time selector is a compact capsule. */
+.tr .msw-intro { display:grid; gap:var(--s2); min-inline-size:0; }
+.tr .msw-intro p { margin:0; color:var(--muted); line-height:1.55; }
+.tr.tr .msw-week {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));
+  gap:var(--s3); align-items:start;
+}
+.tr.tr.tr .msw-week .trk-weekday {
+  align-items:start; grid-template-columns:minmax(0,1fr); gap:var(--s3);
+  min-inline-size:0; padding:var(--s3); border:0;
+  background:var(--water); border-radius:var(--r-card-compact); box-shadow:var(--rim);
+}
+.tr .msw-day-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--s1) var(--s3); }
+.tr.tr .msw-day-heading .trk-weekday-name { font-size:1rem; line-height:1.35; min-height:0; margin:0; }
+.tr .msw-day-count { font-size:.8125rem; color:var(--muted); line-height:1.3; }
+.tr.tr.tr .msw-week .trk-weekday-body { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--s2); }
+/* The UI kit uses 44px on phones and 48px on desktop. Reserve the actual delete target. */
+.tr.tr.tr .msw-week .trk-interval { grid-template-columns:minmax(4.875rem,1fr) max-content minmax(4.875rem,1fr) minmax(44px,max-content); width:100%; min-width:0; gap:var(--s1); align-items:center; border-radius:var(--r-action); padding:0; background:transparent; box-shadow:none; }
+.tr.tr.tr .msw-week .trk-hour select {
+  border-radius:var(--r-action); text-align:center; font-variant-numeric:tabular-nums;
+  background:var(--lg-button); box-shadow:var(--rim); padding-inline:var(--s1);
+}
+.tr.tr .ms-day-panel .trk-window .trk-select { border-radius:var(--r-action); }
+.tr.tr .ms-day-panel .trk-window .trk-select::after { border-radius:inherit; }
+.tr .msw-add { display:grid; gap:var(--s2); min-inline-size:0; }
+.tr .msw-add-bar { display:flex; flex-wrap:wrap; gap:var(--s1) var(--s2); align-items:center; }
+.tr.tr .msw-add-bar .btn { min-height:44px; flex:0 1 auto; max-width:100%; gap:var(--s1); padding-inline:var(--s2); white-space:normal; font-variant-numeric:tabular-nums; }
+.tr .msw-preset-toggle { background:none; border:0; padding-inline:var(--s1); min-height:44px; border-radius:var(--r-control); color:var(--ink); font:inherit; font-size:.875rem; cursor:pointer; }
+.tr .msw-preset-toggle:disabled { display:none; }
+.tr .msw-preset-toggle:focus-visible, .tr .msw-preset:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
+.tr .msw-presets { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr)); gap:var(--s2); }
+.tr .msw-preset { display:grid; gap:var(--s1); text-align:center; min-height:48px; padding:var(--s2); border:0; border-radius:var(--r-control); color:var(--ink); font:inherit; background:var(--field); box-shadow:var(--rim); cursor:pointer; }
+.tr .msw-preset b { font-size:.8125rem; font-variant-numeric:tabular-nums; }
+.tr .msw-save { display:flex; flex-wrap:wrap; gap:var(--s2) var(--s4); justify-content:space-between; align-items:center; border-radius:var(--r-card-compact); padding:var(--s3); background:var(--panel); box-shadow:var(--rim); }
+.tr .msw-save .trk-actions { gap:var(--s2); }
+.tr .msw-save > output { font-size:.875rem; }
+@container (max-width:22rem) {
+  .tr.tr.tr .msw-week .trk-weekday { padding:var(--s2); }
+  .tr .msw-save .trk-actions,.tr .msw-save .trk-actions .btn { width:100%; }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .tr .msw-preset { transition:transform 200ms var(--mo-out); }
+  .tr .msw-preset:hover { transform:scale(1.02); }
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .tr.tr.tr .msw-week .trk-weekday,.tr .msw-save,.tr .msw-preset { border:1px solid currentColor; background:Canvas; color:CanvasText; box-shadow:none; }
+}
+@container (max-width:16rem) {
+  .tr.tr.tr .msw-week .trk-interval { grid-template-columns:minmax(4.875rem,1fr) minmax(4.875rem,1fr) minmax(44px,max-content); }
+  .tr.tr.tr .msw-week .trk-interval > span[aria-hidden=true] { display:none; }
+}
+@media (min-height:540px) {
+  .tr .msw-save.is-dirty { position:sticky; inset-block-end:var(--s4); z-index:3; background:var(--surface,#fff); }
+}
+@media (min-height:540px) and (max-width:760px) {
+  .tr .msw-save.is-dirty { inset-block-end:calc(88px + env(safe-area-inset-bottom,0px)); }
+}
+@container day-windows (max-width:18rem) {
+  /* Native time numerals and the caret must both fit on the 320px date editor. */
+  .tr.tr .ms-day-panel .trk-window { grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--s2); }
+  .tr.tr .ms-day-panel .trk-window > .trk-iconbtn { grid-column:2; justify-self:end; }
+  .tr.tr .ms-day-panel .trk-window .trk-select { padding-inline:var(--s2); }
+  .tr.tr .ms-day-panel .trk-window .trk-select select { padding-inline-end:24px; }
+}

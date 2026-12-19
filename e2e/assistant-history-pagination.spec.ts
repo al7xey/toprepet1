@@ -77,7 +77,7 @@ test('История ИИ: остаётся доступной при сбое, 
   await expect(page.getByText('Ответ: Задача 1', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'История разговоров с ИИ-помощником' }).click();
   const docked = page.viewportSize()!.width >= 1100;
-  const dialog = page.getByRole(docked ? 'complementary' : 'dialog', { name: 'История ИИ-помощника' });
+  const dialog = page.getByRole('complementary', { name: 'История ИИ-помощника' });
   await expect(dialog.getByText('Временный сбой истории')).toBeVisible();
   await dialog.getByRole('button', { name: 'Повторить загрузку истории' }).click();
   const rows = dialog.locator('.as-history-list li');
