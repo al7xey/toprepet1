@@ -35,8 +35,10 @@ run(['manage.py', 'seed_demo']);
 run(['manage.py', 'seed_study_demo', '--refresh-examples']);
 
 const api = spawn(py, ['manage.py', 'runserver', `127.0.0.1:${apiPort}`, '--noreload'], { cwd: backend, env, stdio: 'inherit' });
+// Не передаём серверные переменные GigaChat в процесс Vite даже при запуске из shell.
+const frontendEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIGACHAT_')));
 const web = spawn(process.execPath, [resolve(root, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', webPort, '--strictPort'], {
-  cwd: root, stdio: 'inherit', env: { ...process.env, VITE_API_URL: `http://127.0.0.1:${apiPort}` },
+  cwd: root, stdio: 'inherit', env: { ...frontendEnv, VITE_API_URL: `http://127.0.0.1:${apiPort}` },
 });
 const stop = () => { api.kill(); web.kill(); process.exit(0); };
 process.on('SIGINT', stop);

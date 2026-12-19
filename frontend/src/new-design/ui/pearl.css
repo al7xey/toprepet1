@@ -62,7 +62,6 @@
   .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) :is(.opt,.chipf,.trk-slots .date,.trk-slots .slot,.trk-tabs button) .i {--icon-ink:currentColor}
   .tr.tr :is(.wash,.trk-modal,.trh-fpage) :focus-visible:not(input,textarea) {outline:3px solid var(--focus-ring);outline-offset:3px}
   .tr.tr :is(.wash,.trk-modal,.trh-fpage) :is(.btn,.sky-links a,.sky-paths a,.tc,.trk-sidebar-link):hover {text-decoration:none!important;filter:none!important}
-  .tr.tr .trh-public-nav {max-width:1216px;margin-inline:auto}
   .tr.tr.tr .trh-public-nav>.hdr.surf:not(.m),.tr.tr .trk-app .trk-sidebar,
   .tr.tr .sky-search,.tr.tr .sky-paths {
     border:0;background:var(--water);box-shadow:var(--rim);
@@ -94,11 +93,12 @@
     .tr.tr .trk-app .trk-sidebar-nav:has(.trk-sidebar-link:hover) .trk-side-pill {opacity:1}
   }
   .tr.tr .trh-main:has(>.sky-hero) {row-gap:58px}
-  .tr.tr .sky-hero {padding:clamp(36px,4vw,70px) 0 4px;justify-items:center;text-align:center}
+  .tr.tr .sky-hero {--tr-home-rail:clamp(910px,calc(25vw + 580px),1060px);padding:clamp(36px,4vw,70px) 0 4px;justify-items:center;text-align:center}
   .tr.tr :is(.sky-flight,.sky-topics,.sky-search button .i,.sky-paths a>.i:last-child,.sky-hero h1 br) {display:none}
   .tr.tr .sky-hero h1 {font-size:clamp(40px,3.8vw,56px);font-weight:760;color:var(--ink);letter-spacing:-.052em;line-height:1.14;animation:none}
   .tr.tr .sky-hero .hero-copy {display:block;margin:16px auto 0;color:#424246;font-size:18px;line-height:1.5;max-width:640px;text-wrap:balance}
-  .tr.tr .sky-search {background:linear-gradient(118deg,#ffffff78,#fffcf638 64%,#ffffff64);margin-top:30px;width:min(900px,100%);padding:10px 10px 10px 26px;--lens:blur(4px) saturate(135%)}
+  .tr.tr .sky-hero :is(.sky-search,.sky-paths) {width:min(100%,var(--tr-home-rail))}
+  .tr.tr .sky-search {background:linear-gradient(118deg,#ffffff78,#fffcf638 64%,#ffffff64);margin-top:30px;padding:10px 10px 10px 26px;--lens:blur(4px) saturate(135%)}
   .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) :is(.sky-search,.trh-catalog-search .trk-search):focus-within {
     border-color:transparent;outline:none;box-shadow:var(--rim);
   }
@@ -108,11 +108,12 @@
 
   .tr.tr .sky-search input::placeholder {color:#5d5d63}
   .tr.tr.tr .wash .sky-search button {padding-inline:34px!important}
-  .tr.tr .sky-paths {margin:20px auto 0;width:min(910px,100%);max-width:100%;isolation:isolate;position:relative;padding:8px;gap:0;border-radius:44px}
+  .tr.tr .sky-paths {margin:20px auto 0;max-width:100%;isolation:isolate;position:relative;padding:8px;gap:0;border-radius:44px}
   .tr.tr .sky-paths a,.tr.tr .sky-paths a:hover {
-    flex:1;min-width:0;max-width:310px;gap:12px;border:0;background:none;box-shadow:none;
+    flex:1;min-width:0;max-width:none;gap:12px;border:0;background:none;box-shadow:none;
     padding:12px 20px;transform:none;backdrop-filter:none;font-size:17px;font-weight:710;
   }
+  .tr.tr .sky-paths a:only-child {max-width:310px}
   .tr.tr .sky-paths a:is(:hover,:active)>.i:first-child {transform:none;scale:none}
   .tr.tr .sky-paths a>.i:first-child {background:#ffffff70;box-shadow:var(--rim);width:44px;height:44px;padding:11px;--icon-ink:var(--accent);border-radius:50%}
   .tr.tr .sky-paths small {margin-top:3px;font-size:14px;line-height:1.35;color:#4b4b50}
@@ -210,4 +211,11 @@
   .tr.tr::before {display:none}
   .tr.tr {--water:white;--rim:none;--tint:#111}
   .tr.tr :is(.wash,.trk-modal,.trh-fpage) :is(.sky-search,.sky-paths,.hdr.surf,.trk-sidebar,.trk-auth-card,.trk-seg-pill,.tc.s.tutor-card--sketch) {background:white!important;backdrop-filter:none!important;outline:1px solid currentColor}
+}
+
+@media (min-width: 1310px) {
+  .tr.tr .trh-public-nav > .hdr > .sky-links a {
+    padding-inline: clamp(16px, 1.3vw, 24px);
+    font-size: clamp(17px, 1.04vw, 19px);
+  }
 }

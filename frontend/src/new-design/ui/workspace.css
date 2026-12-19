@@ -237,8 +237,9 @@
   .tr.tr .sky-show .sec-h h2,.tr.tr .home-guide h2 {font-size:25px}
   .tr.tr .trk-cardtitle,.tr.tr .tg-title {font-size:22px}
   .tr.tr .sky-search,.tr.tr.tr .trh-catalog-search .search.catalog-search-main {
-    width:min(760px,100%);min-height:56px;padding:6px 6px 6px 20px;gap:12px;
+    min-height:56px;padding:6px 6px 6px 20px;gap:12px;
   }
+  .tr.tr.tr .trh-catalog-search .search.catalog-search-main {width:min(760px,100%)}
   .tr.tr .sky-search input,.tr.tr.tr .trh-catalog-search .catalog-search-main .trh-search-input {height:44px;min-height:0;font-size:16px}
   .tr.tr.tr .wash .sky-search button,.tr.tr.tr .trh-catalog-search .catalog-search-main .btn-primary {padding-inline:26px!important}
   .tr.tr.tr .trh-tools .chipf,.tr.tr.tr .trh-tools .trh-ready-chip {

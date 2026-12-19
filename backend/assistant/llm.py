@@ -19,6 +19,7 @@ from . import quota
 
 OAUTH_URL = 'https://ngw.devices.sberbank.ru:9443/api/v2/oauth'
 CHAT_URL = 'https://api.giga.chat/v1/chat/completions'
+MODELS_URL = 'https://api.giga.chat/v1/models'
 _token = {'value': '', 'until': 0.0}
 _lock = threading.Lock()
 log = logging.getLogger(__name__)
@@ -86,6 +87,28 @@ def _access_token(timeout: int = 15) -> str:
             raise LlmUnavailable('Некорректный срок токена') from error
         _token['value'] = token
         return token
+
+
+def check_model_access() -> bool:
+    """Check OAuth and a read-only model list without generating or disclosing tokens."""
+    try:
+        token = _access_token(timeout=8)
+    except LlmUnavailable as error:
+        raise LlmUnavailable('OAuth GigaChat', status=error.status) from error
+    try:
+        data = _call(urllib.request.Request(MODELS_URL, method='GET', headers={
+            'Authorization': f'Bearer {token}', 'Accept': 'application/json',
+        }), timeout=8)
+        models = data.get('data')
+        if not isinstance(models, list):
+            raise LlmUnavailable('Некорректный список моделей GigaChat')
+        model_ids = {item['id'] for item in models if isinstance(item, dict) and isinstance(item.get('id'), str)}
+        configured_model = settings.GIGACHAT_MODEL.strip()
+        # The provider accepts these names for the same Lite generation model.
+        accepted = {'GigaChat', 'GigaChat-2'} if configured_model in {'GigaChat', 'GigaChat-2'} else {configured_model}
+        return bool(model_ids & accepted)
+    except LlmUnavailable as error:
+        raise LlmUnavailable('Список моделей GigaChat', status=error.status) from error
 
 
 def complete(messages: list[dict], max_tokens: int = 500, temperature: float = 0.4, model: str | None = None, *, guest: bool = False) -> str:

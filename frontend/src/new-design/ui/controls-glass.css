@@ -102,7 +102,8 @@
 .tr.tr.tr .wash .tg .tg-msg.out {background:var(--surface)!important;border-radius:24px;box-shadow:var(--depth)}
 .tr.tr.tr .wash .assistant-workspace .as-item.in .tg-msg {background:#ffffff94!important;border:1px solid #ffffffb0;box-shadow:var(--depth)!important;padding:16px 20px;border-radius:24px;line-height:1.55}
 .tr.tr.tr .tg-compose .trk-iconbtn .i {margin:0;transform:none;display:block}
-@media(min-width:961px) {
+/* The schedule moves to column two at 1081px (redesign.css). */
+@media(min-width:1081px) {
   .tr.tr.tr .wash .trh-pf .trh-pf-main {grid-template-columns:minmax(0,1fr) min(48%,385px);column-gap:24px}
 }
 

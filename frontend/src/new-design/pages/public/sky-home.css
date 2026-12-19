@@ -79,3 +79,15 @@
 @media (max-width: 760px) {
   .tr.tr .trh-main .trh-recruit > .btn { max-width:100%; min-width:0; height:auto; white-space:normal; overflow-wrap:anywhere!important; display:block; line-height:1.25; border-radius:24px; padding-inline:12px; text-align:center; }
 }
+
+/* На широком мониторе прибавляем читабельности, а не высоты первого экрана. */
+@media (min-width: 1310px) {
+  .tr.tr.tr .trh-main:has(> .sky-hero) { row-gap: clamp(48px, 6vh, 64px); }
+  .tr.tr.tr .sky-hero { padding-block-start: clamp(44px, 5.2vh, 60px); }
+  .tr.tr.tr .sky-hero h1 { font-size: clamp(44px, calc(1.25vw + 28px), 52px); }
+  .tr.tr.tr .sky-hero .sky-search { min-block-size: 60px; margin-block-start: 26px; }
+  .tr.tr.tr .sky-hero .sky-search input { font-size: 17px; }
+  .tr.tr.tr .sky-hero .sky-search button { --control: 48px; --label: 17px; }
+  .tr.tr.tr .sky-hero .sky-paths { margin-block-start: 16px; }
+  .tr.tr.tr .sky-show .sec-h h2 { font-size: clamp(26px, 1.5vw, 29px); }
+}

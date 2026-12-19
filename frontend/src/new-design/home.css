@@ -1,5 +1,13 @@
 /* Раскладка главной по макетам: компьютер (d-home, 1280 px) и телефон (m-home, 390 px). Всё внутри .tr. */
 .tr .trh-page{width:100%;margin:0;min-height:100vh;padding:16px max(48px,calc((100% - 1184px) / 2)) 56px;display:flex;flex-direction:column;gap:64px}
+/* Единая шкала для публичной шапки и главной. Рабочие страницы сохраняют свой ритм. */
+.tr .trh-page {
+  --tr-public-rail: clamp(1184px, calc(50vw + 530px), 1490px);
+  --tr-public-gutter: max(48px, calc((100% - var(--tr-public-rail)) / 2));
+}
+@media (min-width: 961px) {
+  .tr .trh-page:has(> .trh-main > .sky-hero) { padding-inline: var(--tr-public-gutter); }
+}
 .tr .trh-main{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;min-width:0;gap:inherit}
 .tr .trh-main:focus{outline:none}
 .tr .trh-burger{display:none;border:0;cursor:pointer}
