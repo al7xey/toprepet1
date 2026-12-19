@@ -23,33 +23,33 @@ async function check(page: import('@playwright/test').Page, url: string) {
 }
 
 test.describe('качество: доступность и вёрстка', () => {
-  test('главная: поиск, белая заявка и ссылка на разборы на первом экране', async ({ page }) => {
+  test('главная: поиск, заявка и разборы доступны с первого экрана', async ({ page }) => {
     await page.goto('/');
-    const hero = page.locator('.trh-hero');
-    const learn = hero.getByRole('link', { name: 'Разобраться с заданием', exact: true });
-    const catalog = hero.getByRole('link', { name: 'Найти репетитора', exact: true });
-    const request = hero.getByRole('link', { name: 'Создать заявку', exact: true });
+    const hero = page.getByRole('region', { name: /Найдите своего репетитора/ });
+    const search = hero.getByRole('search');
+    const input = search.getByRole('searchbox', { name: 'Предмет или имя репетитора' });
+    const find = search.getByRole('button', { name: 'Найти репетитора' });
+    const paths = hero.getByRole('navigation', { name: 'Помощь с учёбой' });
+    const request = paths.getByRole('link', { name: /^Создать заявку/ });
+    const learn = paths.getByRole('link', { name: /^Разборы заданий/ });
     await expect(learn).toHaveAttribute('href', '/learn');
-    await expect(catalog).toHaveAttribute('href', '/teachers');
     await expect(request).toHaveAttribute('href', '/me/requests/new');
-    for (const control of [learn, catalog, request]) {
+    for (const control of [input, find, request, learn]) {
       await expect(control).toBeInViewport({ ratio: 1 });
     }
-    await expect(catalog).toHaveCSS('background-color', 'rgb(242, 106, 46)');
-    await expect(catalog).toHaveCSS('color', 'rgb(255, 255, 255)');
-    await expect(catalog).toHaveCSS('font-size', '19px');
-    await expect(catalog).toHaveCSS('font-weight', '700');
-    await expect(request).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-    await expect(learn).toHaveCSS('text-decoration-line', 'underline');
-    for (const control of [request, catalog]) {
-      await expect(control).toHaveCSS('height', '48px');
+    await expect(find).toHaveCSS('color', 'rgb(255, 255, 255)');
+    const maxActionChannel = await find.evaluate(el => {
+      const style = getComputedStyle(el);
+      const paint = style.backgroundImage === 'none' ? style.backgroundColor : style.backgroundImage;
+      const stops = [...paint.matchAll(/rgb\((\d+), (\d+), (\d+)\)/g)];
+      return stops.length ? Math.max(...stops.flatMap(stop => stop.slice(1).map(Number))) : Infinity;
+    });
+    expect(maxActionChannel).toBeLessThan(90); // White on graphite, not the former bright orange.
+    for (const control of [request, learn, find]) {
+      expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await control.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     }
-    await expect(catalog).toHaveCSS('width', await request.evaluate((el) => getComputedStyle(el).width));
-    if (isPhone(page)) {
-      const rowWidth = await hero.locator('.trh-hero-btns').evaluate((row) => row.clientWidth);
-      await expect(catalog).toHaveCSS('width', `${rowWidth}px`);
-    }
-    await catalog.click();
+    await find.click();
     await expect(page).toHaveURL(/\/teachers\/?$/);
     await expect(page.locator('a.tutor-card').first()).toBeVisible();
   });
@@ -195,14 +195,12 @@ test.describe('телефон: шапка, кнопки, анкета', () => {
     expect(before?.width).toBe(before?.height);
     const signIn = await page.locator('.trh-actions .btn').boundingBox();
     expect(before!.x - signIn!.x - signIn!.width).toBeCloseTo(8, 0);
-    const create = page.locator('.trh-hero').getByRole('link', { name: 'Создать заявку' });
-    const learn = page.locator('.trh-hero').getByRole('link', { name: 'Разобраться с заданием' });
-    const find = page.locator('.trh-hero').getByRole('link', { name: 'Найти репетитора', exact: true });
+    const paths = page.getByRole('navigation', { name: 'Помощь с учёбой' });
+    const create = paths.getByRole('link', { name: /^Создать заявку/ });
+    const learn = paths.getByRole('link', { name: /^Разборы заданий/ });
     await expect(learn).toBeInViewport({ ratio: 1 });
-    const requestBox = await create.boundingBox();
-    const findBox = await find.boundingBox();
-    expect(requestBox?.width).toBe(findBox?.width);
-    expect(requestBox?.height).toBe(findBox?.height);
+    expect((await create.boundingBox())?.width).toBe((await learn.boundingBox())?.width);
+    await expectNoHorizontalScroll(page);
     await create.click();
     await expect(page).toHaveURL(/\/me\/requests\/new/);
     // URL меняется до загрузки формы: на главной ещё видна старая кнопка меню.

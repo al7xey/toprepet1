@@ -37,8 +37,11 @@ test('телефон: отменённый свайп не прячет диал
   await dialog.evaluate((node) => {
     const target = node.querySelector('h2')!;
     const touch = (type: string, y: number) => {
-      const t = new Touch({ identifier: 1, target, clientX: 100, clientY: y });
-      target.dispatchEvent(new TouchEvent(type, { touches: [t], bubbles: true, cancelable: true }));
+      // WebKit exposes touch events without a constructible Touch object.
+      // The handler only consumes the touches list; native swipes need device QA.
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'touches', { value: [{ clientY: y }] });
+      target.dispatchEvent(event);
     };
     touch('touchstart', 100);
     touch('touchmove', 260);

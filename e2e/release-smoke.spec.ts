@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { bookFromChat, verifyBookingAfterRestart } from './student-persistence';
 import { expectNoHorizontalScroll, login } from './helpers';
+import { inspectHomeEntry } from './home-entry';
 import {
   auditContactScreen,
   register,
@@ -117,39 +118,11 @@ for (const source of ['learn', 'search'] as const) {
       await page.addInitScript(() => localStorage.setItem('toprepet-cookie-consent-v1',
         JSON.stringify({ version: 1, choice: 'all', at: Date.now() })));
       await page.goto('/');
-      const hero = page.locator('.trh-hero');
-      // Initial route is lazy; wait for it before measuring the first viewport.
-      await hero.waitFor({ state: 'visible', timeout: 20000 });
-      const learn = hero.getByRole('link', {
-        name: 'Разобраться с заданием',
-        exact: true,
-      });
-      const search = hero.getByRole('link', {
-        name: 'Найти репетитора',
-        exact: true,
-      });
-      await expect(learn).toBeInViewport({ ratio: 1 });
-      await expect(search).toBeInViewport({ ratio: 1 });
-      const request = hero.getByRole('link', { name: 'Создать заявку', exact: true });
-      await expect(request).toBeInViewport({ ratio: 1 });
-      await expect(search).toHaveCSS('background-color', 'rgb(242, 106, 46)');
-      await expect(request).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-      await expect(learn).toHaveAttribute('href', '/learn');
-      await expect(learn).toHaveCSS('text-decoration-line', 'underline');
-      for (const prop of ['height', 'width']) {
-        await expect(search).toHaveCSS(
-          prop,
-          await request.evaluate(
-            (el, key) => getComputedStyle(el).getPropertyValue(key),
-            prop,
-          ),
-        );
-      }
-      await expectNoHorizontalScroll(page);
-      await expect(hero.locator('h1')).toBeInViewport({ ratio: 1 });
+      const home = await inspectHomeEntry(page);
       if (phase) await auditContactScreen(page);
       if (study) {
-        await learn.click();
+        await home.lesson.click();
+        await expect(page).toHaveURL(/\/learn\/?$/);
         await page.getByRole('link', { name: 'Проценты от числа' }).click();
         await expect(page).toHaveURL(/\/learn\/math\/percent\/?$/);
         await page.getByText('30', { exact: true }).click();
@@ -160,10 +133,11 @@ for (const source of ['learn', 'search'] as const) {
         if (phase) await auditContactScreen(page);
         await page.getByRole('link', { name: 'К тестовой анкете' }).click();
       } else {
-        await search.click();
-        const query = page.getByRole('searchbox');
-        await query.fill('Лебедева');
-        await query.press('Enter');
+        await home.input.fill('Лебедева');
+        await home.submit.click();
+        await expect(page).toHaveURL(/\/teachers\/?.*\?query=/);
+        expect(new URL(page.url()).searchParams.get('query')).toBe('Лебедева');
+        await expect(page.getByRole('searchbox')).toHaveValue('Лебедева');
         const profile = page.locator('a.tc').filter({ hasText: name });
         await expect(profile).toBeVisible();
         if (phase) await auditContactScreen(page);
