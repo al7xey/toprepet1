@@ -109,7 +109,11 @@ test('при ошибке оптимизированного портрета а
   await page.goto('/teachers/ekaterina-morozova/');
   const portrait = page.locator('.trh-pf-photo');
   const img = portrait.getByRole('img', { name: 'Фото: Екатерина Морозова' });
-  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(300);
+  // WebKit can report the mobile layout width for a fallback SVG.
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => ({
+    source: new URL(el.currentSrc || el.src).pathname,
+    decoded: el.naturalWidth > 0,
+  }))).toEqual({ source: '/test-original-portrait.svg', decoded: true });
   await expect.poll(() => failedOptimized).toBe(true);
   await expect(img).not.toHaveAttribute('srcset');
 
