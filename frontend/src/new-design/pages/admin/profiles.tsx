@@ -36,7 +36,7 @@ export default function AdminProfilesPage() {
       row.scrollIntoView({ block: 'center', behavior: 'instant' });
     }
   }, [openId]);
-  const updateDocument = (next: TutorDocument) => queue.setData((prev) => (prev ?? []).map((item) => ({ ...item, documents: item.documents?.map((doc) => doc.id === next.id ? next : doc) })));
+  const updateDocument = (next: TutorDocument) => queue.setData((prev) => (prev ?? []).map((item) => ({ ...item, documents: item.documents?.map((doc) => doc.id === next.id && doc.revision <= next.revision ? next : doc) })));
   const items = queue.data ?? [];
   const fits = (scope: Scope, item: AdminProfile) => scope === 'all' || item.profile.status === scope || (scope === 'review' && item.profile.moderationPending);
   const count = (s: Scope) => items.filter((i) => fits(s, i)).length;
@@ -127,12 +127,14 @@ export default function AdminProfilesPage() {
         opener.current = null;
         queue.reload();
         setOpenId(null);
-      }} onDocumentChange={updateDocument} />}
+      }} onDocumentChange={updateDocument} loadDocument={async (id) =>
+        (await api.adminProfileQueue()).find((item) => item.tutorId === open.tutorId)?.documents?.find((doc) => doc.id === id)
+      } />}
     </AppLayout>
   );
 }
 
-function ProfileModal({ item, onClose, onDone, onDocumentChange }: { item: AdminProfile; onClose: () => void; onDone: () => void; onDocumentChange: (doc: TutorDocument) => void }) {
+function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument }: { item: AdminProfile; onClose: () => void; onDone: () => void; onDocumentChange: (doc: TutorDocument) => void; loadDocument: (id: string) => Promise<TutorDocument | undefined> }) {
   const toast = useToast();
   const p = item.profile;
   const [rejecting, setRejecting] = useState(false);
@@ -167,7 +169,7 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange }: { item: Admin
         <>
           <Rows boxed rows={[['Почта', item.email || '—'], ['Цена за час', rub(p.price)], ['Знакомство', `${p.introMinutes} мин`], ['Фото', p.photo ? 'Загружено' : 'Нет фото']]} />
           <Tags items={p.subjects} />
-          {item.documents?.map((doc) => <Document key={doc.id} document={doc} onModerated={onDocumentChange} />)}
+          {item.documents?.map((doc) => <Document key={doc.id} document={doc} onModerated={onDocumentChange} loadCurrent={loadDocument} />)}
           <details className="trk-admin-content"><summary>Содержание анкеты</summary><div className="g16"><p className="cap">{p.about}</p><p>{p.approach}</p>{p.education.map((entry, index) => <div key={index}><b>{entry.title}</b><p>{entry.text}</p></div>)}</div></details>
         </>
       )}

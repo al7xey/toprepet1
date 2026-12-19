@@ -46,10 +46,11 @@ export default function DocumentsPage() {
                 <p className="muted">{doc.tutorName}</p>
                 <Document
                   document={doc}
+                  loadCurrent={async (id) => (await api.adminDocuments(cursor)).items.find((item) => item.id === id)}
                   onModerated={(next) =>
                     queue.setData((prev) => ({
                       items: (prev?.items ?? []).map((item) =>
-                        item.id === next.id ? { ...item, ...next } : item,
+                        item.id === next.id && item.revision <= next.revision ? { ...item, ...next } : item,
                       ),
                       nextCursor: prev?.nextCursor ?? null,
                     }))

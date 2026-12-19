@@ -86,7 +86,8 @@ test('TR-039: решение из старой вкладки не меняет 
     await review.getByRole('button', { name: 'Отклонить и сообщить' }).click();
     await expect(review.getByRole('alert')).toBeFocused();
     await expect(review).toContainText('Документ заменён');
-    await oldReject.getByRole('button', { name: 'Обновить очередь' }).click();
+    await review.getByRole('button', { name: 'Обновить документ' }).press('Enter');
+    await expect(review.getByRole('link', { name: 'Скачать документ' })).toBeFocused();
     await reject.click();
     await expect(review.getByLabel('Причина отклонения')).toHaveValue('');
     await expect(review.getByLabel('Комментарий (необязательно)')).toHaveValue(
@@ -96,7 +97,8 @@ test('TR-039: решение из старой вкладки не меняет 
 
     await tutor.reload();
     await expect(own.getByText('На проверке', { exact: true })).toBeVisible();
-    await admin.getByRole('button', { name: 'Обновить очередь' }).click();
+    await card.getByRole('button', { name: 'Обновить документ' }).press('Enter');
+    await expect(card.getByRole('link', { name: 'Скачать документ' })).toBeFocused();
     await expect(approve).toBeVisible();
     const replacement = await card
       .getByRole('link', { name: 'Скачать документ' })

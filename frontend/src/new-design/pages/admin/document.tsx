@@ -8,14 +8,30 @@ import { rejectionReason } from '../../lib/document-rejection';
 interface DocumentProps {
   document: TutorDocument;
   onModerated: (doc: TutorDocument) => void;
+  loadCurrent: (id: string) => Promise<TutorDocument | undefined>;
 }
 
 export function Document(props: DocumentProps) {
+  const block = useRef<HTMLDivElement>(null);
+  const focusVersion = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const focusRevision = focusVersion.current;
+    focusVersion.current = null;
+    if (focusRevision !== props.document.revision) return;
+    const target = block.current?.querySelector<HTMLElement>('a, [data-document-status]');
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [props.document.revision]);
+  const recover = (doc: TutorDocument) => {
+    const active = document.activeElement;
+    focusVersion.current = active === document.body || block.current?.contains(active) ? doc.revision : null;
+    props.onModerated(doc);
+  };
   // A new file needs a clean moderation form even when its ID has not changed.
-  return <DocumentReview key={props.document.revision} {...props} />;
+  return <div ref={block}><DocumentReview key={props.document.revision} {...props} onRecovered={recover} /></div>;
 }
 
-function DocumentReview({ document: doc, onModerated }: DocumentProps) {
+function DocumentReview({ document: doc, onModerated, loadCurrent, onRecovered }: DocumentProps & { onRecovered: (doc: TutorDocument) => void }) {
   const [changed, setChanged] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState<DocumentRejectionReason | ''>('');
@@ -34,6 +50,16 @@ function DocumentReview({ document: doc, onModerated }: DocumentProps) {
       return null;
     }
   });
+  const reload = useMutation(async () => {
+    const current = await loadCurrent(doc.id);
+    if (!current) throw new ApiError('Документа нет в списке. Его могли уже проверить или удалить.');
+    if (current.revision <= doc.revision) throw new ApiError('Новая версия ещё не появилась. Попробуйте обновить документ ещё раз.');
+    return current;
+  });
+  const loadNewVersion = async () => {
+    const current = await reload.run();
+    if (current) onRecovered(current);
+  };
   const decide = async (approve: boolean) => {
     const next = await action.run(approve);
     if (next) {
@@ -57,7 +83,13 @@ function DocumentReview({ document: doc, onModerated }: DocumentProps) {
   if (changed) return (
     <div className="g8">
       <b>{doc.title}</b>
-      <span tabIndex={-1} ref={status} role="alert">Документ заменён. Обновите список и скачайте новый файл.</span>
+      <span tabIndex={-1} ref={status} role="alert">Документ заменён. Обновите его перед проверкой.</span>
+      <div className="trk-actions">
+        <Button size="s" variant="line" aria-disabled={reload.pending} onClick={() => void loadNewVersion()}>
+          {reload.pending ? 'Обновляем документ…' : 'Обновить документ'}
+        </Button>
+      </div>
+      <FormError error={reload.error} />
     </div>
   );
 
@@ -69,7 +101,7 @@ function DocumentReview({ document: doc, onModerated }: DocumentProps) {
           Скачать документ
         </a>
       )}
-      <span className="muted" tabIndex={-1} ref={status}>
+      <span className="muted" tabIndex={-1} ref={status} data-document-status>
         {doc.status === 'checking'
           ? 'Ожидает проверки'
           : doc.status === 'approved'
@@ -98,9 +130,9 @@ function DocumentReview({ document: doc, onModerated }: DocumentProps) {
         </div>
       )}
       {doc.status === 'checking' && rejecting && <div className="trk-form">
-        <SelectField id={reasonId} label="Причина отклонения" value={reason} onChange={(e) => setReason(e.target.value as DocumentRejectionReason | '')}
+        <SelectField id={reasonId} label="Причина отклонения" disabled={action.pending} value={reason} onChange={(e) => { setReason(e.target.value as DocumentRejectionReason | ''); action.reset(); }}
           options={[{ value: '', label: 'Выберите причину' }, ...Object.entries(rejectionReason).map(([value, entry]) => ({ value, label: entry.label }))]} />
-        <TextArea label={reason === 'other' ? 'Что нужно исправить' : 'Комментарий (необязательно)'} value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} />
+        <TextArea label={reason === 'other' ? 'Что нужно исправить' : 'Комментарий (необязательно)'} disabled={action.pending} value={comment} onChange={(e) => { setComment(e.target.value); action.reset(); }} maxLength={500} />
         <div className="trk-actions">
           <Button size="s" disabled={!reason || (reason === 'other' && !comment.trim())} loading={action.pending} onClick={() => void decide(false)}>Отклонить и сообщить</Button>
           <Button size="s" variant="line" disabled={action.pending} onClick={() => { action.reset(); setReason(''); setComment(''); focusNext.current = 'reject'; setRejecting(false); }}>Назад</Button>
