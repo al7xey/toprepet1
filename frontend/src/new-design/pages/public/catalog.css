@@ -180,3 +180,10 @@
     line-height: 1.28;
   }
 }
+
+/* У широкой выдачи больше места и для поиска; формы в кабинете не меняются. */
+@media (min-width: 1310px) {
+  .tr.tr.tr .trh-page:not(.trk-app) .trh-catalog-search .search.catalog-search-main {
+    inline-size: min(100%, clamp(760px, calc(23vw + 458px), 900px));
+  }
+}

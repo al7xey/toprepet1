@@ -13,6 +13,7 @@ const python = venvPython ?? (process.platform === 'win32' ? 'python' : 'python3
 // The teaching fixtures must never be written to a database inherited from .env or a shell.
 const env = {
   ...process.env, DEBUG: '1', PYTHONUTF8: '1',
+  DJANGO_SETTINGS_MODULE: 'config.settings', TOPREPET_LOCAL_AI_PREVIEW: '1',
   DATABASE_URL: 'sqlite:///toprepet-local-preview.sqlite3', EMAIL_URL: '',
   ALLOWED_ORIGINS: `http://127.0.0.1:${webPort},http://localhost:${webPort}`,
 };
@@ -45,4 +46,4 @@ process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
 api.on('exit', stop);
 web.on('exit', stop);
-console.log(`Сайт: http://127.0.0.1:${webPort}  Сервер: http://127.0.0.1:${apiPort}`);
+console.log(`ИИ-помощник: http://127.0.0.1:${webPort}/assistant  Django: http://127.0.0.1:${apiPort}`);

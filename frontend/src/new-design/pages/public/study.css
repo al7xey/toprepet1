@@ -318,3 +318,10 @@
 .tr .p-study-review-list .trk-cardtitle,
 .tr .p-study-review-picked { margin: 0 0 var(--s2); }
 .tr .p-study-review-picked { color: var(--muted); }
+
+/* На широком экране помещаются ещё темы, а не более длинные строки чтения. */
+@media (min-width: 1700px) {
+  .tr.tr.tr .trh-page:not(.trk-app) .p-study-library:has(> .p-study-subject:nth-of-type(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

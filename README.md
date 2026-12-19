@@ -48,9 +48,22 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-По умолчанию сайт работает на моке API с данными в `localStorage`. Демо-аккаунты (пароль у всех `demo`): ученик `olga@mail.ru`, репетитор `ekaterina@toprepet.ru`, администратор `admin@toprepet.ru`.
+По умолчанию сайт работает с тестовым API в браузере. Для проверки входа и сохранения данных используйте локальный Django.
 
 Блог открывается по адресу `http://127.0.0.1:5173/blog` в том же приложении. Для чтения статей используется [снимок блога](docs/blog-release-snapshot.md). Отдельная админка блога требует доступа к Supabase.
+
+### ИИ-помощник на Windows
+
+Нужен Python 3.13 в PATH (проверьте `python --version`). Из корня проекта в PowerShell:
+
+```powershell
+if (!(Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
+notepad.exe backend/.env
+```
+
+Заполните только `GIGACHAT_AUTH_KEY=` ключом авторизации из личного кабинета GigaChat, без префикса `Basic`. Сохраните файл, запустите `pnpm.cmd dev:ai` и откройте [ИИ-помощник](http://127.0.0.1:5173/assistant). Команда поднимает Django с отдельной локальной SQLite, не рабочую БД.
+
+Для локального запуска по умолчанию: `GIGACHAT_API_PERS`, модель `GigaChat-2` и до шести обращений к модели в день (до трёх для гостя). Если в старом `backend/.env` явно задано `ASSISTANT_DAILY_PROVIDER_CALLS=0`, вызовы выключены; закомментируйте эту строку для локального лимита. Для ошибки сертификата или иной версии доступа см. [настройку GigaChat](backend/README.md#помощник-и-gigachat).
 
 ## Проверки
 

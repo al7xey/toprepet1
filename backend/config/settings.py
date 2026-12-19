@@ -216,11 +216,17 @@ TRUSTED_PROXY_CIDRS = env_list('TRUSTED_PROXY_CIDRS')
 # ИИ-помощник: ключ GigaChat хранится только на сервере. В тестах модель не вызывается.
 GIGACHAT_AUTH_KEY = '' if TESTING else env('GIGACHAT_AUTH_KEY')
 GIGACHAT_SCOPE = env('GIGACHAT_SCOPE', 'GIGACHAT_API_PERS')
-GIGACHAT_MODEL = env('GIGACHAT_MODEL', 'GigaChat')
+_LOCAL_AI_PREVIEW = (
+    DEBUG and env('TOPREPET_LOCAL_AI_PREVIEW') == '1'
+    and DATABASES['default']['ENGINE'] == 'django.db.backends.sqlite3'
+    and DATABASES['default']['NAME'] == 'toprepet-local-preview.sqlite3'
+)
+GIGACHAT_MODEL = env('GIGACHAT_MODEL', 'GigaChat-2' if _LOCAL_AI_PREVIEW else 'GigaChat')
 GIGACHAT_VISION_MODEL = env('GIGACHAT_VISION_MODEL', 'GigaChat-Pro')
 GIGACHAT_CA_BUNDLE = env('GIGACHAT_CA_BUNDLE', '')
-# A real external model cannot consume quota until an explicit shared cap is configured.
-ASSISTANT_DAILY_PROVIDER_CALLS = int(env('ASSISTANT_DAILY_PROVIDER_CALLS', '0'))
+# Only the explicit loopback preview supplies a small default. Environment and backend/.env
+# can still opt out with 0; ordinary Django environments require an explicit budget.
+ASSISTANT_DAILY_PROVIDER_CALLS = int(env('ASSISTANT_DAILY_PROVIDER_CALLS', '6' if _LOCAL_AI_PREVIEW else '0'))
 # Preserve the previous text limit by default; text and photos share this account ceiling.
 ASSISTANT_GUEST_HOURLY_LIMIT = int(env('ASSISTANT_GUEST_HOURLY_LIMIT', '5'))
 ASSISTANT_GUEST_DAILY_CALLS = int(env('ASSISTANT_GUEST_DAILY_CALLS', '24'))
