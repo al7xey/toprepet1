@@ -202,3 +202,10 @@
 
 /* TRD-272, 300. Количество относится к текущему отбору, не к пустой загрузке. */
 .tr .trk-app .trk-queue-summary { margin: 0; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+/* Счётчик без цифр — контрастная точка, а не светлая плашка для текста. */
+.tr.tr .trk-app .trk-tabbar .tab .dot {
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--fill);
+  pointer-events: none;
+}
