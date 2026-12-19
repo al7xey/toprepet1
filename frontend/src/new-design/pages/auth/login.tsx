@@ -10,7 +10,7 @@ import { AuthLayout } from '../../layout/layouts';
 import { resumeBookingState } from '../../lib/catalog-return';
 import { safeNext } from '../../lib/safeNext';
 import { Button, FormError, PageHeader, PasswordField, TextField } from '../../ui';
-import { authPath, needsEmailVerification } from './navigation';
+import { authPath, needsEmailVerification, recoveryLinks } from './navigation';
 import { AuthCard, DemoHint, emailValid, focusFirstAuthError } from './shared';
 
 /** Вход: почта и пароль. После входа возвращает туда, откуда пришли (?next=). */
@@ -23,6 +23,7 @@ export default function LoginPage() {
   const ready = useCredentialFormReady();
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const next = params.get('next');
+  const recovery = recoveryLinks(next, location.state);
   const login = useMutation((e: string, p: string) => api.login(e, p));
 
   if (user) {
@@ -57,7 +58,7 @@ export default function LoginPage() {
         <DemoHint disabled={!ready} pending={login.pending ? email : null} onPick={async (e, p) => { setEmail(e); setPassword(p); setErrors({}); finish(await login.run(e, p)); }} />
         <form className="trk-form" method="post" onSubmit={submit} noValidate>
           <TextField readOnly={!ready} label="Почта" type="email" name="email" autoComplete="username" inputMode="email" placeholder="name@mail.ru" value={email} onChange={(e) => { setEmail(e.target.value); setErrors((c) => ({ ...c, email: undefined })); }} error={errors.email} />
-          <PasswordField readOnly={!ready} label="Пароль" name="password" autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); setErrors((c) => ({ ...c, password: undefined })); }} error={errors.password} labelAction={<Link className="acc sm" to="/reset-password">Забыли пароль?</Link>} />
+          <PasswordField readOnly={!ready} label="Пароль" name="password" autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); setErrors((c) => ({ ...c, password: undefined })); }} error={errors.password} labelAction={<Link className="acc sm" to={recovery.reset} state={recovery.state}>Забыли пароль?</Link>} />
           <FormError error={login.error} />
           <Button className="trk-contact-action" type="submit" size="lg" block disabled={!ready} loading={login.pending}>Войти</Button>
         </form>
