@@ -1,30 +1,36 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll } from './helpers';
+import { chooseAnswer, correctChoices, fillQuiz, percentages, quizGroup, scoreText } from './study-answers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
 test('TRD-326/328/330: возврат из каталога сохраняет результат только в своей теме', async ({ page }) => {
   await page.goto('/learn/math/percent/');
-  const score = page.locator('.p-study-score');
+  const { quiz } = percentages;
+  const score = page.locator('.p-study-score, [data-score-fraction]');
   const check = page.getByRole('button', { name: 'Проверить', exact: true });
   const selected = page.locator('.p-study-practice input:checked');
-  await page.getByText('130', { exact: true }).click();
+  const wrong = quiz[0].options.indexOf('130');
+  expect(wrong).not.toBe(quiz[0].correct);
+  expect(wrong).toBeGreaterThanOrEqual(0);
+  await fillQuiz(page, quiz, correctChoices(quiz).map((choice, i) => i === 0 ? wrong : choice));
   await check.click();
-  await expect(score).toHaveText('Верных ответов: 0 из 1');
+  await expect(score).toHaveText(scoreText(quiz.length - 1, quiz));
   await page.getByRole('link', { name: 'Репетиторы: Математика' }).click();
   await expect(page.getByText('Анна Соколова').first()).toBeVisible();
   expect([...new URL(page.url()).searchParams]).toEqual([['subject', 'Математика']]);
   await page.goBack();
-  await expect(score).toHaveText('Верных ответов: 0 из 1');
+  await expect(score).toHaveText(scoreText(quiz.length - 1, quiz));
   await expect(page.getByText(/Правильный ответ: 30/)).toBeVisible();
-  await expect(page.getByRole('radio', { name: '130', exact: true })).toBeChecked();
+  await expect(quizGroup(page, quiz[0]).getByRole('radio', { name: '130', exact: true })).toBeChecked();
+  await expect(selected).toHaveCount(quiz.length);
   await expectNoHorizontalScroll(page);
 
-  await page.getByText('30', { exact: true }).click();
+  await chooseAnswer(page, quiz[0], quiz[0].correct);
   await expect(check).toBeEnabled();
   await expect(page.getByText(/Правильный ответ:/)).toHaveCount(0);
   await check.click();
-  await expect(score).toHaveText('Верных ответов: 1 из 1');
+  await expect(score).toHaveText(scoreText(quiz.length, quiz));
   await page.getByRole('link', { name: 'Все темы', exact: true }).click();
   await page.getByRole('link', { name: 'Линейные уравнения' }).click();
   await expect(check).toBeDisabled();
@@ -32,7 +38,7 @@ test('TRD-326/328/330: возврат из каталога сохраняет �
   await page.goBack();
   await expect(page.getByRole('link', { name: 'Линейные уравнения' })).toBeVisible();
   await page.goBack();
-  await expect(score).toHaveText('Верных ответов: 1 из 1');
+  await expect(score).toHaveText(scoreText(quiz.length, quiz));
   await page.goForward();
   await page.getByRole('link', { name: 'Проценты от числа' }).click();
   await expect(check).toBeDisabled();
@@ -49,24 +55,22 @@ test('TRD-327: обновление страницы сохраняет выбо
   await page.goto('/learn/math/percent/');
   const check = page.getByRole('button', { name: 'Проверить', exact: true });
   const selected = page.locator('.p-study-practice input:checked');
-  await page.getByText('30', { exact: true }).click();
+  const { quiz } = percentages;
+  await fillQuiz(page, quiz);
   await expect(check).toBeEnabled();
   const api = process.env.E2E_API_URL;
   if (api) {
     await page.route(api + '/learn/math/percent', (route) => route.abort(), { times: 1 });
   }
   await page.reload();
-  if (api) {
-    const retry = page.getByRole('button', { name: 'Повторить', exact: true });
-    await expect(retry).toBeVisible();
-    await expect(selected).toHaveCount(0);
-    await retry.click();
-  }
-  await expect(page.getByRole('radio', { name: '30', exact: true })).toBeChecked();
+  // A transient failure now serves the same bundled quiz; answers survive only a matching edition.
+  if (api) await expect(page.getByRole('button', { name: 'Повторить', exact: true })).toHaveCount(0);
+  await expect(quizGroup(page, quiz[0]).getByRole('radio', { name: '30', exact: true })).toBeChecked();
+  await expect(selected).toHaveCount(quiz.length);
   await check.click();
-  await expect(page.locator('.p-study-score')).toHaveText('Верных ответов: 1 из 1');
+  await expect(page.locator('.p-study-score, [data-score-fraction]')).toHaveText(scoreText(quiz.length, quiz));
   await page.reload();
-  await expect(page.locator('.p-study-score')).toHaveText('Верных ответов: 1 из 1');
+  await expect(page.locator('.p-study-score, [data-score-fraction]')).toHaveText(scoreText(quiz.length, quiz));
   await page.getByRole('button', { name: 'Пройти ещё раз' }).click();
   await expect(check).toBeDisabled();
   await page.reload();
@@ -97,7 +101,7 @@ test('TRD-327/328: повтор с длинными ответами показ�
   const group = page.getByRole('group', { name: prompt });
   const first = group.getByRole('radio').first();
   const check = page.getByRole('button', { name: 'Проверить', exact: true });
-  const score = page.locator('.p-study-score');
+  const score = page.locator('.p-study-score, [data-score-fraction]');
   await group.locator('label').last().click();
   await check.press('Enter');
   await expect(score).toHaveText('Верных ответов: 0 из 1');

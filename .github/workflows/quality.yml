@@ -90,6 +90,9 @@ jobs:
       - name: End-to-end, including five-width design scenarios
         run: pnpm e2e
 
+      - name: All 40 practice sets with no Django process
+        run: bash scripts/test-study-offline.sh
+
       - name: Route matrix across five widths (demo, no external traffic)
         run: |
           export E2E_BASE_URL=http://127.0.0.1:4179

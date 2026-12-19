@@ -54,3 +54,51 @@ def test_results_require_student_and_current_complete_quiz(api, topic):
     topic.save()
     api.call('post', CHECK, {'answers': [0], 'revision': revision}, 404)
     assert not StudyResult.objects.exists()
+
+
+def test_bundled_result_works_on_empty_catalogue_and_uses_server_answer_key(api):
+    from learning.study_results import bundled_quiz_revision, bundled_topics
+
+    row = bundled_topics()[('math', 'percent')]
+    revision = bundled_quiz_revision(row['quiz'])
+    data = {'revision': revision, 'answers': [q['correct'] for q in row['quiz']], 'bundled': True, 'score': 999}
+    api.call('post', CHECK, data, 401)
+    sign_in(api, 'teacher', 'tutor')
+    api.call('post', CHECK, data, 403)
+    sign_in(api, 'student-local')
+    api.call('get', '/learn/math/percent', status=404)
+    api.call('post', CHECK, {**data, 'revision': 'stale'}, 409)
+    api.call('post', CHECK, {**data, 'answers': []}, 400)
+    result = api.post_ok(CHECK, data)
+    assert (result['bundled'], result['score'], result['total']) == (True, len(row['quiz']), len(row['quiz']))
+    assert api.get_ok(MINE) == [result]
+    api.call('post', MINE + '/math/not-a-bundled-topic', data, 404)
+    sign_in(api, 'other-local')
+    assert api.get_ok(MINE) == []
+
+
+def test_bundled_variant_does_not_replace_a_different_published_quiz(api, topic):
+    from learning.study_results import bundled_quiz_revision, bundled_topics
+
+    practice = bundled_topics()[('math', 'percent')]['quiz']
+    sign_in(api, 'learner')
+    published = api.get_ok('/learn/math/percent')
+    first = api.post_ok(CHECK, {'revision': published['quizRevision'], 'answers': [1]})
+    second = api.post_ok(CHECK, {'revision': bundled_quiz_revision(practice), 'answers': [q['correct'] for q in practice], 'bundled': True})
+    assert (first['bundled'], first['score'], second['bundled'], second['score']) == (False, 0, True, len(practice))
+    assert api.get_ok(MINE) == [second, first]
+
+
+def test_bundled_result_updates_identical_live_quiz_instead_of_duplicating_it(api, topic):
+    from learning.study_results import bundled_quiz_revision, bundled_topics
+
+    practice = bundled_topics()[('math', 'percent')]['quiz']
+    topic.quiz = practice
+    topic.save()
+    sign_in(api, 'learner-same')
+    published = api.get_ok('/learn/math/percent')
+    api.post_ok(CHECK, {'revision': published['quizRevision'],
+                        'answers': [(q['correct'] + 1) % len(q['options']) for q in practice]})
+    updated = api.post_ok(CHECK, {'revision': bundled_quiz_revision(practice), 'answers': [q['correct'] for q in practice], 'bundled': True})
+    assert (updated['bundled'], updated['score']) == (False, len(practice))
+    assert api.get_ok(MINE) == [updated]

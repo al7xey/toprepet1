@@ -6,11 +6,11 @@ import { useMutation, useQuery } from '../../api/hooks';
 import { api } from '../../api';
 import { useSession } from '../../api/session';
 import {
-  studyApi,
   topicPath,
-  type StudyTopic,
   type TopicSummary,
 } from '../../api/study';
+import { publicStudy, practicePath, resultRevision, type LibraryTopic as StudyTopic } from '../../api/public-study';
+import { searchStudy } from '../../lib/search-study';
 import { attemptKey, readAttempt, saveAttempt, type StudyAttempt } from '../../lib/study-attempt';
 import { PublicLayout } from '../../layout/layouts';
 import {
@@ -24,6 +24,8 @@ import {
   QueryView,
   Section,
   SelectField,
+  SearchField,
+  QuizScore,
 } from '../../ui';
 import { NotFoundBody } from './notfound';
 import './study.css';
@@ -40,16 +42,19 @@ function rememberTopic(event: MouseEvent<HTMLDivElement>) {
   }
 }
 
-type StudyNavigation = { studyIndexSubject?: string; studyFocusTopic?: string };
-const studyIndexPath = (subject = '') =>
-  '/learn' + (subject ? '?' + new URLSearchParams({ subject }).toString() : '');
-
+type StudyNavigation = { studyIndexSubject?: string; studyIndexSearch?: string; studyFocusTopic?: string };
+function studyIndexPath(subject: string, search: string) {
+  const params = new URLSearchParams();
+  if (subject) params.set('subject', subject);
+  if (search) params.set('q', search);
+  return '/learn' + (params.size ? '?' + params : '');
+}
 function useStudyReturn(subject: string, path: string) {
   const { state } = useLocation();
-  const indexSubject = (state as StudyNavigation | null)?.studyIndexSubject;
-  const fromIndex = typeof indexSubject === 'string';
+  const prior = state as StudyNavigation | null;
+  const fromIndex = typeof prior?.studyIndexSubject === 'string';
   return {
-    to: studyIndexPath(fromIndex ? indexSubject : subject),
+    to: studyIndexPath(fromIndex ? prior.studyIndexSubject! : subject, fromIndex ? prior.studyIndexSearch ?? '' : ''),
     label: 'Все темы',
     state: fromIndex ? { studyFocusTopic: path } : undefined,
   };
@@ -76,24 +81,35 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
   const available = [...new Set(topics.map((t) => t.subject))];
   const current = params.get('subject') ?? '';
   const selection = available.includes(current) ? current : '';
+  const query = params.get('q') ?? '';
+  const shown = searchStudy(topics, selection, query);
+  const groups = [...new Set(shown.map(t => t.subject))];
+  function filter(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value); else next.delete(key);
+    setParams(next, { replace: key === 'q', preventScrollReset: true });
+  }
   return (
     <>
-      <SelectField
-        label="Предмет"
-        options={[{ value: '', label: 'Все предметы' }, ...available]}
-        value={selection}
-        onChange={(event) =>
-          setParams(event.target.value ? { subject: event.target.value } : {})
-        }
-      />
-      {(selection ? [selection] : available).map((subject) => (
+      <div className="p-study-filters">
+        <div className="p-study-search">
+          <span className="label" aria-hidden="true">Поиск тестов</span>
+          <SearchField label="Поиск тестов" placeholder="Например, проценты" value={query} onChange={(v) => filter('q', v)} />
+        </div>
+        <SelectField label="Предмет" options={[{ value: '', label: 'Все предметы' }, ...available]}
+          value={selection} onChange={event => filter('subject', event.target.value)} />
+      </div>
+      {(query || selection) && <output className="trk-sr">Найдено тем: {shown.length}</output>}
+      {!groups.length && <EmptyState icon="search" title="Таких тестов пока нет" text="Попробуйте другую тему или предмет."
+        actions={<Button variant="line" onClick={() => setParams({}, { replace: true })}>Сбросить поиск</Button>} />}
+      {groups.map((subject) => (
         <section key={subject} className="trh-sec p-study-subject" aria-label={subject}>
           <h3 className="trk-cardtitle">{subject}</h3>
           <div className="p-study-links p-study-index" onClickCapture={rememberTopic}>
-            {topics
+            {shown
               .filter((t) => t.subject === subject)
               .map((t) => (
-                <Button to={topicPath(t)} key={topicPath(t)} state={{ studyIndexSubject: selection }} variant="line">
+                <Button to={practicePath(t)} key={topicPath(t)} state={{ studyIndexSubject: selection, studyIndexSearch: query }} variant="line">
                   {t.title}
                 </Button>
               ))}
@@ -105,7 +121,7 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
 }
 
 function TopicList() {
-  const query = useQuery('study-topics', studyApi.list);
+  const query = useQuery('study-topics', publicStudy.list);
   return (
     <div className="p-study-overview">
       <PageHeader
@@ -114,7 +130,6 @@ function TopicList() {
       />
       <Section title="Есть своё задание?" className="p-study-assistant" reveal={false}>
         <div className="p-study-assistant-action">
-          <p>Задайте вопрос текстом без входа. Для разбора по фото войдите.</p>
           <Button to="/assistant" variant="line">Спросить ИИ</Button>
         </div>
       </Section>
@@ -143,11 +158,11 @@ const noSubscription = () => () => {};
 
 function Practice({ topic }: { topic: StudyTopic }) {
   const { quiz } = topic;
-  const { user, checking } = useSession();
+  const { user } = useSession();
   const personal = user?.role === 'student';
   const [recorded, setRecorded] = useState(false);
-  const writeResult = useMutation((choices: number[]) =>
-    api.checkStudyResult(topic.subjectKey, topic.slug, choices, topic.quizRevision));
+  const writeResult = useMutation(async (choices: number[]) =>
+    api.checkStudyResult(topic.subjectKey, topic.slug, choices, await resultRevision(topic), topic.included));
   async function capture(choices: Record<number, string>) {
     if (!personal) return;
     const saved = await writeResult.run(quiz.map((_, i) => Number(choices[i])));
@@ -215,9 +230,9 @@ function Practice({ topic }: { topic: StudyTopic }) {
           );
         })}
         <div className="p-study-block p-study-summary" ref={summary}>
-          <output className="p-study-score" aria-atomic="true">
+          <output className={checked ? 'p-study-result' : 'p-study-score'} aria-atomic="true">
             {checked ? (
-              <strong>Верных ответов: {score} из {quiz.length}</strong>
+              <QuizScore score={score} total={quiz.length} />
             ) : remaining ? (
               <>Осталось ответить: {remaining} из {quiz.length}</>
             ) : (
@@ -239,17 +254,15 @@ function Practice({ topic }: { topic: StudyTopic }) {
             </Button>
           ) : (
             <Button
-              disabled={remaining > 0 || checking || writeResult.pending}
+              disabled={remaining > 0 || writeResult.pending}
               onClick={() => { update({ answers, checked: true }); void capture(answers); }}
             >
               Проверить
             </Button>
           )}
           {checked && personal && recorded && <Link to="/me/account#study-results">Результаты в профиле</Link>}
-          {checked && personal && writeResult.error && <>
-            <span role="alert">Результат не сохранён. {writeResult.error}</span>
-            <Button size="s" variant="line" onClick={() => void capture(answers)}>Сохранить результат</Button>
-          </>}
+          {checked && personal && writeResult.error && <span role="alert">Результат не сохранён. {writeResult.error}</span>}
+          {checked && personal && !recorded && !writeResult.pending && <Button size="s" variant="line" onClick={() => void capture(answers)}>Сохранить результат</Button>}
         </div>
       </div>
     </Section>
@@ -273,6 +286,7 @@ function Article({ data }: { data: StudyTopic }) {
         title={data.title}
         lead={data.subject}
         back={back}
+        center
       />
       <Card as="article" className="p-study-block">
         {data.author && <strong>Автор: {data.author}</strong>}
@@ -302,7 +316,9 @@ function Article({ data }: { data: StudyTopic }) {
 function TopicDetail({ subject, slug }: { subject: string; slug: string }) {
   const path = topicPath({ subjectKey: subject, slug });
   const back = useStudyReturn('', path);
-  const query = useQuery(path, () => studyApi.topic(subject, slug));
+  const [params] = useSearchParams();
+  const library = params.get('practice') === 'library';
+  const query = useQuery(path + (library ? '?practice=library' : ''), () => publicStudy.topic(subject, slug, library));
   if (query.status === 404)
     return (
       <>

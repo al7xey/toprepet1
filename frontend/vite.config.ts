@@ -12,6 +12,10 @@ const cacheDir = fromRepo('work/cache/vite');
 
 export default defineConfig(({ command, mode, isSsrBuild }) => {
   const env = loadEnv(mode, repository, 'VITE_');
+  // Vite variables are public. Fail closed instead of embedding a model credential.
+  if (Object.keys(env).some((key) => /^(?:VITE_(?:GIGACHAT|ASSISTANT).*(?:KEY|TOKEN|SECRET|CREDENTIALS))$/i.test(key))) {
+    throw new Error('ИИ-ключи разрешены только на сервере. Уберите секрет из переменных VITE_*.');
+  }
   if (
     command === 'build' &&
     mode !== 'demo' &&

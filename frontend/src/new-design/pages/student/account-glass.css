@@ -19,7 +19,6 @@
 .tr .trk-profile-quiz-list li {display:flex;justify-content:space-between;align-items:center;gap:var(--s3);padding-block:var(--s2)}
 .tr .trk-profile-quiz-list li+li {border-block-start:1px solid var(--line)}
 .tr .trk-profile-quiz-list li>div {display:grid;min-width:0;gap:4px;overflow-wrap:anywhere}
-.tr .trk-profile-score {flex:none;font-variant-numeric:tabular-nums;color:var(--ink)}
 .tr .trk-profile-quiz .btn {justify-self:start}
 .tr .trk-profile-quiz-empty p {margin:0}
 .tr .trk-profile-quiz-empty a {display:inline-flex;align-items:center;min-height:var(--target-min);text-decoration:underline;text-underline-offset:.18em}

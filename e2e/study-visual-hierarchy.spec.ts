@@ -14,14 +14,14 @@ test('Разборы: без боковых иллюстраций, заголо
   await expect(ai.locator('img')).toHaveCount(0);
   await expect(topics.locator('img')).toHaveCount(0);
   const button = ai.getByRole('link', { name: 'Спросить ИИ', exact: true });
-  const aiTitle = await ai.getByRole('heading').boundingBox();
-  const helper = await ai.getByText('Задайте вопрос текстом без входа. Для разбора по фото войдите.').boundingBox();
-  expect(helper!.y - (aiTitle!.y + aiTitle!.height)).toBeGreaterThanOrEqual(10);
+  await expect(ai.getByRole('heading', { name: 'Есть своё задание?' })).toBeVisible();
+  await expect(ai.getByText('Задайте вопрос текстом без входа. Для разбора по фото войдите.')).toHaveCount(0);
   expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const title = await topics.getByRole('heading', { name: 'Разборы и тесты', exact: true }).boundingBox();
   const filter = await topics.getByLabel('Предмет', { exact: true }).boundingBox();
   expect(filter!.y - (title!.y + title!.height)).toBeGreaterThanOrEqual(16);
   await expectNoHorizontalScroll(page);
   await button.press('Enter');
-  await expect(page.getByRole('main').getByRole('link', { name: 'Войти для фото', exact: true })).toHaveAttribute('href', '/login?next=%2Fme%2Fchats%2Fassistant');
+  await expect(page).toHaveURL(/\/assistant\/?$/);
+  await expect(page.getByRole('textbox').first()).toBeVisible();
 });

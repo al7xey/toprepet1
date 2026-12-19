@@ -104,7 +104,7 @@ class StudyTopicRevision(models.Model):
 
 
 class StudyResult(models.Model):
-    """Last checked result per learner and topic. No submitted answers or private messages."""
+    """Last checked result per learner, topic and practice variant. No submitted answers or private messages."""
     student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     subject_key = models.SlugField()
     slug = models.SlugField()
@@ -113,8 +113,9 @@ class StudyResult(models.Model):
     score = models.PositiveSmallIntegerField()
     total = models.PositiveSmallIntegerField()
     checked_at = models.DateTimeField(auto_now=True)
+    bundled = models.BooleanField(default=False)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=('student', 'subject_key', 'slug'),
-                                              name='one_latest_student_study_result')]
+        constraints = [models.UniqueConstraint(fields=('student', 'subject_key', 'slug', 'bundled'),
+                                              name='one_latest_student_study_variant')]
         ordering = ['-checked_at', '-pk']

@@ -10,6 +10,7 @@ export interface StudyResult extends TopicSummary {
   score: number;
   total: number;
   checkedAt: string;
+  bundled?: boolean;
 }
 
 export interface Question {
@@ -55,7 +56,7 @@ const demo =
 async function get<T>(path: string): Promise<T> {
   const response = await fetch(base + path, {
     credentials: 'omit',
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(5000),
   });
   if (!response.ok)
     throw new ApiError('Не удалось загрузить разбор.', response.status);

@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework.response import Response
@@ -21,7 +21,7 @@ from tutors.placement import visible_tutors
 from tutors.serializers import tutor_json
 
 from . import llm, photos, quota, recommendations, rules
-from .models import AssistantMessage, AssistantThread
+from .models import AssistantMessage, AssistantThread, PhotoJob
 from .privacy import redact_contacts
 from .prompts import HELP_SYSTEM, UNAVAILABLE
 
@@ -137,10 +137,29 @@ class ThreadView(APIView):
         return Response(status=204)
 
 
-def _history(thread, limit=6):
-    # Only study messages can go to the model. Old mixed history may contain tutor data.
-    rows = list(thread.messages.filter(payload__study=True).order_by('-created_at')[:limit])[::-1]
-    return [{'role': m.role, 'content': redact_contacts(m.text)} for m in rows]
+def _history(thread):
+    # Keep four complete study turns. Older transcripts can contain an unanswered
+    # user message marked "study"; do not send it or an orphan answer as context.
+    rows = list(thread.messages.filter(payload__study=True)
+                .annotate(from_photo=Exists(PhotoJob.objects.filter(answer_id=OuterRef('pk'))))
+                .order_by('-created_at', '-id')[:16])
+    selected = set()
+    turns = 0
+    answer = None
+    for row in rows:
+        if row.from_photo:
+            # Successful photo solutions are allowed alone; the photo and its caption are not.
+            selected.add(row.pk)
+            turns += 1
+        elif row.role == 'assistant':
+            answer = row
+        elif row.role == 'user' and answer is not None:
+            selected.update((row.pk, answer.pk))
+            answer = None
+            turns += 1
+        if turns == 4:
+            break
+    return [{'role': msg.role, 'content': redact_contacts(msg.text)} for msg in reversed(rows) if msg.pk in selected]
 
 
 class MessagesView(APIView):
@@ -170,7 +189,7 @@ class MessagesView(APIView):
                 pending.save(update_fields=['payload'])
             self._reserve_turn(user)
             question = thread.messages.create(role='user', text=text, payload={'pendingStudy': True})
-            history = _history(thread, 9)
+            history = _history(thread)
         return self._help(user, thread_id, question, history)
 
     @staticmethod
@@ -219,7 +238,7 @@ class MessagesView(APIView):
             reply, subject = UNAVAILABLE, None
         with transaction.atomic():
             thread = own_thread(user, thread_id, lock=True)
-            if not thread.messages.filter(pk=question.pk, payload__pendingStudy=True).update(payload={'study': True}):
+            if not thread.messages.filter(pk=question.pk, payload__pendingStudy=True).update(payload={'study': source == 'gigachat'}):
                 raise ApiError('Разговор изменился. Обновите его и повторите вопрос.', 409, 'study_changed')
             assistant = thread.messages.create(role='assistant', text=reply, payload={'source': source, 'study': source == 'gigachat', 'catalogSubject': subject})
             if thread.title == 'Новый подбор':

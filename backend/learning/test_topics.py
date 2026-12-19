@@ -3,6 +3,7 @@ from accounts.serializers import SIGNUP_TERMS_VERSION
 import json
 from datetime import timedelta
 from io import StringIO
+from pathlib import Path
 from urllib.parse import urlencode
 
 import pytest
@@ -147,8 +148,9 @@ def test_demo_is_idempotent_and_never_accepted_as_coverage(settings, api):
     call_command('seed_demo')
     call_command('seed_study_demo')
     call_command('seed_study_demo')
-    assert len(api.get_ok('/learn')) == 24
-    assert sum(len(t.quiz) for t in StudyTopic.objects.all()) == 34
+    fixture = json.loads((Path(__file__).parent / 'fixtures/study_examples.json').read_text(encoding='utf-8'))
+    assert len(api.get_ok('/learn')) == len(fixture) == StudyTopic.objects.count()
+    assert sum(len(t.quiz) for t in StudyTopic.objects.all()) == sum(len(r['quiz']) for r in fixture)
     assert api.get_ok('/learn/math/percent')['author'] is None
     with pytest.raises(CommandError):
         call_command('study_matrix', check=True)
@@ -254,7 +256,7 @@ def test_fixture_refresh_preserves_reviewed_and_withdrawn_work(api, settings, pu
     call_command('seed_study_demo', refresh_examples=True)
     article = api.get_ok('/learn/cs/remainder')
     assert 'Три полных стола' in article['body'] and 'Демо' not in article['body']
-    assert [q['options'][q['correct']] for q in article['quiz']] == ['3', 'n % 7 == 0', '1']
+    assert [q['options'][q['correct']] for q in article['quiz'][:3]] == ['3', 'n % 7 == 0', '1']
     assert api.get_ok('/learn/math/percent')['body'] == reviewed.body
     api.call('get', '/learn/physics/density', status=404)
     out = StringIO()

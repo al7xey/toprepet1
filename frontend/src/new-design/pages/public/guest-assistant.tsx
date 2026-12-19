@@ -324,8 +324,7 @@ export function GuestAssistant() {
       </div>
       <Modal open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Конфиденциальность чата">
         <p>{localAvailable ? 'Гостевая история хранится в этом браузере и не переносится в аккаунт.' : 'История доступна только до закрытия страницы.'}</p>
-        <p>Вопрос и последние сообщения передаются ИИ. Не указывайте личные данные.</p>
-        {api.mode === 'mock' && <p>В этой сборке ответы учебные, без подключения к ИИ.</p>}
+        <p>{api.mode === 'mock' ? 'Сообщения не отправляются внешнему сервису.' : 'Вопрос и последние сообщения передаются ИИ.'} Не указывайте личные данные.</p>
       </Modal>
       <ConfirmDialog open={Boolean(deleting)} onClose={() => setDeleting(null)} onConfirm={deleteThread}
         title="Удалить чат?" error={deleteError} text="Переписка будет удалена из истории этого браузера." variant="danger" confirmLabel="Удалить чат" />

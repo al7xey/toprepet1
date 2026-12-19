@@ -1,0 +1,49 @@
+import { expect, test } from '@playwright/test';
+import { chooseAnswer, percentages, quizGroup } from './study-answers';
+import { expectNoHorizontalScroll } from './helpers';
+
+test('гость находит тест, возвращается к поиску и может сбросить пустую выдачу', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: /Разборы заданий/ }).first().click();
+  const search = page.getByRole('searchbox', { name: 'Поиск тестов' });
+  await search.fill('объем растрового');
+  const topic = page.getByRole('link', { name: 'Объём растрового изображения', exact: true });
+  await expect(topic).toBeVisible();
+  await expect(page.locator('.p-study-index a')).toHaveCount(1);
+  await topic.press('Enter');
+  const back = page.getByRole('link', { name: 'Все темы', exact: true });
+  const title = page.getByRole('heading', { name: 'Объём растрового изображения', level: 1 });
+  const [arrow, heading, rail] = await Promise.all([back.boundingBox(), title.boundingBox(), page.locator('.p-study-topic .trk-pagehead').boundingBox()]);
+  expect(arrow!.x + arrow!.width).toBeLessThan(heading!.x);
+  expect(Math.abs(heading!.x + heading!.width / 2 - rail!.x - rail!.width / 2)).toBeLessThan(2);
+  await expectNoHorizontalScroll(page);
+  await back.click();
+  await expect(search).toHaveValue('объем растрового');
+  await expect(topic).toBeFocused();
+  await search.fill('несуществующее слово');
+  await expect(page.getByText('Таких тестов пока нет', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Сбросить поиск' }).click();
+  await expect(search).toHaveValue('');
+  await expect(page.getByRole('link', { name: 'Линейные уравнения', exact: true })).toBeVisible();
+});
+
+test('выбор ответа не меняет высоту стеклянной строки и не сдвигает следующий вариант', async ({ page }) => {
+  await page.goto('/learn/math/percent');
+  const { quiz } = percentages;
+  // Feedback precedes later cards and should move them down. Measure the first
+  // group, before any feedback, to detect unintended changes to answer rows.
+  const options = quizGroup(page, quiz[0]).locator('.trk-choice');
+  await options.first().waitFor();
+  await options.first().scrollIntoViewIfNeeded();
+  const measure = () => options.evaluateAll(nodes => nodes.map(n => [n.getBoundingClientRect().height, n.getBoundingClientRect().top + window.scrollY]));
+  const before = await measure();
+  await options.first().click();
+  await expect(options.first().getByRole('radio')).toBeChecked();
+  expect(await measure()).toEqual(before);
+  await options.nth(1).hover();
+  expect(await measure()).toEqual(before);
+  for (const question of quiz.slice(1)) await chooseAnswer(page, question, question.correct);
+  await page.getByRole('button', { name: 'Проверить', exact: true }).click();
+  await expect(page.locator('[data-score-fraction]')).toBeVisible();
+  expect(await measure()).toEqual(before);
+});

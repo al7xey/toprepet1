@@ -136,7 +136,7 @@ export interface Api {
   reviewLessonTask(lessonId: Id, accept: boolean, feedback: string): Promise<LessonRecord>; // POST /lessons/:id/record/review (репетитор)
   saveLessonPlan(lessonId: Id, text: string, share: boolean): Promise<LessonRecord>; // PUT /lessons/:id/plan (репетитор, после проверки текста)
   listStudyResults(): Promise<StudyResult[]>;
-  checkStudyResult(subjectKey: string, slug: string, answers: number[], revision?: string): Promise<StudyResult>;
+  checkStudyResult(subjectKey: string, slug: string, answers: number[], revision?: string, bundled?: boolean): Promise<StudyResult>;
   getLearningHistory(subject?: string | null): Promise<LearningHistory>; // GET /me/learning-history
   getLearningSummary(): Promise<LearningSummary>; // GET /me/learning-summary
   listHistoryShares(): Promise<HistoryShare[]>; // GET /me/history-shares

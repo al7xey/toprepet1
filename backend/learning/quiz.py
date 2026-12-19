@@ -2,11 +2,14 @@ from django.core.exceptions import ValidationError
 
 from services.contacts import has_contacts
 
+PRACTICE_QUESTION_COUNT = 10
+MAX_QUESTIONS = 20
+
 
 def validate_quiz(quiz):
     """The practice quiz is public, not a graded exam. Reject malformed keys at review."""
-    if not isinstance(quiz, list) or not 1 <= len(quiz) <= 5:
-        raise ValidationError('В коротком тесте должно быть от 1 до 5 вопросов.')
+    if not isinstance(quiz, list) or not 1 <= len(quiz) <= MAX_QUESTIONS:
+        raise ValidationError(f'В тесте должно быть от 1 до {MAX_QUESTIONS} вопросов.')
     for item in quiz:
         if not isinstance(item, dict) or set(item) != {'prompt', 'options', 'correct', 'explanation'}:
             raise ValidationError('Нужны вопрос, варианты, правильный ответ и пояснение.')

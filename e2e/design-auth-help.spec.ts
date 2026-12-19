@@ -64,14 +64,14 @@ test('регистрация: подпись роли целиком видна 
   await expectReadableWord(tutor, 'преподавать');
 });
 
-test('демо-вход: подписи всех трёх ролей помещаются', async ({ page }) => {
+test('на странице входа нет подсказок с тестовыми данными', async ({ page }) => {
   await page.goto('/login');
-  await page.getByText('Быстрый демо-вход', { exact: true }).click();
-  for (const word of ['Ученик', 'Репетитор', 'Админ']) {
-    const role = page.getByRole('button', { name: new RegExp(`^${word}`) });
-    await expectReadableWord(role, word);
-    expect((await role.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  }
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { name: 'Вход', exact: true })).toBeVisible();
+  await expect(main).not.toContainText(/демо-вход|пароль — demo|olga@mail\.ru|admin@toprepet\.ru/i);
+  await expect(main.locator('input[type=email]')).toHaveValue('');
+  await expect(main.locator('input[type=password]')).toHaveValue('');
+  await expect(main.getByRole('button', { name: 'Войти', exact: true })).toBeVisible();
 });
 
 test('регистрация: ошибка почты фокусируется и остаётся видимой без потери данных', async ({
@@ -151,7 +151,7 @@ test('разборы: блок задания имеет уровень секц
     page.getByRole('heading', { name: 'Есть своё задание?', level: 2 }),
   ).toBeVisible();
   await expect(
-    page.getByRole('link', { name: 'Спросить ИИ по фото' }),
+    page.getByRole('link', { name: 'Спросить ИИ', exact: true }),
   ).toHaveAttribute('href', '/assistant');
 });
 

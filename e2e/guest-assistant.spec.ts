@@ -26,7 +26,7 @@ test('Гостевые чаты восстанавливаются, перекл
   const privacy = page.getByRole('button', { name: 'Конфиденциальность' });
   await privacy.click();
   const info = page.getByRole('dialog', { name: 'Конфиденциальность чата' });
-  await expect(info.getByText('Вопрос и последние сообщения передаются ИИ', { exact: false })).toBeVisible();
+  await expect(info.getByText('Сообщения не отправляются внешнему сервису.', { exact: false })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(privacy).toBeFocused();
   await expect(page.locator('input[type=file]')).toHaveCount(0);

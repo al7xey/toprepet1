@@ -158,3 +158,38 @@ def test_delete_retries_instead_of_waiting_for_worker_holding_photo_job(conversa
             assert response.status_code == 409 and response.json()['code'] == 'photo_busy'
     first.call('delete', path, status=204)
     assert not PhotoJob.objects.filter(pk=job.pk).exists()
+
+
+def test_unanswered_turn_does_not_repeat_in_provider_context(conversation, monkeypatch):
+    client, _, path = conversation
+    attempts = []
+
+    def interrupted_then_recovered(messages, **kwargs):
+        attempts.append(messages)
+        if len(attempts) == 1:
+            raise llm.LlmUnavailable('local outage')
+        return 'Теперь получается.'
+
+    monkeypatch.setattr(llm, 'complete', interrupted_then_recovered)
+    value = 'Как складывать дроби?'
+    for _ in range(2):
+        client.post_ok(path + '/messages', {'text': value})
+    assert [m['role'] for m in attempts[-1]] == ['system', 'user']
+    assert attempts[-1][-1]['content'] == value
+    assert len(client.get_ok(path)['messages']) == 5  # local transcript still includes the failed turn
+
+
+def test_long_study_context_starts_at_a_complete_turn(conversation, monkeypatch):
+    client, _, path = conversation
+    prompts = []
+
+    def explanation(messages, **kwargs):
+        prompts.append(messages)
+        return 'Решение'
+
+    monkeypatch.setattr(llm, 'complete', explanation)
+    for i in range(7):
+        client.post_ok(path + '/messages', {'text': f'Вопрос {i}'})
+    context = prompts[-1][1:-1]
+    assert [m['role'] for m in context] == ['user', 'assistant'] * 4
+    assert context[0]['content'] == 'Вопрос 2'

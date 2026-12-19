@@ -15,10 +15,11 @@ web="http://127.0.0.1:$WEB_PORT"
 state=$(mktemp -d)
 mkdir -m 700 "$state/media" "$state/private"
 clean=(env -i "PATH=$PATH" "HOME=$HOME" LANG=C.UTF-8)
-django=("${clean[@]}" DEBUG=1 CONTRACT_TESTS=1 EMAIL_VERIFICATION_REQUIRED=1 AUTH_THROTTLE=600/min
+django_env=("${clean[@]}" DEBUG=1 CONTRACT_TESTS=1 EMAIL_VERIFICATION_REQUIRED=1 AUTH_THROTTLE=600/min
   "DATABASE_URL=sqlite:///$state/test.sqlite3" ALLOWED_HOSTS=127.0.0.1 "ALLOWED_ORIGINS=$web" "SITE_URL=$web"
   "MEDIA_ROOT=$state/media" "PRIVATE_MEDIA_ROOT=$state/private" DIRECT_LESSON_PAYMENTS=1
-  ASSISTANT_PHOTO_PROVIDER=stub "$PY" backend/manage.py)
+  ASSISTANT_PHOTO_PROVIDER=stub)
+django=("${django_env[@]}" "$PY" backend/manage.py)
 pids=()
 stop() {
   local status=$?
@@ -29,9 +30,14 @@ stop() {
 trap stop EXIT
 "${django[@]}" migrate --noinput -v0
 "${django[@]}" seed_demo >/dev/null
-"${django[@]}" seed_study_demo >/dev/null
+if [[ "${E2E_BUNDLED_UNSEEDED:-0}" != 1 ]]; then "${django[@]}" seed_study_demo >/dev/null; fi
 "${clean[@]}" "VITE_API_URL=$api" node node_modules/vite/bin/vite.js build --emptyOutDir --outDir "$state/site" >"$state/build.log"
-"${django[@]}" runserver "127.0.0.1:$API_PORT" --noreload >"$state/django.log" 2>&1 & pids+=("$!")
+server=("${django[@]}" runserver "127.0.0.1:$API_PORT" --noreload)
+if [[ "${E2E_ASSISTANT_FIXTURE:-0}" == 1 ]]; then
+  # The real Django/client run as usual. Only the provider transport is replaced, in this child process.
+  server=("${django_env[@]}" "ASSISTANT_TEST_STATE=$state" "$PY" backend/scripts/assistant_browser_fixture.py "127.0.0.1:$API_PORT")
+fi
+"${server[@]}" >"$state/django.log" 2>&1 & pids+=("$!")
 "${clean[@]}" node node_modules/vite/bin/vite.js preview --outDir "$state/site" --host 127.0.0.1 --port "$WEB_PORT" --strictPort >"$state/vite.log" 2>&1 & pids+=("$!")
 for _ in {1..40}; do
   for pid in "${pids[@]}"; do kill -0 "$pid"; done

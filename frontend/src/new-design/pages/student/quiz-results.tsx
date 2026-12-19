@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { studyTopicKey } from '../../api/study';
-import { Card, Button, QueryView } from '../../ui';
+import { Card, Button, QueryView, QuizScore } from '../../ui';
 
 const PAGE_SIZE = 3;
 
@@ -23,9 +23,9 @@ export function QuizResults({ studentId, timezone }: { studentId: string; timezo
           {(rows) => rows.length ? <>
             <ul className="trk-profile-quiz-list">
               {rows.slice(0, limit).map((r) => (
-                <li key={studyTopicKey(r)}>
-                  <div><strong>{r.title}</strong><small className="muted">{r.subject} · <time dateTime={r.checkedAt}>{new Date(r.checkedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: timezone })}</time></small></div>
-                  <span className="trk-profile-score"><span className="trk-sr">Верных ответов: </span><b>{r.score} из {r.total}</b></span>
+                <li key={studyTopicKey(r) + (r.bundled ? ":practice" : ":published")}>
+                  <div><strong>{r.title}</strong><small className="muted">{r.subject}{r.bundled ? " · Практика" : ""} · <time dateTime={r.checkedAt}>{new Date(r.checkedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: timezone })}</time></small></div>
+                  <QuizScore score={r.score} total={r.total} compact />
                 </li>
               ))}
             </ul>

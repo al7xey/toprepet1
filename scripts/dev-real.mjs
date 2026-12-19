@@ -32,7 +32,7 @@ const run = (args) => {
 };
 run(['manage.py', 'migrate', '-v0']);
 run(['manage.py', 'seed_demo']);
-run(['manage.py', 'seed_study_demo']);
+run(['manage.py', 'seed_study_demo', '--refresh-examples']);
 
 const api = spawn(py, ['manage.py', 'runserver', `127.0.0.1:${apiPort}`, '--noreload'], { cwd: backend, env, stdio: 'inherit' });
 const web = spawn(process.execPath, [resolve(root, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', webPort, '--strictPort'], {
@@ -43,4 +43,4 @@ process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
 api.on('exit', stop);
 web.on('exit', stop);
-console.log(`Сайт: http://127.0.0.1:${webPort}  Сервер: http://127.0.0.1:${apiPort}  Вход: olga@mail.ru / demo`);
+console.log(`Сайт: http://127.0.0.1:${webPort}  Сервер: http://127.0.0.1:${apiPort}`);

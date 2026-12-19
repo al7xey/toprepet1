@@ -11,7 +11,7 @@ import { resumeBookingState } from '../../lib/catalog-return';
 import { safeNext } from '../../lib/safeNext';
 import { Button, PageHeader, PasswordField, TextField } from '../../ui';
 import { authPath, needsEmailVerification, recoveryLinks } from './navigation';
-import { AuthCard, AuthSubmissionError, DemoHint, emailValid, focusFirstAuthError } from './shared';
+import { AuthCard, AuthSubmissionError, emailValid, focusFirstAuthError } from './shared';
 
 /** Вход: почта и пароль. После входа возвращает туда, откуда пришли (?next=). */
 export default function LoginPage() {
@@ -64,7 +64,6 @@ export default function LoginPage() {
           <Button className="trk-contact-action" type="submit" size="lg" block disabled={!ready} loading={login.pending}>Войти</Button>
         </form>
         <p className="muted trk-auth-foot">Нет аккаунта? <Link className="acc" to={authPath('/signup', next)}>Зарегистрироваться</Link></p>
-        <DemoHint disabled={!ready || login.pending} pending={login.pending ? email : null} onPick={async (e, p) => { setEmail(e); setPassword(p); setErrors({}); submittedFrom.current = document.activeElement; finish(await login.run(e, p)); }} />
       </AuthCard>
     </AuthLayout>
   );

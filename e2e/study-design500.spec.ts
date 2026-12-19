@@ -1,19 +1,22 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
+import { chooseAnswer, correctChoices, fillQuiz, percentages, quizScore, scoreText, wrongChoice } from './study-answers';
 
 test('TRD-322/326/327: прогресс, исправление и повтор без потери фокуса', async ({ page }) => {
   await page.goto('/learn/math/percent/');
-  const status = page.locator('.p-study-score');
-  await expect(status).toHaveText('Осталось ответить: 1 из 1');
-  await page.getByText('130', { exact: true }).click();
+  const { quiz } = percentages;
+  const status = quizScore(page);
+  await expect(status).toHaveText(`Осталось ответить: ${quiz.length} из ${quiz.length}`);
+  const correct = correctChoices(quiz);
+  await fillQuiz(page, quiz, correct.map((choice, i) => i === 0 ? wrongChoice(quiz[0]) : choice));
   await expect(status).toHaveText('Все ответы выбраны. Можно проверить.');
   const check = page.getByRole('button', { name: 'Проверить', exact: true });
   await check.click();
-  await expect(status).toHaveText('Верных ответов: 0 из 1');
-  await page.getByText('30', { exact: true }).click();
+  await expect(status).toHaveText(scoreText(quiz.length - 1, quiz));
+  await chooseAnswer(page, quiz[0], correct[0]);
   await expect(page.getByText(/Правильный ответ:/)).toHaveCount(0);
   await check.click();
-  await expect(status).toHaveText('Верных ответов: 1 из 1');
+  await expect(status).toHaveText(scoreText(quiz.length, quiz));
   await page.getByRole('button', { name: 'Пройти ещё раз' }).click();
   await expect(page.getByRole('radio').first()).toBeFocused();
   await expect(check).toBeDisabled();
@@ -44,11 +47,16 @@ test('TRD-338/371/372/373: длинное условие не обрезаетс
   await page.getByRole('button', { name: 'История разговоров с ИИ-помощником' }).click();
   const current = page.locator('.as-history-list li[aria-current="true"]');
   await expect(current).toHaveCount(1);
-  await expect(page.getByText(/без фото задания/)).toBeVisible();
+  const conversation = current.getByRole('button', { name: 'Разговор без вопроса', exact: true });
+  await expect(conversation).toBeVisible();
+  await expect(current.getByText(/Помогу разобраться с заданием/)).toBeVisible();
+  await expect(page.getByText(/без фото задания/)).toHaveCount(0);
   await current.getByRole('button', { name: 'Удалить текущий разговор' }).click();
   await expect(page.locator('.as-delete-title')).not.toBeEmpty();
   await page.getByRole('button', { name: 'Отмена', exact: true }).click();
   await expect(current).toBeVisible();
+  await conversation.click();
+  await expect(field).toHaveValue(question.slice(0, 1500));
   await expectNoHorizontalScroll(page);
 });
 

@@ -2,8 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { examples } from '../api/study-examples';
 import { readAttempt, saveAttempt } from './study-attempt';
 
-const topic = examples[0];
-const attempt = { answers: { 0: '1' }, checked: true };
+const topic = examples.find((item) => item.subjectKey === 'math' && item.slug === 'percent')!;
+const attempt = { answers: Object.fromEntries(topic.quiz.map((q, i) => [i, String(q.correct)])), checked: true };
 const empty = { answers: {}, checked: false };
 
 function mockHistory() {
@@ -33,17 +33,20 @@ it('не переносит выбор между темами или после
   saveAttempt(topic, attempt);
   expect(readAttempt({ ...topic, slug: 'other' })).toEqual(empty);
   const question = topic.quiz[0];
-  const quiz = [{ ...question, options: [...question.options].reverse() }];
+  const rest = topic.quiz.slice(1);
+  const quiz = [{ ...question, options: [...question.options].reverse() }, ...rest];
   expect(readAttempt({ ...topic, quiz })).toEqual(empty);
-  expect(readAttempt({ ...topic, quiz: [{ ...question, correct: 1 }] })).toEqual(empty);
+  const differentCorrect = (question.correct + 1) % question.options.length;
+  expect(readAttempt({ ...topic, quiz: [{ ...question, correct: differentCorrect }, ...rest] })).toEqual(empty);
 });
 
 it('не показывает счёт при пропущенном вопросе или недопустимом варианте', () => {
   mockHistory();
-  const multi = { ...topic, quiz: [...topic.quiz, ...examples[1].quiz] };
-  saveAttempt(multi, attempt);
-  expect(readAttempt(multi)).toEqual({ answers: attempt.answers, checked: false });
-  saveAttempt(topic, { answers: { 0: '999' }, checked: true });
+  const incomplete = { ...attempt.answers };
+  delete incomplete[topic.quiz.length - 1];
+  saveAttempt(topic, { answers: incomplete, checked: true });
+  expect(readAttempt(topic)).toEqual({ answers: incomplete, checked: false });
+  saveAttempt(topic, { answers: { ...attempt.answers, 0: '999' }, checked: true });
   expect(readAttempt(topic)).toEqual(empty);
 });
 
