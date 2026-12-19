@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { Review } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { ago } from '../../lib/format';
+import { REVIEW_REPLY_LIMIT, textLength } from '../../lib/request-limits';
 import { Button, Card, EmptyState, FormError, PageHeader, QueryView, Stars, TextArea, useToast } from '../../ui';
 
 /** Отзывы о репетиторе: можно ответить один раз. Видны только опубликованные. */
@@ -27,6 +28,9 @@ function ReviewItem({ review, onChange }: { review: Review; onChange: (r: Review
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
+  const length = textLength(text);
+  const tooLong = length > REVIEW_REPLY_LIMIT;
+  const canSend = length > 0 && !tooLong;
   const actions = useRef<HTMLDivElement>(null);
   const editor = useRef<HTMLFormElement>(null);
   const result = useRef<HTMLDivElement>(null);
@@ -54,7 +58,7 @@ function ReviewItem({ review, onChange }: { review: Review; onChange: (r: Review
     setOpen(!open);
   };
   const send = async () => {
-    if (reply.pending || text.trim().length < 3) return;
+    if (reply.pending || !canSend) return;
     const done = await reply.run();
     // Keep focus on another review if the tutor moved on during a slow request.
     const stillHere = document.activeElement === document.body || editor.current?.contains(document.activeElement);
@@ -74,9 +78,12 @@ function ReviewItem({ review, onChange }: { review: Review; onChange: (r: Review
       <p className="cap">{review.text}</p>
       {review.reply ? <div ref={result} className="trk-reply" tabIndex={-1}><b>Ваш ответ</b><p className="cap">{review.reply}</p></div> : open ? (
         <form ref={editor} className="trk-form" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-          <TextArea readOnly={reply.pending} label="Ответ на отзыв" rows={3} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} />
+          <TextArea readOnly={reply.pending} label="Ответ на отзыв" rows={3} value={text}
+            hint={`Символов: ${length} из ${REVIEW_REPLY_LIMIT}`}
+            error={tooLong ? `Ответ слишком длинный. Максимум ${REVIEW_REPLY_LIMIT} символов.` : undefined}
+            onChange={(e) => { setText(e.target.value); if (reply.error) reply.reset(); }} />
           <FormError error={reply.error} />
-          <div className="trk-actions"><Button type="submit" size="s" loading={reply.pending} disabled={text.trim().length < 3}>Ответить</Button><Button size="s" variant="fill" disabled={reply.pending} onClick={toggle}>Отмена</Button></div>
+          <div className="trk-actions"><Button type="submit" size="s" loading={reply.pending} disabled={!canSend}>Ответить</Button><Button size="s" variant="fill" disabled={reply.pending} onClick={toggle}>Отмена</Button></div>
         </form>
       ) : <div ref={actions} className="trk-actions"><Button size="s" variant="line" icon="chat" onClick={toggle}>Ответить</Button></div>}
     </Card>

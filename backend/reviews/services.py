@@ -9,6 +9,7 @@ from services.contacts import CONTACTS_MESSAGE, has_contacts
 
 from .models import Review
 
+REVIEW_REPLY_LIMIT = 1000
 
 
 @transaction.atomic
@@ -112,7 +113,9 @@ def reply(user, review_id: str, text: str) -> Review:
         raise ApiError('Напишите ответ')
     if has_contacts(text):
         raise ApiError(CONTACTS_MESSAGE)
-    review.reply = text[:1000]
+    if len(text) > REVIEW_REPLY_LIMIT:
+        raise ApiError(f'Ответ слишком длинный. Максимум {REVIEW_REPLY_LIMIT} символов.')
+    review.reply = text
     review.save(update_fields=['reply'])
     notify(review.lesson.student, 'review', 'Репетитор ответил на отзыв', f'{review.tutor.name} ответил на ваш отзыв.', f'/teachers/{review.tutor_id}')
     return review

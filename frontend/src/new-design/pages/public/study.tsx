@@ -38,15 +38,30 @@ function rememberTopic(event: MouseEvent<HTMLDivElement>) {
   }
 }
 
+type StudyNavigation = { studyIndexSubject?: string; studyFocusTopic?: string };
+const studyIndexPath = (subject = '') =>
+  '/learn' + (subject ? '?' + new URLSearchParams({ subject }).toString() : '');
+
+function useStudyReturn(subject: string, path: string) {
+  const { state } = useLocation();
+  const indexSubject = (state as StudyNavigation | null)?.studyIndexSubject;
+  const fromIndex = typeof indexSubject === 'string';
+  return {
+    to: studyIndexPath(fromIndex ? indexSubject : subject),
+    label: 'Все темы',
+    state: fromIndex ? { studyFocusTopic: path } : undefined,
+  };
+}
+
 function Topics({ topics }: { topics: TopicSummary[] }) {
-  const { key } = useLocation();
+  const { key, state } = useLocation();
   const navigation = useNavigationType();
   useLayoutEffect(() => {
-    if (navigation !== 'POP') return;
-    const href = window.history.state?.studyLink;
-    if (!href) return;
+    const returning = (state as StudyNavigation | null)?.studyFocusTopic;
+    const priorLink = navigation === 'POP' ? window.history.state?.studyLink : undefined;
+    if (!returning && !priorLink) return;
     const link = Array.from(document.querySelectorAll<HTMLAnchorElement>('.p-study-index a'))
-      .find((item) => item.href === href);
+      .find((item) => item.href === priorLink || (returning && item.pathname.replace(/\/$/, '') === returning));
     if (!link) return;
     const frame = requestAnimationFrame(() => {
       if (document.activeElement !== document.body && document.activeElement !== link) return;
@@ -54,7 +69,7 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
       link.scrollIntoView({ block: 'center', behavior: 'instant' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [key, navigation]);
+  }, [key, navigation, state]);
   const [params, setParams] = useSearchParams();
   const available = [...new Set(topics.map((t) => t.subject))];
   const current = params.get('subject') ?? '';
@@ -75,7 +90,7 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
             {topics
               .filter((t) => t.subject === subject)
               .map((t) => (
-                <Button to={topicPath(t)} key={topicPath(t)} variant="line" iconAfter="arrow">
+                <Button to={topicPath(t)} key={topicPath(t)} state={{ studyIndexSubject: selection }} variant="line" iconAfter="arrow">
                   {t.title}
                 </Button>
               ))}
@@ -220,6 +235,7 @@ function Practice({ topic }: { topic: StudyTopic }) {
 
 function Article({ data }: { data: StudyTopic }) {
   const { key } = useLocation();
+  const back = useStudyReturn(data.subject, topicPath(data));
   // Keep the article slug and its title out of the catalog filter. An unknown
   // subject cannot be represented by this filter, so don't guess via free text.
   const subjectSearch =
@@ -233,10 +249,7 @@ function Article({ data }: { data: StudyTopic }) {
       <PageHeader
         title={data.title}
         lead={data.subject}
-        back={{
-          to: '/learn?subject=' + encodeURIComponent(data.subject),
-          label: 'Все темы',
-        }}
+        back={back}
       />
       <Card as="article" className="p-study-block">
         {data.author ? (
@@ -268,16 +281,16 @@ function Article({ data }: { data: StudyTopic }) {
 }
 
 function TopicDetail({ subject, slug }: { subject: string; slug: string }) {
-  const query = useQuery(topicPath({ subjectKey: subject, slug }), () =>
-    studyApi.topic(subject, slug),
-  );
+  const path = topicPath({ subjectKey: subject, slug });
+  const back = useStudyReturn('', path);
+  const query = useQuery(path, () => studyApi.topic(subject, slug));
   if (query.status === 404)
     return (
       <>
         <StudyTopicMetadata topic={null} />
         <NotFoundBody
           title="Разбор не найден"
-          action={<Button to="/learn">Все темы</Button>}
+          action={<Button to={back.to} state={back.state}>{back.label}</Button>}
         />
       </>
     );

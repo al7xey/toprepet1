@@ -6,7 +6,7 @@ import teacherPhotos from '../../shared/config/teacher-photos.json';
 import { publicAssetPath, publicAssetSrcSet } from '../../shared/lib/public-assets';
 import { optimizeImage } from '../lib/images';
 import { rejectionReason } from '../lib/document-rejection';
-import { ASSISTANT_MESSAGE_LIMIT, CHAT_MESSAGE_LIMIT, REQUEST_DESCRIPTION_LIMIT, RESPONSE_MESSAGE_LIMIT, textLength } from '../lib/request-limits';
+import { ASSISTANT_MESSAGE_LIMIT, CHAT_MESSAGE_LIMIT, REQUEST_DESCRIPTION_LIMIT, RESPONSE_MESSAGE_LIMIT, REVIEW_REPLY_LIMIT, textLength } from '../lib/request-limits';
 import * as helper from '../lib/assistant-rules';
 import { studentLessonOverlap } from '../lib/lesson-overlap';
 import { bookingDayKey, bookingTimeLabel } from '../lib/format';
@@ -835,7 +835,8 @@ export function createMockApi(): Api {
       const answer = text.trim();
       if (!answer) fail('Напишите ответ');
       if (hasContacts(answer)) fail(CONTACTS_MESSAGE);
-      review.reply = Array.from(answer).slice(0, 1000).join('');
+      if (textLength(answer) > REVIEW_REPLY_LIMIT) fail(`Ответ слишком длинный. Максимум ${REVIEW_REPLY_LIMIT} символов.`);
+      review.reply = answer;
       const lesson = load().lessons.find((item) => item.id === review.lessonId);
       note(lesson?.studentId, 'review', 'Репетитор ответил на отзыв', `${lesson?.tutorName ?? 'Репетитор'} ответил на ваш отзыв.`, `/teachers/${review.tutorId}`);
       save();

@@ -61,6 +61,21 @@ def test_rejected_review_stays_hidden_and_tutor_replies_once(world):
     assert olga.call('post', f'/reviews/{other["id"]}/reply', {'text': 'Ответ ученика'}).status_code == 403
 
 
+def test_reply_length_is_checked_before_publication(world):
+    olga, tutor, admin = world['olga'], world['tutor'], world['admin']
+    review = olga.post_ok('/lessons/l-4/review', {'rating': 5, 'text': TEXT}, 201)
+    admin.post_ok(f'/admin/reviews/{review["id"]}', {'approve': True})
+    path = f'/reviews/{review["id"]}/reply'
+    supported = 'а' * 999 + '👍'
+    before = olga.get_ok('/me/notifications')
+    result = tutor.call('post', path, {'text': supported + 'Б'}, 400)
+    assert '1000' in result.json()['message']
+    assert tutor.get_ok(f'/reviews/{review["id"]}')['reply'] is None
+    assert olga.get_ok('/me/notifications') == before
+    assert tutor.post_ok(path, {'text': supported})['reply'] == supported
+    assert tutor.call('post', path, {'text': 'Да'}, 409).json()['code'] == 'reply_exists'
+
+
 def test_admin_endpoints_are_admin_only(world):
     for client in (world['olga'], world['tutor'], Api()):
         for path in ('/admin/disputes', '/admin/cancellations', '/admin/reviews', '/admin/profiles'):

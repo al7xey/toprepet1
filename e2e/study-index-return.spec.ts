@@ -38,3 +38,20 @@ test('«Все темы» из прямой ссылки ведёт к пред�
   await expect(page.locator('.p-study-index a:focus')).toHaveCount(0);
   await expectNoHorizontalScroll(page);
 });
+
+test('Экранная стрелка возвращает в общий список и на ту же тему', async ({ page }) => {
+  await page.goto('/learn/');
+  const links = page.locator('.p-study-index a');
+  const topic = links.nth(1);
+  const title = await topic.innerText();
+  await topic.press('Enter');
+  await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Все темы', exact: true }).press('Enter');
+  await expect(page.getByLabel('Предмет', { exact: true })).toHaveValue('');
+  await expect(topic).toHaveText(title);
+  await expect(topic).toBeFocused();
+  await expect(topic).toBeInViewport({ ratio: 0.99 });
+  await page.keyboard.press('Tab');
+  await expect(links.nth(2)).toBeFocused();
+  await expectNoHorizontalScroll(page);
+});
