@@ -65,7 +65,10 @@ test('две стороны подают жалобу, модератор нах
   await page.getByRole('button', { name: 'Отправить жалобу' }).click();
   const receipt = page.getByRole('dialog', { name: 'Жалоба отправлена' });
   await expect(receipt).toBeVisible();
-  const caseId = await receipt.locator('p b').innerText();
+  const caseNumber = receipt.locator('.p-report-receipt > b');
+  await expect(caseNumber).toBeVisible();
+  await expect(caseNumber).not.toHaveText('');
+  const caseId = await caseNumber.innerText();
   await receipt.getByRole('button', { name: 'Готово' }).click();
   await expect(page.getByText('Диалог заблокирован: писать в него нельзя.')).toBeVisible();
   await logout(page);

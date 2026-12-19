@@ -23,17 +23,22 @@ test('после недоступного чанка сайт обновляет
     else await route.continue();
   });
   await page.goto('/');
-  await page.getByRole('link', { name: 'Найти репетитора', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Все анкеты', exact: true }).click();
   await expect(page.getByRole('searchbox')).toBeVisible();
   await expect(page.locator('a.tc').first()).toBeVisible();
   // Каталог может появиться из заранее отрисованной страницы раньше, чем браузер повторно запросит код.
   await expect.poll(() => attempts).toBeGreaterThanOrEqual(2);
 });
 
-test('старое уведомление репетитора ведёт к рабочей ленте заявок', async ({ page }) => {
+test('уведомление открывает нужную заявку, после отмены доступна лента', async ({ page }) => {
   await login(page, 'tutor');
   await page.goto('/tutor/notifications');
   await page.getByRole('link', { name: /Новая заявка по вашему предмету/ }).click();
+  await expect(page).toHaveURL(/\/tutor\/requests\/r-2$/);
+  const dialog = page.getByRole('dialog', { name: 'Отклик на заявку' });
+  await expect(dialog.getByText('Взрослый, A2', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
   await expect(page).toHaveURL(/\/tutor\/requests$/);
   await expect(page.getByRole('tab', { name: 'Новые заявки' })).toBeVisible();
 });
