@@ -25,8 +25,14 @@ class Cancellations(APIView):
     def get(self, request):
         require_role(request, 'admin')
         lessons = Lesson.objects.filter(status='cancelled').select_related('tutor', 'student').order_by('-start')
-        return Response([{'lessonId': l.id, 'tutorName': l.tutor.name, 'studentName': l.student.name, 'by': l.cancelled_by or 'student', 'reason': l.cancel_reason,
-                          'at': iso(l.start), 'late': l.start - l.cancelled_at < lesson_services.FREE_CANCEL if l.cancelled_at is not None else None} for l in lessons])
+        return Response([{
+            'lessonId': l.id, 'tutorName': l.tutor.name, 'studentName': l.student.name,
+            'by': l.cancelled_by or 'student', 'reason': l.cancel_reason,  # legacy clients
+            'at': iso(l.start),
+            'cancelledBy': l.cancelled_by if l.cancelled_by in ('student', 'tutor', 'admin') else None,
+            'cancelledAt': iso(l.cancelled_at) if l.cancelled_at is not None else None,
+            'late': l.start - l.cancelled_at < lesson_services.FREE_CANCEL if l.cancelled_at is not None else None,
+        } for l in lessons])
 
 
 class Disputes(APIView):

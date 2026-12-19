@@ -328,7 +328,7 @@ export interface TutorDocument { revision: number; downloadUrl?: string | null; 
 export interface StudentSummary { id: Id; name: string; note: string; lessonsCount: number; nextLesson: IsoDate | null }
 export interface TutorSummary { tutorId: Id; name: string; photo: string; subject: string; lessonsCount: number; lastLesson: IsoDate | null; profileVisible: boolean; conversationId: Id | null }
 
-export interface AdminCancellation { lessonId: Id; tutorName: string; studentName: string; by: Role; reason: string; at: IsoDate; late: boolean | null }
+export interface AdminCancellation { lessonId: Id; tutorName: string; studentName: string; by: Role; cancelledBy?: Role | null; reason: string; at: IsoDate; cancelledAt?: IsoDate | null; late: boolean | null }
 
 /** Анкета в очереди на проверку (админка). */
 export interface AdminProfile { documents?: TutorDocument[]; tutorId: Id; email: string; submittedAt: IsoDate; profile: TutorProfileDraft }

@@ -1337,7 +1337,7 @@ export function createMockApi(): Api {
     },
 
     async adminCancellations() {
-      return delay(load().lessons.filter((l) => l.status === 'cancelled').map((l) => ({ lessonId: l.id, tutorName: l.tutorName, studentName: l.studentName, by: l.cancelledBy ?? 'student', reason: l.cancelReason ?? '', at: l.start, late: l.cancelledAt ? new Date(l.start).getTime() - Date.parse(l.cancelledAt) < 4 * HOUR : null })));
+      return delay(load().lessons.filter((l) => l.status === 'cancelled').map((l) => ({ lessonId: l.id, tutorName: l.tutorName, studentName: l.studentName, by: l.cancelledBy ?? 'student', cancelledBy: l.cancelledBy ?? null, reason: l.cancelReason ?? '', at: l.start, cancelledAt: l.cancelledAt ?? null, late: l.cancelledAt ? new Date(l.start).getTime() - Date.parse(l.cancelledAt) < 4 * HOUR : null })));
     },
     async adminDisputes() { const s = load(); return delay(s.disputes.map((d) => ({ ...d, lesson: s.lessons.find((l) => l.id === d.lessonId) as Lesson }))); },
     async adminResolveDispute(id, outcome) {
