@@ -75,3 +75,7 @@
   .tr .sky-topics {display:grid;grid-template-columns:repeat(2,auto);gap:0 20px}
   .tr .sky-topics a {justify-content:center}
 }
+
+@media (max-width: 760px) {
+  .tr.tr .trh-main .trh-recruit > .btn { max-width:100%; min-width:0; height:auto; white-space:normal; overflow-wrap:anywhere!important; display:block; line-height:1.25; border-radius:24px; padding-inline:12px; text-align:center; }
+}

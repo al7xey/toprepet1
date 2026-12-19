@@ -24,6 +24,7 @@ async function skipNavigation(page: Page) {
   await page.keyboard.press('Enter');
   await expect(page.locator('main#main')).toBeFocused();
   await page.keyboard.press('Tab');
+  if (process.env.AUDIT_STAGE && before.includes('/teachers/ekaterina')) await page.screenshot({path:'work/audit/'+process.env.AUDIT_STAGE+'-focus.png'});
   await focusIsReachable(page.locator('main :focus'));
   await expect(page).toHaveURL(before);
   await expectNoHorizontalScroll(page);
@@ -76,6 +77,7 @@ test('TRD-458: удвоение текста не обрезает шаги, и�
       const sizes = nodes.map(el => parseFloat(getComputedStyle(el).fontSize));
       nodes.forEach((el, i) => (el as HTMLElement).style.setProperty('font-size', sizes[i] * 2 + 'px', 'important'));
     });
+    if (process.env.AUDIT_STAGE && url === '/') await labels.last().screenshot({path:'work/audit/'+process.env.AUDIT_STAGE+'-text.png'});
     const clipped = await labels.evaluateAll(nodes => nodes.filter(el => {
       const css = getComputedStyle(el);
       return el.scrollWidth > el.clientWidth + 1 ||
