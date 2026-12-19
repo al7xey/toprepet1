@@ -1,0 +1,26 @@
+.tr .p-tutor-wizard .trk-fieldset { min-inline-size: 0; }
+.tr.tr .p-tutor-wizard .optrow .opt {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-height: 44px;
+  padding-block: 8px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.tr .p-tutor-wizard .optrow .opt small { white-space: normal; }
+@media (max-width: 480px) {
+  .tr.tr .p-tutor-wizard .optrow .opt:has(small) {
+    display: block;
+    inline-size: 100%;
+    border-radius: var(--r-control, 18px);
+  }
+  .tr .p-tutor-wizard .optrow .opt small { display: block; margin-block-start: 4px; }
+}
+.tr .p-tutor-wizard-feedback:focus-visible,
+.tr .p-tutor-wizard-docs:focus-visible { border-radius: var(--r-control, 18px); outline-offset: 3px; }
+.tr .p-tutor-wizard-docs .trk-docrows li > span:first-child {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

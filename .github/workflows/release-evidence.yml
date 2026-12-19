@@ -73,7 +73,7 @@ jobs:
           ENGINE: ${{ matrix.suite }}
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/tr-browsers
         run: |
-          for scenario in notifications history-share study-resume catalog-account-disputes request-close booking-validation-focus review-decision lesson-contact admin-profile-queue lesson-plan student-history-recovery tutor-owner-profile student-start-recovery; do
+          for scenario in notifications history-share study-resume catalog-account-disputes request-close booking-validation-focus review-decision lesson-contact admin-profile-queue lesson-plan student-history-recovery tutor-owner-profile student-start-recovery tutor-wizard-visible-state; do
             bash backend/scripts/staging.sh --check-interactions "$ENGINE" "$scenario"
           done
       - name: Save synthetic browser failure evidence

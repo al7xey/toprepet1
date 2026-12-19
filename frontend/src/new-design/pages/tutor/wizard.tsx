@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { api, studentPriceOf, TUTOR_HEADLINE_MAX_LENGTH } from '../../api';
+import { api, ApiError, studentPriceOf, TUTOR_HEADLINE_MAX_LENGTH } from '../../api';
 import { useMutation, useQuery, type Query } from '../../api/hooks';
 import { STUDY_TOPIC_LIMIT, studyApi, studyTopicKey, studyTopicsForSubjects, type TopicSummary } from '../../api/study';
 import type { Achievement, TutorProfileDraft, WeekSchedule } from '../../api/types';
@@ -10,6 +10,18 @@ import { textLength } from '../../lib/request-limits';
 import { safeNext } from '../../lib/safeNext';
 import { useStep } from '../../lib/use-step';
 import { Button, Card, CardTitle, FilePick, FormError, IconButton, Note, OptionChips, PageHeader, QueryView, SelectField, Status, SubjectPicker, SuccessOverlay, Switch, TextArea, TextField, WeekEditor, WizardProgress, weekIsEmpty, weekProblem, useToast } from '../../ui';
+
+import './wizard.css';
+
+type SaveKind = 'profile' | 'week' | 'publish';
+
+async function saveWizardStep<T>(request: () => Promise<T>, action: string): Promise<T> {
+  try { return await request(); }
+  catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(`Не удалось ${action}. Проверьте соединение и попробуйте ещё раз.`, 0);
+  }
+}
 
 const LEVELS = ['Дошкольники', '1–4 класс', '5–9 класс', '10–11 класс', 'Взрослые'];
 const EXPERIENCE = ['Меньше года', '1–3 года', '3–5 лет', '5–10 лет', 'Больше 10 лет'];
@@ -113,9 +125,19 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
     setDraft((d) => ({ ...d, ...value }));
     setErrors((current) => (Object.keys(value).some((key) => current[key]) ? Object.fromEntries(Object.entries(current).filter(([key]) => !(key in value))) : current));
   };
-  const saveProfile = useMutation((value: Partial<TutorProfileDraft>) => api.saveMyProfile(value));
-  const saveWeek = useMutation((value: WeekSchedule) => api.saveWeek(value));
-  const publish = useMutation(() => api.submitMyProfile());
+  const [attempt, setAttempt] = useState<{ route: string; kind: SaveKind; trigger: Element | null } | null>(null);
+  const feedback = useRef<HTMLDivElement>(null);
+  const saveProfile = useMutation((value: Partial<TutorProfileDraft>) => saveWizardStep(() => api.saveMyProfile(value), 'сохранить шаг анкеты'));
+  const saveWeek = useMutation((value: WeekSchedule) => saveWizardStep(() => api.saveWeek(value), 'сохранить расписание'));
+  const publish = useMutation(() => saveWizardStep(() => api.submitMyProfile(), 'отправить анкету'));
+  const saveError = attempt?.route === location.key ? { profile: saveProfile, week: saveWeek, publish }[attempt.kind].error : null;
+  useLayoutEffect(() => {
+    if (!saveError) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && active !== document.documentElement && active !== attempt?.trigger) return;
+    feedback.current?.focus({ preventScroll: true });
+    feedback.current?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  }, [saveError, attempt]);
   const photo = useMutation((file: File) => api.uploadPhoto(file));
   const busy = saveProfile.pending || saveWeek.pending;
 
@@ -150,11 +172,13 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
   };
 
   const next = async () => {
+    if (busy) return;
     const submittedRevision = revision.current;
     const found = validate();
     setErrors(found);
     pendingError.current = Object.keys(found)[0] ?? '';
-    if (pendingError.current) return;
+    if (pendingError.current) { setAttempt(null); return; }
+    setAttempt({ route: location.key, kind: step === 4 ? 'week' : 'profile', trigger: document.activeElement });
     // «Назад» оставляет незавершённые правки в форме. На сервер отправляем
     // только поля проверенного шага, иначе можно стереть предметы вместе с темами.
     if (step === 1) {
@@ -192,6 +216,8 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
 
   const [finished, setFinished] = useState<string | null>(null);
   const submit = async () => {
+    if (publish.pending) return;
+    setAttempt({ route: location.key, kind: 'publish', trigger: document.activeElement });
     const done = await publish.run();
     if (done) setFinished(done.status === 'review' ? 'Анкета отправлена на проверку' : 'Анкета сохранена');
   };
@@ -202,7 +228,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
       <WizardProgress step={step} total={STEPS.length} label={`Шаг ${step} из ${STEPS.length} · ${STEPS[step - 1]}`} />
       <PageHeader titleRef={title} title={STEPS[step - 1]} back={{ to: returnTo, label: "Выйти из редактирования" }} />
       <Card>
-        <div ref={form} className="trk-form" onFocusCapture={revealFocusedInput}>
+        <div ref={form} className="trk-form p-tutor-wizard" onFocusCapture={revealFocusedInput}>
           {step === 1 && (
             <>
               <div className="trk-photo-wrap">
@@ -245,7 +271,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
             </>
           )}
           {step === 5 && <Finish draft={draft} week={week} />}
-          <FormError error={saveProfile.error ?? saveWeek.error ?? publish.error} />
+          {saveError && <div className="p-tutor-wizard-feedback" ref={feedback} tabIndex={-1}><FormError error={saveError} /></div>}
           <div className="trk-actions">
             {step > 1 && <Button variant="fill" onClick={() => setStep(step - 1)}>Назад</Button>}
             {step < STEPS.length
@@ -314,6 +340,15 @@ function Education({ value, onChange, showErrors }: { showErrors: boolean; value
 function Finish({ draft, week }: { draft: TutorProfileDraft; week: WeekSchedule }) {
   const toast = useToast();
   const docs = useQuery('my-documents', () => api.listDocuments());
+  const docsSection = useRef<HTMLElement>(null);
+  const retryFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (!retryFocus.current || docs.loading) return;
+    retryFocus.current = false;
+    const section = docsSection.current;
+    if (document.activeElement !== document.body && !section?.contains(document.activeElement)) return;
+    (docs.error ? section?.querySelector('button') : section)?.focus({ preventScroll: true });
+  }, [docs.loading, docs.error]);
   const upload = useMutation((file: File) => api.uploadDocument(file.name.replace(/\.[^.]+$/, ''), file));
   // фото и подробное описание сервер не требует, поэтому не называем их обязательными
   const checks: [string, boolean, string?][] = [
@@ -324,9 +359,18 @@ function Finish({ draft, week }: { draft: TutorProfileDraft; week: WeekSchedule 
   ];
   return (
     <>
-      <section className="trk-docs">
+      <section className="trk-docs p-tutor-wizard-docs" ref={docsSection} tabIndex={-1} aria-label="Документы">
         <CardTitle>Документы</CardTitle>
         <p className="muted">Диплом или сертификат подтверждают квалификацию: у проверенных анкет появляется метка «Документы проверены». Необязательно.</p>
+        {docs.loading && !docs.data && <output className="muted sm">Загружаем список документов…</output>}
+        {docs.error && (
+          <Note tone="bad" action={<Button variant="line" size="s" onClick={() => {
+            retryFocus.current = true;
+            docs.reload();
+          }}>Повторить</Button>}>
+            Не удалось загрузить список документов.
+          </Note>
+        )}
         {(docs.data ?? []).length > 0 && (
           <ul className="trk-docrows">
             {(docs.data ?? []).map((d) => <li key={d.id}><span>{d.title}</span><Status tone={d.status === 'approved' ? 'ok' : d.status === 'rejected' ? 'bad' : 'wait'}>{DOC_STATUS[d.status]}</Status></li>)}
