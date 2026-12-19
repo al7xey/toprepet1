@@ -210,20 +210,22 @@ function DayPanel({ date, week, exception, upcoming, timeZone, onChanged, onSavi
     <div className="trk-form">
       <CardTitle>{title.charAt(0).toUpperCase() + title.slice(1)}</CardTitle>
       <p className="cap">По расписанию в этот день: {usualText}.</p>
-      <OptionChips options={DAY_KINDS} value={kind} onChange={setKind} />
-      {customHours && (
-        <div className="trk-form trk-day-windows">
-          {windows.map((w, i) => (
-            <div className="trk-two trk-window" key={i}>
-              <SelectField label="С" {...invalid(w, 'from')} value={w.from} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} options={hourOptions(w.from)} />
-              <SelectField label="До" {...invalid(w, 'to')} value={w.to} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))} options={hourOptions(w.to)} />
-              {windows.length > 1 && <IconButton icon="x" label={`Убрать окошко ${i + 1}`} onClick={() => setWindows(windows.filter((_, j) => j !== i))} />}
-              {issue?.interval === w && <span id={errorId} role="alert" className="trk-error">Окошко {i + 1}: {issue.message}</span>}
-            </div>
-          ))}
-          <div><IconButton icon="plus" label="Добавить окошко" className="trk-addbtn" disabled={!next} onClick={() => { if (next) setWindows(checkIntervals([...windows, next]).sorted); }} /></div>
-        </div>
-      )}
+      <fieldset className="trk-form trk-fieldset" disabled={save.pending}>
+        <OptionChips options={DAY_KINDS} value={kind} onChange={setKind} />
+        {customHours && (
+          <div className="trk-form trk-day-windows">
+            {windows.map((w, i) => (
+              <div className="trk-two trk-window" key={i}>
+                <SelectField label="С" {...invalid(w, 'from')} value={w.from} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} options={hourOptions(w.from)} />
+                <SelectField label="До" {...invalid(w, 'to')} value={w.to} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))} options={hourOptions(w.to)} />
+                {windows.length > 1 && <IconButton icon="x" label={`Убрать окошко ${i + 1}`} onClick={() => setWindows(windows.filter((_, j) => j !== i))} />}
+                {issue?.interval === w && <span id={errorId} role="alert" className="trk-error">Окошко {i + 1}: {issue.message}</span>}
+              </div>
+            ))}
+            <div><IconButton icon="plus" label="Добавить окошко" className="trk-addbtn" disabled={!next} onClick={() => { if (next) setWindows(checkIntervals([...windows, next]).sorted); }} /></div>
+          </div>
+        )}
+      </fieldset>
       {!issue && <>
         <p className="cap"><b>После изменения:</b> {pendingHours.length ? pendingHours.map((i) => `${i.from}–${i.to}`).join(', ') : 'выходной'}.</p>
         <ScheduleConflicts lessons={conflicts} timeZone={timeZone} />

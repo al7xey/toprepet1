@@ -140,3 +140,19 @@ test('вход при записи сохраняет обратный путь 
   await expect(page).toHaveURL(catalogueUrl);
   await expect(card).toBeFocused();
 });
+
+test('действия на фото имеют читаемую подложку даже на тёмном портрете', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/teachers/ekaterina-morozova/');
+  const portrait = page.locator('.trh-pf-photo');
+  const share = portrait.getByRole('button', { name: 'Поделиться', exact: true });
+  const back = portrait.getByRole('button', { name: 'Назад', exact: true });
+  for (const action of [share, back]) {
+    await expect(action).toBeVisible();
+    await expect(action).toHaveCSS('background-color', 'rgba(247, 249, 253, 0.92)');
+    await expect(action).toHaveCSS('color', 'rgb(36, 37, 44)');
+  }
+  await page.keyboard.press('Tab');
+  await share.focus();
+  await expect(share).toHaveCSS('outline-width', '2px');
+});

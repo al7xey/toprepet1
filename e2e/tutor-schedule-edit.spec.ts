@@ -279,3 +279,25 @@ test('даты: черновик особых часов не исчезает �
   await expect(start).toHaveValue('08:00');
   await expect(save).toBeDisabled();
 });
+
+test('даты: часы нельзя изменить до ответа на сохранение', async ({ page }) => {
+  test.skip(!!api, 'Управляем временем ответа локальной демоверсии');
+  await page.getByRole('tab', { name: 'Даты' }).click();
+  await page.getByRole('button', { name: 'Следующий месяц' }).click();
+  await page.locator('.trk-month-day').filter({ hasText: /^12$/ }).click();
+  const mode = page.getByRole('button', { name: 'Заменить часы' });
+  await mode.click();
+  const from = page.getByLabel('С', { exact: true });
+  const save = page.getByRole('button', { name: 'Сохранить', exact: true });
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
+  await save.dispatchEvent('click');
+  await expect(save).toBeDisabled({ timeout: 1000 });
+  await expect(mode).toBeDisabled({ timeout: 1000 });
+  await expect(from).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Добавить окошко' })).toBeDisabled();
+  await page.clock.resume();
+  await expect(mode).toBeEnabled();
+  await expect(from).toBeEnabled();
+  await expect(save).toBeDisabled();
+});
