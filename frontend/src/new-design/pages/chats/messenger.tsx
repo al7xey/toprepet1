@@ -86,7 +86,7 @@ export function Messenger({ role }: { role: Side }) {
   const list = all.filter((c) => !q || c.peerName.toLowerCase().includes(q) || (c.lastMessage ?? '').toLowerCase().includes(q));
   return (
     <AppLayout role={role} chat={id ? 'thread' : 'list'}>
-      <div className={`tg${id ? ' open' : ''}${id && id !== 'assistant' ? ' tg-pair' : ''}`}>
+      <div className={`tg${id ? ' open' : ''}${id && id !== 'assistant' ? ' tg-pair' : ''}${id === 'assistant' ? ' assistant-workspace' : ''}`}>
         <aside className="tg-list" aria-label="Диалоги">
           <div className="tg-list-head">
             <PageHeader title="Сообщения" back={!id && profileBack ? { to: profileBack, label: 'Профиль' } : undefined} />

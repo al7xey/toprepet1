@@ -319,3 +319,26 @@
 .tr.tr.tr .tcg .tc.tutor-card--sketch,.tr.tr.tr .trh-main :is(.card.trk-card,.panel,.trk-empty) {background:var(--panel);backdrop-filter:blur(18px)}
 .tr.tr .trk-app .trk-sidebar-nav .trk-side-pill {background:transparent!important;backdrop-filter:blur(3px) var(--refraction,brightness(1.04));box-shadow:var(--rim)}
 .tr.tr ::selection {background:#dce5fa;color:#24252c}
+
+/* Predominantly white optical surfaces. */
+.tr.tr:not(.trk-modal-root) {background:linear-gradient(135deg,#d9ebff,#f8fbff 45%,#e9e3fa)!important}
+.tr.tr::before {background:
+  radial-gradient(ellipse 52% 58% at 0% 8%,#bbdcffcc,transparent 85%),
+  radial-gradient(ellipse 50% 50% at 95% 5%,#d1c5f599,transparent 90%),
+  radial-gradient(ellipse 45% 45% at 38% 38%,#ffffffed,transparent 90%),
+  radial-gradient(ellipse 48% 48% at 100% 65%,#ffffffed,transparent 90%),
+  radial-gradient(ellipse 58% 50% at 10% 100%,#cfe7ff99,transparent 90%),
+  linear-gradient(135deg,#e6f1ff,#f9fbff 50%,#eeeafa)!important}
+.tr.tr.tr .tcg .tc.tutor-card--sketch:is(:hover,:focus-visible) {outline:none!important;border-color:transparent!important;box-shadow:var(--depth)!important}
+@media(min-width:961px) {
+.tr.tr.tr .trk-app .trh-main .tcg {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.tr.tr .trk-app .trk-sidebar-link:is(.cur,:hover,:active) {background:transparent!important;box-shadow:none!important}
+.tr.tr .trk-app .trk-sidebar-nav .trk-side-pill {background:transparent!important;backdrop-filter:blur(2px) brightness(1.025);box-shadow:inset 0 1px 1px #fff,inset 1px 0 1px #ffffffcc,inset -1px 0 1px #ffffffaa,0 2px 8px #32384610!important}
+.tr.tr.tr .assistant-workspace {display:block!important;position:relative}
+.tr.tr .assistant-workspace>.tg-list {display:none!important}
+.tr.tr .assistant-workspace>.tg-main {height:100%;width:100%}
+.tr.tr .assistant-workspace .as-head {grid-template-columns:44px minmax(0,1fr) auto!important;padding:20px 28px}
+.tr.tr .assistant-workspace .as-thread {padding-inline:max(28px,calc((100% - 800px)/2));align-items:stretch}
+.tr.tr .assistant-workspace .as-item.in .tg-msg {background:transparent;box-shadow:none;border:0;border-radius:0;font-size:17px;line-height:1.65}
+.tr.tr .assistant-workspace .tg-compose {padding-inline:max(28px,calc((100% - 800px)/2))}
+}

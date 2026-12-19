@@ -268,7 +268,7 @@ export function AssistantPanel({ base }: { base: string }) {
       <header className="tg-head as-head">
         <BackLink to={base} className="tg-back">Назад к списку</BackLink>
         <span className="tg-peer"><span className="tg-head-text"><b>ИИ-помощник</b><small className="as-online">Разбор заданий и подбор репетиторов</small></span></span>
-        <IconButton icon="more" label="История разговоров с ИИ-помощником" disabled={open.pending || send.pending || photo.pending} onClick={() => { setHistoryVersion((v) => v + 1); setHistoryOpen(true); }} />
+        <Button variant="line" icon="clock" aria-label="История разговоров с ИИ-помощником" disabled={open.pending || send.pending || photo.pending} onClick={() => { setHistoryVersion((v) => v + 1); setHistoryOpen(true); }}>История разговоров</Button>
       </header>
 
       <div className="tg-thread as-thread" ref={scroller} aria-live="polite">
