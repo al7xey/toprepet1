@@ -1,0 +1,5 @@
+.tr .lr-form .p-student-answer-feedback:focus-visible {
+  border-radius: var(--r-control, 18px);
+  outline-offset: 3px;
+}
+.tr .lr-form .p-student-answer-draft { margin: 0; }

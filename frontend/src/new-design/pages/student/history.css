@@ -1,0 +1,9 @@
+/* Ссылка из задания бывает шире экрана. Сетка должна ограничивать карточку,
+   а перенос — оставлять весь текст доступным, не подрезая его по краю. */
+.tr .lh-open > a,
+.tr .lh-subjects > li { grid-template-columns: minmax(0, 1fr); }
+
+.tr :is(.lh-open, .lh-open > a, .lh-subjects > li, .lh-record, .lh-share > span) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

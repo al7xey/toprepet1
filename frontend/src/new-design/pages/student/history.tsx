@@ -7,6 +7,7 @@ import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
 import { Button, Card, EmptyState, FormError, Modal, Note, OptionChips, PageHeader, QueryView, SelectField, Section, useToast } from '../../ui';
 import { TASK_LABEL } from '../shared/lesson-record';
+import './history.css';
 
 const ALL = 'Все предметы';
 

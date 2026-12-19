@@ -1,9 +1,10 @@
 import { useId, useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson, LessonRecord, TaskStatus } from '../../api/types';
 import { Button, Card, FormError, Note, QueryView, Rows, Section, TextArea, useToast } from '../../ui';
 import { SourceNote } from '../chats/assistant';
+import './student-record.css';
 
 export const TASK_LABEL: Record<TaskStatus, string> = {
   none: 'Без задания', assigned: 'Задание выдано', submitted: 'Ответ отправлен, ждёт проверки', checked: 'Задание проверено', revision: 'Нужна доработка',
@@ -13,28 +14,87 @@ function Text({ label, value }: { label: string; value: string }) {
   return value ? <div className="lr-text"><b>{label}</b><p>{value}</p></div> : null;
 }
 
+const focusRecordControl = (target: HTMLElement | null | undefined) => {
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+};
+
 /** Итог занятия глазами ученика: что разобрали, что осталось трудным, задание и ответ на него. */
 export function StudentRecordCard({ lesson }: { lesson: Lesson }) {
   const record = useQuery(`record-${lesson.id}`, () => api.getLessonRecord(lesson.id));
   const toast = useToast();
   const [answer, setAnswer] = useState<string | null>(null);
-  const send = useMutation((text: string) => api.answerLessonTask(lesson.id, text));
+  const [hasRetried, setHasRetried] = useState(false);
+  const recordSection = useRef<HTMLElement>(null);
+  const restoreAfterRetry = useRef(false);
+  const submitFocus = useRef<Element | null>(null);
+  const answerError = useRef<HTMLDivElement>(null);
+  const answerErrorId = useId();
+  const send = useMutation(async (text: string) => {
+    try { return await api.answerLessonTask(lesson.id, text); }
+    catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw new ApiError('Проверьте соединение и попробуйте ещё раз.', 0);
+    }
+  });
   const r = record.data;
-  if (!r) return null;
+
+  useLayoutEffect(() => {
+    if (!restoreAfterRetry.current || record.loading) return;
+    restoreAfterRetry.current = false;
+    const section = recordSection.current;
+    if (document.activeElement !== document.body && !section?.contains(document.activeElement)) return;
+    focusRecordControl(record.error ? section?.querySelector('button') : section);
+  }, [record.loading, record.error]);
+
+  useLayoutEffect(() => {
+    if (!send.error || !submitFocus.current) return;
+    const previous = submitFocus.current;
+    submitFocus.current = null;
+    // Keep an active editor in place when the student has already started typing again.
+    if (document.activeElement === document.body || document.activeElement === previous) focusRecordControl(answerError.current);
+  }, [send.error]);
+
+  if (!r) {
+    if (!record.error && !hasRetried) return null;
+    return (
+      <Section title="Итог занятия" className="lr-section" ref={recordSection} tabIndex={-1}>
+        {record.loading ? <output className="muted">Загружаем итог занятия…</output> : record.error ? (
+          <Note tone="bad" action={<Button variant="line" onClick={() => {
+            restoreAfterRetry.current = true;
+            setHasRetried(true);
+            record.reload();
+          }}>Повторить</Button>}>Не удалось загрузить итог занятия.</Note>
+        ) : <Note tone="plain">Репетитор пока не добавил итог занятия.</Note>}
+      </Section>
+    );
+  }
   const editable = r.nextTask && ['assigned', 'revision', 'submitted'].includes(r.taskStatus);
+  const text = answer ?? r.studentAnswer;
+  const hasNewAnswer = text.trim() !== r.studentAnswer.trim();
+  const canSend = Boolean(text.trim()) && (r.taskStatus !== 'submitted' || hasNewAnswer);
   const submit = async () => {
-    const updated = await send.run((answer ?? r.studentAnswer).trim());
-    if (updated) { record.setData(updated); setAnswer(null); toast('Ответ отправлен репетитору'); }
+    if (!canSend || send.pending) return;
+    const draft = answer;
+    submitFocus.current = document.activeElement;
+    const updated = await send.run(text.trim());
+    if (updated) {
+      submitFocus.current = null;
+      record.setData(updated);
+      // A slow response must not erase edits made after clicking "Send".
+      setAnswer((current) => current === draft ? null : current);
+      toast('Ответ отправлен репетитору');
+    }
   };
   return (
     <>
       {r.plan && (
-        <Section title="План занятия" className="lr-section">
+        <Section title="План занятия" className="lr-section" ref={!r.covered ? recordSection : undefined} tabIndex={!r.covered ? -1 : undefined}>
           <Card><p className="lr-plan">{r.plan}</p></Card>
         </Section>
       )}
       {r.covered && (
-        <Section title="Итог занятия" className="lr-section">
+        <Section title="Итог занятия" className="lr-section" ref={recordSection} tabIndex={-1}>
           <Card>
             <Text label="Что разобрали" value={r.covered} />
             <Text label="Что осталось трудным" value={r.difficulties} />
@@ -43,9 +103,13 @@ export function StudentRecordCard({ lesson }: { lesson: Lesson }) {
             {r.tutorFeedback && <Text label="Комментарий репетитора" value={r.tutorFeedback} />}
             {editable && (
               <form className="lr-form" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-                <TextArea label="Ваш ответ на задание" rows={4} value={answer ?? r.studentAnswer} onChange={(e) => setAnswer(e.target.value)} maxLength={3000} />
-                <FormError error={send.error} />
-                <Button type="submit" loading={send.pending} disabled={!(answer ?? r.studentAnswer).trim()}>{r.taskStatus === 'submitted' ? 'Обновить ответ' : 'Отправить ответ'}</Button>
+                <TextArea label="Ваш ответ на задание" rows={4} value={text} onChange={(e) => setAnswer(e.target.value)} maxLength={3000}
+                  aria-describedby={send.error ? answerErrorId : undefined} />
+                {send.error && <div className="p-student-answer-feedback" ref={answerError} id={answerErrorId} tabIndex={-1}>
+                  <Note tone="bad"><b>Не удалось отправить ответ.</b> {send.error} Текст остался в поле.</Note>
+                </div>}
+                {r.taskStatus === 'submitted' && hasNewAnswer && <p className="p-student-answer-draft muted sm">Новые изменения ещё не отправлены.</p>}
+                <Button type="submit" loading={send.pending} disabled={!canSend}>{r.taskStatus === 'submitted' ? 'Обновить ответ' : 'Отправить ответ'}</Button>
               </form>
             )}
             {r.taskStatus === 'checked' && r.studentAnswer && <Text label="Ваш ответ" value={r.studentAnswer} />}
