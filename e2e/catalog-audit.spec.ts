@@ -112,42 +112,46 @@ test('длинные данные анкеты не создают горизо�
   }
 });
 
-test('карточка остаётся белой при любой фотографии и при ошибке загрузки', async ({ page }) => {
+test('палитра стеклянной карточки не зависит от фотографии и сохраняется при её ошибке', async ({ page }) => {
   await page.goto('/teachers');
   const card = page.locator('.tutor-card').first();
   const photo = card.locator('img');
 
-  const setPhoto = async (background: string, subject?: string) => {
-    await photo.evaluate((img: HTMLImageElement, colors) => {
+  await expect(page.getByRole('searchbox')).toBeEnabled();
+  const setPhoto = async (background: string) => {
+    await photo.evaluate(async (img: HTMLImageElement, color) => {
       const canvas = document.createElement('canvas');
       canvas.width = 100;
       canvas.height = 160;
       const paint = canvas.getContext('2d')!;
-      paint.fillStyle = colors.background;
+      paint.fillStyle = color;
       paint.fillRect(0, 0, canvas.width, canvas.height);
-      if (colors.subject) {
-        paint.fillStyle = colors.subject;
-        paint.fillRect(22, 0, 56, canvas.height);
-      }
       img.removeAttribute('srcset');
       img.src = canvas.toDataURL();
-    }, { background, subject });
+      await img.decode();
+    }, background);
   };
   const subject = card.locator('.tutor-card-subject');
 
-  // Карточка белая и не зависит от цвета фотографии; текст всегда тёмный.
+  const surface = await card.evaluate(el => {
+    const css = getComputedStyle(el);
+    return { color: css.backgroundColor, image: css.backgroundImage };
+  });
+  const ink = await subject.evaluate(el => getComputedStyle(el).color);
+  expect(surface.image).toMatch(/gradient\(/);
+  // All foreground channels remain dark against the light material.
+  expect(Math.max(...ink.match(/[\d.]+/g)!.slice(0, 3).map(Number))).toBeLessThan(95);
+  const checkPalette = async () => {
+    await expect(card).toHaveCSS('background-color', surface.color);
+    await expect(card).toHaveCSS('background-image', surface.image);
+    await expect(subject).toHaveCSS('color', ink);
+  };
   await setPhoto('#266ce0');
-  await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  await expect(card).toHaveCSS('background-image', 'none');
-  await expect(subject).toHaveCSS('color', 'rgb(32, 40, 56)');
-
+  await checkPalette();
   await setPhoto('#fff');
-  await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  await expect(subject).toHaveCSS('color', 'rgb(32, 40, 56)');
-
-  // Ошибка загрузки фото: вместо снимка показывается значок, карточка остаётся белой.
+  await checkPalette();
   await photo.evaluate((img: HTMLImageElement) => { img.src = 'data:image/png;base64,invalid'; });
   await expect(photo).toHaveCount(0);
   await expect(card.locator('.tutor-card-photo .i')).toBeVisible();
-  await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await checkPalette();
 });

@@ -5,13 +5,13 @@ if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' }
 test('TRD-120: итог каталога: число, сортировка и сброс без потери строки поиска', async ({ page }) => {
   await page.goto('/teachers?query=Екатерина&priceMax=1500&sort=price_asc');
   const summary = page.locator('.trh-catalog-summary');
-  await expect(summary.locator('output')).toHaveText(/1\sрепетитор · Сначала дешевле/);
+  await expect(summary.locator('output')).toHaveText(/^1\sрепетитор\s+Сначала дешевле$/);
   await summary.getByRole('button', { name: 'Сбросить фильтры' }).click();
   await expect(page.getByRole('searchbox')).toHaveValue('Екатерина');
   await expect(summary.getByRole('button')).toHaveCount(0);
   expect(new URL(page.url()).searchParams.has('priceMax')).toBe(false);
   expect(new URL(page.url()).searchParams.get('sort')).toBe('price_asc');
-  await expect(summary.locator('output')).toHaveText(/1\sрепетитор · Сначала дешевле/);
+  await expect(summary.locator('output')).toHaveText(/^1\sрепетитор\s+Сначала дешевле$/);
 });
 
 test('без доступа к буферу доступна чистая ссылка на анкету без параметров', async ({ page }) => {

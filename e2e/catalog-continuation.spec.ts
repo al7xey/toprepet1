@@ -61,16 +61,15 @@ test.describe('catalog and study entry continuity', () => {
     page,
   }) => {
     await page.goto('/learn');
-    await page.getByRole('link', { name: 'Спросить ИИ по фото' }).click();
-    const signin = page
-      .locator('main')
-      .getByRole('link', { name: 'Войти', exact: true });
-    expect(
-      new URL(
-        (await signin.getAttribute('href'))!,
-        page.url(),
-      ).searchParams.get('next'),
-    ).toBe('/me/chats/assistant');
+    await page.getByRole('link', { name: 'Спросить ИИ', exact: true }).click();
+    await expect(page).toHaveURL(/\/assistant\/?$/);
+    await expect(page.getByRole('textbox', { name: 'Сообщение помощнику' })).toBeVisible();
+    await expect(page.locator('input[type=file]')).toHaveCount(0);
+
+    const photoLogin = page.getByRole('link', { name: 'Войти, чтобы прикрепить фото', exact: true });
+    await photoLogin.click();
+    await expect(page).toHaveURL(/\/login\?/);
+    await expect.poll(() => new URL(page.url()).searchParams.get('next')).toBe('/me/chats/assistant');
     await page
       .getByRole('link', { name: 'Зарегистрироваться', exact: true })
       .click();
@@ -84,7 +83,7 @@ test.describe('catalog and study entry continuity', () => {
     await page
       .getByLabel('Повторите пароль', { exact: true })
       .fill('Complex-test-pass-02');
-    await page.locator('label.trk-check > i').click();
+    await page.getByText('Принимаю правила регистрации', { exact: true }).click();
     await expect(page.getByRole('checkbox')).toBeChecked();
     await page.locator('main button[type=submit]').click();
     await expect(page).toHaveURL(/\/onboarding\?/);
@@ -95,6 +94,9 @@ test.describe('catalog and study entry continuity', () => {
     await expect(
       page.locator('main .as-head').getByText('ИИ-помощник', { exact: true }),
     ).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' })).toBeVisible();
+    // Serving a photo is intentionally unavailable in the static demo; real Django covers it in assistant-photo.spec.
+    await expect(page.getByText('Фото недоступны.', { exact: false })).toBeVisible();
   });
 
   test('TR-011: readiness disappears at the exact expiration without navigation', async ({

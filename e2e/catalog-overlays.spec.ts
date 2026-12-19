@@ -142,35 +142,51 @@ test('касание кнопки сортировки не открывает �
   await expect(trigger).toBeFocused();
 });
 
-test('нижняя панель закрывается движением вниз за ручку', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 800 });
-  await page.goto('/teachers');
-  const trigger = page.getByRole('button', { name: 'Цена', exact: true });
-  await trigger.click();
-  const panel = page.getByRole('dialog', { name: 'Цена', exact: true });
-  const cancel = panel.getByRole('button', { name: 'Закрыть фильтры', exact: true });
-  await expect(cancel).toHaveCSS('outline-style', 'none');
-  const head = panel.locator('.trh-fpage-head');
-  const bounds = (await head.boundingBox())!;
-  const x = bounds.x + bounds.width / 2;
-  const y = bounds.y + 10;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x, y + 85, { steps: 8 });
-  await expect(panel).toHaveCSS('translate', '0px 85px');
-  await page.mouse.up();
-  await expect(panel).toHaveCount(0);
-  await expect(trigger).toBeFocused();
-});
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`нижняя панель: жест и возврат фокуса (${reducedMotion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/teachers');
+    const trigger = page.getByRole('button', { name: 'Цена', exact: true });
+    await trigger.click();
+    const panel = page.getByRole('dialog', { name: 'Цена', exact: true });
+    const cancel = panel.getByRole('button', { name: 'Закрыть фильтры', exact: true });
+    await expect(cancel).toHaveCSS('outline-style', 'none');
+    const head = panel.locator('.trh-fpage-head');
+    const handle = await head.evaluate(node => getComputedStyle(node, '::before').content);
+    expect(handle === 'none').toBe(reducedMotion === 'reduce');
 
-test('быстрые фильтры открывают свои разделы, а панель прокручивается целиком', async ({ page }) => {
+    const bounds = (await head.boundingBox())!;
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + 10;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 85, { steps: 8 });
+    await expect(panel).toHaveCSS('translate', reducedMotion === 'reduce' ? 'none' : '0px 85px');
+    await page.mouse.up();
+    if (reducedMotion === 'reduce') {
+      await expect(panel).toBeVisible();
+      await page.keyboard.press('Escape');
+    }
+    await expect(panel).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+}
+
+test('быстрые фильтры открывают свои разделы и помещаются на узком экране', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/teachers');
   const bar = page.getByRole('region', { name: 'Фильтры каталога' });
   const filter = bar.getByRole('button', { name: /^Фильтры/ });
   const sort = bar.getByRole('button', { name: /^Сортировка/ });
-  await expect(bar.getByRole('button')).toHaveText(['', '', 'Цена', 'Предмет', 'Бесплатное знакомство']);
-  await expect(filter).toHaveCSS('width', '44px');
+  const ready = bar.getByRole('button', { name: 'Готовы помочь сейчас', exact: true });
+  await expect(bar.getByRole('button')).toHaveText(['', '', 'Цена', 'Предмет', 'Бесплатное знакомство', 'Готовы помочь сейчас']);
+  await expect(ready).toHaveAttribute('aria-pressed', 'false');
+  for (const control of [filter, sort]) {
+    const target = await control.boundingBox();
+    expect(target!.width).toBeGreaterThanOrEqual(44);
+    expect(target!.height).toBeGreaterThanOrEqual(44);
+  }
 
   const cards = page.locator('.tutor-card');
   const card = cards.first();
@@ -184,7 +200,9 @@ test('быстрые фильтры открывают свои разделы, 
   expect(second.y).toBeGreaterThan(bounds.y + bounds.height);
 
   const rated = cards.filter({ hasText: 'Екатерина Морозова' });
-  await expect(rated.locator('.rt .i path')).toHaveCSS('fill', 'rgb(242, 106, 46)');
+  const rating = rated.getByLabel(/^Оценка [\d,.]+ из 5$/);
+  await expect(rating).toBeVisible();
+  await expect(rating.locator('[data-icon="star-on"]')).toBeVisible();
   await expect(rated.locator('.tutor-card-review-label')).toHaveText('1 отзыв');
   await expect(rated.locator('.tutor-card-subject-tag')).toHaveText(['Английский язык']);
   // В карточке нет отметки «Бесплатное знакомство»: она есть только в фильтрах и в анкете.
@@ -194,11 +212,11 @@ test('быстрые фильтры открывают свои разделы, 
   const [photo, subject, name] = await Promise.all(
     ['.tutor-card-photo img', '.tutor-card-subject', '.trh-tutor-name'].map((selector) => card.locator(selector).boundingBox()),
   );
-  // На 320 px фото всё ещё 3:4, но оставляет место для полного названия предмета.
-  expect(photo!.width).toBeCloseTo(84, 0);
-  expect(photo!.height).toBeCloseTo(112, 0);
-  expect(photo!.x + photo!.width).toBeLessThan(subject!.x);
-  expect(subject!.y + subject!.height).toBeLessThanOrEqual(name!.y + 1);
+  // На 320 px миниатюра не занимает текстовую колонку, а имя читается до предмета.
+  expect(photo!.width).toBeCloseTo(72, 0);
+  expect(photo!.height).toBeCloseTo(photo!.width, 0);
+  expect(photo!.x + photo!.width).toBeLessThan(Math.min(subject!.x, name!.x));
+  expect(name!.y + name!.height).toBeLessThanOrEqual(subject!.y + 1);
   await expect(card.getByRole('button')).toHaveCount(0);
   // Без отзывов показываем честную подпись, не рисуем оценку.
   const unrated = cards.filter({ hasText: 'Пока нет отзывов' }).first();
@@ -247,12 +265,27 @@ test('быстрые фильтры открывают свои разделы, 
   await expect(filter).toHaveAttribute('data-active', 'true');
   await expect(filter).toHaveText('');
 
-  await bar.evaluate((node) => { node.scrollLeft = node.scrollWidth; });
   const barBox = (await bar.boundingBox())!;
-  for (const control of [filter, sort]) {
-    const box = (await control.boundingBox())!;
-    expect(box.x + box.width).toBeLessThanOrEqual(barBox.x + 1);
+  const targets = await bar.getByRole('button').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+  for (const [index, target] of targets.entries()) {
+    expect(target.left).toBeGreaterThanOrEqual(barBox.x - 1);
+    expect(target.right).toBeLessThanOrEqual(barBox.x + barBox.width + 1);
+    expect(target.top).toBeGreaterThanOrEqual(barBox.y - 1);
+    expect(target.bottom).toBeLessThanOrEqual(barBox.y + barBox.height + 1);
+    const overlaps = targets.slice(index + 1).some(other =>
+      target.right - 1 > other.left && target.left + 1 < other.right &&
+      target.bottom - 1 > other.top && target.top + 1 < other.bottom);
+    expect(overlaps).toBe(false);
   }
+  await expect(ready).toBeInViewport();
+  await ready.click();
+  await expect(ready).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/[?&]ready=1/);
+  await expect(page).toHaveURL(/subject=/);
+  await expect(page).toHaveURL(/priceMax=1000/);
+  await ready.click();
+  await expect(ready).toHaveAttribute('aria-pressed', 'false');
+  await expect(page).not.toHaveURL(/[?&]ready=/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 

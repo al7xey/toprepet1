@@ -23,7 +23,8 @@ async function checkCells(cells: Locator) {
   for (const [index, box] of boxes.entries()) {
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(box.radius).toBe('12px');
+    expect(parseFloat(box.radius)).toBeGreaterThanOrEqual(12);
+    expect(box.radius).toBe(boxes[0].radius);
     expect(box.overflow).toBeLessThanOrEqual(1);
     const prev = boxes[index - 1];
     if (prev && prev.y === box.y)
@@ -32,7 +33,9 @@ async function checkCells(cells: Locator) {
   return boxes;
 }
 
-test('Анкета и запись: дни и время прямоугольные, доступны с клавиатуры', async ({
+const cellShape = ({ width, height, radius }: Awaited<ReturnType<typeof checkCells>>[number]) => ({ width, height, radius });
+
+test('Анкета и запись: размеры и скругления не меняются при выборе с клавиатуры', async ({
   page,
 }) => {
   await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));
@@ -40,13 +43,15 @@ test('Анкета и запись: дни и время прямоугольн�
   await page.goto('/teachers/ekaterina-morozova/');
   const dates = page.locator('.trk-slots .date');
   const slots = page.locator('.trk-slots .slot');
+  const dateShapes = (await checkCells(dates)).map(cellShape);
   await dates.first().press('ArrowRight');
   await expect(dates.nth(1)).toHaveAttribute('aria-selected', 'true');
   await expect(dates.nth(1)).toBeFocused();
+  const slotShapes = (await checkCells(slots)).map(cellShape);
   await slots.first().click();
   await expect(slots.first()).toHaveAttribute('aria-pressed', 'true');
-  await checkCells(dates);
-  await checkCells(slots);
+  expect((await checkCells(dates)).map(cellShape)).toEqual(dateShapes);
+  expect((await checkCells(slots)).map(cellShape)).toEqual(slotShapes);
   await expectNoHorizontalScroll(page);
   await dates.nth(1).press('End');
   await expect(dates.last()).toBeFocused();
@@ -102,12 +107,15 @@ test('Расписание: интервалы недели и семь коло
   const today = page.locator('.trk-month-day[aria-current="date"]');
   await expect(today).toHaveCount(1);
   await expect(today).toHaveAccessibleName(/^15 января/);
+  const monthCells = page.locator('.trk-month-day');
+  const monthShapes = (await checkCells(monthCells)).map(cellShape);
   const date = page.getByRole('button', { name: /^16 января/ });
   await date.click();
   await expect(date).toHaveAttribute('aria-pressed', 'true');
   await expect(today).toHaveAccessibleName(/^15 января/);
   await expect(today).toHaveAttribute('aria-pressed', 'false');
-  const days = await checkCells(page.locator('.trk-month-day'));
+  const days = await checkCells(monthCells);
+  expect(days.map(cellShape)).toEqual(monthShapes);
   expect(days.filter((cell) => cell.y === days[0].y)).toHaveLength(7);
   await page
     .getByRole('button', { name: 'Заменить часы', exact: true })

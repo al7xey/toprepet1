@@ -203,7 +203,7 @@ export default function CatalogPage() {
       <div className={`trh-catalog-summary${fresh && total === 0 ? " trk-sr" : ""}`}>
         <output aria-atomic="true">
           {!fresh ? 'Ищем репетиторов…' : total != null ? count(total, 'репетитор', 'репетитора', 'репетиторов') : null}
-          {sortDescription && total != null && fresh && <span className="trh-catalog-order muted">{sortDescription}</span>}
+          {sortDescription && total != null && fresh && <>{' '}<span className="trh-catalog-order muted">{sortDescription}</span></>}
         </output>
         {filterCount > 0 && total !== 0 && <Button variant="line" size="s" aria-label="Сбросить фильтры" onClick={clearFilters}>Сбросить</Button>}
       </div>

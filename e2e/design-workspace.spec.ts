@@ -128,6 +128,9 @@ for (const { role, start, next } of dockCases) {
       const railBox = rail.getBoundingClientRect();
       const railStyle = getComputedStyle(rail);
       const { left, right } = nav.getBoundingClientRect();
+      const navStyle = getComputedStyle(nav);
+      const rowLeft = left + nav.clientLeft + parseFloat(navStyle.paddingLeft);
+      const rowRight = left + nav.clientLeft + nav.clientWidth - parseFloat(navStyle.paddingRight);
       const rows = [...nav.querySelectorAll('a')];
       const boxes = rows.map((row) => row.getBoundingClientRect());
       const active = nav.querySelector('a[aria-current="page"]')!.getBoundingClientRect();
@@ -140,7 +143,7 @@ for (const { role, start, next } of dockCases) {
         rowGaps: boxes.slice(1).map((box, i) => box.top - boxes[i]!.bottom),
         sameEdges: rows.every((row) => {
           const box = row.getBoundingClientRect();
-          return same(box.left, left) && same(box.right, right)
+          return same(box.left, rowLeft) && same(box.right, rowRight)
             && getComputedStyle(row).paddingInlineEnd === getComputedStyle(rows[0]!).paddingInlineEnd;
         }),
         alignedPill: same(pill.left, active.left) && same(pill.right, active.right),
@@ -150,7 +153,7 @@ for (const { role, start, next } of dockCases) {
       const expectedGaps = Array<number>(await menu.getByRole('link').count() - 1).fill(4);
       expect(expectedGaps.length).toBeGreaterThan(0);
       await expect.poll(measure).toEqual({
-        gap: 10, endGap: 10, rowGaps: expectedGaps, sameEdges: true, alignedPill: true,
+        gap: 16, endGap: 16, rowGaps: expectedGaps, sameEdges: true, alignedPill: true,
       });
     };
     await check();

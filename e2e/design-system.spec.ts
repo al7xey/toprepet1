@@ -27,24 +27,54 @@ test('редактор и обычный вход: различимая гран
     await page.goto(url);
     const blog = url.startsWith('/blog');
     const field = page.locator(blog ? '.blog-login input' : '.trk-input-box').first();
-    await expect(field).toBeVisible();
-    const edge = await field.evaluate((el, editor) => editor
-      ? getComputedStyle(el).borderTopColor
-      : getComputedStyle(el, '::after').boxShadow, blog);
-    expect(edge).toContain('rgb(130, 139, 153)');
-    await page.locator(blog ? '.blog-login input' : '.trk-input-box input').first().focus();
+    const input = blog ? field : field.locator('input');
+    const expectIdleEdge = async () => {
+      if (blog) {
+        await expect(field).toHaveCSS('border-top-style', 'solid');
+        await expect(field).toHaveCSS('border-top-width', '1px');
+        await expect(field).toHaveCSS('border-top-color', 'rgb(130, 139, 153)');
+      } else {
+        const edge = await field.evaluate(el => getComputedStyle(el, '::after').boxShadow);
+        expect(edge).toMatch(/rgb\(130, 139, 153\) 0px 0px 0px 1px inset/);
+      }
+    };
+    await expect(input).toBeVisible();
+    await expectIdleEdge();
+    await expect(field).not.toHaveCSS('outline-style', 'solid');
+    const idle = (await field.boundingBox())!;
+    await page.keyboard.press('Tab');
+    await input.focus();
+    await expect(input).toBeFocused();
     await expect(field).toHaveCSS('outline-style', 'solid');
+    await expect(field).toHaveCSS('outline-width', '2px');
+    expect(parseFloat(await field.evaluate(el => getComputedStyle(el).outlineOffset))).toBeGreaterThanOrEqual(2);
+    const focused = (await field.boundingBox())!;
+    expect([focused.width, focused.height]).toEqual([idle.width, idle.height]);
+    await input.blur();
+    await expectIdleEdge();
   }
 });
 
-test('порядковые номера не зависят от сигнала наблюдателя прокрутки', async ({ page }) => {
+test('три порядковых номера видны без сигнала наблюдателя прокрутки', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
     window.IntersectionObserver = class extends IntersectionObserver { override observe() {} };
   });
   await page.goto('/');
-  const number = page.locator('#how .trh-steps > li > i').first();
-  await expect(number).toBeVisible();
-  await number.scrollIntoViewIfNeeded();
-  await expect(number).toHaveCSS('opacity', '1');
+  const guide = page.getByRole('region', { name: 'Как это работает', exact: true });
+  const steps = guide.getByRole('list');
+  await expect(steps.getByRole('listitem')).toHaveCount(3);
+  const numbers = steps.locator('li > span[aria-hidden=true]');
+  await expect(numbers).toHaveText(['1', '2', '3']);
+  for (const number of await numbers.all()) {
+    await number.scrollIntoViewIfNeeded();
+    await expect(number).toBeInViewport({ ratio: 1 });
+    expect(await number.evaluate(el => {
+      for (let item: Element | null = el; item; item = item.parentElement) {
+        const style = getComputedStyle(item);
+        if (style.opacity !== '1' || style.visibility !== 'visible') return false;
+      }
+      return true;
+    })).toBe(true);
+  }
 });

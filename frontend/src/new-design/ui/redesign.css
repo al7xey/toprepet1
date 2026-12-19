@@ -279,6 +279,10 @@
   .tr .trh-fpage:not([data-panel="all"]) .trh-fpage-head {
     position: relative;
     padding-top: 20px;
+  }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .tr .trh-fpage:not([data-panel="all"]) .trh-fpage-head {
     touch-action: none;
     user-select: none;
   }
