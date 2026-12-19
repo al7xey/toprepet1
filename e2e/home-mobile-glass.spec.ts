@@ -54,7 +54,7 @@ test('Мобильная главная: после поиска сразу тр
       left, right, top, bottom, height,
       radius: parseFloat(css.borderTopLeftRadius),
       filter, translation: css.transform,
-      gradientStops: stops.length, violet: backdrop.some(rgb => rgb[2] - rgb[1] > 45 && rgb[0] - rgb[1] > 12),
+      gradientStops: stops.length,
       contrast: (minLuma + 0.05) / (Math.max(label, subtitle) + 0.05),
     };
   }));
@@ -65,12 +65,44 @@ test('Мобильная главная: после поиска сразу тр
     expect(box.radius).toBeGreaterThanOrEqual(28);
     expect(box.gradientStops).toBeGreaterThanOrEqual(2);
     expect(box.filter).toContain('blur(');
-    expect(box.violet).toBe(true);
     expect(Number.isFinite(box.contrast) && box.contrast).toBeGreaterThanOrEqual(4.5);
     expect(box.translation).toBe('none');
     if (index) expect(box.top).toBeGreaterThan(boxes[index - 1].bottom);
   }
   await expect(actions.last()).toBeInViewport({ ratio: 1 });
+
+  // Sample the painted canvas between the title and search, not just the CSS stops:
+  // a narrow renderer must actually show the blue, white and violet lanes.
+  const title = (await hero.getByRole('heading', { level: 1 }).boundingBox())!;
+  const gap = (title.y + title.height + searchBox.y) / 2;
+  const png = await page.screenshot({ animations: 'disabled' });
+  const canvasSamples = await page.evaluate(async ({ image, y, viewportWidth }) => {
+    const source = new Image();
+    source.src = 'data:image/png;base64,' + image;
+    await source.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = source.naturalWidth;
+    canvas.height = source.naturalHeight;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(source, 0, 0);
+    const scale = canvas.width / viewportWidth;
+    const row = Math.round(y * scale);
+    // Stay inside the canvas even if the desktop renderer paints a scrollbar.
+    return [.075, .5, .925].map(x => {
+      const center = Math.round(x * (canvas.width - 1));
+      const patch = context.getImageData(center - 1, row - 1, 3, 3).data;
+      return [0, 1, 2].map(channel =>
+        Array.from({ length: 9 }, (_, i) => patch[4 * i + channel]).reduce((sum, v) => sum + v, 0) / 9,
+      );
+    });
+  }, { image: png.toString('base64'), y: gap, viewportWidth: width });
+  const [blue, white, violet] = canvasSamples;
+  expect(blue[1] - blue[0], JSON.stringify({ blue, white, violet })).toBeGreaterThan(8);
+  expect(blue[2] - blue[0]).toBeGreaterThan(24);
+  expect(Math.min(...white)).toBeGreaterThanOrEqual(240);
+  expect(violet[0] - violet[1]).toBeGreaterThan(5);
+  expect(violet[2] - violet[1]).toBeGreaterThan(20);
+
   if (info.project.name === 'desktop') {
     await search.getByRole('button', { name: 'Найти репетитора' }).focus();
     await page.keyboard.press('Tab');
