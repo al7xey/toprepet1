@@ -179,14 +179,14 @@ test('расписание: недельный шаблон и выбор дат
 test('уведомление: точка пропадает после открытия, «назад» возвращает в профиль', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/me/notifications');
-  await expect(page.locator('.trk-note-row').first()).toBeVisible();
-  const dots = page.locator('.trk-note-row .trk-note-dot');
+  await expect(page.locator('.mr-note-row').first()).toBeVisible();
+  const dots = page.locator('.mr-note-row .trk-note-dot');
   const before = await dots.count();
   expect(before).toBeGreaterThan(0);
-  await page.locator('.trk-note-row[href^="/me/requests/"]').first().click();
+  await page.locator('.mr-note-row[href^="/me/requests/"]').first().click();
   await expect(page).toHaveURL(/\/me\/requests\//);
   await page.locator('.trk-pagehead a.trk-back').click();
   await expect(page).toHaveURL(/\/me\/notifications$/);
-  await expect(page.locator('.trk-note-row').first()).toBeVisible();
-  await expect(page.locator('.trk-note-row .trk-note-dot')).toHaveCount(before - 1);
+  await expect(page.locator('.mr-note-row').first()).toBeVisible();
+  await expect(page.locator('.mr-note-row .trk-note-dot')).toHaveCount(before - 1);
 });

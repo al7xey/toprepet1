@@ -4,7 +4,7 @@ import { sanitizeHtml } from '../../../blog/sanitize-html.mjs';
 import { Link, useParams } from 'react-router-dom';
 import { articles, articlePath, categories, categoryById, categoryPath, formatDate, hasPublished, relatedArticles, type Article, type Category } from '../../../blog/data';
 import { PublicLayout } from '../../layout/layouts';
-import { Button, PageHeader, Section } from '../../ui';
+import { Button, EmptyState, PageHeader, Section } from '../../ui';
 import { NotFoundBody } from './notfound';
 
 type BlogView = 'home' | 'rubric' | 'article' | 'not-found';
@@ -34,7 +34,7 @@ function ArticleGrid({ items }: { items: Article[] }) {
   return <div className="trk-blog-grid">{items.map((article) => <ArticleCard key={article.id} article={article} />)}</div>;
 }
 
-function Crumbs({ category, title }: { category?: Category; title?: string }) {
+function Crumbs({ category, isArticle = false }: { category?: Category; isArticle?: boolean }) {
   const branch: Category[] = [];
   let current = category;
   while (current && branch.length < 8) { branch.unshift(current); current = categoryById(current.parent_id || ''); }
@@ -42,9 +42,8 @@ function Crumbs({ category, title }: { category?: Category; title?: string }) {
     <nav className="trk-blog-crumbs" aria-label="Навигационная цепочка">
       <Link to="/blog/">Блог</Link>
       {branch.map((item) => (
-        <span key={item.id}> <span aria-hidden="true">/</span> {!title && item === category ? <span aria-current="page">{item.name}</span> : <Link to={categoryPath(item)}>{item.name}</Link>}</span>
+        <span key={item.id}> <span aria-hidden="true">/</span> {!isArticle && item === category ? <span aria-current="page">{item.name}</span> : <Link to={categoryPath(item)}>{item.name}</Link>}</span>
       ))}
-      {title && <span aria-current="page"> <span aria-hidden="true">/</span> {title}</span>}
     </nav>
   );
 }
@@ -66,10 +65,7 @@ function Home() {
           {articles.length > limit && <Button variant="line" onClick={() => setLimit((count) => count + 12)}>Показать ещё статьи</Button>}
         </Section>
       ) : (
-        <div className="p-blog-empty">
-          <p>Статей пока нет. Разборы задач и короткие тесты уже доступны без входа.</p>
-          <Button to="/learn" variant="line">Перейти к разборам</Button>
-        </div>
+        <EmptyState icon="book" title="Статей пока нет" text="Разборы задач и короткие тесты уже доступны без входа." actions={<Button to="/learn" variant="line">Перейти к разборам</Button>} />
       )}
     </>
   );
@@ -85,8 +81,8 @@ function Rubric() {
   const children = categories.filter((c) => c.parent_id === category.id && hasPublished(c));
   return (
     <>
-      <Crumbs category={category} />
       <PageHeader title={category.name} lead={category.description || undefined} />
+      <Crumbs category={category} />
       {children.length > 0 && (
         <nav className="trk-blog-rubrics" aria-label="Разделы рубрики">
           {children.map((c) => <Link key={c.id} to={categoryPath(c)}>{c.name}</Link>)}
@@ -121,23 +117,20 @@ function ArticleView() {
   const related = relatedArticles(article);
   return (
     <>
-      <Crumbs category={category} title={article.title} />
       <article id="article-content" className="trk-blog-article">
+        <PageHeader title={article.title} lead={article.excerpt?.trim() !== article.title.trim() ? article.excerpt : undefined} />
+        <Crumbs category={category} isArticle />
         <ArticleMarkup article={article} />
-        <header className="trk-pagehead">
-          <h1 className="trh-h1">{article.title}</h1>
-          {article.excerpt?.trim() && article.excerpt.trim() !== article.title.trim() && <p className="lead">{article.excerpt}</p>}
-          <p className="trk-blog-meta">
-            <strong>{article.author_name}</strong>
-            {article.published_at && <> · <time dateTime={article.published_at}>{formatDate(article.published_at)}</time></>}
-            {' · '}{readTime(article)}
-          </p>
-        </header>
+        <p className="trk-blog-meta">
+          <strong>{article.author_name}</strong>
+          {article.published_at && <> · <time dateTime={article.published_at}>{formatDate(article.published_at)}</time></>}
+          {' · '}{readTime(article)}
+        </p>
         {article.cover_image_url && <figure className="trk-blog-cover"><img src={article.cover_image_url} alt={article.cover_image_alt || ''} width="1200" height="675" /></figure>}
         <section aria-label="Текст статьи" className="trk-blog-body-text" dangerouslySetInnerHTML={{ __html: sanitizeHtml(article.content_html, { articleBody: true }) }} />
       </article>
       <aside className="trk-blog-cta">
-        <h2 className="h3">Нужна помощь с этой темой?</h2>
+        <h2 className="trk-cardtitle">Нужна помощь с этой темой?</h2>
         <p>Сравните анкеты и напишите преподавателю, если хотите уточнить детали.</p>
         <Button to="/teachers" size="lg">Найти репетитора</Button>
       </aside>

@@ -6,7 +6,7 @@ import { AppLayout } from '../../layout/layouts';
 import { studentLessonOverlap } from '../../lib/lesson-overlap';
 import type { TutorBookingState } from '../../lib/catalog-return';
 import { minutes, rub, bookingWhenLabel } from '../../lib/format';
-import { Button, Card, Checkbox, EmptyState, FormError, Icon, Note, PageHeader, QueryView, Rows, Section, SelectField, SlotPicker, TutorCard } from '../../ui';
+import { Button, Card, Checkbox, EmptyState, FormError, Icon, Note, PageHeader, QueryView, Rows, Section, SelectField, Skeleton, SlotPicker, TutorCard } from '../../ui';
 import './student.css';
 import './booking-glass.css';
 
@@ -18,16 +18,29 @@ export default function BookPage() {
   const profileState = { ...origin, afterBooking: true };
   // The public preview is not a quote: its durations and introductory offer may be stale.
   const tutor = useQuery(`tutor-${id}`, () => api.getTutor(id));
+  const intro = params.get('kind') === 'intro';
+  const unavailableIntro = Boolean(intro && tutor.data && !tutor.data.introMinutes);
+  const title = intro ? 'Запись на знакомство' : 'Запись на урок';
+  const missingTutor = !tutor.data && (tutor.status === 403 || tutor.status === 404);
+  const profilePath = `/teachers/${id}/?${new URLSearchParams({ subject: params.get('subject') ?? '' })}`;
   return (
     <AppLayout role="student">
-      <QueryView query={tutor} empty={(t) => params.get('kind') === 'intro' && !t.introMinutes ? (
-        <EmptyState icon="cal" title="Знакомство недоступно"
+      {(!tutor.data || unavailableIntro) && <PageHeader title={title} back={tutor.data ? { to: profilePath, label: 'К анкете', state: profileState } : undefined} />}
+      {missingTutor ? <div className="p-book-unavailable" role="alert">
+        <EmptyState icon="cal" title="Запись недоступна" text={tutor.error}
+          actions={<Button to="/teachers" variant="fill">К репетиторам</Button>} />
+      </div> : <QueryView query={tutor} loading={<div className="p-book-loading" aria-busy="true">
+        <output className="trk-sr">Загружаем запись</output>
+        <Card><Skeleton height={90} radius={22} /><Skeleton height={210} radius={24} /></Card>
+        <Card><Skeleton height={140} radius={24} /></Card>
+      </div>} empty={() => unavailableIntro ? (
+        <div className="p-book-unavailable"><EmptyState icon="cal" title="Знакомство недоступно"
           text="Репетитор больше не предлагает бесплатное знакомство."
-          actions={<Button to={`/teachers/${t.id}/?${new URLSearchParams({ subject: params.get('subject') ?? '' })}`} state={profileState} size="lg">К анкете</Button>}
-        />
+          actions={<Button to={profilePath} state={profileState} size="lg">К анкете</Button>} />
+        </div>
       ) : null}>
         {(t) => <BookForm key={id} tutor={t} refreshTutor={tutor.reload} profileState={profileState} tutorRefreshing={tutor.loading || !!tutor.error} />}
-      </QueryView>
+      </QueryView>}
     </AppLayout>
   );
 }
@@ -174,60 +187,62 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
     <div className="trk-book-flow">
       <PageHeader title={kind === 'intro' ? 'Запись на знакомство' : 'Запись на урок'} back={{ ...profileLink, label: 'К анкете' }} />
       <div className="p-book-choices">
-      <TutorCard tutor={tutor} compact profileLink={profileLink} />
-      {allowedSubjects.length > 1 && <SelectField id={validationId + '-subject'} aria-invalid={showErrors && problems.subject || undefined}
-        aria-describedby={showErrors && problems.subject ? validationId + '-subject-err' : undefined}
-        label="Предмет" value={subject} onChange={(e) => setSubject(e.target.value)}
-        options={[...(requestId ? [{ value: '', label: 'Выберите предмет из заявки' }] : []), ...allowedSubjects]}
-        error={showErrors && problems.subject ? 'Выберите предмет' : undefined} />}
-      {requestError && <div ref={requestNotice} tabIndex={-1}>
-        <Note tone="bad" action={<Button variant="line" size="s" onClick={retryResponse}>Повторить проверку отклика</Button>}>Не удалось проверить отклик. Запись пока недоступна.</Note>
-      </div>}
-      {requestUnavailable && <div ref={requestNotice} tabIndex={-1}>
-        <Note tone="plain" action={<Button variant="line" size="s" to={`/me/requests/${encodeURIComponent(requestId!)}`}>К заявке</Button>}>Отклик больше недоступен для записи.</Note>
-      </div>}
-      {requestId && response && allowedSubjects.length === 0 && <Note tone="bad">Подходящих предметов в анкете нет. Вернитесь к заявке и выберите другой отклик.</Note>}
-      {kind === 'regular' && durations.length > 1 && <SelectField label="Длительность занятия" value={regularDuration} onChange={(e) => setRegularDuration(Number(e.target.value))} options={durations.map((d) => ({ value: String(d), label: minutes(d) }))} />}
-      <Section title="Когда">
-        <Card>
-          {slotConflict && <div ref={conflictNotice} tabIndex={-1}>
-            <Note tone="bad">{noSlots ? 'Выбранное время уже недоступно.' : slotConflict.message}</Note>
-          </div>}
-          {!noSlots && !slotConflict && !slots.loading && !slots.error && showErrors && problems.start && (
-            <span className="trk-error" tabIndex={-1} ref={slotError}>
-              {start ? 'Это время больше недоступно. Выберите другое.' : 'Выберите время'}
-            </span>
-          )}
-          <QueryView query={slots}
-            loading={<SlotPicker slots={[]} value={start} onChange={chooseStart} days={14} loading />}
-            empty={() => noSlots ? <EmptyState
-              icon="cal"
-              title="Свободного времени на ближайшие дни нет."
-              text="На ближайшие 14 дней подходящих окон нет. Договоритесь о другом времени в чате."
-              actions={<Button to={`/me/chats/new?tutor=${encodeURIComponent(tutor.id)}`} size="lg" icon="chat" disabled={tutorRefreshing}>Написать репетитору</Button>}
-            /> : null}
-          >
-            {(items) => slotConflict && slots.error ? null : <SlotPicker
-              slots={items}
-              value={selectedStart ?? null}
-              dayHint={slotConflict?.start}
-              onChange={chooseStart}
-              onDayChange={() => setStart(null)}
-              days={14}
-              loading={!!slotConflict && slots.loading}
-            />}
-          </QueryView>
-          {hasOverlap && <Note tone="info">В это время у вас уже есть запись. Если занятия для разных учеников, можно записаться и на это время.
-            <div ref={overlapField}>
-              <Checkbox checked={overlapKey === slotKey} aria-invalid={showErrors && problems.overlap || undefined}
-                aria-describedby={showErrors && problems.overlap ? validationId + '-overlap-error' : undefined}
-                onChange={(checked) => setOverlapKey(checked ? slotKey : null)}>Всё равно записаться</Checkbox>
-              {showErrors && problems.overlap && <span className="trk-error" id={validationId + '-overlap-error'}>Подтвердите совпадающее время или выберите другое</span>}
-            </div>
-          </Note>}
-          {!noSlots && !showErrors && start && !selectedStart && !slots.loading && !slots.error && <output className="muted">Это время больше недоступно. Выберите другое.</output>}
-        </Card>
-      </Section>
+        <TutorCard tutor={tutor} compact profileLink={profileLink} />
+        {requestError && <div ref={requestNotice} tabIndex={-1}>
+          <Note tone="bad" action={<Button variant="line" size="s" onClick={retryResponse}>Повторить проверку отклика</Button>}>Не удалось проверить отклик. Запись пока недоступна.</Note>
+        </div>}
+        {requestUnavailable && <div ref={requestNotice} tabIndex={-1}>
+          <Note tone="plain" action={<Button variant="line" size="s" to={`/me/requests/${encodeURIComponent(requestId!)}`}>К заявке</Button>}>Отклик больше недоступен для записи.</Note>
+        </div>}
+        {requestId && response && allowedSubjects.length === 0 && <Note tone="bad">Подходящих предметов в анкете нет. Вернитесь к заявке и выберите другой отклик.</Note>}
+        {(allowedSubjects.length > 1 || (kind === 'regular' && durations.length > 1)) && <Card className="p-book-options">
+          {allowedSubjects.length > 1 && <SelectField id={validationId + '-subject'} aria-invalid={showErrors && problems.subject || undefined}
+            aria-describedby={showErrors && problems.subject ? validationId + '-subject-err' : undefined}
+            label="Предмет" value={subject} onChange={(e) => setSubject(e.target.value)}
+            options={[...(requestId ? [{ value: '', label: 'Выберите предмет из заявки' }] : []), ...allowedSubjects]}
+            error={showErrors && problems.subject ? 'Выберите предмет' : undefined} />}
+          {kind === 'regular' && durations.length > 1 && <SelectField label="Длительность занятия" value={regularDuration} onChange={(e) => setRegularDuration(Number(e.target.value))} options={durations.map((d) => ({ value: String(d), label: minutes(d) }))} />}
+        </Card>}
+        <Section title="Когда">
+          <Card className="p-book-calendar">
+            {slotConflict && <div ref={conflictNotice} tabIndex={-1}>
+              <Note tone="bad">{noSlots ? 'Выбранное время уже недоступно.' : slotConflict.message}</Note>
+            </div>}
+            {!noSlots && !slotConflict && !slots.loading && !slots.error && showErrors && problems.start && (
+              <span className="trk-error" tabIndex={-1} ref={slotError}>
+                {start ? 'Это время больше недоступно. Выберите другое.' : 'Выберите время'}
+              </span>
+            )}
+            <QueryView query={slots}
+              loading={<SlotPicker slots={[]} value={start} onChange={chooseStart} days={14} loading />}
+              empty={() => noSlots ? <EmptyState
+                icon="cal"
+                title="Свободного времени на ближайшие дни нет."
+                text="На ближайшие 14 дней подходящих окон нет. Договоритесь о другом времени в чате."
+                actions={<Button to={`/me/chats/new?tutor=${encodeURIComponent(tutor.id)}`} size="lg" icon="chat" disabled={tutorRefreshing}>Написать репетитору</Button>}
+              /> : null}
+            >
+              {(items) => slotConflict && slots.error ? null : <SlotPicker
+                slots={items}
+                value={selectedStart ?? null}
+                dayHint={slotConflict?.start}
+                onChange={chooseStart}
+                onDayChange={() => setStart(null)}
+                days={14}
+                loading={!!slotConflict && slots.loading}
+              />}
+            </QueryView>
+            {hasOverlap && <Note tone="info">В это время у вас уже есть запись. Если занятия для разных учеников, можно записаться и на это время.
+              <div ref={overlapField} className="p-book-overlap-choice">
+                <Checkbox checked={overlapKey === slotKey} aria-invalid={showErrors && problems.overlap || undefined}
+                  aria-describedby={showErrors && problems.overlap ? validationId + '-overlap-error' : undefined}
+                  onChange={(checked) => setOverlapKey(checked ? slotKey : null)}>Всё равно записаться</Checkbox>
+                {showErrors && problems.overlap && <span className="trk-error" id={validationId + '-overlap-error'}>Подтвердите совпадающее время или выберите другое</span>}
+              </div>
+            </Note>}
+            {!noSlots && !showErrors && start && !selectedStart && !slots.loading && !slots.error && <div className="p-book-inline-warning"><Icon name="alert" size={18}/><output>Это время больше недоступно. Выберите другое.</output></div>}
+          </Card>
+        </Section>
 
 
       </div>
@@ -252,7 +267,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
             <summary>Правила отмены и переноса<Icon name="down" /></summary>
             <p>Откройте запись в разделе «Занятия», чтобы отменить урок или предложить перенос. До согласия второй стороны время урока не меняется.{requestId ? ' Если репетитор не подтвердит запись вовремя, она отменится.' : ''}</p>
           </details>
-          <div className="p-student-book-consent" ref={rulesField}>
+          <div className={`p-student-book-consent${showErrors && problems.agree ? ' invalid' : ''}`} ref={rulesField}>
             <Checkbox checked={agree} aria-invalid={showErrors && problems.agree || undefined}
               aria-describedby={showErrors && problems.agree ? validationId + '-rules-error' : undefined}
               onChange={setAgree}>Согласен(на) с правилами отмены и переноса</Checkbox>

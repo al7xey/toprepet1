@@ -1,6 +1,6 @@
 import { usePolling } from '../../lib/usePolling';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Link, NavLink, useLocation, useParams } from 'react-router-dom';
+import { Link, NavLink, useParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
@@ -10,7 +10,7 @@ import { ChatReportDialog } from './report';
 import { useChatDraft } from './drafts';
 import { CHAT_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 import { plural, timeLabel } from '../../lib/format';
-import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, ErrorState, FormError, Icon, IconButton, Modal, PageHeader, Rows, SearchField, useToast } from '../../ui';
+import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, ErrorState, FormError, Icon, IconButton, Modal, Note, PageHeader, Rows, Skeleton, SearchField, useToast } from '../../ui';
 
 import './messenger-glass.css';
 
@@ -61,9 +61,6 @@ function dayLabel(iso: string) {
 /** Сообщения как в мессенджере: слева список диалогов, справа переписка. На телефоне — два экрана с кнопкой «назад». */
 export function Messenger({ role }: { role: Side }) {
   const { id } = useParams();
-  const location = useLocation();
-  const fromProfile = (location.state as { from?: string } | null)?.from;
-  const profileBack = fromProfile && /^\/(me|tutor)\/account(?:\?|$)/.test(fromProfile) ? fromProfile : null;
   const base = role === 'tutor' ? '/tutor/chats' : '/me/chats';
   const chats = useQuery('chats', () => api.listConversations());
   const reloadChats = chats.reload;
@@ -88,15 +85,20 @@ export function Messenger({ role }: { role: Side }) {
       <div className={`tg${id ? ' open' : ''}${id ? ' tg-pair' : ''}`}>
         <aside className="tg-list" aria-label="Диалоги">
           <div className="tg-list-head">
-            <PageHeader title="Сообщения" back={!id && profileBack ? { to: profileBack, label: 'Профиль' } : undefined} />
+            <PageHeader title="Сообщения" />
             <div className="tg-tools" ref={searchTools}>
               <SearchField value={query} onChange={changeQuery} label="Поиск по сообщениям" placeholder="Поиск по имени или тексту" />
             </div>
           </div>
-          {chats.error && <FormError error={chats.error} />}
-          {chats.loading && !chats.data && <p className="muted tg-pad">Загружаем…</p>}
-          {chats.data && q && list.length === 0 && <div className="tg-pad g12">
-            <output className="muted">Диалоги не найдены.</output>
+          {chats.error && <div className="tg-pad tg-list-error"><Note tone="bad" action={<Button size="s" variant="line" onClick={reloadChats}>Повторить</Button>}>{chats.error}</Note></div>}
+          {chats.loading && !chats.data && <div className="tg-list-loading" aria-busy="true">
+            <output className="trk-sr">Загружаем диалоги</output>
+            {[0, 1, 2].map((row) => <div key={row} aria-hidden="true"><Skeleton width={44} height={44} radius={22} /><Skeleton width="100%" height={26} radius={13} /></div>)}
+          </div>}
+          {chats.data && q && list.length === 0 && <div className="tg-search-empty">
+            <span className="tg-state-icon" aria-hidden="true"><Icon name="search" /></span>
+            <output>Диалоги не найдены.</output>
+            <span className="muted sm">Попробуйте другое имя или слово.</span>
             <Button size="s" variant="line" onClick={() => changeQuery('')}>Показать все диалоги</Button>
           </div>}
           {chats.data && !q && all.length === 0 && (
@@ -128,7 +130,7 @@ export function Messenger({ role }: { role: Side }) {
         </aside>
         <section className="tg-main">
           {id ? <Dialog key={id} id={id} role={role} base={base} initial={all.find((c) => c.id === id)} onRead={reloadChats} /> : (
-            <div className="tg-placeholder"><Icon name="chat" /><span>Выберите диалог слева</span></div>
+            <div className="tg-placeholder tg-idle"><span className="tg-state-icon" aria-hidden="true"><Icon name="chat" /></span><b>Выберите диалог слева</b><span>Здесь появится переписка.</span></div>
           )}
         </section>
       </div>
@@ -181,9 +183,13 @@ function Dialog({ id, role, base, initial, onRead }: { id: string; role: Side; b
   if (!c) return (
     <>
       <header className="tg-head"><BackLink to={base} className="tg-back">Назад к списку</BackLink><b>Сообщения</b></header>
-      <div className="tg-placeholder">
-        <span>{conversation.error || 'Открываем диалог…'}</span>
-        {conversation.error && <Button variant="line" onClick={conversation.reload}>Повторить</Button>}
+      <div className="tg-placeholder tg-idle" role={conversation.error ? 'alert' : undefined} aria-busy={!conversation.error}>
+        <span className="tg-state-icon" aria-hidden="true"><Icon name={conversation.error ? 'alert' : 'chat'} /></span>
+        <b>{conversation.error ? 'Диалог недоступен' : 'Открываем диалог…'}</b>
+        {conversation.error && <span>{conversation.error}</span>}
+        {conversation.error && ((conversation.status === 403 || conversation.status === 404)
+          ? <Button to={base} variant="fill">К диалогам</Button>
+          : <Button variant="line" onClick={conversation.reload}>Повторить</Button>)}
       </div>
     </>
   );
@@ -531,7 +537,10 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
         followLatest.current = node.scrollHeight - node.clientHeight - node.scrollTop < 80;
       }}>
         {older && <Button variant="line" size="s" loading={loadingOlder} onClick={() => void previousPage()}>Предыдущие сообщения</Button>}
-        {loading && <p className="muted tg-note">Загружаем сообщения…</p>}
+        {loading && <div className="tg-thread-loading" aria-busy="true">
+          <output className="trk-sr">Загружаем сообщения</output>
+          <Skeleton width="55%" height={44} radius={20} /><Skeleton width="38%" height={44} radius={20} /><Skeleton width="48%" height={44} radius={20} />
+        </div>}
         {!loading && !failed && list.length === 0 && <p className="tg-note">Напишите первое сообщение: представьтесь и расскажите, чем нужна помощь.</p>}
         {list.map((m, i) => {
           const prev = list[i - 1];
@@ -612,7 +621,10 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
         confirmLabel="Удалить"
         variant="danger"
       />
-      {conversation.blocked ? <p className="tg-blocked">Диалог заблокирован: писать в него нельзя.</p> : (
+      {conversation.blocked ? <output className="tg-blocked tg-blocked-summary">
+        <span className="tg-state-icon" aria-hidden="true"><Icon name="lock" size={18} /></span>
+        <span>Диалог заблокирован: писать в него нельзя.</span>
+      </output> : (
         <form className={`tg-compose${reply ? ' replying' : ''}`} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           {tooLong ? <FormError error={`Сократите сообщение на ${excess} ${plural(excess, 'символ', 'символа', 'символов')}.`} /> : error && <FormError error={error} />}
           {others.length > 0 && <Button type="button" variant="line" disabled={pending} onClick={() => {

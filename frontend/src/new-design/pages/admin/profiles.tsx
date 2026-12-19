@@ -6,6 +6,8 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { AdminProfile, TutorDocument } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { rub } from '../../lib/format';
+import '../shared/workspace-records.css';
+import './profile-queue.css';
 import { Avatar, Button, EmptyState, FormError, IconButton, Modal, PageHeader, QueryView, Rows, SearchField, SelectField, Status, Tabs, Tags, TextArea, useToast } from '../../ui';
 
 type Scope = 'all' | 'review' | 'published' | 'hidden';
@@ -90,7 +92,7 @@ export default function AdminProfilesPage() {
   return (
     <AppLayout role="admin">
       <PageHeader title="Анкеты репетиторов" lead="Проверьте анкету, документы и решите: оставить в каталоге или скрыть." actions={<IconButton icon="repeat" label="Обновить список" onClick={queue.reload} />} />
-      <div className="trk-admin-tools-row">
+      <div className="trk-admin-tools-row ap-filters">
         <SearchField value={query} onChange={setQuery} label="Поиск анкеты" placeholder="Имя, почта или предмет" />
         <div className="trk-profile-filter">
           <SelectField label="Статус анкеты" value={scope} onChange={(event) => setScope(event.target.value as Scope)}
@@ -101,7 +103,7 @@ export default function AdminProfilesPage() {
       {queue.data && items.length > 0 && <output className="trk-queue-summary">Показано анкет: {shown.length} из {items.length}</output>}
       <QueryView query={queue} empty={(list) => list.length === 0 ? <EmptyState icon="school" title="Очередь пуста" text="Опубликованные и скрытые анкеты появятся здесь." /> : null}>
         {() => shown.length ? (
-          <ul ref={listRef} className="trk-admin-list">
+          <ul ref={listRef} className="trk-admin-list ap-queue">
             {shown.map((item, index) => {
               const p = item.profile;
               const st = p.status === 'published' && p.moderationPending ? { tone: 'wait' as const, label: 'Видна, ждёт проверки' } : STATUS[p.status] ?? STATUS.draft;
@@ -109,11 +111,11 @@ export default function AdminProfilesPage() {
                 <li key={item.tutorId}>
                   <button ref={index === 0 ? firstResult : undefined} type="button" className="trk-admin-row" onClick={(event) => { opener.current = event.currentTarget; setOpenId(item.tutorId); }}>
                     <span className="trk-sr">Открыть анкету: </span>
-                    <Avatar name={p.name} photo={p.photo} size={48} />
+                    <Avatar name={p.name} photo={p.photo} size={44} />
                     <span className="trk-admin-row-main"><b>{p.name}</b><span>{p.subjects.join(', ') || 'Предметы не указаны'}</span></span>
-                    <span className="trk-admin-row-price tn">{rub(p.price)}</span>
+                    <span className="trk-admin-row-price tn">{rub(p.price)} / ч</span>
                     <Status tone={st.tone}>{st.label}</Status>
-                    {item.documents?.length ? <span className="trk-admin-row-docs">{item.documents.length} док.</span> : <span className="trk-admin-row-docs muted">—</span>}
+                    <span className="trk-admin-row-docs">{item.documents?.length ? `Документы: ${item.documents.length}` : 'Без документов'}</span>
                   </button>
                 </li>
               );
@@ -162,15 +164,28 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument }:
     <Modal open className="trk-profile-review" onClose={onClose} title={p.name} footer={canModerate ? (rejecting
       ? <><Button variant="fill" disabled={moderate.pending} onClick={() => { moderate.reset(); setNote(''); setRejecting(false); }}>Назад</Button><Button disabled={!note.trim()} onClick={() => void act(false)} loading={moderate.pending}>Скрыть анкету</Button></>
       : <><Button key="hide" className="trk-profile-hide" variant="line" disabled={moderate.pending} onClick={() => setRejecting(true)}>Скрыть</Button><Button icon="check" onClick={() => void act(true)} loading={moderate.pending}>{p.status === 'hidden' ? 'Восстановить' : p.status === 'review' ? 'Одобрить' : 'Оставить в каталоге'}</Button></>) : undefined}>
-      <div ref={heading} className="trk-admin-modal-head"><Avatar name={p.name} photo={p.photo} size={64} /><div><p className="muted">{p.headline || 'Без заголовка'}</p><Status tone={st.tone}>{st.label}</Status></div></div>
+      <div ref={heading} className="trk-admin-modal-head ap-review-head"><Avatar name={p.name} photo={p.photo} size={64} /><div><p className="muted">{p.headline || 'Без заголовка'}</p><Status tone={st.tone}>{st.label}</Status></div></div>
       {rejecting ? (
         <TextArea label="Комментарий для репетитора" rows={4} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Например: загрузите фото, где хорошо видно лицо" />
       ) : (
         <>
           <Rows boxed rows={[['Почта', item.email || '—'], ['Цена за час', rub(p.price)], ['Знакомство', `${p.introMinutes} мин`], ['Фото', p.photo ? 'Загружено' : 'Нет фото']]} />
           <Tags items={p.subjects} />
-          {item.documents?.map((doc) => <Document key={doc.id} document={doc} onModerated={onDocumentChange} loadCurrent={loadDocument} />)}
-          <details className="trk-admin-content"><summary>Содержание анкеты</summary><div className="g16"><p className="cap">{p.about}</p><p>{p.approach}</p>{p.education.map((entry, index) => <div key={index}><b>{entry.title}</b><p>{entry.text}</p></div>)}</div></details>
+          {Boolean(item.documents?.length) && <section className="ap-body-group" aria-labelledby="ap-document-section">
+            <h3 id="ap-document-section" className="trk-cardtitle">Документы</h3>
+            <div className="ap-document-cards">
+              {item.documents?.map((doc) => <article key={doc.id}><Document document={doc} titleLevel={4} onModerated={onDocumentChange} loadCurrent={loadDocument} /></article>)}
+            </div>
+          </section>}
+          <details className="trk-admin-content ap-dialog-content">
+            <summary>Содержание анкеты</summary>
+            <div className="ap-profile-copy">
+              {p.about && <p>{p.about}</p>}
+              {p.approach && <p>{p.approach}</p>}
+              {p.education.map((entry, index) => <div key={index}><b>{entry.title}</b><p>{entry.text}</p></div>)}
+              {!p.about && !p.approach && !p.education.length && <p className="muted">Описание и образование не заполнены.</p>}
+            </div>
+          </details>
         </>
       )}
       <FormError error={moderate.error} />

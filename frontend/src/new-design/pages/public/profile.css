@@ -33,7 +33,7 @@
     margin-inline: -16px;
     width: calc(100% + 32px);
     height: auto;
-    max-height: 48svh;
+    max-height: min(42svh, 360px);
     border-radius: 0;
   }
   /* При возврате клавиатурой к фото браузер должен прокрутить анкету,
@@ -58,18 +58,12 @@
   }
 }
 
-@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
-  .tr .trh-pf-top .trh-pf-sheet { animation: tr-profile-text-in 680ms var(--lg-spring) both; }
-}
-
 /* Описание рядом с именем, действия под ним. Длинный рассказ не должен
    отодвигать контакт за первый экран. Все абзацы остаются доступны. */
 .tr .trh-pf-sheet .trh-pf-intro[data-long] { order: 1; }
 @media (max-height: 719px) {
   .tr .trh-pf-sheet .trh-pf-intro { order: 1; }
 }
-
-@keyframes tr-profile-text-in { from { transform: translateY(24px); } to { transform: none; } }
 
 .tr .trh-pf:has(.trh-pf-booking) { display: block; width: 100%; }
 .tr .trh-pf-name-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
@@ -229,4 +223,105 @@
     justify-self: start;
     flex: 0 1 auto;
   }
+}
+
+/* The portrait is a bounded hero; the fixed line of text doesn't belong to a draggable sheet. */
+@media (max-width: 760px) {
+  .tr.tr.tr .trh-pf-top .trh-pf-sheet { padding-block-start: var(--s5); }
+  .tr.tr.tr .trh-pf-top .trh-pf-sheet::before { content: none; }
+}
+@media (max-width: 1080px) {
+  .tr.tr.tr .trh-pf .trh-pf-contact {
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: var(--s2);
+  }
+  .tr.tr.tr .trh-pf .trh-pf-contact > .btn {
+    width: auto;
+    max-inline-size: 100%;
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    min-block-size: var(--target-min);
+    white-space: normal;
+    text-align: center;
+  }
+}
+.tr .pf-reviews {
+  display: grid;
+  gap: var(--s3);
+}
+.tr .pf-review-summary {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+  margin: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.tr .pf-review-summary > b { color: var(--ink); }
+.tr .pf-review-entry, .tr .pf-review-empty, .tr.tr .pf-material {
+  min-inline-size: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card-compact);
+  background: var(--surface);
+}
+.tr .pf-review-entry, .tr .pf-review-empty {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4);
+  overflow-wrap: anywhere;
+}
+.tr .pf-review-entry p { margin: 0; line-height: 1.55; }
+.tr .pf-review-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+}
+.tr .pf-review-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.tr .pf-review-meta .i { inline-size: 16px; block-size: 16px; }
+.tr .pf-review-reply {
+  display: grid;
+  gap: var(--s1);
+  background: var(--fill);
+  border-radius: var(--r-control);
+  padding: var(--s3);
+}
+.tr.tr .pf-material > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-block-size: var(--target-min);
+  padding: var(--s3) var(--s4);
+  border-radius: inherit;
+  gap: var(--s3);
+}
+.tr .pf-material-label { display: grid; gap: var(--s1); overflow-wrap: anywhere; }
+.tr .pf-material-label .muted { font-size: .875rem; }
+.tr .pf-material > summary:focus-visible { outline-offset: -3px; }
+.tr .pf-material[open] > summary > .i { transform: rotate(180deg); }
+.tr.tr .pf-material > p { padding: 0 var(--s4) var(--s4); line-height: 1.6; }
+@supports (backdrop-filter: blur(1px)) {
+  @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+    .tr .pf-review-entry, .tr .pf-review-empty, .tr.tr .pf-material {
+      background: var(--panel, var(--surface));
+      box-shadow: var(--rim);
+    }
+  }
+}
+@media (max-width: 400px) {
+  .tr.tr.tr .trh-pf .trh-pf-contact > .btn { padding-inline: var(--s3); }
+  .tr.tr.tr .trh-pf .trh-pf-contact > .btn .i { inline-size: 16px; }
 }

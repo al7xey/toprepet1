@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { COOKIE_CONSENT_EVENT, cookieChoice, saveCookieChoice, type CookieChoice } from '../../../shared/lib/cookie-consent';
-import { Button, Icon } from '../../ui';
+import { Icon } from '../../ui';
 
 /** Переключатель аналитики на странице о cookies. */
 export function CookieChoiceControls() {
@@ -17,12 +17,16 @@ export function CookieChoiceControls() {
   }, []);
   const enabled = choice === 'all';
   return (
-    <div className="g10">
-      <div className="trk-actions">
-        <Button variant={enabled ? 'primary' : 'line'} onClick={() => saveCookieChoice('all')}>Включить аналитику</Button>
-        <Button variant={choice === 'necessary' ? 'primary' : 'line'} onClick={() => saveCookieChoice('necessary')}>Отключить аналитику</Button>
-      </div>
-      <output className="trk-cookie-result muted sm" aria-live="polite"><Icon key={choice ?? 'initial'} name={enabled ? 'check' : 'lock'} />{enabled ? 'Аналитика включена.' : 'Аналитика отключена.'}</output>
+    <div className="p-cookie-choices">
+      <fieldset className="p-cookie-actions">
+        <legend className="trk-sr">Настройки аналитики</legend>
+        <button type="button" className={enabled ? 'btn btn-primary' : 'btn btn-line'} aria-pressed={enabled} onClick={() => saveCookieChoice('all')}>Включить аналитику</button>
+        <button type="button" className={choice === 'necessary' ? 'btn btn-primary' : 'btn btn-line'} aria-pressed={choice === 'necessary'} onClick={() => saveCookieChoice('necessary')}>Отключить аналитику</button>
+      </fieldset>
+      <output className="trk-cookie-result muted sm" aria-live="polite">
+        <Icon name={enabled ? 'check' : 'lock'} />
+        {enabled ? 'Аналитика включена.' : choice === 'necessary' ? 'Аналитика отключена.' : 'Аналитика отключена, выбор ещё не сохранён.'}
+      </output>
     </div>
   );
 }

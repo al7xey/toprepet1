@@ -5,9 +5,10 @@ import { api } from '../api';
 import { useMutation, useQuery, type Query } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
 import type { Conversation, Notification, Role } from '../api/types';
-import { Avatar, Button, FormError, Icon, IconButton, SearchField, ShellHeaderActions, useSlidingIndicator, rubberPillFrames, useDropdownRef } from '../ui';
+import { Avatar, Button, FormError, Icon, IconButton, SearchField, ShellHeaderActions, ShellMenuEntry, useSlidingIndicator, rubberPillFrames, useDropdownRef } from '../ui';
 import PublicHeaderGlass from './public-header-glass';
 import './private.css';
+import './menu-glass.css';
 
 const cx = (...p: (string | false | undefined)[]) => p.filter(Boolean).join(' ');
 
@@ -249,7 +250,10 @@ function Footer() {
   );
 }
 
-const PUBLIC_NAV: [string, string][] = [['Репетиторы', '/teachers'], ['Для репетиторов', '/for-repetitor'], ['Блог', '/blog']];
+const PUBLIC_NAV: [string, string][] = [
+  ['Главная', '/'], ['Репетиторы', '/teachers'], ['Разборы', '/learn'],
+  ['Для репетиторов', '/for-repetitor/'], ['Блог', '/blog'],
+];
 
 /** Поиск в шапке на компьютере вместо меню: ведёт в каталог с запросом. */
 function HeaderSearch() {
@@ -387,7 +391,9 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
                 <button ref={closeButton} type="button" className="btn btn-icon trh-menu-close" aria-label="Закрыть меню" onClick={() => closeMenu()}><Icon name="x" /></button>
                 <div className="trh-menu">
                   <nav className="trh-menu-list" aria-label="Меню">
-                    {[...PUBLIC_NAV, ...(user?.role === 'tutor' ? [] : [['ИИ-помощник', '/assistant']]), ...(user ? [['Заявки учеников', '/requests']] : []), ['Помощь', '/help'], ...(user ? [] : [['Регистрация', '/signup']])].map(([label, to]) => <Link key={to} to={to} onClick={() => closeMenu(false)}>{label}<Icon name="right" /></Link>)}
+                    {[...PUBLIC_NAV, ...(user?.role === 'tutor' ? [] : [['ИИ-помощник', '/assistant']]), ...(user ? [['Заявки учеников', '/requests']] : []), ['Помощь', '/help'], ...(user ? [] : [['Регистрация', '/signup']])].map(([label, to]) => (
+                      <NavLink key={to} to={to} end onClick={() => closeMenu(false)}>{label}</NavLink>
+                    ))}
                   </nav>
                   {catalog && <Button variant="line" block icon="search" onClick={focusCatalogSearch}>К поиску</Button>}
                   <div className="g10 u-mt-auto"><SessionActions block onClick={() => closeMenu(false)} /></div>
@@ -499,8 +505,24 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
   const tabs = nav.tabs.filter((t) => ready(t.to)).map((t) => (t.icon === 'chat-bubble' ? { ...t, badge: counters.chats } : t));
   const accountTo = role === 'admin' ? '/admin/disputes' : `${counters.prefix}/account`;
   const { pathname } = useLocation();
-  const activeSection = currentSection(top, pathname);
+  // Exact visible destinations are menu entries; “also” and nested routes
+  // only highlight a parent section and never lose their contextual return.
+  const path = pathname.replace(/\/+$/, '') || '/';
+  const desktopEntry = top.some(({ to }) => to === path);
+  const phoneEntry = tabs.some(({ to }) => to === path) || (role === 'admin' && path === '/admin/metrics');
+  const menuEntry = phoneEntry ? 'all' : desktopEntry ? 'desktop' : 'none';
+  const activeSection = currentSection(top, path);
   const sideNav = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const list = sideNav.current;
+    const link = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !link || !list.clientHeight) return;
+    const padding = 8;
+    const top = link.offsetTop - padding;
+    const bottom = link.offsetTop + link.offsetHeight + padding;
+    if (top < list.scrollTop) list.scrollTop = Math.max(0, top);
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+  }, [path, activeSection]);
   const [sidePreview, setSidePreview] = useState<string | null>(null);
   const sideIndicator = useSlidingIndicator(sideNav, sidePreview === null ? 'a[aria-current="page"]' : 'a[data-preview]', [pathname, sidePreview]);
   const adminMenu = useDropdownRef(role === 'admin');
@@ -549,7 +571,9 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
         </header>
         <main id="main" tabIndex={-1} className={cx('trh-main', narrow && 'trk-narrow')} onFocusCapture={revealAboveTabBar}>
           <FormError error={exit.error} />
-          <ShellHeaderActions.Provider value={adminActions}>{children}</ShellHeaderActions.Provider>
+          <ShellMenuEntry.Provider value={menuEntry}>
+            <ShellHeaderActions.Provider value={adminActions}>{children}</ShellHeaderActions.Provider>
+          </ShellMenuEntry.Provider>
         </main>
       </div>
       <TabBar tabs={tabs} />

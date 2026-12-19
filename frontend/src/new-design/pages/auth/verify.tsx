@@ -1,12 +1,12 @@
 import { useCredentialFormReady } from '../../../shared/lib/use-credential-form';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import type { User } from '../../api/types';
 import { AuthLayout } from '../../layout/layouts';
-import { Button, EmptyState, ErrorState, FormError, LoadingList, PageHeader, TextField, useToast } from '../../ui';
+import { Button, ErrorState, FormError, Icon, LoadingList, PageHeader, TextField, useToast } from '../../ui';
 import { AuthCard } from './shared';
 import { afterEmailCheck, afterSignup, authPath, needsEmailVerification } from './navigation';
 
@@ -73,8 +73,11 @@ function VerificationForm({ user, sentAt }: { user: User; sentAt: number }) {
           <TextField readOnly={!ready} label="Код из письма" name="verificationCode" value={code} onChange={(event) => { setCode(event.target.value.replace(/\D/g, '').slice(0, 6)); confirm.reset(); }} inputMode="numeric" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} maxLength={12} placeholder="000000" />
           <Button className="trk-contact-action" size="lg" type="submit" block disabled={!ready || code.length !== 6 || resend.pending} loading={confirm.pending}>Подтвердить почту</Button>
           <FormError error={resend.error ?? confirm.error} />
-          <p className="p-auth-resend">Нет письма? Проверьте папку «Спам» или запросите новый код.</p>
-          <Button variant="line" size="lg" block onClick={sendAgain} disabled={!ready || left > 0 || confirm.pending} loading={resend.pending}>{left > 0 ? `Запросить код · ${left} с` : 'Отправить код ещё раз'}</Button>
+          <div className="p-auth-resend-panel">
+            <p className="p-auth-resend">Нет письма? Проверьте папку «Спам» или запросите новый код.</p>
+            <Button variant="line" size="lg" block onClick={sendAgain} disabled={!ready || left > 0 || confirm.pending} loading={resend.pending}>Отправить код ещё раз</Button>
+            {left > 0 && <span className="p-auth-cooldown sm muted">Повтор через {left} с</span>}
+          </div>
         </form>
       </AuthCard>
     </AuthLayout>
@@ -88,19 +91,28 @@ export function VerifyByTokenPage() {
   const { setUser } = useSession();
   const result = useQuery(token ? `verify-${token}` : null, () => api.verifyEmail(token));
   const verified = result.data;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const failed = !token || Boolean(result.error);
+  const canRetry = Boolean(token && result.error && (!result.status || result.status >= 500));
   useEffect(() => { if (verified) setUser(verified); }, [verified, setUser]);
+  useEffect(() => {
+    if (failed && document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
+  }, [failed]);
 
   if (verified) return <Navigate to={afterSignup(verified)} replace />;
   return (
     <AuthLayout>
-      <PageHeader title="Подтверждаем почту" />
+      <PageHeader title={failed ? 'Не удалось подтвердить почту' : 'Подтверждаем почту'} titleRef={heading} />
       <AuthCard>
-        {!token || result.error ? (
-          <ErrorState text={result.error ?? 'Ссылка устарела или неполная. Войдите и запросите письмо ещё раз.'} onRetry={token ? result.reload : undefined} />
-        ) : (
-          <EmptyState icon="clock" title="Секунду…" text="Проверяем ссылку из письма." />
-        )}
-        {(!token || result.error) && <Button to="/login" variant="line" block>Перейти ко входу</Button>}
+        {failed ? <div className="p-auth-link-state">
+          <span className="p-auth-reset-icon" aria-hidden="true"><Icon name="alert" size={24} /></span>
+          <p role="alert">{result.error ?? 'Ссылка устарела или неполная. Войдите и запросите письмо ещё раз.'}</p>
+          <Button to="/login" variant="fill" block>Перейти ко входу</Button>
+          {canRetry && <Button variant="line" block onClick={result.reload}>Повторить проверку</Button>}
+        </div> : <output className="p-auth-link-state">
+          <span className="p-auth-reset-icon" aria-hidden="true"><Icon name="clock" size={24} /></span>
+          <span>Проверяем ссылку из письма.</span>
+        </output>}
       </AuthCard>
     </AuthLayout>
   );

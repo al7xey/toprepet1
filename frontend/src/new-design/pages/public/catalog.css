@@ -68,3 +68,25 @@
   max-inline-size: 100%;
   flex: 0 1 auto;
 }
+
+/* Keep the chosen ordering readable even when the summary is forced to wrap. */
+.tr .trh-catalog-summary output {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s3);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.tr .trh-catalog-order {
+  padding-inline-start: var(--s3);
+  border-inline-start: 1px solid var(--line);
+}
+@media (max-width: 760px) {
+  .tr.tr.tr .trh-catalog-summary {
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: flex-start;
+  }
+  .tr.tr.tr .trh-catalog-summary .btn { inline-size: fit-content; max-inline-size: 100%; }
+}

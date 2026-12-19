@@ -1,0 +1,55 @@
+/* Profile moderation needs the same information and affordances on the narrow and wide layouts. */
+.tr.tr .ap-filters { align-items:end; min-width:0; }
+.tr.tr .ap-filters .trk-search { min-width:0; }
+.tr.tr .ap-filters .trk-profile-filter select { min-height:44px; }
+.tr.tr .trk-admin-list.ap-queue {
+  container-type:inline-size; gap:var(--s3); padding:0; border-radius:0; box-shadow:none; overflow:visible;
+}
+.tr.tr .ap-queue .trk-admin-row {
+  --ap-row-pad:var(--s4);
+  grid-template-columns:44px minmax(0,1.8fr) minmax(0,1fr) minmax(0,1.15fr) minmax(0,.8fr);
+  grid-template-areas:'avatar identity price status files';
+  align-items:center; gap:var(--s2) var(--s3); padding:var(--ap-row-pad);
+  min-height:76px; border:0; border-radius:var(--r-card); color:var(--ink);
+  background:var(--panel,#fff); box-shadow:var(--rim);
+}
+.tr.tr .ap-queue .trk-admin-row::before { content:none; }
+.tr.tr .ap-queue .trk-admin-row > .avatar { grid-area:avatar; align-self:center; }
+.tr.tr .ap-queue .trk-admin-row-main { grid-area:identity; gap:var(--s1); }
+.tr.tr .ap-queue .trk-admin-row-main > :is(b,span) { white-space:normal; overflow-wrap:anywhere; font-size:inherit; line-height:1.35; }
+.tr.tr .ap-queue .trk-admin-row-main > span { font-size:.875rem; }
+.tr.tr .ap-queue .trk-admin-row-price { grid-area:price; display:block; font-size:.9375rem; font-variant-numeric:tabular-nums; text-align:start; overflow-wrap:anywhere; }
+.tr.tr .ap-queue .trk-admin-row-docs { grid-area:files; display:block; text-align:end; font-size:.875rem; color:var(--muted); line-height:1.3; overflow-wrap:anywhere; }
+.tr.tr .ap-queue .trk-admin-row .st { grid-area:status; max-width:100%; min-width:0; justify-self:start; white-space:normal; overflow-wrap:anywhere; line-height:1.25; }
+.tr.tr .ap-queue .trk-admin-row:hover { background:var(--panel,#fff); box-shadow:var(--rim); }
+.tr.tr .ap-queue .trk-admin-row:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-3px; border-radius:var(--r-card); }
+@container (max-width:38rem) {
+  .tr.tr .ap-queue .trk-admin-row {
+    grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:'avatar identity identity' '. price files' '. status status';
+  }
+  .tr.tr .ap-queue .trk-admin-row > .avatar { align-self:start; }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .tr.tr .ap-queue .trk-admin-row { transition:transform 220ms var(--mo-out); }
+  .tr.tr .ap-queue .trk-admin-row:hover { transform:scale(1.006); }
+}
+.tr.tr dialog .ap-body-group { min-width:0; display:grid; gap:var(--s3); }
+.tr.tr dialog .ap-body-group > h3 { margin:0; }
+.tr.tr dialog .ap-document-cards { display:grid; gap:var(--s3); }
+.tr.tr dialog .ap-document-cards > article { min-width:0; padding:var(--s4); border-radius:var(--r-card-compact); background:var(--water,#f3f4f7); }
+.tr.tr dialog .ap-dialog-content { padding-inline:var(--s4); color:var(--ink); background:var(--water,#f3f4f7); border-radius:var(--r-card-compact); }
+.tr.tr dialog .ap-dialog-content .ap-profile-copy { padding-block-end:var(--s4); }
+.tr.tr dialog .ap-profile-copy { display:grid; gap:var(--s3); max-inline-size:65ch; overflow-wrap:anywhere; }
+.tr.tr dialog .ap-profile-copy p { margin:0; line-height:1.55; white-space:pre-wrap; }
+.tr.tr dialog .ap-body-group .trk-cardtitle { font-size:1.0625rem; overflow-wrap:anywhere; }
+.tr.tr .ap-review-head > div { min-width:0; overflow-wrap:anywhere; }
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .tr.tr .ap-queue .trk-admin-row, .tr.tr .ap-queue .trk-admin-row:hover,
+  .tr.tr dialog .ap-dialog-content, .tr.tr dialog .ap-document-cards > article {
+    border:1px solid currentColor; background:Canvas; color:CanvasText; box-shadow:none;
+  }
+}
+.tr.tr dialog .ap-document-cards .wr-doc-review .st {
+  max-width:100%; min-width:0; white-space:normal; overflow-wrap:anywhere; line-height:1.35;
+}

@@ -179,3 +179,31 @@
 .tr .p-study-assistant .p-study-photo-art { width: min(100%, 132px); border-radius: var(--s4); }
 .tr .p-study-library .p-study-index-art { width: clamp(56px, 8vw, 90px); border-radius: var(--s3); }
 .tr.tr .p-study-library > .trk-field { max-inline-size: 32rem; }
+
+/* Topics are links in one subject group, with smaller, consistent nested corners. */
+.tr.tr.tr .p-study-library .p-study-subject {
+  gap: var(--s3);
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.tr.tr.tr .p-study-library .p-study-index .btn {
+  min-block-size: var(--target-min);
+  border-radius: var(--r-control);
+  font-size: 1rem;
+  font-weight: 650;
+  padding: var(--s2) var(--s3);
+  justify-content: flex-start;
+}
+.tr .p-study-index .btn:focus-visible { outline-offset: -2px; }
+.tr .p-study-topic .p-study-practice > .p-study-block { gap: var(--s4); }
+.tr.tr .p-study-practice .trk-choice {
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+@supports (backdrop-filter: blur(1px)) {
+  @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+    .tr.tr.tr .p-study-library .p-study-subject { background: var(--panel, var(--surface)); box-shadow: var(--rim); }
+  }
+}

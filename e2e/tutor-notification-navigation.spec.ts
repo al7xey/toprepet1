@@ -7,7 +7,7 @@ test('Репетитор: из урока после перезагрузки м
 }) => {
   await login(page, 'tutor');
   await page.goto('/tutor/notifications');
-  const row = page.locator('a.trk-note-row[href="/tutor/lessons/l-2"]');
+  const row = page.locator('a.mr-note-row[href="/tutor/lessons/l-2"]');
   await row.press('Enter');
   await expect(page).toHaveURL(/\/tutor\/lessons\/l-2$/);
   await page.reload();
@@ -33,7 +33,7 @@ test('Пустой список репетитора после перезагр
 }) => {
   await login(page, 'tutor');
   await page.goto('/tutor/notifications');
-  await expect(page.locator('a.trk-note-row').first()).toBeVisible();
+  await expect(page.locator('a.mr-note-row').first()).toBeVisible();
   await page.evaluate(() => {
     const key = 'toprepet-mock-v5';
     const state = JSON.parse(localStorage.getItem(key) ?? '{}');
@@ -45,6 +45,6 @@ test('Пустой список репетитора после перезагр
   await expect(page.getByRole('button', { name: 'Прочитать все' })).toHaveCount(
     0,
   );
-  await expect(page.locator('.trk-note-row')).toHaveCount(0);
+  await expect(page.locator('.mr-note-row')).toHaveCount(0);
   await expectNoHorizontalScroll(page);
 });

@@ -37,7 +37,7 @@ test('TRD-200/212: из уведомления о занятии открыва�
     if (!api) await logout(owner);
     await login(page, 'student');
     await page.goto('/me/notifications');
-    const row = page.locator('a.trk-note-row[href="/me/lessons/l-1"]');
+    const row = page.locator('a.mr-note-row[href="/me/lessons/l-1"]');
     await row.press('Enter');
     await expect(page).toHaveURL(/\/me\/lessons\/l-1$/);
     await expect(summary).toContainText('Екатерина Морозова');

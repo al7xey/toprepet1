@@ -158,3 +158,10 @@
 .tr .trk-auth-card :is(.trk-demo-summary,.trk-demo-role,.trk-auth-foot a,.acc.sm):focus-visible {
   outline:2px solid var(--focus-ring);outline-offset:2px;
 }
+
+.tr .p-auth-resend-panel {
+  display:grid; gap:var(--s2); padding-block-start:var(--s3); border-block-start:1px solid var(--line);
+}
+.tr .p-auth-cooldown { text-align:center; font-variant-numeric:tabular-nums }
+.tr .p-auth-link-state { display:grid; justify-items:start; min-width:0; gap:var(--s3) }
+.tr .p-auth-link-state > p { margin:0; color:var(--muted); line-height:1.55; overflow-wrap:anywhere }

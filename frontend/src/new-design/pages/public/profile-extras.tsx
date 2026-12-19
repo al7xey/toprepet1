@@ -2,7 +2,7 @@ import type { Ref } from 'react';
 import { api, type Tutor } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { plural } from '../../lib/format';
-import { QueryView, Section } from '../../ui';
+import { Icon, QueryView, Section } from '../../ui';
 
 /** Бесплатные тематические материалы репетитора. Раздела нет, пока нет ни одного материала. */
 export function MaterialsSection({ tutorId }: { tutorId: string }) {
@@ -15,7 +15,10 @@ export function MaterialsSection({ tutorId }: { tutorId: string }) {
         <div className="pf-materials">
           {materials.data.map((m) => (
             <details key={m.id} className="pf-material">
-              <summary><b>{m.title}</b>{m.subject && <span className="muted">{m.subject}</span>}</summary>
+              <summary>
+                <span className="pf-material-label"><b>{m.title}</b>{m.subject && <span className="muted">{m.subject}</span>}</span>
+                <Icon name="down" />
+              </summary>
               <p>{m.body}</p>
             </details>
           ))}
@@ -35,14 +38,16 @@ export function ReviewsSection({ tutor, sectionRef }: { tutor: Tutor; sectionRef
     <>
       <hr className="rule" />
       <Section title="Отзывы" id="profile-reviews" className="trh-pf-reviews" ref={sectionRef} tabIndex={-1}>
-        {Boolean(rating) && <p><b>{rating} из 5</b> · {tutor.reviewsCount} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</p>}
-        <QueryView query={reviews} empty={(items) => items.some((item) => item.status === 'published') ? null : <p className="muted">Пока нет отзывов</p>}>
+        {rating && <p className="pf-review-summary"><b>{rating} из 5</b><span>{tutor.reviewsCount} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span></p>}
+        <QueryView query={reviews} empty={(items) => items.some((item) => item.status === 'published') ? null : <p className="pf-review-empty muted">Пока нет отзывов</p>}>
           {(items) => <ul className="pf-reviews">{items.filter((item) => item.status === 'published').map((item) => (
-            <li key={item.id} className="rowline"><article>
-              <b>{item.authorName || 'Ученик'} · {item.rating} из 5</b>
-              <p>{item.text}</p>
-              {item.reply && <p><b>Ответ репетитора:</b> {item.reply}</p>}
-            </article></li>
+            <li key={item.id}>
+              <article className="pf-review-entry">
+                <header className="pf-review-meta"><b>{item.authorName || 'Ученик'}</b><span><Icon name="star-on" />{item.rating} из 5</span></header>
+                <p>{item.text}</p>
+                {item.reply && <div className="pf-review-reply"><b>Ответ репетитора</b><p>{item.reply}</p></div>}
+              </article>
+            </li>
           ))}</ul>}
         </QueryView>
       </Section>

@@ -1,0 +1,14 @@
+/* One regular glass panel; duration actions keep an equal rhythm without an extra colored track. */
+.tr.tr .ready-card.mr-ready-panel { margin:0; gap:var(--s3); container-type:inline-size; }
+.tr.tr .mr-ready-head { display:flex; flex-wrap:wrap; align-items:center; gap:var(--s2) var(--s4); justify-content:space-between; }
+.tr.tr .mr-ready-head h2 { margin:0; min-width:0; flex:1 1 11rem; overflow-wrap:anywhere; }
+.tr.tr .mr-ready-copy { color:var(--muted); line-height:1.5; max-inline-size:62ch; }
+.tr.tr .mr-ready-copy time { font-variant-numeric:tabular-nums; color:var(--ink); }
+.tr.tr .mr-ready-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s2); max-inline-size:25rem; }
+.tr.tr .mr-ready-actions .btn { min-width:0; padding-inline:var(--s2); white-space:normal; min-height:44px; }
+.tr.tr .mr-ready-actions.mr-ready-active { display:flex; }
+.tr.tr .mr-ready-state { display:grid; justify-items:start; gap:var(--s2); }
+@container (max-width:15.5rem) {
+  .tr.tr .mr-ready-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .tr.tr .mr-ready-actions:not(.mr-ready-active) > :last-child { grid-column:1 / -1; }
+}

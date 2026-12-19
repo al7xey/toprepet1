@@ -25,6 +25,7 @@ import './ui/assistant.css';
 import './ui/sky.css';
 import './ui/pearl.css';
 import './ui/workspace.css';
+import './ui/controls-glass.css';
 import { useRevealOnScroll } from './ui/motion';
 
 const NotFoundPage = lazy(() => import('./pages/public/notfound'));

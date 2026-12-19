@@ -9,6 +9,8 @@ import { RESPONSE_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 import { Button, EmptyState, FormError, LoadingList, Modal, Note, PageHeader, Icon, QueryView, SlotPicker, Status, SuccessOverlay, Tabs, TextArea, TextField } from '../../ui';
 import { budgetText, RequestCard, REQUEST_STATUS } from './parts';
 
+import './tutor-response.css';
+
 type Scope = 'feed' | 'mine';
 
 /** Заявки учеников и мои отклики для репетитора. */
@@ -108,6 +110,9 @@ function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { r
   const [picked, setPicked] = useState<string | null>(null);
   const [error, setError] = useState<{ price?: string; message?: string }>({});
   const timeLabel = useRef<HTMLElement>(null);
+  const fields = useRef<HTMLFieldSetElement>(null);
+  const errorRegion = useRef<HTMLDivElement>(null);
+  const submitButton = useRef<HTMLDivElement>(null);
   const from = useState(() => new Date().toISOString())[0];
   const mySlots = useQuery(`my-slots-${tutorSlug}`, () => api.getTutorSlots(tutorSlug, from, 14));
   const pendingAvailability = mySlots.loading;
@@ -118,28 +123,65 @@ function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { r
   };
   const send = useMutation((input: { price: number; message: string; slots: string[] }) => api.respondToRequest(request.id, input));
 
+  const focusInvalid = useRef(false);
+  useEffect(() => {
+    if (!focusInvalid.current) return;
+    focusInvalid.current = false;
+    const field = fields.current?.querySelector<HTMLElement>('[aria-invalid=true]');
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [error]);
+  useEffect(() => {
+    if (!send.error) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && !submitButton.current?.contains(active)) return;
+    errorRegion.current?.focus({ preventScroll: true });
+    errorRegion.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [send.error]);
+  const count = textLength(message);
   const submit = async () => {
     const found: { price?: string; message?: string } = {};
     if (!Number.isInteger(price) || price < 300) found.price = 'Цена от 300 ₽ за урок';
     if (!message.trim()) found.message = 'Напишите ученику сообщение';
-    else if (textLength(message) > RESPONSE_MESSAGE_LIMIT) found.message = `Сократите сообщение до ${RESPONSE_MESSAGE_LIMIT} символов`;
+    else if (count > RESPONSE_MESSAGE_LIMIT) found.message = `Сократите сообщение до ${RESPONSE_MESSAGE_LIMIT} символов`;
+    focusInvalid.current = Boolean(found.price || found.message);
     setError(found);
-    if (found.price || found.message) return;
+    if (focusInvalid.current) return;
     if (await send.run({ price, message: message.trim(), slots })) onDone();
   };
   return (
-    <Modal open dismissible={!send.pending} onClose={onClose} width={640} title="Отклик на заявку" footer={<><Button variant="fill" disabled={send.pending} onClick={onClose}>Отмена</Button><Button onClick={submit} loading={send.pending}>Отправить</Button></>}>
-      <Note tone="plain" icon="info"><b className="trk-note-title">{request.subject}</b><span className="trk-note-line">{request.level}</span><span className="trk-note-line">{budget ? `Бюджет ученика ${budget}` : 'Бюджет обсудите с учеником'}</span></Note>
-      <TextField label="Ваша цена за урок, ₽" type="number" inputMode="numeric" min={300} step={50} value={price || ''} onChange={(e) => { setPrice(Number(e.target.value)); setError((c) => ({ ...c, price: undefined })); }} error={error.price} hint={price ? `Ученик увидит ${rub(studentPriceOf(price))}. Вы получите ${rub(price)} за урок` : undefined} />
-      <TextArea label="Сообщение ученику" rows={4} value={message} onChange={(e) => { setMessage(e.target.value); setError((c) => ({ ...c, message: undefined })); }} error={error.message} hint={`Как будете заниматься. Без телефонов и ссылок. ${textLength(message)} из ${RESPONSE_MESSAGE_LIMIT} символов.`} />
-      <div className="g8">
-        <b className="label" ref={timeLabel} tabIndex={-1}>Время, на которое можно записаться ({slots.length} из 6)</b>
-        {mySlots.error ? <Note tone="bad" action={<Button variant="line" size="s" onClick={reloadAvailability}>Повторить загрузку времени</Button>}>Не удалось загрузить ваше расписание. Можно отправить отклик без времени.</Note>
-          : emptyAvailability ? <p className="muted">Свободных окон на ближайшие дни нет. Можно отправить отклик без времени.</p>
-            : <SlotPicker slots={mySlots.data ?? []} value={picked} values={slots} onChange={(start) => { if (slots.length < 6 || slots.includes(start)) setPicked(start); setSlots((list) => (list.includes(start) ? list.filter((x) => x !== start) : list.length >= 6 ? list : [...list, start])); }} days={14} loading={pendingAvailability} />}
-        {slots.length > 0 && <div className="trk-chosen">{slots.map((s) => <button key={s} type="button" className="trk-chosen-chip" onClick={() => setSlots(slots.filter((x) => x !== s))} aria-label={`Убрать ${bookingWhenLabel(s)}`}>{bookingWhenLabel(s)}<Icon name="x" /></button>)}</div>}
-      </div>
-      <FormError error={send.error} />
+    <Modal open className="p-tutor-response" dismissible={!send.pending} onClose={onClose} width={640} title="Отклик на заявку" footer={<><Button variant="fill" disabled={send.pending} onClick={onClose}>Отмена</Button><div ref={submitButton} className="p-tutor-response-submit"><Button onClick={submit} loading={send.pending}>Отправить</Button></div></>}>
+      <fieldset ref={fields} className="p-tutor-response-fields" aria-label="Данные отклика" disabled={send.pending}>
+        <div className="p-tutor-response-context">
+          <div className="p-tutor-response-subject">
+            <span className="p-tutor-response-token" aria-hidden="true"><Icon name="book" size={18} /></span>
+            <div><b>{request.subject}</b><span>{request.level}</span></div>
+          </div>
+          <span className="p-tutor-response-budget">{budget ? `Бюджет ученика ${budget}` : 'Бюджет обсудите с учеником'}</span>
+        </div>
+        <div className="p-tutor-response-price">
+          <TextField label="Ваша цена за урок, ₽" type="number" inputMode="numeric" min={300} step={50} value={price || ''} onChange={(e) => { setPrice(Number(e.target.value)); setError((c) => ({ ...c, price: undefined })); send.reset(); }} error={error.price} />
+          {price >= 300 && <dl className="p-tutor-response-quote">
+            <div><dt>Ученик увидит</dt><dd>{rub(studentPriceOf(price))}</dd></div>
+            <div><dt>Вы получите</dt><dd>{rub(price)}</dd></div>
+          </dl>}
+        </div>
+        <div className="p-tutor-response-message">
+          <TextArea label="Сообщение ученику" rows={4} value={message} onChange={(e) => { setMessage(e.target.value); setError((c) => ({ ...c, message: undefined })); send.reset(); }} error={error.message} hint="Как будете заниматься. Без телефонов и ссылок." />
+          <span className={`p-tutor-response-count sm ${count > RESPONSE_MESSAGE_LIMIT ? 'over' : 'muted'}`}>{count} из {RESPONSE_MESSAGE_LIMIT} символов</span>
+        </div>
+        <div className="p-tutor-response-calendar">
+          <div className="p-tutor-response-label">
+            <b className="label" ref={timeLabel} tabIndex={-1}>Время, на которое можно записаться</b>
+            <span className="p-tutor-response-count sm muted">{slots.length} из 6</span>
+          </div>
+          {mySlots.error ? <Note tone="bad" action={<Button variant="line" size="s" onClick={reloadAvailability}>Повторить загрузку времени</Button>}>Не удалось загрузить ваше расписание. Можно отправить отклик без времени.</Note>
+            : emptyAvailability ? <Note tone="plain" icon="cal">Свободных окон на ближайшие дни нет. Можно отправить отклик без времени.</Note>
+              : <SlotPicker slots={mySlots.data ?? []} value={picked} values={slots} onChange={(start) => { if (slots.length < 6 || slots.includes(start)) setPicked(start); setSlots((list) => (list.includes(start) ? list.filter((x) => x !== start) : list.length >= 6 ? list : [...list, start])); }} days={14} loading={pendingAvailability} />}
+          {slots.length > 0 && <ul className="trk-chosen" aria-label="Выбранное время">{slots.map((s) => <li key={s}><button type="button" className="trk-chosen-chip" onClick={() => setSlots(slots.filter((x) => x !== s))} aria-label={`Убрать ${bookingWhenLabel(s)}`}><span>{bookingWhenLabel(s)}</span><Icon name="x" /></button></li>)}</ul>}
+        </div>
+      </fieldset>
+      {send.error && <div className="p-tutor-response-error" ref={errorRegion} tabIndex={-1}><FormError error={send.error} /></div>}
     </Modal>
   );
 }

@@ -85,7 +85,6 @@ export default function DocumentsPage() {
       <PageHeader
         title="Документы"
         back={{ to: '/tutor/profile', label: 'Анкета' }}
-        backOnPhone
       />
       <Card className="wr-document-upload">
         <div className="trk-form">

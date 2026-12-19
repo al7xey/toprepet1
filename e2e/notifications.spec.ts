@@ -30,7 +30,7 @@ for (const role of ['student', 'tutor'] as const) {
     await page.route(notes, route => route.abort('failed'), { times: 1 });
     await page.goto(prefix + '/notifications');
     const title = page.getByRole('heading', { name: 'Уведомления', exact: true });
-    const row = page.locator(`a.trk-note-row[href="${target}"]`).filter({ hasText: text }).first();
+    const row = page.locator(`a.mr-note-row[href="${target}"]`).filter({ hasText: text }).first();
     const dot = row.locator('.trk-note-dot');
     const badge = page.locator('.trk-app-hdr [aria-label="Уведомления"]');
     const all = page.getByRole('button', { name: 'Прочитать все', exact: true });
@@ -40,7 +40,7 @@ for (const role of ['student', 'tutor'] as const) {
     await expect(badge).toHaveAttribute('data-unread', String(before));
     await expectNoHorizontalScroll(page);
     expect((await all.boundingBox())!.width).toBeGreaterThanOrEqual(44);
-    const clipped = await page.locator('.trk-note-text, .trk-pagehead h1').evaluateAll(nodes =>
+    const clipped = await page.locator('.mr-note-copy, .trk-pagehead h1').evaluateAll(nodes =>
       nodes.filter(node => node.scrollWidth > node.clientWidth + 2).map(node => node.textContent));
     expect(clipped).toEqual([]);
 
@@ -76,7 +76,7 @@ for (const role of ['student', 'tutor'] as const) {
     await expect(page.getByRole('alert')).toHaveCount(0);
     await page.reload();
     await expect(row).toBeVisible();
-    await expect(page.locator('.trk-note-row .trk-note-dot')).toHaveCount(0);
+    await expect(page.locator('.mr-note-row .trk-note-dot')).toHaveCount(0);
     await expect(badge).toHaveAttribute('data-unread', '0');
     await expectNoHorizontalScroll(page);
   });

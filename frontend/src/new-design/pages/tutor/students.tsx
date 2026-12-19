@@ -4,7 +4,8 @@ import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
-import { Button, Card, EmptyState, PageHeader, Person, QueryView, Rows } from '../../ui';
+import { Button, Card, EmptyState, PageHeader, QueryView } from '../../ui';
+import { MemberFacts, MemberIdentity } from '../shared/member-records';
 import { STUDENT_TOOL_ORIGIN, rememberStudentTool, type StudentTool } from './student-tools-navigation';
 
 /** Ученики: с кем были уроки и когда следующий. */
@@ -26,17 +27,17 @@ export default function TutorStudentsPage() {
   return (
     <AppLayout role="tutor">
       <PageHeader title="Ученики" />
-      <nav ref={tools} className="trk-student-tools" aria-label="Работа с учениками">
+      <nav ref={tools} className="trk-student-tools mr-tools" aria-label="Работа с учениками">
         <Button to="/tutor/history" state={STUDENT_TOOL_ORIGIN} onClick={() => rememberStudentTool('/tutor/history')} variant="line" size="s">Истории учеников</Button>
         <Button to="/tutor/materials" state={STUDENT_TOOL_ORIGIN} onClick={() => rememberStudentTool('/tutor/materials')} variant="line" size="s">Материалы</Button>
       </nav>
       <QueryView query={students} empty={(items) => (items.length ? null : <EmptyState icon="person-plus" title="Учеников пока нет" text="Когда кто-то запишется на урок или знакомство, он появится здесь." />)}>
         {(items) => (
-          <div className="trk-list">
+          <div className="mr-list mr-roster">
             {items.map((s) => (
-              <Card key={s.id} pad="sm">
-                <Person name={s.name} sub={s.note} />
-                <Rows boxed rows={[['Следующий урок', s.nextLesson ? lessonWhenLabel(s.nextLesson) : 'Не назначен'], ['Проведено уроков', String(s.lessonsCount)]]} />
+              <Card key={s.id} as="article" className="mr-member-card">
+                <MemberIdentity name={s.name} detail={s.note} />
+                <MemberFacts entries={[['Следующий урок', s.nextLesson ? lessonWhenLabel(s.nextLesson) : 'Не назначен'], ['Проведено уроков', String(s.lessonsCount)]]} />
               </Card>
             ))}
           </div>

@@ -1,0 +1,74 @@
+import { expect, test } from '@playwright/test';
+import { login } from './helpers';
+
+const heading = (page: import('@playwright/test').Page) => page.locator('main .trk-pagehead');
+const back = (page: import('@playwright/test').Page) => heading(page).locator('.trk-back');
+
+test('Пункт бокового меню не добавляет возврат, заголовок остаётся на общей оси', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await login(page, 'tutor');
+  await page.goto('/tutor/account/settings');
+  await expect(back(page)).toBeVisible();
+  const settings = (await heading(page).getByRole('heading', { level: 1 }).boundingBox())!;
+  const menu = page.getByRole('navigation', { name: 'Разделы кабинета' });
+  await menu.getByRole('link', { name: 'Документы', exact: true }).click();
+  await expect(heading(page).getByRole('heading', { name: 'Документы' })).toBeVisible();
+  await expect(back(page)).toBeHidden();
+  const documents = (await heading(page).getByRole('heading', { level: 1 }).boundingBox())!;
+  expect(Math.abs(settings.x - documents.x)).toBeLessThan(2);
+  expect(Math.abs(settings.y - documents.y)).toBeLessThan(2);
+  await page.reload();
+  await expect(back(page)).toBeHidden();
+});
+
+test('Нижняя вкладка открывает корневой раздел без стрелки, у настроек стрелка остаётся', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, 'student');
+  await page.goto('/me/account/settings');
+  await expect(back(page)).toBeVisible();
+  const settings = (await heading(page).getByRole('heading', { level: 1 }).boundingBox())!;
+  const tab = page.locator('.tab').filter({ hasText: 'Профиль' });
+  await tab.click();
+  await expect(heading(page).getByRole('heading', { name: 'Профиль', exact: true })).toBeVisible();
+  await expect(back(page)).toHaveCount(0);
+  const profile = (await heading(page).getByRole('heading', { level: 1 }).boundingBox())!;
+  expect(Math.abs(settings.x - profile.x)).toBeLessThan(2);
+  expect(Math.abs(settings.y - profile.y)).toBeLessThan(2);
+  await page.goto('/me/lessons/l-1');
+  await expect(back(page)).toBeVisible();
+});
+
+test('Вне мобильного меню сохраняется выход из раздела документов к анкете', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, 'tutor');
+  await page.goto('/tutor/documents/');
+  await expect(heading(page).getByRole('heading', { name: 'Документы' })).toBeVisible();
+  await expect(back(page)).toBeVisible();
+  await back(page).click();
+  await expect(page).toHaveURL(/\/tutor\/profile\/?$/);
+});
+
+test('Низкое окно кабинета: активный пункт виден, логотип не уезжает с меню', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 480 });
+  await login(page, 'tutor');
+  await page.goto('/tutor/account');
+  const menu = page.getByRole('navigation', { name: 'Разделы кабинета' });
+  await expect(menu.getByRole('link', { name: 'Профиль', exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await menu.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await expect(page.getByRole('complementary', { name: 'Кабинет' }).getByRole('link', { name: 'TopRepet, главная' })).toBeInViewport({ ratio: 1 });
+});
+
+test('Мобильное публичное меню показывает активный раздел и открывает разборы без стрелки', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/teachers');
+  const open = page.getByRole('button', { name: 'Открыть меню' });
+  await open.click();
+  const menu = page.getByRole('dialog', { name: 'Меню сайта' }).getByRole('navigation', { name: 'Меню' });
+  const tutors = menu.getByRole('link', { name: 'Репетиторы' });
+  await expect(tutors).toHaveAttribute('aria-current', 'page');
+  await expect(tutors).toHaveCSS('min-height', '48px');
+  await menu.getByRole('link', { name: 'Разборы', exact: true }).click();
+  await expect(page).toHaveURL(/\/learn\/?$/);
+  await expect(back(page)).toHaveCount(0);
+  await expect(menu).toHaveCount(0);
+});

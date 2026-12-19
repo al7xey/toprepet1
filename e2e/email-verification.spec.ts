@@ -172,9 +172,8 @@ test.describe('подтверждение почты через HTTP без ре
         .evaluate((main) => main.scrollWidth <= main.clientWidth),
     ).toBe(true);
     expect(new URL(page.url()).searchParams.get('next')).toBe(nextPage);
-    await expect(
-      page.getByRole('button', { name: /Запросить код/ }),
-    ).toBeDisabled();
+    await expect(resend(page)).toBeDisabled();
+    await expect(page.getByText(/^Повтор через \d+ с$/)).toBeVisible();
     await expect(confirm(page)).toBeDisabled();
     await codeInput(page).fill(badCode);
     await confirm(page).click();
@@ -239,9 +238,8 @@ test.describe('подтверждение почты через HTTP без ре
     await expect(verifyHeading(page)).toBeVisible();
     await resend(page).click();
     await expect(page.getByText('Письмо отправлено ещё раз')).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: /Запросить код/ }),
-    ).toBeDisabled();
+    await expect(resend(page)).toBeDisabled();
+    await expect(page.getByText(/^Повтор через \d+ с$/)).toBeVisible();
     await codeInput(page).fill(replacementCode);
     await confirm(page).click();
     await expect(page).toHaveURL(

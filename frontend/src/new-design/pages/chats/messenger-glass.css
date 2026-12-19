@@ -38,3 +38,43 @@
     background:var(--surface);backdrop-filter:none;
   }
 }
+
+/* Search and empty threads use the app material, not stray text on the canvas. */
+.tr .tg .tg-search-empty,.tr .tg .tg-idle {
+  display:grid; justify-items:center; gap:var(--s2); text-align:center;
+  min-inline-size:0; max-inline-size:34ch; padding:var(--s3);
+  border-radius:var(--r-card-compact); background:var(--panel,var(--fill)); box-shadow:var(--rim);
+}
+.tr .tg .tg-search-empty { margin:var(--s2) var(--s3); align-self:start }
+.tr .tg .tg-idle { margin:auto var(--s3); align-self:center; justify-self:center }
+.tr .tg :is(.tg-search-empty output,.tg-idle b) { color:var(--ink); font-size:17px }
+.tr .tg .tg-state-icon,.tr .p-chat-report .p-report-token {
+  display:grid; place-items:center; flex:none; inline-size:42px; block-size:42px;
+  border-radius:50%; background:var(--water,var(--fill)); box-shadow:var(--rim); color:var(--ink);
+}
+.tr .tg .tg-state-icon .i { inline-size:20px; block-size:20px }
+.tr .tg .tg-list-loading { display:grid; gap:var(--s3); padding:var(--s2) var(--s3) }
+.tr .tg .tg-list-loading > div { display:grid; grid-template-columns:44px minmax(0,1fr); gap:var(--s2); align-items:center }
+.tr .tg .tg-thread-loading { display:grid; gap:var(--s3); padding-block:var(--s3) }
+.tr .tg .tg-thread-loading > .trk-skel:nth-of-type(even) { justify-self:end }
+.tr.tr .tg .tg-blocked-summary {
+  display:flex; align-items:center; text-align:start; gap:var(--s2); padding:var(--s2) var(--s3);
+  background:var(--panel,var(--fill)); border:0; border-radius:var(--r-card-compact);
+  box-shadow:var(--rim); margin:0 var(--s2) var(--s2);
+}
+.tr .tg .tg-blocked-summary > :last-child { margin:0; overflow-wrap:anywhere }
+.tr .tg .tg-blocked-summary .tg-state-icon { inline-size:34px; block-size:34px }
+.tr .p-chat-report .p-report-counter { margin:0; font-variant-numeric:tabular-nums; justify-self:end }
+.tr .p-chat-report .p-report-counter.over { color:var(--bad) }
+.tr .p-chat-report .p-report-choice {
+  display:grid; gap:var(--s1); padding:var(--s2) var(--s3);
+  border-radius:var(--r-control); background:var(--water,var(--fill)); text-align:start;
+}
+.tr .p-chat-report .p-report-choice .trk-check { min-block-size:var(--target-min,44px); padding:0 }
+.tr .p-chat-report .p-report-receipt { display:grid; justify-items:start; gap:var(--s2); min-width:0 }
+.tr .p-chat-report .p-report-receipt b {
+  max-width:100%; overflow-wrap:anywhere; display:block; font-variant-numeric:tabular-nums;
+  padding:4px var(--s2); border-radius:var(--r-pill); background:var(--field,var(--fill)); color:var(--ink);
+}
+
+.tr .p-chat-report .p-report-choice { min-width:0; margin:0; border:0 }

@@ -1,0 +1,81 @@
+/* Native controls remain native; the surrounding material follows the kit. */
+.tr.tr.tr .trk-select .trk-input {
+  padding-inline-end: var(--s6);
+  text-overflow: ellipsis;
+}
+.tr.tr .trk-select > .i {
+  inset-inline-end: var(--s4);
+  inset-block-start: 50%;
+  translate: 0 -50%;
+}
+.tr.tr.tr .trk-select:has(select:disabled) {
+  background: var(--surface-emphasis);
+  box-shadow: none;
+}
+.tr .trk-select select:disabled { cursor: not-allowed; }
+
+.tr.tr .trk-switch-row {
+  min-block-size: var(--target-min);
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+.tr.tr .trk-switch-text { min-inline-size: 0; overflow-wrap: anywhere; }
+.tr.tr.tr .trk-switch-row .switch {
+  --switch-inset: 3px;
+  --switch-knob: 26px;
+  --switch-track: 52px;
+  position: relative;
+  inline-size: var(--switch-track);
+  block-size: 32px;
+  flex: none;
+  border-radius: var(--r-pill);
+}
+.tr.tr.tr .trk-switch-row > input:not(:checked) + .switch {
+  background: linear-gradient(145deg, #eef2fa, #d2dbe9);
+  box-shadow: inset 0 1px 3px #253c5c37, inset 0 -1px 1px #fff;
+}
+.tr.tr.tr .trk-switch-row > input:checked + .switch {
+  background: var(--tint);
+  box-shadow: inset 0 1px 1px #fff6;
+}
+.tr.tr.tr .trk-switch-row .switch::after {
+  inset: var(--switch-inset) auto auto var(--switch-inset);
+  inline-size: var(--switch-knob);
+  block-size: var(--switch-knob);
+  border: 0;
+  background: linear-gradient(145deg, #fff, #e6ecf7 77%);
+  box-shadow: inset 0 1px 1px white, 0 1px 3px #20283846;
+}
+.tr.tr.tr .trk-switch-row > input:checked + .switch::after {
+  transform: translateX(calc(var(--switch-track) - var(--switch-knob) - 2 * var(--switch-inset)));
+}
+.tr.tr .trk-switch-row:has(> input:disabled) { cursor: not-allowed; }
+.tr.tr .trk-switch-row > input:disabled + .switch { opacity: .55; }
+
+.tr.tr .trk-loading-list > .trk-skel {
+  border-radius: var(--r-card);
+  background: linear-gradient(132deg, #ffffffad, #dde5f1a8);
+  box-shadow: inset 0 1px 1px #fff, inset 0 -1px 1px #8190ac29;
+}
+.tr.tr .trk-empty-error > .i {
+  box-sizing: content-box;
+  padding: var(--s2);
+  background: var(--error-surface);
+  color: var(--error-ink);
+  --icon-ink: var(--error-ink);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tr.tr .trk-loading-list > .trk-skel { animation: none; }
+  .tr.tr .trk-switch-row .switch::after { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .tr.tr .trk-loading-list > .trk-skel { background: Canvas; border: 1px solid CanvasText; animation: none; box-shadow: none; }
+  .tr.tr.tr .trk-switch-row > input + .switch {
+    background: Canvas;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+  .tr.tr.tr .trk-switch-row > input:checked + .switch { background: Highlight; }
+  .tr.tr.tr .trk-switch-row .switch::after { background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
+}

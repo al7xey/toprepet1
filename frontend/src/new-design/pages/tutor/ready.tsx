@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
-import { Button, Card, FormError, useToast } from '../../ui';
+import { Button, Card, FormError, Status, useToast } from '../../ui';
 import { timeLabel as clockLabel } from '../../lib/format';
+import './ready-panel.css';
 
 const OPTIONS: (30 | 60 | 120)[] = [30, 60, 120];
 
@@ -11,19 +13,50 @@ export function ReadyCard() {
   const status = useQuery('tutor-ready', () => api.getReady());
   const set = useMutation((minutes: 30 | 60 | 120) => api.setReady(minutes));
   const clear = useMutation(() => api.clearReady());
+  const [submittedDuration, setSubmittedDuration] = useState<number | null>(null);
   const until = status.data?.until && new Date(status.data.until).getTime() > Date.now() ? status.data.until : null;
-  const apply = async (action: Promise<{ until: string | null } | undefined>, message: string) => { const next = await action; if (next) { status.setData(next); toast(message); } };
+  const apply = async (action: Promise<{ until: string | null } | undefined>, message: string) => {
+    const next = await action;
+    if (next) { status.setData(next); toast(message); }
+  };
+  const submit = async (minutes: 30 | 60 | 120) => {
+    if (set.pending) return;
+    clear.reset();
+    setSubmittedDuration(minutes);
+    try {
+      await apply(set.run(minutes), `Вас видно ещё ${minutes} минут`);
+    } finally { setSubmittedDuration(null); }
+  };
+  const turnOff = () => {
+    if (clear.pending) return;
+    set.reset();
+    void apply(clear.run(), 'Отметка выключена');
+  };
   return (
-    <Card className="ready-card">
-      <div className="ready-head">
-        <b>Готов помочь сейчас</b>
-        <span className="muted">{until ? `Включено до ${clockLabel(until)}. Вас видно в списке готовых помочь.` : 'Ученики увидят вас в списке и смогут написать. Отметка выключится сама.'}</span>
-      </div>
-      <div className="trk-actions">
-        {until
-          ? <Button variant="line" loading={clear.pending} onClick={() => void apply(clear.run(), 'Отметка выключена')}>Выключить</Button>
-          : OPTIONS.map((m) => <Button key={m} variant="line" loading={set.pending} onClick={() => void apply(set.run(m), `Вас видно ещё ${m} минут`)}>{m === 120 ? '2 часа' : `${m} минут`}</Button>)}
-      </div>
+    <Card as="section" className="ready-card mr-ready-panel">
+      <header className="mr-ready-head">
+        <h2 className="trk-cardtitle">Готов помочь сейчас</h2>
+        {until && <Status tone="ok">Активна</Status>}
+      </header>
+      {status.error && !status.data ? (
+        <div className="mr-ready-state">
+          <FormError error={status.error} />
+          <Button variant="line" onClick={status.reload}>Повторить</Button>
+        </div>
+      ) : (
+        <>
+          <div className="mr-ready-copy" aria-live="polite">
+            {status.data === undefined ? 'Проверяем видимость отметки…' : until
+              ? <>Включено до <time dateTime={until}>{clockLabel(until)}</time>. Вас видно в списке готовых помочь.</>
+              : 'Ученики увидят вас в списке и смогут написать. Отметка выключится сама.'}
+          </div>
+          <div className={`mr-ready-actions ${until ? 'mr-ready-active' : ''}`}>
+            {until
+              ? <Button variant="line" loading={clear.pending} onClick={turnOff}>Выключить</Button>
+              : OPTIONS.map((m) => <Button key={m} variant="line" loading={set.pending && submittedDuration === m} disabled={set.pending || status.data === undefined} onClick={() => void submit(m)}>{m === 120 ? '2 часа' : `${m} минут`}</Button>)}
+          </div>
+        </>
+      )}
       <FormError error={set.error ?? clear.error} />
     </Card>
   );

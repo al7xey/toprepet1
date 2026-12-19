@@ -202,7 +202,7 @@ export default function CatalogPage() {
       <div className="trh-catalog-summary">
         <output aria-atomic="true">
           {!fresh ? 'Ищем репетиторов…' : total != null ? count(total, 'репетитор', 'репетитора', 'репетиторов') : null}
-          {sortDescription && total != null && fresh && <span className="muted"> · {sortDescription}</span>}
+          {sortDescription && total != null && fresh && <span className="trh-catalog-order muted">{sortDescription}</span>}
         </output>
         {filterCount > 0 && total !== 0 && <Button variant="line" size="s" aria-label="Сбросить фильтры" onClick={clearFilters}>Сбросить</Button>}
       </div>
@@ -210,7 +210,7 @@ export default function CatalogPage() {
         {error && !cursor ? <ErrorState text={error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
         {!loading && total === 0 ? (
           <EmptyState icon="search" title="Репетиторы не найдены" text={suggestion ? undefined : emptyHint}
-            actions={<>{suggestion ? <Button onClick={() => recover('search', () => set({ query: suggestion }))}>Возможно, вы искали: {suggestion}</Button> : null}{filterCount > 0 ? <Button onClick={clearFilters}>Сбросить фильтры</Button> : filter.query ? <Button onClick={() => recover('search', () => set({ query: undefined }))}>Очистить поиск</Button> : null}
+            actions={<>{suggestion ? <Button onClick={() => recover('search', () => set({ query: suggestion }))}>Возможно, вы искали: {suggestion}</Button> : null}{filterCount > 0 ? <Button variant={suggestion ? "line" : "primary"} onClick={clearFilters}>Сбросить фильтры</Button> : filter.query ? <Button onClick={() => recover('search', () => set({ query: undefined }))}>Очистить поиск</Button> : null}
               {(!user || user.role === 'student') && <Button to="/me/requests/new" variant="line">Создать заявку</Button>}</>} />
         ) : (
           <TutorGrid tutors={visibleItems} onOpen={(tutorId) => {

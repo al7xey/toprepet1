@@ -42,7 +42,7 @@ export default function LegalPage() {
       <div className="trk-legal">
         <nav className="trk-legal-toc" aria-label="Содержание документа">
           <strong>В этом документе</strong>
-          <ol>{doc.sections.map((s) => <li key={s.id}><a href={`${docHref}#${s.id}`}>{s.title}</a></li>)}</ol>
+          <ol>{doc.sections.map((s) => <li key={s.id}><a href={`${docHref}#${s.id}`} aria-current={hash === `#${s.id}` ? "location" : undefined}>{s.title}</a></li>)}</ol>
         </nav>
         {doc.sections.map((s) => <section key={s.id} id={s.id}><h2 className="h3">{s.title}</h2>{s.content}</section>)}
       </div>

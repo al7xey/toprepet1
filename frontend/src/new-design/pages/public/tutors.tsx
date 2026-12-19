@@ -1,9 +1,10 @@
-import './home-visual.css';
+import './public-reading.css';
+import { Link } from 'react-router-dom';
 import { api, staticTutors } from '../../api';
 import { homeFor, useSession } from '../../api/session';
 import { useQuery } from '../../api/hooks';
 import { PublicLayout } from '../../layout/layouts';
-import { Button, Faq, IconButton, PageHeader, Panel, Section, Steps } from '../../ui';
+import { Button, Faq, PageHeader, Panel, Section, Steps } from '../../ui';
 import { TutorShowcase } from '../../ui/tutor-showcase';
 import { TUTOR_FAQ, TUTOR_STEPS } from './content';
 
@@ -15,12 +16,12 @@ export default function TutorsLandingPage() {
   const first = staticTutors().slice(0, 6);
   const tutors = useQuery('tutors-landing', () => api.listTutors({ limit: 6 }).then((p) => p.items), first.length ? first : undefined);
   return (
-    <PublicLayout>
+    <PublicLayout tight>
       <PageHeader title="Разместите анкету репетитора"
-        lead="Размещение бесплатно. Назначайте цену сами и получайте оплату от ученика напрямую, без комиссии." />
-      <div className="trk-actions"><Button to={entryHref}>{entryLabel}</Button></div>
+        lead="Размещение бесплатно. Назначайте цену сами и получайте оплату от ученика напрямую, без комиссии."
+        actions={<Button to={entryHref}>{entryLabel}</Button>} />
 
-      <Section title="Как начать" reveal><Steps items={TUTOR_STEPS} revealOnScroll /></Section>
+      <Section title="Как начать" className="p-tutors-steps"><Steps items={TUTOR_STEPS} layout="cards" revealOnScroll={false} /></Section>
 
       {canReadRequests && (
         <Panel>
@@ -34,7 +35,7 @@ export default function TutorsLandingPage() {
         </Panel>
       )}
 
-      <Section reveal title="Анкеты в каталоге" action={<IconButton icon="arrow" label="Все репетиторы" to="/teachers" />}><TutorShowcase query={tutors} /></Section>
+      <Section reveal title="Анкеты в каталоге" action={<Link to="/teachers" className="p-reading-link">Все анкеты</Link>}><TutorShowcase query={tutors} /></Section>
 
       <Panel>
         <div className="trh-sec u-start">
@@ -44,7 +45,7 @@ export default function TutorsLandingPage() {
         </div>
       </Panel>
 
-      <Section title="Вопросы и ответы" reveal><Faq items={TUTOR_FAQ} /></Section>
+      <Section title="Вопросы и ответы" className="p-help-faq"><Faq items={TUTOR_FAQ} /></Section>
     </PublicLayout>
   );
 }

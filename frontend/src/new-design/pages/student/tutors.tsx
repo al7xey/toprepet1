@@ -8,10 +8,10 @@ import {
   Card,
   EmptyState,
   PageHeader,
-  Person,
   QueryView,
-  Rows,
+  Status,
 } from '../../ui';
+import { MemberFacts, MemberIdentity } from '../shared/member-records';
 import { lessonWhenLabel } from '../../lib/format';
 
 // Запоминаем только идентификатор в этой записи истории. Не затираем путь из профиля.
@@ -58,23 +58,15 @@ export default function MyTutorsPage() {
         }
       >
         {(items) => (
-          <div className="trk-list">
+          <div className="mr-list mr-roster">
             {items.map((t) => (
-              <Card key={t.tutorId}>
-                <Person name={t.name} photo={t.photo} sub={t.subject} />
-                <Rows
-                  rows={[
-                    ['Уроков', String(t.lessonsCount)],
-                    [
-                      'Последний урок',
-                      t.lastLesson ? lessonWhenLabel(t.lastLesson) : 'Не было',
-                    ],
-                  ]}
-                />
+              <Card key={t.tutorId} as="article" className="mr-member-card">
+                <MemberIdentity name={t.name} photo={t.photo} detail={t.subject} />
+                <MemberFacts entries={[['Последний урок', t.lastLesson ? lessonWhenLabel(t.lastLesson) : 'Не было'], ['Проведено уроков', t.lessonsCount]]} />
                 {t.profileVisible === false ? (
                   <>
-                    <p className="muted sm">Анкета сейчас недоступна</p>
-                    <div className="trk-actions" ref={returnId === t.tutorId ? actions : undefined}>
+                    <div className="mr-unavailable"><Status tone="neutral">Анкета сейчас недоступна</Status></div>
+                    <div className="mr-actions" ref={returnId === t.tutorId ? actions : undefined}>
                       {t.conversationId ? (
                         <Button to={`/me/chats/${encodeURIComponent(t.conversationId)}`}>Открыть переписку</Button>
                       ) : (
@@ -83,7 +75,7 @@ export default function MyTutorsPage() {
                     </div>
                   </>
                 ) : (
-                  <div className="trk-actions" ref={returnId === t.tutorId ? actions : undefined}>
+                  <div className="mr-actions" ref={returnId === t.tutorId ? actions : undefined}>
                     <Button
                       to={`/teachers/${t.tutorId}`}
                       state={{ back: '/me/tutors' }}

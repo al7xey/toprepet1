@@ -8,6 +8,8 @@ import { AppLayout } from '../../layout/layouts';
 import { ago } from '../../lib/format';
 import { Button, Card, EmptyState, FormError, Icon, IconButton, PageHeader, QueryView, UnreadDot, useToast } from '../../ui';
 
+import './member-records.css';
+
 const ICON: Record<Notification['kind'], string> = { lesson: 'book', request: 'circle-check', message: 'chat-bubble', payment: 'card', review: 'star', system: 'info' };
 
 /** Уведомления: уроки, заявки, сообщения, платежи, отзывы. Общая страница для ученика и репетитора. */
@@ -59,29 +61,34 @@ export default function NotificationsPage() {
       <FormError error={readAll.error} />
       <QueryView query={{ ...list, reload: retry }} empty={(items) => items.length === 0 ? <EmptyState icon="bell" title="Пока тихо" text="Здесь появятся ответы на заявки, подтверждения уроков и сообщения." /> : null}>
         {(items) => (
-          <div className="trk-list">
+          <ul className="mr-list mr-notice-list">
             {[...items].sort((a, b) => b.at.localeCompare(a.at)).map((n) => {
               const body = (
                 <>
                   <span className="trk-note-ic"><Icon name={ICON[n.kind]} /></span>
-                  <span className="trk-note-text"><b>{n.title}{!n.read && <UnreadDot label="Непрочитанное" />}</b><span>{n.text}</span><small>{ago(n.at)}</small></span>
+                  <div className="mr-note-copy">
+                    <h2 className="mr-title mr-note-title">{n.title}{!n.read && <UnreadDot label="Непрочитанное" />}</h2>
+                    <p>{n.text}</p><time dateTime={n.at}>{ago(n.at)}</time>
+                  </div>
                 </>
               );
               return (
-                <Card key={n.id} pad="sm">
-                  {n.link
-                    ? <Link className="trk-note-row" to={n.link} state={{ from: pathname }} onClick={() => open(n)}>{body}</Link>
-                    : <>
-                      <div className="trk-note-row">{body}</div>
-                      {!n.read && <div className="trk-actions">
-                        <Button variant="line" size="s" aria-label={`Прочитать: ${n.title}`} aria-disabled={localReadBusy} onClick={() => void markUnlinked(n.id)}>Отметить прочитанным</Button>
-                      </div>}
-                      {!n.read && lastRead === n.id && <FormError error={readOne.error} />}
-                    </>}
-                </Card>
+                <li key={n.id}>
+                  <Card as="article" className="mr-notice">
+                    {n.link
+                      ? <Link className="mr-note-row" to={n.link} state={{ from: pathname }} onClick={() => open(n)}>{body}</Link>
+                      : <>
+                        <div className="mr-note-row">{body}</div>
+                        {!n.read && <div className="mr-note-extras">
+                          <Button variant="line" size="s" aria-label={`Прочитать: ${n.title}`} aria-disabled={localReadBusy} onClick={() => void markUnlinked(n.id)}>Отметить прочитанным</Button>
+                          {lastRead === n.id && <FormError error={readOne.error} />}
+                        </div>}
+                      </>}
+                  </Card>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </QueryView>
     </AppLayout>

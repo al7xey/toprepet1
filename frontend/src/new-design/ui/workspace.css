@@ -416,8 +416,8 @@
   display: flex;
 }
 .tr.tr .trk-pagehead.has-back:not(.center) .trk-pagehead-row > .trk-back {
-  order: 1;
   flex: none;
+  align-self: start;
 }
 @media (max-width: 760px) {
   .tr.tr .trk-pagehead:not(.center) .trk-pagehead-row:has(.trk-admin-tools) .trk-pagehead-actions {
@@ -437,4 +437,10 @@
   border-radius: var(--r-action);
   background: var(--water);
   box-shadow: var(--rim);
+}
+
+/* The side rail exists only on desktop; its destinations may still need a
+   contextual way out when the same URL is opened on a phone. */
+@media (min-width: 761px) {
+  .tr.tr.tr .trk-pagehead.back-phone .trk-pagehead-row > .trk-back { display: none; }
 }

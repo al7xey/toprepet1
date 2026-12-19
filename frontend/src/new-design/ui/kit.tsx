@@ -77,24 +77,27 @@ export function BackLink({ to, children, className, state }: { to: string; child
 /* ---------- Заголовки и секции ---------- */
 
 export const ShellHeaderActions = createContext<ReactNode>(null);
+export const ShellMenuEntry = createContext<'none' | 'desktop' | 'all'>('none');
 
 /** Заголовок страницы: 28 px на компьютере, 24 px на телефоне. Одна h1 на странице. */
-export function PageHeader({ title, titleRef, lead, back, actions, center, backOnPhone }: { title: ReactNode; titleRef?: Ref<HTMLHeadingElement>; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string; state?: unknown }; actions?: ReactNode; center?: boolean; /** раздел есть в боковом меню: на компьютере стрелка «назад» не нужна */ backOnPhone?: boolean }) {
+export function PageHeader({ title, titleRef, lead, back, actions, center }: { title: ReactNode; titleRef?: Ref<HTMLHeadingElement>; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string; state?: unknown }; actions?: ReactNode; center?: boolean }) {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
   const profileBack = from && /^\/(me|tutor)\/account\/?(?:\?|$)/.test(from) && from.split('?')[0].replace(/\/$/, '') !== location.pathname.replace(/\/$/, '')
     ? { to: from, label: 'Назад в профиль' }
     : undefined;
-  const destination: typeof back = profileBack ?? back;
+  const shellEntry = useContext(ShellMenuEntry);
+  const hideBack = !profileBack && shellEntry;
+  const destination: typeof back = hideBack === 'all' ? undefined : profileBack ?? back;
   const shellActions = useContext(ShellHeaderActions);
   return (
-    <header className={cx('trk-pagehead', center && 'center', destination && 'has-back', profileBack && 'from-profile', backOnPhone && !profileBack && 'back-phone')}>
+    <header className={cx('trk-pagehead', center && 'center', destination && 'has-back', profileBack && 'from-profile', destination && hideBack === 'desktop' && 'back-phone')}>
       <div className="trk-pagehead-row">
-        {destination && (destination.to ? <BackLink to={destination.to} state={destination.state}>{destination.label}</BackLink> : <IconButton icon="back" label={destination.label} onClick={destination.onClick} className="trk-back" />)}
         <div className="trk-pagehead-text">
           <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="trh-h1">{title}</h1>
           {lead && <p className="lead">{lead}</p>}
         </div>
+        {destination && (destination.to ? <BackLink to={destination.to} state={destination.state}>{destination.label}</BackLink> : <IconButton icon="back" label={destination.label} onClick={destination.onClick} className="trk-back" />)}
         {(actions || shellActions) && <div className="trk-pagehead-actions">{actions}{shellActions}</div>}
       </div>
     </header>
@@ -168,7 +171,7 @@ export function EmptyState({ icon = 'inbox', title, text, actions }: { icon?: st
 
 export function ErrorState({ text, onRetry }: { text: string; onRetry?: () => void }) {
   return (
-    <div className="empty trk-empty" role="alert">
+    <div className="empty trk-empty trk-empty-error" role="alert">
       <Icon name="alert" />
       <b>Что-то пошло не так</b>
       <span>{text}</span>
@@ -183,7 +186,7 @@ export function Skeleton({ height = 20, width, radius }: { height?: number; widt
 
 /** Список-заглушка на время загрузки. */
 export function LoadingList({ rows = 3, height = 120 }: { rows?: number; height?: number }) {
-  return <section className="trk-stack" aria-live="polite" aria-busy="true" aria-label="Загрузка">{Array.from({ length: rows }, (_, i) => <Skeleton key={i} height={height} radius={32} />)}</section>;
+  return <section className="trk-stack trk-loading-list" aria-live="polite" aria-busy="true" aria-label="Загрузка">{Array.from({ length: rows }, (_, i) => <Skeleton key={i} height={height} />)}</section>;
 }
 
 /** Показывает загрузку, ошибку или данные запроса. */
@@ -493,7 +496,8 @@ export function SelectField({ label, hint, error, options, id, ...select }: Fiel
   return (
     <FieldWrap id={fid} label={label} hint={hint} error={error}>
       <div className="field ink trk-input-box trk-select">
-        <select id={fid} className="trk-input" {...select}>
+        <select id={fid} className="trk-input" aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${fid}-err` : hint ? `${fid}-hint` : undefined} {...select}>
           {options.map((o) => (typeof o === 'string' ? <option key={o} value={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>))}
         </select>
         <Icon name="down" />

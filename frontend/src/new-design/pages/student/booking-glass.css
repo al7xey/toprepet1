@@ -39,3 +39,26 @@
 @media (forced-colors:active){
   .tr.tr.tr .trk-book-flow .trk-slots :is(.date,.slot).sel:not(:disabled){border:2px solid Highlight!important}
 }
+
+/* These states keep the page identity even before a tutor/quote arrives. */
+.tr .p-book-loading { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:var(--workspace-gap,var(--s4)); align-items:start }
+.tr .p-book-loading > .trk-card { min-width:0; gap:var(--s3) }
+.tr .p-book-unavailable { max-inline-size:34rem }
+.tr .trk-book-flow .p-book-options {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 12rem),1fr));
+  align-items:start; gap:var(--s3);
+}
+.tr .trk-book-flow .p-book-options .trk-field { min-width:0 }
+.tr .trk-book-flow .p-book-inline-warning {
+  display:flex; align-items:start; gap:var(--s2); color:var(--muted);
+  padding:var(--s2); background:var(--water,var(--fill)); border-radius:var(--r-control);
+}
+.tr .trk-book-flow .p-book-inline-warning > .i { flex:none }
+.tr .trk-book-flow .p-student-book-consent,.tr .trk-book-flow .p-book-overlap-choice {
+  display:grid; gap:var(--s1); align-items:center;
+  border-radius:var(--r-control); padding:var(--s1) var(--s2); background:var(--water,var(--fill));
+}
+.tr .trk-book-flow :is(.p-student-book-consent,.p-book-overlap-choice) > .trk-check { min-block-size:var(--target-min,44px); padding:0 }
+.tr .trk-book-flow .p-student-book-consent.invalid { box-shadow:inset 0 0 0 1px var(--bad) }
+.tr .trk-book-flow .p-book-calendar > .trk-empty { box-shadow:none; padding-inline:var(--s2); background:transparent; backdrop-filter:none }
+@media (max-width:900px) { .tr .p-book-loading { grid-template-columns:minmax(0,1fr) } }

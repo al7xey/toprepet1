@@ -1,0 +1,65 @@
+/* Quiet record surfaces borrowed from the workspace. Do not add a competing lens per number. */
+.tr .mr-list { display:grid; gap:var(--s4); min-width:0; }
+.tr .mr-identity { display:grid; grid-template-columns:44px minmax(0,1fr); align-items:center; gap:var(--s3); min-width:0; }
+.tr .mr-identity > div { min-width:0; }
+.tr .mr-title { margin:0; font-size:clamp(1.0625rem,.99rem + .35vw,1.25rem); color:var(--ink); line-height:1.28; overflow-wrap:anywhere; }
+.tr .mr-identity p { margin:var(--s1) 0 0; color:var(--muted); line-height:1.4; overflow-wrap:anywhere; }
+.tr .mr-facts { margin:0; display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:var(--s3) var(--s4); padding-block-start:var(--s3); border-block-start:1px solid var(--line); }
+.tr .mr-facts > div { min-width:0; }
+.tr .mr-facts dt { margin:0 0 var(--s1); color:var(--muted); font-size:.875rem; line-height:1.35; overflow-wrap:anywhere; }
+.tr .mr-facts dd { margin:0; color:var(--ink); font-weight:650; font-variant-numeric:tabular-nums; line-height:1.35; overflow-wrap:anywhere; }
+.tr .mr-member-card { min-width:0; container-type:inline-size; }
+.tr .mr-member-card .mr-facts { justify-self:stretch; align-self:center; }
+.tr .mr-member-card .mr-actions { display:flex; flex-wrap:wrap; gap:var(--s2); min-width:0; }
+.tr .mr-member-card .mr-actions .btn { flex:1 1 11rem; min-height:44px; max-inline-size:100%; white-space:normal; }
+.tr .mr-member-card .mr-unavailable { margin:0; align-self:center; }
+.tr .mr-tools .btn { min-height:44px; white-space:normal; max-inline-size:100%; }
+@media (min-width:800px) {
+  .tr .mr-list.mr-roster:has(> :nth-child(2)) { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
+}
+@container (min-width:29rem) {
+  .tr .mr-member-card .mr-actions .btn { flex:0 1 auto; }
+}
+@media (max-width:480px) {
+  .tr .mr-tools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--s2); }
+  .tr .mr-tools .btn { width:100%; padding-inline:var(--s2); }
+}
+
+/* Shared history stays readable without adding another colored panel around a single status. */
+.tr .mr-history-head { display:flex; align-items:start; justify-content:space-between; flex-wrap:wrap; gap:var(--s2) var(--s4); }
+.tr .mr-history-head > div { flex:1 1 13rem; min-width:0; }
+.tr .mr-history-head time { display:block; font-size:.875rem; margin-block-start:var(--s1); color:var(--muted); font-variant-numeric:tabular-nums; }
+.tr .mr-history-detail { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--s3); margin:0; }
+.tr .mr-history-detail > div { min-width:0; }
+.tr .mr-history-detail dt { font-weight:650; margin:0 0 var(--s1); }
+.tr .mr-history-detail dd { margin:0; max-inline-size:65ch; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+
+/* Notifications: the whole linked sheet is a target, but informational sheets do not pretend to be links. */
+.tr.tr .mr-notice-list { list-style:none; margin:0; padding:0; }
+.tr.tr .mr-notice-list > li { min-width:0; }
+.tr.tr.tr .trh-main .mr-notice { display:grid; min-width:0; gap:0; padding:0; border-radius:var(--r-card); }
+.tr.tr .mr-note-row { display:grid; grid-template-columns:44px minmax(0,1fr); gap:var(--s3); align-items:start; min-width:0; padding:var(--s4); border-radius:inherit; color:var(--ink); text-decoration:none; }
+.tr.tr .mr-note-row .trk-note-ic { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:var(--water,#f3f4f7); box-shadow:var(--rim); color:var(--ink); }
+.tr.tr .mr-note-copy { display:grid; gap:var(--s1); min-width:0; overflow-wrap:anywhere; }
+.tr.tr .mr-note-copy p { margin:0; color:var(--muted); line-height:1.5; max-inline-size:65ch; white-space:pre-wrap; }
+.tr.tr .mr-note-copy time { font-size:.8125rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+.tr.tr .mr-note-title { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 var(--s2); }
+.tr.tr .mr-note-title .trk-note-dot { margin:0; align-self:center; }
+.tr.tr .mr-note-extras { display:grid; justify-items:start; min-width:0; gap:var(--s2); padding:0 var(--s4) var(--s4) calc(44px + var(--s4) + var(--s3)); }
+.tr.tr .mr-note-extras .btn { max-inline-size:100%; min-height:44px; white-space:normal; overflow-wrap:anywhere; }
+.tr.tr a.mr-note-row:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-3px; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .tr.tr a.mr-note-row { transition:transform 220ms var(--mo-out); }
+  .tr.tr a.mr-note-row:hover { transform:scale(1.007); }
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .tr.tr .mr-note-row .trk-note-ic { color:CanvasText; background:Canvas; box-shadow:none; border:1px solid currentColor; }
+  .tr.tr .mr-facts { border-color:currentColor; }
+}
+.tr.tr :is(.mr-history-head,.mr-unavailable) .st-neutral {
+  max-inline-size:100%; min-width:0; color:var(--ink); background:var(--lg-selection,#e8ebf3);
+  white-space:normal; overflow-wrap:anywhere; line-height:1.35;
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .tr.tr :is(.mr-history-head,.mr-unavailable) .st-neutral { background:Canvas; color:CanvasText; border:1px solid currentColor; }
+}

@@ -7,6 +7,7 @@ import { rejectionReason } from '../../lib/document-rejection';
 
 interface DocumentProps {
   document: TutorDocument;
+  titleLevel?: 2 | 4;
   onModerated: (doc: TutorDocument) => void;
   loadCurrent: (id: string) => Promise<TutorDocument | undefined>;
 }
@@ -31,7 +32,8 @@ export function Document(props: DocumentProps) {
   return <div ref={block}><DocumentReview key={props.document.revision} {...props} onRecovered={recover} /></div>;
 }
 
-function DocumentReview({ document: doc, onModerated, loadCurrent, onRecovered }: DocumentProps & { onRecovered: (doc: TutorDocument) => void }) {
+function DocumentReview({ document: doc, onModerated, loadCurrent, onRecovered, titleLevel = 2 }: DocumentProps & { onRecovered: (doc: TutorDocument) => void }) {
+  const Title = titleLevel === 4 ? 'h4' : 'h2';
   const [changed, setChanged] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState<DocumentRejectionReason | ''>('');
@@ -82,7 +84,7 @@ function DocumentReview({ document: doc, onModerated, loadCurrent, onRecovered }
 
   if (changed) return (
     <div className="wr-doc-review">
-      <h2 className="trk-cardtitle wr-record-name">{doc.title}</h2>
+      <Title className="trk-cardtitle wr-record-name">{doc.title}</Title>
       <span tabIndex={-1} ref={status} role="alert">Документ заменён. Обновите его перед проверкой.</span>
       <div className="trk-actions">
         <Button size="s" variant="line" aria-disabled={reload.pending} onClick={() => void loadNewVersion()}>
@@ -95,7 +97,7 @@ function DocumentReview({ document: doc, onModerated, loadCurrent, onRecovered }
 
   return (
     <div className="wr-doc-review">
-      <h2 className="trk-cardtitle wr-record-name">{doc.title}</h2>
+      <Title className="trk-cardtitle wr-record-name">{doc.title}</Title>
       {doc.downloadUrl && (
         <a className="btn btn-line btn-s" href={doc.downloadUrl} target="_blank" rel="noopener noreferrer">
           Скачать документ
