@@ -69,9 +69,15 @@ def test_missing_model_reports_config_without_calling_generation(settings, monke
         call_command('check_gigachat', '--live', stdout=StringIO())
 
 
-@pytest.mark.parametrize('configured, listed', [('GigaChat', 'GigaChat-2'), ('GigaChat-2', 'GigaChat')])
-def test_first_party_lite_model_aliases_are_accepted(settings, monkeypatch, configured, listed):
+@pytest.mark.parametrize('configured, listed, available', [
+    ('GigaChat', 'GigaChat-2', True),
+    ('GigaChat-2', 'GigaChat', True),
+    ('GigaChat-2-Pro', 'GigaChat-Pro', True),
+    ('GigaChat-Pro', 'GigaChat-2-Pro', True),
+    ('GigaChat-2-Pro', 'GigaChat-2', False),
+])
+def test_first_party_model_aliases_accept_only_the_same_tier(settings, monkeypatch, configured, listed, available):
     settings.GIGACHAT_MODEL = configured
     monkeypatch.setattr(llm, '_access_token', lambda timeout: 'local-token')
     monkeypatch.setattr(llm, '_call', lambda request, timeout: {'data': [{'id': listed}]})
-    assert llm.check_model_access()
+    assert llm.check_model_access() is available

@@ -221,7 +221,7 @@ _LOCAL_AI_PREVIEW = (
     and DATABASES['default']['ENGINE'] == 'django.db.backends.sqlite3'
     and DATABASES['default']['NAME'] == 'toprepet-local-preview.sqlite3'
 )
-GIGACHAT_MODEL = env('GIGACHAT_MODEL', 'GigaChat-2' if _LOCAL_AI_PREVIEW else 'GigaChat')
+GIGACHAT_MODEL = env('GIGACHAT_MODEL', 'GigaChat-2-Pro' if _LOCAL_AI_PREVIEW else 'GigaChat')
 GIGACHAT_VISION_MODEL = env('GIGACHAT_VISION_MODEL', 'GigaChat-Pro')
 GIGACHAT_CA_BUNDLE = env('GIGACHAT_CA_BUNDLE', '')
 # Only the explicit loopback preview supplies a small default. Environment and backend/.env

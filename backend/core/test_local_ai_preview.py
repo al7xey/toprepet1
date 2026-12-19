@@ -10,8 +10,8 @@ import pytest
 
 
 @pytest.mark.parametrize(('debug', 'local_db', 'preview', 'configured', 'expected'), [
-    ('1', True, '1', '', [6, 'GigaChat-2', 'GIGACHAT_API_PERS']),
-    ('1', True, '1', 'ASSISTANT_DAILY_PROVIDER_CALLS=0\n', [0, 'GigaChat-2', 'GIGACHAT_API_PERS']),
+    ('1', True, '1', '', [6, 'GigaChat-2-Pro', 'GIGACHAT_API_PERS']),
+    ('1', True, '1', 'ASSISTANT_DAILY_PROVIDER_CALLS=0\n', [0, 'GigaChat-2-Pro', 'GIGACHAT_API_PERS']),
     ('1', True, '1', 'ASSISTANT_DAILY_PROVIDER_CALLS=4\nGIGACHAT_MODEL=selected\nGIGACHAT_SCOPE=GIGACHAT_API_B2B\n',
      [4, 'selected', 'GIGACHAT_API_B2B']),
     ('1', True, '0', '', [0, 'GigaChat', 'GIGACHAT_API_PERS']),

@@ -104,8 +104,9 @@ def check_model_access() -> bool:
             raise LlmUnavailable('Некорректный список моделей GigaChat')
         model_ids = {item['id'] for item in models if isinstance(item, dict) and isinstance(item.get('id'), str)}
         configured_model = settings.GIGACHAT_MODEL.strip()
-        # The provider accepts these names for the same Lite generation model.
-        accepted = {'GigaChat', 'GigaChat-2'} if configured_model in {'GigaChat', 'GigaChat-2'} else {configured_model}
+        # The provider lists aliases for the same model tier, never interchange Lite and Pro.
+        tiers = ({'GigaChat', 'GigaChat-2'}, {'GigaChat-Pro', 'GigaChat-2-Pro'})
+        accepted = next((aliases for aliases in tiers if configured_model in aliases), {configured_model})
         return bool(model_ids & accepted)
     except LlmUnavailable as error:
         raise LlmUnavailable('Список моделей GigaChat', status=error.status) from error
