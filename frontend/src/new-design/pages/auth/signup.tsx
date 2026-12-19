@@ -2,16 +2,16 @@ import { DesktopLens } from '../../ui/desktop-lens';
 import { useCredentialFormReady } from '../../../shared/lib/use-credential-form';
 import { SIGNUP_TERMS_VERSION } from '../../lib/signup-terms';
 import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
-import { useId, useState, type SyntheticEvent } from 'react';
+import { useId, useRef, useState, type SyntheticEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useMutation } from '../../api/hooks';
 import type { Role } from '../../api/types';
 import { useSession } from '../../api/session';
 import { AuthLayout } from '../../layout/layouts';
-import { Button, Tabs, Checkbox, FormError, PageHeader, PasswordField, TextField } from '../../ui';
-import { AuthCard, emailValid, focusFirstAuthError } from './shared';
+import { Button, Tabs, Checkbox, PageHeader, PasswordField, TextField } from '../../ui';
+import { AuthCard, AuthSubmissionError, emailValid, focusFirstAuthError } from './shared';
 import { afterSignup, authPath, needsEmailVerification } from './navigation';
 
 type SignupRole = Exclude<Role, 'admin'>;
@@ -33,7 +33,14 @@ export default function SignupPage() {
   const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string; repeat?: string; agree?: string }>({});
   // ошибка поля уходит, как только человек начал её исправлять
   const field = (key: keyof typeof errors, set: (value: string) => void) => (e: { target: { value: string } }) => { set(e.target.value); setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current)); };
-  const signup = useMutation((input: Parameters<typeof api.signup>[0]) => api.signup(input));
+  const submittedFrom = useRef<Element | null>(null);
+  const signup = useMutation(async (input: Parameters<typeof api.signup>[0]) => {
+    try { return await api.signup(input); }
+    catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw new ApiError('Не удалось создать аккаунт. Проверьте соединение и попробуйте ещё раз.', 0);
+    }
+  });
 
   if (user) return needsEmailVerification(user)
     ? <Navigate to={authPath('/verify-email', next)} state={sentAt ? { sentAt, userId: user.id } : undefined} replace />
@@ -41,7 +48,7 @@ export default function SignupPage() {
 
   const submit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!ready) return;
+    if (!ready || signup.pending) return;
     const found = {
       name: name.trim().length >= 2 ? undefined : 'Введите имя',
       email: emailValid(email) ? undefined : 'Введите почту, например name@mail.ru',
@@ -56,6 +63,7 @@ export default function SignupPage() {
       return;
     }
     setErrors({});
+    submittedFrom.current = document.activeElement;
     const created = await signup.run({ role, name: name.trim(), email: email.trim(), password, termsVersion: SIGNUP_TERMS_VERSION });
     if (created) {
       // Django sends the first message on signup, but not when an existing user logs in.
@@ -92,7 +100,7 @@ export default function SignupPage() {
             </p>
             {errors.agree && <span className="trk-error" id={consentErrorId}>{errors.agree}</span>}
           </div>
-          <FormError error={signup.error} />
+          <AuthSubmissionError error={signup.error} submittedFrom={submittedFrom} />
           <Button className="trk-contact-action" type="submit" size="lg" block disabled={!ready} loading={signup.pending}>Создать аккаунт</Button>
         </form>
         <p className="muted trk-auth-foot">Уже есть аккаунт? <Link className="acc" to={authPath('/login', next)}>Войти</Link></p>

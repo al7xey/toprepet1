@@ -111,3 +111,19 @@
 @media (max-width: 480px) {
   .tr .p-auth-reset-actions { grid-template-columns: minmax(0, 1fr); }
 }
+
+.tr .p-auth-submission-error:focus-visible { border-radius: var(--r-control, 18px); outline-offset: 3px; }
+.tr .p-auth-submission-error .trk-note-text { overflow-wrap: anywhere; }
+
+/* На узком экране подпись остаётся внутри пилюли; обычные слова переносятся первыми. */
+.tr .trk-onboarding-form .trk-fieldset { min-inline-size: 0; }
+.tr.tr .trk-onboarding-form .optrow .opt {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-height: 44px;
+  padding-block: 8px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}

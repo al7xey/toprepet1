@@ -1,13 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useMutation } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { AuthLayout } from '../../layout/layouts';
 import { safeNext } from '../../lib/safeNext';
 import { useStep } from '../../lib/use-step';
-import { Button, Tabs, FormError, OptionChips, SubjectPicker, PageHeader, WizardProgress } from '../../ui';
-import { AuthCard } from './shared';
+import { Button, Tabs, OptionChips, SubjectPicker, PageHeader, WizardProgress } from '../../ui';
+import { AuthCard, AuthSubmissionError } from './shared';
 
 const FOR_WHOM = ['Для себя', 'Для ребёнка'] as const;
 const GOALS = ['Подтянуть школьную программу', 'Подготовиться к экзамену', 'Разговорная практика', 'Работа и карьера', 'Другое'];
@@ -23,7 +23,8 @@ export default function OnboardingPage() {
   const visit = useRef(0);
   useLayoutEffect(() => () => { visit.current++; }, [key, student?.id]);
   const title = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  // Устанавливаем фокус шага до того, как его новые поля станут доступны.
+  useLayoutEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
     title.current?.focus({ preventScroll: true });
   }, [step]);
@@ -33,13 +34,21 @@ export default function OnboardingPage() {
   const latestGoal = useRef(goal);
   useLayoutEffect(() => { latestGoal.current = goal; }, [goal]);
   const [remind, setRemind] = useState(false);
-  const save = useMutation((input: { forWhom: string; subjects: string[]; goal: string }) => api.completeOnboarding(input));
+  const submittedFrom = useRef<Element | null>(null);
+  const save = useMutation(async (input: { forWhom: string; subjects: string[]; goal: string }) => {
+    try { return await api.completeOnboarding(input); }
+    catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw new ApiError('Не удалось завершить настройку. Проверьте соединение и попробуйте ещё раз.', 0);
+    }
+  });
 
   const finish = async () => {
     const startedOn = visit.current;
     // Адрес уже меняется, пока React ещё загружает страницу кабинета.
     const address = window.location.href;
     setRemind(false);
+    submittedFrom.current = document.activeElement;
     const user = await save.run({ forWhom: forWhom ?? '', subjects: picked, goal: goal ?? '' });
     if (startedOn !== visit.current || address !== window.location.href) {
       save.reset();
@@ -69,7 +78,7 @@ export default function OnboardingPage() {
           {step === 2 && <SubjectPicker value={picked} onChange={setPicked} />}
           {step === 3 && <OptionChips options={GOALS} value={goal} onChange={setGoal} label="Цель" />}
           {step === 3 && remind && <output className="muted">Чтобы сохранить новую цель, нажмите «Готово» ещё раз.</output>}
-          {step === 3 && <FormError error={save.error} />}
+          {step === 3 && <AuthSubmissionError error={save.error} submittedFrom={submittedFrom} />}
           <div className="trk-actions trk-wizard-actions">
             {step > 1 && <Button variant="fill" onClick={() => setStep(step - 1)}>Назад</Button>}
             <Button className="trk-contact-action" onClick={next} loading={save.pending && step === 3}>{step < 3 ? 'Дальше' : 'Готово'}</Button>
