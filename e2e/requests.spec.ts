@@ -271,8 +271,7 @@ test('лента заявок: пустую выдачу можно сброси
   await page.goto('/requests');
   const cards = page.getByRole('article');
   await expect(cards.first()).toBeVisible();
-  await page.locator('summary[aria-label="Предмет"]').click();
-  await page.getByRole('button', { name: 'Физика', exact: true }).click();
+  await page.getByLabel('Предмет', { exact: true }).selectOption({ label: 'Физика' });
   await expect(page.getByText('Заявок по этому предмету нет')).toBeVisible();
   await expectNoHorizontalScroll(page);
   const reset = page.getByRole('button', { name: 'Сбросить фильтр' });
