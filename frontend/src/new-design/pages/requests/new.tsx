@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { subjects as allSubjects } from '../../../entities/lesson';
 import { api } from '../../api';
@@ -11,6 +11,8 @@ import { rub } from '../../lib/format';
 import { useStep } from '../../lib/use-step';
 import { REQUEST_DESCRIPTION_LIMIT, textLength } from '../../lib/request-limits';
 import { Button, Card, CardTitle, FormError, Note, OptionChips, PageHeader, PriceRange, SuccessOverlay, TextArea, TextField } from '../../ui';
+
+import './new.css';
 
 const OTHER = 'Другой предмет';
 const SUBJECTS = allSubjects.filter((s) => s !== OTHER);
@@ -64,6 +66,9 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   const [[budgetMin, budgetMax], setBudget] = useState<[number | null, number | null]>(draft?.budget ?? [null, null]);
   const publishing = useRef(false);
   const wrap = useRef<HTMLDivElement>(null);
+  const submitError = useRef<HTMLDivElement>(null);
+  const submitAction = useRef<HTMLDivElement>(null);
+  const budgetErrorId = useId();
   const [schedule, setSchedule] = useState<string[]>(draft?.schedule ?? []);
   const [description, setDescription] = useState(draft?.description ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -112,8 +117,18 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
     saveDraft({ picked, custom, level, goals, customGoal, budget: [budgetMin, budgetMax], schedule, description }, user.id);
   }, [embedded, prefill, user, published, picked, custom, level, goals, customGoal, budgetMin, budgetMax, schedule, description]);
 
-  // ошибка поля уходит, как только его начали исправлять
-  const clear = (...keys: string[]) => setErrors((current) => (keys.some((key) => current[key]) ? Object.fromEntries(Object.entries(current).filter(([key]) => !keys.includes(key))) : current));
+  // Не оставляем ошибку предыдущей попытки рядом с уже исправленными данными.
+  const clear = (...keys: string[]) => {
+    setErrors((current) => keys.some((key) => current[key]) ? Object.fromEntries(Object.entries(current).filter(([key]) => !keys.includes(key))) : current);
+    if (create.error) create.reset();
+  };
+  useEffect(() => {
+    if (!create.error || create.pending || step !== 2) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && !submitAction.current?.contains(active)) return;
+    submitError.current?.focus({ preventScroll: true });
+    submitError.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [create.error, create.pending, step]);
 
   // Только по попытке отправки: не уводим фокус при исправлении соседнего поля.
   const focusError = useRef(false);
@@ -170,7 +185,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
     <div ref={wrap} className="trk-wizard">
       {!embedded && <PageHeader title={step === 1 ? 'Какая помощь нужна' : 'Расскажите подробнее'} back={{ to: '/me/requests', label: 'Мои заявки' }} />}
       {prefill && <Note tone="plain" icon="check">Проверьте черновик помощника. Можно изменить любое поле. Заявка появится только после нажатия «Опубликовать».</Note>}
-      <div className="trk-account trk-account-single">
+      <fieldset className="trk-account trk-account-single trk-request-fields" aria-label="Данные заявки" disabled={create.pending}>
         {step === 1 ? (
           <>
             <Card>
@@ -214,9 +229,9 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
             <Card>
               <div className="trk-form">
                 <CardTitle>Бюджет за урок</CardTitle>
-                <PriceRange min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => { setBudget([lo, hi]); clear('budget'); }} />
+                <PriceRange min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" errorId={errors.budget ? budgetErrorId : undefined} bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => { setBudget([lo, hi]); clear('budget'); }} />
                 {budgetMax === null && <span className="muted sm">Правый край шкалы: {rub(BUDGET_LIMIT)} и больше. Верхней границы нет.</span>}
-                {errors.budget && <output className="trk-error">{errors.budget}</output>}
+                {errors.budget && <span id={budgetErrorId} className="trk-error">{errors.budget}</span>}
               </div>
             </Card>
             <div className="trk-account-wide">
@@ -229,13 +244,14 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
             </div>
           </>
         )}
-      </div>
+      </fieldset>
       {step === 2 && onSignIn && <Note tone="plain" icon="user">Чтобы опубликовать заявку, войдите или зарегистрируйтесь. Введённое сохранится.</Note>}
-      {step === 2 && draft && !prefill && !onSignIn && <Note tone="plain" icon="check">Заявка сохранена. Проверьте её и нажмите «Опубликовать».</Note>}
-      <FormError error={create.error} />
-      <div className="trk-actions trk-wizard-actions">
-        {step === 2 && <Button variant="fill" size="lg" disabled={create.pending} onClick={() => setStep(1)}>Назад</Button>}
-        <Button size="lg" onClick={next} loading={create.pending}>{step === 1 ? 'Дальше' : onSignIn ? 'Войти и опубликовать' : 'Опубликовать'}</Button>
+      {step === 2 && draft && !prefill && !onSignIn && !published && !create.pending && <Note tone="plain" icon="check">Черновик сохранён. Заявка ещё не опубликована.</Note>}
+      {step === 2 && create.error && <div ref={submitError} tabIndex={-1}><FormError error={create.error} /></div>}
+      <output className={create.pending ? 'sm muted' : 'trk-sr'}>{create.pending ? 'Публикуем заявку…' : ''}</output>
+      <div ref={submitAction} className="trk-actions trk-wizard-actions">
+        {step === 2 && <Button variant="fill" size="lg" disabled={create.pending} onClick={() => { create.reset(); setStep(1); }}>Назад</Button>}
+        <Button size="lg" onClick={next} loading={create.pending}>{step === 1 ? 'Дальше' : onSignIn ? 'Войти и опубликовать' : create.pending ? 'Публикуем заявку…' : 'Опубликовать'}</Button>
       </div>
       {published && <SuccessOverlay title="Заявка опубликована" text="Отклики можно посмотреть в разделе «Мои заявки»" onDone={() => onDone(published)} />}
     </div>

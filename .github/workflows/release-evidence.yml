@@ -94,6 +94,7 @@ jobs:
           NODE_OPTIONS="--import=./scripts/reject-build-fetch.mjs" pnpm build
           bash .github/scripts/install-browser.sh chromium
           E2E_RELEASE_ORIGIN="$VITE_API_URL" pnpm exec playwright test e2e/release-bundle.spec.ts e2e/email-verification.spec.ts --project=desktop --project=phone --workers=1
+          E2E_API_URL="$VITE_API_URL" pnpm exec playwright test e2e/request-publication-recovery.spec.ts --project=desktop --project=phone --workers=1
           bash backend/scripts/staging.sh --check-probes
           bash backend/scripts/restore-drill.sh
           bash backend/scripts/upgrade-drill.sh

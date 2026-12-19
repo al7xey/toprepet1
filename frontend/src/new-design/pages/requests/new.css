@@ -1,0 +1,9 @@
+.tr .trk-request-fields {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tr .trk-request-fields:disabled :is(button,input,textarea) {
+  cursor: wait;
+}
