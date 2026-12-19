@@ -1,0 +1,122 @@
+import { expect, test, type Page } from '@playwright/test';
+import type { ChatReport, User } from '../frontend/src/new-design/api/types';
+import { expectNoHorizontalScroll } from './helpers';
+
+if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
+const apiOrigin = process.env.E2E_API_URL;
+const admin: User = {
+  id: 'a-paging',
+  role: 'admin',
+  name: 'Проверочный администратор',
+  email: 'admin-paging@example.invalid',
+  emailVerified: true,
+  timezone: 'Europe/Moscow',
+  onboarded: true,
+};
+const sample: ChatReport = {
+  id: 'rep-test-first',
+  reason: 'Проверочная жалоба с первой страницы',
+  blocked: false,
+  studentName: 'Проверочный ученик',
+  tutorName: 'Проверочный репетитор',
+  fromRole: 'student',
+  createdAt: '2026-12-19T07:00:00Z',
+  resolvedAt: null,
+  assigneeName: admin.name,
+  assignedToMe: true,
+  outcome: null,
+};
+
+type Respond = (data?: unknown, status?: number) => Promise<void>;
+async function apiFor(page: Page, handle: (url: URL, body: unknown, respond: Respond) => Promise<void>) {
+  await page.route((url) => url.origin === new URL(apiOrigin!).origin, async (route) => {
+    const headers = {
+      'access-control-allow-origin': route.request().headers().origin ?? 'https://toprepet.ru',
+      'access-control-allow-credentials': 'true',
+      'access-control-allow-headers': 'Content-Type',
+      'access-control-allow-methods': 'POST, GET, OPTIONS',
+    };
+    const respond: Respond = (json, status = 200) =>
+      json === undefined ? route.fulfill({ status, headers }) : route.fulfill({ json, status, headers });
+    if (route.request().method() === 'OPTIONS') return respond(undefined, 204);
+    const url = new URL(route.request().url());
+    if (url.pathname === '/auth/me') return respond(admin);
+    return handle(url, route.request().postDataJSON(), respond);
+  });
+}
+
+test.describe('Очередь жалоб', () => {
+  test.skip(!apiOrigin, 'Требуется HTTP-сборка; ответы подменены, реальные жалобы недоступны');
+
+  test('Отображает отправленное решение и сохраняет переход дальше после последней жалобы страницы', async ({ page }) => {
+    const next = { ...sample, id: 'rep-test-next', reason: 'Проверочная жалоба со следующей страницы' };
+    let resolve!: () => void;
+    const pending = new Promise<void>((ready) => { resolve = ready; });
+    const decisions: unknown[] = [];
+    let resolved = false;
+    await apiFor(page, async (url, body, respond) => {
+      if (url.pathname === '/admin/chat-reports') {
+        return respond(url.searchParams.get('cursor') === 'test-next'
+          ? { items: [next], nextCursor: null }
+          : { items: resolved ? [] : [sample], nextCursor: 'test-next' });
+      }
+      if (url.pathname === '/admin/chat-reports/' + sample.id) {
+        decisions.push(body);
+        await pending;
+        resolved = true;
+        return respond({ ...sample, resolvedAt: sample.createdAt, outcome: 'not_confirmed' });
+      }
+      return respond([]);
+    });
+
+    await page.goto('/admin/chat-reports');
+    const card = page.locator('.trk-card').filter({ hasText: sample.reason });
+    const confirm = card.getByRole('button', { name: 'Подтвердить нарушение', exact: true });
+    const reject = card.getByRole('button', { name: 'Не подтвердить', exact: true });
+    const sent = page.waitForRequest((req) => req.method() === 'POST' && req.url().endsWith('/admin/chat-reports/' + sample.id));
+    await reject.press('Enter');
+    try {
+      await sent;
+      await expect(reject).toHaveAttribute('aria-busy', 'true');
+      await expect(reject).toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+      await expect(confirm).not.toHaveAttribute('aria-busy', 'true');
+      await expect(confirm).toBeDisabled();
+    } finally { resolve(); }
+
+    await expect(card).toHaveCount(0);
+    await expect(page.getByText('На этой странице жалоб нет')).toBeVisible();
+    const header = page.getByRole('heading', { name: 'Жалобы на чаты' });
+    await expect(header).toBeFocused();
+    await page.getByRole('button', { name: 'Следующие жалобы' }).press('Enter');
+    await expect(page.getByText(next.reason)).toBeVisible();
+    await expect(page).toHaveURL(/cursor=test-next/);
+    await expect(header).toBeFocused();
+    await page.getByRole('button', { name: 'В начало' }).press('Enter');
+    await expect(page.getByText('На этой странице жалоб нет')).toBeVisible();
+    await expect(header).toBeFocused();
+    expect(decisions).toEqual([{ action: 'resolve', outcome: 'not_confirmed' }]);
+    await expectNoHorizontalScroll(page);
+  });
+
+  test('После сброса номера фокус возвращается к поиску без потери вкладки', async ({ page }) => {
+    await apiFor(page, async (url, _body, respond) => {
+      if (url.pathname === '/admin/chat-reports') {
+        return respond({ items: [], nextCursor: null });
+      }
+      return respond([]);
+    });
+    await page.goto('/admin/chat-reports?status=resolved');
+    const search = page.getByRole('textbox', { name: 'Номер обращения' });
+    await search.fill('test-number');
+    await search.press('Enter');
+    await expect(page.getByText('Жалоба с таким номером не найдена')).toBeVisible();
+    await page.getByRole('button', { name: 'Сбросить поиск' }).press('Enter');
+    await expect(page.getByRole('tab', { name: 'Рассмотренные' })).toHaveAttribute('aria-selected', 'true');
+    await expect(search).toHaveValue('');
+    await expect(search).toBeFocused();
+    await search.fill('next-number');
+    await search.press('Enter');
+    await expect(page).toHaveURL(/id=next-number.*status=resolved/);
+    await expectNoHorizontalScroll(page);
+  });
+});

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -6,6 +6,7 @@ import type { ChatReport, ChatReportOutcome } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { whenLabel } from '../../lib/format';
 import { Button, Card, CardTitle, EmptyState, FormError, PageHeader, QueryView, Rows, Status, Tabs, TextField, useToast } from '../../ui';
+import './chat-reports.css';
 
 const outcomes: Record<ChatReportOutcome, string> = { confirmed: 'Нарушение подтверждено', not_confirmed: 'Нарушение не подтверждено' };
 
@@ -22,7 +23,16 @@ export default function ChatReportsPage() {
   const cursor = params.get('cursor') || undefined;
   const reports = useQuery(`chat-reports-${id}-${tab}-${cursor ?? ''}`, () => api.adminChatReports({ id, status: tab, cursor }));
   const title = useRef<HTMLHeadingElement>(null);
+  const searchForm = useRef<HTMLFormElement>(null);
+  const restoreSearchFocus = useRef(false);
   const list = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (id || !restoreSearchFocus.current) return;
+    restoreSearchFocus.current = false;
+    const field = searchForm.current?.querySelector<HTMLInputElement>('input[name="id"]');
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [id]);
   const changedIndex = useRef<number | null>(null);
   useLayoutEffect(() => {
     if (changedIndex.current === null) return;
@@ -42,36 +52,53 @@ export default function ChatReportsPage() {
     setParams(number ? { id: number, status } : { status });
   };
 
+  const resetSearch = () => {
+    restoreSearchFocus.current = true;
+    setParams({ status: tab });
+  };
+  const pageTo = (cursor?: string) => {
+    // Навигационная кнопка исчезнет при загрузке новой страницы.
+    title.current?.focus({ preventScroll: true });
+    title.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    setParams(cursor ? { status: tab, cursor } : { status: tab });
+  };
+
   return <AppLayout role="admin">
     <PageHeader titleRef={title} title="Жалобы на чаты" back={{ to: '/admin/disputes', label: 'Споры' }} lead="Взять жалобу в работу и записать результат. Текст переписки не показывается." />
     <Card>
-      <form className="trk-list" onSubmit={search}>
+      <form ref={searchForm} className="trk-list" onSubmit={search}>
         <TextField key={id} name="id" label="Номер обращения" defaultValue={id} maxLength={40} />
-        <div className="trk-actions"><Button type="submit">Найти</Button>{id && <Button variant="line" onClick={() => setParams({ status: tab })}>Сбросить поиск</Button>}</div>
+        <div className="trk-actions"><Button type="submit">Найти</Button>{id && <Button variant="line" onClick={resetSearch}>Сбросить поиск</Button>}</div>
       </form>
     </Card>
     {!id && <Tabs items={[{ value: 'open', label: 'Открытые' }, { value: 'resolved', label: 'Рассмотренные' }]} value={tab} onChange={(status) => { selectedTab.current = status; setParams({ status }); }} />}
     <QueryView query={reports}>
-      {({ items, nextCursor }) => items.length ? <div className="trk-list" ref={list}>
-        {items.map((item, index) => <ChatReportCard key={item.id} item={item} onChange={(changed) => {
-          changedIndex.current = index;
-          reports.setData((prev) => ({
-            nextCursor: prev?.nextCursor ?? null,
-            items: (prev?.items ?? []).flatMap((entry) => entry.id === changed.id ? (!id && tab === 'open' && changed.resolvedAt ? [] : [changed]) : [entry]),
-          }));
-        }} />)}
-        {(cursor || nextCursor) && <div className="trk-actions">
-          {cursor && <Button variant="line" onClick={() => setParams({ status: tab })}>В начало</Button>}
-          {nextCursor && <Button onClick={() => setParams({ status: tab, cursor: nextCursor })}>Следующие жалобы</Button>}
-        </div>}
-      </div> : <EmptyState icon="flag" title={id ? 'Жалоба с таким номером не найдена' : 'Жалоб в этом списке пока нет'}
-        actions={cursor && !id ? <Button variant="line" onClick={() => setParams({ status: tab })}>В начало</Button> : undefined} />}
+      {({ items, nextCursor }) => {
+        const pages = !id && (cursor || nextCursor) ? <div className="trk-actions">
+          {cursor && <Button variant="line" onClick={() => pageTo()}>В начало</Button>}
+          {nextCursor && <Button onClick={() => pageTo(nextCursor)}>Следующие жалобы</Button>}
+        </div> : null;
+        if (!items.length) return <EmptyState icon="flag"
+          title={id ? 'Жалоба с таким номером не найдена' : pages ? 'На этой странице жалоб нет' : 'Жалоб в этом списке пока нет'}
+          actions={pages} />;
+        return <div className="trk-list" ref={list}>
+          {items.map((item, index) => <ChatReportCard key={item.id} item={item} onChange={(changed) => {
+            changedIndex.current = index;
+            reports.setData((prev) => ({
+              nextCursor: prev?.nextCursor ?? null,
+              items: (prev?.items ?? []).flatMap((entry) => entry.id === changed.id ? (!id && tab === 'open' && changed.resolvedAt ? [] : [changed]) : [entry]),
+            }));
+          }} />)}
+          {pages}
+        </div>;
+      }}
     </QueryView>
   </AppLayout>;
 }
 
 function ChatReportCard({ item, onChange }: { item: ChatReport; onChange: (entry: ChatReport) => void }) {
   const toast = useToast();
+  const [submittedOutcome, setSubmittedOutcome] = useState<ChatReportOutcome>();
   const decision = useMutation(async (action: 'assign' | 'resolve', outcome?: ChatReportOutcome) => {
     try {
       return await api.adminChatReportDecision(item.id, action, outcome);
@@ -89,7 +116,10 @@ function ChatReportCard({ item, onChange }: { item: ChatReport; onChange: (entry
     }
   });
   const apply = async (action: 'assign' | 'resolve', outcome?: ChatReportOutcome) => {
+    if (decision.pending) return;
+    setSubmittedOutcome(outcome);
     const result = await decision.run(action, outcome);
+    setSubmittedOutcome(undefined);
     if (result) onChange(result);
   };
   return <Card>
@@ -105,8 +135,10 @@ function ChatReportCard({ item, onChange }: { item: ChatReport; onChange: (entry
     {item.outcome && <p className="cap"><b>Результат:</b> {outcomes[item.outcome]}</p>}
     {!item.assigneeName && !item.resolvedAt && <Button loading={decision.pending} onClick={() => void apply('assign')}>Взять в работу</Button>}
     {!item.resolvedAt && item.assignedToMe && <div className="trk-actions">
-      <Button loading={decision.pending} onClick={() => void apply('resolve', 'confirmed')}>Подтвердить нарушение</Button>
-      <Button variant="line" disabled={decision.pending} onClick={() => void apply('resolve', 'not_confirmed')}>Не подтвердить</Button>
+      <Button loading={decision.pending && submittedOutcome === 'confirmed'} disabled={decision.pending}
+        onClick={() => void apply('resolve', 'confirmed')}>Подтвердить нарушение</Button>
+      <Button className="trk-report-negative" variant="line" loading={decision.pending && submittedOutcome === 'not_confirmed'} disabled={decision.pending}
+        onClick={() => void apply('resolve', 'not_confirmed')}>Не подтвердить</Button>
     </div>}
     <FormError error={decision.error} />
   </Card>;

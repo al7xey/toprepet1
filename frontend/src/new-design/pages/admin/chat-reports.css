@@ -1,0 +1,4 @@
+/* The glass line tone overrides the default spinner's transparent label. */
+.tr.tr.tr .wash .btn.trk-report-negative.trk-loading {
+  color: transparent !important;
+}
