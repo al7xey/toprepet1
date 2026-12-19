@@ -764,7 +764,7 @@
 .tr .trk-settings-switches { display: grid; }
 .tr .trk-settings-switches .trk-switch-row { padding-block: 12px; gap: 16px; }
 .tr .trk-settings-switches .trk-switch-row + .trk-switch-row { border-top: 1px solid var(--line); }
-.tr .trk-switch-row .switch { background: #ffe1cf; }
+.tr .trk-switch-row .switch { background: #eef1fb; }
 .tr .trk-switch-row .switch.on { background: var(--accent); }
 .tr .trk-switch-row .switch::after { background: #fff; box-shadow: none; }
 

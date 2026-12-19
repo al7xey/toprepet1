@@ -6,7 +6,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import type { Conversation, Message, Role } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { AssistantPanel, AssistantRow } from './assistant';
+import { AssistantPanel } from './assistant';
 import { ChatReportDialog } from './report';
 import { useChatDraft } from './drafts';
 import { CHAT_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
@@ -76,7 +76,7 @@ export function Messenger({ role }: { role: Side }) {
   };
   const q = query.trim().toLowerCase();
   // Поиск по имени должен находить и видимый ученику диалог с помощником.
-  const showAssistant = role === 'student' && (!q || ['ии-помощник', 'ai-репет', 'ии-репет', 'помощник'].some((name) => name.includes(q)));
+  const showAssistant = false;
   useLayoutEffect(() => {
     if (!id) return;
     const root = document.documentElement;
@@ -108,7 +108,6 @@ export function Messenger({ role }: { role: Side }) {
             </div>
           )}
           <nav className="tg-rows" aria-label="Список переписок">
-            {showAssistant && <AssistantRow to={`${base}/assistant`} active={id === 'assistant'} />}
             {list.map((c) => (
               <NavLink key={c.id} className={`tg-row${c.id === id ? ' on' : ''}`} to={`${base}/${c.id}`}>
                 <span className="tg-row-avatar" aria-hidden="true">

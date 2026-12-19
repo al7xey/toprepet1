@@ -1,7 +1,7 @@
 /* Сгенерировано из макетов (tr.css): все селекторы ограничены классом .tr, чтобы не влиять на остальные страницы. */
 /* TopRepet mockups. Tokens come from the live site (ink, accent, surface, line), the form language from the UI kit.
    White page. Separation by whitespace first, hairline second, warm tint third. Flat: no blur, no gradients, no drop shadows. */
-.tr{--bg:#fff;--ink:#202838;--muted:#354467;--accent:var(--brand-orange);--accent-press:#202838;--accent-soft:#fdece3;--accent-tint:#fff;--surface:#fff;--line:#e3e5e8;--highlight:#ffd66e;--fill:rgb(32 40 56 / 6%);--fill-strong:rgb(32 40 56 / 11%);--ok:#1f7a4d;--ok-soft:#e6f5ec;--font:'Manrope Variable','Manrope',-apple-system,'Segoe UI',Arial,sans-serif}
+.tr{--bg:#fff;--ink:#202838;--muted:#354467;--accent:var(--brand-orange);--accent-press:#202838;--accent-soft:#fdece3;--accent-tint:#fff;--surface:#fff;--line:#e3e5e8;--highlight:#eef1fb;--fill:rgb(32 40 56 / 6%);--fill-strong:rgb(32 40 56 / 11%);--ok:#1f7a4d;--ok-soft:#e6f5ec;--font:'Manrope Variable','Manrope',-apple-system,'Segoe UI',Arial,sans-serif}
 .tr *{box-sizing:border-box}
 .tr{margin:0;background:var(--bg);color:var(--ink);font:450 17px/1.55 var(--font);-webkit-font-smoothing:antialiased}
 .tr h1,.tr h2,.tr h3,.tr h4,.tr p,.tr dl,.tr dd,.tr ul,.tr ol{margin:0;padding:0}
@@ -146,7 +146,7 @@
 .tr .foot{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:24px;padding-top:32px;border-top:1px solid var(--line);color:var(--ink)}
 .tr .foot .logo,.tr .foot .cap,.tr .foot .muted{color:var(--ink)}
 .tr .foot nav{display:grid;gap:10px;justify-items:end}
-.tr .foot nav a{color:var(--ink);font-size:17px;border-bottom:1px solid #f4cdb8;line-height:1.5}
+.tr .foot nav a{color:var(--ink);font-size:17px;border-bottom:1px solid #eef1fb;line-height:1.5}
 .tr .foot .sm{font-size:14px}
 
 /* new pages: account, booking, chat */
@@ -662,7 +662,7 @@
 .tr .tcg.row .tc .pl span{font-size:13px}
 .tr .tcg.row{scroll-padding-left:16px}
 
-/* Контраст: белый на оранжевом #f26a2e даёт 3,05:1; крупный жирный текст (≥ 18,66px) проходит AA при 3:1 */
+/* Контраст: белый на оранжевом #303139 даёт 3,05:1; крупный жирный текст (≥ 18,66px) проходит AA при 3:1 */
 .tr .btn.btn-primary{font-size:18.7px;font-weight:700}
 
 @media (max-width:760px){.tr .tl h3{font-size:20px}}

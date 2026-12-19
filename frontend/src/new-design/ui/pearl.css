@@ -13,18 +13,18 @@
 @media(min-width:961px) {
   .tr.tr {
     --ink:#242428;--muted:#59595e;--accent:#49494f;--accent-press:#424247;
-    --accent-text:var(--accent);--accent-soft:#ffe4cc;--accent-tint:#fff5eb;
+    --accent-text:var(--accent);--accent-soft:#eef1fb;--accent-tint:#fff5eb;
     --surface-emphasis:#e7e7e9;--line:#dedee1;--fill:#efeff1;--fill-strong:#dadade;
-    --focus-ring:#ff8036;--brand-orange:#ff8036;--action-orange:var(--accent);
-    --lg-selection:#ffe3cb;--r-card:30px;--control:48px;--label:17px;
+    --focus-ring:#303139;--brand-orange:#303139;--action-orange:var(--accent);
+    --lg-selection:#eef1fb;--r-card:30px;--control:48px;--label:17px;
     --spring:cubic-bezier(.2,.8,.22,1);
     --water:linear-gradient(123deg,#ffffff73,#ffffff38 52%,#ffffff59);
-    --tint:linear-gradient(175deg,#ff9149,var(--brand-orange) 48%,#ff7125);
-    --dome:inset 0 1px 1px #ffffff80,inset 0 -1px 2px #c34a1124,
-      0 1px 2px #b755191a,0 4px 10px #d8692126;
+    --tint:linear-gradient(175deg,#dce5fa,var(--brand-orange) 48%,#303139);
+    --dome:inset 0 1px 1px #ffffff80,inset 0 -1px 2px #45465024,
+      0 1px 2px #4546501a,0 4px 10px #30313926;
     --rim:inset 0 1.5px 1px #ffffffed,inset 1px 0 1px #ffffff8f,
       inset -1px 0 1px #ffffff96,inset 0 -1px 1px #ffffff85,
-      inset 0 -5px 12px #7369580a,0 0 0 1px #813a080c,0 2px 4px #3a344110,0 7px 22px #40344412;
+      inset 0 -5px 12px #7369580a,0 0 0 1px #4546500c,0 2px 4px #3a344110,0 7px 22px #40344412;
     --depth:inset 0 1px 1px #ffffffc9,0 1px 3px #39354410,0 8px 26px #4431400f;
     --lens:blur(5px) saturate(125%);
     isolation:isolate;background:#fff8f1;
@@ -33,8 +33,8 @@
   .tr.tr:not(.trk-modal-root)::before {
     content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
     background:
-      radial-gradient(ellipse 45% 45% at -8% 36%,#ffe4cf80,transparent 90%),
-      radial-gradient(ellipse 46% 52% at 108% 8%,#ffdec282,transparent 90%),
+      radial-gradient(ellipse 45% 45% at -8% 36%,#eef1fb80,transparent 90%),
+      radial-gradient(ellipse 46% 52% at 108% 8%,#eef1fb82,transparent 90%),
       radial-gradient(ellipse 45% 42% at 72% 112%,#fff0e380,transparent 90%),
       linear-gradient(125deg,#fffdfa,#fff 48%,#fffaf6);
   }
@@ -47,7 +47,7 @@
     transform:none!important;transition:scale .24s var(--spring),box-shadow .24s ease!important;
   }
   .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) :is(.btn-primary,.sky-search button):not(.trk-loading) {
-    color:white!important;--icon-ink:white;background:var(--tint)!important;text-shadow:0 1px 2px #91450b70;
+    color:white!important;--icon-ink:white;background:var(--tint)!important;text-shadow:0 1px 2px #45465070;
     border:0!important;box-shadow:var(--dome)!important;
   }
 
@@ -130,7 +130,7 @@
     box-shadow:var(--depth);backdrop-filter:blur(10px);
     transition:scale .28s var(--spring),backdrop-filter .3s ease,box-shadow .3s ease;
   }
-  .tr.tr .tcg .tc.s.tutor-card--sketch:hover {transform:none;backdrop-filter:blur(22px);box-shadow:var(--depth),0 0 0 3px #ffffff80,0 10px 24px #864c1717}
+  .tr.tr .tcg .tc.s.tutor-card--sketch:hover {transform:none;backdrop-filter:blur(22px);box-shadow:var(--depth),0 0 0 3px #ffffff80,0 10px 24px #45465017}
   .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-photo {width:var(--portrait);height:var(--portrait);border-radius:50%;background:var(--fill)}
   .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-photo img {object-position:center 20%;transform:none;scale:none;transition:none}
   .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-heading {align-self:end}

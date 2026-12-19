@@ -107,7 +107,7 @@
 .tr .trk-eye:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .tr .trk-error{color:var(--bad);font-size:14px;font-weight:600}
 .tr .trk-check{cursor:pointer;line-height:1.45}
-.tr .trk-check a{color:var(--accent-press);border-bottom:1px solid #f4cdb8}
+.tr .trk-check a{color:var(--accent-press);border-bottom:1px solid #eef1fb}
 .tr .trk-switch-row{display:flex;justify-content:space-between;align-items:center;gap:16px;cursor:pointer}
 .tr .trk-switch-text{display:grid;gap:2px}
 .tr .trk-switch-text b{font-weight:650}
@@ -196,7 +196,7 @@
 .tr .trk-range{width:100%;accent-color:var(--accent);height:28px;cursor:pointer}
 .tr .trk-calc-bar{display:flex;gap:4px}
 .tr .trk-calc-bar i{display:block;height:14px;background:var(--accent);border-radius:14px 4px 4px 14px}
-.tr .trk-calc-bar i+i{background:#ffd9c5;border-radius:4px 14px 14px 4px}
+.tr .trk-calc-bar i+i{background:#eef1fb;border-radius:4px 14px 14px 4px}
 .tr .trk-calc-total{border-top:1px solid var(--line);padding-top:14px}
 .tr .trk-calc-total b{font-size:24px}
 .tr .trk-price{align-items:center;gap:48px}
