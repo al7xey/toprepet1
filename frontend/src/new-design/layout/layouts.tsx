@@ -1,3 +1,4 @@
+import { documentScale } from '@/shared/ui/document-scale';
 import { DesktopLens, movingLens } from '../ui/desktop-lens';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -336,11 +337,12 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
   useLayoutEffect(() => {
     const element = header.current;
     if (!element || !headerSlot.current) return;
-    const update = () => { if (headerSlot.current) headerSlot.current.style.height = `${element.getBoundingClientRect().height}px`; };
+    const update = () => { if (headerSlot.current) headerSlot.current.style.height = `${element.getBoundingClientRect().height / documentScale()}px`; };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(element);
-    return () => observer.disconnect();
+    window.addEventListener('resize', update);
+    return () => { observer.disconnect(); window.removeEventListener('resize', update); };
   }, [pathname, user?.role]);
   useLayoutEffect(() => {
     if (!menu || !menuDialog.current) return;

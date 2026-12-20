@@ -8,6 +8,11 @@
   font-weight: 450;
   scroll-behavior: smooth;
   overflow-anchor: none;
+  --interface-scale: 1;
+  --viewport-width: calc(100vw / var(--interface-scale));
+  --viewport-height: calc(100vh / var(--interface-scale));
+  --dynamic-viewport-height: calc(100dvh / var(--interface-scale));
+  --small-viewport-height: calc(100svh / var(--interface-scale));
   --ink: #202838;
   --muted: #626977;
   /* Legacy token name kept for CSS consumers; the active accent is graphite. */
@@ -43,6 +48,13 @@
   --card-title-size: 1.125rem;
   --response-time: 160ms;
   --reading-width: 68ch;
+}
+/* Scale the whole document, including UI portals, without changing its proportions.
+   Leave compact/touch layouts and narrow viewports at the original scale. */
+@supports (zoom: 1.12) {
+  @media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+    :root { --interface-scale: 1.12; zoom: var(--interface-scale); }
+  }
 }
 @media (max-width: 760px) {
   :root { --page-size: 1.5rem; --section-size: 1.4375rem; }

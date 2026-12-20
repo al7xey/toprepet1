@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalScroll, login } from './helpers';
+import { desktopScale, expectNoHorizontalScroll, login } from './helpers';
 
 for (const width of [320, 1440]) {
   test('Тумблер остаётся стеклянным и переключается клавишей на ' + width, async ({ page }) => {
@@ -19,7 +19,7 @@ for (const width of [320, 1440]) {
     else await expect(toggle).toBeChecked();
     await expect.poll(() => track.evaluate((el) => getComputedStyle(el, '::after').transform)).not.toBe(old);
     expect(await track.evaluate((el) => getComputedStyle(el, '::after').backgroundImage)).toContain('linear-gradient');
-    expect((await track.boundingBox())!.width).toBe(52);
+    expect(Math.abs((await track.boundingBox())!.width - 52 * await desktopScale(page))).toBeLessThan(0.1);
     await expectNoHorizontalScroll(page);
   });
 }

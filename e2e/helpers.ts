@@ -35,3 +35,8 @@ export async function expectNoHorizontalScroll(page: Page) {
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over, 'страница шире экрана').toBeLessThanOrEqual(0);
 }
+
+/** Expected viewport-to-layout ratio; independent of the application's CSS. */
+export async function desktopScale(page: Page): Promise<number> {
+  return await page.evaluate(() => matchMedia('(min-width: 1200px) and (hover: hover) and (pointer: fine)').matches) ? 1.12 : 1;
+}

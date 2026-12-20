@@ -86,7 +86,7 @@
   max-block-size:min(34%,12rem); overflow-y:auto; padding-block:var(--s2);
 }
 .tr .tg-pair .tg-feedback > * { max-inline-size:100% }
-.tr .tg-menu:not(.tg-menu-sheet) { min-inline-size:min(210px,calc(100vw - 16px)); overflow:auto }
+.tr .tg-menu:not(.tg-menu-sheet) { min-inline-size:min(210px,calc(var(--viewport-width) - 16px)); overflow:auto }
 .tr .tg-menu:not(.tg-menu-sheet) > button { min-inline-size:0; overflow-wrap:anywhere }
 @media (max-width:760px) {
   .tr.tr.tr .tg-pair .tg-head { margin-block-start:max(8px,env(safe-area-inset-top,0px)) }

@@ -163,7 +163,7 @@
 
 /* На компьютере уведомление появляется в правом нижнем углу: сверху по центру оно закрывало заголовок страницы */
 @media (min-width: 761px) {
-  .tr.tr .trk-toasts { top: auto; bottom: 24px; left: auto; right: 24px; transform: none; width: min(420px, calc(100vw - 48px)); }
+  .tr.tr .trk-toasts { top: auto; bottom: 24px; left: auto; right: 24px; transform: none; width: min(420px, calc(var(--viewport-width) - 48px)); }
   .tr.tr .trk-toast { animation-name: motion-toast-up; }
 }
 @keyframes motion-toast-up { from { opacity: 0; transform: translateY(8px) scale(.98); } 70% { opacity: 1; transform: translateY(-1px); } to { opacity: 1; transform: none; } }
@@ -189,7 +189,7 @@
   .tr.tr .trk-app:has(.tg) { padding-bottom: 20px; }
   .tr.tr .trk-app:has(.tg) .trh-main { padding-bottom: 0; }
   .tr.tr .trk-app .tg,
-  .tr.tr .trk-app .tg.open { height: calc(100dvh - 40px); }
+  .tr.tr .trk-app .tg.open { height: calc(var(--dynamic-viewport-height) - 40px); }
 }
 
 /* Поиск в шапке стоит ровно по центру окна: боковые колонки равной ширины, иначе широкая кнопка

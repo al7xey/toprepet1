@@ -324,7 +324,7 @@
   }
 }
 @media (min-width: 761px) {
-  .tr dialog.trh-fpage { inset: 12px 12px 12px auto !important; width: min(460px, calc(100vw - 24px)) !important; border-radius: var(--r-card-lg); box-shadow: 0 30px 80px rgb(20 24 32 / 22%); overflow: hidden; }
+  .tr dialog.trh-fpage { inset: 12px 12px 12px auto !important; width: min(460px, calc(var(--viewport-width) - 24px)) !important; border-radius: var(--r-card-lg); box-shadow: 0 30px 80px rgb(20 24 32 / 22%); overflow: hidden; }
   .tr .trh-fpage-body, .tr .trh-fpage-foot { max-width: none !important; padding-inline: 24px !important; }
   .tr .trh-fpage-head { padding-inline: 24px !important; }
 }
@@ -455,12 +455,12 @@
 .tr .tg-msg.dust { opacity: .3; }
 @keyframes rd-dust { 30% { filter: blur(0); transform: translateX(0); } 100% { opacity: 0; filter: blur(6px); transform: translateX(16px) translateY(-10px) scale(.92); letter-spacing: .1em; } }
 @media (min-width: 761px) {
-  .tr .tg.open { height: calc(100dvh - 112px); min-height: 0; border-radius: var(--r-card-lg); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .tr .tg.open { height: calc(var(--dynamic-viewport-height) - 112px); min-height: 0; border-radius: var(--r-card-lg); box-shadow: inset 0 0 0 1.5px var(--line); }
 }
 @media (max-width: 760px) {
   html.trk-conversation-open,
   html.trk-conversation-open body { overflow: hidden; overscroll-behavior: none; }
-  .tr .trk-chat-thread .tg { height: var(--chat-height, 100dvh); top: var(--chat-top, 0px); bottom: auto; min-height: 0; }
+  .tr .trk-chat-thread .tg { height: var(--chat-height, var(--dynamic-viewport-height)); top: var(--chat-top, 0px); bottom: auto; min-height: 0; }
   .tr .trk-chat-thread .tg-head { margin-block-start: max(8px, env(safe-area-inset-top)); }
 }
 
@@ -980,7 +980,7 @@
   .tr.trk-modal-root { padding: 0; align-items: end; }
   .tr dialog.trk-modal {
     border-radius: var(--r-card) var(--r-card) 0 0;
-    max-height: calc(100dvh - 16px);
+    max-height: calc(var(--dynamic-viewport-height) - 16px);
     padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     overscroll-behavior: contain;
   }
@@ -1409,7 +1409,7 @@
 .tr .trk-modal.tg-actions-modal .trk-modal-head, .tr .trk-modal.tg-actions-modal .trk-grab { display: none; }
 .tr .trk-modal.tg-actions-modal .trk-modal-body { padding: 12px; gap: 8px; }
 @media (max-width: 760px) {
-  .tr.tr .trk-modal.tg-actions-modal { align-self: center; justify-self: center; width: min(320px, calc(100vw - 32px)); max-width: 320px !important; padding: 0; border-radius: 28px; max-height: calc(100dvh - 32px); margin: 0; }
+  .tr.tr .trk-modal.tg-actions-modal { align-self: center; justify-self: center; width: min(320px, calc(var(--viewport-width) - 32px)); max-width: 320px !important; padding: 0; border-radius: 28px; max-height: calc(var(--dynamic-viewport-height) - 32px); margin: 0; }
 }
 
 .tr .trk-auth-card .trk-tabs button { display: flex; align-items: center; justify-content: center; gap: 8px; padding-inline: 12px; min-width: 0; white-space: normal; }

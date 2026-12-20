@@ -30,7 +30,7 @@
 }
 /* Do not flash the footer inside the first mobile viewport while the topic loads. */
 @media (max-width: 760px) {
-  .tr .p-study-topic { min-block-size: calc(100svh - 64px); }
+  .tr .p-study-topic { min-block-size: calc(var(--small-viewport-height) - 64px); }
 }
 
 /* Topic links are a reading index, not a row of equally prominent CTAs. */

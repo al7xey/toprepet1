@@ -119,7 +119,7 @@
   bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   width: max-content;
-  max-width: calc(100vw - 32px);
+  max-width: calc(var(--viewport-width) - 32px);
   padding: 12px 20px;
   border-radius: var(--r-pill);
   color: white;

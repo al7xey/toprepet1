@@ -120,13 +120,13 @@
 /* With a soft keyboard in a short viewport keep the entire input usable.
    Optional status and errors remain reachable by scrolling the composer. */
 .tr.tr.tr .assistant-workspace .as-keyboard-open .as-conversation .as-compose {
-  max-block-size:clamp(76px, calc((100dvh - var(--assistant-keyboard-offset)) * .46), 168px);
+  max-block-size:clamp(76px, calc((var(--dynamic-viewport-height) - var(--assistant-keyboard-offset)) * .46), 168px);
   align-content:start;
   overflow:auto;
   overscroll-behavior:contain;
 }
 .tr.tr.tr .as-keyboard-open .as-conversation .as-compose .tg-input {
-  max-block-size:clamp(44px, calc((100dvh - var(--assistant-keyboard-offset)) * .2), 80px);
+  max-block-size:clamp(44px, calc((var(--dynamic-viewport-height) - var(--assistant-keyboard-offset)) * .2), 80px);
 }
 
 /* Нейтральная поверхность, без тёплой подложки из старой темы. */

@@ -169,8 +169,8 @@
   .tr.tr.tr .trh-catalog-search .catalog-search-main .trk-search-clear {width:32px;min-width:32px;height:32px;min-height:32px;background:transparent;box-shadow:none}
   .tr.tr.tr .sky-search:has(input:focus) .i,.tr.tr.tr .catalog-search-main:has(input:focus) .i {color:var(--ink);--icon-ink:currentColor}
   .tr.tr dialog.trh-fpage[open] {
-    position:fixed;inset:0!important;margin:auto!important;width:min(680px,calc(100vw - 64px))!important;
-    height:fit-content;max-height:calc(100dvh - 64px);border:0;border-radius:32px;
+    position:fixed;inset:0!important;margin:auto!important;width:min(680px,calc(var(--viewport-width) - 64px))!important;
+    height:fit-content;max-height:calc(var(--dynamic-viewport-height) - 64px);border:0;border-radius:32px;
     background:var(--glass-sheet,linear-gradient(125deg,#fffffff5,#ffffffed));box-shadow:var(--rim),0 24px 80px #45465025;
     backdrop-filter:blur(20px);animation:none!important;transform:none!important;translate:none!important;
   }
@@ -340,9 +340,9 @@
 .tr.tr .trk-modal-head > .trk-modal-x {flex:none}
 .tr.tr .trk-modal {overscroll-behavior:contain}
 @supports (height:100dvh) {
-  .tr.tr .trk-modal {max-height:calc(100dvh - 32px)}
+  .tr.tr .trk-modal {max-height:calc(var(--dynamic-viewport-height) - 32px)}
   @media(max-width:760px) {
-    .tr.tr .trk-modal {max-height:calc(100dvh - max(16px, env(safe-area-inset-top)))}
+    .tr.tr .trk-modal {max-height:calc(var(--dynamic-viewport-height) - max(16px, env(safe-area-inset-top)))}
   }
 }
 

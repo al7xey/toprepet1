@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
+import { desktopScale } from './helpers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
@@ -52,7 +53,9 @@ test('Tab открывает весь фильтр, возврат к поиск
   // The touch target is at least 44px; the label can already wrap on phones.
   const readyBounds = await ready.boundingBox();
   expect(readyBounds!.height).toBeGreaterThanOrEqual(44);
-  if (page.viewportSize()!.width >= 961) expect(readyBounds!.height).toBe(44);
+  if (page.viewportSize()!.width >= 961) {
+    expect(Math.abs(readyBounds!.height - 44 * await desktopScale(page))).toBeLessThan(0.1);
+  }
   // Увеличенная подпись должна переноситься, не выталкивая зону фокуса за край ленты.
   await ready.evaluate(el => { el.style.maxWidth = '140px'; });
   await page.keyboard.press('Tab');
@@ -139,7 +142,8 @@ test.describe('Пререндер каталога', () => {
     test.skip(!await page.locator('#root[data-prerendered]').count(), 'Нужна сборка с пререндером');
     const form = page.locator('.trh-catalog-search form');
     // The form reserves the final layout height even without hydration.
-    await expect(form).toHaveCSS('height', page.viewportSize()!.width >= 961 ? '56px' : '52px');
+    const baseHeight = page.viewportSize()!.width >= 961 ? 56 : 52;
+    expect(Math.abs((await form.boundingBox())!.height - baseHeight * await desktopScale(page))).toBeLessThan(0.1);
     await expect(form.getByRole('searchbox')).toBeDisabled();
     await expect(form.locator('button[type=submit]')).toBeDisabled();
   });

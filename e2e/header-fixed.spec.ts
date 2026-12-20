@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalScroll, login } from './helpers';
+import { desktopScale, expectNoHorizontalScroll, login } from './helpers';
 
 for (const width of [320, 390, 768, 1024, 1440]) {
   test(`шапка остаётся над страницей до конца прокрутки: ${width}px`, async ({ page }) => {
@@ -8,7 +8,8 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     const header = page.locator('.trh-public-nav > header');
     await expect(header).toBeVisible();
     const initial = (await header.boundingBox())!;
-    expect(initial.height).toBe(width <= 760 ? 56 : width <= 960 ? 60 : 64);
+    const scale = await desktopScale(page);
+    expect(Math.abs(initial.height - (width <= 760 ? 56 : width <= 960 ? 60 : 64) * scale)).toBeLessThan(0.1);
     expect(initial.y).toBeGreaterThanOrEqual(8);
     // White on white needs separation even when the decorative lens is unavailable.
     await expect(header).toHaveCSS('border-top-width', '0px');
@@ -16,10 +17,10 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     expect(await header.evaluate(element => getComputedStyle(element).boxShadow
       .split(/,(?![^(]*\))/)
       .some(layer => !/inset|none/.test(layer)))).toBe(true);
-    expect(await header.evaluate(el => parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThanOrEqual(initial.height / 2);
+    expect(await header.evaluate(el => parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThanOrEqual(initial.height / (2 * scale) - 0.1);
     const signIn = header.getByRole('link', { name: 'Войти', exact: true });
-    await expect(signIn).toHaveCSS('height', '44px');
     const action = (await signIn.boundingBox())!;
+    expect(Math.abs(action.height - 44 * scale)).toBeLessThan(0.1);
     expect(action.y - initial.y).toBeGreaterThanOrEqual(6);
     expect(initial.y + initial.height - action.y - action.height).toBeGreaterThanOrEqual(6);
     expect(initial.x + initial.width - action.x - action.width).toBeGreaterThanOrEqual(8);

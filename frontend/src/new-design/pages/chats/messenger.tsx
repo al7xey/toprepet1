@@ -1,3 +1,4 @@
+import { documentScale } from '@/shared/ui/document-scale';
 import { usePolling } from '../../lib/usePolling';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, NavLink, useParams } from 'react-router-dom';
@@ -304,14 +305,15 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
     const viewport = window.visualViewport;
     const place = () => {
       const edge = 8;
-      const x = viewport?.offsetLeft ?? 0;
-      const y = viewport?.offsetTop ?? 0;
-      const width = viewport?.width ?? window.innerWidth;
-      const height = viewport?.height ?? window.innerHeight;
+      const scale = documentScale();
+      const x = (viewport?.offsetLeft ?? 0) / scale;
+      const y = (viewport?.offsetTop ?? 0) / scale;
+      const width = (viewport?.width ?? window.innerWidth) / scale;
+      const height = (viewport?.height ?? window.innerHeight) / scale;
       popup.style.maxInlineSize = `${Math.max(1, width - 2 * edge)}px`;
       popup.style.maxBlockSize = `${Math.max(1, height - 2 * edge)}px`;
-      popup.style.left = `${Math.max(x + edge, Math.min(menu.x, x + width - popup.offsetWidth - edge))}px`;
-      popup.style.top = `${Math.max(y + edge, Math.min(menu.y, y + height - popup.offsetHeight - edge))}px`;
+      popup.style.left = `${Math.max(x + edge, Math.min(menu.x / scale, x + width - popup.offsetWidth - edge))}px`;
+      popup.style.top = `${Math.max(y + edge, Math.min(menu.y / scale, y + height - popup.offsetHeight - edge))}px`;
     };
     place();
     const observer = new ResizeObserver(place);
@@ -599,7 +601,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
           <div className="tg-menu tg-menu-sheet" role="menu" tabIndex={-1} aria-label="Действия с сообщением" onKeyDown={moveMenuFocus}>{menuActions}</div>
         </Modal>
       ) : (
-        <div ref={menuRef} className="tg-menu" role="menu" tabIndex={-1} aria-label="Действия с сообщением" onKeyDown={moveMenuFocus} style={{ left: menu.x, top: menu.y }}>
+        <div ref={menuRef} className="tg-menu" role="menu" tabIndex={-1} aria-label="Действия с сообщением" onKeyDown={moveMenuFocus}>
           {menuActions}
         </div>
       ))}

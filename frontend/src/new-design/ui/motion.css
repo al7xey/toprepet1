@@ -42,7 +42,7 @@
 @media (hover: hover) { .tr .mo-stat:hover { box-shadow: inset 0 0 0 1.5px var(--line), 0 14px 30px rgb(242 106 46 / 10%); transform: translateY(-2px); } }
 
 /* ---------- Marquee ---------- */
-.tr .mo-marquee { overflow: hidden; margin-inline: calc(-1 * max(48px, (100vw - 1184px) / 2)); padding-block: 4px; mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.tr .mo-marquee { overflow: hidden; margin-inline: calc(-1 * max(48px, (var(--viewport-width) - 1184px) / 2)); padding-block: 4px; mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
 .tr .mo-marquee-track { display: flex; width: max-content; }
 .tr .mo-marquee-row { display: flex; gap: 12px; margin: 0; padding: 0 6px; list-style: none; }
 .tr .mo-marquee-row li { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px 0 16px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); font-weight: 650; font-size: 16px; white-space: nowrap; }

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login, expectNoHorizontalScroll } from './helpers';
+import { login, expectNoHorizontalScroll, desktopScale } from './helpers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
@@ -17,7 +17,8 @@ test('онбординг: компактный переключатель, ви�
   await own.click();
   await expect(own).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('.trk-onboarding-form .trk-seg-pill')).toBeVisible();
-  expect(await page.locator('.trk-progress .prog').evaluate(e => e.getBoundingClientRect().height)).toBe(6);
+  const progress = await page.locator('.trk-progress .prog').boundingBox();
+  expect(Math.abs(progress!.height - 6 * await desktopScale(page))).toBeLessThan(0.1);
   await page.getByRole('button', { name: 'Дальше', exact: true }).click();
   const subject = page.getByRole('button', { name: 'Программирование', exact: true });
   await subject.click();
@@ -43,10 +44,11 @@ test('кабинет: вертикальная линза, разборы и к�
     await expect(page).toHaveURL(/\/learn\/?$/);
     await page.goto('/teachers?query=НесуществующийПредмет444');
     await expect(page.locator('.trk-pagehead h1')).toHaveCSS('font-size', '28px');
-    expect((await page.locator('.catalog-search-main').boundingBox())!.height).toBeLessThanOrEqual(56);
+    const scale = await desktopScale(page);
+    expect((await page.locator('.catalog-search-main').boundingBox())!.height).toBeLessThanOrEqual(56 * scale + 0.1);
     const empty = page.locator('.trk-empty').filter({ hasText: 'Репетиторы не найдены' });
     await expect(empty).toBeVisible();
-    expect((await empty.boundingBox())!.width).toBeLessThanOrEqual(540);
+    expect((await empty.boundingBox())!.width).toBeLessThanOrEqual(540 * scale + 0.1);
   }
   if (isMobile) {
     await page.getByRole('navigation', { name: 'Разделы', exact: true }).getByRole('link', { name: 'Разборы', exact: true }).click();
@@ -95,9 +97,11 @@ test('чат: ввод не скрывает отправку, скрепка и
   expect(Math.min(...paint.contrasts)).toBeGreaterThanOrEqual(3);
   await expect(input).toBeFocused();
   const frame = page.locator('.tr-chat-entry').filter({ has: input });
-  await expect(frame).toHaveCSS('outline-width', '2px');
+  // Outline widths snap to physical pixels under CSS zoom.
+  const scale = await desktopScale(page);
+  expect(Math.abs(await frame.evaluate(e => parseFloat(getComputedStyle(e).outlineWidth)) * scale - 2 * scale)).toBeLessThan(0.5);
   await expect(frame).toHaveCSS('outline-style', 'solid');
-  await expect(frame).toHaveCSS('outline-offset', '2px');
+  expect(Math.abs(await frame.evaluate(e => parseFloat(getComputedStyle(e).outlineOffset)) - 2)).toBeLessThan(0.1);
   await expect(input).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   const attach = await page.getByRole('button', { name: 'Прикрепить фото', exact: true }).boundingBox();
   const submit = await send.boundingBox();
@@ -123,10 +127,10 @@ test('у выбранного предмета клавиатурный фоку
   const subject = page.getByRole('button', { name: 'Программирование', exact: true });
   await subject.click();
   await expect(subject).toHaveAttribute('aria-pressed', 'true');
-  await expect(subject).toHaveCSS('outline-offset', '-2px');
+  expect(Math.abs(await subject.evaluate(e => parseFloat(getComputedStyle(e).outlineOffset)) + 2)).toBeLessThan(0.1);
   await subject.press('Tab');
   await page.keyboard.press('Shift+Tab');
   await expect(subject).toBeFocused();
-  await expect(subject).toHaveCSS('outline-offset', '2px');
+  expect(Math.abs(await subject.evaluate(e => parseFloat(getComputedStyle(e).outlineOffset)) - 2)).toBeLessThan(0.1);
   await expect(subject).toHaveCSS('box-shadow', /98, 108, 136/);
 });

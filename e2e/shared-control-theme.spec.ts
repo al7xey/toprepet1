@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { desktopScale } from './helpers';
 
 test('общие поля, поиск и фильтры сохраняют геометрию темы', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Десктопные размеры контролов');
@@ -6,7 +7,7 @@ test('общие поля, поиск и фильтры сохраняют ге�
   const fields = page.locator('.trk-input-box');
   await expect(fields).toHaveCount(2);
   for (const field of await fields.all()) {
-    await expect(field).toHaveCSS('height', '56px');
+    expect(Math.abs((await field.boundingBox())!.height - 56 * await desktopScale(page))).toBeLessThan(0.1);
     await expect(field).toHaveCSS('border-radius', '999px');
   }
   await page.goto('/teachers');
