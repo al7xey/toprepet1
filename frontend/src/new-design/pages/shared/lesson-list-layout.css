@@ -24,3 +24,6 @@
 @container (max-width:21rem) {
   .tr .ll-fit .trk-lesson-actions > .btn { flex:1 1 9rem; }
 }
+
+/* Tab labels keep their intrinsic widths when the glass selection moves. */
+.tr.tr.tr .wash .trk-tabs.trk-seg.ll-scope-tabs:not(.vertical) > button { font-weight:710!important; }

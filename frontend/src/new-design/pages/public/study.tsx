@@ -235,7 +235,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
             <div className="p-study-progress">
               <span className="p-study-step">Вопрос {step + 1} из {total}</span>
               <span className="p-study-progress-count">Ответы: {answered} из {total}</span>
-              <progress max={total} value={step + 1} aria-hidden="true" />
+              <progress max={total} value={answered} aria-label="Ответы в тесте" />
             </div>
             <div
               onPointerDownCapture={event => {

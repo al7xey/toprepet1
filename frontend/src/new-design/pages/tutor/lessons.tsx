@@ -76,13 +76,13 @@ export default function TutorLessonsPage() {
   return (
     <AppLayout role="tutor">
       <PageHeader title="Уроки" actions={<IconButton icon="clock" label="Расписание" to="/tutor/schedule" />} />
+      <Tabs<Scope> className="ll-scope-tabs" items={[{ value: 'upcoming', label: 'Предстоящие' }, { value: 'past', label: 'Прошедшие' }]} value={scope} onChange={setScope} />
       {/* неподтверждённые записи важнее отметки «готов помочь»: она идёт ниже */}
       {!pendingFirst && <ReadyCard />}
       {profile.data?.status === 'draft' && (
         <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Заполнить анкету</Button>}>Анкета ещё не опубликована: ученики вас не видят. Это займёт около трёх минут.</Note>
       )}
       <FormError error={confirm.error ?? result.error} />
-      <Tabs<Scope> items={[{ value: 'upcoming', label: 'Предстоящие' }, { value: 'past', label: 'Прошедшие' }]} value={scope} onChange={setScope} />
       {scope === 'upcoming' && pending.length > 0 && (
         <Section title="Ждут подтверждения">
           <div className="trk-list ll-fit">

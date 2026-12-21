@@ -1,0 +1,58 @@
+import { expect,test } from '@playwright/test';
+import { expectNoHorizontalScroll,login } from './helpers';
+
+test('переключатель уроков сохраняет положение между предстоящими и прошедшими',async ({page,baseURL},info)=>{
+  test.skip(Boolean(process.env.E2E_API_URL) || !/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL??''),'Изолированное демо с готовой неподтверждённой записью');
+  const origin=new URL(baseURL!).origin;
+  await page.route(url=>/^https?:$/.test(url.protocol) && url.origin!==origin,route=>route.abort());
+  await login(page,'tutor');
+  await page.goto('/tutor/lessons');
+  const main=page.getByRole('main');
+  const tabs=main.getByRole('tablist');
+  const pending=main.getByRole('heading',{name:'Ждут подтверждения',exact:true});
+  const tabBounds=async ()=>Promise.all((await tabs.getByRole('tab').all()).map(item=>item.boundingBox()));
+  const ready=main.getByRole('heading',{name:'Готов помочь сейчас',exact:true});
+  const upcoming=tabs.getByRole('tab',{name:'Предстоящие',exact:true});
+  const past=tabs.getByRole('tab',{name:'Прошедшие',exact:true});
+  await pending.waitFor({state:'visible'});
+  await page.evaluate(()=>document.fonts.ready);
+  await expect(upcoming).toHaveAttribute('aria-selected','true');
+  const first=(await tabs.boundingBox())!;
+  const buttonsBefore=await tabBounds();
+  const shot=async (state:string)=>{
+    if(process.env.TOPREPET_LESSON_TAB_PROOF) await page.screenshot({path:`${process.env.TOPREPET_LESSON_TAB_PROOF}-${info.project.name}-${state}.png`,animations:'disabled'});
+  };
+  await shot('upcoming');
+  if (info.project.name==='phone') await past.tap(); else await past.press('Enter');
+  await expect(past).toHaveAttribute('aria-selected','true');
+  await expect(pending).toHaveCount(0);
+  await expect(ready).toBeVisible();
+  const second=(await tabs.boundingBox())!;
+  const buttonsAfter=await tabBounds();
+  await expect(tabs.locator('.trk-seg-pill')).toBeVisible();
+  // At fractional desktop zoom, engines can round scrollWidth and clientWidth in opposite directions.
+  // An integer difference of one can be rounding; still require each measured label to fit its own button.
+  const labelsFit=await tabs.evaluate(el=>el.scrollWidth-el.clientWidth<2 && [...el.querySelectorAll('button')].every(button=>{
+    const range=document.createRange();
+    range.selectNodeContents(button);
+    const text=range.getBoundingClientRect();
+    const box=button.getBoundingClientRect();
+    return text.left>=box.left-.5 && text.right<=box.right+.5;
+  }));
+  expect(labelsFit).toBe(true);
+  await shot('past');
+  await upcoming.press('Enter');
+  await expect(upcoming).toHaveAttribute('aria-selected','true');
+  await expect(pending).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  expect(Math.abs(second.x-first.x)).toBeLessThan(2);
+  expect(Math.abs(second.y-first.y)).toBeLessThan(2);
+  expect(Math.abs(second.width-first.width)).toBeLessThan(2);
+  expect(Math.abs(second.height-first.height)).toBeLessThan(2);
+  for(const [index,before] of buttonsBefore.entries()){
+    const after=buttonsAfter[index];
+    expect(before).not.toBeNull();
+    expect(after).not.toBeNull();
+    for(const key of ['x','y','width','height'] as const) expect(Math.abs(after![key]-before![key]),`кнопка ${index+1}: ${key}`).toBeLessThan(2);
+  }
+});

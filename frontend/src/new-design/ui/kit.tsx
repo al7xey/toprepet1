@@ -329,7 +329,7 @@ export function useRovingTabFocus() {
 }
 
 /** Сегментный переключатель: одна форма для всех пар состояний. Выбранный сегмент — переезжающая подложка. */
-export function Tabs<T extends string>({ items, value, onChange, wide, vertical }: { items: { value: T; label: string; count?: number; icon?: string }[]; value: T; onChange: (v: T) => void; wide?: boolean; vertical?: boolean }) {
+export function Tabs<T extends string>({ items, value, onChange, wide, vertical, className }: { items: { value: T; label: string; count?: number; icon?: string }[]; value: T; onChange: (v: T) => void; wide?: boolean; vertical?: boolean; className?: string }) {
   const host = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<T | null>(null);
   const indicator = useSlidingIndicator(host, preview === null ? 'button[aria-selected="true"]' : 'button[data-preview]', [value, preview, items.length]);
@@ -353,7 +353,7 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical 
   return (
     <div
       ref={host}
-      className={cx('seg trk-tabs trk-seg', wide && 'wide', vertical && 'vertical', indicator && 'has-pill', offset !== null && 'is-dragging')}
+      className={cx('seg trk-tabs trk-seg', wide && 'wide', vertical && 'vertical', indicator && 'has-pill', offset !== null && 'is-dragging', className)}
       role="tablist"
       aria-orientation={vertical ? "vertical" : undefined}
       style={offset === null ? indicator : { ...indicator, '--drag-offset': `${offset}px` } as CSSProperties}

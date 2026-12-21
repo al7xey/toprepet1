@@ -343,8 +343,11 @@ ${thread.lastText}`).includes(search);
   const pick = (file?: File) => {
     if (fileInput.current) fileInput.current.value = '';
     if (!file || !status.data?.photo || !threadId || open.pending || remove.pending || photoBusy || send.pending) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
-      setFileError('Выберите фото JPG, PNG или WebP до 8 МБ.'); return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setFileError('Формат файла не поддерживается. Выберите JPG, PNG или WebP.'); return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setFileError('Фото больше 8 МБ. Уменьшите его размер или выберите другое.'); return;
     }
     photo.reset();
     photoRequestKey.current = crypto.randomUUID();

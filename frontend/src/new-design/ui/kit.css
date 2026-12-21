@@ -760,15 +760,17 @@ html{overflow-y:scroll}
 .tr .trk-month-day:disabled{color:#a5adba;cursor:default}
 .tr .trk-month-day.today{box-shadow:inset 0 0 0 1.5px var(--line)}
 .tr .trk-month-day.on{background:#eef1fb;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
-.tr .trk-month-day::after{content:"";position:absolute;bottom:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:transparent}
-.tr .trk-month-day.m-regular::after{background:#1f7a4d}
-.tr .trk-month-day.m-extra::after{background:var(--accent)}
-.tr .trk-month-day.m-off::after{background:var(--muted)}
+.tr .trk-month-day::after,.tr .trk-month-key{border-radius:50%;clip-path:var(--month-marker-shape,none);background:var(--month-marker-color,transparent)}
+.tr .trk-month-day::after{content:"";position:absolute;bottom:4px;left:50%;width:8px;height:8px;margin-left:-4px}
+.tr .trk-month :is(.trk-month-day,.trk-month-key).m-regular{--month-marker-color:#1f7a4d}
+.tr .trk-month :is(.trk-month-day,.trk-month-key).m-extra{--month-marker-color:var(--accent);--month-marker-shape:polygon(47% 3%,53% 3%,97% 47%,97% 53%,53% 97%,47% 97%,3% 53%,3% 47%)}
+.tr .trk-month :is(.trk-month-day,.trk-month-key).m-off{--month-marker-color:var(--muted);--month-marker-shape:inset(34% 0 round 2px)}
 .tr .trk-month-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
 .tr .trk-month-legend li{display:flex;align-items:center;gap:8px}
-.tr .trk-month-key{width:10px;height:10px;border-radius:50%;background:#1f7a4d}
-.tr .trk-month-key.m-extra{background:var(--accent)}
-.tr .trk-month-key.m-off{background:var(--muted)}
+.tr .trk-month-key{width:10px;height:10px}
+@media (forced-colors:active){
+  .tr .trk-month-day:is(.m-regular,.m-extra,.m-off)::after,.tr .trk-month-key{forced-color-adjust:none;background:CanvasText}
+}
 
 /* v33: единые размеры и стили. Без анимаций появления и наведения, компактные карточки и кнопки, понятные кнопки и подписи */
 .tr .trh-hero-h .trh-ln>span,.tr .trh-hero-lead,.tr .trh-hero-btns,.tr .trh-benefits,.tr .trh-hero-media>img,.tr .tcg>*,.tr .tab.cur .i,.tr .tab .dot,.tr .cnt2,.tr .side .cnt{animation:none!important}

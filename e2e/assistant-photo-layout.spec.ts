@@ -1,46 +1,51 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const loopback = /^http:\/\/127\.0\.0\.1:\d+$/;
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
+
+async function previewWorkspace(page: Page, baseURL: string, api: string, width: number, height: number) {
+  const origin = new URL(baseURL).origin;
+  const date = '2030-01-08T14:00:00Z';
+  const thread = { id: 'preview-only', title: 'Проверка предпросмотра', createdAt: date, updatedAt: date, lastText: '', matchedCount: 0, requestId: null };
+  const fixtures = new Map<string, unknown>([
+    ['/auth/me', { id: 'photo-test', name: 'Тестовый ученик', email: 'preview@example.invalid', role: 'student', emailVerified: true, onboarded: true }],
+    ['/assistant/status', { ai: false, provider: null, photo: true, photoProvider: 'stub', matching: false, photoMaxAgeSeconds: 600 }],
+    ['/assistant/threads', [thread]],
+    ['/assistant/threads/preview-only', { thread, messages: [], pendingPhotoId: null }],
+  ]);
+  const attemptedWrites: string[] = [];
+  const isApi = (url: URL) => url.origin === api || (url.origin === origin && url.pathname.startsWith('/api/'));
+  await page.route(url => isApi(url) || url.origin !== origin, route => {
+    const url = new URL(route.request().url());
+    if (isApi(url)) {
+      const method = route.request().method();
+      if (method !== 'GET' && method !== 'OPTIONS') {
+        attemptedWrites.push(url.pathname);
+        return route.abort();
+      }
+      return route.fulfill({
+        json: method === 'OPTIONS' ? {} : (fixtures.get(url.pathname.replace(/^\/api\//, '/')) ?? []),
+        headers: {
+          'access-control-allow-origin': origin,
+          'access-control-allow-credentials': 'true',
+          'access-control-allow-headers': 'Content-Type, X-CSRFToken',
+          'access-control-allow-methods': 'GET, OPTIONS',
+        },
+      });
+    }
+    return route.abort();
+  });
+  await page.setViewportSize({ width, height });
+  await page.goto('/me/chats/assistant');
+  return attemptedWrites;
+}
 
 for (const [width, height] of [[320, 568], [390, 844]]) {
   test(`проценты обрезки не переносятся на ${width}px, фото остаётся локальным`, async ({ page, baseURL }, info) => {
     const api = process.env.E2E_API_URL ?? '';
     test.skip(info.project.name !== 'phone' || !loopback.test(api) || !loopback.test(baseURL ?? ''),
       'Сборка с HTTP-клиентом на локальном стенде, API заменяется изолированной фикстурой');
-    const origin = new URL(baseURL!).origin;
-    const date = '2030-01-08T14:00:00Z';
-    const thread = { id: 'preview-only', title: 'Проверка предпросмотра', createdAt: date, updatedAt: date, lastText: '', matchedCount: 0, requestId: null };
-    const fixtures = new Map<string, unknown>([
-      ['/auth/me', { id: 'photo-test', name: 'Тестовый ученик', email: 'preview@example.invalid', role: 'student', emailVerified: true, onboarded: true }],
-      ['/assistant/status', { ai: false, provider: null, photo: true, photoProvider: 'stub', matching: false, photoMaxAgeSeconds: 600 }],
-      ['/assistant/threads', [thread]],
-      ['/assistant/threads/preview-only', { thread, messages: [], pendingPhotoId: null }],
-    ]);
-    const attemptedWrites: string[] = [];
-    const isApi = (url: URL) => url.origin === api || (url.origin === origin && url.pathname.startsWith('/api/'));
-    await page.route(url => isApi(url) || url.origin !== origin, route => {
-      const url = new URL(route.request().url());
-      if (isApi(url)) {
-        const method = route.request().method();
-        if (method !== 'GET' && method !== 'OPTIONS') {
-          attemptedWrites.push(url.pathname);
-          return route.abort();
-        }
-        return route.fulfill({
-          json: method === 'OPTIONS' ? {} : (fixtures.get(url.pathname.replace(/^\/api\//, '/')) ?? []),
-          headers: {
-            'access-control-allow-origin': origin,
-            'access-control-allow-credentials': 'true',
-            'access-control-allow-headers': 'Content-Type, X-CSRFToken',
-            'access-control-allow-methods': 'GET, OPTIONS',
-          },
-        });
-      }
-      return route.abort();
-    });
-    await page.setViewportSize({ width, height });
-    await page.goto('/me/chats/assistant');
+    const attemptedWrites = await previewWorkspace(page, baseURL!, api, width, height);
     const png = await page.evaluate(() => {
       const canvas = document.createElement('canvas');
       canvas.width = 480; canvas.height = 180;
@@ -96,5 +101,45 @@ for (const [width, height] of [[320, 568], [390, 844]]) {
     await cancel.tap();
     await expect(dialog).toHaveCount(0);
     expect(attemptedWrites).toEqual([]);
+  });
+}
+
+for (const [width, height] of [[320, 568], [390, 844]]) {
+  test(`ошибки формата и размера фото различаются, ${width}px`, async ({ page, baseURL }, info) => {
+    const api = process.env.E2E_API_URL ?? '';
+    test.skip(info.project.name !== 'phone' || !loopback.test(api) || !loopback.test(baseURL ?? ''),
+      'Локальная сборка с синтетическим HTTP API; фото не отправляется');
+    const attemptedWrites = await previewWorkspace(page, baseURL!, api, width, height);
+    const attach = page.getByRole('button', { name: 'Прикрепить фото задания' });
+    await expect(attach).toBeEnabled();
+    const file = page.locator('.as-compose input[type=file]');
+    const error = page.locator('.as-compose').getByRole('alert');
+    const preview = page.getByRole('dialog', { name: 'Проверьте фото задания' });
+    const capture = async (label: string) => {
+      if (!process.env.TOPREPET_UPLOAD_ERRORS_PROOF) return;
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `${process.env.TOPREPET_UPLOAD_ERRORS_PROOF}-${width}-${label}.png`, animations: 'disabled' });
+    };
+    await file.setInputFiles({ name: 'synthetic.txt', mimeType: 'text/plain', buffer: Buffer.from('synthetic') });
+    await expect(error).toBeVisible();
+    const wrongType = await error.innerText();
+    await expect(preview).toHaveCount(0);
+    await capture('format');
+
+    await file.setInputFiles({ name: 'synthetic-large.png', mimeType: 'image/png', buffer: Buffer.alloc(8 * 1024 * 1024 + 1) });
+    await expect(error).toBeVisible();
+    const tooLarge = await error.innerText();
+    await expect(preview).toHaveCount(0);
+    await capture('size');
+
+    const png = await page.evaluate(() => document.createElement('canvas').toDataURL('image/png').split(',')[1]);
+    await file.setInputFiles({ name: 'synthetic-valid.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    await expect(preview).toBeVisible();
+    await expect(error).toHaveCount(0);
+    await preview.getByRole('button', { name: 'Отмена', exact: true }).tap();
+    await expect(preview).toHaveCount(0);
+    expect(attemptedWrites).toEqual([]);
+    expect(wrongType).toContain('Формат файла не поддерживается. Выберите JPG, PNG или WebP.');
+    expect(tooLarge).toContain('Фото больше 8 МБ. Уменьшите его размер или выберите другое.');
   });
 }
