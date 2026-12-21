@@ -7,7 +7,7 @@ import { api } from '../../api';
 import { useMutation } from '../../api/hooks';
 import { homeFor, useSession } from '../../api/session';
 import { AuthLayout } from '../../layout/layouts';
-import { resumeBookingState } from '../../lib/catalog-return';
+import { isBookingFormPath, resumeBookingState } from '../../lib/catalog-return';
 import { safeNext } from '../../lib/safeNext';
 import { Button, Icon, PageHeader, PasswordField, TextField } from '../../ui';
 import { authPath, needsEmailVerification, recoveryLinks } from './navigation';
@@ -59,9 +59,11 @@ export default function LoginPage() {
     finish(await login.run(email.trim(), password));
   };
 
+  const continuation = safeNext(next, '/').split(/[?#]/, 1)[0];
+  const bookingLogin = !completedReset && isBookingFormPath(continuation);
   return (
     <AuthLayout>
-      <PageHeader title="Вход" />
+      <PageHeader title={bookingLogin ? 'Войдите, чтобы записаться' : 'Вход'} />
       <AuthCard>
         {completedReset && (
           <output className="note plain trk-note p-auth-login-notice" ref={notice} tabIndex={-1}>

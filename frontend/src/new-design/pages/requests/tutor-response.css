@@ -42,3 +42,7 @@
 }
 .tr .p-tutor-response .trk-chosen { list-style:none; margin:0; padding:0 }
 .tr .p-tutor-response .trk-chosen > li { min-width:0; max-width:100% }
+
+@media (max-width:400px) {
+  .tr.tr .p-tutor-response .trk-form-actions > .p-tutor-response-submit { flex: 0 0 auto; inline-size: 100%; }
+}

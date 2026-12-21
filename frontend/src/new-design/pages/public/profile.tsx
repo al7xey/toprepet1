@@ -37,7 +37,7 @@ export default function ProfilePage() {
     trackGoal('teacher_profile_view');
   }, [confirmedPublicProfile]);
   if (tutorQuery.status === 404 || (!tutor && !tutorQuery.loading && !tutorQuery.error)) {
-    return <PublicLayout tight><TutorMetadata tutor={null} /><NotFoundBody title="Анкета не найдена" text="Возможно, ссылка устарела или анкета снята с публикации." action={backToMyTutors ? <Button onClick={backToMyTutors} size="lg">К моим репетиторам</Button> : <Button to="/teachers" size="lg">К преподавателям</Button>} /></PublicLayout>;
+    return <PublicLayout tight><TutorMetadata tutor={null} /><NotFoundBody title="Анкета не найдена" recovery={backToMyTutors ? { onClick: backToMyTutors, label: 'К моим репетиторам' } : { to: '/teachers', label: 'К репетиторам' }} /></PublicLayout>;
   }
   if (tutorQuery.error) return <PublicLayout tight><PageHeader title="Анкета преподавателя" back={profileBack} /><ErrorState text={tutorQuery.error} onRetry={tutorQuery.reload} /></PublicLayout>;
   if (!tutor) return <PublicLayout tight><PageHeader title="Анкета преподавателя" back={profileBack} /><LoadingList rows={3} /></PublicLayout>;

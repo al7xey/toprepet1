@@ -285,6 +285,7 @@ export function GuestAssistant() {
             </li>
           ))}
         </ul>
+        <button type="button" className="p-guest-privacy-link" onClick={() => setPrivacyOpen(true)}>Конфиденциальность</button>
         {!localAvailable && <output className="p-guest-small">Браузер не сохраняет историю.</output>}
       </aside>
 
@@ -319,6 +320,7 @@ export function GuestAssistant() {
           </div>
         )}
         {cooldown && !unanswered && <Note tone="bad">{cooldownMessage(cooldown)}</Note>}
+        {!active && api.mode !== 'mock' && <p className="p-guest-small">Вопрос и последние сообщения передаются ИИ. Не вводите личные данные.</p>}
         {!active && <div className="p-guest-examples">
           <Button variant="line" size="s" disabled={!loaded || Boolean(request) || Boolean(cooldown)} onClick={() => send(example)}>{example}</Button>
         </div>}
@@ -338,9 +340,6 @@ export function GuestAssistant() {
               disabled={!loaded || !draft.trim() || Boolean(request) || Boolean(unanswered) || Boolean(cooldown)} />
           </div>
         </form>
-        <div className="p-guest-meta">
-          <button type="button" className="p-guest-privacy-link" onClick={() => setPrivacyOpen(true)}>Конфиденциальность</button>
-        </div>
       </div>
       <Modal open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Конфиденциальность чата">
         <p>{localAvailable ? 'Гостевая история хранится в этом браузере и не переносится в аккаунт.' : 'История доступна только до закрытия страницы.'}</p>

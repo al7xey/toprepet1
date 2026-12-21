@@ -23,7 +23,14 @@ function lockModal(node: HTMLElement) {
  * Модальное окно: на компьютере по центру, на телефоне шторкой снизу. Закрывается по Esc и клику по фону,
  * фокус переносится внутрь и возвращается обратно.
  */
-export function Modal({ open, onClose, title, children, footer, width = 520, className = '', dismissible = true }: { open: boolean; onClose: () => void; title: ReactNode; children?: ReactNode; footer?: ReactNode; width?: number; className?: string; dismissible?: boolean }) {
+export function Modal({ open, onClose, title, children, footer, formActions, width = 520, className = '', dismissible = true }: {
+  open: boolean; onClose: () => void; title: ReactNode; children?: ReactNode;
+  width?: number; className?: string; dismissible?: boolean;
+} & (
+  { footer?: ReactNode; formActions?: never } |
+  /** Обычная форма: основное действие раньше выхода. Не для необратимых решений. */
+  { footer?: never; formActions: { primary: ReactNode; secondary?: ReactNode } }
+)) {
   const titleId = useId();
   const box = useRef<HTMLDialogElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -138,7 +145,9 @@ export function Modal({ open, onClose, title, children, footer, width = 520, cla
           <button type="button" className="trk-iconbtn trk-modal-x trk-round" onClick={requestClose} disabled={!dismissible} aria-label="Закрыть"><Icon name="x" /></button>
         </div>
         {children && <div className="trk-modal-body">{children}</div>}
-        {footer && <div className="trk-modal-foot">{footer}</div>}
+        {formActions
+        ? <div className="trk-modal-foot trk-form-actions">{formActions.primary}{formActions.secondary}</div>
+        : footer && <div className="trk-modal-foot">{footer}</div>}
       </dialog>
     </div>,
     document.body,

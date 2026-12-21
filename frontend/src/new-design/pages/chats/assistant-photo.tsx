@@ -67,10 +67,10 @@ export function PhotoReview({ file, status, caption, onCaption, onClose, onSend,
     finally { busyRef.current = false; setBusy(false); }
   };
   const close = () => { if (!busyRef.current) onClose(); };
-  return <Modal open dismissible={!busy} onClose={close} title="Проверьте фото задания" className="as-photo-review" footer={<>
-    <Button type="button" variant="line" disabled={busy} onClick={close}>Отмена</Button>
-    <Button type="button" loading={busy} disabled={!ready || captionLength > MAX_CAPTION} onClick={() => void send()}>Отправить фото</Button>
-  </>}>
+  return <Modal open dismissible={!busy} onClose={close} title="Проверьте фото задания" className="as-photo-review" formActions={{
+    primary: <Button type="button" loading={busy} disabled={!ready || captionLength > MAX_CAPTION} onClick={() => void send()}>Отправить фото</Button>,
+    secondary: <Button type="button" variant="line" disabled={busy} onClick={close}>Отмена</Button>,
+  }}>
     <p>Оставьте в кадре только задание. Уберите имена, лица, контакты и документы.</p>
     <img className="as-photo-preview" ref={image} alt="Локальный предпросмотр фото задания"
       style={{ clipPath: `inset(${frame.top}% ${frame.right}% ${frame.bottom}% ${frame.left}%)` }}

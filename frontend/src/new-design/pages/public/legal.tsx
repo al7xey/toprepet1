@@ -2,7 +2,7 @@ import './public-reading.css';
 import { useLayoutEffect, useRef } from 'react';
 import { Link, useHref, useLocation, useParams } from 'react-router-dom';
 import { PublicLayout } from '../../layout/layouts';
-import { Button, Icon, PageHeader } from '../../ui';
+import { Icon, PageHeader } from '../../ui';
 import { LEGAL_DOCUMENTS } from './legal-docs';
 import { NotFoundBody } from './notfound';
 
@@ -35,7 +35,7 @@ export default function LegalPage() {
     });
     return () => cancelAnimationFrame(frame);
   }, [doc, hash]);
-  if (slug && !doc) return <PublicLayout tight><NotFoundBody title="Документ не найден" action={<Button to="/legal/">Все документы</Button>} /></PublicLayout>;
+  if (slug && !doc) return <PublicLayout tight><NotFoundBody title="Документ не найден" recovery={{ to: '/legal/', label: 'Все документы' }} /></PublicLayout>;
   if (!doc) {
     return (
       <PublicLayout tight>

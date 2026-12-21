@@ -151,8 +151,8 @@
 .tr .p-guest-failure { display: grid; gap: var(--s3); }
 .tr .p-guest-inline-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .tr.tr .guest-assistant .guest-compose { display: block; min-inline-size: 0; }
-.tr .p-guest-meta { display:flex; justify-content:flex-start; margin-block-start:calc(-1 * var(--s2)); }
 .tr .p-guest-privacy-link {
+  justify-self:start;
   min-block-size:var(--target-min);
   border:0;
   padding:0 var(--s1);

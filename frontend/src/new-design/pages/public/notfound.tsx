@@ -1,13 +1,15 @@
 import './public-reading.css';
-import type { ReactNode } from 'react';
 import { PublicLayout } from '../../layout/layouts';
-import { Button, PageHeader } from '../../ui';
+import { Button } from '../../ui';
 
-export function NotFoundBody({ title = 'Страница не найдена', text = 'Возможно, ссылка устарела или страница переехала.', action }: { title?: string; text?: string; action?: ReactNode }) {
+type Recovery = { label: string } & ({ to: string; state?: unknown; onClick?: never } | { onClick: () => void; to?: never; state?: never });
+
+/** A missing page has a single destination. Keep the section or the caller's return state. */
+export function NotFoundBody({ title = 'Страница не найдена', recovery = { label: 'На главную', to: '/' } }: { title?: string; recovery?: Recovery }) {
   return (
     <section className="trh-sec trh-notfound">
-      <PageHeader title={title} lead={text} />
-      <div className="trk-actions">{action ?? <><Button to="/" size="lg">На главную</Button><Button to="/teachers" variant="line" size="lg">Найти репетитора</Button></>}</div>
+      <h1 className="trk-cardtitle">{title}</h1>
+      <Button to={recovery.to} state={recovery.state} onClick={recovery.onClick}>{recovery.label}</Button>
     </section>
   );
 }

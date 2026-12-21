@@ -203,3 +203,33 @@ for (const [width, height] of [[320, 568], [390, 844]]) {
     expect(descriptions).toEqual(['Обрезка: слева 11%', 'Обрезка: слева 11%, сверху 12%', 'Обрезать фото']);
   });
 }
+
+test('в предпросмотре фото отправка идёт первой, отмена остаётся вторичной', async ({page,baseURL},info) => {
+  const api=process.env.E2E_API_URL ?? '';
+  test.skip(info.project.name!=='phone' || !loopback.test(api) || !loopback.test(baseURL ?? ''),'Только локальная HTTP-фикстура');
+  const writes=await previewWorkspace(page,baseURL!,api,390,844);
+  const bytes=await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=300;canvas.height=120;
+    const context=canvas.getContext('2d')!;
+    context.fillStyle='#eef4ff'; context.fillRect(0,0,300,120);
+    context.fillStyle='#252a40'; context.fillText('2x + 3 = 11',30,50);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  const [chooser]=await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('button',{name:'Прикрепить фото задания'}).tap(),
+  ]);
+  await chooser.setFiles({name:'synthetic-review.png',mimeType:'image/png',buffer:Buffer.from(bytes,'base64')});
+  const dialog=page.getByRole('dialog',{name:'Проверьте фото задания'});
+  const foot=dialog.locator('.trk-modal-foot');
+  const primary=foot.getByRole('button',{name:'Отправить фото',exact:true});
+  const secondary=foot.getByRole('button',{name:'Отмена',exact:true});
+  await expect(primary).toBeEnabled();
+  if (process.env.TOPREPET_FORM_HIERARCHY_PROOF) await foot.screenshot({path:`${process.env.TOPREPET_FORM_HIERARCHY_PROOF}-photo.png`,animations:'disabled'});
+  await expect(foot.getByRole('button')).toHaveText(['Отправить фото','Отмена']);
+  expect((await primary.boundingBox())!.y).toBeLessThan((await secondary.boundingBox())!.y);
+  await secondary.tap();
+  await expect(dialog).toHaveCount(0);
+  expect(writes).toEqual([]);
+});

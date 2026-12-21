@@ -75,7 +75,7 @@ function Home() {
 function Rubric() {
   const slugPath = (useParams()['*'] || '').replace(/\/+$/, '');
   const category = categories.find((c) => categoryPath(c) === `/blog/rubrics/${slugPath}/`);
-  if (!category || !hasPublished(category)) return <NotFoundBody title="Рубрика не найдена" action={<Button to="/blog/" size="lg">В блог</Button>} />;
+  if (!category || !hasPublished(category)) return <NotFoundBody title="Рубрика не найдена" recovery={{ to: '/blog/', label: 'В блог' }} />;
   const ids = new Set([category.id]);
   for (let i = 0; i < 8; i++) categories.filter((c) => c.parent_id && ids.has(c.parent_id)).forEach((c) => ids.add(c.id));
   const selected = articles.filter((a) => ids.has(a.category_id));
@@ -113,7 +113,7 @@ function ArticleMarkup({ article }: { article: Article }) {
 function ArticleView() {
   const { slug } = useParams();
   const article = articles.find((a) => a.slug === slug);
-  if (!article) return <NotFoundBody title="Статья не найдена" action={<Button to="/blog/" size="lg">В блог</Button>} />;
+  if (!article) return <NotFoundBody title="Статья не найдена" recovery={{ to: '/blog/', label: 'В блог' }} />;
   const category = categoryById(article.category_id);
   const related = relatedArticles(article);
   return (

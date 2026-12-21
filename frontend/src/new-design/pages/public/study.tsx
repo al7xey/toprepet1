@@ -378,7 +378,7 @@ function TopicDetail({ subject, slug }: { subject: string; slug: string }) {
         <StudyTopicMetadata topic={null} />
         <NotFoundBody
           title="Разбор не найден"
-          action={<Button to={back.to} state={back.state}>{back.label}</Button>}
+          recovery={back}
         />
       </>
     );

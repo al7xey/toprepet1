@@ -150,7 +150,13 @@ function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { r
     if (await send.run({ price, message: message.trim(), slots })) onDone();
   };
   return (
-    <Modal open className="p-tutor-response" dismissible={!send.pending} onClose={onClose} width={640} title="Отклик на заявку" footer={<><Button variant="fill" disabled={send.pending} onClick={onClose}>Отмена</Button><div ref={submitButton} className="p-tutor-response-submit">{send.error && <div className="p-tutor-response-error" ref={errorRegion} tabIndex={-1}><FormError error={send.error} /></div>}<Button onClick={submit} loading={send.pending}>{send.error ? 'Повторить отправку' : 'Отправить'}</Button></div></>}>
+    <Modal open className="p-tutor-response" dismissible={!send.pending} onClose={onClose} width={640} title="Отклик на заявку" formActions={{
+      primary: <div ref={submitButton} className="p-tutor-response-submit">
+        {send.error && <div className="p-tutor-response-error" ref={errorRegion} tabIndex={-1}><FormError error={send.error} /></div>}
+        <Button onClick={submit} loading={send.pending}>{send.error ? 'Повторить отправку' : 'Отправить'}</Button>
+      </div>,
+      secondary: <Button variant="fill" disabled={send.pending} onClick={onClose}>Отмена</Button>,
+    }}>
       <fieldset ref={fields} className="p-tutor-response-fields" aria-label="Данные отклика" disabled={send.pending}>
         <div className="p-tutor-response-context">
           <div className="p-tutor-response-subject">

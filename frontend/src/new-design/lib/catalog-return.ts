@@ -22,9 +22,11 @@ export interface BookingAuthContinuation {
   booking: { destination: string; state: TutorBookingState };
 }
 
+export const isBookingFormPath = (path: string) => /^\/book\/[a-z0-9_-]+\/?$/i.test(path);
+
 /** Keep only catalogue navigation from the exact booking URL that required sign-in. */
 export function bookingAuthContinuation(path: string, search: string, state: unknown): BookingAuthContinuation | undefined {
-  if (!/^\/book\/[a-z0-9_-]+\/?$/i.test(path)) return;
+  if (!isBookingFormPath(path)) return;
   const origin = (state as TutorBookingState | null)?.profileOrigin;
   if (!origin?.back || !/^\/teachers\/?(?:\?|$)/.test(origin.back)) return;
   return { booking: { destination: path + search, state: { profileOrigin: origin } } };
