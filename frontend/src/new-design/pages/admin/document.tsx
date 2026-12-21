@@ -34,6 +34,7 @@ export function Document(props: DocumentProps) {
 
 function DocumentReview({ document: doc, onModerated, loadCurrent, onRecovered, titleLevel = 2 }: DocumentProps & { onRecovered: (doc: TutorDocument) => void }) {
   const Title = titleLevel === 4 ? 'h4' : 'h2';
+  const missingFile = doc.status === 'checking' && !doc.downloadUrl;
   const [changed, setChanged] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState<DocumentRejectionReason | ''>('');
@@ -105,12 +106,12 @@ function DocumentReview({ document: doc, onModerated, loadCurrent, onRecovered, 
       )}
       <span className="muted" tabIndex={-1} ref={status} data-document-status>
         <Status tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'bad' : 'neutral'}>{doc.status === 'checking'
-          ? 'Ожидает проверки'
+          ? (missingFile ? 'Файл не приложен' : 'Ожидает проверки')
           : doc.status === 'approved'
             ? 'Проверен'
             : 'Отклонён'}</Status>
       </span>
-      {doc.status === 'checking' && !doc.downloadUrl && <p className="sm">Файл не приложен. Проверка станет доступна после загрузки документа.</p>}
+      {missingFile && <p className="sm">Проверить документ можно только после загрузки файла.</p>}
       {doc.status === 'rejected' && doc.rejectionReason && <p className="cap">{rejectionReason[doc.rejectionReason].instruction} {doc.rejectionComment}</p>}
       {doc.status === 'checking' && doc.downloadUrl && !rejecting && (
         <div className="trk-actions" ref={choices}>

@@ -13,6 +13,7 @@ export const remainder = builtInTopic('cs', 'remainder');
 type Quiz = ReturnType<typeof builtInTopic>['quiz'];
 export const quizSubmit = (page: Page) => page.getByRole('button', { name: 'Сдать тест', exact: true });
 export const quizNext = (page: Page) => page.getByRole('button', { name: 'Далее', exact: true });
+export const quizSkip = (page: Page) => page.getByRole('button', { name: 'Пропустить', exact: true });
 export const quizBack = (page: Page) => page.getByRole('button', { name: 'Назад', exact: true });
 export const quizRepeat = (page: Page) => page.getByRole('button', { name: 'Пройти ещё раз', exact: true });
 export const quizScore = (page: Page) => page.locator('[data-score-fraction]');

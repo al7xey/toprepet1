@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { builtInTopic, chooseAnswer, correctChoices, expectQuizStep, fillQuiz, quizNext, quizReview, quizSubmit, remainder, scoreText } from './study-answers';
+import { builtInTopic, chooseAnswer, correctChoices, expectQuizStep, fillQuiz, quizSkip, quizReview, quizSubmit, remainder, scoreText } from './study-answers';
 
 test('гость с главной проходит тест по информатике и получает разбор ошибок', async ({ page }) => {
   await page.goto('/');
@@ -25,7 +25,7 @@ test('гость с главной проходит тест по информа
   await page.getByRole('button', { name: 'Пройти ещё раз' }).click();
   await expect(page.locator('input:checked')).toHaveCount(0);
   await expectQuizStep(page, quiz, 0);
-  await expect(quizNext(page)).toBeVisible();
+  await expect(quizSkip(page)).toBeVisible();
   await expect(quizSubmit(page)).toHaveCount(0);
 });
 

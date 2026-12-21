@@ -23,6 +23,8 @@
 .tr .wr-review .trk-reply > p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .tr .wr-records { display: grid; gap: var(--s4); }
 .tr .wr-record-name { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.tr .wr-cancel-people { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--s2) var(--s4); }
+.tr .wr-cancel-role { display: block; font-size: .875rem; line-height: 1.4; font-weight: 500; }
 .tr .wr-cancel-facts { display: grid; align-items: baseline; gap: var(--s1); font-variant-numeric: tabular-nums; }
 .tr .wr-side-title { margin: 0 0 var(--s1); font-size: 1rem; line-height: 1.4; }
 .tr .wr-document-copy { margin: 0; display: grid; gap: var(--s1); max-inline-size: 60ch; }

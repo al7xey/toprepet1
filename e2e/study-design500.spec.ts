@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
-import { chooseAnswer, expectQuizStep, expectUngradedQuiz, percentages, quizBack, quizGroup, quizNext, quizRepeat, quizReview, quizScore, quizSubmit, scoreText, wrongChoice } from './study-answers';
+import { chooseAnswer, expectQuizStep, expectUngradedQuiz, percentages, quizBack, quizGroup, quizNext, quizRepeat, quizReview, quizScore, quizSkip, quizSubmit, scoreText, wrongChoice } from './study-answers';
 
 test('TRD-322/326/327: один вопрос, пропуск, возврат к выбору, сдача и повтор', async ({ page }) => {
   await page.goto('/learn/math/percent/');
@@ -8,8 +8,11 @@ test('TRD-322/326/327: один вопрос, пропуск, возврат к 
   const last = quiz.length - 1;
   await expectQuizStep(page, quiz, 0);
   await expect(quizBack(page)).toBeDisabled();
+  await expect(quizSkip(page)).toBeVisible();
+  await expect(quizNext(page)).toHaveCount(0);
   const firstWrong = wrongChoice(quiz[0]);
   await chooseAnswer(page, quiz[0], firstWrong);
+  await expect(quizSkip(page)).toHaveCount(0);
   await quizNext(page).click();
   await expectQuizStep(page, quiz, 1);
   await expect(quizGroup(page, quiz[0])).toHaveCount(0);
@@ -20,10 +23,17 @@ test('TRD-322/326/327: один вопрос, пропуск, возврат к 
   // Skip the second question. Navigation stays available; grading does not.
   for (let i = 1; i < quiz.length; i++) {
     await expectQuizStep(page, quiz, i);
-    if (i !== 1) await chooseAnswer(page, quiz[i], quiz[i].correct);
+    if (i === 1) {
+      await expect(quizNext(page)).toHaveCount(0);
+      await quizSkip(page).click();
+      continue;
+    }
+    await chooseAnswer(page, quiz[i], quiz[i].correct);
     if (i !== last) await quizNext(page).click();
   }
   await expect(quizSubmit(page)).toBeDisabled();
+  await expect(quizSkip(page)).toHaveCount(0);
+  await expect(quizNext(page)).toHaveCount(0);
   await expectUngradedQuiz(page);
   await expect(page.getByText(`Осталось ответить: 1 из ${quiz.length}`, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'К пропущенному вопросу', exact: true }).click();
@@ -97,13 +107,15 @@ test('TRD-386: можно исправить длинную почту посл�
 test('На последнем вопросе главное действие ведёт к пропуску, затем сдаёт заполненный тест', async ({ page }) => {
   await page.goto('/learn/math/percent/?practice=library');
   const { quiz } = percentages;
-  for (let i = 1; i < quiz.length; i++) await quizNext(page).click();
+  for (let i = 1; i < quiz.length; i++) await quizSkip(page).click();
   const skip = page.getByRole('button', { name: 'К пропущенному вопросу' });
   await expect(page.getByText('Ответы: 0 из ' + quiz.length)).toBeVisible();
   const primary = page.locator('.p-study-practice .btn-primary');
   await expect(primary).toHaveCount(1);
   await expect(primary).toHaveAccessibleName('К пропущенному вопросу');
   await expect(quizSubmit(page)).toBeDisabled();
+  await expect(quizSkip(page)).toHaveCount(0);
+  await expect(quizNext(page)).toHaveCount(0);
   await skip.click();
   await expectQuizStep(page, quiz, 0);
   for (const [i, q] of quiz.entries()) {

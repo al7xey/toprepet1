@@ -23,7 +23,10 @@ export default function AdminCancellationsPage() {
               return (
                 <Card key={c.lessonId} as="article">
                   <div className="wr-placement-head">
-                      <h2 className="trk-cardtitle wr-record-name">{c.studentName} → {c.tutorName}</h2>
+                      <h2 className="trk-cardtitle wr-record-name wr-cancel-people">
+                        <span><span className="muted wr-cancel-role">Ученик</span>{' '}{c.studentName}</span>
+                        <span><span className="muted wr-cancel-role">Репетитор</span>{' '}{c.tutorName}</span>
+                      </h2>
                       {c.late === true ? <Status tone="wait">Менее чем за 4 часа</Status> : c.late === false ? <Status tone="neutral">За 4 часа или раньше</Status> : null}
                   </div>
                   <div className="wr-cancel-facts">

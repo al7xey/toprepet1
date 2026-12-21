@@ -1,6 +1,6 @@
 import { expect,test } from '@playwright/test';
 import { expectNoHorizontalScroll } from './helpers';
-import { chooseAnswer, expectQuizStep, percentages, quizBack, quizNext } from './study-answers';
+import { chooseAnswer, expectQuizStep, percentages, quizBack, quizSkip } from './study-answers';
 
 test('полоса теста показывает ответы, а не позицию вопроса', async ({page,baseURL},info)=>{
   test.skip(Boolean(process.env.E2E_API_URL) || !/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL??''),'Изолированное локальное демо');
@@ -21,7 +21,7 @@ test('полоса теста показывает ответы, а не поз�
   };
   await expect(label).toHaveText('Ответы: 0 из 10');
   await measure('initial');
-  await quizNext(page).press('Enter');
+  await quizSkip(page).press('Enter');
   await expectQuizStep(page,percentages.quiz,1);
   await expect(label).toHaveText('Ответы: 0 из 10');
   await measure('skipped');

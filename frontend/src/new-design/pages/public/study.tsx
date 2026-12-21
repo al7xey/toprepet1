@@ -264,7 +264,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
                   void capture(attempt);
                 }}>Сдать тест</Button>
               ) : (
-                <Button onClick={() => moveTo(step + 1)}>Далее</Button>
+                <Button onClick={() => moveTo(step + 1)}>{answers[step] === undefined ? 'Пропустить' : 'Далее'}</Button>
               )}
             </div>
             {last && firstSkipped !== -1 && (

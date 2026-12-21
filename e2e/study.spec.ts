@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { login } from './helpers';
-import { correctChoices, fillQuiz, percentages, quizNext, quizReview, quizSubmit, scoreText } from './study-answers';
+import { correctChoices, fillQuiz, percentages, quizSkip, quizReview, quizSubmit, scoreText } from './study-answers';
 
 test('гость: выбор темы, проверка, повтор, прямая ссылка, каталог', async ({
   page,
@@ -20,7 +20,7 @@ test('гость: выбор темы, проверка, повтор, прям�
   expect(incorrect).toBeGreaterThanOrEqual(0);
   expect(incorrect).not.toBe(answers[0]);
   const check = quizSubmit(page);
-  await expect(quizNext(page)).toBeVisible();
+  await expect(quizSkip(page)).toBeVisible();
   await expect(check).toHaveCount(0);
   await fillQuiz(page, quiz, answers.map((choice, i) => i === 0 ? incorrect : choice));
   await check.click();
