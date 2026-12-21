@@ -119,6 +119,37 @@ for (const width of [320, 390, 768, 1024, 1440]) test.describe('CMS ' + width, (
     const publish = page.getByRole('button', { name: 'Опубликовать' });
     return { cms, editor, publish };
   }
+  test('список статей восстанавливается без перезагрузки, предпросмотр не показывает исправленную ошибку', async ({ page }) => {
+    const cms = await installCms(page);
+    cms.state.allowed = true;
+    await page.goto('/blog/admin/login/');
+    await signIn(page);
+    await expect(page.getByRole('heading', {name:'Обзор'})).toBeVisible();
+    cms.state.failLoad = true;
+    await page.getByRole('link', {name:'Статьи',exact:true}).click();
+    await expect(page.getByRole('alert')).toContainText('временно недоступен');
+    cms.state.failLoad = false;
+    await page.getByRole('button', {name:'Повторить загрузку'}).press('Enter');
+    await expect(page.getByRole('heading', {name:'Статьи',exact:true})).toBeFocused();
+    await expect(page.getByText('Статей пока нет.',{exact:true})).toBeVisible();
+    await page.getByRole('link', {name:'Новая статья'}).click();
+    // The rich editor's lazy fallback can move the lower buttons while mounting.
+    // Wait for the settled form because this case targets validation, not editor load.
+    await expect(page.getByRole('textbox', { name: 'Текст статьи' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Рубрика', exact: true }).locator('option[value="math"]')).toHaveCount(1);
+    await page.getByRole('button', {name:'Сохранить',exact:true}).click();
+    await expect(page.getByRole('alert')).toContainText('Укажите заголовок и рубрику');
+    await page.getByLabel('Заголовок',{exact:true}).fill(title);
+    await expect(page.getByRole('alert')).toBeVisible();
+    await page.getByRole('combobox', {name:'Рубрика',exact:true}).selectOption('math');
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await page.getByRole('button',{name:'Предпросмотр'}).click();
+    await expect(page.locator('.blog-article h1')).toHaveText(title);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    if (process.env.CMS_CAPTURE === '1') await page.screenshot({path:test.info().outputPath('corrected-preview.png')});
+    expect(cms.calls.filter(call => call === 'POST /rest/v1/articles')).toHaveLength(0);
+    expect(cms.blocked).toEqual([]);
+  });
   test('сбой чтения рекомендаций не позволяет затереть выбор редактора', async ({ page }) => {
     const { cms, editor } = await newArticle(page, true);
     const choice = page.getByRole('combobox', { name: 'Статья 1', exact: true });

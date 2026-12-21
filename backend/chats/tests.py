@@ -220,3 +220,64 @@ def test_both_chat_participants_can_report_and_moderator_can_find_claim_and_reso
     assert [case['id'] for case in admin.get_ok('/admin/chat-reports', {'status': 'resolved'})['items']] == [first]
     assert any(first in n['text'] and n['title'] == 'Жалоба рассмотрена' for n in student.get_ok('/me/notifications'))
     assert tutor.call('post', '/conversations/c-1/messages', {'text': 'Добрый день!'}).status_code == 403
+
+
+@pytest.mark.parametrize('sender,recipient', [('olga', 'tutor'), ('tutor', 'olga')])
+def test_retry_of_committed_text_is_a_receipt_not_another_send(world, sender, recipient):
+    from uuid import uuid4
+
+    url = '/conversations/c-1/messages'
+    peer, author = world[recipient], world[sender]
+    peer.post_ok('/conversations/c-1/read', {}, 204)
+    data = {'text': 'Уточним время занятия?', 'clientRequestId': str(uuid4())}
+    original = author.post_ok(url, data, 201)
+    # A connection can drop after the first transaction has committed.
+    replay = author.post_ok(url, data, 200)
+    assert replay['id'] == original['id']
+    assert peer.get_ok('/conversations/c-1')['unread'] == 1
+    assert [m['id'] for m in peer.get_ok(url) if m['text'] == data['text']] == [original['id']]
+    peer.post_ok('/conversations/c-1/read', {}, 204)
+    assert author.post_ok(url, data)['read'] is True
+    assert peer.get_ok('/conversations/c-1')['unread'] == 0
+    assert author.call('post', url, {**data, 'text': 'Другой вопрос'}, 409).json()['code'] == 'idempotency_conflict'
+    # The same sentence can intentionally be sent twice, or by the other person.
+    assert author.post_ok(url, {**data, 'clientRequestId': str(uuid4())}, 201)['id'] != original['id']
+    assert peer.post_ok(url, data, 201)['id'] != original['id']
+
+
+@pytest.mark.django_db(transaction=True)
+def test_overlapping_text_retries_commit_one_message():
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from uuid import uuid4
+
+    from django.db import connection, connections
+    from chats.models import Conversation, Message
+
+    if connection.vendor != 'postgresql':
+        pytest.skip('Concurrent row locks require PostgreSQL')
+    call_command('seed_demo', verbosity=0)
+    url = '/conversations/c-1/messages'
+    clients = [Api(), Api()]
+    for client in clients:
+        client.login_as('olga@mail.ru')
+    conversation = Conversation.objects.get(pk='c-1')
+    start_unread = conversation.unread_tutor
+    data = {'text': 'Уточняем время занятия.', 'clientRequestId': str(uuid4())}
+    start = Barrier(2)
+
+    def send(client):
+        try:
+            start.wait(timeout=10)
+            response = client.call('post', url, data)
+            return response.status_code, response.json()['id']
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(send, clients))
+    assert sorted(status for status, _ in results) == [200, 201]
+    assert len({message_id for _, message_id in results}) == 1
+    assert Message.objects.filter(client_request_id=data['clientRequestId']).count() == 1
+    conversation.refresh_from_db()
+    assert conversation.unread_tutor == start_unread + 1

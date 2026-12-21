@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson } from '../../api/types';
 import { LessonDispute } from '../shared/lesson-dispute';
 import { AppLayout } from '../../layout/layouts';
-import { minutes, rub, until, bookingWhenLabel, lessonWhenLabel } from '../../lib/format';
+import { minutes, rub, bookingWhenLabel, lessonWhenLabel } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
 import { Button, Card, ErrorState, FormError, LessonStatus, Modal, Note, OptionChips, PageHeader, QueryView, Rows, SlotPicker, StudentCard, lessonTitle, useToast } from '../../ui';
 import { DeclineModal } from './lessons';
@@ -75,7 +75,7 @@ function View({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => v
           ...(lesson.kind === 'regular' ? [['Оплата', 'Напрямую от ученика'] as [string, string]] : []),
         ]} />
       </Card>
-      {lesson.status === 'pending' && <Note tone="info" icon="clock">Ответьте {lesson.confirmBy ? <b>{until(lesson.confirmBy)}</b> : 'как можно скорее'}: если не ответить вовремя, запись отменится.</Note>}
+      {lesson.status === 'pending' && <Note tone="info" icon="clock">Ответьте {lesson.confirmBy ? <b>до <time dateTime={lesson.confirmBy}>{lessonWhenLabel(lesson.confirmBy)}</time></b> : 'как можно скорее'}: если не ответить вовремя, запись отменится.</Note>}
       {lesson.status === 'confirmed' && !ended && <Note tone="ok" icon="chat">Запись подтверждена. Видеозвонка на платформе нет. Детали занятия можно обсудить в чате.</Note>}
       {lesson.status === 'expired' && <Note tone="plain" icon="clock">Срок ответа истёк, запись отменена.</Note>}
       {lesson.status === 'declined' && <Note tone="plain" icon="x">Вы отклонили запись{lesson.declineReason ? `: ${lesson.declineReason}` : ''}.</Note>}

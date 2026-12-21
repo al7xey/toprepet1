@@ -70,7 +70,7 @@ export default function OnboardingPage() {
 
   return (
     <AuthLayout>
-      <PageHeader titleRef={title} title={titles[step - 1]} lead={step === 2 ? 'Можно выбрать несколько предметов.' : 'Можно ничего не выбирать.'} />
+      <PageHeader titleRef={title} title={titles[step - 1]} lead={step === 2 ? 'Можно выбрать до 12 предметов или пропустить этот шаг.' : 'Можно ничего не выбирать.'} />
       <AuthCard>
         <div className="trk-onboarding-progress"><WizardProgress step={step} total={3} label={`Шаг ${step} из 3`} /></div>
         <div className="trk-form trk-onboarding-form">

@@ -505,9 +505,9 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
   const tooLong = excess > 0;
   const submit = async (file?: File) => {
     if ((!text.trim() && !file) || pending || tooLong) return;
-    const sent = await send(() => file
+    const sent = await send((requestId) => file
       ? api.sendPhoto(conversation.id, file, value || undefined)
-      : api.sendMessage(conversation.id, value));
+      : api.sendMessage(conversation.id, value, requestId), Boolean(file));
     if (sent) {
       followLatest.current = true;
       onSent(sent);

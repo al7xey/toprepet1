@@ -299,3 +299,28 @@ def test_account_deletion_receipt_can_only_be_recovered_by_the_signed_in_owner(a
     admin = User.objects.create_user('admin-privacy@example.invalid', password, name='Администратор', role='admin')
     other.force_authenticate(user=admin)
     assert other.call('get', route).status_code == 403
+
+
+@pytest.mark.parametrize(('password', 'message'), [
+    ('12345678901234567', 'Пароль не может состоять только из цифр.'),
+    ('Password123', 'Этот пароль слишком распространён. Выберите другой.'),
+])
+def test_signup_explains_configured_password_validators_in_russian(api, password, message):
+    response = signup(api, password=password)
+    assert response.status_code == 400
+    assert response.json() == {'message': message, 'code': 'invalid_password'}
+    assert not mail.outbox
+    assert not User.objects.filter(email='olga.test@mail.ru').exists()
+
+
+def test_onboarding_retains_subject_limit_with_russian_error_and_allows_correction(api):
+    assert signup(api).status_code == 201
+    token = mail.outbox[0].body.split('Код подтверждения: ')[1].split()[0]
+    api.post_ok('/auth/verify', {'token': token})
+    subjects = [f'Предмет {i}' for i in range(13)]
+    response = api.call('post', '/me/onboarding', {'subjects': subjects})
+    assert response.status_code == 400
+    assert response.json()['message'] == 'Можно выбрать не больше 12 предметов.'
+    assert not api.get_ok('/auth/me')['onboarded']
+    assert api.post_ok('/me/onboarding', {'subjects': subjects[:12]})['onboarded']
+    assert User.objects.get(email='olga.test@mail.ru').onboarding['subjects'] == subjects[:12]

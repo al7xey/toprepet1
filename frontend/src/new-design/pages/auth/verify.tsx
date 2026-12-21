@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
-import { useSession } from '../../api/session';
+import { homeFor, useSession } from '../../api/session';
 import type { User } from '../../api/types';
 import { AuthLayout } from '../../layout/layouts';
 import { Button, ErrorState, Icon, LoadingList, PageHeader, TextField, useToast } from '../../ui';
@@ -91,7 +91,7 @@ function VerificationForm({ user, sentAt }: { user: User; sentAt: number }) {
 export function VerifyByTokenPage() {
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
-  const { setUser } = useSession();
+  const { user, checking, error: sessionError, setUser } = useSession();
   const result = useQuery(token ? `verify-${token}` : null, () => api.verifyEmail(token));
   const verified = result.data;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -103,6 +103,12 @@ export function VerifyByTokenPage() {
   }, [failed]);
 
   if (verified) return <Navigate to={afterSignup(verified)} replace />;
+  // Only describe the current authenticated account, never the identity behind an unusable link.
+  if (failed && !canRetry && checking) return <AuthLayout><PageHeader title="Подтверждение почты" /><AuthCard><LoadingList rows={2} /></AuthCard></AuthLayout>;
+  if ((!token || result.status === 400) && !checking && !sessionError && user?.emailVerified === true) return <AuthLayout>
+    <PageHeader title="Ваша почта уже подтверждена" titleRef={heading} />
+    <AuthCard><Button to={homeFor(user.role)} size="lg" block>Перейти в кабинет</Button></AuthCard>
+  </AuthLayout>;
   return (
     <AuthLayout>
       <PageHeader title={failed ? 'Не удалось подтвердить почту' : 'Подтверждаем почту'} titleRef={heading} />

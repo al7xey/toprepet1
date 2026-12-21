@@ -41,6 +41,7 @@
 .tr .p-tutor-response .trk-chosen-chip .i { flex:none }
 .tr .p-tutor-response .p-tutor-response-error:focus-visible { outline:2px solid var(--focus-ring); outline-offset:3px; border-radius:var(--r-control) }
 .tr.tr .p-tutor-response .p-tutor-response-submit { min-width:0; flex:1 1 140px }
+.tr.tr .p-tutor-response .p-tutor-response-submit:has(.p-tutor-response-error) { display:grid; gap:var(--s2); flex-basis:100% }
 .tr.tr .p-tutor-response .p-tutor-response-submit > .btn { width:100% }
 @container tutor-response (min-width:500px) {
   .tr .p-tutor-response .p-tutor-response-fields { grid-template-columns:repeat(2,minmax(0,1fr)) }

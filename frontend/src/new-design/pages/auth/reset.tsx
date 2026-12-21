@@ -1,9 +1,9 @@
 import { useCredentialFormReady } from '../../../shared/lib/use-credential-form';
-import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
+import { newPasswordError, newPasswordHint } from '../../lib/password';
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useMutation } from '../../api/hooks';
 import { AuthLayout } from '../../layout/layouts';
 import { Button, Icon, PageHeader, PasswordField, TextField, useToast } from '../../ui';
@@ -16,7 +16,7 @@ export default function ResetPasswordPage() {
   const { state } = useLocation();
   const token = params.get('token');
   const links = recoveryLinks(params.get('next'), state);
-  return token ? <NewPasswordPage token={token} links={links} /> : <RequestPage links={links} />;
+  return token ? <NewPasswordPage key={token} token={token} links={links} /> : <RequestPage links={links} />;
 }
 
 type RecoveryLinks = ReturnType<typeof recoveryLinks>;
@@ -28,11 +28,31 @@ function NewPasswordPage({ token, links }: { token: string; links: RecoveryLinks
   const ready = useCredentialFormReady();
   const [error, setError] = useState<string | undefined>();
   const submittedFrom = useRef<Element | null>(null);
-  const confirm = useMutation(async (value: string) => { await api.confirmPasswordReset(token, value); return true; });
+  const [unusable, setUnusable] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => { if (unusable) title.current?.focus(); }, [unusable]);
+  const confirm = useMutation(async (value: string) => {
+    try { await api.confirmPasswordReset(token, value); return true; }
+    catch (reason) {
+      if (reason instanceof ApiError && reason.code === 'token') {
+        setPassword('');
+        setUnusable(true);
+        return false;
+      }
+      if (reason instanceof ApiError && reason.code === 'invalid_password') {
+        flushSync(() => setError(reason.message));
+        const active = document.activeElement;
+        if (form.current && (active === submittedFrom.current || active === document.body)) focusFirstAuthError(form.current, { 'new-password': reason.message });
+        return false;
+      }
+      throw reason;
+    }
+  });
   const submit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!ready || confirm.pending) return;
-    const message = !password ? 'Введите пароль' : passwordTooLong(password) ? passwordLengthMessage : undefined;
+    const message = newPasswordError(password);
     if (message) {
       flushSync(() => setError(message));
       focusFirstAuthError(e.currentTarget, { 'new-password': message });
@@ -45,12 +65,19 @@ function NewPasswordPage({ token, links }: { token: string; links: RecoveryLinks
       void navigate(links.login, { replace: true, state: links.state });
     }
   };
+  if (unusable) return <AuthLayout>
+    <PageHeader title="Ссылка больше не действует" titleRef={title} />
+    <AuthCard>
+      <p>Запросите новое письмо, чтобы сменить пароль.</p>
+      <Button to={links.reset} state={links.state} size="lg" block>Запросить новую ссылку</Button>
+    </AuthCard>
+  </AuthLayout>;
   return (
     <AuthLayout>
       <PageHeader title="Новый пароль" />
       <AuthCard>
-        <form className="trk-form" method="post" onSubmit={submit} noValidate>
-          <PasswordField readOnly={!ready || confirm.pending} label="Новый пароль" name="new-password" autoComplete="new-password"
+        <form ref={form} className="trk-form" method="post" onSubmit={submit} noValidate>
+          <PasswordField readOnly={!ready || confirm.pending} noStrength hint={password ? newPasswordError(password) ?? newPasswordHint : newPasswordHint} label="Новый пароль" name="new-password" autoComplete="new-password"
             value={password} onChange={(e) => { setPassword(e.target.value); setError(undefined); confirm.reset(); }} error={error} />
           <AuthSubmissionError error={confirm.error} submittedFrom={submittedFrom} />
           <Button type="submit" size="lg" block disabled={!ready} loading={confirm.pending}>Сохранить пароль</Button>

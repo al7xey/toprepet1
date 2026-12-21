@@ -1,4 +1,4 @@
-import { passwordLengthMessage, passwordTooLong } from '../lib/password';
+import { newPasswordError, passwordLengthMessage, passwordTooLong } from '../lib/password';
 import { SIGNUP_TERMS_VERSION } from '../lib/signup-terms';
 import { teachers } from '../../entities/teacher';
 import { PRICE } from '../../shared/config/site';
@@ -111,6 +111,7 @@ interface State {
   responses: RequestResponse[];
   conversations: Conversation[];
   messages: Message[];
+  messageRequestIds?: Record<Id, string>;
   cards: (Card & { userId: Id })[];
   payments: (PaymentRecord & { userId: Id })[];
   notifications: (Notification & { userId: Id })[];
@@ -519,7 +520,8 @@ export function createMockApi(): Api {
     },
     async loginWithYandex() { const s = load(); s.sessionUserId = 'u-student'; save(); return delay(publicUser(me())); },
     async signup({ role, name, email, password, termsVersion }) {
-      if (!password || passwordTooLong(password)) fail(password ? passwordLengthMessage : 'Введите пароль');
+      const passwordError = newPasswordError(password);
+      if (passwordError) fail(passwordError, 400, 'invalid_password');
       if (termsVersion !== SIGNUP_TERMS_VERSION) fail('Подтвердите актуальные правила регистрации');
       const encoded = await verifier(password);
       const s = load();
@@ -546,10 +548,10 @@ export function createMockApi(): Api {
     async confirmPasswordReset(token, password) {
       // в моке подходит любой непустой токен после запроса письма; на сервере токен одноразовый, живёт два часа
       const s = load(); const user = s.users.find((u) => u.email === s.resetFor);
-      if (!token.trim() || !user) fail('Ссылка устарела. Запросите письмо ещё раз.');
+      if (!token.trim() || !user) fail('Ссылка устарела. Запросите письмо ещё раз.', 400, 'token');
       if (!password || passwordTooLong(password)) fail(password ? passwordLengthMessage : 'Введите пароль');
       const encoded = await verifier(password);
-      if (!user || s.resetFor !== user.email) return fail('Ссылка устарела. Запросите письмо ещё раз.');
+      if (!user || s.resetFor !== user.email) return fail('Ссылка устарела. Запросите письмо ещё раз.', 400, 'token');
       user.password = encoded; s.resetFor = null; save(); return delay(undefined, 300);
     },
     async resendVerification() { me(); return delay(undefined); },
@@ -557,7 +559,7 @@ export function createMockApi(): Api {
       if (token !== '123456') fail('Код неверный или истёк. Запросите новый.');
       const u = me(); u.emailVerified = true; save(); return delay(publicUser(u));
     },
-    async completeOnboarding(input) { const u = me(); (load().onboardingAnswers ??= {})[u.id] = input; u.onboarded = true; save(); return delay(publicUser(u)); },
+    async completeOnboarding(input) { const u = me(); if (input.subjects.length > 12) fail('Можно выбрать не больше 12 предметов.'); (load().onboardingAnswers ??= {})[u.id] = input; u.onboarded = true; save(); return delay(publicUser(u)); },
     async updateMe(input) { const u = me(); Object.assign(u, input); save(); return delay(publicUser(u)); },
     async uploadMyPhoto(file) {
       const u = me();
@@ -953,14 +955,22 @@ export function createMockApi(): Api {
       if (end < 0) throw new ApiError('Сообщение не найдено', 404);
       return delay(list.slice(Math.max(0, end - (page?.limit ?? 100)), end).map((m) => ({ ...m, read: m.authorId === uid ? Boolean(m.read) : true })));
     },
-    async sendMessage(id, text) {
+    async sendMessage(id, text, clientRequestId) {
       const u = me(); const s = load();
       const c = myConversation(id);
       if (c.blocked) fail('Диалог заблокирован: писать в него нельзя');
       if (!text.trim()) fail('Напишите сообщение');
       if (textLength(text) > CHAT_MESSAGE_LIMIT) fail('Сообщение слишком длинное');
       if (hasContacts(text)) fail(CONTACTS_MESSAGE);
+      if (clientRequestId) {
+        const previous = s.messages.find((m) => m.conversationId === id && m.authorId === u.id && s.messageRequestIds?.[m.id] === clientRequestId);
+        if (previous) {
+          if (previous.text !== text.trim()) fail('Этот идентификатор уже использован для другого сообщения', 409, 'idempotency_conflict');
+          return delay(previous);
+        }
+      }
       const m: Message = { id: nextId('m'), conversationId: id, authorId: u.id, kind: 'text', text: text.trim(), at: iso(Date.now()), read: false };
+      if (clientRequestId) (s.messageRequestIds ??= {})[m.id] = clientRequestId;
       s.messages.push(m); (c as Conversation).lastMessage = m.text; (c as Conversation).updatedAt = m.at;
       afterChatSend(s, c, u.id, u.name, m.text);
       save();
@@ -987,6 +997,7 @@ export function createMockApi(): Api {
       const m = s.messages.find((x) => x.id === messageId && x.conversationId === id);
       if (!m || m.authorId !== uid || m.kind === 'event') fail('Можно удалить только своё сообщение');
       s.messages = s.messages.filter((x) => x.id !== messageId);
+      if (s.messageRequestIds) delete s.messageRequestIds[messageId];
       const target = chatRecipient(c, uid);
       if (target && s.messages.every((x) => x.conversationId !== id || !x.authorId || x.authorId === target.id || x.read !== false)) {
         for (const n of s.notifications) if (n.userId === target.id && n.kind === 'message' && n.title === 'Новое сообщение' && n.link === target.link) n.read = true;

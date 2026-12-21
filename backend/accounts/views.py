@@ -20,6 +20,20 @@ from services.images import save_photo
 from .serializers import PasswordChangeIn, ResetConfirmIn, EmailIn, TokenIn, NOTIFY_DEFAULTS, LoginIn, MePatchIn, OnboardingIn, SignupIn, user_json
 
 
+def _validate_new_password(password, user=None):
+    try:
+        validate_password(password, user)
+    except DjangoValidationError as error:
+        codes = {item.code for item in error.error_list}
+        if 'password_entirely_numeric' in codes:
+            message = 'Пароль не может состоять только из цифр.'
+        elif 'password_too_common' in codes:
+            message = 'Этот пароль слишком распространён. Выберите другой.'
+        else:
+            message = 'Пароль не соответствует требованиям. Выберите другой.'
+        raise ApiError(message, 400, 'invalid_password') from error
+
+
 class Throttled(PublicAPIView):
     throttle_classes = [DatabaseRateThrottle]
     throttle_scope = 'auth'
@@ -83,10 +97,7 @@ class MePasswordView(APIView):
         current, new = parsed.validated_data['current'], parsed.validated_data['password']
         if not user.check_password(current):
             raise ApiError('Текущий пароль указан неверно')
-        try:
-            validate_password(new, user)
-        except DjangoValidationError as error:
-            raise ApiError(error.messages[0])
+        _validate_new_password(new, user)
         user.set_password(new)
         user.save(update_fields=['password'])
         update_session_auth_hash(request._request, user)
@@ -122,10 +133,7 @@ class SignupView(Throttled):
         email = v['email'].strip().lower()
         if User.objects.filter(email=email).exists():
             raise ApiError('Аккаунт с этой почтой уже есть. Войдите или восстановите пароль.', 409, 'exists')
-        try:
-            validate_password(v['password'])
-        except DjangoValidationError as error:
-            raise ApiError(error.messages[0])
+        _validate_new_password(v['password'])
         name = v['name'].strip()
         if not name:
             raise ApiError('Укажите имя')
@@ -177,10 +185,7 @@ class PasswordResetConfirmView(Throttled):
         parsed = ResetConfirmIn(data=request.data)
         parsed.is_valid(raise_exception=True)
         token, password = parsed.validated_data['token'], parsed.validated_data['password']
-        try:
-            validate_password(password)
-        except DjangoValidationError as error:
-            raise ApiError(error.messages[0])
+        _validate_new_password(password)
         item = EmailToken.consume(token, EmailToken.RESET)
         if not item:
             raise ApiError('Ссылка устарела. Запросите письмо ещё раз.', 400, 'token')

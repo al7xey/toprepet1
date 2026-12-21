@@ -30,19 +30,24 @@ import { useRevealOnScroll } from './ui/motion';
 
 const NotFoundPage = lazy(() => import('./pages/public/notfound'));
 
+function resetPageScroll() {
+  document.querySelector('.trk-task-viewport main')?.scrollTo({ top: 0, behavior: 'instant' });
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
 /** Reset the document at mount and on page changes, without jumping on filter edits. */
 function ScrollToTop() {
   const { pathname } = useLocation();
   useRevealOnScroll(pathname);
   useEffect(() => {
     const resetOnRestore = (event: PageTransitionEvent) => {
-      if (event.persisted) window.scrollTo({ top: 0, behavior: 'instant' });
+      if (event.persisted) resetPageScroll();
     };
     window.addEventListener('pageshow', resetOnRestore);
     return () => window.removeEventListener('pageshow', resetOnRestore);
   }, []);
   useLayoutEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    resetPageScroll();
   }, [pathname]);
   return null;
 }
@@ -57,7 +62,7 @@ function SkipToMain() {
     if (!target) return;
     event.preventDefault();
     target.focus({ preventScroll: true });
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    resetPageScroll();
   }}>К содержимому</a>;
 }
 

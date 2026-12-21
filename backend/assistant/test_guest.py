@@ -106,3 +106,27 @@ def test_ipv6_privacy_addresses_share_an_hourly_allowance(api, settings, provide
     api.call('post', ROUTE, TURN, status=200, REMOTE_ADDR='2001:db8:1::1')
     api.call('post', ROUTE, TURN, status=429, REMOTE_ADDR='2001:db8:1::2')
     assert provider.call_count == 1
+
+
+@pytest.mark.parametrize('limited,seconds', [('hour', 35), ('day', 35 + 3600), ('disabled', None)])
+def test_guest_retry_after_matches_the_actual_bucket(api, provider, settings, monkeypatch, limited, seconds):
+    from datetime import UTC, datetime, timedelta
+
+    now = datetime(2030, 3, 5, 22, 59, 25, tzinfo=UTC)
+    monkeypatch.setattr(quota.timezone, 'now', lambda: now)
+    settings.ASSISTANT_GUEST_HOURLY_LIMIT = 0 if limited == 'disabled' else (1 if limited == 'hour' else 5)
+    settings.ASSISTANT_GUEST_DAILY_CALLS = 1 if limited == 'day' else 5
+    if limited != 'disabled':
+        api.post_ok(ROUTE, TURN)
+    denied = api.call('post', ROUTE, TURN, status=429)
+    assert denied.json()['code'] == 'throttled'
+    if seconds is None:
+        assert 'Retry-After' not in denied
+        provider.assert_not_called()
+        return
+    assert int(denied['Retry-After']) == seconds
+    now += timedelta(seconds=seconds - 1)
+    assert api.call('post', ROUTE, TURN, status=429)['Retry-After'] == '1'
+    now += timedelta(seconds=1)
+    api.post_ok(ROUTE, TURN)
+    assert provider.call_count == 2

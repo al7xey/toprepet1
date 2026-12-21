@@ -389,6 +389,7 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical 
         gesture.current = null;
         setOffset(null);
       }}
+      onKeyDownCapture={() => setPreview(null)}
       onPointerLeave={() => { setPreview(null); if (!gesture.current?.moved) gesture.current = null; }}
       onClickCapture={(event) => {
         if (!suppressClick.current || event.detail === 0) return;
@@ -546,7 +547,7 @@ export function Switch({ checked, onChange, title, text, disabled }: { checked: 
 
 /** Выбор вариантов пилюлями: один (radio) или несколько (multiple). */
 type ChipOption<T extends string> = T | { value: T; label: string; hint?: string };
-type OptionChipsProps<T extends string> = { options: ChipOption<T>[]; label?: ReactNode } & (
+type OptionChipsProps<T extends string> = { options: ChipOption<T>[]; label?: ReactNode; isDisabled?: (value: T) => boolean } & (
   | { multiple: true; value: T[]; onChange: (v: T[]) => void }
   | { multiple?: false; value: T | null; onChange: (v: T) => void }
 );
@@ -565,7 +566,7 @@ export function OptionChips<T extends string>(props: OptionChipsProps<T>) {
         {options.map((o) => {
           const item = typeof o === 'string' ? { value: o, label: o } : o;
           return (
-            <button key={item.value} type="button" className={cx('opt', props.multiple && 'ck', selected(item.value) && 'on')} aria-pressed={selected(item.value)} onClick={() => toggle(item.value)}>
+            <button key={item.value} type="button" className={cx('opt', props.multiple && 'ck', selected(item.value) && 'on')} disabled={props.isDisabled?.(item.value)} aria-pressed={selected(item.value)} onClick={() => toggle(item.value)}>
               {item.label}{'hint' in item && item.hint ? <small>{item.hint}</small> : null}
             </button>
           );

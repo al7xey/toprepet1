@@ -45,10 +45,22 @@ def reserve_guest_turn(identity):
         identity = str(address.ipv4_mapped or ipaddress.ip_network((address, 64), strict=False))
     key = salted_hmac('toprepet.assistant.guest.hour', f'{hour.isoformat()}:{identity}', algorithm='sha256').hexdigest()
     limit = settings.ASSISTANT_GUEST_HOURLY_LIMIT
-    return limit > 0 and _take(key, hour + timedelta(hours=1), limit)
+    until = hour + timedelta(hours=1)
+    if limit <= 0 or not _take(key, until, limit):
+        raise GuestHourlyLimit(until if limit > 0 else None)
 
 
-class GuestDailyLimit(Exception):
+class GuestLimit(Exception):
+    def __init__(self, resets_at):
+        super().__init__()
+        self.resets_at = resets_at
+
+
+class GuestHourlyLimit(GuestLimit):
+    pass
+
+
+class GuestDailyLimit(GuestLimit):
     pass
 
 
@@ -65,12 +77,13 @@ def reserve_provider_call(*, guest=False) -> bool:
                 # The guest pool is a subset, never an additional allowance. Keep at least
                 # half the total for existing flows. Each OAuth retry is a separate attempt.
                 cap = min(settings.ASSISTANT_GUEST_DAILY_CALLS, limit // 2)
-                if cap <= 0 or not _take(*_day_bucket('toprepet.assistant.guest.daily'), cap):
-                    raise GuestDailyLimit
+                guest_key, guest_until = _day_bucket('toprepet.assistant.guest.daily')
+                if cap <= 0 or not _take(guest_key, guest_until, cap):
+                    raise GuestDailyLimit(guest_until if cap > 0 else None)
             if _take(key, until, limit):
                 return True
             if guest:  # Undo the unused guest reservation too.
-                raise GuestDailyLimit
+                raise GuestDailyLimit(until)
             return False
     except DatabaseError:
         log.warning('External AI quota reservation unavailable; provider request not sent')

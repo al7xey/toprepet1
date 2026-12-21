@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, LESSON_MINUTES, staticTutors, type Tutor } from '../../api';
 import { trackGoal } from '../../../features/analytics';
@@ -56,6 +56,8 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const lessonMinutes = tutor.durations?.includes(LESSON_MINUTES) ? LESSON_MINUTES : tutor.durations?.[0] ?? LESSON_MINUTES;
   const lessonPrice = Math.round(tutor.studentPrice * lessonMinutes / 60);
   const [start, setStart] = useState<string | null>(null);
+  const bookingActions = useRef<HTMLDivElement>(null);
+  const revealBooking = useRef(false);
   const location = useLocation();
   const requestedSubject = new URLSearchParams(location.search).get('subject');
   const [editedSubject, setSubject] = useState<string | null>(null);
@@ -63,6 +65,15 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const from = useMemo(() => new Date().toISOString(), []);
   const slots = useQuery(`profile-slots-${tutor.id}-${lessonMinutes}`, () => api.getTutorSlots(tutor.id, from, 14, lessonMinutes));
   const selectedStart = start && slots.data?.some((slot) => slot.available && slot.start === start) ? start : null;
+  useLayoutEffect(() => {
+    if (!selectedStart || !revealBooking.current) return;
+    revealBooking.current = false;
+    if (matchMedia('(min-width: 1081px) and (max-height: 720px)').matches) {
+      // Only after an explicit slot choice. Keep keyboard focus on the slot
+      // and use the minimum native scroll instead of jumping to the page end.
+      bookingActions.current?.querySelector('a')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }
+  }, [selectedStart]);
   const isTutorAccount = user?.role === 'tutor' || user?.role === 'admin';
   const { back: returnPath, catalogAnchor, afterBooking = false } = (location.state as TutorProfileOrigin | null) ?? {};
   const bookingState: TutorBookingState | undefined = returnPath ? { profileOrigin: { back: returnPath, catalogAnchor } } : undefined;
@@ -132,7 +143,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
       <div className="fr fb"><span>Урок, {minutes(lessonMinutes)}</span><b className="tn trk-price-xl">{rub(lessonPrice)}</b></div>
       {selectedStart && <output className="trh-pf-chosen">Выбрано: {lessonWhenLabel(selectedStart)}</output>}
       {isTutorAccount ? <Note tone="plain">Записываться могут ученики. Войдите в аккаунт ученика.</Note> : (
-        <div className="trh-pf-actions">
+        <div className="trh-pf-actions" ref={bookingActions}>
           <Button to={bookHref} state={bookingState} size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
           {tutor.introMinutes > 0 && subject && <Button to={introHref} state={bookingState} variant="line" className="trh-pf-intro-action" block onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство</Button>}
         </div>
@@ -237,7 +248,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
                   {slots.error ? <ErrorState text={slots.error} onRetry={slots.reload} /> : !slots.loading && !slots.data?.some((item) => item.available) ? <>
                     <p className="muted">На ближайшие 14 дней нет свободного времени для урока такой длительности.</p>
                     {!isTutorAccount && <Button variant="line" onClick={write}>Спросить о другом времени</Button>}
-                  </> : <SlotPicker days={14} slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={setStart} onDayChange={() => setStart(null)} showTimezone={false} />}
+                  </> : <SlotPicker days={14} slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={(next) => { revealBooking.current = true; setStart(next); }} onDayChange={() => setStart(null)} showTimezone={false} />}
                 </Section>
               </section>
               {booking}

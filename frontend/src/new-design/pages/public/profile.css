@@ -360,3 +360,11 @@
   max-inline-size: 100%;
   min-block-size: var(--target-min, 44px);
 }
+
+/* A tall calendar pinned below the header used to hide its booking action
+   until the end of the entire profile. On short desktops scroll the card
+   with the document, without creating a second scroll pane. */
+@media (min-width: 1081px) and (max-height: 720px) {
+  .tr.tr .trh-pf-details > .trh-pf-scheduling { position: static; }
+  .tr .trh-pf-scheduling .trh-pf-actions > a { scroll-margin-block-end: var(--s3); }
+}

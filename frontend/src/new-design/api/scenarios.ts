@@ -289,6 +289,19 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       expect((await api.listMessages(chat.id))[0]).toMatchObject({ id: sent.id, text: sent.text });
     });
 
+    it('повтор отправки возвращает исходное сообщение, новый черновик с тем же текстом создаёт новое', async () => {
+      await api.login('olga@mail.ru', 'demo');
+      const chat = await api.openConversation(tutor.id);
+      const key = crypto.randomUUID();
+      const text = 'Предлагаю обсудить тему на уроке.';
+      const first = await api.sendMessage(chat.id, text, key);
+      expect((await api.sendMessage(chat.id, text, key)).id).toBe(first.id);
+      await expect(api.sendMessage(chat.id, 'Другая тема.', key)).rejects.toMatchObject({ status: 409, code: 'idempotency_conflict' });
+      const second = await api.sendMessage(chat.id, text, crypto.randomUUID());
+      expect(second.id).not.toBe(first.id);
+      expect((await api.listMessages(chat.id)).filter((m) => m.text === text).map((m) => m.id)).toEqual([first.id, second.id]);
+    });
+
     it('отклик виден в заявке, только её автор открывает чат, повтор не создаёт дубликат', async () => {
       const credentials = { email: 'requests.test@example.com', password: 'Strong-local-test-42!' };
       await api.signup({ termsVersion: SIGNUP_TERMS_VERSION, role: 'student', name: 'Маша', ...credentials });

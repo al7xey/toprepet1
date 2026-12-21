@@ -44,7 +44,8 @@ class LoginIn(serializers.Serializer):
 
 class OnboardingIn(serializers.Serializer):
     forWhom = serializers.CharField(max_length=120, allow_blank=True, required=False)
-    subjects = serializers.ListField(child=serializers.CharField(max_length=80), max_length=12, required=False)
+    subjects = serializers.ListField(child=serializers.CharField(max_length=80), max_length=12, required=False,
+                                     error_messages={'max_length': 'Можно выбрать не больше 12 предметов.'})
     goal = serializers.CharField(max_length=200, allow_blank=True, required=False)
 
 

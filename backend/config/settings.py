@@ -116,6 +116,7 @@ MEDIA_ROOT = Path(env('MEDIA_ROOT', str(BASE_DIR / 'media')))
 FRONTEND_ORIGINS = env_list('ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:5199,http://127.0.0.1:5199' if DEBUG else '')
 CORS_ALLOWED_ORIGINS = FRONTEND_ORIGINS
 CORS_ALLOW_CREDENTIALS = True
+CORS_EXPOSE_HEADERS = ['Retry-After']
 CORS_ALLOW_HEADERS = [*default_headers, 'idempotency-key']
 SESSION_COOKIE_NAME = 'toprepet_session'
 SESSION_COOKIE_HTTPONLY = True

@@ -189,7 +189,8 @@
 /* Clear lenses preserve the page color while indicating hover and selection. */
 .tr.tr {--field-radius:999px}
 .tr.tr .trk-tabs.trk-seg {background:transparent!important;box-shadow:var(--rim);border-radius:999px}
-.tr.tr .trk-tabs.trk-seg button {background:transparent!important;outline:none;padding-inline:16px}
+.tr.tr .trk-tabs.trk-seg button {background:transparent!important;padding-inline:16px}
+.tr.tr .trk-tabs.trk-seg button:focus-visible {outline:3px solid currentColor;outline-offset:-3px}
 .tr.tr .trk-tabs.trk-seg button.on {box-shadow:none;font-weight:710!important}
 .tr.tr .trk-tabs.trk-seg .trk-seg-pill {background:transparent!important;box-shadow:var(--rim);border:0}
 .tr.tr .trk-tabs.trk-seg button:hover {scale:1!important;transform:none!important}

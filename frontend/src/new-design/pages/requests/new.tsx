@@ -132,8 +132,19 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
     if (!create.error || create.pending || step !== 2) return;
     const active = document.activeElement;
     if (active && active !== document.body && !submitAction.current?.contains(active)) return;
-    submitError.current?.focus({ preventScroll: true });
-    submitError.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const error = submitError.current;
+    const actions = submitAction.current;
+    if (!error) return;
+    error.focus({ preventScroll: true });
+    // The error is announced, but retry must also be on screen immediately:
+    // centring a short message can leave the buttons below the task viewport.
+    const pane = wrap.current?.closest('dialog, .trk-task-viewport main');
+    const height = pane && getComputedStyle(pane).overflowY !== 'visible' ? pane.clientHeight : window.innerHeight;
+    if (actions && actions.getBoundingClientRect().bottom - error.getBoundingClientRect().top + 16 <= height) {
+      actions.scrollIntoView({ block: 'end', inline: 'nearest', behavior: 'instant' });
+    } else {
+      error.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
+    }
   }, [create.error, create.pending, step]);
 
   // Только по попытке отправки: не уводим фокус при исправлении соседнего поля.
@@ -190,7 +201,10 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
     (heading.current ?? progress.current)?.focus({ preventScroll: true });
     const dialog = wrap.current?.closest('dialog');
     if (dialog) dialog.scrollTo({ top: 0 });
-    else window.scrollTo({ top: 0 });
+    else {
+      wrap.current?.closest('.trk-task-viewport main')?.scrollTo({ top: 0, behavior: 'instant' });
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
   }, [step]);
 
   return (

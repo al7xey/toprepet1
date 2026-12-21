@@ -1,7 +1,7 @@
 import { DesktopLens } from '../../ui/desktop-lens';
 import { useCredentialFormReady } from '../../../shared/lib/use-credential-form';
 import { SIGNUP_TERMS_VERSION } from '../../lib/signup-terms';
-import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
+import { newPasswordError, newPasswordHint } from '../../lib/password';
 import { useId, useRef, useState, type SyntheticEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
@@ -34,9 +34,17 @@ export default function SignupPage() {
   // ошибка поля уходит, как только человек начал её исправлять
   const field = (key: keyof typeof errors, set: (value: string) => void) => (e: { target: { value: string } }) => { set(e.target.value); signup.reset(); setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current)); };
   const submittedFrom = useRef<Element | null>(null);
+  const form = useRef<HTMLFormElement>(null);
   const signup = useMutation(async (input: Parameters<typeof api.signup>[0]) => {
     try { return await api.signup(input); }
     catch (error) {
+      if (error instanceof ApiError && error.code === 'invalid_password') {
+        const found = { password: error.message };
+        flushSync(() => setErrors(found));
+        const active = document.activeElement;
+        if (form.current && (active === submittedFrom.current || active === document.body)) focusFirstAuthError(form.current, found);
+        return null;
+      }
       if (error instanceof ApiError) throw error;
       throw new ApiError('Не удалось создать аккаунт. Проверьте соединение и попробуйте ещё раз.', 0);
     }
@@ -52,7 +60,7 @@ export default function SignupPage() {
     const found = {
       name: name.trim().length >= 2 ? undefined : 'Введите имя',
       email: emailValid(email) ? undefined : 'Введите почту, например name@mail.ru',
-      password: !password ? 'Введите пароль' : passwordTooLong(password) ? passwordLengthMessage : undefined,
+      password: newPasswordError(password),
       repeat: repeat === password ? undefined : 'Пароли не совпадают',
       agree: agree ? undefined : 'Нужно согласие, чтобы создать аккаунт',
     };
@@ -76,7 +84,7 @@ export default function SignupPage() {
     <AuthLayout>
       <PageHeader title="Регистрация" />
       <AuthCard>
-        <form className="trk-form p-auth-signup-form" method="post" onSubmit={submit} noValidate>
+        <form ref={form} className="trk-form p-auth-signup-form" method="post" onSubmit={submit} noValidate>
           <fieldset className="p-auth-role-switch" disabled={signup.pending} aria-label="Роль аккаунта">
             <DesktopLens id="role-optics" target=".p-auth-role-switch .trk-seg-pill" />
             <Tabs<SignupRole> wide value={role} onChange={setRole} items={[
@@ -87,7 +95,7 @@ export default function SignupPage() {
           <div className="p-auth-signup-fields">
             <TextField readOnly={!ready || signup.pending} label="Имя" name="name" autoComplete="given-name" value={name} onChange={field('name', setName)} error={errors.name} />
             <TextField readOnly={!ready || signup.pending} label="Почта" type="email" name="email" autoComplete="email" inputMode="email" placeholder="name@mail.ru" value={email} onChange={field('email', setEmail)} error={errors.email} />
-            <PasswordField readOnly={!ready || signup.pending} label="Пароль" name="password" autoComplete="new-password" placeholder="Введите пароль" value={password} onChange={field('password', setPassword)} error={errors.password} />
+            <PasswordField readOnly={!ready || signup.pending} noStrength hint={password ? newPasswordError(password) ?? newPasswordHint : newPasswordHint} label="Пароль" name="password" autoComplete="new-password" placeholder="Введите пароль" value={password} onChange={field('password', setPassword)} error={errors.password} />
             <PasswordField readOnly={!ready || signup.pending} label="Повторите пароль" name="repeat" noStrength autoComplete="new-password" placeholder="Ещё раз" value={repeat} onChange={field('repeat', setRepeat)} error={errors.repeat} />
           </div>
           <div className="p-auth-agreement">

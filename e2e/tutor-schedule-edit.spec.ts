@@ -42,7 +42,7 @@ test('неделя: после подтверждения нет несохра�
   if (api) {
     await page.route(api + '/tutor/schedule', route => route.request().method() === 'PUT' ? route.abort() : route.continue());
     await save.click();
-    await expect(page.getByText(/Проверьте соединение и попробуйте ещё раз/)).toBeVisible();
+    await expect(page.getByRole('alert').filter({hasText:'сохранение расписания'})).toBeVisible();
     await expect(start).toHaveValue(change);
     await expect(save).toBeEnabled();
     await page.unroute(api + '/tutor/schedule');

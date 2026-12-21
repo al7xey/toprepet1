@@ -77,7 +77,7 @@ export interface Api {
   getConversation(id: Id): Promise<Conversation>; // GET /conversations/:id
   markConversationRead(id: Id, throughMessageId?: Id): Promise<void>;
   listMessages(id: Id, page?: { before?: Id; limit?: number }): Promise<Message[]>; // GET /conversations/:id/messages
-  sendMessage(id: Id, text: string): Promise<Message>; // POST /conversations/:id/messages
+  sendMessage(id: Id, text: string, clientRequestId?: string): Promise<Message>; // POST /conversations/:id/messages
   sendPhoto(id: Id, file: File, caption?: string): Promise<Message>; // POST /conversations/:id/messages (multipart: file, text)
   deleteMessage(id: Id, messageId: Id): Promise<void>; // DELETE /conversations/:id/messages/:messageId (только своё сообщение)
   reportConversation(id: Id, reason: string, block: boolean): Promise<{ id: Id }>; // POST /conversations/:id/report
@@ -171,7 +171,7 @@ export interface Api {
 
 /** Ошибка API с понятным пользователю текстом. */
 export class ApiError extends Error {
-  constructor(message: string, readonly status = 400, readonly code?: string) {
+  constructor(message: string, readonly status = 400, readonly code?: string, readonly retryAt?: number) {
     super(message);
   }
 }

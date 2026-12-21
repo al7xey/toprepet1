@@ -121,7 +121,7 @@ function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { r
     timeLabel.current?.focus({ preventScroll: true });
     mySlots.reload();
   };
-  const send = useMutation((input: { price: number; message: string; slots: string[] }) => api.respondToRequest(request.id, input));
+  const send = useMutation((input: { price: number; message: string; slots: string[] }) => api.respondToRequest(request.id, input), 'Не удалось подтвердить отправку отклика. Проверьте соединение и попробуйте ещё раз.');
 
   const focusInvalid = useRef(false);
   useEffect(() => {
@@ -136,7 +136,7 @@ function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { r
     const active = document.activeElement;
     if (active && active !== document.body && !submitButton.current?.contains(active)) return;
     errorRegion.current?.focus({ preventScroll: true });
-    errorRegion.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    submitButton.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [send.error]);
   const count = textLength(message);
   const submit = async () => {
@@ -150,7 +150,7 @@ function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { r
     if (await send.run({ price, message: message.trim(), slots })) onDone();
   };
   return (
-    <Modal open className="p-tutor-response" dismissible={!send.pending} onClose={onClose} width={640} title="Отклик на заявку" footer={<><Button variant="fill" disabled={send.pending} onClick={onClose}>Отмена</Button><div ref={submitButton} className="p-tutor-response-submit"><Button onClick={submit} loading={send.pending}>Отправить</Button></div></>}>
+    <Modal open className="p-tutor-response" dismissible={!send.pending} onClose={onClose} width={640} title="Отклик на заявку" footer={<><Button variant="fill" disabled={send.pending} onClick={onClose}>Отмена</Button><div ref={submitButton} className="p-tutor-response-submit">{send.error && <div className="p-tutor-response-error" ref={errorRegion} tabIndex={-1}><FormError error={send.error} /></div>}<Button onClick={submit} loading={send.pending}>{send.error ? 'Повторить отправку' : 'Отправить'}</Button></div></>}>
       <fieldset ref={fields} className="p-tutor-response-fields" aria-label="Данные отклика" disabled={send.pending}>
         <div className="p-tutor-response-context">
           <div className="p-tutor-response-subject">
@@ -181,7 +181,6 @@ function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { r
           {slots.length > 0 && <ul className="trk-chosen" aria-label="Выбранное время">{slots.map((s) => <li key={s}><button type="button" className="trk-chosen-chip" onClick={() => setSlots(slots.filter((x) => x !== s))} aria-label={`Убрать ${bookingWhenLabel(s)}`}><span>{bookingWhenLabel(s)}</span><Icon name="x" /></button></li>)}</ul>}
         </div>
       </fieldset>
-      {send.error && <div className="p-tutor-response-error" ref={errorRegion} tabIndex={-1}><FormError error={send.error} /></div>}
     </Modal>
   );
 }

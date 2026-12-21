@@ -183,7 +183,24 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
   const { answers, checked, step = 0, recorded } = ready ? draft : emptyAttempt;
   const prompt = useRef<HTMLLegendElement>(null);
   const result = useRef<HTMLHeadingElement>(null);
+  const navigation = useRef<HTMLDivElement>(null);
   const focusAfterUpdate = useRef(false);
+
+  const pointerChoice = useRef<HTMLInputElement | null>(null);
+
+  function choose(choice: string) {
+    const picked = pointerChoice.current;
+    pointerChoice.current = null;
+    update({ answers: { ...answers, [step]: choice }, checked: false, step });
+    if (!picked || picked.value !== choice || !matchMedia('(max-height: 480px)').matches) return;
+    // Wait for the committed radio change and the browser's own focus scroll.
+    // Label click capture can run before WebKit has applied either of them.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (picked.isConnected && picked.checked) {
+        navigation.current?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      }
+    }));
+  }
 
   function update(attempt: StudyAttempt, moveFocus = false) {
     focusAfterUpdate.current = moveFocus;
@@ -220,19 +237,28 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
               <span className="p-study-progress-count">Ответы: {answered} из {total}</span>
               <progress max={total} value={step + 1} aria-hidden="true" />
             </div>
-            <ChoiceCards
-              key={step}
-              label={question.prompt}
-              legendRef={prompt}
-              columns={1}
-              value={answers[step] ?? null}
-              options={question.options.map((title, j) => ({ title, value: String(j) }))}
-              onChange={(choice) => update({ answers: { ...answers, [step]: choice }, checked: false, step })}
-            />
-            <div className="p-study-navigation">
+            <div
+              onPointerDownCapture={event => {
+                const control = event.target instanceof Element ? event.target.closest('label')?.control : null;
+                pointerChoice.current = control instanceof HTMLInputElement ? control : null;
+              }}
+              onPointerCancelCapture={() => { pointerChoice.current = null; }}
+              onKeyDownCapture={() => { pointerChoice.current = null; }}
+            >
+              <ChoiceCards
+                key={step}
+                label={question.prompt}
+                legendRef={prompt}
+                columns={1}
+                value={answers[step] ?? null}
+                options={question.options.map((title, j) => ({ title, value: String(j) }))}
+                onChange={choose}
+              />
+            </div>
+            <div ref={navigation} className="p-study-navigation">
               <Button variant="line" disabled={step === 0} onClick={() => moveTo(step - 1)}>Назад</Button>
               {last ? (
-                <Button disabled={firstSkipped !== -1} onClick={() => {
+                <Button variant={firstSkipped === -1 ? 'primary' : 'line'} disabled={firstSkipped !== -1} onClick={() => {
                   const attempt = { answers, checked: true, step };
                   update(attempt, true);
                   void capture(attempt);
@@ -245,7 +271,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
               <div className="p-study-navigation-help">
                 <span>Осталось ответить: {total - answered} из {total}</span>
                 {firstSkipped < step && (
-                  <Button size="s" variant="line" onClick={() => moveTo(firstSkipped)}>К пропущенному вопросу</Button>
+                  <Button onClick={() => moveTo(firstSkipped)}>К пропущенному вопросу</Button>
                 )}
               </div>
             )}

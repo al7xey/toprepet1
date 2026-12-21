@@ -228,3 +228,33 @@
     overscroll-behavior:contain;
   }
 }
+
+/* A fixed dock painted on top of a long form can turn an apparent submit
+   click into navigation. Give the dock its own row; only the task scrolls. */
+@media (max-width: 760px) {
+  .tr.tr.tr .trk-app.trk-task-viewport {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    gap: var(--s2);
+    height: var(--dynamic-viewport-height);
+    min-height: 0;
+    padding: 0 0 calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .tr.tr.tr .trk-task-viewport .trh-main {
+    min-block-size: 0;
+    width: 100%;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding: var(--s6) var(--s4) var(--s4);
+    scroll-padding-block: var(--s2);
+  }
+  .tr.tr.tr .trk-task-viewport > .trk-tabbar {
+    position: relative;
+    inset: auto;
+    place-self: end center;
+  }
+  /* The logged-in quiz has no fixed top header to clear. */
+  .tr.tr.tr .trk-task-viewport .p-study-practice :is(.p-study-question, .p-study-summary) {
+    scroll-margin-block-start: 0;
+  }
+}

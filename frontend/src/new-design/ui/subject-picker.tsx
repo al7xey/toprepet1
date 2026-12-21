@@ -14,9 +14,9 @@ export function SubjectPicker({ value, onChange, label = 'Предметы', max
   const extra = value.filter((s) => !BASE.includes(s as (typeof BASE)[number]));
   const options = [...BASE, ...extra];
   const name = custom.trim().replace(/\s+/g, ' ');
-  const duplicate = options.some((s) => s.toLowerCase() === name.toLowerCase());
+  const atLimit = value.length >= max;
   const add = () => {
-    if (!name) return;
+    if (!name || atLimit) return;
     const known = options.find((s) => s.toLowerCase() === name.toLowerCase());
     const next = known ?? name.charAt(0).toUpperCase() + name.slice(1);
     if (!value.includes(next) && value.length < max) onChange([...value, next]);
@@ -24,11 +24,13 @@ export function SubjectPicker({ value, onChange, label = 'Предметы', max
   };
   return (
     <div className="trk-subject-picker">
-      <OptionChips multiple options={options} value={value} onChange={onChange} label={label} />
+      <OptionChips multiple options={options} value={value} onChange={onChange} label={label}
+        isDisabled={(subject) => atLimit && !value.includes(subject)} />
+      <output className="muted sm">{atLimit ? `Выбрано ${value.length} из ${max}. Чтобы выбрать другой предмет, снимите один из выбранных.` : `Выбрано ${value.length} из ${max}`}</output>
       <div className="trk-subject-add">
         <TextField label="Другой предмет" placeholder="Например, шахматы" value={custom} maxLength={MAX_CUSTOM_LENGTH}
           onChange={(e) => setCustom(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
-        <Button variant="fill" onClick={add} disabled={!name || (!duplicate && value.length >= max && !value.includes(name))}>Добавить</Button>
+        <Button variant="fill" onClick={add} disabled={!name || atLimit}>Добавить</Button>
       </div>
     </div>
   );

@@ -1,3 +1,5 @@
+import uuid
+
 from core.inputs import boolean_input
 from django.db import transaction
 from django.db.models import Exists, F, OuterRef, Q
@@ -145,9 +147,24 @@ class MessagesView(APIView):
             raise ApiError('Сообщение слишком длинное')
         if text and has_contacts(text):
             raise ApiError(CONTACTS_MESSAGE)
+        request_id = None
+        if 'clientRequestId' in request.data:
+            if has_file:
+                raise ApiError('Идентификатор повтора поддерживается только для текста')
+            try:
+                request_id = uuid.UUID(str(request.data['clientRequestId']))
+            except ValueError:
+                raise ApiError('Некорректный идентификатор отправки') from None
+            # The participant and conversation permissions were checked above, and
+            # the row lock serializes overlapping sends on PostgreSQL.
+            previous = c.messages.filter(author=user, client_request_id=request_id).first()
+            if previous:
+                if previous.text != text:
+                    raise ApiError('Этот идентификатор уже использован для другого сообщения', 409, 'idempotency_conflict')
+                read_at = c.student_read_at if user.role == 'tutor' else c.tutor_read_at
+                return Response(message_json(previous, read_at, user.id, request))
         from django.core.files.base import ContentFile
-        import uuid
-        m = Message(conversation=c, author=user, kind='photo' if has_file else 'text', text=text)
+        m = Message(conversation=c, author=user, client_request_id=request_id, kind='photo' if has_file else 'text', text=text)
         if has_file:
             data, ext = normalize_photo(request.FILES['file'])
             m.attachment.save(uuid.uuid4().hex + '.' + ext, ContentFile(data), save=False)

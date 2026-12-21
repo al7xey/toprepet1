@@ -15,7 +15,8 @@ const student: User = {
   onboarded: true,
 };
 
-test('Во время публикации отправляемые поля неизменны, после сбоя можно исправить заявку', async ({ page }) => {
+test('Во время публикации отправляемые поля неизменны, после сбоя можно исправить заявку', async ({ page }, info) => {
+  if (info.project.name === 'desktop') await page.setViewportSize({ width: 640, height: 319 });
   test.skip(!apiOrigin, 'Требуется HTTP-сборка; ответы подменены, реальные заявки не создаются');
   const posts: CreateRequestInput[] = [];
   let release!: () => void;
@@ -95,10 +96,26 @@ test('Во время публикации отправляемые поля н�
   await expect(alert.locator('xpath=..')).toBeFocused();
   await expect(description).toBeEnabled();
   await expect(description).toHaveValue(original);
+  // A recoverable failure must not leave the retry behind a dock destination.
+  const center = async () => publish.evaluate(el => {
+    const b = el.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+    return { x, y, receives: el.contains(document.elementFromPoint(x, y)) };
+  });
+  // First assert the untouched post-error state. Pressing Tab first can scroll
+  // a hidden retry into view, and used to conceal the failed pointer action.
+  await expect.poll(async () => (await center()).receives).toBe(true);
+  for (const expected of [button('Назад'), publish]) {
+    await page.keyboard.press('Tab');
+    await expect(expected).toBeFocused();
+  }
   const updated = 'Нужно повторить дроби и проценты.';
   await description.fill(updated);
   await expect(alert).toHaveCount(0);
-  await publish.press('Enter');
+  await publish.focus();
+  await expect.poll(async () => (await center()).receives).toBe(true);
+  const point = await center();
+  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await page.touchscreen.tap(point.x, point.y);
+  else await page.mouse.click(point.x, point.y);
   await expect(page.getByRole('heading', { name: 'Ваша заявка' })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(updated, { exact: true })).toBeVisible();
   expect(posts.map((item) => item.description)).toEqual([original, updated]);

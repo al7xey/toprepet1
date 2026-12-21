@@ -33,6 +33,7 @@ class Message(models.Model):
     id = ShortIdField('m')
     conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name='messages')
     author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    client_request_id = models.UUIDField(null=True, blank=True)  # Only keyed user sends.
     kind = models.CharField(max_length=6, default='text')
     text = models.TextField(blank=True)
     image = models.CharField(max_length=300, blank=True)
@@ -42,6 +43,11 @@ class Message(models.Model):
 
     class Meta:
         ordering = ['at', 'id']
+        constraints = [
+            models.UniqueConstraint(fields=['conversation', 'author', 'client_request_id'],
+                                    condition=models.Q(client_request_id__isnull=False),
+                                    name='chat_unique_client_send'),
+        ]
 
 
 class ConversationReport(models.Model):

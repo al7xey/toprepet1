@@ -108,7 +108,7 @@ function BookingsPanel({ week, exceptions, lessons, timeZone }: { week: WeekSche
 function useWeekDraft(onSaved: (week: WeekSchedule) => void) {
   const toast = useToast();
   const [draft, setDraft] = useState<WeekSchedule | null>(null);
-  const save = useMutation((value: WeekSchedule) => api.saveWeek(value));
+  const save = useMutation((value: WeekSchedule) => api.saveWeek(value), 'Не удалось подтвердить сохранение расписания. Проверьте соединение и попробуйте ещё раз.');
   const submit = async () => {
     if (!draft || weekProblem(draft)) return;
     const done = await save.run(draft);
@@ -191,7 +191,7 @@ function DayPanel({ date, week, exception, upcoming, timeZone, onChanged, onSavi
   const [windows, setWindows] = useState<{ from: string; to: string }[]>(exception?.intervals.length ? exception.intervals : [{ from: '10:00', to: '14:00' }]);
   const errorId = useId();
   const group = useRef<HTMLDivElement>(null);
-  const save = useMutation((item: ScheduleException | null) => item ? api.saveException(item) : api.deleteException(date));
+  const save = useMutation((item: ScheduleException | null) => item ? api.saveException(item) : api.deleteException(date), 'Не удалось подтвердить сохранение расписания на эту дату. Проверьте соединение и попробуйте ещё раз.');
   const usual = week.days.find((d) => d.weekday === weekdayOf(date))?.intervals ?? [];
   const customHours = kind === 'extra' || kind === 'replace';
   const { sorted, issue } = checkIntervals(customHours ? windows : []);

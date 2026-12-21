@@ -412,7 +412,7 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
             )}
           </div>
         </div>
-        <main id="main" tabIndex={-1} className={cx('trh-main', narrow && 'trk-narrow')}>{children}</main>
+        <main id="main" tabIndex={-1} className={cx('trh-main', narrow && 'trk-narrow')} onFocusCapture={event => revealBelowHeader(event, header.current)}>{children}</main>
         <Footer />
       </div>
     </>
@@ -486,6 +486,20 @@ const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
 };
 
 
+/** Native Tab scrolling does not know that the public glass header covers
+ * part of the viewport. Only compensate an actual geometric collision. */
+function revealBelowHeader({ target, currentTarget }: FocusEvent<HTMLElement>, header: HTMLElement | null) {
+  if (!header || !currentTarget.contains(target) || !target.matches(':focus-visible') || target.closest('dialog')) return;
+  requestAnimationFrame(() => {
+    if (document.activeElement !== target) return;
+    const bar = header.getBoundingClientRect();
+    const box = target.getBoundingClientRect();
+    if (bar.height && box.top < bar.bottom + 8 && box.bottom > 0 && box.right > bar.left && box.left < bar.right) {
+      window.scrollBy({ top: box.top - bar.bottom - 8, behavior: 'instant' });
+    }
+  });
+}
+
 /** Browser focus scrolling treats the fixed tab bar as transparent. Reveal a
  * keyboard-focused control only when the bar would cover its visible area. */
 function revealAboveTabBar({ currentTarget, target }: FocusEvent<HTMLElement>) {
@@ -518,6 +532,10 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
   // Exact visible destinations are menu entries; “also” and nested routes
   // only highlight a parent section and never lose their contextual return.
   const path = pathname.replace(/\/+$/, '') || '/';
+  // These tasks need the entire interactive surface to end above the phone
+  // dock, including after a validation error or a change of quiz question.
+  const boundedTask = /^\/learn\/[^/]+\/[^/]+$/.test(path) ||
+    ['/admin/chat-reports', '/admin/reviews', '/me/requests/new'].includes(path);
   const desktopEntry = top.some(({ to }) => to === path);
   const phoneEntry = tabs.some(({ to }) => to === path) || (role === 'admin' && path === '/admin/metrics');
   const menuEntry = phoneEntry ? 'all' : desktopEntry ? 'desktop' : 'none';
@@ -549,7 +567,7 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
   ) : null;
 
   return (
-    <div className={cx('wash trh-page trh-tight trk-app', `tabs-${tabs.length}`, chat && `trk-chat-${chat}`)} style={{ '--n': tabs.length } as CSSProperties}>
+    <div className={cx('wash trh-page trh-tight trk-app', `tabs-${tabs.length}`, boundedTask && 'trk-task-viewport', chat && `trk-chat-${chat}`)} style={{ '--n': tabs.length } as CSSProperties}>
       <DesktopLens id="sidebar-optics" target=".trk-sidebar-nav .trk-side-pill" />
       <aside className="trk-sidebar" aria-label="Кабинет">
         <Logo />

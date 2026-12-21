@@ -4,6 +4,15 @@ import { optimizeImage } from '../lib/images';
 import { ApiError, type AccountDeletionReceipt, type Api } from './contract';
 import type { AssistantHistoryPage, AssistantThread } from './types';
 
+function retryDeadline(header: string | null, now: number): number | undefined {
+  if (!header) return;
+  const value = header.trim();
+  // Retry-After accepts whole seconds or an HTTP date, not arbitrary local dates.
+  const at = /^\d+$/u.test(value) ? now + Number(value) * 1000
+    : /^[A-Z][a-z]{2}, .+ GMT$/u.test(value) ? Date.parse(value) : NaN;
+  return Number.isSafeInteger(at) && at <= 8.64e15 ? Math.max(at, now) : undefined;
+}
+
 /** Реальный клиент: включается, когда задан VITE_API_URL. Сессия — в httpOnly cookie, поэтому credentials: 'include'. */
 /** `fetchImpl` нужен тестам в Node (там нет cookie-хранилища браузера); в приложении используется обычный fetch. */
 export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) => fetch(...args)): Api {
@@ -18,7 +27,8 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     });
     if (response.status === 204) return undefined as T;
     const data = await response.json().catch(() => null);
-    if (!response.ok) throw new ApiError(data?.message ?? 'Не удалось выполнить запрос. Попробуйте ещё раз.', response.status, data?.code);
+    if (!response.ok) throw new ApiError(data?.message ?? 'Не удалось выполнить запрос. Попробуйте ещё раз.', response.status, data?.code,
+      response.status === 429 ? retryDeadline(response.headers.get('Retry-After'), Date.now()) : undefined);
     return data as T;
   };
   const get = <T>(path: string) => request<T>('GET', path);
@@ -96,9 +106,9 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     getConversation: (id) => get(`/conversations/${id}`),
     markConversationRead: (id, throughMessageId) => post('/conversations/' + encodeURIComponent(id) + '/read', { throughMessageId }),
     listMessages: (id, page) => get('/conversations/' + encodeURIComponent(id) + '/messages' + q(page ?? {})),
-    sendMessage: (id, text) => {
+    sendMessage: (id, text, clientRequestId) => {
       const entrySource = contactEntry();
-      return post(`/conversations/${id}/messages`, { text, entrySource, entryVisit: entryVisit(entrySource) });
+      return post(`/conversations/${id}/messages`, { text, clientRequestId, entrySource, entryVisit: entryVisit(entrySource) });
     },
     sendPhoto: async (id, file, caption) => {
       const form = new FormData();

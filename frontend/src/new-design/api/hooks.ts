@@ -63,7 +63,7 @@ export interface Mutation<A extends unknown[], R> {
 }
 
 /** Действие с сервером: блокирует кнопку на время запроса и отдаёт понятный текст ошибки. */
-export function useMutation<A extends unknown[], R>(action: (...args: A) => Promise<R>): Mutation<A, R> {
+export function useMutation<A extends unknown[], R>(action: (...args: A) => Promise<R>, networkFailure = 'Не удалось выполнить действие. Проверьте соединение и попробуйте ещё раз.'): Mutation<A, R> {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
@@ -77,12 +77,12 @@ export function useMutation<A extends unknown[], R>(action: (...args: A) => Prom
     try {
       return await actionRef.current(...args);
     } catch (reason) {
-      setError(errorText(reason));
+      setError(reason instanceof ApiError ? reason.message : networkFailure);
       return undefined;
     } finally {
       busy.current = false;
       setPending(false);
     }
-  }, []);
+  }, [networkFailure]);
   return { run, pending, error, reset: () => setError(null) };
 }

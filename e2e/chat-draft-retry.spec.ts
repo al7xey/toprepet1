@@ -19,6 +19,7 @@ test('репетитор: после ошибки отправки можно в
   let resume!: () => void;
   const waiting = new Promise<void>(resolve => { resume = resolve; });
   const sent: string[] = [];
+  const keys: string[] = [];
   await page.route(api + '/**', async route => {
     const path = route.request().url().slice(api!.length);
     if (path === '/auth/me') return route.fulfill({ json: { id: 't', name: 'Репетитор', role: 'tutor', email: 'a@example.invalid', emailVerified: true, onboarded: true, timezone: 'Europe/Moscow' } });
@@ -26,7 +27,9 @@ test('репетитор: после ошибки отправки можно в
     if (path === '/conversations/qa') return route.fulfill({ json: chat });
     if (path === '/conversations/qa/messages') {
       if (route.request().method() === 'GET') return route.fulfill({ json: messages });
-      sent.push(route.request().postDataJSON().text);
+      const { text, clientRequestId } = route.request().postDataJSON();
+      sent.push(text);
+      keys.push(clientRequestId);
       if (sent.length === 1 || sent.length === 3) {
         if (sent.length === 1) await waiting;
         return route.fulfill({ status: 503, json: { message: 'Не удалось отправить сообщение.' } });
@@ -74,5 +77,8 @@ test('репетитор: после ошибки отправки можно в
   await expect(page.getByRole('log').getByText(first)).toHaveCount(1);
   await expect(page.getByRole('log').getByText(next)).toHaveCount(1);
   expect(sent).toEqual([first, first, next, next]);
+  expect(keys[0]).toMatch(/^[a-f0-9-]{36}$/);
+  expect(keys[2]).not.toBe(keys[0]);
+  expect(keys).toEqual([keys[0], keys[0], keys[2], keys[2]]);
   await expectNoHorizontalScroll(page);
 });

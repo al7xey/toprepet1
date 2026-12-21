@@ -183,7 +183,9 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument }:
             </div>
           </section>}
           <details className="trk-admin-content ap-dialog-content">
-            <summary>Содержание анкеты</summary>
+            <summary onFocus={({ currentTarget }) => {
+              if (currentTarget.matches(':focus-visible')) currentTarget.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+            }}>Содержание анкеты</summary>
             <div className="ap-profile-copy">
               {p.about && <p>{p.about}</p>}
               {p.approach && <p>{p.approach}</p>}

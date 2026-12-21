@@ -69,7 +69,37 @@ function Dashboard() {
     </>}
   </main>;
 }
-function ArticleList() { const [items,setItems] = useState<Article[]>([]); const [error,setError] = useState(''); useEffect(()=>{void (async()=>{const {data,error}=await blogDb.from('articles').select('id,title,slug,status,published_at,updated_at,category_id').order('updated_at',{ascending:false}); if(error)setError(error.message); else setItems((data||[]) as Article[])})()},[]); return <main className="blog-container blog-admin-main"><div className="blog-admin-title"><h1>Статьи</h1><Link className="blog-button" to="/blog/admin/articles/new/">Новая статья</Link></div>{error && <p className="blog-error">Не удалось загрузить данные: {error}</p>}<div className="blog-admin-list">{items.map(item=><Link to={`/blog/admin/articles/edit/?id=${item.id}`} key={item.id}>{item.title}<small>{item.status==='published'?'Опубликована':'Черновик'} · {formatDate(item.updated_at)}</small></Link>)}</div></main> }
+function ArticleList() {
+  const [items,setItems] = useState<Article[] | null>(null);
+  const [error,setError] = useState('');
+  const [attempt,setAttempt] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    let current = true;
+    void (async () => {
+      try {
+        const { data,error } = await blogDb.from('articles').select('id,title,slug,status,published_at,updated_at,category_id').order('updated_at',{ascending:false});
+        if (!current) return;
+        if (error) setError(error.message);
+        else setItems((data || []) as Article[]);
+      } catch (cause) {
+        if (current) setError(message(cause));
+      }
+    })();
+    return () => { current = false; };
+  },[attempt]);
+  useEffect(() => {
+    if (attempt && items !== null && document.activeElement === document.body) heading.current?.focus();
+  },[attempt,items]);
+  return <main className="blog-container blog-admin-main">
+    <div className="blog-admin-title"><h1 ref={heading} tabIndex={-1}>Статьи</h1><Link className="blog-button" to="/blog/admin/articles/new/">Новая статья</Link></div>
+    {error ? <div className="blog-dashboard-state">
+      <p className="blog-error" role="alert">Не удалось загрузить данные: {error}</p>
+      <button type="button" className="blog-button" onClick={() => { setError(''); setAttempt(n => n + 1); }}>Повторить загрузку</button>
+    </div> : items === null ? <output>Загружаем статьи…</output> : items.length ? <div className="blog-admin-list">{items.map(item =>
+      <Link to={`/blog/admin/articles/edit/?id=${item.id}`} key={item.id}>{item.title}<small>{item.status === 'published' ? 'Опубликована' : 'Черновик'} · {formatDate(item.updated_at)}</small></Link>)}</div> : <p>Статей пока нет.</p>}
+  </main>;
+}
 function Categories() { const [items,setItems]=useState<Category[]>([]); const [name,setName]=useState(''); const [parent,setParent]=useState(''); const [error,setError]=useState(''); async function load(){const {data,error}=await blogDb.from('categories').select('id,name,slug,parent_id,description,sort_order').order('sort_order'); if(error)setError(error.message); else setItems((data||[]) as Category[])} useEffect(()=>{void Promise.resolve().then(load)},[]); async function create(event:SyntheticEvent){event.preventDefault();setError('');const {error}=await blogDb.from('categories').insert({name:name.trim(),slug:slugify(name),parent_id:parent||null});if(error){setError(error.message);return}setName('');await load()} return <main className="blog-container blog-admin-main"><h1>Рубрики</h1><form className="blog-admin-form" onSubmit={create}><h2>Новая рубрика</h2><label>Название<input required value={name} onChange={e=>setName(e.target.value)} /></label><label>Родительская рубрика<select value={parent} onChange={e=>setParent(e.target.value)}><option value="">Нет</option>{items.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label><button className="blog-button">Создать рубрику</button></form>{error&&<p className="blog-error">{error}</p>}<div className="blog-admin-list">{items.map(item=><div key={item.id}>{item.name}<small>{item.slug}</small></div>)}</div></main> }
 
 function ArticleEditor() {
@@ -119,7 +149,17 @@ function ArticleEditor() {
     })()
     return () => { stale = true }
   }, [id, loadAttempt])
-  const [feedback, setFeedback] = useState<{ failed: boolean; text: string } | null>(null)
+  type SaveMode = 'draft' | 'published'
+  const [feedback, setFeedback] = useState<{ failed: boolean; text: string; validation?: SaveMode } | null>(null)
+  function validation(mode: SaveMode) {
+    if (!title.trim() || !slugify(slug || title.trim()) || !categoryId) return 'Укажите заголовок и рубрику'
+    if (mode === 'published' && !articlePlainText(json)) return 'Добавьте текст статьи'
+    const selected = recommendations.filter(Boolean)
+    if (new Set(selected).size !== selected.length || (id && selected.includes(id))) return 'Рекомендации не должны повторяться'
+    return null
+  }
+  // Draft errors describe the current fields. Transport and partial-save errors describe actual operations.
+  const showFeedback = feedback && (!feedback.validation || validation(feedback.validation) === feedback.text)
   const resultRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!feedback || !resultRef.current) return
@@ -136,9 +176,11 @@ function ArticleEditor() {
     const cleanSlug = slugify(slug || cleanTitle)
     const selected = recommendations.filter(Boolean)
     const fail = (text: string) => setFeedback({ failed: true, text })
-    if (!cleanTitle || !cleanSlug || !categoryId) return fail('Укажите заголовок и рубрику')
-    if (nextStatus === 'published' && !articlePlainText(json)) return fail('Добавьте текст статьи')
-    if (new Set(selected).size !== selected.length || (id && selected.includes(id))) return fail('Рекомендации не должны повторяться')
+    const invalid = validation(nextStatus)
+    if (invalid) {
+      setFeedback({ failed: true, text: invalid, validation: nextStatus })
+      return
+    }
     setBusy(true)
     setFeedback(null)
     let savedId: string | null = null
@@ -190,7 +232,7 @@ function ArticleEditor() {
   </main>
   const previewHtml=preview?renderContent(json).html:''
   const actions = <>
-    {feedback && <div ref={resultRef} tabIndex={-1} role={feedback.failed ? 'alert' : 'status'}
+    {showFeedback && <div ref={resultRef} tabIndex={-1} role={feedback.failed ? 'alert' : 'status'}
       className={feedback.failed ? 'blog-save-error blog-error' : 'blog-notice'}>{feedback.text}</div>}
     <div className={preview ? 'blog-preview-actions' : 'blog-actions'} aria-busy={busy}>
       {preview && <button disabled={busy} onClick={() => setPreview(false)}><Icon name="back" size={18} /> Редактировать</button>}

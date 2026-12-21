@@ -212,3 +212,16 @@
     padding:0;
   }
 }
+
+/* Keep sign-in on screen in short, zoomed windows. Scroll just the link
+   list; the dialog's close button and final action remain reachable. */
+@media (max-width: 960px) and (max-height: 520px) {
+  .tr.tr.tr .trh-menu-frame .trh-menu { overflow-y: auto; }
+  .tr.tr.tr .trh-menu-frame .trh-menu-list {
+    min-block-size: var(--target-min);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+  .tr.tr.tr .trh-menu-frame .trh-menu > :not(.trh-menu-list) { flex-shrink: 0; }
+}

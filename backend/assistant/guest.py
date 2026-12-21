@@ -1,5 +1,8 @@
 """Public text-only endpoint. The browser owns guest history, not the database."""
+from math import ceil
+
 from django.db import DatabaseError
+from django.utils import timezone
 from rest_framework.parsers import JSONParser
 from rest_framework.response import Response
 
@@ -41,14 +44,18 @@ class GuestMessagesView(PublicAPIView):
         if not llm.enabled():
             raise ApiError(UNAVAILABLE, 503, 'assistant_unavailable')
         try:
-            if not quota.reserve_guest_turn(client_ip(request)):
-                raise ApiError('Гостевой лимит на этот час исчерпан. Попробуйте позже.', 429, 'throttled')
+            quota.reserve_guest_turn(client_ip(request))
             raw = llm.complete(prompt, max_tokens=600, temperature=0.5, guest=True)
             reply, subject = recommendations.study_answer(raw)
             if not reply.strip():
                 raise llm.LlmUnavailable('Нет текста ответа')
-        except quota.GuestDailyLimit as exc:
-            raise ApiError('Дневной лимит гостевого чата исчерпан. Попробуйте завтра.', 429, 'throttled') from exc
+        except quota.GuestLimit as exc:
+            headers = {}
+            if exc.resets_at is not None:
+                headers['Retry-After'] = str(max(0, ceil((exc.resets_at - timezone.now()).total_seconds())))
+            message = 'Дневной лимит гостевого чата исчерпан.' if isinstance(exc, quota.GuestDailyLimit) else 'Часовой лимит гостевого чата исчерпан.'
+            return Response({'message': message, 'code': 'throttled'},
+                            status=429, headers=headers)
         except (DatabaseError, llm.LlmUnavailable) as exc:
             raise ApiError(UNAVAILABLE, 503, 'assistant_unavailable') from exc
         return Response({'text': redact_contacts(reply), 'source': 'gigachat',

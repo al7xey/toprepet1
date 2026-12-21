@@ -189,3 +189,48 @@ test('На узком экране шапка использует фирмен�
   await expect(menu).toBeHidden();
   await expect(header.getByRole('button', { name: 'Открыть меню' })).toBeFocused();
 });
+
+for (const withHeader of [true, false]) {
+  test('Гость: лимит не теряет вопрос и не предлагает немедленный повтор ' + (withHeader ? 'с Retry-After' : 'без времени сброса'), async ({ page }) => {
+    test.skip(!apiOrigin, 'Локальная HTTP-сборка и имитация двух ответов.');
+    await page.clock.install({ time: new Date('2030-03-05T11:00:00Z') });
+    const text = 'Как сложить две дроби?';
+    const sent: string[] = [];
+    await page.route(apiOrigin + '/**', async route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path.endsWith('/auth/me')) return route.fulfill({ status: 401, json: {} });
+      if (!path.endsWith('/assistant/guest/messages')) return route.fulfill({ json: [] });
+      sent.push(route.request().postDataJSON().text);
+      if (sent.length === 1) return route.fulfill({
+        status: 429, headers: withHeader ? { 'retry-after': '120', 'access-control-expose-headers': 'Retry-After' } : {},
+        json: { code: 'throttled', message: 'Лимит.' },
+      });
+      return route.fulfill({ json: { text: 'Приведите к общему знаменателю.', source: 'gigachat', subjectCatalogUrl: null } });
+    });
+    await page.goto('/assistant/');
+    await ask(page, text);
+    const retry = page.getByRole('button', { name: 'Повторить', exact: true });
+    const hint = withHeader ? /после .+ по вашему времени/ : /не указал время сброса/;
+    await expect(page.getByRole('alert')).toContainText(hint);
+    await expect(retry).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('alert')).toContainText(hint);
+    await expect(page.getByRole('log')).toContainText(text);
+    await expect(retry).toHaveCount(0);
+    await page.getByRole('button', { name: 'Новый чат' }).click();
+    const field = page.getByRole('textbox', { name: 'Сообщение помощнику' });
+    await field.fill('Другой вопрос');
+    await field.press('Enter');
+    await expect(page.getByRole('button', { name: 'Отправить сообщение' })).toBeDisabled();
+    const history = await openHistory(page);
+    await history.getByRole('button', { name: text, exact: true }).click();
+    await expect(retry).toHaveCount(0);
+    await page.clock.fastForward((withHeader ? 120 : 60) * 1000 + 1);
+    await expect(retry).toBeEnabled();
+    expect(sent).toEqual([text]); // Unlock never automatically spends another request.
+    await retry.click();
+    await expect(page.getByRole('log')).toContainText('Приведите к общему знаменателю.');
+    await expect(page.locator('.guest-message.user')).toHaveCount(1);
+    expect(sent).toEqual([text, text]);
+  });
+}

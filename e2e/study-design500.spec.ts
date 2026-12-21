@@ -93,3 +93,25 @@ test('TRD-386: можно исправить длинную почту посл�
   await page.getByRole('button', { name: 'Изменить почту' }).click();
   await expect(address).toHaveValue(email);
 });
+
+test('На последнем вопросе главное действие ведёт к пропуску, затем сдаёт заполненный тест', async ({ page }) => {
+  await page.goto('/learn/math/percent/?practice=library');
+  const { quiz } = percentages;
+  for (let i = 1; i < quiz.length; i++) await quizNext(page).click();
+  const skip = page.getByRole('button', { name: 'К пропущенному вопросу' });
+  await expect(page.getByText('Ответы: 0 из ' + quiz.length)).toBeVisible();
+  const primary = page.locator('.p-study-practice .btn-primary');
+  await expect(primary).toHaveCount(1);
+  await expect(primary).toHaveAccessibleName('К пропущенному вопросу');
+  await expect(quizSubmit(page)).toBeDisabled();
+  await skip.click();
+  await expectQuizStep(page, quiz, 0);
+  for (const [i, q] of quiz.entries()) {
+    await chooseAnswer(page, q, q.correct);
+    if (i < quiz.length - 1) await quizNext(page).click();
+  }
+  await expect(skip).toHaveCount(0);
+  await expect(primary).toHaveAccessibleName('Сдать тест');
+  await quizSubmit(page).click();
+  await expect(quizScore(page)).toHaveText(scoreText(quiz.length, quiz));
+});

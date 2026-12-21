@@ -17,6 +17,8 @@ import {
   type GuestTurn,
 } from './guest-assistant-history';
 
+import { cooldownMessage, readCooldown, startCooldown, type GuestCooldown } from './guest-assistant-limit';
+
 const loginHref = '/login?next=%2Fme%2Fchats%2Fassistant';
 const example = 'Как найти процент от числа?';
 const newId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
@@ -38,6 +40,7 @@ export function GuestAssistant() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [request, setRequest] = useState<RequestState | null>(null);
   const inFlight = useRef<RequestState | null>(null);
+  const [cooldown, setCooldown] = useState<GuestCooldown | null>(null);
   const [failure, setFailure] = useState<FailedRequest | null>(null);
   const [deleting, setDeleting] = useState<GuestThread | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -67,6 +70,7 @@ export function GuestAssistant() {
         cachedIds.current = new Set(saved.threads.map(t => t.id));
         show(saved);
       } catch { setStorageAvailable(false); }
+      setCooldown(readCooldown());
       setLoaded(true);
     });
     function onStorage(event: StorageEvent) {
@@ -79,6 +83,19 @@ export function GuestAssistant() {
     window.addEventListener('storage', onStorage);
     return () => { dispose = true; window.removeEventListener('storage', onStorage); };
   }, []);
+
+  useEffect(() => {
+    if (!cooldown) return;
+    let timer: ReturnType<typeof setTimeout>;
+    function check() {
+      if (!cooldown) return;
+      const left = cooldown.until - Date.now();
+      if (left <= 0) setCooldown(null);
+      else timer = setTimeout(check, Math.min(2_147_483_647, left));
+    }
+    check();
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
   function update(change: (current: GuestHistory) => GuestHistory, requirePersist = false) {
     let source = historyRef.current;
@@ -151,7 +168,7 @@ export function GuestAssistant() {
   useEffect(() => { revealLatest(); }, [active?.id]);
 
   async function getAnswer(threadId: string, turn: GuestTurn, prior: GuestTurn[]) {
-    if (inFlight.current) return;
+    if (!loaded || inFlight.current || cooldown) return;
     const operation = { threadId, turnId: turn.id };
     inFlight.current = operation;
     setRequest(operation);
@@ -171,10 +188,12 @@ export function GuestAssistant() {
       }));
       if (historyRef.current.activeId === threadId && isNearBottom) revealLatest();
     } catch (error) {
+      const limited = error instanceof ApiError && error.status === 429;
+      if (limited) setCooldown(startCooldown(error.retryAt));
       setFailure({
         ...operation,
-        message: error instanceof ApiError && error.status === 429
-          ? 'Слишком много запросов. Попробуйте позже.'
+        message: limited
+          ? 'Вопрос сохранён. Можно попробовать снова.'
           : 'Не удалось получить ответ. Вопрос сохранён в этом чате.',
       });
     } finally {
@@ -184,7 +203,7 @@ export function GuestAssistant() {
 
   function send(text: string) {
     const question = text.slice(0, GUEST_MAX_LENGTH).trim();
-    if (!loaded || !question || inFlight.current || unanswered) return;
+    if (!loaded || !question || inFlight.current || unanswered || cooldown) return;
     const turn: GuestTurn = { id: newId(), question, answer: null };
     const id = active?.id ?? newId();
     const prior = active?.turns ?? [];
@@ -292,15 +311,16 @@ export function GuestAssistant() {
         <output className="p-guest-status" aria-live="polite">{replyStatus}</output>
         {unanswered && !pendingHere && (
           <div className="p-guest-failure">
-            <Note tone="bad">{failureText}</Note>
+            <Note tone="bad">{cooldown ? cooldownMessage(cooldown) + ' Вопрос сохранён.' : failureText}</Note>
             <div className="p-guest-inline-actions">
-              <Button variant="line" size="s" disabled={Boolean(request)} onClick={() => active && getAnswer(active.id, unanswered, active.turns.slice(0, -1))}>Повторить</Button>
+              {!cooldown && <Button variant="line" size="s" disabled={!loaded || Boolean(request)} onClick={() => active && getAnswer(active.id, unanswered, active.turns.slice(0, -1))}>Повторить</Button>}
               <Button variant="line" size="s" disabled={Boolean(request)} onClick={editQuestion}>Изменить вопрос</Button>
             </div>
           </div>
         )}
+        {cooldown && !unanswered && <Note tone="bad">{cooldownMessage(cooldown)}</Note>}
         {!active && <div className="p-guest-examples">
-          <Button variant="line" size="s" disabled={!loaded || Boolean(request)} onClick={() => send(example)}>{example}</Button>
+          <Button variant="line" size="s" disabled={!loaded || Boolean(request) || Boolean(cooldown)} onClick={() => send(example)}>{example}</Button>
         </div>}
         <form className="guest-compose" ref={formRef} onSubmit={submit} aria-controls={logId}>
           <div className={`tg-compose-row tr-chat-entry${draft.trim() ? ' has-draft' : ''}`}>
@@ -315,7 +335,7 @@ export function GuestAssistant() {
               }}
               placeholder="Напишите вопрос" rows={1} maxLength={GUEST_MAX_LENGTH} />
             <IconButton type="submit" className="tg-send" icon="send" label="Отправить сообщение"
-              disabled={!loaded || !draft.trim() || Boolean(request) || Boolean(unanswered)} />
+              disabled={!loaded || !draft.trim() || Boolean(request) || Boolean(unanswered) || Boolean(cooldown)} />
           </div>
         </form>
         <div className="p-guest-meta">

@@ -22,3 +22,8 @@ for _ in $(seq 1 40); do curl -sf "http://127.0.0.1:$API_PORT/health" >/dev/null
 export E2E_API_URL="http://127.0.0.1:$API_PORT" E2E_BASE_URL="http://127.0.0.1:$WEB_PORT"
 pnpm exec playwright test e2e/real-backend.spec.ts --project=desktop
 pnpm exec playwright test e2e/http-visibility.spec.ts e2e/catalog-http-regressions.spec.ts e2e/study-journey-regression.spec.ts
+
+# These regressions need a fresh database and captured mail, not the existing release fixture.
+bash backend/scripts/frontend-audit.sh node node_modules/@playwright/test/cli.js test \
+  e2e/auth-audit-fixes.spec.ts e2e/chat-delivery-retry.spec.ts e2e/chat-draft-retry.spec.ts e2e/workspace-feedback.spec.ts \
+  --project=desktop --project=phone --workers=1

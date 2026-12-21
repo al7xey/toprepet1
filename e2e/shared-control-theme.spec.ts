@@ -46,3 +46,21 @@ test('переключатель прозрачен и не меняет выб�
   await expect(tutor).toHaveCSS('font-weight', '710');
   await expect(tabs.locator('.trk-seg-pill')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 });
+
+test('линза роли следует за клавиатурным выбором, даже когда указатель остался на старой роли', async ({ page }) => {
+  await page.goto('/signup');
+  const group = page.locator('.p-auth-role-switch');
+  const first = group.getByRole('tab', { name: 'Хочу учиться' });
+  const second = group.getByRole('tab', { name: 'Хочу преподавать' });
+  const lens = group.locator('.trk-seg-pill');
+  await first.click();
+  await page.keyboard.press('ArrowRight');
+  await expect(second).toBeFocused();
+  await expect(second).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(async () => {
+    const [pill, tab] = await Promise.all([lens.boundingBox(), second.boundingBox()]);
+    return pill && tab ? Math.abs((pill.x + pill.width / 2) - (tab.x + tab.width / 2)) : Infinity;
+  }).toBeLessThan(2);
+  await page.keyboard.press('Home');
+  await expect(first).toHaveAttribute('aria-selected', 'true');
+});
