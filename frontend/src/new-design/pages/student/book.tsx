@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError, LESSON_MINUTES, type Tutor } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -82,10 +82,11 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
     ? requested?.customSubject ? tutor.subjects
       : tutor.subjects.filter((name) => (requested?.subjects?.length ? requested.subjects : [requested?.subject ?? '']).some((s) => s.startsWith(name)))
     : tutor.subjects;
-  const [start, setStart] = useState<string | null>(() => {
-    const value = params.get('start');
-    return value && Number.isFinite(Date.parse(value)) ? value : null;
-  });
+  const linkedStart = params.get('start');
+  const [start, setStart] = useState<string | null>(() => linkedStart && Number.isFinite(Date.parse(linkedStart)) ? linkedStart : null);
+  const [calendarOpened, setCalendarOpened] = useState(false);
+  const focusCalendar = useRef(false);
+  const calendar = useRef<HTMLElement>(null);
   const [slotConflict, setSlotConflict] = useState<{ start: string; message: string } | null>(null);
   const conflictNotice = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -143,11 +144,13 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
         else refreshTutor();
       }
       if (error instanceof ApiError && error.code === 'slot_taken') {
+        setCalendarOpened(true);
         setSlotConflict({ start: input.start, message: error.message });
         setStart(null);
         slots.reload();
       }
       if (error instanceof ApiError && error.code === 'student_overlap') {
+        setCalendarOpened(true);
         setServerOverlap(slotKey);
         upcoming.reload();
       }
@@ -155,6 +158,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
     }
   });
   const chooseStart = (value: string) => {
+    setCalendarOpened(true);
     if (slotConflict) {
       setSlotConflict(null);
       book.reset();
@@ -165,6 +169,21 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
   const quoteReady = !requestId || !!response;
   const canBookRequest = quoteReady && (!requestId || allowedSubjects.length > 0);
   const problems = { start: !selectedStart, agree: !agree, subject: !subject, overlap: hasOverlap && overlapKey !== slotKey };
+  // Only an available slot from the entry link can replace the calendar with a review.
+  const compactTime = !calendarOpened && !!linkedStart && linkedStart === start && !!selectedStart &&
+    !slots.loading && !slots.error && !slotConflict && !upcoming.loading && !upcoming.error &&
+    upcoming.data !== undefined && !hasOverlap && !tutorRefreshing && canBookRequest && !!subject &&
+    Number.isFinite(total) && total >= 0;
+  useLayoutEffect(() => {
+    if (compactTime || !focusCalendar.current) return;
+    focusCalendar.current = false;
+    calendar.current?.focus({ preventScroll: true });
+    calendar.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [compactTime]);
+  const editTime = () => {
+    focusCalendar.current = true;
+    setCalendarOpened(true);
+  };
 
   const submit = async () => {
     setShowErrors(true);
@@ -184,11 +203,14 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
   };
 
   const profileLink = { to: `/teachers/${tutor.id}/?${new URLSearchParams({ subject })}`, state: profileState };
+  const hasOptions = allowedSubjects.length > 1 || (kind === 'regular' && durations.length > 1);
   return (
-    <div className="trk-book-flow">
+    <div className={`trk-book-flow${compactTime ? ' p-book-compact' : ''}`}>
       <PageHeader title={kind === 'intro' ? 'Запись на знакомство' : 'Запись на урок'} back={{ ...profileLink, label: 'К анкете' }} />
-      <div className="p-book-choices">
-        <TutorCard tutor={tutor} compact profileLink={profileLink} />
+      {(!compactTime || hasOptions) && <div className="p-book-choices" onFocusCapture={event => {
+        if (calendar.current?.contains(event.target)) setCalendarOpened(true);
+      }}>
+        {!compactTime && <TutorCard tutor={tutor} compact profileLink={profileLink} />}
         {requestError && <div ref={requestNotice} tabIndex={-1}>
           <Note tone="bad" action={<Button variant="line" size="s" onClick={retryResponse}>Повторить проверку отклика</Button>}>Не удалось проверить отклик. Запись пока недоступна.</Note>
         </div>}
@@ -196,15 +218,18 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
           <Note tone="plain" action={<Button variant="line" size="s" to={`/me/requests/${encodeURIComponent(requestId!)}`}>К заявке</Button>}>Отклик больше недоступен для записи.</Note>
         </div>}
         {requestId && response && allowedSubjects.length === 0 && <Note tone="bad">Подходящих предметов в анкете нет. Вернитесь к заявке и выберите другой отклик.</Note>}
-        {(allowedSubjects.length > 1 || (kind === 'regular' && durations.length > 1)) && <Card className="p-book-options">
+        {hasOptions && <Card className="p-book-options">
           {allowedSubjects.length > 1 && <SelectField id={validationId + '-subject'} aria-invalid={showErrors && problems.subject || undefined}
             aria-describedby={showErrors && problems.subject ? validationId + '-subject-err' : undefined}
             label="Предмет" value={subject} onChange={(e) => setSubject(e.target.value)}
             options={[...(requestId ? [{ value: '', label: 'Выберите предмет из заявки' }] : []), ...allowedSubjects]}
             error={showErrors && problems.subject ? 'Выберите предмет' : undefined} />}
-          {kind === 'regular' && durations.length > 1 && <SelectField label="Длительность занятия" value={regularDuration} onChange={(e) => setRegularDuration(Number(e.target.value))} options={durations.map((d) => ({ value: String(d), label: minutes(d) }))} />}
+          {kind === 'regular' && durations.length > 1 && <SelectField label="Длительность занятия" value={regularDuration} onChange={(e) => {
+            setCalendarOpened(true);
+            setRegularDuration(Number(e.target.value));
+          }} options={durations.map((d) => ({ value: String(d), label: minutes(d) }))} />}
         </Card>}
-        <Section title="Когда">
+        {!compactTime && <Section ref={calendar} tabIndex={-1} title="Когда">
           <Card className="p-book-calendar">
             {slotConflict && <div ref={conflictNotice} tabIndex={-1}>
               <Note tone="bad">{noSlots ? 'Выбранное время уже недоступно.' : slotConflict.message}</Note>
@@ -228,7 +253,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
                 value={selectedStart ?? null}
                 dayHint={slotConflict?.start}
                 onChange={chooseStart}
-                onDayChange={() => setStart(null)}
+                onDayChange={() => { setCalendarOpened(true); setStart(null); }}
                 days={14}
                 loading={!!slotConflict && slots.loading}
               />}
@@ -243,18 +268,25 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
             </Note>}
             {!noSlots && !showErrors && start && !selectedStart && !slots.loading && !slots.error && <div className="p-book-inline-warning"><Icon name="alert" size={18}/><output>Это время больше недоступно. Выберите другое.</output></div>}
           </Card>
-        </Section>
-
-
-      </div>
+        </Section>}
+      </div>}
       {!noSlots && <Section title="Итог" className="p-book-review">
         <Card className="trk-summary">
-          <Rows rows={[
+          {compactTime ? <>
+            <div className="p-book-compact-person">
+              <strong>{tutor.name}</strong>
+              <span className="muted">{subject} · {minutes(duration)}</span>
+            </div>
+            <div className="p-book-compact-slot">
+              <div><span className="muted">Когда (МСК)</span><b>{when}</b></div>
+              <Button className="p-book-edit-time" variant="line" size="s" onClick={editTime} disabled={book.pending}>Изменить время</Button>
+            </div>
+          </> : <Rows rows={[
             ['Репетитор', tutor.name],
             ['Предмет', subject],
             ['Когда (МСК)', when],
             ['Длительность', minutes(duration)],
-          ]} />
+          ]} />}
           <div className="p-student-book-price">
             <div aria-live="polite" aria-atomic="true" className="trk-total" ref={quote} tabIndex={-1}>
               <span>{kind === 'intro' ? 'Стоимость' : 'Стоимость урока'}</span>

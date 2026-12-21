@@ -23,16 +23,27 @@ test('урок и знакомство сохраняют выбранный п�
   await expect(booking.getByRole('link', { name: /Бесплатное знакомство/ })).toBeVisible();
   expect(new URL(await booking.getByRole('link', { name: /Бесплатное знакомство/ }).getAttribute('href') ?? '', page.url()).searchParams.get('start')).toBeNull();
 
-  await page.locator('.slot:not([disabled])').first().click();
+  const schedule = page.locator('.trh-pf-calendar');
+  const slot = schedule.locator('.slot:not([disabled])').first();
+  const day = await schedule.getByRole('tab', { selected: true }).getAttribute('aria-label');
+  const time = (await slot.innerText()).trim();
+  await slot.click();
+  await expect(booking.locator('.trh-pf-chosen')).toContainText(time);
   await booking.getByRole('link', { name: 'Записаться на урок', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Запись на урок' })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('subject')).toBe('Английский язык');
-  await expect(page.locator('.slot[aria-pressed=true]')).toHaveCount(1);
+  await expect(page.locator('.trk-summary')).toContainText(`${day}, ${time}`);
+  await page.getByRole('button', { name: 'Изменить время', exact: true }).click();
+  const selected = page.locator('.slot[aria-pressed=true]');
+  await expect(selected).toHaveCount(1);
+  await expect(selected).toHaveText(time);
 
   await page.getByRole('link', { name: 'К анкете' }).click();
   await booking.getByRole('link', { name: /Бесплатное знакомство/ }).click();
   const introHeading = page.getByRole('heading', { name: 'Запись на знакомство' });
   await expect(introHeading).toBeVisible();
+  // Wait for the form, not the matching heading on its loading view.
+  await expect(page.locator('.trk-summary .trk-total')).toContainText('Бесплатно');
   const compact = await page.evaluate(() => matchMedia('(max-width: 960px)').matches);
   // The documented desktop scale is 28 px with a 44 px action; compact layouts keep the previous rhythm.
   expect(await introHeading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeLessThanOrEqual(compact ? 26 : 28);
