@@ -45,7 +45,7 @@ test('кабинет: вертикальная линза, разборы и к�
     await page.goto('/teachers?query=НесуществующийПредмет444');
     await expect(page.locator('.trk-pagehead h1')).toHaveCSS('font-size', '28px');
     const scale = await desktopScale(page);
-    expect((await page.locator('.catalog-search-main').boundingBox())!.height).toBeLessThanOrEqual(56 * scale + 0.1);
+    expect((await page.locator('.catalog-search-main').boundingBox())!.height).toBeCloseTo(64 * scale, 1);
     const empty = page.locator('.trk-empty').filter({ hasText: 'Репетиторы не найдены' });
     await expect(empty).toBeVisible();
     expect((await empty.boundingBox())!.width).toBeLessThanOrEqual(540 * scale + 0.1);

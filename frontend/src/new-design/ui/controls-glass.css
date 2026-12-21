@@ -85,13 +85,25 @@
 .tr.tr.tr .wash .trk-sidebar-link>span {white-space:nowrap;font-size:15px}
 .tr.tr.tr .wash .trh-main .p-study-assistant.trh-sec {display:flex;flex-direction:column;align-items:stretch;gap:16px;background:var(--water);box-shadow:var(--rim);backdrop-filter:blur(16px)}
 .tr.tr.tr .p-study-assistant .p-study-assistant-action {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
-.tr.tr.tr .wash .trk-settings-group .trk-profile-sections {background:var(--water);box-shadow:var(--rim);backdrop-filter:blur(16px);border-radius:26px;padding:4px 18px}
+.tr.tr.tr .wash .trk-profile-sections {
+  background:var(--panel);
+  box-shadow:var(--rim,var(--sky-shadow));
+  backdrop-filter:blur(16px);
+  border-radius:var(--r-card);
+  padding:var(--s1) var(--s4);
+  gap:0;
+}
+.tr .trk-profile-sections .trk-navrow > span {min-width:0;overflow-wrap:anywhere}
+.tr .trk-profile-sections .trk-navrow:focus-visible {outline-offset:-2px;border-radius:var(--r-control)}
+@media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
+  .tr.tr.tr .wash .trk-profile-sections {background:Canvas;backdrop-filter:none;box-shadow:none}
+}
 .tr.tr.tr .trk-settings-group .trk-profile-sections .trk-navrow {background:transparent;padding:14px 4px;gap:14px}
 .tr.tr .trk-pagehead:has(+ .trk-settings-group) .trk-pagehead-row {justify-content:flex-start;gap:14px}
 .tr.tr.tr .wash .trh-pf-backwrap {margin-top:16px;padding-inline:4px}
 .tr.tr.tr .wash :is(.trh-pf-backwrap,.tg-head) .trk-iconbtn {background:var(--water)!important;box-shadow:var(--rim);border:0}
-.tr.tr.tr .wash .trh-tools .trh-chips .chipf {font-size:14px!important;padding:7px 13px!important;min-height:38px!important}
-.tr.tr.tr .wash .trh-tools .trh-chips .chipf.ico {padding:7px!important;width:38px;min-width:38px}
+.tr.tr.tr .wash .trh-tools .trh-chips .chipf {font-size:14px!important;padding:7px 13px!important;min-height:var(--target-min)!important}
+.tr.tr.tr .wash .trh-tools .trh-chips .chipf.ico {padding:var(--s2)!important;width:var(--target-min);min-width:var(--target-min);height:var(--target-min)}
 .tr.tr.tr .wash .trh-tools .trh-chips .chipf.on,.tr.tr.tr .trh-fpage .opt.on {position:relative;background:var(--water)!important;outline:2px solid #667493!important;outline-offset:-2px;box-shadow:var(--rim)!important}
 .tr.tr.tr .trh-filters[data-active]::after {content:"";position:absolute;inset:0 1px auto auto;width:8px;height:8px;border-radius:50%;background:#343e5a;border:2px solid white}
 .tr.tr .trh-applied-x {display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:#ffffff80}
@@ -108,7 +120,9 @@
 }
 
 .tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.ico) {white-space:normal;height:auto!important}
-@media (max-width: 760px) {
-  .tr.tr.tr .wash .trh-tools .trh-chips .chipf { min-height: 44px !important; }
-  .tr.tr.tr .wash .trh-tools .trh-chips .chipf.ico { width: 44px; min-width: 44px; }
+@media (max-width:960px) and (prefers-contrast:no-preference) and (forced-colors:none) and (prefers-reduced-transparency:no-preference) {
+  .tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.on) {
+    background:var(--sky-glass);
+    box-shadow:var(--sky-shadow);
+  }
 }

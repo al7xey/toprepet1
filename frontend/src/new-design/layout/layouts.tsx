@@ -1,5 +1,5 @@
 import { documentScale } from '@/shared/ui/document-scale';
-import { DesktopLens, movingLens } from '../ui/desktop-lens';
+import { DesktopLens } from '../ui/desktop-lens';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
@@ -300,6 +300,13 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
   const catalog = /^\/teachers\/?$/.test(pathname);
   const loginPage = /^\/login\/?$/i.test(pathname);
   const publicSections = PUBLIC_NAV.filter(section => !('assistant' in section) || user?.role !== 'tutor');
+  const publicNav = useRef<HTMLElement>(null);
+  const [publicPreview, setPublicPreview] = useState<string | null>(null);
+  const publicIndicator = useSlidingIndicator(
+    publicNav,
+    publicPreview === null ? 'a[aria-current]' : 'a[data-preview]',
+    [pathname, publicPreview, user?.role],
+  );
   const glassHome = pathname === '/' && !checking && error === null && !user && !menu;
   const closeMenu = useCallback((restoreFocus = true) => {
     menuDialog.current?.close();
@@ -385,11 +392,28 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
               {glassHome && <PublicHeaderGlass />}
               <Logo />
               {!catalog && pathname !== '/' && <HeaderSearch />}
-              <nav {...movingLens} className={cx('sky-links', pathname !== '/' && 'pearl-nav', pathname === '/' && 'home-nav')} aria-label="Разделы сайта">
+              <nav
+                ref={publicNav}
+                style={publicIndicator}
+                className={cx('sky-links', pathname !== '/' && 'pearl-nav', pathname === '/' && 'home-nav')}
+                aria-label="Разделы сайта"
+                onPointerLeave={() => setPublicPreview(null)}
+              >
                 {publicSections.map(({label, to}) => (
-                  <Link key={to} to={to} aria-current={publicMenuCurrent(pathname, to)}>{label}</Link>
+                  <Link
+                    key={to}
+                    to={to}
+                    data-label={label}
+                    data-preview={publicPreview === to ? '' : undefined}
+                    aria-current={publicMenuCurrent(pathname, to)}
+                    onPointerEnter={event => {
+                      if (event.pointerType === 'mouse') setPublicPreview(to);
+                    }}
+                    onFocus={() => setPublicPreview(null)}
+                    onClick={() => setPublicPreview(null)}
+                  ><span>{label}</span></Link>
                 ))}
-                </nav>
+              </nav>
               {!hideSignIn && (loginPage
                 ? <span className="fr trh-actions trh-login-action-space" aria-hidden="true"><span className="btn btn-primary btn-s">Войти</span></span>
                 : <span className="fr trh-actions">

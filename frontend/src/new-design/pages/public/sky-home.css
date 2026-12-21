@@ -7,16 +7,14 @@
   display:flex;
   align-items:center;
   gap:14px;
-  padding:8px 8px 8px 24px;
-  border-radius:60px;
+  padding:var(--tr-public-inset) var(--tr-public-inset) var(--tr-public-inset) var(--s5);
+  border-radius:var(--r-action);
   background:#ffffffec;
-  box-shadow:0 12px 40px #18579223,0 0 0 6px #ffffff42,inset 0 0 0 1px white;
+  box-shadow:var(--sky-shadow);
   transition:box-shadow .2s;
 }
-.tr .sky-search:focus-within {box-shadow:0 0 0 3px var(--brand-orange),0 0 0 7px white}
 .tr .sky-search input {flex:1;min-width:0;border:0;background:none;outline:none;font-size:18px}
 .tr .sky-search input::placeholder {color:var(--muted)}
-.tr .sky-search button {padding:0 24px;min-height:54px;font-weight:700;display:flex;align-items:center;gap:12px;border:0;border-radius:40px;cursor:pointer}
 .tr .sky-topics {display:flex;justify-content:center;flex-wrap:wrap;gap:0 22px;margin-top:12px;font-size:15px;font-weight:620}
 .tr .sky-topics a,.tr .sky-show .sec-h a {display:flex;align-items:center;min-height:44px;gap:8px}
 .tr .sky-topics a:hover,.tr .sky-show .sec-h a:hover {text-decoration:none}
@@ -34,10 +32,9 @@
 .tr .sky-show {display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 .tr .sky-show .sec-h a {font-weight:700;color:var(--accent-press)}
 @media(prefers-reduced-motion:no-preference) {
-  .tr .sky-paths a,.tr .sky-paths .i,.tr .sky-search button .i {transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s}
+  .tr .sky-paths a,.tr .sky-paths .i {transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s}
   .tr .sky-paths a:hover {transform:translateY(-3px);box-shadow:0 12px 32px #164c9220,inset 0 1px 2px white}
   .tr .sky-paths a:hover .i:first-child {transform:rotate(-8deg)}
-  .tr .sky-search button:hover .i {transform:translateX(4px)}
   .tr .sky-paths a:active {transform:scale(.985)}
   .tr .sky-hero h1 {animation:sky-rise .55s ease-out}
   @keyframes sky-rise {from{opacity:.6;transform:translateY(12px)}}
@@ -51,10 +48,8 @@
   .tr .sky-paths a {max-width:none;padding:12px 16px;gap:14px}
   .tr .sky-paths small {margin-top:2px}
   .tr .sky-topics {max-width:350px;gap:0 16px;font-size:14px}
-  .tr .sky-search {padding:6px 6px 6px 16px;gap:8px;margin-top:24px}
-  .tr .sky-search button {min-height:46px;padding:0 16px;font-size:16px}
+  .tr .sky-search {padding-inline-start:var(--s4);gap:8px;margin-top:24px}
   .tr .sky-search input {min-block-size:44px;font-size:16px}
-  .tr .sky-search button .i {display:none}
   .tr .sky-show .sec-h a {font-size:14px}
   .tr .sky-hero h1 {font-size:clamp(32px,9vw,54px)}
 }
@@ -77,17 +72,23 @@
 }
 
 @media (max-width: 760px) {
-  .tr.tr .trh-main .trh-recruit > .btn { max-width:100%; min-width:0; height:auto; white-space:normal; overflow-wrap:anywhere!important; display:block; line-height:1.25; border-radius:24px; padding-inline:12px; text-align:center; }
+  .tr.tr .trh-main .trh-recruit > .btn { min-width:0; overflow-wrap:anywhere!important; }
 }
 
 /* На широком мониторе прибавляем читабельности, а не высоты первого экрана. */
 @media (min-width: 1310px) {
-  .tr.tr.tr .trh-main:has(> .sky-hero) { row-gap: clamp(48px, 6vh, 64px); }
-  .tr.tr.tr .sky-hero { padding-block-start: clamp(44px, 5.2vh, 60px); }
+  /* The header already reserves space. Use one top inset, sized to the
+     available height so prices stay visible on short desktop screens. */
+  .tr.tr.tr .trh-main:has(> .sky-hero) {
+    padding-block-start: 0;
+    row-gap: clamp(var(--s5), calc(var(--viewport-height) * .2 - 136px), var(--s8));
+  }
+  .tr.tr.tr .sky-hero {
+    padding-block-start: clamp(var(--s4), calc(var(--viewport-height) * .4 - 312px), var(--s8));
+  }
   .tr.tr.tr .sky-hero h1 { font-size: clamp(44px, calc(1.25vw + 28px), 52px); }
-  .tr.tr.tr .sky-hero .sky-search { min-block-size: 60px; margin-block-start: 26px; }
+  .tr.tr.tr .sky-hero .sky-search { margin-block-start: 26px; }
   .tr.tr.tr .sky-hero .sky-search input { font-size: 17px; }
-  .tr.tr.tr .sky-hero .sky-search button { --control: 48px; --label: 17px; }
   .tr.tr.tr .sky-hero .sky-paths { margin-block-start: 16px; }
   .tr.tr.tr .sky-show .sec-h h2 { font-size: clamp(26px, 1.5vw, 29px); }
 }

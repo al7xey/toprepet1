@@ -391,10 +391,10 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         {(panel === 'all' || panel === 'subject') && !inSubjectList && <div className="trh-fpage-group">
           <div className="trh-fpage-group-title">
             <b>{panel === 'all' ? 'Предмет' : 'Популярные предметы'}</b>
-            <button type="button" ref={allSubjectsButton} className="btn btn-line btn-s" onClick={() => {
+            <Button buttonRef={allSubjectsButton} variant="line" size="s" onClick={() => {
               filtersScroll.current = panelBody.current?.scrollTop ?? 0;
               setSubjectDraft(draft.subjects);
-            }}>Все</button>
+            }}>Все</Button>
           </div>
           <p className="sm muted">Достаточно совпадения по одному из выбранных предметов.</p>
           <div className="trh-fpage-opts trh-subject-preview">
@@ -428,8 +428,8 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         </div>}
       </div>
       <div className="trh-fpage-foot">
-        <button ref={sortApplyButton} type="button" className="btn btn-primary btn-lg" disabled={inSubjectList ? !changed : panel !== 'sort' && changed && Boolean(priceError)}
-          onClick={applyPanel}>{inSubjectList || changed ? 'Применить' : 'Закрыть'}</button>
+        <Button buttonRef={sortApplyButton} size="lg" disabled={inSubjectList ? !changed : panel !== 'sort' && changed && Boolean(priceError)}
+          onClick={applyPanel}>{inSubjectList || changed ? 'Применить' : 'Закрыть'}</Button>
       </div>
     </dialog>
   );

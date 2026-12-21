@@ -47,7 +47,7 @@ export default function HomePage() {
         }}>
           <Icon name="search" />
           <input type="search" name="query" maxLength={200} aria-label="Предмет или имя репетитора" placeholder="Предмет или имя" />
-          <button type="submit" aria-label="Найти репетитора">Найти <Icon name="arrow" /></button>
+          <Button type="submit" size="s" aria-label="Найти репетитора">Найти</Button>
         </form></search>
         <div {...movingLens} className="sky-topics">
           {['Математика', 'Английский язык', 'Физика', 'Русский язык'].map(subject =>

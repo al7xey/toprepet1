@@ -100,9 +100,9 @@ function DocumentReview({ document: doc, onModerated, loadCurrent, onRecovered, 
     <div className="wr-doc-review">
       <Title className="trk-cardtitle wr-record-name">{doc.title}</Title>
       {doc.downloadUrl && (
-        <a className="btn btn-line btn-s" href={doc.downloadUrl} target="_blank" rel="noopener noreferrer">
+        <Button variant="line" size="s" href={doc.downloadUrl}>
           Скачать документ
-        </a>
+        </Button>
       )}
       <span className="muted" tabIndex={-1} ref={status} data-document-status>
         <Status tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'bad' : 'neutral'}>{doc.status === 'checking'

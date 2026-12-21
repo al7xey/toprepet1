@@ -26,6 +26,8 @@ export interface ButtonProps {
   state?: unknown;
   children?: ReactNode;
   variant?: ButtonVariant;
+  buttonRef?: Ref<HTMLButtonElement>;
+  'aria-pressed'?: boolean;
   size?: 's' | 'md' | 'lg';
   block?: boolean;
   icon?: string;
@@ -47,14 +49,14 @@ export interface ButtonProps {
 }
 
 /** Единственная кнопка интерфейса: все действия и ссылки-кнопки собираются из неё. */
-export function Button({ children, variant = 'primary', size = 'md', block, icon, iconAfter, to, href, onClick, type = 'button', disabled, loading, className, style, state, ...rest }: ButtonProps) {
+export function Button({ children, variant = 'primary', size = 'md', block, icon, iconAfter, to, href, onClick, type = 'button', disabled, loading, className, style, state, buttonRef, ...rest }: ButtonProps) {
   const cls = cx('btn', `btn-${variant}`, size === 'lg' && 'btn-lg', size === 's' && 'btn-s', block && 'btn-block', loading && 'trk-loading', className);
   const inner = (<>{icon && <Icon name={icon} />}{children}{iconAfter && <Icon name={iconAfter} />}</>);
   const inactive = disabled || loading;
   if (to && !inactive) return <Link className={cls} to={to} state={state} style={style} aria-label={rest['aria-label']} onClick={onClick}>{inner}</Link>;
-  if (href && !inactive) return <a className={cls} href={href} target="_blank" rel="noreferrer" style={style} aria-label={rest['aria-label']} onClick={onClick}>{inner}</a>;
+  if (href && !inactive) return <a className={cls} href={href} target="_blank" rel="noopener noreferrer" style={style} aria-label={rest['aria-label']} onClick={onClick}>{inner}</a>;
   return (
-    <button type={type} className={cls} onClick={onClick} disabled={inactive} aria-busy={loading || undefined} style={style} aria-label={rest['aria-label']} aria-disabled={rest['aria-disabled'] || undefined} aria-expanded={rest['aria-expanded']} aria-controls={rest['aria-controls']}>
+    <button ref={buttonRef} type={type} className={cls} onClick={onClick} disabled={inactive} aria-busy={loading || undefined} style={style} aria-label={rest['aria-label']} aria-disabled={rest['aria-disabled'] || undefined} aria-expanded={rest['aria-expanded']} aria-controls={rest['aria-controls']} aria-pressed={rest['aria-pressed']}>
       {inner}
     </button>
   );
@@ -448,7 +450,7 @@ export function SearchField({ value, onChange, onSubmit, placeholder, label, sub
       const query = new FormData(event.currentTarget).get('query');
       if (typeof query === 'string') onSubmit(query.trim());
     }}>
-      {submitIconLabel && onSubmit && !submitLabel
+      {submitIconLabel && onSubmit
         ? <button className="trk-search-submit" disabled={disabled} type="submit" aria-label={submitIconLabel}><Icon name="search" /></button>
         : <Icon name="search" />}
       <input ref={nativeDraft} className="ym-disable-keys trh-search-input" type="search" disabled={disabled} autoComplete="off" name="query" aria-label={label} placeholder={placeholder} maxLength={200}

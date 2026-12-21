@@ -42,13 +42,13 @@
   border-radius:50%;
   background:var(--brand-orange);
 }
-.tr.tr .btn.btn-primary:not(:disabled), .tr .sky-search button {
+.tr.tr .btn.btn-primary:not(:disabled) {
   background: linear-gradient(#dce5fa,#303139);
   color:white;
   box-shadow:inset 0 1px 2px #ffffff87,0 4px 12px #45465026;
   --icon-ink: white;
 }
-.tr.tr .btn.btn-primary:not(:disabled):hover,.tr .sky-search button:hover { background:#303139 }
+.tr.tr .btn.btn-primary:not(:disabled):hover { background:#303139 }
 .tr.tr .card.trk-card,.tr.tr .panel,.tr.tr .tc.s.tutor-card--sketch {
   border:1px solid #ffffffed;
   border-radius:var(--r-card);
@@ -58,7 +58,7 @@
 .tr.tr .trh-main .trk-card .trk-card {background:var(--accent-tint);box-shadow:none;border-radius:20px}
 .tr.tr .trk-sidebar-link.cur {color:var(--accent-press)}
 .tr.tr .trh-hdr .sky-links {display:flex;justify-content:center;align-items:center;gap:4px}
-.tr.tr .sky-links a {color:var(--ink);font-weight:650;display:grid;place-items:center;min-height:44px}
+.tr.tr .sky-links a {color:var(--ink);font-weight:650;display:grid;place-items:center;min-height:var(--target-min)}
 .tr .sky-links a:hover {background:#fff9}
 .tr.tr .trh-main .tcg.trh-teachers,.tr.tr .tcg.trh-grid {
   display:grid;

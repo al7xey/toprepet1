@@ -39,6 +39,7 @@ test('каталог: предмет, специализация, имя, отз
 
 test('Tab открывает весь фильтр, возврат к поиску не уводит его под шапку', async ({ page }) => {
   await page.goto('/teachers/');
+  await expect(page.getByRole('searchbox')).toBeEnabled();
   const bar = page.getByRole('region', { name: 'Фильтры каталога' });
   const intro = bar.getByRole('button', { name: 'Бесплатное знакомство' });
   await bar.getByRole('button', { name: 'Предмет' }).focus();
@@ -142,9 +143,12 @@ test.describe('Пререндер каталога', () => {
     test.skip(!await page.locator('#root[data-prerendered]').count(), 'Нужна сборка с пререндером');
     const form = page.locator('.trh-catalog-search form');
     // The form reserves the final layout height even without hydration.
-    const baseHeight = page.viewportSize()!.width >= 961 ? 56 : 52;
+    const width = page.viewportSize()!.width;
+    const baseHeight = width >= 961 ? 64 : width > 760 ? 60 : 52;
     expect(Math.abs((await form.boundingBox())!.height - baseHeight * await desktopScale(page))).toBeLessThan(0.1);
     await expect(form.getByRole('searchbox')).toBeDisabled();
-    await expect(form.locator('button[type=submit]')).toBeDisabled();
+    const submits = form.locator('button[type=submit]');
+    await expect(submits).toHaveCount(2);
+    for (const submit of await submits.all()) await expect(submit).toBeDisabled();
   });
 });

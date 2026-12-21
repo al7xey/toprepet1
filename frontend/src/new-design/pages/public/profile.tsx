@@ -203,7 +203,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
                 <div className="trh-pf-contact">
                   <p className="trh-pf-hero-rate"><b>{rub(lessonPrice)}</b> <span>за {minutes(lessonMinutes)}</span></p>
                   <Button className="trk-contact-action" variant="line" icon="chat" onClick={write}>Написать</Button>
-                  <button type="button" className="btn btn-line btn-s trh-pf-jump" aria-controls="schedule" onClick={() => showSection(calendar.current)}>Расписание</button>
+                  <Button variant="line" size="s" className="trh-pf-jump" aria-controls="schedule" onClick={() => showSection(calendar.current)}>Расписание</Button>
                 </div>
               )}
             </div>

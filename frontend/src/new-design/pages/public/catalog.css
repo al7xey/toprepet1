@@ -21,7 +21,22 @@
   cursor: pointer;
 }
 .tr .trh-catalog-search .trk-search-submit .i { width: 20px; height: 20px; }
-.tr .trh-catalog-search .trk-search-submit:is(:hover, :focus-visible) { background: var(--fill); }
+.tr.tr.tr .trh-catalog-search .catalog-search-main .trk-search-submit {
+  width: var(--target-min);
+  min-width: var(--target-min);
+  height: var(--target-min);
+  min-height: var(--target-min);
+  background: transparent;
+  box-shadow: none;
+}
+.tr.tr.tr .trh-catalog-search .catalog-search-main .trk-search-submit:is(:hover, :focus-visible) { background: var(--water); }
+.tr.tr.tr .trh-catalog-search .catalog-search-main .trk-search-submit:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+@media (min-width: 761px) {
+  .tr.tr.tr .trh-catalog-search .search.catalog-search-main { padding-inline-start: var(--tr-public-inset); gap: var(--s2); }
+}
 .tr.tr .trh-tools .trh-chips .chipf { min-height: var(--target-min, 44px); }
 .tr.tr .trh-tools .trh-chips .chipf.ico { width: var(--target-min, 44px); height: var(--target-min, 44px); }
 
@@ -91,9 +106,11 @@
   .tr.tr.tr .trh-catalog-summary .btn { inline-size: fit-content; max-inline-size: 100%; }
 }
 
-/* Each mobile item remains reachable without a sideways swipe; keep DOM order. */
 @media (max-width: 760px) {
   .tr.tr.tr .trh-main:has(> .trh-catalog-search) { --page-content-gap: var(--s4); }
+}
+/* Keep focus and shadows inside the visible rail, including tablet widths. */
+@media (max-width: 960px) {
   .tr.tr.tr .trh-tools .trh-chips {
     flex-wrap: wrap;
     margin: 0;

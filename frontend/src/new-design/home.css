@@ -2,7 +2,8 @@
 .tr .trh-page{width:100%;margin:0;min-height:var(--viewport-height);padding:16px max(48px,calc((100% - 1184px) / 2)) 56px;display:flex;flex-direction:column;gap:64px}
 /* Публичная шапка и страницы используют один внешний край. Внутренние колонки имеют свои пределы. */
 .tr .trh-page {
-  --tr-public-rail: clamp(1184px, calc(50vw + 530px), 1490px);
+  /* The rail is specified in viewport pixels. Controls keep the document zoom. */
+  --tr-public-rail: calc(clamp(1184px, 50vw + 530px, 1490px) / var(--interface-scale));
   --tr-public-gutter: max(48px, calc((100% - var(--tr-public-rail)) / 2));
 }
 @media (min-width: 961px) {

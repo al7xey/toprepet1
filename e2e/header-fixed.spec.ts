@@ -39,7 +39,7 @@ for (const width of [320, 390, 768, 1024, 1440]) {
         const signIn = element.querySelector('.trh-actions')!.getBoundingClientRect();
         return [button.left - signIn.right, edge.right - button.right, button.top - edge.top, edge.bottom - button.bottom];
       });
-      expect(gaps.map(Math.round)).toEqual([8, 8, 6, 6]);
+      expect(gaps.map(Math.round)).toEqual([6, 6, 6, 6]);
       await expect(header.locator('.trh-burger')).toHaveCSS('width', '44px');
       await expect(header.locator('.trh-burger')).toHaveCSS('height', '44px');
       await page.getByRole('button', { name: 'Открыть меню', exact: true }).click();
@@ -66,7 +66,15 @@ for (const width of [320, 390]) {
     expect(bar!.height).toBe(56);
     expect(button!.height).toBe(44);
     expect(button!.width).toBeGreaterThanOrEqual(44);
-    expect(Math.round(toggle!.x - button!.x - button!.width)).toBe(8);
+    const inset = (bar!.height - button!.height) / 2;
+    expect(Math.round(toggle!.x - button!.x - button!.width)).toBe(inset);
+    expect(Math.round(bar!.x + bar!.width - toggle!.x - toggle!.width)).toBe(inset);
+    const wordmarkEnd = await header.locator('.logo').evaluate(node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect().right;
+    });
+    expect(button!.x - wordmarkEnd).toBeGreaterThanOrEqual(inset - 0.5);
     await account.click();
     await expect(page).toHaveURL(/\/me\//);
   });

@@ -259,12 +259,12 @@ export function GuestAssistant() {
   return (
     <section className="guest-assistant" aria-label="Гостевой чат">
       <div className="p-guest-toolbar" hidden={historyOpen} aria-label="Управление чатами">
-        <button ref={historyToggleRef} type="button" className="btn btn-line btn-s p-guest-history-toggle" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => { setHistoryOpen(true); requestAnimationFrame(() => historyTitleRef.current?.focus({ preventScroll: true })); }}>
-          <Icon name="list" />История
-        </button>
-        <button ref={newRef} type="button" className="btn btn-line btn-s" onClick={() => showThread(null)} disabled={!loaded}>
-          <Icon name="plus" />Новый чат
-        </button>
+        <Button buttonRef={historyToggleRef} variant="line" size="s" icon="list" className="p-guest-history-toggle" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => { setHistoryOpen(true); requestAnimationFrame(() => historyTitleRef.current?.focus({ preventScroll: true })); }}>
+          История
+        </Button>
+        <Button buttonRef={newRef} variant="line" size="s" icon="plus" onClick={() => showThread(null)} disabled={!loaded}>
+          Новый чат
+        </Button>
       </div>
 
       <aside className="p-guest-history" id={historyId} hidden={!historyOpen} aria-label="История гостевых чатов">
