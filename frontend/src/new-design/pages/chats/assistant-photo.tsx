@@ -44,6 +44,11 @@ export function PhotoReview({ file, status, caption, onCaption, onClose, onSend,
   const [frame, setFrame] = useState(FRAME);
   const image = useRef<HTMLImageElement>(null);
   const captionLength = [...caption.trim()].length;
+  const cropSummary = (Object.keys(EDGES) as (keyof Frame)[])
+    .filter((edge) => frame[edge] > 0)
+    .map((edge) => `${EDGES[edge].toLowerCase()}\u00a0${frame[edge]}%`)
+    .join(', ');
+
   useEffect(() => {
     const node = image.current;
     if (!node) return;
@@ -75,7 +80,7 @@ export function PhotoReview({ file, status, caption, onCaption, onClose, onSend,
         else setProblem('Фото слишком большое: до 20 мегапикселей.');
       }} onError={() => setProblem('Не удалось открыть фото. Выберите JPG, PNG или WebP.')} />
     <details className="as-crop">
-      <summary>Обрезать фото</summary>
+      <summary>{cropSummary ? `Обрезка: ${cropSummary}` : 'Обрезать фото'}</summary>
       {Object.entries(EDGES).map(([edge, label]) => {
         const side = edge as keyof Frame;
         const opposite = ({ left: 'right', right: 'left', top: 'bottom', bottom: 'top' } as const)[side];

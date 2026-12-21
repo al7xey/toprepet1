@@ -143,3 +143,63 @@ for (const [width, height] of [[320, 568], [390, 844]]) {
     expect(tooLarge).toContain('Фото больше 8 МБ. Уменьшите его размер или выберите другое.');
   });
 }
+
+for (const [width, height] of [[320, 568], [390, 844]]) {
+  test(`свёрнутая обрезка сохраняет описание кадра на ${width}px`, async ({ page, baseURL }, info) => {
+    const api = process.env.E2E_API_URL ?? '';
+    test.skip(info.project.name !== 'phone' || !loopback.test(api) || !loopback.test(baseURL ?? ''), 'Только локальная HTTP-фикстура');
+    const writes = await previewWorkspace(page, baseURL!, api, width, height);
+    const png = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 480; canvas.height = 180;
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#eef4ff'; ctx.fillRect(0,0,480,180);
+      ctx.fillStyle = '#2c3150'; ctx.font = '24px sans-serif'; ctx.fillText('2x + 3 = 11', 90, 90);
+      return canvas.toDataURL('image/png').split(',')[1];
+    });
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.getByRole('button', { name: 'Прикрепить фото задания' }).tap(),
+    ]);
+    await chooser.setFiles({ name:'synthetic-cut.png',mimeType:'image/png',buffer:Buffer.from(png,'base64') });
+    const dialog = page.getByRole('dialog',{name:'Проверьте фото задания'});
+    const summary=dialog.locator('.as-crop summary');
+    const left=dialog.getByRole('slider',{name:/слева/i});
+    const top=dialog.getByRole('slider',{name:/сверху/i});
+    const proof=process.env.TOPREPET_CROP_SUMMARY_PROOF;
+    const descriptions:string[]=[];
+    const fold=async (name:string)=>{
+      await summary.tap();
+      await expect(left).not.toBeVisible();
+      descriptions.push((await summary.innerText()).replace(/\s+/g,' '));
+      if(proof) await dialog.screenshot({path:`${proof}-${width}-${name}.png`,animations:'disabled'});
+    };
+    await expect(dialog.getByRole('button',{name:'Отправить фото',exact:true})).toBeEnabled();
+    await expect(summary).toHaveText('Обрезать фото');
+    await summary.tap();
+    await left.fill('11');
+    await fold('one');
+    await summary.tap();
+    await expect(left).toHaveValue('11');
+    await top.fill('12');
+    await fold('two');
+    const edgeLineCounts = await summary.evaluate((node) => {
+      const text = node.firstChild;
+      if (!(text instanceof Text)) return [];
+      return [...(text.data.matchAll(/(?:слева|сверху)\s+\d+%/g))].map(({ 0: phrase, index }) => {
+        const range = document.createRange();
+        range.setStart(text, index ?? 0);
+        range.setEnd(text, (index ?? 0) + phrase.length);
+        return new Set([...range.getClientRects()].filter(rect => rect.width > 0).map(rect => Math.round(rect.top))).size;
+      });
+    });
+    expect(edgeLineCounts).toEqual([1, 1]);
+    await summary.tap();
+    await dialog.getByRole('button',{name:'Сбросить обрезку',exact:true}).tap();
+    await fold('reset');
+    await dialog.getByRole('button',{name:'Отмена',exact:true}).tap();
+    await expect(dialog).toHaveCount(0);
+    expect(writes).toEqual([]);
+    expect(descriptions).toEqual(['Обрезка: слева 11%', 'Обрезка: слева 11%, сверху 12%', 'Обрезать фото']);
+  });
+}
