@@ -55,8 +55,21 @@ try {
   analytics.trackPage();
   analytics.trackMessenger('telegram');
   assert.ok(!calls.some(call => call[2] === 'teacher_profile_view'), 'URL alone must not count an unconfirmed profile');
-  analytics.trackGoal('teacher_profile_view');  // Invoked by the profile after a successful API response.
-  assert.deepEqual(calls.find(call => call[2] === 'teacher_profile_view')[3], { page: 'teacher_profile' });
+  const viewed = { current: null };
+  const teacher = { status: 'published' };
+  const loaded = { loading: false, error: null, status: 200 };
+  const recordView = (profile, request) => analytics.trackProfileViewOnce(analytics.confirmedProfileView(profile, request), viewed);
+  const profileGoals = () => calls.filter(call => call[2] === 'teacher_profile_view');
+  recordView(teacher, { ...loaded, loading: true });
+  recordView(teacher, { ...loaded, status: 404 });
+  recordView(teacher, { ...loaded, error: 'Unavailable' });
+  recordView(undefined, loaded);
+  recordView({ status: 'hidden' }, loaded);
+  assert.equal(profileGoals().length, 0, 'No goal for stale, missing, loading or unpublished profiles');
+  recordView(teacher, loaded);
+  recordView(teacher, loaded);
+  assert.equal(profileGoals().length, 1, 'The same confirmed profile is counted once');
+  assert.deepEqual(profileGoals()[0][3], { page: 'teacher_profile' });
   assert.ok(calls.some(call => call[2] === 'contact_student_click'));
   assert.ok(calls.some(call => call[2] === 'contact_telegram'));
   assert.equal(calls.findLast(call => call[1] === 'hit')[3].title, document.title, 'Use current SEO title even while a lazy route still shows an old heading');

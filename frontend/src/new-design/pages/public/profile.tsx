@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, LESSON_MINUTES, staticTutors, type Tutor } from '../../api';
-import { trackGoal } from '../../../features/analytics';
+import { confirmedProfileView, trackGoal, trackProfileViewOnce } from '../../../features/analytics';
 import { TutorMetadata } from '../../seo/tutor-metadata';
 import type { TutorBookingState, TutorProfileOrigin } from '../../lib/catalog-return';
 import { useQuery } from '../../api/hooks';
@@ -30,12 +30,8 @@ export default function ProfilePage() {
   const initial = useMemo(() => staticTutors().find((t) => t.id === id), [id]);
   const tutorQuery = useQuery(`tutor-${id}`, () => api.getTutor(id), initial);
   const tutor = tutorQuery.data;
-  const confirmedPublicProfile = tutor?.status === 'published' && !tutorQuery.loading && !tutorQuery.error ? tutor : null;
-  useEffect(() => {
-    if (!confirmedPublicProfile || viewed.current === confirmedPublicProfile) return;
-    viewed.current = confirmedPublicProfile;
-    trackGoal('teacher_profile_view');
-  }, [confirmedPublicProfile]);
+  const confirmedPublicProfile = confirmedProfileView(tutor, tutorQuery);
+  useEffect(() => trackProfileViewOnce(confirmedPublicProfile, viewed), [confirmedPublicProfile]);
   if (tutorQuery.status === 404 || (!tutor && !tutorQuery.loading && !tutorQuery.error)) {
     return <PublicLayout tight><TutorMetadata tutor={null} /><NotFoundBody title="Анкета не найдена" recovery={backToMyTutors ? { onClick: backToMyTutors, label: 'К моим репетиторам' } : { to: '/teachers', label: 'К репетиторам' }} /></PublicLayout>;
   }

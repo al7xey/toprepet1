@@ -182,6 +182,19 @@ export function trackGoal(goal: AnalyticsGoal, params: Params = {}) {
   });
 }
 
+/** A public profile view is counted only after its API data is confirmed. */
+export function confirmedProfileView<T extends { status: string }>(
+  profile: T | undefined, request: { loading: boolean; error: string | null; status?: number },
+): T | null {
+  return profile?.status === 'published' && !request.loading && !request.error && request.status !== 404 ? profile : null;
+}
+
+export function trackProfileViewOnce<T>(profile: T | null, viewed: { current: T | null }) {
+  if (!profile || viewed.current === profile) return;
+  viewed.current = profile;
+  trackGoal('teacher_profile_view');
+}
+
 export function trackPage() {
   if (!syncAnalytics()) return;
   const url = analyticsUrl(location.href);

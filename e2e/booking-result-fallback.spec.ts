@@ -14,9 +14,10 @@ for (const [label, search] of [['без номера', ''], ['с устарев�
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: `${process.env.TOPREPET_BOOK_RESULT_PROOF}-${search ? 'invalid' : 'missing'}-${info.project.name}.png`, animations: 'disabled' });
     }
-    await expect(workspace.getByRole('heading', { name: 'Результат записи', exact: true })).toBeVisible();
+    await expect(workspace.getByRole('heading', { name: 'Запись не найдена', exact: true })).toBeVisible();
+    await expect(workspace.getByRole('heading', { level: 1 })).toHaveCount(1);
     const fallback = workspace.getByRole('alert');
-    await expect(fallback).toContainText('Запись не найдена');
+    await expect(fallback).toContainText('Актуальные записи доступны в списке уроков.');
     await expect(workspace.getByRole('heading', { name: 'Запись подтверждена' })).toHaveCount(0);
     const lessons = fallback.getByRole('link', { name: 'К моим урокам', exact: true });
     await lessons.press('Enter');
@@ -31,7 +32,7 @@ test('действующий результат записи сохраняет 
   await login(page, 'student');
   await page.goto('/book/ekaterina-morozova/done?lesson=l-1');
   const workspace = page.getByRole('main');
-  await workspace.getByRole('heading', { name: 'Что дальше', exact: true }).waitFor({ state: 'visible' });
+  await expect(workspace.getByRole('heading', { name: 'Что дальше', exact: true })).toHaveCount(0);
   await expect(workspace.getByRole('heading', { name: 'Запись подтверждена' })).toBeVisible();
   await expect(workspace.getByRole('alert')).toHaveCount(0);
   await expect(workspace.getByRole('link', { name: 'Открыть запись' })).toHaveAttribute('href', '/me/lessons/l-1');

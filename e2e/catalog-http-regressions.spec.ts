@@ -59,7 +59,7 @@ async function fakeBackend(page: Page, booking = false) {
       const url = new URL(route.request().url());
       const headers = {
         'access-control-allow-origin':
-          route.request().headers().origin ?? 'https://toprepet.ru',
+          route.request().headers().origin ?? 'null',
         'access-control-allow-credentials': 'true',
         'access-control-allow-methods': 'GET, POST, OPTIONS',
         'access-control-allow-headers': 'Content-Type, Idempotency-Key',
@@ -250,13 +250,11 @@ test.describe('catalog regressions against the HTTP contract', () => {
         const input = (await submitted).postDataJSON();
         expect(input.start).toBe(secondSlot);
         await expect(
-          page.getByRole('heading', { name: 'Запись отправлена', level: 1 }),
+          page.getByRole('heading', { name: 'Ждём подтверждения', level: 1 }),
         ).toBeVisible();
-        await expect(
-          page
-            .locator('.trk-book-result .rowline')
-            .filter({ hasText: 'Когда (МСК)' }),
-        ).toContainText(expected);
+        const resultTime = page.locator('.p-book-outcome-when time');
+        await expect(resultTime).toHaveText(expected);
+        await expect(resultTime).toHaveAttribute('datetime', secondSlot);
         await page.getByRole('link', { name: 'Открыть запись' }).click();
         await expect(
           page.getByText(expected + ' МСК', { exact: false }).first(),
@@ -395,54 +393,37 @@ test.describe('catalog regressions against the HTTP contract', () => {
     ).toBe(16);
   });
 
-  test('TR-020: a new public profile fires a goal once, a 404 never fires it', async ({
+  test('TR-020: synthetic profile and 404 do not start analytics outside production', async ({
     page,
     context,
     baseURL,
   }) => {
-    await fakeBackend(page);
+    const local = new URL(baseURL!);
+    expect(['127.0.0.1', 'localhost', '[::1]']).toContain(local.hostname);
+    const externalRequests: string[] = [];
+    // The test only loads loopback pages. fakeBackend below intercepts the API in-memory.
+    await page.route('**/*', async (route) => {
+      if (new URL(route.request().url()).origin === local.origin) return route.continue();
+      externalRequests.push(route.request().url());
+      await route.abort();
+    });
+    const calls = await fakeBackend(page);
     await context.addInitScript(() => {
       localStorage.setItem(
         'toprepet-cookie-consent-v1',
         JSON.stringify({ version: 1, choice: 'all', at: Date.now() }),
       );
     });
-    await page.route('https://toprepet.ru/**', async (route) => {
-      const source = new URL(route.request().url());
-      await route.fulfill({
-        response: await route.fetch({
-          url: new URL(source.pathname + source.search, baseURL).href,
-        }),
-      });
-    });
-    // Do not load script or send any analytics requests to the actual service.
-    await page.route('https://mc.yandex.ru/**', (route) => route.abort());
-    const goals = () =>
-      page.evaluate(
-        () =>
-          (window as Window & { ym?: { a?: unknown[][] } }).ym?.a?.filter(
-            (call) =>
-              call[1] === 'reachGoal' && call[2] === 'teacher_profile_view',
-          ) ?? [],
-      );
-    await page.goto('https://toprepet.ru/teachers/t-http-1');
-    await expect(
-      page.getByRole('heading', { name: tutors[0].name }),
-    ).toBeVisible();
-    await expect
-      .poll(goals)
-      .toEqual([
-        [
-          112922088,
-          'reachGoal',
-          'teacher_profile_view',
-          { page: 'teacher_profile' },
-        ],
-      ]);
-    await page.goto('https://toprepet.ru/teachers/t-hidden');
-    await expect(
-      page.getByRole('heading', { name: 'Анкета не найдена' }),
-    ).toBeVisible();
-    expect(await goals()).toEqual([]);
+    // The production consent, goal eligibility and deduplication are exercised
+    // without networking in scripts/verify-analytics.mjs.
+    await page.goto('/teachers/t-http-1');
+    await expect(page.getByRole('heading', { name: tutors[0].name })).toBeVisible();
+    await expect.poll(() => calls.some(path => path === '/tutors/t-http-1')).toBe(true);
+    await expect(page.locator('script[data-toprepet-analytics]')).toHaveCount(0);
+    await page.goto('/teachers/t-hidden');
+    await expect(page.getByRole('heading', { name: 'Анкета не найдена' })).toBeVisible();
+    await expect.poll(() => calls.some(path => path === '/tutors/t-hidden')).toBe(true);
+    await expect(page.locator('script[data-toprepet-analytics]')).toHaveCount(0);
+    expect(externalRequests).toEqual([]);
   });
 });

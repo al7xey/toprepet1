@@ -134,17 +134,20 @@ export function StudentCard({ name, photo, sub, children, small }: { name: strin
 
 /* ---------- Уроки ---------- */
 
-const STATUS: Record<Lesson['status'], { tone: Tone; icon: string; student: string; tutor: string }> = {
-  pending: { tone: 'wait', icon: 'clock', student: 'Ждёт подтверждения', tutor: 'Нужно подтвердить' },
-  confirmed: { tone: 'ok', icon: 'circle-check', student: 'Подтверждён', tutor: 'Подтверждён' },
-  declined: { tone: 'neutral', icon: 'x', student: 'Отклонён', tutor: 'Вы отклонили' },
-  expired: { tone: 'neutral', icon: 'clock', student: 'Не подтверждён вовремя', tutor: 'Время на ответ вышло' },
-  cancelled: { tone: 'neutral', icon: 'x', student: 'Отменён', tutor: 'Отменён' },
-  completed: { tone: 'ok', icon: 'check', student: 'Состоялся', tutor: 'Состоялся' },
-  no_show_student: { tone: 'neutral', icon: 'alert', student: 'Неявка ученика', tutor: 'Ученик не пришёл' },
-  no_show_tutor: { tone: 'neutral', icon: 'alert', student: 'Репетитор не пришёл', tutor: 'Неявка репетитора' },
-  disputed: { tone: 'info', icon: 'flag', student: 'Спор по уроку', tutor: 'Спор по уроку' },
+const STATUS: Record<Lesson['status'], { tone: Tone; icon: string; student: string; tutor: string; headline: string }> = {
+  pending: { headline: 'Ждём подтверждения', tone: 'wait', icon: 'clock', student: 'Ждёт подтверждения', tutor: 'Нужно подтвердить' },
+  confirmed: { headline: 'Запись подтверждена', tone: 'ok', icon: 'circle-check', student: 'Подтверждён', tutor: 'Подтверждён' },
+  declined: { headline: 'Репетитор отклонил запись', tone: 'neutral', icon: 'x', student: 'Отклонён', tutor: 'Вы отклонили' },
+  expired: { headline: 'Запись не подтвердили вовремя', tone: 'neutral', icon: 'clock', student: 'Не подтверждён вовремя', tutor: 'Время на ответ вышло' },
+  cancelled: { headline: 'Запись отменена', tone: 'neutral', icon: 'x', student: 'Отменён', tutor: 'Отменён' },
+  completed: { headline: 'Занятие состоялось', tone: 'ok', icon: 'check', student: 'Состоялся', tutor: 'Состоялся' },
+  no_show_student: { headline: 'Неявка ученика', tone: 'neutral', icon: 'alert', student: 'Неявка ученика', tutor: 'Ученик не пришёл' },
+  no_show_tutor: { headline: 'Репетитор не пришёл', tone: 'neutral', icon: 'alert', student: 'Репетитор не пришёл', tutor: 'Неявка репетитора' },
+  disputed: { headline: 'Открыт спор по уроку', tone: 'info', icon: 'flag', student: 'Спор по уроку', tutor: 'Спор по уроку' },
 };
+
+/** Full heading on the student booking receipt, from the same status vocabulary as lesson cards. */
+export const lessonOutcomeTitle = (status: Lesson['status']) => STATUS[status].headline;
 
 export function LessonStatus({ lesson, role }: { lesson: Lesson; role: Role }) {
   const s = STATUS[lesson.status];
@@ -156,6 +159,12 @@ export function LessonStatus({ lesson, role }: { lesson: Lesson; role: Role }) {
 }
 
 export const lessonTitle = (l: Lesson) => (l.kind === 'intro' ? 'Бесплатное знакомство' : l.subject);
+export function studentLessonListPath(lesson: Pick<Lesson, 'status' | 'start' | 'durationMin'>, now: number) {
+  const active = lesson.status === 'pending' || lesson.status === 'confirmed';
+  return active && Date.parse(lesson.start) + lesson.durationMin * 60_000 > now
+    ? '/me/lessons' : '/me/lessons?scope=past';
+}
+
 export const lessonHref = (l: Lesson, role: Role) => (role === 'tutor' ? `/tutor/lessons/${l.id}` : `/me/lessons/${l.id}`);
 
 /** Карточка урока в списках ученика и репетитора. */
