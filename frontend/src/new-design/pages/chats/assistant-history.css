@@ -12,11 +12,12 @@
 .tr .as-history-pane {
   display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); align-content:start;
   min-width:0; min-height:0; margin:var(--s2);
-  border-radius:var(--r-card-compact,24px); background:var(--panel,var(--fill)); box-shadow:var(--depth,var(--rim));
+  border-radius:var(--r-card-lg,32px); background:var(--panel,var(--fill)); box-shadow:var(--depth);
   backdrop-filter:var(--lens); overflow:hidden;
 }
 .tr .as-history-head { display:flex; align-items:center; justify-content:space-between; gap:var(--s2); padding:var(--s3) var(--s3) 0 }
 .tr .as-history-head h2 { margin:0; min-width:0; font-size:clamp(18px,2vw,22px); letter-spacing:-.025em; overflow-wrap:anywhere }
+.tr.tr.tr .as-history-head .btn { flex:0 0 auto; inline-size:auto; min-block-size:var(--target-min,44px); }
 .tr .as-history-controls { display:grid; gap:var(--s2); }
 .tr .as-history-pane .as-history-controls { padding:var(--s3) }
 .tr .as-history-controls .as-history-note,.tr .as-history-more .as-history-note { margin:0; font-size:13px }
@@ -41,7 +42,7 @@
   grid-template-columns:minmax(0,1fr) var(--target-min,44px); gap:2px; padding:0 3px 0 0;
   border-radius:var(--r-control,18px); min-width:0;
 }
-.tr .as-history-list li[aria-current] { background:var(--field,var(--fill)); box-shadow:var(--rim) }
+.tr .as-history-list li[aria-current] { background:var(--field,var(--fill)); box-shadow:none }
 .tr .as-history-list .as-history-select {
   display:grid; gap:4px; min-height:58px; min-width:0; padding:8px;
   border:0; border-radius:var(--r-control,18px); background:transparent;
@@ -128,6 +129,9 @@
 .tr.tr.tr .as-keyboard-open .as-conversation .as-compose .tg-input {
   max-block-size:clamp(44px, calc((var(--dynamic-viewport-height) - var(--assistant-keyboard-offset)) * .2), 80px);
 }
+/* Keep room for one complete result when the history search summons a keyboard. */
+.tr.tr.tr .as-keyboard-open .as-history-head { padding-block-start:var(--s2); }
+.tr.tr.tr .as-keyboard-open .as-history-pane .as-history-controls { padding-block:var(--s1); }
 
 /* Нейтральная поверхность, без тёплой подложки из старой темы. */
 .tr.tr.tr .assistant-workspace > .tg-main {

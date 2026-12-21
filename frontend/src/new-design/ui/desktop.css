@@ -21,7 +21,7 @@
   background: #fff !important;
   box-shadow: var(--dk-ring) !important;
 }
-.tr.tr.tr :is(.trk-month-day.on, .trk-slots .date.sel, .trk-slots .slot.sel) {
+.tr.tr.tr .trk-month-day.on {
   color: var(--ink) !important;
   background: #fff !important;
   box-shadow: inset 0 0 0 2px var(--accent) !important;

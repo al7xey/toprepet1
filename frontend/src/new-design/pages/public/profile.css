@@ -368,3 +368,19 @@
   .tr.tr .trh-pf-details > .trh-pf-scheduling { position: static; }
   .tr .trh-pf-scheduling .trh-pf-actions > a { scroll-margin-block-end: var(--s3); }
 }
+
+/* A second date row can push every available hour below a short tablet viewport.
+   Keep the same date strip and its overflow navigation, with a tighter vertical rhythm. */
+@media (min-width: 761px) and (max-width: 1080px) and (max-height: 480px) {
+  .tr.tr .trh-pf-calendar .trh-sec { gap: var(--s2); }
+  .tr .trh-pf-calendar .trk-slots { gap: var(--s2); }
+  .tr .trh-pf-calendar .trh-dates {
+    --cells: 8;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: var(--s1);
+    scroll-padding-inline: var(--s1);
+  }
+  .tr .trh-pf-calendar .date { scroll-snap-align: start; }
+}

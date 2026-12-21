@@ -284,18 +284,20 @@ ${thread.lastText}`).includes(search);
   }, []);
   // The header, scroll area and composer occupy distinct grid rows. On
   // mobile, a keyboard can reduce the visual viewport without resizing that
-  // grid's layout viewport. Reserve only the actually obscured space.
+  // grid's layout viewport. Reserve only the actually obscured space for
+  // either the composer or the search field in the dedicated history view.
   useEffect(() => {
-    const input = composer.current?.querySelector('textarea');
-    const main = input?.closest<HTMLElement>('.tg-main');
+    const main = composer.current?.closest<HTMLElement>('.tg-main');
     const viewport = window.visualViewport;
-    if (!input || !main || !viewport) return;
+    if (!main || !viewport) return;
     let frame = 0;
     const update = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const mobile = window.matchMedia('(max-width: 760px)').matches;
-        const inset = mobile && viewport.scale === 1 && document.activeElement === input
+        const mobile = window.matchMedia('(max-width: 760px), (pointer: coarse) and (hover: none)').matches;
+        const active = document.activeElement;
+        const editing = active === composer.current?.querySelector('textarea') || active === filterInput.current?.querySelector('input');
+        const inset = mobile && viewport.scale === 1 && editing
           ? Math.max(0, main.getBoundingClientRect().bottom - viewport.offsetTop - viewport.height)
           : 0;
         main.style.setProperty('--assistant-keyboard-offset', `${inset}px`);
@@ -304,14 +306,14 @@ ${thread.lastText}`).includes(search);
     };
     viewport.addEventListener('resize', update);
     viewport.addEventListener('scroll', update);
-    input.addEventListener('focus', update);
-    input.addEventListener('blur', update);
+    main.addEventListener('focusin', update);
+    main.addEventListener('focusout', update);
     return () => {
       cancelAnimationFrame(frame);
       viewport.removeEventListener('resize', update);
       viewport.removeEventListener('scroll', update);
-      input.removeEventListener('focus', update);
-      input.removeEventListener('blur', update);
+      main.removeEventListener('focusin', update);
+      main.removeEventListener('focusout', update);
       main.style.removeProperty('--assistant-keyboard-offset');
       main.classList.remove('as-keyboard-open');
     };

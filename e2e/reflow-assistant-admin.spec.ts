@@ -94,3 +94,76 @@ test('ИИ-чат при экранной клавиатуре: длинный �
   await page.getByRole('button', { name: 'История разговоров с ИИ-помощником' }).focus();
   await expect(page.locator('.tg-main')).not.toHaveClass(/as-keyboard-open/);
 });
+
+test('Поиск по истории ИИ: последние результаты можно прокрутить выше экранной клавиатуры', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop' || Boolean(process.env.E2E_API_URL), 'Имитация visualViewport с локальными демо-данными.');
+  const keyboardTop = 211;
+  await page.setViewportSize({ width: 320, height: 568 });
+  await login(page, 'student');
+  await page.goto('/me/chats/assistant');
+  await page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' }).fill('Как найти репетитора по математике?');
+  await page.getByRole('button', { name: 'Отправить', exact: true }).click();
+  await expect(page.locator('.as-thread .tg-text')).toHaveCount(3);
+  await page.evaluate(() => {
+    const key = 'toprepet-mock-v5';
+    const state = JSON.parse(localStorage.getItem(key)!);
+    const thread = state.assistant.threads.find((item: { userId: string }) => item.userId === state.sessionUserId);
+    for (let i = 1; i <= 5; i++) state.assistant.threads.push({
+      ...thread,
+      id: `history-audit-${i}`,
+      title: `Математика, пример ${i}`,
+      updatedAt: new Date(Date.parse(thread.updatedAt) - 60_000 * i).toISOString(),
+    });
+    localStorage.setItem(key, JSON.stringify(state));
+  });
+  await page.reload();
+  const opener = page.getByRole('button', { name: 'История разговоров с ИИ-помощником' });
+  await opener.click();
+  const search = page.getByRole('searchbox', { name: 'Поиск по истории' });
+  await search.fill('Мат');
+  const results = page.locator('.as-history-scroll');
+  const last = results.getByRole('button', { name: 'Математика, пример 5', exact: true });
+  await expect(last).toBeVisible();
+  await page.evaluate(top => {
+    const viewport = window.visualViewport!;
+    Object.defineProperty(viewport, 'height', { configurable: true, get: () => top });
+    viewport.dispatchEvent(new Event('resize'));
+  }, keyboardTop);
+  await expect.poll(async () => {
+    const bounds = await results.boundingBox();
+    return bounds ? bounds.y + bounds.height : Infinity;
+  }).toBeLessThanOrEqual(keyboardTop);
+  await expect(search).toBeFocused();
+  await results.evaluate(node => { node.scrollTop = node.scrollHeight; });
+  const [button, viewport] = await Promise.all([last.boundingBox(), results.boundingBox()]);
+  expect(button!.y).toBeGreaterThanOrEqual(viewport!.y - 1);
+  expect(button!.y + button!.height).toBeLessThan(keyboardTop);
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+  await expect(page.locator('.tg-main')).not.toHaveClass(/as-keyboard-open/);
+});
+
+test('Шапка истории ИИ: короткое действие не вытесняет заголовок на узком экране', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop' || Boolean(process.env.E2E_API_URL), 'Изолированное локальное демо.');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await login(page, 'student');
+  await page.goto('/me/chats/assistant');
+  await page.getByRole('button', { name: 'История разговоров с ИИ-помощником' }).click();
+  const heading = page.getByRole('heading', { name: 'История ИИ-помощника' });
+  const close = page.getByRole('button', { name: 'Закрыть историю' });
+  const container = page.locator('.as-history-head');
+  const [headBox, closeBox, containerBox] = await Promise.all([
+    heading.boundingBox(), close.boundingBox(), container.boundingBox(),
+  ]);
+  expect(closeBox!.width).toBeLessThan(containerBox!.width / 2);
+  expect(closeBox!.height).toBeGreaterThanOrEqual(44);
+  expect(headBox!.x + headBox!.width).toBeLessThan(closeBox!.x);
+  const lines = await heading.evaluate(node => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return [...range.getClientRects()].filter(rect => rect.width > 0).length;
+  });
+  expect(lines).toBe(1);
+  await close.click();
+  await expect(page.getByRole('button', { name: 'История разговоров с ИИ-помощником' })).toBeFocused();
+});

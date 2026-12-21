@@ -66,7 +66,7 @@ export function validPriceRange(min: number | null, max: number | null, limit = 
 
 type PriceBounds = { min: number; max: number };
 
-export function PriceRange({ min, max, onChange, limit = PRICE_HI, ceiling = 1_000_000, label = 'Цена', bounds, errorId }: {
+export function PriceRange({ min, max, onChange, limit = PRICE_HI, ceiling = 1_000_000, label = 'Цена', bounds, errorId, errorMessage }: {
   min: number | null;
   max: number | null;
   onChange: (min: number | null, max: number | null) => void;
@@ -75,6 +75,7 @@ export function PriceRange({ min, max, onChange, limit = PRICE_HI, ceiling = 1_0
   label?: string;
   bounds?: PriceBounds | null;
   errorId?: string;
+  errorMessage?: string;
 }) {
   const compact = bounds !== undefined;
   const [editing, setEditing] = useState<'min' | 'max' | null>(null);
@@ -107,6 +108,7 @@ export function PriceRange({ min, max, onChange, limit = PRICE_HI, ceiling = 1_0
           </label>
         ))}
       </div>
+      {errorMessage && <p id={errorId} className="trk-error" aria-live="polite">{errorMessage}</p>}
       {(bounds || !compact) && <div className="trh-range-track" style={{ '--a': `${span ? (lower - floor) / span * 100 : 0}%`, '--b': `${span ? (upper - floor) / span * 100 : 100}%` } as CSSProperties}>
         <input type="range" aria-label={`${label} от`} min={floor} max={top} step={compact ? 1 : PRICE_STEP} value={lower} disabled={!span} onChange={(event) => {
           const price = Math.min(Number(event.target.value), upper);
@@ -193,10 +195,14 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   const title = inSubjectList ? 'Предмет' : panel === 'sort' ? 'Сортировка' : section?.label ?? 'Фильтры';
   const sortLabel = SORTS.find(({ value }) => value === sort)?.label;
   const priceChanged = draft.priceMin !== value.priceMin || draft.priceMax !== value.priceMax;
-  const valid = !priceChanged || (
-    validPriceRange(draft.priceMin, draft.priceMax, bounds?.max)
-    && (!bounds || [draft.priceMin, draft.priceMax].every((price) => price === null || price >= bounds.min))
-  );
+  const minimum = bounds?.min ?? 0;
+  const maximum = bounds?.max ?? 1_000_000;
+  const priceError = !priceChanged ? undefined
+    : ![draft.priceMin, draft.priceMax].every((price) => price === null || validPriceRange(price, null, maximum) && price >= minimum)
+      ? `Укажите целые суммы от ${minimum.toLocaleString('ru-RU')} до ${maximum.toLocaleString('ru-RU')} ₽.`
+      : !validPriceRange(draft.priceMin, draft.priceMax, maximum)
+        ? 'Цена «От» не должна превышать цену «До».'
+        : undefined;
   const filtersChanged = draft.readyNow !== value.readyNow || priceChanged || draft.hasIntro !== value.hasIntro || !sameSubjects(draft.subjects, value.subjects);
   const changed = inSubjectList ? !sameSubjects(subjectDraft, draft.subjects) : panel === 'sort' ? draftSort !== sort : filtersChanged;
   const orderedSubjects = [...new Set([...EXAM_SUBJECTS, ...options])].filter((subject) => options.includes(subject));
@@ -364,7 +370,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         {panel === 'sort' && <Tabs items={SORT_TABS} value={draftSort} onChange={setDraftSort} vertical wide />}
         {!inSubjectList && (panel === 'all' || panel === 'price') && <div className="trh-fpage-group">
           <b>Цена за 60 минут</b>
-          <PriceRange min={draft.priceMin} max={draft.priceMax} bounds={bounds} errorId={valid ? undefined : priceErrorId}
+          <PriceRange min={draft.priceMin} max={draft.priceMax} bounds={bounds} errorId={priceError ? priceErrorId : undefined} errorMessage={priceError}
             onChange={(priceMin, priceMax) => setDraft((current) => ({ ...current, priceMin, priceMax }))} />
           {prices.loading && <output className="trh-price-status">Загружаем цены…</output>}
           {prices.error && <div className="trh-price-status">Не удалось загрузить диапазон. <button type="button" className="trh-fpage-text-action" onClick={prices.reload}>Повторить</button></div>}
@@ -381,7 +387,6 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
                 }))}>{label}</button>;
             })}
           </div>
-          {!valid && <p id={priceErrorId} className="trk-error" aria-live="polite">Укажите целые суммы от {(bounds?.min ?? 0).toLocaleString('ru-RU')} до {(bounds?.max ?? 1_000_000).toLocaleString('ru-RU')} ₽. Цена «От» не должна превышать цену «До».</p>}
         </div>}
         {(panel === 'all' || panel === 'subject') && !inSubjectList && <div className="trh-fpage-group">
           <div className="trh-fpage-group-title">
@@ -423,7 +428,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         </div>}
       </div>
       <div className="trh-fpage-foot">
-        <button ref={sortApplyButton} type="button" className="btn btn-primary btn-lg" disabled={inSubjectList ? !changed : panel !== 'sort' && changed && !valid}
+        <button ref={sortApplyButton} type="button" className="btn btn-primary btn-lg" disabled={inSubjectList ? !changed : panel !== 'sort' && changed && Boolean(priceError)}
           onClick={applyPanel}>{inSubjectList || changed ? 'Применить' : 'Закрыть'}</button>
       </div>
     </dialog>

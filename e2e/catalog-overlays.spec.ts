@@ -227,7 +227,12 @@ test('быстрые фильтры открывают свои разделы �
   const price = page.getByRole('dialog', { name: 'Цена', exact: true });
   await expect(price.getByLabel('До, ₽')).toHaveCSS('font-size', '16px');
   await expect(price.locator('.trh-filter-prices label')).toHaveCount(2);
-  await expect(price.locator('.trh-filter-prices label').first()).toHaveCSS('border-radius', '12px');
+  const upperRadius = await price.locator('.trh-filter-prices label').first().evaluate(field => {
+    const styles = getComputedStyle(field);
+    return { effective: styles.borderTopLeftRadius, token: styles.getPropertyValue('--field-radius').trim() };
+  });
+  expect(upperRadius.effective).toBe(upperRadius.token);
+  expect(Number.parseFloat(upperRadius.effective)).toBeGreaterThanOrEqual(22);
   await expect(price.getByLabel('От, ₽')).toHaveValue('900');
   await expect(price.getByLabel('До, ₽')).toHaveValue('2200');
   await expect(price.getByRole('slider', { name: 'Цена от' })).toHaveAttribute('min', '900');

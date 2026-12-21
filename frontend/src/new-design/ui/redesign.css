@@ -155,10 +155,24 @@
   display: flex;
   align-items: center;
   padding-inline: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border: 0;
+  border-radius: var(--field-radius, var(--r-action));
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
 }
-.tr .trh-range-compact .trh-filter-prices label:focus-within { outline: 2px solid var(--focus-ring); }
+/* One inner edge: validation changes its color, keyboard focus its weight. */
+.tr .trh-range-compact .trh-filter-prices label:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.tr .trh-range-compact .trh-filter-prices label:has(input[aria-invalid=true]) {
+  outline-color: var(--error-ink);
+}
+@media (forced-colors: active) {
+  .tr .trh-range-compact .trh-filter-prices label:has(input:focus-visible) {
+    outline-color: Highlight;
+  }
+}
 .tr .trh-range-compact .trh-filter-prices label span { color: var(--muted); font-size: 13px; }
 .tr .trh-range-compact .trh-filter-prices input {
   min-height: 36px;
@@ -271,7 +285,7 @@
     inset: auto 0 0;
     height: auto;
     max-height: 85dvh;
-    border-radius: var(--r-card) var(--r-card) 0 0;
+    border-radius: var(--r-card-lg) var(--r-card-lg) 0 0;
   }
   .tr .trh-fpage[data-panel="all"] .trh-fpage-head {
     padding-top: calc(10px + env(safe-area-inset-top, 0px));

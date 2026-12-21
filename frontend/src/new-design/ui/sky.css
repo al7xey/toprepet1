@@ -14,8 +14,6 @@
   --fill-strong: #eef1fb;
   --lg-selection: #eef1fb;
   --icon-ink: currentColor;
-  --r-card: 32px;
-  --r-card-compact: 24px;
   --sky-shadow: inset 0 1px 1px white, 0 8px 32px #45465010, 0 1px 4px #4546500a;
   --sky-glass: linear-gradient(130deg,#ffffffda,#ffffff96);
   --sky-image:none;
@@ -96,7 +94,7 @@
   .tr.tr .trh-page:has(.sky-hero) {background-size:100% 640px, 145% 640px,auto}
 }
 @media(max-width:560px) {
-  .tr.tr {--r-card:24px}
+  .tr.tr {--r-card:var(--r-card-compact)}
   .tr.tr .tcg .tc.s.tutor-card--sketch {--portrait:72px;gap:8px 12px;padding:16px}
   .tr.tr .tcg .tutor-card--sketch .trh-tutor-name {font-size:18px}
   .tr.tr .tcg .tutor-card--sketch .tutor-card-photo {border-radius:18px}

@@ -205,6 +205,12 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
   // The chosen day may be outside the visible strip after navigating to booking.
   // Scroll only the strip, never the page or modal containing the picker.
   const activeDate = useRef<HTMLButtonElement>(null);
+  const [dateNavigation, setDateNavigation] = useState({ previous: false, next: false });
+  const syncDateNavigation = (strip: HTMLElement) => {
+    const previous = strip.scrollLeft > 1;
+    const next = strip.scrollWidth - strip.clientWidth - strip.scrollLeft > 1;
+    setDateNavigation((old) => old.previous === previous && old.next === next ? old : { previous, next });
+  };
   useEffect(() => {
     const button = activeDate.current;
     const strip = button?.parentElement;
@@ -215,6 +221,7 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
       const inset = Number.parseFloat(getComputedStyle(strip).scrollPaddingInlineStart) || 0;
       if (dayBounds.left < bounds.left + inset) strip.scrollLeft += dayBounds.left - bounds.left - inset;
       else if (dayBounds.right > bounds.right - inset) strip.scrollLeft += dayBounds.right - bounds.right + inset;
+      syncDateNavigation(strip);
     };
     reveal();
     if (typeof ResizeObserver === 'undefined') return;
@@ -225,10 +232,24 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
 
   if (loading) return <div className="trk-slot-skel" aria-busy="true"><span className="skel" /><span className="skel" /></div>;
   if (!byDay.length) return <p className="muted">Свободного времени на ближайшие дни нет. Напишите репетитору или загляните позже.</p>;
+  const hasHiddenDates = dateNavigation.previous || dateNavigation.next;
+  const dateLabel = list[0] && <span className="sm muted" aria-live="polite">{bookingDayLabel(list[0].start)}</span>;
+  const turnDates = (direction: -1 | 1) => {
+    const strip = dateLens.host.ref.current;
+    if (!strip || !(direction === -1 ? dateNavigation.previous : dateNavigation.next)) return;
+    strip.scrollBy({ left: direction * strip.clientWidth * 0.8, behavior: 'instant' });
+  };
 
   return (
     <div className="trk-slots">
-      <div className="dates trh-dates trk-optic-choices" role="tablist" aria-label="День" {...dateLens.host}>
+      {hasHiddenDates && <div className="trk-date-toolbar">
+        {dateLabel}
+        <div className="trk-date-arrows">
+          <button type="button" className="trk-iconbtn trk-round" aria-controls={`dates-${panelId}`} aria-label="Предыдущие даты" aria-disabled={!dateNavigation.previous} onClick={() => turnDates(-1)}><Icon name="back" size={16} /></button>
+          <button type="button" className="trk-iconbtn trk-round" aria-controls={`dates-${panelId}`} aria-label="Следующие даты" aria-disabled={!dateNavigation.next} onClick={() => turnDates(1)}><Icon name="right" size={16} /></button>
+        </div>
+      </div>}
+      <div className="dates trh-dates trk-optic-choices" role="tablist" id={`dates-${panelId}`} aria-label="День" {...dateLens.host} onScroll={(event) => syncDateNavigation(event.currentTarget)}>
         {dateLens.indicator}
         {byDay.map(([key, items]) => {
           const date = bookingDayParts(items[0].start);
@@ -239,7 +260,7 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
           );
         })}
       </div>
-      {list[0] && <span className="sm muted" aria-live="polite">{bookingDayLabel(list[0].start)}</span>}
+      {!hasHiddenDates && dateLabel}
       <div id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${current}`} className="slots trh-slots trk-optic-choices" {...timeLens.host}>
         {timeLens.indicator}
         {list.map((s) => (

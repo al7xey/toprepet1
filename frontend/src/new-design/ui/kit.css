@@ -135,6 +135,10 @@
 
 /* Выбор времени */
 .tr .trk-slots{display:grid;min-width:0;gap:var(--s3);container-type:inline-size}
+.tr .trk-date-toolbar{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);flex-wrap:wrap}
+.tr .trk-date-arrows{display:flex;align-items:center;gap:var(--s1)}
+.tr .trk-date-arrows .trk-iconbtn{inline-size:var(--target-min,44px);block-size:var(--target-min,44px);flex:none}
+.tr .trk-date-arrows .trk-iconbtn[aria-disabled=true]{opacity:.48;cursor:default}
 .tr .trk-slots .date{min-height:64px;cursor:pointer;font:inherit;color:inherit;padding:0}
 .tr .trk-slots .date.trk-off{background:#f6f2ef;color:var(--muted)}
 .tr .trk-slots .slot{cursor:pointer;font:inherit;font-weight:650;color:inherit}
