@@ -167,6 +167,21 @@ test('на ширине 320 px все варианты «Готов помочь
       const rect = text.getBoundingClientRect(), box = element.getBoundingClientRect();
       return Math.min(box.height - 44, box.width - 44, rect.left - box.left - 8, box.right - rect.right - 8);
     }), `${label}: цель не меньше 44px, текст не ближе 8px к краям`).toBeGreaterThanOrEqual(0);
+    const brokenWords = await button.evaluate(element => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const broken: string[] = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        for (const word of (node.textContent ?? '').matchAll(/\S+/gu)) {
+          const range = document.createRange();
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          const lines = new Set([...range.getClientRects()].filter(rect => rect.width > 0).map(rect => rect.top));
+          if (lines.size > 1) broken.push(word[0]);
+        }
+      }
+      return broken;
+    });
+    expect(brokenWords, `${label}: перенос возможен лишь между словами`).toEqual([]);
     await button.click();
     await expect(card.getByText(/^Включено до/)).toBeVisible();
     await expect(page.getByText(`Вас видно ещё ${duration} минут`, { exact: true })).toBeVisible();

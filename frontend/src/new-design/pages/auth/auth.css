@@ -220,3 +220,5 @@
   }
 }
 .tr .trk-auth-card .p-auth-onboarding-skip { justify-self:start; max-inline-size:100%; min-height:var(--target-min,44px); }
+
+.tr .p-auth-login-notice:focus-visible { border-radius: var(--r-card-compact); outline-offset: 3px; }

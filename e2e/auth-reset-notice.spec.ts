@@ -1,0 +1,41 @@
+import { expect,test } from '@playwright/test';
+
+const loopback=/^http:\/\/127\.0\.0\.1:\d+$/;
+test('после смены пароля подтверждение находится в карточке входа', async ({page,baseURL}, info) => {
+  const api=process.env.E2E_AUTH_CAPTURE_ORIGIN;
+  test.skip(!loopback.test(api ?? '') || !loopback.test(baseURL ?? ''),'Только локальный Django с почтой в памяти');
+  const appOrigin=new URL(baseURL!).origin, apiOrigin=new URL(api!).origin;
+  await page.route(url=>/^https?:$/.test(url.protocol) && ![appOrigin,apiOrigin].includes(url.origin),route=>route.abort());
+  const email=info.project.name==='phone'?'ekaterina@toprepet.ru':'olga@mail.ru';
+  const password='Synthetic-reset-stage-125!';
+  await page.goto('/reset-password');
+  const card=page.locator('.trk-auth-card');
+  await card.getByLabel('Почта',{exact:true}).fill(email);
+  await card.getByRole('button',{name:'Отправить ссылку',exact:true}).click();
+  await expect(card.getByRole('heading',{name:'Проверьте почту',exact:true})).toBeVisible();
+  const response=await page.request.get(apiOrigin+'/_test/email-token',{params:{email,kind:'reset'}});
+  expect(response.ok()).toBe(true);
+  const {token}=await response.json() as {token:string};
+  // Keep the synthetic reset token out of screenshots and logs; capture only after return to the sign-in form.
+  expect(Boolean(token)).toBe(true);
+  await page.goto('/reset-password?token='+encodeURIComponent(token));
+  await card.getByLabel('Новый пароль',{exact:true}).fill(password);
+  await card.getByRole('button',{name:'Сохранить пароль',exact:true}).click();
+  await expect(page).toHaveURL(appOrigin+'/login');
+  await expect(card.getByLabel('Пароль',{exact:true})).toBeVisible();
+  if(process.env.TOPREPET_RESET_NOTICE_PROOF) await page.screenshot({path:`${process.env.TOPREPET_RESET_NOTICE_PROOF}-${info.project.name}.png`,animations:'disabled'});
+  const notice=card.getByRole('status').filter({hasText:'Пароль изменён. Войдите с новым паролем'});
+  await expect(notice).toBeFocused();
+  await expect(notice).toBeInViewport();
+  await page.keyboard.press('Tab');
+  await expect(card.getByLabel('Почта',{exact:true})).toBeFocused();
+  await card.getByLabel('Почта',{exact:true}).fill(email);
+  await card.getByLabel('Пароль',{exact:true}).fill(password);
+  await card.getByRole('button',{name:'Войти',exact:true}).click();
+  await expect(page).not.toHaveURL(/\/login/);
+  await page.context().clearCookies();
+  await page.goto('/');
+  await page.goto('/login');
+  await expect(card.getByLabel('Пароль',{exact:true})).toBeVisible();
+  await expect(notice).toHaveCount(0);
+});

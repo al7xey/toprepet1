@@ -1,6 +1,6 @@
 import { useCredentialFormReady } from '../../../shared/lib/use-credential-form';
 import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
-import { useRef, useState, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
@@ -9,7 +9,7 @@ import { homeFor, useSession } from '../../api/session';
 import { AuthLayout } from '../../layout/layouts';
 import { resumeBookingState } from '../../lib/catalog-return';
 import { safeNext } from '../../lib/safeNext';
-import { Button, PageHeader, PasswordField, TextField } from '../../ui';
+import { Button, Icon, PageHeader, PasswordField, TextField } from '../../ui';
 import { authPath, needsEmailVerification, recoveryLinks } from './navigation';
 import { AuthCard, AuthSubmissionError, emailValid, focusFirstAuthError } from './shared';
 
@@ -26,6 +26,12 @@ export default function LoginPage() {
   const recovery = recoveryLinks(next, location.state);
   const login = useMutation((e: string, p: string) => api.login(e, p));
   const submittedFrom = useRef<Element | null>(null);
+  const notice = useRef<HTMLOutputElement>(null);
+  const completedReset = location.state?.passwordResetCompleted === true;
+  useEffect(() => {
+    if (completedReset && !user && ready) notice.current?.focus();
+  }, [completedReset, ready, user]);
+
 
   if (user) {
     const destination = safeNext(next, homeFor(user.role));
@@ -57,6 +63,12 @@ export default function LoginPage() {
     <AuthLayout>
       <PageHeader title="Вход" />
       <AuthCard>
+        {completedReset && (
+          <output className="note plain trk-note p-auth-login-notice" ref={notice} tabIndex={-1}>
+            <Icon name="check" />
+            <span className="trk-note-text">Пароль изменён. Войдите с новым паролем</span>
+          </output>
+        )}
         <form className="trk-form p-auth-login-form" method="post" onSubmit={submit} noValidate>
           <TextField readOnly={!ready || login.pending} label="Почта" type="email" name="email" autoComplete="username" inputMode="email" placeholder="name@mail.ru" value={email} onChange={(e) => { setEmail(e.target.value); login.reset(); setErrors((c) => ({ ...c, email: undefined })); }} error={errors.email} />
           <PasswordField readOnly={!ready || login.pending} label="Пароль" name="password" autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); login.reset(); setErrors((c) => ({ ...c, password: undefined })); }} error={errors.password} labelAction={<Link className="acc sm" to={recovery.reset} state={recovery.state}>Забыли пароль?</Link>} />

@@ -1,0 +1,36 @@
+import { expect,test } from '@playwright/test';
+import { expectNoHorizontalScroll,login,logout } from './helpers';
+
+test('в карточке заявки и отклике ясно, что бюджет указан за урок',async ({page,baseURL},info)=>{
+  test.skip(Boolean(process.env.E2E_API_URL) || !/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL ?? ''),'Изолированное локальное демо');
+  const origin=new URL(baseURL!).origin;
+  await page.route(url=>/^https?:$/.test(url.protocol) && url.origin!==origin,route=>route.abort());
+  await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));
+  const proof=process.env.TOPREPET_REQUEST_BUDGET_PROOF;
+  await login(page,'student');
+  await page.goto('/me/requests/r-1');
+  const own=page.getByRole('region',{name:'Ваша заявка'}).locator('.trk-request-budget');
+  await expect(own).toContainText(/1\s800\s₽/);
+  if(proof) await own.screenshot({path:`${proof}-${info.project.name}-student.png`,animations:'disabled'});
+  await expectNoHorizontalScroll(page);
+  const ownText=await own.innerText();
+  await logout(page);
+  await login(page,'tutor');
+  await page.goto('/requests');
+  const request=page.getByRole('article').filter({hasText:'Хочу свободнее говорить на работе'});
+  const feed=request.locator('.trk-request-budget');
+  await expect(feed).toContainText(/2\s000\s₽/);
+  if(proof) await feed.screenshot({path:`${proof}-${info.project.name}-feed.png`,animations:'disabled'});
+  const feedText=await feed.innerText();
+  await request.getByRole('link',{name:'Откликнуться',exact:true}).press('Enter');
+  const dialog=page.getByRole('dialog',{name:'Отклик на заявку'});
+  const modal=dialog.locator('.p-tutor-response-context');
+  await expect(modal).toContainText(/2\s000\s₽/);
+  await expect(dialog.getByRole('spinbutton',{name:'Ваша цена за урок, ₽'})).toBeVisible();
+  if(proof) await modal.screenshot({path:`${proof}-${info.project.name}-reply.png`,animations:'disabled'});
+  const modalText=await modal.innerText();
+  await dialog.getByRole('button',{name:'Отмена',exact:true}).press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+  expect([ownText,feedText,modalText].every(text=>/Бюджет(?: ученика)? за урок/i.test(text))).toBe(true);
+});

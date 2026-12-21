@@ -157,7 +157,7 @@ function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { r
             <span className="p-tutor-response-token" aria-hidden="true"><Icon name="book" size={18} /></span>
             <div><b>{request.subject}</b><span>{request.level}</span></div>
           </div>
-          <span className="p-tutor-response-budget">{budget ? `Бюджет ученика ${budget}` : 'Бюджет обсудите с учеником'}</span>
+          <span className="p-tutor-response-budget">{budget ? `Бюджет ученика за урок: ${budget}` : 'Бюджет обсудите с учеником'}</span>
         </div>
         <div className="p-tutor-response-price">
           <TextField label="Ваша цена за урок, ₽" type="number" inputMode="numeric" min={300} step={50} value={price || ''} onChange={(e) => { setPrice(Number(e.target.value)); setError((c) => ({ ...c, price: undefined })); send.reset(); }} error={error.price} />

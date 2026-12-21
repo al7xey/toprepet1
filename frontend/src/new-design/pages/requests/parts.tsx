@@ -33,7 +33,7 @@ export function RequestCard({ request, actions, showStatus = true }: { request: 
     <Card as="article" className="trk-request">
       <div className="trk-request-head">
         <div className="g4"><h2>{request.subject}</h2><p>{request.goal} · {request.level.replaceAll(' ', ' ')}</p></div>
-        {budget && <div className="trk-request-budget"><span className="muted sm">Бюджет</span><strong className="trk-request-price tn">{budget}</strong></div>}
+        {budget && <div className="trk-request-budget"><span className="muted sm">Бюджет за урок</span><strong className="trk-request-price tn">{budget}</strong></div>}
       </div>
       {request.description && <p className="trk-request-text">{request.description}</p>}
       {request.schedule.length > 0 && <div className="trk-request-time"><span>Удобное время</span><strong>{request.schedule.join(', ')}</strong></div>}

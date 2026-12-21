@@ -6,7 +6,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { api, ApiError } from '../../api';
 import { useMutation } from '../../api/hooks';
 import { AuthLayout } from '../../layout/layouts';
-import { Button, Icon, PageHeader, PasswordField, TextField, useToast } from '../../ui';
+import { Button, Icon, PageHeader, PasswordField, TextField } from '../../ui';
 import { recoveryLinks } from './navigation';
 import { AuthCard, AuthSubmissionError, emailValid, focusFirstAuthError } from './shared';
 
@@ -23,7 +23,6 @@ type RecoveryLinks = ReturnType<typeof recoveryLinks>;
 
 function NewPasswordPage({ token, links }: { token: string; links: RecoveryLinks }) {
   const navigate = useNavigate();
-  const toast = useToast();
   const [password, setPassword] = useState('');
   const ready = useCredentialFormReady();
   const [error, setError] = useState<string | undefined>();
@@ -61,8 +60,7 @@ function NewPasswordPage({ token, links }: { token: string; links: RecoveryLinks
     setError(undefined);
     submittedFrom.current = document.activeElement;
     if (await confirm.run(password)) {
-      toast('Пароль изменён. Войдите с новым паролем');
-      void navigate(links.login, { replace: true, state: links.state });
+      void navigate(links.login, { replace: true, state: { ...links.state, passwordResetCompleted: true } });
     }
   };
   if (unusable) return <AuthLayout>

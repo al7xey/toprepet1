@@ -8,7 +8,8 @@
 .tr.tr .mr-ready-actions .btn { min-width:0; padding-inline:var(--s2); white-space:normal; min-height:44px; }
 .tr.tr .mr-ready-actions.mr-ready-active { display:flex; }
 .tr.tr .mr-ready-state { display:grid; justify-items:start; gap:var(--s2); }
-@container (max-width:15.5rem) {
-  .tr.tr .mr-ready-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+@container (max-width:17rem) {
+  .tr.tr .mr-ready-actions:not(.mr-ready-active) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .tr.tr .mr-ready-actions:not(.mr-ready-active) > .btn { overflow-wrap:normal; word-break:normal; }
   .tr.tr .mr-ready-actions:not(.mr-ready-active) > :last-child { grid-column:1 / -1; }
 }
