@@ -50,6 +50,19 @@
 .tr .trk-note-text{flex:1 1 min(100%, 16ch);min-width:0;line-height:1.5}
 .tr .trk-note-action{align-self:center;max-width:100%;min-width:0}
 .tr .note.trk-note{flex-wrap:wrap;gap:var(--s3);padding:var(--s4);border-radius:var(--r-card-compact)}
+/* Informational messages use the cool glass palette, not the legacy warm accent.
+   Success and error retain their own semantic styles. */
+.tr .note.trk-note:not(.ok,.bad) {
+  background:var(--highlight);
+  background:color-mix(in srgb,var(--lg-selection,var(--highlight)) 54%,transparent);
+  box-shadow:none;
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  .tr .note.trk-note:not(.ok,.bad) {background:var(--lg-selection,var(--highlight))}
+}
+@media (forced-colors:active) {
+  .tr .note.trk-note:not(.ok,.bad) {background:Canvas;color:CanvasText}
+}
 .tr .trk-note-text a:not(.btn), .tr .trk-check a[href]{text-decoration:underline;text-underline-offset:.18em;border-bottom:0}
 .tr .trk-note-text a:not(.btn){color:inherit}
 .tr .trk-empty{padding:40px 24px;border:0;box-shadow:none}
@@ -160,6 +173,12 @@
   inline-size:100%; min-inline-size:0; min-block-size:var(--slot-time-height);
   padding-inline:var(--s1); white-space:nowrap;
 }
+@media (min-width: 761px) {
+  /* Desktop uses the whole calendar area. The dates keep their capsule shape;
+     a wider row shows more dates, and the hours use the width below them. */
+  .tr.tr .trk-slots, .tr.tr .trk-slots > .trh-slots { inline-size:100%; }
+}
+
 .tr .trk-date-toolbar{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);flex-wrap:wrap}
 .tr .trk-date-arrows{display:flex;align-items:center;gap:var(--s1)}
 .tr .trk-date-arrows .trk-iconbtn{inline-size:var(--target-min,44px);block-size:var(--target-min,44px);flex:none}

@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type PointerEvent } from 'react';
+import { useId, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { DesktopLens } from './desktop-lens';
 import { useSlidingIndicator } from './motion';
 
@@ -14,8 +14,13 @@ export function useChoiceLens(selected: unknown, mounted: boolean) {
     const choice = (event.target as Element).closest<HTMLButtonElement>('button[data-choice]:not(:disabled)');
     setPreview(choice?.dataset.choice ?? null);
   };
+  const onClickCapture = (event: MouseEvent<HTMLDivElement>) => {
+    // Keyboard and assistive activation can select a different item while
+    // the pointer remains over the previous one. Do not retain stale hover.
+    if (event.detail === 0) setPreview(null);
+  };
   return {
-    host: { ref: host, style, onPointerOver, onPointerLeave: () => setPreview(null) },
+    host: { ref: host, style, onPointerOver, onPointerLeave: () => setPreview(null), onClickCapture },
     indicator: <><span className="trk-choice-optic" ref={lens} aria-hidden="true" /><DesktopLens id={id} elementRef={lens} /></>,
   };
 }

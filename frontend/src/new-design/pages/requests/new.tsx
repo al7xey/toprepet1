@@ -280,7 +280,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
       {step === 2 && create.error && <div ref={submitError} tabIndex={-1} className="p-request-submit-error"><FormError error={create.error} /></div>}
       <output className={create.pending ? 'p-request-pending sm muted' : 'trk-sr'}>{create.pending ? 'Публикуем заявку…' : ''}</output>
       <div ref={submitAction} className="trk-actions trk-wizard-actions">
-        {step === 2 && <Button variant="fill" size="lg" disabled={create.pending} onClick={() => { create.reset(); setStep(1); }}>Назад</Button>}
+        {step === 2 && <Button className="p-request-back" variant="line" size="lg" disabled={create.pending} onClick={() => { create.reset(); setStep(1); }}>Назад</Button>}
         <Button size="lg" onClick={next} loading={create.pending}>{step === 1 ? 'Дальше' : onSignIn ? 'Войти и опубликовать' : create.pending ? 'Публикуем заявку…' : 'Опубликовать'}</Button>
       </div>
       {published && <SuccessOverlay title="Заявка опубликована" text="Отклики можно посмотреть в разделе «Мои заявки»" onDone={() => onDone(published)} />}

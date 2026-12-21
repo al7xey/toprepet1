@@ -33,6 +33,31 @@
 .tr .ms-month-card .trk-month-title { min-inline-size:0; overflow-wrap:anywhere; line-height:1.3; text-align:center; }
 .tr .ms-month-card .trk-month-legend li { min-inline-size:0; }
 .tr .ms-month-card .trk-month-key { flex:none; }
+/* Month dates keep seven columns, with the same capsule and single edge as the date strip. */
+.tr.tr .ms-month-card .trk-month-grid { --choice-radius: var(--r-action); }
+.tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice] {
+  border-radius: var(--choice-radius);
+}
+.tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice][aria-pressed=true] {
+  outline: none !important;
+  box-shadow: inset 0 0 0 2px var(--selection-edge) !important;
+}
+.tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice]:focus-visible {
+  outline: 2px solid var(--focus-ring) !important;
+  outline-offset: -2px;
+  box-shadow: none !important;
+}
+.tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice][aria-pressed=true]:focus-visible {
+  outline-width: 3px !important;
+  outline-offset: -3px;
+}
+@media (forced-colors: active) {
+  .tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice][aria-pressed=true]:not(:focus-visible) {
+    outline: 2px solid Highlight !important;
+    outline-offset: -2px;
+    box-shadow: none !important;
+  }
+}
 .tr .ms-day-panel .trk-window .trk-select select { font-variant-numeric:tabular-nums; min-inline-size:0; }
 .tr .ms-day-panel .trk-window > .trk-iconbtn { min-inline-size:44px; min-block-size:44px; }
 .tr .ms-day-panel .trk-form :is(.cap,[role=alert]), .tr .ms-conflicts :is(a,p) { overflow-wrap:anywhere; }
@@ -43,9 +68,9 @@
 }
 
 @media (max-width:375px) {
-  /* Bring the sheet out to the 6px gutters, instead of bleeding only the days
-     beyond the rounded tile. A scrollbar, if any, consumes a few pixels of each column. */
-  .tr.tr .ms-dates-layout > .ms-month-card { margin-inline:-10px; }
+  /* Keep seven 44px targets even when a short viewport reserves scrollbar space.
+     Widen the entire rounded card rather than bleeding its dates into the gutters. */
+  .tr.tr .ms-dates-layout > .ms-month-card { margin-inline:calc(-1 * var(--s3)); }
   .tr.tr .ms-month-card .trk-month-grid { margin-inline:0; }
   .tr.tr .ms-month-card :is(.trk-month-head,.trk-month-legend) { padding-inline:var(--s2); }
   .tr.tr .ms-month-card .trk-month-day { min-height:44px; }

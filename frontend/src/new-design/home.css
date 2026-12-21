@@ -257,23 +257,8 @@
   .tr .tc.s .pl .trh-price{font-size:13px}
 }
 
-/* Календарь записи */
-.tr .trh-dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
-.tr .trh-dates .date{cursor:pointer;font:inherit;color:inherit;padding:0}
-.tr .trh-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2)}
-.tr .trh-slots .slot{cursor:pointer;font:inherit;font-weight:650;color:inherit}
-.tr .trh-slots .slot.off{cursor:not-allowed}
 .tr .trh-tz{display:flex;gap:8px;align-items:center}
 .tr .trh-tz .i{width:16px;height:16px}
-/* Show whole days, not a cut-off button. Use the actual card width even in sidebars. */
-@container (width < 356px){
-  .tr .trh-dates{--columns:6;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:max(var(--target-min),calc((100% + var(--s2))/var(--columns) - var(--s2)));overflow-x:auto;scroll-snap-type:x mandatory;padding:4px;scroll-padding-inline:4px}
-  .tr .trh-dates .date{scroll-snap-align:start}
-  .tr .trh-slots{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-
-@container (width < 304px){.tr .trh-dates{--columns:5}}
-@container (width < 252px){.tr .trh-dates{--columns:4}}
 
 /* Экраны-болванки из макетов */
 .tr.trh-mock{min-height:var(--viewport-height);background:#fff}

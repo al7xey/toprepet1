@@ -146,7 +146,12 @@
   .tr.tr.tr .trk-app .trh-h1 { min-height: 44px; }
   .tr.tr.tr .trk-book-flow .trh-h1 { font-size: 26px; }
   .tr.tr.tr .trk-app .trh-main { padding-top: 0; }
-  .tr.tr.tr .trk-app .trh-main.trk-narrow { margin-inline: 0 auto; }
+  /* Narrow single-column layouts are only a phone presentation. Desktop
+     keeps the same controls but lets the workspace use its full main column. */
+  .tr.tr.tr .trk-app .trh-main.trk-narrow { inline-size:100%; max-inline-size:none; margin-inline:0; }
+  .tr.tr.tr .trk-pagehead.has-back .trk-pagehead-row > .trk-back {
+    order:-1; grid-column:1; grid-row:1; justify-self:start;
+  }
   .tr.tr.tr .trh-page.trh-tight { gap: 24px; }
   /* Каталог для гостя не отличается от остальных страниц отступом и высотой шапки. */
   .tr.tr.tr .trh-page:has(.trh-tools):not(.trk-app) { padding-top: 16px; }
@@ -238,7 +243,7 @@
   .tr.tr.tr .btn-primary:not(:disabled):hover { box-shadow: inset 0 0 0 2px rgb(32 40 56 / 22%); }
   .tr.tr.tr .btn:not(.btn-primary, .btn-icon, .btn-danger):not(:disabled):hover { box-shadow: inset 0 0 0 1.5px #aeb4bf; }
   .tr.tr.tr :is(.chipf, .opt):not(.on):hover { box-shadow: inset 0 0 0 1.5px #aeb4bf; }
-  .tr.tr.tr .trk-iconbtn:not(.trk-addbtn):hover, .tr.tr.tr .btn-icon:hover { background: #fff; box-shadow: inset 0 0 0 1.5px #aeb4bf; }
+  .tr.tr.tr .trk-iconbtn:not(.trk-addbtn):hover, .tr.tr.tr .btn-icon:hover { box-shadow: inset 0 0 0 1.5px #aeb4bf; }
   .tr.tr.tr .trk-addbtn:hover { box-shadow: inset 0 0 0 999px rgb(32 40 56 / 7%); }
 
   /* ---------- Окно фильтров: компактная карточка по центру ---------- */
@@ -280,4 +285,31 @@
   .tr.tr.tr .trh-hsearch .search input { font-size: 16px; }
   .tr.tr.tr .trh-hsearch .search > .i { width: 20px; height: 20px; }
   .tr.tr.tr .trh-public-nav .trh-actions .btn { min-height: 44px; height: 44px; }
+}
+
+/* Desktop glass is a material, not an opaque white button. Keep graphite
+   primary actions, and leave the solid accessibility fallback in place. */
+@media (min-width: 761px) {
+  .tr.tr.tr .trh-public-nav > .hdr.surf {
+    background:var(--water)!important;
+    -webkit-backdrop-filter:blur(20px);
+    backdrop-filter:blur(20px);
+  }
+  .tr.tr.tr :is(.trh-main,.trk-modal,.trh-fpage,.trh-public-nav)
+    :is(.btn.btn-line,.btn.btn-fill,.btn.btn-warm,.btn.btn-soft,.btn.btn-icon,.trk-iconbtn:not(.trk-addbtn)):where(:not(:disabled,[aria-disabled=true],.trk-loading)) {
+    background:var(--water)!important;
+    -webkit-backdrop-filter:blur(10px);
+    backdrop-filter:blur(10px);
+  }
+}
+
+@media (min-width: 761px) and (prefers-reduced-transparency: reduce),
+       (min-width: 761px) and (forced-colors: active) {
+  .tr.tr.tr .trh-public-nav > .hdr.surf,
+  .tr.tr.tr :is(.trh-main,.trk-modal,.trh-fpage,.trh-public-nav)
+    :is(.btn.btn-line,.btn.btn-fill,.btn.btn-warm,.btn.btn-soft,.btn.btn-icon,.trk-iconbtn:not(.trk-addbtn)):where(:not(:disabled,[aria-disabled=true],.trk-loading)) {
+    background:var(--surface)!important;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
 }

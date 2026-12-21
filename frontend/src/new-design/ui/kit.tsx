@@ -93,11 +93,11 @@ export function PageHeader({ title, titleRef, lead, back, actions, center }: { t
   return (
     <header className={cx('trk-pagehead', center && 'center', destination && 'has-back', profileBack && 'from-profile', destination && hideBack === 'desktop' && 'back-phone')}>
       <div className="trk-pagehead-row">
+        {destination && (destination.to ? <BackLink to={destination.to} state={destination.state}>{destination.label}</BackLink> : <IconButton icon="back" label={destination.label} onClick={destination.onClick} className="trk-back" />)}
         <div className="trk-pagehead-text">
           <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="trh-h1">{title}</h1>
           {lead && <p className="lead">{lead}</p>}
         </div>
-        {destination && (destination.to ? <BackLink to={destination.to} state={destination.state}>{destination.label}</BackLink> : <IconButton icon="back" label={destination.label} onClick={destination.onClick} className="trk-back" />)}
         {(actions || shellActions) && <div className="trk-pagehead-actions">{actions}{shellActions}</div>}
       </div>
     </header>
@@ -562,7 +562,7 @@ export function OptionChips<T extends string>(props: OptionChipsProps<T>) {
   return (
     <fieldset className="field-row trk-fieldset">
       {label && <legend className="label">{label}</legend>}
-      <div className="optrow">
+      <div className="optrow trk-option-chips">
         {options.map((o) => {
           const item = typeof o === 'string' ? { value: o, label: o } : o;
           return (

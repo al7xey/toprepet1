@@ -35,12 +35,17 @@ for (const viewport of sizes) {
       expect(dateBox.height).toBeGreaterThanOrEqual(72);
       expect(dateBox.radius).toBe('999px');
       expect(timeBox.width).toBeGreaterThanOrEqual(44);
-      expect(timeBox.width).toBeLessThanOrEqual(106);
+      if (viewport.width < 761) expect(timeBox.width).toBeLessThanOrEqual(106);
       expect(timeBox.height).toBeGreaterThanOrEqual(48);
       expect(timeBox.radius).toBe('999px');
       const tops = await row.getByRole('tab').evaluateAll(nodes => [...new Set(nodes.map(n => Math.round(n.getBoundingClientRect().top)))]);
       expect(tops).toHaveLength(1);
-      expect(await row.evaluate(node => (node as HTMLElement).offsetWidth)).toBeLessThanOrEqual(340);
+      const strip = await row.evaluate(node => ({ width: (node as HTMLElement).offsetWidth, host: node.parentElement!.clientWidth }));
+      if (viewport.width < 761) expect(strip.width).toBeLessThanOrEqual(340);
+      else {
+        expect(Math.abs(strip.width - strip.host)).toBeLessThanOrEqual(1);
+        expect(timeBox.width).toBeGreaterThanOrEqual((strip.width - 16) / 3 - 1);
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
       return dateBox;
     };

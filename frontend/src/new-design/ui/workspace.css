@@ -267,17 +267,17 @@
   outline:2px solid var(--focus-ring)!important;outline-offset:2px;
   box-shadow:inset 0 0 0 2px var(--selection-edge)!important;
 }
-/* Filter chips use one inset edge. Native-dialog scope also outranks the
-   later desktop selected-hover shadow, without changing chips in workspaces. */
-.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts .opt:is(.on,[aria-pressed=true]) {
+/* Filter and shared option chips use one inset edge and keep the same shape on focus. */
+.tr.tr.tr :is(dialog.trh-fpage[open] .trh-fpage-opts,.trk-option-chips) .opt { border-radius:var(--r-action); }
+.tr.tr.tr :is(dialog.trh-fpage[open] .trh-fpage-opts,.trk-option-chips) .opt:is(.on,[aria-pressed=true]) {
   outline:2px solid var(--selection-edge)!important;outline-offset:-2px;
   box-shadow:none!important;
 }
-.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts .opt:focus-visible {
+.tr.tr.tr :is(dialog.trh-fpage[open] .trh-fpage-opts,.trk-option-chips) .opt:focus-visible {
   outline:2px solid var(--focus-ring)!important;outline-offset:-2px;
   box-shadow:none!important;
 }
-.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts .opt:is(.on,[aria-pressed=true]):focus-visible {
+.tr.tr.tr :is(dialog.trh-fpage[open] .trh-fpage-opts,.trk-option-chips) .opt:is(.on,[aria-pressed=true]):focus-visible {
   outline-width:3px!important;outline-offset:-3px;
 }
 /* Graphite and cool glass palette, latest owner direction. */

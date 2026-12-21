@@ -16,12 +16,15 @@
   container: request-wizard / inline-size;
 }
 .tr .p-request-wizard.embedded { max-inline-size: none }
+@media (min-width: 761px) {
+  .tr.tr .p-request-wizard:not(.embedded) { max-inline-size:none; }
+}
 .tr:not(:has(.trk-app)) .p-request-wizard:not(.embedded) { margin-inline: auto }
 .tr.tr.tr .p-request-wizard .trk-pagehead-row {
-  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--s2);
 }
-.tr.tr.tr .p-request-wizard .trk-pagehead-text { order: -1; justify-items: start; text-align: start }
+.tr.tr.tr .p-request-wizard .trk-pagehead-row > .trk-back { order: -1 }
+.tr.tr.tr .p-request-wizard .trk-pagehead-text { justify-items: start; text-align: start }
 .tr.tr.tr .p-request-wizard .trh-h1 { justify-content: start; overflow-wrap: anywhere }
 .tr.tr .p-request-progress {
   display: grid;
@@ -106,6 +109,7 @@
   display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2);
 }
 .tr.tr .p-request-wizard .trk-wizard-actions > .btn { flex: 0 1 auto; min-width: 0; max-width: 100%; white-space: normal }
+.tr.tr .p-request-wizard .trk-wizard-actions > .p-request-back { margin-inline-end: auto }
 @container request-wizard (max-width: 440px) {
   .tr.tr .p-request-wizard .trk-wizard-actions > .btn:last-child { flex:1 1 11rem }
   .tr.tr .p-request-wizard .trk-wizard-actions > .btn:not(:last-child) { width:auto }

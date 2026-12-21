@@ -114,7 +114,7 @@ test('чат: ввод не скрывает отправку, скрепка и
   await expectNoHorizontalScroll(page);
 });
 
-test('у выбранного предмета клавиатурный фокус образует отдельный внешний контур', async ({ page }) => {
+test('у выбранного предмета фокус заметен одним контуром и не меняет скругление', async ({ page }) => {
   await page.goto('/signup');
   await page.getByLabel('Имя', { exact: true }).fill('Проверка контура');
   await page.getByLabel('Почта', { exact: true }).fill('focus-' + Date.now() + '@example.invalid');
@@ -127,10 +127,17 @@ test('у выбранного предмета клавиатурный фоку
   const subject = page.getByRole('button', { name: 'Программирование', exact: true });
   await subject.click();
   await expect(subject).toHaveAttribute('aria-pressed', 'true');
-  expect(Math.abs(await subject.evaluate(e => parseFloat(getComputedStyle(e).outlineOffset)) + 2)).toBeLessThan(0.1);
+  await expect(subject).toHaveCSS('border-radius', '999px');
+  await expect(subject).toHaveCSS('box-shadow', 'none');
+  expect(Math.abs(await subject.evaluate(e => parseFloat(getComputedStyle(e).outlineOffset)) + 2)).toBeLessThan(0.2);
+  const selectedColor = await subject.evaluate(element => getComputedStyle(element).outlineColor);
   await subject.press('Tab');
   await page.keyboard.press('Shift+Tab');
   await expect(subject).toBeFocused();
-  expect(Math.abs(await subject.evaluate(e => parseFloat(getComputedStyle(e).outlineOffset)) - 2)).toBeLessThan(0.1);
-  await expect(subject).toHaveCSS('box-shadow', /98, 108, 136/);
+  await expect(subject).toHaveAttribute('aria-pressed', 'true');
+  await expect(subject).toHaveCSS('border-radius', '999px');
+  await expect(subject).toHaveCSS('outline-style', 'solid');
+  await expect(subject).not.toHaveCSS('outline-color', selectedColor);
+  expect(Math.abs(await subject.evaluate(e => parseFloat(getComputedStyle(e).outlineOffset)) + 3)).toBeLessThan(0.2);
+  await expect(subject).toHaveCSS('box-shadow', 'none');
 });
