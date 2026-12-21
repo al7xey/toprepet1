@@ -1,0 +1,100 @@
+import { expect, test } from '@playwright/test';
+
+const loopback = /^http:\/\/127\.0\.0\.1:\d+$/;
+if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
+
+for (const [width, height] of [[320, 568], [390, 844]]) {
+  test(`проценты обрезки не переносятся на ${width}px, фото остаётся локальным`, async ({ page, baseURL }, info) => {
+    const api = process.env.E2E_API_URL ?? '';
+    test.skip(info.project.name !== 'phone' || !loopback.test(api) || !loopback.test(baseURL ?? ''),
+      'Сборка с HTTP-клиентом на локальном стенде, API заменяется изолированной фикстурой');
+    const origin = new URL(baseURL!).origin;
+    const date = '2030-01-08T14:00:00Z';
+    const thread = { id: 'preview-only', title: 'Проверка предпросмотра', createdAt: date, updatedAt: date, lastText: '', matchedCount: 0, requestId: null };
+    const fixtures = new Map<string, unknown>([
+      ['/auth/me', { id: 'photo-test', name: 'Тестовый ученик', email: 'preview@example.invalid', role: 'student', emailVerified: true, onboarded: true }],
+      ['/assistant/status', { ai: false, provider: null, photo: true, photoProvider: 'stub', matching: false, photoMaxAgeSeconds: 600 }],
+      ['/assistant/threads', [thread]],
+      ['/assistant/threads/preview-only', { thread, messages: [], pendingPhotoId: null }],
+    ]);
+    const attemptedWrites: string[] = [];
+    const isApi = (url: URL) => url.origin === api || (url.origin === origin && url.pathname.startsWith('/api/'));
+    await page.route(url => isApi(url) || url.origin !== origin, route => {
+      const url = new URL(route.request().url());
+      if (isApi(url)) {
+        const method = route.request().method();
+        if (method !== 'GET' && method !== 'OPTIONS') {
+          attemptedWrites.push(url.pathname);
+          return route.abort();
+        }
+        return route.fulfill({
+          json: method === 'OPTIONS' ? {} : (fixtures.get(url.pathname.replace(/^\/api\//, '/')) ?? []),
+          headers: {
+            'access-control-allow-origin': origin,
+            'access-control-allow-credentials': 'true',
+            'access-control-allow-headers': 'Content-Type, X-CSRFToken',
+            'access-control-allow-methods': 'GET, OPTIONS',
+          },
+        });
+      }
+      return route.abort();
+    });
+    await page.setViewportSize({ width, height });
+    await page.goto('/me/chats/assistant');
+    const png = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 480; canvas.height = 180;
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#333';
+      ctx.fillText('2x + 3 = 11', 50, 50);
+      return canvas.toDataURL('image/png').split(',')[1];
+    });
+    const attach = page.getByRole('button', { name: 'Прикрепить фото задания' });
+    const dialog = page.getByRole('dialog', { name: 'Проверьте фото задания' });
+    const open = async () => {
+      await expect(attach).toBeEnabled();
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), attach.tap()]);
+      await chooser.setFiles({ name: 'synthetic.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+      await expect(dialog.getByRole('img', { name: 'Локальный предпросмотр фото задания' })).toHaveAttribute('src', /^blob:/);
+      await expect(dialog.getByRole('button', { name: 'Отправить фото', exact: true })).toBeEnabled();
+      await dialog.getByText('Обрезать фото', { exact: true }).tap();
+    };
+    await open();
+    await page.evaluate(() => document.fonts.ready);
+    const slider = dialog.getByRole('slider', { name: /слева/i });
+    const output = dialog.locator('.as-crop-side').first().locator('output');
+    for (const [value, key] of [[0, 'Home'], [9, ''], [10, 'ArrowRight'], [90, 'End']] as const) {
+      if (key) await slider.press(key);
+      else await slider.fill(String(value));
+      await expect(slider).toBeFocused();
+      await expect(slider).toHaveValue(String(value));
+      await expect(output).toHaveText(`${value}%`);
+      await expect(output).toBeInViewport();
+      const layout = await output.evaluate(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el); // Include both text nodes: digits and percent sign.
+        const lines = new Set([...range.getClientRects()].filter(rect => rect.width > 0).map(rect => Math.round(rect.top)));
+        const box = el.getBoundingClientRect();
+        const text = range.getBoundingClientRect();
+        const row = el.parentElement!;
+        const input = row.querySelector('input')!.getBoundingClientRect();
+        return { lines: lines.size, fits: text.left >= box.left - .5 && text.right <= box.right + .5,
+          separate: input.right <= box.left + .5, ample: input.width >= row.clientWidth / 2 };
+      });
+      expect(layout, `${value}% на ширине ${width}px`).toEqual({ lines: 1, fits: true, separate: true, ample: true });
+    }
+    await dialog.getByRole('button', { name: 'Сбросить обрезку', exact: true }).tap();
+    await expect(output).toHaveText('0%');
+    await slider.fill('10');
+    const cancel = dialog.getByRole('button', { name: 'Отмена', exact: true });
+    await cancel.tap();
+    await expect(dialog).toHaveCount(0);
+    await open();
+    await expect(output).toHaveText('0%');
+    await cancel.tap();
+    await expect(dialog).toHaveCount(0);
+    expect(attemptedWrites).toEqual([]);
+  });
+}

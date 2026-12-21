@@ -49,7 +49,7 @@
 .tr .as-photo-review .trk-modal-body{display:grid;gap:12px}
 .tr .as-photo-review .trk-modal-body p{margin:0}
 .tr .as-photo-preview{display:block;width:auto;height:auto;max-width:100%;max-height:34vh;justify-self:center;object-fit:contain}
-.tr .as-crop-side{display:grid;grid-template-columns:62px minmax(0,1fr) 36px;align-items:center;gap:8px;min-height:44px}
+.tr .as-crop-side{display:grid;grid-template-columns:62px minmax(0,1fr) minmax(40px,max-content);align-items:center;gap:6px;min-height:44px}
 .tr .as-history-list{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
 .tr .as-history-more{display:grid;gap:8px;margin-top:12px}
 .tr .as-history-list li{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center}
@@ -249,4 +249,4 @@
 }
 .tr .as-crop[open] { padding-bottom: var(--s3); }
 .tr .as-crop-side input { width: 100%; min-width: 0; accent-color: var(--accent-text); }
-.tr .as-crop-side output { font-variant-numeric: tabular-nums; text-align: right; }
+.tr .as-crop-side output { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
