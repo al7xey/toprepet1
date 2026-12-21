@@ -6,7 +6,10 @@ const start = '2026-12-22T14:00:00.000Z';
 const unavailable = '2026-12-22T14:37:00.000Z';
 const booking = (time?: string) => '/book/' + tutor + '?' + new URLSearchParams({ kind: 'regular', ...(time ? { start: time } : {}) });
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, baseURL }) => {
+  test.skip(Boolean(process.env.E2E_API_URL) || !/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL ?? ''), 'Локальные синтетические записи');
+  const origin = new URL(baseURL!).origin;
+  await page.route(url => /^https?:$/.test(url.protocol) && url.origin !== origin, route => route.abort());
   await page.clock.setFixedTime(new Date('2026-12-21T17:00:00Z'));
   await login(page, 'student');
 });
@@ -22,69 +25,71 @@ async function seedOverlappingDemoLesson(page: Page) {
   }, start);
 }
 
-test('Слот из анкеты показан в итоге: «Изменить время» сохраняет выбор и открывает календарь', async ({ page, viewport }, info) => {
-  await page.goto(booking(start));
+test('Из анкеты выбранный слот сразу виден в календаре, итог и кнопка сохраняют свой размер', async ({ page, viewport, baseURL }, info) => {
+  const origin = new URL(baseURL!).origin;
+  await page.goto('/teachers/' + tutor + '/');
+  const profile = page.getByRole('region', { name: 'Расписание занятий', exact: true });
+  const firstSlot = profile.getByRole('button', { name: '17:00', exact: true });
+  const mobile = Boolean(viewport && viewport.width < 600);
+  if (mobile) await page.getByRole('button', { name: 'Расписание', exact: true }).tap();
+  if (mobile) await firstSlot.tap();
+  else await firstSlot.click();
+  const next = page.getByRole('link', { name: 'Записаться на урок', exact: true });
+  const href = (await next.getAttribute('href'))!;
+  expect(Date.parse(new URL(href, origin).searchParams.get('start')!)).toBe(Date.parse(start));
+  await next.click();
+
   const main = page.getByRole('main');
   const review = main.getByRole('region', { name: 'Итог', exact: true });
   const calendar = main.getByRole('region', { name: 'Когда', exact: true });
-  const edit = review.getByRole('button', { name: 'Изменить время', exact: true });
+  const reviewCard = main.locator('.trk-summary');
+  const choices = main.locator('.p-book-choices');
+  const chosen = calendar.getByRole('button', { name: '17:00', exact: true });
+  const submit = review.getByRole('button', { name: 'Записаться', exact: true });
   const consent = review.getByRole('checkbox', { name: /Согласен/ });
-  if (process.env.BOOKING_TIME_OBSERVE_BASELINE && process.env.BOOKING_TIME_PROOF) {
-    await expect(calendar.getByRole('button', { name: '17:00', exact: true })).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
-    await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({path: `${process.env.BOOKING_TIME_PROOF}/${info.project.name}-before.png`, animations: 'disabled'});
-  }
-  await expect(edit).toBeVisible({ timeout: 15_000 });
-  await expect(calendar).toHaveCount(0);
-  await expect(review).toContainText('17:00');
+  await expect(review).toContainText('17:00', { timeout: 15_000 });
   await expect(review.locator('.trk-total')).toContainText(/1\s?200/);
-  await expect(consent).not.toBeChecked();
-  const bounds = await edit.evaluate(button => button.getBoundingClientRect().height);
-  expect(bounds).toBeGreaterThanOrEqual(44);
-  await expectNoHorizontalScroll(page);
-  if (viewport?.width === 390 && viewport.height === 844) {
-    await expect(review.locator('.p-book-compact-slot b')).toBeInViewport({ ratio: 1 });
-    await expect(review.locator('.trk-total')).toBeInViewport({ ratio: 1 });
-    const action = review.getByRole('button', { name: 'Записаться', exact: true });
-    const firstViewport = await action.evaluate(button => {
-      const box = button.getBoundingClientRect();
-      const dock = document.querySelector('.trk-tabbar')?.getBoundingClientRect();
-      const x = box.left + box.width / 2;
-      return { height: box.height,
-        hit: [box.top + 2, box.bottom - 2].every(y => button.contains(document.elementFromPoint(x, y))),
-        aboveDock: box.bottom <= (dock?.top ?? innerHeight) };
-    });
-    expect(firstViewport).toMatchObject({ hit: true, aboveDock: true });
-    expect(firstViewport.height).toBeGreaterThanOrEqual(44);
-  }
-  if (process.env.BOOKING_TIME_PROOF) {
+  const proof = process.env.BOOKING_CALENDAR_PROOF_DIR;
+  const baseline = Boolean(process.env.BOOKING_CALENDAR_BASELINE);
+  if (proof) {
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({path: `${process.env.BOOKING_TIME_PROOF}/${info.project.name}-after.png`, animations: 'disabled'});
+    if (baseline) await expect(review.getByRole('button', { name: 'Изменить время' })).toBeVisible();
+    else await expect(chosen).toHaveAttribute('aria-pressed', 'true');
+    await page.screenshot({path: `${proof}/${info.project.name}-entry.png`, animations:'disabled'});
   }
-  if (viewport && viewport.width < 600) await edit.tap();
-  else await edit.press('Enter');
-  await expect(calendar).toBeFocused();
-  await expect(calendar.getByRole('button', { name: '17:00', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(review).toContainText('17:00');
-  if (process.env.BOOKING_TIME_PROOF) {
-    await page.screenshot({path: `${process.env.BOOKING_TIME_PROOF}/${info.project.name}-edit.png`, animations: 'disabled'});
+  const action = (await submit.boundingBox())!;
+  const card = (await reviewCard.boundingBox())!;
+  if (proof) {
+    await submit.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.screenshot({path: `${proof}/${info.project.name}-confirm.png`, animations:'disabled'});
+    console.log(JSON.stringify({ project: info.project.name, action, card, calendar: await calendar.count() }));
   }
+  expect(action.width).toBeLessThan(card.width * .8);
+  expect(action.height).toBeGreaterThanOrEqual(44);
+  await expect(chosen).toHaveAttribute('aria-pressed', 'true');
+  await expect(consent).not.toBeChecked();
+  if (!mobile) {
+    const left = (await choices.boundingBox())!;
+    const right = (await review.boundingBox())!;
+    expect(left.x + left.width).toBeLessThan(right.x);
+    expect(Math.abs(left.y - right.y)).toBeLessThan(2);
+  }
+  await expectNoHorizontalScroll(page);
+
   await calendar.getByRole('button', { name: '20:00', exact: true }).click();
   await expect(review).toContainText('20:00');
-  await expect(calendar).toBeVisible();
   await expect(consent).not.toBeChecked();
 });
 
-test('Проверенный слот можно подтвердить не открывая календарь, но только после согласия', async ({ page }) => {
+test('Выбранный слот подтверждается только после согласия', async ({ page }) => {
   await page.goto(booking(start));
   const review = page.getByRole('region', { name: 'Итог', exact: true });
   const calendar = page.getByRole('region', { name: 'Когда', exact: true });
-  const edit = review.getByRole('button', { name: 'Изменить время', exact: true });
   const submit = review.getByRole('button', { name: 'Записаться', exact: true });
-  await expect(edit).toBeVisible({ timeout: 15_000 });
+  await expect(calendar.getByRole('button', { name: '17:00', exact: true })).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
   await submit.click();
   await expect(review.getByText('Подтвердите согласие', { exact: true })).toBeVisible();
-  await expect(calendar).toHaveCount(0);
+  await expect(calendar).toBeVisible();
   await expect(page).not.toHaveURL(/\/done/);
   await review.locator('label.trk-check').click();
   await submit.click();
@@ -95,13 +100,10 @@ test('Проверенный слот можно подтвердить не о�
 
 test('Без слота, с недоступным слотом и при изменении длительности календарь открыт', async ({ page }) => {
   const calendar = page.getByRole('region', { name: 'Когда', exact: true });
-  const edit = page.getByRole('button', { name: 'Изменить время', exact: true });
   await page.goto(booking());
   await expect(calendar.getByRole('button', { name: '17:00', exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect(edit).toHaveCount(0);
   await page.goto(booking(unavailable));
   await expect(calendar.getByText('Это время больше недоступно. Выберите другое.', { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect(edit).toHaveCount(0);
   await page.evaluate(tutor => {
     const key = 'toprepet-mock-v5';
     const db = JSON.parse(localStorage.getItem(key)!);
@@ -109,11 +111,10 @@ test('Без слота, с недоступным слотом и при изм
     localStorage.setItem(key, JSON.stringify(db));
   }, tutor);
   await page.goto(booking(start));
-  await expect(edit).toBeVisible({ timeout: 15_000 });
+  await expect(calendar.getByRole('button', { name: '17:00', exact: true })).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
   await page.getByLabel('Длительность занятия', { exact: true }).selectOption('45');
   await expect(calendar.getByRole('tab', { selected: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.trk-summary')).toContainText('45 минут');
-  await expect(edit).toHaveCount(0);
   await expectNoHorizontalScroll(page);
 });
 
@@ -123,12 +124,11 @@ test('Расписание сразу видно при пересечении �
   const calendar = page.getByRole('region', { name: 'Когда', exact: true });
   await expect(calendar.getByText('В это время у вас уже есть запись.', { exact: false })).toBeVisible({ timeout: 15_000 });
   await expect(calendar.getByRole('checkbox', { name: 'Всё равно записаться', exact: true })).not.toBeChecked();
-  await expect(page.getByRole('button', { name: 'Изменить время', exact: true })).toHaveCount(0);
 });
 
-test('409 ставшего недоступным слота возвращает календарь без потери согласия', async ({ page }, info) => {
+test('409 занятого слота возвращает к выбору времени без потери согласия', async ({ page }, info) => {
   await page.goto(booking(start));
-  await expect(page.getByRole('button', { name: 'Изменить время', exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('region', { name: 'Когда', exact: true }).getByRole('button', { name: '17:00', exact: true })).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
   const review = page.getByRole('region', { name: 'Итог', exact: true });
   const consent = review.getByRole('checkbox', { name: /Согласен/ });
   await review.locator('label.trk-check').click();

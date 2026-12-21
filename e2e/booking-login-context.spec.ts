@@ -41,10 +41,9 @@ test('Обычный заголовок входа из анкеты не мен
   await expect(page).toHaveURL(url => url.pathname + url.search === href);
   const summary = main.locator('.trk-summary');
   await expect(summary).toContainText(`${day}, ${time}`);
-  const editTime = main.getByRole('button', { name: 'Изменить время', exact: true });
-  await expect(editTime).toBeVisible();
-  await editTime.click();
-  await expect(main.getByRole('region', { name: 'Когда' }).getByRole('tab', { selected: true })).toHaveAttribute('aria-label', day!);
+  const when = main.getByRole('region', { name: 'Когда' });
+  await expect(when.getByRole('tab', { selected: true })).toHaveAttribute('aria-label', day!);
+  await expect(when.getByRole('button', { name: time, exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('Обычный вход, неподходящие адреса и возврат после смены пароля сохраняют заголовок', async ({ page }) => {

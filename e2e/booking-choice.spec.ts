@@ -33,8 +33,7 @@ test('урок и знакомство сохраняют выбранный п�
   await expect(page.getByRole('heading', { name: 'Запись на урок' })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('subject')).toBe('Английский язык');
   await expect(page.locator('.trk-summary')).toContainText(`${day}, ${time}`);
-  await page.getByRole('button', { name: 'Изменить время', exact: true }).click();
-  const selected = page.locator('.slot[aria-pressed=true]');
+  const selected = page.getByRole('region', { name: 'Когда' }).locator('.slot[aria-pressed=true]');
   await expect(selected).toHaveCount(1);
   await expect(selected).toHaveText(time);
 

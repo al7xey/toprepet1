@@ -14,30 +14,14 @@ test.beforeEach(async ({ baseURL, context }) => {
 const destination = '/me/lessons/l-1?kind=regular#schedule';
 const search = '?next=' + encodeURIComponent(destination);
 
-async function expectSecondary(link: Locator, text: string, href: string) {
+async function expectInlineLink(link: Locator, href: string) {
   await expect(link).toHaveAttribute('href', href);
-  await expect(link).toHaveClass(/\bbtn-line\b/, { timeout: 1_500 });
-  await expect(link).toHaveCSS('text-decoration-line', 'none');
-  const box = await link.evaluate(element => {
-    const rect = element.getBoundingClientRect();
-    const card = element.closest('.trk-auth-card')!.getBoundingClientRect();
-    const style = window.getComputedStyle(element);
-    const textRange = document.createRange();
-    textRange.selectNodeContents(element);
-    return {
-      height: rect.height,
-      width: rect.width,
-      cardWidth: card.width,
-      textWidth: textRange.getBoundingClientRect().width,
-      overflow: element.scrollWidth > element.clientWidth + 1,
-      gradient: style.backgroundImage,
-    };
-  });
-  expect(box.height).toBeGreaterThanOrEqual(44);
-  expect(box.width).toBeLessThan(box.cardWidth - 24);
-  expect(box.width).toBeGreaterThan(box.textWidth + 12);
-  expect(box.overflow, text).toBe(false);
-  expect(box.gradient).not.toBe('none');
+  await expect(link).not.toHaveClass(/\bbtn\b/);
+  await expect(link).toHaveCSS('text-decoration-line', 'underline');
+  await expect(link).toHaveCSS('background-image', 'none');
+  await expect(link).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(link).toHaveCSS('box-shadow', 'none');
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 }
 
 for (const state of [
@@ -58,7 +42,7 @@ for (const state of [
     await expect(card.locator('.btn-primary')).toHaveCount(1);
     await expect(primary).toHaveClass(/\bbtn-primary\b/);
     for (const [label, target] of state.actions) {
-      await expectSecondary(card.getByRole('link', { name: label, exact: true }), label, target + search);
+      await expectInlineLink(card.getByRole('link', { name: label, exact: true }), target + search);
     }
     await expectNoHorizontalScroll(page);
 
@@ -73,6 +57,11 @@ for (const state of [
       await forgot.focus();
       await expect(forgot).toBeFocused();
       await expect(field).toBeEditable();
+      const register = card.getByRole('link', { name: 'Зарегистрироваться', exact: true });
+      if (info.project.name === 'desktop') await register.press('Enter');
+      else await register.tap();
+      await expect(page).toHaveURL(url => url.pathname === '/signup' && url.searchParams.get('next') === destination);
+      await page.goBack();
     }
     if (state.id === 'signup') {
       for (const label of ['Условия использования', 'Как используются данные']) {
@@ -89,3 +78,24 @@ for (const state of [
     await expect(page).toHaveURL(url => url.pathname === target && url.searchParams.get('next') === destination && !url.searchParams.has('token'));
   });
 }
+
+test('Непригодная ссылка: одно подчёркнутое действие возвращает к запросу письма', async ({ page }, info) => {
+  // The demo refuses any token without a prior email request; no account or mail is changed.
+  await page.goto('/reset-password' + search + '&token=unusable-local-link');
+  await page.getByLabel('Новый пароль', { exact: true }).fill('Synthetic uncommon reset sample!');
+  await page.getByRole('button', { name: 'Сохранить пароль', exact: true }).click();
+  const heading = page.getByRole('heading', { name: 'Ссылка больше не действует', level: 1 });
+  await expect(heading).toBeFocused();
+  const card = page.locator('.trk-auth-card');
+  await expect(card.getByRole('button')).toHaveCount(0);
+  await expect(card.getByRole('link')).toHaveCount(1);
+  const retry = card.getByRole('link', { name: 'Запросить новую ссылку', exact: true });
+  await expectInlineLink(retry, '/reset-password' + search);
+  await expectNoHorizontalScroll(page);
+  const proof = process.env.TOPREPET_AUTH_SECONDARY_PROOF;
+  if (proof) await page.screenshot({path: `${proof}-${info.project.name}-reset-expired.png`, fullPage: true, animations: 'disabled'});
+  if (info.project.name === 'desktop') await retry.press('Enter');
+  else await retry.tap();
+  await expect(page).toHaveURL(url => url.pathname === '/reset-password' && url.searchParams.get('next') === destination && !url.searchParams.has('token'));
+  await expect(page.getByLabel('Почта', { exact: true })).toBeEditable();
+});

@@ -17,18 +17,11 @@
   .tr.tr.tr .trk-book-flow > .trk-pagehead .trk-pagehead-text {flex:1;justify-items:start;text-align:start}
   .tr.tr.tr .trk-book-flow > .trk-pagehead .trh-h1 {justify-content:flex-start}
   .tr.tr.tr .trk-book-flow > .trk-pagehead .trh-h1 {font-size:clamp(28px,2.4vw,34px);line-height:1.15}
-  .tr.tr.tr .trk-book-flow:not(:has(.p-book-review)),
-  .tr.tr.tr .trk-book-flow.p-book-compact:not(:has(> .p-book-choices)) {grid-template-columns:minmax(0,1fr)}
+  .tr.tr.tr .trk-book-flow:not(:has(.p-book-review)) {grid-template-columns:minmax(0,1fr)}
 }
-.tr .p-book-compact-person,.tr .p-book-compact-slot > div {
-  display:grid; gap:var(--s1); min-inline-size:0;
-}
-.tr .p-book-compact-slot {
-  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
-  gap:var(--s2); min-inline-size:0;
-}
-.tr.tr.tr .p-book-compact-slot > .p-book-edit-time {
-  inline-size:auto; max-inline-size:100%; min-block-size:var(--target-min,44px);
+.tr.tr.tr .trk-book-flow .trk-summary > .p-book-submit {
+  justify-self:start; inline-size:fit-content; max-inline-size:100%;
+  block-size:auto; white-space:normal; text-align:center;
 }
 .tr .trk-book-flow .p-student-book-rules {
   border:0; padding-inline:var(--s3); border-radius:var(--r-control);

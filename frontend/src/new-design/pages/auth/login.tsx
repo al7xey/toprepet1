@@ -2,7 +2,7 @@ import { useCredentialFormReady } from '../../../shared/lib/use-credential-form'
 import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation } from '../../api/hooks';
 import { homeFor, useSession } from '../../api/session';
@@ -71,11 +71,11 @@ export default function LoginPage() {
         )}
         <form className="trk-form p-auth-login-form" method="post" onSubmit={submit} noValidate>
           <TextField readOnly={!ready || login.pending} label="Почта" type="email" name="email" autoComplete="username" inputMode="email" placeholder="name@mail.ru" value={email} onChange={(e) => { setEmail(e.target.value); login.reset(); setErrors((c) => ({ ...c, email: undefined })); }} error={errors.email} />
-          <PasswordField readOnly={!ready || login.pending} label="Пароль" name="password" autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); login.reset(); setErrors((c) => ({ ...c, password: undefined })); }} error={errors.password} labelAction={<Button className="p-auth-secondary" variant="line" size="s" to={recovery.reset} state={recovery.state}>Забыли пароль?</Button>} />
+          <PasswordField readOnly={!ready || login.pending} label="Пароль" name="password" autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); login.reset(); setErrors((c) => ({ ...c, password: undefined })); }} error={errors.password} labelAction={<Link className="p-auth-inline-link" to={recovery.reset} state={recovery.state}>Забыли пароль?</Link>} />
           <AuthSubmissionError error={login.error} submittedFrom={submittedFrom} />
           <Button className="trk-contact-action" type="submit" size="lg" block disabled={!ready} loading={login.pending}>Войти</Button>
         </form>
-        <p className="muted trk-auth-foot">Нет аккаунта? <Button className="p-auth-secondary" variant="line" size="s" to={authPath('/signup', next)}>Зарегистрироваться</Button></p>
+        <p className="muted trk-auth-foot">Нет аккаунта? <Link className="p-auth-inline-link" to={authPath('/signup', next)}>Зарегистрироваться</Link></p>
       </AuthCard>
     </AuthLayout>
   );

@@ -122,17 +122,12 @@
   display:flex;justify-content:center;align-items:center;flex-wrap:wrap;
   gap:var(--s1) var(--s2);margin:0;padding:0;
 }
-/* Secondary navigation stays intrinsic even under the full-width mobile CTA rule. */
-.tr.tr.tr .trk-auth-card .p-auth-secondary.btn {
-  --action-min-height:var(--target-min,44px);
-  inline-size:fit-content;max-inline-size:100%;justify-self:center;
-  overflow-wrap:anywhere;text-decoration:none;
+/* Account links are inline navigation, not another form action. */
+.tr .trk-auth-card .p-auth-inline-link {
+  display:inline-flex;align-items:center;justify-self:start;min-block-size:var(--target-min,44px);
+  max-inline-size:100%;color:var(--ink);white-space:normal;overflow-wrap:anywhere;
+  text-decoration:underline;text-underline-offset:.2em;
 }
-@media (max-width:760px) and (not (prefers-reduced-transparency:reduce))
-  and (not (prefers-contrast:more)) and (not (forced-colors:active)) {
-  .tr.tr.tr .trk-auth-card .p-auth-secondary.btn { background:var(--water); }
-}
-
 .tr .p-auth-resend-panel {
   display:grid; gap:var(--s2); padding-block-start:var(--s3); border-block-start:1px solid var(--line);
 }
