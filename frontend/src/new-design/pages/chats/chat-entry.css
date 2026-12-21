@@ -7,10 +7,10 @@
   gap: var(--s1);
   min-inline-size: 0;
   padding: 5px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-edge);
   border-radius: var(--r-card-compact, 24px);
   background: var(--field, var(--surface));
-  box-shadow: var(--rim);
+  box-shadow: none;
 }
 .tr.tr.tr .tg-compose-row.tr-chat-entry--text {
   grid-template-columns: minmax(0, 1fr) var(--chat-target);
@@ -62,8 +62,9 @@
   --icon-ink: currentColor !important;
 }
 .tr.tr.tr .tr-chat-entry:has(.tg-input:focus-visible) {
+  border-color: transparent;
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 .tr.tr.tr .tr-chat-entry .tg-input:focus-visible { outline: none; }
 @media (forced-colors: active) {
