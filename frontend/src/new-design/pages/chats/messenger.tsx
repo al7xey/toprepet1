@@ -1,8 +1,8 @@
 import { documentScale } from '@/shared/ui/document-scale';
 import { usePolling } from '../../lib/usePolling';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Link, NavLink, useParams } from 'react-router-dom';
-import { api } from '../../api';
+import { Link, NavLink, useLocation, useParams } from 'react-router-dom';
+import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import type { Conversation, Message, Role } from '../../api/types';
@@ -23,7 +23,11 @@ const THREAD_POLL_MS = 5_000;
 
 const rowTime = (iso: string) => {
   const d = new Date(iso);
-  return d.toDateString() === new Date().toDateString() ? timeLabel(iso) : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return timeLabel(iso);
+  return d.getFullYear() === now.getFullYear()
+    ? d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '')
+    : d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit' });
 };
 function presenceLabel(c: Conversation) {
   return c.peerOnline === true ? 'онлайн' : c.peerOnline === false ? 'не в сети' : null;
@@ -57,7 +61,7 @@ function dayLabel(iso: string) {
   const d = new Date(iso);
   const today = new Date();
   if (d.toDateString() === today.toDateString()) return 'Сегодня';
-  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
 }
 
 /** Сообщения как в мессенджере: слева список диалогов, справа переписка. На телефоне — два экрана с кнопкой «назад». */
@@ -68,7 +72,11 @@ export function Messenger({ role }: { role: Side }) {
   const reloadChats = chats.reload;
   usePolling(reloadChats, LIST_POLL_MS);
   const all = chats.data ?? [];
-  const [query, setQuery] = useState('');
+  const { user } = useSession();
+  const location = useLocation();
+  const saved = location.state?.chatList;
+  const [query, setQuery] = useState<string>(() => user && saved?.owner === user.id && typeof saved.query === 'string' ? saved.query : '');
+  const listState = query && user ? { chatList: { owner: user.id, query } } : undefined;
   const searchTools = useRef<HTMLDivElement>(null);
   const changeQuery = (value: string) => {
     setQuery(value);
@@ -112,7 +120,7 @@ export function Messenger({ role }: { role: Side }) {
           )}
           <nav className="tg-rows" aria-label="Список переписок">
             {list.map((c) => (
-              <NavLink key={c.id} className={`tg-row${c.id === id ? ' on' : ''}`} to={`${base}/${c.id}`}>
+              <NavLink key={c.id} className={`tg-row${c.id === id ? ' on' : ''}`} to={`${base}/${c.id}`} state={listState}>
                 <span className="tg-row-avatar" aria-hidden="true">
                   <Avatar name={c.peerName} photo={c.peerPhoto} size={52} />
                 </span>
@@ -131,7 +139,7 @@ export function Messenger({ role }: { role: Side }) {
           </nav>
         </aside>
         <section className="tg-main">
-          {id ? <Dialog key={id} id={id} role={role} base={base} initial={all.find((c) => c.id === id)} onRead={reloadChats} /> : (
+          {id ? <Dialog key={id} id={id} role={role} base={base} listState={listState} initial={all.find((c) => c.id === id)} onRead={reloadChats} /> : (
             <div className="tg-placeholder tg-idle"><span className="tg-state-icon" aria-hidden="true"><Icon name="chat" /></span><b>Выберите диалог слева</b><span>Здесь появится переписка.</span></div>
           )}
         </section>
@@ -140,9 +148,18 @@ export function Messenger({ role }: { role: Side }) {
   );
 }
 
-function Dialog({ id, role, base, initial, onRead }: { id: string; role: Side; base: string; initial?: Conversation; onRead: () => void }) {
-  const conversation = useQuery(`chat-${id}`, () => api.getConversation(id), initial);
-  const c = conversation.data ?? initial;
+function Dialog({ id, role, base, listState, initial, onRead }: { id: string; role: Side; base: string; listState?: { chatList: { owner: string; query: string } }; initial?: Conversation; onRead: () => void }) {
+  const conversation = useQuery<Conversation | { unavailable: string }>(`chat-${id}`, async () => {
+    try { return await api.getConversation(id); }
+    catch (err) {
+      // A stale row in the inbox is not grounds to keep showing a closed room.
+      if (err instanceof ApiError && (err.status === 403 || err.status === 404)) return { unavailable: err.message };
+      throw err;
+    }
+  }, initial);
+  const unavailable = conversation.data && 'unavailable' in conversation.data ? conversation.data : null;
+  const stateError = unavailable?.unavailable ?? conversation.error;
+  const c = conversation.data && 'id' in conversation.data ? conversation.data : undefined;
   const [reportOpen, setReportOpen] = useState(false);
   const tutorId = role === 'student' ? c?.tutorId : undefined;
   const profile = tutorId && c?.profileVisible !== false ? `/teachers/${tutorId}/` : undefined;
@@ -184,13 +201,13 @@ function Dialog({ id, role, base, initial, onRead }: { id: string; role: Side; b
   const list = [...new Map([...older, ...(messages.data ?? [])].map((m) => [m.id, m])).values()].sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
   if (!c) return (
     <>
-      <header className="tg-head"><BackLink to={base} className="tg-back">Назад к списку</BackLink><b>Сообщения</b></header>
-      <div className="tg-placeholder tg-idle" role={conversation.error ? 'alert' : undefined} aria-busy={!conversation.error}>
-        <span className="tg-state-icon" aria-hidden="true"><Icon name={conversation.error ? 'alert' : 'chat'} /></span>
-        <b>{conversation.error ? 'Диалог недоступен' : 'Открываем диалог…'}</b>
-        {conversation.error && <span>{conversation.error}</span>}
-        {conversation.error && ((conversation.status === 403 || conversation.status === 404)
-          ? <Button to={base} variant="fill">К диалогам</Button>
+      <header className="tg-head"><BackLink to={base} state={listState} className="tg-back">Назад к списку</BackLink><b>Сообщения</b></header>
+      <div className="tg-placeholder tg-idle" role={stateError ? 'alert' : undefined} aria-busy={!stateError}>
+        <span className="tg-state-icon" aria-hidden="true"><Icon name={stateError ? 'alert' : 'chat'} /></span>
+        <b>{stateError ? 'Диалог недоступен' : 'Открываем диалог…'}</b>
+        {stateError && <span>{stateError}</span>}
+        {stateError && (unavailable
+          ? <Button to={base} state={listState} variant="fill">К диалогам</Button>
           : <Button variant="line" onClick={conversation.reload}>Повторить</Button>)}
       </div>
     </>
@@ -199,7 +216,7 @@ function Dialog({ id, role, base, initial, onRead }: { id: string; role: Side; b
   return (
     <>
       <header className="tg-head tg-head-reports">
-        <BackLink to={base} className="tg-back">Назад к списку</BackLink>
+        <BackLink to={base} state={listState} className="tg-back">Назад к списку</BackLink>
         {profile ? (
           <Link className="tg-peer tg-peer-avatar tg-identity" to={profile} state={profileState} aria-label={`Анкета: ${c.peerName}`}>
             <Avatar name={c.peerName} photo={c.peerPhoto} size={36} />
@@ -352,7 +369,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
     items[next]?.focus({ preventScroll: true });
   };
   const authorName = (m: Message) => (m.authorId === user?.id ? 'Вы' : conversation.peerName);
-  const doReply = (m: Message) => { setReply({ author: authorName(m), text: splitReply(m.text ?? '').body || 'Фото' }); setMenu(null); requestAnimationFrame(() => input.current?.focus({ preventScroll: true })); };
+  const doReply = (m: Message) => { setReply({ author: authorName(m), text: splitReply(m.text ?? '').body || m.card?.title || (m.imageUrl ? 'Фото' : 'Сообщение') }); setMenu(null); requestAnimationFrame(() => input.current?.focus({ preventScroll: true })); };
   const [manualCopy, setManualCopy] = useState<string | null>(null);
   const copyField = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -382,6 +399,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
   const fileInput = useRef<HTMLInputElement>(null);
   const preservingScroll = useRef(false);
   const followLatest = useRef(true);
+  const [awayFromLatest, setAwayFromLatest] = useState(false);
   const latestMessage = list.at(-1)?.id;
   const readThrough = useRef('');
   const readInFlight = useRef(false);
@@ -550,14 +568,18 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
     <>
       <div className="tg-thread" ref={scroller} role="log" aria-label={`Переписка: ${conversation.peerName}`} aria-relevant="additions" aria-atomic="false" onScroll={(event) => {
         const node = event.currentTarget;
-        followLatest.current = node.scrollHeight - node.clientHeight - node.scrollTop < 80;
+        const remaining = node.scrollHeight - node.clientHeight - node.scrollTop;
+        followLatest.current = remaining < 80;
+        setAwayFromLatest(remaining > node.clientHeight);
       }}>
         {older && <Button variant="line" size="s" loading={loadingOlder} onClick={() => void previousPage()}>Предыдущие сообщения</Button>}
         {loading && <div className="tg-thread-loading" aria-busy="true">
           <output className="trk-sr">Загружаем сообщения</output>
           <Skeleton width="55%" height={44} radius={20} /><Skeleton width="38%" height={44} radius={20} /><Skeleton width="48%" height={44} radius={20} />
         </div>}
-        {!loading && !failed && list.length === 0 && <p className="tg-note">Напишите первое сообщение: представьтесь и расскажите, чем нужна помощь.</p>}
+        {!loading && !failed && !conversation.blocked && list.length === 0 && <p className="tg-note">
+          {user?.role === 'tutor' ? 'Здесь можно обсудить занятие с учеником.' : 'Задайте репетитору вопрос или обсудите занятие.'}
+        </p>}
         {list.map((m, i) => {
           const prev = list[i - 1];
           const newDay = !prev || dayKey(prev.at) !== dayKey(m.at);
@@ -595,6 +617,16 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
           );
         })}
       </div>
+      {awayFromLatest && <div className="tg-latest">
+        <Button size="s" variant="line" icon="down" onClick={() => {
+          const log = scroller.current;
+          if (!log) return;
+          followLatest.current = true;
+          log.scrollTop = log.scrollHeight;
+          setAwayFromLatest(false);
+          input.current?.focus({ preventScroll: true });
+        }}>К последним сообщениям</Button>
+      </div>}
       {menu && (menu.mobile ? (
         <Modal open onClose={() => setMenu(null)} title="Действия с сообщением" width={320} className="tg-actions-modal">
           <div className="tg-action-preview"><b>{authorName(menu.m)}</b><span>{splitReply(menu.m.text || '').body || (menu.m.imageUrl ? 'Фото' : menu.m.card?.title || 'Сообщение')}</span></div>

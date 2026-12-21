@@ -33,8 +33,9 @@ const canonicalSubject = (name: string) => SUBJECT_NAMES.find((full) => full.toL
 
 /** Карточка для сравнения репетиторов в каталоге и на витринах. */
 export function TutorCard({ tutor, priority, compact = false, onOpen, profileLink }: { priority?: boolean; compact?: boolean; tutor: Tutor; onOpen?: (id: string) => CatalogAnchor | undefined; profileLink?: { to: string; state?: unknown } }) {
-  const { pathname, search } = useLocation();
+  const { pathname, search, state } = useLocation();
   const navigate = useNavigate();
+  const readyOrigin = /^\/ready\/?$/.test(pathname);
   const back = /^\/teachers\/?$/.test(pathname) ? pathname + search : undefined;
   const filters = back ? new URLSearchParams(search).getAll('subject') : [];
   const matches = tutor.subjects.filter((name) =>
@@ -54,15 +55,19 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
     : null;
   const subjects = tutor.subjects.filter((subject) => subject.trim()).map((subject) => subject.trim());
   const cardSubjects = [...new Set(subjects.length ? subjects : tutor.cardSubjects.split(' / ').filter(Boolean))];
+  // Keep the searched subject visible even in a listing with many subjects.
+  const sortedSubjects = [...new Set([...matches, ...cardSubjects].map(canonicalSubject))];
+  const visibleSubjects = sortedSubjects.slice(0, 5);
+  const extraSubjects = sortedSubjects.length - visibleSubjects.length;
   const description = tutorCardDescription(tutor);
   // Сравнение всегда за час. При другом стандартном уроке показываем и его реальную цену.
   const lessonLength = tutor.durations?.includes(LESSON_MINUTES) ? LESSON_MINUTES : tutor.durations?.[0] ?? LESSON_MINUTES;
-  const { imageRef, failed, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
+  const { imageRef, failed, activeSrcSet, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
 
   if (!compact) return (
-    <Link state={back ? { back } : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className="tc s tutor-card tutor-card--sketch" to={href} draggable={false}>
+    <Link state={back ? { back } : readyOrigin ? { back: '/ready', readyCatalogBack: state?.catalogBack } : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className="tc s tutor-card tutor-card--sketch" to={href} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
-        {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 961px) 82px, (min-width: 561px) 144px, (min-width: 360px) 96px, 84px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
+        {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={activeSrcSet} sizes="(min-width: 961px) 82px, (min-width: 561px) 144px, (min-width: 360px) 96px, 84px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
       </span>
       <span className="tutor-card-content">
         <span className="tutor-card-heading">
@@ -76,13 +81,13 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
             </span>
           ) : <span className="tutor-card-review-label">Пока нет отзывов</span>}
         </span>
-        <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{canonicalSubject(subject)}</span>)}</span>
+        <span className="tutor-card-subject">{visibleSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}{extraSubjects > 0 && <span className="tutor-card-subject-overflow" title={sortedSubjects.slice(5).join(', ')}>Ещё {extraSubjects}</span>}</span>
         {description && <span className="tutor-card-description">{description}</span>}
         {tutor.intro && tutor.intro.trim() !== description && <span className="tutor-preview">{tutor.intro}</span>}
         <span className="tutor-card-footer">
-          <span className="tutor-card-facts">
-            <span className="tutor-card-experience">{tutor.experience ? `Опыт ${tutor.experience.toLocaleLowerCase('ru-RU')}` : 'Начинающий репетитор'}</span>
-          </span>
+          {tutor.experience.trim() && <span className="tutor-card-facts">
+            <span className="tutor-card-experience">Опыт {tutor.experience.trim().toLocaleLowerCase('ru-RU')}</span>
+          </span>}
           <span className="trh-price">{rub(tutor.studentPrice)}<small> / час</small></span>
           {lessonLength !== LESSON_MINUTES && <span className="tutor-card-lesson">Урок {minutes(lessonLength)} · {rub(Math.round(tutor.studentPrice * lessonLength / 60))}</span>}
         </span>
@@ -95,7 +100,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
     <Link state={profileLink?.state ?? (back ? { back } : undefined)} onClick={handleOpen} data-tutor-id={tutor.id} className="tc s tutor-card tutor-card--compact" to={profileLink?.to ?? href} style={style} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
         {tutor.photo && !failed ? (
-          <img ref={imageRef} src={tutor.photo} srcSet={tutor.photoSrcSet} sizes="(min-width: 761px) 200px, 88px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
+          <img ref={imageRef} src={tutor.photo} srcSet={activeSrcSet} sizes="(min-width: 761px) 200px, 88px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
         ) : <Icon name="user" size={28} />}
       </span>
       <span className="tutor-card-main">

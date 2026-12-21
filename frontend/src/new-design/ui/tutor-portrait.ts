@@ -43,8 +43,10 @@ function readPortraitTint(image: HTMLImageElement): CSSProperties | undefined {
 export function useTutorPortrait(photo: string, srcSet?: string) {
   const imageRef = useRef<HTMLImageElement>(null);
   const [palette, setPalette] = useState<{ photo: string; srcSet?: string; style: CSSProperties }>();
-  const [failedPhoto, setFailedPhoto] = useState<string>();
-  const failed = failedPhoto === photo;
+  const [failure, setFailure] = useState<{ key: string; originalFailed: boolean }>();
+  const key = JSON.stringify([photo, srcSet]);
+  const activeSrcSet = failure?.key === key ? undefined : srcSet;
+  const failed = failure?.key === key && failure.originalFailed;
 
   useEffect(() => {
     const image = imageRef.current;
@@ -66,23 +68,24 @@ export function useTutorPortrait(photo: string, srcSet?: string) {
       corsImage.onload = () => { if (corsImage) applyTint(corsImage); };
       corsImage.src = source.href;
     };
-    const onError = () => setFailedPhoto(photo);
+    const onError = () => setFailure({ key, originalFailed: !activeSrcSet });
     image.addEventListener('load', onLoad);
     image.addEventListener('error', onError);
     if (image.complete) {
       if (image.naturalWidth) onLoad();
-      else if (image.currentSrc) onError();
+      else if (image.currentSrc && (activeSrcSet || image.currentSrc === image.src)) onError();
     }
     return () => {
       image.removeEventListener('load', onLoad);
       image.removeEventListener('error', onError);
       if (corsImage) corsImage.onload = null;
     };
-  }, [photo, srcSet, failed]);
+  }, [photo, srcSet, activeSrcSet, key, failed]);
 
   return {
     imageRef,
     failed,
+    activeSrcSet,
     style: palette && palette.photo === photo && palette.srcSet === srcSet && !failed ? palette.style : undefined,
   };
 }

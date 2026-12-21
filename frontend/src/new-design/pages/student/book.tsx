@@ -22,7 +22,7 @@ export default function BookPage() {
   const unavailableIntro = Boolean(intro && tutor.data && !tutor.data.introMinutes);
   const title = intro ? 'Запись на знакомство' : 'Запись на урок';
   const missingTutor = !tutor.data && (tutor.status === 403 || tutor.status === 404);
-  const profilePath = `/teachers/${id}/?${new URLSearchParams({ subject: params.get('subject') ?? '' })}`;
+  const profilePath = bookingProfilePath(id, params.get('subject') ?? '');
   return (
     <AppLayout role="student">
       {/* The unavailable offer already has a return action in its own notice. */}
@@ -44,6 +44,10 @@ export default function BookPage() {
       </QueryView>}
     </AppLayout>
   );
+}
+
+function bookingProfilePath(id: string, subject: string) {
+  return `/teachers/${encodeURIComponent(id)}/${subject ? '?' + new URLSearchParams({ subject }) : ''}`;
 }
 
 function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tutor: Tutor; profileState?: TutorBookingState['profileOrigin']; refreshTutor: () => void; tutorRefreshing: boolean }) {
@@ -183,7 +187,8 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
     if (lesson) void navigate(`/book/${tutor.id}/done?lesson=${lesson.id}`, { replace: true });
   };
 
-  const profileLink = { to: `/teachers/${tutor.id}/?${new URLSearchParams({ subject })}`, state: profileState };
+  const profileLink = { to: bookingProfilePath(tutor.id, subject), state: profileState };
+  const chatPath = `/me/chats/new?tutor=${encodeURIComponent(tutor.id)}`;
   return (
     <div className="trk-book-flow">
       <PageHeader title={kind === 'intro' ? 'Запись на знакомство' : 'Запись на урок'} back={{ ...profileLink, label: 'К анкете' }} />
@@ -214,16 +219,16 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
                 {start ? 'Это время больше недоступно. Выберите другое.' : 'Выберите время'}
               </span>
             )}
-            <QueryView query={slots}
+            {slots.error ? <Note tone="bad" action={<Button variant="line" size="s" onClick={slots.reload}>Обновить расписание</Button>}>Не удалось загрузить свободное время.</Note> : <QueryView query={slots}
               loading={<SlotPicker slots={[]} value={start} onChange={chooseStart} days={14} loading />}
               empty={() => noSlots ? <EmptyState
                 icon="cal"
-                title="Свободного времени на ближайшие дни нет."
-                text="На ближайшие 14 дней подходящих окон нет. Договоритесь о другом времени в чате."
-                actions={<Button to={`/me/chats/new?tutor=${encodeURIComponent(tutor.id)}`} size="lg" icon="chat" disabled={tutorRefreshing}>Написать репетитору</Button>}
+                title="На ближайшие 14 дней нет свободного времени"
+                text="Договоритесь о другом времени с репетитором."
+                actions={<Button to={chatPath} size="lg" icon="chat" disabled={tutorRefreshing}>Написать репетитору</Button>}
               /> : null}
             >
-              {(items) => slotConflict && slots.error ? null : <SlotPicker
+              {(items) => <SlotPicker
                 slots={items}
                 value={selectedStart ?? null}
                 dayHint={slotConflict?.start}
@@ -232,7 +237,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
                 days={14}
                 loading={!!slotConflict && slots.loading}
               />}
-            </QueryView>
+            </QueryView>}
             {hasOverlap && <Note tone="info">В это время у вас уже есть запись. Если занятия для разных учеников, можно записаться и на это время.
               <div ref={overlapField} className="p-book-overlap-choice">
                 <Checkbox checked={overlapKey === slotKey} aria-invalid={showErrors && problems.overlap || undefined}
@@ -259,9 +264,9 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
               {quoteReady ? <b className="tn trk-price-xl">{kind === 'intro' ? 'Бесплатно' : rub(total)}</b>
                 : <span className="muted">{responses.loading ? 'Проверяем цену отклика…' : 'Цена отклика недоступна'}</span>}
             </div>
-            {kind === 'regular' && <p className="muted sm">Оплата напрямую репетитору. Согласуйте с ним способ оплаты и условия возврата. TopRepet не списывает деньги за урок.</p>}
+            {kind === 'regular' && <p className="muted sm">Оплата напрямую репетитору. TopRepet не принимает оплату за урок.</p>}
           </div>
-          {!requestId && <p className="sm">Запись подтвердится сразу. В чате с репетитором появятся детали встречи.</p>}
+          {!requestId && <p className="sm">Запись подтвердится сразу и появится в чате.</p>}
           <details className="p-student-book-rules sm">
             <summary>Правила отмены и переноса<Icon name="down" /></summary>
             <p>Откройте запись в разделе «Занятия», чтобы отменить урок или предложить перенос.{requestId ? ' Если репетитор не подтвердит запись вовремя, она отменится.' : ''}</p>

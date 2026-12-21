@@ -78,7 +78,7 @@ export default function TutorLessonsPage() {
       <PageHeader title="Уроки" actions={<IconButton icon="clock" label="Расписание" to="/tutor/schedule" />} />
       <Tabs<Scope> reserveLabelWidth items={[{ value: 'upcoming', label: 'Предстоящие' }, { value: 'past', label: 'Прошедшие' }]} value={scope} onChange={setScope} />
       {/* неподтверждённые записи важнее отметки «готов помочь»: она идёт ниже */}
-      {!pendingFirst && <ReadyCard />}
+      {scope === 'upcoming' && !pendingFirst && <ReadyCard />}
       {profile.data?.status === 'draft' && (
         <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Заполнить анкету</Button>}>Анкета ещё не опубликована: ученики вас не видят. Это займёт около трёх минут.</Note>
       )}
@@ -116,6 +116,7 @@ export default function TutorLessonsPage() {
           </div>
         )}
       </QueryView>
+      {scope === 'past' && <ReadyCard />}
       {declining && <DeclineModal lesson={declining} open onClose={() => setDeclining(null)} onDone={() => { setDeclining(null); toast('Запись отклонена'); refresh(); }} />}
     </AppLayout>
   );

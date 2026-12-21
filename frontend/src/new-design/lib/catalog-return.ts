@@ -10,6 +10,7 @@ interface CatalogSnapshot {
 /** Preserve the catalogue breadcrumb when the profile opens a booking form. */
 export interface TutorProfileOrigin {
   back?: string;
+  readyCatalogBack?: string;
   catalogAnchor?: CatalogAnchor;
   afterBooking?: boolean;
 }

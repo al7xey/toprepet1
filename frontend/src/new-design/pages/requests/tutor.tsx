@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { api, studentPriceOf } from '../../api';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
-import type { StudyRequest } from '../../api/types';
+import type { RequestResponse, StudyRequest } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { bookingWhenLabel, fromRub, rub } from '../../lib/format';
+import { bookingWhenLabel, rub } from '../../lib/format';
 import { RESPONSE_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 import { Button, EmptyState, FormError, LoadingList, Modal, Note, PageHeader, Icon, QueryView, SlotPicker, Status, SuccessOverlay, Tabs, TextArea, TextField } from '../../ui';
-import { budgetText, RequestCard, REQUEST_STATUS } from './parts';
+import { budgetText, RequestCard } from './parts';
 
 import './tutor-response.css';
 
@@ -15,7 +15,8 @@ type Scope = 'feed' | 'mine';
 
 /** Заявки учеников и мои отклики для репетитора. */
 export default function TutorRequestsPage() {
-  const [scope, setScope] = useState<Scope>('feed');
+  const [params, setParams] = useSearchParams();
+  const scope: Scope = params.get('view') === 'mine' ? 'mine' : 'feed';
   const { id } = useParams();
   const navigate = useNavigate();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -35,6 +36,13 @@ export default function TutorRequestsPage() {
   const targetAnswered = Boolean(target && answered.has(target.id));
   const selected = responding ?? (target && canRespond && !targetAnswered ? target : null);
   const currentScope = id ? 'feed' : scope;
+  const setScope = (next: Scope) => {
+    const query = new URLSearchParams(params);
+    if (next === 'mine') query.set('view', next);
+    else query.delete('view');
+    if (id) void navigate({ pathname: '/tutor/requests', search: query.toString() }, { replace: true });
+    else setParams(query, { replace: true });
+  };
 
   useEffect(() => {
     if (id || restore.current === null) return;
@@ -68,7 +76,7 @@ export default function TutorRequestsPage() {
       {published && mine.error && currentScope === 'feed' && <Note tone="info" action={<Button size="s" onClick={mine.reload}>Повторить</Button>}>Не удалось проверить ваши отклики.</Note>}
       {unavailable && <Note tone="info" action={<Button size="s" onClick={() => leaveLinkedRequest('')}>К новым заявкам</Button>}>Эта заявка больше не доступна для отклика.</Note>}
       {targetAnswered && <Note tone="plain" icon="check">На эту заявку вы уже откликнулись.</Note>}
-      <Tabs<Scope> items={[{ value: 'feed', label: 'Новые заявки' }, { value: 'mine', label: 'Мои отклики', count: mine.data?.length }]} value={currentScope} onChange={(value) => { setScope(value); leaveLinkedRequest(); }} />
+      <Tabs<Scope> items={[{ value: 'feed', label: 'Новые заявки' }, { value: 'mine', label: 'Мои отклики', count: mine.data?.length }]} value={currentScope} onChange={setScope} />
       {currentScope === 'feed' ? (
         <>
           <QueryView query={feed} loading={<LoadingList rows={3} height={200} />} empty={(list) => (list.length ? null : <EmptyState icon="list" title="Новых заявок нет" text="Здесь появляются заявки по вашим предметам и заявки с другим предметом. Загляните позже." />)}>
@@ -90,7 +98,7 @@ export default function TutorRequestsPage() {
           {(list) => (
             <div className="trk-list">
               {list.map((x) => (
-                <RequestCard key={x.id} request={x.request} forTutor showStatus={false} actions={<span className="muted sm">{x.status === 'accepted' ? 'Ученик принял отклик' : `Ваш отклик: ${fromRub(x.price)} · ${REQUEST_STATUS[x.request.status].text.toLowerCase()}`}</span>} />
+                <RequestCard key={x.id} request={x.request} forTutor actions={<SentOffer response={x} />} />
               ))}
             </div>
           )}
@@ -100,6 +108,23 @@ export default function TutorRequestsPage() {
       {sent && <SuccessOverlay title="Отклик отправлен" text="Ученик увидит его в заявке" delay={1300} onDone={() => { setSent(false); feed.reload(); mine.reload(); }} />}
     </AppLayout>
   );
+}
+
+const OFFER_STATES = {
+  accepted: 'Ученик принял отклик', declined: 'Отклик отклонён', closed: 'Отклик закрыт', sent: 'Отклик отправлен',
+} satisfies Record<RequestResponse['status'], string>;
+
+function SentOffer({ response }: { response: RequestResponse }) {
+  return <div className="p-sent-offer">
+    <strong>{OFFER_STATES[response.status]}</strong>
+    <span>{rub(response.price)} за урок</span>
+    <details>
+      <summary>Ваше предложение</summary>
+      <div><p>{response.message}</p>
+        {response.slots.length > 0 && <ul aria-label="Предложенное время (МСК)">{response.slots.map((slot) => <li key={slot}>{bookingWhenLabel(slot)} МСК</li>)}</ul>}
+      </div>
+    </details>
+  </div>;
 }
 
 function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { request: StudyRequest; tutorSlug: string; defaultPrice: number; onClose: () => void; onDone: () => void }) {
@@ -177,10 +202,7 @@ function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { r
         </div>
         <div className="p-tutor-response-price">
           <TextField label="Ваша цена за урок, ₽" type="number" inputMode="numeric" min={300} step={50} value={price || ''} onChange={(e) => { setPrice(Number(e.target.value)); setError((c) => ({ ...c, price: undefined })); send.reset(); }} error={error.price} />
-          {price >= 300 && <dl className="p-tutor-response-quote">
-            <div><dt>Ученик увидит</dt><dd>{rub(studentPriceOf(price))}</dd></div>
-            <div><dt>Вы получите</dt><dd>{rub(price)}</dd></div>
-          </dl>}
+          <p className="muted sm">Ученик платит вам напрямую.</p>
         </div>
         <div className="p-tutor-response-message">
           <TextArea label="Сообщение ученику" rows={4} value={message} onChange={(e) => { setMessage(e.target.value); setError((c) => ({ ...c, message: undefined })); send.reset(); }} error={error.message} hint="Как будете заниматься. Без телефонов и ссылок." />

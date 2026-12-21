@@ -471,7 +471,7 @@ test('стенд: если свободного времени нет, можн�
     );
     const calendar = page.getByRole('region', { name: 'Когда' });
     await expect(
-      calendar.getByText('Свободного времени на ближайшие дни нет.', {
+      calendar.getByText('На ближайшие 14 дней нет свободного времени', {
         exact: false,
       }),
     ).toBeVisible();

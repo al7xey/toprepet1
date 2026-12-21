@@ -83,8 +83,8 @@ function Detail({ request, responses, onChange, title }: { request: StudyRequest
   }, [open, title]);
   return (
     <>
-      {request.status === 'booked' && <Note tone="ok">Вы записались по этой заявке. Уроки — в разделе «Занятия».</Note>}
-      {request.status === 'expired' && <Note tone="plain" icon="clock">Срок заявки истёк. Создайте новую, если помощь ещё нужна.</Note>}
+      {request.status === 'booked' && <Note tone="ok" action={<Button size="s" to="/me/lessons">Мои уроки</Button>}>Вы записались по этой заявке.</Note>}
+      {request.status === 'expired' && <Note tone="plain" icon="clock" action={<Button size="s" to="/me/requests/new">Создать заявку</Button>}>Срок заявки истёк.</Note>}
       {request.status === 'closed' && <Note tone="plain" icon="check">Заявка снята с публикации. Полученные отклики остаются здесь.</Note>}
       <div className="p-request-detail">
         <Section title="Отклики" className="p-request-replies">

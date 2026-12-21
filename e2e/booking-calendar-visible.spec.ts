@@ -25,7 +25,7 @@ async function seedOverlappingDemoLesson(page: Page) {
   }, start);
 }
 
-test('Из анкеты выбранный слот сразу виден в календаре, итог и кнопка сохраняют свой размер', async ({ page, viewport, baseURL }, info) => {
+test('Из анкеты выбранный слот сразу виден в календаре, кнопка заполняет ширину итога', async ({ page, viewport, baseURL }, info) => {
   const origin = new URL(baseURL!).origin;
   await page.goto('/teachers/' + tutor + '/');
   const profile = page.getByRole('region', { name: 'Расписание занятий', exact: true });
@@ -64,7 +64,14 @@ test('Из анкеты выбранный слот сразу виден в к�
     await page.screenshot({path: `${proof}/${info.project.name}-confirm.png`, animations:'disabled'});
     console.log(JSON.stringify({ project: info.project.name, action, card, calendar: await calendar.count() }));
   }
-  expect(action.width).toBeLessThan(card.width * .8);
+  const reviewContent = (await review.locator('.trk-total').boundingBox())!;
+  expect(Math.abs(action.x - reviewContent.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(action.width - reviewContent.width)).toBeLessThanOrEqual(2);
+  expect(action.width).toBeLessThan(card.width);
+  const reviewBounds = (await review.boundingBox())!;
+  const mainBounds = (await main.boundingBox())!;
+  if (mobile) expect(mainBounds.width - reviewBounds.width).toBeLessThan(35);
+  else expect(reviewBounds.width).toBeLessThan(mainBounds.width * .65);
   expect(action.height).toBeGreaterThanOrEqual(44);
   await expect(chosen).toHaveAttribute('aria-pressed', 'true');
   await expect(consent).not.toBeChecked();

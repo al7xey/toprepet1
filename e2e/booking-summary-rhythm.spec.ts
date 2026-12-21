@@ -78,9 +78,11 @@ for (const kind of ['regular', 'intro']) {
       expect(action.top - check.bottom).toBeGreaterThanOrEqual(16);
       // Compare peer surfaces; the checkbox has padding inside its own panel.
       const surface = await bounds(consentSurface);
-      const inset = await consentSurface.evaluate((element) =>
-        parseFloat(getComputedStyle(element).paddingInlineStart),
-      );
+      const inset = await consentSurface.evaluate((element) => {
+        // DOMRect includes the approved desktop scale; computed padding is in layout pixels.
+        const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--interface-scale')) || 1;
+        return parseFloat(getComputedStyle(element).paddingInlineStart) * scale;
+      });
       expect(check.left - surface.left).toBeCloseTo(inset, 0);
       for (const block of [info, disclosure, surface, action])
         expect(Math.abs(block.left - price.left)).toBeLessThanOrEqual(1);

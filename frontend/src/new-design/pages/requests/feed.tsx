@@ -1,4 +1,5 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { subjects } from '../../../entities/lesson';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
@@ -15,7 +16,14 @@ const SUBJECTS = subjects.filter((s) => s !== 'Другой предмет');
 export default function RequestsFeedPage() {
   const { user } = useSession();
   const subjectId = useId();
-  const [subject, setSubject] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const subject = SUBJECTS.find((option) => option === params.get('subject')) ?? null;
+  function setSubject(next: string | null) {
+    const search = new URLSearchParams(params);
+    if (next) search.set('subject', next);
+    else search.delete('subject');
+    setParams(search, { replace: true });
+  }
   const feed = useQuery(`open-requests-${subject ?? 'all'}`, () => api.listOpenRequests(subject));
   return (
     <PublicLayout tight>

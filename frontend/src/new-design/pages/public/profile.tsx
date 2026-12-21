@@ -42,6 +42,11 @@ export default function ProfilePage() {
 
 function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () => void }) {
   const navigate = useNavigate();
+  const [bioExpanded, setBioExpanded] = useState(false);
+  const bio = tutor.intro.trim() || tutor.headline.trim();
+  const bioCharacters = Array.from(bio);
+  const longBio = bioCharacters.length > 420;
+  const bioPreview = bioCharacters.slice(0, 230).join('').replace(/\s+\S*$/u, '').trimEnd() || bioCharacters.slice(0, 230).join('');
   const calendar = useRef<HTMLElement>(null);
   const reviews = useRef<HTMLElement>(null);
   function showSection(section: HTMLElement | null) {
@@ -60,6 +65,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const subject = [editedSubject, requestedSubject].find((item) => item && tutor.subjects.includes(item)) ?? tutor.subjects[0] ?? '';
   const from = useMemo(() => new Date().toISOString(), []);
   const slots = useQuery(`profile-slots-${tutor.id}-${lessonMinutes}`, () => api.getTutorSlots(tutor.id, from, 14, lessonMinutes));
+  const regularUnavailable = !slots.loading && !slots.error && !!slots.data && !slots.data.some(slot => slot.available) && !tutor.durations?.some(duration => duration !== lessonMinutes);
   const selectedStart = start && slots.data?.some((slot) => slot.available && slot.start === start) ? start : null;
   useLayoutEffect(() => {
     if (!selectedStart || !revealBooking.current) return;
@@ -71,16 +77,17 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
     }
   }, [selectedStart]);
   const isTutorAccount = user?.role === 'tutor' || user?.role === 'admin';
-  const { back: returnPath, catalogAnchor, afterBooking = false } = (location.state as TutorProfileOrigin | null) ?? {};
-  const bookingState: TutorBookingState | undefined = returnPath ? { profileOrigin: { back: returnPath, catalogAnchor } } : undefined;
-  const backLabel = returnPath === '/tutor/profile' ? 'К моей анкете'
+  const { back: returnPath, catalogAnchor, readyCatalogBack, afterBooking = false } = (location.state as TutorProfileOrigin | null) ?? {};
+  const bookingState: TutorBookingState | undefined = returnPath ? { profileOrigin: { back: returnPath, catalogAnchor, readyCatalogBack } } : undefined;
+  const returnState = returnPath === '/ready' ? { catalogBack: readyCatalogBack } : catalogAnchor ? { catalogAnchor } : undefined;
+  const backLabel = returnPath === '/ready' ? 'К готовым помочь сейчас' : returnPath === '/tutor/profile' ? 'К моей анкете'
     : returnPath && /^\/(me|tutor)\/chats/.test(returnPath) ? 'К сообщениям' : 'Все преподаватели';
   const close = () => {
     if (backToMyTutors) return backToMyTutors();
     // When the booking form links back to a profile it creates a new entry;
     // another history Back would reopen the form instead of the catalogue.
     if (!afterBooking && location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1);
-    else void navigate(returnPath ?? '/teachers', { state: catalogAnchor ? { catalogAnchor } : undefined });
+    else void navigate(returnPath ?? '/teachers', { state: returnState });
   };
   const [shareFallback, setShareFallback] = useState('');
   const [copied, setCopied] = useState(false);
@@ -107,7 +114,9 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
     return () => window.clearTimeout(timer);
   }, [copied]);
   const share = async () => {
-    const url = window.location.origin + window.location.pathname;
+    const shareUrl = new URL(window.location.pathname, window.location.origin);
+    if (tutor.subjects.length > 1 && subject) shareUrl.searchParams.set('subject', subject);
+    const url = shareUrl.href;
     setCopied(false);
     if (navigator.share) {
       try { await navigator.share({ title: tutor.name, url }); return; }
@@ -140,7 +149,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
       {selectedStart && <output className="trh-pf-chosen">Выбрано: {lessonWhenLabel(selectedStart)}</output>}
       {isTutorAccount ? <Note tone="plain">Записываться могут ученики. Войдите в аккаунт ученика.</Note> : (
         <div className="trh-pf-actions" ref={bookingActions}>
-          <Button to={bookHref} state={bookingState} size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
+          {!regularUnavailable && <Button to={bookHref} state={bookingState} size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>}
           {tutor.introMinutes > 0 && subject && <Button to={introHref} state={bookingState} variant="line" className="trh-pf-intro-action" block onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство</Button>}
         </div>
       )}
@@ -157,7 +166,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
       <div className="trh-pf-backwrap">
         {returnPath === '/me/tutors'
           ? <IconButton icon="back" label="К моим репетиторам" onClick={close} className="trk-back" />
-          : <BackLink to={returnPath ?? '/teachers'} state={catalogAnchor ? { catalogAnchor } : undefined}>{backLabel}</BackLink>}
+          : <BackLink to={returnPath ?? '/teachers'} state={returnState}>{backLabel}</BackLink>}
         <IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share-top" />
       </div>
       <div className="trh-pf">
@@ -186,7 +195,10 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
                   {tutor.introMinutes > 0 && <span className="trh-pf-intro-tag"><Icon name="gift" />Бесплатное знакомство</span>}
                 </div>}
               </div>
-              {tutor.intro && <p className="trh-pf-intro" data-long={tutor.intro.length > 180 || undefined}>{tutor.intro}</p>}
+              {bio && (longBio ? <div className="trh-pf-bio">
+                <p className="trh-pf-intro" id="profile-intro">{bioExpanded ? bio : bioPreview + '…'}</p>
+                <Button variant="line" size="s" aria-controls="profile-intro" aria-expanded={bioExpanded} onClick={() => setBioExpanded(value => !value)}>{bioExpanded ? 'Свернуть' : 'Читать полностью'}</Button>
+              </div> : <p className="trh-pf-intro" data-long={bio.length > 180 || undefined}>{bio}</p>)}
               {!isTutorAccount && (
                 <div className="trh-pf-contact">
                   <p className="trh-pf-hero-rate"><b>{rub(lessonPrice)}</b> <span>за {minutes(lessonMinutes)}</span></p>

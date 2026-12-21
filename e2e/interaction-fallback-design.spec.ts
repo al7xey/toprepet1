@@ -22,7 +22,7 @@ test('устаревшая ссылка почты: один уровень ст
   await expectNoHorizontalScroll(page);
 });
 
-test('отклик репетитора: цена разделена, визуальное время и восстановление фокуса', async ({ page }) => {
+test('отклик репетитора: прямая оплата, визуальное время и восстановление фокуса', async ({ page }) => {
   test.skip(Boolean(process.env.E2E_API_URL), 'Демоданные заявок и времени');
   await login(page, 'tutor');
   await page.goto('/tutor/requests');
@@ -32,8 +32,9 @@ test('отклик репетитора: цена разделена, визуа
   const message = dialog.getByLabel('Сообщение ученику');
   const send = dialog.getByRole('button', { name: 'Отправить', exact: true });
   await price.fill('1400');
-  await expect(dialog.getByText('Ученик увидит')).toBeVisible();
-  await expect(dialog.getByText('Вы получите')).toBeVisible();
+  await expect(price).toHaveValue('1400');
+  await expect(dialog.getByText('Ученик платит вам напрямую.', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Вы получите', { exact: true })).toHaveCount(0);
   await send.click();
   await expect(message).toBeFocused();
   await expect(dialog.getByText('Напишите ученику сообщение', { exact: true })).toBeVisible();

@@ -141,3 +141,5 @@
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+
+.tr .tutor-card-subject-overflow { align-self: center; color: var(--muted); font-size: .875rem; white-space: nowrap; }

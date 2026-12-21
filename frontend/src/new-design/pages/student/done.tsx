@@ -50,7 +50,7 @@ function BookingResult({ lesson }: { lesson: Lesson }) {
           {active && <Button to={`/me/chats/new?tutor=${encodeURIComponent(lesson.tutorId)}`} variant="line">Открыть чат</Button>}
         </div>
         {lesson.status === 'confirmed' && <p className="muted sm p-book-outcome-note">
-          {!introduction && 'Оплата напрямую репетитору. '}Уточните в чате, где пройдёт занятие.
+          {!introduction && 'Оплата напрямую репетитору. '}Место или ссылку на урок согласуйте в чате.
         </p>}
       </Card>
       <Button to={listPath} variant="line">К урокам</Button>

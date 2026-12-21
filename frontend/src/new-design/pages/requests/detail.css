@@ -11,9 +11,6 @@
 @container request-detail (min-width: 770px) {
   .tr .p-request-detail { grid-template-columns: minmax(0, 1.28fr) minmax(0, .72fr) }
 }
-@container request-detail (min-width: 540px) and (max-width: 769px) {
-  .tr .p-request-detail { grid-template-columns: minmax(0, 620px) }
-}
 .tr.tr.tr .p-request-detail .trk-request { gap: var(--s3); transition: none }
 .tr.tr.tr .p-request-detail .trk-request:hover { box-shadow: var(--depth, var(--rim)) }
 .tr .p-request-detail .trk-request-text { line-height: 1.58 }

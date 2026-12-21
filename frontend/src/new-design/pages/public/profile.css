@@ -363,3 +363,7 @@
   .tr.tr .trh-pf-calendar .trh-sec { gap: var(--s2); }
   .tr.tr .trh-pf-calendar .trk-slots { gap: var(--s2); }
 }
+
+/* Keep contacting and booking ahead of a long optional biography. */
+.tr .trh-pf-bio { order: 1; display: grid; justify-items: start; gap: var(--s2); min-inline-size: 0; }
+.tr .trh-pf-bio p { margin: 0; overflow-wrap: anywhere; }

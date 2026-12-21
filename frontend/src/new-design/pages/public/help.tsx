@@ -1,10 +1,11 @@
 import './public-reading.css';
+import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
 import { Button, Faq, PageHeader, Section } from '../../ui';
 import { STUDENT_FAQ } from './content';
 
 const MORE_FAQ: [string, string][] = [
-  ['Когда списываются деньги?', 'TopRepet не списывает оплату занятий. Согласуйте способ и срок оплаты напрямую с репетитором.'],
+  ['Кому платить за урок?', 'Согласуйте оплату и её сроки с репетитором. TopRepet не принимает оплату за урок и не списывает деньги с карты.'],
   ['Когда нужно дождаться подтверждения?', 'Свободное время из анкеты подтверждается сразу. Если вы записались по отклику на заявку, дождитесь ответа репетитора. Если он не ответит вовремя, такая запись отменится.'],
   ['Как предложить другое время?', 'Откройте урок в разделе «Мои уроки», нажмите «Перенести» и выберите другое время. Репетитор подтвердит перенос.'],
 ];
@@ -18,6 +19,8 @@ const FAQ_SCHEMA = {
 
 /** Помощь: ответы на частые вопросы про запись, оплату, отмену и переносы. */
 export default function HelpPage() {
+  const { user } = useSession();
+  const tutor = user?.role === 'tutor';
   return (
     <PublicLayout tight>
       <PageHeader title="Помощь" />
@@ -26,8 +29,8 @@ export default function HelpPage() {
         <div className="p-help-ways">
           <div>
             <h3 className="h3">Вопрос по занятию</h3>
-            <p>Откройте нужный урок и нажмите «Сообщить о проблеме».</p>
-            <Button to="/me/lessons" variant="line">Открыть мои уроки</Button>
+            <p>{tutor ? 'Откройте нужный урок, чтобы проверить запись и связаться с учеником.' : 'Откройте нужный урок и нажмите «Сообщить о проблеме».'}</p>
+            <Button to={tutor ? '/tutor/lessons' : '/me/lessons'} variant="line">Открыть мои уроки</Button>
           </div>
           <div>
             <h3 className="h3">Другой вопрос</h3>
