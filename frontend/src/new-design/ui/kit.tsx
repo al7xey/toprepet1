@@ -305,6 +305,27 @@ export function onChoiceTabKey(event: KeyboardEvent<HTMLButtonElement>) {
   event.preventDefault();
   tabs[next].focus();
   tabs[next].click();
+  return tabs[next];
+}
+
+/** A roving tab moved explicitly by the keyboard must retain a visible focus edge. */
+export function useRovingTabFocus() {
+  const cleanup = useRef<(() => void) | null>(null);
+  useEffect(() => () => cleanup.current?.(), []);
+  return (button: HTMLButtonElement) => {
+    cleanup.current?.();
+    if (button.ownerDocument.activeElement !== button) return;
+    const events = new AbortController();
+    const clear = () => {
+      button.removeAttribute('data-roving-focus');
+      events.abort();
+      cleanup.current = null;
+    };
+    button.setAttribute('data-roving-focus', '');
+    cleanup.current = clear;
+    button.addEventListener('blur', clear, { signal: events.signal });
+    button.ownerDocument.addEventListener('pointerdown', clear, { capture: true, signal: events.signal });
+  };
 }
 
 /** Сегментный переключатель: одна форма для всех пар состояний. Выбранный сегмент — переезжающая подложка. */

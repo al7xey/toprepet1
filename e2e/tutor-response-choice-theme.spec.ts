@@ -9,7 +9,8 @@ function paint(button: Locator) {
     return {
       bg: s.backgroundColor, image: s.backgroundImage, color: s.color, edge: s.boxShadow,
       outline: s.outlineStyle, outlineWidth: parseFloat(s.outlineWidth), offset: parseFloat(s.outlineOffset),
-      border: parseFloat(s.borderTopWidth), focus: element.matches(':focus-visible'),
+      border: parseFloat(s.borderTopWidth), focus: element.matches(':focus-visible, [data-roving-focus]:focus'),
+      nativeFocus: element.matches(':focus-visible'), rovingFocus: element.matches('[data-roving-focus]:focus'),
     };
   });
 }
@@ -59,6 +60,7 @@ test('отклик репетитора: выбранные день и врем
   const nextTime = times.getByRole('button').first();
   await page.keyboard.press('Tab');
   await expect(nextTime).toBeFocused();
+  await expect(nextDate).not.toHaveAttribute('data-roving-focus');
   await page.keyboard.press('Space');
   await expect(nextTime).toHaveAttribute('aria-pressed', 'true');
   await expect(chips.getByRole('listitem')).toHaveCount(2);
@@ -72,21 +74,36 @@ test('отклик репетитора: выбранные день и врем
   await page.keyboard.press('Space');
   await expect(chips.getByRole('listitem')).toHaveCount(1);
   await expect(nextTime).toHaveAttribute('aria-pressed', 'false');
+
+  await nextDate.press('Home');
+  const firstDate = tabs.getByRole('tab').first();
+  await expect(firstDate).toBeFocused();
+  await expect(firstDate).toHaveAttribute('aria-selected', 'true');
+  await captureState('forced-keyboard-day');
+  const forcedDay = await paint(firstDate);
+  await page.emulateMedia({ forcedColors: 'none' });
+  await activate(chosenDate);
+  await expect(chosenDate).toHaveAttribute('aria-selected', 'true');
+  await expect(firstDate).not.toHaveAttribute('data-roving-focus');
+  await expect(chosenDate).not.toHaveAttribute('data-roving-focus');
+  await captureState('pointer-after-keyboard');
+  const pointerReturn = await paint(chosenDate);
   await modal.getByRole('button', { name: 'Отмена', exact: true }).press('Enter');
   await expect(modal).toBeHidden();
   await expectNoHorizontalScroll(page);
 
   // Compare exact paint once all steps, including cancellation, were exercised.
-  for (const style of selected) {
+  for (const style of [...selected, pointerReturn]) {
     expect(style).toMatchObject({ bg: 'rgba(0, 0, 0, 0)', image: 'none', outline: 'none', border: 0 });
     expect(style.color).not.toBe('rgb(255, 255, 255)');
     expect(style.edge).toMatch(/0px 0px 0px 2px inset$/);
   }
-  for (const style of [focusedDay, focusedTime, ...forced]) {
+  for (const style of [focusedDay, focusedTime, ...forced, forcedDay]) {
     expect(style).toMatchObject({ outline: 'solid', edge: 'none', border: 0 });
     expect(style.outlineWidth).toBeGreaterThanOrEqual(1.7);
     expect(style.offset).toBeLessThanOrEqual(-1.7);
   }
-  expect(focusedDay.focus && focusedTime.focus && forced[1].focus).toBe(true);
+  expect(focusedDay.rovingFocus && forcedDay.rovingFocus).toBe(true);
+  expect(focusedTime.nativeFocus && forced[1].nativeFocus).toBe(true);
   expect(forced[0].focus).toBe(false);
 });

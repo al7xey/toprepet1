@@ -7,7 +7,7 @@ import { bookingDayKey, bookingDayLabel, bookingDayParts, bookingTimeLabel, minu
 import { useNow } from '../lib/useNow';
 import { Icon } from './icon';
 import { Modal } from './overlay';
-import { Button, FormError, Note, onChoiceTabKey, Person, Status, TextField, type Tone } from './kit';
+import { Button, FormError, Note, onChoiceTabKey, Person, Status, TextField, useRovingTabFocus, type Tone } from './kit';
 import type { CatalogAnchor } from '../lib/catalog-return';
 import { useChoiceLens } from './choice-lens';
 import { useTutorPortrait } from './tutor-portrait';
@@ -200,6 +200,7 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
 
   const panelId = useId();
   const dateLens = useChoiceLens(current, !loading && !!current);
+  const markDayFocus = useRovingTabFocus();
   const timeLens = useChoiceLens(values ?? value ?? current, !loading && !!current);
 
   // The chosen day may be outside the visible strip after navigating to booking.
@@ -254,7 +255,10 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
         {byDay.map(([key, items]) => {
           const date = bookingDayParts(items[0].start);
           return (
-            <button key={key} ref={key === current ? activeDate : undefined} type="button" role="tab" id={`${panelId}-${key}`} aria-controls={panelId} data-choice={key} aria-selected={key === current} tabIndex={key === current ? 0 : -1} aria-label={bookingDayLabel(items[0].start)} className={`date${key === current ? ' sel' : ''}`} onKeyDown={onChoiceTabKey} onClick={() => { if (key !== current) onDayChange?.(); setDay(key); }}>
+            <button key={key} ref={key === current ? activeDate : undefined} type="button" role="tab" id={`${panelId}-${key}`} aria-controls={panelId} data-choice={key} aria-selected={key === current} tabIndex={key === current ? 0 : -1} aria-label={bookingDayLabel(items[0].start)} className={`date${key === current ? ' sel' : ''}`} onKeyDown={(event) => {
+                const next = onChoiceTabKey(event);
+                if (next) markDayFocus(next);
+              }} onClick={() => { if (key !== current) onDayChange?.(); setDay(key); }}>
               <small>{date.weekday}</small><b>{date.day}</b>
             </button>
           );

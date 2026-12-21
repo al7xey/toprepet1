@@ -332,9 +332,9 @@
 /* A date or time shows one line: selection normally, focus on keyboard input. */
 .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-slots .trk-optic-choices button[data-choice] {border-radius:var(--r-action);border:0;}
 .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-slots .trk-optic-choices button[data-choice]:is(.sel,[aria-selected=true],[aria-pressed=true]) {outline:none!important;font-weight:710!important;}
-.tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-slots .trk-optic-choices button[data-choice]:focus-visible {outline:2px solid var(--focus-ring)!important;outline-offset:-3px;box-shadow:none!important;}
+.tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-slots .trk-optic-choices button[data-choice]:is(:focus-visible,[data-roving-focus]:focus) {outline:2px solid var(--focus-ring)!important;outline-offset:-3px;box-shadow:none!important;}
 @media (forced-colors:active) {
-  .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-slots .trk-optic-choices button[data-choice]:is(.sel,[aria-selected=true],[aria-pressed=true]):not(:focus-visible) {outline:2px solid Highlight!important;outline-offset:-2px;box-shadow:none!important;}
+  .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-slots .trk-optic-choices button[data-choice]:is(.sel,[aria-selected=true],[aria-pressed=true]):not(:focus-visible,[data-roving-focus]:focus) {outline:2px solid Highlight!important;outline-offset:-2px;box-shadow:none!important;}
 }
 @media (prefers-reduced-motion:no-preference) {
   .tr.tr .trk-choice-optic {transition:transform .28s var(--spring),width .22s ease,height .22s ease}
