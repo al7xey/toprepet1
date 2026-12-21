@@ -329,7 +329,7 @@ export function useRovingTabFocus() {
 }
 
 /** Сегментный переключатель: одна форма для всех пар состояний. Выбранный сегмент — переезжающая подложка. */
-export function Tabs<T extends string>({ items, value, onChange, wide, vertical, className }: { items: { value: T; label: string; count?: number; icon?: string }[]; value: T; onChange: (v: T) => void; wide?: boolean; vertical?: boolean; className?: string }) {
+export function Tabs<T extends string>({ items, value, onChange, wide, vertical, reserveLabelWidth }: { items: { value: T; label: string; count?: number; icon?: string }[]; value: T; onChange: (v: T) => void; wide?: boolean; vertical?: boolean; reserveLabelWidth?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<T | null>(null);
   const indicator = useSlidingIndicator(host, preview === null ? 'button[aria-selected="true"]' : 'button[data-preview]', [value, preview, items.length]);
@@ -353,7 +353,7 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical,
   return (
     <div
       ref={host}
-      className={cx('seg trk-tabs trk-seg', wide && 'wide', vertical && 'vertical', indicator && 'has-pill', offset !== null && 'is-dragging', className)}
+      className={cx('seg trk-tabs trk-seg', wide && 'wide', vertical && 'vertical', indicator && 'has-pill', offset !== null && 'is-dragging')}
       role="tablist"
       aria-orientation={vertical ? "vertical" : undefined}
       style={offset === null ? indicator : { ...indicator, '--drag-offset': `${offset}px` } as CSSProperties}
@@ -422,7 +422,14 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical,
       <span ref={pill} className="trk-seg-pill" aria-hidden="true" />
       {items.map((item) => (
         <button key={item.value} data-preview={preview === item.value ? "" : undefined} onPointerEnter={(event) => { if (event.pointerType !== "touch") setPreview(item.value); }} type="button" role="tab" aria-selected={item.value === value} tabIndex={item.value === value || (index < 0 && item.value === items[0]?.value) ? 0 : -1} className={item.value === value ? 'on' : undefined} onKeyDown={onChoiceTabKey} onClick={() => onChange(item.value)}>
-          {item.icon && <Icon name={item.icon} />}{item.label}{item.count ? <span className="cnt2">{item.count}</span> : null}
+          {item.icon && <Icon name={item.icon} />}
+          {reserveLabelWidth ? (
+            <span className="trk-tab-copy">
+              <span className="trk-tab-reserve" aria-hidden="true">{item.label}</span>
+              <span className="trk-tab-text">{item.label}</span>
+            </span>
+          ) : item.label}
+          {item.count ? <span className="cnt2">{item.count}</span> : null}
         </button>
       ))}
     </div>

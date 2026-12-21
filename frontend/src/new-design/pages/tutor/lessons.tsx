@@ -76,7 +76,7 @@ export default function TutorLessonsPage() {
   return (
     <AppLayout role="tutor">
       <PageHeader title="Уроки" actions={<IconButton icon="clock" label="Расписание" to="/tutor/schedule" />} />
-      <Tabs<Scope> className="ll-scope-tabs" items={[{ value: 'upcoming', label: 'Предстоящие' }, { value: 'past', label: 'Прошедшие' }]} value={scope} onChange={setScope} />
+      <Tabs<Scope> reserveLabelWidth items={[{ value: 'upcoming', label: 'Предстоящие' }, { value: 'past', label: 'Прошедшие' }]} value={scope} onChange={setScope} />
       {/* неподтверждённые записи важнее отметки «готов помочь»: она идёт ниже */}
       {!pendingFirst && <ReadyCard />}
       {profile.data?.status === 'draft' && (

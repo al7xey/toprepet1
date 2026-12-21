@@ -430,6 +430,7 @@ export interface ReadyTutor { tutor: Tutor; until: IsoDate }
 export interface TutorMaterial { id: Id; title: string; subject: string; body: string; createdAt: IsoDate; publishedTopicUrl?: string | null }
 
 export interface AdminMetrics {
+  lessonWindow?: { from: IsoDate; to: IsoDate };
   users: { students: number; tutors: number };
   tutors: { published: number; readyNow: number };
   lessons: { completed: number; confirmed: number; cancelled: number; pending: number };

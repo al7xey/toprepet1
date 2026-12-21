@@ -1267,10 +1267,16 @@ export function createMockApi(): Api {
       const s = load(); const l = learningOf(); const a = assistantOf();
       // Same inclusive ±30-day observation window as the Django admin summary.
       const now = Date.now();
-      const lessons = s.lessons.filter((x) => Math.abs(Date.parse(x.start) - now) <= 30 * DAY);
+      const lessonStart = now - 30 * DAY;
+      const lessonEnd = now + 30 * DAY;
+      const lessons = s.lessons.filter((x) => {
+        const start = Date.parse(x.start);
+        return start >= lessonStart && start <= lessonEnd;
+      });
       const count = (status: Lesson['status']) => lessons.filter((x) => x.status === status).length;
       const tasks = { assigned: 0, submitted: 0, checked: 0, revision: 0 }; for (const r of l.records) if (r.taskStatus in tasks) tasks[r.taskStatus as keyof typeof tasks] += 1;
       const metrics: AdminMetrics = {
+        lessonWindow: { from: iso(lessonStart), to: iso(lessonEnd) },
         users: { students: s.users.filter((x) => x.role === 'student').length, tutors: s.users.filter((x) => x.role === 'tutor').length },
         tutors: { published: s.tutors.filter(visibleInDemo).length, readyNow: s.tutors.filter((t) => visibleInDemo(t) && readyUntil(t.id)).length },
         lessons: { completed: count('completed'), confirmed: count('confirmed'), cancelled: count('cancelled'), pending: count('pending') },

@@ -41,6 +41,7 @@ it('TRD-290/297: границы отмены, ±30 дней занятий и и
   vi.resetModules();
   const restarted = (await import('./mock')).createMockApi();
   const metrics = await restarted.adminMetrics();
+  expect(metrics.lessonWindow).toEqual({ from: iso(-month), to: iso(month) });
   expect(metrics.lessons).toMatchObject({ completed: 1, confirmed: 1, cancelled: 3 });
   expect(metrics.requests).toEqual({ open: 1, total: 3 });
   const cancellations = await restarted.adminCancellations();

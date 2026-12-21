@@ -11,6 +11,10 @@ test('переключатель уроков сохраняет положен�
   const tabs=main.getByRole('tablist');
   const pending=main.getByRole('heading',{name:'Ждут подтверждения',exact:true});
   const tabBounds=async ()=>Promise.all((await tabs.getByRole('tab').all()).map(item=>item.boundingBox()));
+  const weight = (tab: typeof upcoming) => tab.evaluate(button => {
+    const label = button.querySelector('.trk-tab-text') ?? button;
+    return Number(getComputedStyle(label).fontWeight);
+  });
   const ready=main.getByRole('heading',{name:'Готов помочь сейчас',exact:true});
   const upcoming=tabs.getByRole('tab',{name:'Предстоящие',exact:true});
   const past=tabs.getByRole('tab',{name:'Прошедшие',exact:true});
@@ -23,6 +27,8 @@ test('переключатель уроков сохраняет положен�
     if(process.env.TOPREPET_LESSON_TAB_PROOF) await page.screenshot({path:`${process.env.TOPREPET_LESSON_TAB_PROOF}-${info.project.name}-${state}.png`,animations:'disabled'});
   };
   await shot('upcoming');
+  const activeWeightBefore = await weight(upcoming);
+  const inactiveWeightBefore = await weight(past);
   if (info.project.name==='phone') await past.tap(); else await past.press('Enter');
   await expect(past).toHaveAttribute('aria-selected','true');
   await expect(pending).toHaveCount(0);
@@ -41,10 +47,15 @@ test('переключатель уроков сохраняет положен�
   }));
   expect(labelsFit).toBe(true);
   await shot('past');
+  const activeWeightAfter = await weight(past);
+  const inactiveWeightAfter = await weight(upcoming);
   await upcoming.press('Enter');
   await expect(upcoming).toHaveAttribute('aria-selected','true');
   await expect(pending).toBeVisible();
   await expectNoHorizontalScroll(page);
+  expect(activeWeightBefore).toBeGreaterThan(inactiveWeightBefore);
+  expect(activeWeightAfter).toBe(activeWeightBefore);
+  expect(inactiveWeightAfter).toBe(inactiveWeightBefore);
   expect(Math.abs(second.x-first.x)).toBeLessThan(2);
   expect(Math.abs(second.y-first.y)).toBeLessThan(2);
   expect(Math.abs(second.width-first.width)).toBeLessThan(2);
