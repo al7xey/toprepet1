@@ -38,6 +38,8 @@ test('узкий календарь: поздние даты открывают�
   await expect(schedule.getByRole('tabpanel').getByRole('button', { pressed: true })).toHaveCount(0);
 
   await page.setViewportSize({ width: 1024, height: 768 });
-  await expect(next).toHaveCount(0);
-  await expect(prev).toHaveCount(0);
+  // The wide viewport keeps the same calendar strip rather than stretching each date.
+  await expect(dates.nth(5)).toHaveAttribute('aria-selected', 'true');
+  await expect(next).toBeVisible();
+  expect(await dates.nth(5).evaluate(node => (node as HTMLElement).offsetWidth)).toBe(52);
 });

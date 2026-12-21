@@ -47,14 +47,10 @@
   /* Shared field geometry and validation. */
   .tr.tr.tr :is(.trk-input-box,.search.trk-search,.trk-interval,.trk-time-input) {
     background:var(--field);border:0;border-radius:var(--field-radius);
-    box-shadow:inset 0 0 0 1px #45465032,inset 0 1px 2px #fff;
     color:var(--ink);min-height:var(--control);
   }
+  .tr.tr.tr :is(.search.trk-search,.trk-interval,.trk-time-input) {box-shadow:inset 0 0 0 1px #45465032,inset 0 1px 2px #fff;}
   .tr.tr .trk-input-box {padding:12px 16px}
-  .tr.tr .trk-input-box::after {box-shadow:none}
-  .tr.tr .trk-input-box:hover::after {box-shadow:none}
-  .tr.tr .trk-input-box:focus-within::after {box-shadow:var(--rim)}
-  .tr.tr .has-error .trk-input-box::after {box-shadow:inset 0 0 0 2px var(--bad)}
   .tr.tr .trk-input,.tr.tr .tg-input {font-size:17px;line-height:1.5;color:var(--ink)}
   .tr.tr :is(.trk-input,.tg-input)::placeholder {color:#68605a;opacity:1}
   .tr.tr :is(.trk-label,.trk-label-row) {font-size:16px}
@@ -154,10 +150,7 @@
   .tr.tr .trk-input-box:has(textarea) {height:auto;min-height:120px;align-items:stretch}
   .tr.tr .trk-input-box .trk-input {min-height:0;height:100%;padding:0;align-self:stretch}
   .tr.tr .trk-input-box .trk-iconbtn {width:32px;min-width:32px;height:32px;min-height:32px;padding:6px;background:none;box-shadow:none}
-  .tr.tr .trk-input-box::after {border-radius:inherit}
   .tr.tr .trk-month-day {border-radius:var(--r-control);box-shadow:var(--rim)!important}
-  .tr.tr.tr .trk-slots .date {min-height:70px;min-width:52px;padding:8px}
-  .tr.tr.tr .trk-slots .slot {min-height:48px;padding:10px 22px}
   .tr.tr.tr .trh-catalog-search .search.catalog-search-main {
     display:flex;gap:14px;min-height:68px;padding:10px 10px 10px 26px;border-radius:999px;
     background:var(--water);box-shadow:var(--rim);border:0;
@@ -193,11 +186,10 @@
 .tr.tr .trk-tabs.trk-seg .trk-seg-pill {background:transparent!important;box-shadow:var(--rim);border:0}
 .tr.tr .trk-tabs.trk-seg button:hover {scale:1!important;transform:none!important}
 .tr.tr .trk-input-box {border-radius:999px;background:var(--field,linear-gradient(125deg,#ffffffc9,#ffffff85))}
-.tr.tr .trk-input-box:has(textarea) {border-radius:28px}
+.tr.tr .trk-input-box:has(textarea) {border-radius:var(--r-card-compact)}
 .tr.tr .trk-back,.tr.tr .trh-pf-back {background:transparent!important;box-shadow:var(--rim)}
 .tr.tr .trh-fpage .opt:is(.on,[aria-pressed=true]) {outline:none!important;box-shadow:var(--rim)!important;background:transparent!important;font-weight:710!important}
 .tr.tr .trh-fpage .trk-iconbtn {background:transparent;box-shadow:var(--rim)}
-.tr.tr .trk-input-box:focus-within::after {box-shadow:var(--rim)}
 @media(max-width:960px) {
   .tr.tr .wash.trh-page {background:radial-gradient(ellipse at 108% 6%,#eef1fb66,transparent 60%),#fff}
   .tr.tr .trk-input-box {min-height:56px;height:56px;padding:8px 18px;align-items:center}

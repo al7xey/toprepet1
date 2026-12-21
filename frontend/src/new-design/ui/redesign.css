@@ -1038,10 +1038,6 @@
 .tr .trk-book-flow .trh-sec { gap: 12px; }
 .tr .trk-book-flow .sec-h h2 { font-size: 20px; line-height: 1.25; }
 .tr .trk-book-flow .trk-card { min-width: 0; padding: 14px; gap: 12px; border-radius: 22px; }
-.tr .trk-book-flow .trk-slots { gap: 10px; }
-.tr .trk-book-flow .trk-slots .date { flex-basis: 48px; min-height: 56px; }
-.tr .trk-book-flow .trk-slots .date b { font-size: 18px; }
-.tr .trk-book-flow .trk-slots .slot { min-height: var(--target-min); font-size: 15px; }
 .tr .trk-book-flow .trk-price-xl { font-size: 22px; }
 .tr .trk-book-flow .rowline { padding-block: 10px; }
 .tr .trk-book-done-heading { display: grid; gap: 8px; }
@@ -1298,11 +1294,30 @@
 
 /* Neutral boundaries shared with filter controls. */
 .tr { --line: #e3e5e8; --lg-rim: var(--line); }
-/* The wrapper owns focus only for its input. The password toggle has a separate focus target.
-   Keep the validation rim inside the field so both states can be read simultaneously. */
-.tr .field.trk-input-box:has(.trk-input:focus-visible) {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+/* The same inset edge stays above the browser autofill surface.
+   The password toggle retains its own focus target. */
+.tr.tr .field.trk-input-box {
+  --field-rim-ink: var(--field-edge);
+  --field-rim-width: 1px;
+  position: relative; border: 0; outline: 0; box-shadow: none;
+}
+.tr.tr .field.trk-input-box::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 var(--field-rim-width) var(--field-rim-ink);
+}
+.tr.tr .field.trk-input-box:has(.trk-input:focus-visible) {
+  --field-rim-ink: var(--focus-ring);
+  --field-rim-width: 2px;
+}
+.tr.tr.tr .field.trk-input-box select.trk-input:focus-visible { outline: none; box-shadow: none; }
+.tr.tr .field.trk-input-box:has(.trk-input[aria-invalid=true]) {
+  --field-rim-ink: var(--bad);
+  --field-rim-width: 2px;
+}
+.tr.tr .field.trk-input-box:has(.trk-input[aria-invalid=true]:focus-visible) { --field-rim-width: 3px; }
+@media (forced-colors: active) {
+  .tr.tr .field.trk-input-box::after { outline: var(--field-rim-width) solid CanvasText; outline-offset: calc(-1 * var(--field-rim-width)); box-shadow: none; }
+  .tr.tr .field.trk-input-box:has(.trk-input:focus-visible)::after { outline-color: Highlight; }
 }
 .tr.tr .field:is(:hover, :focus-within) { box-shadow: none; }
 .tr.tr .trh-catalog-search { margin-bottom: 0; }

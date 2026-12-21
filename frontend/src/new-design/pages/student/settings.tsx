@@ -78,7 +78,20 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   const submitData = async (form: HTMLFormElement) => {
     if (!name.trim()) {
       setNameError('Введите имя');
-      form.querySelector<HTMLInputElement>('[name="name"]')?.focus();
+      const field = form.querySelector<HTMLInputElement>('[name="name"]');
+      field?.focus({ preventScroll: true });
+      // Keep the label, field and validation together after the message is rendered.
+      // Focusing an already active input does not reveal it after a user scroll.
+      requestAnimationFrame(() => {
+        if (!field?.isConnected || document.activeElement !== field) return;
+        const row = field.closest('.trk-field') ?? field;
+        const bounds = row.getBoundingClientRect();
+        const viewport = window.visualViewport;
+        const top = viewport?.offsetTop ?? 0;
+        const dock = row.closest('.trk-app')?.querySelector(':scope > .trk-tabbar')?.getBoundingClientRect();
+        const bottom = Math.min(top + (viewport?.height ?? window.innerHeight), dock?.height ? dock.top : Infinity);
+        if (bounds.top < top + 8 || bounds.bottom > bottom - 8) row.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      });
       return;
     }
     setNameError(undefined);
