@@ -3,16 +3,23 @@ import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { minutes, rub, bookingWhenLabel } from '../../lib/format';
-import { Button, Card, PageHeader, QueryView, Rows, Section, LessonStatus, Steps } from '../../ui';
+import { Button, Card, EmptyState, PageHeader, QueryView, Rows, Section, LessonStatus, Steps } from '../../ui';
 
 /** Подтверждённая запись или ещё ожидающий отклик: что будет дальше. */
 export default function BookDonePage() {
   const [params] = useSearchParams();
-  const lessonId = params.get('lesson') ?? '';
+  const lessonId = params.get('lesson')?.trim() ?? '';
   const lesson = useQuery(lessonId ? `lesson-${lessonId}` : null, () => api.getLesson(lessonId));
+  const unavailable = !lessonId || (!lesson.data && (lesson.status === 403 || lesson.status === 404));
   return (
     <AppLayout role="student" narrow>
-      <QueryView query={lesson} empty={() => null}>
+      {!lesson.data && <PageHeader title="Результат записи" />}
+      {unavailable ? (
+        <div className="trk-book-flow" role="alert">
+          <EmptyState icon="cal" title="Запись не найдена" text="Проверьте актуальные записи в списке уроков."
+            actions={<Button to="/me/lessons">К моим урокам</Button>} />
+        </div>
+      ) : <QueryView query={lesson}>
         {(l) => (
           <div className="trk-book-flow trk-book-result">
             <div className="trk-book-done-heading"><PageHeader title={l.status === 'confirmed' ? 'Запись подтверждена' : 'Запись отправлена'} /><LessonStatus lesson={l} role="student" /></div>
@@ -41,7 +48,7 @@ export default function BookDonePage() {
             </div>
           </div>
         )}
-      </QueryView>
+      </QueryView>}
     </AppLayout>
   );
 }

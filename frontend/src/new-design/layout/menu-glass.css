@@ -188,11 +188,27 @@
       background:var(--field);
       box-shadow:var(--rim);
     }
+    .tr.tr.tr .trh-public-nav:has(> .hdr:not(.trh-glass-home)) .trh-menu-close {
+      background:var(--field);
+      box-shadow:var(--rim);
+    }
     .tr.tr.tr .trh-public-nav .trh-menu {
       background:linear-gradient(135deg, rgb(255 255 255 / 84%), rgb(235 240 255 / 70%));
       box-shadow:var(--rim), var(--depth);
       backdrop-filter:blur(18px) saturate(135%);
     }
+  }
+}
+
+@media (max-width:760px) and (prefers-reduced-transparency:reduce),
+       (max-width:760px) and (prefers-contrast:more),
+       (max-width:760px) and (forced-colors:active) {
+  .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m,.trh-glass-home) {
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+  .tr.tr.tr .trh-public-nav:has(> .hdr:not(.trh-glass-home)) .trh-menu-close {
+    background:Canvas;
   }
 }
 
