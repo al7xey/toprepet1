@@ -9,7 +9,8 @@ function metrics(button: Locator) {
     const css = getComputedStyle(node);
     return {
       start: box.left - frame.left, width: box.width, top: box.top - frame.top, bottom: frame.bottom - box.bottom, end: frame.right - box.right,
-      height: box.height, font: css.fontSize, weight: css.fontWeight,
+      height: box.height, layoutHeight: (node as HTMLElement).offsetHeight, minHeight: css.minHeight,
+      font: css.fontSize, weight: css.fontWeight,
       padding: css.paddingInline, radius: css.borderRadius,
     };
   });
@@ -53,7 +54,12 @@ test('Войти и Найти одинаково вписаны в стекло
       expect(Math.abs(action.bottom - ref.bottom)).toBeLessThan(0.5);
       expect(Math.abs(action.end - ref.top)).toBeLessThan(0.5);
       expect(Math.abs(action.height - ref.height)).toBeLessThan(0.5);
-      expect(action.height).toBeGreaterThanOrEqual(44);
+      // WebKit exposes 43.987px for a 44px layout box under CSS zoom.
+      // Compare visual edges above and check the actual CSS target separately.
+      for (const control of [ref, action]) {
+        expect(control.minHeight).toBe('44px');
+        expect(control.layoutHeight).toBe(44);
+      }
       for (const key of ['font', 'weight', 'padding', 'radius'] as const) {
         expect(action[key], key).toBe(ref[key]);
       }
