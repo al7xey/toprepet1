@@ -41,7 +41,7 @@ test('отклик репетитора: цена разделена, визуа
   const slot = dialog.locator('.slot:enabled').first();
   await slot.click();
   await expect(slot).toHaveAttribute('aria-pressed', 'true');
-  await expect(slot).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(slot).toHaveCSS('background-image', 'none');
   const choice = dialog.locator('.trk-chosen-chip').first();
   await expect(choice).toBeVisible();
   await expect.poll(async () => Math.round((await choice.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
