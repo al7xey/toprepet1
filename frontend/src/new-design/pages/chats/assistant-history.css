@@ -89,6 +89,16 @@
   padding-inline:max(12px,calc((100% - 800px)/2)) !important;
   min-inline-size:0;
 }
+/* Use the desktop workspace rail for both the transcript and its input.
+   The mobile layout and height adjustments remain independent. */
+@media (min-width:961px) {
+  .tr.tr.tr .assistant-workspace .as-conversation {
+    --assistant-inline-gutter:clamp(24px, 2vw, 36px);
+  }
+  .tr.tr.tr .assistant-workspace .as-conversation :is(.as-thread,.as-compose) {
+    padding-inline:var(--assistant-inline-gutter) !important;
+  }
+}
 .tr.tr.tr .as-compose .tg-input {
   max-block-size:clamp(44px, 17dvh, 132px);
   overscroll-behavior:contain;

@@ -8,6 +8,11 @@
   margin: 0;
   --guest-tint: var(--surface-emphasis);
 }
+/* Keep the guest workspace on the same desktop rail as the page header.
+   Individual answer bubbles still keep their readable line length. */
+@media (min-width:961px) {
+  .tr.tr .guest-assistant { inline-size:100%; }
+}
 .tr .p-guest-toolbar {
   display: flex;
   align-items: center;

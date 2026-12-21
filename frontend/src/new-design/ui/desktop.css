@@ -152,6 +152,7 @@
   .tr.tr.tr .trk-pagehead.has-back .trk-pagehead-row > .trk-back {
     order:-1; grid-column:1; grid-row:1; justify-self:start;
   }
+  .tr .trk-actions > .trk-step-back { margin-inline-end:auto; }
   .tr.tr.tr .trh-page.trh-tight { gap: 24px; }
   /* Каталог для гостя не отличается от остальных страниц отступом и высотой шапки. */
   .tr.tr.tr .trh-page:has(.trh-tools):not(.trk-app) { padding-top: 16px; }

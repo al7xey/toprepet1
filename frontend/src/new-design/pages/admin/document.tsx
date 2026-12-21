@@ -136,8 +136,8 @@ function DocumentReview({ document: doc, onModerated, loadCurrent, onRecovered, 
           options={[{ value: '', label: 'Выберите причину' }, ...Object.entries(rejectionReason).map(([value, entry]) => ({ value, label: entry.label }))]} />
         <TextArea label={reason === 'other' ? 'Что нужно исправить' : 'Комментарий (необязательно)'} disabled={action.pending} value={comment} onChange={(e) => { setComment(e.target.value); action.reset(); }} maxLength={500} />
         <div className="trk-actions">
+          <Button size="s" variant="line" className="trk-step-back" disabled={action.pending} onClick={() => { action.reset(); setReason(''); setComment(''); focusNext.current = 'reject'; setRejecting(false); }}>Назад</Button>
           <Button size="s" disabled={!reason || (reason === 'other' && !comment.trim())} loading={action.pending} onClick={() => void decide(false)}>Отклонить и сообщить</Button>
-          <Button size="s" variant="line" disabled={action.pending} onClick={() => { action.reset(); setReason(''); setComment(''); focusNext.current = 'reject'; setRejecting(false); }}>Назад</Button>
         </div>
       </div>}
       <FormError error={action.error} />

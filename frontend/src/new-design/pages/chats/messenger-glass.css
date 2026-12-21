@@ -104,3 +104,27 @@
   .tr.tr.tr .tg-pair .tg-main.keyboard-open .tg-compose.replying .tg-compose-row { padding-block:0 }
   .tr.tr.tr .tg-pair .tg-main.keyboard-open .tg-reply { padding-block:0 }
 }
+
+/* The human composer is a single field: its focus replaces the quiet edge. */
+.tr.tr.tr .tg-pair .tg-compose-row.tr-chat-entry {
+  border-color:var(--field-edge);
+  box-shadow:none;
+}
+.tr.tr.tr .tg-pair .tg-compose-row.tr-chat-entry:has(.tg-input:focus-visible) {
+  border-color:transparent;
+  outline-offset:-2px;
+}
+@media (max-width:760px) {
+  .tr.tr.tr .tg-pair .tr-chat-entry .tg-attach:not(:disabled) {
+    background:var(--water);
+    box-shadow:none;
+  }
+}
+@media (max-width:760px) and (prefers-reduced-transparency:reduce),
+       (max-width:760px) and (prefers-contrast:more),
+       (max-width:760px) and (forced-colors:active) {
+  .tr.tr.tr .tg-pair .tr-chat-entry .tg-attach:not(:disabled) {
+    background:var(--surface);
+    border:1px solid currentColor;
+  }
+}

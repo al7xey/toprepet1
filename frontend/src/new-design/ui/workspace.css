@@ -308,9 +308,7 @@
 .tr.tr.tr .assistant-workspace {display:block!important;position:relative}
 .tr.tr .assistant-workspace>.tg-main {height:100%;width:100%}
 .tr.tr .assistant-workspace .as-head {padding:20px 28px}
-.tr.tr .assistant-workspace .as-thread {padding-inline:max(28px,calc((100% - 800px)/2));align-items:stretch}
 .tr.tr .assistant-workspace .as-item.in .tg-msg {background:transparent;box-shadow:none;border:0;border-radius:0;font-size:17px;line-height:1.65}
-.tr.tr .assistant-workspace .tg-compose {padding-inline:max(28px,calc((100% - 800px)/2))}
 }
 
 /* The date/time groups use the same measured lens as the navigation. */
