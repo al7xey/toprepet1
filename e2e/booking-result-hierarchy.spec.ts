@@ -21,7 +21,10 @@ for (const [state,title] of [['confirmed','Запись подтверждена
     const booking=main.getByRole('link',{name:'Открыть запись',exact:true});
     await expect(booking).toHaveAttribute('href','/me/lessons/hierarchy-'+state,{timeout:15000});
     const proof=process.env.TOPREPET_BOOKING_HIERARCHY_PROOF;
-    if(proof) await page.screenshot({path:`${proof}-${info.project.name}-${state}.png`,animations:'disabled'});
+    if(proof) {
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({path:`${proof}-${info.project.name}-${state}.png`,animations:'disabled'});
+    }
     await expect(main.getByRole('heading',{level:1})).toHaveText(title);
     await expect(main.locator('a.btn-primary')).toHaveText(['Открыть запись']);
     await expect(booking).toBeInViewport({ratio:.99});
@@ -36,14 +39,34 @@ for (const [state,title] of [['confirmed','Запись подтверждена
       await expect(main.locator('.p-book-outcome-note time')).toHaveText(/15 янв.*17:00/);
       await expect(main.getByText('Уточните в чате', {exact:false})).toHaveCount(0);
     }
-    if(state==='cancelled') await expect(main.getByRole('link',{name:'Открыть чат',exact:true})).toHaveCount(0);
+    const chat=main.getByRole('link',{name:'Открыть чат',exact:true});
+    const secondaryActions=state==='cancelled'?[allLessons]:[chat,allLessons];
+    if(state==='cancelled') await expect(chat).toHaveCount(0);
+    else await expect(chat).toHaveAttribute('href','/me/chats/new?tutor=ekaterina-morozova');
+    const compactGlass = await page.evaluate(() => matchMedia(
+      '(max-width: 760px) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none)'
+    ).matches);
+    for(const action of secondaryActions){
+      await expect(action).toHaveClass(/\bbtn-line\b/);
+      await expect(action).toHaveCSS('text-decoration-line','none');
+      if (compactGlass) await expect(action).toHaveCSS('background-image', /linear-gradient/);
+      await expect(action).toBeInViewport({ratio:.99});
+      expect(await action.evaluate(link => link.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    }
+    await (state==='cancelled'?booking:chat).press('Tab');
+    await expect(allLessons).toBeFocused();
+    expect(await allLessons.evaluate(link => link.matches(':focus-visible'))).toBe(true);
     await expectNoHorizontalScroll(page);
     if(state==='confirmed'){
       await booking.click();
       await expect(page).toHaveURL(/\/me\/lessons\/hierarchy-confirmed$/);
     }
+    if(state==='pending'){
+      await chat.click();
+      await expect(page).toHaveURL(/\/me\/chats\//);
+    }
     if(state==='cancelled'){
-      await allLessons.click();
+      await allLessons.press('Enter');
       await expect(page).toHaveURL(/\/me\/lessons\?scope=past$/);
       await expect(main.locator('a[href*="hierarchy-cancelled"]')).toBeVisible();
     }

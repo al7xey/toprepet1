@@ -285,7 +285,7 @@ export function GuestAssistant() {
             </li>
           ))}
         </ul>
-        <button type="button" className="p-guest-privacy-link" onClick={() => setPrivacyOpen(true)}>Конфиденциальность</button>
+        <Button variant="line" size="s" className="p-guest-privacy-action" onClick={() => setPrivacyOpen(true)}>Конфиденциальность</Button>
         {!localAvailable && <output className="p-guest-small">Браузер не сохраняет историю.</output>}
       </aside>
 

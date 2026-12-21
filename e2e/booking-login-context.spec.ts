@@ -3,7 +3,7 @@ import { ACCOUNTS, expectNoHorizontalScroll } from './helpers';
 
 const booking = '/book/ekaterina-morozova';
 
-test('Вход из анкеты объясняет цель и возвращает к прежнему времени', async ({ page, viewport }, info) => {
+test('Обычный заголовок входа из анкеты не меняет возврат к выбранному времени', async ({ page, viewport }, info) => {
   await page.goto('/teachers/ekaterina-morozova/');
   const main = page.getByRole('main');
   const schedule = main.getByRole('region', { name: 'Расписание занятий', exact: true });
@@ -25,7 +25,6 @@ test('Вход из анкеты объясняет цель и возвраща
   if (viewport && viewport.width < 600) await goBook.tap();
   else await goBook.click();
 
-  await expect(main.getByRole('heading', { name: 'Войдите, чтобы записаться', exact: true, level: 1 })).toBeVisible();
   await expect(main.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page).toHaveURL(url => url.pathname === '/login' && url.searchParams.get('next') === href);
   const submit = main.getByRole('button', { name: 'Войти', exact: true });
@@ -35,6 +34,7 @@ test('Вход из анкеты объясняет цель и возвраща
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({path: `${process.env.BOOKING_LOGIN_PROOF_DIR}/${info.project.name}-login.png`, animations: 'disabled'});
   }
+  await expect(main.getByRole('heading', { name: 'Вход', exact: true, level: 1 })).toBeVisible();
   await main.locator('input[type=email]').fill(ACCOUNTS.student);
   await main.locator('input[type=password]').fill('demo');
   await submit.click();

@@ -2,7 +2,7 @@ import { useCredentialFormReady } from '../../../shared/lib/use-credential-form'
 import { newPasswordError, newPasswordHint } from '../../lib/password';
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useMutation } from '../../api/hooks';
 import { AuthLayout } from '../../layout/layouts';
@@ -79,7 +79,7 @@ function NewPasswordPage({ token, links }: { token: string; links: RecoveryLinks
             value={password} onChange={(e) => { setPassword(e.target.value); setError(undefined); confirm.reset(); }} error={error} />
           <AuthSubmissionError error={confirm.error} submittedFrom={submittedFrom} />
           <Button type="submit" size="lg" block disabled={!ready} loading={confirm.pending}>Сохранить пароль</Button>
-          <p className="muted trk-auth-foot"><Link className="acc" to={links.reset} state={links.state}>Запросить новую ссылку</Link></p>
+          <p className="muted trk-auth-foot"><Button className="p-auth-secondary" variant="line" size="s" to={links.reset} state={links.state}>Запросить новую ссылку</Button></p>
         </form>
       </AuthCard>
     </AuthLayout>
@@ -143,7 +143,7 @@ function RequestPage({ links }: { links: RecoveryLinks }) {
               value={email} onChange={(e) => { setEmail(e.target.value); setError(undefined); if (reset.error) reset.reset(); }} error={error} />
             <AuthSubmissionError error={reset.error} submittedFrom={submittedFrom} />
             <Button type="submit" size="lg" block disabled={!ready} loading={reset.pending}>Отправить ссылку</Button>
-            <p className="muted trk-auth-foot"><Link className="acc" to={links.login} state={links.state}>Вернуться ко входу</Link></p>
+            <p className="muted trk-auth-foot"><Button className="p-auth-secondary" variant="line" size="s" to={links.login} state={links.state}>Вернуться ко входу</Button></p>
           </form>
         )}
       </AuthCard>

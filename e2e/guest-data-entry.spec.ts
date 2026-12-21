@@ -11,7 +11,10 @@ test('Сведения о данных доступны в пустой исто
   await page.getByRole('button', { name: 'История', exact: true }).click();
   const panel = page.getByRole('complementary', { name: 'История гостевых чатов' });
   await expect(panel).toContainText('Здесь появятся ваши чаты.');
-  await panel.getByRole('button', { name: 'Конфиденциальность' }).click();
+  const privacy = panel.getByRole('button', { name: 'Конфиденциальность' });
+  await expect(privacy).toHaveClass(/\bbtn-line\b/);
+  await expect(privacy).toHaveCSS('text-decoration-line', 'none');
+  await privacy.click();
   const dialog = page.getByRole('dialog', { name: 'Конфиденциальность чата' });
   await expect(dialog).toContainText('История доступна только до закрытия страницы.');
   await expect(dialog).toContainText('Сообщения не отправляются внешнему сервису.');

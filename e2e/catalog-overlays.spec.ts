@@ -324,6 +324,8 @@ test('популярные предметы выбираются чипами, �
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: 'Фильтры', exact: true });
   const all = dialog.getByRole('button', { name: 'Все', exact: true });
+  await expect(all).toHaveClass(/\bbtn-line\b/);
+  await expect(all).toHaveCSS('text-decoration-line', 'none');
   await expect(dialog.getByRole('checkbox')).toHaveCount(0);
   await expect.poll(() => dialog.locator('.trh-subject-preview button:visible').count()).toBeGreaterThan(6);
   await expect(dialog.getByRole('button', { name: 'Литература', exact: true, pressed: true })).toHaveCount(0);

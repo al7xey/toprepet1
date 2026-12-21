@@ -155,6 +155,12 @@
   html:has(.trh-menu-frame[open]) { overflow-y:hidden; }
 }
 
+/* Match the desktop sign-in column without adding an action on the login screen. */
+.tr .trh-login-action-space { visibility:hidden; pointer-events:none; }
+@media (max-width:960px) {
+  .tr.tr.tr .trh-public-nav > .hdr > .trh-login-action-space { display:none; }
+}
+
 /* The compact public header uses the same cool glass material as desktop,
    with an opaque accessible fallback when transparency is unavailable. */
 @media (max-width:760px) {

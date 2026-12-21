@@ -147,15 +147,6 @@
 .tr .trh-fpage-head h2 { grid-column: 2; font-size: 19px; text-align: center; }
 .tr .trh-fpage-cancel { grid-column: 3; justify-self: end; }
 .tr .trh-fpage-back { grid-column: 1; justify-self: start; }
-.tr .trh-fpage-text-action {
-  min-height: 44px;
-  padding: 4px 0 4px 8px;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  font-size: var(--tr-button-label);
-  font-weight: 650;
-}
 .tr .trh-fpage-group-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .tr .trh-range-compact { gap: 8px; }
 .tr .trh-range-compact .trh-filter-prices label {
@@ -203,7 +194,10 @@
 .tr .trh-range-compact .trh-range-track input::-moz-range-thumb { width: 18px; height: 18px; border-color: var(--brand-orange); }
 .tr .trh-range-compact .trh-range-track input:disabled { opacity: .55; }
 .tr .trh-price-status { font-size: 13px; color: var(--muted); }
-.tr.tr .trh-fpage[data-pointer-open] .trh-fpage-head .trh-fpage-text-action:focus-visible { outline: none; }
+.tr .trh-price-error { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+@media (max-width:760px) and (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
+  .tr.tr.tr .trh-fpage :is(.trh-price-error,.trh-fpage-group-title) > .btn-line { background:var(--water); }
+}
 .tr .trh-fpage-body { gap: 18px; padding-block: 14px 16px; }
 .tr .trh-fpage-group { gap: 8px; }
 .tr .trh-fpage-group > b, .tr .trh-fpage-group-title > b { font-size: 16px; }

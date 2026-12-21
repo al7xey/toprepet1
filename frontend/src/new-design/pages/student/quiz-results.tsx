@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { studyTopicKey } from '../../api/study';
@@ -30,7 +30,7 @@ export function QuizResults({ studentId, timezone }: { studentId: string; timezo
               ))}
             </ul>
             {rows.length > limit && <Button variant="line" size="s" onClick={() => setLimit((n) => n + PAGE_SIZE)}>Показать ещё</Button>}
-          </> : <div className="trk-profile-quiz-empty"><p className="muted">Вы ещё не проходили тесты.</p><Link to="/learn">Выбрать тест</Link></div>}
+          </> : <div className="trk-profile-quiz-empty"><p className="muted">Вы ещё не проходили тесты.</p><Button to="/learn" variant="line" size="s">Выбрать тест</Button></div>}
         </QueryView>
       </Card>
     </section>

@@ -298,6 +298,7 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
   const menuDialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const catalog = /^\/teachers\/?$/.test(pathname);
+  const loginPage = /^\/login\/?$/i.test(pathname);
   const publicSections = PUBLIC_NAV.filter(section => !('assistant' in section) || user?.role !== 'tutor');
   const glassHome = pathname === '/' && !checking && error === null && !user && !menu;
   const closeMenu = useCallback((restoreFocus = true) => {
@@ -389,10 +390,12 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
                   <Link key={to} to={to} aria-current={publicMenuCurrent(pathname, to)}>{label}</Link>
                 ))}
                 </nav>
-              {!hideSignIn && <span className="fr trh-actions">
-                {catalog && <IconButton icon="search" label="К поиску" className={cx('trh-catalog-jump', !showJump && 'trh-jump-idle')} onClick={focusCatalogSearch} />}
-                <SessionActions />
-              </span>}
+              {!hideSignIn && (loginPage
+                ? <span className="fr trh-actions trh-login-action-space" aria-hidden="true"><span className="btn btn-primary btn-s">Войти</span></span>
+                : <span className="fr trh-actions">
+                  {catalog && <IconButton icon="search" label="К поиску" className={cx('trh-catalog-jump', !showJump && 'trh-jump-idle')} onClick={focusCatalogSearch} />}
+                  <SessionActions />
+                </span>)}
               <button ref={menuButton} type="button" className="btn btn-icon trh-burger" aria-label="Открыть меню" aria-haspopup="dialog" aria-expanded={menu} aria-controls={menu ? 'public-menu' : undefined} onClick={() => setMenu(true)}><Icon name="menu" /></button>
             </header>
             {menu && (
@@ -406,7 +409,7 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
                     ))}
                   </nav>
                   {catalog && <Button variant="line" block icon="search" onClick={focusCatalogSearch}>К поиску</Button>}
-                  <div className="g10 u-mt-auto"><SessionActions block onClick={() => closeMenu(false)} /></div>
+                  {!loginPage && <div className="g10 u-mt-auto"><SessionActions block onClick={() => closeMenu(false)} /></div>}
                 </div>
               </dialog>
             )}

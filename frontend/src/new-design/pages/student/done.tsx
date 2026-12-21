@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import type { Lesson } from '../../api/types';
@@ -47,13 +47,13 @@ function BookingResult({ lesson }: { lesson: Lesson }) {
         </p>}
         <div className="p-book-outcome-actions">
           <Button to={lessonHref(lesson, 'student')}>Открыть запись</Button>
-          {active && <Link to={`/me/chats/new?tutor=${encodeURIComponent(lesson.tutorId)}`} className="p-book-outcome-chat acc">Открыть чат</Link>}
+          {active && <Button to={`/me/chats/new?tutor=${encodeURIComponent(lesson.tutorId)}`} variant="line">Открыть чат</Button>}
         </div>
         {lesson.status === 'confirmed' && <p className="muted sm p-book-outcome-note">
           {!introduction && 'Оплата напрямую репетитору. '}Уточните в чате, где пройдёт занятие.
         </p>}
       </Card>
-      <Link to={listPath} className="p-book-outcome-list acc">К урокам</Link>
+      <Button to={listPath} variant="line">К урокам</Button>
     </div>
   );
 }

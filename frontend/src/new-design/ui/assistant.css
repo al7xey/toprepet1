@@ -125,10 +125,6 @@
 
 /* Аудит: читаемость и сжатие */
 .tr.tr .trk-request-price{color:var(--ink)}
-.tr.tr .trh-fpage-text-action{color:var(--accent-text);text-decoration:underline;text-underline-offset:3px}
-
-/* В фильтрах цвет акцента на белом даёт лишь 3:1. Отделяем ссылки от обычного текста и от выбранных чипов. */
-.tr.tr .trh-fpage .trh-fpage-text-action{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 
 /* Подсказка в поле не должна выглядеть как введённый текст: везде обычное начертание и приглушённый цвет */
 .tr.tr .trk-input::placeholder, .tr.tr textarea.trk-input::placeholder { color: #697284; font-weight: 400; opacity: 1; }

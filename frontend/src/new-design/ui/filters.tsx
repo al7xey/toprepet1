@@ -4,7 +4,7 @@ import { api } from '../api';
 import { useQuery } from '../api/hooks';
 import type { TutorFilter } from '../api/types';
 import { Icon } from './icon';
-import { IconButton, Tabs } from './kit';
+import { Button, IconButton, Tabs } from './kit';
 
 /** Закрываем раскрытый список по внешнему нажатию или Escape с возвратом фокуса. */
 export function useDropdownRef(enabled = true) {
@@ -373,7 +373,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
           <PriceRange min={draft.priceMin} max={draft.priceMax} bounds={bounds} errorId={priceError ? priceErrorId : undefined} errorMessage={priceError}
             onChange={(priceMin, priceMax) => setDraft((current) => ({ ...current, priceMin, priceMax }))} />
           {prices.loading && <output className="trh-price-status">Загружаем цены…</output>}
-          {prices.error && <div className="trh-price-status">Не удалось загрузить диапазон. <button type="button" className="trh-fpage-text-action" onClick={prices.reload}>Повторить</button></div>}
+          {prices.error && <div className="trh-price-status trh-price-error"><span>Не удалось загрузить диапазон.</span><Button variant="line" size="s" onClick={prices.reload}>Повторить</Button></div>}
           <div className="trh-fpage-opts">
             {PRICE_PRESETS.map(({ label, min, max }) => {
               if (bounds && ((max !== null && max < bounds.min) || (min !== null && min > bounds.max))) return null;
@@ -391,7 +391,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         {(panel === 'all' || panel === 'subject') && !inSubjectList && <div className="trh-fpage-group">
           <div className="trh-fpage-group-title">
             <b>{panel === 'all' ? 'Предмет' : 'Популярные предметы'}</b>
-            <button type="button" ref={allSubjectsButton} className="trh-fpage-text-action" onClick={() => {
+            <button type="button" ref={allSubjectsButton} className="btn btn-line btn-s" onClick={() => {
               filtersScroll.current = panelBody.current?.scrollTop ?? 0;
               setSubjectDraft(draft.subjects);
             }}>Все</button>

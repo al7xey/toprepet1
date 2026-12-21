@@ -112,7 +112,7 @@ export default function SignupPage() {
           <AuthSubmissionError error={signup.error} submittedFrom={submittedFrom} />
           <Button className="trk-contact-action" type="submit" size="lg" block disabled={!ready} loading={signup.pending}>Создать аккаунт</Button>
         </form>
-        <p className="muted trk-auth-foot">Уже есть аккаунт? <Link className="acc" to={authPath('/login', next)}>Войти</Link></p>
+        <p className="muted trk-auth-foot">Уже есть аккаунт? <Button className="p-auth-secondary" variant="line" size="s" to={authPath('/login', next)}>Войти</Button></p>
       </AuthCard>
     </AuthLayout>
   );

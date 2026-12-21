@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalScroll } from './helpers';
+import { expectNoHorizontalScroll, login } from './helpers';
 import { fillQuiz, percentages, scoreText, wrongChoice, quizSubmit } from './study-answers';
 
 const { quiz } = percentages;
@@ -91,4 +91,22 @@ test('встроенная практика сохраняет результа�
   await expect(results).toContainText('100%');
   await page.reload();
   await expect(results).toContainText('100%');
+});
+
+test('пустые результаты: «Выбрать тест» оформлен как кнопка и ведёт в разборы', async ({ page }) => {
+  test.skip(Boolean(process.env.E2E_API_URL), 'Локальная демонстрация с пустой историей');
+  await login(page, 'student');
+  await page.evaluate(() => {
+    const key = 'toprepet-mock-v5';
+    const state = JSON.parse(localStorage.getItem(key)!);
+    state.studyResults = {};
+    localStorage.setItem(key, JSON.stringify(state));
+  });
+  await page.goto('/me/account#study-results');
+  const results = page.getByRole('region', { name: 'Результаты тестов' });
+  const choose = results.getByRole('link', { name: 'Выбрать тест', exact: true });
+  await expect(choose).toHaveClass(/\bbtn-line\b/);
+  await expect(choose).toHaveCSS('text-decoration-line', 'none');
+  await choose.click();
+  await expect(page).toHaveURL(url => url.pathname.replace(/\/$/, '') === '/learn');
 });

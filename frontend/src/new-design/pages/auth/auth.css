@@ -120,14 +120,17 @@
 
 .tr .trk-auth-card .trk-auth-foot {
   display:flex;justify-content:center;align-items:center;flex-wrap:wrap;
-  gap:0 .4em;margin:0;padding:0;
+  gap:var(--s1) var(--s2);margin:0;padding:0;
 }
-.tr .trk-auth-card :is(.trk-auth-foot a,.acc.sm) {
-  display:inline-flex;align-items:center;min-height:var(--target-min,44px);
-  white-space:normal;overflow-wrap:anywhere;line-height:1.35;
+/* Secondary navigation stays intrinsic even under the full-width mobile CTA rule. */
+.tr.tr.tr .trk-auth-card .p-auth-secondary.btn {
+  --action-min-height:var(--target-min,44px);
+  inline-size:fit-content;max-inline-size:100%;justify-self:center;
+  overflow-wrap:anywhere;text-decoration:none;
 }
-.tr .trk-auth-card :is(.trk-auth-foot a,.acc.sm):focus-visible {
-  outline:2px solid var(--focus-ring);outline-offset:2px;
+@media (max-width:760px) and (not (prefers-reduced-transparency:reduce))
+  and (not (prefers-contrast:more)) and (not (forced-colors:active)) {
+  .tr.tr.tr .trk-auth-card .p-auth-secondary.btn { background:var(--water); }
 }
 
 .tr .p-auth-resend-panel {
@@ -210,8 +213,6 @@
 
 @media (max-width:420px) {
   .tr.tr.tr .trh-main:has(> .trk-auth-card) { --auth-rhythm:12px; --auth-field-rhythm:10px; }
-  .tr.tr .trk-auth-card .trk-auth-foot { display:block; line-height:1.4; }
-  .tr.tr .trk-auth-card .trk-auth-foot a { min-block-size:44px; }
 }
 @media (max-height:620px) {
   .tr.tr.tr .trh-main:has(> .trk-auth-card) {

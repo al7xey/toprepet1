@@ -151,19 +151,10 @@
 .tr .p-guest-failure { display: grid; gap: var(--s3); }
 .tr .p-guest-inline-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .tr.tr .guest-assistant .guest-compose { display: block; min-inline-size: 0; }
-.tr .p-guest-privacy-link {
-  justify-self:start;
-  min-block-size:var(--target-min);
-  border:0;
-  padding:0 var(--s1);
-  border-radius:var(--r-control);
-  background:transparent;
-  color:var(--muted);
-  font:inherit;
-  font-size:.75rem;
-  cursor:pointer;
+.tr.tr.tr .p-guest-history > .p-guest-privacy-action.btn { justify-self: start; inline-size: fit-content; max-inline-size: 100%; white-space: normal; }
+@media (max-width:760px) and (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
+  .tr.tr.tr .p-guest-history > .p-guest-privacy-action.btn { background:var(--water); }
 }
-.tr .p-guest-privacy-link:hover { color:var(--ink); }
 @supports (backdrop-filter: blur(1px)) {
   @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
     .tr .p-guest-history, .tr .p-guest-chat { background: var(--panel, var(--surface)); box-shadow: var(--rim); }

@@ -208,7 +208,6 @@
 .tr.tr:not(.trk-modal-root),.tr.tr .wash,.tr.tr .wash.trh-page {background:#fff!important}
 .tr.tr::before {background:#fff!important}
 .tr.tr .trh-fpage .trh-filter-prices label {background:transparent}
-.tr.tr.tr .trh-fpage .trh-fpage-text-action {color:var(--ink);background:transparent;border:0;border-radius:999px;min-height:44px;padding:8px 16px;box-shadow:var(--rim);font:inherit;font-weight:650}
 .tr.tr.tr .wash .trk-tabs.trk-seg button.on {font-weight:710!important}
 .tr.tr .trh-public-nav>.hdr>.sky-links a[aria-current] {font-weight:650;text-shadow:none}
 .tr.tr .sky-show .sec-h a:hover {text-decoration:none}

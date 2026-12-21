@@ -73,9 +73,11 @@
 .tr .p-book-outcome-when > span { color: var(--muted); font-size: .875em; font-weight: 500; }
 .tr .p-book-outcome-facts,.tr .p-book-outcome-note { line-height: 1.4; }
 .tr .p-book-outcome-actions { display: flex; flex-wrap: wrap; gap: var(--s2); padding-block-start: var(--s2); }
-.tr :is(.p-book-outcome-list,.p-book-outcome-chat) { display: inline-flex; min-block-size: var(--target-min,44px); align-items: center; text-decoration: underline; text-underline-offset: .18em; }
+@media (max-width:760px) and (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
+  .tr.tr.tr .p-book-outcome .btn-line { background:var(--water); }
+}
 @media (max-width:760px) {
   .tr .p-book-outcome-card { padding: var(--s4); }
   .tr .p-book-outcome-actions { inline-size: 100%; }
-  .tr.tr .p-book-outcome-actions > .btn { flex: 1 1 100%; }
+  .tr.tr .p-book-outcome-actions > .btn-primary { flex: 1 1 100%; }
 }
