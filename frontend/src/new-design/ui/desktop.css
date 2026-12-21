@@ -30,6 +30,23 @@
   transition: box-shadow .2s var(--dk-ease), color .2s;
 }
 
+/* Touch layouts use the same material for these chips as desktop.
+   Selection and keyboard rims are unchanged. */
+@media (max-width:760px) {
+  .tr.tr.tr .trk-option-chips .opt,
+  .tr.tr.tr .trk-option-chips .opt:is(.on,[aria-pressed=true]):hover {
+    background:var(--water) !important;
+  }
+}
+@media (max-width:760px) and (prefers-reduced-transparency:reduce),
+       (max-width:760px) and (prefers-contrast:more),
+       (max-width:760px) and (forced-colors:active) {
+  .tr.tr.tr .trk-option-chips .opt,
+  .tr.tr.tr .trk-option-chips .opt:is(.on,[aria-pressed=true]):hover {
+    background:var(--surface) !important;
+  }
+}
+
 /* Applied filter chips: grey pill with a round, uncropped cross. */
 .tr.tr .trh-applied-filter {
   gap: 8px;

@@ -101,7 +101,10 @@ test('чат: ввод не скрывает отправку, скрепка и
   const scale = await desktopScale(page);
   expect(Math.abs(await frame.evaluate(e => parseFloat(getComputedStyle(e).outlineWidth)) * scale - 2 * scale)).toBeLessThan(0.5);
   await expect(frame).toHaveCSS('outline-style', 'solid');
-  expect(Math.abs(await frame.evaluate(e => parseFloat(getComputedStyle(e).outlineOffset)) - 2)).toBeLessThan(0.1);
+  // The keyboard ring replaces the quiet edge instead of stacking outside it.
+  expect(Math.abs(await frame.evaluate(e => parseFloat(getComputedStyle(e).outlineOffset)) + 2)).toBeLessThan(0.1);
+  await expect(frame).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+  await expect(frame).toHaveCSS('box-shadow', 'none');
   await expect(input).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   const attach = await page.getByRole('button', { name: 'Прикрепить фото', exact: true }).boundingBox();
   const submit = await send.boundingBox();

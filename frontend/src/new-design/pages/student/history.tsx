@@ -69,6 +69,14 @@ export default function LearningHistoryPage() {
   const toast = useToast();
   const [subject, setSubject] = useState<string>(ALL);
   const history = useQuery(`learning-history-${subject}`, () => api.getLearningHistory(subject === ALL ? null : subject));
+  const [knownSubjects, setKnownSubjects] = useState<string[]>([]);
+  const subjects = history.data?.subjects ?? knownSubjects;
+  const changeSubject = (next: string) => {
+    if (next === subject) return;
+    // Keep the focused filter mounted while the next set of records loads.
+    setKnownSubjects(subjects);
+    setSubject(next);
+  };
   const summary = useQuery('learning-summary', () => api.getLearningSummary());
   const shares = useQuery('history-shares', () => api.listHistoryShares());
   const [picked, setPicked] = useState<string[]>([]);
@@ -78,12 +86,12 @@ export default function LearningHistoryPage() {
   return (
     <AppLayout role="student">
       <PageHeader title="История обучения" />
+      {subjects.length > 1 && <OptionChips options={[ALL, ...subjects]} value={subject} onChange={changeSubject} label="Предмет" />}
       <QueryView query={history} empty={(data) => (data.items.length || subject !== ALL ? null : (
         <EmptyState icon="book" title="Записей пока нет" text="После занятия репетитор запишет, что вы разобрали и какое задание дал. Записи соберутся здесь." actions={<Button to="/me/lessons">К урокам</Button>} />
       ))}>
         {(data) => (
           <>
-            {data.subjects.length > 1 && <OptionChips options={[ALL, ...data.subjects]} value={subject} onChange={setSubject} label="Предмет" />}
             <div className="lh-list">
               {data.items.map((r: LessonRecord) => (
                 <Card key={r.id} pad="sm" className="lh-record">
