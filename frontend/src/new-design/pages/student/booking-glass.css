@@ -48,6 +48,7 @@
 }
 .tr .trk-book-flow :is(.p-student-book-consent,.p-book-overlap-choice) > .trk-check { min-block-size:var(--target-min,44px); padding:0 }
 .tr .trk-book-flow .p-student-book-consent { gap:var(--s2) }
+.tr .trk-book-flow .p-book-rule-summary { margin:0; line-height:1.4 }
 .tr .trk-book-flow .p-student-book-consent.invalid { box-shadow:inset 0 0 0 1px var(--bad) }
 .tr .trk-book-flow .p-book-calendar > .trk-empty { box-shadow:none; padding-inline:var(--s2); background:transparent; backdrop-filter:none }
 @media (max-width:900px) { .tr .p-book-loading { grid-template-columns:minmax(0,1fr) } }

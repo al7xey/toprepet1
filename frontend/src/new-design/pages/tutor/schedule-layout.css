@@ -42,17 +42,17 @@
   outline: none !important;
   box-shadow: inset 0 0 0 2px var(--selection-edge) !important;
 }
-.tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice]:focus-visible {
+.tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice]:is(:focus-visible,[data-roving-focus]:focus) {
   outline: 2px solid var(--focus-ring) !important;
   outline-offset: -2px;
   box-shadow: none !important;
 }
-.tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice][aria-pressed=true]:focus-visible {
+.tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice][aria-pressed=true]:is(:focus-visible,[data-roving-focus]:focus) {
   outline-width: 3px !important;
   outline-offset: -3px;
 }
 @media (forced-colors: active) {
-  .tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice][aria-pressed=true]:not(:focus-visible) {
+  .tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice][aria-pressed=true]:not(:focus-visible,[data-roving-focus]:focus) {
     outline: 2px solid Highlight !important;
     outline-offset: -2px;
     box-shadow: none !important;

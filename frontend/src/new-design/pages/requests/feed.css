@@ -5,11 +5,19 @@
   gap: var(--s4);
   container-type: inline-size;
 }
-.tr .p-request-feed > .trk-field {
+.tr .p-request-feed-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s1) var(--s4);
+}
+.tr .p-request-feed-toolbar > .trk-field {
+  flex: 1 1 22rem;
   min-inline-size: 0;
   max-inline-size: min(100%, 22rem);
 }
-.tr.tr.tr .p-request-feed > .trk-field select {
+.tr .p-request-feed-count { min-block-size: 1.4em; line-height: 1.4; padding-block-end: var(--s1); }
+.tr.tr.tr .p-request-feed-toolbar > .trk-field select {
   min-block-size: max(44px, var(--target-min, 44px));
   scroll-margin-block: var(--s4);
 }
@@ -44,4 +52,9 @@
     row-gap: var(--s1);
   }
   .tr.tr .p-request-feed .trk-request-price { text-align: start; }
+}
+@container (inline-size >= 720px) {
+  /* Do not leave an empty second desktop column after a narrow filter. */
+  .tr .p-request-feed > .trk-list > .trk-request:only-child { grid-column: 1 / -1; }
+  .tr .p-request-feed > .trk-list > .trk-request:only-child .trk-request-text { max-inline-size: 65ch; }
 }

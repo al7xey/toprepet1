@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useId, useState, type KeyboardEvent } from 'react';
 import { useChoiceLens } from './choice-lens';
-import { IconButton } from './kit';
+import { IconButton, useRovingTabFocus } from './kit';
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 const calendarDate = (year: number, month: number, day: number) => new Date(Date.UTC(year, month, day));
@@ -16,6 +16,10 @@ export function MonthCalendar({ todayKey, value, onChange, markOf }: { todayKey:
   // internally only as a stable representation of calendar dates, not instants.
   const [todayYear, todayMonth] = todayKey.split('-').map(Number);
   const [month, setMonth] = useState(() => calendarDate(todayYear, todayMonth - 1, 1));
+  const [focusedDate, setFocusedDate] = useState<string | null>(null);
+  const showKeyboardFocus = useRovingTabFocus();
+  const titleId = useId();
+  const instructionsId = useId();
   // «Декабрь 2026» без «г.»: так короче и привычнее в заголовке календаря
   const year = month.getUTCFullYear();
   const monthIndex = month.getUTCMonth();
@@ -24,21 +28,48 @@ export function MonthCalendar({ todayKey, value, onChange, markOf }: { todayKey:
   const first = (month.getUTCDay() + 6) % 7; // понедельник — первый столбец
   const days = calendarDate(year, monthIndex + 1, 0).getUTCDate();
   const cells: (Date | null)[] = [...Array.from({ length: first }, () => null), ...Array.from({ length: days }, (_, i) => calendarDate(year, monthIndex, i + 1))];
+  const keys = cells.map((date) => date?.toISOString().slice(0, 10) ?? null);
+  const isAvailable = (key: string | null) => key !== null && key >= todayKey;
+  const firstAvailable = keys.findIndex(isAvailable);
+  const tabDate = [focusedDate, value].find((key) => isAvailable(key) && keys.includes(key)) ?? keys[firstAvailable];
   const lens = useChoiceLens(value ?? title, true);
   const canGoBack = month.toISOString().slice(0, 7) > todayKey.slice(0, 7);
   const shift = (delta: number) => {
     onChange(null);
+    setFocusedDate(null);
     setMonth(calendarDate(year, monthIndex + delta, 1));
   };
+  function moveFocus(event: KeyboardEvent<HTMLButtonElement>, i: number) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    let next: number;
+    switch (event.key) {
+      case 'ArrowLeft': next = i - 1; break;
+      case 'ArrowRight': next = i + 1; break;
+      case 'ArrowUp': next = i - 7; break;
+      case 'ArrowDown': next = i + 7; break;
+      case 'Home': next = Math.max(firstAvailable, i - i % 7); break;
+      case 'End': next = Math.min(keys.length - 1, i + 6 - i % 7); break;
+      default: return;
+    }
+    event.preventDefault();
+    const key = keys[next];
+    if (!key || !isAvailable(key) || next === i) return;
+    const target = event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`button[data-choice="${key}"]`);
+    if (!target) return;
+    // Moving the focus does not change the date being edited.
+    target.focus();
+    showKeyboardFocus(target);
+  }
 
   return (
     <div className="trk-month">
       <div className="trk-month-head">
         <IconButton className="trk-month-nav" icon="left" label="Предыдущий месяц" disabled={!canGoBack} onClick={() => shift(-1)} />
-        <b className="trk-month-title">{title}</b>
+        <b id={titleId} className="trk-month-title">{title}</b>
         <IconButton className="trk-month-nav" icon="right" label="Следующий месяц" onClick={() => shift(1)} />
       </div>
-      <div className="trk-month-grid trk-optic-choices" {...lens.host}>
+      <span id={instructionsId} className="trk-sr">Стрелки перемещают фокус по датам. Enter или пробел выбирают день.</span>
+      <section className="trk-month-grid trk-optic-choices" aria-labelledby={titleId} aria-describedby={instructionsId} {...lens.host}>
         {lens.indicator}
         {WEEKDAYS.map((w) => <span key={w} className="trk-month-wd" aria-hidden="true">{w}</span>)}
         {cells.map((date, i) => {
@@ -49,13 +80,16 @@ export function MonthCalendar({ todayKey, value, onChange, markOf }: { todayKey:
           const mark = past ? undefined : markOf(key);
           const label = `${date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })}${mark === 'off' ? ', выходной' : mark === 'extra' ? ', часы изменены' : mark === 'regular' ? ', есть время по расписанию' : past ? ', прошёл' : ', нет времени'}`;
           return (
-            <button key={key} data-choice={key} type="button" disabled={past} aria-label={label} aria-current={key === todayKey ? 'date' : undefined} aria-pressed={value === key}
-              className={['trk-month-day', value === key && 'on', key === todayKey && 'today', mark && `m-${mark}`].filter(Boolean).join(' ')} onClick={() => onChange(key)}>
+            <button key={key} data-choice={key} type="button" disabled={past} tabIndex={key === tabDate ? 0 : -1}
+              aria-label={label} aria-current={key === todayKey ? 'date' : undefined} aria-pressed={value === key}
+              className={['trk-month-day', value === key && 'on', key === todayKey && 'today', mark && `m-${mark}`].filter(Boolean).join(' ')}
+              onFocus={() => setFocusedDate(key)} onKeyDown={(event) => moveFocus(event, i)}
+              onClick={() => { setFocusedDate(key); onChange(key); }}>
               <span>{date.getUTCDate()}</span>
             </button>
           );
         })}
-      </div>
+      </section>
       <ul className="trk-month-legend" aria-label="Обозначения">
         <li><span className="trk-month-key m-regular" />По расписанию</li>
         <li><span className="trk-month-key m-extra" />Часы изменены</li>

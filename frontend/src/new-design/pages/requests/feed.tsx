@@ -4,6 +4,7 @@ import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
+import { count } from '../../lib/format';
 import { Button, EmptyState, LoadingList, PageHeader, QueryView, SelectField } from '../../ui';
 import { RequestCard } from './parts';
 import './feed.css';
@@ -20,7 +21,12 @@ export default function RequestsFeedPage() {
     <PublicLayout tight>
       <PageHeader title="Заявки учеников" />
       <div className="p-request-feed">
-        <SelectField id={subjectId} label="Предмет" options={[{ value: '', label: 'Все предметы' }, ...SUBJECTS]} value={subject ?? ''} onChange={event => setSubject(event.target.value || null)} />
+        <div className="p-request-feed-toolbar">
+          <SelectField id={subjectId} label="Предмет" options={[{ value: '', label: 'Все предметы' }, ...SUBJECTS]} value={subject ?? ''} onChange={event => setSubject(event.target.value || null)} />
+          <output className="p-request-feed-count muted sm" htmlFor={subjectId}>
+            {!feed.loading && !feed.error && feed.data ? `В списке: ${count(feed.data.length, 'заявка', 'заявки', 'заявок')}` : ''}
+          </output>
+        </div>
         <QueryView
           query={feed}
           loading={<LoadingList rows={3} height={200} />}

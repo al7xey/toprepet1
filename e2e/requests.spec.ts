@@ -107,7 +107,7 @@ test('заявка ученика → отклик репетитора → пр
   await page.getByRole('article').filter({ has: page.getByText(description, { exact: true }) })
     .getByRole('button', { name: 'Откликнуться', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByText('Бюджет ученика от 1 200 ₽')).toBeVisible();
+  await expect(dialog.getByText('Бюджет ученика за урок: от 1 200 ₽', { exact: true })).toBeVisible();
   await expectNoHorizontalScroll(page);
   await dialog.getByLabel('Ваша цена за урок, ₽').fill('1700');
   const tooLongResponse = 'я'.repeat(2001);

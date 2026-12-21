@@ -266,11 +266,12 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
           {!requestId && <p className="sm">Запись подтвердится сразу. В чате с репетитором появятся детали встречи.</p>}
           <details className="p-student-book-rules sm">
             <summary>Правила отмены и переноса<Icon name="down" /></summary>
-            <p>Откройте запись в разделе «Занятия», чтобы отменить урок или предложить перенос. До согласия второй стороны время урока не меняется.{requestId ? ' Если репетитор не подтвердит запись вовремя, она отменится.' : ''}</p>
+            <p>Откройте запись в разделе «Занятия», чтобы отменить урок или предложить перенос.{requestId ? ' Если репетитор не подтвердит запись вовремя, она отменится.' : ''}</p>
           </details>
           <div className={`p-student-book-consent${showErrors && problems.agree ? ' invalid' : ''}`} ref={rulesField}>
+            <p className="p-book-rule-summary muted sm" id={validationId + '-rule-summary'}>До согласия второй стороны время урока не меняется.</p>
             <Checkbox checked={agree} aria-invalid={showErrors && problems.agree || undefined}
-              aria-describedby={showErrors && problems.agree ? validationId + '-rules-error' : undefined}
+              aria-describedby={validationId + '-rule-summary' + (showErrors && problems.agree ? ' ' + validationId + '-rules-error' : '')}
               onChange={setAgree}>Согласен(на) с правилами отмены и переноса</Checkbox>
             {showErrors && problems.agree && <span className="trk-error" id={validationId + '-rules-error'}>Подтвердите согласие</span>}
           </div>
