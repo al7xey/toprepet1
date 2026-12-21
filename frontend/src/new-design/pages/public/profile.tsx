@@ -189,6 +189,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
               {tutor.intro && <p className="trh-pf-intro" data-long={tutor.intro.length > 180 || undefined}>{tutor.intro}</p>}
               {!isTutorAccount && (
                 <div className="trh-pf-contact">
+                  <p className="trh-pf-hero-rate"><b>{rub(lessonPrice)}</b> <span>за {minutes(lessonMinutes)}</span></p>
                   <Button className="trk-contact-action" variant="line" icon="chat" onClick={write}>Написать</Button>
                   <button type="button" className="btn btn-line btn-s trh-pf-jump" aria-controls="schedule" onClick={() => showSection(calendar.current)}>Расписание</button>
                 </div>
@@ -197,6 +198,20 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
           </section>
 
           <div className="trh-pf-details">
+            <div className="trh-pf-scheduling">
+              <section ref={calendar} className="trh-pf-calendar" id="schedule" aria-label="Расписание занятий" tabIndex={-1}>
+                <Section title="Свободное время">
+                  <span className="sm trk-tz"><Icon name="globe" />Время по МСК</span>
+                  <span className="sm muted">Выбор времени не бронирует урок.</span>
+                  {slots.error ? <ErrorState text={slots.error} onRetry={slots.reload} /> : !slots.loading && !slots.data?.some((item) => item.available) ? <>
+                    <p className="muted">На ближайшие 14 дней нет свободного времени для урока такой длительности.</p>
+                    {!isTutorAccount && <Button variant="line" onClick={write}>Спросить о другом времени</Button>}
+                  </> : <SlotPicker days={14} slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={(next) => { revealBooking.current = true; setStart(next); }} onDayChange={() => setStart(null)} showTimezone={false} />}
+                </Section>
+              </section>
+              {booking}
+            </div>
+
             {achievements.length > 0 && <>
               <hr className="rule" />
               <Section title="Образование и достижения">
@@ -234,21 +249,6 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
                 {lessonMinutes !== 60 && <p className="sm muted">Для сравнения в каталоге: {rub(tutor.studentPrice)} за 60 минут.</p>}
               </div>
             </Section>
-
-            <hr className="rule" />
-            <div className="trh-pf-scheduling">
-              <section ref={calendar} className="trh-pf-calendar" id="schedule" aria-label="Расписание занятий" tabIndex={-1}>
-                <Section title="Свободное время">
-                  <span className="sm trk-tz"><Icon name="globe" />Время по МСК</span>
-                  <span className="sm muted">Выбор времени не бронирует урок.</span>
-                  {slots.error ? <ErrorState text={slots.error} onRetry={slots.reload} /> : !slots.loading && !slots.data?.some((item) => item.available) ? <>
-                    <p className="muted">На ближайшие 14 дней нет свободного времени для урока такой длительности.</p>
-                    {!isTutorAccount && <Button variant="line" onClick={write}>Спросить о другом времени</Button>}
-                  </> : <SlotPicker days={14} slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={(next) => { revealBooking.current = true; setStart(next); }} onDayChange={() => setStart(null)} showTimezone={false} />}
-                </Section>
-              </section>
-              {booking}
-            </div>
 
             {/* Загрузка отзывов и материалов не сдвигает календарь после перехода. */}
             <MaterialsSection tutorId={tutor.id} />

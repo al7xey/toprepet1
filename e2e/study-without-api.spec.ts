@@ -13,7 +13,7 @@ test('без запущенного Django: с главной найти тес�
   page.on('request', r => { if (r.method() === 'POST' && r.url().includes('/study-results/')) writes.push(r.url()); });
   await page.goto('/');
   await page.getByRole('link', { name: /Разборы заданий/ }).first().click();
-  await page.getByRole('searchbox', { name: 'Поиск тестов' }).fill('остаток от деления');
+  await page.getByRole('searchbox', { name: 'Поиск по темам' }).fill('остаток от деления');
   await page.getByRole('link', { name: 'Остаток от деления', exact: true }).click();
   const { quiz } = remainder;
   const wrong = quiz[0].options.indexOf('4');

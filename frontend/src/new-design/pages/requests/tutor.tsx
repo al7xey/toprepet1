@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, studentPriceOf } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -104,6 +104,10 @@ export default function TutorRequestsPage() {
 
 function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { request: StudyRequest; tutorSlug: string; defaultPrice: number; onClose: () => void; onDone: () => void }) {
   const budget = budgetText(request);
+  const task = request.description.trim();
+  const longTask = task.length > 180 || task.split('\n').length > 3;
+  const taskId = useId();
+  const [taskExpanded, setTaskExpanded] = useState(false);
   const [price, setPrice] = useState(defaultPrice || 1500);
   const [message, setMessage] = useState('');
   const [slots, setSlots] = useState<string[]>([]);
@@ -164,6 +168,12 @@ function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { r
             <div><b>{request.subject}</b><span>{request.level}</span></div>
           </div>
           <span className="p-tutor-response-budget">{budget ? `Бюджет ученика за урок: ${budget}` : 'Бюджет обсудите с учеником'}</span>
+          {task && <div className="p-tutor-response-task">
+            {longTask ? <Button variant="line" size="s" aria-expanded={taskExpanded} aria-controls={taskId} onClick={() => setTaskExpanded((open) => !open)}>
+              {taskExpanded ? 'Свернуть задачу' : 'Задача ученика'}
+            </Button> : <b className="label">Задача ученика</b>}
+            <p id={taskId} hidden={longTask && !taskExpanded}>{task}</p>
+          </div>}
         </div>
         <div className="p-tutor-response-price">
           <TextField label="Ваша цена за урок, ₽" type="number" inputMode="numeric" min={300} step={50} value={price || ''} onChange={(e) => { setPrice(Number(e.target.value)); setError((c) => ({ ...c, price: undefined })); send.reset(); }} error={error.price} />
@@ -178,7 +188,7 @@ function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { r
         </div>
         <div className="p-tutor-response-calendar">
           <div className="p-tutor-response-label">
-            <b className="label" ref={timeLabel} tabIndex={-1}>Время, на которое можно записаться</b>
+            <b className="label" ref={timeLabel} tabIndex={-1}>Время, на которое можно записаться <span className="muted sm">(необязательно)</span></b>
             <span className="p-tutor-response-count sm muted">{slots.length} из 6</span>
           </div>
           {mySlots.error ? <Note tone="bad" action={<Button variant="line" size="s" onClick={reloadAvailability}>Повторить загрузку времени</Button>}>Не удалось загрузить ваше расписание. Можно отправить отклик без времени.</Note>

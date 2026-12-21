@@ -10,9 +10,9 @@ test('Подбор передаёт редактируемый черновик,
   await field.press('Enter');
   const next = page.getByRole('link', { name: 'Проверить и оформить заявку' }).last();
   await expect(next).toBeVisible();
-  // In demo the wrapping 'photo unavailable' message grows the mobile composer.
+  // The demo explains why photos are unavailable in the header without growing the composer.
   if (!process.env.E2E_API_URL) {
-    await expect(page.getByText('Фото недоступны.', { exact: false })).toBeVisible();
+    await expect(page.locator('.as-head').getByText('Фото недоступны.', { exact: true })).toBeVisible();
     await expect.poll(() => page.locator('.tg-main').evaluate(main => {
       const form = main.querySelector('.as-compose')?.getBoundingClientRect();
       const log = main.querySelector('.as-thread')?.getBoundingClientRect();

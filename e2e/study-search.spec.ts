@@ -5,7 +5,7 @@ import { expectNoHorizontalScroll } from './helpers';
 test('гость находит тест, возвращается к поиску и может сбросить пустую выдачу', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: /Разборы заданий/ }).first().click();
-  const search = page.getByRole('searchbox', { name: 'Поиск тестов' });
+  const search = page.getByRole('searchbox', { name: 'Поиск по темам' });
   await search.fill('объем растрового');
   const topic = page.getByRole('link', { name: 'Объём растрового изображения', exact: true });
   await expect(topic).toBeVisible();
@@ -21,7 +21,7 @@ test('гость находит тест, возвращается к поиск
   await expect(search).toHaveValue('объем растрового');
   await expect(topic).toBeFocused();
   await search.fill('несуществующее слово');
-  await expect(page.getByText('Таких тестов пока нет', { exact: true })).toBeVisible();
+  await expect(page.getByText('Темы не найдены', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Сбросить поиск' }).click();
   await expect(search).toHaveValue('');
   await expect(page.getByRole('link', { name: 'Линейные уравнения', exact: true })).toBeVisible();

@@ -1,5 +1,5 @@
 import { GuestAssistant } from './guest-assistant';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { homeFor, useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
 import { Button, EmptyState, LoadingList, PageHeader } from '../../ui';
@@ -7,8 +7,9 @@ import { Button, EmptyState, LoadingList, PageHeader } from '../../ui';
 /** Ученики открывают приватную историю; гости пользуются отдельным текстовым чатом. */
 export default function AssistantEntryPage() {
   const { user, checking } = useSession();
+  const { state } = useLocation();
   const assistant = '/me/chats/assistant';
-  if (user?.role === 'student') return <Navigate to={assistant} replace />;
+  if (user?.role === 'student') return <Navigate to={assistant} state={{ studySearch: state?.studySearch }} replace />;
   return (
     <PublicLayout tight>
       <PageHeader title="ИИ-помощник" />

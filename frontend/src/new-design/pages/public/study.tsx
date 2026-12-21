@@ -93,14 +93,14 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
     <>
       <div className="p-study-filters">
         <div className="p-study-search">
-          <span className="label" aria-hidden="true">Поиск тестов</span>
-          <SearchField label="Поиск тестов" placeholder="Например, проценты" value={query} onChange={(v) => filter('q', v)} />
+          <span className="label" aria-hidden="true">Поиск по темам</span>
+          <SearchField label="Поиск по темам" placeholder="Например, проценты" value={query} onChange={(v) => filter('q', v)} />
         </div>
         <SelectField label="Предмет" options={[{ value: '', label: 'Все предметы' }, ...available]}
           value={selection} onChange={event => filter('subject', event.target.value)} />
       </div>
       {(query || selection) && <output className="trk-sr">Найдено тем: {shown.length}</output>}
-      {!groups.length && <EmptyState icon="search" title="Таких тестов пока нет" text="Попробуйте другую тему или предмет."
+      {!groups.length && <EmptyState icon="search" title="Темы не найдены"
         actions={<Button variant="line" onClick={() => setParams({}, { replace: true })}>Сбросить поиск</Button>} />}
       {groups.map((subject) => (
         <section key={subject} className="trh-sec p-study-subject" aria-label={subject}>
@@ -122,15 +122,13 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
 
 function TopicList() {
   const query = useQuery('study-topics', publicStudy.list);
+  const { search } = useLocation();
   return (
     <div className="p-study-overview">
-      <PageHeader
-        title="Разобраться с заданием"
-        lead="Готовые разборы и короткие тесты."
-      />
+      <PageHeader title="Разобраться с заданием" />
       <Section title="Есть своё задание?" className="p-study-assistant" reveal={false}>
         <div className="p-study-assistant-action">
-          <Button to="/assistant" variant="line">Спросить ИИ</Button>
+          <Button to="/assistant" state={{ studySearch: search }} variant="line">Спросить ИИ</Button>
         </div>
       </Section>
       <Section title="Разборы и тесты" className="p-study-library" reveal={false}>

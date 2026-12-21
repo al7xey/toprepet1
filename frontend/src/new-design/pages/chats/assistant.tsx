@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { subjects } from '../../../entities/lesson';
 import { api } from '../../api';
 import { ApiError } from '../../api/contract';
@@ -7,7 +7,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import type { AssistantMessage, AssistantSource, AssistantThread, AssistantThreadDetail } from '../../api/types';
 import { timeLabel } from '../../lib/format';
-import { BrandMark, Button, FormError, Icon, IconButton, Modal, SearchField, SelectField, Skeleton, TutorCard } from '../../ui';
+import { BackLink, BrandMark, Button, FormError, Icon, IconButton, Modal, SearchField, SelectField, Skeleton, TutorCard } from '../../ui';
 import { PhotoReview } from './assistant-photo';
 
 import './assistant-history.css';
@@ -63,8 +63,7 @@ function Bubble({ message }: { message: AssistantMessage }) {
               <TutorCard tutor={tutor} compact />
               <ul className="as-reasons">{reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
               <div className="as-actions">
-                <Button to={`/teachers/${tutor.id}`} variant="line">Открыть анкету</Button>
-                <Button to={`/me/chats/new?tutor=${encodeURIComponent(tutor.id)}`}>Написать</Button>
+                <Button to={`/me/chats/new?tutor=${encodeURIComponent(tutor.id)}`} variant="line" size="s">Написать</Button>
               </div>
             </li>
           ))}
@@ -82,6 +81,10 @@ export function AssistantPanel() {
 }
 
 function AssistantConversation() {
+  const { state } = useLocation();
+  // Only the study index is a valid return target for the study entry.
+  const studySearch: unknown = state?.studySearch;
+  const studyBack = typeof studySearch === 'string' && (studySearch === '' || studySearch.startsWith('?')) ? '/learn' + studySearch : null;
   const [threadId, setThreadId] = useState<string | null>(null);
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [openingSelection, setOpeningSelection] = useState<string | null>(null);
@@ -526,7 +529,13 @@ ${thread.lastText}`).includes(search);
     <div className="as-workspace-grid">
       <div className="as-conversation" hidden={historyOpen}>
         <header className="tg-head as-head">
-          <div className="tg-peer"><div className="tg-head-text"><h1 ref={chatHeading} tabIndex={-1}>ИИ-помощник</h1><small className="as-online">Разбор заданий и подбор репетиторов</small></div></div>
+          <div className="tg-peer">
+            {studyBack && <BackLink to={studyBack}>К разборам заданий</BackLink>}
+            <div className="tg-head-text">
+              <h1 ref={chatHeading} tabIndex={-1}>ИИ-помощник</h1>
+              {status.data && !status.data.photo && <small className="muted">Фото недоступны.</small>}
+            </div>
+          </div>
           <div className="as-head-actions">
             <IconButton icon="plus" label="Начать новый разговор" disabled={locked} onClick={() => void chooseThread('new')} />
             <div className="as-history-trigger" ref={historyTrigger}>
@@ -585,7 +594,6 @@ ${thread.lastText}`).includes(search);
           {showCounter && <div id="assistant-counter" className="as-counter">
             {tooLong && <strong role="alert">Сократите вопрос.</strong>} {length} / {MESSAGE_LIMIT}
           </div>}
-          {status.data && !status.data.photo && <p className="muted tg-note">Фото недоступны. <Link to="/learn">Разборы заданий</Link></p>}
           {status.error && <p className="muted tg-note">Не удалось проверить доступность фото. <Button type="button" variant="line" onClick={status.reload}>Проверить ещё раз</Button></p>}
         </form>
         {selectedFile && status.data?.photo && <PhotoReview file={selectedFile} status={status.data} caption={text} onCaption={setText} error={photo.error}

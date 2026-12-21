@@ -31,7 +31,7 @@ for (const [width, rail, columns] of [[1440, 1250, 2], [1920, 1490, 3]]) {
     await expect(library.locator('.p-study-subject').first()).toBeVisible();
     await checkRails();
     expect(await library.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(columns);
-    await page.getByRole('searchbox', { name: 'Поиск тестов' }).fill('Проценты от числа');
+    await page.getByRole('searchbox', { name: 'Поиск по темам' }).fill('Проценты от числа');
     await page.getByRole('link', { name: 'Проценты от числа', exact: true }).click();
     const explanation = main.getByRole('article');
     await expect(explanation).toBeVisible();

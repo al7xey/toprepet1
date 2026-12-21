@@ -34,7 +34,7 @@ async function localGet(page: Page, api: string, path: string) {
   return response.json();
 }
 
-test('заявка ученика → отклик репетитора → принять и написать без записи', async ({ page, isMobile, baseURL }) => {
+test('заявка ученика → отклик репетитора → принять и написать без записи', async ({ page, isMobile, baseURL }, info) => {
   const api = process.env.E2E_API_URL;
   const local = /^http:\/\/127\.0\.0\.1:\d+$/;
   test.skip(Boolean(api) && (!local.test(api ?? '') || !local.test(baseURL ?? '')), 'Реальный API разрешён только на локальном стенде');
@@ -47,7 +47,8 @@ test('заявка ученика → отклик репетитора → пр
   // Keep the unique test text free of numerical sequences that resemble contact details.
   const marker = run?.replace(/[0-9]/g, (digit) => 'ghijklmnop'[Number(digit)]);
   const suffix = (isMobile ? ' Готовлюсь с телефона.' : ' Готовлюсь с компьютера.') + (marker ? ` Проверка ${marker}.` : '');
-  const description = 'Нужна подготовка к ОГЭ: разобрать темы, которые не получаются, и решать варианты.' + suffix;
+  const description = 'Нужна подготовка к ОГЭ: разобрать темы, которые не получаются, и решать варианты.' + suffix
+    + (isMobile ? ' Особенно сложны задания на аудирование. Хочу научиться выделять главную мысль и успевать проверять ответы до конца занятия.' : '');
   const text = 'Расскажите, как проходит диагностика?' + suffix;
   const proposal = 'Здравствуйте! Подготовлю к ОГЭ по шагам, начнём с диагностики.';
   const tutorId = 'ekaterina-morozova';
@@ -108,6 +109,16 @@ test('заявка ученика → отклик репетитора → пр
     .getByRole('button', { name: 'Откликнуться', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText('Бюджет ученика за урок: от 1 200 ₽', { exact: true })).toBeVisible();
+  const proof = process.env.TOPREPET_RESPONSE_PROOF;
+  if (proof) await page.screenshot({ path: `${proof}-${info.project.name}.png`, animations: 'disabled' });
+  if (description.length > 180) {
+    const showTask = dialog.getByRole('button', { name: 'Задача ученика', exact: true });
+    await expect(showTask).toHaveAttribute('aria-expanded', 'false');
+    await showTask.click();
+    if (proof) await page.screenshot({ path: `${proof}-${info.project.name}-expanded.png`, animations: 'disabled' });
+  }
+  await expect(dialog.getByText(description, { exact: true })).toBeVisible();
+  await expect(dialog.getByText('(необязательно)', { exact: true })).toBeVisible();
   await expectNoHorizontalScroll(page);
   await dialog.getByLabel('Ваша цена за урок, ₽').fill('1700');
   const tooLongResponse = 'я'.repeat(2001);
