@@ -85,7 +85,10 @@ test('ошибка принятия видна перед действиями, 
   await expectNoHorizontalScroll(page);
   await page.goto('/me/requests/nonexistent-preview-request');
   const notice = page.getByRole('alert');
-  await expect(notice).toContainText('Заявка недоступна');
+  await expect(notice.getByRole('heading', { name: 'Заявка недоступна', level: 1 })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveCount(1);
+  await expect(notice.getByText('Заявка не найдена', { exact: true })).toHaveCount(0);
+  await expect(page.locator('main a[href="/me/requests"]')).toHaveCount(1);
   await expect(notice.getByRole('link', { name: 'К моим заявкам' })).toHaveAttribute('href', '/me/requests');
   await expectNoHorizontalScroll(page);
 });

@@ -150,10 +150,11 @@ test.describe('Восстановление уведомлений и заяво
 
     removed = true;
     await main.getByRole('link', { name: /Новый отклик/ }).click();
-    await expect(main.getByRole('heading', { name: 'Заявка' })).toBeVisible();
-    await expect(main.getByRole('alert')).toContainText('Заявка не найдена');
+    const unavailable = main.getByRole('alert');
+    await expect(unavailable.getByRole('heading', { name: 'Заявка недоступна', level: 1 })).toBeVisible();
+    await expect(main.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(main.getByRole('button', { name: 'Повторить' })).toHaveCount(0);
-    await back.press('Enter');
+    await unavailable.getByRole('link', { name: 'К уведомлениям' }).press('Enter');
     await expect(page).toHaveURL(new RegExp(notificationURL + '/?$'));
     await expectNoHorizontalScroll(page);
   });

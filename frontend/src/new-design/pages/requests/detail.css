@@ -55,8 +55,6 @@
   .tr .p-request-detail .p-response-price { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s1) }
 }
 .tr .p-response-error:focus-visible { outline:2px solid var(--focus-ring); outline-offset:3px; border-radius:var(--r-control) }
-.tr .p-request-unavailable { max-inline-size: 34rem }
-.tr .p-request-unavailable > span { overflow-wrap: anywhere }
 .tr .p-request-close-sheet .trk-modal-body { display:grid; gap:var(--s3) }
 .tr .p-request-close-sheet .trk-modal-body > p { margin:0; line-height:1.55 }
 .tr.tr .p-request-close-sheet { animation:none !important }

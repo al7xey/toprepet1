@@ -4,7 +4,7 @@ import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { StudyRequest } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { Button, EmptyState, FormError, Icon, LoadingList, Modal, Note, PageHeader, QueryView, Section, useToast } from '../../ui';
+import { Button, EmptyState, FormError, LoadingList, MissingRecord, Modal, Note, PageHeader, QueryView, Section, useToast } from '../../ui';
 import { RequestCard, ResponseCard } from './parts';
 
 import './detail.css';
@@ -27,14 +27,15 @@ export default function RequestDetailPage() {
   };
   return (
     <AppLayout role="student">
-      <PageHeader title="Заявка" titleRef={title} back={back} />
-      {unavailable ? <div className="trk-empty p-request-unavailable" role="alert">
-        <Icon name="inbox" /><b>Заявка недоступна</b><span>{request.error}</span>
-        <div className="trk-empty-actions"><Button to={back.to} variant="fill">{back.label === 'Уведомления' ? 'К уведомлениям' : 'К моим заявкам'}</Button></div>
-      </div> : (
-        <QueryView query={{ ...request, reload }} empty={() => null}>
-          {(r) => <Detail request={r} responses={responses} onChange={request.setData} title={title} />}
-        </QueryView>
+      {unavailable ? (
+        <MissingRecord title="Заявка недоступна" to={back.to} action={back.label === 'Уведомления' ? 'К уведомлениям' : 'К моим заявкам'} />
+      ) : (
+        <>
+          <PageHeader title="Заявка" titleRef={title} back={back} />
+          <QueryView query={{ ...request, reload }} empty={() => null}>
+            {(r) => <Detail request={r} responses={responses} onChange={request.setData} title={title} />}
+          </QueryView>
+        </>
       )}
     </AppLayout>
   );

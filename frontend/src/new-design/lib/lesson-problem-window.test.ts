@@ -10,7 +10,11 @@ describe('student reporting window', () => {
     expect(lessonProblemWindow(lesson, start - 1)).toBe('upcoming');
     expect(lessonProblemWindow(lesson, start)).toBe('available');
     expect(lessonProblemWindow({ ...lesson, status: 'completed' }, end - 1)).toBe('available');
-    expect(lessonProblemWindow(lesson, end)).toBe('closed');
+    expect(lessonProblemWindow(lesson, end)).toBe('available');
+    expect(lessonProblemWindow(lesson, end + 1)).toBe('closed');
+    for (const status of ['no_show_tutor', 'no_show_student'] as const) {
+      expect(lessonProblemWindow({ ...lesson, status }, start + 3600000)).toBe('available');
+    }
   });
   it('does not offer a new report when the lesson was not held or is already disputed', () => {
     for (const status of ['pending', 'cancelled', 'declined', 'disputed'] as const) {

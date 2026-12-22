@@ -11,7 +11,7 @@ test('problem details distinguish the minimum from the maximum as the user types
  const hint=page.locator('id='+await field.getAttribute('aria-describedby'));
  await expect(hint).toContainText(' / 1500');
  await expect(hint).not.toContainText('минимум');
- await field.fill(''); await expect(hint).toContainText('Не менее 20 символов');
+ await field.fill(''); await expect(field).toHaveAccessibleDescription(/Не менее 20 символов/);
  await expect(field).toHaveAttribute('maxlength','1500');
 });
 

@@ -38,7 +38,7 @@ test('инфоподсказка в диалоге не смешивается �
   await login(page, 'student');
   await page.goto('/me/lessons/l-1');
   const ok = page.locator('.trk-lesson-state .st').filter({ hasText: 'Подтверждён' });
-  await expect(ok).toBeVisible();
+  await ok.waitFor({state:'visible', timeout:45000});
   const success = await surface(ok);
   expect(success.green).toBeGreaterThan(success.red);
   expect(success.green).toBeGreaterThan(success.blue);

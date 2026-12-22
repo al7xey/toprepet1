@@ -791,7 +791,7 @@ export function createMockApi(): Api {
     },
     async reportProblem({ lessonId, reason, text }) {
       const l = findLesson(lessonId); canSee(l);
-      if (Date.now() - new Date(l.start).getTime() > DAY + l.durationMin * 60_000) fail('Сообщить о проблеме можно в течение 24 часов после начала урока');
+      if (Date.now() - new Date(l.start).getTime() > DAY + l.durationMin * 60_000) fail('Сообщить о проблеме можно в течение 24 часов после окончания урока');
       const d: Dispute = { id: nextId('dp'), lessonId, reason, text, status: 'open', createdAt: iso(Date.now()), tutorReply: null, resolution: null };
       load().disputes.push(d); l.status = 'disputed'; l.disputeId = d.id;
       note(tutorUserId(l.tutorId), 'lesson', 'Ученик сообщил о проблеме', `Урок ${l.subject}: ${reason}. Ответьте, чтобы поддержка разобралась.`, `/tutor/disputes/${d.id}`);
