@@ -131,7 +131,8 @@
 
 /* Direction is visible even on an entirely white backdrop, for both roles. */
 .tr.tr.tr .trk-chat-thread .tg-pair .tg-thread .tg-msg.out {
-  background:var(--lg-selection, #dce5fa) !important;
+  background:rgb(255 255 255 / 84%) !important;
+  box-shadow:0 3px 12px rgb(34 42 61 / 8%);
   color:var(--ink);
   border-radius:var(--r-card-compact) var(--r-card-compact) var(--r-control) var(--r-card-compact);
 }

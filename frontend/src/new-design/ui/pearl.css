@@ -122,7 +122,7 @@
   .tr.tr .tcg .tc.s.tutor-card--sketch {
     --portrait:78px;
     grid-template-columns:var(--portrait) minmax(0,1fr);
-    grid-template-areas:'photo heading' 'photo subject' 'specialty specialty' 'preview preview' 'footer footer';
+    grid-template-areas:'photo subject' 'photo heading' 'specialty specialty' 'preview preview' 'footer footer';
     grid-template-rows:auto auto auto 1fr auto;align-items:center;
     padding:24px;gap:6px 16px;border:0;background:linear-gradient(128deg,#ffffffdf,#fffaf4ba);
     box-shadow:var(--depth);backdrop-filter:blur(10px);

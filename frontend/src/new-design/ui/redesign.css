@@ -327,16 +327,7 @@
 .tr.tr .trh-fpage[data-panel="sort"] .trh-fpage-foot .btn { touch-action: manipulation; }
 .tr dialog.trh-fpage { background: #fff; color-scheme: light; }
 @media (max-width: 760px) {
-  /* Safari can sample the viewport edge for its toolbar instead of theme-color. */
   html:has(dialog.trh-fpage[open]), html:has(dialog.trh-fpage[open]) body { overscroll-behavior: none; }
-  .tr dialog.trh-fpage[open] .trh-fpage-foot::after {
-    content: '';
-    position: fixed;
-    inset: auto 0 0;
-    height: calc(44px + env(safe-area-inset-bottom, 0px));
-    background: #fff;
-    pointer-events: none;
-  }
 }
 @media (min-width: 761px) {
   .tr dialog.trh-fpage { inset: 12px 12px 12px auto !important; width: min(460px, calc(var(--viewport-width) - 24px)) !important; border-radius: var(--r-card-lg); box-shadow: 0 30px 80px rgb(20 24 32 / 22%); overflow: hidden; }

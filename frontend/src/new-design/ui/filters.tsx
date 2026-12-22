@@ -429,8 +429,11 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         </div>}
       </div>
       <div className="trh-fpage-foot">
+        {panel === 'all' && !inSubjectList && (
+          <Button variant="line" disabled={!draft.subjects.length && draft.priceMin === null && draft.priceMax === null && !draft.readyNow && !draft.hasIntro} onClick={() => setDraft({ ...draft, subjects: [], priceMin: null, priceMax: null, readyNow: false, hasIntro: false })}>Сбросить</Button>
+        )}
         <Button buttonRef={sortApplyButton} size="lg" disabled={inSubjectList ? !changed : panel !== 'sort' && changed && Boolean(priceError)}
-          onClick={applyPanel}>{inSubjectList || changed ? 'Применить' : 'Закрыть'}</Button>
+          onClick={applyPanel}>{panel === 'all' || inSubjectList || changed ? 'Применить' : 'Закрыть'}</Button>
       </div>
     </dialog>
   );

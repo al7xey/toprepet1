@@ -421,8 +421,12 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
                     onPointerEnter={event => {
                       if (event.pointerType === 'mouse') setPublicPreview(to);
                     }}
-                    onFocus={() => setPublicPreview(null)}
-                    onClick={() => setPublicPreview(null)}
+                    onFocus={event => {
+                      if (event.currentTarget.matches(':focus-visible')) setPublicPreview(to);
+                    }}
+                    onBlur={event => {
+                      if (!event.currentTarget.closest('nav')?.matches(':hover')) setPublicPreview(null);
+                    }}
                   ><span>{label}</span></Link>
                 ))}
               </nav>

@@ -1,7 +1,7 @@
 import { DesktopLens } from '../../ui/desktop-lens';
 import { useCredentialFormReady } from '../../../shared/lib/use-credential-form';
 import { SIGNUP_TERMS_VERSION } from '../../lib/signup-terms';
-import { newPasswordError, newPasswordHint } from '../../lib/password';
+import { newPasswordError } from '../../lib/password';
 import { useId, useRef, useState, type SyntheticEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
@@ -95,7 +95,7 @@ export default function SignupPage() {
           <div className="p-auth-signup-fields">
             <TextField readOnly={!ready || signup.pending} label="Имя" name="name" autoComplete="given-name" value={name} onChange={field('name', setName)} error={errors.name} />
             <TextField readOnly={!ready || signup.pending} label="Почта" type="email" name="email" autoComplete="email" inputMode="email" placeholder="name@mail.ru" value={email} onChange={field('email', setEmail)} error={errors.email} />
-            <PasswordField readOnly={!ready || signup.pending} noStrength hint={password ? newPasswordError(password) ?? newPasswordHint : newPasswordHint} label="Пароль" name="password" autoComplete="new-password" placeholder="Введите пароль" value={password} onChange={field('password', setPassword)} error={errors.password} />
+            <PasswordField readOnly={!ready || signup.pending} noStrength label="Пароль" name="password" autoComplete="new-password" placeholder="Введите пароль" value={password} onChange={field('password', setPassword)} error={errors.password} />
             <PasswordField readOnly={!ready || signup.pending} label="Повторите пароль" name="repeat" noStrength autoComplete="new-password" placeholder="Ещё раз" value={repeat} onChange={field('repeat', setRepeat)} error={errors.repeat} />
           </div>
           <div className="p-auth-agreement">

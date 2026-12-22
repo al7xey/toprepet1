@@ -34,12 +34,13 @@ export function RequestCard({ request, actions, showStatus = true, own = false }
   return (
     <Card as="article" className="trk-request">
       <div className="trk-request-head">
-        <div className="g4"><h2>{request.subject}</h2><p>{request.goal} · {request.level.replaceAll(' ', ' ')}</p></div>
+        <div className="g4"><h2>{request.subject}</h2><p>{[request.goal, request.level].filter(Boolean).join(' · ')}</p></div>
         {budget && <div className="trk-request-budget"><span className="muted sm">Бюджет за урок</span><strong className="trk-request-price tn">{budget}</strong></div>}
       </div>
+      {own && <p className="muted sm">{activity}</p>}
       {request.description && <p className="trk-request-text">{request.description}</p>}
       {request.schedule.length > 0 && <div className="trk-request-time"><span>Удобное время</span><strong>{request.schedule.join(', ')}</strong></div>}
-      {own ? <p className="muted sm">{activity}</p> : <StudentCard name={request.studentName} photo={request.studentPhoto} sub={activity} />}
+      {!own && <StudentCard name={request.studentName} photo={request.studentPhoto} sub={activity} />}
       {showStatus && request.status !== 'open' && <div><Status tone={s.tone} icon={s.icon}>{s.text}</Status></div>}
       {actions && <div className="trk-actions">{actions}</div>}
     </Card>

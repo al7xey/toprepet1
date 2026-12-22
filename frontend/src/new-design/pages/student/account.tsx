@@ -69,15 +69,14 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
             <span className="trk-sr">Редактировать профиль </span>
             <Avatar name={user?.name ?? '•'} photo={user?.photo} size={64} />
             <div className="trk-profile-contact">
-              <span className="trk-profile-role">{role === 'tutor' ? 'Репетитор' : 'Ученик'}</span>
               <h2>{user?.name}</h2>
+              <span className="trk-profile-role">{role === 'tutor' ? 'Репетитор' : 'Ученик'}</span>
               <span className="muted">{user?.email}</span>
             </div>
           </Link>
           <IconButton icon="pen" label="Изменить фото и личные данные" to={edit} state={{ from: pathname }} />
         </section>
         <ProfileStats role={role} />
-        {role === 'student' && user && <QuizResults key={user.id} studentId={user.id} timezone={user.timezone} />}
         <nav className="pearl-shortcuts" aria-label="Быстрые действия">
           {role === 'student' ? <>
             <Link to="/me/requests/new">Создать заявку</Link>
@@ -95,6 +94,7 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
             </NavigationRow>
           ))}
         </nav>
+        {role === 'student' && user && <QuizResults key={user.id} studentId={user.id} timezone={user.timezone} />}
       </div>
     </AppLayout>
   );

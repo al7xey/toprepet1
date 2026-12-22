@@ -69,7 +69,7 @@ function View({ lesson, onChange, conversationId }: { lesson: Lesson; conversati
     <>
       <PageHeader titleRef={title} title={lessonTitle(lesson)} back={fromNotifications ? { to: '/tutor/notifications', label: 'К уведомлениям' } : { to: listPath, label: 'Уроки' }} lead={<><time dateTime={lesson.start} data-lesson-start>{lessonWhenLabel(lesson.start)}</time><span className="trk-lesson-state"><LessonStatus lesson={lesson} role="tutor" /></span></>} />
       <Card>
-        <StudentCard name={lesson.studentName} photo={lesson.studentPhoto} sub={lesson.subject} />
+        <StudentCard name={lesson.studentName} photo={lesson.studentPhoto} sub={lesson.kind === 'intro' ? lesson.subject : undefined} />
         {conversationId && <Button to={`/tutor/chats/${encodeURIComponent(conversationId)}`} state={{ from: `/tutor/lessons/${encodeURIComponent(lesson.id)}` }}>Открыть переписку</Button>}
         <Rows rows={[
           ...(lesson.topic ? [['Тема', lesson.topic] as [string, string]] : []),

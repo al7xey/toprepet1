@@ -88,7 +88,7 @@ export default function TutorLessonsPage() {
           <div className="trk-list ll-fit">
             {pending.map((l) => (
               <LessonCard key={l.id} lesson={l} role="tutor" actions={<>
-                <Button size="s" onClick={() => answer(l)} loading={busy === l.id}>Подтвердить</Button>
+                <Button size="s" onClick={() => answer(l)} loading={busy === l.id}>Подтвердить запись</Button>
                 <Button size="s" variant="fill" onClick={() => setDeclining(l)}>Отклонить</Button>
               </>} />
             ))}

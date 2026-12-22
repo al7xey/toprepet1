@@ -70,24 +70,26 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
         {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={activeSrcSet} sizes="(min-width: 961px) 82px, (min-width: 561px) 144px, (min-width: 360px) 96px, 84px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
       </span>
       <span className="tutor-card-content">
+        <span className="tutor-card-subject">{visibleSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}{extraSubjects > 0 && <span className="tutor-card-subject-overflow" title={sortedSubjects.slice(5).join(', ')}>Ещё {extraSubjects}</span>}</span>
         <span className="tutor-card-heading">
           <span className="tutor-card-title">
             <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
           </span>
-          {tutor.reviewsCount > 0 ? (
-            <span className="trh-card-reviews">
-              <span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>
-              {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={19} />{rating}</span>}
-            </span>
-          ) : null}
         </span>
-        <span className="tutor-card-subject">{visibleSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}{extraSubjects > 0 && <span className="tutor-card-subject-overflow" title={sortedSubjects.slice(5).join(', ')}>Ещё {extraSubjects}</span>}</span>
         {description && <span className="tutor-card-description">{description}</span>}
         {tutor.intro && tutor.intro.trim() !== description && <span className="tutor-preview">{tutor.intro}</span>}
         <span className="tutor-card-footer">
-          {tutor.experience.trim() && <span className="tutor-card-facts">
-            <span className="tutor-card-experience">Опыт {tutor.experience.trim().toLocaleLowerCase('ru-RU')}</span>
-          </span>}
+          <span className="tutor-card-summary">
+            {tutor.reviewsCount > 0 ? (
+              <span className="trh-card-reviews">
+                <span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>
+                {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={19} />{rating}</span>}
+              </span>
+            ) : null}
+            {tutor.experience.trim() && <span className="tutor-card-facts">
+              <span className="tutor-card-experience">Опыт {tutor.experience.trim().toLocaleLowerCase('ru-RU')}</span>
+            </span>}
+          </span>
           <span className="trh-price">{rub(tutor.studentPrice)}<small> / час</small></span>
           {lessonLength !== LESSON_MINUTES && <span className="tutor-card-lesson">Урок {minutes(lessonLength)} · {rub(Math.round(tutor.studentPrice * lessonLength / 60))}</span>}
         </span>
@@ -104,6 +106,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
         ) : <Icon name="user" size={28} />}
       </span>
       <span className="tutor-card-main">
+        {cardSubjects.length > 0 && <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{canonicalSubject(subject)}</span>)}</span>}
         <span className="tutor-card-head">
           <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
           <span className="trh-card-reviews">
@@ -111,7 +114,6 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
             {tutor.reviewsCount > 0 && <span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>}
           </span>
         </span>
-        {cardSubjects.length > 0 && <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{canonicalSubject(subject)}</span>)}</span>}
       </span>
     </Link>
   );
@@ -179,8 +181,8 @@ export function LessonCard({ lesson, role, actions, from }: { lesson: Lesson; ro
   return (
     <article className="lesson trk-lesson">
       <Link className="trk-lesson-link" to={lessonHref(lesson, role)} state={from ? { from } : undefined} aria-label={`${lessonTitle(lesson)}, ${when}`} />
-      <div className="lesson-when"><b className="tn">{when}</b><span>{lesson.subject} · {minutes(lesson.durationMin)}{lesson.kind === 'intro' && ' · Бесплатное знакомство'}</span></div>
-      <Person name={who.name} photo={who.photo} sub={lesson.status === 'pending' && lesson.confirmBy && role === 'tutor' ? <>Ответьте до <time dateTime={lesson.confirmBy}>{lessonWhenLabel(lesson.confirmBy)}</time></> : lesson.kind === 'intro' ? 'Бесплатно' : rub(role === 'tutor' ? lesson.tutorPrice : lesson.price)} />
+      <div className="lesson-when"><b className="tn"><time dateTime={lesson.start}>{when}</time></b><span>{lesson.subject} · {minutes(lesson.durationMin)}{lesson.kind === 'intro' && ' · Бесплатное знакомство'}</span></div>
+      <Person name={who.name} photo={who.photo} sub={lesson.status === 'pending' && lesson.confirmBy && role === 'tutor' ? <>Ответьте до <time dateTime={lesson.confirmBy}>{lessonWhenLabel(lesson.confirmBy)}</time></> : lesson.kind === 'intro' ? undefined : rub(role === 'tutor' ? lesson.tutorPrice : lesson.price)} />
       <div className="trk-lesson-status"><LessonStatus lesson={lesson} role={role} /></div>
       {actions && <div className="trk-lesson-actions">{actions}</div>}
     </article>

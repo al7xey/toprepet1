@@ -11,7 +11,7 @@ import { CatalogMetadata } from '../../seo/catalog-metadata';
 import { CATALOG_PAGE_SIZE as PAGE, listReducer, type ListState } from '../../lib/catalog-list';
 import { count, rub } from '../../lib/format';
 import { suggestSubject } from '../../lib/did-you-mean';
-import { Icon, Button, EmptyState, ErrorState, FilterMenu, PageHeader, SearchField, TutorGrid } from '../../ui';
+import { Button, EmptyState, ErrorState, FilterMenu, PageHeader, SearchField, TutorGrid } from '../../ui';
 
 import { RemovableChoice } from '../../ui/removable-choice';
 import './catalog.css';
