@@ -85,7 +85,7 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
             <Link to="/learn">Разобрать задание</Link>
           </> : <>
             <Link to="/requests">Найти учеников</Link>
-            <Link to="/tutor/schedule">Настроить расписание</Link>
+            <Link to="/tutor/schedule?view=week">Настроить расписание</Link>
           </>}
         </nav>
         <nav className="trk-profile-sections trh-mb-only" aria-label="Разделы кабинета">

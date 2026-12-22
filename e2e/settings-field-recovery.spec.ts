@@ -22,3 +22,18 @@ test('после запроса удаления фокус остаётся н�
   await expect(receipt).toBeFocused();
   await expect(receipt).toBeInViewport();
 });
+
+test('Длинное имя не отправляется и текст сохраняется для исправления', async ({page}) => {
+  await login(page,'student');
+  await page.goto('/me/account/settings?section=data');
+  const name=page.getByRole('textbox',{name:'Имя',exact:true});
+  const valid='А'.repeat(119)+'🟣';
+  await name.fill(valid+'Я');
+  await expect(name).toHaveAttribute('aria-invalid','true');
+  await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue(valid+'Я');
+  await expect(page.getByText('Имя должно быть не длиннее 120 символов')).toBeVisible();
+  await name.fill(valid);
+  await expect(name).not.toHaveAttribute('aria-invalid','true');
+});

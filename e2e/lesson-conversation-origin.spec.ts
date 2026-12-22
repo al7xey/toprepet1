@@ -10,6 +10,11 @@ for(const role of ['student','tutor'] as const) test(role+' can follow the conve
     await expect(page.getByText('Детали занятия можно обсудить в чате.',{exact:false})).toBeVisible({timeout:45000});
     await expect(link).toHaveCount(0);
   } else {
+    if(role==='student' && process.env.UX_PHASE!=='before') {
+      const first=page.locator('.trk-actions').filter({has:link}).getByRole('link').first();
+      await expect(first).toHaveText('Открыть переписку',{timeout:45000});
+      if(process.env.UX_EVIDENCE) await page.screenshot({path:process.env.UX_EVIDENCE+'/lesson-cta-order-after-'+info.project.name+'.png'});
+    }
     await link.click();
     await expect(page).toHaveURL(new RegExp(chat));
     const back=page.locator('.tg-head .tg-back');

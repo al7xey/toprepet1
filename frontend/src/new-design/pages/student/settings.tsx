@@ -8,6 +8,10 @@ import { useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
 import { Avatar, Button, Card, ConfirmDialog, FilePick, FormError, NavigationRow, PageHeader, PasswordField, SelectField, TextField, useToast } from '../../ui';
 
+const accountNameLimit = 120; // MePatchIn.name
+const longAccountName = (name: string) => Array.from(name.trim()).length > accountNameLimit
+  ? `Имя должно быть не длиннее ${accountNameLimit} символов` : undefined;
+
 const ZONES = [
   { value: 'Europe/Kaliningrad', label: 'Калининград (МСК−1)' },
   { value: 'Europe/Moscow', label: 'Москва (МСК)' },
@@ -94,8 +98,9 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   const touchData = () => { editVersion.current += 1; save.reset(); };
   const openPassword = () => { password.reset(); setCurrent(''); setNext(''); setPasswordError({}); setView('password'); };
   const submitData = async (form: HTMLFormElement) => {
-    if (!name.trim()) {
-      setNameError('Введите имя');
+    const problem = !name.trim() ? 'Введите имя' : longAccountName(name);
+    if (problem) {
+      setNameError(problem);
       const field = form.querySelector<HTMLInputElement>('[name="name"]');
       field?.focus({ preventScroll: true });
       // Keep the label, field and validation together after the message is rendered.
@@ -175,7 +180,7 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
         </Card>
         <Card>
           <form className="trk-form" onSubmit={(event) => { event.preventDefault(); void submitData(event.currentTarget); }}>
-            <TextField label="Имя" name="name" value={name} onChange={(e) => { setName(e.target.value); setNameError(undefined); touchData(); }} error={nameError} autoComplete="name" />
+            <TextField label="Имя" name="name" value={name} onChange={(e) => { setName(e.target.value); setNameError(longAccountName(e.target.value)); touchData(); }} error={nameError} autoComplete="name" />
             <div className="trk-account-email">
               <label className="label" htmlFor="account-login-email">Почта для входа</label>
               <input id="account-login-email" type="text" readOnly value={user?.email ?? ''} aria-describedby="account-email-note" />

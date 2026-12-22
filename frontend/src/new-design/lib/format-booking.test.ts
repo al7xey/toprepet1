@@ -4,6 +4,7 @@ import {
   bookingDayParts,
   bookingTimeLabel,
   bookingWhenLabel,
+  moscowDateTime,
 } from './format';
 
 describe('TR-007: lesson slots use the declared Moscow time in all views', () => {
@@ -16,4 +17,10 @@ describe('TR-007: lesson slots use the declared Moscow time in all views', () =>
     expect(bookingTimeLabel(after)).toBe('00:00');
     expect(bookingWhenLabel(before)).toMatch(/19.*23:59$/u);
   });
+});
+
+it('keeps moderation timestamps on the same Moscow civil year across the UTC boundary', () => {
+  const values = Object.fromEntries(moscowDateTime.formatToParts(new Date('2025-12-31T22:15:00Z')).map(({ type, value }) => [type, value]));
+  expect(values).toMatchObject({ day: '1', year: '2026', hour: '01', minute: '15' });
+  expect(moscowDateTime.resolvedOptions().timeZone).toBe('Europe/Moscow');
 });

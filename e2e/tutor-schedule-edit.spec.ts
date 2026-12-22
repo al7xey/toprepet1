@@ -301,3 +301,20 @@ test('даты: часы нельзя изменить до ответа на с
   await expect(from).toBeEnabled();
   await expect(save).toBeDisabled();
 });
+
+test('настройка из профиля ведёт на редактируемую неделю, а не список записей', async ({page}) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/tutor/account');
+  const shortcut = page.getByRole('link', {name:'Настроить расписание'});
+  await shortcut.click();
+  const week = page.getByRole('tab', {name:'Неделя'});
+  await expect(week).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByLabel('Понедельник, начало').first()).toBeVisible();
+  await page.reload();
+  await expect(week).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', {name:'Даты'}).click();
+  await page.goBack();
+  await expect(shortcut).toBeVisible();
+  await page.goto('/tutor/schedule');
+  await expect(page.getByRole('tab', {name:'Записи'})).toHaveAttribute('aria-selected','true');
+});

@@ -1,3 +1,4 @@
+import { moscowDateTime } from '../../lib/format';
 import { useRef } from 'react';
 import type { AdminMetrics } from '../../api/types';
 import { api } from '../../api';
@@ -7,14 +8,10 @@ import { Note, PageHeader, QueryView, Section } from '../../ui';
 
 import { MetricStrip } from '../shared/workspace-records';
 
-const moscowDate = new Intl.DateTimeFormat('ru-RU', {
-  timeZone: 'Europe/Moscow', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
-});
-
 function LessonPeriod({ period }: { period: AdminMetrics['lessonWindow'] }) {
   // Rolling deployment: an older HTTP server does not yet send the bounds.
   if (!period) return <>Интервал: 30 дней до и после расчёта.</>;
-  return <>Период: с <time dateTime={period.from}>{moscowDate.format(new Date(period.from))}</time> по <time dateTime={period.to}>{moscowDate.format(new Date(period.to))}</time> (МСК).</>;
+  return <>Период: с <time dateTime={period.from}>{moscowDateTime.format(new Date(period.from))}</time> по <time dateTime={period.to}>{moscowDateTime.format(new Date(period.to))}</time> (МСК).</>;
 }
 
 

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation } from '../../api/hooks';
 import type { RequestResponse, RequestStatus, StudyRequest } from '../../api/types';
+import { useNow } from '../../lib/useNow';
 import { ago, bookingWhenLabel, count, rub } from '../../lib/format';
 import { Button, Card, FormError, Icon, Person, Status, StudentCard } from '../../ui';
 
@@ -49,6 +50,8 @@ export function RequestCard({ request, actions, showStatus = true, own = false }
 export function ResponseCard({ response, open }: { response: RequestResponse; open: boolean }) {
   const navigate = useNavigate();
   const accepted = response.status === 'accepted';
+  const now = useNow();
+  const allExpired = response.slots.length > 0 && response.slots.every(slot => Date.parse(slot) <= now);
   const chat = useMutation(() => api.acceptResponse(response.requestId, response.id));
   const actions = useRef<HTMLDivElement>(null);
   const retryFocus = useRef<HTMLDivElement>(null);
@@ -71,10 +74,10 @@ export function ResponseCard({ response, open }: { response: RequestResponse; op
       {accepted && <Status tone="ok" icon="check">Отклик принят</Status>}
       {response.slots.length > 0 && open && (
         <div className="p-response-schedule">
-          <span className="muted sm">Предложенное время (МСК, без брони):</span>
-          <ul className="p-response-slots">{response.slots.map((slot) => <li key={slot}>{accepted
+          <span className="muted sm">{allExpired ? 'Предложенное время прошло (МСК):' : 'Предложенное время (МСК, без брони):'}</span>
+          <ul className="p-response-slots">{response.slots.map((slot) => <li key={slot}>{accepted && Date.parse(slot) > now
             ? <Button size="s" variant="line" to={`/book/${response.tutorId}?kind=regular&start=${encodeURIComponent(slot)}&request=${response.requestId}`}>{bookingWhenLabel(slot)}</Button>
-            : <span className="p-response-time">{bookingWhenLabel(slot)}</span>}</li>)}</ul>
+            : <time dateTime={slot} className="p-response-time">{bookingWhenLabel(slot)}{!allExpired && Date.parse(slot) <= now ? ' · прошло' : ''}</time>}</li>)}</ul>
         </div>
       )}
       {chat.error && <div ref={retryFocus} className="p-response-error" tabIndex={-1}><FormError error={chat.error} /></div>}
@@ -82,6 +85,7 @@ export function ResponseCard({ response, open }: { response: RequestResponse; op
         {(accepted || (open && response.status === 'sent')) && (
           <Button size="s" loading={chat.pending} onClick={openChat}>{accepted ? 'Открыть чат' : 'Принять и написать'}</Button>
         )}
+        {open && accepted && allExpired && <Button size="s" variant="line" to={`/book/${encodeURIComponent(response.tutorId)}?kind=regular&request=${encodeURIComponent(response.requestId)}`}>Выбрать другое время</Button>}
         <Button size="s" variant="line" to={`/teachers/${response.tutorId}/`}>Анкета</Button>
       </div>
     </Card>

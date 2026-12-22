@@ -63,6 +63,10 @@ export const BOOKING_TIMEZONE = 'Europe/Moscow';
 const bookingDay = new Intl.DateTimeFormat('ru-RU', { timeZone: BOOKING_TIMEZONE, weekday: 'short' });
 const bookingDate = new Intl.DateTimeFormat('ru-RU', { timeZone: BOOKING_TIMEZONE, day: 'numeric' });
 const bookingMonth = new Intl.DateTimeFormat('ru-RU', { timeZone: BOOKING_TIMEZONE, month: 'short' });
+// Absolute event times for moderation: two colleagues must see the same civil date.
+export const moscowDateTime = new Intl.DateTimeFormat('ru-RU', {
+  timeZone: BOOKING_TIMEZONE, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+});
 const bookingKey = new Intl.DateTimeFormat('en-CA', { timeZone: BOOKING_TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
 const bookingClock = new Intl.DateTimeFormat('ru-RU', { timeZone: BOOKING_TIMEZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 

@@ -4,7 +4,7 @@ import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { ChatReport, ChatReportOutcome } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { whenLabel } from '../../lib/format';
+import { moscowDateTime } from '../../lib/format';
 import { Button, Card, CardTitle, ConfirmDialog, EmptyState, FormError, PageHeader, QueryView, Rows, Status, Tabs, TextField, useToast } from '../../ui';
 import './chat-reports.css';
 
@@ -138,7 +138,7 @@ function ChatReportCard({ item, onChange }: { item: ChatReport; onChange: (entry
     <p className="cap" style={{ overflowWrap: 'anywhere' }}>{item.reason}</p>
     <Rows rows={[
       ['От кого', reporter ?? 'Не указан'],
-      [counterpart ? 'Собеседник' : 'Участники', counterpart ?? `${student}; ${tutor}`], ['Создана', whenLabel(item.createdAt)],
+      [counterpart ? 'Собеседник' : 'Участники', counterpart ?? `${student}; ${tutor}`], ['Создана', <time key="created-at" dateTime={item.createdAt}>{moscowDateTime.format(new Date(item.createdAt))} МСК</time>],
       ['Дополнительно', item.blocked ? 'Запрошена блокировка диалога' : 'Блокировку не запрашивали'],
       ['Ответственный', item.assigneeName ?? 'Не назначен'],
     ]} />

@@ -59,10 +59,10 @@ function LessonTutorActions({ tutorId, planMeeting }: { tutorId: string; planMee
             {planMeeting && (tutor.profileVisible || tutor.conversationId) && <p className="muted sm">Ссылку или место встречи согласуйте в переписке.</p>}
             {(tutor.profileVisible || tutor.conversationId) && (
               <div className="trk-actions">
-                {tutor.profileVisible && <Button to={`/teachers/${encodeURIComponent(tutorId)}/`} variant="line" size="s">Анкета</Button>}
                 {tutor.conversationId
                   ? <Button to={`/me/chats/${encodeURIComponent(tutor.conversationId)}`} state={{ from }} size="s">Открыть переписку</Button>
                   : <Button to={`/me/chats/new?tutor=${encodeURIComponent(tutorId)}`} state={{ from }} size="s">Написать</Button>}
+                {tutor.profileVisible && <Button to={`/teachers/${encodeURIComponent(tutorId)}/`} variant="line" size="s">Анкета</Button>}
               </div>
             )}
           </>

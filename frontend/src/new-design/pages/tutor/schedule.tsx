@@ -1,5 +1,5 @@
 import { Activity, useId, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson, ScheduleException, WeekSchedule } from '../../api/types';
@@ -20,7 +20,15 @@ const DAY_KINDS: { value: DayKind; label: string }[] = [
 
 /** Расписание: недельный шаблон, который повторяется каждую неделю, и отдельные даты, где время меняется. */
 export default function SchedulePage() {
-  const [mode, setMode] = useState<Mode>('bookings');
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const view = params.get('view');
+  const mode: Mode = view === 'week' || view === 'dates' ? view : 'bookings';
+  function setMode(next: Mode) {
+    const query = new URLSearchParams(params);
+    if (next === 'bookings') query.delete('view'); else query.set('view', next);
+    setParams(query, { replace:true, preventScrollReset:true, state:location.state });
+  }
   const week = useQuery('my-week', () => api.getWeek());
   const exceptions = useQuery('my-exceptions', () => api.listExceptions());
   const lessons = useQuery('my-upcoming-lessons', () => api.listLessons('upcoming'));
