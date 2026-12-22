@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { LearningSummary, LessonRecord } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
-import { Button, Card, EmptyState, FormError, Modal, Note, OptionChips, PageHeader, QueryView, SelectField, Section, useToast } from '../../ui';
+import { Button, Card, EmptyState, FormError, Modal, OptionChips, PageHeader, QueryView, SelectField, Section, useToast } from '../../ui';
 import { TASK_LABEL } from '../shared/lesson-record';
 import { MetricStrip } from '../shared/workspace-records';
 import './history.css';
@@ -17,7 +17,6 @@ function Summary({ summary }: { summary: LearningSummary }) {
   return (
     <Section title="Сводка" className="lh-summary" reveal={false}>
       <MetricStrip entries={[[summary.completedLessons, 'завершённых занятий'], [tasks.assigned + tasks.revision, 'заданий ждут ответа'], [tasks.submitted, 'на проверке'], [tasks.checked, 'проверено']]} />
-      <Note tone="plain" icon="info">Количество занятий не показывает, насколько выросли знания. Ориентируйтесь на темы, задания и комментарии репетиторов.</Note>
       {summary.bySubject.length > 0 && (
         <ul className="lh-subjects">
           {summary.bySubject.map((s) => <li key={s.subject}><b>{s.subject}</b><span>{s.topics.length ? `Темы: ${s.topics.join('; ')}` : `Занятий: ${s.lessons}`}</span></li>)}

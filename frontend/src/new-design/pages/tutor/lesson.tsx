@@ -64,12 +64,11 @@ function View({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => v
 
   return (
     <>
-      <PageHeader titleRef={title} title={lessonTitle(lesson)} back={fromNotifications ? { to: '/tutor/notifications', label: 'К уведомлениям' } : { to: listPath, label: 'Уроки' }} lead={<>{lessonWhenLabel(lesson.start)}<span className="trk-lesson-state"><LessonStatus lesson={lesson} role="tutor" /></span></>} />
+      <PageHeader titleRef={title} title={lessonTitle(lesson)} back={fromNotifications ? { to: '/tutor/notifications', label: 'К уведомлениям' } : { to: listPath, label: 'Уроки' }} lead={<><time dateTime={lesson.start} data-lesson-start>{lessonWhenLabel(lesson.start)}</time><span className="trk-lesson-state"><LessonStatus lesson={lesson} role="tutor" /></span></>} />
       <Card>
         <StudentCard name={lesson.studentName} photo={lesson.studentPhoto} sub={lesson.subject} />
         <Rows rows={[
           ...(lesson.topic ? [['Тема', lesson.topic] as [string, string]] : []),
-          ['Когда (МСК)', bookingWhenLabel(lesson.start)],
           ['Длительность', minutes(lesson.durationMin)],
           ['Стоимость', lesson.kind === 'intro' ? 'Бесплатное знакомство' : rub(lesson.tutorPrice)],
           ...(lesson.kind === 'regular' ? [['Оплата', 'Напрямую от ученика'] as [string, string]] : []),

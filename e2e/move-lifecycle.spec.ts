@@ -37,7 +37,7 @@ for (const sender of ['student', 'tutor'] as const) {
     await login(page, student ? 'tutor' : 'student');
     await page.goto(peer);
     const accept = page.getByRole('button', { name: 'Принять', exact: true });
-    const original = page.locator('.rowline').filter({ hasText: 'Когда (МСК)' });
+    const original = page.locator('time[data-lesson-start]');
     await expect(accept).toBeEnabled();
     await expect(original).toContainText(/16 янв.*19:00/);
     await page.clock.setFixedTime(new Date('2029-01-16T16:00:00Z'));
@@ -68,6 +68,6 @@ for (const role of ['student', 'tutor'] as const) {
     await page.clock.fastForward(30_000);
     await expect(modal).toBeHidden({ timeout: 2000 });
     await expect(open).toHaveCount(0);
-    await expect(page.locator('.rowline').filter({ hasText: 'Когда (МСК)' })).toContainText(/16 янв.*19:00/);
+    await expect(page.locator('time[data-lesson-start]')).toContainText(/16 янв.*19:00/);
   });
 }

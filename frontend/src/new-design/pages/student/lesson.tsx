@@ -102,13 +102,12 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
 
   return (
     <>
-      <PageHeader title={lessonTitle(lesson)} back={fromNotifications ? { to: '/me/notifications', label: 'К уведомлениям' } : { to: listPath, label: 'Мои уроки' }} lead={<>{lessonWhenLabel(lesson.start)}<span className="trk-lesson-state"><LessonStatus lesson={lesson} role="student" /></span></>} />
+      <PageHeader title={lessonTitle(lesson)} back={fromNotifications ? { to: '/me/notifications', label: 'К уведомлениям' } : { to: listPath, label: 'Мои уроки' }} lead={<><time dateTime={lesson.start} data-lesson-start>{lessonWhenLabel(lesson.start)}</time><span className="trk-lesson-state"><LessonStatus lesson={lesson} role="student" /></span></>} />
       <Card className="trk-lesson-summary">
         <Person name={lesson.tutorName} photo={lesson.tutorPhoto} sub={lesson.subject} />
         <LessonTutorActions tutorId={lesson.tutorId} />
         <Rows rows={[
           ...(lesson.topic ? [['Тема', lesson.topic] as [string, string]] : []),
-          ['Когда (МСК)', bookingWhenLabel(lesson.start)],
           ['Длительность', minutes(lesson.durationMin)],
           ['Стоимость', lesson.kind === 'intro' ? 'Бесплатно' : rub(lesson.price)],
           // у бесплатного знакомства строка «Оплата» повторяла бы «Стоимость: Бесплатно»

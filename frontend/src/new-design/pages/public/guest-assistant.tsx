@@ -244,7 +244,7 @@ export function GuestAssistant() {
       return next;
     });
     setDeleting(null);
-    requestAnimationFrame(() => (historyOpen ? historyTitleRef.current : newRef.current)?.focus());
+    requestAnimationFrame(() => (historyOpen ? historyTitleRef.current : newRef.current ?? titleRef.current)?.focus());
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -262,15 +262,16 @@ export function GuestAssistant() {
         <Button buttonRef={historyToggleRef} variant="line" size="s" className="p-guest-history-toggle" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => { setHistoryOpen(true); requestAnimationFrame(() => historyTitleRef.current?.focus({ preventScroll: true })); }}>
           История
         </Button>
-        <Button buttonRef={newRef} variant="line" size="s" onClick={() => showThread(null)} disabled={!loaded}>
+        {active && <Button buttonRef={newRef} variant="line" size="s" onClick={() => showThread(null)} disabled={!loaded}>
           Новый чат
-        </Button>
+        </Button>}
       </div>
 
       <aside className="p-guest-history" id={historyId} hidden={!historyOpen} aria-label="История гостевых чатов">
         <header className="p-guest-history-head">
+          <IconButton icon="back" label="К чату" className="trk-back" onClick={closeHistory} />
           <h2 className="trk-cardtitle" ref={historyTitleRef} tabIndex={-1}>История чатов</h2>
-          <Button type="button" variant="line" size="s" onClick={closeHistory}>К чату</Button>
+          <IconButton icon="plus" label="Новый чат" onClick={() => showThread(null)} disabled={!loaded} />
         </header>
         {history.threads.length === 0 && <p className="p-guest-small">Здесь появятся ваши чаты.</p>}
         <ul className="p-guest-history-list">

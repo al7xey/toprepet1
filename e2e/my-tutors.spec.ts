@@ -21,7 +21,7 @@ test('TRD-200/212: скрытая анкета не ведёт в тупик, п
     await expect(card).toBeVisible();
     await page.reload();
     await expect(card).toBeVisible();
-    const profile = card.getByRole('link', { name: 'Открыть анкету' });
+    const profile = card.getByRole('link', { name: 'Анкета', exact: true });
     await expect(profile).toHaveCount(0);
     await expect(card.getByText('Анкета сейчас недоступна')).toBeVisible();
     const chat = card.getByRole('link', { name: 'Открыть переписку' });
@@ -50,6 +50,6 @@ test('TRD-200/212: скрытая анкета не ведёт в тупик, п
   await page.goto('/me/tutors');
   const restored = page.locator('.trk-card').filter({ hasText: 'Екатерина Морозова' });
   await expect(restored.getByRole('link', { name: 'Написать' })).toBeVisible();
-  await restored.getByRole('link', { name: 'Открыть анкету' }).click();
+  await restored.getByRole('link', { name: 'Анкета', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Екатерина Морозова' })).toBeVisible();
 });

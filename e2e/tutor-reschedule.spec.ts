@@ -28,7 +28,7 @@ test('репетитор: запись, чат, перенос до и посл�
   await expect(page.locator('.tg-thread').getByText(message)).toHaveCount(1);
   await expectNoHorizontalScroll(page);
   await page.goto(tutorRecord);
-  const when = page.locator('.rowline').filter({ hasText: 'Когда (МСК)' }).locator('b');
+  const when = page.locator('time[data-lesson-start]');
   const original = (await when.textContent())!;
   await page.getByRole('button', { name: 'Предложить перенос' }).click();
   const dialog = page.getByRole('dialog');
@@ -39,7 +39,7 @@ test('репетитор: запись, чат, перенос до и посл�
   await expect(when).toHaveText(original);
   const pending = page.getByText(/Вы предложили перенести урок на/);
   await expect(pending).toBeVisible();
-  const proposed = (await pending.locator('b').textContent())!.replace(/ МСК$/, '');
+  const proposed = (await pending.locator('b').textContent())!;
   expect(proposed).not.toEqual(original);
   await expectNoHorizontalScroll(page);
 
@@ -59,7 +59,7 @@ test('репетитор: запись, чат, перенос до и посл�
   await expect(pending).toHaveCount(0);
   await page.getByRole('button', { name: 'Отменить урок' }).click();
   await expect(dialog).toContainText('Ольга');
-  await expect(dialog).toContainText(proposed);
+  await expect(dialog).toContainText(proposed.replace(/ МСК$/, ''));
   const cancel = dialog.getByRole('button', { name: 'Отменить урок' });
   await expect(cancel).toBeDisabled();
   await dialog.getByRole('button', { name: 'Не получается в это время' }).click();

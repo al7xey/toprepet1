@@ -313,7 +313,6 @@
     }
     .tr.tr.tr .trk-tabs.trk-seg.has-pill .trk-seg-pill,
     .tr.tr.tr .trk-tabbar .tabpill:not([hidden]),
-    .tr.tr.tr .trh-menu-list a:is([aria-current="page"],[aria-current="location"]),
     .tr.tr.tr .trk-tabs.trk-seg:not(.has-pill) button[aria-selected="true"] {
       background:var(--compact-glass-lens) !important;
       box-shadow:var(--compact-glass-lift);

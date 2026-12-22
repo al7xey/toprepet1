@@ -46,6 +46,10 @@ test('one vertical lens tracks a swipe in both directions and opens only on rele
     await expect.poll(async () => Math.abs((await lens.boundingBox())!.y + a!.height / 2 - middle)).toBeLessThan(2);
     await touch.send('Input.dispatchTouchEvent', { type:'touchMove', touchPoints:[{x,y:end}] });
     await expect(last).toHaveAttribute('data-highlight','');
+    if(process.env.UX_EVIDENCE && from === 'Главная') await page.screenshot({path:process.env.UX_EVIDENCE+'/lens-'+process.env.UX_PHASE+'-phone.png'});
+    // Only the moving lens may paint a surface while the original route remains current.
+    await expect(first).toHaveCSS('background-image','none');
+    await expect(first).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
     await expect(first).toHaveAttribute('aria-current','page');
     await expect(page).toHaveURL(before);
     await touch.send('Input.dispatchTouchEvent', { type:'touchEnd', touchPoints:[] });

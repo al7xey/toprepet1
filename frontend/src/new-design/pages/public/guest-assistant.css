@@ -21,7 +21,8 @@
 }
 .tr .p-guest-toolbar > .btn { min-block-size: var(--target-min); width: fit-content; }
 .tr .guest-assistant :is(.p-guest-toolbar, .p-guest-chat, .p-guest-history)[hidden] { display: none; }
-.tr .p-guest-history-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--s2); }
+.tr .p-guest-history-head { display:grid; grid-template-columns:var(--target-min) minmax(0,1fr) var(--target-min); align-items:center; gap:var(--s2); }
+.tr .p-guest-history-head > h2 { text-align:center; }
 .tr .p-guest-history,
 .tr .p-guest-chat {
   display: grid;

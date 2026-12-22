@@ -32,7 +32,7 @@ export default function MyTutorsPage() {
   useEffect(() => {
     if (!returnId || !tutors.data) return;
     const frame = requestAnimationFrame(() => {
-      const link = actions.current?.querySelector('a');
+      const link = actions.current?.querySelector<HTMLAnchorElement>('a[href*="/teachers/"]') ?? actions.current?.querySelector('a');
       if (!link || document.activeElement !== document.body) return;
       link.focus({ preventScroll: true });
       link.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -76,16 +76,12 @@ export default function MyTutorsPage() {
                   </>
                 ) : (
                   <div className="mr-actions" ref={returnId === t.tutorId ? actions : undefined}>
-                    <Button
+                    <Button to={`/me/chats/new?tutor=${encodeURIComponent(t.tutorId)}`}>Написать</Button>
+                    <Button variant="line"
                       to={`/teachers/${t.tutorId}`}
                       state={{ back: '/me/tutors' }}
                       onClick={() => rememberTutor(t.tutorId)}
-                    >
-                      Открыть анкету
-                    </Button>
-                    <Button variant="line" to={`/me/chats/new?tutor=${encodeURIComponent(t.tutorId)}`}>
-                      Написать
-                    </Button>
+                    >Анкета</Button>
                   </div>
                 )}
               </Card>

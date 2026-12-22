@@ -27,6 +27,7 @@ test('Гостевые чаты восстанавливаются, перекл
   for (const name of ['История', 'Новый чат']) {
     await expect(page.getByRole('button', { name, exact:true }).locator('.i, svg')).toHaveCount(0);
   }
+  await expect(page.getByRole('button', {name:'Новый чат'})).toHaveCount(0);
   const historyPanel = await openHistory(page);
   const privacy = historyPanel.getByRole('button', { name: 'Конфиденциальность' });
   await privacy.click();
