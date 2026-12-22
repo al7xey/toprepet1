@@ -132,7 +132,7 @@ test.describe('catalog and study entry continuity', () => {
     ).toBeVisible();
     await page.clock.runFor(500);
     await expect(
-      page.getByText('Сейчас никто не отметился', { exact: true }),
+      page.getByText('Сейчас нет свободных репетиторов', { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole('link', { name: 'Написать в чат', exact: true }),

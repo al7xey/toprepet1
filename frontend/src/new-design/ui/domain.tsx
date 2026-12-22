@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, LESSON_MINUTES, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
 import { useMutation } from '../api/hooks';
 import type { Card as PayCard, Lesson, Role, Slot, Tutor } from '../api/types';
-import { bookingDayKey, bookingDayLabel, bookingDayParts, bookingTimeLabel, minutes, plural, rub, timeLabel, until, lessonWhenLabel } from '../lib/format';
+import { bookingDayKey, bookingDayLabel, bookingDayParts, bookingTimeLabel, minutes, plural, rub, timeLabel, lessonWhenLabel } from '../lib/format';
 import { useNow } from '../lib/useNow';
 import { Icon } from './icon';
 import { Modal } from './overlay';
@@ -79,7 +79,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
               <span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>
               {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={19} />{rating}</span>}
             </span>
-          ) : <span className="tutor-card-review-label">Пока нет отзывов</span>}
+          ) : null}
         </span>
         <span className="tutor-card-subject">{visibleSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}{extraSubjects > 0 && <span className="tutor-card-subject-overflow" title={sortedSubjects.slice(5).join(', ')}>Ещё {extraSubjects}</span>}</span>
         {description && <span className="tutor-card-description">{description}</span>}
@@ -180,7 +180,7 @@ export function LessonCard({ lesson, role, actions, from }: { lesson: Lesson; ro
     <article className="lesson trk-lesson">
       <Link className="trk-lesson-link" to={lessonHref(lesson, role)} state={from ? { from } : undefined} aria-label={`${lessonTitle(lesson)}, ${when}`} />
       <div className="lesson-when"><b className="tn">{when}</b><span>{lesson.subject} · {minutes(lesson.durationMin)}{lesson.kind === 'intro' && ' · Бесплатное знакомство'}</span></div>
-      <Person name={who.name} photo={who.photo} sub={lesson.status === 'pending' && lesson.confirmBy && role === 'tutor' ? `Ответьте ${until(lesson.confirmBy)}` : lesson.kind === 'intro' ? 'Бесплатно' : rub(role === 'tutor' ? lesson.tutorPrice : lesson.price)} />
+      <Person name={who.name} photo={who.photo} sub={lesson.status === 'pending' && lesson.confirmBy && role === 'tutor' ? <>Ответьте до <time dateTime={lesson.confirmBy}>{lessonWhenLabel(lesson.confirmBy)}</time></> : lesson.kind === 'intro' ? 'Бесплатно' : rub(role === 'tutor' ? lesson.tutorPrice : lesson.price)} />
       <div className="trk-lesson-status"><LessonStatus lesson={lesson} role={role} /></div>
       {actions && <div className="trk-lesson-actions">{actions}</div>}
     </article>

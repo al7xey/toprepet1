@@ -38,7 +38,6 @@ export default function HomePage() {
           </g>
         </svg>
         <h1 id="hero-title">Найдите своего <br/><em>репетитора</em></h1>
-        <p className="hero-copy">Сравните цены и расписание. Напишите преподавателю напрямую или оставьте заявку.</p>
         <search className="hero-search"><form className="sky-search" onSubmit={(event) => {
           event.preventDefault();
           const query = String(new FormData(event.currentTarget).get('query') ?? '').trim();

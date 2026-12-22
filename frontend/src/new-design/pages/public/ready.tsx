@@ -41,7 +41,7 @@ export default function ReadyTutorsPage() {
   return (
     <PublicLayout tight>
       <PageHeader title="Готовы помочь сейчас" back={{ to: catalog, label: 'Все репетиторы' }} />
-      <QueryView query={active} empty={(items) => (items.length ? null : <EmptyState icon="clock" title="Сейчас никто не отметился" text="Репетиторы включают отметку на 30 минут, час или два. Загляните позже или выберите анкету из каталога." actions={<Button to={catalog}>К каталогу</Button>} />)}>
+      <QueryView query={active} empty={(items) => (items.length ? null : <EmptyState icon="clock" title="Сейчас нет свободных репетиторов" actions={<Button to={catalog}>К каталогу</Button>} />)}>
         {(items) => (
           <ul className="ready-list" aria-label="Репетиторы онлайн">
             {items.map(({ tutor, until }) => (

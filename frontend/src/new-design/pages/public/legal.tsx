@@ -39,7 +39,7 @@ export default function LegalPage() {
   if (!doc) {
     return (
       <PublicLayout tight>
-        <PageHeader title="Документы" lead="Правила работы сервиса, условия для репетиторов и информация об оплате." />
+        <PageHeader title="Документы" />
         <nav className="trk-legal-list" aria-label="Документы">
           {LEGAL_DOCUMENTS.map((d) => (
             <Link key={d.slug} to={`/legal/${d.slug}/`}><strong>{d.title}</strong><span>{d.description}</span><Icon name="right" /></Link>

@@ -218,10 +218,10 @@ test('быстрые фильтры открывают свои разделы �
   expect(photo!.x + photo!.width).toBeLessThan(Math.min(subject!.x, name!.x));
   expect(name!.y + name!.height).toBeLessThanOrEqual(subject!.y + 1);
   await expect(card.getByRole('button')).toHaveCount(0);
-  // Без отзывов показываем честную подпись, не рисуем оценку.
-  const unrated = cards.filter({ hasText: 'Пока нет отзывов' }).first();
+  // Не придумываем оценку и не повторяем пустой статус в каждой карточке.
+  const unrated = cards.filter({ hasText: 'Анна Соколова' }).first();
   await expect(unrated).toBeVisible();
-  await expect(unrated.locator('.trh-card-reviews')).toHaveCount(0);
+  await expect(unrated.locator('.trh-card-reviews, .tutor-card-review-label')).toHaveCount(0);
 
   await bar.getByRole('button', { name: 'Цена', exact: true }).click();
   const price = page.getByRole('dialog', { name: 'Цена', exact: true });

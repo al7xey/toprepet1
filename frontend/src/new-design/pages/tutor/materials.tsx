@@ -71,9 +71,9 @@ export default function TutorMaterialsPage() {
       <PageHeader titleRef={heading} title="Бесплатные материалы" back={back} />
       <Card className="wr-material-editor">
         <form className="lr-form" onChange={() => { revision.current += 1; }} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-          <TextField label="Название" value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-          <TextField label="Предмет" value={form.subject} maxLength={80} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
-          <TextArea label="Текст материала" rows={6} value={form.body} maxLength={4000} onChange={(e) => setForm({ ...form, body: e.target.value })} />
+          <TextField required label="Название" value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+          <TextField label="Предмет (необязательно)" value={form.subject} maxLength={80} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
+          <TextArea required label="Текст материала" rows={6} value={form.body} maxLength={4000} onChange={(e) => setForm({ ...form, body: e.target.value })} />
           {atLimit && <Note tone="plain">Достигнут лимит в {TUTOR_MATERIAL_COUNT_LIMIT} материалов. Удалите один, чтобы добавить новый.</Note>}
           {add.error && <div ref={submitError} tabIndex={-1}><FormError error={add.error} /></div>}
           <Button type="submit" loading={add.pending} disabled={atLimit || !form.title.trim() || !form.body.trim()}>Добавить в анкету</Button>
