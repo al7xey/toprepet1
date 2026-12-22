@@ -34,7 +34,7 @@ export default function MyRequestsPage() {
         {(all) => (
           <div className="trk-list">
             {all.filter((r) => (scope === 'active') === (r.status === 'open')).map((r) => (
-              <RequestCard key={r.id} request={r} own actions={<Button size="s" to={`/me/requests/${r.id}`}>Отклики</Button>} />
+              <RequestCard key={r.id} request={r} own actions={<Button size="s" to={`/me/requests/${r.id}`}>{r.responsesCount > 0 ? 'Отклики' : 'Открыть заявку'}</Button>} />
             ))}
           </div>
         )}

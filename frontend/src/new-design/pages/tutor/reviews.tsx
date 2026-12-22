@@ -80,11 +80,12 @@ function ReviewItem({ review, onChange }: { review: Review; onChange: (r: Review
       {review.reply ? <div ref={result} className="trk-reply" tabIndex={-1}><b>Ваш ответ</b><p className="cap">{review.reply}</p></div> : open ? (
         <form ref={editor} className="trk-form" onSubmit={(e) => { e.preventDefault(); void send(); }}>
           <TextArea readOnly={reply.pending} label="Ответ на отзыв" rows={3} value={text}
-            hint={`Символов: ${length} из ${REVIEW_REPLY_LIMIT}`}
+            hint="Ответ появится в вашей анкете. Изменить его после публикации нельзя."
+            labelAction={<span className="muted sm" aria-label={`Символов: ${length} из ${REVIEW_REPLY_LIMIT}`}>{length}/{REVIEW_REPLY_LIMIT}</span>}
             error={tooLong ? `Ответ слишком длинный. Максимум ${REVIEW_REPLY_LIMIT} символов.` : undefined}
             onChange={(e) => { setText(e.target.value); if (reply.error) reply.reset(); }} />
           <FormError error={reply.error} />
-          <div className="trk-actions"><Button type="submit" size="s" loading={reply.pending} disabled={!canSend}>Ответить</Button><Button size="s" variant="fill" disabled={reply.pending} onClick={toggle}>Отмена</Button></div>
+          <div className="trk-actions"><Button type="submit" size="s" loading={reply.pending} disabled={!canSend}>Опубликовать ответ</Button><Button size="s" variant="fill" disabled={reply.pending} onClick={toggle}>Отмена</Button></div>
         </form>
       ) : <div ref={actions} className="trk-actions"><Button size="s" variant="line" onClick={toggle}>Ответить</Button></div>}
     </Card>

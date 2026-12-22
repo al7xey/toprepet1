@@ -41,7 +41,7 @@ export function readGuestHistory(raw: string | null): GuestHistory {
       const turnIds = new Set<string>();
       for (const turn of thread.turns.slice(-MAX_TURNS)) {
         if (!isRecord(turn) || !safeId(turn.id) || turnIds.has(turn.id) || typeof turn.question !== 'string' || !turn.question.trim()) continue;
-        turns.push({ id: turn.id, question: turn.question.slice(0, GUEST_MAX_LENGTH), answer: normalGuestAnswer(turn.answer) });
+        turns.push({ id: turn.id, question: Array.from(turn.question).slice(0, GUEST_MAX_LENGTH).join(''), answer: normalGuestAnswer(turn.answer) });
         turnIds.add(turn.id);
       }
       if (!turns.length) continue;
@@ -69,6 +69,6 @@ export function guestTitle(question: string) {
 export function guestContext(turns: GuestTurn[], includeDemo = false) {
   return turns.filter(t => t.answer && (includeDemo || t.answer.source !== 'demo')).slice(-3).flatMap(t => [
     { role: 'user' as const, text: t.question },
-    { role: 'assistant' as const, text: t.answer!.text.slice(0, GUEST_MAX_LENGTH) },
+    { role: 'assistant' as const, text: Array.from(t.answer!.text).slice(0, GUEST_MAX_LENGTH).join('') },
   ]);
 }

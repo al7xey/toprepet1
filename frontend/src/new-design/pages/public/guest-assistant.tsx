@@ -2,6 +2,7 @@ import './guest-assistant.css';
 import '../chats/chat-entry.css';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../api';
+import { textLength } from '../../lib/request-limits';
 import { BrandMark, Button, ConfirmDialog, Icon, IconButton, Modal, Note } from '../../ui';
 import {
   EMPTY_GUEST_HISTORY,
@@ -121,11 +122,15 @@ export function GuestAssistant() {
   const active = history.threads.find(thread => thread.id === history.activeId);
   const draftKey = active?.id ?? 'new';
   const draft = drafts[draftKey] ?? '';
+  const length = textLength(draft);
+  const tooLong = length > GUEST_MAX_LENGTH;
+  const showCounter = length >= GUEST_MAX_LENGTH - 100;
+  const counterId = useId();
   const unanswered = active?.turns.at(-1)?.answer === null ? active.turns.at(-1) : undefined;
   const pendingHere = request?.threadId === active?.id && Boolean(request);
 
   function setDraft(key: string, value: string) {
-    setDrafts(previous => ({ ...previous, [key]: value.slice(0, GUEST_MAX_LENGTH) }));
+    setDrafts(previous => ({ ...previous, [key]: value }));
   }
 
   useLayoutEffect(() => {
@@ -202,8 +207,8 @@ export function GuestAssistant() {
   }
 
   function send(text: string) {
-    const question = text.slice(0, GUEST_MAX_LENGTH).trim();
-    if (!loaded || !question || inFlight.current || unanswered || cooldown) return;
+    const question = text.trim();
+    if (!loaded || !question || textLength(question) > GUEST_MAX_LENGTH || inFlight.current || unanswered || cooldown) return;
     const turn: GuestTurn = { id: newId(), question, answer: null };
     const id = active?.id ?? newId();
     const prior = active?.turns ?? [];
@@ -336,10 +341,11 @@ export function GuestAssistant() {
                   send(draft);
                 }
               }}
-              placeholder="Напишите вопрос" rows={1} maxLength={GUEST_MAX_LENGTH} />
+              placeholder="Напишите вопрос" rows={1} aria-invalid={tooLong || undefined} aria-describedby={showCounter ? counterId : undefined} />
             <IconButton type="submit" className="tg-send" icon="send" label="Отправить сообщение"
-              disabled={!loaded || !draft.trim() || Boolean(request) || Boolean(unanswered) || Boolean(cooldown)} />
+              disabled={!loaded || !length || tooLong || Boolean(request) || Boolean(unanswered) || Boolean(cooldown)} />
           </div>
+          {showCounter && <div id={counterId} className="cap">{tooLong && <strong role="alert">Сократите вопрос. </strong>}{length} / {GUEST_MAX_LENGTH}</div>}
         </form>
       </div>
       <Modal open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Конфиденциальность чата">

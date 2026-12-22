@@ -51,10 +51,11 @@ test('Ответ не обрезается в поле; короткий и пр
   await page.goto('/tutor/reviews');
   await page.getByRole('button', { name: 'Ответить', exact: true }).click();
   const field = page.getByRole('textbox', { name: 'Ответ на отзыв' });
-  const reply = page.getByRole('button', { name: 'Ответить', exact: true });
+  const reply = page.getByRole('button', { name: 'Опубликовать ответ', exact: true });
+  await expect(field).toHaveAccessibleDescription(/Изменить его после публикации нельзя/);
   await field.fill('👍');
   await expect(reply).toBeEnabled();
-  await expect(page.getByText('Символов: 1 из 1000')).toBeVisible();
+  await expect(page.getByText('1/1000',{exact:true})).toBeVisible();
   const limit = 'а'.repeat(999) + '👍';
   await field.fill(limit + 'Б');
   await expect(field).toHaveValue(limit + 'Б');

@@ -30,6 +30,7 @@ test('один ответ на отзыв: ошибка, восстановле�
   await page.goto('/tutor/reviews');
   const card = page.locator('.trk-card').filter({ hasText: text });
   const reply = card.getByRole('button', { name: 'Ответить' });
+  const publish = card.getByRole('button', { name: 'Опубликовать ответ', exact: true });
   const field = card.getByLabel('Ответ на отзыв');
   const cancel = card.getByRole('button', { name: 'Отмена' });
   await reply.press('Enter');
@@ -38,7 +39,7 @@ test('один ответ на отзыв: ошибка, восстановле�
   await expect(reply).toBeFocused();
   await reply.press('Enter');
   await field.fill('Пишите на sample@example.org');
-  await reply.press('Enter');
+  await publish.press('Enter');
   await expect(card.getByText(/запрещены/)).toBeVisible();
   await expect(field).toHaveValue('Пишите на sample@example.org');
   await expect(field).toBeFocused();
@@ -57,10 +58,10 @@ test('один ответ на отзыв: ошибка, восстановле�
       await route.abort('failed');
     });
   }
-  await reply.press('Enter');
+  await publish.press('Enter');
   if (process.env.E2E_API_URL) {
     try {
-      await expect(reply).toBeDisabled();
+      await expect(publish).toBeDisabled();
       await expect(cancel).toBeDisabled();
       await expect(field).not.toBeEditable();
     } finally {
