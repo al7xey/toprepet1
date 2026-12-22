@@ -84,7 +84,23 @@
   inline-size:100%;
   gap:4px 12px;
 }
-.tr .p-auth-reset-actions > .p-auth-inline-link { padding-inline: var(--s2); }
+@media (min-width: 390px) and (max-width: 760px) {
+  .tr.tr.tr .trk-auth-card .p-auth-reset-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    justify-items: stretch;
+    align-items: stretch;
+  }
+  .tr.tr.tr .wash .trk-auth-card .p-auth-reset-actions > button.btn {
+    --control: var(--target-min);
+    padding-inline: var(--s1) !important;
+  }
+  .tr.tr.tr .trk-auth-card .p-auth-reset-actions > .p-auth-inline-link {
+    justify-self: stretch;
+    justify-content: center;
+    font-size: .875rem;
+  }
+}
 .tr.tr.tr .trk-auth-card .p-auth-reset-actions > .btn {
   flex:0 1 auto;
   width:auto;

@@ -136,3 +136,19 @@ test('Расписание: интервалы недели и семь коло
     0,
   );
 });
+
+
+test('граница года видна в датах, не меняет форму капсул и не дублирует строку календаря', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-29T05:30:00Z'));
+  await page.goto('/teachers/anna-sokolova/');
+  const strip = page.getByRole('tablist', { name: 'День' });
+  const dates = strip.getByRole('tab');
+  const firstJanuary = strip.getByRole('tab', { name: /янв/ }).first();
+  await expect(dates.first()).toContainText('дек');
+  await expect(firstJanuary).toContainText('янв');
+  const shapes = (await checkCells(dates)).map(cellShape);
+  await firstJanuary.click();
+  await expect(firstJanuary).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel', { name: /янв/ })).toBeVisible();
+  expect((await checkCells(dates)).map(cellShape)).toEqual(shapes);
+});

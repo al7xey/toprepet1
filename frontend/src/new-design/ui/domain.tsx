@@ -248,6 +248,7 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
   if (loading) return <div className="trk-slot-skel" aria-busy="true"><span className="skel" /><span className="skel" /></div>;
   if (!byDay.length) return <p className="muted">Свободного времени на ближайшие дни нет. Напишите репетитору или загляните позже.</p>;
   const hasHiddenDates = dateNavigation.previous || dateNavigation.next;
+  const spansMonths = byDay[0][0].slice(0, 7) !== byDay[byDay.length - 1][0].slice(0, 7);
   const dateLabel = list[0] && <span className="sm muted" aria-live="polite">{bookingDayLabel(list[0].start)}</span>;
   const turnDates = (direction: -1 | 1) => {
     const strip = dateLens.host.ref.current;
@@ -266,14 +267,15 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
       </div>}
       <div className="dates trh-dates trk-optic-choices" role="tablist" id={`dates-${panelId}`} aria-label="День" {...dateLens.host} onScroll={(event) => syncDateNavigation(event.currentTarget)}>
         {dateLens.indicator}
-        {byDay.map(([key, items]) => {
+        {byDay.map(([key, items], index) => {
           const date = bookingDayParts(items[0].start);
+          const markMonth = spansMonths && (index === 0 || byDay[index - 1][0].slice(0, 7) !== key.slice(0, 7));
           return (
             <button key={key} ref={key === current ? activeDate : undefined} type="button" role="tab" id={`${panelId}-${key}`} aria-controls={panelId} data-choice={key} aria-selected={key === current} tabIndex={key === current ? 0 : -1} aria-label={bookingDayLabel(items[0].start)} className={`date${key === current ? ' sel' : ''}`} onKeyDown={(event) => {
                 const next = onChoiceTabKey(event);
                 if (next) markDayFocus(next);
               }} onClick={() => { if (key !== current) onDayChange?.(); setDay(key); }}>
-              <small>{date.weekday}</small><b>{date.day}</b>
+              <small>{date.weekday}{markMonth && ` ${date.month}`}</small><b>{date.day}</b>
             </button>
           );
         })}

@@ -36,12 +36,29 @@ test('Ответ по жалобе не забирает фокус из пои�
     const button = page.getByRole('button', { name });
     if (name === 'Не подтвердить') await button.press('Enter');
     const submit = name === 'Не подтвердить' ? page.getByRole('dialog').getByRole('button', { name: 'Сохранить решение' }) : button;
-    await submit.evaluate((element) => {
-      element.addEventListener('click', () => {
-        queueMicrotask(() => document.querySelector<HTMLInputElement>('input[name="id"]')?.focus());
-      }, { once: true });
+    // Hold the demo decision response. Moving to search while the confirm
+    // dialog is still open is impossible: the rest of the page is inert.
+    await page.evaluate(() => {
+      const original = window.setTimeout.bind(window);
+      window.setTimeout = ((fn: TimerHandler, delay?: number, ...args: unknown[]) => {
+        if (delay === 220 && typeof fn === 'function') {
+          window.setTimeout = original;
+          Object.assign(window, { finishDemoDecision: () => fn(...args) });
+          return 0;
+        }
+        return original(fn, delay, ...args);
+      }) as typeof window.setTimeout;
     });
     await submit.press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => 'finishDemoDecision' in window)).toBe(true);
+    await search.focus();
+    await expect(search).toBeFocused();
+    await page.evaluate(() => {
+      const gate = window as Window & { finishDemoDecision?: () => void };
+      gate.finishDemoDecision?.();
+      delete gate.finishDemoDecision;
+    });
     await expect(button).toHaveCount(0);
     await expect(search).toBeFocused();
   }
