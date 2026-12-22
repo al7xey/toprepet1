@@ -65,7 +65,7 @@ export function ResponseCard({ response, open }: { response: RequestResponse; op
   };
   return (
     <Card as="article" className="trk-request p-response-card">
-      <Person name={response.tutorName} photo={response.tutorPhoto} sub={response.tutorRating ? <span className="trk-response-rating">{String(response.tutorRating).replace('.', ',')}<Icon name="star" size={16} /></span> : 'Новый репетитор'}
+      <Person name={response.tutorName} photo={response.tutorPhoto} sub={response.tutorRating ? <span className="trk-response-rating">{String(response.tutorRating).replace('.', ',')}<Icon name="star" size={16} /></span> : undefined}
         right={<span className="p-response-price"><b className="tn trk-request-price">{rub(response.price)}</b><span>за урок</span></span>} />
       <p className="trk-request-text">{response.message}</p>
       {accepted && <Status tone="ok" icon="check">Отклик принят</Status>}
