@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.db import transaction
+from django.db.models import Prefetch
 from django.http import JsonResponse
 from django.utils import timezone
 from rest_framework.response import Response
@@ -191,13 +192,17 @@ class LearningSummaryView(APIView):
 
 
 def share_json(s: HistoryShare) -> dict:
-    return {'id': s.id, 'tutorId': s.tutor_id, 'tutorName': s.tutor.name, 'tutorPhoto': s.tutor.photo, 'recordIds': [r.id for r in s.records.all()], 'createdAt': iso(s.created_at)}
+    records = getattr(s, 'record_previews', None)
+    if records is None:
+        records = s.records.select_related('lesson').order_by('-lesson__start')
+    return {'id': s.id, 'tutorId': s.tutor_id, 'tutorName': s.tutor.name, 'tutorPhoto': s.tutor.photo, 'recordIds': [r.id for r in records], 'createdAt': iso(s.created_at),
+            'records': [{'id': r.id, 'subject': r.lesson.subject, 'lessonStart': iso(r.lesson.start)} for r in records]}
 
 
 class HistorySharesView(APIView):
     def get(self, request):
         user = require_role(request, 'student')
-        return Response([share_json(s) for s in HistoryShare.objects.filter(student=user, revoked_at__isnull=True).select_related('tutor').prefetch_related('records')])
+        return Response([share_json(s) for s in HistoryShare.objects.filter(student=user, revoked_at__isnull=True).select_related('tutor').prefetch_related(Prefetch('records', queryset=LessonRecord.objects.select_related('lesson').order_by('-lesson__start'), to_attr='record_previews'))])
 
     @transaction.atomic
     def post(self, request):

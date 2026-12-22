@@ -1,5 +1,6 @@
 import '../shared/workspace-records.css';
 import { useLayoutEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { TutorMaterial } from '../../api/types';
@@ -89,7 +90,8 @@ export default function TutorMaterialsPage() {
           <div ref={records} className="lh-list">
             {items.map((m) => (
               <Card key={m.id} pad="sm" className="lh-record wr-material-entry">
-                <h2 className="trk-cardtitle wr-record-name" data-material-title tabIndex={-1}>{m.title}</h2>{m.subject && <small className="muted">{m.subject}</small>}
+                <h2 className="trk-cardtitle wr-record-name" data-material-title tabIndex={-1}>{m.publishedTopicUrl && /^\/learn\/[\w-]{1,50}\/[\w-]{1,50}\/?$/.test(m.publishedTopicUrl)
+                  ? <Link className="wr-published-topic" to={m.publishedTopicUrl}>{m.title}</Link> : m.title}</h2>{m.subject && <small className="muted">{m.subject}</small>}
                 <p>{m.body}</p>
                 <Button variant="line" size="s" aria-label={`Удалить материал «${m.title}»`} onClick={() => { remove.reset(); setRemoving(m); }}>Удалить</Button>
               </Card>

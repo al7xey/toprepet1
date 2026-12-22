@@ -382,7 +382,7 @@ const blankRecord = (l: Lesson): LessonRecord & { studentId: Id } => ({ id: next
 const recordOf = (lessonId: Id) => learningOf().records.find((r) => r.lessonId === lessonId);
 const myRecords = () => { const u = me(); return learningOf().records.filter((r) => r.studentId === u.id && r.covered).sort((a, b) => b.lessonStart.localeCompare(a.lessonStart)); };
 const readyUntil = (tutorId: Id) => { const until = learningOf().ready[tutorId]; return until && new Date(until).getTime() > Date.now() ? until : null; };
-const shareView = (s: HistoryShare & { studentId?: Id; revoked?: boolean }): HistoryShare => ({ id: s.id, tutorId: s.tutorId, tutorName: s.tutorName, tutorPhoto: s.tutorPhoto, recordIds: s.recordIds, createdAt: s.createdAt });
+const shareView = (s: HistoryShare & { studentId?: Id; revoked?: boolean }): HistoryShare => ({ id: s.id, tutorId: s.tutorId, tutorName: s.tutorName, tutorPhoto: s.tutorPhoto, recordIds: s.recordIds, records: learningOf().records.filter(r => r.studentId === s.studentId && s.recordIds.includes(r.id)).sort((a,b) => b.lessonStart.localeCompare(a.lessonStart)).map(({id, subject, lessonStart}) => ({id, subject, lessonStart})), createdAt: s.createdAt });
 function expireDemoLessons(s: State) {
   let changed = false;
   for (const lesson of s.lessons) {

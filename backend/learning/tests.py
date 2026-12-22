@@ -65,7 +65,9 @@ def test_share_is_chosen_by_student_and_can_be_revoked(world):
     shared = anna.get_ok('/tutor/shared-history')
     assert shared[0]['studentName'] == 'Ольга' and shared[0]['records'][0]['covered'] == RECORD['covered']
     assert 'studentAnswer' not in shared[0]['records'][0] and 'plan' not in shared[0]['records'][0]
-    assert olga.get_ok('/me/history-shares')[0]['id'] == share['id']
+    active = olga.get_ok('/me/history-shares')[0]
+    assert active['id'] == share['id']
+    assert active['records'] == [{key: record[key] for key in ('id', 'subject', 'lessonStart')}]
     assert world['other'].call('delete', f"/me/history-shares/{share['id']}").status_code == 404
     olga.call('delete', f"/me/history-shares/{share['id']}", None, 204)
     assert anna.get_ok('/tutor/shared-history') == [] and olga.get_ok('/me/history-shares') == []

@@ -131,7 +131,10 @@ export default function LearningHistoryPage() {
           </div> : shares.loading ? <output className="muted">Проверяем доступ…</output> : <div className="lh-list">
             {shares.data?.map((s) => (
               <Card key={s.id} pad="sm" className="lh-share">
-                <span><b>{s.tutorName}</b><small className="muted"> видит записей: {s.recordIds.length}</small></span>
+                <div><b>{s.tutorName}</b><details className="lh-share-preview">
+                  <summary>Открыт доступ к записям: {s.recordIds.length}</summary>
+                  <ul>{s.recordIds.map(id => { const r = s.records?.find(record => record.id === id); return <li key={id}>{r ? <><strong>{r.subject}</strong><time className="muted" dateTime={r.lessonStart}>{archivedLessonWhenLabel(r.lessonStart)}</time></> : 'Сведения о занятии недоступны'}</li>; })}</ul>
+                </details></div>
                 <Button variant="line" size="s" loading={revoke.pending} onClick={() => void revoke.run(s.id)}>Отозвать доступ</Button>
               </Card>
             ))}

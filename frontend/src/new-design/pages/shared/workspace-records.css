@@ -22,6 +22,7 @@
 .tr .wr-review .trk-reply { align-self: stretch; background: var(--water, #f3f3f6); border: 0; padding: var(--s4); border-radius: calc(var(--r-card) - var(--s4)); }
 .tr .wr-review .trk-reply > p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .tr .wr-records { display: grid; gap: var(--s4); }
+.tr .wr-published-topic { color: inherit; text-decoration: underline; text-underline-offset: .17em; text-decoration-thickness: 1px; }
 .tr .wr-record-name { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .tr .wr-cancel-people { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--s2) var(--s4); }
 .tr .wr-cancel-role { display: block; font-size: .875rem; line-height: 1.4; font-weight: 500; }

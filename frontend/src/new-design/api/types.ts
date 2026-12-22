@@ -422,7 +422,7 @@ export interface LearningSummary {
   openTasks: { lessonId: Id; subject: string; nextTask: string; status: TaskStatus }[];
   difficulties: string[];
 }
-export interface HistoryShare { id: Id; tutorId: Id; tutorName: string; tutorPhoto: string; recordIds: Id[]; createdAt: IsoDate }
+export interface HistoryShare { id: Id; tutorId: Id; tutorName: string; tutorPhoto: string; recordIds: Id[]; records?: Pick<LessonRecord, 'id' | 'subject' | 'lessonStart'>[]; createdAt: IsoDate }
 export interface SharedStudentHistory {
   shareId: Id;
   studentId: Id;
