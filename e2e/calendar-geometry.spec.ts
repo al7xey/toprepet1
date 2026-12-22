@@ -98,6 +98,13 @@ test('Расписание: интервалы недели и семь коло
   await expect(todayRow).toHaveCount(1);
   const label = todayRow.locator('.trk-tt-day b');
   await expect(label).toHaveText('Сегодня');
+  const dayLabels = page.locator('.trk-tt-day');
+  await expect(dayLabels).toHaveCount(14);
+  await expect(dayLabels.nth(0).locator('span')).toHaveText('15 января');
+  await expect(dayLabels.nth(1).locator('span')).toHaveText('16 января');
+  await expect(dayLabels.nth(2)).toHaveText(/^ср, 17 янв\.?$/);
+  await expect(dayLabels.locator('span')).toHaveCount(2);
+
   expect(
     await label.evaluate((el) => getComputedStyle(el, '::after').content),
   ).toBe('none');

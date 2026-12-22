@@ -104,7 +104,7 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
         actions={<Button variant="line" onClick={() => setParams({}, { replace: true })}>Сбросить поиск</Button>} />}
       {groups.map((subject) => (
         <section key={subject} className="trh-sec p-study-subject" aria-label={subject}>
-          <h3 className="trk-cardtitle">{subject}</h3>
+          <h2 className="trk-cardtitle">{subject}</h2>
           <div className="p-study-links p-study-index" onClickCapture={rememberTopic}>
             {shown
               .filter((t) => t.subject === subject)
@@ -125,13 +125,8 @@ function TopicList() {
   const { search } = useLocation();
   return (
     <div className="p-study-overview">
-      <PageHeader title="Разобраться с заданием" />
-      <Section title="Есть своё задание?" className="p-study-assistant" reveal={false}>
-        <div className="p-study-assistant-action">
-          <Button to="/assistant" state={{ studySearch: search }} variant="line">Спросить ИИ</Button>
-        </div>
-      </Section>
-      <Section title="Разборы и тесты" className="p-study-library" reveal={false}>
+      <PageHeader title="Разборы и тесты" />
+      <div className="trh-sec p-study-library">
         <QueryView
           query={query}
           empty={(items) =>
@@ -147,7 +142,10 @@ function TopicList() {
         >
           {(topics) => <Topics topics={topics} />}
         </QueryView>
-      </Section>
+      </div>
+      <div>
+        <Button to="/assistant" state={{ studySearch: search }} variant="line">Спросить ИИ</Button>
+      </div>
     </div>
   );
 }

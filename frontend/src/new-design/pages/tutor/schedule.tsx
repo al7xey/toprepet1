@@ -63,7 +63,6 @@ export default function SchedulePage() {
   );
 }
 
-const DAY_NAMES = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
 
 /** Записи на две недели вперёд таблицей: по строке на день, в строке — кто записан и во сколько. Сегодня выделен. */
 function BookingsPanel({ week, exceptions, lessons, timeZone }: { week: WeekSchedule; exceptions: ScheduleException[]; lessons: ReturnType<typeof useQuery<Lesson[]>>; timeZone: string }) {
@@ -83,7 +82,7 @@ function BookingsPanel({ week, exceptions, lessons, timeZone }: { week: WeekSche
               const label = i === 0 ? 'Сегодня' : i === 1 ? 'Завтра' : d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
               return (
                 <div className={`trk-tt-row${i === 0 ? ' today' : ''}`} key={key} aria-current={i === 0 ? 'date' : undefined}>
-                  <div className="trk-tt-day"><b>{label}</b><span>{i < 2 ? d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : DAY_NAMES[d.getUTCDay()]}</span></div>
+                  <div className="trk-tt-day"><b>{label}</b>{i < 2 && <span>{d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</span>}</div>
                   <div className="trk-tt-items">
                     {items.map((l) => (
                       <Link key={l.id} className={`trk-tt-item ${l.status}`} to={`/tutor/lessons/${l.id}`}>

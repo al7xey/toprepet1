@@ -10,10 +10,10 @@ test('Ось библиотеки, помощь и документы остаю
   await question.press('Enter');
   await expect(help.locator('details[open]')).toHaveCount(1);
   await page.goto('/learn');
-  const libraryTitle = page.getByRole('heading', { name: 'Разобраться с заданием' });
+  const libraryTitle = page.getByRole('heading', { name: 'Разборы и тесты' });
   await expect(libraryTitle).toBeVisible();
   expect(Math.abs((await libraryTitle.boundingBox())!.x - origin)).toBeLessThan(2);
-  await expect(page.getByRole('heading', { name: 'Математика', level: 3 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Математика', level: 2 })).toBeVisible();
   for (const art of await page.locator('.p-study-overview img').all()) {
     await art.scrollIntoViewIfNeeded();
     await expect.poll(() => art.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(0);

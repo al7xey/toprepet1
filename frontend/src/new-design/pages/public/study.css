@@ -81,7 +81,7 @@
   gap: var(--s5);
 }
 .tr .p-study-library .p-study-subject .p-study-index .btn { width: 100%; }
-.tr.tr .p-study-library .p-study-subject > h3 { margin: 0; font-size: 1.125rem; line-height: 1.4; }
+.tr.tr .p-study-library .p-study-subject > .trk-cardtitle { margin: 0; font-size: 1.125rem; line-height: 1.4; }
 /* Иллюстрация поясняет действие, но не оттесняет переход к теме. */
 .tr .p-study-assistant {
   display: grid;

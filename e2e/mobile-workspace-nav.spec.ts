@@ -20,7 +20,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
         await expect(study.locator('.i-book')).toBeVisible();
         await expect(dock.getByRole('link', { name: 'Занятия', exact: true }).locator('.i-cal')).toBeVisible();
         await study.press('Enter');
-        await expect(page.getByRole('heading', { name: 'Разобраться с заданием' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Разборы и тесты' })).toBeVisible();
         await expect(dock).toBeVisible();
         await expect(study).toHaveAttribute('aria-current', 'page');
         await page.getByRole('link', { name: 'Проценты от числа' }).click();

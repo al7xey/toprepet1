@@ -140,15 +140,15 @@ test('вход: ошибки формы ведут к первому полю и
   ).toBeInViewport({ ratio: 1 });
 });
 
-test('разборы: блок задания имеет уровень секции, а не заголовок карточки', async ({
+test('разборы: первый раздел после заголовка страницы посвящён предмету', async ({
   page,
 }) => {
   await page.goto('/learn');
   await expect(
-    page.getByRole('heading', { name: 'Разобраться с заданием', level: 1 }),
+    page.getByRole('heading', { name: 'Разборы и тесты', level: 1 }),
   ).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Есть своё задание?', level: 2 }),
+    page.getByRole('heading', { name: 'Математика', level: 2 }),
   ).toBeVisible();
   await expect(
     page.getByRole('link', { name: 'Спросить ИИ', exact: true }),
