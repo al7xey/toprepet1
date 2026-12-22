@@ -6,7 +6,7 @@ import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
 import { count } from '../../lib/format';
-import { Button, EmptyState, LoadingList, PageHeader, QueryView, SelectField } from '../../ui';
+import { Button, EmptyState, LoadingList, PageHeader, QueryView, SelectField, Status } from '../../ui';
 import { RequestCard } from './parts';
 import './feed.css';
 
@@ -45,7 +45,7 @@ export default function RequestsFeedPage() {
               : <EmptyState icon="list" title="Открытых заявок пока нет" text="Загляните позже." />;
           }}
         >
-          {(list) => <div className="trk-list">{list.map((r) => <RequestCard key={r.id} request={r} forTutor showStatus={false} actions={user?.role === 'tutor' ? <Button size="s" to={`/tutor/requests/${encodeURIComponent(r.id)}`}>Откликнуться</Button> : undefined} />)}</div>}
+          {(list) => <div className="trk-list">{list.map((r) => <RequestCard key={r.id} request={r} forTutor showStatus={false} actions={user?.role === 'tutor' ? (r.respondedByMe ? <Status tone="ok" icon="check">Вы откликнулись</Status> : <Button size="s" to={`/tutor/requests/${encodeURIComponent(r.id)}`}>Откликнуться</Button>) : undefined} />)}</div>}
         </QueryView>
       </div>
     </PublicLayout>

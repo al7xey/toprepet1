@@ -49,6 +49,10 @@ def test_tutor_responds_once_and_student_sees_price_with_fee(world):
     tutor, olga = world['tutor'], world['olga']
     body = {'price': 1600, 'message': 'Готова заниматься по вечерам, начнём с диагностики уровня.', 'slots': [(timezone.now() + timedelta(days=2)).isoformat()]}
     response = tutor.post_ok('/requests/r-3/responses', body, 201)
+    by_id = {r['id']: r for r in tutor.get_ok('/requests')}
+    assert by_id['r-3']['respondedByMe'] is True
+    assert by_id['r-2']['respondedByMe'] is False
+    assert all('respondedByMe' not in r for r in olga.get_ok('/requests'))
     assert response['price'] == 1760 and response['tutorName'] == 'Екатерина Морозова'
     assert tutor.call('post', '/requests/r-3/responses', body).status_code == 409
     assert tutor.call('post', '/requests/r-3/responses', {**body, 'price': 100}).status_code == 400

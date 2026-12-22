@@ -208,10 +208,13 @@ test('Позднее сохранение A не закрывает B и не м
     await dialog.getByRole('button',{name:'Закрыть'}).click();
     await page.getByRole('button',{name:/Открыть анкету: Вторая анкета/}).click();
     await expect(dialog.getByRole('heading',{name:'Вторая анкета'})).toBeVisible();
+    // Start observing the short-lived toast before the controlled response is released.
+    const announced = expect(page.getByText('Анкета доступна ученикам: Проверочный репетитор')).toBeVisible();
+    release();
+    await announced;
   }finally{release();}
   await expect.poll(()=>refreshes).toBeGreaterThan(0);
   await expect(dialog.getByRole('heading',{name:'Вторая анкета'})).toBeVisible();
   await expect(dialog.getByRole('button',{name:'Одобрить'})).toBeEnabled();
-  await expect(page.getByText('Анкета доступна ученикам: Проверочный репетитор')).toBeVisible();
   expect(posts).toEqual(['/admin/profiles/'+tutor.tutorId]);
 });

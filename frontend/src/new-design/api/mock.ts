@@ -894,9 +894,10 @@ export function createMockApi(): Api {
       if (!u) throw new ApiError('Войдите, чтобы продолжить', 401);
       const mine = u.role === 'tutor' ? myTutor().subjects : null;
       const listOf = (r: StudyRequest) => (r.subjects?.length ? r.subjects : [r.subject]);
+      const answered = mine ? new Set(s.responses.filter(x => x.tutorId === u.tutorId).map(x => x.requestId)) : null;
       // заявку со своим предметом видят все репетиторы, остальные — по предметам анкеты
       const fits = (r: StudyRequest) => !mine || Boolean(r.customSubject) || listOf(r).some((name) => mine.some((x) => name.startsWith(x)));
-      return delay(s.requests.map(withExpiry).filter((r) => r.status === 'open' && fits(r) && (!subject || listOf(r).includes(subject))).map((r) => ({ ...r, studentName: r.studentName.split(' ')[0] })));
+      return delay(s.requests.map(withExpiry).filter((r) => r.status === 'open' && fits(r) && (!subject || listOf(r).includes(subject))).map((r) => ({ ...r, studentName: r.studentName.split(' ')[0], ...(answered ? { respondedByMe: answered.has(r.id) } : {}) })));
     },
     async respondToRequest(requestId, input) {
       const t = myTutor(); const s = load();

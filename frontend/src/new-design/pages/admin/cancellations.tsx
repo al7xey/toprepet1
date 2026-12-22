@@ -8,6 +8,11 @@ import { Button, Card, EmptyState, PageHeader, QueryView, Status } from '../../u
 
 const actorLabels: Record<Role, string> = { student: 'Отменил ученик', tutor: 'Отменил репетитор', admin: 'Отменила поддержка' };
 
+// This is an event journal. The scheduled lesson date is not a cancellation timestamp.
+const cancellationTime = (value?: string | null) => {
+  const ms = value ? Date.parse(value) : NaN;
+  return Number.isFinite(ms) ? ms : -Infinity;
+};
 /** Отмены уроков: кто отменил, почему и была ли отмена поздней (меньше 4 часов до начала). */
 export default function AdminCancellationsPage() {
   const list = useQuery('admin-cancellations', () => api.adminCancellations());
@@ -18,7 +23,10 @@ export default function AdminCancellationsPage() {
       <QueryView query={list} empty={(items) => items.length === 0 ? <EmptyState icon="x" title="Отмен пока нет" /> : null}>
         {(items) => (
           <div className="wr-records">
-            {items.map((c) => {
+            {[...items].sort((a, b) => {
+              const first = cancellationTime(a.cancelledAt), second = cancellationTime(b.cancelledAt);
+              return first === second ? 0 : first > second ? -1 : 1;
+            }).map((c) => {
               const actor = c.cancelledBy === undefined ? c.by : c.cancelledBy;
               return (
                 <Card key={c.lessonId} as="article">

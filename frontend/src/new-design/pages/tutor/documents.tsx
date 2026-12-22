@@ -1,3 +1,4 @@
+import { TUTOR_DOCUMENT_ACCEPT, TUTOR_DOCUMENT_FORMAT, TUTOR_DOCUMENT_VISIBILITY } from '../../lib/tutor-document-upload';
 import { attachmentUnavailable, ownerDocumentStatus } from '../../lib/document-status';
 import '../shared/workspace-records.css';
 import { useEffect, useRef, useState } from 'react';
@@ -84,8 +85,8 @@ export default function DocumentsPage() {
       <Card className="wr-document-upload">
         <div className="trk-form">
           <div className="wr-document-copy"><h2 className="trk-cardtitle">Дипломы и сертификаты</h2>
-            <p>Файлы доступны только вам и администратору.</p>
-            <span className="muted">PDF, JPG, PNG или WebP, до 10 МБ.</span>
+            <p>{TUTOR_DOCUMENT_VISIBILITY}</p>
+            <span className="muted">{TUTOR_DOCUMENT_FORMAT}</span>
           </div>
           <TextField
             label="Название документа (необязательно)"
@@ -98,7 +99,7 @@ export default function DocumentsPage() {
             placeholder="Например, диплом…"
           />
           <FilePick
-            accept=".pdf,.jpg,.jpeg,.png,.webp"
+            accept={TUTOR_DOCUMENT_ACCEPT}
             loading={upload.pending}
             disabled={documentBusy}
             onPick={async (file) => {
@@ -149,7 +150,7 @@ export default function DocumentsPage() {
                 {doc.status === 'rejected' && <div className="g8">
                   <p className="cap">{doc.rejectionReason ? rejectionReason[doc.rejectionReason].instruction : 'Загрузите исправленный документ.'}</p>
                   {doc.rejectionComment && <p className="cap">Комментарий: {doc.rejectionComment}</p>}
-                  <FilePick accept=".pdf,.jpg,.jpeg,.png,.webp" loading={replace.pending && replacementId === doc.id} disabled={documentBusy}
+                  <FilePick accept={TUTOR_DOCUMENT_ACCEPT} loading={replace.pending && replacementId === doc.id} disabled={documentBusy}
                     onPick={async (file) => {
                       setReplacementId(doc.id);
                       const next = await replace.run(doc.id, file);

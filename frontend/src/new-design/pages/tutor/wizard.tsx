@@ -1,3 +1,4 @@
+import { TUTOR_DOCUMENT_ACCEPT, TUTOR_DOCUMENT_FORMAT, TUTOR_DOCUMENT_VISIBILITY } from '../../lib/tutor-document-upload';
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, ApiError, studentPriceOf, TUTOR_HEADLINE_MAX_LENGTH } from '../../api';
@@ -369,7 +370,7 @@ function Finish({ draft, week }: { draft: TutorProfileDraft; week: WeekSchedule 
     <>
       <section className="trk-docs p-tutor-wizard-docs" ref={docsSection} tabIndex={-1} aria-label="Документы">
         <CardTitle>Документы</CardTitle>
-        <p className="muted">Диплом или сертификат подтверждают квалификацию: у проверенных анкет появляется метка «Документы проверены». Необязательно.</p>
+        <div className="g4"><p>Диплом или сертификат необязательны.</p><p className="muted">{TUTOR_DOCUMENT_VISIBILITY}</p><p className="muted sm">{TUTOR_DOCUMENT_FORMAT}</p></div>
         {docs.loading && !docs.data && <output className="muted sm">Загружаем список документов…</output>}
         {docs.error && (
           <Note tone="bad" action={<Button variant="line" size="s" onClick={() => {
@@ -389,7 +390,7 @@ function Finish({ draft, week }: { draft: TutorProfileDraft; week: WeekSchedule 
         )}
         <FormError error={upload.error} />
         <div className="trk-docs-upload">
-          <FilePick accept="image/*,application/pdf" loading={upload.pending} onPick={async (file) => { const result = await upload.run(file);
+          <FilePick accept={TUTOR_DOCUMENT_ACCEPT} loading={upload.pending} onPick={async (file) => { const result = await upload.run(file);
             if (result) {
               const missing = attachmentUnavailable(result);
               toast(missing ? 'Файл недоступен для проверки' : 'Документ отправлен на проверку', missing ? 'info' : 'ok');

@@ -12,7 +12,7 @@ const legacy = { ...regular, lessonId: 'l-cancel-legacy', studentName: 'Учен
 test('в очереди отмен время урока не подменяет время отмены, неизвестный автор не приписывается ученику', async ({ page }) => {
   test.skip(!api, 'HTTP bundle with stubbed responses, no real account or writes');
   let update = false;
-  const added = { ...regular, lessonId: 'l-cancel-new', studentName: 'Новая отмена' };
+  const added = { ...regular, lessonId: 'l-cancel-new', studentName: 'Новая отмена', at: '2030-07-14T14:00:00Z', cancelledAt: '2030-07-14T13:40:00Z' };
   await page.route((url) => url.origin === new URL(api!).origin, (route) => {
     const headers = { 'access-control-allow-origin': route.request().headers().origin ?? 'https://toprepet.ru', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'Content-Type', 'access-control-allow-methods': 'GET, OPTIONS' };
     const path = new URL(route.request().url()).pathname;
@@ -35,6 +35,9 @@ test('в очереди отмен время урока не подменяет
   update = true;
   await refresh.press('Enter');
   await expect(page.getByText('Новая отмена', { exact: false })).toBeVisible();
+  const activity = page.getByRole('article');
+  await expect(activity.first()).toContainText('Новая отмена');
+  await expect(activity.last()).toContainText('Время отмены неизвестно');
   await expect(refresh).toBeFocused();
   await expectNoHorizontalScroll(page);
 });

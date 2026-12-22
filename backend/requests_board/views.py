@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Exists, OuterRef
 from django.utils import timezone
 from rest_framework.response import Response
 from core.views import APIView
@@ -84,13 +84,18 @@ class RequestsView(APIView):
         subject = request.query_params.get('subject')
         items = StudyRequest.objects.filter(status='open', expires_at__gt=timezone.now()).select_related('student').annotate(response_count=Count('responses'))
         mine = tutor_subjects(user) if user.role == 'tutor' else None
+        if mine is not None:
+            items = items.annotate(responded_by_me=Exists(RequestResponse.objects.filter(request_id=OuterRef('pk'), tutor__user=user)))
         result = []
         for item in items.iterator(chunk_size=100):
             if mine is not None and not visible_to_tutor(item, mine):
                 continue
             if subject and subject not in request_subjects(item):
                 continue
-            result.append(request_json(item, short_name=True))
+            card = request_json(item, short_name=True)
+            if mine is not None:
+                card['respondedByMe'] = item.responded_by_me
+            result.append(card)
             if len(result) == 100:
                 break
         return Response(result)

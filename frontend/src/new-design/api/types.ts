@@ -144,6 +144,8 @@ export interface CreateBookingInput {
 export type RequestStatus = 'open' | 'booked' | 'expired' | 'closed';
 
 export interface StudyRequest {
+  /** Present only in the signed-in tutor’s request feed. */
+  respondedByMe?: boolean;
   id: Id;
   studentId: Id;
   studentName: string;
