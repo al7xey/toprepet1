@@ -259,10 +259,10 @@ export function GuestAssistant() {
   return (
     <section className="guest-assistant" aria-label="Гостевой чат">
       <div className="p-guest-toolbar" hidden={historyOpen} aria-label="Управление чатами">
-        <Button buttonRef={historyToggleRef} variant="line" size="s" icon="list" className="p-guest-history-toggle" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => { setHistoryOpen(true); requestAnimationFrame(() => historyTitleRef.current?.focus({ preventScroll: true })); }}>
+        <Button buttonRef={historyToggleRef} variant="line" size="s" className="p-guest-history-toggle" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => { setHistoryOpen(true); requestAnimationFrame(() => historyTitleRef.current?.focus({ preventScroll: true })); }}>
           История
         </Button>
-        <Button buttonRef={newRef} variant="line" size="s" icon="plus" onClick={() => showThread(null)} disabled={!loaded}>
+        <Button buttonRef={newRef} variant="line" size="s" onClick={() => showThread(null)} disabled={!loaded}>
           Новый чат
         </Button>
       </div>
@@ -277,7 +277,7 @@ export function GuestAssistant() {
           {history.threads.map(thread => (
             <li key={thread.id}>
               <button type="button" className="p-guest-history-link" aria-current={active?.id === thread.id ? 'true' : undefined} onClick={() => showThread(thread.id)}>
-                <Icon name="chat" /><span>{thread.title}</span>
+                <span>{thread.title}</span>
               </button>
               <button type="button" className="trk-iconbtn trk-round p-guest-remove" aria-label={`Удалить чат: ${thread.title}`} onClick={() => { setDeleteError(null); setDeleting(thread); }}>
                 <Icon name="trash" />

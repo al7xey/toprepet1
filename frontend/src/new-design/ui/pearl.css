@@ -163,7 +163,7 @@
   .tr.tr .trh-main:has(>.trh-catalog-search) {grid-template-columns:minmax(0,1fr);gap:20px}
   .tr.tr .trh-catalog-search .trk-search {background:var(--water);border:none;box-shadow:var(--rim);border-radius:32px}
   .tr.tr.tr .wash .trh-chips .chipf:has(>.i:only-child) {min-width:48px;padding-inline:12px!important}
-  .tr.tr .trh-tools .trh-chips {flex-wrap:wrap;overflow:visible;gap:10px}
+  .tr.tr .trh-tools .trh-chips {gap:10px}
   .tr.tr .trh-pf .trh-pf-main,.tr.tr .trh-pf .trh-pf-scheduling,.tr.tr .p-study-library .p-study-subject,.tr.tr .trk-profile-identity {padding:24px;min-width:0}
   .tr.tr .trh-pf .trh-pf-photo {flex-basis:36%}
   .tr.tr .trh-pf .trh-pf-top {gap:24px}

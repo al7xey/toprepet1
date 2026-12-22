@@ -63,7 +63,9 @@ test('правила можно открыть до записи без поте
   await slot.click();
   const when = page.getByText('Время не выбрано', { exact: true });
   await expect(when).toHaveCount(0);
-  const rules = page.locator('summary').filter({ hasText: 'Правила отмены и переноса' });
+  const rules = page.locator('.p-student-book-rules > summary');
+  await expect(rules).toHaveAccessibleName('Показать правила');
+  await expect(rules.locator('svg')).toHaveCount(0);
   const summary = page.getByText('До согласия второй стороны время урока не меняется.', { exact: true });
   const steps = page.locator('.p-book-review .trk-summary');
   const consent = page.getByRole('checkbox', { name: /Согласен\(на\) с правилами/ });
@@ -74,6 +76,7 @@ test('правила можно открыть до записи без поте
   await page.keyboard.press('Enter');
   const full = page.getByText(/Откройте запись в разделе «Занятия»/);
   await expect(full).toBeVisible();
+  await expect(rules).toHaveAccessibleName('Скрыть правила');
   await expect(when).toHaveCount(0);
   await expect(consent).not.toBeChecked();
   await page.keyboard.press('Tab');
@@ -82,6 +85,7 @@ test('правила можно открыть до записи без поте
   await rules.focus();
   await page.keyboard.press('Enter');
   await expect(full).not.toBeVisible();
+  await expect(rules).toHaveAccessibleName('Показать правила');
   await expect(summary).toBeVisible();
   await expect(consent).toBeChecked();
   if (process.env.TOPREPET_BOOK_RULE_PROOF) await steps.screenshot({ path: process.env.TOPREPET_BOOK_RULE_PROOF + '-' + test.info().project.name + '-accepted.png' });

@@ -55,3 +55,18 @@ test('TRD-109/120: исправив опечатку, можно убрать о
   expect(restored.get('query')).toBe(subject);
   await expectNoHorizontalScroll(page);
 });
+
+test('Пустой каталог предлагает одно основное действие и сохраняет сортировку', async ({ page }) => {
+  const panel = page.locator('main .trk-empty');
+  for (const [query, primary, result] of [
+    ['Англиский язык', 'Возможно, вы искали: Английский язык', 'Английский язык'],
+    ['zzzzqqq', 'Очистить поиск', ''],
+  ]) {
+    await page.goto('/teachers/?' + new URLSearchParams({ query, sort: 'price_asc' }));
+    await expect(panel.locator('.btn-primary')).toHaveText([primary]);
+    await panel.getByRole('button', { name: primary, exact: true }).press('Enter');
+    await expect(page.getByRole('searchbox')).toHaveValue(result);
+    await expect(page.locator('main a[data-tutor-id]').first()).toBeVisible();
+    expect(new URL(page.url()).searchParams.get('sort')).toBe('price_asc');
+  }
+});

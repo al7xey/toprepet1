@@ -225,7 +225,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
                 icon="cal"
                 title="На ближайшие 14 дней нет свободного времени"
                 text="Договоритесь о другом времени с репетитором."
-                actions={<Button to={chatPath} size="lg" icon="chat" disabled={tutorRefreshing}>Написать репетитору</Button>}
+                actions={<Button to={chatPath} size="lg" disabled={tutorRefreshing}>Написать репетитору</Button>}
               /> : null}
             >
               {(items) => <SlotPicker
@@ -268,7 +268,10 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
           </div>
           {!requestId && <p className="sm">Запись подтвердится сразу и появится в чате.</p>}
           <details className="p-student-book-rules sm">
-            <summary>Правила отмены и переноса<Icon name="down" /></summary>
+            <summary className="btn btn-line btn-s">
+              <span className="p-book-rules-closed">Показать правила</span>
+              <span className="p-book-rules-open">Скрыть правила</span>
+            </summary>
             <p>Откройте запись в разделе «Занятия», чтобы отменить урок или предложить перенос.{requestId ? ' Если репетитор не подтвердит запись вовремя, она отменится.' : ''}</p>
           </details>
           <div className={`p-student-book-consent${showErrors && problems.agree ? ' invalid' : ''}`} ref={rulesField}>

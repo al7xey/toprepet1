@@ -233,6 +233,10 @@ function seed(): State {
   };
 }
 
+function syncDemoVerification(data: State) {
+  for (const tutor of data.tutors) tutor.documentsVerified = (data.documents?.[tutor.id] ?? []).some(doc => doc.status === 'approved');
+}
+
 let state: State | null = null;
 const hasStorage = () => typeof window !== 'undefined' && typeof localStorage !== 'undefined';
 
@@ -265,7 +269,7 @@ function load(): State {
         const relocate = (value: string): string => value.replace(/\/toprepet1\/preview\/images\//g, publicAssetPath('/images/'));
         state = JSON.parse(relocate(JSON.stringify(state))) as State;
         // состояние из старых версий: у анкет нет отметки о проверке документов
-        state.tutors = state.tutors.map((t) => ({ ...t, documentsVerified: t.documentsVerified ?? false }));
+        syncDemoVerification(state);
         if (!state.tutors.some((tutor) => tutor.id === 'grigory-demo')) {
           const grigory = seedTutors().find((tutor) => tutor.id === 'grigory-demo');
           if (grigory) {
@@ -296,6 +300,7 @@ function load(): State {
     } catch { /* повреждённые данные: начинаем заново */ }
   }
   state = seed();
+  syncDemoVerification(state);
   state.demoPricesSeeded = true;
   state.directPaymentsSeeded = true;
   addDemoReviews(state);

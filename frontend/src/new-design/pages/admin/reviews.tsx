@@ -119,7 +119,7 @@ function Item({ review, onResult }: { review: Review & { tutorName?: string }; o
           <Button size="s" variant="line" className="trk-step-back" onClick={() => { restore.current = true; moderate.reset(); setNote(''); setReturning(false); }} disabled={moderate.pending}>Назад</Button>
           <Button size="s" onClick={() => void act(false)} disabled={!note.trim()} loading={moderate.pending}>Вернуть на доработку</Button>
         </> : <>
-          <Button size="s" icon="check" onClick={() => void act(true)} loading={moderate.pending}>Опубликовать</Button>
+          <Button size="s" onClick={() => void act(true)} loading={moderate.pending}>Опубликовать</Button>
           <Button size="s" variant="fill" onClick={() => { moderate.reset(); setReturning(true); }} disabled={moderate.pending}>Нужна доработка</Button>
         </>}
       </div>

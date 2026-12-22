@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import type { Query } from '../api/hooks';
 import { initial } from '../lib/format';
 import { Icon } from './icon';
+import { DesktopLens } from './desktop-lens';
 import { reducedMotion, rubberPillFrames, useSlidingIndicator } from './motion';
 
 export { Icon };
@@ -30,8 +31,6 @@ export interface ButtonProps {
   'aria-pressed'?: boolean;
   size?: 's' | 'md' | 'lg';
   block?: boolean;
-  icon?: string;
-  iconAfter?: string;
   /** Внутренняя ссылка. */
   to?: string;
   /** Внешняя ссылка, открывается в новой вкладке. */
@@ -48,16 +47,15 @@ export interface ButtonProps {
   'aria-controls'?: string;
 }
 
-/** Единственная кнопка интерфейса: все действия и ссылки-кнопки собираются из неё. */
-export function Button({ children, variant = 'primary', size = 'md', block, icon, iconAfter, to, href, onClick, type = 'button', disabled, loading, className, style, state, buttonRef, ...rest }: ButtonProps) {
+/** Единственная кнопка интерфейса: текст без пиктограммы; для отдельного значка используйте IconButton. */
+export function Button({ children, variant = 'primary', size = 'md', block, to, href, onClick, type = 'button', disabled, loading, className, style, state, buttonRef, ...rest }: ButtonProps) {
   const cls = cx('btn', `btn-${variant}`, size === 'lg' && 'btn-lg', size === 's' && 'btn-s', block && 'btn-block', loading && 'trk-loading', className);
-  const inner = (<>{icon && <Icon name={icon} />}{children}{iconAfter && <Icon name={iconAfter} />}</>);
   const inactive = disabled || loading;
-  if (to && !inactive) return <Link className={cls} to={to} state={state} style={style} aria-label={rest['aria-label']} onClick={onClick}>{inner}</Link>;
-  if (href && !inactive) return <a className={cls} href={href} target="_blank" rel="noopener noreferrer" style={style} aria-label={rest['aria-label']} onClick={onClick}>{inner}</a>;
+  if (to && !inactive) return <Link className={cls} to={to} state={state} style={style} aria-label={rest['aria-label']} onClick={onClick}>{children}</Link>;
+  if (href && !inactive) return <a className={cls} href={href} target="_blank" rel="noopener noreferrer" style={style} aria-label={rest['aria-label']} onClick={onClick}>{children}</a>;
   return (
     <button ref={buttonRef} type={type} className={cls} onClick={onClick} disabled={inactive} aria-busy={loading || undefined} style={style} aria-label={rest['aria-label']} aria-disabled={rest['aria-disabled'] || undefined} aria-expanded={rest['aria-expanded']} aria-controls={rest['aria-controls']} aria-pressed={rest['aria-pressed']}>
-      {inner}
+      {children}
     </button>
   );
 }
@@ -179,7 +177,7 @@ export function ErrorState({ text, onRetry }: { text: string; onRetry?: () => vo
       <Icon name="alert" />
       <b>Что-то пошло не так</b>
       <span>{text}</span>
-      {onRetry && <div className="trk-empty-actions"><Button variant="line" onClick={onRetry} icon="repeat">Повторить</Button></div>}
+      {onRetry && <div className="trk-empty-actions"><Button variant="line" onClick={onRetry}>Повторить</Button></div>}
     </div>
   );
 }
@@ -338,6 +336,7 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical,
   const [preview, setPreview] = useState<T | null>(null);
   const indicator = useSlidingIndicator(host, preview === null ? 'button[aria-selected="true"]' : 'button[data-preview]', [value, preview, items.length]);
   const pill = useRef<HTMLSpanElement>(null);
+  const compactLensId = 'choice-glass-' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const previousIndex = useRef(items.findIndex((item) => item.value === value));
   const index = items.findIndex((item) => item.value === value);
   useLayoutEffect(() => {
@@ -423,6 +422,7 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical,
         event.stopPropagation();
       }}
     >
+      <DesktopLens id={compactLensId} compact elementRef={pill} />
       <span ref={pill} className="trk-seg-pill" aria-hidden="true" />
       {items.map((item) => (
         <button key={item.value} data-preview={preview === item.value ? "" : undefined} onPointerEnter={(event) => { if (event.pointerType !== "touch") setPreview(item.value); }} type="button" role="tab" aria-selected={item.value === value} tabIndex={item.value === value || (index < 0 && item.value === items[0]?.value) ? 0 : -1} className={item.value === value ? 'on' : undefined} onKeyDown={onChoiceTabKey} onClick={() => onChange(item.value)}>

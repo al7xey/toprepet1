@@ -86,7 +86,7 @@ function ReviewItem({ review, onChange }: { review: Review; onChange: (r: Review
           <FormError error={reply.error} />
           <div className="trk-actions"><Button type="submit" size="s" loading={reply.pending} disabled={!canSend}>Ответить</Button><Button size="s" variant="fill" disabled={reply.pending} onClick={toggle}>Отмена</Button></div>
         </form>
-      ) : <div ref={actions} className="trk-actions"><Button size="s" variant="line" icon="chat" onClick={toggle}>Ответить</Button></div>}
+      ) : <div ref={actions} className="trk-actions"><Button size="s" variant="line" onClick={toggle}>Ответить</Button></div>}
     </Card>
   );
 }

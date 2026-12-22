@@ -15,9 +15,8 @@
   border-radius:var(--r-card-lg,32px); background:var(--panel,var(--fill)); box-shadow:var(--depth);
   backdrop-filter:var(--lens); overflow:hidden;
 }
-.tr .as-history-head { display:flex; align-items:center; justify-content:space-between; gap:var(--s2); padding:var(--s3) var(--s3) 0 }
-.tr .as-history-head h2 { margin:0; min-width:0; font-size:clamp(18px,2vw,22px); letter-spacing:-.025em; overflow-wrap:anywhere }
-.tr.tr.tr .as-history-head .btn { flex:0 0 auto; inline-size:auto; min-block-size:var(--target-min,44px); }
+.tr .as-history-head { display:grid; grid-template-columns:var(--target-min,44px) minmax(0,1fr) var(--target-min,44px); align-items:center; gap:var(--s2); padding:var(--s3) var(--s3) 0 }
+.tr .as-history-head h2 { text-align:center; margin:0; min-width:0; font-size:clamp(18px,2vw,22px); letter-spacing:-.025em; overflow-wrap:anywhere }
 .tr .as-history-controls { display:grid; gap:var(--s2); }
 .tr .as-history-pane .as-history-controls { padding:var(--s3) }
 .tr .as-history-controls .as-history-note,.tr .as-history-more .as-history-note { margin:0; font-size:13px }
@@ -158,24 +157,16 @@
   align-items:center;
 }
 .tr.tr .as-history-pane .as-history-controls > .as-history-note { grid-column:1 / -1; }
-.tr.tr.tr .as-history-pane .as-history-new-button {
-  inline-size:fit-content;
-  max-inline-size:100%;
-  min-block-size:var(--target-min) !important;
-  padding-inline:var(--s2) !important;
-  gap:var(--s1);
-  white-space:nowrap;
-  font-size:.875rem !important;
-}
+.tr .as-history-new-button { white-space:nowrap; }
+.tr .as-history-add { display:none; }
 .tr.tr .as-history-pane .as-history-controls .trk-search {
   gap:var(--s1);
 }
 @media (max-width:760px) {
-  .tr.tr.tr .as-history-pane .as-history-new-button {
-    inline-size:var(--target-min);
-    padding-inline:0 !important;
-  }
-  .tr .as-history-pane .as-history-new-button > span { display:none; }
+  .tr .as-history-add { display:grid; justify-items:center; }
+  .tr .as-history-new { display:none; }
+  .tr.tr .as-history-pane .as-history-controls { grid-template-columns:minmax(0,1fr); }
+  .tr.tr .as-history-pane .as-history-controls:not(:has(.as-history-filter)) { display:none; }
 }
 @media (min-width:620px) and (max-width:760px) and (max-height:520px) {
   .tr .as-history-pane .as-history-head h2 { font-size:1rem; }

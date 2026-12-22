@@ -12,12 +12,14 @@ export default function MyRequestsPage() {
   const [params, setParams] = useSearchParams();
   const scope = params.get('status') === 'closed' ? 'closed' : 'active';
   const requests = useQuery('my-requests', () => api.listMyRequests());
+  // Only the loaded, empty active list supplies its own way to create a request.
+  const showEmptyAction = scope === 'active' && !requests.error && requests.data?.some(r => r.status === 'open') === false;
   return (
     <AppLayout role="student">
-      <PageHeader title="Мои заявки" actions={<span className="trh-mb-only"><IconButton icon="plus" label="Новая заявка" to="/me/requests/new" className="trk-addbtn" /></span>} />
+      <PageHeader title="Мои заявки" actions={!showEmptyAction && <span className="trh-mb-only"><IconButton icon="plus" label="Новая заявка" to="/me/requests/new" className="trk-addbtn" /></span>} />
       <div className="trk-tabs-row">
         <Tabs<Scope> items={[{ value: 'active', label: 'Активные' }, { value: 'closed', label: 'Закрытые' }]} value={scope} onChange={(value) => setParams(value === 'closed' ? { status: value } : {}, { replace: true })} />
-        <Button to="/me/requests/new" icon="plus" className="trh-dk-only">Новая заявка</Button>
+        {!showEmptyAction && <Button to="/me/requests/new" className="trh-dk-only">Новая заявка</Button>}
       </div>
       <QueryView
         query={requests}

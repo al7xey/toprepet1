@@ -67,14 +67,38 @@ test('фокус обводит всё поле, а у кнопок внутри
   }
 });
 
-test('в заявке действие раскрытия предметов читается на белом фоне', async ({ page }) => {
+test('в заявке раскрытие предметов выделено компактной матовой кнопкой', async ({ page }) => {
   await page.goto('/me/requests/new');
   const more = page.getByRole('button', { name: 'Все', exact: true });
-  await expect(more).toBeVisible();
-  expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await expect(more).toHaveCSS('color', 'rgb(36, 36, 40)');
-  await more.click();
-  await expect(page.getByRole('button', { name: 'Свернуть', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await expect(more).toBeVisible({ timeout: 20_000 });
+  const box = (await more.boundingBox())!;
+  const styles = await more.evaluate(el => {
+    const css = getComputedStyle(el);
+    return { width: parseFloat(css.width), height: parseFloat(css.height) };
+  });
+  expect(styles.width).toBeCloseTo(64, 1);
+  expect(styles.height).toBeCloseTo(44, 1);
+  // Desktop scales the interface as a whole; the target and pill proportions must hold.
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.width / box.height).toBeCloseTo(64 / 44, 2);
+  await expect(more).toHaveCSS('border-radius', '999px');
+  await expect(more).toHaveCSS('padding', '0px');
+  expect(parseFloat(await more.evaluate(el => getComputedStyle(el).fontSize))).toBeLessThanOrEqual(14);
+  await expect(more).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(more).toHaveCSS('background-image', 'none');
+  await expect(more).toHaveCSS('box-shadow', 'none');
+  const background = await more.evaluate(el => getComputedStyle(el).backgroundColor);
+  expect(contrast(background, 'rgb(255,255,255)')).toBeGreaterThanOrEqual(7);
+  await expect(more.locator('svg,.i')).toHaveCount(0);
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('Tab');
+  await more.focus();
+  await expect(more).toHaveCSS('outline-style', 'solid');
+  await more.press('Enter');
+  const less = page.getByRole('button', { name: 'Свернуть', exact: true });
+  await expect(less).toHaveAttribute('aria-expanded', 'true');
+  await less.press('Space');
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('Единый радиус кнопок сохраняется при клавиатурном фокусе', async ({ page }) => {

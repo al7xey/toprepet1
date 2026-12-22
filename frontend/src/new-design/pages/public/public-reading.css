@@ -35,7 +35,7 @@
 .tr .trk-blog-body-text :is(h2,h3,h4) + * { margin-top: .65em; }
 .tr .p-blog-empty { display: grid; justify-items: start; gap: 16px; max-width: 46ch; }
 .tr .p-blog-empty p { margin: 0; font-size: 17px; line-height: 1.6; }
-.tr.tr .trh-main .trh-notfound { --action-accent-font: var(--action-font); padding-block-start: 0; align-content: start; justify-items: start; gap: var(--s4); }
+.tr.tr .trh-main .trh-notfound { padding-block-start: 0; align-content: start; justify-items: start; gap: var(--s4); }
 .tr.tr .trh-main .trh-notfound > h1 { font-size: var(--tr-section-title); }
 .tr.tr .trh-main .trh-notfound > .btn { inline-size: fit-content; max-inline-size: 100%; }
 @media (max-width: 480px) {

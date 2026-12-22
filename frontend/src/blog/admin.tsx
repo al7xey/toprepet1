@@ -50,7 +50,7 @@ function Dashboard() {
   },[attempt]);
   return <main className="blog-container blog-admin-main">
     <h1>Обзор</h1>
-    <Link className="blog-button" to="/blog/admin/articles/new/">+ Новая статья</Link>
+    <Link className="blog-button" to="/blog/admin/articles/new/">Новая статья</Link>
     {error ? <div className="blog-dashboard-state">
       <p className="blog-error" role="alert">Не удалось загрузить данные: {error}</p>
       <button type="button" className="blog-button" onClick={() => { setError(''); setAttempt(n => n + 1); }}>Попробовать снова</button>

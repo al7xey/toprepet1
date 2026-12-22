@@ -116,7 +116,7 @@
 .blog-root .article-cta .button-primary { flex:none; }
 
 .blog-root .button-primary,.blog-root .button-outline { min-height:var(--action-min-height); border:1px solid transparent; border-radius:var(--r-action); padding:var(--action-padding); display:inline-flex; align-items:center; justify-content:center; gap:8px; font:var(--action-font); text-align:center; transition:background .18s,border-color .18s; }
-.blog-root .button-primary { background:var(--orange); color:var(--on-accent); font:var(--action-accent-font); }
+.blog-root .button-primary { background:var(--orange); color:var(--on-accent); }
 .blog-root .button-primary:hover { background:var(--orange); }
 .blog-root .button-outline { background:#fff; border:1px solid var(--line); color:var(--ink); }
 .blog-root .button-outline:hover { border-color:var(--orange); }

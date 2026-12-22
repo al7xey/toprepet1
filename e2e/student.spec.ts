@@ -113,33 +113,23 @@ test.describe('ученик', () => {
     await expect(sheet).toHaveCount(0);
   });
 
-  test('чат: обводка ответа, пересылка и иконка вместо служебного символа', async ({ page }) => {
+  test('чат ученика: цитата и меню без пересылки', async ({ page }) => {
     await login(page, 'student');
     await page.goto('/me/chats/c-1', { waitUntil: 'networkidle' });
     await page.locator('.tg-msg.out').last().click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Ответить', exact: true }).click();
-    await expect(page.locator('.tg-compose')).toHaveCSS('border-top-style', 'solid');
+    await expect(page.locator('.tg-compose.replying')).toBeVisible();
     await expect(page.locator('.tg-reply .i-reply')).toBeVisible();
-    await page.getByLabel('Сообщение', { exact: true }).fill('Проверка ответа и пересылки');
+    await page.getByLabel('Сообщение', { exact: true }).fill('Проверка ответа');
     await page.getByRole('button', { name: 'Отправить', exact: true }).click();
     const sent = page.locator('.tg-msg.out').last();
-    await expect(sent).toContainText('Проверка ответа и пересылки');
+    await expect(sent).toContainText('Проверка ответа');
     // Цитата без цветной полоски: имя автора сверху, текст ниже.
     await expect(sent.locator('.tg-quote .tg-quote-author')).toBeVisible();
     await expect(sent.locator('.tg-quote')).toHaveCSS('border-left-style', 'none');
     await sent.click({ button: 'right' });
-    await page.getByRole('menuitem', { name: 'Переслать', exact: true }).click();
-    const forward = page.getByRole('dialog', { name: 'Переслать сообщение', exact: true });
-    await forward.locator('.tg-forward-targets button').last().click();
-    await forward.getByRole('button', { name: 'Переслать', exact: true }).click();
-    await expect(forward).toHaveCount(0);
-    await page.goto('/me/chats/c-2', { waitUntil: 'networkidle' });
-    await expect(page.locator('.tg-msg.out').last().locator('.tg-forwarded')).toContainText('Ольга');
-    await expect(page.locator('.tg-msg.out').last()).toContainText('Проверка ответа и пересылки');
-    await page.goto('/me/chats', { waitUntil: 'networkidle' });
-    // В списке переписок пересланное подписано автором, без стрелки.
-    await expect(page.locator('.tg-row:not(.as-row) .tg-last-message').first()).toContainText('Переслано от');
-    await expect(page.locator('.tg-row:not(.as-row) .tg-last-message').first()).not.toContainText('⇢');
+    const actions = page.getByRole('menu', { name: 'Действия с сообщением' });
+    await expect(actions.getByRole('menuitem')).toHaveText(['Ответить', 'Копировать', 'Удалить']);
   });
 
   test('сброс пароля: письмо → новый пароль → вход', async ({ page }) => {

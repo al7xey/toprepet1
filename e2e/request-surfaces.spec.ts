@@ -89,3 +89,61 @@ test('ошибка принятия видна перед действиями, 
   await expect(notice.getByRole('link', { name: 'К моим заявкам' })).toHaveAttribute('href', '/me/requests');
   await expectNoHorizontalScroll(page);
 });
+
+test('пустые активные заявки оставляют один вход в форму, закрытые не теряют действие', async ({ page, baseURL }) => {
+  test.skip(Boolean(process.env.E2E_API_URL) || !/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL ?? ''), 'Только изолированный демостенд');
+  await login(page, 'student');
+  await page.goto('/me/requests');
+  const create = page.locator('main a[href="/me/requests/new"]:visible');
+  await expect(create).toHaveCount(1);
+  await page.evaluate(() => {
+    const key = 'toprepet-mock-v5';
+    const store = JSON.parse(localStorage.getItem(key)!);
+    store.requests = store.requests.filter((r: {studentId: string}) => r.studentId !== store.sessionUserId);
+    localStorage.setItem(key, JSON.stringify(store));
+  });
+  await page.reload();
+  await expect(page.getByText('Активных заявок нет')).toBeVisible();
+  await expect(create).toHaveCount(1);
+  await expect(create).toHaveAccessibleName('Создать заявку');
+  await page.getByRole('tab', { name: 'Закрытые' }).click();
+  await expect(create).toHaveCount(1);
+  await expect(create).toHaveAccessibleName('Новая заявка');
+  await create.click();
+  await expect(page.getByRole('heading', { name: 'Какая помощь нужна' })).toBeVisible();
+});
+
+
+test('другой предмет отделён от вариантов и сохраняется при возврате на первый шаг', async ({ page }) => {
+  await page.goto('/me/requests/new');
+  const customButton = page.getByRole('button', { name: 'Другой предмет', exact: true });
+  const math = page.getByRole('button', { name: 'Математика', exact: true });
+  const customField = page.getByRole('textbox', { name: 'Какой предмет' });
+  await expect(customButton).toBeVisible({ timeout: 20_000 });
+  await expect(customButton.locator('svg,.i')).toHaveCount(0);
+  const size = (await customButton.boundingBox())!;
+  expect(size.height).toBeGreaterThanOrEqual(44);
+  expect(size.width / size.height).toBeLessThan(3.75);
+  await expect(customButton).toHaveCSS('font-size', '14px');
+  expect((await customButton.boundingBox())!.y).toBeGreaterThan((await math.boundingBox())!.y + (await math.boundingBox())!.height);
+  await expect(customField).toHaveCount(0);
+  await customButton.focus();
+  await customButton.press('Enter');
+  await expect(customButton).toHaveAttribute('aria-pressed', 'true');
+  await customField.fill('Шахматы');
+  await math.click();
+  await expect(customField).toHaveValue('Шахматы');
+  await customButton.focus();
+  await customButton.press('Space');
+  await expect(customButton).toHaveAttribute('aria-pressed', 'false');
+  await expect(customField).toHaveCount(0);
+  await expect(math).toHaveAttribute('aria-pressed', 'true');
+  await customButton.press('Enter');
+  await expect(customField).toHaveValue('Шахматы');
+  await page.getByRole('button', { name: 'Взрослый', exact: true }).click();
+  await page.getByRole('button', { name: 'Разговорная практика', exact: true }).click();
+  await page.getByRole('button', { name: 'Дальше', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Расскажите подробнее' })).toBeVisible();
+  await page.getByRole('button', { name: 'Назад', exact: true }).click();
+  await expect(customField).toHaveValue('Шахматы');
+});

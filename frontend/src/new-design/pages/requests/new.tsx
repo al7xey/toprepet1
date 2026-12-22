@@ -10,7 +10,7 @@ import { useSession } from '../../api/session';
 import { rub } from '../../lib/format';
 import { useStep } from '../../lib/use-step';
 import { REQUEST_DESCRIPTION_LIMIT, textLength } from '../../lib/request-limits';
-import { Button, Card, CardTitle, FormError, Icon, Note, OptionChips, PageHeader, PriceRange, SuccessOverlay, TextArea, TextField } from '../../ui';
+import { Button, Card, CardTitle, FormError, Note, OptionChips, PageHeader, PriceRange, SuccessOverlay, TextArea, TextField } from '../../ui';
 
 import './new.css';
 
@@ -81,7 +81,8 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   const hasOther = picked.includes(OTHER);
   const hasOtherGoal = goals.includes(OTHER_GOAL);
   const popular = POPULAR.filter((subject) => (SUBJECTS as readonly string[]).includes(subject));
-  const subjectOptions = allSubjects ? [...SUBJECTS, OTHER] : [...new Set([...popular, ...picked.filter((s) => s !== OTHER)]), OTHER];
+  const standardSubjects = picked.filter((s) => s !== OTHER);
+  const subjectOptions = allSubjects ? SUBJECTS : [...new Set([...popular, ...standardSubjects])];
   const goalText = [...goals.filter((g) => g !== OTHER_GOAL), ...(hasOtherGoal && customGoal.trim() ? [customGoal.trim()] : [])].join(', ');
 
   function firstStepErrors() {
@@ -209,8 +210,8 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
 
   return (
     <div ref={wrap} className={`trk-wizard p-request-wizard${embedded ? ' embedded' : ''}`}>
-      {!embedded && <PageHeader title={step === 1 ? 'Какая помощь нужна' : 'Расскажите подробнее'} titleRef={heading} back={onSignIn ? { to: '/', label: 'На главную' } : { to: '/me/requests', label: 'Мои заявки' }} />}
-      <ol ref={progress} className="p-request-progress" tabIndex={embedded ? -1 : undefined} aria-label="Шаги заявки">
+      {!embedded && <PageHeader center title={step === 1 ? 'Какая помощь нужна' : 'Расскажите подробнее'} titleRef={heading} back={onSignIn ? { to: '/', label: 'На главную' } : { to: '/me/requests', label: 'Мои заявки' }} />}
+      <ol ref={progress} className="p-request-progress" data-step={step} tabIndex={embedded ? -1 : undefined} aria-label="Шаги заявки">
         {['Предмет и цель', 'Время и бюджет'].map((name, i) => <li key={name} aria-current={step === i + 1 ? 'step' : undefined}>
           <span aria-hidden="true">{i + 1}</span><b>{name}</b>
         </li>)}
@@ -222,13 +223,19 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
             <Card className="p-request-wide">
               <div className="trk-form">
                 <div className="trk-card-head">
-                  <CardTitle>{allSubjects ? 'Все предметы' : 'Популярные предметы'}</CardTitle>
-                  <button type="button" className="p-request-see-all" aria-expanded={allSubjects} onClick={() => setAllSubjects((v) => !v)}>{allSubjects ? 'Свернуть' : 'Все'}<Icon name="down" size={16} /></button>
+                  <CardTitle>Предметы</CardTitle>
+                  <Button variant="line" size="s" className="p-request-subject-toggle" aria-expanded={allSubjects} onClick={() => setAllSubjects((v) => !v)}>{allSubjects ? 'Свернуть' : 'Все'}</Button>
                 </div>
                 {errors.subjects && <span role="alert" className="trk-error">{errors.subjects}</span>}
-                <OptionChips multiple options={subjectOptions} value={picked} onChange={(v) => { setPicked(v); clear('subjects'); }} />
+                <OptionChips multiple options={subjectOptions} value={standardSubjects} onChange={(v) => { setPicked(hasOther ? [...v, OTHER] : v); clear('subjects'); }} />
                 <span className="muted sm">Можно выбрать до 12 предметов.</span>
-                {hasOther && <TextField label="Какой предмет" value={custom} onChange={(e) => { setCustom(e.target.value); clear('custom'); }} error={errors.custom} placeholder="Например, шахматы" hint="До 120 символов. Заявку со своим предметом увидят все репетиторы." />}
+                <div className="p-request-custom-subject">
+                  <Button variant="line" size="s" className="p-request-custom-toggle" aria-pressed={hasOther} onClick={() => {
+                    setPicked((current) => current.includes(OTHER) ? current.filter((subject) => subject !== OTHER) : [...current, OTHER]);
+                    clear('subjects', 'custom');
+                  }}>{OTHER}</Button>
+                  {hasOther && <TextField label="Какой предмет" value={custom} onChange={(e) => { setCustom(e.target.value); clear('custom'); }} error={errors.custom} placeholder="Например, шахматы" hint="До 120 символов. Заявку со своим предметом увидят все репетиторы." />}
+                </div>
               </div>
             </Card>
             <Card>

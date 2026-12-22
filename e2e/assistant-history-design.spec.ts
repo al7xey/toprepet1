@@ -25,6 +25,10 @@ test('История ИИ: поиск, смена разговора, новый
   await makeQuestion(recent);
   await trigger.click();
   await expect(panel).toBeVisible();
+  const back = panel.getByRole('button', { name: 'Закрыть историю' });
+  const title = panel.getByRole('heading', { name: 'История ИИ-помощника' });
+  const [backBox, titleBox] = await Promise.all([back.boundingBox(), title.boundingBox()]);
+  expect(backBox!.x + backBox!.width).toBeLessThanOrEqual(titleBox!.x);
   await expect(chat).toBeHidden();
   await expect(field).toBeHidden();
   await expect(panel.locator('time')).toHaveCount(2);
@@ -45,7 +49,24 @@ test('История ИИ: поиск, смена разговора, новый
   await expect(heading).toBeFocused();
   await trigger.click();
   await expect(panel.locator('.as-history-list li[aria-current=true]')).toContainText(question);
-  await panel.getByRole('button', { name: 'Новый разговор', exact: true }).click();
+  const create = panel.getByRole('button', { name: 'Новый разговор', exact: true });
+  await expect(create).toHaveCount(1);
+  if (page.viewportSize()!.width <= 760) {
+    await expect(create).toHaveText('', { useInnerText: true });
+    await expect(create.locator('svg')).toHaveCount(1);
+    const [createBox, headerBox, headingBox, searchBox] = await Promise.all([
+      create.boundingBox(), panel.locator('header').boundingBox(), title.boundingBox(), panel.locator('.trk-search').boundingBox(),
+    ]);
+    expect(createBox!.x).toBeGreaterThanOrEqual(headingBox!.x + headingBox!.width);
+    expect(Math.abs(headingBox!.x + headingBox!.width / 2 - headerBox!.x - headerBox!.width / 2)).toBeLessThan(1);
+    expect(searchBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height);
+    expect(Math.abs(searchBox!.x - backBox!.x)).toBeLessThan(1);
+    expect(Math.abs(searchBox!.x + searchBox!.width - createBox!.x - createBox!.width)).toBeLessThan(1);
+  } else {
+    await expect(create).toHaveText('Новый разговор', { useInnerText: true });
+    await expect(create.locator('svg,.i,img')).toHaveCount(0);
+  }
+  await create.click();
   await expect(field).toHaveValue('');
   await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
   await expect(panel).toHaveCount(0);

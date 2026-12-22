@@ -123,7 +123,8 @@ function AssistantConversation() {
   const deleteActions = useRef<HTMLDivElement>(null);
   const historyList = useRef<HTMLUListElement>(null);
   const filterInput = useRef<HTMLDivElement>(null);
-  const historyActions = useRef<HTMLDivElement>(null);
+  const visibleHistoryAction = () => [...(dock.current?.querySelectorAll<HTMLButtonElement>('.as-history-create') ?? [])]
+    .find((button) => button.getClientRects().length > 0);
   const previousDeleteId = useRef<string | null | undefined>(null);
   useLayoutEffect(() => {
     const previous = previousDeleteId.current;
@@ -137,7 +138,7 @@ function AssistantConversation() {
         (item) => item instanceof HTMLElement && item.dataset.threadId === previous,
       );
       const button = row?.querySelector<HTMLButtonElement>('.as-history-remove');
-      const fallback = historyActions.current?.querySelector<HTMLButtonElement>('button');
+      const fallback = visibleHistoryAction();
       (button ?? fallback)?.focus();
     }
   }, [deleteId, historyOpen]);
@@ -207,7 +208,7 @@ ${thread.lastText}`).includes(search);
     nextHistoryFocus.current = null;
     if (!historyOpen) return;
     if (!id) {
-      if (!nextHistoryCursor && moreHistory.current?.contains(document.activeElement)) historyActions.current?.querySelector<HTMLButtonElement>('button')?.focus();
+      if (!nextHistoryCursor && moreHistory.current?.contains(document.activeElement)) visibleHistoryAction()?.focus();
       return;
     }
     const row = Array.from(historyList.current?.children ?? []).find((item) => (item as HTMLElement).dataset.threadId === id);
@@ -444,8 +445,8 @@ ${thread.lastText}`).includes(search);
   }, [historyOpen, deleteId, canCloseHistory]);
   const historyBody = <>
     <div className="as-history-controls">
-      <div className="as-history-new" ref={historyActions}>
-        <Button className="as-history-new-button" variant="line" size="s" icon="plus" aria-label="Новый разговор" loading={open.pending && openingSelection === 'new'} disabled={locked} onClick={() => void chooseThread('new')}><span>Новый</span></Button>
+      <div className="as-history-new">
+        <Button className="as-history-new-button as-history-create" variant="line" size="s" loading={open.pending && openingSelection === 'new'} disabled={locked} onClick={() => void chooseThread('new')}>Новый разговор</Button>
       </div>
       {(historyItems.length > 0 || search) && <div ref={filterInput} className="as-history-filter">
         <SearchField value={historySearch} onChange={(value) => {
@@ -509,8 +510,11 @@ ${thread.lastText}`).includes(search);
   const historyView = (
     <aside id={panelId} ref={dock} className="as-history-pane" aria-labelledby={historyTitleId}>
       <header className="as-history-head">
+        <IconButton icon="back" label="Закрыть историю" className="trk-back" onClick={dismissHistory} disabled={!canCloseHistory} />
         <h2 id={historyTitleId} ref={dockHeading} tabIndex={-1} aria-label="История ИИ-помощника">История чатов</h2>
-        <Button type="button" size="s" variant="line" aria-label="Закрыть историю" onClick={dismissHistory} disabled={!canCloseHistory}>К чату</Button>
+        <div className="as-history-add" aria-busy={open.pending && openingSelection === 'new'}>
+          <IconButton icon="plus" label="Новый разговор" className="as-history-create" disabled={locked} onClick={() => void chooseThread('new')} />
+        </div>
       </header>
       <div className="as-history-body">{historyBody}</div>
     </aside>

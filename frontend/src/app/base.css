@@ -38,7 +38,6 @@
   --target-min: 44px;
   --action-min-height: var(--s7);
   --action-font: 700 17px/1.2 'Manrope Variable', Arial, sans-serif;
-  --action-accent-font: 700 19px/1.2 'Manrope Variable', Arial, sans-serif;
   --action-padding: var(--s2) 14px;
   --line: #e3e5e8;
   /* Field edges identify an editable region; passive cards need only a hairline. */

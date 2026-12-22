@@ -71,7 +71,6 @@
   font-size: .875rem;
   cursor: pointer;
 }
-.tr .p-guest-history-link .i { inline-size: 16px; block-size: 16px; flex: none; }
 .tr .p-guest-history-link span { overflow-wrap: anywhere; min-inline-size: 0; }
 .tr .p-guest-history-link[aria-current] {
   background: var(--guest-tint, var(--surface));

@@ -24,6 +24,9 @@ test('Гостевые чаты восстанавливаются, перекл
   await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('ИИ-помощник');
   await expect(page.getByText('Вопрос и последние сообщения передаются ИИ', { exact: false })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Конфиденциальность' })).toBeHidden();
+  for (const name of ['История', 'Новый чат']) {
+    await expect(page.getByRole('button', { name, exact:true }).locator('.i, svg')).toHaveCount(0);
+  }
   const historyPanel = await openHistory(page);
   const privacy = historyPanel.getByRole('button', { name: 'Конфиденциальность' });
   await privacy.click();
@@ -45,7 +48,9 @@ test('Гостевые чаты восстанавливаются, перекл
   await expect(page.getByRole('main').getByRole('heading', { name: 'Объясни чётные числа' })).toBeVisible();
   const panel = await openHistory(page);
   await expect(panel.getByRole('button', { name: 'Объясни чётные числа', exact: true })).toHaveAttribute('aria-current', 'true');
-  await panel.getByRole('button', { name: 'Как найти процент от числа?', exact: true }).click();
+  const saved = panel.getByRole('button', { name: 'Как найти процент от числа?', exact: true });
+  await expect(saved.locator('.i, svg')).toHaveCount(0);
+  await saved.click();
   await expect(page.getByRole('log')).toContainText('Как найти процент от числа?');
   await expect(page.getByRole('log')).not.toContainText('Объясни чётные числа');
 

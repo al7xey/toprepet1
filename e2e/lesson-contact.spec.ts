@@ -49,6 +49,8 @@ test('TRD-200/212: из уведомления о занятии открыва�
     await expect(summary.getByText('Анкета сейчас недоступна')).toBeVisible();
     await expect(profile).toHaveCount(0);
     await expect(chat).toHaveAttribute('href', '/me/chats/c-1');
+    await expect(chat).toHaveClass(/btn-primary/);
+    await expect(chat.locator('svg')).toHaveCount(0);
     await expectNoHorizontalScroll(page);
     await chat.focus();
     await expect(chat).toBeFocused();

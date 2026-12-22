@@ -50,7 +50,7 @@ export default function CatalogPage() {
       searchBar.current?.querySelector('input')?.focus();
       return;
     }
-    const chips = tools.current?.querySelectorAll<HTMLButtonElement>('.trh-applied-filter');
+    const chips = tools.current?.querySelectorAll<HTMLButtonElement>('.trh-applied-x');
     const control = chips?.[target] ?? chips?.[target - 1] ?? tools.current?.querySelector<HTMLButtonElement>('.trh-filters');
     control?.focus();
   }, [search]);
@@ -145,6 +145,7 @@ export default function CatalogPage() {
   const set = (patch: Partial<TutorFilter>) => setFilter({ ...filter, ...patch, cursor: null });
   const filterCount = Number(Boolean(filter.readyNow)) + Number(Boolean(filter.subject || filter.subjects?.length)) + Number(filter.priceMin != null || filter.priceMax != null) + Number(Boolean(filter.hasIntro));
   const suggestion = !loading && total === 0 && filter.query ? suggestSubject(filter.query, SUBJECTS) : null;
+  const emptyResetVariant = suggestion ? 'line' : 'primary';
   const clearFilters = () => recover(0, () => setFilter({ sort: filter.sort, query: filter.query }));
 
   const sortDescription = filter.sort === 'price_asc' ? 'Сначала дешевле' : filter.sort === 'price_desc' ? 'Сначала дороже' : '';
@@ -196,7 +197,10 @@ export default function CatalogPage() {
           <button type="button" className={`chipf trh-ready-chip${filter.readyNow ? " on" : ""}`} aria-pressed={Boolean(filter.readyNow)} onClick={() => set({ readyNow: filter.readyNow ? undefined : true })}>Готовы помочь сейчас</button>
         </section>
         {appliedFilters.length > 0 && <div onFocusCapture={revealCatalogControl} className="trh-applied-filters" aria-label="Применённые фильтры">
-          {appliedFilters.map((item, index) => <button key={item.label} className="trh-applied-filter" type="button" onClick={() => recover(index, item.remove)} aria-label={`Убрать фильтр: ${item.label}`}><span className="trh-applied-label">{item.label}</span><span className="trh-applied-x" aria-hidden="true"><Icon name="x" size={12} /></span></button>)}
+          {appliedFilters.map((item, index) => <span key={item.label} className="trh-applied-filter">
+            <span className="trh-applied-label">{item.label}</span>
+            <button type="button" className="trh-applied-x" onClick={() => recover(index, item.remove)} aria-label={`Убрать фильтр: ${item.label}`}><Icon name="x" size={14} /></button>
+          </span>)}
         </div>}
       </section>
 
@@ -211,7 +215,7 @@ export default function CatalogPage() {
         {error && !cursor ? <ErrorState text={error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
         {!loading && total === 0 ? (
           <EmptyState icon="search" title="Репетиторы не найдены" text={suggestion ? undefined : emptyHint}
-            actions={<>{suggestion ? <Button onClick={() => recover('search', () => set({ query: suggestion }))}>Возможно, вы искали: {suggestion}</Button> : null}{filterCount > 0 ? <Button variant={suggestion ? "line" : "primary"} onClick={clearFilters}>Сбросить фильтры</Button> : filter.query ? <Button onClick={() => recover('search', () => set({ query: undefined }))}>Очистить поиск</Button> : null}
+            actions={<>{suggestion ? <Button onClick={() => recover('search', () => set({ query: suggestion }))}>Возможно, вы искали: {suggestion}</Button> : null}{filterCount > 0 ? <Button variant={emptyResetVariant} onClick={clearFilters}>Сбросить фильтры</Button> : filter.query ? <Button variant={emptyResetVariant} onClick={() => recover('search', () => set({ query: undefined }))}>Очистить поиск</Button> : null}
               {(!user || user.role === 'student') && <Button to="/me/requests/new" variant="line">Создать заявку</Button>}</>} />
         ) : (
           <TutorGrid tutors={visibleItems} onOpen={(tutorId) => {

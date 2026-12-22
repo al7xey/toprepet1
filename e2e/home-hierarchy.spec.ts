@@ -43,3 +43,31 @@ test('Главная: три учебных маршрута, каталог и 
   await requests.click();
   await expect(page).toHaveURL(/\/me\/requests\/new/);
 });
+
+test('На мобильной главной отступы держат иерархию, каталог открывает круглая стрелка', async ({ page }) => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    const header = page.locator('.trh-public-nav > header');
+    const heading = page.locator('#hero-title');
+    const search = page.locator('form.sky-search');
+    const burger = header.getByRole('button', { name: 'Открыть меню' });
+    const section = page.getByRole('region', { name: 'Репетиторы', exact: true });
+    const arrow = section.getByRole('link', { name: 'Все анкеты', exact: true });
+    await expect(arrow).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(arrow).toHaveCSS('border-top-style', 'solid');
+    await expect(arrow).toHaveCSS('border-top-width', '1px');
+    await expect(burger).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.28)');
+    await expect(burger).toHaveCSS('box-shadow', 'none');
+    await expect(arrow.locator('span')).toBeHidden();
+    await expect(arrow.locator('svg')).toBeVisible();
+    await expect(arrow).toHaveCSS('width', '44px');
+    await expect(arrow).toHaveCSS('height', '44px');
+    const [bar, title, field] = await Promise.all([header.boundingBox(),heading.boundingBox(),search.boundingBox()]);
+    expect(title!.y - bar!.y - bar!.height).toBeGreaterThanOrEqual(32);
+    expect(field!.y - title!.y - title!.height).toBeGreaterThanOrEqual(32);
+    await expectNoHorizontalScroll(page);
+    await arrow.click();
+    await expect(page).toHaveURL(/\/teachers\/?$/);
+  }
+});

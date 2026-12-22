@@ -10,6 +10,9 @@ test('Предложенный интервал заполняет только 
   await page.getByRole('tab', { name: 'Неделя', exact: true }).click();
   const day = page.locator('.trk-weekday').first();
   const times = day.locator('select');
+  const suggested = day.getByRole('button', { name: 'Добавить время: 21:00–23:00', exact: true });
+  await expect(suggested).toHaveText('Добавить время: 21:00–23:00');
+  await expect(suggested.locator('svg,.i')).toHaveCount(0);
   await expect(times).toHaveCount(2);
   const preset = day.getByRole('button', { name: 'Другие интервалы', exact: true });
   await preset.press('Enter');
@@ -44,7 +47,7 @@ test('Окна исключения оформлены так же; быстро
   await page.getByRole('button', { name: 'Заменить часы', exact: true }).click();
   const ranges = page.locator('.trk-day-windows select');
   await expect(ranges).toHaveCount(2);
-  await page.getByRole('button', { name: 'Добавить окошко', exact: true }).press('Enter');
+  await page.getByRole('button', { name: /^Добавить окошко: \d{2}:\d{2}–\d{2}:\d{2}$/ }).press('Enter');
   await expect(ranges).toHaveCount(4);
   await expectNoHorizontalScroll(page);
 });

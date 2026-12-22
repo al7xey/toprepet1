@@ -13,7 +13,6 @@
 .tr .hdr .trh-nav a { text-decoration: none !important; }
 .tr.tr .hdr .trh-nav a:is(.cur, :hover, :focus-visible) { color: var(--accent-text); }
 .tr.tr .btn.btn-primary { color: var(--on-accent); }
-.tr.tr .btn.btn-primary:not(.btn-icon) { font: var(--action-accent-font) !important; }
 .tr.tr .btn.btn-primary:is(:disabled, [aria-disabled=true]) { background: var(--surface-emphasis); color: var(--muted); opacity: 1; }
 .tr.tr .btn.btn-primary .i { --icon-ink: currentColor; }
 .tr.tr .btn.btn-primary:not(:disabled, [aria-disabled=true]) { background: var(--accent); }
@@ -23,7 +22,7 @@
 .tr.tr :is(.btn, .trk-iconbtn),
 .tr.tr :is(.btn, .trk-iconbtn):focus-visible { border-radius: var(--r-action); }
 .tr :is(.btn, .chipf, .opt, .trk-tabs button, .slot, .date) { text-align: center; justify-content: center; }
-/* Text actions share one scale even inside legacy headers, forms and sheets. */
+/* Primary and secondary actions share label proportions. Color sets the hierarchy. */
 .tr .btn:not(.btn-icon) {
   min-height: var(--action-min-height) !important;
   height: auto !important;
@@ -91,7 +90,7 @@
 
 /* ---------- Каталог ---------- */
 .tr .trh-tools { display: grid; gap: 14px; }
-.tr.tr .trh-tools .trh-chips {
+.tr.tr .trh-tools :is(.trh-chips, .trh-applied-filters) {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -99,7 +98,8 @@
   min-width: 0;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
-  scrollbar-width: none;
+  flex-wrap: nowrap;
+  scrollbar-width: thin;
   padding: 4px;
   margin: -4px;
 }
@@ -1308,13 +1308,11 @@
 }
 .tr.tr .field:is(:hover, :focus-within) { box-shadow: none; }
 .tr.tr .trh-catalog-search { margin-bottom: 0; }
-.tr .trh-applied-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .tr .trh-applied-filter {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-pill);
   background: #f4f5f7; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;
 }
-.tr .trh-applied-filter .i { width: 14px; height: 14px; }
 .tr.tr .trk-book-flow { row-gap: 22px; }
 .tr.tr .trk-book-flow .trk-card { padding: 18px; gap: 18px; border-radius: 28px; }
 .tr.tr .trk-book-flow .trh-sec { row-gap: 14px; }
@@ -1417,10 +1415,6 @@
 .tr .tg-forwarded .i, .tr .tg-last-message .i { width: 16px; height: 16px; flex-shrink: 0; }
 .tr .tg-last-message { display: flex; align-items: center; gap: 5px; }
 .tr .tg-receipt { display: inline-flex; align-items: center; }
-.tr .tg-forward-targets { display: grid; gap: 6px; }
-.tr .tg-forward-targets button { display: grid; grid-template-columns: 40px minmax(0, 1fr) 22px; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 22px; color: var(--ink); background: #fff; text-align: left; font: inherit; cursor: pointer; }
-.tr .tg-forward-targets button:is(.on,:hover:not(:disabled)) { background: #f3f4f6; }
-.tr .tg-forward-targets button:disabled:not(.on) { opacity: .6; }
 .tr .trk-modal.tg-actions-modal .trk-modal-head, .tr .trk-modal.tg-actions-modal .trk-grab { display: none; }
 .tr .trk-modal.tg-actions-modal .trk-modal-body { padding: 12px; gap: 8px; }
 @media (max-width: 760px) {

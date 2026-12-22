@@ -26,7 +26,6 @@
 .tr .btn:focus-visible,.tr .trk-iconbtn:focus-visible,.tr .trk-choice:has(input:focus-visible),.tr .opt:focus-visible,.tr .date:focus-visible,.tr .slot:focus-visible,.tr .tab:focus-visible,.tr a:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 /* Keep the label's layout and accessible name even when the network is slow. */
 .tr .btn.trk-loading { position:relative; color:transparent!important; opacity:1; cursor:progress; }
-.tr .btn.trk-loading > .i { visibility:hidden; }
 .tr .btn.trk-loading::after {
   content:''; position:absolute; inset:0; margin:auto; width:20px; height:20px; border-radius:50%;
   border:3px solid rgb(32 40 56 / 20%); border-top-color:var(--ink); pointer-events:none;

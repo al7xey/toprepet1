@@ -11,7 +11,7 @@ import { ChatReportDialog } from './report';
 import { useChatDraft } from './drafts';
 import { CHAT_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 import { plural, timeLabel } from '../../lib/format';
-import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, ErrorState, FormError, Icon, IconButton, Modal, Note, PageHeader, Rows, Skeleton, SearchField, useToast } from '../../ui';
+import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, FormError, Icon, IconButton, Modal, Note, PageHeader, Rows, Skeleton, SearchField, useToast } from '../../ui';
 
 import './messenger-glass.css';
 import './chat-entry.css';
@@ -32,8 +32,9 @@ const rowTime = (iso: string) => {
 function presenceLabel(c: Conversation) {
   return c.peerOnline === true ? 'онлайн' : c.peerOnline === false ? 'не в сети' : null;
 }
-const REPLY = '↩ ';
 /** Ответ хранится в тексте первой строкой: «↩ Имя: цитата». */
+const REPLY = '↩ ';
+// Старые пересылки сохраняют подпись автора, новые не создаются из меню чата.
 const FORWARD = '⇢ ';
 function splitReply(value: string) {
   const text = value.replace(/^↩\uFE0F? /, REPLY);
@@ -248,12 +249,6 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
   const toast = useToast();
   const remove = useMutation(async (m: Message) => { await api.deleteMessage(conversation.id, m.id); return true; });
   const [menu, setMenu] = useState<{ m: Message; x: number; y: number; mobile: boolean } | null>(null);
-  const [forwarding, setForwarding] = useState<Message | null>(null);
-  const [forwardTarget, setForwardTarget] = useState('');
-  const destinations = useQuery(forwarding ? 'forward-chats' : null, () => api.listConversations());
-  const forwardTargets = destinations.error ? [] : (destinations.data ?? []).filter((c) => !c.blocked);
-  const canForward = !destinations.loading && forwardTargets.some((c) => forwardTarget === c.id);
-  const forwardList = useRef<HTMLElement>(null);
   const [removing, setRemoving] = useState<Message | null>(null);
   const [vanishing, setVanishing] = useState<string[]>([]);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -265,7 +260,6 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
         origin.focus({ preventScroll: true });
     });
   };
-  const closeForward = () => { setForwarding(null); restoreMenuFocus(); };
   // долгое нажатие или правая кнопка мыши открывает меню сообщения, как в Telegram
   const hold = useRef<{ timer: number; x: number; y: number; ready: boolean } | null>(null);
   const recentTouch = useRef(0);
@@ -541,27 +535,11 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); }
   };
 
-  const forwardMessage = useMutation(async () => {
-    if (!forwarding || !canForward) return;
-    const content = splitReply(forwarding.text || '').body || (forwarding.card ? `${forwarding.card.title}\n${forwarding.card.rows.map(([k, v]) => `${k}: ${v}`).join('\n')}` : '');
-    const value = `${FORWARD}${forwarding.authorId === user?.id ? user.name : conversation.peerName}\n${content}`;
-    let sent: Message;
-    if (forwarding.imageUrl) {
-      const response = await fetch(forwarding.imageUrl, { credentials: 'include' });
-      if (!response.ok) throw new Error('Не удалось загрузить фото');
-      const blob = await response.blob();
-      sent = await api.sendPhoto(forwardTarget, new File([blob], 'forwarded-photo.jpg', { type: blob.type }), value);
-    } else sent = await api.sendMessage(forwardTarget, value);
-    if (forwardTarget === conversation.id) onSent(sent);
-    closeForward();
-    toast('Сообщение переслано');
-  });
   const menuActions = menu && (
     <>
-      {!conversation.blocked && <button type="button" role="menuitem" onClick={() => doReply(menu.m)}><Icon name="reply" />Ответить</button>}
-      {!conversation.blocked && <button type="button" role="menuitem" onClick={() => { setForwarding(menu.m); setForwardTarget(''); forwardMessage.reset(); setMenu(null); }}><Icon name="forward" />Переслать</button>}
-      {menu.m.text && <button type="button" role="menuitem" onClick={() => doCopy(menu.m)}><Icon name="copy" />Копировать</button>}
-      {menu.m.authorId === user?.id && <button type="button" role="menuitem" className="danger" onClick={() => { setRemoving(menu.m); setMenu(null); }}><Icon name="trash" />Удалить</button>}
+      {!conversation.blocked && <button type="button" role="menuitem" onClick={() => doReply(menu.m)}>Ответить</button>}
+      {menu.m.text && <button type="button" role="menuitem" onClick={() => doCopy(menu.m)}>Копировать</button>}
+      {menu.m.authorId === user?.id && <button type="button" role="menuitem" className="danger" onClick={() => { setRemoving(menu.m); setMenu(null); }}>Удалить</button>}
     </>
   );
   return (
@@ -618,7 +596,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
         })}
       </div>
       {awayFromLatest && <div className="tg-latest">
-        <Button size="s" variant="line" icon="down" onClick={() => {
+        <Button size="s" variant="line" onClick={() => {
           const log = scroller.current;
           if (!log) return;
           followLatest.current = true;
@@ -639,20 +617,6 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
       ))}
       <Modal open={manualCopy !== null} onClose={() => setManualCopy(null)} title="Скопируйте текст вручную" className="tg-copy-sheet" width={420}>
         <textarea className="trk-input" aria-label="Текст для копирования" ref={copyField} readOnly rows={4} value={manualCopy ?? ''} />
-      </Modal>
-      <Modal open={forwarding !== null} dismissible={!forwardMessage.pending} onClose={closeForward} title="Переслать сообщение" className="tg-forward-sheet" footer={<Button disabled={!canForward} loading={forwardMessage.pending} onClick={() => void forwardMessage.run()}>Переслать</Button>}>
-        <FormError error={forwardMessage.error} />
-        <section ref={forwardList} tabIndex={-1} aria-label="Диалоги для пересылки">
-          {destinations.loading ? <output className="muted">Загружаем диалоги…</output>
-            : destinations.error ? <ErrorState text={destinations.error} onRetry={() => {
-              forwardList.current?.focus({ preventScroll: true });
-              destinations.reload();
-            }} />
-            : forwardTargets.length === 0 ? <EmptyState icon="chat" title="Нет доступных диалогов" text="Сообщение можно переслать в один из открытых диалогов." />
-            : <div className="tg-forward-targets">
-              {forwardTargets.map((c) => <button type="button" className={forwardTarget === c.id ? 'on' : ''} key={c.id} disabled={forwardMessage.pending} onClick={() => { setForwardTarget(c.id); forwardMessage.reset(); }} aria-pressed={forwardTarget === c.id}><Avatar name={c.peerName} photo={c.peerPhoto} size={40} /><span>{c.peerName}</span><Icon name={forwardTarget === c.id ? 'tick' : 'right'} /></button>)}
-            </div>}
-        </section>
       </Modal>
       {remove.error && <FormError error={remove.error} />}
       <ConfirmDialog
@@ -690,7 +654,8 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
             <input ref={fileInput} type="file" accept="image/*" className="trk-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => void pickPhoto(e.target.files?.[0])} />
             <IconButton className="tg-attach" icon="attach" label="Прикрепить фото" disabled={pending || tooLong} onClick={() => fileInput.current?.click()} />
             <textarea ref={input} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
-              aria-label="Сообщение" placeholder="Сообщение" className="tg-input" />
+              aria-label="Сообщение" placeholder="Сообщение" className="tg-input" onPointerDown={(e) => { e.currentTarget.dataset.pointerEntry = "true"; }}
+              onBlur={(e) => { delete e.currentTarget.dataset.pointerEntry; }} />
             <IconButton type="submit" className="tg-send" icon="send" label="Отправить" disabled={!text.trim() || pending || tooLong} />
           </div>
         </form>

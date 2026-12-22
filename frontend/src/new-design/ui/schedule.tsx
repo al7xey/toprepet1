@@ -85,8 +85,8 @@ export function IntervalActions({ intervals, onAdd, label }: { intervals: WeekIn
   };
   return <div className="msw-add">
     <div className="msw-add-bar" ref={actionLine}>
-      <Button variant="line" size="s" aria-label={label} disabled={!next} onClick={() => { if (next) addRange(next); }}>
-        <Icon name="plus" />{next ? <span>{next.from}–{next.to}</span> : <span>Нет свободных часов</span>}
+      <Button variant="line" size="s" aria-label={next ? undefined : label + ': нет свободных часов'} disabled={!next} onClick={() => { if (next) addRange(next); }}>
+        {next ? `${label}: ${next.from}–${next.to}` : 'Нет свободных часов'}
       </Button>
       <button className="msw-preset-toggle" type="button" aria-expanded={open} aria-controls={open ? hint : undefined} disabled={!options.length} onClick={() => setOpen(v => !v)}>
         Другие интервалы

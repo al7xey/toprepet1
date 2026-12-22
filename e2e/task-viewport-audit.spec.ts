@@ -135,7 +135,7 @@ test('A selected slot can be booked without reaching the end of a short desktop 
   await page.goto('/teachers/ekaterina-morozova/');
   await page.locator('button.slot:not(:disabled)').first().click();
   const book = page.getByRole('link', { name: 'Записаться на урок', exact: true });
-  await expect(page.locator('.trh-pf-chosen')).toBeVisible(); // no additional scroll before clicking
+  await expect(page.locator('.slot[aria-pressed=true]')).toBeVisible(); // no additional scroll before clicking
   expect(await page.evaluate(() => scrollY < document.documentElement.scrollHeight - innerHeight - 80)).toBe(true);
   await center(page, book);
   await expect(page.getByRole('heading', { name: 'Запись на урок' })).toBeVisible();

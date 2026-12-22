@@ -162,8 +162,9 @@ test.describe('catalog and study entry continuity', () => {
     await expect(
       page.locator('.trh-pf-booking').getByLabel('Предмет'),
     ).toHaveValue('Физика');
-    await expect(page.locator('.trh-pf-booking')).toContainText('1,5 часа');
-    await expect(page.locator('.trh-pf-booking')).toContainText('1 800 ₽');
+    await expect(page.locator('.trh-pf-subjects')).toHaveText('Математика · Физика');
+    await expect(page.locator('.trh-pf-lesson-rate > span')).toHaveText('за 1,5 часа');
+    await expect(page.locator('.trh-pf-lesson-rate > b')).toHaveText('1 800 ₽');
     await expect(
       page.getByText('Для сравнения в каталоге:', { exact: false }),
     ).toContainText('1 200 ₽ за 60 минут');

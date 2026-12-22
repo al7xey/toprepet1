@@ -146,7 +146,7 @@ export default function DocumentsPage() {
                     <Status tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'bad' : 'wait'}>{labels[doc.status]}</Status>
                   </div>
                   <div className="trk-doc-actions">
-                    {doc.downloadUrl && <Button href={doc.downloadUrl} variant="line" size="s" icon="doc">Скачать документ</Button>}
+                    {doc.downloadUrl && <Button href={doc.downloadUrl} variant="line" size="s">Скачать документ</Button>}
                     <IconButton icon="trash" label="Удалить документ" disabled={documentBusy} onClick={() => { remove.reset(); setRemoving(doc); }} />
                   </div>
                 </div>

@@ -23,13 +23,7 @@
   justify-self:stretch; inline-size:100%; max-inline-size:100%;
   block-size:auto; white-space:normal; text-align:center;
 }
-.tr .trk-book-flow .p-student-book-rules {
-  border:0; padding-inline:var(--s3); border-radius:var(--r-control);
-  background:var(--water,var(--fill));
-}
-.tr .p-student-book-rules summary:focus-visible {outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:var(--r-control)}
-.tr .trk-book-flow .p-student-book-rules[open] {padding-block-end:var(--s4)}
-.tr .trk-book-flow .p-student-book-rules p {margin:var(--s1) 0 0;padding:0;line-height:1.5}
+.tr .trk-book-flow .p-student-book-rules p {margin:var(--s2) 0 0;padding:0;line-height:1.5}
 .tr .trk-book-flow .trk-summary .trk-rows {gap:0;min-width:0}
 .tr .trk-book-flow .p-student-book-price {padding-block-start:var(--s3);border-block-start:1px solid var(--line)}
 /* Wait for the same available workspace width as the settled form, not the viewport. */

@@ -16,13 +16,6 @@
 .tr .tg-row-time {font-variant-numeric:tabular-nums}
 .tr.tr .tg-thread .tg-day span {padding:4px 12px;border-radius:var(--r-pill);background:var(--panel,var(--fill));color:var(--muted);font-weight:680}
 .tr.tr .tg-pair .tg-compose.replying {background:var(--panel,var(--surface));border:0;box-shadow:var(--rim)}
-.tr .tg-forward-sheet .tg-forward-targets button {
-  min-height:var(--target-min);border:0;border-radius:var(--r-control);background:var(--water,var(--fill));
-}
-.tr .tg-forward-sheet .tg-forward-targets button > span:not(:first-child) {min-width:0;overflow-wrap:anywhere}
-.tr .tg-forward-sheet .tg-forward-targets button.on {
-  background:var(--field,var(--fill));box-shadow:var(--rim,inset 0 0 0 1px var(--ink));
-}
 .tr .tg-copy-sheet textarea {display:block;width:100%;min-width:0;resize:vertical;padding:var(--s3);border-radius:var(--r-control);background:var(--field,var(--fill));color:var(--ink)}
 .tr .tg-actions-modal .tg-action-preview {background:var(--field,var(--fill));border-radius:var(--r-control)}
 .tr .tg-menu [role=menuitem]:focus-visible {outline:2px solid var(--focus-ring);outline-offset:-2px}

@@ -29,13 +29,15 @@ function displacement(width: number, height: number, radius: number) {
   return canvas.toDataURL();
 }
 
-export function DesktopLens({ id, target, elementRef }: { id: string; target?: string; elementRef?: RefObject<HTMLElement | null> }) {
+/** Static refraction map for the moving surface only; never filter its labels. */
+export function DesktopLens({ id, target, elementRef, compact = false }: { id: string; target?: string; elementRef?: RefObject<HTMLElement | null>; compact?: boolean }) {
   const map = useRef<SVGFEImageElement>(null);
   useEffect(() => {
     const element = elementRef?.current ?? (target ? document.querySelector<HTMLElement>(target) : null);
     const image = map.current;
     if (!element || !image || !window.ResizeObserver) return;
-    const disabled = matchMedia('(max-width: 960px), (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active)');
+    const breakpoint = compact ? '(min-width: 961px)' : '(max-width: 960px)';
+    const disabled = matchMedia(`${breakpoint}, (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)`);
     let frame = 0;
     const update = () => {
       cancelAnimationFrame(frame);
@@ -58,12 +60,12 @@ export function DesktopLens({ id, target, elementRef }: { id: string; target?: s
       disabled.removeEventListener('change', update);
       element.style.removeProperty('--refraction');
     };
-  }, [target, id, elementRef]);
+  }, [target, id, elementRef, compact]);
   return <svg aria-hidden="true" width="0" height="0" style={{position:'absolute',pointerEvents:'none'}}>
     <defs>
       <filter id={id} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
         <feImage ref={map} width="100%" height="100%" preserveAspectRatio="none" result="field" />
-        <feDisplacementMap in="SourceGraphic" in2="field" scale="42" xChannelSelector="R" yChannelSelector="G" />
+        <feDisplacementMap in="SourceGraphic" in2="field" scale={compact ? 17 : 42} xChannelSelector="R" yChannelSelector="G" />
       </filter>
     </defs>
   </svg>;

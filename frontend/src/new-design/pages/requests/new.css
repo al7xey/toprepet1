@@ -20,51 +20,70 @@
   .tr.tr .p-request-wizard:not(.embedded) { max-inline-size:none; }
 }
 .tr:not(:has(.trk-app)) .p-request-wizard:not(.embedded) { margin-inline: auto }
-.tr.tr.tr .p-request-wizard .trk-pagehead-row {
+.tr.tr.tr .p-request-wizard .trk-pagehead.center .trk-pagehead-row {
+  display: grid;
+  inline-size: 100%;
+  grid-template-columns: var(--target-min,44px) minmax(0,1fr) var(--target-min,44px);
+  align-items: center;
   gap: var(--s2);
 }
-.tr.tr.tr .p-request-wizard .trk-pagehead-row > .trk-back { order: -1 }
-.tr.tr.tr .p-request-wizard .trk-pagehead-text { justify-items: start; text-align: start }
-.tr.tr.tr .p-request-wizard .trh-h1 { justify-content: start; overflow-wrap: anywhere }
+.tr.tr.tr .p-request-wizard .trk-pagehead-row > .trk-back { grid-area: 1 / 1; justify-self: start }
+.tr.tr.tr .p-request-wizard .trk-pagehead-text { grid-area: 1 / 2; justify-items: center; text-align: center }
+.tr.tr.tr .p-request-wizard .trh-h1 { justify-content: center; overflow-wrap: anywhere }
+.tr.tr.tr .p-request-wizard .trk-pagehead-actions { grid-area: 1 / 3; justify-self: end }
+
 .tr.tr .p-request-progress {
+  --inset: var(--s1,4px);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
+  position: relative;
+  isolation: isolate;
   max-inline-size: 33rem;
   margin: 0;
-  padding: 5px;
+  padding: var(--inset);
   list-style: none;
-  border-radius: var(--r-card-compact);
-  background: var(--track, var(--panel, var(--fill)));
-  box-shadow: var(--rim);
+  border-radius: var(--r-pill);
+  background: var(--water);
+  backdrop-filter: var(--lens,blur(5px) saturate(125%));
+  -webkit-backdrop-filter: var(--lens,blur(5px) saturate(125%));
 }
+/* A single moving lens sits behind both labels; neither step is a navigation button. */
+.tr .p-request-progress::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset-block: var(--inset);
+  inset-inline-start: var(--inset);
+  inline-size: calc(50% - var(--inset));
+  border-radius: inherit;
+  background: var(--field);
+  box-shadow: 0 2px 6px rgb(32 40 56 / 10%);
+  transition: transform 200ms ease-out;
+}
+.tr .p-request-progress[data-step="2"]::before { transform: translateX(100%) }
 .tr .p-request-progress > li {
   display: flex;
   min-inline-size: 0;
-  min-height: var(--target-min, 44px);
+  min-height: var(--target-min,44px);
   align-items: center;
-  gap: var(--s2);
-  padding: 6px var(--s2);
-  border-radius: var(--r-control);
+  justify-content: center;
+  gap: var(--s1);
+  padding: var(--s1);
   color: var(--muted);
   font-size: 13px;
   line-height: 1.25;
 }
-.tr .p-request-progress > li[aria-current="step"] {
-  color: var(--ink);
-  background: var(--field, var(--fill));
-  box-shadow: var(--rim);
+.tr .p-request-progress > li[aria-current="step"] { color: var(--ink) }
+.tr .p-request-progress > li > span { flex: none; font-variant-numeric: tabular-nums }
+.tr .p-request-progress > li:not([aria-current]) > b { font-weight: 500 }
+@media (prefers-reduced-motion: reduce) {
+  .tr .p-request-progress::before { transition: none }
 }
-.tr .p-request-progress > li > span {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 23px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  font-variant-numeric: tabular-nums;
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .tr.tr .p-request-progress { background: var(--surface,#fff); backdrop-filter: none; -webkit-backdrop-filter: none }
+  .tr .p-request-progress::before { background: var(--lg-selection,#dce5fa); box-shadow: none }
 }
-.tr .p-request-progress > li[aria-current="step"] > span { background:var(--tint,var(--ink)); color:white }
 .tr.tr.tr .p-request-wizard .p-request-step {
   display: grid;
   grid-template-columns: minmax(0,1fr);
@@ -77,19 +96,56 @@
 }
 .tr.tr .p-request-wizard .trk-form { gap: var(--s3) }
 .tr.tr .p-request-wizard .trk-card-head { display:grid; grid-template-columns:minmax(0, 1fr) max-content; gap:var(--s2) }
-.tr .p-request-wizard .trk-card-head .trk-cardtitle { overflow-wrap:anywhere }
-.tr .p-request-wizard .p-request-see-all {
-  display: inline-flex; gap: 4px; place-items: center; justify-content: center;
-  min-height: var(--target-min,44px); padding-inline: var(--s3);
-  border: 0; border-radius: var(--r-pill); background: var(--water,var(--fill)); color: var(--ink);
-  font: inherit; font-size: 14px; cursor: pointer;
+.tr.tr.tr .p-request-wizard .trk-card-head .btn.p-request-subject-toggle {
+  --control:var(--target-min,44px);
+  --label:.875rem;
+  padding-inline:var(--s3)!important;
+  min-inline-size:var(--target-min,44px);
 }
-.tr .p-request-wizard .p-request-see-all:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px }
-.tr .p-request-wizard .p-request-see-all[aria-expanded="true"] .i { transform:rotate(180deg) }
+/* Keep the short reveal action distinct from the neighboring subject choices. */
+.tr.tr.tr .p-request-wizard .trk-card-head .btn.p-request-subject-toggle[aria-expanded="false"] {
+  width:var(--s8);
+  height:var(--target-min,44px)!important;
+  min-height:var(--target-min,44px)!important;
+  padding:0!important;
+  border-radius:var(--r-action);
+  justify-content:center;
+  color:var(--on-accent)!important;
+  background:var(--ink)!important;
+  border:0;
+  box-shadow:none!important;
+  scale:none!important;
+}
+@media (hover:hover) {
+  .tr.tr.tr .p-request-wizard .trk-card-head .btn.p-request-subject-toggle[aria-expanded="false"]:hover {
+    background:var(--accent)!important;
+  }
+}
+.tr .p-request-wizard .trk-card-head .trk-cardtitle { overflow-wrap:anywhere }
 .tr.tr.tr .p-request-wizard .optrow .opt.on {
   color: white; background: var(--tint,var(--ink)); border-color: transparent; box-shadow: var(--dome);
 }
 .tr.tr .p-request-wizard .optrow .opt:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px }
+/* Free-form entry belongs below the standard subject choices. */
+.tr .p-request-wizard .p-request-custom-subject {
+  display:grid;
+  min-inline-size:0;
+  gap:var(--s2);
+  margin-block-start:var(--s1);
+}
+.tr.tr.tr .p-request-wizard .p-request-custom-subject .btn.p-request-custom-toggle {
+  --control:var(--target-min,44px);
+  --label:.875rem;
+  justify-self:start;
+  width:fit-content;
+  padding-inline:var(--s4)!important;
+  min-height:var(--target-min,44px)!important;
+  background:color-mix(in srgb,var(--ink) 7%,transparent)!important;
+  box-shadow:none!important;
+}
+.tr.tr.tr .p-request-wizard .p-request-custom-subject .btn.p-request-custom-toggle[aria-pressed="true"] {
+  background:color-mix(in srgb,var(--ink) 13%,transparent)!important;
+}
 .tr .p-request-wizard .p-request-field-title {
   display:flex; flex-wrap:wrap; align-items:baseline; gap: 4px var(--s2); justify-content:space-between;
 }
@@ -113,7 +169,6 @@
 @container request-wizard (max-width: 440px) {
   .tr.tr .p-request-wizard .trk-wizard-actions > .btn:last-child { flex:1 1 11rem }
   .tr.tr .p-request-wizard .trk-wizard-actions > .btn:not(:last-child) { width:auto }
-  .tr.tr .p-request-wizard .p-request-see-all { padding-inline: var(--s2) }
   .tr.tr .p-request-wizard .optrow { gap: var(--s2) }
   .tr.tr .p-request-wizard .optrow .opt { padding-inline:12px }
 }

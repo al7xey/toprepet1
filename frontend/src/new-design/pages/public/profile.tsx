@@ -65,7 +65,6 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const subject = [editedSubject, requestedSubject].find((item) => item && tutor.subjects.includes(item)) ?? tutor.subjects[0] ?? '';
   const from = useMemo(() => new Date().toISOString(), []);
   const slots = useQuery(`profile-slots-${tutor.id}-${lessonMinutes}`, () => api.getTutorSlots(tutor.id, from, 14, lessonMinutes));
-  const regularUnavailable = !slots.loading && !slots.error && !!slots.data && !slots.data.some(slot => slot.available) && !tutor.durations?.some(duration => duration !== lessonMinutes);
   const selectedStart = start && slots.data?.some((slot) => slot.available && slot.start === start) ? start : null;
   useLayoutEffect(() => {
     if (!selectedStart || !revealBooking.current) return;
@@ -138,6 +137,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
     ? tutor.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
     : null;
   const reviewsLabel = `${tutor.reviewsCount} ${plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}`;
+  const listedSubjects = Array.from(new Set(tutor.subjects.length ? tutor.subjects : tutor.cardSubjects.split(' / ').filter(Boolean)));
   const achievements = tutor.achievements.filter((item) => item.title.trim() || item.text.trim());
   const helpTopics = tutor.helpTopics.filter((topic) => topic.trim());
   const booking = (
@@ -145,11 +145,11 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
       {tutor.subjects.length > 1
         ? <SelectField label="Предмет" value={subject} onChange={(event) => setSubject(event.target.value)} options={tutor.subjects} />
         : <div className="g4"><span className="sm muted">Предмет</span><b>{subject}</b></div>}
-      <div className="fr fb"><span>Урок, {minutes(lessonMinutes)}</span><b className="tn trk-price-xl">{rub(lessonPrice)}</b></div>
-      {selectedStart && <output className="trh-pf-chosen">Выбрано: {lessonWhenLabel(selectedStart)}</output>}
+      <div className="trh-pf-lesson-rate"><b className="tn trk-price-xl">{rub(lessonPrice)}</b> <span>за {minutes(lessonMinutes)}</span></div>
+      {selectedStart && <output className="sr-only trh-pf-chosen">Выбрано: {lessonWhenLabel(selectedStart)}</output>}
       {isTutorAccount ? <Note tone="plain">Записываться могут ученики. Войдите в аккаунт ученика.</Note> : (
         <div className="trh-pf-actions" ref={bookingActions}>
-          {!regularUnavailable && <Button to={bookHref} state={bookingState} size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>}
+          <Button to={bookHref} state={bookingState} size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
           {tutor.introMinutes > 0 && subject && <Button to={introHref} state={bookingState} variant="line" className="trh-pf-intro-action" block onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство</Button>}
         </div>
       )}
@@ -189,7 +189,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
                     <Icon name="star-on" size={18} /><span>{rating}</span>
                   </button>}
                 </div>
-                <Tags items={Array.from(new Set(tutor.subjects.length ? tutor.subjects : tutor.cardSubjects.split(' / ').filter(Boolean)))} />
+                {listedSubjects.length > 0 && <p className="trh-pf-subjects">{listedSubjects.join(' · ')}</p>}
                 {(tutor.documentsVerified || tutor.introMinutes > 0) && <div className="fr fw u-gap8">
                   {tutor.documentsVerified && <Status tone="ok" icon="shield">Документы проверены</Status>}
                   {tutor.introMinutes > 0 && <span className="trh-pf-intro-tag"><Icon name="gift" />Бесплатное знакомство</span>}
@@ -202,8 +202,8 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
               {!isTutorAccount && (
                 <div className="trh-pf-contact">
                   <p className="trh-pf-hero-rate"><b>{rub(lessonPrice)}</b> <span>за {minutes(lessonMinutes)}</span></p>
-                  <Button className="trk-contact-action" variant="line" icon="chat" onClick={write}>Написать</Button>
-                  <Button variant="line" size="s" className="trh-pf-jump" aria-controls="schedule" onClick={() => showSection(calendar.current)}>Расписание</Button>
+                  <Button className="trk-contact-action" onClick={write}>Написать</Button>
+                  <Button variant="line" className="trh-pf-jump" aria-controls="schedule" onClick={() => showSection(calendar.current)}>Расписание</Button>
                 </div>
               )}
             </div>
@@ -213,12 +213,10 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
             <div className="trh-pf-scheduling">
               <section ref={calendar} className="trh-pf-calendar" id="schedule" aria-label="Расписание занятий" tabIndex={-1}>
                 <Section title="Свободное время">
-                  <span className="sm trk-tz"><Icon name="globe" />Время по МСК</span>
-                  <span className="sm muted">Выбор времени не бронирует урок.</span>
                   {slots.error ? <ErrorState text={slots.error} onRetry={slots.reload} /> : !slots.loading && !slots.data?.some((item) => item.available) ? <>
                     <p className="muted">На ближайшие 14 дней нет свободного времени для урока такой длительности.</p>
                     {!isTutorAccount && <Button variant="line" onClick={write}>Спросить о другом времени</Button>}
-                  </> : <SlotPicker days={14} slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={(next) => { revealBooking.current = true; setStart(next); }} onDayChange={() => setStart(null)} showTimezone={false} />}
+                  </> : <SlotPicker days={14} slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={(next) => { revealBooking.current = true; setStart(next); }} onDayChange={() => setStart(null)} timezoneInToolbar showTimezone={false} />}
                 </Section>
               </section>
               {booking}

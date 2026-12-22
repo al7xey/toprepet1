@@ -79,7 +79,7 @@ export function ResponseCard({ response, open }: { response: RequestResponse; op
       {chat.error && <div ref={retryFocus} className="p-response-error" tabIndex={-1}><FormError error={chat.error} /></div>}
       <div ref={actions} className="trk-actions p-response-actions">
         {(accepted || (open && response.status === 'sent')) && (
-          <Button size="s" icon="chat" loading={chat.pending} onClick={openChat}>{accepted ? 'Открыть чат' : 'Принять и написать'}</Button>
+          <Button size="s" loading={chat.pending} onClick={openChat}>{accepted ? 'Открыть чат' : 'Принять и написать'}</Button>
         )}
         <Button size="s" variant="line" to={`/teachers/${response.tutorId}/`}>Анкета</Button>
       </div>

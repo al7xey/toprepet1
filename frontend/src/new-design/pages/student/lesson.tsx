@@ -56,8 +56,8 @@ function LessonTutorActions({ tutorId }: { tutorId: string }) {
               <div className="trk-actions">
                 {tutor.profileVisible && <Button to={`/teachers/${encodeURIComponent(tutorId)}/`} variant="line" size="s">Анкета</Button>}
                 {tutor.conversationId
-                  ? <Button to={`/me/chats/${encodeURIComponent(tutor.conversationId)}`} variant="line" size="s" icon="chat">Открыть переписку</Button>
-                  : <Button to={`/me/chats/new?tutor=${encodeURIComponent(tutorId)}`} variant="line" size="s" icon="chat">Написать</Button>}
+                  ? <Button to={`/me/chats/${encodeURIComponent(tutor.conversationId)}`} size="s">Открыть переписку</Button>
+                  : <Button to={`/me/chats/new?tutor=${encodeURIComponent(tutorId)}`} size="s">Написать</Button>}
               </div>
             )}
           </>
@@ -132,7 +132,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
 
       {active && (
         <div className="trk-actions">
-          {canMove && !lesson.moveProposal && <Button variant="line" size="lg" icon="repeat" onClick={() => setMoveOpen(true)}>Перенести</Button>}
+          {canMove && !lesson.moveProposal && <Button variant="line" size="lg" onClick={() => setMoveOpen(true)}>Перенести</Button>}
           <Button variant="danger" size="lg" onClick={() => setCancelOpen(true)}>Отменить урок</Button>
         </div>
       )}

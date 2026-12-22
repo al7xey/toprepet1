@@ -20,7 +20,7 @@ for (const viewport of viewports) test.describe('Удаление расписа
     await page.getByRole('link', { name: 'Расписание', exact: true }).first().click();
     await page.getByRole('tab', { name: 'Неделя' }).click();
     const day = page.locator('.trk-weekday').first();
-    const add = day.getByRole('button', { name: 'Добавить время', exact: true });
+    const add = day.getByRole('button', { name: /^Добавить время: \d{2}:\d{2}–\d{2}:\d{2}$/ });
     const remove = day.getByRole('button', { name: /убрать интервал/ });
     await expect(add).toBeVisible();
     if (!await remove.count()) await add.click();
@@ -40,7 +40,7 @@ for (const viewport of viewports) test.describe('Удаление расписа
     await page.getByRole('button', { name: 'Заменить часы', exact: true }).click();
     const windows = page.locator('.trk-day-windows');
     const before = await windows.locator('.trk-window').count();
-    await windows.getByRole('button', { name: 'Добавить окошко', exact: true }).click();
+    await windows.getByRole('button', { name: /^Добавить окошко: \d{2}:\d{2}–\d{2}:\d{2}$/ }).click();
     await windows.getByRole('button', { name: /Убрать окошко/ }).last().press('Enter');
     await expect(windows.locator('.trk-window')).toHaveCount(before);
     await expect(windows.getByRole('combobox', { name: 'С', exact: true }).last()).toBeFocused();

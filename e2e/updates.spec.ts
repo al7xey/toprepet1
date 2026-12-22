@@ -33,7 +33,9 @@ test('анкета: сразу можно написать, знакомство
   await expect(page.locator('.trh-pf-sheet').getByRole('button', { name: 'Написать', exact: true })).toBeVisible();
   await page.locator('.slot:not([disabled])').first().click();
   await expect(booking.getByRole('link', { name: 'Записаться на урок', exact: true })).toHaveAttribute('href', /kind=regular/);
-  await expect(page.getByText('Выбор времени не бронирует урок.')).toBeVisible();
+  await expect(page.getByText('Выбор времени не бронирует урок.')).toHaveCount(0);
+  await expect(page.locator('.trk-date-toolbar').getByText('Время по МСК')).toBeVisible();
+  await expect(page.locator('.slot[aria-pressed=true]')).toBeVisible();
 });
 
 test('уведомления занимают всю доступную ширину, кнопка чтения не узкая', async ({ page }) => {

@@ -26,6 +26,20 @@ test('Каталог → анкета: цена, запись на выбран�
   const actualPrice = main.locator('.trh-pf-booking .trk-price-xl');
   const title = main.getByRole('heading', { name: 'Екатерина Морозова', exact: true, level: 1 });
   await expect(title).toBeVisible({ timeout: 15_000 });
+  const profileSubjects = main.locator('.trh-pf-subjects');
+  await expect(profileSubjects).toHaveText('Английский язык');
+  await expect(profileSubjects).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(profileSubjects).toHaveCSS('border-top-width', '0px');
+  await expect(profileSubjects).toHaveCSS('font-weight', '650');
+  await expect(profileSubjects).toHaveCSS('color', await title.evaluate(el => getComputedStyle(el).color));
+  await expect(write).toHaveClass(/btn-primary/);
+  await expect(jump).toHaveClass(/btn-line/);
+  const primaryBox = (await write.boundingBox())!;
+  const secondaryBox = (await jump.boundingBox())!;
+  expect(secondaryBox.y).toBeGreaterThan(primaryBox.y + primaryBox.height);
+  expect(secondaryBox.x).toBeCloseTo(primaryBox.x, 0);
+  expect(secondaryBox.width).toBeCloseTo(primaryBox.width, 0);
+  expect(secondaryBox.height).toBeCloseTo(primaryBox.height, 0);
   await expect(write).toBeInViewport({ ratio: 1 });
   await expect(jump).toBeInViewport({ ratio: 1 });
   const proof = process.env.TOPREPET_PUBLIC_FLOW_PROOF;
@@ -42,6 +56,16 @@ test('Каталог → анкета: цена, запись на выбран�
   if (rateStart) {
     await expect(rate).toBeInViewport({ ratio: 1 });
     await expect(rate).toContainText((await actualPrice.innerText()).trim());
+    for (const rateBlock of [rate, actualPrice.locator('..')]) {
+      await expect(rateBlock.locator('span')).toHaveText('за 60 минут');
+      const separate = await rateBlock.evaluate(el => {
+        const amount = el.querySelector('b')!;
+        const duration = el.querySelector('span')!;
+        return duration.getBoundingClientRect().top - amount.getBoundingClientRect().bottom >= 4
+          && parseFloat(getComputedStyle(amount).fontSize) > parseFloat(getComputedStyle(duration).fontSize);
+      });
+      expect(separate, 'Сумма заметнее длительности и расположена отдельно').toBe(true);
+    }
   }
 
   if (mobile) await jump.tap(); else await jump.press('Enter');

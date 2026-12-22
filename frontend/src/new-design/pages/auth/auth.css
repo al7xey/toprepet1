@@ -98,7 +98,6 @@
     column-gap:8px;
     --action-padding:8px 10px;
     --action-font:680 14px/1.3 var(--font);
-    --action-accent-font:750 14px/1.3 var(--font);
   }
 }
 

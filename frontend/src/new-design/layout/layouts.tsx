@@ -8,6 +8,7 @@ import { homeFor, useSession } from '../api/session';
 import type { Conversation, Notification, Role } from '../api/types';
 import { Avatar, BrandMark, Button, FormError, Icon, IconButton, SearchField, ShellHeaderActions, ShellMenuEntry, useSlidingIndicator, rubberPillFrames, useDropdownRef } from '../ui';
 import PublicHeaderGlass from './public-header-glass';
+import { CompactMenuLinks } from './compact-menu-links';
 import './private.css';
 import './menu-glass.css';
 
@@ -215,6 +216,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
 
   return (
     <nav ref={bar} className={cx('tabbar trk-tabbar', tabs.length === 5 && 'five', dragIndex !== null && 'press')} aria-label="Разделы" style={{ '--n': tabs.length } as CSSProperties}>
+      <DesktopLens id="compact-dock-optics" compact elementRef={pill} />
       <span ref={pill} className="tabpill" hidden={shown < 0} aria-hidden="true" />
       {tabs.map((t, i) => (
         <Link key={t.to} to={t.to} draggable={false} aria-current={i === target ? 'page' : undefined} className={cx('tab', i === shown && 'cur')}>
@@ -281,7 +283,7 @@ function HeaderSearch() {
 function SessionActions({ block, onClick }: { block?: boolean; onClick?: () => void }) {
   const { user } = useSession();
   if (user) {
-    return <Button to={homeFor(user.role)} size={block ? 'lg' : 's'} block={block} icon="user" onClick={onClick}>{user.role === 'admin' ? 'Админка' : 'Кабинет'}</Button>;
+    return <Button to={homeFor(user.role)} size={block ? 'lg' : 's'} block={block} onClick={onClick}>{user.role === 'admin' ? 'Админка' : 'Кабинет'}</Button>;
   }
   return <Button size={block ? 'lg' : 's'} block={block} to="/login" onClick={onClick}>Войти</Button>;
 }
@@ -289,9 +291,18 @@ function SessionActions({ block, onClick }: { block?: boolean; onClick?: () => v
 /** Публичные страницы: стеклянная шапка с мобильной панелью меню, контент и подвал. */
 export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }: { children: ReactNode; tight?: boolean; bareMobile?: boolean; narrow?: boolean; hideSignIn?: boolean }) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const { user, checking, error } = useSession();
   // меню закрывается само при переходе: открытым оно считается только на той странице, где его открыли
   const [menuAt, setMenuAt] = useState<string | null>(null);
+  const [pointerFocus, setPointerFocus] = useState(false);
+  useEffect(() => {
+    if (!pointerFocus) return;
+    // Tab can arrive from outside the header after a pointer dismissal.
+    const reset = () => setPointerFocus(false);
+    document.addEventListener('keydown', reset, { capture: true, once: true });
+    return () => document.removeEventListener('keydown', reset, true);
+  }, [pointerFocus]);
   const menu = menuAt === pathname;
   const setMenu = (open: boolean) => setMenuAt(open ? pathname : null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -384,7 +395,8 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
   if (user && user.role !== 'admin' && /^\/(teachers|help|requests|learn)(\/|$)/.test(pathname)) return <AppLayout role={user.role}>{children}</AppLayout>;
   return (
     <>
-      <div className={cx('wash trh-page', tight && 'trh-tight', bareMobile && 'trh-bare')}>
+      <div className={cx('wash trh-page', tight && 'trh-tight', bareMobile && 'trh-bare')}
+        data-pointer-focus={pointerFocus ? '' : undefined} onPointerDownCapture={() => setPointerFocus(true)}>
         <div ref={headerSlot} className="trh-public-nav-slot">
           <DesktopLens id="nav-optics" target=".trh-public-nav > .hdr" />
           <div className="trh-public-nav">
@@ -420,19 +432,22 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
                   {catalog && <IconButton icon="search" label="К поиску" className={cx('trh-catalog-jump', !showJump && 'trh-jump-idle')} onClick={focusCatalogSearch} />}
                   <SessionActions />
                 </span>)}
-              <button ref={menuButton} type="button" className="btn btn-icon trh-burger" aria-label="Открыть меню" aria-haspopup="dialog" aria-expanded={menu} aria-controls={menu ? 'public-menu' : undefined} onClick={() => setMenu(true)}><Icon name="menu" /></button>
+              <button ref={menuButton} type="button" className="btn btn-icon trh-burger" aria-label="Открыть меню" aria-haspopup="dialog" aria-expanded={menu} aria-controls={menu ? 'public-menu' : undefined} onClick={event => { setPointerFocus(event.detail > 0); setMenu(true); }}><Icon name="menu" /></button>
             </header>
             {menu && (
               <dialog id="public-menu" ref={menuDialog} className="trh-menu-frame" aria-label="Меню сайта"
                 onCancel={(event) => { event.preventDefault(); closeMenu(); }}>
                 <button ref={closeButton} type="button" className="btn btn-icon trh-menu-close" aria-label="Закрыть меню" onClick={() => closeMenu()}><Icon name="x" /></button>
                 <div className="trh-menu">
-                  <nav className="trh-menu-list" aria-label="Меню">
-                    {publicSections.map(({label, to}) => (
-                      <Link key={to} to={to} aria-current={publicMenuCurrent(pathname, to)} onClick={() => closeMenu(false)}>{label}</Link>
-                    ))}
-                  </nav>
-                  {catalog && <Button variant="line" block icon="search" onClick={focusCatalogSearch}>К поиску</Button>}
+                  <CompactMenuLinks
+                    items={publicSections.map(({ label, to }) => ({ label, to, current: publicMenuCurrent(pathname, to) }))}
+                    onTap={() => closeMenu(false)}
+                    onDragSelect={to => {
+                      const samePage = (pathname.replace(/\/+$/, '') || '/') === to;
+                      closeMenu(samePage);
+                      if (!samePage) void navigate(to);
+                    }} />
+                  {catalog && <Button variant="line" block onClick={focusCatalogSearch}>К поиску</Button>}
                   {!loginPage && <div className="g10 u-mt-auto"><SessionActions block onClick={() => closeMenu(false)} /></div>}
                 </div>
               </dialog>
@@ -587,9 +602,9 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
   const adminActions = role === 'admin' ? (
     <div className="trk-admin-tools">
       <details className="trh-drop" ref={adminMenu}>
-        <summary className="chipf" aria-label="Администратор"><Icon name="settings" /><span>Администратор</span><Icon name="down" /></summary>
+        <summary className="chipf">Администратор</summary>
         <div className="trh-drop-menu right">
-          <Button size="s" variant="line" block icon="chart" className="trh-mb-only" to="/admin/metrics">Метрики</Button>
+          <Button size="s" variant="line" block className="trh-mb-only" to="/admin/metrics">Метрики</Button>
           <Button size="s" variant="line" block loading={exit.pending} onClick={() => { void exit.run(); }}>Выйти</Button>
         </div>
       </details>

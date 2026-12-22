@@ -49,6 +49,26 @@
 .tr.tr.tr .trk-switch-row > input:checked + .switch::after {
   transform: translateX(calc(var(--switch-track) - var(--switch-knob) - 2 * var(--switch-inset)));
 }
+/* Keep the same switch dimensions and positional cue while letting the
+   page show through the compact track. Solid states remain as fallbacks. */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  @media (max-width:960px) and (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
+    .tr.tr.tr .trk-switch-row > input + .switch {
+      -webkit-backdrop-filter:blur(8px) saturate(130%);
+      backdrop-filter:blur(8px) saturate(130%);
+    }
+    .tr.tr.tr .trk-switch-row > input:not(:checked) + .switch {
+      background:linear-gradient(145deg,#c8d6ed66,#a1b0ce55);
+    }
+    .tr.tr.tr .trk-switch-row > input:checked + .switch {
+      background:linear-gradient(145deg,#41495ddd,#242837db);
+    }
+    .tr.tr.tr .trk-switch-row .switch::after {
+      background:linear-gradient(145deg,#ffffffd1,#d7e3f796);
+      box-shadow:inset 0 1px 1px #fffd,0 1px 3px #20283846;
+    }
+  }
+}
 .tr.tr .trk-switch-row:has(> input:disabled) { cursor: not-allowed; }
 .tr.tr .trk-switch-row > input:disabled + .switch { opacity: .55; }
 
@@ -106,7 +126,6 @@
 .tr.tr.tr .wash .trh-tools .trh-chips .chipf.ico {padding:var(--s2)!important;width:var(--target-min);min-width:var(--target-min);height:var(--target-min)}
 .tr.tr.tr .wash .trh-tools .trh-chips .chipf.on,.tr.tr.tr .trh-fpage .opt.on {position:relative;background:var(--water)!important;outline:2px solid #667493!important;outline-offset:-2px;box-shadow:var(--rim)!important}
 .tr.tr.tr .trh-filters[data-active]::after {content:"";position:absolute;inset:0 1px auto auto;width:8px;height:8px;border-radius:50%;background:#343e5a;border:2px solid white}
-.tr.tr .trh-applied-x {display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:#ffffff80}
 .tr.tr.tr .trh-fpage .trk-seg.vertical {border-radius:24px;padding:5px}
 .tr.tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill {background:var(--water)!important;backdrop-filter:blur(10px);box-shadow:var(--rim)!important}
 .tr.tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill {border-radius:24px}
@@ -119,7 +138,7 @@
   .tr.tr.tr .wash .trh-pf .trh-pf-main {grid-template-columns:minmax(0,1fr) min(48%,385px);column-gap:24px}
 }
 
-.tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.ico) {white-space:normal;height:auto!important}
+.tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.ico) {white-space:nowrap;height:auto!important}
 @media (max-width:960px) and (prefers-contrast:no-preference) and (forced-colors:none) and (prefers-reduced-transparency:no-preference) {
   .tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.on) {
     background:var(--sky-glass);

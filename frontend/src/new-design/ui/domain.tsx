@@ -193,7 +193,7 @@ export function LessonCard({ lesson, role, actions, from }: { lesson: Lesson; ro
  * Календарь записи: дни сверху, время ниже. Один компонент для анкеты, записи, переноса и откликов.
  * slots — свободные и занятые окна от сервера, value — выбранное начало (ISO).
  */
-export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChange, days = 7, loading, showTimezone = true }: { slots: Slot[]; value: string | null; /** Несколько выбранных окошек: тогда подсвечиваются все. */ values?: string[]; /** День для показа после сброса времени; не отмечает слот выбранным. */ dayHint?: string; onChange: (start: string) => void; onDayChange?: () => void; days?: number; loading?: boolean; showTimezone?: boolean }) {
+export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChange, days = 7, loading, showTimezone = true, timezoneInToolbar = false }: { slots: Slot[]; value: string | null; /** Несколько выбранных окошек: тогда подсвечиваются все. */ values?: string[]; /** День для показа после сброса времени; не отмечает слот выбранным. */ dayHint?: string; onChange: (start: string) => void; onDayChange?: () => void; days?: number; loading?: boolean; showTimezone?: boolean; timezoneInToolbar?: boolean }) {
   // занятое время не показываем вовсе: только свободные слоты и дни, где они есть
   const byDay = useMemo(() => {
     const map = new Map<string, Slot[]>();
@@ -257,12 +257,12 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
 
   return (
     <div className="trk-slots">
-      {hasHiddenDates && <div className="trk-date-toolbar">
-        {dateLabel}
-        <div className="trk-date-arrows">
+      {(hasHiddenDates || timezoneInToolbar) && <div className="trk-date-toolbar">
+        {timezoneInToolbar ? <span className="sm trk-tz">Время по МСК</span> : dateLabel}
+        {hasHiddenDates && <div className="trk-date-arrows">
           <button type="button" className="trk-iconbtn trk-round" aria-controls={`dates-${panelId}`} aria-label="Предыдущие даты" aria-disabled={!dateNavigation.previous} onClick={() => turnDates(-1)}><Icon name="back" size={16} /></button>
           <button type="button" className="trk-iconbtn trk-round" aria-controls={`dates-${panelId}`} aria-label="Следующие даты" aria-disabled={!dateNavigation.next} onClick={() => turnDates(1)}><Icon name="right" size={16} /></button>
-        </div>
+        </div>}
       </div>}
       <div className="dates trh-dates trk-optic-choices" role="tablist" id={`dates-${panelId}`} aria-label="День" {...dateLens.host} onScroll={(event) => syncDateNavigation(event.currentTarget)}>
         {dateLens.indicator}
@@ -278,7 +278,7 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
           );
         })}
       </div>
-      {!hasHiddenDates && dateLabel}
+      {!hasHiddenDates && !timezoneInToolbar && dateLabel}
       <div id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${current}`} className="slots trh-slots trk-optic-choices" {...timeLens.host}>
         {timeLens.indicator}
         {list.map((s) => (

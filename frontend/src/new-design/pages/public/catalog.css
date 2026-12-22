@@ -1,5 +1,6 @@
 .tr .trh-catalog-search :is(input, button),
-.tr .trh-tools .trh-chips > :is(button, a) {
+.tr .trh-tools .trh-chips > :is(button, a),
+.tr .trh-applied-x {
   scroll-margin-block-start: calc(var(--tr-public-header-top) + var(--tr-public-header-height) + 12px);
   scroll-margin-inline: 4px;
 }
@@ -40,13 +41,8 @@
 .tr.tr .trh-tools .trh-chips .chipf { min-height: var(--target-min, 44px); }
 .tr.tr .trh-tools .trh-chips .chipf.ico { width: var(--target-min, 44px); height: var(--target-min, 44px); }
 
-/* Не сжимаем ссылку между фильтрами. Длинная подпись переносится в границах ленты. */
-.tr.tr .trh-tools .trh-chips .trh-ready-chip {
-  --action-min-height: var(--target-min, 44px);
-  --action-font: 650 14px/1.35 'Manrope Variable', Arial, sans-serif;
-  flex: none;
-  overflow-wrap: anywhere;
-}
+/* Длинная подпись остаётся целой: прокручивается ряд, а не страница. */
+.tr.tr.tr .trh-tools .trh-chips > .chipf { flex: none; white-space: nowrap; }
 
 /* Итог выбора всегда рядом с выдачей, вне прокручиваемой ленты условий. */
 .tr .trh-catalog-summary {
@@ -63,12 +59,29 @@
 .tr .trh-catalog-summary output { line-height: 1.45; text-wrap: balance; }
 .tr .trh-catalog-summary .muted { display: inline-block; font-weight: 500; }
 .tr.tr .trh-tools .trh-applied-filter {
+  flex: none;
   min-height: var(--target-min, 44px);
-  padding-inline: 14px;
+  padding: 0 0 0 14px;
   color: var(--ink);
   font-size: 14px;
   font-weight: 650;
+  white-space: nowrap;
+  cursor: default;
 }
+.tr.tr .trh-applied-x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--target-min, 44px);
+  block-size: var(--target-min, 44px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.tr.tr .trh-applied-x:hover { background: var(--fill); }
 
 /* Applied conditions are actions too: keep their outline and removable mark legible. */
 @media (max-width: 960px) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
@@ -109,33 +122,7 @@
 @media (max-width: 760px) {
   .tr.tr.tr .trh-main:has(> .trh-catalog-search) { --page-content-gap: var(--s4); }
 }
-/* Keep focus and shadows inside the visible rail, including tablet widths. */
-@media (max-width: 960px) {
-  .tr.tr.tr .trh-tools .trh-chips {
-    flex-wrap: wrap;
-    margin: 0;
-    padding: 0;
-    overflow: visible;
-    gap: var(--s2);
-  }
-  .tr.tr.tr .trh-tools .trh-chips > :is(button, a) {
-    max-inline-size: 100%;
-    block-size: auto;
-    white-space: normal;
-    text-align: center;
-  }
-  .tr.tr.tr .trh-tools .trh-chips > .trh-ready-chip {
-    inline-size: fit-content;
-    padding-inline: var(--s3);
-  }
-}
-.tr.tr.tr .trh-tools .trh-applied-filter {
-  max-inline-size: 100%;
-  white-space: normal;
-  text-align: start;
-}
-.tr .trh-applied-label { min-inline-size: 0; overflow-wrap: anywhere; }
-.tr .trh-applied-filter .trh-applied-x { flex: none; }
+
 .tr.tr.tr .trh-catalog-summary.trk-sr { min-block-size: 0; }
 
 /* The full-height catalog sheet scrolls only its options, not the header and footer. */
@@ -186,18 +173,6 @@
 @media (min-width: 961px) and (max-height: 620px) {
   .tr.tr.tr dialog.trh-fpage[open] { max-block-size: calc(var(--dynamic-viewport-height) - 24px); }
 }
-@media (max-width: 460px) {
-  .tr.tr.tr .trh-tools .trh-chips > :is(.trh-intro-chip, .trh-ready-chip) {
-    inline-size: auto;
-    min-inline-size: 0;
-    flex: 1 1 calc((100% - var(--s2)) / 2);
-    align-self: stretch;
-    justify-content: center;
-    padding: var(--s2);
-    line-height: 1.28;
-  }
-}
-
 /* У широкой выдачи больше места и для поиска; формы в кабинете не меняются. */
 @media (min-width: 1310px) {
   .tr.tr.tr .trh-page:not(.trk-app) .trh-catalog-search .search.catalog-search-main {

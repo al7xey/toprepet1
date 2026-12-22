@@ -13,29 +13,19 @@
   padding: 0;
 }
 
-.tr .p-student-book-rules {
-  border-block: 1px solid var(--line);
-}
-
-.tr .p-student-book-rules > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: var(--target-min);
-  gap: var(--s2);
-  padding-block: var(--s3);
+.tr.tr.tr .p-student-book-rules > summary.btn {
+  display: inline-grid;
+  place-items: center;
+  width: fit-content;
+  max-width: 100%;
   list-style: none;
   cursor: pointer;
-  font-weight: 700;
 }
 
-.tr .p-student-book-rules > summary::-webkit-details-marker {
-  display: none;
-}
-
-.tr .p-student-book-rules[open] > summary .i {
-  transform: rotate(180deg);
-}
+.tr .p-student-book-rules > summary::-webkit-details-marker { display: none; }
+.tr .p-student-book-rules > summary > span { grid-area: 1 / 1; }
+.tr .p-student-book-rules:not([open]) .p-book-rules-open,
+.tr .p-student-book-rules[open] .p-book-rules-closed { visibility: hidden; }
 
 .tr .p-student-book-rules > p {
   margin-block: var(--s1) var(--s4);
