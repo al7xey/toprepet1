@@ -246,7 +246,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
   .tr .trh-public-nav .trh-menu { background: #fff; }
 }
 
-.tr :is(.card, .lesson, .trk-rows.boxed) { background: #fff; }
+.tr :is(.card, .trk-rows.boxed) { background: #fff; }
 .tr .card .trk-rows.boxed { box-shadow: none; padding-inline: 0; }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {

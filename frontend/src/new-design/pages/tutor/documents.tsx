@@ -1,3 +1,4 @@
+import { attachmentUnavailable, ownerDocumentStatus } from '../../lib/document-status';
 import '../shared/workspace-records.css';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -21,13 +22,6 @@ import {
   TextField,
 } from '../../ui';
 
-const labels = {
-  uploaded: 'Загружен',
-  checking: 'На проверке',
-  approved: 'Проверен',
-  rejected: 'Отклонён',
-};
-const attachmentUnavailable = (doc: TutorDocument) => doc.status === 'checking' && !doc.downloadUrl;
 export default function DocumentsPage() {
   const [title, setTitle] = useState('');
   const [removing, setRemoving] = useState<TutorDocument | null>(null);
@@ -145,7 +139,7 @@ export default function DocumentsPage() {
                 <div className="trk-doc-row wr-document-row" id={`replace-${doc.id}`}>
                   <div className="trk-doc-info" tabIndex={-1}>
                     <h2 className="trk-cardtitle wr-record-name">{doc.title}</h2>
-                    <Status tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' || attachmentUnavailable(doc) ? 'bad' : 'wait'}>{attachmentUnavailable(doc) ? 'Файл недоступен' : labels[doc.status]}</Status>
+                    <Status tone={ownerDocumentStatus(doc).tone}>{ownerDocumentStatus(doc).text}</Status>
                   </div>
                   <div className="trk-doc-actions">
                     {doc.downloadUrl && <Button href={doc.downloadUrl} variant="line" size="s">Скачать документ</Button>}

@@ -482,7 +482,7 @@
 /* ---------- Демо-вход ---------- */
 
 /* ---------- Карточки и списки кабинета ---------- */
-@media (hover: hover) { .tr .lesson.trk-lesson { transition: box-shadow 260ms var(--mo-out), transform 360ms var(--mo-out); } .tr .lesson.trk-lesson:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1.5px var(--line), 0 16px 32px rgb(242 106 46 / 8%); } }
+/* The lesson container is informational. Its individual actions own hover and focus. */
 
 /* Контент виден сразу: никакой из новых анимаций не прячет блок до старта. */
 @media (prefers-reduced-motion: reduce) {

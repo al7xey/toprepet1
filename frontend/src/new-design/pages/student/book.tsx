@@ -189,6 +189,14 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
 
   const profileLink = { to: bookingProfilePath(tutor.id, subject), state: profileState };
   const chatPath = `/me/chats/new?tutor=${encodeURIComponent(tutor.id)}`;
+  if (requestId && response && allowedSubjects.length === 0) {
+    const requestPath = `/me/requests/${encodeURIComponent(requestId)}`;
+    return <div className="trk-book-flow">
+      <PageHeader title="Запись недоступна" />
+      <EmptyState icon="book" title="Подходящих предметов в анкете нет." text="Можно выбрать другой отклик на вашу заявку."
+        actions={<Button to={requestPath}>К заявке</Button>} />
+    </div>;
+  }
   return (
     <div className="trk-book-flow">
       <PageHeader title={kind === 'intro' ? 'Запись на знакомство' : 'Запись на урок'} back={{ ...profileLink, label: 'К анкете' }} />
@@ -200,7 +208,6 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
         {requestUnavailable && <div ref={requestNotice} tabIndex={-1}>
           <Note tone="plain" action={<Button variant="line" size="s" to={`/me/requests/${encodeURIComponent(requestId!)}`}>К заявке</Button>}>Отклик больше недоступен для записи.</Note>
         </div>}
-        {requestId && response && allowedSubjects.length === 0 && <Note tone="bad">Подходящих предметов в анкете нет. Вернитесь к заявке и выберите другой отклик.</Note>}
         {(allowedSubjects.length > 1 || (kind === 'regular' && durations.length > 1)) && <Card className="p-book-options">
           {allowedSubjects.length > 1 && <SelectField id={validationId + '-subject'} aria-invalid={showErrors && problems.subject || undefined}
             aria-describedby={showErrors && problems.subject ? validationId + '-subject-err' : undefined}

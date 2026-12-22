@@ -159,6 +159,7 @@ test('Конфликт анкеты: новая редакция читаетс�
   await approve.click();
   await expect(refresh).toBeVisible();
   await expect(approve).toHaveCount(0);
+  const initialReads = reads;
   await refresh.click();
   await expect(dialog.getByText('Новая редакция анкеты')).toBeVisible();
   expect(decisions).toHaveLength(1);
@@ -168,7 +169,7 @@ test('Конфликт анкеты: новая редакция читаетс�
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText('Анкеты больше нет в очереди', {exact:true})).toBeVisible();
   expect(decisions).toHaveLength(2);
-  expect(reads).toBeGreaterThanOrEqual(3);
+  expect(reads - initialReads).toBe(2);
   expect(decisions[0]).toMatchObject({expectedSubmittedAt:tutor.submittedAt});
   expect(decisions[1]).toMatchObject({expectedSubmittedAt:'2026-12-20T07:00:00Z'});
 });

@@ -59,10 +59,13 @@
 .tr .p-request-close-sheet .trk-modal-body > p { margin:0; line-height:1.55 }
 .tr.tr .p-request-close-sheet { animation:none !important }
 .tr.tr.tr dialog.trk-modal.p-request-close-sheet .trk-modal-foot > .btn { min-height: max(50px,var(--control,50px)) !important; scale:1 !important }
+/* Keep the action on one line when both natural labels fit.
+   At larger text sizes flex wraps the controls, not clipped labels. */
 @container (min-width:265px) and (max-width:420px) {
   .tr.tr.tr .p-request-detail .p-response-actions {
-    display:grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items:stretch;
+    display:flex; flex-wrap:wrap; align-items:stretch;
   }
-  .tr.tr.tr .p-request-detail .p-response-actions .btn { min-inline-size:0; justify-self:stretch }
-  .tr.tr.tr .p-request-detail .p-response-actions .btn .i { display:none }
+  .tr.tr.tr .p-request-detail .p-response-actions .btn {
+    flex:1 1 max-content; min-inline-size:0; max-inline-size:100%;
+  }
 }

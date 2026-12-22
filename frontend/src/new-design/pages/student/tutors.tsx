@@ -68,7 +68,7 @@ export default function MyTutorsPage() {
                     <div className="mr-unavailable"><Status tone="neutral">Анкета сейчас недоступна</Status></div>
                     <div className="mr-actions" ref={returnId === t.tutorId ? actions : undefined}>
                       {t.conversationId ? (
-                        <Button to={`/me/chats/${encodeURIComponent(t.conversationId)}`}>Открыть переписку</Button>
+                        <Button to={`/me/chats/${encodeURIComponent(t.conversationId)}`} state={{ from: '/me/tutors' }}>Открыть переписку</Button>
                       ) : (
                         <Button variant="line" to="/teachers">Найти другого репетитора</Button>
                       )}
@@ -76,7 +76,7 @@ export default function MyTutorsPage() {
                   </>
                 ) : (
                   <div className="mr-actions" ref={returnId === t.tutorId ? actions : undefined}>
-                    <Button to={`/me/chats/new?tutor=${encodeURIComponent(t.tutorId)}`}>Написать</Button>
+                    <Button to={`/me/chats/new?tutor=${encodeURIComponent(t.tutorId)}`} state={{ from: '/me/tutors' }}>Написать</Button>
                     <Button variant="line"
                       to={`/teachers/${t.tutorId}`}
                       state={{ back: '/me/tutors' }}

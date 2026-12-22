@@ -101,7 +101,7 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
       </div>
       {(query || selection) && <output className="trk-sr">Найдено тем: {shown.length}</output>}
       {!groups.length && <EmptyState icon="search" title="Темы не найдены"
-        actions={<Button variant="line" onClick={() => setParams({}, { replace: true })}>Сбросить поиск</Button>} />}
+        actions={<Button variant="line" onClick={() => filter('q', '')}>Сбросить поиск</Button>} />}
       {groups.map((subject) => (
         <section key={subject} className="trh-sec p-study-subject" aria-label={subject}>
           <h2 className="trk-cardtitle">{subject}</h2>
@@ -109,9 +109,9 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
             {shown
               .filter((t) => t.subject === subject)
               .map((t) => (
-                <Button to={practicePath(t)} key={topicPath(t)} state={{ studyIndexSubject: selection, studyIndexSearch: query }} variant="line">
+                <Link to={practicePath(t)} key={topicPath(t)} state={{ studyIndexSubject: selection, studyIndexSearch: query }}>
                   {t.title}
-                </Button>
+                </Link>
               ))}
           </div>
         </section>

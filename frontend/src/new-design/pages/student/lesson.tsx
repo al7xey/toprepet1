@@ -34,6 +34,7 @@ export default function LessonPage() {
 
 /** A paused profile does not close an existing lesson chat. Never guess its ID from the lesson. */
 function LessonTutorActions({ tutorId, planMeeting }: { tutorId: string; planMeeting: boolean }) {
+  const { pathname: from } = useLocation();
   const tutors = useQuery(`lesson-tutor-${tutorId}`, () => api.listMyTutors());
   const tutor = tutors.data?.find((item) => item.tutorId === tutorId);
   const actions = useRef<HTMLDivElement>(null);
@@ -60,8 +61,8 @@ function LessonTutorActions({ tutorId, planMeeting }: { tutorId: string; planMee
               <div className="trk-actions">
                 {tutor.profileVisible && <Button to={`/teachers/${encodeURIComponent(tutorId)}/`} variant="line" size="s">Анкета</Button>}
                 {tutor.conversationId
-                  ? <Button to={`/me/chats/${encodeURIComponent(tutor.conversationId)}`} size="s">Открыть переписку</Button>
-                  : <Button to={`/me/chats/new?tutor=${encodeURIComponent(tutorId)}`} size="s">Написать</Button>}
+                  ? <Button to={`/me/chats/${encodeURIComponent(tutor.conversationId)}`} state={{ from }} size="s">Открыть переписку</Button>
+                  : <Button to={`/me/chats/new?tutor=${encodeURIComponent(tutorId)}`} state={{ from }} size="s">Написать</Button>}
               </div>
             )}
           </>

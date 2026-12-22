@@ -27,6 +27,18 @@ test('гость находит тест, возвращается к поиск
   await expect(page.getByRole('link', { name: 'Линейные уравнения', exact: true })).toBeVisible();
 });
 
+test('сброс текста поиска сохраняет предмет и путь назад из темы', async ({ page }) => {
+  await page.goto('/learn/?' + new URLSearchParams({subject:'Физика', q:'несуществующее слово'}));
+  await page.getByRole('button', { name:'Сбросить поиск' }).click();
+  const subject = page.getByLabel('Предмет', { exact:true });
+  await expect(subject).toHaveValue('Физика');
+  await expect(page).toHaveURL(url => !url.searchParams.has('q') && url.searchParams.get('subject') === 'Физика');
+  const topics = page.getByRole('region', {name:'Физика', exact:true});
+  await topics.getByRole('link').first().click();
+  await page.getByRole('link', {name:'Все темы'}).click();
+  await expect(subject).toHaveValue('Физика');
+});
+
 test('выбор ответа не меняет высоту стеклянной строки и не сдвигает следующий вариант', async ({ page }) => {
   await page.goto('/learn/math/percent');
   const { quiz } = percentages;

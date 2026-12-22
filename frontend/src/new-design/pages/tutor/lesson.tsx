@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
+import { useSession } from '../../api/session';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson } from '../../api/types';
@@ -17,17 +18,19 @@ const CANCEL_REASONS = ['Не получается в это время', 'За�
 export default function TutorLessonPage() {
   const { id = '' } = useParams();
   const lesson = useQuery(`lesson-${id}`, () => api.getLesson(id));
+  const { user } = useSession();
+  const chats = useQuery(user ? `chats-${user.id}` : null, () => api.listConversations());
   return (
-    <AppLayout role="tutor" narrow>
+    <AppLayout role="tutor" narrow conversationList={chats}>
       {lesson.data === undefined && <PageHeader title="Урок" back={{ to: '/tutor/lessons', label: 'Уроки' }} />}
       <QueryView query={lesson} empty={() => null}>
-        {(l) => <View lesson={l} onChange={lesson.setData} />}
+        {(l) => <View lesson={l} onChange={lesson.setData} conversationId={chats.data?.find(c => c.studentId === l.studentId)?.id} />}
       </QueryView>
     </AppLayout>
   );
 }
 
-function View({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => void }) {
+function View({ lesson, onChange, conversationId }: { lesson: Lesson; conversationId?: string; onChange: (l: Lesson) => void }) {
   const toast = useToast();
   const fromNotifications = useLocation().state?.from === '/tutor/notifications';
   const now = useNow();
@@ -67,6 +70,7 @@ function View({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => v
       <PageHeader titleRef={title} title={lessonTitle(lesson)} back={fromNotifications ? { to: '/tutor/notifications', label: 'К уведомлениям' } : { to: listPath, label: 'Уроки' }} lead={<><time dateTime={lesson.start} data-lesson-start>{lessonWhenLabel(lesson.start)}</time><span className="trk-lesson-state"><LessonStatus lesson={lesson} role="tutor" /></span></>} />
       <Card>
         <StudentCard name={lesson.studentName} photo={lesson.studentPhoto} sub={lesson.subject} />
+        {conversationId && <Button to={`/tutor/chats/${encodeURIComponent(conversationId)}`} state={{ from: `/tutor/lessons/${encodeURIComponent(lesson.id)}` }}>Открыть переписку</Button>}
         <Rows rows={[
           ...(lesson.topic ? [['Тема', lesson.topic] as [string, string]] : []),
           ['Длительность', minutes(lesson.durationMin)],
@@ -75,7 +79,7 @@ function View({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => v
         ]} />
       </Card>
       {lesson.status === 'pending' && <Note tone="info" icon="clock">Ответьте {lesson.confirmBy ? <b>до <time dateTime={lesson.confirmBy}>{lessonWhenLabel(lesson.confirmBy)}</time></b> : 'как можно скорее'}: если не ответить вовремя, запись отменится.</Note>}
-      {lesson.status === 'confirmed' && !ended && <Note tone="ok" icon="chat">Запись подтверждена. Видеозвонка на платформе нет. Детали занятия можно обсудить в чате.</Note>}
+
       {lesson.status === 'expired' && <Note tone="plain" icon="clock">Срок ответа истёк, запись отменена.</Note>}
       {lesson.status === 'declined' && <Note tone="plain" icon="x">Вы отклонили запись{lesson.declineReason ? `: ${lesson.declineReason}` : ''}.</Note>}
       {lesson.status === 'cancelled' && <Note tone="plain" icon="x">Урок отменён{lesson.cancelReason ? `: ${lesson.cancelReason}` : ''}.</Note>}

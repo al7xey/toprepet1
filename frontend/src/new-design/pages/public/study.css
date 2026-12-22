@@ -167,15 +167,15 @@
   border-radius: var(--r-card);
   background: var(--surface);
 }
-.tr.tr.tr .p-study-library .p-study-index .btn {
-  min-block-size: var(--target-min);
-  border-radius: var(--r-control);
-  font-size: 1rem;
-  font-weight: 650;
-  padding: var(--s2) var(--s3);
-  justify-content: flex-start;
+.tr.tr.tr .p-study-library .p-study-index { gap: 0; }
+.tr.tr.tr .p-study-library .p-study-index a {
+  display:flex; align-items:center; min-inline-size:0; min-block-size:var(--target-min);
+  padding:var(--s2) var(--s1); border-radius:0; background:transparent;
+  font-size:1rem; line-height:1.45; color:var(--ink); text-decoration:none; overflow-wrap:anywhere;
 }
-.tr .p-study-index .btn:focus-visible { outline-offset: -2px; }
+.tr.tr.tr .p-study-library .p-study-index a + a { border-block-start:1px solid var(--line); }
+.tr.tr .p-study-index a:focus-visible { outline-offset:-2px; }
+@media (hover:hover) { .tr.tr.tr .p-study-index a:hover { text-decoration:underline; } }
 .tr .p-study-topic .p-study-practice > .p-study-block { gap: var(--s4); }
 .tr.tr .p-study-practice .trk-choice {
   align-items: center;

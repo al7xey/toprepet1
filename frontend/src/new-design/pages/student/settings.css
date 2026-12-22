@@ -6,3 +6,6 @@
   color: var(--ink); font: inherit; cursor: text;
 }
 .tr .trk-account-email > input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.tr .trk-account-photo-row { display: flex; align-items: center; gap: var(--s3); }
+.tr .trk-account-photo-row .trk-settings-who { margin: 0; flex: none; }
+.tr .trk-account-photo-row p { margin: var(--s1) 0 0; }

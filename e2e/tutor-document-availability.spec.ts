@@ -21,4 +21,8 @@ test('У владельца только доступное вложение п�
   await expect(missing.getByRole('link', { name: 'Скачать документ' })).toHaveCount(0);
   await expect(ready.getByText('На проверке', { exact: true })).toBeVisible();
   await expect(ready.getByRole('link', { name: 'Скачать документ' })).toHaveAttribute('href', '/synthetic/document.pdf');
+  await page.goto('/tutor/profile');
+  const summary = page.locator('.p-owner-doclist li');
+  await expect(summary.filter({ hasText: 'Нет вложения' }).getByText('Файл недоступен')).toBeVisible();
+  await expect(summary.filter({ hasText: 'Есть вложение' }).getByText('На проверке')).toBeVisible();
 });

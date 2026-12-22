@@ -68,6 +68,10 @@ test('после отказа сохранения фокус переходит
 test('лимит материалов объясняется до отправки и снимается после удаления', async ({ page }) => {
   await page.goto('/tutor/materials');
   await expect(page.getByRole('button', { name: 'Удалить материал «Материал 19»' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Название', exact: true })).toHaveCount(0);
+  await expect(page.locator('.wr-material-entry').first()).toBeInViewport();
+  if (capture) await page.screenshot({path:capture+'-'+test.info().project.name+'-compact.png'});
+  await page.getByText('Черновик нового материала',{exact:true}).click();
   await page.getByRole('textbox', { name: 'Название', exact: true }).fill('Ещё один разбор');
   await page.getByRole('textbox', { name: 'Текст материала' }).fill('Короткий пример.');
   if (capture) await page.screenshot({ path: capture + '-limit.png' });

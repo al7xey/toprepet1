@@ -14,7 +14,8 @@ test('выходной показывает конфликт до сохране
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
   await expect(page.getByRole('button', { name: '16 января, выходной', exact: true })).toBeVisible();
   await link.click();
-  await expect(page.getByText(/Запись подтверждена\. Видеозвонка на платформе нет/)).toBeVisible();
+  await expect(page.getByText('Подтверждён', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Открыть переписку', exact: true })).toHaveAttribute('href', '/tutor/chats/c-1');
   await expect(page.getByRole('link', { name: 'Войти в урок' })).toHaveCount(0);
 });
 

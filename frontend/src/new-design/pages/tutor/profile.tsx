@@ -1,3 +1,4 @@
+import { ownerDocumentStatus } from '../../lib/document-status';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { achievementIcon } from '../../ui/icon';
 import { api, studentPriceOf } from '../../api';
@@ -14,13 +15,6 @@ const STATUS: Record<TutorStatus, { tone: 'ok' | 'wait' | 'neutral' | 'bad'; tex
   published: { tone: 'ok', text: 'Опубликована' },
   hidden: { tone: 'neutral', text: 'Скрыта' },
 };
-const DOC: Record<string, { tone: 'ok' | 'wait' | 'neutral' | 'bad'; text: string }> = {
-  uploaded: { tone: 'neutral', text: 'Загружен' },
-  checking: { tone: 'wait', text: 'Проверяем' },
-  approved: { tone: 'ok', text: 'Проверен' },
-  rejected: { tone: 'neutral', text: 'Отклонён' },
-};
-
 function ProfilePortrait({ photo, name }: { photo?: string | null; name: string }) {
   const [unavailable, setUnavailable] = useState(false);
   return (
@@ -128,7 +122,7 @@ export default function TutorProfilePage() {
               <Button to="/tutor/documents" variant="line" state={{ from: "/tutor/profile" }}>Все документы</Button>
               <QueryView query={documents} loading={<span className="muted">Загружаем…</span>} empty={(items) => (items.length ? null : <p className="muted">Документов пока нет. Диплом и сертификаты можно добавить в мастере анкеты.</p>)}>
                 {(items) => <ul className="p-owner-doclist">
-                  {items.map((d) => <li key={d.id}><span>{d.title}</span><Status tone={DOC[d.status].tone}>{DOC[d.status].text}</Status></li>)}
+                  {items.map((d) => <li key={d.id}><span>{d.title}</span><Status tone={ownerDocumentStatus(d).tone}>{ownerDocumentStatus(d).text}</Status></li>)}
                 </ul>}
               </QueryView>
             </Section>

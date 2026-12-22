@@ -143,13 +143,21 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
     return (
       <AppLayout role={role} narrow>
         <PageHeader title="Личные данные" back={{ onClick: closeEdit, label: 'Назад' }} />
-        <Card>
-          <form className="trk-form" onSubmit={(event) => { event.preventDefault(); void submitData(event.currentTarget); }}>
+        <Card as="section" pad="sm">
+          <div className="trk-account-photo-row">
             <div className="trk-settings-who">
               <Avatar name={user?.name ?? '•'} photo={user?.photo} size={64} />
               <FilePick accept="image/*" round="edit" icon="pen" loading={photo.pending} onPick={(file) => void changePhoto(file)}>Изменить фото</FilePick>
             </div>
-            <FormError error={photo.error} />
+            <div>
+              <h2 className="trk-cardtitle">Фото профиля</h2>
+              <p className="sm muted">Сохраняется сразу после выбора</p>
+            </div>
+          </div>
+          <FormError error={photo.error} />
+        </Card>
+        <Card>
+          <form className="trk-form" onSubmit={(event) => { event.preventDefault(); void submitData(event.currentTarget); }}>
             <TextField label="Имя" name="name" value={name} onChange={(e) => { setName(e.target.value); setNameError(undefined); touchData(); }} error={nameError} autoComplete="name" />
             <div className="trk-account-email">
               <label className="label" htmlFor="account-login-email">Почта для входа</label>

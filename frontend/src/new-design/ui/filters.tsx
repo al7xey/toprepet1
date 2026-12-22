@@ -66,7 +66,7 @@ export function validPriceRange(min: number | null, max: number | null, limit = 
 
 type PriceBounds = { min: number; max: number };
 
-export function PriceRange({ min, max, onChange, limit = PRICE_HI, ceiling = 1_000_000, label = 'Цена', bounds, errorId, errorMessage }: {
+export function PriceRange({ min, max, onChange, limit = PRICE_HI, ceiling = 1_000_000, label = 'Цена', bounds, openUpperEnd = false, errorId, errorMessage }: {
   min: number | null;
   max: number | null;
   onChange: (min: number | null, max: number | null) => void;
@@ -74,6 +74,7 @@ export function PriceRange({ min, max, onChange, limit = PRICE_HI, ceiling = 1_0
   ceiling?: number;
   label?: string;
   bounds?: PriceBounds | null;
+  openUpperEnd?: boolean;
   errorId?: string;
   errorMessage?: string;
 }) {
@@ -86,17 +87,17 @@ export function PriceRange({ min, max, onChange, limit = PRICE_HI, ceiling = 1_0
   const span = top - floor;
   const inputs = [
     { key: 'min', prefix: 'От', value: min, fallback: bounds?.min, placeholder: compact ? '' : '0' },
-    { key: 'max', prefix: 'До', value: max, fallback: bounds?.max, placeholder: compact ? '' : 'Без лимита' },
+    { key: 'max', prefix: 'До', value: max, fallback: bounds?.max, placeholder: openUpperEnd || !compact ? 'Без лимита' : '' },
   ] as const;
   return (
     <div className={compact ? 'trh-range trh-range-compact' : 'trh-range'}>
       <div className="trh-filter-prices">
         {inputs.map(({ key, prefix, value, fallback, placeholder }) => (
           <label key={key}>
-            <span>{prefix}{compact ? '' : ', ₽'}</span>
+            {!(openUpperEnd && key === 'max' && value === null) && <span>{prefix}{compact ? '' : ', ₽'}</span>}
             <input type="number" inputMode="numeric" aria-label={`${prefix}, ₽`} aria-invalid={errorId ? true : undefined} aria-describedby={errorId} min={floor} max={bounds?.max ?? ceiling}
-              value={value ?? (editing !== key ? fallback : undefined) ?? ''}
-              placeholder={fallback !== undefined ? String(fallback) : placeholder}
+              value={value ?? (editing !== key && !(openUpperEnd && key === 'max') ? fallback : undefined) ?? ''}
+              placeholder={openUpperEnd && key === 'max' ? placeholder : fallback !== undefined ? String(fallback) : placeholder}
               onFocus={() => setEditing(key)} onBlur={() => setEditing(null)}
               onChange={(event) => {
                 const entered = event.target.value === '' ? null : Number(event.target.value);
@@ -114,7 +115,7 @@ export function PriceRange({ min, max, onChange, limit = PRICE_HI, ceiling = 1_0
           const price = Math.min(Number(event.target.value), upper);
           onChange(price === floor ? null : price, max);
         }} />
-        <input type="range" aria-label={`${label} до`} min={floor} max={top} step={compact ? 1 : PRICE_STEP} value={upper} disabled={!span} onChange={(event) => {
+        <input type="range" aria-label={`${label} до`} aria-valuetext={openUpperEnd && max == null ? 'Без лимита' : undefined} min={floor} max={top} step={compact ? 1 : PRICE_STEP} value={upper} disabled={!span} onChange={(event) => {
           const price = Number(event.target.value);
           if (price >= lower) onChange(min, price === top ? null : price);
         }} />

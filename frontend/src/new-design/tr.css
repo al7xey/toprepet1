@@ -444,7 +444,8 @@
 /* surfaces */
 .tr .card{border:0;border-radius:40px;background:#fff;box-shadow:0 0 0 1px rgb(240 226 216 / 85%);transition:transform .4s var(--spring),box-shadow .4s var(--ease)}
 .tr .panel{border-radius:48px;background:#fdece3;box-shadow:inset 0 0 0 1px rgb(255 255 255 / 70%)}
-.tr .lesson{border:0;border-radius:40px;background:#fff;box-shadow:0 0 0 1px rgb(240 226 216 / 85%)}
+.tr .lesson{border:0;border-radius:40px;background:var(--panel,var(--surface,#fff));box-shadow:var(--rim,none)}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active){.tr .lesson.trk-lesson{background:var(--surface,#fff);box-shadow:none}}
 .tr .sum{border-radius:48px}
 .tr .kpi{border:0;border-radius:32px;background:#fff;box-shadow:0 0 0 1px rgb(240 226 216 / 85%)}
 .tr .rv{border:0;border-radius:34px;background:#fff;box-shadow:0 0 0 1px rgb(240 226 216 / 85%)}

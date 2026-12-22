@@ -267,7 +267,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
             <Card>
               <div className="trk-form">
                 <div className="p-request-field-title"><CardTitle>Бюджет за урок</CardTitle><span className="muted sm">Необязательно</span></div>
-                <PriceRange min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" errorId={errors.budget ? budgetErrorId : undefined} bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => { setBudget([lo, hi]); clear('budget'); }} />
+                <PriceRange openUpperEnd min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" errorId={errors.budget ? budgetErrorId : undefined} bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => { setBudget([lo, hi]); clear('budget'); }} />
                 <span className="muted sm">Правый край шкалы: {rub(BUDGET_LIMIT)} и больше.</span>
                 {errors.budget && <span id={budgetErrorId} className="trk-error">{errors.budget}</span>}
               </div>

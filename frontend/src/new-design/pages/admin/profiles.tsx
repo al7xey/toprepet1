@@ -181,7 +181,7 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, o
   if (changed) return <Modal key="stale" open onClose={onClose} title={p.name} footer={
     <Button loading={refresh.pending} onClick={() => void refresh.run()}>Показать обновлённую анкету</Button>
   }>
-    <p role="status">Анкета изменилась. Решение не сохранено.</p>
+    <output className="ap-stale-notice">Анкета изменилась. Решение не сохранено.</output>
     <FormError error={refresh.error} />
   </Modal>;
   const canModerate = ['published', 'review', 'hidden'].includes(p.status);
@@ -200,7 +200,7 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, o
       ) : (
         <>
           {p.status === 'hidden' && p.moderationNote?.trim() && <p className="wr-review-text"><b>Причина скрытия:</b> {p.moderationNote}</p>}
-          <Rows boxed rows={[['Почта', <span className="ap-review-email">{item.email || '—'}</span>], ['Цена за час', rub(p.price)], ['Знакомство', `${p.introMinutes} мин`], ['Фото', p.photo ? 'Загружено' : 'Нет фото']]} />
+          <Rows boxed rows={[['Почта', <span key="contact-email" className="ap-review-email">{item.email || '—'}</span>], ['Цена за час', rub(p.price)], ...(p.introMinutes > 0 ? [['Знакомство', `${p.introMinutes} мин`] as [string, string]] : []), ['Фото', p.photo ? 'Загружено' : 'Нет фото']]} />
           <Tags items={p.subjects} />
           {Boolean(item.documents?.length) && <section className="ap-body-group" aria-labelledby="ap-document-section">
             <h3 id="ap-document-section" className="trk-cardtitle">Документы</h3>

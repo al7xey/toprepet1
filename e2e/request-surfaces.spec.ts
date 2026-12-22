@@ -26,7 +26,16 @@ test('гостевая заявка: шкала шагов, сгруппиров
   else expect(second.y).toBeGreaterThan(first.y + first.height);
   const hint = wizard.getByText('Правый край шкалы:', { exact: false });
   await expect(hint).toBeVisible();
-  await page.getByRole('spinbutton', { name: 'До, ₽', exact: true }).fill('2500');
+  const upper = page.getByRole('spinbutton', { name: 'До, ₽', exact: true });
+  await expect(upper).toHaveValue('');
+  await expect(upper).toHaveAttribute('placeholder', 'Без лимита');
+  await upper.fill('9500');
+  await upper.blur();
+  await expect(upper).toHaveValue('9500');
+  await upper.fill('10000');
+  await upper.blur();
+  await expect(upper).toHaveValue('');
+  await expect(page.getByRole('slider', { name: 'Бюджет до' })).toHaveAttribute('aria-valuetext', 'Без лимита');
   await expect(hint).toBeVisible();
   await expectNoHorizontalScroll(page);
 });
@@ -46,6 +55,15 @@ test('заявка ученика: цена за урок, читаемые вр
   await expect(time).toBeVisible();
   await expect(first.locator('.p-response-slots a')).toHaveCount(0);
   const actions = first.locator('.p-response-actions');
+  // At normal text size each real action label fits without a second line.
+  for (const control of await actions.locator('.btn').all()) {
+    const lines = await control.evaluate(el => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return new Set([...range.getClientRects()].filter(r => r.height > 0).map(r => r.y)).size;
+    });
+    expect(lines).toBe(1);
+  }
   const actionWidth = (await actions.boundingBox())!.width;
   if (actionWidth >= 265) {
     const profile = first.getByRole('link', { name: 'Анкета', exact: true });

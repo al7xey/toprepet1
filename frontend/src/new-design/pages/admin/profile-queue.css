@@ -114,3 +114,5 @@
   }
   .tr.tr .trk-profile-review .rowline:has(.ap-review-email) > b { text-align: start; }
 }
+
+.ap-stale-notice { display: block; }

@@ -66,19 +66,24 @@ export default function TutorMaterialsPage() {
     setForm({ title: '', subject: '', body: '' });
     toast('Материал добавлен в анкету');
   };
-  return (
-    <AppLayout role="tutor">
-      <PageHeader titleRef={heading} title="Бесплатные материалы" back={back} />
-      <Card className="wr-material-editor">
+  const editor = (
+    <Card className="wr-material-editor">
         <form className="lr-form" onChange={() => { revision.current += 1; }} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <TextField required label="Название" value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <TextField label="Предмет (необязательно)" value={form.subject} maxLength={80} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
           <TextArea required label="Текст материала" rows={6} value={form.body} maxLength={4000} onChange={(e) => setForm({ ...form, body: e.target.value })} />
-          {atLimit && <Note tone="plain">Достигнут лимит в {TUTOR_MATERIAL_COUNT_LIMIT} материалов. Удалите один, чтобы добавить новый.</Note>}
           {add.error && <div ref={submitError} tabIndex={-1}><FormError error={add.error} /></div>}
           <Button type="submit" loading={add.pending} disabled={atLimit || !form.title.trim() || !form.body.trim()}>Добавить в анкету</Button>
         </form>
       </Card>
+  );
+  return (
+    <AppLayout role="tutor">
+      <PageHeader titleRef={heading} title="Бесплатные материалы" back={back} />
+      {atLimit ? <>
+        <Note tone="plain">Достигнут лимит в {TUTOR_MATERIAL_COUNT_LIMIT} материалов. Удалите один, чтобы добавить новый.</Note>
+        <details className="wr-material-draft"><summary>Черновик нового материала</summary>{editor}</details>
+      </> : editor}
       <QueryView query={list} empty={(items) => (items.length ? null : <EmptyState icon="book" title="Материалов пока нет" text="Добавьте короткий разбор темы или подборку задач: ученики увидят его в вашей анкете." />)}>
         {(items) => (
           <div ref={records} className="lh-list">
