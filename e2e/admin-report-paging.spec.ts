@@ -148,3 +148,36 @@ test('Две стороны жалобы: имя связано с ролью, �
   await expect(rows(3, 'От кого').locator('b')).toHaveText('Ученик');
   await expectNoHorizontalScroll(page);
 });
+
+test('Поиск номера возвращает к прежней странице очереди и не меняет внешнюю ссылку', async ({ page }) => {
+  test.skip(!apiOrigin, 'Только синтетические HTTP-ответы');
+  const later = { ...sample, id: 'later-page', reason: 'Жалоба на следующей странице' };
+  const lookup = { ...sample, id: 'one-report', reason: 'Найденное обращение' };
+  const exactRequests: URLSearchParams[] = [];
+  await apiFor(page, async (url, _body, respond) => {
+    if (url.pathname !== '/admin/chat-reports') return respond([]);
+    if (url.searchParams.get('id')) {
+      exactRequests.push(url.searchParams);
+      return respond({items: [lookup], nextCursor:null});
+    }
+    const second = url.searchParams.get('cursor') === 'synthetic-next';
+    return respond({ items:[second ? later : sample], nextCursor:second ? null : 'synthetic-next' });
+  });
+  await page.goto('/admin/chat-reports?status=resolved&cursor=synthetic-next');
+  await expect(page.getByText(later.reason)).toBeVisible();
+  const field = page.getByLabel('Номер обращения');
+  await field.fill(lookup.id);
+  await field.press('Enter');
+  await expect(page.getByText(lookup.reason)).toBeVisible();
+  const share = page.url();
+  expect(new URL(share).searchParams.has('cursor')).toBe(false);
+  await page.reload();
+  await page.getByRole('button',{name:'Вернуться к результатам'}).click();
+  await expect(page.getByText(later.reason)).toBeVisible();
+  await expect(page.getByRole('tab',{name:'Рассмотренные'})).toHaveAttribute('aria-selected','true');
+  await page.goto(share);
+  await page.getByRole('button',{name:'Сбросить поиск'}).click();
+  await expect(page.getByText(sample.reason)).toBeVisible();
+  expect(exactRequests.length).toBeGreaterThan(0);
+  expect(exactRequests.every(params => !params.has('cursor'))).toBe(true);
+});

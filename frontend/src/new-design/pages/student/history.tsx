@@ -32,13 +32,15 @@ function Summary({ summary }: { summary: LearningSummary }) {
   );
 }
 
-function ShareModal({ selected, onClose, onDone }: { selected: string[]; onClose: () => void; onDone: () => void }) {
+type ChosenRecord = Pick<LessonRecord, 'id' | 'subject' | 'lessonStart'>;
+
+function ShareModal({ selected, onClose, onDone }: { selected: ChosenRecord[]; onClose: () => void; onDone: () => void }) {
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const cursor = cursors[cursors.length - 1];
   const tutors = useQuery(`share-tutors-${cursor ?? 'first'}`, () => api.listTutors({ limit: 50, cursor }));
   const [tutorId, setTutorId] = useState('');
   const currentTutor = tutors.data?.items.find((option) => option.id === tutorId);
-  const share = useMutation((id: string) => api.shareHistory(id, selected));
+  const share = useMutation((id: string) => api.shareHistory(id, selected.map(record => record.id)));
   const picker = useRef<HTMLDivElement>(null);
   const retryFocus = useRef(false);
   const retry = () => { retryFocus.current = true; tutors.reload(); };
@@ -63,7 +65,10 @@ function ShareModal({ selected, onClose, onDone }: { selected: string[]; onClose
           {tutors.data?.nextCursor && <Button variant="line" size="s" disabled={share.pending || tutors.loading} onClick={() => { const next = tutors.data?.nextCursor; if (next) { setTutorId(''); setCursors(prev => [...prev, next]); } }}>Следующие репетиторы</Button>}
         </nav>}
       </div>
-      <p className="muted">Выбрано записей: {selected.length}</p>
+      <details className="lh-share-preview">
+        <summary>Выбранные записи ({selected.length})</summary>
+        <ul>{selected.map(record => <li key={record.id}><strong>{record.subject}</strong><time className="muted" dateTime={record.lessonStart}>{lessonWhenLabel(record.lessonStart)}</time></li>)}</ul>
+      </details>
       <FormError error={share.error} />
     </Modal>
   );
@@ -84,10 +89,13 @@ export default function LearningHistoryPage() {
   };
   const summary = useQuery('learning-summary', () => api.getLearningSummary());
   const shares = useQuery('history-shares', () => api.listHistoryShares());
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<ChosenRecord[]>([]);
   const [open, setOpen] = useState(false);
+  const [checkingAccess, setCheckingAccess] = useState(false);
+  const retryAccess = () => { setCheckingAccess(true); shares.reload(); };
   const revoke = useMutation(async (id: string) => { await api.revokeHistoryShare(id); shares.reload(); toast('Доступ отозван'); });
-  const toggle = (id: string) => setPicked((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const toggle = ({ id, subject, lessonStart }: ChosenRecord) => setPicked(previous =>
+    previous.some(record => record.id === id) ? previous.filter(record => record.id !== id) : [...previous, { id, subject, lessonStart }]);
   return (
     <AppLayout role="student">
       <PageHeader title="История обучения" />
@@ -102,7 +110,7 @@ export default function LearningHistoryPage() {
                 <Card key={r.id} pad="sm" className="lh-record">
                   <h2 className="trk-cardtitle wr-record-name">{r.subject}, {r.tutorName}</h2>
                   <small className="muted">{lessonWhenLabel(r.lessonStart)}</small>
-                  <label className="lh-pick"><input type="checkbox" checked={picked.includes(r.id)} onChange={() => toggle(r.id)} /><span>Выбрать для передачи</span></label>
+                  <label className="lh-pick"><input type="checkbox" checked={picked.some(record => record.id === r.id)} onChange={() => toggle(r)} /><span>Выбрать для передачи</span></label>
                   <p><b>Разобрали:</b> {r.covered}</p>
                   {r.difficulties && <p><b>Трудности:</b> {r.difficulties}</p>}
                   {r.nextTask && <p><b>Задание:</b> {r.nextTask}</p>}
@@ -111,20 +119,23 @@ export default function LearningHistoryPage() {
                 </Card>
               ))}
             </div>
-            {picked.length > 0 && <div className="lh-bar"><span>Выбрано: {picked.length}</span><Button onClick={() => setOpen(true)}>Передать другому репетитору</Button></div>}
+            {picked.length > 0 && <div className="lh-bar"><span>Выбрано: {picked.length}</span><Button disabled={shares.loading || Boolean(shares.error)} onClick={() => setOpen(true)}>Передать другому репетитору</Button></div>}
           </>
         )}
       </QueryView>
-      {shares.data && shares.data.length > 0 && (
+      {(Boolean(shares.error) || Boolean(shares.data?.length) || (checkingAccess && shares.loading)) && (
         <Section title="Кто видит ваши записи" reveal={false}>
-          <div className="lh-list">
-            {shares.data.map((s) => (
+          {shares.error ? <div role="alert" className="trk-form">
+            <p>Не удалось загрузить список доступа. Уже выданный доступ не изменился.</p>
+            <Button size="s" variant="line" onClick={retryAccess}>Повторить</Button>
+          </div> : shares.loading ? <output className="muted">Проверяем доступ…</output> : <div className="lh-list">
+            {shares.data?.map((s) => (
               <Card key={s.id} pad="sm" className="lh-share">
                 <span><b>{s.tutorName}</b><small className="muted"> видит записей: {s.recordIds.length}</small></span>
                 <Button variant="line" size="s" loading={revoke.pending} onClick={() => void revoke.run(s.id)}>Отозвать доступ</Button>
               </Card>
             ))}
-          </div>
+          </div>}
           <FormError error={revoke.error} />
         </Section>
       )}

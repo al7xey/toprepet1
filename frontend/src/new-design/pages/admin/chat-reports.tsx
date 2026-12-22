@@ -14,13 +14,16 @@ export default function ChatReportsPage() {
   const [params, updateParams] = useSearchParams();
   const { state } = useLocation();
   // Фильтры и страницы жалоб не меняют вкладку споров, из которой пришёл администратор.
-  const setParams = (next: Record<string, string>) => updateParams(next, { state });
+  const setParams = (next: Record<string, string>, reportListCursor?: string) =>
+    updateParams(next, { state: { ...state, reportListCursor } });
   const id = params.get('id')?.trim() || '';
   const tab = params.get('status') === 'resolved' ? 'resolved' : 'open';
   // Маршрутизатор может ещё рисовать старую вкладку в момент быстрого Enter.
   const selectedTab = useRef<'open' | 'resolved'>(tab);
   useLayoutEffect(() => { selectedTab.current = tab; }, [tab]);
   const cursor = params.get('cursor') || undefined;
+  // The last list page belongs to this visit, not to the shareable report URL.
+  const listCursor = id ? (typeof state?.reportListCursor === 'string' ? state.reportListCursor : undefined) : cursor;
   const reports = useQuery(`chat-reports-${id}-${tab}-${cursor ?? ''}`, () => api.adminChatReports({ id, status: tab, cursor }));
   const title = useRef<HTMLHeadingElement>(null);
   const searchForm = useRef<HTMLFormElement>(null);
@@ -49,12 +52,13 @@ export default function ChatReportsPage() {
     event.preventDefault();
     const number = String(new FormData(event.currentTarget).get('id') ?? '').trim();
     const status = selectedTab.current;
-    setParams(number ? { id: number, status } : { status });
+    if (number) setParams({ id: number, status }, listCursor);
+    else setParams(listCursor ? { status, cursor: listCursor } : { status });
   };
 
   const resetSearch = () => {
     restoreSearchFocus.current = true;
-    setParams({ status: tab });
+    setParams(listCursor ? { status: tab, cursor: listCursor } : { status: tab });
   };
   const pageTo = (cursor?: string) => {
     // Навигационная кнопка исчезнет при загрузке новой страницы.
@@ -68,7 +72,7 @@ export default function ChatReportsPage() {
     <Card>
       <form ref={searchForm} className="trk-list" onSubmit={search}>
         <TextField key={id} name="id" label="Номер обращения" defaultValue={id} maxLength={40} />
-        <div className="trk-actions"><Button type="submit">Найти</Button>{id && <Button variant="line" onClick={resetSearch}>Сбросить поиск</Button>}</div>
+        <div className="trk-actions"><Button type="submit">Найти</Button>{id && <Button variant="line" onClick={resetSearch}>{listCursor ? 'Вернуться к результатам' : 'Сбросить поиск'}</Button>}</div>
       </form>
     </Card>
     {!id && <Tabs items={[{ value: 'open', label: 'Открытые' }, { value: 'resolved', label: 'Рассмотренные' }]} value={tab} onChange={(status) => { selectedTab.current = status; setParams({ status }); }} />}

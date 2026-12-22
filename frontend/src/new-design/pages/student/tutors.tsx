@@ -61,7 +61,7 @@ export default function MyTutorsPage() {
           <div className="mr-list mr-roster">
             {items.map((t) => (
               <Card key={t.tutorId} as="article" className="mr-member-card">
-                <MemberIdentity name={t.name} photo={t.photo} detail={t.subject} />
+                <MemberIdentity name={t.name} photo={t.photo} detail={t.subjects?.join(' · ') ?? t.subject} />
                 <MemberFacts entries={[['Последний урок', t.lastLesson ? lessonWhenLabel(t.lastLesson) : 'Не было'], ['Проведено уроков', t.lessonsCount]]} />
                 {t.profileVisible === false ? (
                   <>

@@ -128,3 +128,53 @@ test('Если список репетиторов не загрузился, е
   await dialog.getByRole('button', { name: 'Не передавать' }).press('Enter');
   await expect(page.getByRole('heading', { name: 'Кто видит ваши записи' })).toHaveCount(0);
 });
+
+test('сбой чтения доступа не скрывается и повтор не отправляет записи заново', async ({page}) => {
+  test.skip(!server, 'Проверяем сбой и восстановление чтения локального HTTP API');
+  await login(page, 'student');
+  let reads = 0, writes = 0;
+  await page.route(server + '/me/history-shares', async route => {
+    if (route.request().method() !== 'GET') { writes++; await route.abort(); return; }
+    if (++reads === 1) { await route.abort(); return; }
+    await route.fulfill({ json:[{ id:'demo-grant', tutorId:'anna-sokolova', tutorName:'Анна Соколова', tutorPhoto:'', recordIds:['demo-record'], createdAt:'2026-01-01T10:00:00Z' }] });
+  });
+  await page.goto('/me/history');
+  const sharing = page.getByRole('region', {name:'Кто видит ваши записи'});
+  await expect(sharing.getByRole('alert')).toContainText('Уже выданный доступ не изменился');
+  await sharing.getByRole('button', {name:'Повторить'}).click();
+  await expect(sharing).toContainText('Анна Соколова');
+  await expect(sharing.getByRole('button', {name:'Отозвать доступ'})).toBeVisible();
+  expect(writes).toBe(0);
+});
+
+test('перед передачей видны записи обоих предметов, даже после смены фильтра', async ({page}) => {
+  test.skip(!server, 'Проверяем только изолированные учебные записи');
+  await login(page, 'student');
+  const subjects = ['Алгебра','Физика'];
+  const records = subjects.map((subject, i) => ({id:'demo-record-'+i, lessonId:'demo-lesson-'+i, subject,
+    lessonStart:'2026-12-'+(10+i)+'T09:00:00Z', tutorId:'anna-sokolova', tutorName:'Анна Соколова',
+    covered:'Пример занятия', difficulties:'', nextTask:'', taskStatus:'none'}));
+  await page.route(url => url.origin === new URL(server!).origin && url.pathname.endsWith('/learning-history'), async route => {
+    const subject = new URL(route.request().url()).searchParams.get('subject');
+    await route.fulfill({ json:{subjects,items:records.filter(record => !subject || record.subject === subject)} });
+  });
+  let writes = 0;
+  await page.route(server + '/me/history-shares', async route => {
+    if (route.request().method() !== 'GET') writes++;
+    await route.fulfill({ json:[] });
+  });
+  await page.goto('/me/history');
+  await page.locator('.lh-record').filter({hasText:'Алгебра'}).getByRole('checkbox').check();
+  await page.getByText('Физика',{exact:true}).first().click();
+  await page.locator('.lh-record').filter({hasText:'Физика'}).getByRole('checkbox').check();
+  await page.getByRole('button',{name:'Передать другому репетитору'}).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByText('Выбранные записи (2)',{exact:true}).click();
+  await expect(dialog.getByRole('listitem')).toHaveCount(2);
+  for (const [i,subject] of subjects.entries()) {
+    await expect(dialog.getByRole('listitem').nth(i)).toContainText(subject);
+    await expect(dialog.getByRole('listitem').nth(i).locator('time')).toHaveAttribute('datetime',records[i].lessonStart);
+  }
+  await dialog.getByRole('button',{name:'Не передавать'}).click();
+  expect(writes).toBe(0);
+});

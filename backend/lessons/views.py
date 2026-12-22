@@ -145,9 +145,11 @@ class MyTutorsView(APIView):
         out = []
         for tutor_id, lessons in groups.items():
             done = [l for l in lessons if l.status == 'completed']
+            related = done or [l for l in lessons if l.status in Lesson.ACTIVE]
             out.append({
                 'tutorId': tutor_id, 'name': lessons[0].tutor.name, 'photo': lessons[0].tutor.photo,
-                'subject': lessons[0].subject, 'lessonsCount': len(done),
+                'subject': lessons[0].subject, 'subjects': sorted({l.subject for l in related if l.subject}),
+                'lessonsCount': len(done),
                 'lastLesson': iso(done[-1].start) if done else None,
                 'profileVisible': tutor_id in visible, 'conversationId': chats.get(tutor_id),
             })

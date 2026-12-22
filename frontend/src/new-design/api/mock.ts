@@ -1389,8 +1389,9 @@ export function createMockApi(): Api {
       s.lessons.filter((l) => l.studentId === u.id).forEach((l) => byTutor.set(l.tutorId, [...(byTutor.get(l.tutorId) ?? []), l]));
       return delay([...byTutor.entries()].map(([tutorId, ls]) => {
         const done = ls.filter((l) => l.status === 'completed');
+        const related = done.length ? done : ls.filter(l => ['pending', 'confirmed'].includes(l.status));
         return {
-          tutorId, name: ls[0].tutorName, photo: ls[0].tutorPhoto, subject: ls[0].subject,
+          tutorId, name: ls[0].tutorName, photo: ls[0].tutorPhoto, subject: ls[0].subject, subjects: [...new Set(related.map(l => l.subject).filter(Boolean))].sort(),
           lessonsCount: done.length, lastLesson: done.map((l) => l.start).sort().at(-1) ?? null,
           profileVisible: s.tutors.some((t) => t.id === tutorId && visibleInDemo(t)),
           conversationId: s.conversations.find((c) => c.studentId === u.id && c.tutorId === tutorId)?.id ?? null,

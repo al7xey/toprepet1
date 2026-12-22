@@ -209,6 +209,20 @@ def test_lists_students_and_tutors_and_lesson_scopes(olga, anastasia):
     assert olga.call('get', '/tutor/students').status_code == 403
 
 
+def test_roster_shows_distinct_subjects_from_our_completed_lessons(olga):
+    lesson = Lesson.objects.get(pk='l-4')
+    tutor_id = lesson.tutor_id
+    original = lesson.subject
+    for index, (subject, status) in enumerate([('Литература', 'completed'), ('Литература', 'completed'), ('Физика', 'cancelled')]):
+        lesson.pk = f'roster-multi-{index}'
+        lesson.subject, lesson.status = subject, status
+        lesson.start -= timedelta(days=1)
+        lesson.save(force_insert=True)
+    row = next(item for item in olga.get_ok('/me/tutors') if item['tutorId'] == tutor_id)
+    assert row['subjects'] == sorted([original, 'Литература'])
+    assert 'subject' in row  # Older clients still read the single-subject field.
+
+
 def test_hidden_tutor_without_chat_has_no_action_to_create_one(olga):
     from chats.models import Conversation
 

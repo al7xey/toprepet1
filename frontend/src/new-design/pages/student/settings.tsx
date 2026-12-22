@@ -1,6 +1,6 @@
 import './settings.css';
 import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -17,8 +17,24 @@ const ZONES = [
   { value: 'Asia/Novosibirsk', label: 'Новосибирск (МСК+4)' },
   { value: 'Asia/Krasnoyarsk', label: 'Красноярск (МСК+4)' },
   { value: 'Asia/Irkutsk', label: 'Иркутск (МСК+5)' },
+  { value: 'Asia/Yakutsk', label: 'Якутск (МСК+6)' },
   { value: 'Asia/Vladivostok', label: 'Владивосток (МСК+7)' },
+  { value: 'Asia/Magadan', label: 'Магадан (МСК+8)' },
+  { value: 'Asia/Kamchatka', label: 'Камчатка (МСК+9)' },
 ];
+
+function accountTimeZones(saved: string | undefined) {
+  if (!saved || ZONES.some(zone => zone.value === saved)) return ZONES;
+  // The backend accepts all IANA zones. Keep existing accounts addressable
+  // even when a user opens the menu, selects another option, then changes back.
+  let label = saved;
+  try {
+    const localName = new Intl.DateTimeFormat('ru-RU', { timeZone: saved, timeZoneName: 'shortGeneric' })
+      .formatToParts(new Date()).find(part => part.type === 'timeZoneName')?.value;
+    if (localName && localName !== saved) label = localName + ' · ' + saved;
+  } catch { /* Older browsers can lack a server-supported zone; show the original name. */ }
+  return [...ZONES, { value: saved, label }];
+}
 
 type View = 'menu' | 'data' | 'password' | 'privacy';
 
@@ -43,6 +59,7 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   const [confirmExit, setConfirmExit] = useState(false);
   const [name, setName] = useState(user?.name ?? '');
   const [timezone, setTimezone] = useState(user?.timezone ?? 'Europe/Moscow');
+  const zoneOptions = useMemo(() => accountTimeZones(user?.timezone), [user?.timezone]);
   const [nameError, setNameError] = useState<string | undefined>();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -164,7 +181,7 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
               <input id="account-login-email" type="text" readOnly value={user?.email ?? ''} aria-describedby="account-email-note" />
               <span className="sm muted" id="account-email-note">Изменить нельзя</span>
             </div>
-            <SelectField id="account-timezone" aria-describedby="account-timezone-hint" label="Часовой пояс" value={timezone} onChange={(e) => { setTimezone(e.target.value); touchData(); }} options={ZONES} hint="Время уроков указано по Москве (МСК)." />
+            <SelectField id="account-timezone" aria-describedby="account-timezone-hint" label="Часовой пояс" value={timezone} onChange={(e) => { setTimezone(e.target.value); touchData(); }} options={zoneOptions} hint="Время уроков указано по Москве (МСК)." />
             <FormError error={save.error} />
             <Button type="submit" size="lg" block loading={save.pending}>Сохранить</Button>
           </form>
