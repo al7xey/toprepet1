@@ -271,7 +271,7 @@
 .tr .pf-review-reply {
   display: grid;
   gap: var(--s1);
-  background: var(--fill);
+  background: var(--accent-soft);
   border-radius: var(--r-control);
   padding: var(--s3);
 }

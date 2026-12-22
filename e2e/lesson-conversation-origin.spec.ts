@@ -19,9 +19,11 @@ for(const role of ['student','tutor'] as const) test(role+' can follow the conve
     await expect(page).toHaveURL(new RegExp(chat));
     const back=page.locator('.tg-head .tg-back');
     await expect(back).toHaveAttribute('href',process.env.UX_PHASE==='before'?base+'/chats':lesson);
+    if(process.env.UX_PHASE!=='before') await expect(back).toHaveAccessibleName('К уроку');
     if(await back.isVisible()) await back.click(); else await page.goBack();
   }
   if(process.env.UX_EVIDENCE) await page.screenshot({path:process.env.UX_EVIDENCE+'/lesson-chat-origin-'+role+'-'+(process.env.UX_PHASE||'after')+'-'+info.project.name+'.png'});
   await page.goto(chat);
   await expect(page.locator('.tg-head .tg-back')).toHaveAttribute('href',base+'/chats',{timeout:45000});
+  await expect(page.locator('.tg-head .tg-back')).toHaveAccessibleName('Назад к списку');
 });

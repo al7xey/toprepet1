@@ -169,3 +169,7 @@
 .tr .tg-person-row { align-content:center; row-gap:2px; min-width:0 }
 .tr .tg-person-name { grid-column:1 / -1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1rem }
 .tr .tg-person-row .tg-row-meta { display:flex; align-items:center; gap:4px }
+
+.tg-photo-preview{display:flex;align-items:center;gap:.65rem;min-width:0;padding:.3rem .6rem;}
+.tg-photo-preview img{width:3.5rem;height:3.5rem;object-fit:contain;flex:none;border-radius:.65rem;}
+.tg-photo-preview span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}

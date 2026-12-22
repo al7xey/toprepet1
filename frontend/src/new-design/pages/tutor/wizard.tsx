@@ -6,6 +6,7 @@ import { STUDY_TOPIC_LIMIT, studyApi, studyTopicKey, studyTopicsForSubjects, typ
 import type { Achievement, TutorProfileDraft, WeekSchedule } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { rub } from '../../lib/format';
+import { attachmentUnavailable, ownerDocumentStatus } from '../../lib/document-status';
 import { textLength } from '../../lib/request-limits';
 import { safeNext } from '../../lib/safeNext';
 import { useStep } from '../../lib/use-step';
@@ -26,7 +27,6 @@ async function saveWizardStep<T>(request: () => Promise<T>, action: string): Pro
 const LEVELS = ['Дошкольники', '1–4 класс', '5–9 класс', '10–11 класс', 'Взрослые'];
 const EXPERIENCE = ['Меньше года', '1–3 года', '3–5 лет', '5–10 лет', 'Больше 10 лет'];
 const STEPS = ['О себе', 'Что и как вы преподаёте', 'Сколько стоят занятия', 'Когда вы свободны', 'Документы и публикация'];
-const DOC_STATUS = { uploaded: 'Загружен', checking: 'Проверяем', approved: 'Проверен', rejected: 'Отклонён' } as const;
 
 // Как в ProfilePatchIn: без внешних пробелов, по кодовым точкам Unicode.
 // Не обрезаем вставленный текст: репетитор сам решает, что сократить.
@@ -381,12 +381,20 @@ function Finish({ draft, week }: { draft: TutorProfileDraft; week: WeekSchedule 
         )}
         {(docs.data ?? []).length > 0 && (
           <ul className="trk-docrows">
-            {(docs.data ?? []).map((d) => <li key={d.id}><span>{d.title}</span><Status tone={d.status === 'approved' ? 'ok' : d.status === 'rejected' ? 'bad' : 'wait'}>{DOC_STATUS[d.status]}</Status></li>)}
+            {(docs.data ?? []).map((d) => {
+              const status = ownerDocumentStatus(d);
+              return <li key={d.id}><span>{d.title}</span><Status tone={status.tone}>{status.text}</Status></li>;
+            })}
           </ul>
         )}
         <FormError error={upload.error} />
         <div className="trk-docs-upload">
-          <FilePick accept="image/*,application/pdf" loading={upload.pending} onPick={async (file) => { if (await upload.run(file)) { toast('Документ загружен, мы его проверим'); docs.reload(); } }}>Загрузить документ</FilePick>
+          <FilePick accept="image/*,application/pdf" loading={upload.pending} onPick={async (file) => { const result = await upload.run(file);
+            if (result) {
+              const missing = attachmentUnavailable(result);
+              toast(missing ? 'Файл недоступен для проверки' : 'Документ отправлен на проверку', missing ? 'info' : 'ok');
+              docs.reload();
+            } }}>Загрузить документ</FilePick>
         </div>
       </section>
       <section className="trk-docs">

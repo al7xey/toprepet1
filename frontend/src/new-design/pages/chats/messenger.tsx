@@ -150,6 +150,9 @@ export function Messenger({ role }: { role: Side }) {
 }
 
 function Dialog({ id, role, base, listState, initial, onRead }: { id: string; role: Side; base: string; listState?: { chatList: { owner: string; query: string } }; initial?: Conversation; onRead: () => void }) {
+  const origin: unknown = useLocation().state?.from;
+  const backLabel = typeof origin === 'string' && /^\/(?:me|tutor)\/lessons\/[^/]+\/?$/.test(origin) ? 'К уроку'
+    : origin === '/me/tutors' ? 'К моим репетиторам' : origin === '/tutor/students' ? 'К ученикам' : 'Назад к списку';
   const conversation = useQuery<Conversation | { unavailable: string }>(`chat-${id}`, async () => {
     try { return await api.getConversation(id); }
     catch (err) {
@@ -202,7 +205,7 @@ function Dialog({ id, role, base, listState, initial, onRead }: { id: string; ro
   const list = [...new Map([...older, ...(messages.data ?? [])].map((m) => [m.id, m])).values()].sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
   if (!c) return (
     <>
-      <header className="tg-head"><BackLink to={base} state={listState} className="tg-back">Назад к списку</BackLink><b>Сообщения</b></header>
+      <header className="tg-head"><BackLink to={base} state={listState} className="tg-back">{backLabel}</BackLink><b>Сообщения</b></header>
       <div className="tg-placeholder tg-idle" role={stateError ? 'alert' : undefined} aria-busy={!stateError}>
         <span className="tg-state-icon" aria-hidden="true"><Icon name={stateError ? 'alert' : 'chat'} /></span>
         <b>{stateError ? 'Диалог недоступен' : 'Открываем диалог…'}</b>
@@ -217,7 +220,7 @@ function Dialog({ id, role, base, listState, initial, onRead }: { id: string; ro
   return (
     <>
       <header className="tg-head tg-head-reports">
-        <BackLink to={base} state={listState} className="tg-back">Назад к списку</BackLink>
+        <BackLink to={base} state={listState} className="tg-back">{backLabel}</BackLink>
         {profile ? (
           <Link className="tg-peer tg-peer-avatar tg-identity" to={profile} state={profileState} aria-label={`Анкета: ${c.peerName}`}>
             <Avatar name={c.peerName} photo={c.peerPhoto} size={36} />
@@ -236,7 +239,7 @@ function Dialog({ id, role, base, listState, initial, onRead }: { id: string; ro
         <FormError error={messages.error ?? history.error ?? mark.error} />
         {messages.error && <Button size="s" variant="line" onClick={messages.reload}>Повторить загрузку сообщений</Button>}
       </div>}
-      <Thread conversation={c} list={list} markRead={mark.run} older={hasOlder && Boolean(older.length || messages.data?.length === 100)} loadingOlder={history.pending} loadOlder={history.run} loading={messages.loading && !messages.data} failed={!messages.data && Boolean(messages.error)} onSent={(m) => { messages.setData((prev) => [...(prev ?? []), m]); onRead(); }} onRemoved={(removed) => { setOlder((prev) => prev.filter((m) => m.id !== removed)); messages.setData((prev) => (prev ?? []).filter((m) => m.id !== removed)); }} />
+      <Thread key={c.id} conversation={c} list={list} markRead={mark.run} older={hasOlder && Boolean(older.length || messages.data?.length === 100)} loadingOlder={history.pending} loadOlder={history.run} loading={messages.loading && !messages.data} failed={!messages.data && Boolean(messages.error)} onSent={(m) => { messages.setData((prev) => [...(prev ?? []), m]); onRead(); }} onRemoved={(removed) => { setOlder((prev) => prev.filter((m) => m.id !== removed)); messages.setData((prev) => (prev ?? []).filter((m) => m.id !== removed)); }} />
     </>
   );
 }
@@ -391,6 +394,8 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
     else toast('Не удалось удалить сообщение', 'bad');
   };
   const fileInput = useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
+  useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
   const preservingScroll = useRef(false);
   const followLatest = useRef(true);
   const [awayFromLatest, setAwayFromLatest] = useState(false);
@@ -515,8 +520,11 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
   const value = quote + text.trim();
   const excess = textLength(value) - CHAT_MESSAGE_LIMIT;
   const tooLong = excess > 0;
-  const submit = async (file?: File) => {
+  const submit = async () => {
+    const file = photo?.file;
     if ((!text.trim() && !file) || pending || tooLong) return;
+    // Upload receipts can be lost. Do not retain an attachment that might already have arrived.
+    if (file) setPhoto(null);
     const sent = await send((requestId) => file
       ? api.sendPhoto(conversation.id, file, value || undefined)
       : api.sendMessage(conversation.id, value, requestId), Boolean(file));
@@ -526,8 +534,8 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
       if (!file) input.current?.focus({ preventScroll: true });
     }
   };
-  const pickPhoto = async (file: File | undefined) => {
-    if (file) await submit(file);
+  const pickPhoto = (file: File | undefined) => {
+    if (file) setPhoto({ file, url: URL.createObjectURL(file) });
     if (fileInput.current) fileInput.current.value = '';
   };
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -650,13 +658,18 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
               <IconButton icon="x" label="Отменить ответ" onClick={() => { setReply(null); input.current?.focus({ preventScroll: true }); }} />
             </div>
           )}
-          <div className={`tg-compose-row tr-chat-entry${text.trim() ? ' has-draft' : ''}`}>
+          {photo && <div className="tg-photo-preview">
+            <img src={photo.url} alt="Фото перед отправкой" />
+            <span>{photo.file.name}</span>
+            <IconButton icon="x" label="Убрать фото" onClick={() => { setPhoto(null); input.current?.focus({ preventScroll: true }); }} />
+          </div>}
+          <div className={`tg-compose-row tr-chat-entry${(text.trim() || photo) ? ' has-draft' : ''}`}>
             <input ref={fileInput} type="file" accept="image/*" className="trk-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => void pickPhoto(e.target.files?.[0])} />
             <IconButton className="tg-attach" icon="attach" label="Прикрепить фото" disabled={pending || tooLong} onClick={() => fileInput.current?.click()} />
             <textarea ref={input} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               aria-label="Сообщение" placeholder="Сообщение" className="tg-input" onPointerDown={(e) => { e.currentTarget.dataset.pointerEntry = "true"; }}
               onBlur={(e) => { delete e.currentTarget.dataset.pointerEntry; }} />
-            <IconButton type="submit" className="tg-send" icon="send" label="Отправить" disabled={!text.trim() || pending || tooLong} />
+            <IconButton type="submit" className="tg-send" icon="send" label="Отправить" disabled={(!text.trim() && !photo) || pending || tooLong} />
           </div>
         </form>
       )}

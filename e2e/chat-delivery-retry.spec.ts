@@ -51,6 +51,8 @@ for (const role of ['student', 'tutor'] as const) {
       return canvas.toDataURL('image/png').split(',')[1];
     });
     await page.locator('input[type=file]').setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: Buffer.from(photo, 'base64') });
+    await expect(page.getByRole('img',{name:'Фото перед отправкой'})).toBeVisible();
+    await page.getByRole('button',{name:'Отправить',exact:true}).click();
     await expect(page.locator('.tg-compose [role=alert]')).toContainText('Если фото нет, выберите его заново.');
     await expect(page.locator('input[type=file]')).toHaveValue('');
   });
