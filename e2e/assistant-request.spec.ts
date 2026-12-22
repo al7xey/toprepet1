@@ -10,9 +10,10 @@ test('Подбор передаёт редактируемый черновик,
   await field.press('Enter');
   const next = page.getByRole('link', { name: 'Проверить и оформить заявку' }).last();
   await expect(next).toBeVisible();
-  // The demo explains why photos are unavailable in the header without growing the composer.
+  // Text-only mode still has an unobstructed composer without advertising unavailable photo tools.
   if (!process.env.E2E_API_URL) {
-    await expect(page.locator('.as-head').getByText('Фото недоступны.', { exact: true })).toBeVisible();
+    await expect(page.locator('.as-head').getByText('Фото недоступны.', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button',{name:'Прикрепить фото задания'})).toHaveCount(0);
     await expect.poll(() => page.locator('.tg-main').evaluate(main => {
       const form = main.querySelector('.as-compose')?.getBoundingClientRect();
       const log = main.querySelector('.as-thread')?.getBoundingClientRect();

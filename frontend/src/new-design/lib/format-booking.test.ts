@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   bookingDayKey,
   bookingDayParts,
+  archivedLessonWhenLabel,
   bookingTimeLabel,
   bookingWhenLabel,
   moscowDateTime,
@@ -23,4 +24,10 @@ it('keeps moderation timestamps on the same Moscow civil year across the UTC bou
   const values = Object.fromEntries(moscowDateTime.formatToParts(new Date('2025-12-31T22:15:00Z')).map(({ type, value }) => [type, value]));
   expect(values).toMatchObject({ day: '1', year: '2026', hour: '01', minute: '15' });
   expect(moscowDateTime.resolvedOptions().timeZone).toBe('Europe/Moscow');
+});
+
+it('показывает год старой записи и определяет текущий год по московской дате', () => {
+  const now = new Date('2026-12-31T21:15:00Z'); // Москва уже в 2027 г.
+  expect(archivedLessonWhenLabel('2026-12-31T20:59:00Z', now)).toContain('2026, 23:59 МСК');
+  expect(archivedLessonWhenLabel('2026-12-31T21:00:00Z', now)).not.toContain('2027');
 });

@@ -99,7 +99,7 @@ function BookingsPanel({ week, exceptions, lessons, timeZone }: { week: WeekSche
                       </Link>
                     ))}
                     {/* часы работы видны и в день с уроками: так понятно, есть ли ещё свободное время */}
-                    {(items.length === 0 || hours.length > 0) && <span className="trk-tt-empty">{hours.length ? `${items.length ? 'Часы работы' : 'Свободно'}: ${hours.map((h) => `${h.from}–${h.to}`).join(', ')}` : 'Выходной'}</span>}
+                    {(items.length === 0 || hours.length > 0) && <span className="trk-tt-empty">{hours.length ? `Часы работы: ${hours.map((h) => `${h.from}–${h.to}`).join(', ')}` : 'Выходной'}</span>}
                   </div>
                 </div>
               );

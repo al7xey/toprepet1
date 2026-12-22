@@ -4,7 +4,7 @@ import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { LearningSummary, LessonRecord } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { lessonWhenLabel } from '../../lib/format';
+import { archivedLessonWhenLabel } from '../../lib/format';
 import { Button, Card, EmptyState, FormError, Modal, OptionChips, PageHeader, QueryView, SelectField, Section, useToast } from '../../ui';
 import { TASK_LABEL } from '../shared/lesson-record';
 import { MetricStrip } from '../shared/workspace-records';
@@ -67,7 +67,7 @@ function ShareModal({ selected, onClose, onDone }: { selected: ChosenRecord[]; o
       </div>
       <details className="lh-share-preview">
         <summary>Выбранные записи ({selected.length})</summary>
-        <ul>{selected.map(record => <li key={record.id}><strong>{record.subject}</strong><time className="muted" dateTime={record.lessonStart}>{lessonWhenLabel(record.lessonStart)}</time></li>)}</ul>
+        <ul>{selected.map(record => <li key={record.id}><strong>{record.subject}</strong><time className="muted" dateTime={record.lessonStart}>{archivedLessonWhenLabel(record.lessonStart)}</time></li>)}</ul>
       </details>
       <FormError error={share.error} />
     </Modal>
@@ -109,7 +109,7 @@ export default function LearningHistoryPage() {
               {data.items.map((r: LessonRecord) => (
                 <Card key={r.id} pad="sm" className="lh-record">
                   <h2 className="trk-cardtitle wr-record-name">{r.subject}, {r.tutorName}</h2>
-                  <small className="muted">{lessonWhenLabel(r.lessonStart)}</small>
+                  <small className="muted">{archivedLessonWhenLabel(r.lessonStart)}</small>
                   <label className="lh-pick"><input type="checkbox" checked={picked.some(record => record.id === r.id)} onChange={() => toggle(r)} /><span>Выбрать для передачи</span></label>
                   <p><b>Разобрали:</b> {r.covered}</p>
                   {r.difficulties && <p><b>Трудности:</b> {r.difficulties}</p>}

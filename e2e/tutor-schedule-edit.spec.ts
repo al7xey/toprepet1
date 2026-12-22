@@ -318,3 +318,11 @@ test('настройка из профиля ведёт на редактиру�
   await page.goto('/tutor/schedule');
   await expect(page.getByRole('tab', {name:'Записи'})).toHaveAttribute('aria-selected','true');
 });
+
+test('прошедшие часы сегодняшнего дня не обещаны как свободные слоты', async ({page}) => {
+  test.skip(Boolean(api), 'Фиксированная дата проверяет синтетическое расписание');
+  await page.clock.setFixedTime(new Date('2026-12-22T20:30:00Z')); // 23:30 МСК, вторник
+  await page.reload();
+  const actual = page.locator('.trk-tt-row.today .trk-tt-empty');
+  await expect(actual).toHaveText('Часы работы: 17:00–21:00');
+});

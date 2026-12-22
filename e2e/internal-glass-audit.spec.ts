@@ -48,7 +48,7 @@ test('ИИ-помощник отделён от переписок: новый �
   await page.goto('/me/chats/assistant');
   await expect(page.getByRole('heading', { name: 'ИИ-помощник' })).toBeVisible();
   await expect(page.getByRole('complementary', { name: 'Диалоги' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Начать новый разговор' }).click();
+  await expect(page.getByRole('button', { name: 'Начать новый разговор' })).toHaveCount(0);
   const question = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' });
   await expect(question).toBeVisible();
   await question.fill('а'.repeat(1499) + '🚀');

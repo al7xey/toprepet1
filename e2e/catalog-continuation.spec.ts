@@ -96,7 +96,7 @@ test.describe('catalog and study entry continuity', () => {
     ).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' })).toBeVisible();
     // Serving a photo is intentionally unavailable in the static demo; real Django covers it in assistant-photo.spec.
-    await expect(page.getByText('Фото недоступны.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button',{name:'Прикрепить фото задания'})).toHaveCount(0);
   });
 
   test('TR-011: readiness disappears at the exact expiration without navigation', async ({

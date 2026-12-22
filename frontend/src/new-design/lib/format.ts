@@ -83,3 +83,10 @@ export const bookingTimeLabel = (value: string | Date) => bookingClock.format(d(
 export const bookingWhenLabel = (value: string | Date) => `${bookingDayLabel(value)}, ${bookingTimeLabel(value)}`;
 /** Вне полей с явной подписью «МСК» поясняем, в каком часовом поясе урок. */
 export const lessonWhenLabel = (value: string | Date) => `${bookingWhenLabel(value)} МСК`;
+
+/** Reading past records needs a year; short labels remain unchanged in current-year lessons. */
+export function archivedLessonWhenLabel(value: string | Date, now: Date = new Date()) {
+  const year = bookingDayKey(value).slice(0, 4);
+  if (year === bookingDayKey(now).slice(0, 4)) return lessonWhenLabel(value);
+  return `${bookingDayLabel(value)} ${year}, ${bookingTimeLabel(value)} МСК`;
+}

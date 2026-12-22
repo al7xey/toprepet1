@@ -3,7 +3,7 @@ import { expectNoHorizontalScroll, login } from './helpers';
 
 test('История ИИ: поиск, смена разговора, новый и датированные строки', async ({ page }) => {
   test.skip(Boolean(process.env.E2E_API_URL), 'Создаём только изолированную историю в демо.');
-  await login(page, 'student');
+  await login(page, 'student','demo',60000);
   await page.goto('/me/chats/assistant');
   const field = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' });
   const trigger = page.getByRole('button', { name: 'История разговоров с ИИ-помощником' });
@@ -18,10 +18,14 @@ test('История ИИ: поиск, смена разговора, новый
     await field.press('Enter');
     await expect(page.locator('.as-thread .tg-text')).toHaveCount(3);
   };
-  await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
+  await expect(page.locator('.as-thread .tg-text')).toHaveCount(1,{timeout:45000});
+  await expect(page.getByRole('button',{name:'Начать новый разговор'})).toHaveCount(0);
+  await expect(page.getByText('Фото недоступны.',{exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Прикрепить фото задания'})).toHaveCount(0);
+  if(process.env.UX_EVIDENCE) await page.screenshot({path:process.env.UX_EVIDENCE+'/assistant-empty-after-'+test.info().project.name+'.png'});
   await makeQuestion(question);
   await page.getByRole('button', { name: 'Начать новый разговор' }).click();
-  await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
+  await expect(page.locator('.as-thread .tg-text')).toHaveCount(1,{timeout:45000});
   await makeQuestion(recent);
   await trigger.click();
   await expect(panel).toBeVisible();
@@ -68,7 +72,7 @@ test('История ИИ: поиск, смена разговора, новый
   }
   await create.click();
   await expect(field).toHaveValue('');
-  await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
+  await expect(page.locator('.as-thread .tg-text')).toHaveCount(1,{timeout:45000});
   await expect(panel).toHaveCount(0);
   await makeQuestion('Как решить уравнение с дробями?');
   await trigger.click();

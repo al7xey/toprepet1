@@ -349,3 +349,8 @@
 /* Keep contacting and booking ahead of a long optional biography. */
 .tr .trh-pf-bio { order: 1; display: grid; justify-items: start; gap: var(--s2); min-inline-size: 0; }
 .tr .trh-pf-bio p { margin: 0; overflow-wrap: anywhere; }
+
+/* In the mobile flow the single, non-editable subject is already in the profile heading. */
+@media (max-width: 760px) {
+  .tr .trh-pf-booking > .trh-pf-fixed-subject { display: none; }
+}

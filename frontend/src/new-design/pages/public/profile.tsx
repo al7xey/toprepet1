@@ -144,7 +144,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
     <div className="trh-sec trh-pf-booking">
       {tutor.subjects.length > 1
         ? <SelectField label="Предмет" value={subject} onChange={(event) => setSubject(event.target.value)} options={tutor.subjects} />
-        : <div className="g4"><span className="sm muted">Предмет</span><b>{subject}</b></div>}
+        : <div className="g4 trh-pf-fixed-subject"><span className="sm muted">Предмет</span><b>{subject}</b></div>}
       <div className="trh-pf-lesson-rate"><b className="tn trk-price-xl">{rub(lessonPrice)}</b> <span>за {minutes(lessonMinutes)}</span></div>
       {selectedStart && <output className="sr-only trh-pf-chosen">Выбрано: {lessonWhenLabel(selectedStart)}</output>}
       {isTutorAccount ? <Note tone="plain">Записываться могут ученики. Войдите в аккаунт ученика.</Note> : (

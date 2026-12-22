@@ -18,8 +18,12 @@ test('урок и знакомство сохраняют выбранный п�
     await expect(page.locator('.trh-pf-photo')).toHaveCSS('position', 'relative');
   }
   const booking = page.locator('.trh-pf-booking');
-  // У репетитора один предмет: он показан текстом, без выпадающего списка.
-  await expect(booking.getByText('Английский язык', { exact: true })).toBeVisible();
+  // Один неизменяемый предмет виден в шапке; на телефоне повторять его под слотами не нужно.
+  await expect(page.locator('.trh-pf-subjects')).toHaveText('Английский язык');
+  const fixedSubject = booking.getByText('Английский язык', { exact: true });
+  if (await page.evaluate(() => matchMedia('(max-width: 760px)').matches)) await expect(fixedSubject).toBeHidden();
+  else await expect(fixedSubject).toBeVisible();
+  await expect(booking.locator('.trh-pf-lesson-rate')).toBeVisible();
   await expect(booking.getByRole('link', { name: /Бесплатное знакомство/ })).toBeVisible();
   expect(new URL(await booking.getByRole('link', { name: /Бесплатное знакомство/ }).getAttribute('href') ?? '', page.url()).searchParams.get('start')).toBeNull();
 

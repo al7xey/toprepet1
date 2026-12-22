@@ -106,7 +106,7 @@ function DisputeCard({ item, onChange }: { item: Item; onChange: (d: Dispute) =>
         onClose={() => { if (!resolve.pending) { resolve.reset(); setOutcome(null); } }}
         onConfirm={() => void confirm()} pending={resolve.pending}
         title={outcome === 'refund' ? 'Решить в пользу ученика?' : 'Решить в пользу репетитора?'}
-        text="Обе стороны получат уведомление. TopRepet не переводит деньги." confirmLabel="Подтвердить" />
+        text={<><strong>{outcome === 'refund' ? l.studentName : l.tutorName}</strong>{' · '}{l.subject}, {lessonWhenLabel(l.start)}.<br />Обе стороны получат уведомление. TopRepet не переводит деньги.</>} confirmLabel="Подтвердить" />
     </Card>
   );
 }

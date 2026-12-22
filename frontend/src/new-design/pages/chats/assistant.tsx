@@ -274,7 +274,11 @@ ${thread.lastText}`).includes(search);
     if (!node) return;
     followLatest.current = true;
     node.scrollTop = node.scrollHeight;
-  }, [threadId, messages.length, send.pending, photoBusy, pollError]);
+  }, [threadId]);
+  useLayoutEffect(() => {
+    const node = scroller.current;
+    if (node && followLatest.current) node.scrollTop = node.scrollHeight;
+  }, [messages.length, send.pending, photoBusy, pollError]);
   useLayoutEffect(() => {
     const node = scroller.current;
     if (!node) return;
@@ -331,6 +335,7 @@ ${thread.lastText}`).includes(search);
   const submit = async () => {
     const value = text.trim();
     if (!value || tooLong || !threadId || open.pending || remove.pending || send.pending || photoBusy) return;
+    followLatest.current = true;
     // Keep the next question editable; a failed send must never overwrite it.
     setDraft({ text: other, other: '' });
     setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: 'user', text: value, at: new Date().toISOString(), source: null, tutors: [], draft: null }]);
@@ -537,11 +542,10 @@ ${thread.lastText}`).includes(search);
             {studyBack && <BackLink to={studyBack}>К разборам заданий</BackLink>}
             <div className="tg-head-text">
               <h1 ref={chatHeading} tabIndex={-1}>ИИ-помощник</h1>
-              {status.data && !status.data.photo && <small className="muted">Фото недоступны.</small>}
             </div>
           </div>
           <div className="as-head-actions">
-            <IconButton icon="plus" label="Начать новый разговор" disabled={locked} onClick={() => void chooseThread('new')} />
+            {messages.some(m => m.role === 'user') && <IconButton icon="plus" label="Начать новый разговор" disabled={locked} onClick={() => void chooseThread('new')} />}
             <div className="as-history-trigger" ref={historyTrigger}>
               <button type="button" className="trk-iconbtn trk-round" aria-label="История разговоров с ИИ-помощником"
                 aria-expanded={historyOpen} aria-controls={historyOpen ? panelId : undefined}

@@ -11,13 +11,13 @@ test('темы → ИИ → те же фильтры; анкета открыв�
   test.skip(Boolean(process.env.E2E_API_URL) || !local.test(baseURL ?? ''), 'Только локальные синтетические данные');
   const proof = process.env.TOPREPET_AI_STUDY_PROOF;
   const before = process.env.TOPREPET_AI_STUDY_BEFORE;
-  const photoNote = 'Фото недоступны.';
   const field = 'Сообщение ИИ-помощнику';
+  const photoNote = 'Фото недоступны.';
   const empty = '/learn?' + new URLSearchParams({ subject, q: 'несуществующееслово' });
   const clickAsk = async (target: typeof page) => {
     await target.getByRole('link', { name: 'Спросить ИИ', exact: true }).click();
     await expect(target.getByRole('textbox', { name: field })).toBeVisible();
-    await expect(target.getByText(photoNote, { exact: false })).toBeVisible();
+    await expect(target.getByRole('button',{name:'Прикрепить фото задания'})).toHaveCount(0);
   };
   const makeProof = async (target: typeof page, phase: string, id: string) => {
     if (!proof) return;
@@ -66,7 +66,7 @@ test('темы → ИИ → те же фильтры; анкета открыв�
   await clickAsk(page);
   const header = page.locator('.as-head');
   const back = header.getByRole('link', { name: 'К разборам заданий', exact: true });
-  await expect(header.getByText(photoNote, { exact: true })).toBeVisible();
+  await expect(header.getByText(photoNote, { exact: true })).toHaveCount(0);
   await expect(page.locator('.as-compose').getByText(photoNote, { exact: false })).toHaveCount(0);
   await expect(back).toHaveAttribute('href', filtered);
   const [arrow, heading] = await Promise.all([back.boundingBox(), header.getByRole('heading').boundingBox()]);
