@@ -164,3 +164,8 @@
 @media (max-width:760px) and (prefers-reduced-transparency:reduce), (max-width:760px) and (prefers-contrast:more) {
   .tr.tr.tr .tg-pair .tg-head.tg-head-reports { background:var(--surface) }
 }
+
+/* Date and unread count share the preview line; identity uses the full width. */
+.tr .tg-person-row { align-content:center; row-gap:2px; min-width:0 }
+.tr .tg-person-name { grid-column:1 / -1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1rem }
+.tr .tg-person-row .tg-row-meta { display:flex; align-items:center; gap:4px }

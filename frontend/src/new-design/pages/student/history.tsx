@@ -33,9 +33,11 @@ function Summary({ summary }: { summary: LearningSummary }) {
 }
 
 function ShareModal({ selected, onClose, onDone }: { selected: string[]; onClose: () => void; onDone: () => void }) {
-  const tutors = useQuery('share-tutors', () => api.listTutors({ limit: 50 }).then((page) => page.items));
+  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
+  const cursor = cursors[cursors.length - 1];
+  const tutors = useQuery(`share-tutors-${cursor ?? 'first'}`, () => api.listTutors({ limit: 50, cursor }));
   const [tutorId, setTutorId] = useState('');
-  const currentTutor = tutors.data?.find((option) => option.id === tutorId);
+  const currentTutor = tutors.data?.items.find((option) => option.id === tutorId);
   const share = useMutation((id: string) => api.shareHistory(id, selected));
   const picker = useRef<HTMLDivElement>(null);
   const retryFocus = useRef(false);
@@ -51,11 +53,15 @@ function ShareModal({ selected, onClose, onDone }: { selected: string[]; onClose
       <p className="cap">Репетитор увидит только выбранные записи: что разобрали, трудности и задание. Ваши ответы и переписка не передаются. Доступ можно отозвать в любой момент.</p>
       <div ref={picker}>
         <QueryView query={{ ...tutors, reload: retry }} loading={<output className="muted">Загружаем список репетиторов…</output>}>
-          {(options) => options.length > 0
+          {({ items: options }) => options.length > 0
             ? <SelectField label="Репетитор" value={tutorId} disabled={share.pending} onChange={(e) => setTutorId(e.target.value)}
                 options={[{ value: '', label: 'Выберите репетитора' }, ...options.map((t) => ({ value: t.id, label: `${t.name}, ${t.cardSubjects}` }))]} />
             : <p className="muted">Нет репетиторов, которым сейчас можно передать записи.</p>}
         </QueryView>
+        {(cursors.length > 1 || tutors.data?.nextCursor) && <nav aria-label="Страницы списка репетиторов" className="mr-actions">
+          {cursors.length > 1 && <Button variant="line" size="s" disabled={share.pending || tutors.loading} onClick={() => { setTutorId(''); setCursors(prev => prev.slice(0, -1)); }}>Предыдущие репетиторы</Button>}
+          {tutors.data?.nextCursor && <Button variant="line" size="s" disabled={share.pending || tutors.loading} onClick={() => { const next = tutors.data?.nextCursor; if (next) { setTutorId(''); setCursors(prev => [...prev, next]); } }}>Следующие репетиторы</Button>}
+        </nav>}
       </div>
       <p className="muted">Выбрано записей: {selected.length}</p>
       <FormError error={share.error} />

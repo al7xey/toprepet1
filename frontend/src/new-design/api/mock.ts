@@ -1499,7 +1499,7 @@ export function createMockApi(): Api {
       const tutor = t as Tutor; const p = s.profiles[tutor.id] ?? profileOf(tutor);
       const queue = (s.profileReview ??= {});
       const submittedAt = queue[tutorId]?.submittedAt ?? iso(0);
-      if (expectedSubmittedAt && expectedSubmittedAt !== submittedAt) fail('Анкета изменилась. Обновите список и откройте её заново.', 409);
+      if (expectedSubmittedAt && expectedSubmittedAt !== submittedAt) fail('Анкета изменилась. Обновите список и откройте её заново.', 409, 'profile_changed');
       if (!['published', 'review', 'hidden'].includes(tutor.status)) fail('Анкета ещё не опубликована');
       if (!approve && !comment?.trim()) fail('Напишите, что нужно исправить');
       tutor.status = approve ? 'published' : 'hidden'; p.status = tutor.status; p.moderationPending = tutor.moderationPending = false; queue[tutorId] = { submittedAt, reviewedAt: iso(Date.now()) }; p.moderationNote = approve ? null : comment?.trim(); s.profiles[tutor.id] = p;

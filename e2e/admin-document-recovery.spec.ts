@@ -128,3 +128,47 @@ for (const from of ['documents', 'profiles'] as const) {
     await expectNoHorizontalScroll(page);
   });
 }
+
+test('Конфликт анкеты: новая редакция читается в окне без повтора решения; удалённая закрывается', async ({ page }) => {
+  test.skip(!apiOrigin, 'Только синтетические HTTP-ответы');
+  const decisions: unknown[] = [];
+  let reads = 0;
+  let drop = false;
+  await page.route(url => url.origin === new URL(apiOrigin!).origin, async route => {
+    const headers = { 'access-control-allow-origin': route.request().headers().origin!, 'access-control-allow-credentials':'true',
+      'access-control-allow-methods':'GET,POST,OPTIONS', 'access-control-allow-headers':'Content-Type' };
+    const path = new URL(route.request().url()).pathname;
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status:204, headers });
+    if (path === '/auth/me') return route.fulfill({ json:admin, headers });
+    if (path === '/admin/profiles') {
+      reads++;
+      const fresh = {...tutor,submittedAt:'2026-12-20T07:00:00Z',profile:{...tutor.profile,headline:'Новая редакция анкеты'}};
+      return route.fulfill({ json: drop ? [] : [reads === 1 ? tutor : fresh], headers });
+    }
+    if (path === '/admin/profiles/' + tutor.tutorId && route.request().method() === 'POST') {
+      decisions.push(route.request().postDataJSON());
+      return route.fulfill({ status:409, json:{message:'Анкета изменилась',code:'profile_changed'}, headers });
+    }
+    return route.fulfill({json:[], headers});
+  });
+  await page.goto('/admin/profiles?status=review');
+  await page.getByRole('button', {name:/Открыть анкету: Проверочный/}).click();
+  const dialog = page.getByRole('dialog');
+  const approve = dialog.getByRole('button', {name:'Одобрить'});
+  const refresh = dialog.getByRole('button', {name:'Показать обновлённую анкету'});
+  await approve.click();
+  await expect(refresh).toBeVisible();
+  await expect(approve).toHaveCount(0);
+  await refresh.click();
+  await expect(dialog.getByText('Новая редакция анкеты')).toBeVisible();
+  expect(decisions).toHaveLength(1);
+  drop = true;
+  await approve.click();
+  await refresh.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText('Анкеты больше нет в очереди', {exact:true})).toBeVisible();
+  expect(decisions).toHaveLength(2);
+  expect(reads).toBe(3);
+  expect(decisions[0]).toMatchObject({expectedSubmittedAt:tutor.submittedAt});
+  expect(decisions[1]).toMatchObject({expectedSubmittedAt:'2026-12-20T07:00:00Z'});
+});

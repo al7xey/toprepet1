@@ -125,9 +125,9 @@ export function Messenger({ role }: { role: Side }) {
                 <span className="tg-row-avatar" aria-hidden="true">
                   <Avatar name={c.peerName} photo={c.peerPhoto} size={52} />
                 </span>
-                <span className="tg-row-link">
+                <span className="tg-row-link tg-person-row">
+                  <b className="tg-person-name" title={c.peerName}>{c.peerName}</b>
                   <span className="tg-row-text">
-                    <b>{c.peerName}</b>
                     <span className="tg-last-message"><MessagePreview text={c.lastMessage || ''} /></span>
                   </span>
                   <span className="tg-row-meta">

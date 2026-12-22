@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Document } from './document';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { AdminProfile, TutorDocument } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
@@ -20,6 +20,7 @@ const STATUS: Record<string, { tone: 'ok' | 'wait' | 'bad' | 'neutral'; label: s
 
 /** Компактный список анкет: поиск, фильтр по статусу, просмотр и модерация в окне. */
 export default function AdminProfilesPage() {
+  const toast = useToast();
   const queue = useQuery('admin-profiles', () => api.adminProfileQueue());
   // The queue status survives a reload. Names and emails never belong in the URL.
   const [params, setParams] = useSearchParams();
@@ -124,7 +125,16 @@ export default function AdminProfilesPage() {
         ) : <EmptyState icon={scope === 'review' && !q ? 'school' : 'search'} title={scope === 'review' && !q ? 'Нет анкет на проверке' : 'Ничего не нашлось'} text={q ? 'Измените поиск или выберите другой статус.' : undefined}
           actions={<Button variant="line" onClick={() => { focusOnReset.current = true; setQuery(''); setScope('all'); }}><span ref={resetLabel}>Показать все анкеты</span></Button>} />}
       </QueryView>
-      {open && <ProfileModal item={open} onClose={() => setOpenId(null)} onDone={() => {
+      {open && <ProfileModal key={open.tutorId + ':' + open.submittedAt} item={open} onRefresh={async () => {
+        const updated = await api.adminProfileQueue();
+        const current = updated.find(row => row.tutorId === open.tutorId);
+        if (current && current.submittedAt === open.submittedAt) throw new ApiError('Новая версия ещё не появилась. Попробуйте обновить анкету ещё раз.');
+        queue.setData(updated);
+        if (!current) {
+          setOpenId(id => id === open.tutorId ? null : id);
+          toast('Анкеты больше нет в очереди', 'info');
+        }
+      }} onClose={() => setOpenId(null)} onDone={() => {
         decision.current = { row: opener.current, index: shown.indexOf(open) };
         opener.current = null;
         queue.reload();
@@ -136,7 +146,7 @@ export default function AdminProfilesPage() {
   );
 }
 
-function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument }: { item: AdminProfile; onClose: () => void; onDone: () => void; onDocumentChange: (doc: TutorDocument) => void; loadDocument: (id: string) => Promise<TutorDocument | undefined> }) {
+function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, onRefresh }: { item: AdminProfile; onRefresh: () => Promise<void>; onClose: () => void; onDone: () => void; onDocumentChange: (doc: TutorDocument) => void; loadDocument: (id: string) => Promise<TutorDocument | undefined> }) {
   const toast = useToast();
   const p = item.profile;
   const [rejecting, setRejecting] = useState(false);
@@ -154,11 +164,26 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument }:
     action.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [rejecting]);
   const [note, setNote] = useState('');
-  const moderate = useMutation((approve: boolean, comment?: string) => api.adminModerateProfile(item.tutorId, approve, comment, item.submittedAt));
+  const [changed, setChanged] = useState(false);
+  const refresh = useMutation(onRefresh);
+  const moderate = useMutation(async (approve: boolean, comment?: string) => {
+    try { return await api.adminModerateProfile(item.tutorId, approve, comment, item.submittedAt); }
+    catch (error) {
+      if (!(error instanceof ApiError) || error.code !== 'profile_changed') throw error;
+      setChanged(true);
+      return null;
+    }
+  });
   const act = async (approve: boolean) => {
     if (await moderate.run(approve, approve ? undefined : note.trim())) { toast(approve ? 'Анкета доступна ученикам' : 'Анкета скрыта'); onDone(); }
   };
   const st = p.status === 'published' && p.moderationPending ? { tone: 'wait' as const, label: 'Видна, ждёт проверки' } : STATUS[p.status] ?? STATUS.draft;
+  if (changed) return <Modal key="stale" open onClose={onClose} title={p.name} footer={
+    <Button loading={refresh.pending} onClick={() => void refresh.run()}>Показать обновлённую анкету</Button>
+  }>
+    <p role="status">Анкета изменилась. Решение не сохранено.</p>
+    <FormError error={refresh.error} />
+  </Modal>;
   const canModerate = ['published', 'review', 'hidden'].includes(p.status);
   const extendedName = p.name.length > 72;
   const keepPublished = p.status === 'published' && !rejecting;
