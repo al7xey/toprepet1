@@ -37,7 +37,7 @@ test('инфоподсказка в диалоге не смешивается �
   await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));
   await login(page, 'student');
   await page.goto('/me/lessons/l-1');
-  const ok = page.locator('.trk-note.ok').filter({ hasText: 'Урок подтверждён' });
+  const ok = page.locator('.trk-lesson-state .st').filter({ hasText: 'Подтверждён' });
   await expect(ok).toBeVisible();
   const success = await surface(ok);
   expect(success.green).toBeGreaterThan(success.red);

@@ -155,7 +155,7 @@ export async function verifyBookingAfterRestart(
   await expect(page).toHaveURL('/me/lessons/' + id);
   await expect(page.locator('.trk-lesson-summary')).toContainText(name);
   await expect(
-    page.getByText('Урок подтверждён.', { exact: false }),
+    page.getByText('Подтверждён', { exact: true }),
   ).toBeVisible();
   await auditContactScreen(page);
 }

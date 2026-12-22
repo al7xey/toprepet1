@@ -10,15 +10,18 @@ import { useNow } from '../../lib/useNow';
 import { minutes, rub, bookingWhenLabel, lessonWhenLabel } from '../../lib/format';
 import { StudentRecordCard } from '../shared/lesson-record';
 import { StudentReviewProgress } from './review-progress';
-import { Button, Card, Checkbox, FormError, LessonStatus, Modal, Note, OptionChips, PageHeader, Person, QueryView, Rows, SlotPicker, TextArea, lessonTitle, studentLessonListPath, useToast } from '../../ui';
+import { Button, Card, Checkbox, FormError, MissingRecord, LessonStatus, Modal, Note, OptionChips, PageHeader, Person, QueryView, Rows, SlotPicker, TextArea, lessonTitle, studentLessonListPath, useToast } from '../../ui';
 
-const HOUR = 3_600_000;
+import { lessonProblemWindow } from '../../lib/lesson-problem-window';
 const REASONS = ['Изменились планы', 'Заболел(а)', 'Нашёл(ла) другого репетитора', 'Другое'];
 
 /** Карточка урока ученика: статус, детали, перенос и отмена. */
 export default function LessonPage() {
   const { id = '' } = useParams();
   const lesson = useQuery(`lesson-${id}`, () => api.getLesson(id));
+  if (!lesson.data && (lesson.status === 404 || lesson.status === 403)) {
+    return <AppLayout role="student" narrow><MissingRecord title="Урок недоступен" to="/me/lessons" action="К моим урокам" /></AppLayout>;
+  }
   return (
     <AppLayout role="student" narrow>
       {lesson.data === undefined && <PageHeader title="Урок" back={{ to: '/me/lessons', label: 'Уроки' }} />}
@@ -30,7 +33,7 @@ export default function LessonPage() {
 }
 
 /** A paused profile does not close an existing lesson chat. Never guess its ID from the lesson. */
-function LessonTutorActions({ tutorId }: { tutorId: string }) {
+function LessonTutorActions({ tutorId, planMeeting }: { tutorId: string; planMeeting: boolean }) {
   const tutors = useQuery(`lesson-tutor-${tutorId}`, () => api.listMyTutors());
   const tutor = tutors.data?.find((item) => item.tutorId === tutorId);
   const actions = useRef<HTMLDivElement>(null);
@@ -52,6 +55,7 @@ function LessonTutorActions({ tutorId }: { tutorId: string }) {
         ) : (
           <>
             {tutor.profileVisible === false && <p className="muted sm">Анкета сейчас недоступна</p>}
+            {planMeeting && (tutor.profileVisible || tutor.conversationId) && <p className="muted sm">Ссылку или место встречи согласуйте в переписке.</p>}
             {(tutor.profileVisible || tutor.conversationId) && (
               <div className="trk-actions">
                 {tutor.profileVisible && <Button to={`/teachers/${encodeURIComponent(tutorId)}/`} variant="line" size="s">Анкета</Button>}
@@ -77,7 +81,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
   // Прямая ссылка не содержит from. Возвращаемся в тот же раздел, что и /me/lessons по статусу и времени окончания.
   const listPath = studentLessonListPath(lesson, now);
   const canMove = active && now < startMs;
-  const problemOpen = (lesson.status === 'completed' || lesson.status === 'confirmed') && now >= startMs && now - startMs < 24 * HOUR + lesson.durationMin * 60_000;
+  const problemOpen = lessonProblemWindow(lesson, now) === 'available';
   const proposal = canMove && lesson.moveProposal && lesson.moveProposal.by !== 'student' ? lesson.moveProposal : null;
   const upcoming = useQuery(moveOpen || proposal ? 'student-move-upcoming' : null, () => api.listLessons('upcoming'));
   const [acceptedOverlapStart, setAcceptedOverlapStart] = useState<string | null>(null);
@@ -105,7 +109,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
       <PageHeader title={lessonTitle(lesson)} back={fromNotifications ? { to: '/me/notifications', label: 'К уведомлениям' } : { to: listPath, label: 'Мои уроки' }} lead={<><time dateTime={lesson.start} data-lesson-start>{lessonWhenLabel(lesson.start)}</time><span className="trk-lesson-state"><LessonStatus lesson={lesson} role="student" /></span></>} />
       <Card className="trk-lesson-summary">
         <Person name={lesson.tutorName} photo={lesson.tutorPhoto} sub={lesson.subject} />
-        <LessonTutorActions tutorId={lesson.tutorId} />
+        <LessonTutorActions tutorId={lesson.tutorId} planMeeting={lesson.status === 'confirmed' && now < startMs + lesson.durationMin * 60_000} />
         <Rows rows={[
           ...(lesson.topic ? [['Тема', lesson.topic] as [string, string]] : []),
           ['Длительность', minutes(lesson.durationMin)],
@@ -116,7 +120,6 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
       </Card>
 
       {lesson.status === 'pending' && <Note tone="plain" icon="clock">Запись ещё не подтверждена{lesson.confirmBy ? <>, ответ ожидается до <b>{bookingWhenLabel(lesson.confirmBy)} МСК</b></> : null}. Если ответа не будет, запись отменится.</Note>}
-      {lesson.status === 'confirmed' && <Note tone="ok" icon="chat">Урок подтверждён. Видеозвонка на платформе нет.</Note>}
       {lesson.status === 'declined' && <Note tone="bad">Репетитор отклонил запись{lesson.declineReason ? `: ${lesson.declineReason}` : ''}.</Note>}
       {lesson.status === 'expired' && <Note tone="plain" icon="clock">Репетитор не успел ответить, запись отменена.</Note>}
       {lesson.status === 'cancelled' && <Note tone="plain" icon="x">Урок отменён{lesson.cancelReason ? `: ${lesson.cancelReason}` : ''}.</Note>}

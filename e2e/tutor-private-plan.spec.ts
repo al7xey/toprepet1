@@ -152,7 +152,7 @@ test('Личный план: поздний черновик не затирае
     await login(student, 'student');
     await student.goto('/me/lessons/l-1');
     await expect(
-      student.getByText('Урок подтверждён.', { exact: false }).first(),
+      student.getByText('Подтверждён', { exact: true }).first(),
     ).toBeVisible();
     await expect(student.getByText(saved)).toHaveCount(0);
   }
