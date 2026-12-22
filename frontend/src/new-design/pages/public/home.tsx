@@ -56,7 +56,7 @@ export default function HomePage() {
         <nav {...movingLens} className="sky-paths" aria-label="Помощь с учёбой">
           {canRequest && <Link to="/me/requests/new"><Icon name="list" /><span>Создать заявку<small>Укажите цель и бюджет</small></span><Icon name="right" /></Link>}
           {canRequest && <Link to="/assistant"><Icon name="chat-round" /><span>ИИ-помощник<small>Разберите задачу по шагам</small></span><Icon name="right" /></Link>}
-          <Link to="/learn" onClick={() => enter('learn')}><Icon name="book" /><span>Разборы заданий<small>Изучите готовые решения</small></span><Icon name="right" /></Link>
+          <Link to="/learn" onClick={() => enter('learn')}><Icon name="book" /><span>Тестирование<small>Проверьте свои знания</small></span><Icon name="right" /></Link>
         </nav>
       </section>
 

@@ -211,7 +211,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   return (
     <div ref={wrap} className={`trk-wizard p-request-wizard${embedded ? ' embedded' : ''}`}>
       {!embedded && <PageHeader center title={step === 1 ? 'Какая помощь нужна' : 'Расскажите подробнее'} titleRef={heading} back={onSignIn ? { to: '/', label: 'На главную' } : { to: '/me/requests', label: 'Мои заявки' }} />}
-      <ol ref={progress} className="p-request-progress" data-step={step} tabIndex={embedded ? -1 : undefined} aria-label="Шаги заявки">
+      <ol hidden ref={progress} className="p-request-progress" data-step={step} tabIndex={embedded ? -1 : undefined} aria-label="Шаги заявки">
         {['Предмет и цель', 'Время и бюджет'].map((name, i) => <li key={name} aria-current={step === i + 1 ? 'step' : undefined}>
           <span aria-hidden="true">{i + 1}</span><b>{name}</b>
         </li>)}

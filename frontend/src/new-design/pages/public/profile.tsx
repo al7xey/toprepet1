@@ -149,7 +149,8 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
       {selectedStart && <output className="sr-only trh-pf-chosen">Выбрано: {lessonWhenLabel(selectedStart)}</output>}
       {isTutorAccount ? <Note tone="plain">Записываться могут ученики. Войдите в аккаунт ученика.</Note> : (
         <div className="trh-pf-actions" ref={bookingActions}>
-          <Button to={bookHref} state={bookingState} size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
+          <Button onClick={write} size="lg" block>Написать</Button>
+          <Button variant="line" to={bookHref} state={bookingState} size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
           {tutor.introMinutes > 0 && subject && <Button to={introHref} state={bookingState} variant="line" className="trh-pf-intro-action" block onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство</Button>}
         </div>
       )}
@@ -202,7 +203,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
               {!isTutorAccount && (
                 <div className="trh-pf-contact">
                   <p className="trh-pf-hero-rate"><b>{rub(lessonPrice)}</b> <span>за {minutes(lessonMinutes)}</span></p>
-                  <Button className="trk-contact-action" onClick={write}>Написать</Button>
+
                   <Button variant="line" className="trh-pf-jump" aria-controls="schedule" onClick={() => showSection(calendar.current)}>Расписание</Button>
                 </div>
               )}

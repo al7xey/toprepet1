@@ -34,14 +34,9 @@ test('Каталог → анкета: цена, запись на выбран�
   await expect(profileSubjects).toHaveCSS('color', await title.evaluate(el => getComputedStyle(el).color));
   await expect(write).toHaveClass(/btn-primary/);
   await expect(jump).toHaveClass(/btn-line/);
-  const primaryBox = (await write.boundingBox())!;
-  const secondaryBox = (await jump.boundingBox())!;
-  expect(secondaryBox.y).toBeGreaterThan(primaryBox.y + primaryBox.height);
-  expect(secondaryBox.x).toBeCloseTo(primaryBox.x, 0);
-  expect(secondaryBox.width).toBeCloseTo(primaryBox.width, 0);
-  expect(secondaryBox.height).toBeCloseTo(primaryBox.height, 0);
-  await expect(write).toBeInViewport({ ratio: 1 });
-  await expect(jump).toBeInViewport({ ratio: 1 });
+  await expect(write).toBeVisible();
+  expect(await write.evaluate(el => !!el.closest('.trh-pf-actions'))).toBe(true);
+  await expect(jump).toBeVisible();
   const proof = process.env.TOPREPET_PUBLIC_FLOW_PROOF;
   if (proof) {
     await page.evaluate(() => document.fonts.ready);
