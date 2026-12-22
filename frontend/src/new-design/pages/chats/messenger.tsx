@@ -98,7 +98,7 @@ export function Messenger({ role }: { role: Side }) {
           <div className="tg-list-head">
             <PageHeader title="Сообщения" />
             <div className="tg-tools" ref={searchTools}>
-              <SearchField value={query} onChange={changeQuery} label="Поиск по сообщениям" placeholder="Поиск по имени или тексту" />
+              <SearchField value={query} onChange={changeQuery} label="Поиск диалогов по имени или последнему сообщению" placeholder="Имя или последнее сообщение" />
             </div>
           </div>
           {chats.error && <div className="tg-pad tg-list-error"><Note tone="bad" action={<Button size="s" variant="line" onClick={reloadChats}>Повторить</Button>}>{chats.error}</Note></div>}
@@ -109,7 +109,7 @@ export function Messenger({ role }: { role: Side }) {
           {chats.data && q && list.length === 0 && <div className="tg-search-empty">
             <span className="tg-state-icon" aria-hidden="true"><Icon name="search" /></span>
             <output>Диалоги не найдены.</output>
-            <span className="muted sm">Попробуйте другое имя или слово.</span>
+            <span className="muted sm">Ищем по имени собеседника и последнему сообщению.</span>
             <Button size="s" variant="line" onClick={() => changeQuery('')}>Показать все диалоги</Button>
           </div>}
           {chats.data && !q && all.length === 0 && (

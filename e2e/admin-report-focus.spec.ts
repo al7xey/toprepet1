@@ -24,6 +24,7 @@ test('После решения последней жалобы фокус во�
   await expect(page.getByText(/^Номер: /)).toBeFocused();
   const decline = page.getByRole('button', { name: 'Не подтвердить' });
   await decline.press('Enter');
+  await page.getByRole('dialog').getByRole('button', { name: 'Сохранить решение' }).press('Enter');
   await expect(page.getByText('Жалоб в этом списке пока нет')).toBeVisible();
   await expectNoHorizontalScroll(page);
   await expect(page.getByRole('heading', { name: 'Жалобы на чаты' })).toBeFocused();
@@ -33,12 +34,14 @@ test('Ответ по жалобе не забирает фокус из пои�
   const search = page.getByLabel('Номер обращения');
   for (const name of ['Взять в работу', 'Не подтвердить']) {
     const button = page.getByRole('button', { name });
-    await button.evaluate((element) => {
+    if (name === 'Не подтвердить') await button.press('Enter');
+    const submit = name === 'Не подтвердить' ? page.getByRole('dialog').getByRole('button', { name: 'Сохранить решение' }) : button;
+    await submit.evaluate((element) => {
       element.addEventListener('click', () => {
         queueMicrotask(() => document.querySelector<HTMLInputElement>('input[name="id"]')?.focus());
       }, { once: true });
     });
-    await button.press('Enter');
+    await submit.press('Enter');
     await expect(button).toHaveCount(0);
     await expect(search).toBeFocused();
   }

@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { ChatReport, ChatReportOutcome } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { whenLabel } from '../../lib/format';
-import { Button, Card, CardTitle, EmptyState, FormError, PageHeader, QueryView, Rows, Status, Tabs, TextField, useToast } from '../../ui';
+import { Button, Card, CardTitle, ConfirmDialog, EmptyState, FormError, PageHeader, QueryView, Rows, Status, Tabs, TextField, useToast } from '../../ui';
 import './chat-reports.css';
 
 const outcomes: Record<ChatReportOutcome, string> = { confirmed: 'Нарушение подтверждено', not_confirmed: 'Нарушение не подтверждено' };
@@ -98,6 +98,7 @@ export default function ChatReportsPage() {
 
 function ChatReportCard({ item, onChange }: { item: ChatReport; onChange: (entry: ChatReport) => void }) {
   const toast = useToast();
+  const [choice, setChoice] = useState<ChatReportOutcome | null>(null);
   const [submittedOutcome, setSubmittedOutcome] = useState<ChatReportOutcome>();
   const decision = useMutation(async (action: 'assign' | 'resolve', outcome?: ChatReportOutcome) => {
     try {
@@ -136,10 +137,18 @@ function ChatReportCard({ item, onChange }: { item: ChatReport; onChange: (entry
     {!item.assigneeName && !item.resolvedAt && <Button loading={decision.pending} onClick={() => void apply('assign')}>Взять в работу</Button>}
     {!item.resolvedAt && item.assignedToMe && <div className="trk-actions">
       <Button loading={decision.pending && submittedOutcome === 'confirmed'} disabled={decision.pending}
-        onClick={() => void apply('resolve', 'confirmed')}>Подтвердить нарушение</Button>
+        onClick={() => setChoice('confirmed')}>Подтвердить нарушение</Button>
       <Button className="trk-report-negative" variant="line" loading={decision.pending && submittedOutcome === 'not_confirmed'} disabled={decision.pending}
-        onClick={() => void apply('resolve', 'not_confirmed')}>Не подтвердить</Button>
+        onClick={() => setChoice('not_confirmed')}>Не подтвердить</Button>
     </div>}
+    <ConfirmDialog open={choice !== null} onClose={() => setChoice(null)}
+      title={choice === 'confirmed' ? 'Подтвердить нарушение?' : 'Не подтверждать нарушение?'}
+      text={`Жалоба № ${item.id}. После сохранения решение нельзя изменить.`}
+      confirmLabel="Сохранить решение" onConfirm={() => {
+        if (!choice) return;
+        setChoice(null);
+        void apply('resolve', choice);
+      }} />
     <FormError error={decision.error} />
   </Card>;
 }

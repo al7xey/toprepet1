@@ -1,5 +1,6 @@
 from accounts.serializers import SIGNUP_TERMS_VERSION
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from django.core.management import call_command
@@ -117,6 +118,12 @@ def test_confirm_captures_and_decline_releases(olga, anastasia):
     pending = book(olga, free_slot(olga)).json()['id']
     confirmed = anastasia.post_ok(f'/lessons/{pending}/confirm')
     assert confirmed['status'] == 'confirmed' and confirmed['payment'] == 'captured' and confirmed['meetingUrl'] is None
+    lesson = Lesson.objects.select_related('tutor').get(pk=pending)
+    notice = next(n for n in olga.get_ok('/me/notifications') if n['link'] == f'/me/lessons/{pending}')
+    expected_start = lesson.start.astimezone(ZoneInfo('Europe/Moscow')).strftime('%d.%m.%Y в %H:%M МСК')
+    assert notice['title'] == 'Запись подтверждена'
+    assert notice['text'] == f'{lesson.subject} · {lesson.tutor.name} · {expected_start}'
+
     other = book(olga, free_slot(olga, skip=3)).json()['id']
     declined = anastasia.post_ok(f'/lessons/{other}/decline', {'reason': 'Занята'})
     assert declined['status'] == 'declined' and declined['payment'] == 'refunded'

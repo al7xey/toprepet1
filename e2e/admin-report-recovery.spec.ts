@@ -59,6 +59,7 @@ test('Жалобы: после потери подтверждения и в с�
   // Сверка недоступна, затем доступна, но решения ещё нет. Обе попытки ручные.
   for (const attempt of [1, 2]) {
     await decline.press('Enter');
+    await page.getByRole('dialog').getByRole('button', { name: 'Сохранить решение' }).press('Enter');
     await expect.poll(() => checks).toBe(attempt);
     await expect(page.getByRole('alert')).toBeVisible();
     await expect(decline).toBeEnabled();
@@ -66,6 +67,7 @@ test('Жалобы: после потери подтверждения и в с�
     expect(requests).toBe(attempt);
   }
   await decline.press('Enter');
+    await page.getByRole('dialog').getByRole('button', { name: 'Сохранить решение' }).press('Enter');
   await expect.poll(() => committed).toBe('not_confirmed');
   const outcome = 'Нарушение не подтверждено';
   await expect(page.locator('main')).toContainText(outcome);
@@ -79,6 +81,7 @@ test('Жалобы: после потери подтверждения и в с�
 
   // Устаревший выбор в другой вкладке не должен заменять итог первого решения.
   await confirm.press('Enter');
+  await second.getByRole('dialog').getByRole('button', { name: 'Сохранить решение' }).press('Enter');
   await expect(second.locator('main')).toContainText(outcome);
   await expect(confirm).toHaveCount(0);
   await second.close();

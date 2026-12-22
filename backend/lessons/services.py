@@ -1,7 +1,6 @@
 import hashlib
 import json
 from datetime import timedelta, timezone as dt_timezone
-from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.db import transaction
@@ -15,6 +14,7 @@ from payments import service as money
 from services.slots import slots_for
 
 from .models import Dispute, Lesson
+from .notification_text import confirmed_notice, lesson_when
 
 HOUR = timedelta(hours=1)
 DAY = timedelta(days=1)
@@ -154,7 +154,7 @@ def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
     label = 'бесплатное знакомство' if intro else 'урок'
     link = f'/tutor/lessons/{lesson.id}'
     if instant:
-        when = start.astimezone(ZoneInfo('Europe/Moscow')).strftime('%d.%m.%Y в %H:%M МСК')
+        when = lesson_when(start)
         text = f'Запись подтверждена: {label}, {when}.'
         system_message(tutor, user, text)
         notify(tutor.user, 'lesson', 'Запись подтверждена', text, link)
@@ -292,7 +292,7 @@ def confirm(user, lesson_id: str) -> Lesson:
             # Keep previously accepted chats available.
             request.responses.exclude(tutor_id=lesson.tutor_id).filter(status='sent').update(status='closed')
     system_message(lesson.tutor, lesson.student, 'Знакомство подтверждено' if lesson.kind == 'intro' else 'Урок подтверждён')
-    notify(lesson.student, 'lesson', 'Запись подтверждена', f'Репетитор {lesson.tutor.name}: запись подтверждена', f'/me/lessons/{lesson.id}')
+    notify(lesson.student, 'lesson', 'Запись подтверждена', confirmed_notice(lesson), f'/me/lessons/{lesson.id}')
     return lesson
 
 

@@ -32,6 +32,10 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const FEE = 0;
 
+const noticeWhen = (start: string) => `${bookingDayKey(start).split('-').reverse().join('.')} в ${bookingTimeLabel(start)} МСК`;
+const confirmedNotice = (l: Pick<Lesson, 'subject' | 'tutorName' | 'start'>) => `${l.subject} · ${l.tutorName} · ${noticeWhen(l.start)}`;
+
+
 // Distinct demo prices make range filters and sorting useful across subjects.
 const DEMO_PRICES: Record<string, number> = {
   'anna-sokolova': 1500,
@@ -154,8 +158,9 @@ function seed(): State {
     confirmBy: status === 'pending' ? iso(Math.min(start - 2 * HOUR, now + DAY)) : undefined,
     meetingUrl: null, moveProposal: null, reviewId: null, disputeId: null, seriesId: null, ...extra,
   });
+  const firstConfirmed = lesson('l-1', anastasia, at(1, 19), 'confirmed');
   const lessons: Lesson[] = [
-    lesson('l-1', anastasia, at(1, 19), 'confirmed'),
+    firstConfirmed,
     lesson('l-2', anastasia, at(3, 19), 'pending'),
     lesson('l-3', tutors[1], at(5, 17), 'confirmed', { kind: 'intro', price: 0, tutorPrice: 0, payment: 'none', durationMin: tutors[1].introMinutes, subject: tutors[1].subjects[0] }),
     lesson('l-4', anastasia, at(-2, 19), 'completed'),
@@ -216,7 +221,7 @@ function seed(): State {
       { id: 'p-3', userId: student.id, lessonId: 'l-6', title: `Урок с ${tutors[5].name}`, amount: tutors[5].studentPrice, kind: 'refund', at: iso(now - 5 * DAY), cardLast4: '4417' },
     ],
     notifications: [
-      note('n-1', student.id, 'lesson', 'Урок подтверждён', `Репетитор ${anastasia.name}: запись подтверждена`, 23 * HOUR, '/me/lessons/l-1'),
+      note('n-1', student.id, 'lesson', 'Урок подтверждён', confirmedNotice(firstConfirmed), 23 * HOUR, '/me/lessons/l-1'),
       note('n-2', student.id, 'request', 'Новый отклик на заявку', 'По заявке «Математика» откликнулись 2 репетитора', 6 * HOUR, '/me/requests/r-1'),
       note('n-3', student.id, 'message', 'Новое сообщение', `${anastasia.name}: Отлично, тогда до четверга!`, 2 * HOUR, '/me/chats/c-1'),
       note('n-4', tutor.id, 'lesson', 'Новая запись', 'Новая запись от Ольги. Подтвердите до срока.', 3 * HOUR, '/tutor/lessons/l-2'),
@@ -701,7 +706,7 @@ export function createMockApi(): Api {
       let c = s.conversations.find((x) => x.tutorId === tutor.id && x.studentId === u.id);
       if (!c) { c = { id: nextId('c'), peerName: tutor.name, peerPhoto: tutor.photo, peerRole: 'tutor', lastMessage: '', updatedAt: iso(Date.now()), unread: 0, tutorId: tutor.id, studentId: u.id }; s.conversations.unshift(c); }
       const label = lesson.kind === 'intro' ? 'бесплатное знакомство' : 'урок';
-      const when = bookingDayKey(lesson.start).split('-').reverse().join('.') + ' в ' + bookingTimeLabel(lesson.start) + ' МСК';
+      const when = noticeWhen(lesson.start);
       const text = instant ? `Запись подтверждена: ${label}, ${when}.` : `Новая запись: ${label}, ${u.name}`;
       systemMessage(tutor.id, u.id, text);
       const tuid = tutorUserId(tutor.id);
@@ -773,7 +778,7 @@ export function createMockApi(): Api {
         });
       }
       systemMessage(l.tutorId, l.studentId, l.kind === 'intro' ? 'Знакомство подтверждено' : 'Урок подтверждён');
-      notify(l.studentId, { kind: 'lesson', title: 'Запись подтверждена', text: `Репетитор ${l.tutorName}: запись подтверждена`, link: `/me/lessons/${l.id}` });
+      notify(l.studentId, { kind: 'lesson', title: 'Запись подтверждена', text: confirmedNotice(l), link: `/me/lessons/${l.id}` });
       save(); return delay(viewOf(l));
     },
     async declineLesson(id, reason) {

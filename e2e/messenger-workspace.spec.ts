@@ -28,7 +28,7 @@ test('Телефон: после диалога восстанавливаетс
   test.skip(info.project.name !== 'phone');
   await mock(page, 'normal');
   await page.goto('/me/chats');
-  const field = page.getByLabel('Поиск по сообщениям', { exact: true });
+  const field = page.getByLabel('Поиск диалогов по имени или последнему сообщению', { exact: true });
   await field.fill('Константинопольская');
   const links = page.getByRole('navigation', { name: 'Список переписок' }).getByRole('link');
   await expect(links).toHaveCount(1);
@@ -52,7 +52,7 @@ test('Компьютер: поиск остаётся на месте, из ис
   await page.goto('/me/chats/check');
   const list = page.locator('.tg-rows');
   await list.getByRole('link').last().scrollIntoViewIfNeeded();
-  await expect(page.getByLabel('Поиск по сообщениям')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel('Поиск диалогов по имени или последнему сообщению')).toBeInViewport({ ratio: 1 });
   const log = page.getByRole('log');
   await log.locator('.tg-day').first().scrollIntoViewIfNeeded();
   await expect(log.locator('.tg-day')).toContainText('2020');

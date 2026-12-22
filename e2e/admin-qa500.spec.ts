@@ -41,6 +41,7 @@ for (const [width, height] of sizes) test.describe('Администратор '
     await expect(page.getByText('В работе', { exact: true })).toBeVisible();
     await checkLayout(page);
     await page.getByRole('button', { name: 'Не подтвердить' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Сохранить решение' }).click();
     await expect(page.getByText('Жалоб в этом списке пока нет')).toBeVisible();
     const resolved = page.getByRole('tab', { name: 'Рассмотренные' });
     await resolved.click();

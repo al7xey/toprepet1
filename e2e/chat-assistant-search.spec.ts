@@ -5,7 +5,7 @@ for (const role of ['student', 'tutor'] as const) {
   test('Поиск человеческих диалогов отдельно от ИИ-помощника, ' + role, async ({ page }) => {
     await login(page, role);
     await page.goto(role === 'student' ? '/me/chats' : '/tutor/chats');
-    const field = page.getByLabel('Поиск по сообщениям', { exact: true });
+    const field = page.getByLabel('Поиск диалогов по имени или последнему сообщению', { exact: true });
     const row = page.locator('.tg-rows .as-row');
     const other = page.locator('.tg-rows .tg-row:not(.as-row)').first();
     const empty = page.getByText('Диалоги не найдены.', { exact: true });

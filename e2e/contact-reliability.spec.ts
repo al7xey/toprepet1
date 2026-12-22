@@ -90,6 +90,7 @@ test('две стороны подают жалобу, модератор нах
   await expect(page.getByText('Контрольная жалоба репетитора')).toHaveCount(0);
   await page.getByRole('button', { name: 'Взять в работу' }).click();
   await page.getByRole('button', { name: 'Не подтвердить' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Сохранить решение' }).click();
   await expect(page.getByText('Нарушение не подтверждено', { exact: false })).toBeVisible();
 });
 

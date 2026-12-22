@@ -12,6 +12,7 @@ from django.utils import timezone
 from accounts.models import User
 from chats.models import Conversation, Message
 from lessons.models import Lesson
+from lessons.notification_text import confirmed_notice
 from notifications.models import Notification
 from payments.models import Card, PaymentRecord, PlacementOrder
 from tutors.placement import start_trial
@@ -90,7 +91,7 @@ class Command(BaseCommand):
                 fields['paid_out_at'] = start + 2 * DAY
             return Lesson.objects.create(**fields)
 
-        lesson('l-1', anastasia, at(1, 19), 'confirmed', meeting_url='https://telemost.yandex.ru/')
+        first_confirmed = lesson('l-1', anastasia, at(1, 19), 'confirmed', meeting_url='https://telemost.yandex.ru/')
         lesson('l-2', anastasia, at(3, 19), 'pending')
         lesson('l-3', tutors[1], at(5, 17), 'confirmed', kind='intro', price=0, tutor_price=0, payment='none', duration_min=tutors[1].intro_minutes, subject=tutors[1].subjects[0])
         lesson('l-4', anastasia, at(-2, 19), 'completed')
@@ -136,7 +137,7 @@ class Command(BaseCommand):
             set_time(RequestResponse, pk, created_at=now - ago)
 
         for pk, user, kind, title, text, ago, link, read in (
-            ('n-1', student, 'lesson', 'Урок подтверждён', 'Урок подтверждён', 23 * HOUR, '/me/lessons/l-1', False),
+            ('n-1', student, 'lesson', 'Урок подтверждён', confirmed_notice(first_confirmed), 23 * HOUR, '/me/lessons/l-1', False),
             ('n-2', student, 'request', 'Новый отклик на заявку', 'По заявке «Математика» откликнулись 2 репетитора', 6 * HOUR, '/me/requests/r-1', False),
             ('n-3', student, 'message', 'Новое сообщение', 'Анастасия: Отлично, тогда до четверга!', 2 * HOUR, '/me/chats/c-1', False),
             ('n-4', tutor_user, 'lesson', 'Новая запись', 'Новая запись от Ольги. Подтвердите до срока.', 3 * HOUR, '/tutor/lessons/l-2', False),

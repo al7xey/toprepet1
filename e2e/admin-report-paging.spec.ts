@@ -74,7 +74,15 @@ test.describe('Очередь жалоб', () => {
     const confirm = card.getByRole('button', { name: 'Подтвердить нарушение', exact: true });
     const reject = card.getByRole('button', { name: 'Не подтвердить', exact: true });
     const sent = page.waitForRequest((req) => req.method() === 'POST' && req.url().endsWith('/admin/chat-reports/' + sample.id));
+    await confirm.press('Enter');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText(sample.id);
+    await expect(dialog).toContainText('Подтвердить нарушение?');
+    await dialog.getByRole('button', { name: 'Не сейчас' }).press('Enter');
+    expect(decisions).toEqual([]);
     await reject.press('Enter');
+    await expect(dialog).toContainText('Не подтверждать нарушение?');
+    await dialog.getByRole('button', { name: 'Сохранить решение' }).press('Enter');
     try {
       await sent;
       await expect(reject).toHaveAttribute('aria-busy', 'true');
