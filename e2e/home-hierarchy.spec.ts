@@ -21,7 +21,15 @@ test('Главная: три учебных маршрута, каталог и 
   const showcase = page.getByRole('region', { name: 'Репетиторы', exact: true });
   const titles = how.getByRole('heading', { level: 3 });
   await expect(titles).toHaveCount(3);
-  await expect(showcase.getByRole('link', { name: 'Все анкеты' })).toHaveAttribute('href', '/teachers');
+  const catalogArrow = showcase.getByRole('link', { name: 'Все анкеты', exact: true });
+  await expect(catalogArrow).toHaveAttribute('href', '/teachers');
+  await expect(catalogArrow).toHaveText('');
+  await expect(catalogArrow.locator('svg')).toBeVisible();
+  await expect(catalogArrow).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(catalogArrow).toHaveCSS('border-radius', '50%');
+  const box = await catalogArrow.boundingBox();
+  expect(box!.width).toBeGreaterThanOrEqual(44);
+  expect(Math.abs(box!.width - box!.height)).toBeLessThan(1);
   const tutorsBox = await showcase.boundingBox();
   const howBox = await how.boundingBox();
   expect(tutorsBox!.y + tutorsBox!.height).toBeLessThanOrEqual(howBox!.y);

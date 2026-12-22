@@ -1,6 +1,6 @@
 import { useCredentialFormReady } from '../../../shared/lib/use-credential-form';
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { homeFor, useSession } from '../../api/session';
@@ -110,14 +110,14 @@ export function VerifyByTokenPage() {
     <AuthCard><Button to={homeFor(user.role)} size="lg" block>Перейти в кабинет</Button></AuthCard>
   </AuthLayout>;
   return (
-    <AuthLayout>
+    <AuthLayout hideSignIn={failed && !user}>
       <PageHeader title={failed ? 'Не удалось подтвердить почту' : 'Подтверждаем почту'} titleRef={heading} />
       <AuthCard>
         {failed ? <div className="p-auth-link-state">
           <span className="p-auth-reset-icon" aria-hidden="true"><Icon name="alert" size={24} /></span>
           <p role="alert">{result.error ?? 'Ссылка устарела или неполная. Войдите и запросите письмо ещё раз.'}</p>
-          <Button to="/login" variant="fill" block>Перейти ко входу</Button>
-          {canRetry && <Button variant="line" block onClick={result.reload}>Повторить проверку</Button>}
+          {canRetry && <Button block onClick={result.reload}>Повторить проверку</Button>}
+          <Link className="p-auth-inline-link" to="/login">Перейти ко входу</Link>
         </div> : <output className="p-auth-link-state">
           <span className="p-auth-reset-icon" aria-hidden="true"><Icon name="clock" size={24} /></span>
           <span>Проверяем ссылку из письма.</span>

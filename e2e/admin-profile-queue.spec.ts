@@ -20,7 +20,8 @@ test.beforeEach(async ({ baseURL, page }) => {
     );
   await login(page, 'admin');
   await page.getByRole('link', { name: 'Анкеты', exact: true }).click();
-  await expect(page.locator('.trk-admin-row').first()).toBeVisible();
+  await expect(page).toHaveURL(/status=review/);
+  await expect(page.locator('.trk-queue-summary')).toBeVisible();
 });
 
 async function selectStatus(page: Page, status: 'published' | 'hidden') {
@@ -175,4 +176,15 @@ test('«Оставить» в опубликованной анкете зани
   expect(a!.height).toBeGreaterThanOrEqual(44);
   await keep.scrollIntoViewIfNeeded();
   await expect(keep).toBeInViewport({ ratio: 1 });
+});
+
+test('Пустая очередь проверки не маскируется списком опубликованных анкет', async ({ page }) => {
+  test.skip(!!api, 'Контролируем пустую очередь локальных демоданных');
+  await expect(page.getByText('Нет анкет на проверке', { exact: true })).toBeVisible();
+  await expect(page.locator('.trk-admin-row')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Показать все анкеты' }).click();
+  await expect(page.locator('.trk-admin-row').first()).toBeVisible();
+  await page.getByRole('searchbox').fill('Морозова');
+  await expect(page.locator('.trk-admin-row')).toHaveCount(1);
+  await expect(page.locator('.trk-admin-row')).toContainText('Екатерина Морозова');
 });

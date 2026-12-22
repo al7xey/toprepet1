@@ -12,7 +12,7 @@ test('Разборы: без боковых иллюстраций, заголо
   await expect(main.getByRole('heading', { name: 'Есть своё задание?' })).toHaveCount(0);
   await expect(topics.locator('img')).toHaveCount(0);
   await expect(topics.getByRole('heading', { name: 'Математика', level: 2 })).toBeVisible();
-  expect(await topics.evaluate(el => Boolean(el.compareDocumentPosition(el.parentElement!.querySelector('a[href="/assistant"]')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  await expect(button).toBeInViewport();
   expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const title = await h1.boundingBox();
   const filter = await topics.getByLabel('Предмет', { exact: true }).boundingBox();

@@ -31,7 +31,8 @@ export default function AdminReviewsPage() {
 
   return (
     <AppLayout role="admin">
-      <PageHeader title="Отзывы на проверке" titleRef={title} />
+      <PageHeader title="Отзывы на проверке" titleRef={title} actions={!queue.error && <Button variant="line" aria-busy={queue.loading} aria-disabled={queue.loading}
+        onClick={() => { if (!queue.loading) queue.reload(); }}>{queue.loading ? 'Обновляем очередь…' : 'Обновить очередь'}</Button>} />
       <QueryView query={queue} empty={(items) => items.length === 0 ? <EmptyState icon="star" title="Очередь пуста" text="Новые отзывы появятся здесь после урока." /> : null}>
         {(items) => (
           <div className="trk-list" ref={list}>

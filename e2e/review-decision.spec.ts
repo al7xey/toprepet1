@@ -162,3 +162,28 @@ test('TR-040: устаревшая вкладка не решает за нов�
     await context.close();
   }
 });
+
+test('Обновление находит новый отзыв, не отправляет решение и не теряет черновик', async ({ page, baseURL }) => {
+  const api = process.env.E2E_API_URL;
+  const local = /^http:\/\/127\.0\.0\.1:\d+$/;
+  test.skip(!api || !local.test(api) || !local.test(baseURL ?? ''), 'Только изолированный Django с синтетическим ответом очереди');
+  const review = { id: 'check-queue', revision: 1, status: 'pending', lessonId: 'test-lesson', tutorId: 'test-tutor',
+    tutorName: 'Тестовый репетитор', authorName: 'Тестовый ученик', rating: 5, text: 'Вместе решили задачу', createdAt: '2026-03-01T10:00:00Z' };
+  let requests = 0;
+  let decisions = 0;
+  await page.route(api + '/admin/reviews', route => route.fulfill({ json: requests++ === 0 ? [] : [review] }));
+  await page.route(api + '/admin/reviews/*', route => { decisions++; return route.abort(); });
+  await login(page, 'admin');
+  await page.goto('/admin/reviews');
+  await expect(page.getByText('Очередь пуста', { exact: true })).toBeVisible();
+  const refresh = page.getByRole('button', { name: 'Обновить очередь' });
+  await refresh.click();
+  await expect(page.getByText(review.text, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Нужна доработка' }).click();
+  const reason = page.getByLabel('Что нужно исправить');
+  await reason.fill('Уточните условие задачи');
+  await refresh.click();
+  await expect.poll(() => requests).toBe(3);
+  await expect(reason).toHaveValue('Уточните условие задачи');
+  expect(decisions).toBe(0);
+});

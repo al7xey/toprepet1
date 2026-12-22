@@ -64,7 +64,7 @@ export default function HomePage() {
         <div className="sec-h">
           <h2 className="h2 trh-h2" id="sky-tutors">Репетиторы</h2>
           <Link className="sky-show-next" to="/teachers" aria-label="Все анкеты" onClick={() => enter('search')}>
-            <span>Все анкеты</span><Icon name="arrow" />
+            <Icon name="arrow" />
           </Link>
         </div>
         <TutorShowcase query={tutors} />

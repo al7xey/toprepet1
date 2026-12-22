@@ -17,7 +17,10 @@ test('устаревшая ссылка почты: один уровень ст
   const title = page.getByRole('heading', { level: 1 });
   await expect(title).toHaveText('Не удалось подтвердить почту');
   await expect(page.getByRole('alert')).toContainText('Ссылка устарела');
-  await expect(page.getByRole('link', { name: 'Перейти ко входу', exact: true })).toHaveAttribute('href', '/login');
+  const signIn = page.getByRole('link', { name: 'Перейти ко входу', exact: true });
+  await expect(signIn).toHaveAttribute('href', '/login');
+  await expect(signIn).toHaveCSS('text-decoration-line', 'underline');
+  await expect(page.locator('header a[href="/login"]:visible')).toHaveCount(0);
   await expect(page.locator('.trk-auth-card .trk-empty')).toHaveCount(0);
   await expectNoHorizontalScroll(page);
 });

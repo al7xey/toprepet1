@@ -91,7 +91,7 @@ export default function AdminProfilesPage() {
   const open = items.find((i) => i.tutorId === openId) ?? null;
   return (
     <AppLayout role="admin">
-      <PageHeader title="Анкеты репетиторов" lead="Проверьте анкету, документы и решите: оставить в каталоге или скрыть." actions={<IconButton icon="repeat" label="Обновить список" onClick={queue.reload} />} />
+      <PageHeader title="Анкеты репетиторов" actions={<IconButton icon="repeat" label="Обновить список" onClick={queue.reload} />} />
       <div className="trk-admin-tools-row ap-filters">
         <SearchField value={query} onChange={setQuery} label="Поиск анкеты" placeholder="Имя, почта или предмет" />
         <div className="trk-profile-filter">
@@ -121,7 +121,7 @@ export default function AdminProfilesPage() {
               );
             })}
           </ul>
-        ) : <EmptyState icon="search" title="Ничего не нашлось" text="Измените поиск или выберите другой статус."
+        ) : <EmptyState icon={scope === 'review' && !q ? 'school' : 'search'} title={scope === 'review' && !q ? 'Нет анкет на проверке' : 'Ничего не нашлось'} text={q ? 'Измените поиск или выберите другой статус.' : undefined}
           actions={<Button variant="line" onClick={() => { focusOnReset.current = true; setQuery(''); setScope('all'); }}><span ref={resetLabel}>Показать все анкеты</span></Button>} />}
       </QueryView>
       {open && <ProfileModal item={open} onClose={() => setOpenId(null)} onDone={() => {

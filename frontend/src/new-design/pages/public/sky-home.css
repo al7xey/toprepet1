@@ -71,24 +71,24 @@
   .tr .sky-topics a {justify-content:center}
 }
 
+.tr.tr .sky-show .sec-h .sky-show-next {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+  min-block-size: var(--target-min);
+  border: 1px solid var(--lg-rim);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+}
+.tr.tr .sky-show .sky-show-next > .i { display: block; width: 22px; height: 22px; }
+
 @media (max-width: 760px) {
   .tr.tr .sky-hero { padding-block-start: var(--s6); }
   .tr.tr .sky-hero .sky-search { margin-block-start: var(--s6); }
   .tr.tr .sky-show { padding-block-start: var(--s2); gap: var(--s5); }
-  .tr.tr .sky-show .sec-h .sky-show-next {
-    display: grid;
-    place-items: center;
-    flex: none;
-    inline-size: var(--target-min);
-    block-size: var(--target-min);
-    min-block-size: var(--target-min);
-    border: 1px solid var(--lg-rim);
-    border-radius: 50%;
-    background: transparent;
-    color: var(--ink);
-  }
-  .tr.tr .sky-show .sky-show-next > span { display: none; }
-  .tr.tr .sky-show .sky-show-next > .i { display: block; width: 22px; height: 22px; }
   .tr.tr .trh-main .trh-recruit > .btn { min-width:0; overflow-wrap:anywhere!important; }
 }
 
@@ -195,5 +195,9 @@
   .tr .sky-hero .sky-paths small { color: CanvasText; }
   .tr .sky-hero .sky-paths a:focus-visible { outline-color: Highlight; }
   .tr .sky-hero .sky-paths a > .i:first-child { background: Canvas; --icon-ink: LinkText; }
+
+}
+
+@media (forced-colors: active) {
   .tr.tr .sky-show .sec-h .sky-show-next { border: 1px solid LinkText; }
 }
