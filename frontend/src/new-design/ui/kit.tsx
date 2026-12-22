@@ -82,7 +82,7 @@ export const ShellHeaderActions = createContext<ReactNode>(null);
 export const ShellMenuEntry = createContext<'none' | 'desktop' | 'all'>('none');
 
 /** Заголовок страницы: 28 px на компьютере, 24 px на телефоне. Одна h1 на странице. */
-export function PageHeader({ title, titleRef, lead, back, actions, center }: { title: ReactNode; titleRef?: Ref<HTMLHeadingElement>; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string; state?: unknown }; actions?: ReactNode; center?: boolean }) {
+export function PageHeader({ title, titleRef, lead, back, close, actions, center }: { title: ReactNode; titleRef?: Ref<HTMLHeadingElement>; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string; state?: unknown }; close?: { to: string; label: string }; actions?: ReactNode; center?: boolean }) {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
   const profileBack = from && /^\/(me|tutor)\/account\/?(?:\?|$)/.test(from) && from.split('?')[0].replace(/\/$/, '') !== location.pathname.replace(/\/$/, '')
@@ -90,11 +90,12 @@ export function PageHeader({ title, titleRef, lead, back, actions, center }: { t
     : undefined;
   const shellEntry = useContext(ShellMenuEntry);
   const hideBack = !profileBack && shellEntry;
-  const destination: typeof back = hideBack === 'all' ? undefined : profileBack ?? back;
+  const destination: typeof back = close ? undefined : hideBack === 'all' ? undefined : profileBack ?? back;
   const shellActions = useContext(ShellHeaderActions);
   return (
-    <header className={cx('trk-pagehead', center && 'center', destination && 'has-back', profileBack && 'from-profile', destination && hideBack === 'desktop' && 'back-phone')}>
+    <header className={cx('trk-pagehead', center && 'center', (close || destination) && 'has-back', profileBack && 'from-profile', destination && hideBack === 'desktop' && 'back-phone')}>
       <div className="trk-pagehead-row">
+        {close && <IconButton icon="x" to={close.to} label={close.label} className="trk-back" />}
         {destination && (destination.to ? <BackLink to={destination.to} state={destination.state}>{destination.label}</BackLink> : <IconButton icon="back" label={destination.label} onClick={destination.onClick} className="trk-back" />)}
         <div className="trk-pagehead-text">
           <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="trh-h1">{title}</h1>
@@ -658,7 +659,7 @@ export function FilePick({ children, accept, onPick, loading, disabled, icon = '
   return (
     <label className={cx('btn btn-line trk-filepick', loading && 'is-loading')}>
       {input}
-      <Icon name={icon} />{loading ? 'Загружаем…' : children}
+      <span aria-live="polite">{loading ? 'Загружаем…' : children}</span>
     </label>
   );
 }

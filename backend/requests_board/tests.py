@@ -88,9 +88,19 @@ def test_booking_from_a_response_closes_the_request_only_after_confirmation(worl
     first = olga.post_ok('/bookings', payload, 201)
     statuses = {x['tutorId']: x['status'] for x in olga.get_ok('/requests/r-1/responses')}
     assert first['status'] == 'pending' and olga.get_ok('/requests/r-1')['status'] == 'open'
+    assert olga.get_ok('/requests/r-1')['linkedLesson'] == {'id': first['id'], 'status': 'pending'}
+    assert 'linkedLesson' not in anna.get_ok('/requests/r-1')
+    assert 'linkedLesson' not in world['admin'].get_ok('/requests/r-1')
+    from accounts.models import User
+    User.objects.create_user('other-qa@example.invalid', 'demo', id='qa-other-student', name='Другой ученик', role='student', email_verified=True, onboarded=True)
+    other = Api()
+    other.login_as('other-qa@example.invalid')
+    assert other.call('get', '/requests/r-1').status_code == 404
+
     assert all(value == 'sent' for value in statuses.values())
     assert olga.call('post', '/bookings', {**payload, 'start': second_start}, 409).json()['code'] == 'booking_pending'
     assert anna.post_ok(f'/lessons/{first["id"]}/decline', {'reason': 'Не получается'})['status'] == 'declined'
+    assert olga.get_ok('/requests/r-1')['linkedLesson'] is None
     second = olga.post_ok('/bookings', {**payload, 'start': second_start}, 201)
     Lesson.objects.filter(id=second['id']).update(confirm_by=timezone.now() - timedelta(minutes=1))
     jobs.expire_unconfirmed(timezone.now())
@@ -99,6 +109,7 @@ def test_booking_from_a_response_closes_the_request_only_after_confirmation(worl
     third = olga.post_ok('/bookings', {**payload, 'start': third_start}, 201)
     assert anna.post_ok(f'/lessons/{third["id"]}/confirm')['status'] == 'confirmed'
     assert olga.get_ok('/requests/r-1')['status'] == 'booked'
+    assert olga.get_ok('/requests/r-1')['linkedLesson'] == {'id': third['id'], 'status': 'confirmed'}
     statuses = {x['tutorId']: x['status'] for x in olga.get_ok('/requests/r-1/responses')}
     assert statuses[tutor] == 'accepted' and [v for k, v in statuses.items() if k != tutor] == ['closed']
 

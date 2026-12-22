@@ -47,7 +47,7 @@ export function RequestCard({ request, actions, showStatus = true, own = false }
 }
 
 /** Принимаем только отклик: собеседники сами решат, договариваться ли об уроке. */
-export function ResponseCard({ response, open }: { response: RequestResponse; open: boolean }) {
+export function ResponseCard({ response, open, canBook = true }: { response: RequestResponse; open: boolean; canBook?: boolean }) {
   const navigate = useNavigate();
   const accepted = response.status === 'accepted';
   const now = useNow();
@@ -75,7 +75,7 @@ export function ResponseCard({ response, open }: { response: RequestResponse; op
       {response.slots.length > 0 && open && (
         <div className="p-response-schedule">
           <span className="muted sm">{allExpired ? 'Предложенное время прошло (МСК):' : 'Предложенное время (МСК, без брони):'}</span>
-          <ul className="p-response-slots">{response.slots.map((slot) => <li key={slot}>{accepted && Date.parse(slot) > now
+          <ul className="p-response-slots">{response.slots.map((slot) => <li key={slot}>{accepted && canBook && Date.parse(slot) > now
             ? <Button size="s" variant="line" to={`/book/${response.tutorId}?kind=regular&start=${encodeURIComponent(slot)}&request=${response.requestId}`}>{bookingWhenLabel(slot)}</Button>
             : <time dateTime={slot} className="p-response-time">{bookingWhenLabel(slot)}{!allExpired && Date.parse(slot) <= now ? ' · прошло' : ''}</time>}</li>)}</ul>
         </div>
@@ -85,7 +85,7 @@ export function ResponseCard({ response, open }: { response: RequestResponse; op
         {(accepted || (open && response.status === 'sent')) && (
           <Button size="s" loading={chat.pending} onClick={openChat}>{accepted ? 'Открыть чат' : 'Принять и написать'}</Button>
         )}
-        {open && accepted && (allExpired || !response.slots.length) && <Button size="s" variant="line" to={`/book/${encodeURIComponent(response.tutorId)}?kind=regular&request=${encodeURIComponent(response.requestId)}`}>{allExpired ? 'Выбрать другое время' : 'Выбрать время'}</Button>}
+        {open && accepted && canBook && (allExpired || !response.slots.length) && <Button size="s" variant="line" to={`/book/${encodeURIComponent(response.tutorId)}?kind=regular&request=${encodeURIComponent(response.requestId)}`}>{allExpired ? 'Выбрать другое время' : 'Выбрать время'}</Button>}
         <Button size="s" variant="line" to={`/teachers/${response.tutorId}/`}>Анкета</Button>
       </div>
     </Card>

@@ -84,7 +84,8 @@ function Detail({ request, responses, onChange, title }: { request: StudyRequest
   }, [open, title]);
   return (
     <>
-      {request.status === 'booked' && <Note tone="ok" action={<Button size="s" to="/me/lessons">Мои уроки</Button>}>Вы записались по этой заявке.</Note>}
+      {request.linkedLesson && <Note tone={request.linkedLesson.status === 'pending' ? 'plain' : 'ok'} action={<Button size="s" to={`/me/lessons/${request.linkedLesson.id}`}>Открыть запись</Button>}>{request.linkedLesson.status === 'pending' ? 'Репетитор ещё не подтвердил запись по этой заявке.' : 'Вы записались по этой заявке.'}</Note>}
+      {!request.linkedLesson && request.status === 'booked' && <Note tone="ok" action={<Button size="s" to="/me/lessons">Мои уроки</Button>}>Вы записались по этой заявке.</Note>}
       {request.status === 'expired' && <Note tone="plain" icon="clock" action={<Button size="s" to="/me/requests/new">Создать заявку</Button>}>Срок заявки истёк.</Note>}
       {request.status === 'closed' && <Note tone="plain" icon="check">Заявка снята с публикации. Полученные отклики остаются здесь.</Note>}
       <div className="p-request-detail">
@@ -102,7 +103,7 @@ function Detail({ request, responses, onChange, title }: { request: StudyRequest
             {(list) => (
               <div className="trk-list">
                 {list.map((r) => (
-                  <ResponseCard key={r.id} response={r} open={open} />
+                  <ResponseCard key={r.id} response={r} open={open} canBook={request.linkedLesson?.status !== 'pending'} />
                 ))}
               </div>
             )}

@@ -227,7 +227,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
     <>
       {finished && <SuccessOverlay title={finished} onDone={() => { void navigate('/tutor/profile', { replace: true }); }} />}
       <WizardProgress step={step} total={STEPS.length} label={`Шаг ${step} из ${STEPS.length} · ${STEPS[step - 1]}`} />
-      <PageHeader titleRef={title} title={STEPS[step - 1]} back={{ to: returnTo, label: "Выйти из редактирования" }} />
+      <PageHeader titleRef={title} title={STEPS[step - 1]} close={{ to: returnTo, label: "Выйти из редактирования" }} />
       {draft.status === 'hidden' && draft.moderationNote?.trim() && (
         <Card as="aside" pad="sm" className="p-tutor-review-note">
           <details open={textLength(draft.moderationNote) <= 180}>

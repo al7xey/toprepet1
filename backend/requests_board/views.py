@@ -160,7 +160,12 @@ class RequestDetailView(APIView):
         r = StudyRequest.objects.select_related('student').filter(id=request_id).first()
         if r is None or (user.role == 'student' and r.student_id != user.id) or (user.role == 'tutor' and (effective_status(r) != 'open' or not visible_to_tutor(r, tutor_subjects(user)))):
             raise not_found('Заявка не найдена')
-        return Response(request_json(r, short_name=user.role != 'admin' and r.student_id != user.id))
+        data = request_json(r, short_name=user.role != 'admin' and r.student_id != user.id)
+        # Only the owning student needs a shortcut to their own lesson; never include it in the tutor feed.
+        if user.role == 'student' and r.student_id == user.id:
+            statuses = ('pending',) if data['status'] != 'booked' else ('confirmed', 'completed', 'disputed', 'no_show_student', 'no_show_tutor')
+            data['linkedLesson'] = r.lessons.filter(student=user, status__in=statuses).order_by('-created_at').values('id', 'status').first()
+        return Response(data)
 
 
 class CloseRequestView(APIView):

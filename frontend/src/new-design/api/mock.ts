@@ -875,7 +875,12 @@ export function createMockApi(): Api {
     async getRequest(id) {
       const u = me(); const r = load().requests.find((x) => x.id === id);
       if (!r || (u.role === 'student' && r.studentId !== u.id)) fail('Заявка не найдена', 404);
-      return delay(withExpiry(r as StudyRequest));
+      const item = withExpiry(r as StudyRequest);
+      if (u.role !== 'student' || r!.studentId !== u.id) return delay(item);
+      const db = load();
+      const statuses = item.status === 'booked' ? ['confirmed','completed','disputed','no_show_student','no_show_tutor'] : ['pending'];
+      const linked = db.lessons.find(l => db.lessonRequests?.[l.id] === id && l.studentId === u.id && statuses.includes(l.status));
+      return delay({ ...item, linkedLesson: linked ? { id: linked.id, status: linked.status } : null });
     },
     async closeRequest(id) {
       const u = me(); const r = load().requests.find((x) => x.id === id);
