@@ -173,3 +173,45 @@ test('Конфликт анкеты: новая редакция читаетс�
   expect(decisions[0]).toMatchObject({expectedSubmittedAt:tutor.submittedAt});
   expect(decisions[1]).toMatchObject({expectedSubmittedAt:'2026-12-20T07:00:00Z'});
 });
+
+test('Позднее сохранение A не закрывает B и не меняет чужую анкету', async ({page}) => {
+  test.skip(!apiOrigin, 'Только синтетические HTTP-ответы');
+  const second = {...tutor, tutorId:'synth-second',profile:{...tutor.profile,name:'Вторая анкета'}};
+  let saved = false;
+  let release!: () => void;
+  const wait = new Promise<void>(r => { release=r; });
+  const posts:string[] = [];
+  let refreshes = 0;
+  await page.route(url=>url.origin===new URL(apiOrigin!).origin,async route=>{
+    const req=route.request(), path=new URL(req.url()).pathname;
+    const headers={'access-control-allow-origin':req.headers().origin!, 'access-control-allow-credentials':'true','access-control-allow-methods':'GET,POST,OPTIONS', 'access-control-allow-headers':'Content-Type'};
+    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
+    if(path==='/auth/me')return route.fulfill({json:admin,headers});
+    if(path==='/admin/profiles'){
+      if(saved)refreshes++;
+      return route.fulfill({json:saved?[second]:[tutor,second],headers});
+    }
+    if(req.method()==='POST'){
+      posts.push(path);
+      await wait;
+      saved=true;
+      return route.fulfill({json:{...tutor,profile:{...tutor.profile,status:'published'}},headers});
+    }
+    return route.fulfill({json:[],headers});
+  });
+  await page.goto('/admin/profiles?status=review');
+  await page.getByRole('button',{name:/Открыть анкету: Проверочный/}).click();
+  const dialog=page.getByRole('dialog');
+  await dialog.getByRole('button',{name:'Одобрить'}).click();
+  await expect.poll(()=>posts.length).toBe(1);
+  try{
+    await dialog.getByRole('button',{name:'Закрыть'}).click();
+    await page.getByRole('button',{name:/Открыть анкету: Вторая анкета/}).click();
+    await expect(dialog.getByRole('heading',{name:'Вторая анкета'})).toBeVisible();
+  }finally{release();}
+  await expect.poll(()=>refreshes).toBeGreaterThan(0);
+  await expect(dialog.getByRole('heading',{name:'Вторая анкета'})).toBeVisible();
+  await expect(dialog.getByRole('button',{name:'Одобрить'})).toBeEnabled();
+  await expect(page.getByText('Анкета доступна ученикам: Проверочный репетитор')).toBeVisible();
+  expect(posts).toEqual(['/admin/profiles/'+tutor.tutorId]);
+});

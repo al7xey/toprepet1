@@ -33,7 +33,7 @@
 .tr .p-tutor-response .p-tutor-response-label { display:flex; flex-wrap:wrap; gap:var(--s1) var(--s2); align-items:baseline; justify-content:space-between }
 .tr .p-tutor-response .p-tutor-response-calendar { padding-block-start:var(--s2); border-block-start:1px solid var(--line) }
 .tr.tr .p-tutor-response .trk-slots .slot { font-variant-numeric:tabular-nums }
-.tr.tr .p-tutor-response .trk-chosen-chip { min-height:var(--target-min,44px); max-width:100%; text-align:start; background:var(--water,var(--fill)); box-shadow:var(--rim) }
+.tr.tr .p-tutor-response .trk-chosen-chip { cursor:default; padding-inline-end:0; gap:0; min-height:var(--target-min,44px); max-width:100%; text-align:start; background:var(--water,var(--fill)); box-shadow:var(--rim) }
 .tr .p-tutor-response .trk-chosen-chip .i { flex:none }
 .tr .p-tutor-response .p-tutor-response-error:focus-visible { outline:2px solid var(--focus-ring); outline-offset:3px; border-radius:var(--r-control) }
 .tr.tr .p-tutor-response .p-tutor-response-submit { min-width:0; flex:1 1 140px }

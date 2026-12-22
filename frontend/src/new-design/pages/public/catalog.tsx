@@ -13,6 +13,7 @@ import { count, rub } from '../../lib/format';
 import { suggestSubject } from '../../lib/did-you-mean';
 import { Icon, Button, EmptyState, ErrorState, FilterMenu, PageHeader, SearchField, TutorGrid } from '../../ui';
 
+import { RemovableChoice } from '../../ui/removable-choice';
 import './catalog.css';
 
 // Браузер может считать частично видимый фильтр или поле под шапкой уже открытыми.
@@ -197,10 +198,8 @@ export default function CatalogPage() {
           <button type="button" className={`chipf trh-ready-chip${filter.readyNow ? " on" : ""}`} aria-pressed={Boolean(filter.readyNow)} onClick={() => set({ readyNow: filter.readyNow ? undefined : true })}>Готовы помочь сейчас</button>
         </section>
         {appliedFilters.length > 0 && <div onFocusCapture={revealCatalogControl} className="trh-applied-filters" aria-label="Применённые фильтры">
-          {appliedFilters.map((item, index) => <span key={item.label} className="trh-applied-filter">
-            <span className="trh-applied-label">{item.label}</span>
-            <button type="button" className="trh-applied-x" onClick={() => recover(index, item.remove)} aria-label={`Убрать фильтр: ${item.label}`}><Icon name="x" size={14} /></button>
-          </span>)}
+          {appliedFilters.map((item, index) => <RemovableChoice key={item.label} className="trh-applied-filter" label={item.label}
+            removeLabel={`Убрать фильтр: ${item.label}`} onRemove={() => recover(index, item.remove)} />)}
         </div>}
       </section>
 

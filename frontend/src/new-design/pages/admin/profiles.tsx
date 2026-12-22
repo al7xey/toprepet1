@@ -134,10 +134,11 @@ export default function AdminProfilesPage() {
           setOpenId(id => id === open.tutorId ? null : id);
           toast('Анкеты больше нет в очереди', 'info');
         }
-      }} onClose={() => setOpenId(null)} onDone={() => {
+      }} onClose={() => setOpenId(null)} onDone={(stillOpen) => {
+        queue.reload();
+        if (!stillOpen) return;
         decision.current = { row: opener.current, index: shown.indexOf(open) };
         opener.current = null;
-        queue.reload();
         setOpenId(null);
       }} onDocumentChange={updateDocument} loadDocument={async (id) =>
         (await api.adminProfileQueue()).find((item) => item.tutorId === open.tutorId)?.documents?.find((doc) => doc.id === id)
@@ -146,7 +147,7 @@ export default function AdminProfilesPage() {
   );
 }
 
-function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, onRefresh }: { item: AdminProfile; onRefresh: () => Promise<void>; onClose: () => void; onDone: () => void; onDocumentChange: (doc: TutorDocument) => void; loadDocument: (id: string) => Promise<TutorDocument | undefined> }) {
+function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, onRefresh }: { item: AdminProfile; onRefresh: () => Promise<void>; onClose: () => void; onDone: (stillOpen: boolean) => void; onDocumentChange: (doc: TutorDocument) => void; loadDocument: (id: string) => Promise<TutorDocument | undefined> }) {
   const toast = useToast();
   const p = item.profile;
   const [rejecting, setRejecting] = useState(false);
@@ -165,6 +166,12 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, o
   }, [rejecting]);
   const [note, setNote] = useState('');
   const [changed, setChanged] = useState(false);
+  // The moderator may close this sheet and work on another while the decision is saved.
+  const sheetOpen = useRef(false);
+  useLayoutEffect(() => {
+    sheetOpen.current = true;
+    return () => { sheetOpen.current = false; };
+  }, []);
   const refresh = useMutation(onRefresh);
   const moderate = useMutation(async (approve: boolean, comment?: string) => {
     try { return await api.adminModerateProfile(item.tutorId, approve, comment, item.submittedAt); }
@@ -175,7 +182,7 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, o
     }
   });
   const act = async (approve: boolean) => {
-    if (await moderate.run(approve, approve ? undefined : note.trim())) { toast(approve ? 'Анкета доступна ученикам' : 'Анкета скрыта'); onDone(); }
+    if (await moderate.run(approve, approve ? undefined : note.trim())) { const message = approve ? 'Анкета доступна ученикам' : 'Анкета скрыта'; toast(sheetOpen.current ? message : `${message}: ${p.name}`); onDone(sheetOpen.current); }
   };
   const st = p.status === 'published' && p.moderationPending ? { tone: 'wait' as const, label: 'Видна, ждёт проверки' } : STATUS[p.status] ?? STATUS.draft;
   if (changed) return <Modal key="stale" open onClose={onClose} title={p.name} footer={

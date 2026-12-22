@@ -9,6 +9,7 @@ import { RESPONSE_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 import { Button, EmptyState, FormError, LoadingList, Modal, Note, PageHeader, Icon, QueryView, SlotPicker, Status, SuccessOverlay, Tabs, TextArea, TextField } from '../../ui';
 import { budgetText, RequestCard } from './parts';
 
+import { RemovableChoice } from '../../ui/removable-choice';
 import './tutor-response.css';
 
 type Scope = 'feed' | 'mine';
@@ -216,7 +217,7 @@ function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { r
           {mySlots.error ? <Note tone="bad" action={<Button variant="line" size="s" onClick={reloadAvailability}>Повторить загрузку времени</Button>}>Не удалось загрузить ваше расписание. Можно отправить отклик без времени.</Note>
             : emptyAvailability ? <Note tone="plain" icon="cal">Свободных окон на ближайшие дни нет. Можно отправить отклик без времени.</Note>
               : <SlotPicker slots={mySlots.data ?? []} value={picked} values={slots} onChange={(start) => { if (slots.length < 6 || slots.includes(start)) setPicked(start); setSlots((list) => (list.includes(start) ? list.filter((x) => x !== start) : list.length >= 6 ? list : [...list, start])); }} days={14} loading={pendingAvailability} />}
-          {slots.length > 0 && <ul className="trk-chosen" aria-label="Выбранное время">{slots.map((s) => <li key={s}><button type="button" className="trk-chosen-chip" onClick={() => setSlots(slots.filter((x) => x !== s))} aria-label={`Убрать ${bookingWhenLabel(s)}`}><span>{bookingWhenLabel(s)}</span><Icon name="x" /></button></li>)}</ul>}
+          {slots.length > 0 && <ul className="trk-chosen" aria-label="Выбранное время">{slots.map((s) => <li key={s}><RemovableChoice className="trk-chosen-chip" label={bookingWhenLabel(s)} removeLabel={`Убрать ${bookingWhenLabel(s)}`} onRemove={() => setSlots(current => current.filter(x => x !== s))} /></li>)}</ul>}
         </div>
       </fieldset>
     </Modal>

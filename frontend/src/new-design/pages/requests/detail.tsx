@@ -109,7 +109,7 @@ function Detail({ request, responses, onChange, title }: { request: StudyRequest
           </QueryView>
         </Section>
         <Section title="Ваша заявка" className="p-request-context">
-          <RequestCard request={request} actions={open ? <Button size="s" variant="line" onClick={() => setConfirm(true)}>Снять с публикации</Button> : undefined} />
+          <RequestCard own request={request} actions={open ? <Button size="s" variant="line" onClick={() => setConfirm(true)}>Снять с публикации</Button> : undefined} />
         </Section>
       </div>
       <Modal open={confirm} dismissible={!close.pending} className="p-request-close-sheet"

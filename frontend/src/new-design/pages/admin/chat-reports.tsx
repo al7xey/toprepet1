@@ -122,6 +122,10 @@ function ChatReportCard({ item, onChange }: { item: ChatReport; onChange: (entry
         return current;
       }
       if (action === 'assign' && current.assignedToMe) return current;
+      if (current.assigneeName && !current.assignedToMe) {
+        toast('Обращение уже в работе у другого модератора', 'info');
+        return current;
+      }
       throw error;
     }
   });

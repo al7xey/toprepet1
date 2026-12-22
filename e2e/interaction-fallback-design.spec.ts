@@ -46,7 +46,9 @@ test('отклик репетитора: прямая оплата, визуал
   await slot.click();
   await expect(slot).toHaveAttribute('aria-pressed', 'true');
   await expect(slot).toHaveCSS('background-image', 'none');
-  const choice = dialog.locator('.trk-chosen-chip').first();
+  const chosen = dialog.getByRole('list', {name:'Выбранное время'});
+  const choice = chosen.getByRole('button', {name:/^Убрать/}).first();
+  await chosen.locator('.trh-applied-label').first().click();
   await expect(choice).toBeVisible();
   await expect.poll(async () => Math.round((await choice.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
   await expect(choice).toHaveAccessibleName(/^Убрать/);

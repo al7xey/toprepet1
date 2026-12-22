@@ -24,3 +24,6 @@
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
+
+.tr .p-tutor-review-note summary { cursor: pointer; font-weight: 650; color: var(--ink); }
+.tr .p-tutor-review-note p { margin: var(--s2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }

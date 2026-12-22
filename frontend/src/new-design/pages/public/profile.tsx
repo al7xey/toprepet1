@@ -251,14 +251,16 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
               <Section title="Как проходят занятия"><p className="cap trh-pf-text">{tutor.approach}</p></Section>
             </>}
 
-            <hr className="rule" />
-            <Section title="Цены">
-              <div>
-                {tutor.introMinutes > 0 && <div className="rowline"><span><b>Знакомство</b><br /><span className="muted">{minutes(tutor.introMinutes)}, один раз</span></span><b className="u-ok">бесплатно</b></div>}
-                <div className="rowline"><span><b>Занятие</b><br /><span className="muted">{minutes(lessonMinutes)}</span></span><b className="tn">{rub(lessonPrice)}</b></div>
-                {lessonMinutes !== 60 && <p className="sm muted">Для сравнения в каталоге: {rub(tutor.studentPrice)} за 60 минут.</p>}
-              </div>
-            </Section>
+            {(tutor.introMinutes > 0 || lessonMinutes !== 60) && <>
+              <hr className="rule" />
+              <Section title="Цены">
+                <div>
+                  {tutor.introMinutes > 0 && <div className="rowline"><span><b>Знакомство</b><br /><span className="muted">{minutes(tutor.introMinutes)}, один раз</span></span><b className="u-ok">бесплатно</b></div>}
+                  <div className="rowline"><span><b>Занятие</b><br /><span className="muted">{minutes(lessonMinutes)}</span></span><b className="tn">{rub(lessonPrice)}</b></div>
+                  {lessonMinutes !== 60 && <p className="sm muted">Для сравнения в каталоге: {rub(tutor.studentPrice)} за 60 минут.</p>}
+                </div>
+              </Section>
+            </>}
 
             {/* Загрузка отзывов и материалов не сдвигает календарь после перехода. */}
             <MaterialsSection tutorId={tutor.id} />

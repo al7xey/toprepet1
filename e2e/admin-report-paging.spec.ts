@@ -181,3 +181,30 @@ test('Поиск номера возвращает к прежней стран�
   expect(exactRequests.length).toBeGreaterThan(0);
   expect(exactRequests.every(params => !params.has('cursor'))).toBe(true);
 });
+
+test('Если обращение взял коллега, показывается новый ответственный и решение не повторяется', async ({page}) => {
+  test.skip(!apiOrigin, 'Только синтетические HTTP-ответы');
+  let posts = 0;
+  let ownerReads = 0;
+  await apiFor(page, async (url, body, respond) => {
+    if (url.pathname === '/admin/chat-reports/' + sample.id) {
+      expect(body).toMatchObject({action:'assign'});
+      posts++;
+      return respond({message:'Жалобу уже взял другой сотрудник'},409);
+    }
+    if (url.pathname === '/admin/chat-reports') {
+      if (posts) ownerReads++;
+      return respond({items:[{...sample,assigneeName:posts ? 'Второй модератор' : null,assignedToMe:false}],nextCursor:null});
+    }
+    return respond([]);
+  });
+  await page.goto('/admin/chat-reports');
+  const claim = page.getByRole('button',{name:'Взять в работу'});
+  await claim.click();
+  await expect(page.getByText('Второй модератор',{exact:true})).toBeVisible();
+  await expect(page.getByText('В работе',{exact:true})).toBeVisible();
+  await expect(claim).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Подтвердить нарушение'})).toHaveCount(0);
+  expect(posts).toBe(1);
+  expect(ownerReads).toBe(1);
+});

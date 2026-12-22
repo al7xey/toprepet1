@@ -1,0 +1,14 @@
+.tr.tr .trh-applied-x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--target-min, 44px);
+  block-size: var(--target-min, 44px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.tr.tr .trh-applied-x:hover { background: var(--fill); }

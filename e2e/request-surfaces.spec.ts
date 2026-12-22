@@ -47,6 +47,8 @@ test('заявка ученика: цена за урок, читаемые вр
   const layout = page.locator('.p-request-detail');
   const replies = page.getByRole('region', { name: 'Отклики' });
   const context = page.getByRole('region', { name: 'Ваша заявка' });
+  await expect(context.getByText('Ольга', { exact:true })).toHaveCount(0);
+  await expect(context).toContainText('Математика');
   const accept = page.getByRole('button', { name: 'Принять и написать' }).first();
   const first = replies.getByRole('article').first();
   const time = first.locator('.p-response-time').first();
