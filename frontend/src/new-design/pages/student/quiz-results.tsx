@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
+import { practicePath } from '../../api/public-study';
 import { studyTopicKey } from '../../api/study';
 import { Card, Button, QueryView, QuizScore } from '../../ui';
 
@@ -24,8 +25,8 @@ export function QuizResults({ studentId, timezone }: { studentId: string; timezo
             <ul className="trk-profile-quiz-list">
               {rows.slice(0, limit).map((r) => (
                 <li key={studyTopicKey(r) + (r.bundled ? ":practice" : ":published")}>
-                  <div><strong>{r.title}</strong><small className="muted">{r.subject}{r.bundled ? " · Практика" : ""} · <time dateTime={r.checkedAt}>{new Date(r.checkedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: timezone })}</time></small></div>
-                  <QuizScore score={r.score} total={r.total} compact />
+                  <Link to={practicePath({ ...r, included: r.bundled ? true : undefined })}><div><strong>{r.title}</strong><small className="muted">{r.subject}{r.bundled ? " · Практика" : ""} · <time dateTime={r.checkedAt}>{new Date(r.checkedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: timezone })}</time></small></div>
+                  <QuizScore score={r.score} total={r.total} compact /></Link>
                 </li>
               ))}
             </ul>

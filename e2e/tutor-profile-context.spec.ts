@@ -46,6 +46,8 @@ for (const viewport of [
       test.skip(info.project.name !== 'desktop', 'Размер окна задаёт сценарий');
       await page.goto('/teachers/ekaterina-morozova/');
       const rating = page.getByRole('button', { name: /Отзывы: 5,0 из 5/ });
+      await expect(rating).toHaveText('5,0 из 5');
+      await expect(rating.locator('svg')).toHaveCount(0);
       await expect(rating).toBeInViewport();
       const target = page.getByRole('region', { name: 'Отзывы', exact: true });
       const link = await rating.getAttribute('aria-controls');

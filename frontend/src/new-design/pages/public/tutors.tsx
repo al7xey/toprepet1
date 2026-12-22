@@ -1,11 +1,10 @@
 import './public-reading.css';
-import { Link } from 'react-router-dom';
 import { api, staticTutors } from '../../api';
 import { homeFor, useSession } from '../../api/session';
 import { useQuery } from '../../api/hooks';
 import { PublicLayout } from '../../layout/layouts';
 import { Button, Faq, PageHeader, Panel, Section, Steps } from '../../ui';
-import { TutorShowcase } from '../../ui/tutor-showcase';
+import { CatalogArrow, TutorShowcase } from '../../ui/tutor-showcase';
 import { TUTOR_FAQ, TUTOR_STEPS } from './content';
 
 export default function TutorsLandingPage() {
@@ -35,7 +34,7 @@ export default function TutorsLandingPage() {
         </Panel>
       )}
 
-      <Section reveal title="Анкеты в каталоге" action={<Link to="/teachers" className="p-reading-link">Все анкеты</Link>}><TutorShowcase query={tutors} /></Section>
+      <Section reveal title="Анкеты в каталоге" action={<CatalogArrow />}><TutorShowcase query={tutors} /></Section>
 
       <Panel>
         <div className="trh-sec u-start">

@@ -282,13 +282,13 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
           </>
         )}
       </fieldset>
-      {step === 2 && onSignIn && <Note tone="plain" icon="user">Чтобы опубликовать заявку, войдите или зарегистрируйтесь. Введённое сохранится.</Note>}
+      {step === 2 && onSignIn && <Note tone="plain" icon="user">После входа вы сможете проверить и опубликовать черновик.</Note>}
       {step === 2 && draft && !prefill && !onSignIn && !published && !create.pending && <Note tone="plain" icon="check">Черновик сохранён. Заявка ещё не опубликована.</Note>}
       {step === 2 && create.error && <div ref={submitError} tabIndex={-1} className="p-request-submit-error"><FormError error={create.error} /></div>}
       <output className={create.pending ? 'p-request-pending sm muted' : 'trk-sr'}>{create.pending ? 'Публикуем заявку…' : ''}</output>
       <div ref={submitAction} className="trk-actions trk-wizard-actions">
         {step === 2 && <Button className="p-request-back" variant="line" size="lg" disabled={create.pending} onClick={() => { create.reset(); setStep(1); }}>Назад</Button>}
-        <Button size="lg" onClick={next} loading={create.pending}>{step === 1 ? 'Дальше' : onSignIn ? 'Войти и опубликовать' : create.pending ? 'Публикуем заявку…' : 'Опубликовать'}</Button>
+        <Button size="lg" onClick={next} loading={create.pending}>{step === 1 ? 'Дальше' : onSignIn ? 'Войти' : create.pending ? 'Публикуем заявку…' : 'Опубликовать'}</Button>
       </div>
       {published && <SuccessOverlay title="Заявка опубликована" text="Отклики можно посмотреть в разделе «Мои заявки»" onDone={() => onDone(published)} />}
     </div>

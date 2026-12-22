@@ -1210,16 +1210,16 @@ export function createMockApi(): Api {
       if (user.role !== 'student') fail('Раздел для учеников', 403);
       return delay(load().studyResults?.[user.id] ?? []);
     },
-    async checkStudyResult(subjectKey, slug, answers) {
+    async checkStudyResult(subjectKey, slug, answers, _revision, bundled = false) {
       const user = me();
       if (user.role !== 'student') fail('Раздел для учеников', 403);
       const topic = await studyApi.topic(subjectKey, slug);
       if (!topic.quiz.length || answers.length !== topic.quiz.length || answers.some((a, i) =>
         !Number.isInteger(a) || a < 0 || a >= topic.quiz[i].options.length)) fail('Выберите один вариант для каждого вопроса.');
-      const result = { subjectKey, slug, subject: topic.subject, title: topic.title,
+      const result = { subjectKey, slug, ...(bundled ? { bundled: true } : {}), subject: topic.subject, title: topic.title,
         score: topic.quiz.filter((q, i) => q.correct === answers[i]).length, total: topic.quiz.length, checkedAt: iso(Date.now()) };
       const store = load().studyResults ??= {};
-      store[user.id] = [result, ...(store[user.id] ?? []).filter((r) => r.subjectKey !== subjectKey || r.slug !== slug)];
+      store[user.id] = [result, ...(store[user.id] ?? []).filter((r) => r.subjectKey !== subjectKey || r.slug !== slug || Boolean(r.bundled) !== bundled)];
       save();
       return delay(result);
     },

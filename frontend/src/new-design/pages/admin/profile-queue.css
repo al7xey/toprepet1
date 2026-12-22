@@ -100,3 +100,17 @@
   white-space: normal;
   text-align: center;
 }
+
+.tr.tr .trk-profile-review .ap-review-email { overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .tr.tr .trk-profile-review .trk-rows.boxed .rowline:has(.ap-review-email) {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+}
+@media (max-width: 350px) {
+  .tr.tr .trk-profile-review .trk-rows.boxed .rowline:has(.ap-review-email) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s1);
+  }
+  .tr.tr .trk-profile-review .rowline:has(.ap-review-email) > b { text-align: start; }
+}

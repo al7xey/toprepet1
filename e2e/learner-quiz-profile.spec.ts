@@ -37,8 +37,9 @@ test('ученик проверяет ответы из разбора и вид
   await expect(results).toContainText(`0 из ${quiz.length}`);
   await expectNoHorizontalScroll(page);
 
-  await page.locator('a[href="/learn"]:visible, a[href="/learn/"]:visible').first().click();
-  await topic.click();
+  const revisit = results.getByRole('link').filter({ has: page.getByText(title.trim(), { exact: true }) });
+  await expect(revisit).toHaveAttribute('href', '/learn/math/percent');
+  await revisit.click();
   await fillQuiz(page, quiz);
   await quizSubmit(page).click();
   await page.getByRole('link', { name: 'Результаты в профиле' }).click();
@@ -91,6 +92,7 @@ test('встроенная практика сохраняет результа�
   await expect(results).toContainText('100%');
   await page.reload();
   await expect(results).toContainText('100%');
+  await expect(results.locator('li a').first()).toHaveAttribute('href', '/learn/math/percent?practice=library');
 });
 
 test('пустые результаты: «Выбрать тест» оформлен как кнопка и ведёт в разборы', async ({ page }) => {

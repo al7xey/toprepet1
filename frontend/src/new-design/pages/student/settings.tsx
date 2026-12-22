@@ -1,3 +1,4 @@
+import './settings.css';
 import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -150,7 +151,11 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
             </div>
             <FormError error={photo.error} />
             <TextField label="Имя" name="name" value={name} onChange={(e) => { setName(e.target.value); setNameError(undefined); touchData(); }} error={nameError} autoComplete="name" />
-            <TextField label="Почта" value={user?.email ?? ''} readOnly hint="Почту изменить нельзя: она нужна для входа" />
+            <div className="trk-account-email">
+              <label className="label" htmlFor="account-login-email">Почта для входа</label>
+              <input id="account-login-email" type="text" readOnly value={user?.email ?? ''} aria-describedby="account-email-note" />
+              <span className="sm muted" id="account-email-note">Изменить нельзя</span>
+            </div>
             <SelectField id="account-timezone" aria-describedby="account-timezone-hint" label="Часовой пояс" value={timezone} onChange={(e) => { setTimezone(e.target.value); touchData(); }} options={ZONES} hint="Время уроков указано по Москве (МСК)." />
             <FormError error={save.error} />
             <Button type="submit" size="lg" block loading={save.pending}>Сохранить</Button>
@@ -229,17 +234,33 @@ function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () 
   return (
     <AppLayout role={role} narrow>
       <PageHeader title="Управление данными" titleRef={titleRef} back={{ onClick: onBack, label: 'Назад к настройкам' }} />
-      <Card>
+      <div className="trk-form">
+        <PasswordField label="Текущий пароль" autoComplete="current-password" noStrength value={password}
+          error={passwordTooLong(password) ? passwordLengthMessage : undefined}
+          onChange={(e) => setPassword(e.target.value)} />
+        {api.mode === 'mock' && <p className="sm muted">Демо: обращения остаются в этом браузере.</p>}
+      </div>
+      <Card as="section" pad="sm">
         <div className="trk-form">
-          {api.mode === 'mock' && <p className="sm muted">Демо: обращения остаются в этом браузере.</p>}
-          <PasswordField label="Текущий пароль" autoComplete="current-password" noStrength value={password}
-            error={passwordTooLong(password) ? passwordLengthMessage : undefined}
-            onChange={(e) => setPassword(e.target.value)} />
-          <p>В файле только основные данные аккаунта, ответы при настройке и отметка о принятии правил, если она есть. Это не полная выгрузка: в файле нет переписки, истории уроков, документов и данных других людей.</p>
+          <h2 className="trk-cardtitle">Копия данных</h2>
+          <p>Это не полная выгрузка: только основные данные аккаунта. Без переписки, истории уроков, документов и чужих данных.</p>
+          <details>
+            <summary>Что входит в файл</summary>
+            <p className="sm muted">В JSON также входят ответы при настройке и отметка о принятии правил, если она есть.</p>
+          </details>
           <FormError error={download.error} />
           <Button variant="line" disabled={!canSend} loading={download.pending} onClick={() => void exportData()}>Скачать основные данные</Button>
-          {role === 'tutor' && <p>Если хотите только приостановить показ, откройте <Link to="/tutor/profile">«Моя анкета»</Link>. Скрытие анкеты не удаляет аккаунт.</p>}
-          <p>Можно отправить запрос на удаление аккаунта и получить его номер. Отправка запроса не удаляет аккаунт сразу. Уже подтверждённые занятия нужно провести или отменить.</p>
+        </div>
+      </Card>
+      <Card as="section" pad="sm">
+        <div className="trk-form">
+          <h2 className="trk-cardtitle">Удаление аккаунта</h2>
+          <p>Отправка запроса не удаляет аккаунт сразу. Подтверждённые занятия нужно провести или отменить.</p>
+          <details>
+            <summary>Что будет после запроса</summary>
+            <p className="sm muted">Вы получите номер запроса.</p>
+            {role === 'tutor' && <p className="sm muted">Чтобы только приостановить показ, откройте <Link to="/tutor/profile">«Моя анкета»</Link>. Скрытие анкеты не удаляет аккаунт.</p>}
+          </details>
           {receipt ? <output ref={receiptRef} tabIndex={-1}>Запрос принят. Номер: {receipt}</output> : <>
             {receiptQuery.loading && <output className="sm muted">Проверяем, есть ли ранее отправленный запрос…</output>}
             {receiptQuery.error && <div>

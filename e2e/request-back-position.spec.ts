@@ -14,7 +14,7 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1440, height: 900
 
     const header = wizard.getByRole('link', { name: 'На главную', exact: true });
     const back = wizard.getByRole('button', { name: 'Назад', exact: true });
-    const next = wizard.getByRole('button', { name: 'Войти и опубликовать', exact: true });
+    const next = wizard.getByRole('button', { name: 'Войти', exact: true });
     for (const control of [header, back]) {
       await expect(control).toBeVisible();
       const left = await control.evaluate(el => el.getBoundingClientRect().left - el.parentElement!.getBoundingClientRect().left);

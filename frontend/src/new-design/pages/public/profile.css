@@ -155,7 +155,6 @@
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-.tr .trh-pf .trh-pf-review-jump .i { flex: none; }
 @media (hover: hover) {
   .tr .trh-pf .trh-pf-review-jump:hover { background: var(--water); backdrop-filter: var(--lens); }
 }

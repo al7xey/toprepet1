@@ -1,0 +1,15 @@
+.tr.tr .sec-h .sky-show-next {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+  min-block-size: var(--target-min);
+  border: 1px solid var(--lg-rim);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+}
+.tr.tr .sky-show-next > .i { display: block; width: 22px; height: 22px; }
+
+@media (forced-colors:active) { .tr.tr .sec-h .sky-show-next { border-color:LinkText; } }

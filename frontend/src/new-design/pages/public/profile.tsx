@@ -186,7 +186,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
                 <div className="trk-profile-name-row">
                   <h1 className="trh-h1" id="tutor-name">{tutor.name}</h1>
                   {rating && <button type="button" className="trh-pf-review-jump" aria-label={`Отзывы: ${rating} из 5, ${reviewsLabel}`} aria-controls="profile-reviews" onClick={() => showSection(reviews.current)}>
-                    <Icon name="star-on" size={18} /><span>{rating}</span>
+                    {rating} из 5
                   </button>}
                 </div>
                 {listedSubjects.length > 0 && <p className="trh-pf-subjects">{listedSubjects.join(' · ')}</p>}

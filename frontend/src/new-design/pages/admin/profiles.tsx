@@ -200,7 +200,7 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, o
       ) : (
         <>
           {p.status === 'hidden' && p.moderationNote?.trim() && <p className="wr-review-text"><b>Причина скрытия:</b> {p.moderationNote}</p>}
-          <Rows boxed rows={[['Почта', item.email || '—'], ['Цена за час', rub(p.price)], ['Знакомство', `${p.introMinutes} мин`], ['Фото', p.photo ? 'Загружено' : 'Нет фото']]} />
+          <Rows boxed rows={[['Почта', <span className="ap-review-email">{item.email || '—'}</span>], ['Цена за час', rub(p.price)], ['Знакомство', `${p.introMinutes} мин`], ['Фото', p.photo ? 'Загружено' : 'Нет фото']]} />
           <Tags items={p.subjects} />
           {Boolean(item.documents?.length) && <section className="ap-body-group" aria-labelledby="ap-document-section">
             <h3 id="ap-document-section" className="trk-cardtitle">Документы</h3>

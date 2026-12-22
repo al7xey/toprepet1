@@ -69,7 +69,7 @@ test.describe('гость', () => {
     await page.getByRole('button', { name: 'Дальше' }).click();
     await page.getByRole('button', { name: 'Будни вечером' }).click();
     await page.getByLabel('Описание задачи').fill('Дроби и уравнения');
-    await page.getByRole('button', { name: 'Войти и опубликовать' }).click();
+    await page.locator('.p-request-wizard').getByRole('button', { name: 'Войти', exact: true }).click();
     await expect(page).toHaveURL(/\/login/);
     expect(new URL(page.url()).searchParams.get('next')).toBe('/me/requests/new?step=2');
     await page.locator('input[type=email]').fill('olga@mail.ru');

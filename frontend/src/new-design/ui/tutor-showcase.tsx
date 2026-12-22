@@ -1,7 +1,14 @@
+import './tutor-showcase.css';
+import { Link } from 'react-router-dom';
+import { Icon } from './icon';
 import type { Query } from '../api/hooks';
 import type { Tutor } from '../api/types';
 import { TutorGrid } from './domain';
 import { Button, EmptyState, ErrorState } from './kit';
+
+export function CatalogArrow({ onClick }: { onClick?: () => void }) {
+  return <Link className="sky-show-next" to="/teachers" aria-label="Все анкеты" onClick={onClick}><Icon name="arrow" /></Link>;
+}
 
 /** Landing pages must not present build-time sample cards as a successful API response. */
 export function TutorShowcase({ query }: { query: Query<Tutor[]> }) {

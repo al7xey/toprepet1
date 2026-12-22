@@ -16,10 +16,11 @@
 .tr .trk-profile-quiz > .trk-card {display:grid;gap:var(--s3)}
 .tr .trk-profile-quiz h2 {margin:0;scroll-margin-block-start:6rem}
 .tr .trk-profile-quiz .trk-profile-quiz-list {list-style:none;padding:0;margin:0}
-.tr .trk-profile-quiz-list li {display:flex;justify-content:space-between;align-items:center;gap:var(--s3);padding-block:var(--s2)}
+.tr .trk-profile-quiz-list li>a {color:inherit;text-decoration:none;min-block-size:var(--target-min);display:flex;justify-content:space-between;align-items:center;gap:var(--s3);padding-block:var(--s2)}
 .tr .trk-profile-quiz-list li+li {border-block-start:1px solid var(--line)}
-.tr .trk-profile-quiz-list li>div {display:grid;min-width:0;gap:4px;overflow-wrap:anywhere}
+.tr .trk-profile-quiz-list li>a>div:first-child {display:grid;min-width:0;gap:4px;overflow-wrap:anywhere}
 .tr .trk-profile-quiz .btn {justify-self:start}
+@media (hover:hover) {.tr .trk-profile-quiz-list li>a:hover strong {text-decoration:underline}}
 .tr .trk-profile-quiz-empty {display:grid;justify-items:start;gap:var(--s2)}
 .tr .trk-profile-quiz-empty p {margin:0}
 .tr.tr.tr .trk-profile-quiz .trk-profile-quiz-empty > .btn {inline-size:fit-content;max-inline-size:100%;white-space:normal;justify-self:start}

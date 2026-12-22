@@ -1,0 +1,8 @@
+/* A selectable account identifier, not an editable form control. */
+.tr .trk-account-email { display: grid; min-width: 0; gap: var(--s1); }
+.tr .trk-account-email > input {
+  appearance: none; inline-size: 100%; min-width: 0; padding: 2px 0; margin: 0;
+  background: transparent; border: 0; border-radius: 0; box-shadow: none;
+  color: var(--ink); font: inherit; cursor: text;
+}
+.tr .trk-account-email > input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

@@ -7,7 +7,7 @@ import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
 import { Button, Faq, Icon, Section } from '../../ui';
-import { TutorShowcase } from '../../ui/tutor-showcase';
+import { CatalogArrow, TutorShowcase } from '../../ui/tutor-showcase';
 import { HOW_STEPS, STUDENT_FAQ } from './content';
 import './sky-home.css';
 
@@ -63,9 +63,7 @@ export default function HomePage() {
       <section className="sky-show" aria-labelledby="sky-tutors">
         <div className="sec-h">
           <h2 className="h2 trh-h2" id="sky-tutors">Репетиторы</h2>
-          <Link className="sky-show-next" to="/teachers" aria-label="Все анкеты" onClick={() => enter('search')}>
-            <Icon name="arrow" />
-          </Link>
+          <CatalogArrow onClick={() => enter('search')} />
         </div>
         <TutorShowcase query={tutors} />
       </section>
