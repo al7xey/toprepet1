@@ -104,8 +104,8 @@ export default function SignupPage() {
               Принимаю правила регистрации
             </Checkbox>
             <div className="p-auth-agreement-links sm">
-              <Link className="acc" to="/legal/terms/" target="_blank" rel="noopener noreferrer">Условия использования</Link>
-              <Link className="acc" to="/legal/terms/#registration-data" target="_blank" rel="noopener noreferrer">Как используются данные</Link>
+              <Link className="p-auth-inline-link" to="/legal/terms/" target="_blank" rel="noopener noreferrer">Условия использования</Link>
+              <Link className="p-auth-inline-link" to="/legal/terms/#registration-data" target="_blank" rel="noopener noreferrer">Как используются данные</Link>
             </div>
             {errors.agree && <span className="trk-error" id={consentErrorId}>{errors.agree}</span>}
           </div>

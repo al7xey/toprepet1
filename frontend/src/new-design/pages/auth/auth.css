@@ -84,6 +84,7 @@
   inline-size:100%;
   gap:4px 12px;
 }
+.tr .p-auth-reset-actions > .p-auth-inline-link { padding-inline: var(--s2); }
 .tr.tr.tr .trk-auth-card .p-auth-reset-actions > .btn {
   flex:0 1 auto;
   width:auto;
@@ -184,7 +185,7 @@
   display:flex; flex-wrap:wrap; gap:0 12px; align-items:center;
   min-inline-size:0; margin:0;
 }
-.tr .trk-auth-card .p-auth-agreement-links .acc {
+.tr .trk-auth-card .p-auth-agreement-links .p-auth-inline-link {
   display:inline-flex; align-items:center; min-block-size:44px; min-inline-size:0;
   max-inline-size:100%; white-space:normal; overflow-wrap:anywhere; line-height:1.3;
 }

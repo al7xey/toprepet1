@@ -123,7 +123,7 @@ function RequestPage({ links }: { links: RecoveryLinks }) {
   };
 
   return (
-    <AuthLayout>
+    <AuthLayout hideSignIn>
       <PageHeader title="Сброс пароля" />
       <AuthCard>
         {sentEmail ? (
@@ -133,7 +133,7 @@ function RequestPage({ links }: { links: RecoveryLinks }) {
             <b className="p-auth-email">{sentEmail}</b>
             <p>Если этот адрес привязан к аккаунту, на него придёт ссылка для нового пароля. Проверьте и папку «Спам».</p>
             <div className="p-auth-reset-actions">
-              <Button to={links.login} state={links.state} size="s">Вернуться ко входу</Button>
+              <Link className="p-auth-inline-link" to={links.login} state={links.state}>Вернуться ко входу</Link>
               <Button variant="line" size="s" onClick={() => { edit.current = true; setEmail(sentEmail); setSentEmail(null); }}>Изменить почту</Button>
             </div>
           </section>

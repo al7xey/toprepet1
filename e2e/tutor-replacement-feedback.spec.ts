@@ -66,10 +66,10 @@ test('Замена документа: ошибка рядом с файлом, 
     mimeType: 'application/pdf',
     buffer: Buffer.from('%PDF-1.4\n%%EOF'),
   });
-  await expect(first).toContainText('На проверке');
+  await expect(first).toContainText('Файл недоступен');
   await expect(error).toHaveCount(0);
   await page.reload();
-  await expect(first).toContainText('На проверке');
+  await expect(first).toContainText('Файл недоступен');
   await expect(page.getByText('Отклонён', { exact: true })).toHaveCount(1);
   // Ссылка из уведомления ведёт к первому документу, но заменяем другой.
   await expect(first).toBeInViewport();
@@ -82,7 +82,7 @@ test('Замена документа: ошибка рядом с файлом, 
     mimeType: 'application/pdf',
     buffer: Buffer.from('%PDF-1.4\n%%EOF'),
   });
-  const result = last.getByText('На проверке', { exact: true });
+  const result = last.getByText('Файл недоступен', { exact: true });
   await expect(result).toBeVisible();
   await expect(result).toBeInViewport({ ratio: 1, timeout: 1500 });
   await expect(last.locator('.trk-doc-info')).toBeFocused();

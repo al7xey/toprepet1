@@ -28,7 +28,11 @@ function LessonReview({ lesson }: { lesson: Lesson }) {
   return <>
     <PageHeader title="Отзыв об уроке" back={{ to: overview, label: lessonTitle(lesson) }} lead={lessonWhenLabel(lesson.start)} />
     {lesson.status !== 'completed' || lesson.kind !== 'regular' ?
-      <Note tone="plain" icon="info" action={<Button size="s" to={overview}>К уроку</Button>}>Отзыв можно оставить после проведённого занятия.</Note>
+      <Note tone="plain" icon="info" action={<Button size="s" to={overview}>К уроку</Button>}>
+        {lesson.kind === 'intro' ? 'После бесплатного знакомства отзыв оставить нельзя.'
+          : lesson.status === 'confirmed' || lesson.status === 'pending' ? 'Отзыв можно оставить после проведённого занятия.'
+          : 'Отзывы доступны только для завершённых занятий.'}
+      </Note>
       : id ? <QueryView query={review}>
           {(entry) => entry.status === 'rejected' ? <ReviewEditor key={JSON.stringify([entry.id, entry.revision])} lesson={lesson} existing={entry} /> :
             <Note tone="plain" icon="info" action={<Button size="s" to={overview}>К уроку</Button>}>

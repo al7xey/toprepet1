@@ -68,6 +68,6 @@ test('замена: загрузку показывает только выбр�
   await expect(cards[1].getByText('Заменить документ', { exact: true })).toBeVisible();
   await expect(cards[1].locator('input[type=file]')).toBeDisabled();
   await expect(cards[0].getByRole('button', { name: 'Удалить документ' })).toBeDisabled();
-  await expect(cards[0].getByText('На проверке', { exact: true })).toBeVisible();
+  await expect(cards[0].getByText('Файл недоступен', { exact: true })).toBeVisible();
   await expect(cards[1].locator('input[type=file]')).toBeEnabled();
 });

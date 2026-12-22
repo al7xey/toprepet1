@@ -149,3 +149,27 @@ test('администратор: фильтр скрытых анкет и ме
   ).toBeVisible();
   await expectNoHorizontalScroll(page);
 });
+
+test('Меню администратора: надпись помещается в кнопку, действия остаются на экране', async ({ page }) => {
+  await login(page, 'admin');
+  await page.goto('/admin/disputes');
+  const trigger = page.locator('.trk-admin-tools summary');
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : width === 390 ? 844 : 900 });
+    await expect(trigger).toBeInViewport({ ratio: 1 });
+    const fits = await trigger.evaluate(el => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const text = range.getBoundingClientRect();
+      const bounds = el.getBoundingClientRect();
+      return text.left >= bounds.left && text.right <= bounds.right;
+    });
+    expect(fits).toBe(true);
+    await trigger.press('Enter');
+    const menu = page.locator('.trk-admin-tools .trh-drop-menu');
+    await expect(menu.getByRole('button', { name: 'Выйти' })).toBeInViewport({ ratio: 1 });
+    if (width < 761) await expect(menu.getByRole('link', { name: 'Метрики' })).toBeInViewport({ ratio: 1 });
+    await trigger.press('Escape');
+    await expect(menu).toBeHidden();
+  }
+});

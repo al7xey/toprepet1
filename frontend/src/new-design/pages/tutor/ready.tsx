@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { Button, Card, FormError, Status, useToast } from '../../ui';
-import { timeLabel as clockLabel } from '../../lib/format';
+import { bookingTimeLabel } from '../../lib/format';
 import './ready-panel.css';
 
 const OPTIONS: (30 | 60 | 120)[] = [30, 60, 120];
@@ -47,7 +47,7 @@ export function ReadyCard() {
         <>
           <div className="mr-ready-copy" aria-live="polite">
             {status.data === undefined ? 'Проверяем видимость отметки…' : until
-              ? <>Включено до <time dateTime={until}>{clockLabel(until)}</time>. Вас видно в списке готовых помочь.</>
+              ? <>Включено до <time dateTime={until}>{bookingTimeLabel(until)} МСК</time>. Вас видно в списке готовых помочь.</>
               : 'Ученики увидят вас в списке и смогут написать. Отметка выключится сама.'}
           </div>
           <div className={`mr-ready-actions ${until ? 'mr-ready-active' : ''}`}>

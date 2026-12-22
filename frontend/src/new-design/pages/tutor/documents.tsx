@@ -27,6 +27,7 @@ const labels = {
   approved: 'Проверен',
   rejected: 'Отклонён',
 };
+const attachmentUnavailable = (doc: TutorDocument) => doc.status === 'checking' && !doc.downloadUrl;
 export default function DocumentsPage() {
   const [title, setTitle] = useState('');
   const [removing, setRemoving] = useState<TutorDocument | null>(null);
@@ -107,10 +108,11 @@ export default function DocumentsPage() {
             loading={upload.pending}
             disabled={documentBusy}
             onPick={async (file) => {
-              if (await upload.run(file)) {
+              const result = await upload.run(file);
+              if (result) {
                 setTitle('');
                 docs.reload();
-                toast('Документ отправлен на проверку');
+                toast(attachmentUnavailable(result) ? 'Файл недоступен для проверки' : 'Документ отправлен на проверку', attachmentUnavailable(result) ? 'info' : 'ok');
               }
             }}
           >
@@ -143,7 +145,7 @@ export default function DocumentsPage() {
                 <div className="trk-doc-row wr-document-row" id={`replace-${doc.id}`}>
                   <div className="trk-doc-info" tabIndex={-1}>
                     <h2 className="trk-cardtitle wr-record-name">{doc.title}</h2>
-                    <Status tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'bad' : 'wait'}>{labels[doc.status]}</Status>
+                    <Status tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' || attachmentUnavailable(doc) ? 'bad' : 'wait'}>{attachmentUnavailable(doc) ? 'Файл недоступен' : labels[doc.status]}</Status>
                   </div>
                   <div className="trk-doc-actions">
                     {doc.downloadUrl && <Button href={doc.downloadUrl} variant="line" size="s">Скачать документ</Button>}
@@ -160,7 +162,7 @@ export default function DocumentsPage() {
                       if (next) {
                         replaced.current = next.id;
                         docs.setData((items) => (items ?? []).map((item) => item.id === next.id ? next : item));
-                        toast('Замена отправлена на проверку');
+                        toast(attachmentUnavailable(next) ? 'Файл недоступен для проверки' : 'Замена отправлена на проверку', attachmentUnavailable(next) ? 'info' : 'ok');
                       }
                     }}>Заменить документ</FilePick>
                   {replacementId === doc.id && replace.error && (

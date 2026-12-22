@@ -49,6 +49,8 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
       await expect(notice).toContainText('Если этот адрес привязан к аккаунту');
       const back = notice.getByRole('link', { name: 'Вернуться ко входу', exact: true });
       await expect(back).toHaveAttribute('href', returnHref);
+      await expect(back).toHaveCSS('text-decoration-line', 'underline');
+      await expect(page.locator('header a[href="/login"]:visible')).toHaveCount(0);
       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await page.keyboard.press('Tab');
       await expect(back).toBeFocused();

@@ -479,12 +479,6 @@
   .tr.tr .trk-pagehead:not(.center) .trk-pagehead-row:has(.trk-admin-tools) .trk-pagehead-text {
     flex-basis: min(200px, 100%);
   }
-  .tr.tr .trk-admin-tools summary.chipf {
-    inline-size: var(--target-min);
-    justify-content: center;
-    padding-inline: 0;
-  }
-  .tr.tr .trk-admin-tools summary.chipf > :not(:first-child) { display: none; }
 }
 .tr.tr .trk-admin-tools summary.chipf {
   border-radius: var(--r-action);
