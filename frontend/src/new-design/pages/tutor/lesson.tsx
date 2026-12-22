@@ -167,7 +167,7 @@ function MoveModal({ lesson, onClose, onDone }: { lesson: Lesson; onClose: () =>
   const choose = (value: string | null) => { setStart(value); move.reset(); };
   return (
     <Modal open dismissible={!move.pending} onClose={onClose} width={640} title="Предложить перенос"
-      footer={<><Button variant="fill" onClick={onClose} disabled={move.pending}>Закрыть</Button><Button onClick={submit} disabled={!canSubmit} loading={move.pending}>Предложить это время</Button></>}>
+      className="lesson-move-dialog" formActions={{ primary: <Button onClick={submit} disabled={!canSubmit} loading={move.pending}>Предложить это время</Button>, secondary: <Button variant="fill" onClick={onClose} disabled={move.pending}>Закрыть</Button> }}>
       <p className="cap" ref={guidance} tabIndex={-1}>Выберите свободное время из своего расписания. Урок перенесётся, когда ученик согласится.</p>
       {slots.error ? <ErrorState text="Не удалось загрузить свободное время." onRetry={() => {
         guidance.current?.focus({ preventScroll: true });

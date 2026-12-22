@@ -128,3 +128,23 @@ test.describe('Очередь жалоб', () => {
     await expectNoHorizontalScroll(page);
   });
 });
+
+test('Две стороны жалобы: имя связано с ролью, неизвестный заявитель не угадывается', async ({ page }) => {
+  test.skip(!apiOrigin, 'Перехваченные HTTP-ответы');
+  const people = { studentName: 'Антон', tutorName: 'Андрей' };
+  const roles = ['student', 'tutor', null, 'student'] as const;
+  const items = roles.map((fromRole, i) => ({ ...sample, ...people, studentName: i === 3 ? '' : people.studentName, id: 'rep-identity-' + i, fromRole }));
+  await apiFor(page, (url, _body, respond) => respond(url.pathname === '/admin/chat-reports' ? { items, nextCursor: null } : []));
+  await Promise.all([
+    page.waitForResponse(response => response.request().method() === 'GET' && new URL(response.url()).pathname === '/admin/chat-reports' && response.url().startsWith(apiOrigin!)),
+    page.goto('/admin/chat-reports'),
+  ]);
+  const rows = (index: number, label: string) => page.locator('.trk-card').filter({ has: page.getByText('rep-identity-' + index, { exact: true }) }).locator('.rowline').filter({ has: page.getByText(label, { exact: true }) });
+  await expect(rows(0, 'От кого')).toContainText('Ученик: Антон');
+  await expect(rows(1, 'От кого')).toContainText('Репетитор: Андрей');
+  await expect(rows(1, 'Собеседник')).toContainText('Ученик: Антон');
+  await expect(rows(2, 'От кого')).toContainText('Не указан');
+  await expect(rows(2, 'Участники')).toContainText('Репетитор: Андрей');
+  await expect(rows(3, 'От кого').locator('b')).toHaveText('Ученик');
+  await expectNoHorizontalScroll(page);
+});

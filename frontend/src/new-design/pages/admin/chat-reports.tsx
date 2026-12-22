@@ -97,6 +97,11 @@ export default function ChatReportsPage() {
 }
 
 function ChatReportCard({ item, onChange }: { item: ChatReport; onChange: (entry: ChatReport) => void }) {
+  const participant = (role: 'Ученик' | 'Репетитор', name: string) => name?.trim() ? `${role}: ${name.trim()}` : role;
+  const student = participant('Ученик', item.studentName);
+  const tutor = participant('Репетитор', item.tutorName);
+  const reporter = item.fromRole === 'student' ? student : item.fromRole === 'tutor' ? tutor : null;
+  const counterpart = item.fromRole === 'student' ? tutor : item.fromRole === 'tutor' ? student : null;
   const toast = useToast();
   const [choice, setChoice] = useState<ChatReportOutcome | null>(null);
   const [submittedOutcome, setSubmittedOutcome] = useState<ChatReportOutcome>();
@@ -128,8 +133,8 @@ function ChatReportCard({ item, onChange }: { item: ChatReport; onChange: (entry
     <p data-report-number tabIndex={-1} className="cap" style={{ overflowWrap: 'anywhere' }}>Номер: <b>{item.id}</b></p>
     <p className="cap" style={{ overflowWrap: 'anywhere' }}>{item.reason}</p>
     <Rows rows={[
-      ['От кого', item.fromRole === 'student' ? 'Ученик' : item.fromRole === 'tutor' ? 'Репетитор' : 'Не указан'],
-      ['Участники', `${item.studentName}, ${item.tutorName}`], ['Создана', whenLabel(item.createdAt)],
+      ['От кого', reporter ?? 'Не указан'],
+      [counterpart ? 'Собеседник' : 'Участники', counterpart ?? `${student}; ${tutor}`], ['Создана', whenLabel(item.createdAt)],
       ['Дополнительно', item.blocked ? 'Запрошена блокировка диалога' : 'Блокировку не запрашивали'],
       ['Ответственный', item.assigneeName ?? 'Не назначен'],
     ]} />

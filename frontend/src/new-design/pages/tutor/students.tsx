@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
+import { useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
 import { Button, Card, EmptyState, PageHeader, QueryView } from '../../ui';
@@ -24,8 +25,11 @@ export default function TutorStudentsPage() {
     return () => cancelAnimationFrame(frame);
   }, [returnTool]);
   const students = useQuery('my-students', () => api.listMyStudents());
+  const { user } = useSession();
+  const chats = useQuery(user ? `chats-${user.id}` : null, () => api.listConversations());
+  const conversations = new Map((chats.data ?? []).map(c => [c.studentId, c.id]));
   return (
-    <AppLayout role="tutor">
+    <AppLayout role="tutor" conversationList={chats}>
       <PageHeader title="Ученики" />
       <nav ref={tools} className="trk-student-tools mr-tools" aria-label="Работа с учениками">
         <Button to="/tutor/history" state={STUDENT_TOOL_ORIGIN} onClick={() => rememberStudentTool('/tutor/history')} variant="line" size="s">Истории учеников</Button>
@@ -34,12 +38,15 @@ export default function TutorStudentsPage() {
       <QueryView query={students} empty={(items) => (items.length ? null : <EmptyState icon="person-plus" title="Учеников пока нет" text="Когда кто-то запишется на урок или знакомство, он появится здесь." />)}>
         {(items) => (
           <div className="mr-list mr-roster">
-            {items.map((s) => (
+            {items.map((s) => {
+              const chat = conversations.get(s.id);
+              return (
               <Card key={s.id} as="article" className="mr-member-card">
                 <MemberIdentity name={s.name} detail={s.note} />
                 <MemberFacts entries={[['Следующий урок', s.nextLesson ? lessonWhenLabel(s.nextLesson) : 'Не назначен'], ['Проведено уроков', String(s.lessonsCount)]]} />
+                {chat && <div className="mr-actions"><Button to={`/tutor/chats/${encodeURIComponent(chat)}`} state={{ from: '/tutor/students' }}>Открыть переписку</Button></div>}
               </Card>
-            ))}
+            );})}
           </div>
         )}
       </QueryView>

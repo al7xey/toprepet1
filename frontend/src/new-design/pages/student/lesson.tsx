@@ -195,7 +195,7 @@ function MoveModal({ lesson, upcoming, onClose, onDone }: { lesson: Lesson; upco
     if (updated) onDone(updated);
   };
   return (
-    <Modal open dismissible={!move.pending} onClose={onClose} width={640} title="Перенести урок" footer={<><Button variant="fill" onClick={onClose} disabled={move.pending}>Закрыть</Button><Button onClick={submit} disabled={!start || (hasOverlap && !allowOverlap)} loading={move.pending}>Предложить это время</Button></>}>
+    <Modal open dismissible={!move.pending} onClose={onClose} width={640} title="Перенести урок" className="lesson-move-dialog" formActions={{ primary: <Button onClick={submit} disabled={!start || (hasOverlap && !allowOverlap)} loading={move.pending}>Предложить это время</Button>, secondary: <Button variant="fill" onClick={onClose} disabled={move.pending}>Закрыть</Button> }}>
       <p className="cap">Выберите новое время. Урок перенесётся, когда репетитор его подтвердит.</p>
       <SlotPicker slots={slots.data ?? []} value={start} onChange={setStart} onDayChange={() => { setStart(null); move.reset(); }} days={14} loading={slots.loading && !slots.data} />
       {hasOverlap && <OverlapWarning checked={allowOverlap} onChange={(checked) => setAcceptedOverlapStart(checked ? start : null)} />}
