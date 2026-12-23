@@ -28,6 +28,7 @@ export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, o
   const current: PreviewOrder | null | undefined = order.data;
   const act = (action: string) => () => void change.run(action);
   return <section className="trk-form" aria-label="Заказ на тестовом стенде">
+    {orderId&&current&&<p>Номер тестового заказа: <code>{current.id}</code></p>}
     {current?.status === 'pending' && <>
       <output>Заказ ожидает подтверждения. Доступ пока не изменился.</output>
       <div className="trk-actions"><Button disabled={change.pending} onClick={act('confirm')}>Подтвердить тестовую покупку</Button>

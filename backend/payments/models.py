@@ -145,3 +145,20 @@ class PreviewPeriodNotice(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['owner','product','kind','ends_at','milestone','channel'],name='preview_notice_per_period_channel')]
+
+
+class PreviewSupportAction(models.Model):
+    """Append-only via the support API. No bank, fiscal or lesson records."""
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    order = models.ForeignKey(PreviewSubscriptionOrder, related_name='support_actions', on_delete=models.CASCADE)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    key = models.UUIDField()
+    action = models.CharField(max_length=12)
+    days = models.SmallIntegerField(default=0)
+    reason = models.CharField(max_length=240)
+    before = models.DateTimeField(null=True)
+    after = models.DateTimeField(null=True)
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['actor','key'],name='local_support_actor_attempt')]

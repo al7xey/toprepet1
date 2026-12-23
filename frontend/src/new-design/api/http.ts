@@ -239,6 +239,8 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     createRequestFromAssistant: (id) => post(`/assistant/threads/${encodeURIComponent(id)}/request`, { confirm: true }),
     draftLessonPlan: (input) => post('/assistant/lesson-plan', input),
 
+    previewSupportAccess:()=>get('/admin/preview-subscriptions'),
+    previewSupport:(id,data)=>data?post('/admin/preview-subscriptions/'+encodeURIComponent(id),data):get('/admin/preview-subscriptions/'+encodeURIComponent(id)),
     adminMetrics: () => get('/admin/metrics'),
     adminCancellations: () => get('/admin/cancellations'),
     adminDisputes: () => get('/admin/disputes'),

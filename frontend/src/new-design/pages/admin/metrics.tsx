@@ -4,7 +4,7 @@ import type { AdminMetrics } from '../../api/types';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
-import { Note, PageHeader, QueryView, Section } from '../../ui';
+import { Button, Note, PageHeader, QueryView, Section } from '../../ui';
 
 import { MetricStrip } from '../shared/workspace-records';
 
@@ -17,6 +17,7 @@ function LessonPeriod({ period }: { period: AdminMetrics['lessonWindow'] }) {
 
 /** Простые метрики из базы: сколько чего есть. Деньги и оценки знаний сюда не попадают. */
 export default function MetricsPage() {
+  const support=useQuery(api.previewSupportAccess?'support-permission':null,()=>api.previewSupportAccess!());
   const metrics = useQuery('admin-metrics', () => api.adminMetrics());
   const title = useRef<HTMLHeadingElement>(null);
   const retry = () => {
@@ -27,6 +28,7 @@ export default function MetricsPage() {
   return (
     <AppLayout role="admin">
       <PageHeader title="Метрики" titleRef={title} />
+      {support.data&&!support.error&&<Button to="/admin/subscriptions" variant="line">Поддержка подписок</Button>}
       <QueryView query={{ ...metrics, reload: retry }}>
         {(m) => (
           <>

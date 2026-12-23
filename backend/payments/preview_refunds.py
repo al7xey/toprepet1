@@ -6,7 +6,7 @@ from learning.models import PracticePlan
 from .models import PreviewRefund, PreviewSubscriptionOrder, ProAccess
 
 
-def unused_refund(owner, order, now):
+def unused_refund(owner, order, now, *, reason='owner-request-preview'):
     if order.status == 'refunded':
         return
     if order.product == 'pro':
@@ -37,6 +37,6 @@ def unused_refund(owner, order, now):
             setattr(access, trial, trial_end-(paid_end-adjusted_end))
     access.revision += 1
     access.save(update_fields=[paid,trial,'revision'])
-    PreviewRefund.objects.create(order=order, unused_service=unused, reason='owner-request-preview', recorded_at=now)
+    PreviewRefund.objects.create(order=order, unused_service=unused, reason=reason, recorded_at=now)
     order.status = 'refunded'
     order.history.get_or_create(event='refunded')

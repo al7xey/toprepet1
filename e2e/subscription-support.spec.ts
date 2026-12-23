@@ -1,0 +1,43 @@
+import {randomBytes,randomUUID} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import path from 'node:path';
+import {test,expect} from '@playwright/test';
+import {SIGNUP_TERMS_VERSION} from '../frontend/src/new-design/lib/signup-terms';
+
+test('Отдельное право поддержки: проверка, бонус и журнал; редактор не открывает заказ',async({page,baseURL,request,browser})=>{
+  const dir=process.env.E2E_JOURNEY_TEST_DIR,api=process.env.E2E_API_URL,loop=/^http:\/\/127\.0\.0\.1:\d+$/;
+  test.skip(!dir||!loop.test(api??'')||!loop.test(baseURL??''),'Только временная база');
+  const email=randomUUID()+'@example.invalid',pass=()=>randomBytes(32).toString('base64url'),headers={Origin:baseURL!};
+  expect((await request.post(api+'/auth/signup',{headers,data:{role:'student',email,password:pass(),name:'Ученик стенда',termsVersion:SIGNUP_TERMS_VERSION}})).status()).toBe(201);
+  const endpoint=api+'/me/preview-orders/plus';
+  const opened=await (await request.post(endpoint,{headers,data:{action:'open',amount:199,currency:'RUB',key:randomUUID()}})).json();
+  expect((await request.post(endpoint,{headers,data:{action:'confirm',order:opened.id,amount:199,currency:'RUB'}})).status()).toBe(200);
+  for(const editable of [true,false]){
+    const login=randomUUID()+'@example.invalid',password=pass();
+    execFileSync(path.resolve('.venv/bin/python'),[path.resolve('backend/manage.py'),'shell','-c',
+      "import os;from django.conf import settings;from django.contrib.auth import get_user_model;from django.contrib.auth.models import Permission;assert settings.PLUS_PREVIEW and os.environ['FIXTURE_EMAIL'].endswith('@example.invalid');user=get_user_model().objects.create_user(os.environ['FIXTURE_EMAIL'],os.environ['FIXTURE_PASS'],role='admin',is_staff=True,email_verified=True);codes=('view_previewsubscriptionorder','change_previewsubscriptionorder') if os.environ['FINANCIAL']=='1' else ();user.user_permissions.set(Permission.objects.filter(content_type__app_label='payments',codename__in=codes))"],
+      {cwd:dir,env:{PATH:process.env.PATH,HOME:process.env.HOME,DEBUG:'1',TOPREPET_LOCAL_AI_PREVIEW:'1',DATABASE_URL:'sqlite:///toprepet-local-preview.sqlite3',FIXTURE_EMAIL:login,FIXTURE_PASS:password,FINANCIAL:editable?'1':'0'}});
+    const ctx=await browser.newContext({baseURL,viewport:page.viewportSize()??undefined});
+    const tab=await ctx.newPage();await tab.goto('/admin/subscriptions');
+    await tab.locator('input[type=email]').fill(login);await tab.locator('input[type=password]').fill(password);await tab.locator('form button[type=submit]').click();
+    if(!editable){
+      await expect(tab.getByText('Управление подписками недоступно.')).toBeVisible();
+      await expect(tab.getByLabel('Номер тестового заказа')).toHaveCount(0);
+      expect((await ctx.request.get(api+'/admin/preview-subscriptions/'+opened.id)).status()).toBe(403);
+    }else{
+      await tab.getByLabel('Номер тестового заказа').fill(opened.id);await tab.getByRole('button',{name:'Найти заказ'}).click();
+      await expect(tab.getByRole('heading',{name:'Плюс · 199 ₽'})).toBeVisible();
+      await expect(tab.getByRole('button',{name:'Проверить изменение'})).toBeDisabled();
+      await tab.getByLabel('Количество дней').fill('2');await tab.getByLabel('Причина изменения').fill('Проверка исправления на стенде');
+      await tab.getByRole('button',{name:'Проверить изменение'}).click();
+      const original=await(await ctx.request.get(api+'/admin/preview-subscriptions/'+opened.id)).json();
+      expect(original.audit).toEqual([]);
+      await tab.getByRole('button',{name:'Подтвердить изменение'}).click();
+      await expect(tab.getByRole('listitem').filter({hasText:'Проверка исправления на стенде'})).toHaveCount(1);
+      const updated=await(await ctx.request.get(api+'/admin/preview-subscriptions/'+opened.id)).json();
+      expect(Date.parse(updated.until)-Date.parse(original.until)).toBe(2*86400000);
+      expect(updated.order.receipt).toBe(original.order.receipt);
+    }
+    await ctx.close();
+  }
+});

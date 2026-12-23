@@ -56,6 +56,7 @@
   "/admin/chat-reports": "Жалобы на чаты",
   "/admin/cancellations": "Отмены уроков",
   "/admin/reviews": "Модерация отзывов",
+  "/admin/subscriptions": "Поддержка подписок",
   "/admin/metrics": "Показатели сервиса",
   "/admin/profiles": "Модерация анкет",
   "/blog/admin": "Управление блогом",

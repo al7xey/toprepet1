@@ -531,6 +531,11 @@ export type SavedRequestChange =
   | {action:'remove'; id:number} | {action:'digest'; enabled:boolean};
 
 
+export interface SupportSnapshot {
+  order:PreviewOrder; until:string|null; revision:number; canEdit:boolean;
+  audit:{action:'bonus'|'correction'|'refund';days:number;reason:string;at:string;before:string|null;after:string|null}[];
+}
+
 export interface PreviewOrder {
   id: string; product: 'pro' | 'plus'; amount: number; currency: 'RUB';
   status: 'pending' | 'confirmed' | 'cancelled' | 'refunded';

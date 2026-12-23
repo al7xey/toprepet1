@@ -2,10 +2,13 @@ from django.conf import settings
 from django.urls import path
 
 from . import views, placement, pro
+from .preview_support import PreviewSupportView
 from .preview_orders import PreviewHistoryView, PreviewOrderView
 from .period_notices import PreviewNoticePreferenceView
 
 urlpatterns = [
+    path('admin/preview-subscriptions', PreviewSupportView.as_view()),
+    path('admin/preview-subscriptions/<uuid:ref>', PreviewSupportView.as_view()),
     path('me/preview-period-notices/<slug:product>', PreviewNoticePreferenceView.as_view()),
     path('me/preview-orders/<slug:product>/history', PreviewHistoryView.as_view()),
     path('me/preview-orders/<slug:product>', PreviewOrderView.as_view()),

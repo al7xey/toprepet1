@@ -179,6 +179,8 @@ export interface Api {
   adminChatReports(filter: { id?: Id; status?: 'open' | 'resolved'; cursor?: string }): Promise<{ items: ChatReport[]; nextCursor: string | null }>;
   adminChatReportDecision(id: Id, action: 'assign' | 'resolve', outcome?: ChatReportOutcome): Promise<ChatReport>;
   adminDocuments(cursor?: string): Promise<{ items: (TutorDocument & { tutorName: string })[]; nextCursor: string | null }>;
+  previewSupportAccess?():Promise<{canEdit:boolean}>;
+  previewSupport?(id:string, data?:Record<string,unknown>):Promise<import('./types').SupportSnapshot>;
   adminMetrics(): Promise<AdminMetrics>; // GET /admin/metrics
   adminCancellations(): Promise<AdminCancellation[]>; // GET /admin/cancellations
   adminDisputes(): Promise<(Dispute & { lesson: Lesson })[]>; // GET /admin/disputes

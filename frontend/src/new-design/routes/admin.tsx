@@ -7,6 +7,7 @@ const DocumentsPage = lazy(() => import('../pages/admin/documents'));
 const DisputesPage = lazy(() => import('../pages/admin/disputes'));
 const CancellationsPage = lazy(() => import('../pages/admin/cancellations'));
 const ReviewsPage = lazy(() => import('../pages/admin/reviews'));
+const SubscriptionsPage = lazy(() => import('../pages/admin/subscriptions'));
 const MetricsPage = lazy(() => import('../pages/admin/metrics'));
 const ProfilesPage = lazy(() => import('../pages/admin/profiles'));
 
@@ -21,6 +22,7 @@ export const adminRoutes = (
     <Route path="/admin/disputes" element={admin(<DisputesPage />)} />
     <Route path="/admin/cancellations" element={admin(<CancellationsPage />)} />
     <Route path="/admin/reviews" element={admin(<ReviewsPage />)} />
+    <Route path="/admin/subscriptions" element={admin(<SubscriptionsPage />)} />
     <Route path="/admin/metrics" element={admin(<MetricsPage />)} />
     <Route path="/admin/profiles" element={admin(<ProfilesPage />)} />
   </>
