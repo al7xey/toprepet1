@@ -47,6 +47,24 @@ export function PreviewCheckout({ product, price, onConfirmed }: {
     {current?.status === 'cancelled' && <output>Тестовый заказ отменён. Доступ не изменился.</output>}
     {current?.status !== 'pending' && (!current || current.status !== 'confirmed' || current.receiptStatus === 'delivered') &&
       <Button variant="line" disabled={change.pending} onClick={act('open')}>Тестовая покупка · {price} ₽</Button>}
+    {api.previewNoticePreference && <PeriodNoticePreference product={product} />}
     {change.error && <FormError error={change.error} />}
   </section>;
+}
+
+function PeriodNoticePreference({product}:{product:'pro'|'plus'}) {
+  const option=useQuery('preview-notice-'+product,()=>api.previewNoticePreference!(product));
+  const [pendingChoice,setPendingChoice]=useState<boolean|null>(null);
+  const save=useMutation(async(allowed:boolean)=>option.setData(await api.previewNoticePreference!(product,allowed)));
+  const choose=(allowed:boolean)=>{
+    setPendingChoice(allowed);
+    void save.run(allowed).finally(()=>setPendingChoice(null));
+  };
+  if(option.error) return <Button variant="line" onClick={option.reload}>Загрузить настройку напоминания</Button>;
+  return <div>
+    <label><input type="checkbox" checked={pendingChoice??option.data?.emailAllowed??false} disabled={!option.data||save.pending}
+      onChange={e=>choose(e.target.checked)} /> Макет письма за три дня до окончания</label>
+    <p className="sm muted">Только на тестовом стенде, без отправки на почту.</p>
+    {save.error&&<FormError error={save.error}/>}
+  </div>;
 }

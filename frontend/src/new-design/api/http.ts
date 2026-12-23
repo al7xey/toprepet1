@@ -43,6 +43,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
 
   return {
     mode: 'http',
+    previewNoticePreference: (product, emailAllowed) => typeof emailAllowed === 'boolean' ? post('/me/preview-period-notices/'+product,{emailAllowed}) : get('/me/preview-period-notices/'+product),
     previewOrder: (product, body) => body ? post('/me/preview-orders/' + product, body) : get<import('./types').PreviewOrder | undefined>('/me/preview-orders/' + product).then(order => order ?? null),
     async beginJourney(product) {
       const j=currentJourney(product);

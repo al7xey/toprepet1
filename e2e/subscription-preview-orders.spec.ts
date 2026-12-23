@@ -41,6 +41,23 @@ for (const [product,role,route,price] of [['pro','tutor','/tutor/finance',490],[
     await openPanel();
     await expect(panel).toContainText('Тестовый возврат выполнен');
     await expect(panel).toContainText('Тестовый чек доставлен');
+    const opt=panel.getByRole('checkbox',{name:'Макет письма за три дня до окончания'});
+    await expect(opt).not.toBeChecked();
+    const written=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/me/preview-period-notices/'+product);
+    await opt.check();
+    expect((await written).status()).toBe(200);
+    await openPanel();await expect(opt).toBeChecked();
+    const cwd=dir,env={PATH:process.env.PATH,HOME:process.env.HOME,DEBUG:'1',TOPREPET_LOCAL_AI_PREVIEW:'1',
+      DATABASE_URL:'sqlite:///toprepet-local-preview.sqlite3',FIXTURE_EMAIL:email};
+    const manage=(...args:string[])=>execFileSync(path.resolve('.venv/bin/python'),[path.resolve('backend/manage.py'),...args],{cwd,env,encoding:'utf8'});
+    const target = product==='pro' ? "from payments.models import ProAccess as M;r=M.objects.get(tutor__user__email=email);r.paid_until=end;r.trial_until=None" :
+      "from learning.models import PracticePlan as M;r=M.objects.get(student__email=email);r.paid_end=end;r.trial_end=None";
+    manage('shell','-c',"from django.conf import settings;from django.utils import timezone;from datetime import timedelta;import os;email=os.environ['FIXTURE_EMAIL'];assert settings.PRO_SANDBOX and email.endswith('@example.invalid');end=timezone.now()+timedelta(days=3);"+target+";r.save()");
+    manage('process_preview_reminders');manage('process_preview_reminders');
+    await page.goto(product==='pro'?'/tutor/notifications':'/me/notifications');
+    const notice=page.getByRole('heading',{name:new RegExp('^'+(product==='pro'?'Pro':'Плюс')+': через три дня закончится оплаченный период(?: Непрочитанное)?$')});
+    await expect(notice).toHaveCount(1);await expect(notice).toBeVisible();
+    expect(manage('shell','-c',"import os;from payments.models import PreviewPeriodNotice as N;print(N.objects.filter(owner__email=os.environ['FIXTURE_EMAIL'],channel='captured-email').count())").trim().split('\n').at(-1)).toBe('1');
     expect(forbiddenWrites).toEqual([]);
   });
 }

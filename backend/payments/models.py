@@ -122,3 +122,26 @@ class PreviewRefund(models.Model):
     unused_service = models.DurationField()
     reason = models.CharField(max_length=50)
     recorded_at = models.DateTimeField()
+
+class PreviewNoticePreference(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    product = models.CharField(max_length=8)
+    email_allowed = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['owner','product'], name='preview_owner_notice_pref')]
+
+
+class PreviewPeriodNotice(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    product = models.CharField(max_length=8)
+    kind = models.CharField(max_length=8)
+    ends_at = models.DateTimeField()
+    milestone = models.CharField(max_length=16)
+    channel = models.CharField(max_length=16)
+    title = models.CharField(max_length=160)
+    body = models.CharField(max_length=240)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['owner','product','kind','ends_at','milestone','channel'],name='preview_notice_per_period_channel')]
