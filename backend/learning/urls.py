@@ -1,11 +1,13 @@
 from django.urls import path
 
+from .attempt_history import AttemptHistoryView
 from . import practice, study_results, topics, views, recommendations
 
 urlpatterns = [
     path('learn/<slug:subject_key>/<slug:slug>/recommendation',recommendations.ShareTest.as_view()),
     path('learn/<slug:subject_key>/<slug:slug>/recommendation/<str:ref>',recommendations.RecommendedBy.as_view()),
     path('me/practice', practice.PracticeView.as_view()),
+    path('me/study-attempts',AttemptHistoryView.as_view()),
     path('me/study-results', study_results.MyStudyResultsView.as_view()),
     path('me/study-results/<slug:subject_key>/<slug:slug>', study_results.CheckStudyResultView.as_view()),
     path("learn", topics.TopicsView.as_view()),

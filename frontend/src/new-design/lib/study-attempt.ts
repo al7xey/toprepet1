@@ -5,6 +5,7 @@ export interface StudyAttempt {
   checked: boolean;
   step?: number;
   recorded?: true;
+  attemptId?:string;
 }
 
 // Та же ссылка может вести к обновлённому тесту. Номера вариантов имеют
@@ -20,7 +21,7 @@ export function readAttempt(topic: StudyTopic, owner: string | null = null): Stu
   const empty = { answers: {}, checked: false };
   if (typeof window === 'undefined') return empty;
   try {
-    const saved = window.history.state?.studyAttempt;
+    const saved = window.history.state?.studyAttempt ?? window.history.state?.usr?.confirmedStudyAttempt;
     if (saved?.key !== attemptKey(topic) || saved.owner !== owner) return empty;
     const answers: Record<number, string> = {};
     for (const [i, choice] of Object.entries(saved.answers)) {
@@ -32,7 +33,7 @@ export function readAttempt(topic: StudyTopic, owner: string | null = null): Stu
     const step = Number.isInteger(saved.step) && saved.step > 0 && saved.step < topic.quiz.length
       ? (saved.step as number) : undefined;
     const checked = saved.checked === true && topic.quiz.length > 0 && Object.keys(answers).length === topic.quiz.length;
-    return { answers, checked, ...(step === undefined ? {} : { step }),
+    return { answers, checked, ...(checked&&typeof saved.attemptId==='string'&&/^[0-9a-f-]{36}$/i.test(saved.attemptId)?{attemptId:saved.attemptId}:{}), ...(step === undefined ? {} : { step }),
       ...(checked && owner !== null && saved.recorded === true ? { recorded: true as const } : {}) };
   } catch {
     return empty;
@@ -48,6 +49,7 @@ export function saveAttempt(topic: StudyTopic, attempt: StudyAttempt, owner: str
     if (routeKey !== undefined && (state.key ?? 'default') !== routeKey) return;
     if (Object.keys(attempt.answers).length || (attempt.step ?? 0) > 0) state.studyAttempt = { key: attemptKey(topic), owner, ...attempt };
     else delete state.studyAttempt;
+    if (state.usr?.confirmedStudyAttempt) {state.usr={...state.usr};delete state.usr.confirmedStudyAttempt;}
     window.history.replaceState(state, '');
   } catch {
     // Без доступа к истории можно по-прежнему пройти тест на этой странице.

@@ -67,11 +67,16 @@ class CheckStudyResultView(APIView):
             type(choice) is not int or not 0 <= choice < len(q['options']) for choice, q in zip(answers, quiz)
         ):
             raise ApiError('Выберите один вариант для каждого вопроса.')
+        from .attempt_history import begin, preserve
+        wrong=[i for i,(choice,question) in enumerate(zip(answers,quiz)) if choice!=question['correct']]
+        key,existing=begin(student,data.get('attemptId'),subject_key,slug,bundled,revision,wrong)
+        if existing:return Response(result_json(existing))
         row, _ = StudyResult.objects.update_or_create(student=student, subject_key=subject_key, slug=slug,
                                                      bundled=bundled, defaults={
             'subject': subject, 'title': title, 'total': len(answers),
             'score': sum(choice == q['correct'] for choice, q in zip(answers, quiz)),
         })
+        preserve(row,key,revision,wrong)
         from chats.journey import mark
         mark(data.get('journeyToken'),'quiz_result',user=student)
         return Response(result_json(row))

@@ -33,7 +33,22 @@ export function QuizResults({ studentId, timezone }: { studentId: string; timezo
             {rows.length > limit && <Button variant="line" size="s" onClick={() => setLimit((n) => n + PAGE_SIZE)}>Показать ещё</Button>}
           </> : <div className="trk-profile-quiz-empty"><p className="muted">Вы ещё не проходили тесты.</p><Button to="/learn" variant="line" size="s">Выбрать тест</Button></div>}
         </QueryView>
+        {api.studyAttempts&&<AttemptLedger/>}
       </Card>
     </section>
   );
+}
+
+function AttemptLedger(){
+  const [open,setOpen]=useState(false),[page,setPage]=useState(1);
+  const q=useQuery(open?'quiz-attempts:'+page:null,()=>api.studyAttempts!(page));
+  return <details onToggle={e=>setOpen(e.currentTarget.open)}><summary>История попыток</summary>
+    {q.error?<Button variant="line" onClick={q.reload}>Повторить загрузку истории</Button>:!q.data?<output>Загружаем попытки…</output>:<>
+      {!q.data.items.length&&<p>Сохранённых попыток пока нет.</p>}
+      <ol>{q.data.items.map(r=><li key={r.id}><b>{r.title}</b> · {r.score} из {r.total} · <time dateTime={r.checkedAt}>{new Date(r.checkedAt).toLocaleString('ru-RU')}</time>
+        <p>{r.wrongPositions===null?'Старая оценка: отдельные ответы неизвестны.':r.wrongPositions.length?'Ошибки в вопросах: '+r.wrongPositions.map(i=>i+1).join(', '):'Без ошибок.'}</p></li>)}</ol>
+      {page>1&&<Button variant="line" onClick={()=>setPage(page-1)}>Предыдущая страница</Button>}
+      {q.data.hasNext&&<Button variant="line" onClick={()=>setPage(page+1)}>Следующая страница</Button>}
+    </>}
+  </details>;
 }

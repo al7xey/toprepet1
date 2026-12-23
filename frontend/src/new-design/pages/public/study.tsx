@@ -1,3 +1,4 @@
+import {StartGuestSave,ConfirmGuestSave} from './guest-result';
 import {ShareStudyTest,TestRecommendationResult} from '../../ui/test-recommendation';
 import { homeQuery } from '../../lib/home-query';
 import { type MouseEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -164,15 +165,17 @@ function Practice({ topic }: { topic: StudyTopic }) {
 function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner: string | null; personal: boolean }) {
   const { quiz } = topic;
   const { key: routeKey } = useLocation();
-  const writeResult = useMutation(async (choices: number[]) =>
-    api.checkStudyResult(topic.subjectKey, topic.slug, choices, await resultRevision(topic), topic.included));
+  const writeResult = useMutation(async (choices: number[],attemptId:string) =>
+    api.checkStudyResult(topic.subjectKey, topic.slug, choices, await resultRevision(topic), topic.included,attemptId));
   async function capture(attempt: StudyAttempt) {
-    if (!personal) return;
-    const saved = await writeResult.run(quiz.map((_, i) => Number(attempt.answers[i])));
-    if (!saved) return;
+    if (!personal) return false;
+    const attemptId=attempt.attemptId??crypto.randomUUID();
+    if(!attempt.attemptId){attempt={...attempt,attemptId};setDraft(attempt);saveAttempt(topic,attempt,owner,routeKey);}
+    const saved = await writeResult.run(quiz.map((_, i) => Number(attempt.answers[i])),attemptId);
+    if (!saved) return false;
     const accepted = { ...attempt, recorded: true as const };
     setDraft(accepted);
-    saveAttempt(topic, accepted, owner, routeKey);
+    saveAttempt(topic, accepted, owner, routeKey);return true;
   }
   // Для сервера и первого прохода гидратации не читаем личные данные истории.
   const ready = useSyncExternalStore(noSubscription, () => true, () => false);
@@ -227,6 +230,8 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
   return (
     <Section title="Проверьте себя" reveal={false}>
       <div className="p-study-block p-study-practice">
+        {personal&&<ConfirmGuestSave topic={topic} pending={writeResult.pending} save={(answers,attemptId)=>capture({answers,attemptId,checked:true,step:quiz.length-1})}/>}
+        {personal&&!checked&&writeResult.error&&<p role="alert">{writeResult.error}</p>}
         {!checked ? (
           <Card className="p-study-block p-study-question">
             <div className="p-study-progress">
@@ -257,7 +262,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
               {last ? (
                 <Button variant={firstSkipped === -1 ? 'primary' : 'line'} disabled={firstSkipped !== -1} onClick={() => {
                   if(!owner)void api.recordJourneyValue?.('guest_quiz_result');
-                  const attempt = { answers, checked: true, step };
+                  const attempt = { answers, checked: true, step,attemptId:crypto.randomUUID() };
                   update(attempt, true);
                   void capture(attempt);
                 }}>Сдать тест</Button>
@@ -285,6 +290,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
                 />
               </output>
               <TestRecommendationResult topic={topic}/>
+              {!owner&&api.studyAttempts&&<StartGuestSave topic={topic} choices={quiz.map((_,i)=>Number(answers[i]))} attemptId={draft.attemptId??crypto.randomUUID()}/>}
               <Button variant="line" disabled={writeResult.pending} onClick={() => {
                 writeResult.reset();
                 update(emptyAttempt, true);

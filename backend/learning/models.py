@@ -169,3 +169,22 @@ class StudyRecommendation(models.Model):
     bundled=models.BooleanField(default=False)
     class Meta:
         constraints=[models.UniqueConstraint(fields=['tutor','subject_key','slug','bundled'],name='one_tutor_topic_recommendation_variant')]
+
+
+class StudyAttemptRecord(models.Model):
+    """Private versioned result. Historical aggregates have no known wrong positions."""
+    student=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.CASCADE)
+    attempt=models.UUIDField(null=True)
+    subject_key=models.SlugField()
+    slug=models.SlugField()
+    bundled=models.BooleanField(default=False)
+    subject=models.CharField(max_length=80)
+    title=models.CharField(max_length=120)
+    revision=models.CharField(max_length=64,blank=True)
+    score=models.PositiveSmallIntegerField()
+    total=models.PositiveSmallIntegerField()
+    wrong_positions=models.JSONField(null=True)
+    checked_at=models.DateTimeField()
+    class Meta:
+        constraints=[models.UniqueConstraint(fields=['attempt'],condition=models.Q(attempt__isnull=False),name='one_personal_quiz_attempt')]
+        ordering=['-checked_at','-pk']

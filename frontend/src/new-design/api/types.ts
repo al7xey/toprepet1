@@ -491,6 +491,8 @@ export interface PracticeSchedule {
   progress:{topic:string;title:string;subject:string;fresh:number;newCorrect:number;errors:number;skips:number;repeats:number;repeatCorrect:number}[];
 }
 
+export interface StudyHistoryItem {id:string;subject:string;title:string;score:number;total:number;checkedAt:string;wrongPositions:number[]|null;revision:string|null}
+
 export interface PersonalPractice {
   schedule?:PracticeSchedule;
   salesOpen?: boolean;

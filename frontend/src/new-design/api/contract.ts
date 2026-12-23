@@ -159,7 +159,8 @@ export interface Api {
   saveLessonPlan(lessonId: Id, text: string, share: boolean): Promise<LessonRecord>; // PUT /lessons/:id/plan (репетитор, после проверки текста)
   practice?(action?: Record<string, unknown>): Promise<import('./types').PersonalPractice | null>;
   listStudyResults(): Promise<StudyResult[]>;
-  checkStudyResult(subjectKey: string, slug: string, answers: number[], revision?: string, bundled?: boolean): Promise<StudyResult>;
+  studyAttempts?(page:number):Promise<{items:import('./types').StudyHistoryItem[];hasNext:boolean}>;
+  checkStudyResult(subjectKey: string, slug: string, answers: number[], revision?: string, bundled?: boolean, attemptId?:string): Promise<StudyResult>;
   getLearningHistory(subject?: string | null): Promise<LearningHistory>; // GET /me/learning-history
   getLearningSummary(): Promise<LearningSummary>; // GET /me/learning-summary
   listHistoryShares(): Promise<HistoryShare[]>; // GET /me/history-shares

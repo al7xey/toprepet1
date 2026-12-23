@@ -100,3 +100,15 @@ it('ответ API не переписывает состояние другой
   saveAttempt(topic, { ...attempt, recorded: true }, 'learner-one', 'another-entry');
   expect(history.state).toEqual(original);
 });
+
+it('после входа восстанавливает подтверждённый результат только владельцу и не воскрешает его после сброса', () => {
+  const history = mockHistory();
+  const accepted = { ...attempt, recorded: true as const, attemptId: '31993b38-d470-4a75-8a35-d098dd7efcb0' };
+  saveAttempt(topic, accepted, 'owner');
+  history.state = { key: 'next', usr: { confirmedStudyAttempt: history.state.studyAttempt, from: '/learn' } };
+  expect(readAttempt(topic, 'owner')).toEqual(accepted);
+  expect(readAttempt(topic, 'another')).toEqual(empty);
+  saveAttempt(topic, empty, 'owner', 'next');
+  expect(readAttempt(topic, 'owner')).toEqual(empty);
+  expect(history.state.usr).toEqual({ from: '/learn' });
+});
