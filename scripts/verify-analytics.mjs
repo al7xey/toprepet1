@@ -41,7 +41,7 @@ try {
   assert.equal(pending.filter(call => call[1] === 'hit').length, 1, 'One hit per route');
   assert.equal(pending[0][2].defer, true);
   assert.equal(pending[0][2].webvisor, false);
-  assert.equal(pending[1][3].referer, 'https://example.com/');
+  assert.equal(pending[1][3].referer, '');
   consent.saveCookieChoice('necessary');
   assert.equal(analytics.syncAnalytics(), false);
   assert.equal(pending.length, 0, 'Withdrawal cancels pending vendor events');
@@ -72,7 +72,7 @@ try {
   assert.deepEqual(profileGoals()[0][3], { page: 'teacher_profile' });
   assert.ok(calls.some(call => call[2] === 'contact_student_click'));
   assert.ok(calls.some(call => call[2] === 'contact_telegram'));
-  assert.equal(calls.findLast(call => call[1] === 'hit')[3].title, document.title, 'Use current SEO title even while a lazy route still shows an old heading');
+  assert.notEqual(calls.findLast(call => call[1] === 'hit')[3].title, document.title, 'Never read an arbitrary browser title for analytics');
   const pages = JSON.parse(await readFile('frontend/src/shared/config/seo-pages.json', 'utf8'));
   for (const [path, page] of Object.entries({ ...pages, '/blog': { title: 'Блог TopRepet' } })) {
     globalThis.location = new URL(`https://toprepet.ru${path === '/' ? '/' : `${path}/`}`);
@@ -100,7 +100,7 @@ try {
   const count = calls.length;
   analytics.trackGoal('blog_article_view');
   assert.equal(calls.length, count, 'Admin events excluded');
-  for (const path of ['/me/lessons/', '/tutor/finance/', '/admin/disputes/', '/book/ekaterina-morozova/', '/onboarding/', '/auth/verify/', '/login', '/signup/', '/RESET-password/?token=do-not-track', '/verify-email/?token=do-not-track', '/%6cogin']) {
+  for (const path of ['/account/subscription/','/checkout/private-example/','/assistant/','/learn/math/student-example/','/unrecognized-private-address/','/me/lessons/', '/tutor/finance/', '/admin/disputes/', '/book/ekaterina-morozova/', '/onboarding/', '/auth/verify/', '/login', '/signup/', '/RESET-password/?token=do-not-track', '/verify-email/?token=do-not-track', '/%6cogin']) {
     globalThis.location = new URL('https://toprepet.ru' + path);
     const before = calls.length;
     assert.equal(analytics.syncAnalytics(), false, path);
@@ -121,6 +121,12 @@ try {
   }
   analytics.trackGoal('book_start', { kind: 'intro' });
   assert.ok(calls.some(call => call[2] === 'book_start' && call[3].kind === 'intro' && call[3].page === 'teacher_profile'));
+  globalThis.location = new URL('https://toprepet.ru/teachers/private-example/?utm_campaign=Child%20Private%20Text&utm_source=private-example&gclid=123456789');
+  document.title='Child Private Text';document.referrer='https://private-example.invalid/child/photo.jpg';
+  const offset=calls.length;analytics.trackPage();analytics.trackGoal('teacher_search',{has_query:true,email:'child@example.invalid',photo:'/child/photo.jpg',text:'Child Private Text'});
+  const sent=JSON.stringify(calls.slice(offset));
+  assert.ok(sent.includes('/teachers/profile/')&&sent.includes('has_query'));
+  for(const secret of ['private-example','Child Private Text','photo.jpg','child@example','123456789','utm_campaign','gclid'])assert.ok(!sent.includes(secret),secret);
   assert.equal(analytics.pageKind('/requests/'), 'requests');
   assert.equal(analytics.pageKind('/help/'), 'help');
   globalThis.location = new URL('http://127.0.0.1:5173/');

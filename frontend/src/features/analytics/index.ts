@@ -4,7 +4,7 @@ import {
   goals,
   exams,
 } from '../../entities/lesson';
-import { teachers } from '../../entities/teacher';
+import seoPages from '../../shared/config/seo-pages.json';
 import { cookieChoice, clearAnalyticsCookies } from '../../shared/lib/cookie-consent';
 
 export const METRIKA_ID = 112922088;
@@ -43,31 +43,31 @@ export function analyticsEnabled() {
   return cookieChoice() === 'all';
 }
 
-function isPrivateAnalyticsPath(pathname: string) {
-  try {
-    const path = decodeURIComponent(pathname);
-    return /^\/blog\/admin(?:\/|$)/i.test(path) ||
-      /^\/(?:me|tutor|admin|book|onboarding|auth|login|signup|reset-password|verify-email)(?:\/|$)/i.test(path);
-  } catch {
-    return true;
-  }
+const knownPages: Record<string,{title:string}> = seoPages;
+const publicPaths: Record<string,string> = {'/blog':'Блог TopRepet','/contact':'Контакты','/lessons':'Репетиторы','/free-intro':'Знакомство','/ready':'Репетиторы','/learn':'Практика'};
+function publicRoute(pathname:string):{path:string;title:string}|null {
+  const path=pathname.replace(/\/$/,'')||'/';
+  if(Object.prototype.hasOwnProperty.call(knownPages,path))return {path,title:knownPages[path].title};
+  if(Object.prototype.hasOwnProperty.call(publicPaths,path))return {path,title:publicPaths[path]};
+  // Never include the actual identifier, child data or user-authored slugs in external telemetry.
+  if(/^\/teachers\/[^/]+$/.test(path))return {path:'/teachers/profile',title:'Анкета репетитора'};
+  if(/^\/blog\/articles\/[^/]+$/.test(path))return {path:'/blog/articles/article',title:'Статья'};
+  if(/^\/blog\/rubrics\/[^/]+$/.test(path))return {path:'/blog/rubrics/rubric',title:'Рубрика'};
+  return null;
 }
 
 export function isPublicAnalyticsPage(hostname: string, pathname: string) {
-  return ['toprepet.ru', 'www.toprepet.ru'].includes(hostname) && !isPrivateAnalyticsPath(pathname);
+  return ['toprepet.ru', 'www.toprepet.ru'].includes(hostname) && publicRoute(pathname)!==null;
 }
 
 function safeReferrer(href: string) {
   if (!href) return '';
   try {
-    const source = new URL(href);
-    if (!['http:', 'https:'].includes(source.protocol)) return '';
-    // A previous auth URL may contain a one-time code or email; never attribute it.
-    if (['toprepet.ru', 'www.toprepet.ru'].includes(source.hostname) && isPrivateAnalyticsPath(source.pathname)) return '';
-    return analyticsUrl(href);
-  } catch {
+    const source=new URL(href);
+    if(isPublicAnalyticsPage(source.hostname,source.pathname))return analyticsUrl(source.href);
+    if(source.protocol==='https:' && ['yandex.ru','www.google.com','google.com','vk.com','t.me'].includes(source.hostname))return source.origin+'/';
     return '';
-  }
+  } catch { return ''; }
 }
 
 export function pageKind(pathname: string) {
@@ -104,25 +104,10 @@ export function safeChoice(value: string) {
 
 export function analyticsUrl(href: string) {
   const source = new URL(href);
-  const clean = new URL(source.pathname, source.origin);
-  // Keep attribution; strip arbitrary search, message, email and admin parameters.
-  for (const key of [
-    'utm_source',
-    'utm_medium',
-    'utm_campaign',
-    'utm_content',
-    'utm_term',
-    'yclid',
-    'gclid',
-  ]) {
-    const value = source.searchParams.get(key);
-    if (
-      value &&
-      /^[\p{L}\p{N}_. -]{1,120}$/u.test(value) &&
-      (key === 'yclid' || key === 'gclid' || !/\d{7,}/.test(value))
-    )
-      clean.searchParams.set(key, value);
-  }
+  const route=publicRoute(source.pathname);
+  const clean=new URL(route?.path==='/'?'/':(route?.path??'/unknown')+'/',source.origin);
+  const channel=source.searchParams.get('utm_source');
+  if(channel && ['yandex','google','vk','telegram','community','recommend'].includes(channel))clean.searchParams.set('utm_source',channel);
   return clean.href;
 }
 
@@ -152,6 +137,7 @@ export function syncAnalytics() {
     target.ym = queue;
     const script = document.createElement('script');
     script.async = true;
+    script.referrerPolicy = 'no-referrer';
     script.dataset.toprepetAnalytics = '';
     script.src = `https://mc.yandex.ru/metrika/tag.js?id=${METRIKA_ID}`;
     document.head.append(script);
@@ -164,7 +150,6 @@ export function syncAnalytics() {
       trackLinks: false,
       accurateTrackBounce: true,
       trackHash: false,
-      publisher: 'schema.org',
       url: analyticsUrl(location.href),
       referrer: safeReferrer(document.referrer),
     });
@@ -173,12 +158,22 @@ export function syncAnalytics() {
   return true;
 }
 
+function safeGoalParams(goal:AnalyticsGoal,p:Params):Params {
+  if(goal==='book_start' && (p.kind==='regular'||p.kind==='intro'))return {kind:p.kind};
+  if(goal==='teacher_search')return {has_query:p.has_query===true};
+  if(goal==='teacher_filter' && typeof p.subject==='string')return {subject:['multiple','all'].includes(p.subject)?p.subject:safeChoice(p.subject)};
+  if(goal==='faq_open'&&typeof p.question==='number'&&Number.isInteger(p.question)&&p.question>0&&p.question<=100)return {question:p.question};
+  if(goal==='section_view'&&typeof p.section==='string'&&['teachers','intro','faq','how','subjects','reviews'].includes(p.section))return {section:p.section};
+  if(goal.startsWith('contact_') && typeof p.messenger==='string' && ['telegram','whatsapp','vk','max'].includes(p.messenger))return {messenger:p.messenger};
+  return {};
+}
+
 export function trackGoal(goal: AnalyticsGoal, params: Params = {}) {
   if (!active || !analyticsEnabled() || !isPublicAnalyticsPage(location.hostname, location.pathname))
     return;
   (window as MetrikaWindow).ym?.(METRIKA_ID, 'reachGoal', goal, {
     page: pageKind(location.pathname),
-    ...params,
+    ...safeGoalParams(goal,params),
   });
 }
 
@@ -202,7 +197,7 @@ export function trackPage() {
   (window as MetrikaWindow).ym?.(METRIKA_ID, 'hit', url, {
     referer:
       previousUrl ?? (safeReferrer(document.referrer)),
-    title: document.title,
+    title: publicRoute(location.pathname)?.title ?? 'TopRepet',
     params: { page: pageKind(location.pathname) },
   });
   previousUrl = url;
@@ -215,10 +210,7 @@ export function trackPage() {
 export function trackMessenger(
   messenger: 'telegram' | 'whatsapp' | 'vk' | 'max',
 ) {
-  const teacher = teachers.find(
-    (item) => location.pathname.replace(/\/$/, '') === `/teachers/${item.id}`,
-  );
-  const params = { messenger, ...(teacher ? { teacher: teacher.id } : {}) };
+  const params = { messenger };
   trackGoal(
     location.pathname.startsWith('/for-repetitor')
       ? 'contact_tutor_click'
