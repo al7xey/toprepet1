@@ -1,3 +1,4 @@
+import {staticDraftNotice} from '../../api/demo-publication';
 import { TUTOR_DOCUMENT_ACCEPT, TUTOR_DOCUMENT_FORMAT, TUTOR_DOCUMENT_VISIBILITY } from '../../lib/tutor-document-upload';
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -143,7 +144,8 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
   const photo = useMutation((file: File) => api.uploadPhoto(file));
   const busy = saveProfile.pending || saveWeek.pending;
 
-  const moderated = draft.publicationPolicy === 'moderated';
+  const offlineDraft = api.mode === 'mock' && draft.status === 'draft';
+  const moderated = offlineDraft || draft.publicationPolicy === 'moderated';
   const validate = (): Record<string, string> => {
     const found: Record<string, string> = {};
     if (step === 1) {
@@ -289,12 +291,14 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
             </>
           )}
           {step === 5 && draft.publicationPolicy === 'moderated' && api.getPreviewContacts && <PreviewContactCheck />}
-          {step === 5 && <Finish draft={draft} week={week} />}
+          {(step === 1 || step === 5) && offlineDraft && <Note>{staticDraftNotice}</Note>}
+          {step === 5 && <Finish draft={offlineDraft ? {...draft,publicationPolicy:'moderated'} : draft} week={week} />}
           {saveError && <div className="p-tutor-wizard-feedback" ref={feedback} tabIndex={-1}><FormError error={saveError} /></div>}
           <div className="trk-actions">
             {step > 1 && <Button variant="fill" onClick={() => setStep(step - 1)}>Назад</Button>}
             {step < STEPS.length
               ? <Button onClick={next} loading={busy}>Дальше</Button>
+              : offlineDraft ? <Button to="/tutor/profile">К моей анкете</Button>
               : <Button onClick={submit} loading={publish.pending}>{draft.status === 'hidden' || draft.status === 'review' || (moderated && draft.status === 'draft') ? 'Отправить на проверку' : moderated ? 'Сохранить анкету' : 'Опубликовать анкету'}</Button>}
           </div>
         </div>

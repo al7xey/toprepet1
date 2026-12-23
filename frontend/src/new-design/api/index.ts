@@ -1,3 +1,4 @@
+import { guardOfflineSubmission } from './demo-publication';
 import {localCatalogConstraints} from './demo-catalog-constraints';
 import { scopedDemoCalendar } from './demo-calendar';
 import type { Api } from './contract';
@@ -9,7 +10,7 @@ const demo = import.meta.env.DEV || import.meta.env.MODE === 'demo' || import.me
 if (!base && !demo) throw new Error('API URL is required outside demo mode');
 
 /** Единая точка доступа к данным. Без VITE_API_URL работает моковый бэкенд в браузере. */
-export const api: Api = base ? createHttpApi(base.replace(/\/$/, '')) : localCatalogConstraints(scopedDemoCalendar(createMockApi()));
+export const api: Api = base ? createHttpApi(base.replace(/\/$/, '')) : guardOfflineSubmission(localCatalogConstraints(scopedDemoCalendar(createMockApi())));
 
 export { ApiError } from './contract';
 export type { Api } from './contract';

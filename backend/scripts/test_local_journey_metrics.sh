@@ -9,11 +9,17 @@ case "$backend_port:$frontend_port" in *[!0-9:]*) exit 2;; esac
 api=http://127.0.0.1:$backend_port
 web=http://127.0.0.1:$frontend_port
 python="${LOCAL_JOURNEY_PYTHON:-$root/.venv/bin/python}"
+if [[ -e "$root/backend/.env" ]]; then echo 'Use a clean checkout without backend/.env' >&2; exit 2; fi
 cd "$stage"
 local_env=(env -i "PATH=$PATH" "HOME=$HOME" DEBUG=1 TOPREPET_LOCAL_AI_PREVIEW=1 DATABASE_URL=sqlite:///toprepet-local-preview.sqlite3 EMAIL_VERIFICATION_REQUIRED=0 ALLOWED_HOSTS=127.0.0.1 "ALLOWED_ORIGINS=$web" "SITE_URL=$web")
 if [[ "${1:-}" == guest-message ]]; then local_env+=(EMAIL_VERIFICATION_REQUIRED=1 CONTRACT_TESTS=1); fi
 if [[ "${1:-}" == sales-pause ]]; then local_env+=(TOPREPET_PREVIEW_PLUS_SALES=0); fi
 "${local_env[@]}" "$python" "$root/backend/manage.py" migrate --noinput >migrate.log
+if [[ "${1:-}" == first-listing ]]; then
+  E2E_REVIEW_MODERATOR=$("$python" -c 'from secrets import token_urlsafe; print(token_urlsafe(40))')
+  export E2E_REVIEW_MODERATOR E2E_CONTACT_TEST_DIR="$stage"
+  "${local_env[@]}" E2E_REVIEW_MODERATOR="$E2E_REVIEW_MODERATOR" "$python" "$root/backend/manage.py" shell -c "import os; from accounts.models import User; User.objects.create_user('moderator@example.invalid',password=os.environ['E2E_REVIEW_MODERATOR'],role='admin',email_verified=True)" >moderator.log
+fi
 "${local_env[@]}" "$python" "$root/backend/manage.py" runserver "127.0.0.1:$backend_port" --noreload >api.log 2>&1 & backend=$!
 cd "$root"
 env -i PATH="$PATH" HOME="$HOME" VITE_LOCAL_JOURNEYS=1 "VITE_API_URL=$api" node node_modules/vite/bin/vite.js --host 127.0.0.1 --port "$frontend_port" --strictPort >"$stage/web.log" 2>&1 & frontend=$!
@@ -26,6 +32,7 @@ done
 export E2E_JOURNEY_TEST_DIR="$stage" E2E_API_URL="$api" E2E_BASE_URL="$web"
 case "${1:-outcomes}" in
   outcomes) specs=(e2e/four-journey-attribution.spec.ts e2e/catalog-observed-outcomes.spec.ts);;
+  first-listing) specs=(e2e/first-listing-preview.spec.ts);;
   long-tutor) specs=(e2e/handoff-long-name.spec.ts);;
   answer-limit) specs=(e2e/assistant-daily-limit-links.spec.ts);;
   catalog-terms) specs=(e2e/catalog-offered-terms.spec.ts e2e/catalog-strict-duration.spec.ts);;
