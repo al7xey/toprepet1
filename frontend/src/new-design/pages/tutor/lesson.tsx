@@ -73,6 +73,7 @@ function View({ lesson, onChange, conversationId }: { lesson: Lesson; conversati
         {conversationId && <Button to={`/tutor/chats/${encodeURIComponent(conversationId)}`} state={{ from: `/tutor/lessons/${encodeURIComponent(lesson.id)}` }}>Открыть переписку</Button>}
         <Rows rows={[
           ...(lesson.topic ? [['Тема', lesson.topic] as [string, string]] : []),
+          ...(lesson.agreedFormat ? [['Формат', lesson.agreedFormat==='online'?'Онлайн':'Очно'] as [string,string]] : []),
           ['Длительность', minutes(lesson.durationMin)],
           ['Стоимость', lesson.kind === 'intro' ? 'Бесплатное знакомство' : rub(lesson.tutorPrice)],
           ...(lesson.kind === 'regular' ? [['Оплата', 'Напрямую от ученика'] as [string, string]] : []),

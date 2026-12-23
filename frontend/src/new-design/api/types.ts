@@ -96,6 +96,7 @@ export type LessonStatus =
 export type PaymentState = 'none' | 'hold' | 'captured' | 'refunded' | 'paid_out';
 
 export interface Lesson {
+  agreedFormat?:'online'|'in_person';
   id: Id;
   kind: LessonKind;
   tutorId: Id;
@@ -204,6 +205,11 @@ export interface RequestResponse {
   createdAt: IsoDate;
 }
 
+export interface AppointmentSnapshot {
+  offer:{revision:number;mine:boolean;status:'pending'|'accepted'|'declined';subject:string;start:string;minutes:number;format:'online'|'in_person';price:number;lesson:string|null}|null;
+  options:{subjects:string[];durations:number[];formats:('online'|'in_person')[];rate:number;timezone:string}|null;
+  slots?:string[];
+}
 export interface Conversation {
   id: Id;
   peerName: string;

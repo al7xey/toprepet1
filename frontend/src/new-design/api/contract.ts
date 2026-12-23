@@ -75,6 +75,7 @@ export interface Api {
   listMyResponses(): Promise<(RequestResponse & { request: StudyRequest })[]>; // GET /me/responses
 
   // Сообщения
+  chatAppointment?(id:string,data?:Record<string,unknown>,times?:{minutes:number;week:number}):Promise<import('./types').AppointmentSnapshot>;
   listConversations(): Promise<Conversation[]>; // GET /me/conversations
   openConversation(tutorId: Id): Promise<Conversation>; // POST /conversations
   getConversation(id: Id): Promise<Conversation>; // GET /conversations/:id

@@ -1,3 +1,4 @@
+import {Appointment} from './appointment';
 import { ChatReview } from './review';
 import { documentScale } from '@/shared/ui/document-scale';
 import { usePolling } from '../../lib/usePolling';
@@ -234,6 +235,7 @@ function Dialog({ id, role, base, listState, initial, onRead }: { id: string; ro
         )}
         <IconButton icon="flag" label="Пожаловаться на диалог" className="tg-flag" onClick={() => setReportOpen(true)} />
       </header>
+      {!c.blocked&&api.chatAppointment&&<Appointment key={c.id} id={c.id} role={role} latest={list.at(-1)?.id}/>}
       {role === 'student' && api.chatReview && <ChatReview id={c.id} />}
       {reportOpen && <ChatReportDialog id={c.id} alreadyBlocked={!!c.blocked} onClose={() => setReportOpen(false)}
         onBlock={() => { conversation.setData({ ...c, blocked: true }); onRead(); }} />}

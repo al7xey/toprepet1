@@ -113,3 +113,16 @@ class ProductContact(models.Model):
     first_product = models.CharField(max_length=10)
     traffic = models.CharField(max_length=12)
     contact_method = models.CharField(max_length=12)
+
+
+class ChatAppointment(models.Model):
+    conversation = models.OneToOneField(Conversation, on_delete=models.CASCADE,related_name='appointment')
+    revision = models.PositiveIntegerField(default=0)
+    status = models.CharField(max_length=12)
+    proposer = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.CASCADE)
+    subject = models.CharField(max_length=120)
+    start = models.DateTimeField()
+    duration = models.PositiveSmallIntegerField()
+    format = models.CharField(max_length=12)
+    price = models.PositiveIntegerField()
+    lesson = models.ForeignKey('lessons.Lesson',null=True,on_delete=models.SET_NULL)

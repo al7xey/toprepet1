@@ -73,12 +73,17 @@ def _other_party(user, lesson):
 
 @transaction.atomic
 def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
+    if user.active_role != 'student':
+        raise ApiError('Записываться могут только ученики', 403, 'forbidden')
+    return _book_for_student(user,data,idempotency_key)
+
+
+def _book_for_student(user, data: dict, idempotency_key: str) -> Lesson:
+    """Called within a transaction: student checkout or both participants' verified agreement."""
     from requests_board.models import RequestResponse, StudyRequest
     from requests_board.views import request_subjects, matches_subjects, effective_status
     from tutors.models import Tutor
 
-    if user.active_role != 'student':
-        raise ApiError('Записываться могут только ученики', 403, 'forbidden')
     # Serialize retries even when the same key is submitted for different tutors.
     from accounts.models import User
     User.objects.select_for_update(no_key=True).get(pk=user.pk)
@@ -144,6 +149,7 @@ def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
     instant = settings.DIRECT_LESSON_PAYMENTS and study_request is None
     lesson = Lesson(kind=data['kind'], tutor=tutor, student=user, subject=data['subject'], topic=data.get('topic', ''), start=start, duration_min=duration,
                     status='confirmed' if instant else 'pending', price=price, tutor_price=tutor_price,
+                    agreed_format=data.get('agreedFormat',''),
                     confirm_by=None if instant else min(start - 2 * HOUR, timezone.now() + DAY),
                     idempotency_key=idempotency_key, booking_fingerprint=fingerprint, request=study_request)
     lesson.save()

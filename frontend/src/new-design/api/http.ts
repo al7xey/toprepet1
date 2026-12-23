@@ -115,6 +115,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     acceptResponse: async (id, responseId) => { const c=await post<import('./types').Conversation>(`/requests/${id}/responses/${responseId}/accept`);if(c?.id)choseReply(c.id);return c; },
     listMyResponses: () => get('/me/responses'),
 
+    chatAppointment:(id,body,times)=>body?post('/conversations/'+encodeURIComponent(id)+'/appointment',body):get('/conversations/'+encodeURIComponent(id)+'/appointment'+q(times??{})),
     listConversations: () => get('/me/conversations'),
     openConversation: async (tutorId) => {const c=await post<import('./types').Conversation>('/conversations', { tutorId });if(c?.id)openedChat(tutorId,c.id);return c;},
     getConversation: (id) => get(`/conversations/${id}`),

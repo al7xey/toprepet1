@@ -12,6 +12,7 @@ class Lesson(models.Model):
     kind = models.CharField(max_length=7, choices=KINDS)
     tutor = models.ForeignKey('tutors.Tutor', on_delete=models.PROTECT, related_name='lessons')
     student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='lessons')
+    agreed_format = models.CharField(max_length=12, blank=True)
     subject = models.CharField(max_length=120)
     topic = models.CharField(max_length=200, blank=True)
     start = models.DateTimeField()

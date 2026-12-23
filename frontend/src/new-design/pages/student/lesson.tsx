@@ -113,6 +113,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
         <LessonTutorActions tutorId={lesson.tutorId} planMeeting={lesson.status === 'confirmed' && now < startMs + lesson.durationMin * 60_000} />
         <Rows rows={[
           ...(lesson.topic ? [['Тема', lesson.topic] as [string, string]] : []),
+          ...(lesson.agreedFormat ? [['Формат', lesson.agreedFormat==='online'?'Онлайн':'Очно'] as [string,string]] : []),
           ['Длительность', minutes(lesson.durationMin)],
           ['Стоимость', lesson.kind === 'intro' ? 'Бесплатно' : rub(lesson.price)],
           // у бесплатного знакомства строка «Оплата» повторяла бы «Стоимость: Бесплатно»
