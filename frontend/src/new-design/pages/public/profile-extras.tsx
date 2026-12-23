@@ -43,6 +43,7 @@ export function MaterialsSection({ tutorId }: { tutorId: string }) {
 /** Show only reports already published by moderation; never derive public names or text from a private lesson. */
 export function ReviewsSection({ tutor, sectionRef }: { tutor: Tutor; sectionRef: Ref<HTMLElement> }) {
   const reviews = useQuery(`reviews-${tutor.id}`, () => api.getTutorReviews(tutor.id));
+  const includesArchived = reviews.data?.some(r=>r.voteStatus==='archived'||r.voteStatus==='unknown');
   const rating = tutor.reviewsCount && tutor.rating != null
     ? tutor.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
     : null;
@@ -50,12 +51,15 @@ export function ReviewsSection({ tutor, sectionRef }: { tutor: Tutor; sectionRef
     <>
       <hr className="rule" />
       <Section title="Отзывы" id="profile-reviews" className="trh-pf-reviews" ref={sectionRef} tabIndex={-1}>
-        {rating && <p className="pf-review-summary"><b>{rating} из 5</b><span>{tutor.reviewsCount} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span></p>}
+        {rating && <p className="pf-review-summary"><b>{rating} из 5</b><span>{tutor.reviewsCount} {(includesArchived ? plural(tutor.reviewsCount, 'голос', 'голоса', 'голосов') : plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов'))}</span></p>}
         <QueryView query={reviews} empty={(items) => items.some((item) => item.status === 'published') ? null : <p className="pf-review-empty muted">Пока нет отзывов</p>}>
           {(items) => <ul className="pf-reviews">{items.filter((item) => item.status === 'published').map((item) => (
             <li key={item.id}>
               <article className="pf-review-entry">
                 <header className="pf-review-meta"><b>{item.authorName || 'Ученик'}</b><span><Icon name="star-on" />{item.rating} из 5</span></header>
+                {item.source==='conversation'&&<small>Общались на TopRepet</small>}
+                {item.voteStatus==='archived'&&<small>Предыдущий отзыв автора · без повторного голоса</small>}
+                {item.voteStatus==='unknown'&&<small>Архивный отзыв · авторство не подтверждено</small>}
                 <p>{item.text}</p>
                 {item.reply && <div className="pf-review-reply"><b>Ответ репетитора</b><p>{item.reply}</p></div>}
               </article>

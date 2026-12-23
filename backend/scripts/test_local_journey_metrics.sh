@@ -26,6 +26,7 @@ export E2E_JOURNEY_TEST_DIR="$stage" E2E_API_URL="$api" E2E_BASE_URL="$web"
 case "${1:-outcomes}" in
   outcomes) specs=(e2e/four-journey-attribution.spec.ts e2e/catalog-observed-outcomes.spec.ts);;
   catalog-terms) specs=(e2e/catalog-offered-terms.spec.ts);;
+  legacy-votes) specs=(e2e/review-vote-preview.spec.ts);;
   quiz-recipient) specs=(e2e/quiz-result-recipient.spec.ts);;
   quiz-claim) specs=(e2e/guest-test-claim.spec.ts);;
   chat-time) specs=(e2e/chat-appointments.spec.ts);;

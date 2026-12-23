@@ -66,9 +66,16 @@ def resubmit_review(user, lesson_id, rating, text):
 def recalc_rating(tutor):
     # Serialize aggregates across distinct reviews; otherwise the last writer can lose a rating.
     type(tutor).objects.select_for_update(no_key=True).get(pk=tutor.pk)
-    stats = Review.objects.filter(tutor=tutor, status='published').aggregate(avg=Avg('rating'), n=Count('id'))
-    tutor.reviews_count = stats['n']
-    tutor.rating = round(stats['avg'], 1) if stats['avg'] is not None else None
+    from django.conf import settings
+    if settings._LOCAL_AI_PREVIEW:
+        from .vote_policy import comparison
+        c = comparison(tutor.pk)
+        tutor.reviews_count, tutor.rating = c.votes, c.proposed_rating
+    else:
+        # Production mass recalculation awaits the owner-approved public vote policy.
+        stats = Review.objects.filter(tutor=tutor, status='published').aggregate(avg=Avg('rating'), n=Count('id'))
+        tutor.reviews_count = stats['n']
+        tutor.rating = round(stats['avg'], 1) if stats['avg'] is not None else None
     tutor.save(update_fields=['rating', 'reviews_count'])
 
 

@@ -21,7 +21,18 @@ class TutorReviewsView(PublicAPIView):
     def get(self, request, tutor_id):
         if not visible_tutors().filter(id=tutor_id).exists():
             raise not_found('Анкета не найдена')
-        return Response([review_json(r) for r in Review.objects.filter(tutor_id=tutor_id, status='published')])
+        from django.conf import settings
+        rows = Review.objects.filter(tutor_id=tutor_id, status='published').order_by('-created_at','-pk')
+        if not settings._LOCAL_AI_PREVIEW:
+            return Response([review_json(r) for r in rows])
+        from .vote_policy import voice
+        from django.db.models import F
+        seen = set()
+        items=[]
+        for r in rows.annotate(la=F('lesson__student_id'),ca=F('conversation__student_id')):
+            source='lesson' if r.lesson_id else 'conversation' if r.conversation_id else 'unknown'
+            items.append({**review_json(r),'voteStatus':voice(r.la,r.ca,seen),'source':source})
+        return Response(items)
 
 
 class LessonReviewView(APIView):

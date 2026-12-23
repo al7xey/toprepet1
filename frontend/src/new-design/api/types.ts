@@ -285,6 +285,8 @@ export interface Notification {
 }
 
 export interface Review {
+  voteStatus?: 'current'|'archived'|'unknown';
+  source?: 'lesson'|'conversation'|'unknown';
   id: Id;
   lessonId: Id | null;
   tutorId: Id;
