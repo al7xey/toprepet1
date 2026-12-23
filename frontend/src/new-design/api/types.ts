@@ -461,6 +461,7 @@ export interface AdminMetrics {
 /** Launch never exposes a subscription or a checkout. */
 export type ProAction = 'trial' | 'sandbox' | 'catalog' | 'link' | 'closed' | 'returnDate';
 export interface ProState {
+  profileHistory?:{createdAt:string;fullMonth:boolean};
   salesOpen?: boolean;
   conversations30d?: {newDialogs:number;observedForDay:number;answeredInDay:number};
   revision: number;

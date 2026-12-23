@@ -16,7 +16,21 @@ test('Бесплатная анкета: первый разговор без п
   const baseline=JSON.parse(manage('catalog_outcomes','--start-or-reconcile'));
   await page.goto('/tutor/finance');
   const privateStats=page.getByRole('region',{name:'Диалоги за 30 дней'});
+  await expect(privateStats.getByRole('heading')).toHaveText('Новая анкета: диалогов пока нет');
+  await expect(privateStats).toContainText('Полных 30 дней истории ещё нет.');
+  // A failed query must never be rendered as actual zero demand.
+  let unavailable=true;
+  await page.route(api+'/tutor/placement', route=>unavailable ? route.fulfill({status:503,json:{message:'Статистика временно недоступна'}}) : route.continue());
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText('Статистика временно недоступна');
+  await expect(privateStats).toHaveCount(0);
+  unavailable=false;
+  await page.getByRole('button',{name:'Повторить'}).click();
+  await expect(privateStats.getByRole('heading')).toHaveText('Новая анкета: диалогов пока нет');
+  manage('shell','-c',"import os;from datetime import timedelta;from django.utils import timezone;from tutors.models import Tutor;Tutor.objects.filter(user__email=os.environ['TUTOR_EMAIL']).update(created_at=timezone.now()-timedelta(days=31))");
+  await page.reload();
   await expect(privateStats.getByRole('heading')).toHaveText('Новые диалоги за 30 дней: 0');
+  await expect(privateStats).not.toContainText('Полных 30 дней истории ещё нет.');
   const student=await browser.newContext({baseURL});const s=await student.newPage();
   await s.addInitScript(()=>localStorage.setItem('toprepet-cookie-consent-v1',JSON.stringify({version:1,choice:'all',at:Date.now()})));
   expect((await s.request.post(api+'/auth/signup',{headers:{Origin:baseURL!},data:make('student',randomUUID()+'@example.invalid')})).status()).toBe(201);

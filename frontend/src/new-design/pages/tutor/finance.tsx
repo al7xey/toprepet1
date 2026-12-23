@@ -29,7 +29,7 @@ export default function PlacementPage() {
           <p className="wr-placement-copy">Сейчас размещение бесплатно для всех. Продлевать анкету и привязывать карту не нужно.</p>
           <Button variant="line" to="/tutor/profile">Моя анкета</Button>
       </Card>
-      {placement.data?.pro && placement.data.published && <ProPanel key={placement.data.pro.visibility} pro={placement.data.pro} reload={placement.reload} />}
+      {!placement.error && placement.data?.pro && placement.data.published && <ProPanel key={placement.data.pro.visibility} pro={placement.data.pro} reload={placement.reload} />}
       <Card>
         <h2 className="trk-cardtitle">Оплата занятий</h2>
         <p className="wr-placement-copy">Ученик платит вам напрямую. TopRepet не принимает оплату за уроки и не берёт комиссию.</p>
@@ -52,7 +52,8 @@ function ProPanel({ pro, reload }: { pro: ProState; reload: () => void }) {
   return <>
     {pro.conversations30d&&<Card>
       <section aria-label="Диалоги за 30 дней">
-        <h2 className="trk-cardtitle">Новые диалоги за 30 дней: {pro.conversations30d.newDialogs}</h2>
+        <h2 className="trk-cardtitle">{pro.profileHistory?.fullMonth === false && !pro.conversations30d.newDialogs ? 'Новая анкета: диалогов пока нет' : 'Новые диалоги за 30 дней: '+pro.conversations30d.newDialogs}</h2>
+        {pro.profileHistory?.fullMonth===false && <p>Анкета создана {new Date(pro.profileHistory.createdAt).toLocaleDateString('ru-RU')}. Полных 30 дней истории ещё нет.</p>}
         {pro.conversations30d.observedForDay?
           <p>Ответили за сутки: {pro.conversations30d.answeredInDay} из {pro.conversations30d.observedForDay}</p>:
           <p>Пока нет диалогов, по которым прошли полные сутки.</p>}

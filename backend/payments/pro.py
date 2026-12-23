@@ -37,6 +37,8 @@ def details(tutor):
     return {
         'revision': access.revision if access else 0, 'price': PRICE, 'salesOpen': accepting('pro'),
         'conversations30d':tutor_counts(tutor,now),
+        # Age bounds available conversation history; it is not evidence of catalog exposure.
+        'profileHistory': {'createdAt':iso(tutor.created_at),'fullMonth':tutor.created_at<=now-timedelta(days=30)},
         'tier': tier(access, now),
         'trialUntil': iso(access.trial_until) if access else None,
         'paidUntil': iso(access.paid_until) if access else None,
