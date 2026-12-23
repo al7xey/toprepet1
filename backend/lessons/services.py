@@ -93,7 +93,7 @@ def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
             return existing
     from tutors.placement import contactable_tutors
     tutor = Tutor.objects.select_for_update(no_key=True).filter(id=data['tutorId']).first()
-    if tutor is None or not contactable_tutors(user).filter(pk=tutor.pk).exists():
+    if tutor is None or tutor.user_id == user.pk or not contactable_tutors(user).filter(pk=tutor.pk).exists():
         raise not_found('Анкета не найдена')
     start = data['start'].astimezone(dt_timezone.utc).replace(second=0, microsecond=0)
     if data['subject'] not in tutor.subjects:

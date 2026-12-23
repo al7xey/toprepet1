@@ -14,7 +14,7 @@ def simulating_subscription():
 
 
 def reachable_tutors():
-    tutors = Tutor.objects.filter(user__is_active=True, user__role='tutor')
+    tutors = Tutor.objects.filter(user__is_active=True).exclude(user__role='admin')
     return tutors if settings.DEBUG or settings.TESTING else tutors.exclude(pk__in=demo_tutor_ids())
 
 

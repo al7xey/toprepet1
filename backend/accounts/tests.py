@@ -324,3 +324,24 @@ def test_onboarding_retains_subject_limit_with_russian_error_and_allows_correcti
     assert not api.get_ok('/auth/me')['onboarded']
     assert api.post_ok('/me/onboarding', {'subjects': subjects[:12]})['onboarded']
     assert User.objects.get(email='olga.test@mail.ru').onboarding['subjects'] == subjects[:12]
+
+
+def test_switch_roles_preserves_public_profile_and_blocks_self_chat(api, settings):
+    from tutors.models import Tutor
+    from tutors.placement import visible_tutors
+    settings.PRO_SANDBOX = True
+    user = User.objects.create_user('roles@example.invalid', 'demo', name='Алексей', email_verified=True)
+    api.login_as(user.email)
+    path = '/auth/role'
+    assert api.post_ok(path, {'role': 'tutor'})['role'] == 'tutor'
+    tutor = Tutor.objects.get(user=user)
+    assert tutor.status == 'draft'
+    Tutor.objects.filter(pk=tutor.pk).update(status='published')
+    assert api.post_ok(path, {'role': 'student'})['role'] == 'student'
+    assert visible_tutors().filter(pk=tutor.pk).exists()
+    assert api.call('post', '/conversations', {'tutorId': tutor.pk}).status_code == 404
+    assert api.post_ok(path, {'role': 'tutor'})['tutorId'] == tutor.pk
+    assert Tutor.objects.filter(user=user).count() == 1
+    assert api.call('post', path, {'role': 'admin'}).status_code == 403
+    settings.PRO_SANDBOX = False
+    assert api.call('post', path, {'role': 'student'}).status_code == 404

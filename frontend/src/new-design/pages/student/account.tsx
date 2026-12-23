@@ -1,11 +1,11 @@
 import { PersonalPlan } from './personal-plan';
 import { QuizResults } from './quiz-results';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../../api';
-import { useQuery } from '../../api/hooks';
-import { useSession } from '../../api/session';
+import { useMutation, useQuery } from '../../api/hooks';
+import { homeFor, useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
-import { Avatar, Button, Icon, IconButton, NavigationRow, PageHeader } from '../../ui';
+import { Avatar, Button, FormError, Icon, IconButton, NavigationRow, PageHeader } from '../../ui';
 
 import './account-glass.css';
 
@@ -56,7 +56,14 @@ function ProfileStats({ role }: { role: 'student' | 'tutor' }) {
 }
 
 export function AccountView({ role }: { role: 'student' | 'tutor' }) {
-  const { user } = useSession();
+  const { user, setUser } = useSession();
+  const navigate = useNavigate();
+  const switchRole = useMutation(async () => {
+    if (!api.switchRole) return;
+    const changed = await api.switchRole(role === 'tutor' ? 'student' : 'tutor');
+    setUser(changed);
+    void navigate(homeFor(changed.role), { replace: true });
+  });
   const { pathname } = useLocation();
   const settings = role === 'tutor' ? '/tutor/account/settings' : '/me/account/settings';
   const edit = settings + '?section=data';
@@ -78,6 +85,12 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
           <IconButton icon="pen" label="Изменить фото и личные данные" to={edit} state={{ from: pathname }} />
         </section>
         {role === 'student' && user && api.practice && <PersonalPlan key={user.id} student={user.id} />}
+        {user?.canSwitchRole && api.switchRole && <div className="personal-plan trk-form">
+          <Button variant="line" loading={switchRole.pending} onClick={() => void switchRole.run()}>
+            {role === 'tutor' ? 'Перейти в режим ученика' : 'Перейти в режим преподавателя'}
+          </Button>
+          {switchRole.error && <FormError error={switchRole.error} />}
+        </div>}
         <ProfileStats role={role} />
         <nav className="pearl-shortcuts" aria-label="Быстрые действия">
           {role === 'student' ? <>

@@ -18,7 +18,7 @@ log = logging.getLogger(__name__)
 def entries(kind):
     if kind == 'profiles':
         # The catalog policy is shared; do not index profiles with no recipient.
-        return (visible_tutors().filter(user__role='tutor', user__is_active=True)
+        return (visible_tutors().filter(user__is_active=True).exclude(user__role='admin')
                 .order_by('pk').values_list('pk', flat=True))
     if kind == 'topics':
         return (published_topics().filter(demo=False)

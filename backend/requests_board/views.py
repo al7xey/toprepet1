@@ -233,7 +233,7 @@ class ResponsesView(APIView):
     def post(self, request, request_id):
         tutor = my_tutor(request)
         r = StudyRequest.objects.select_for_update(of=('self',)).select_related('student').filter(id=request_id).first()
-        if r is None:
+        if r is None or r.student_id == tutor.user_id:
             raise not_found('Заявка не найдена')
         if settings.PRO_SANDBOX and tier(getattr(tutor, 'pro_access', None), timezone.now()) == 'free':
             raise ApiError('Для отклика активируйте Pro', 403, 'pro_required')

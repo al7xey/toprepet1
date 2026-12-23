@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from django.conf import settings
 
 
 PASSWORD_MAX_LENGTH = 1024
@@ -21,6 +22,8 @@ def user_json(user) -> dict:
         'timezone': user.timezone, 'onboarded': user.onboarded, 'photo': user.photo or None,
         'notifications': {**NOTIFY_DEFAULTS, **(user.notify_prefs or {})},
     }
+    if settings.PRO_SANDBOX and user.role != 'admin':
+        data['canSwitchRole'] = True
     if user.role == 'tutor' and user.tutor_id:
         data['tutorId'] = user.tutor_id
     return data

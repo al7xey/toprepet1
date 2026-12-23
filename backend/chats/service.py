@@ -21,6 +21,9 @@ def has_started(conversation) -> bool:
 def open_student_conversation(student, tutor_id: str) -> Conversation:
     """И из анкеты, и из отклика: старый чат сохраняется, для нового нужна доступная анкета."""
     existing = Conversation.objects.select_related('tutor', 'student').filter(tutor_id=tutor_id, student=student).first()
+    from tutors.models import Tutor
+    if Tutor.objects.filter(pk=tutor_id, user=student).exists():
+        raise not_found('Нельзя написать самому себе')
     if existing and has_started(existing):
         return existing
     tutor = contactable_tutors(student).filter(id=tutor_id).first()

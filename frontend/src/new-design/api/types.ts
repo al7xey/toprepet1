@@ -9,6 +9,7 @@ export type IsoDate = string;
 export type Role = 'student' | 'tutor' | 'admin';
 
 export interface User {
+  canSwitchRole?: boolean;
   id: Id;
   role: Role;
   name: string;

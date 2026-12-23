@@ -4,6 +4,7 @@ from . import views
 from .privacy import AccountDataView, AccountDeletionRequestView
 
 urlpatterns = [
+    path('auth/role', views.SwitchRoleView.as_view()),
     path('auth/me', views.MeView.as_view()),
     path('me', views.MeView.as_view()),
     path('auth/login', views.LoginView.as_view()),

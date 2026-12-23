@@ -89,6 +89,7 @@ export interface Api {
   addCard(input: { number: string; expiry: string; cvc: string }): Promise<Card>; // POST /me/cards (в проде — виджет провайдера)
   removeCard(id: Id): Promise<void>; // DELETE /me/cards/:id
   changePro?(action: import('./types').ProAction, revision: number, price: number): Promise<import('./types').ProState>;
+  switchRole?(role: 'student' | 'tutor'): Promise<import('./types').User>;
   getPlacement(): Promise<import('./types').Placement>; // GET /tutor/placement
   getFinance(): Promise<Finance>; // GET /tutor/finance
   getPayoutSettings(): Promise<PayoutSettings>; // GET /tutor/payout

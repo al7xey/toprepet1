@@ -230,3 +230,22 @@ class OnboardingView(APIView):
         request.user.onboarded = True
         request.user.save(update_fields=['onboarding', 'onboarded'])
         return Response(user_json(request.user))
+
+
+class SwitchRoleView(APIView):
+    @transaction.atomic
+    def post(self, request):
+        if not settings.PRO_SANDBOX:
+            raise ApiError('Переключение ролей пока недоступно', 404)
+        user = User.objects.select_for_update().get(pk=request.user.pk)
+        role = request.data.get('role')
+        if user.role == 'admin' or role not in ('student', 'tutor'):
+            raise ApiError('Выберите роль ученика или преподавателя', 403)
+        if role == 'tutor' and not user.tutor_id:
+            from tutors.services import create_draft_profile
+            create_draft_profile(user)
+        if user.role != role:
+            user.role = role
+            user.save(update_fields=['role'])
+            record(user, 'account.role_switch', user.pk, role)
+        return Response(user_json(user))
