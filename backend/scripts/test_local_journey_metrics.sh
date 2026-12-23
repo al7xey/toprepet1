@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Local browser acceptance only: disposable SQLite, synthetic contacts, no external provider or mail.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/../.." && pwd)
+stage=$(mktemp -d -t toprepet-private-journeys-XXXXXXXX)
+backend_port=${LOCAL_JOURNEY_API_PORT:-8469}
+frontend_port=${LOCAL_JOURNEY_WEB_PORT:-4469}
+case "$backend_port:$frontend_port" in *[!0-9:]*) exit 2;; esac
+api=http://127.0.0.1:$backend_port
+web=http://127.0.0.1:$frontend_port
+python="${LOCAL_JOURNEY_PYTHON:-$root/.venv/bin/python}"
+cd "$stage"
+local_env=(env -i "PATH=$PATH" "HOME=$HOME" DEBUG=1 TOPREPET_LOCAL_AI_PREVIEW=1 DATABASE_URL=sqlite:///toprepet-local-preview.sqlite3 EMAIL_VERIFICATION_REQUIRED=0 ALLOWED_HOSTS=127.0.0.1 "ALLOWED_ORIGINS=$web" "SITE_URL=$web")
+"${local_env[@]}" "$python" "$root/backend/manage.py" migrate --noinput >migrate.log
+"${local_env[@]}" "$python" "$root/backend/manage.py" runserver "127.0.0.1:$backend_port" --noreload >api.log 2>&1 & backend=$!
+cd "$root"
+env -i PATH="$PATH" HOME="$HOME" VITE_LOCAL_JOURNEYS=1 "VITE_API_URL=$api" node node_modules/vite/bin/vite.js --host 127.0.0.1 --port "$frontend_port" --strictPort >"$stage/web.log" 2>&1 & frontend=$!
+trap 'kill "$backend" "$frontend" 2>/dev/null || true' EXIT
+for _ in {1..100}; do
+  if curl -fsS "$web/" >/dev/null 2>&1 && curl -fsS "$api/health" >/dev/null 2>&1; then break; fi
+  kill -0 "$backend" && kill -0 "$frontend"
+  sleep .3
+done
+export E2E_JOURNEY_TEST_DIR="$stage" E2E_API_URL="$api" E2E_BASE_URL="$web"
+pnpm exec playwright test e2e/four-journey-attribution.spec.ts --project=desktop --project=phone --workers=1 --retries=0 --output="$stage/browser"

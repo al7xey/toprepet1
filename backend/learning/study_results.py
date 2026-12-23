@@ -72,4 +72,6 @@ class CheckStudyResultView(APIView):
             'subject': subject, 'title': title, 'total': len(answers),
             'score': sum(choice == q['correct'] for choice, q in zip(answers, quiz)),
         })
+        from chats.journey import mark
+        mark(data.get('journeyToken'),'quiz_result',user=student)
         return Response(result_json(row))

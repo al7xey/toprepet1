@@ -1,8 +1,11 @@
 from django.urls import path
 
 from . import entry, moderation, views
+from .journey import StartJourney, DisplayedMilestone
 
 urlpatterns = [
+    path('local-journeys/start',StartJourney.as_view()),
+    path('local-journeys/value',DisplayedMilestone.as_view()),
     path('contact-entry', entry.RecordEntryVisit.as_view()),
     path('admin/chat-reports', moderation.ReportQueue.as_view()),
     path('admin/chat-reports/<str:report_id>', moderation.ReportDecision.as_view()),

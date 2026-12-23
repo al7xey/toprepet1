@@ -1,3 +1,4 @@
+import {clearJourney,currentJourney,journeyPayload,openedChat,choseReply,contactMethod} from '../lib/journey';
 import { contactEntry, rememberEntry } from '../lib/contact-entry';
 import { clearEntryVisits, entryVisit } from '../lib/entry-visit';
 import { optimizeImage } from '../lib/images';
@@ -42,6 +43,15 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
 
   return {
     mode: 'http',
+    async beginJourney(product) {
+      const j=currentJourney(product);
+      if(j) await post('/local-journeys/start',{token:j.token,product:j.product,traffic:j.traffic}).catch(()=>undefined);
+    },
+    async recordJourneyValue(event) {
+      const j=currentJourney();
+      if(j) await post('/local-journeys/start',{token:j.token,product:j.product,traffic:j.traffic})
+        .then(()=>post('/local-journeys/value',{token:j.token,event})).catch(()=>undefined);
+    },
     async recordHomepageVisit(source) {
       const visitToken = entryVisit(source, true);
       if (visitToken) await post('/contact-entry', { source, visitToken }).catch(() => undefined);
@@ -50,7 +60,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     login: (email, password) => post('/auth/login', { email, password }),
     loginWithYandex: () => post('/auth/yandex'),
     signup: (input) => post('/auth/signup', input),
-    logout: async () => { await post('/auth/logout'); rememberEntry(); clearEntryVisits(); },
+    logout: async () => { await post('/auth/logout'); rememberEntry(); clearEntryVisits(); clearJourney(); },
     requestPasswordReset: (email) => post('/auth/password-reset', { email }),
     confirmPasswordReset: (token, password) => post('/auth/password-reset/confirm', { token, password }),
     resendVerification: () => post('/auth/verify/resend'),
@@ -92,24 +102,24 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     replyReview: (id, text) => post(`/reviews/${id}/reply`, { text }),
 
     listMyRequests: () => get('/me/requests'),
-    createRequest: (input) => post('/requests', input),
+    createRequest: (input) => post('/requests', {...input,...journeyPayload()}),
     getRequest: (id) => get(`/requests/${id}`),
     renewRequest: (id) => post(`/requests/${id}/renew`),
     closeRequest: (id) => post(`/requests/${id}/close`),
     listResponses: (id) => get(`/requests/${id}/responses`),
     listOpenRequests: (subject) => get(`/requests${q({ status: 'open', subject })}`),
     respondToRequest: (id, input) => post(`/requests/${id}/responses`, input),
-    acceptResponse: (id, responseId) => post(`/requests/${id}/responses/${responseId}/accept`),
+    acceptResponse: async (id, responseId) => { const c=await post<import('./types').Conversation>(`/requests/${id}/responses/${responseId}/accept`);if(c?.id)choseReply(c.id);return c; },
     listMyResponses: () => get('/me/responses'),
 
     listConversations: () => get('/me/conversations'),
-    openConversation: (tutorId) => post('/conversations', { tutorId }),
+    openConversation: async (tutorId) => {const c=await post<import('./types').Conversation>('/conversations', { tutorId });if(c?.id)openedChat(tutorId,c.id);return c;},
     getConversation: (id) => get(`/conversations/${id}`),
     markConversationRead: (id, throughMessageId) => post('/conversations/' + encodeURIComponent(id) + '/read', { throughMessageId }),
     listMessages: (id, page) => get('/conversations/' + encodeURIComponent(id) + '/messages' + q(page ?? {})),
     sendMessage: (id, text, clientRequestId) => {
       const entrySource = contactEntry();
-      return post(`/conversations/${id}/messages`, { text, clientRequestId, entrySource, entryVisit: entryVisit(entrySource) });
+      return post(`/conversations/${id}/messages`, { text, clientRequestId, entrySource, entryVisit: entryVisit(entrySource),...journeyPayload(),contactMethod:contactMethod(id) });
     },
     sendPhoto: async (id, file, caption) => {
       const form = new FormData();
@@ -119,6 +129,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
       if (source) form.set('entrySource', source);
       const visit = entryVisit(source);
       if (visit) form.set('entryVisit', visit);
+      const j=currentJourney(); if(j)form.set('journeyToken',j.token); const method=contactMethod(id); if(method)form.set('contactMethod',method);
       return post(`/conversations/${id}/messages`, form);
     },
     deleteMessage: (id, messageId) => request('DELETE', `/conversations/${id}/messages/${messageId}`),
@@ -173,7 +184,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     saveLessonPlan: (lessonId, text, share) => request('PUT', `/lessons/${encodeURIComponent(lessonId)}/plan`, { text, share }),
     practice: (action) => action ? post('/me/practice', action) : get('/me/practice'),
     listStudyResults: () => get('/me/study-results'),
-    checkStudyResult: (subject, slug, answers, revision, bundled) => post(`/me/study-results/${encodeURIComponent(subject)}/${encodeURIComponent(slug)}`, { answers, revision, ...(bundled ? { bundled: true } : {}) }),
+    checkStudyResult: (subject, slug, answers, revision, bundled) => post(`/me/study-results/${encodeURIComponent(subject)}/${encodeURIComponent(slug)}`, { answers, revision, ...journeyPayload(), ...(bundled ? { bundled: true } : {}) }),
     getLearningHistory: (subject) => get(`/me/learning-history${q({ subject })}`),
     getLearningSummary: () => get('/me/learning-summary'),
     listHistoryShares: () => get('/me/history-shares'),
@@ -190,7 +201,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     removeMaterial: (id, withdraw) => request('DELETE', `/tutor/materials/${encodeURIComponent(id)}${withdraw ? '?withdraw=1' : ''}`),
     listTutorMaterials: (tutorId) => get(`/tutors/${encodeURIComponent(tutorId)}/materials`),
 
-    sendGuestAssistantMessage: (input) => request('POST', '/assistant/guest/messages', input, undefined, 'omit'),
+    sendGuestAssistantMessage: (input) => request('POST', '/assistant/guest/messages', {...input,...journeyPayload()}, undefined, 'omit'),
     assistantStatus: () => get('/assistant/status'),
     listAssistantThreads: () => get('/assistant/threads'),
     listAssistantHistory: async (cursor = '') => {
@@ -201,7 +212,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     createAssistantThread: () => post('/assistant/threads'),
     getAssistantThread: (id) => get(`/assistant/threads/${encodeURIComponent(id)}`),
     deleteAssistantThread: (id) => request('DELETE', `/assistant/threads/${encodeURIComponent(id)}`),
-    sendAssistantMessage: (id, text) => post(`/assistant/threads/${encodeURIComponent(id)}/messages`, { text }),
+    sendAssistantMessage: (id, text) => post(`/assistant/threads/${encodeURIComponent(id)}/messages`, { text,...journeyPayload() }),
     sendAssistantPhoto: async (id, file, text, requestId = crypto.randomUUID()) => {
       const form = new FormData();
       form.set('file', await optimizeImage(file));

@@ -202,7 +202,7 @@ class MessagesView(APIView):
             self._reserve_turn(user, plus, now)
             question = thread.messages.create(role='user', text=text, payload={'pendingStudy': True})
             history = _history(thread)
-        return self._help(user, thread_id, question, history)
+        return self._help(user, thread_id, question, history, request.data.get('journeyToken'))
 
     @staticmethod
     def _reserve_turn(user, plus, now):
@@ -243,7 +243,7 @@ class MessagesView(APIView):
         thread.save()
         return Response({'messages': [message_json(user_message), message_json(assistant)], 'thread': thread_json(thread, assistant)})
 
-    def _help(self, user, thread_id, question, history):
+    def _help(self, user, thread_id, question, history, journey_token=None):
         """Keep the provider wait outside both transactions, including its fallback path."""
         prompt = [{'role': 'system', 'content': HELP_SYSTEM}, *history,
                   {'role': 'user', 'content': redact_contacts(question.text)}]
@@ -258,6 +258,9 @@ class MessagesView(APIView):
             thread = own_thread(user, thread_id, lock=True)
             if not thread.messages.filter(pk=question.pk, payload__pendingStudy=True).update(payload={'study': source == 'gigachat'}):
                 raise ApiError('Разговор изменился. Обновите его и повторите вопрос.', 409, 'study_changed')
+            if source == 'gigachat':
+                from chats.journey import mark
+                mark(journey_token,'assistant_answer',user=user)
             if settings.PLUS_PREVIEW and source == 'gigachat':
                 quota.successful_answers(user.pk, timezone.now(), record=True)
             assistant = thread.messages.create(role='assistant', text=reply, payload={'source': source, 'study': source == 'gigachat', 'catalogSubject': subject})

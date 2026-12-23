@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { Route, Routes, useHref, useLocation } from 'react-router-dom';
+import { JourneyObserver } from './lib/journey-observer';
 import { SessionProvider } from './api/session';
 import { ChatDraftsProvider } from './pages/chats/drafts';
 import { ReviewDraftsProvider } from './pages/student/review-drafts';
@@ -71,6 +72,7 @@ export function NewApp() {
   return (
     <SessionProvider>
       <div className="tr">
+        <JourneyObserver />
         <ToastProvider>
           <Suspense fallback={<div className="trk-route-loading"><LoadingList rows={3} height={88} /></div>}>
             <SkipToMain />

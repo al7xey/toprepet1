@@ -58,5 +58,7 @@ class GuestMessagesView(PublicAPIView):
                             status=429, headers=headers)
         except (DatabaseError, llm.LlmUnavailable) as exc:
             raise ApiError(UNAVAILABLE, 503, 'assistant_unavailable') from exc
+        from chats.journey import mark
+        mark(request.data.get('journeyToken'),'assistant_answer')
         return Response({'text': redact_contacts(reply), 'source': 'gigachat',
                          'subjectCatalogUrl': recommendations.catalog_url(subject)})

@@ -1,0 +1,24 @@
+import {webcrypto} from 'node:crypto';
+import {afterEach,expect,it,vi} from 'vitest';
+import {COOKIE_CONSENT_KEY} from '../../shared/lib/cookie-consent';
+import {chooseProduct,rememberTraffic,currentJourney,choseProfile,openedChat,contactMethod,choseReply,clearJourney} from './journey';
+afterEach(()=>{clearJourney();vi.useRealTimers();vi.unstubAllGlobals();vi.unstubAllEnvs();});
+it('keeps observed intent and channel category, never the query, nor a method from another pair or a previous window',()=>{
+  vi.stubEnv('VITE_LOCAL_JOURNEYS','1');vi.useFakeTimers();
+  const local=new Map<string,string>(),session=new Map<string,string>();
+  const store=(m:Map<string,string>)=>({getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>m.set(k,v),removeItem:(k:string)=>m.delete(k)});
+  vi.stubGlobal('window',{});vi.stubGlobal('localStorage',store(local));vi.stubGlobal('sessionStorage',store(session));vi.stubGlobal('crypto',webcrypto);
+  const choose=(choice:string)=>local.set(COOKIE_CONSENT_KEY,JSON.stringify({version:1,choice,at:Date.now()}));
+  expect(currentJourney('assistant')).toBeUndefined();expect(session.size).toBe(0);
+  choose('all');rememberTraffic(new URLSearchParams('utm_medium=cpc&query=sensitive-test'));
+  const first=currentJourney('assistant');expect(first?.traffic).toBe('ad');
+  expect(currentJourney('catalog')).toEqual(first);
+  expect([...session.values()].join(' ')).not.toMatch(/cpc|sensitive-test/);
+  choseProfile('one');openedChat('two','other');expect(contactMethod('other')).toBeUndefined();
+  choseProfile('one');openedChat('one','chosen');expect(contactMethod('chosen')).toBe('profile');
+  choseReply('accepted');expect(contactMethod('accepted')).toBe('reply');
+  vi.advanceTimersByTime(30*60_000);expect(contactMethod('chosen')).toBeUndefined();expect(currentJourney()).toBeUndefined();
+  rememberTraffic(new URLSearchParams('utm_medium=something-private'));expect(currentJourney('test')?.traffic).toBe('unknown');
+  choose('necessary');expect(currentJourney('test')).toBeUndefined();expect(session.size).toBe(0);
+  expect(chooseProduct('/me/requests/new')).toBe('request');expect(chooseProduct('/account/reset')).toBeUndefined();
+});

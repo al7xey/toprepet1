@@ -81,3 +81,35 @@ class ContactEntryVisit(models.Model):
     source = models.CharField(max_length=7)
     started_at = models.DateTimeField(db_index=True, auto_now_add=True)
     converted_at = models.DateTimeField(null=True, blank=True)
+
+
+class ProductVisit(models.Model):
+    """Opt-in local cohort. No URL, referrer, device fingerprint, query or content."""
+    token_digest = models.CharField(max_length=64, primary_key=True)
+    first_product = models.CharField(max_length=10)
+    traffic = models.CharField(max_length=12)
+    started_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+
+class ProductMilestone(models.Model):
+    visit = models.ForeignKey(ProductVisit,on_delete=models.CASCADE,related_name='events')
+    event = models.CharField(max_length=24)
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints=[models.UniqueConstraint(fields=['visit','event'],name='one_journey_milestone_per_visit')]
+
+
+class FirstStudentProduct(models.Model):
+    student = models.OneToOneField(settings.AUTH_USER_MODEL,on_delete=models.CASCADE)
+    first_product = models.CharField(max_length=10)
+    traffic = models.CharField(max_length=12)
+    first_seen = models.DateTimeField(auto_now_add=True)
+
+
+class ProductContact(models.Model):
+    conversation = models.OneToOneField(Conversation,on_delete=models.CASCADE)
+    visit = models.ForeignKey(ProductVisit,on_delete=models.CASCADE,related_name='contacts')
+    first_product = models.CharField(max_length=10)
+    traffic = models.CharField(max_length=12)
+    contact_method = models.CharField(max_length=12)

@@ -178,6 +178,8 @@ class MessagesView(APIView):
             milestones = {'entry_source': source if source in ('learn', 'search') else 'unknown',
                           'first_sent_at': m.at}
             record_conversion(request.data.get('entryVisit'), source, m.at)
+            from .journey import record_contact
+            record_contact(request.data.get('journeyToken'),request.data.get('contactMethod'),c,user,m.at)
         elif mine_side and c.first_sent_at and not c.first_reply_at:
             milestones = {'first_reply_at': m.at}
         counter = 'unread_student' if mine_side else 'unread_tutor'

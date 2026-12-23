@@ -169,6 +169,8 @@ class RequestsView(APIView):
         check_capacity(user)
         r = StudyRequest.objects.create(student=user, subject=subject[:120], subjects=subjects, custom_subject=custom, goal=goal, level=level, budget_min=budget_min, budget_max=budget, strict_budget=strict, budget_duration_min=budget_duration,
                                         schedule=schedule, description=description, expires_at=timezone.now() + REQUEST_TERM)
+        from chats.journey import mark
+        mark(d.get('journeyToken'),'request_created',user=user)
         return Response(request_json(r), status=201)
 
 

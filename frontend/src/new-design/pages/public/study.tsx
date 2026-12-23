@@ -255,6 +255,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
               <Button variant="line" disabled={step === 0} onClick={() => moveTo(step - 1)}>Назад</Button>
               {last ? (
                 <Button variant={firstSkipped === -1 ? 'primary' : 'line'} disabled={firstSkipped !== -1} onClick={() => {
+                  if(!owner)void api.recordJourneyValue?.('guest_quiz_result');
                   const attempt = { answers, checked: true, step };
                   update(attempt, true);
                   void capture(attempt);

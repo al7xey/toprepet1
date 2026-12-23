@@ -13,6 +13,8 @@ export interface AccountDeletionReceipt { requestId: string; status: 'pending' }
  */
 export interface Api {
   mode: 'mock' | 'http';
+  beginJourney?(product:import('../lib/journey').Product):Promise<void>;
+  recordJourneyValue?(event:'profile_view'|'guest_quiz_result'):Promise<void>;
   recordHomepageVisit(source: 'learn' | 'search'): Promise<void>;
 
   // Авторизация

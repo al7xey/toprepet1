@@ -1,3 +1,4 @@
+import {choseProfile} from '../../lib/journey';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, LESSON_MINUTES, staticTutors, type Tutor } from '../../api';
@@ -29,6 +30,7 @@ export default function ProfilePage() {
   const viewed = useRef<Tutor | null>(null);
   const initial = useMemo(() => staticTutors().find((t) => t.id === id), [id]);
   const tutorQuery = useQuery(`tutor-${id}`, () => api.getTutor(id), initial);
+  useEffect(()=>{if(tutorQuery.data)void api.recordJourneyValue?.('profile_view');},[tutorQuery.data]);
   const tutor = tutorQuery.data;
   const confirmedPublicProfile = confirmedProfileView(tutor, tutorQuery);
   useEffect(() => trackProfileViewOnce(confirmedPublicProfile, viewed), [confirmedPublicProfile]);
@@ -130,7 +132,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const bookHref = `/book/${tutor.id}?kind=regular&subject=${encodeURIComponent(subject)}${selectedStart ? `&start=${encodeURIComponent(selectedStart)}` : ''}`;
   // выбранное время переносится и в знакомство: оно короче урока, поэтому то же начало обычно свободно
   const introHref = `/book/${tutor.id}?kind=intro&subject=${encodeURIComponent(subject)}${selectedStart ? `&start=${encodeURIComponent(selectedStart)}` : ''}`;
-  const write = () => navigate(`/me/chats/new?tutor=${tutor.id}`);
+  const write = () => {choseProfile(tutor.id);navigate(`/me/chats/new?tutor=${tutor.id}`);};
 
 
   const rating = tutor.reviewsCount > 0 && tutor.rating != null
