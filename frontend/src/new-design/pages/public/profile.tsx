@@ -1,5 +1,5 @@
 import {choseProfile} from '../../lib/journey';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, LESSON_MINUTES, staticTutors, type Tutor } from '../../api';
 import { confirmedProfileView, trackGoal, trackProfileViewOnce } from '../../../features/analytics';
@@ -15,6 +15,16 @@ import { NotFoundBody } from './notfound';
 import './profile.css';
 import { achievementIcon } from '../../ui/icon';
 
+
+// Put the long introduction below contact in a single-column phone layout.
+const phoneLayout = '(max-width: 760px)';
+function subscribeLayout(notify: () => void) {
+  const media = window.matchMedia(phoneLayout);
+  media.addEventListener('change', notify);
+  return () => media.removeEventListener('change', notify);
+}
+const readPhoneLayout = () => window.matchMedia(phoneLayout).matches;
+const serverLayout = () => false;
 
 /** Анкета репетитора: написать можно сразу, не выбирая слот или формат урока. */
 export default function ProfilePage() {
@@ -44,6 +54,7 @@ export default function ProfilePage() {
 
 function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () => void }) {
   const navigate = useNavigate();
+  const phone = useSyncExternalStore(subscribeLayout, readPhoneLayout, serverLayout);
   const [bioExpanded, setBioExpanded] = useState(false);
   const bio = tutor.intro.trim() || tutor.headline.trim();
   const bioCharacters = Array.from(bio);
@@ -143,6 +154,10 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const achievements = tutor.achievements.filter((item) => item.title.trim() || item.text.trim());
   const helpTopics = tutor.helpTopics.filter((topic) => topic.trim());
   const hasSlots = tutor.canContact !== false && slots.data?.some(slot => slot.available);
+  const introduction = bio && (longBio ? <div className="trh-pf-bio">
+                <p className="trh-pf-intro" id="profile-intro">{bioExpanded ? bio : bioPreview + '…'}</p>
+                <Button variant="line" size="s" aria-controls="profile-intro" aria-expanded={bioExpanded} onClick={() => setBioExpanded(value => !value)}>{bioExpanded ? 'Свернуть' : 'Читать полностью'}</Button>
+              </div> : <p className="trh-pf-intro" data-long={bio.length > 180 || undefined}>{bio}</p>);
   const booking = (
     <div className="trh-sec trh-pf-booking">
       {tutor.subjects.length > 1
@@ -199,10 +214,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
                   {tutor.introMinutes > 0 && <span className="trh-pf-intro-tag"><Icon name="gift" />Бесплатное знакомство</span>}
                 </div>}
               </div>
-              {bio && (longBio ? <div className="trh-pf-bio">
-                <p className="trh-pf-intro" id="profile-intro">{bioExpanded ? bio : bioPreview + '…'}</p>
-                <Button variant="line" size="s" aria-controls="profile-intro" aria-expanded={bioExpanded} onClick={() => setBioExpanded(value => !value)}>{bioExpanded ? 'Свернуть' : 'Читать полностью'}</Button>
-              </div> : <p className="trh-pf-intro" data-long={bio.length > 180 || undefined}>{bio}</p>)}
+              {!phone && introduction}
             </div>
           </section>
 
@@ -223,6 +235,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
               </>}
             </aside>
           <div className="trh-pf-details">
+            {phone && introduction}
 
             {achievements.length > 0 && <>
               <hr className="rule" />

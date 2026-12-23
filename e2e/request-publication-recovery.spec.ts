@@ -59,7 +59,6 @@ test('Во время публикации отправляемые поля н�
   await page.goto('/me/requests/new');
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   for (const name of ['Математика', '5–9 класс', 'Домашние задания']) await button(name).click();
-  await button('Дальше').click();
   await button('Выходные').click();
   const description = page.getByRole('textbox', { name: 'Описание задачи' });
   const min = page.getByRole('spinbutton', { name: 'От, ₽' });
@@ -76,6 +75,8 @@ test('Во время публикации отправляемые поля н�
   await expect(min).toBeFocused();
   expect(posts).toHaveLength(0);
   await max.fill('2000');
+  const duration = page.getByRole('combobox', { name: 'Длительность урока для бюджета' });
+  await duration.selectOption('45');
 
   const started = page.waitForRequest((req) => req.method() === 'POST' && new URL(req.url()).pathname === '/requests');
   await publish.press('Enter');
@@ -83,7 +84,12 @@ test('Во время публикации отправляемые поля н�
     await started;
     await expect(button('Публикуем заявку…')).toBeDisabled();
     await expect(page.getByRole('status').filter({ hasText: 'Публикуем заявку…' })).toBeVisible();
-    await expect(button('Назад')).toBeDisabled();
+    for (const name of ['Математика', '5–9 класс', 'Домашние задания']) {
+      await expect(button(name)).toBeDisabled();
+      await expect(button(name)).toHaveAttribute('aria-pressed', 'true');
+    }
+    await expect(duration).toBeDisabled();
+    await expect(duration).toHaveValue('45');
     await expect(button('Выходные')).toBeDisabled();
     await expect(min).toBeDisabled();
     await expect(max).toBeDisabled();
@@ -104,10 +110,12 @@ test('Во время публикации отправляемые поля н�
   // First assert the untouched post-error state. Pressing Tab first can scroll
   // a hidden retry into view, and used to conceal the failed pointer action.
   await expect.poll(async () => (await center()).receives).toBe(true);
-  for (const expected of [button('Назад'), publish]) {
-    await page.keyboard.press('Tab');
-    await expect(expected).toBeFocused();
-  }
+  await page.keyboard.press('Tab');
+  await expect(publish).toBeFocused();
+  await expect(min).toHaveValue('1500');
+  await expect(max).toHaveValue('2000');
+  await expect(duration).toHaveValue('45');
+  await expect(button('Выходные')).toHaveAttribute('aria-pressed', 'true');
   const updated = 'Нужно повторить дроби и проценты.';
   await description.fill(updated);
   await expect(alert).toHaveCount(0);
@@ -118,6 +126,10 @@ test('Во время публикации отправляемые поля н�
   else await page.mouse.click(point.x, point.y);
   await expect(page.getByRole('heading', { name: 'Ваша заявка' })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(updated, { exact: true })).toBeVisible();
-  expect(posts.map((item) => item.description)).toEqual([original, updated]);
+  expect(posts).toHaveLength(2);
+  expect(posts[0]).toMatchObject({ subjects: ['Математика'], level: '5–9 класс',
+    goal: 'Домашние задания', budgetMin: 1500, budgetMax: 2000, budgetDurationMin: 45,
+    schedule: ['Выходные'], description: original });
+  expect(posts[1]).toEqual({ ...posts[0], description: updated });
   await expectNoHorizontalScroll(page);
 });
