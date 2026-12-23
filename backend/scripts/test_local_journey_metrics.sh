@@ -24,7 +24,8 @@ done
 export E2E_JOURNEY_TEST_DIR="$stage" E2E_API_URL="$api" E2E_BASE_URL="$web"
 case "${1:-outcomes}" in
   outcomes) specs=(e2e/four-journey-attribution.spec.ts e2e/catalog-observed-outcomes.spec.ts);;
+  subscription-orders) specs=(e2e/subscription-preview-orders.spec.ts);;
   recommended-test) specs=(e2e/recommended-test.spec.ts);;
-  *) echo "Use outcomes or recommended-test" >&2; exit 2;;
+  *) echo "Use outcomes, recommended-test or subscription-orders" >&2; exit 2;;
 esac
 pnpm exec playwright test "${specs[@]}" --project=desktop --project=phone --workers=1 --retries=0 --output="$stage/browser"

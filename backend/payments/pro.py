@@ -67,11 +67,9 @@ class ProView(TutorAPIView):
         elif action == 'sandbox':
             if request.data.get('price') != PRICE:
                 raise ApiError('Проверьте стоимость Pro', 409)
-            start = max(now, access.paid_until or now)
-            access.paid_until = start + TERM
-            if access.trial_until and access.trial_until > start:
-                access.trial_until += TERM
-            access.receipts.create(revision=revision, amount=PRICE, starts_at=start, ends_at=access.paid_until)
+            from .preview_orders import legacy_confirm
+            legacy_confirm(access, request.user, 'pro', now)
+            return Response(details(tutor))
         elif action == 'returnDate':
             if not tutor.owner_paused:
                 raise ApiError('Дата напоминания доступна при закрытом наборе', 409)

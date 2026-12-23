@@ -43,6 +43,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
 
   return {
     mode: 'http',
+    previewOrder: (product, body) => body ? post('/me/preview-orders/' + product, body) : get<import('./types').PreviewOrder | undefined>('/me/preview-orders/' + product).then(order => order ?? null),
     async beginJourney(product) {
       const j=currentJourney(product);
       if(j) await post('/local-journeys/start',{token:j.token,product:j.product,traffic:j.traffic}).catch(()=>undefined);

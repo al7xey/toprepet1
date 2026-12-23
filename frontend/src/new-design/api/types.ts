@@ -526,3 +526,11 @@ export interface SavedRequestSearches {
 export type SavedRequestChange =
   | {action:'add'; subject:string; minBudget:number|null; duration:number|null}
   | {action:'remove'; id:number} | {action:'digest'; enabled:boolean};
+
+
+export interface PreviewOrder {
+  id: string; product: 'pro' | 'plus'; amount: number; currency: 'RUB';
+  status: 'pending' | 'confirmed' | 'cancelled';
+  receiptStatus: 'none' | 'pending' | 'failed' | 'delivered';
+  until: string | null; receipt: string | null;
+}

@@ -92,6 +92,7 @@ export interface Api {
   removeCard(id: Id): Promise<void>; // DELETE /me/cards/:id
   savedRequestSearches?(page:number): Promise<import('./types').SavedRequestSearches>;
   changeSavedRequests?(action:import('./types').SavedRequestChange, revision:number): Promise<import('./types').SavedRequestSearches>;
+  previewOrder?(product: 'pro'|'plus', data?: Record<string, unknown>): Promise<import('./types').PreviewOrder | null>;
   changePro?(action: import('./types').ProAction, revision: number, price: number, returnOn?: string | null): Promise<import('./types').ProState>;
   switchRole?(role: 'student' | 'tutor'): Promise<import('./types').User>;
   chatReview?(id: Id, input?: { rating: number; text: string }, revise?: boolean): Promise<import('./types').Review | null>;

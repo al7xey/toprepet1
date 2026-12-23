@@ -1,3 +1,4 @@
+import { PreviewCheckout } from '../shared/preview-checkout';
 import { useState } from 'react';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -60,7 +61,7 @@ export function PersonalPlan({ student }: { student: string }) {
             {paidEnd && <p>Оплаченный период до {date(paidEnd)}</p>}
             {trialEnd && <p>Окончание пробного периода · {date(trialEnd)}</p>}
             <p>Тестовый стенд. Без списаний и автопродления.</p>
-            <Button variant="line" disabled={change.pending} onClick={() => void change.run('sandbox', { price: 199 })}>Тестовая покупка · 199 ₽</Button>
+            {api.previewOrder && <PreviewCheckout product="plus" price={199} onConfirmed={plan.reload} />}
             {receipt && <output>Тестовый чек № {receipt.id} · {receipt.amount} ₽ · до {date(receipt.until)}</output>}
             {data.topic && (confirm ? <>
               <p>Удалить результаты всех персональных тренировок? История обычных тестов сохранится.</p>

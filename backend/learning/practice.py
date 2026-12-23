@@ -111,11 +111,9 @@ class PracticeView(StudentAPIView):
         elif action == 'sandbox':
             if data.get('price') != 199:
                 raise ApiError('Проверьте стоимость Плюса', 409)
-            start = max(now, plan.paid_end or now)
-            plan.paid_end = start + term
-            if plan.trial_end and plan.trial_end > start:
-                plan.trial_end += term
-            plan.receipts.create(revision=plan.revision, starts_at=start, ends_at=plan.paid_end)
+            from payments.preview_orders import legacy_confirm
+            legacy_confirm(plan, request.user, 'plus', now)
+            return Response({**summary(plan, now), 'feedback': None})
         elif action == 'prefer':
             from requests_board.access import current
             preferred = data.get('request')

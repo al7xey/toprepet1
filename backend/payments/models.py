@@ -1,3 +1,4 @@
+from uuid import uuid4
 from django.conf import settings
 from django.db import models
 
@@ -82,3 +83,34 @@ class ProReceipt(models.Model):
 
     class Meta:
         unique_together = [('access', 'revision')]
+
+class PreviewSubscriptionOrder(models.Model):
+    """Commercial providers cannot call this local state machine."""
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    product = models.CharField(max_length=8)
+    offer_version = models.CharField(max_length=30)
+    days = models.PositiveSmallIntegerField(default=30)
+    key = models.UUIDField()
+    amount = models.PositiveIntegerField()
+    currency = models.CharField(max_length=3, default='RUB')
+    status = models.CharField(max_length=12, default='pending')
+    receipt_state = models.CharField(max_length=12, default='none')
+    receipt_id = models.CharField(max_length=80, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    starts_at = models.DateTimeField(null=True)
+    ends_at = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['owner', 'product', 'key'], name='preview_subscription_owner_key'),
+            models.UniqueConstraint(fields=['owner', 'product'], condition=models.Q(status='pending'), name='preview_one_pending_per_product'),
+        ]
+
+class PreviewOrderTransition(models.Model):
+    order = models.ForeignKey(PreviewSubscriptionOrder, related_name='history', on_delete=models.CASCADE)
+    event = models.CharField(max_length=30)
+    occurred_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['order','event'], name='preview_order_distinct_event')]

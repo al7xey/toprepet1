@@ -2,8 +2,10 @@ from django.conf import settings
 from django.urls import path
 
 from . import views, placement, pro
+from .preview_orders import PreviewOrderView
 
 urlpatterns = [
+    path('me/preview-orders/<slug:product>', PreviewOrderView.as_view()),
     path('tutor/pro', pro.ProView.as_view()),
     path("tutor/placement", placement.PlacementView.as_view()),
     path('me/payments', views.PaymentsView.as_view()),
