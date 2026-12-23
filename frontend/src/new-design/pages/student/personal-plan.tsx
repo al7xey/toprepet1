@@ -1,3 +1,4 @@
+import { PracticePreferences } from './practice-preferences';
 import { PreviewCheckout } from '../shared/preview-checkout';
 import { useState } from 'react';
 import { api } from '../../api';
@@ -7,7 +8,7 @@ import { Button, Card, FormError, SelectField } from '../../ui';
 const date = (iso: string) => new Date(iso).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' });
 const outcomes = { correct: 'Верно', wrong: 'Повторим завтра', skipped: 'Пропущено · повторим завтра' };
 
-export function PersonalPlan({ student }: { student: string }) {
+export function PersonalPlan({ student,full=false }: { student: string;full?:boolean }) {
   const plan = useQuery('practice-' + student, () => api.practice!());
   const [confirm, setConfirm] = useState(false);
   const data = plan.data;
@@ -17,7 +18,7 @@ export function PersonalPlan({ student }: { student: string }) {
     setConfirm(false);
   });
   if (plan.error) return <Button variant="line" onClick={plan.reload}>Загрузить план ещё раз</Button>;
-  if (!data) return null;
+  if (!data) return full ? (plan.loading?<output>Загружаем подготовку…</output>:<Card><p>Персональный план пока недоступен. Обычные тесты бесплатны.</p><Button to="/learn" variant="line">Открыть тесты</Button></Card>):null;
   const { active, topics, trialEnd, paidEnd, receipt, practice, feedback } = data;
   const subjects = [...new Set(topics.map(t => t.subject))];
   const q = practice?.question;
@@ -50,6 +51,12 @@ export function PersonalPlan({ student }: { student: string }) {
             </div> : <p>{practice.repeatBankExhausted ? 'Новых примеров по этой теме пока нет. Ошибки сохранены.' : practice.nextRepeat ? 'Следующий повтор ' + date(practice.nextRepeat) : 'Тема пройдена. Выберите следующую тему.'}</p>}
           </div>}
         </>}
+        {data.schedule&&(full?<PracticePreferences schedule={data.schedule} active={active} pending={change.pending} topic={data.topic} full
+          save={(action,body)=>{void change.run(action,body??{});}}/>:<>
+          {data.schedule.resumeOn&&<p>Следующее занятие · {data.schedule.resumeOn}</p>}
+          {data.schedule.minutes&&active&&!data.schedule.resumeOn&&<p>На сегодня выделено {data.schedule.minutes} мин.</p>}
+          <Button variant="line" to="/me/practice">Открыть мой план</Button>
+        </>)}
         {data.requests.length > 1 && <SelectField label={active ? 'Какую заявку оставить после окончания Плюса?' : 'Активная заявка'}
           value={data.requests.some(r => r.id === data.preferred) ? data.preferred : data.requests[0].id}
           options={data.requests.map(r => ({ value: r.id, label: r.label }))}

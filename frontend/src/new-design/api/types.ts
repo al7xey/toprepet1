@@ -460,6 +460,10 @@ export interface AdminMetrics {
 
 /** Launch never exposes a subscription or a checkout. */
 export type ProAction = 'trial' | 'sandbox' | 'catalog' | 'link' | 'closed' | 'returnDate';
+export interface ProfileStats {
+  conversations30d:{newDialogs:number;observedForDay:number;answeredInDay:number};
+  profileHistory?:{createdAt:string;fullMonth:boolean};
+}
 export interface ProState {
   profileHistory?:{createdAt:string;fullMonth:boolean};
   salesOpen?: boolean;
@@ -475,7 +479,14 @@ export interface ProState {
   receipt: { id: string; amount: number; endsAt: string } | null;
 }
 
+export interface PracticeSchedule {
+  today:string;goal:string;target:string|null;minutes:number|null;resumeOn:string|null;
+  baseline:{score:number;total:number}|null;
+  progress:{topic:string;title:string;subject:string;fresh:number;newCorrect:number;errors:number;skips:number;repeats:number;repeatCorrect:number}[];
+}
+
 export interface PersonalPractice {
+  schedule?:PracticeSchedule;
   salesOpen?: boolean;
   preferred: string;
   requests: { id: string; label: string }[];

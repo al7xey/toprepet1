@@ -1,3 +1,4 @@
+import {DialogSummary} from './profile-stats';
 import { PreviewCheckout } from '../shared/preview-checkout';
 import {useState} from 'react';
 import '../shared/workspace-records.css';
@@ -50,15 +51,7 @@ function ProPanel({ pro, reload }: { pro: ProState; reload: () => void }) {
     reload();
   });
   return <>
-    {pro.conversations30d&&<Card>
-      <section aria-label="Диалоги за 30 дней">
-        <h2 className="trk-cardtitle">{pro.profileHistory?.fullMonth === false && !pro.conversations30d.newDialogs ? 'Новая анкета: диалогов пока нет' : 'Новые диалоги за 30 дней: '+pro.conversations30d.newDialogs}</h2>
-        {pro.profileHistory?.fullMonth===false && <p>Анкета создана {new Date(pro.profileHistory.createdAt).toLocaleDateString('ru-RU')}. Полных 30 дней истории ещё нет.</p>}
-        {pro.conversations30d.observedForDay?
-          <p>Ответили за сутки: {pro.conversations30d.answeredInDay} из {pro.conversations30d.observedForDay}</p>:
-          <p>Пока нет диалогов, по которым прошли полные сутки.</p>}
-      </section>
-    </Card>}
+    {pro.conversations30d&&<DialogSummary stats={{conversations30d:pro.conversations30d,profileHistory:pro.profileHistory}}/>}
     <Card>
       <div className="trk-form">
         <h2 className="trk-cardtitle">Набор учеников</h2>

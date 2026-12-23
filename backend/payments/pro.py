@@ -13,7 +13,7 @@ from core.utils import iso
 from core.views import TutorAPIView
 from tutors.models import Tutor
 from tutors.return_reminders import return_context
-from tutors.catalog_outcomes import tutor_counts
+from tutors.profile_stats import numbers
 
 from .models import ProAccess
 from .preview_sales import accepting, require_sales
@@ -36,9 +36,7 @@ def details(tutor):
     receipt = access.receipts.order_by('-revision').first() if access else None
     return {
         'revision': access.revision if access else 0, 'price': PRICE, 'salesOpen': accepting('pro'),
-        'conversations30d':tutor_counts(tutor,now),
-        # Age bounds available conversation history; it is not evidence of catalog exposure.
-        'profileHistory': {'createdAt':iso(tutor.created_at),'fullMonth':tutor.created_at<=now-timedelta(days=30)},
+        **numbers(tutor,now),
         'tier': tier(access, now),
         'trialUntil': iso(access.trial_until) if access else None,
         'paidUntil': iso(access.paid_until) if access else None,

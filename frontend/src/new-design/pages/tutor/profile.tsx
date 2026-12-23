@@ -81,6 +81,7 @@ export default function TutorProfilePage() {
                   onClick={() => { visibility.reset(); if (p.ownerPaused) void setPaused(false); else setConfirmPause(true); }}>
                   {p.ownerPaused ? 'Возобновить показ' : 'Скрыть анкету'}
                 </Button>
+                <Button to="/tutor/profile/stats" variant="line">Результаты размещения</Button>
                 <Button to="/tutor/finance" variant="line">Размещение</Button>
                 {canOpenPublic && <Button to={`/teachers/${p.slug}/`} state={{ back: "/tutor/profile" }} variant="line">Открыть как ученик</Button>}
               </div>}

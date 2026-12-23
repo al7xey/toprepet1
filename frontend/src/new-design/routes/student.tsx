@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import { Navigate, Route } from 'react-router-dom';
 import { RequireRole } from '../api/session';
 
+const PracticePage = lazy(() => import('../pages/student/practice'));
 const MyTutorsPage = lazy(() => import('../pages/student/tutors'));
 const BookPage = lazy(() => import('../pages/student/book'));
 const BookDonePage = lazy(() => import('../pages/student/done'));
@@ -24,6 +25,7 @@ const student = (page: React.ReactNode) => <RequireRole role="student">{page}</R
 /** Кабинет ученика: запись, уроки, отзывы, платежи, уведомления, профиль. */
 export const studentRoutes = (
   <>
+    <Route path="/me/practice" element={student(<PracticePage />)} />
     <Route path="/me/history" element={student(<HistoryPage />)} />
     <Route path="/me/tutors" element={student(<MyTutorsPage />)} />
     <Route path="/book/:id" element={student(<BookPage />)} />

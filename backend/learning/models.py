@@ -122,6 +122,10 @@ class StudyResult(models.Model):
 
 
 class PracticePlan(models.Model):
+    goal = models.CharField(max_length=160, blank=True)
+    target_on = models.DateField(null=True)
+    daily_minutes = models.PositiveSmallIntegerField(null=True)
+    resume_on = models.DateField(null=True)
     student = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     topic = models.CharField(max_length=180, blank=True)
     revision = models.PositiveIntegerField(default=0)

@@ -1,0 +1,36 @@
+import {randomBytes,randomUUID} from 'node:crypto';
+import {test,expect} from '@playwright/test';
+import {SIGNUP_TERMS_VERSION} from '../frontend/src/new-design/lib/signup-terms';
+test('Моя подготовка: цель, одна задача, перенос, продолжение и сохранённый прогресс',async({page,baseURL})=>{
+  const api=process.env.E2E_API_URL;
+  test.skip(!process.env.E2E_JOURNEY_TEST_DIR||!/^http:\/\/127\.0\.0\.1:\d+$/.test(api??'')||!/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL??''),'Изолированная локальная БД');
+  expect((await page.request.post(api+'/auth/signup',{headers:{Origin:baseURL!},data:{role:'student',email:randomUUID()+'@example.invalid',password:randomBytes(32).toString('base64url'),name:'Ученик стенда',termsVersion:SIGNUP_TERMS_VERSION}})).status()).toBe(201);
+  await page.goto('/me/account');await page.getByRole('link',{name:'Открыть мой план'}).click();
+  await expect(page.getByRole('heading',{name:'Моя подготовка',exact:true})).toBeVisible();
+  await page.getByText('Доступные предметы',{exact:false}).click();
+  await page.getByRole('button',{name:'Попробовать Плюс бесплатно на 30 дней'}).click();
+  await page.getByLabel('Моя цель').fill('Разобраться в процентах');
+  const day=new Date(Date.now()+86400000*21).toISOString().slice(0,10);
+  await page.getByLabel('Дата цели').fill(day);await page.getByLabel('Минут в день').fill('25');
+  await page.getByRole('button',{name:'Сохранить план'}).click();
+  await expect(page.getByText('Разобраться в процентах',{exact:true})).toBeVisible();
+  await page.getByLabel('Что хотите освоить?').selectOption({index:1});
+  await expect(page.getByRole('button',{name:'Пропустить',exact:true})).toHaveCount(1);
+  const before=await(await page.request.get(api+'/me/practice')).json();
+  await page.getByRole('button',{name:'Перенести на завтра'}).click();
+  await expect(page.getByRole('button',{name:'Пропустить',exact:true})).toHaveCount(0);
+  await page.reload();await page.getByRole('button',{name:'Вернуть занятие на сегодня'}).click();
+  await expect(page.getByText(before.practice.question.prompt,{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Пропустить',exact:true}).click();
+  await expect(page.getByText('Новые задания: 1.',{exact:false})).toContainText('Ошибки: 0. Пропуски: 1.');
+  await page.goto('/me/account');await expect(page.getByText('На сегодня выделено 25 мин.')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Пропустить',exact:true})).toHaveCount(1);
+});
+test('Результаты размещения открываются отдельным маршрутом без покупки',async({page,baseURL})=>{
+  const api=process.env.E2E_API_URL;
+  test.skip(!process.env.E2E_JOURNEY_TEST_DIR||!/^http:\/\/127\.0\.0\.1:\d+$/.test(api??'')||!/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL??''),'Изолированная локальная БД');
+  expect((await page.request.post(api+'/auth/signup',{headers:{Origin:baseURL!},data:{role:'tutor',email:randomUUID()+'@example.invalid',password:randomBytes(32).toString('base64url'),name:'Преподаватель стенда',termsVersion:SIGNUP_TERMS_VERSION}})).status()).toBe(201);
+  await page.goto('/tutor/profile/stats');await expect(page.getByRole('heading',{name:'Результаты размещения'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Новая анкета: диалогов пока нет'})).toBeVisible();
+  await expect(page.getByText('Пока нет диалогов, по которым прошли полные сутки.')).toBeVisible();
+});

@@ -148,6 +148,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     switchRole: (role) => post('/auth/role', { role }),
     chatReview: (id, input, revise) => input ? request(revise ? 'PATCH' : 'POST', `/conversations/${id}/review`, input) : get(`/conversations/${id}/review`),
     getPlacement: () => get('/tutor/placement'),
+    profileStats:()=>get('/tutor/profile/stats'),
     getFinance: () => get('/tutor/finance'),
     getPayoutSettings: () => get('/tutor/payout'),
     savePayoutSettings: (input) => request('PUT', '/tutor/payout', input),

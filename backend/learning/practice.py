@@ -11,6 +11,7 @@ from core.errors import ApiError, not_found
 from core.utils import iso
 from core.views import StudentAPIView
 from payments.preview_sales import accepting, require_sales
+from .practice_goals import learner_day, revise, snapshot
 from .models import PracticePlan
 from .practice_variants import examples
 from .study_results import bundled_topics, bundled_quiz_revision
@@ -69,6 +70,7 @@ def summary(plan, now):
     from requests_board.access import current
     topics = bank()
     result = {
+        'schedule': snapshot(plan,topics,now),
         'salesOpen': accepting('plus'),
         'topics': [{'key': key, 'subject': t['subject'], 'title': t['title']} for key, t in topics.items()],
         'requests': [{'id': item.pk, 'label': item.subject + ' · ' + item.description[:48]}
@@ -81,7 +83,7 @@ def summary(plan, now):
         receipt = plan.receipts.order_by('-revision').first()
         if receipt:
             result['receipt'] = {'id': receipt.pk, 'amount': receipt.amount, 'until': iso(receipt.ends_at)}
-    if result['active'] and plan.topic in topics:
+    if result['active'] and plan.topic in topics and not result['schedule']['resumeOn']:
         result['practice'] = exercise(plan, topics[plan.topic], now)
     return result
 
@@ -127,8 +129,17 @@ class PracticeView(StudentAPIView):
         elif action == 'clear':
             plan.attempts.all().delete()
             plan.topic = ''
+            plan.resume_on = None
         elif not active(plan, now):
             raise ApiError('Для персональной подготовки нужен Плюс', 403)
+        elif action == 'goal':
+            revise(plan,data,learner_day(plan.student,now))
+        elif action == 'postpone':
+            if not plan.topic:
+                raise ApiError('Сначала выберите тему')
+            plan.resume_on=learner_day(plan.student,now)+timedelta(days=1)
+        elif action == 'resume':
+            plan.resume_on=None
         elif action == 'choose':
             topic = data.get('topic')
             if not isinstance(topic, str) or topic not in bank():
@@ -136,6 +147,8 @@ class PracticeView(StudentAPIView):
             plan.topic = topic
         elif action == 'answer' and plan.topic in bank():
             topic = bank()[plan.topic]
+            if plan.resume_on and plan.resume_on>learner_day(plan.student,now):
+                raise ApiError('Занятие перенесено. Верните его на сегодня.',409)
             current = exercise(plan, topic, now).get('question')
             if not current or any(data.get(k) != current[k] for k in ('position', 'version')):
                 raise ApiError('Задание изменилось. Обновите страницу.', 409)

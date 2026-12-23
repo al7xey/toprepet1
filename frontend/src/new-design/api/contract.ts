@@ -99,6 +99,7 @@ export interface Api {
   switchRole?(role: 'student' | 'tutor'): Promise<import('./types').User>;
   chatReview?(id: Id, input?: { rating: number; text: string }, revise?: boolean): Promise<import('./types').Review | null>;
   getPlacement(): Promise<import('./types').Placement>; // GET /tutor/placement
+  profileStats?():Promise<import('./types').ProfileStats>;
   getFinance(): Promise<Finance>; // GET /tutor/finance
   getPayoutSettings(): Promise<PayoutSettings>; // GET /tutor/payout
   savePayoutSettings(input: { inn: string; cardNumber: string }): Promise<PayoutSettings>; // PUT /tutor/payout
