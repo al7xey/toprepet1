@@ -1,0 +1,75 @@
+import { useState } from 'react';
+import { api } from '../../api';
+import { useMutation, useQuery } from '../../api/hooks';
+import { Button, Card, FormError, SelectField } from '../../ui';
+
+const date = (iso: string) => new Date(iso).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' });
+const outcomes = { correct: 'Верно', wrong: 'Повторим завтра', skipped: 'Пропущено · повторим завтра' };
+
+export function PersonalPlan({ student }: { student: string }) {
+  const plan = useQuery('practice-' + student, () => api.practice!());
+  const [confirm, setConfirm] = useState(false);
+  const data = plan.data;
+  const change = useMutation(async (action: string, fields: Record<string, unknown> = {}) => {
+    const updated = await api.practice!({ action, revision: data?.revision, ...fields });
+    plan.setData(updated);
+    setConfirm(false);
+  });
+  if (plan.error) return <Button variant="line" onClick={plan.reload}>Загрузить план ещё раз</Button>;
+  if (!data) return null;
+  const { active, topics, trialEnd, paidEnd, receipt, practice, feedback } = data;
+  const subjects = [...new Set(topics.map(t => t.subject))];
+  const q = practice?.question;
+  const selected = topics.find(t => t.key === data.topic);
+  return <section className="personal-plan" aria-label="Персональная подготовка">
+    <Card>
+      <div className="trk-form">
+        <h2 className="trk-cardtitle">{active ? 'Продолжить подготовку' : 'Плюс · 199 ₽ за 30 дней'}</h2>
+        {!active && <>
+          <p>Выберите тему для тренировки. Ошибки и пропущенные вопросы вернутся завтра. Обычные тесты доступны бесплатно. Плюс позволяет открыть несколько заявок и прикреплять фото в ИИ-чате при доступности распознавания.</p>
+          <details><summary>Доступные предметы · {subjects.length}</summary><p>{subjects.join(', ')}</p></details>
+          {!trialEnd && <Button disabled={change.pending} onClick={() => void change.run('trial')}>Попробовать Плюс бесплатно на 30 дней</Button>}
+        </>}
+        {active && <>
+          <SelectField label="Что хотите освоить?" value={data.topic} disabled={change.pending}
+            options={[{ value: '', label: 'Выберите тему' }, ...topics.map(t => ({ value: t.key, label: t.subject + ' · ' + t.title }))]}
+            onChange={event => { if (event.target.value) void change.run('choose', { topic: event.target.value }); }} />
+          {practice && <div className="trk-form">
+            <p className="muted">Новые задания · {practice.seen} из {practice.total} · Верно с первого раза {practice.newCorrect} · Ошибки {practice.errors} · Пропуски {practice.skips}</p>
+            {feedback && <output className="personal-feedback"><b>{outcomes[feedback.outcome]}</b> · {feedback.correct}<br/>{feedback.explanation}</output>}
+            {q ? <div className="trk-form" key={data.revision}>
+              <span className="muted">{q.repeat ? 'Повтор' : 'Задача на сегодня'} · {selected?.title}</span>
+              <strong>{q.prompt}</strong>
+              <div className="trk-actions">
+                {q.options.map((option, index) => <Button key={index} variant="line" disabled={change.pending}
+                  onClick={() => void change.run('answer', { choice: index, version: q.version, position: q.position })}>{option}</Button>)}
+                <Button size="s" variant="line" disabled={change.pending}
+                  onClick={() => void change.run('answer', { choice: null, version: q.version, position: q.position })}>Пропустить</Button>
+              </div>
+            </div> : <p>{practice.nextRepeat ? 'Следующий повтор ' + date(practice.nextRepeat) : 'Тема пройдена. Выберите следующую тему.'}</p>}
+          </div>}
+        </>}
+        {data.requests.length > 1 && <SelectField label={active ? 'Какую заявку оставить после окончания Плюса?' : 'Активная заявка'}
+          value={data.requests.some(r => r.id === data.preferred) ? data.preferred : data.requests[0].id}
+          options={data.requests.map(r => ({ value: r.id, label: r.label }))}
+          onChange={event => void change.run('prefer', { request: event.target.value })} disabled={change.pending} />}
+        {change.error && <FormError error={change.error} />}
+        <details>
+          <summary>{active ? 'Условия Плюса и настройки' : 'Тестовая покупка'}</summary>
+          <div className="trk-form">
+            {paidEnd && <p>Оплаченный период до {date(paidEnd)}</p>}
+            {trialEnd && <p>Окончание пробного периода · {date(trialEnd)}</p>}
+            <p>Тестовый стенд. Без списаний и автопродления.</p>
+            <Button variant="line" disabled={change.pending} onClick={() => void change.run('sandbox', { price: 199 })}>Тестовая покупка · 199 ₽</Button>
+            {receipt && <output>Тестовый чек № {receipt.id} · {receipt.amount} ₽ · до {date(receipt.until)}</output>}
+            {data.topic && (confirm ? <>
+              <p>Удалить результаты всех персональных тренировок? История обычных тестов сохранится.</p>
+              <div className="trk-actions"><Button variant="line" onClick={() => setConfirm(false)}>Отмена</Button>
+                <Button variant="danger" disabled={change.pending} onClick={() => void change.run('clear')}>Удалить</Button></div>
+            </> : <Button variant="line" onClick={() => setConfirm(true)}>Очистить историю тренировок</Button>)}
+          </div>
+        </details>
+      </div>
+    </Card>
+  </section>;
+}

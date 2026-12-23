@@ -1,0 +1,143 @@
+"""Private, versioned practice on the reviewed, bundled question bank."""
+from datetime import timedelta
+
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+from rest_framework.response import Response
+
+from accounts.models import User
+from core.errors import ApiError, not_found
+from core.utils import iso
+from core.views import StudentAPIView
+from .models import PracticePlan
+from .study_results import bundled_topics, bundled_quiz_revision
+
+
+def active(plan, now):
+    return bool(plan and any(end and end > now for end in (plan.paid_end, plan.trial_end)))
+
+
+def has_plus(user):
+    return active(PracticePlan.objects.filter(student=user).first(), timezone.now())
+
+
+def bank():
+    return {f'{key}/{slug}': topic for (key, slug), topic in bundled_topics().items() if topic['quiz']}
+
+
+def exercise(plan, topic, now):
+    questions = topic['quiz']
+    version = bundled_quiz_revision(questions)
+    rows = plan.attempts.filter(topic=plan.topic, version=version).order_by('pk')
+    last, first = {}, {}
+    for row in rows:
+        last[row.position] = row
+        first.setdefault(row.position, row.outcome)
+    due = sorted((r.repeat_at, i) for i, r in last.items() if r.repeat_at)
+    fresh = [i for i in range(len(questions)) if i not in first]
+    index = None
+    if due and due[0][0] <= now:
+        index = due[0][1]
+    elif fresh:
+        index = fresh[0]
+    result = {
+        'newCorrect': sum(x == 'correct' for x in first.values()), 'seen': len(first),
+        'total': len(questions), 'errors': sum(r.outcome == 'wrong' for r in last.values()),
+        'skips': sum(r.outcome == 'skipped' for r in last.values()),
+        'nextRepeat': iso(due[0][0]) if due else None,
+    }
+    if index is not None:
+        q = questions[index]
+        result['question'] = {'position': index, 'version': version, 'prompt': q['prompt'],
+                              'options': q['options'], 'repeat': index in last}
+    return result
+
+
+def summary(plan, now):
+    from requests_board.access import current
+    topics = bank()
+    result = {
+        'topics': [{'key': key, 'subject': t['subject'], 'title': t['title']} for key, t in topics.items()],
+        'requests': [{'id': item.pk, 'label': item.subject + ' · ' + item.description[:48]}
+                     for item in current(plan.student_id, now)],
+        'preferred': plan.preferred_request,
+        'topic': plan.topic, 'revision': plan.revision, 'active': active(plan, now),
+        'trialEnd': iso(plan.trial_end), 'paidEnd': iso(plan.paid_end),
+    }
+    if plan.pk:
+        receipt = plan.receipts.order_by('-revision').first()
+        if receipt:
+            result['receipt'] = {'id': receipt.pk, 'amount': receipt.amount, 'until': iso(receipt.ends_at)}
+    if result['active'] and plan.topic in topics:
+        result['practice'] = exercise(plan, topics[plan.topic], now)
+    return result
+
+
+class PracticeView(StudentAPIView):
+    def get(self, request):
+        if not settings.PLUS_PREVIEW:
+            return Response(None)
+        plan = PracticePlan.objects.filter(student=request.user).first() or PracticePlan(student=request.user)
+        return Response(summary(plan, timezone.now()))
+
+    @transaction.atomic
+    def post(self, request):
+        if not settings.PLUS_PREVIEW:
+            raise not_found('Плюс пока недоступен')
+        User.objects.select_for_update().get(pk=request.user.pk)
+        plan, _ = PracticePlan.objects.select_for_update().get_or_create(student=request.user)
+        data = request.data
+        if type(data.get('revision')) is not int or data['revision'] != plan.revision:
+            raise ApiError('Данные изменились. Обновите страницу.', 409)
+        action = data.get('action')
+        now = timezone.now()
+        term = timedelta(days=30)
+        feedback = None
+        if action == 'trial':
+            if plan.trial_end or active(plan, now):
+                raise ApiError('Пробный период недоступен', 409)
+            plan.trial_end = now + term
+        elif action == 'sandbox':
+            if data.get('price') != 199:
+                raise ApiError('Проверьте стоимость Плюса', 409)
+            start = max(now, plan.paid_end or now)
+            plan.paid_end = start + term
+            if plan.trial_end and plan.trial_end > start:
+                plan.trial_end += term
+            plan.receipts.create(revision=plan.revision, starts_at=start, ends_at=plan.paid_end)
+        elif action == 'prefer':
+            from requests_board.access import current
+            preferred = data.get('request')
+            if not isinstance(preferred, str) or not current(request.user.pk, now).filter(pk=preferred).exists():
+                raise ApiError('Выберите действующую заявку')
+            plan.preferred_request = preferred
+        elif action == 'clear':
+            plan.attempts.all().delete()
+            plan.topic = ''
+        elif not active(plan, now):
+            raise ApiError('Для персональной подготовки нужен Плюс', 403)
+        elif action == 'choose':
+            topic = data.get('topic')
+            if not isinstance(topic, str) or topic not in bank():
+                raise ApiError('Выберите доступную тему')
+            plan.topic = topic
+        elif action == 'answer' and plan.topic in bank():
+            topic = bank()[plan.topic]
+            current = exercise(plan, topic, now).get('question')
+            if not current or any(data.get(k) != current[k] for k in ('position', 'version')):
+                raise ApiError('Задание изменилось. Обновите страницу.', 409)
+            index = current['position']
+            q = topic['quiz'][index]
+            choice = data.get('choice', -1)
+            if choice is not None and (type(choice) is not int or not 0 <= choice < len(q['options'])):
+                raise ApiError('Выберите один вариант')
+            outcome = 'skipped' if choice is None else 'correct' if choice == q['correct'] else 'wrong'
+            plan.attempts.create(topic=plan.topic, version=current['version'], position=index, outcome=outcome,
+                                 repeat_at=None if outcome == 'correct' else now + timedelta(days=1))
+            feedback = {'outcome': outcome, 'explanation': q['explanation'], 'correct': q['options'][q['correct']]}
+        else:
+            raise ApiError('Проверьте действие')
+        plan.revision += 1
+        plan.save()
+        return Response({**summary(plan, now), 'feedback': feedback})

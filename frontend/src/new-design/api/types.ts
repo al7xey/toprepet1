@@ -142,7 +142,7 @@ export interface CreateBookingInput {
   requestId?: Id;
 }
 
-export type RequestStatus = 'open' | 'booked' | 'expired' | 'closed';
+export type RequestStatus = 'paused' | 'open' | 'booked' | 'expired' | 'closed';
 
 export interface StudyRequest {
   /** Present only in the signed-in tutor’s request feed. */
@@ -457,6 +457,24 @@ export interface ProState {
   paidUntil: string | null;
   price: number;
   receipt: { id: string; amount: number; endsAt: string } | null;
+}
+
+export interface PersonalPractice {
+  preferred: string;
+  requests: { id: string; label: string }[];
+  revision: number;
+  topic: string;
+  active: boolean;
+  topics: { key: string; subject: string; title: string }[];
+  trialEnd: string | null;
+  paidEnd: string | null;
+  receipt?: { id: string; amount: number; until: string };
+  practice?: {
+    newCorrect: number; seen: number; total: number; errors: number; skips: number;
+    nextRepeat: string | null;
+    question?: { position: number; prompt: string; version: string; options: string[]; repeat: boolean };
+  };
+  feedback?: { outcome: 'correct' | 'skipped' | 'wrong'; explanation: string; correct: string };
 }
 
 export interface Placement {

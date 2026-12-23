@@ -290,3 +290,17 @@ def test_closed_recruitment_preserves_existing_offer(world, settings):
     world['olga'].post_ok('/requests/r-1/responses/rr-1/accept', {})
     reply.refresh_from_db()
     assert reply.status == 'accepted'
+
+
+def test_plus_request_choice(world, settings):
+    from learning.models import PracticePlan
+    settings.PLUS_PREVIEW = True
+    student = world['olga']
+    assert student.call('post', '/requests', NEW).status_code == 409
+    student.post_ok('/me/practice', {'revision': 0, 'action': 'trial'})
+    item = student.post_ok('/requests', NEW, 201)
+    student.post_ok('/me/practice', {'revision': 1, 'action': 'prefer', 'request': 'r-1'})
+    PracticePlan.objects.update(trial_end=timezone.now())
+    assert student.get_ok('/requests/' + item['id'])['status'] == 'paused'
+    assert student.get_ok('/requests/r-1')['status'] == 'open'
+    assert item['id'] not in {x['id'] for x in student.get_ok('/requests')}

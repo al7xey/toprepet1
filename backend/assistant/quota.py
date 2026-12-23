@@ -116,3 +116,13 @@ def lock_interactive():
 def unlock_interactive(lease):
     key, token = lease
     RateLimitBucket.objects.filter(pk=key, hits=token).update(expires_at=timezone.now())
+
+
+def successful_answers(user_id, now, *, record=False):
+    day = now.astimezone(UTC).date()
+    key = salted_hmac('toprepet.assistant.success', f'{user_id}:{day}', algorithm='sha256').hexdigest()
+    if record:
+        expiry = datetime.combine(day + timedelta(days=1), datetime.min.time(), UTC)
+        RateLimitBucket.objects.get_or_create(key=key, defaults={'expires_at': expiry})
+        RateLimitBucket.objects.filter(pk=key).update(hits=F('hits') + 1)
+    return RateLimitBucket.objects.filter(pk=key).values_list('hits', flat=True).first() or 0

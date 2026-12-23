@@ -74,7 +74,7 @@ def _other_party(user, lesson):
 @transaction.atomic
 def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
     from requests_board.models import RequestResponse, StudyRequest
-    from requests_board.views import request_subjects, matches_subjects
+    from requests_board.views import request_subjects, matches_subjects, effective_status
     from tutors.models import Tutor
 
     if user.role != 'student':
@@ -118,7 +118,7 @@ def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
     if data.get('requestId'):
         study_request = StudyRequest.objects.select_for_update().filter(id=data['requestId'], student=user, status='open', expires_at__gt=timezone.now()).first()
         response = RequestResponse.objects.filter(request=study_request, tutor=tutor, status__in=('sent', 'accepted')).first() if study_request else None
-        if response is None or intro:
+        if response is None or intro or effective_status(study_request) != 'open':
             raise ApiError('Отклик больше недоступен. Обновите заявку.', 409, 'response_unavailable')
         if not study_request.custom_subject and not any(matches_subjects(item, [data['subject']]) for item in request_subjects(study_request)):
             raise ApiError('Выберите предмет из заявки')

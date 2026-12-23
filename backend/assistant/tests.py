@@ -267,3 +267,24 @@ def test_guest_cannot_send_text_or_photo(world):
     guest = Api()
     assert guest.call('post', f'/assistant/threads/{tid}/messages', {'text': 'Объясни'}).status_code == 401
     assert guest.call('post', f'/assistant/threads/{tid}/photo', {}).status_code == 401
+
+
+def test_daily_successes_exclude_provider_errors(world, monkeypatch, settings):
+    from assistant import llm, quota
+    from django.utils import timezone
+    from accounts.models import User
+
+    settings.PLUS_PREVIEW = True
+    settings.ASSISTANT_ACCOUNT_HOURLY_LIMIT = 100
+    client = world['olga']
+    uid = User.objects.get(email='olga@mail.ru').pk
+    thread = client.post_ok('/assistant/threads', status=201)['thread']['id']
+    monkeypatch.setattr(llm, 'complete', lambda *args, **kwargs: '')
+    say(client, thread, 'Объясни задание')
+    assert quota.successful_answers(uid, timezone.now()) == 0
+    monkeypatch.setattr(llm, 'complete', lambda *args, **kwargs: 'Тестовый ответ')
+    for _ in range(10):
+        say(client, thread, 'Объясни задачу')
+    assert client.call('post', f'/assistant/threads/{thread}/messages', {'text': 'Ещё вопрос'}).status_code == 429
+    client.post_ok('/me/practice', {'action': 'trial', 'revision': 0})
+    say(client, thread, 'Объясни ещё раз')

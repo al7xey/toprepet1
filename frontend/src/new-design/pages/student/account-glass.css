@@ -44,3 +44,9 @@
     box-shadow: var(--rim);
   }
 }
+
+.tr .personal-plan { grid-column: 1 / -1; min-width: 0; }
+.tr .personal-plan .trk-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.tr .personal-plan .btn { white-space: normal; overflow-wrap: anywhere; }
+.tr .personal-plan summary { cursor: pointer; padding-block: 10px; font-weight: 650; }
+.tr .personal-feedback { background: var(--water); padding: 18px; border-radius: 24px; }

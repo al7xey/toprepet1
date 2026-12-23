@@ -19,6 +19,7 @@ from django.conf import settings
 from payments.pro import tier
 
 from .models import RequestResponse, StudyRequest
+from .access import available_ids, check_capacity
 
 REQUEST_TERM = timedelta(days=7)
 MAX_DESCRIPTION = 3000
@@ -35,7 +36,16 @@ def bounded_text(value, label, limit):
 
 
 def effective_status(r) -> str:
-    return 'expired' if r.status == 'open' and r.expires_at <= timezone.now() else r.status
+    if r.status != 'open':
+        return r.status
+    now = timezone.now()
+    if r.expires_at <= now:
+        return 'expired'
+    if settings.PLUS_PREVIEW:
+        eligible = available_ids(r.student_id, now)
+        if eligible is not None and r.pk not in eligible:
+            return 'paused'
+    return 'open'
 
 
 def request_subjects(r) -> list:
@@ -95,6 +105,8 @@ class RequestsView(APIView):
             if subject and subject not in request_subjects(item):
                 continue
             card = request_json(item, short_name=True)
+            if card['status'] != 'open':
+                continue
             if mine is not None:
                 card['respondedByMe'] = item.responded_by_me
             result.append(card)
@@ -149,6 +161,7 @@ class RequestsView(APIView):
         if StudyRequest.objects.filter(student=user, status='open', expires_at__gt=timezone.now(),
                                        subject__iexact=subject, description__iexact=description, level=level, goal=goal).exists():
             raise ApiError('Такая заявка уже опубликована', 409, 'duplicate')
+        check_capacity(user)
         r = StudyRequest.objects.create(student=user, subject=subject[:120], subjects=subjects, custom_subject=custom, goal=goal, level=level, budget_min=budget_min, budget_max=budget, strict_budget=strict,
                                         schedule=schedule, description=description, expires_at=timezone.now() + REQUEST_TERM)
         return Response(request_json(r), status=201)
@@ -190,6 +203,7 @@ class RenewRequestView(APIView):
                                        subject__iexact=r.subject, description__iexact=r.description,
                                        level=r.level, goal=r.goal).exists():
             raise ApiError('Такая заявка уже опубликована', 409, 'duplicate')
+        check_capacity(user)
         r.expires_at = now + REQUEST_TERM
         r.save(update_fields=['expires_at'])
         return Response(request_json(r))
@@ -202,7 +216,7 @@ class CloseRequestView(APIView):
         r = StudyRequest.objects.select_for_update().filter(pk=request_id, student=user).first()
         if r is None:
             raise not_found('Заявка не найдена')
-        if effective_status(r) != 'open':
+        if effective_status(r) not in ('open', 'paused'):
             raise ApiError('Заявка уже закрыта')
         r.status = 'closed'
         r.save(update_fields=['status'])

@@ -107,7 +107,20 @@
   }
 
   .tr.tr .sky-search input::placeholder {color:#5d5d63}
-  .tr.tr .sky-paths {margin:20px auto 0;max-width:100%;isolation:isolate;position:relative;padding:8px;gap:0;border-radius:44px}
+  .tr.tr .sky-paths {
+    margin:20px auto 0;
+    max-width:100%;
+    isolation:isolate;
+    position:relative;
+    padding:8px;
+    gap:0;
+    align-items:stretch;
+  }
+  /* Both radii resolve to half the current height, even when labels wrap. */
+  .tr.tr .sky-hero .sky-search,
+  .tr.tr .sky-hero .sky-paths,
+  .tr.tr .sky-hero .sky-paths::before,
+  .tr.tr .sky-hero .sky-paths > a {border-radius:999px}
   .tr.tr .sky-paths a,.tr.tr .sky-paths a:hover {
     flex:1;min-width:0;max-width:none;gap:12px;border:0;background:none;box-shadow:none;
     padding:12px 20px;transform:none;backdrop-filter:none;font-size:17px;font-weight:710;

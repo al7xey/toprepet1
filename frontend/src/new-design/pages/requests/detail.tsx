@@ -87,6 +87,7 @@ function Detail({ request, responses, onChange, title }: { request: StudyRequest
     <>
       {request.linkedLesson && <Note tone={request.linkedLesson.status === 'pending' ? 'plain' : 'ok'} action={<Button size="s" to={`/me/lessons/${request.linkedLesson.id}`}>Открыть запись</Button>}>{request.linkedLesson.status === 'pending' ? 'Репетитор ещё не подтвердил запись по этой заявке.' : 'Вы записались по этой заявке.'}</Note>}
       {!request.linkedLesson && request.status === 'booked' && <Note tone="ok" action={<Button size="s" to="/me/lessons">Мои уроки</Button>}>Вы записались по этой заявке.</Note>}
+      {request.status === 'paused' && <Note tone="plain" action={<Button size="s" to="/me/account">Выбрать заявку</Button>}>Заявка приостановлена. Отклики сохранены.</Note>}
       {request.status === 'expired' && <Note tone="plain" icon="clock" action={<Button size="s" loading={renew.pending} onClick={async () => {
         const renewed = await renew.run();
         if (renewed) { onChange(renewed); toast('Заявка продлена на 7 дней'); }

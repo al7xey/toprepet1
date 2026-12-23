@@ -10,6 +10,7 @@ import { Button, Card, FormError, Icon, Person, Status, StudentCard } from '../.
 export const REQUEST_STATUS: Record<RequestStatus, { tone: 'wait' | 'ok' | 'neutral'; icon: string; text: string }> = {
   open: { tone: 'wait', icon: 'clock', text: 'Ищем репетитора' },
   booked: { tone: 'ok', icon: 'check', text: 'Записались' },
+  paused: { tone: 'neutral', icon: 'clock', text: 'Приостановлена' },
   expired: { tone: 'neutral', icon: 'clock', text: 'Срок истёк' },
   closed: { tone: 'neutral', icon: 'x', text: 'Закрыта' },
 };

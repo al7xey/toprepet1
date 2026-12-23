@@ -63,6 +63,7 @@ export default function TutorProfilePage() {
           const canOpenPublic = canCheckVisibility && !placement.error && placement.data?.visible;
           const listing = !isPublished ? 'Не видна ученикам' : p.ownerPaused ? 'Показ приостановлен'
             : placement.error ? 'Не удалось проверить видимость'
+              : placement.data?.pro?.visibility === 'link' ? 'Доступна по ссылке'
               : placement.data ? (placement.data.visible ? 'Видна ученикам' : 'Не видна ученикам') : 'Проверяем видимость…';
           return <>
             <PageHeader title="Моя анкета" actions={<IconButton icon="edit" label="Редактировать анкету" to="/tutor/profile/edit" state={{ from: "/tutor/profile" }} />} />

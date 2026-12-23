@@ -164,6 +164,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     answerLessonTask: (lessonId, text) => post(`/lessons/${encodeURIComponent(lessonId)}/record/answer`, { text }),
     reviewLessonTask: (lessonId, accept, feedback) => post(`/lessons/${encodeURIComponent(lessonId)}/record/review`, { accept, feedback }),
     saveLessonPlan: (lessonId, text, share) => request('PUT', `/lessons/${encodeURIComponent(lessonId)}/plan`, { text, share }),
+    practice: (action) => action ? post('/me/practice', action) : get('/me/practice'),
     listStudyResults: () => get('/me/study-results'),
     checkStudyResult: (subject, slug, answers, revision, bundled) => post(`/me/study-results/${encodeURIComponent(subject)}/${encodeURIComponent(slug)}`, { answers, revision, ...(bundled ? { bundled: true } : {}) }),
     getLearningHistory: (subject) => get(`/me/learning-history${q({ subject })}`),

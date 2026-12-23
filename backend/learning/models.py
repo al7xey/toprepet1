@@ -119,3 +119,37 @@ class StudyResult(models.Model):
         constraints = [models.UniqueConstraint(fields=('student', 'subject_key', 'slug', 'bundled'),
                                               name='one_latest_student_study_variant')]
         ordering = ['-checked_at', '-pk']
+
+
+class PracticePlan(models.Model):
+    student = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    topic = models.CharField(max_length=180, blank=True)
+    revision = models.PositiveIntegerField(default=0)
+    trial_end = models.DateTimeField(null=True)
+    paid_end = models.DateTimeField(null=True)
+    preferred_request = models.CharField(max_length=80, blank=True)
+
+
+class PracticeAnswer(models.Model):
+    plan = models.ForeignKey(PracticePlan, on_delete=models.CASCADE, related_name='attempts')
+    topic = models.CharField(max_length=180)
+    version = models.CharField(max_length=64)
+    position = models.PositiveSmallIntegerField()
+    outcome = models.CharField(max_length=10)
+    created_at = models.DateTimeField(auto_now_add=True)
+    repeat_at = models.DateTimeField(null=True)
+
+
+class PlusReceipt(models.Model):
+    id = ShortIdField('plus')
+    plan = models.ForeignKey(PracticePlan, on_delete=models.CASCADE, related_name='receipts')
+    revision = models.PositiveIntegerField()
+    amount = models.PositiveIntegerField(default=199)
+    currency = models.CharField(max_length=3, default='RUB')
+    product = models.CharField(max_length=32, default='plus-30-v1')
+    created_at = models.DateTimeField(auto_now_add=True)
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+
+    class Meta:
+        unique_together = [('plan', 'revision')]

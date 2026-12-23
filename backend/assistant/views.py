@@ -13,8 +13,10 @@ from accounts.models import User
 from core.errors import ApiError, not_found
 from core.perm import require_role
 from core.utils import iso
+from learning.practice import has_plus
 from core.views import APIView
 from requests_board.models import StudyRequest
+from requests_board.access import check_capacity
 from requests_board.views import REQUEST_TERM, request_json
 from services.contacts import CONTACTS_MESSAGE, has_contacts
 from tutors.placement import visible_tutors
@@ -71,7 +73,7 @@ class StatusView(APIView):
     def get(self, request):
         require_role(request, 'student', 'tutor')
         text_available = llm.enabled()
-        photo_available = photos.available()
+        photo_available = photos.available() and (not settings.PLUS_PREVIEW or has_plus(request.user))
         # Configuration, not a network health check; do not make a paid call from here.
         return Response({'ai': text_available, 'provider': 'GigaChat' if text_available else None,
                          'photo': photo_available, 'matching': True,
@@ -187,6 +189,15 @@ class MessagesView(APIView):
                     raise ApiError('Дождитесь ответа на предыдущий вопрос и отправьте новый ещё раз.', 409, 'study_pending')
                 pending.payload = {'study': False}
                 pending.save(update_fields=['payload'])
+            if settings.PLUS_PREVIEW and not has_plus(user):
+                pending_count = AssistantMessage.objects.filter(
+                    thread__user=user, role='user', payload__pendingStudy=True, created_at__gt=now - STUDY_LEASE,
+                ).count()
+                successes = quota.successful_answers(user.pk, now)
+                if successes + pending_count >= 10:
+                    raise ApiError('Дождитесь ответа в другом чате.' if pending_count else
+                                   'Сегодня получено 10 ответов. Продолжите завтра или откройте Плюс в профиле.',
+                                   429, 'daily_answers')
             self._reserve_turn(user)
             question = thread.messages.create(role='user', text=text, payload={'pendingStudy': True})
             history = _history(thread)
@@ -240,6 +251,8 @@ class MessagesView(APIView):
             thread = own_thread(user, thread_id, lock=True)
             if not thread.messages.filter(pk=question.pk, payload__pendingStudy=True).update(payload={'study': source == 'gigachat'}):
                 raise ApiError('Разговор изменился. Обновите его и повторите вопрос.', 409, 'study_changed')
+            if settings.PLUS_PREVIEW and source == 'gigachat':
+                quota.successful_answers(user.pk, timezone.now(), record=True)
             assistant = thread.messages.create(role='assistant', text=reply, payload={'source': source, 'study': source == 'gigachat', 'catalogSubject': subject})
             if thread.title == 'Новый подбор':
                 thread.title = question.text[:60]
@@ -250,6 +263,8 @@ class MessagesView(APIView):
 class PhotoView(APIView):
     def post(self, request, thread_id):
         thread = own_thread(student_user(request), thread_id)
+        if settings.PLUS_PREVIEW and not has_plus(request.user):
+            raise ApiError('Фото задания доступно с Плюсом', 403, 'plus_required')
         upload = request.FILES.get('file')
         if upload is None:
             raise ApiError('Выберите фото')
@@ -302,6 +317,7 @@ class ThreadRequestView(APIView):
                                        subject__iexact=draft['subjects'][0], description__iexact=draft['description'],
                                        level=draft['level'][:120], goal=draft['goal'][:200]).exists():
             raise ApiError('Такая заявка уже опубликована', 409, 'duplicate')
+        check_capacity(user)
         r = StudyRequest.objects.create(student=user, subject=', '.join(draft['subjects'])[:120], subjects=draft['subjects'], goal=draft['goal'][:200], level=draft['level'][:120],
                                         budget_max=draft['budgetMax'], schedule=draft['schedule'][:7], description=draft['description'], expires_at=timezone.now() + REQUEST_TERM)
         state['requestId'] = r.id

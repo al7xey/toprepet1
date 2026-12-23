@@ -1,3 +1,4 @@
+import { PersonalPlan } from './personal-plan';
 import { QuizResults } from './quiz-results';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../../api';
@@ -76,6 +77,7 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
           </Link>
           <IconButton icon="pen" label="Изменить фото и личные данные" to={edit} state={{ from: pathname }} />
         </section>
+        {role === 'student' && user && api.practice && <PersonalPlan key={user.id} student={user.id} />}
         <ProfileStats role={role} />
         <nav className="pearl-shortcuts" aria-label="Быстрые действия">
           {role === 'student' ? <>

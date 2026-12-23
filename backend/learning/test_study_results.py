@@ -232,3 +232,34 @@ def test_removing_student_erases_only_their_test_results(api, topic):
 
     assert StudyResult.objects.count() == 1
     assert api.get_ok(MINE) == [kept]
+
+
+def test_private_practice_loop(api, settings):
+    from datetime import timedelta
+    from django.utils import timezone
+    from learning.models import PracticePlan
+    settings.PLUS_PREVIEW = True
+    sign_in(api, 'learner')
+    path = '/me/practice'
+    assert not api.get_ok(path)['active']
+    assert api.call('post', path, {'revision': 0, 'action': 'choose', 'topic': 'math/percent'}).status_code == 403
+    trial = api.post_ok(path, {'revision': 0, 'action': 'trial'})
+    assert trial['active'] and trial['trialEnd']
+    data = api.post_ok(path, {'revision': 1, 'action': 'choose', 'topic': 'math/percent'})
+    for choice, outcome in [(1, 'wrong'), (None, 'skipped')]:
+        q = data['practice']['question']
+        payload = {'revision': data['revision'], 'action': 'answer', 'choice': choice,
+                   'position': q['position'], 'version': q['version']}
+        data = api.post_ok(path, payload)
+        assert data['feedback']['outcome'] == outcome
+        assert api.call('post', path, payload).status_code == 409
+    assert data['practice']['skips'] == data['practice']['errors'] == 1
+    plan = PracticePlan.objects.get()
+    plan.attempts.update(repeat_at=timezone.now() - timedelta(minutes=1))
+    q = api.get_ok(path)['practice']['question']
+    assert q['repeat']
+    purchase = api.post_ok(path, {'revision': 4, 'action': 'sandbox', 'price': 199})
+    assert purchase['receipt']['amount'] == 199
+    sign_in(api, 'another')
+    assert 'practice' not in api.get_ok(path)
+    assert not api.get_ok(path)['active']
