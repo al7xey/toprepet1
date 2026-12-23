@@ -184,7 +184,10 @@ test.describe('catalog regressions against the HTTP contract', () => {
       await expect(
         page.getByRole('heading', { name: tutors[0].name }),
       ).toBeVisible();
-      const calendar = page.locator('.trh-pf-calendar');
+      const toggle = page.getByRole('button', { name: 'Расписание', exact: true });
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await toggle.click();
+      const calendar = page.getByRole('region', { name: 'Расписание занятий' });
       await expect(calendar.getByRole('tab', { name: /19/ })).toBeVisible();
       await expect(
         calendar.getByRole('button', { name: '23:59' }),
@@ -224,7 +227,10 @@ test.describe('catalog regressions against the HTTP contract', () => {
         await page.clock.setFixedTime(new Date('2027-01-18T00:00:00Z'));
         await fakeBackend(page, true);
         await page.goto('/teachers/t-http-1');
-        const calendar = page.locator('.trh-pf-calendar');
+        const toggle = page.getByRole('button', { name: 'Расписание', exact: true });
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await toggle.click();
+        const calendar = page.getByRole('region', { name: 'Расписание занятий' });
         await calendar.getByRole('tab', { name: /20/ }).click();
         await calendar.getByRole('button', { name: '00:00' }).click();
         await page
