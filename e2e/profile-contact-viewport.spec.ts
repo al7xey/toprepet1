@@ -27,9 +27,13 @@ for (const [width, height] of [[320,568],[390,844],[768,1024],[1024,768],[1440,9
         } else {
           await page.mouse.click(middle.x,middle.y);
         }
+        await expect(page).toHaveURL(u=>u.pathname==='/me/chats/new'&&u.searchParams.get('tutor')===id);
+        await page.getByLabel('Ваше сообщение').fill('Хочу уточнить расписание.');
+        await page.getByRole('button',{name:'Войти и продолжить'}).click();
         await expect(page).toHaveURL(/\/login\?next=/);
-        const next = new URL(page.url()).searchParams.get('next');
-        expect(next).toBe('/me/chats/new?tutor=' + id);
+        const next=new URL(new URL(page.url()).searchParams.get('next')!,page.url());
+        expect(next.pathname).toBe('/me/chats/new');expect(next.searchParams.get('tutor')).toBe(id);
+        expect(next.searchParams.get('draft')).toBeTruthy();
       }
     });
   });

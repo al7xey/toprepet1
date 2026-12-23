@@ -219,7 +219,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
           </section>
 
             <aside className="trh-pf-scheduling" aria-label="Связь с преподавателем">
-              <p className="profile-fee"><b>{rub(lessonPrice)}</b> за {minutes(lessonMinutes)}</p>
+              <p className="profile-fee"><b>{rub(lessonPrice)}</b> <span>за {minutes(lessonMinutes)}</span></p>
               {tutor.canContact === false && !isTutorAccount && <Note tone="plain">Анкета доступна по ссылке. Написать могут получатели отклика и прежние собеседники.</Note>}
               {tutor.canContact !== false && !isTutorAccount && <Button onClick={write} size="lg" block>Написать</Button>}
               {slots.error && <ErrorState text={slots.error} onRetry={slots.reload} />}

@@ -16,7 +16,7 @@ test('Каталог → анкета: цена, запись на выбран�
   const main = page.getByRole('main');
   const write = main.getByRole('button', { name: 'Написать', exact: true });
   const jump = main.getByRole('button', { name: 'Расписание', exact: true });
-  const rate = main.locator('.trh-pf-hero-rate');
+  const rate = main.locator('.profile-fee');
   const calendar = main.getByRole('region', { name: 'Расписание занятий', exact: true });
   const section = main.getByRole('heading', { name: 'Образование и достижения', exact: true });
   const profile = main.locator('.trh-pf-main');
@@ -35,7 +35,7 @@ test('Каталог → анкета: цена, запись на выбран�
   await expect(write).toHaveClass(/btn-primary/);
   await expect(jump).toHaveClass(/btn-line/);
   await expect(write).toBeVisible();
-  expect(await write.evaluate(el => !!el.closest('.trh-pf-actions'))).toBe(true);
+  await expect(schedule.getByRole('button',{name:'Написать',exact:true})).toBeInViewport({ratio:1});
   await expect(jump).toBeVisible();
   const proof = process.env.TOPREPET_PUBLIC_FLOW_PROOF;
   if (proof) {
@@ -50,8 +50,8 @@ test('Каталог → анкета: цена, запись на выбран�
   const rateStart = await rate.count();
   if (rateStart) {
     await expect(rate).toBeInViewport({ ratio: 1 });
-    await expect(rate).toContainText((await actualPrice.innerText()).trim());
-    for (const rateBlock of [rate, actualPrice.locator('..')]) {
+    await expect(rate.locator('b')).toHaveText(/1\s*200\s*₽/);
+    for (const rateBlock of [rate]) {
       await expect(rateBlock.locator('span')).toHaveText('за 60 минут');
       const separate = await rateBlock.evaluate(el => {
         const amount = el.querySelector('b')!;
@@ -64,7 +64,9 @@ test('Каталог → анкета: цена, запись на выбран�
   }
 
   if (mobile) await jump.tap(); else await jump.press('Enter');
-  await expect(calendar).toBeFocused();
+  await expect(main.getByRole('button',{name:'Скрыть расписание'})).toHaveAttribute('aria-expanded','true');
+  await expect(calendar).toBeVisible();
+  await expect(actualPrice).toHaveText((await rate.locator('b').innerText()).trim());
   await expect(slot).toBeVisible({ timeout: 15_000 });
   const chosen = (await slot.innerText()).trim();
   if (mobile) await slot.tap(); else await slot.press('Enter');
@@ -80,11 +82,19 @@ test('Каталог → анкета: цена, запись на выбран�
 
   expect(rateStart, 'Цена рядом с действиями на первом экране').toBe(1);
   expect(position[1].top, 'Начать выбор времени можно до длинных разделов').toBeLessThan(position[2].top);
-  if (!mobile) expect(position[1].width / position[0].width, 'Расписание использует доступную ширину').toBeGreaterThan(.85);
+  if (!mobile) {
+    expect(position[1].width,'На десктопе панель не уже полноценного календаря').toBeGreaterThanOrEqual(300);
+    const form=await booking.boundingBox();expect(form!.width,'Кнопка занимает ширину формы, а не страницы').toBeGreaterThan(position[1].width*.80);
+    expect(form!.width).toBeLessThan(position[0].width*.65);
+  }
 
   await booking.click();
   await expect(page).toHaveURL(url => url.pathname === '/login' && url.searchParams.get('next') === href);
   await page.goBack();
   await write.click();
-  await expect(page).toHaveURL(url => url.pathname === '/login' && url.searchParams.get('next') === '/me/chats/new?tutor=ekaterina-morozova');
+  await expect(page).toHaveURL(url=>url.pathname==='/me/chats/new'&&url.searchParams.get('tutor')==='ekaterina-morozova');
+  await expect(page.getByLabel('Ваше сообщение')).toHaveValue('');
+  await page.getByLabel('Ваше сообщение').fill('Здравствуйте!');
+  await page.getByRole('button',{name:'Войти и продолжить'}).click();
+  await expect(page).toHaveURL(url=>url.pathname==='/login'&&new URL(url.searchParams.get('next')!,url).searchParams.get('tutor')==='ekaterina-morozova');
 });

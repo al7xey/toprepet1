@@ -355,13 +355,14 @@
   .tr .trh-pf-booking > .trh-pf-fixed-subject { display: none; }
 }
 
-.tr .profile-contact-first .profile-fee { margin: 0; font-size: 16px; }
+.tr .profile-contact-first .profile-fee { display: grid; gap: 4px; margin: 0; font-size: 14px; line-height: 1.2; }
+.tr .profile-contact-first .profile-fee span { color: var(--muted); }
 .tr .profile-contact-first .profile-fee b { font-size: 24px; letter-spacing: -.03em; }
 .tr.tr .profile-contact-first .trh-pf-lesson-rate { display: none; }
 @media (min-width: 960px) {
   .tr.tr.tr .trh-pf.profile-contact-first .trh-pf-main {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(330px, 34%);
+    grid-template-columns: minmax(0, 1fr) minmax(350px, 34%);
     align-items: start;
     gap: 28px;
     width: 100%;

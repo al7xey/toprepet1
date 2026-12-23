@@ -13,7 +13,7 @@ const SettingsPage = lazy(() => import('../pages/student/settings'));
 const ChatsPage = lazy(() => import('../pages/chats/list'));
 const ChatPage = lazy(() => import('../pages/chats/view'));
 const AssistantWorkspacePage = lazy(() => import('../pages/chats/assistant-workspace'));
-const NewChatPage = lazy(() => import('../pages/chats/new'));
+const NewChatPage = lazy(() => import('../pages/chats/first-message'));
 const HistoryPage = lazy(() => import('../pages/student/history'));
 const ReviewPage = lazy(() => import('../pages/student/review'));
 const ProblemPage = lazy(() => import('../pages/student/problem'));
@@ -41,7 +41,7 @@ export const studentRoutes = (
     <Route path="/me/account/settings" element={student(<SettingsPage />)} />
     <Route path="/me/chats" element={student(<ChatsPage />)} />
     <Route path="/me/chats/assistant" element={student(<AssistantWorkspacePage />)} />
-    <Route path="/me/chats/new" element={student(<NewChatPage />)} />
+    <Route path="/me/chats/new" element={<NewChatPage />} />
     <Route path="/me/chats/:id" element={student(<ChatPage />)} />
   </>
 );

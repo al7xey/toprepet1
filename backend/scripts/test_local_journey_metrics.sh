@@ -11,6 +11,7 @@ web=http://127.0.0.1:$frontend_port
 python="${LOCAL_JOURNEY_PYTHON:-$root/.venv/bin/python}"
 cd "$stage"
 local_env=(env -i "PATH=$PATH" "HOME=$HOME" DEBUG=1 TOPREPET_LOCAL_AI_PREVIEW=1 DATABASE_URL=sqlite:///toprepet-local-preview.sqlite3 EMAIL_VERIFICATION_REQUIRED=0 ALLOWED_HOSTS=127.0.0.1 "ALLOWED_ORIGINS=$web" "SITE_URL=$web")
+if [[ "${1:-}" == guest-message ]]; then local_env+=(EMAIL_VERIFICATION_REQUIRED=1 CONTRACT_TESTS=1); fi
 if [[ "${1:-}" == sales-pause ]]; then local_env+=(TOPREPET_PREVIEW_PLUS_SALES=0); fi
 "${local_env[@]}" "$python" "$root/backend/manage.py" migrate --noinput >migrate.log
 "${local_env[@]}" "$python" "$root/backend/manage.py" runserver "127.0.0.1:$backend_port" --noreload >api.log 2>&1 & backend=$!
@@ -29,6 +30,7 @@ case "${1:-outcomes}" in
   legacy-votes) specs=(e2e/review-vote-preview.spec.ts);;
   handoff-routes) specs=(e2e/handoff-direct-routes.spec.ts);;
   home-four) specs=(e2e/home-four-real-entries.spec.ts);;
+  guest-message) specs=(e2e/guest-message-verified.spec.ts);;
   quiz-recipient) specs=(e2e/quiz-result-recipient.spec.ts);;
   quiz-claim) specs=(e2e/guest-test-claim.spec.ts);;
   chat-time) specs=(e2e/chat-appointments.spec.ts);;
