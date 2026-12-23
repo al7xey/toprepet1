@@ -310,7 +310,10 @@ export interface WeekInterval { from: string; to: string } // «18:00»
 export interface WeekSchedule { days: { weekday: number; intervals: WeekInterval[] }[]; timeZone?: string } // 1 — понедельник
 export interface ScheduleException { date: string; kind: 'off' | 'extra' | 'replace'; intervals: WeekInterval[] }
 
+export type ContactKind = 'email' | 'phone';
+export type ContactState = Record<ContactKind, boolean> & {pending?: Partial<Record<ContactKind, string>>};
 export interface TutorProfileDraft {
+  contactProofMode?: 'local';
   publicationPolicy?: 'moderated';
   lessonFormat?: '' | 'online' | 'in_person' | 'both';
   name: string;

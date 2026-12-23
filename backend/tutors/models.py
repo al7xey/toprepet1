@@ -126,3 +126,18 @@ class ProfileVersion(models.Model):
 
     class Meta:
         ordering = ['-pk']
+
+
+class PreviewContactProof(models.Model):
+    # Synthetic local proof only; never a live identity or mailbox verification.
+    tutor = models.ForeignKey(Tutor, on_delete=models.CASCADE)
+    channel = models.CharField(max_length=5)
+    recipient = models.CharField(max_length=64)
+    challenge = models.UUIDField(unique=True)
+    issued_at = models.DateTimeField()
+    code_digest = models.CharField(max_length=64, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    verified = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['tutor', 'channel'],name='one_preview_proof_per_channel')]

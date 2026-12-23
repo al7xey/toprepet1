@@ -102,6 +102,9 @@ export interface Api {
   markNotificationRead(id: Id): Promise<void>; // POST /me/notifications/:id/read
 
   // Кабинет репетитора
+  getPreviewContacts?(): Promise<import('./types').ContactState>;
+  issuePreviewContact?(channel: import('./types').ContactKind, phone?: string): Promise<{challenge:string}>;
+  verifyPreviewContact?(channel: import('./types').ContactKind, challenge:string, code:string): Promise<import('./types').ContactState>;
   getMyProfile(): Promise<TutorProfileDraft>; // GET /tutor/profile
   setTutorPaused(paused: boolean): Promise<{ paused: boolean; visible: boolean }>; // PUT /tutor/profile/visibility
   saveMyProfile(patch: Partial<TutorProfileDraft>): Promise<TutorProfileDraft>; // PATCH /tutor/profile

@@ -1,5 +1,6 @@
 from django.urls import path
 
+from .contact_preview import ContactPreviewView
 from . import views
 from .visibility import MyTutorVisibilityView
 
@@ -8,6 +9,7 @@ urlpatterns = [
     path('tutors', views.TutorListView.as_view()),
     path('tutors/<str:tutor_id>', views.TutorDetailView.as_view()),
     path('tutors/<str:tutor_id>/slots', views.TutorSlotsView.as_view()),
+    path('tutor/profile/contacts', ContactPreviewView.as_view()),
     path('tutor/profile', views.MyProfileView.as_view()),
     path('tutor/profile/submit', views.SubmitProfileView.as_view()),
     path('tutor/profile/visibility', MyTutorVisibilityView.as_view()),

@@ -239,6 +239,8 @@ class ResponsesView(APIView):
             raise ApiError('Для отклика активируйте Pro', 403, 'pro_required')
         if not readable_tutors().filter(pk=tutor.pk).exists():
             raise ApiError('Для отклика нужна видимая анкета')
+        from tutors.contact_preview import require_contacts
+        require_contacts(tutor)
         if effective_status(r) != 'open':
             raise ApiError('Заявка уже закрыта')
         if not visible_to_tutor(r, tutor.subjects):

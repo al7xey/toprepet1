@@ -13,6 +13,7 @@ import { safeNext } from '../../lib/safeNext';
 import { useStep } from '../../lib/use-step';
 import { Button, Card, CardTitle, FilePick, FormError, IconButton, Note, OptionChips, PageHeader, QueryView, SelectField, Status, SubjectPicker, SuccessOverlay, Switch, TextArea, TextField, WeekEditor, WizardProgress, weekIsEmpty, weekProblem, useToast } from '../../ui';
 
+import { PreviewContactCheck } from './preview-contact-check';
 import './wizard.css';
 
 type SaveKind = 'profile' | 'week' | 'publish';
@@ -287,6 +288,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
               <WeekEditor value={week} showError={Boolean(errors.week)} onChange={(value) => { revision.current++; setWeek(value); clearError('week'); }} />
             </>
           )}
+          {step === 5 && draft.publicationPolicy === 'moderated' && api.getPreviewContacts && <PreviewContactCheck />}
           {step === 5 && <Finish draft={draft} week={week} />}
           {saveError && <div className="p-tutor-wizard-feedback" ref={feedback} tabIndex={-1}><FormError error={saveError} /></div>}
           <div className="trk-actions">
