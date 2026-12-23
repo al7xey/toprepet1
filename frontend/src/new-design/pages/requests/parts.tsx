@@ -16,12 +16,13 @@ export const REQUEST_STATUS: Record<RequestStatus, { tone: 'wait' | 'ok' | 'neut
 };
 
 /** Бюджет заявки словами: «от 1 000 ₽ до 2 500 ₽», «до 2 000 ₽». Без бюджета — пустая строка, и цену не показываем. */
-export function budgetText(request: Pick<StudyRequest, 'budgetMin' | 'budgetMax' | 'strictBudget'>) {
+export function budgetText(request: Pick<StudyRequest, 'budgetMin' | 'budgetMax' | 'strictBudget' | 'budgetDurationMin'>) {
   const { budgetMin: min, budgetMax: max } = request;
-  if (request.strictBudget && max) return `строго до ${rub(max)}`;
-  if (min && max) return `от ${rub(min)} до ${rub(max)}`;
-  if (max) return `до ${rub(max)}`;
-  if (min) return `от ${rub(min)}`;
+  const duration = request.budgetDurationMin ? ` за ${request.budgetDurationMin} мин` : request.strictBudget ? ' · длительность не указана' : '';
+  if (request.strictBudget && max) return `строго до ${rub(max)}` + duration;
+  if (min && max) return `от ${rub(min)} до ${rub(max)}` + duration;
+  if (max) return `до ${rub(max)}` + duration;
+  if (min) return `от ${rub(min)}` + duration;
   return '';
 }
 

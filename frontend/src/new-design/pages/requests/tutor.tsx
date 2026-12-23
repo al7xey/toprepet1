@@ -137,7 +137,7 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
   const longTask = task.length > 180 || task.split('\n').length > 3;
   const taskId = useId();
   const [taskExpanded, setTaskExpanded] = useState(false);
-  const [durationMin, setDuration] = useState(durations.includes(60) ? 60 : durations[0]);
+  const [durationMin, setDuration] = useState(request.budgetDurationMin && durations.includes(request.budgetDurationMin) ? request.budgetDurationMin : durations.includes(60) ? 60 : durations[0]);
   const [price, setPrice] = useState(Math.round((defaultPrice || 1500) * durationMin / 60));
   const [message, setMessage] = useState('');
   const [slots, setSlots] = useState<string[]>([]);
@@ -179,6 +179,8 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
     if (!message.trim()) found.message = 'Напишите ученику сообщение';
     else if (count > RESPONSE_MESSAGE_LIMIT) found.message = `Сократите сообщение до ${RESPONSE_MESSAGE_LIMIT} символов`;
     if (request.strictBudget && request.budgetMax && price > request.budgetMax) found.price = 'Предложите цену в пределах бюджета';
+    if (request.strictBudget && request.budgetDurationMin && durationMin !== request.budgetDurationMin)
+      found.price = `Строгий бюджет задан за ${request.budgetDurationMin} мин. Предложите эту длительность.`;
     focusInvalid.current = Boolean(found.price || found.message);
     setError(found);
     if (focusInvalid.current) return;

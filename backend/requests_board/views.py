@@ -58,7 +58,7 @@ def request_json(r, short_name: bool = False) -> dict:
     # Reconstruct the display label from canonical fields, not the legacy short column.
     label = ', '.join(filter(None, [*r.subjects, r.custom_subject])) or r.subject
     return {'id': r.id, 'studentId': r.student_id, 'studentName': name.split(' ')[0] if short_name else name, 'studentPhoto': r.student.photo or None, 'subject': label, 'subjects': request_subjects(r), 'customSubject': r.custom_subject, 'goal': r.goal, 'level': r.level,
-            'strictBudget': r.strict_budget, 'budgetMin': r.budget_min, 'budgetMax': r.budget_max, 'schedule': r.schedule, 'description': r.description, 'status': effective_status(r), 'createdAt': iso(r.created_at),
+            'strictBudget': r.strict_budget, 'budgetDurationMin': r.budget_duration_min, 'budgetMin': r.budget_min, 'budgetMax': r.budget_max, 'schedule': r.schedule, 'description': r.description, 'status': effective_status(r), 'createdAt': iso(r.created_at),
             'expiresAt': iso(r.expires_at), 'responsesCount': r.response_count if hasattr(r, 'response_count') else r.responses.count()}
 
 
@@ -144,6 +144,11 @@ class RequestsView(APIView):
         strict = d.get('strictBudget', False)
         if type(strict) is not bool or (strict and not budget):
             raise ApiError('Укажите верхнюю границу бюджета')
+        budget_duration = d.get('budgetDurationMin')
+        if budget_duration is not None and (type(budget_duration) is not int or not 15 <= budget_duration <= 240):
+            raise ApiError('Укажите длительность урока от 15 до 240 минут')
+        if strict and budget_duration is None and settings._LOCAL_AI_PREVIEW:
+            raise ApiError('Для строгого бюджета укажите длительность урока')
         budget_min = d.get('budgetMin')
         for value in (budget, budget_min):
             if value is not None and (not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 1_000_000):
@@ -162,7 +167,7 @@ class RequestsView(APIView):
                                        subject__iexact=subject, description__iexact=description, level=level, goal=goal).exists():
             raise ApiError('Такая заявка уже опубликована', 409, 'duplicate')
         check_capacity(user)
-        r = StudyRequest.objects.create(student=user, subject=subject[:120], subjects=subjects, custom_subject=custom, goal=goal, level=level, budget_min=budget_min, budget_max=budget, strict_budget=strict,
+        r = StudyRequest.objects.create(student=user, subject=subject[:120], subjects=subjects, custom_subject=custom, goal=goal, level=level, budget_min=budget_min, budget_max=budget, strict_budget=strict, budget_duration_min=budget_duration,
                                         schedule=schedule, description=description, expires_at=timezone.now() + REQUEST_TERM)
         return Response(request_json(r), status=201)
 
@@ -256,6 +261,8 @@ class ResponsesView(APIView):
         duration = request.data.get('durationMin', 60)
         if type(duration) is not int or duration <= 0 or duration not in (tutor.durations or [60]):
             raise ApiError('Выберите длительность из анкеты')
+        if r.strict_budget and r.budget_duration_min is not None and duration != r.budget_duration_min:
+            raise ApiError(f'Бюджет задан за {r.budget_duration_min} мин. Предложите эту длительность')
         if r.strict_budget and r.budget_max is not None and student_price(price) > r.budget_max:
             raise ApiError('Цена выше строгого бюджета ученика')
         if RequestResponse.objects.filter(request=r, tutor=tutor).exists():

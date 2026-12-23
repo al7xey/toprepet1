@@ -164,6 +164,7 @@ export interface StudyRequest {
   level: string;
   budgetMin?: number | null;
   strictBudget?: boolean;
+  budgetDurationMin?: number | null;
   budgetMax: number | null;
   schedule: string[];
   description: string;
@@ -180,6 +181,7 @@ export interface CreateRequestInput {
   level: string;
   budgetMin?: number | null;
   strictBudget?: boolean;
+  budgetDurationMin?: number | null;
   budgetMax: number | null;
   schedule: string[];
   description: string;

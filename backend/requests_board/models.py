@@ -13,6 +13,8 @@ class StudyRequest(models.Model):
     goal = models.CharField(max_length=200)
     level = models.CharField(max_length=120, blank=True)
     strict_budget = models.BooleanField(default=False)
+    # Null deliberately preserves historical records whose unit was never collected.
+    budget_duration_min = models.PositiveSmallIntegerField(null=True, blank=True)
     budget_min = models.PositiveIntegerField(null=True, blank=True)
     budget_max = models.PositiveIntegerField(null=True, blank=True)
     schedule = models.JSONField(default=list)
