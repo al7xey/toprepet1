@@ -86,7 +86,6 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
           </Link>
           <IconButton icon="pen" label="Изменить фото и личные данные" to={edit} state={{ from: pathname }} />
         </section>
-        {role === 'student' && user && api.practice && <PersonalPlan key={user.id} student={user.id} />}
         {user?.canSwitchRole && api.switchRole && <div className="personal-plan trk-form">
           <Button variant="line" loading={switchRole.pending} onClick={() => void switchRole.run()}>
             {role === 'tutor' ? 'Перейти в режим ученика' : 'Перейти в режим преподавателя'}
@@ -112,6 +111,7 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
             </NavigationRow>
           ))}
         </nav>
+        {role === 'student' && user && api.practice && <PersonalPlan key={user.id} student={user.id} />}
         {role === 'student' && user && <QuizResults key={user.id} studentId={user.id} timezone={user.timezone} />}
       </div>
     </AppLayout>

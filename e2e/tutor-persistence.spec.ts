@@ -1,3 +1,7 @@
+import { randomBytes } from 'node:crypto';
+import { lstatSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
 
@@ -33,7 +37,17 @@ test(
       viewport?.width +
       '@example.invalid'
     ).toLowerCase();
-    const password = 'Test-only-local-42!';
+    // Only the disposable signup and restart share this random local fixture.
+    // No credentials in Git or browser storage, even for the seeded test server.
+    if (!/^[a-zA-Z0-9]+$/.test(run!)) throw Error('Unexpected run identifier');
+    const dir = path.join(tmpdir(), 'toprepet-tutor-fixtures-' + process.getuid!());
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const mode = lstatSync(dir);
+    if (!mode.isDirectory() || mode.uid !== process.getuid!() || (mode.mode & 0o077))
+      throw Error('Private fixture directory required');
+    const file = path.join(dir, email + '.credential');
+    if (phase === 'signup') writeFileSync(file, randomBytes(32).toString('base64url'), {mode:0o600,flag:'wx'});
+    const password = readFileSync(file, 'utf8');
     const name = 'Ирина Тестова';
     const headline = 'Репетитор по математике для школьников';
     const about =
@@ -69,6 +83,10 @@ test(
       ]);
       expect(signup.status()).toBe(201);
       expect(await signup.json()).toMatchObject({ email, role: 'tutor' });
+      await expect(page).toHaveURL(/\/tutor\/account\/?$/);
+      await page.getByRole('main').getByRole('link', {name: 'Моя анкета', exact: true}).click();
+      await expect(page).toHaveURL(/\/tutor\/profile\/?$/);
+      await page.getByRole('link', {name: 'Редактировать анкету', exact: true}).click();
       await expect(page).toHaveURL(/\/tutor\/profile\/edit/);
       const next = async () => {
         await expectNoHorizontalScroll(page);
@@ -161,5 +179,6 @@ test(
       subjects: ['Математика'],
     });
     await expectNoHorizontalScroll(page);
+    unlinkSync(file);
   },
 );

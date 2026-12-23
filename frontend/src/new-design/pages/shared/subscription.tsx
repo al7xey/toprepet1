@@ -55,17 +55,17 @@ function Panel({product, mode, id}:{product:Product;mode:Mode;id?:string}){
   const now=Date.now(), paid=data.paid&&Date.parse(data.paid)>now, trialActive=data.trial&&Date.parse(data.trial)>now;
   return <div className="trk-form"><Card><h2 className="trk-cardtitle">{id ? 'Тестовый заказ '+name[product] : name[product]+' · '+data.price+' ₽ за 30 дней'}</h2>
     {mode==='account'&&product==='pro'&&<ul>{proBenefits.map(b=><li key={b}>{b}</li>)}</ul>}
-    <p>Локальный тестовый стенд. Только функции TopRepet, без оплаты урока, привязки карты и автопродления.</p>
+    {mode==='account'&&<p>Тестовый доступ без списаний, привязки карты и автопродления. Уроки оплачиваются преподавателю напрямую.</p>}
     {paid && <p>Оплаченный доступ до {date(data.paid!)}</p>}
     {trialActive && <p>{paid?'Пробный доступ возобновится после оплаченного периода, до ':'Пробный доступ до '}{date(data.trial!)}</p>}
-    {!paid&&!trialActive&&<p>Сейчас действует бесплатный уровень.</p>}
+    {mode==='account'&&!paid&&!trialActive&&<p>Сейчас действует бесплатный уровень.</p>}
     {!data.permitted&&<p>Для нового заказа Pro нужна одобренная анкета.</p>}
     {mode==='account'&&<>
       {data.permitted&&data.sales&&!data.trial&&<Button variant="line" disabled={trial.pending} onClick={()=>void trial.run()}>Включить пробные 30 дней</Button>}
       {trial.error&&<FormError error={trial.error}/>}
       {data.sales&&data.permitted?<Button to={'/checkout?product='+product}>Оформить тестовый доступ</Button>:!data.sales&&<p>Новые покупки приостановлены.</p>}
     </>}
-    {mode==='checkout'&&api.previewOrder&&<PreviewCheckout key={id??product} product={product} price={data.price} orderId={id} onOpened={ref=>void nav(orderPath(ref,product),{replace:true})} salesOpen={data.sales&&data.permitted} onConfirmed={state.reload}/>}
+    {mode==='checkout'&&api.previewOrder&&<PreviewCheckout primaryAction key={id??product} product={product} price={data.price} orderId={id} onOpened={ref=>void nav(orderPath(ref,product),{replace:true})} salesOpen={data.sales&&data.permitted} onConfirmed={state.reload}/>}
   </Card>{mode==='account'&&api.previewHistory&&<Card><History product={product}/></Card>}
     {mode==='checkout'&&<Button variant="line" to={'/account/subscription?product='+product}>Доступ и история заказов</Button>}
   </div>;

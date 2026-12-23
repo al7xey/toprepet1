@@ -16,6 +16,11 @@ if [[ "${1:-}" == guest-message ]]; then local_env+=(EMAIL_VERIFICATION_REQUIRED
 if [[ "${1:-}" == pro-tools ]]; then local_env+=(ASSISTANT_DAILY_PROVIDER_CALLS=0 ASSISTANT_PHOTO_PROVIDER=stub GIGACHAT_AUTH_KEY=); fi
 if [[ "${1:-}" == sales-pause ]]; then local_env+=(TOPREPET_PREVIEW_PLUS_SALES=0); fi
 "${local_env[@]}" "$python" "$root/backend/manage.py" migrate --noinput >migrate.log
+if [[ "${1:-}" == account-layout ]]; then
+  # Known sample users exist only inside this disposable local database.
+  "${local_env[@]}" "$python" "$root/backend/manage.py" seed_demo >/dev/null
+  export E2E_LOCAL_ACCOUNT_PREVIEW=1
+fi
 if [[ "${1:-}" == first-listing ]]; then
   E2E_REVIEW_MODERATOR=$("$python" -c 'from secrets import token_urlsafe; print(token_urlsafe(40))')
   export E2E_REVIEW_MODERATOR E2E_CONTACT_TEST_DIR="$stage"
@@ -49,6 +54,7 @@ case "${1:-outcomes}" in
   personal-goal) specs=(e2e/personal-goal-route.spec.ts);;
   operator) specs=(e2e/subscription-support.spec.ts);;
   checkout-routes) specs=(e2e/private-checkout-routes.spec.ts);;
+  account-layout) specs=(e2e/handoff04-account-surfaces.spec.ts);;
   account-entry) specs=(e2e/catalog-observed-outcomes.spec.ts e2e/plus-entry-paths.spec.ts);;
   sales-pause) specs=(e2e/sales-pause.spec.ts);;
   subscription-orders) specs=(e2e/subscription-preview-orders.spec.ts);;

@@ -4,10 +4,11 @@ import {api} from '../../api';
 import {useMutation,useQuery} from '../../api/hooks';
 import {RequireRole,useSession} from '../../api/session';
 import {PublicLayout} from '../../layout/layouts';
-import {Button,Card,ErrorState,FormError,MissingRecord,PageHeader,TextArea} from '../../ui';
+import {Avatar,Button,Card,ErrorState,FormError,MissingRecord,PageHeader,TextArea} from '../../ui';
 import {authPath} from '../auth/navigation';
 import {clearFirstMessageDraft,newFirstMessageDraft,readFirstMessageDraft,storeFirstMessageDraft} from '../../lib/first-message-draft';
 import NewChatPage from './new';
+import './first-message.css';
 
 export default function NewChatEntry(){
   const {user,checking,error}=useSession(),[p]=useSearchParams(),tutor=p.get('tutor')??'',token=p.get('draft');
@@ -44,10 +45,10 @@ function FirstMessage({tutor,token,owner}:{tutor:string;token:string|null;owner:
     if(!storeFirstMessageDraft(d)){setStorageError('Браузер не разрешил сохранить черновик. Скопируйте текст перед входом.');return;}
     void nav(authPath('/login',href+'&draft='+d.token));
   };
-  return <PublicLayout narrow><div className="trk-stack"><PageHeader title="Сообщение" back={{to:'/teachers/'+encodeURIComponent(tutor)+'/',label:'К анкете'}} />
+  return <PublicLayout narrow><div className="trk-stack first-message-page"><PageHeader center title="Сообщение" back={{to:'/teachers/'+encodeURIComponent(tutor)+'/',label:'К анкете'}} />
     {query.loading?<output>Открываем анкету…</output>:query.status===403||query.status===404||query.data?.canContact===false?<MissingRecord title="Переписка недоступна" to="/teachers" action="К каталогу"/>:query.error?<ErrorState text={query.error} onRetry={query.reload}/>:token&&!draft?<Card><p>Черновик недоступен в этой вкладке или его срок истёк.</p><Button to={'/teachers/'+encodeURIComponent(tutor)+'/'}>К анкете</Button></Card>:<Card>
-      <form onSubmit={async e=>{e.preventDefault();if(owner){const id=await send.run();if(id){clearFirstMessageDraft();void nav('/me/chats/'+id,{replace:true});}}else resume();}}>
-        <h2 className="h2">{query.data?.name}</h2>
+      <form className="first-message-form" onSubmit={async e=>{e.preventDefault();if(owner){const id=await send.run();if(id){clearFirstMessageDraft();void nav('/me/chats/'+id,{replace:true});}}else resume();}}>
+        <div className="first-message-recipient"><Avatar size={40} name={query.data?.name??''} photo={query.data?.photo}/><div><span className="muted sm">Кому</span><h2 className="first-message-name">{query.data?.name}</h2></div></div>
         <TextArea label="Ваше сообщение" rows={4} maxLength={2000} value={value} onChange={e=>edit(e.target.value)}/>
         <FormError error={storageError||send.error}/><Button type="submit" disabled={!value.trim()||send.pending}>{owner?'Отправить сообщение':'Войти и продолжить'}</Button>
         {owner&&draft&&<Button variant="line" disabled={send.pending} onClick={()=>{clearFirstMessageDraft();void nav('/teachers/'+encodeURIComponent(tutor)+'/',{replace:true});}}>Не отправлять</Button>}

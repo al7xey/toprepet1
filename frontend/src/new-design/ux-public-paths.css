@@ -1,0 +1,31 @@
+/* Allocate the small role switch to its actual labels, not two equal halves. */
+@media (max-width: 380px) {
+  .tr.tr.tr .wash .trk-auth-card .p-auth-role-switch .trk-tabs.wide {
+    grid-template-columns: minmax(max-content, .85fr) minmax(max-content, 1.15fr);
+  }
+  .tr.tr.tr .wash .trk-auth-card .p-auth-role-switch .trk-tabs button {
+    font-size: .875rem !important;
+    white-space: nowrap;
+  }
+}
+
+/* Landscape phones have space across, not below: surface all four entrances. */
+@media (min-width: 600px) and (max-width: 960px) and (max-height: 450px) and (orientation: landscape) {
+  .tr.tr.tr .wash .trh-main:has(> .sky-hero) { padding-block-start: var(--s2); }
+  .tr.tr.tr .wash .sky-hero { padding-block-start: var(--s3); }
+  .tr.tr.tr .wash .sky-hero h1 br { display: none; }
+  .tr.tr.tr .wash .sky-hero .sky-search { margin-block-start: var(--s4); }
+  .tr.tr.tr .wash .sky-hero .sky-paths {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s2);
+    margin-block-start: var(--s3);
+  }
+  .tr.tr.tr .wash .sky-hero .sky-paths a {
+    min-width: 0;
+    min-height: var(--target-min);
+    padding: var(--s2) var(--s3);
+    align-items: flex-start;
+    text-align: start;
+  }
+}

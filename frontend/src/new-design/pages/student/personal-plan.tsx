@@ -28,7 +28,7 @@ export function PersonalPlan({ student,full=false }: { student: string;full?:boo
       <div className="trk-form">
         <h2 className="trk-cardtitle">{active ? 'Продолжить подготовку' : 'Plus · 199 ₽ за 30 дней'}</h2>
         {!active && <>
-          <p>Выберите тему для тренировки. После ошибки или пропуска на следующий день появится другой пример по теме, если он есть в банке. Обычные тесты доступны бесплатно. Plus позволяет открыть несколько заявок и прикреплять фото в ИИ-чате при доступности распознавания.</p>
+          <p>Тренировки по выбранной теме и повторение ошибок. Обычные тесты бесплатны.</p>
           <details><summary>Доступные предметы · {subjects.length}</summary><p>{subjects.join(', ')}</p></details>
           {data.salesOpen !== false && !trialEnd && <Button disabled={change.pending} onClick={() => void change.run('trial')}>Попробовать Plus бесплатно на 30 дней</Button>}
         </>}

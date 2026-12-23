@@ -9,6 +9,7 @@ import { api, ApiError } from '../../api';
 import { useMutation } from '../../api/hooks';
 import type { Role } from '../../api/types';
 import { useSession } from '../../api/session';
+import '../../ux-public-paths.css';
 import { AuthLayout } from '../../layout/layouts';
 import { Button, Tabs, Checkbox, PageHeader, PasswordField, TextField } from '../../ui';
 import { AuthCard, AuthSubmissionError, emailValid, focusFirstAuthError } from './shared';
@@ -81,15 +82,15 @@ export default function SignupPage() {
   };
 
   return (
-    <AuthLayout>
+    <AuthLayout hideSignIn>
       <PageHeader title="Регистрация" />
       <AuthCard>
         <form ref={form} className="trk-form p-auth-signup-form" method="post" onSubmit={submit} noValidate>
           <fieldset className="p-auth-role-switch" disabled={signup.pending} aria-label="Роль аккаунта">
             <DesktopLens id="role-optics" target=".p-auth-role-switch .trk-seg-pill" />
             <Tabs<SignupRole> wide value={role} onChange={setRole} items={[
-              { value: 'student', label: 'Хочу учиться', icon: 'book' },
-              { value: 'tutor', label: 'Хочу преподавать', icon: 'school' },
+              { value: 'student', label: 'Хочу учиться' },
+              { value: 'tutor', label: 'Хочу преподавать' },
             ]} />
           </fieldset>
           <div className="p-auth-signup-fields">

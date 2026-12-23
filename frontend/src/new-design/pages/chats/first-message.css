@@ -1,0 +1,11 @@
+.tr .first-message-form { display: grid; gap: var(--s4); min-inline-size: 0; }
+.tr .first-message-recipient { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+.tr .first-message-recipient > .avatar { flex: none; }
+.tr .first-message-recipient > div { min-width: 0; }
+.tr .first-message-name { margin: 0; font-size: 1.0625rem; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.tr .first-message-form > .btn { width: 100%; }
+/* Keep the title on the container axis, not centred as a group with the back arrow. */
+.tr.tr .first-message-page .trk-pagehead.has-back .trk-pagehead-row {
+  width: 100%; display: grid; grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr); align-items: center;
+}
+.tr.tr .first-message-page .trk-pagehead-row > .trk-back { justify-self: start; }

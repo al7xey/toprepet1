@@ -13,12 +13,13 @@ for (const [width, height] of [[320,568],[390,844],[768,1024],[1024,768],[1440,9
         await expect(page.locator('#tutor-name')).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         await expect(write).toBeInViewport({ ratio: 1 });
-        const middle = await write.evaluate(el => {
-          const rect=el.getBoundingClientRect(), x=rect.left+rect.width/2, y=rect.top+rect.height/2;
-          return { x,y, height:rect.height, accessible:el.contains(document.elementFromPoint(x,y)) };
-        });
-        expect(middle.height).toBeGreaterThanOrEqual(44);
-        expect(middle.accessible).toBe(true);
+        // WebKit's DOM rect can be expressed in the unzoomed element space.
+        // Hit-test the same viewport point the real mouse/touch below will use.
+        const rect = (await write.boundingBox())!;
+        const middle = {x:rect.x+rect.width/2, y:rect.y+rect.height/2};
+        expect(rect.height).toBeGreaterThanOrEqual(44);
+        expect(await write.evaluate((el, point) =>
+          el.contains(document.elementFromPoint(point.x,point.y)), middle)).toBe(true);
         const intro = page.locator('.trh-pf-intro');
         await expect(intro).toHaveCount(1);
         if (width <= 390) {

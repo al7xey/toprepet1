@@ -10,6 +10,7 @@ import { Button, Faq, Icon, Section } from '../../ui';
 import { CatalogArrow, TutorShowcase } from '../../ui/tutor-showcase';
 import { HOW_STEPS, STUDENT_FAQ } from './content';
 import './sky-home.css';
+import '../../ux-public-paths.css';
 
 
 export default function HomePage() {

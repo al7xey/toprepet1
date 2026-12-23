@@ -1,0 +1,19 @@
+.tr .account-pricing-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3)}
+.tr .account-pricing-grid .account-pricing-card {min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2)}
+.tr .account-pricing-card p,.tr .account-pricing-card h2 {margin:0}
+.tr .account-price-line {display:flex;gap:var(--s2);align-items:baseline;flex-wrap:wrap;justify-content:space-between;width:100%}
+.tr .account-price-amount {white-space:nowrap;font-variant-numeric:tabular-nums}
+.tr .account-price-amount small {font-size:var(--fs-small,.82rem);font-weight:500;color:var(--muted)}
+.tr .account-pricing-card .btn {width:100%;margin-block-start:auto}
+.tr .account-pricing-note {margin:var(--s4) 0 0;max-width:78ch}
+.tr .account-reminder-choice {display:grid;gap:var(--s1)}
+.tr .account-reminder-choice .trk-check {min-height:var(--target-min);align-items:center}
+.tr .account-reminder-choice p {margin:0}
+@media(min-width:761px) {
+  .tr .account-pricing-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tr .account-pricing-card .btn {width:auto}
+  .tr .account-price-line {display:grid;gap:var(--s1)}
+}
+
+.tr .account-order-reference summary {width:fit-content;max-width:100%;min-height:var(--target-min);align-content:center;cursor:pointer}
+.tr .account-order-reference code {overflow-wrap:anywhere;user-select:all}

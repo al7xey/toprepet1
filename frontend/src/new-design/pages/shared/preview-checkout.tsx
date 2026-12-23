@@ -2,10 +2,11 @@ import { useRef, useState } from 'react';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { PreviewOrder } from '../../api/types';
-import { Button, FormError } from '../../ui';
+import '../../ux-account-surfaces.css';
+import { Button, Checkbox, FormError } from '../../ui';
 
-export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, orderId, onOpened }: {
-  product: 'plus' | 'pro'; price: number; onConfirmed: () => void; salesOpen?:boolean; orderId?:string; onOpened?:(id:string)=>void;
+export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, orderId, onOpened, primaryAction=false }: {
+  product: 'plus' | 'pro'; price: number; onConfirmed: () => void; salesOpen?:boolean; orderId?:string; primaryAction?:boolean; onOpened?:(id:string)=>void;
 }) {
   const order = useQuery('local-checkout-' + product + (orderId??''), () => api.previewOrder!(product, undefined, orderId));
   const [reviewRefund, setReviewRefund] = useState(false);
@@ -28,7 +29,6 @@ export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, o
   const current: PreviewOrder | null | undefined = order.data;
   const act = (action: string) => () => void change.run(action);
   return <section className="trk-form" aria-label="Заказ на тестовом стенде">
-    {orderId&&current&&<p>Номер тестового заказа: <code>{current.id}</code></p>}
     {current?.status === 'pending' && <>
       <output>Заказ ожидает подтверждения. Доступ пока не изменился.</output>
       <p>Стоимость заказа: <strong>{current.amount} ₽</strong></p>
@@ -51,7 +51,8 @@ export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, o
     {current?.status === 'cancelled' && <output>Тестовый заказ отменён. Доступ не изменился.</output>}
     {!salesOpen && <p>Новые покупки приостановлены. Выданный доступ сохраняется.</p>}
     {salesOpen && (!orderId || !current) && current?.status !== 'pending' && (!current || current.status !== 'confirmed' || current.receiptStatus === 'delivered' || !!onOpened) &&
-      <Button variant="line" disabled={change.pending} onClick={act('open')}>Тестовая покупка · {price} ₽</Button>}
+      <Button variant={primaryAction ? undefined : 'line'} disabled={change.pending} onClick={act('open')}>Тестовая покупка · {price} ₽</Button>}
+    {orderId&&current&&<details className="account-order-reference"><summary>Номер тестового заказа</summary><code>{current.id}</code></details>}
     {api.previewNoticePreference && <PeriodNoticePreference product={product} />}
     {change.error && <FormError error={change.error} />}
   </section>;
@@ -66,9 +67,9 @@ function PeriodNoticePreference({product}:{product:'pro'|'plus'}) {
     void save.run(allowed).finally(()=>setPendingChoice(null));
   };
   if(option.error) return <Button variant="line" onClick={option.reload}>Загрузить настройку напоминания</Button>;
-  return <div>
-    <label><input type="checkbox" checked={pendingChoice??option.data?.emailAllowed??false} disabled={!option.data||save.pending}
-      onChange={e=>choose(e.target.checked)} /> Макет письма за три дня до окончания</label>
+  return <div className="account-reminder-choice">
+    <Checkbox checked={pendingChoice??option.data?.emailAllowed??false} disabled={!option.data||save.pending}
+      onChange={choose}>Макет письма за три дня до окончания</Checkbox>
     <p className="sm muted">Только на тестовом стенде, без отправки на почту.</p>
     {save.error&&<FormError error={save.error}/>}
   </div>;
