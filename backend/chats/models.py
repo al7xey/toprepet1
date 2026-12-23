@@ -23,9 +23,13 @@ class Conversation(models.Model):
     entry_source = models.CharField(max_length=7, blank=True)
     first_sent_at = models.DateTimeField(null=True, blank=True)
     first_reply_at = models.DateTimeField(null=True, blank=True)
+    first_reply_reminded_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         unique_together = [('tutor', 'student')]
+        indexes = [models.Index(fields=['first_sent_at'], name='chat_pending_reply_due',
+                                condition=models.Q(blocked=False, first_sent_at__isnull=False,
+                                                   first_reply_at__isnull=True, first_reply_reminded_at__isnull=True))]
         ordering = ['-updated_at']
 
 

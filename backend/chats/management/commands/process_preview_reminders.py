@@ -1,0 +1,27 @@
+"""Run in-app reminders on the explicitly enabled, disposable local preview only."""
+import time
+
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
+from django.db import close_old_connections
+from django.utils import timezone
+
+from chats.reminders import remind_unanswered
+
+
+class Command(BaseCommand):
+    help = 'Личные уведомления локального стенда. Не отправляет письма или SMS и не обрабатывает платежи.'
+
+    def add_arguments(self, parser):
+        parser.add_argument('--watch', action='store_true', help='Проверять раз в минуту до остановки процесса.')
+
+    def handle(self, *args, watch=False, **options):
+        if not settings.DEBUG or not settings.PRO_SANDBOX:
+            raise CommandError('Требуется отдельный локальный стенд; рабочий сервис не поддерживается.')
+        while True:
+            close_old_connections()
+            count = remind_unanswered(timezone.now())
+            self.stdout.write(f'Внутренних напоминаний об ответе: {count}')
+            if not watch:
+                return
+            time.sleep(60)
