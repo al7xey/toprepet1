@@ -153,6 +153,7 @@ export interface StudyRequest {
   /** Owner detail only, never included for other participants. */
   linkedLesson?: { id: Id; status: LessonStatus } | null;
   id: Id;
+  /** Private owner key; anonymous previews return an empty string, never an account ID. */
   studentId: Id;
   studentName: string;
   studentPhoto?: string | null;

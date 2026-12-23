@@ -20,6 +20,7 @@ from payments.pro import tier
 
 from .models import RequestResponse, StudyRequest
 from .access import available_ids, check_capacity
+from .privacy import anonymous_preview, require_contact_free
 
 REQUEST_TERM = timedelta(days=7)
 MAX_DESCRIPTION = 3000
@@ -57,9 +58,10 @@ def request_json(r, short_name: bool = False) -> dict:
     name = r.student.name
     # Reconstruct the display label from canonical fields, not the legacy short column.
     label = ', '.join(filter(None, [*r.subjects, r.custom_subject])) or r.subject
-    return {'id': r.id, 'studentId': r.student_id, 'studentName': name.split(' ')[0] if short_name else name, 'studentPhoto': r.student.photo or None, 'subject': label, 'subjects': request_subjects(r), 'customSubject': r.custom_subject, 'goal': r.goal, 'level': r.level,
+    data = {'id': r.id, 'studentId': r.student_id, 'studentName': name, 'studentPhoto': r.student.photo or None, 'subject': label, 'subjects': request_subjects(r), 'customSubject': r.custom_subject, 'goal': r.goal, 'level': r.level,
             'strictBudget': r.strict_budget, 'budgetDurationMin': r.budget_duration_min, 'budgetMin': r.budget_min, 'budgetMax': r.budget_max, 'schedule': r.schedule, 'description': r.description, 'status': effective_status(r), 'createdAt': iso(r.created_at),
             'expiresAt': iso(r.expires_at), 'responsesCount': r.response_count if hasattr(r, 'response_count') else r.responses.count()}
+    return anonymous_preview(data) if short_name else data
 
 
 def response_json(x) -> dict:
@@ -135,11 +137,7 @@ class RequestsView(APIView):
             raise ApiError('Выберите предмет или напишите свой')
         if not description:
             raise ApiError('Опишите задачу')
-        if custom and has_contacts(custom):
-            raise ApiError(CONTACTS_MESSAGE)
         subject = ', '.join([*subjects, custom] if custom else subjects)
-        if has_contacts(description):
-            raise ApiError(CONTACTS_MESSAGE)
         budget = d.get('budgetMax')
         strict = d.get('strictBudget', False)
         if type(strict) is not bool or (strict and not budget):
@@ -161,6 +159,7 @@ class RequestsView(APIView):
         if len(schedule) > 7:
             raise ApiError('Можно выбрать до 7 вариантов удобного времени')
         schedule = [bounded_text(value, 'Название времени', 120) for value in schedule]
+        require_contact_free(*subjects, custom, description, goal, level, *schedule)
         from accounts.models import User
         User.objects.select_for_update(no_key=True).get(pk=user.pk)
         if StudyRequest.objects.filter(student=user, status='open', expires_at__gt=timezone.now(),

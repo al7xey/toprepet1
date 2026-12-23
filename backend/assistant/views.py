@@ -18,7 +18,6 @@ from core.views import APIView
 from requests_board.models import StudyRequest
 from requests_board.access import check_capacity
 from requests_board.views import REQUEST_TERM, request_json
-from services.contacts import CONTACTS_MESSAGE, has_contacts
 from tutors.placement import visible_tutors
 from tutors.serializers import tutor_json
 
@@ -320,8 +319,8 @@ class ThreadRequestView(APIView):
         draft = rules.draft_request(state)
         if not draft:
             raise ApiError('Сначала расскажите, по какому предмету нужны занятия')
-        if has_contacts(draft['description']):
-            raise ApiError(CONTACTS_MESSAGE)
+        from requests_board.privacy import require_contact_free
+        require_contact_free(*draft['subjects'], draft['goal'], draft['level'], draft['description'], *draft['schedule'])
         if len(draft['subjects']) != 1:
             raise ApiError('Уточните один предмет для заявки')
         if StudyRequest.objects.filter(student=user, status='open', expires_at__gt=timezone.now(),

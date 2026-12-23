@@ -7,6 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.response import Response
 
+from .privacy import preview_text
 from core.errors import ApiError, not_found
 from core.perm import require_role
 from core.views import TutorAPIView
@@ -39,7 +40,7 @@ def for_owner(tutor, filters, now, *, since=None):
                 continue
             if f.min_budget is not None and (row.budget_max is None or row.budget_max < f.min_budget):
                 continue
-            items.append({'id': row.pk, 'subject':row.subject})
+            items.append({'id': row.pk, 'subject':preview_text(row.subject)})
             break
     return items
 
