@@ -51,3 +51,12 @@ def test_postgres_two_sessions_take_at_most_one_remaining_daily_answer(settings,
     with ThreadPoolExecutor(max_workers=2) as pool:
         assert sorted(pool.map(send,paths))==[200,429]
     assert quota.successful_answers(user.pk,timezone.now())==10
+
+
+def test_rollover_uses_real_utc_window_in_local_time_even_across_year_boundary():
+    from datetime import UTC, datetime
+    from .answer_window import next_answer_label
+    now = datetime(2026, 12, 31, 21, 1, tzinfo=UTC)
+    assert next_answer_label(now, 'Europe/Moscow') == '01.01.2027 в 03:00 (Europe/Moscow)'
+    assert next_answer_label(now, 'America/New_York') == '31.12.2026 в 19:00 (America/New_York)'
+    assert next_answer_label(now, 'invalid') == '01.01.2027 в 00:00 (UTC)'

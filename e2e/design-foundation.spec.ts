@@ -54,10 +54,21 @@ test('фокус обводит всё поле, а у кнопок внутри
     await control.focus();
     await expect(control).toBeFocused();
     await control.fill('text');
-    await expect(field).toHaveCSS('outline-style', 'solid');
-    await expect(field).toHaveCSS('outline-width', '2px');
-    const outline = await field.evaluate(el => getComputedStyle(el).outlineColor);
-    expect(contrast(outline, 'rgb(255,255,255)')).toBeGreaterThanOrEqual(3);
+    const outline=await field.evaluate(el=>{
+      if(el.matches('.trk-input-box')){
+        const rim=getComputedStyle(el,'::after');
+        const color=rim.boxShadow.match(/rgba?\([^)]+\)/)?.[0];
+        return {color:color??'',weight:rim.boxShadow.includes('0px 0px 0px 2px')&&rim.boxShadow.includes('inset'),contained:rim.left==='0px'&&rim.right==='0px'&&rim.pointerEvents==='none'};
+      }
+      const rim=getComputedStyle(el);
+      // The desktop frame scales by CSS zoom: Chromium rounds to screen pixels, not computed CSS pixels.
+      const scale=el instanceof HTMLElement && el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1;
+      const ink=parseFloat(rim.outlineWidth)*scale, inset=parseFloat(rim.outlineOffset)*scale;
+      return {color:rim.outlineColor,weight:rim.outlineStyle==='solid' && ink>=1.99 && ink<=3,contained:inset<=-1.9 && inset>=-3};
+    });
+    expect(outline.weight,'Focus draws a single 2px marker on the containing field: '+JSON.stringify(outline)).toBe(true);
+    expect(outline.contained,'The marker stays inside the complete field, not around its input only').toBe(true);
+    expect(contrast(outline.color, 'rgb(255,255,255)')).toBeGreaterThanOrEqual(3);
     await expect(control).toHaveCSS('outline-style', 'none');
     const action = field.locator(button);
     await expect(action).toBeVisible();

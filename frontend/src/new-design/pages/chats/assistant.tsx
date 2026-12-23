@@ -599,6 +599,10 @@ ${thread.lastText}`).includes(search);
         <form ref={composer} className="tg-compose as-compose" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <DifficultTopics guest={false} draft={value=>{setText(value);composer.current?.querySelector('textarea')?.focus();}}/>
           {(send.error || fileError) && <FormError error={send.error || fileError} />}
+          {send.errorCode === 'daily_answers' && <nav className="study-actions" aria-label="Пока ответы ИИ недоступны">
+            <Button to="/learn" variant="line" size="s">К тестам</Button>
+            <Button to="/me/chats" variant="line" size="s">К перепискам</Button>
+          </nav>}
           {other && <Button type="button" variant="line" disabled={open.pending || remove.pending} onClick={() => {
             setDraft({ text: other, other: text });
             composer.current?.querySelector('textarea')?.focus();

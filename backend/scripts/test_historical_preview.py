@@ -6,11 +6,6 @@ import tempfile
 from datetime import timedelta
 from pathlib import Path
 
-backend=Path(__file__).resolve().parents[1]
-if (backend/'.env').exists():
-    raise SystemExit('Use a clean checkout without backend/.env')
-sys.path.insert(0,str(backend))
-
 def run():
     from django.conf import settings
     from django.core.management import call_command
@@ -56,14 +51,23 @@ def run():
     call_command('migrate',interactive=False,stdout=StringIO());assert snapshot()==first
     print('Pre-subscription schema → current → repeat: one independent trial of each product; former order preserved, no payment.')
 
-with tempfile.TemporaryDirectory(prefix='toprepet-migration-rehearsal-') as stage:
-    old=os.getcwd()
-    try:
-        os.chdir(stage)
-        env={'PATH':os.environ.get('PATH',''),'HOME':stage,'DJANGO_SETTINGS_MODULE':'config.settings','DEBUG':'1','TOPREPET_LOCAL_AI_PREVIEW':'1','DATABASE_URL':'sqlite:///toprepet-local-preview.sqlite3','ALLOWED_HOSTS':'testserver','ALLOWED_ORIGINS':'http://localhost:5173','EMAIL_URL':'','ASSISTANT_DAILY_PROVIDER_CALLS':'0'}
-        os.environ.clear();os.environ.update(env)
-        import django
-        django.setup()
-        run()
-    finally:
-        os.chdir(old)
+def main():
+    backend=Path(__file__).resolve().parents[1]
+    if (backend/'.env').exists():
+        raise SystemExit('Use a clean checkout without backend/.env')
+    sys.path.insert(0,str(backend))
+    with tempfile.TemporaryDirectory(prefix='toprepet-migration-rehearsal-') as stage:
+        old=os.getcwd()
+        try:
+            os.chdir(stage)
+            env={'PATH':os.environ.get('PATH',''),'HOME':stage,'DJANGO_SETTINGS_MODULE':'config.settings','DEBUG':'1','TOPREPET_LOCAL_AI_PREVIEW':'1','DATABASE_URL':'sqlite:///toprepet-local-preview.sqlite3','ALLOWED_HOSTS':'testserver','ALLOWED_ORIGINS':'http://localhost:5173','EMAIL_URL':'','ASSISTANT_DAILY_PROVIDER_CALLS':'0'}
+            os.environ.clear();os.environ.update(env)
+            import django
+            django.setup()
+            run()
+        finally:
+            os.chdir(old)
+
+
+if __name__ == '__main__':
+    main()

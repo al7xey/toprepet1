@@ -59,6 +59,7 @@ export interface Mutation<A extends unknown[], R> {
   run: (...args: A) => Promise<R | undefined>;
   pending: boolean;
   error: string | null;
+  errorCode: string | null;
   reset: () => void;
 }
 
@@ -66,6 +67,7 @@ export interface Mutation<A extends unknown[], R> {
 export function useMutation<A extends unknown[], R>(action: (...args: A) => Promise<R>, networkFailure = 'Не удалось выполнить действие. Проверьте соединение и попробуйте ещё раз.'): Mutation<A, R> {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const busy = useRef(false);
   const actionRef = useRef(action);
   useEffect(() => { actionRef.current = action; });
@@ -74,9 +76,11 @@ export function useMutation<A extends unknown[], R>(action: (...args: A) => Prom
     busy.current = true;
     setPending(true);
     setError(null);
+    setErrorCode(null);
     try {
       return await actionRef.current(...args);
     } catch (reason) {
+      setErrorCode(reason instanceof ApiError ? reason.code ?? null : null);
       setError(reason instanceof ApiError ? reason.message : networkFailure);
       return undefined;
     } finally {
@@ -84,5 +88,5 @@ export function useMutation<A extends unknown[], R>(action: (...args: A) => Prom
       setPending(false);
     }
   }, [networkFailure]);
-  return { run, pending, error, reset: () => setError(null) };
+  return { run, pending, error, errorCode, reset: () => { setError(null); setErrorCode(null); } };
 }

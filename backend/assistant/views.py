@@ -10,6 +10,7 @@ from django.utils.dateparse import parse_datetime
 from rest_framework.response import Response
 
 from accounts.models import User
+from .answer_window import next_answer_label
 from core.errors import ApiError, not_found
 from core.perm import require_role
 from core.utils import iso
@@ -197,7 +198,7 @@ class MessagesView(APIView):
                 successes = quota.successful_answers(user.pk, now)
                 if successes + pending_count >= 10:
                     raise ApiError('Дождитесь ответа в другом чате.' if pending_count else
-                                   'Сегодня получено 10 ответов. Продолжите завтра или откройте Плюс в профиле.',
+                                   f'Сегодня получено 10 ответов. Следующий бесплатный ответ: {next_answer_label(now, user.timezone)}.',
                                    429, 'daily_answers')
             self._reserve_turn(user, plus, now)
             question = thread.messages.create(role='user', text=text, payload={'pendingStudy': True})
