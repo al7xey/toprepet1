@@ -530,7 +530,7 @@ export type SavedRequestChange =
 
 export interface PreviewOrder {
   id: string; product: 'pro' | 'plus'; amount: number; currency: 'RUB';
-  status: 'pending' | 'confirmed' | 'cancelled';
+  status: 'pending' | 'confirmed' | 'cancelled' | 'refunded';
   receiptStatus: 'none' | 'pending' | 'failed' | 'delivered';
   until: string | null; receipt: string | null;
 }

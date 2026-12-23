@@ -63,6 +63,7 @@ def grant_access(access, paid, trial, order, now):
     access.revision += 1
     access.save(update_fields=[paid, trial, 'revision'])
     order.starts_at, order.ends_at, order.receipt_id = start, until, str(receipt.pk)
+    order.effective_from, order.effective_until = start, until
     order.status, order.receipt_state = 'confirmed', 'pending'
     order.history.get_or_create(event='confirmed')
 
@@ -119,17 +120,24 @@ class PreviewOrderView(APIView):
         if action == 'confirm':
             if type(data.get('amount')) is not int or data['amount'] != order.amount or data.get('currency') != order.currency:
                 raise ApiError('Сумма или валюта не совпадает с заказом', 409)
-            if order.status == 'cancelled':
-                raise ApiError('Заказ уже отменён', 409)
+            if order.status in ('cancelled', 'refunded'):
+                raise ApiError('Закрытый заказ нельзя подтвердить повторно', 409)
             if order.status == 'pending':
                 apply_right(owner, product, order, now)
         elif action == 'cancel':
-            if order.status == 'confirmed':
-                raise ApiError('Подтверждённый заказ нельзя отменить как неоплаченный', 409)
+            if order.status not in ('pending', 'cancelled'):
+                raise ApiError('Этот заказ нельзя отменить как неоплаченный', 409)
             order.status = 'cancelled'
             order.history.get_or_create(event='cancelled')
+        elif action == 'refund':
+            if order.status not in ('confirmed', 'refunded'):
+                raise ApiError('Можно вернуть только подтверждённый тестовый заказ', 409)
+            if data.get('acknowledge') is not True:
+                raise ApiError('Подтвердите отзыв остатка тестового периода', 409)
+            from .preview_refunds import unused_refund
+            unused_refund(owner, order, now)
         elif action in ('receipt-failure', 'receipt-retry'):
-            if order.status != 'confirmed':
+            if order.status not in ('confirmed', 'refunded'):
                 raise ApiError('Чек появляется после подтверждения заказа', 409)
             # A late error must never undo a successfully delivered preview.
             if order.receipt_state != 'delivered':

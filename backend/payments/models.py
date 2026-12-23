@@ -100,6 +100,8 @@ class PreviewSubscriptionOrder(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     starts_at = models.DateTimeField(null=True)
     ends_at = models.DateTimeField(null=True)
+    effective_from = models.DateTimeField(null=True)
+    effective_until = models.DateTimeField(null=True)
 
     class Meta:
         constraints = [
@@ -114,3 +116,9 @@ class PreviewOrderTransition(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['order','event'], name='preview_order_distinct_event')]
+
+class PreviewRefund(models.Model):
+    order = models.OneToOneField(PreviewSubscriptionOrder, related_name='refund', on_delete=models.CASCADE)
+    unused_service = models.DurationField()
+    reason = models.CharField(max_length=50)
+    recorded_at = models.DateTimeField()

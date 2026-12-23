@@ -33,6 +33,14 @@ for (const [product,role,route,price] of [['pro','tutor','/tutor/finance',490],[
     await button('Повторить доставку чека').click();
     await expect(panel).toContainText('Тестовый чек доставлен');
     await openPanel();await expect(panel).toContainText('Тестовый чек доставлен');
+    await button('Проверить тестовый возврат').click();
+    await button('Оставить доступ').click();
+    await expect(panel).toContainText('заказ подтверждён');
+    await button('Проверить тестовый возврат').click();
+    await button('Подтвердить тестовый возврат').click();
+    await openPanel();
+    await expect(panel).toContainText('Тестовый возврат выполнен');
+    await expect(panel).toContainText('Тестовый чек доставлен');
     expect(forbiddenWrites).toEqual([]);
   });
 }
