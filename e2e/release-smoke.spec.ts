@@ -1,3 +1,5 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { SIGNUP_TERMS_VERSION } from '../frontend/src/new-design/lib/signup-terms';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { bookFromChat, verifyBookingAfterRestart } from './student-persistence';
 import { expectNoHorizontalScroll, login } from './helpers';
@@ -89,7 +91,7 @@ for (const source of ['learn', 'search'] as const) {
       const study = source === 'learn';
       const name = study ? 'Анна Соколова' : 'Мария Лебедева';
       const tutor = study ? 'anna-sokolova' : 'maria-lebedeva';
-      const student = isMobile ? 'irina.demo@mail.ru' : 'sergey.demo@mail.ru';
+      const returningStudent = { email: randomUUID()+'@example.invalid', password: randomBytes(32).toString('base64url') };
       const text =
         (study ? 'Как найти процент от числа?' : 'Можно обсудить занятия?') +
         (isMobile ? ' Пишу с телефона.' : ' Пишу с компьютера.');
@@ -155,6 +157,10 @@ for (const source of ['learn', 'search'] as const) {
         await auditContactScreen(page);
       }
       await contact.click();
+      await expect(page).toHaveURL(/\/me\/chats\/new\?/);
+      const draft = page.getByLabel('Ваше сообщение', { exact: true });
+      await draft.fill(text);
+      await page.getByRole('button',{name:'Войти и продолжить',exact:true}).click();
       await expect(page).toHaveURL(/\/login\?next=/);
       const next = new URL(
         new URL(page.url()).searchParams.get('next')!,
@@ -162,21 +168,34 @@ for (const source of ['learn', 'search'] as const) {
       );
       expect(next.pathname).toBe('/me/chats/new');
       expect(next.searchParams.get('tutor')).toBe(tutor);
-      const opened = page.waitForResponse(
-        (r) =>
-          r.url() === api + '/conversations' && r.request().method() === 'POST',
-      );
-      const authenticate = async () => {
-        if (phase) {
-          await register(page, email);
-        } else {
-          // Do not use login() here: navigating straight to /login would erase next.
-          await page.locator('input[type=email]').fill(student);
-          await page.locator('input[type=password]').fill('demo');
-          await page.locator('main button[type=submit]').click();
-        }
-      };
-      const [created] = await Promise.all([opened, authenticate()]);
+      expect(next.searchParams.get('draft')).toBeTruthy();
+      expect(decodeURIComponent(page.url())).not.toContain(text);
+      if (phase) {
+        await register(page,email);
+      } else {
+        // Provision a returning student only in this isolated loopback database.
+        // Keep fixture cookies outside the guest's browser so its return path is real.
+        const fixture = await browser.newContext();
+        try {
+          const signup = await fixture.request.post(api + '/auth/signup',{
+            headers:{ Origin: new URL(page.url()).origin },
+            data:{ ...returningStudent, role:'student', name:'Ученик стенда', termsVersion:SIGNUP_TERMS_VERSION },
+          });
+          expect(signup.status()).toBe(201);
+        } finally { await fixture.close(); }
+        await page.getByLabel('Почта',{exact:true}).fill(returningStudent.email);
+        await page.getByLabel('Пароль',{exact:true}).fill(returningStudent.password);
+        await page.locator('main button[type=submit]').click();
+      }
+      await expect(draft).toHaveValue(text);
+      expect(writes.filter(path=>path.startsWith('/conversations'))).toEqual([]);
+      const [created, sent] = await Promise.all([
+        page.waitForResponse(r=>r.url()===api+'/conversations' && r.request().method()==='POST'),
+        page.waitForResponse(r=>new URL(r.url()).origin===api && /^\/conversations\/[^/]+\/messages$/.test(new URL(r.url()).pathname) && r.request().method()==='POST'),
+        page.getByRole('button',{name:'Отправить сообщение',exact:true}).click(),
+      ]);
+      expect(sent.status()).toBe(201);
+      expect(sent.request().postDataJSON()).toMatchObject({text,entrySource:source});
       expect(created.ok()).toBe(true);
       const chat = await created.json();
       expect(chat.tutorId).toBe(tutor);
@@ -189,7 +208,8 @@ for (const source of ['learn', 'search'] as const) {
         await expect(input).toBeInViewport({ ratio: 1 });
         await auditContactScreen(page);
       }
-      expect((await send(page, chat.id, text)).entrySource).toBe(source);
+      expect(sent.url()).toBe(api + '/conversations/' + chat.id + '/messages');
+      await expect(page.locator('.tg-thread').getByText(text,{exact:true})).toBeVisible();
       expect(
         writes.filter((path) =>
           /^\/(bookings|requests|payments|tutor\/placement)(\/|$)/.test(path),

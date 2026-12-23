@@ -57,8 +57,8 @@ export async function register(page: Page, email: string) {
     role: 'student',
     onboarded: false,
   });
-  await expect(page).toHaveURL(/\/me\/chats\/[^/?]+/);
-  await expect(page.getByRole('button',{name:'Отправить',exact:true})).toBeVisible();
+  await expect(page).toHaveURL(/\/me\/chats\/new\?/);
+  await expect(page.getByRole('button',{name:'Отправить сообщение',exact:true})).toBeVisible();
   await expectNoHorizontalScroll(page);
 }
 

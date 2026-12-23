@@ -112,7 +112,7 @@ test('Клавиатура: фокус содержания анкеты вид�
 
 test('При обрыве отправки отклика черновик и кнопка повтора доступны рядом с ошибкой', async ({page,hasTouch},info) => {
   // Each browser/profile gets its own request. Browse and submit against real Django.
-  const goal = `Проверка отправки: ${info.project.name} ${info.repeatEachIndex} ${Date.now()}`;
+  const goal = `Практика разговорной речи: ${info.project.name}, повтор ${info.repeatEachIndex}, попытка ${info.retry}.`;
   await login(page,'student');
   await page.goto('/me/requests/new');
   const make = await page.context().request.post(api + '/requests', {
