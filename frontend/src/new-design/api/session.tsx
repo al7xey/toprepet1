@@ -57,7 +57,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 export const useSession = () => useContext(SessionContext);
 
 /** Домашний раздел кабинета для роли. */
-export const homeFor = (role: Role) => (role === 'tutor' ? '/tutor/lessons' : role === 'admin' ? '/admin/disputes' : '/me/lessons');
+export const homeFor = (role: Role) => (role === 'tutor' ? '/tutor/account' : role === 'admin' ? '/admin/disputes' : '/me/account');
 
 /** Пускает только вошедших с нужной ролью; остальных отправляет на вход и возвращает обратно после него. */
 export function RequireRole({ role, children }: { role: Role | Role[]; children: ReactNode }) {

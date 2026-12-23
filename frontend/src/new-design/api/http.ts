@@ -94,6 +94,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     listMyRequests: () => get('/me/requests'),
     createRequest: (input) => post('/requests', input),
     getRequest: (id) => get(`/requests/${id}`),
+    renewRequest: (id) => post(`/requests/${id}/renew`),
     closeRequest: (id) => post(`/requests/${id}/close`),
     listResponses: (id) => get(`/requests/${id}/responses`),
     listOpenRequests: (subject) => get(`/requests${q({ status: 'open', subject })}`),

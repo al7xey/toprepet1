@@ -15,7 +15,7 @@ from core.perm import require_role
 from core.utils import iso
 from core.views import APIView
 from requests_board.models import StudyRequest
-from requests_board.views import MAX_OPEN, request_json
+from requests_board.views import REQUEST_TERM, request_json
 from services.contacts import CONTACTS_MESSAGE, has_contacts
 from tutors.placement import visible_tutors
 from tutors.serializers import tutor_json
@@ -296,10 +296,14 @@ class ThreadRequestView(APIView):
             raise ApiError('Сначала расскажите, по какому предмету нужны занятия')
         if has_contacts(draft['description']):
             raise ApiError(CONTACTS_MESSAGE)
-        if StudyRequest.objects.filter(student=user, status='open', expires_at__gt=timezone.now()).count() >= MAX_OPEN:
-            raise ApiError(f'Одновременно можно держать до {MAX_OPEN} открытых заявок. Закройте ненужные.', 409, 'too_many')
+        if len(draft['subjects']) != 1:
+            raise ApiError('Уточните один предмет для заявки')
+        if StudyRequest.objects.filter(student=user, status='open', expires_at__gt=timezone.now(),
+                                       subject__iexact=draft['subjects'][0], description__iexact=draft['description'],
+                                       level=draft['level'][:120], goal=draft['goal'][:200]).exists():
+            raise ApiError('Такая заявка уже опубликована', 409, 'duplicate')
         r = StudyRequest.objects.create(student=user, subject=', '.join(draft['subjects'])[:120], subjects=draft['subjects'], goal=draft['goal'][:200], level=draft['level'][:120],
-                                        budget_max=draft['budgetMax'], schedule=draft['schedule'][:7], description=draft['description'], expires_at=timezone.now() + timedelta(days=14))
+                                        budget_max=draft['budgetMax'], schedule=draft['schedule'][:7], description=draft['description'], expires_at=timezone.now() + REQUEST_TERM)
         state['requestId'] = r.id
         thread.state = state
         thread.save()

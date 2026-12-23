@@ -1,3 +1,4 @@
+import { StudyActions } from '../../ui/study-actions';
 import './guest-assistant.css';
 import '../chats/chat-entry.css';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
@@ -27,7 +28,7 @@ const newId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(
 type RequestState = { threadId: string; turnId: string };
 type FailedRequest = RequestState & { message: string };
 
-export function GuestAssistant() {
+export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
   const historyId = useId();
   const logId = useId();
   const [history, setHistory] = useState<GuestHistory>(EMPTY_GUEST_HISTORY);
@@ -38,7 +39,7 @@ export function GuestAssistant() {
   const cachedIds = useRef<Set<string>>(new Set());
   const [historyOpen, setHistoryOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [drafts, setDrafts] = useState<Record<string, string>>({ new: initialText });
   const [request, setRequest] = useState<RequestState | null>(null);
   const inFlight = useRef<RequestState | null>(null);
   const [cooldown, setCooldown] = useState<GuestCooldown | null>(null);
@@ -69,7 +70,7 @@ export function GuestAssistant() {
       try {
         const saved = readGuestHistory(localStorage.getItem(GUEST_STORAGE_KEY));
         cachedIds.current = new Set(saved.threads.map(t => t.id));
-        show(saved);
+        show(initialText ? { ...saved, activeId: null } : saved);
       } catch { setStorageAvailable(false); }
       setCooldown(readCooldown());
       setLoaded(true);
@@ -83,7 +84,7 @@ export function GuestAssistant() {
     }
     window.addEventListener('storage', onStorage);
     return () => { dispose = true; window.removeEventListener('storage', onStorage); };
-  }, []);
+  }, [initialText]);
 
   useEffect(() => {
     if (!cooldown) return;
@@ -330,6 +331,11 @@ export function GuestAssistant() {
         {!active && <div className="p-guest-examples">
           <Button variant="line" size="s" disabled={!loaded || Boolean(request) || Boolean(cooldown)} onClick={() => send(example)}>{example}</Button>
         </div>}
+        {active?.turns.at(-1)?.answer && !draft && !request && !cooldown &&
+          <StudyActions draft={value => {
+            setDraft(draftKey, value);
+            formRef.current?.querySelector('textarea')?.focus();
+          }} />}
         <form className="guest-compose" ref={formRef} onSubmit={submit} aria-controls={logId}>
           <div className={`tg-compose-row tr-chat-entry${draft.trim() ? ' has-draft' : ''}`}>
             <IconButton to={loginHref} className="tg-attach" icon="attach" label="Войти, чтобы прикрепить фото" />

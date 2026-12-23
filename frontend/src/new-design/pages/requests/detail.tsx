@@ -46,6 +46,7 @@ function Detail({ request, responses, onChange, title }: { request: StudyRequest
   const [confirm, setConfirm] = useState(false);
   const restore = useRef(false);
   const closeError = useRef<HTMLDivElement>(null);
+  const renew = useMutation(() => api.renewRequest(request.id));
   const close = useMutation(async () => {
     try {
       return await api.closeRequest(request.id);
@@ -86,7 +87,11 @@ function Detail({ request, responses, onChange, title }: { request: StudyRequest
     <>
       {request.linkedLesson && <Note tone={request.linkedLesson.status === 'pending' ? 'plain' : 'ok'} action={<Button size="s" to={`/me/lessons/${request.linkedLesson.id}`}>Открыть запись</Button>}>{request.linkedLesson.status === 'pending' ? 'Репетитор ещё не подтвердил запись по этой заявке.' : 'Вы записались по этой заявке.'}</Note>}
       {!request.linkedLesson && request.status === 'booked' && <Note tone="ok" action={<Button size="s" to="/me/lessons">Мои уроки</Button>}>Вы записались по этой заявке.</Note>}
-      {request.status === 'expired' && <Note tone="plain" icon="clock" action={<Button size="s" to="/me/requests/new">Создать заявку</Button>}>Срок заявки истёк.</Note>}
+      {request.status === 'expired' && <Note tone="plain" icon="clock" action={<Button size="s" loading={renew.pending} onClick={async () => {
+        const renewed = await renew.run();
+        if (renewed) { onChange(renewed); toast('Заявка продлена на 7 дней'); }
+      }}>Продлить на 7 дней</Button>}>Срок заявки истёк.</Note>}
+      {renew.error && <FormError error={renew.error} />}
       {request.status === 'closed' && <Note tone="plain" icon="check">Заявка снята с публикации. Полученные отклики остаются здесь.</Note>}
       <div className="p-request-detail">
         <Section title="Отклики" className="p-request-replies">

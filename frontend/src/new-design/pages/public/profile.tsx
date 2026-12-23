@@ -47,7 +47,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const bioCharacters = Array.from(bio);
   const longBio = bioCharacters.length > 420;
   const bioPreview = bioCharacters.slice(0, 230).join('').replace(/\s+\S*$/u, '').trimEnd() || bioCharacters.slice(0, 230).join('');
-  const calendar = useRef<HTMLElement>(null);
+  const [expanded, setExpanded] = useState(false);
   const reviews = useRef<HTMLElement>(null);
   function showSection(section: HTMLElement | null) {
     section?.focus({ preventScroll: true });
@@ -140,6 +140,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const listedSubjects = Array.from(new Set(tutor.subjects.length ? tutor.subjects : tutor.cardSubjects.split(' / ').filter(Boolean)));
   const achievements = tutor.achievements.filter((item) => item.title.trim() || item.text.trim());
   const helpTopics = tutor.helpTopics.filter((topic) => topic.trim());
+  const hasSlots = slots.data?.some(slot => slot.available);
   const booking = (
     <div className="trh-sec trh-pf-booking">
       {tutor.subjects.length > 1
@@ -149,7 +150,6 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
       {selectedStart && <output className="sr-only trh-pf-chosen">Выбрано: {lessonWhenLabel(selectedStart)}</output>}
       {isTutorAccount ? <Note tone="plain">Записываться могут ученики. Войдите в аккаунт ученика.</Note> : (
         <div className="trh-pf-actions" ref={bookingActions}>
-          <Button onClick={write} size="lg" block>Написать</Button>
           <Button variant="line" to={bookHref} state={bookingState} size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
           {tutor.introMinutes > 0 && subject && <Button to={introHref} state={bookingState} variant="line" className="trh-pf-intro-action" block onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство</Button>}
         </div>
@@ -170,7 +170,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
           : <BackLink to={returnPath ?? '/teachers'} state={returnState}>{backLabel}</BackLink>}
         <IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share-top" />
       </div>
-      <div className="trh-pf">
+      <div className="trh-pf profile-contact-first">
         <div className="trh-pf-main">
           <section className="trh-pf-top" aria-labelledby="tutor-name">
             <div className="trh-pf-photo">
@@ -200,28 +200,25 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
                 <p className="trh-pf-intro" id="profile-intro">{bioExpanded ? bio : bioPreview + '…'}</p>
                 <Button variant="line" size="s" aria-controls="profile-intro" aria-expanded={bioExpanded} onClick={() => setBioExpanded(value => !value)}>{bioExpanded ? 'Свернуть' : 'Читать полностью'}</Button>
               </div> : <p className="trh-pf-intro" data-long={bio.length > 180 || undefined}>{bio}</p>)}
-              {!isTutorAccount && (
-                <div className="trh-pf-contact">
-                  <p className="trh-pf-hero-rate"><b>{rub(lessonPrice)}</b> <span>за {minutes(lessonMinutes)}</span></p>
-
-                  <Button variant="line" className="trh-pf-jump" aria-controls="schedule" onClick={() => showSection(calendar.current)}>Расписание</Button>
-                </div>
-              )}
             </div>
           </section>
 
-          <div className="trh-pf-details">
-            <div className="trh-pf-scheduling">
-              <section ref={calendar} className="trh-pf-calendar" id="schedule" aria-label="Расписание занятий" tabIndex={-1}>
+            <aside className="trh-pf-scheduling" aria-label="Связь с преподавателем">
+              <p className="profile-fee"><b>{rub(lessonPrice)}</b> за {minutes(lessonMinutes)}</p>
+              {!isTutorAccount && <Button onClick={write} size="lg" block>Написать</Button>}
+              {slots.error && <ErrorState text={slots.error} onRetry={slots.reload} />}
+              {hasSlots && <Button variant="line" block aria-expanded={expanded} aria-controls="schedule"
+                onClick={() => setExpanded(value => !value)}>{expanded ? 'Скрыть расписание' : 'Расписание'}</Button>}
+              {hasSlots && expanded && <>
+              <section className="trh-pf-calendar" id="schedule" aria-label="Расписание занятий" tabIndex={-1}>
                 <Section title="Свободное время">
-                  {slots.error ? <ErrorState text={slots.error} onRetry={slots.reload} /> : !slots.loading && !slots.data?.some((item) => item.available) ? <>
-                    <p className="muted">На ближайшие 14 дней нет свободного времени для урока такой длительности.</p>
-                    {!isTutorAccount && <Button variant="line" onClick={write}>Спросить о другом времени</Button>}
-                  </> : <SlotPicker days={14} slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={(next) => { revealBooking.current = true; setStart(next); }} onDayChange={() => setStart(null)} timezoneInToolbar showTimezone={false} />}
+                  <SlotPicker days={14} slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={(next) => { revealBooking.current = true; setStart(next); }} onDayChange={() => setStart(null)} timezoneInToolbar showTimezone={false} />
                 </Section>
               </section>
               {booking}
-            </div>
+              </>}
+            </aside>
+          <div className="trh-pf-details">
 
             {achievements.length > 0 && <>
               <hr className="rule" />

@@ -1,3 +1,4 @@
+import { homeQuery } from '../../lib/home-query';
 import { type MouseEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import { StudyTopicMetadata } from '../../seo/study-metadata';
@@ -81,10 +82,12 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
   const available = [...new Set(topics.map((t) => t.subject))];
   const current = params.get('subject') ?? '';
   const selection = available.includes(current) ? current : '';
-  const query = params.get('q') ?? '';
+  const [entry, setEntry] = useState(() => homeQuery(state));
+  const query = params.get('q') ?? entry;
   const shown = searchStudy(topics, selection, query);
   const groups = [...new Set(shown.map(t => t.subject))];
   function filter(key: string, value: string) {
+    if (key === 'q') setEntry('');
     const next = new URLSearchParams(params);
     if (value) next.set(key, value); else next.delete(key);
     setParams(next, { replace: key === 'q', preventScrollReset: true });

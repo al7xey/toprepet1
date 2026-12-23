@@ -81,13 +81,14 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
           {role === 'student' ? <>
             <Link to="/me/requests/new">Создать заявку</Link>
             <Link to="/me/chats/assistant">Спросить ИИ</Link>
-            <Link to="/learn">Разобрать задание</Link>
+            <Link to="/learn">Пройти тест</Link>
           </> : <>
             <Link to="/requests">Найти учеников</Link>
+            <Link to="/learn">Тестирование</Link>
             <Link to="/tutor/schedule?view=week">Настроить расписание</Link>
           </>}
         </nav>
-        <nav className="trk-profile-sections trh-mb-only" aria-label="Разделы кабинета">
+        <nav className="trk-profile-sections" aria-label="Разделы кабинета">
           {sections.map((section) => (
             <NavigationRow key={section.to} icon={section.icon} to={section.to}>
               {section.label}

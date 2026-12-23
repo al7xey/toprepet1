@@ -33,15 +33,24 @@ def test_feed_hides_surnames_and_filters_tutors_by_subject(world):
     assert {r['subject'] for r in world['tutor'].get_ok('/requests')} == {'Английский язык'}
 
 
-def test_create_request_validation_and_limit(world):
+def test_create_request_validation_and_renewal(world):
     olga = world['olga']
     assert olga.call('post', '/requests', {**NEW, 'description': '   '}).status_code == 400
     assert olga.call('post', '/requests', {**NEW, 'description': 'Звоните мне по телефону +7 912 345 67 89 в любое время'}).status_code == 400
     created = olga.post_ok('/requests', NEW, 201)
     assert created['status'] == 'open' and created['responsesCount'] == 0
-    for _ in range(3):
-        olga.post_ok('/requests', NEW, 201)
-    assert olga.call('post', '/requests', NEW).status_code == 409  # r-1 + четыре новых = пять открытых
+    assert olga.call('post', '/requests', NEW).status_code == 409
+    for i in range(6):
+        olga.post_ok('/requests', {**NEW, 'description': f'Задача {i}'}, 201)
+    pk = created['id']
+    url = f'/requests/{pk}/renew'
+    assert olga.call('post', url, {}).status_code == 409
+    row = StudyRequest.objects.get(pk=pk)
+    assert timedelta(days=6, hours=23) < row.expires_at - timezone.now() <= timedelta(days=7)
+    StudyRequest.objects.filter(pk=pk).update(expires_at=timezone.now() - timedelta(minutes=1))
+    assert world['tutor'].call('post', url, {}).status_code == 403
+    assert olga.post_ok(url, {})['status'] == 'open'
+    assert olga.call('post', url, {}).status_code == 409
     assert world['tutor'].call('post', '/requests', NEW).status_code == 403
 
 
@@ -130,10 +139,8 @@ def test_booking_from_a_response_cannot_change_its_subject(world):
 
 def test_request_with_several_subjects_and_a_custom_subject(world):
     olga, tutor = world['olga'], world['tutor']
-    several = olga.post_ok('/requests', {**NEW, 'subject': None, 'subjects': ['Математика', 'Английский язык'], 'budgetMax': 1000}, 201)
-    assert several['subjects'] == ['Математика', 'Английский язык'] and several['subject'] == 'Математика, Английский язык'
-    # Анастасия преподаёт английский: заявка, где он среди предметов, ей видна
-    assert several['id'] in {r['id'] for r in tutor.get_ok('/requests')}
+    assert olga.call('post', '/requests', {**NEW, 'subjects': ['Математика', 'Английский язык']}).status_code == 400
+    assert olga.call('post', '/requests', {**NEW, 'subjects': ['Математика'], 'customSubject': 'Шахматы'}).status_code == 400
     custom = olga.post_ok('/requests', {**NEW, 'subject': None, 'subjects': [], 'customSubject': 'Шахматы'}, 201)
     assert custom['subject'] == 'Шахматы' and custom['customSubject'] == 'Шахматы'
     # заявку со своим предметом видят все репетиторы

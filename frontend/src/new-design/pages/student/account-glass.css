@@ -27,3 +27,20 @@
 @media (max-width:760px) and (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
   .tr.tr.tr .trk-profile-quiz .trk-profile-quiz-empty > .btn {background:var(--water)}
 }
+
+@media (min-width: 761px) {
+  .tr.tr.tr .trk-profile-layout .trk-profile-sections {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    gap: 12px;
+    background: transparent;
+  }
+  .tr.tr.tr .trk-profile-layout .trk-profile-sections .trk-navrow {
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 24px;
+    background: var(--water);
+    box-shadow: var(--rim);
+  }
+}

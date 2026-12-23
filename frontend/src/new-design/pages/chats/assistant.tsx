@@ -1,3 +1,5 @@
+import { StudyActions } from '../../ui/study-actions';
+import { homeQuery } from '../../lib/home-query';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { subjects } from '../../../entities/lesson';
@@ -89,7 +91,7 @@ function AssistantConversation() {
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [openingSelection, setOpeningSelection] = useState<string | null>(null);
   const status = useQuery('assistant-status', () => api.assistantStatus());
-  const [{ text, other }, setDraft] = useState({ text: '', other: '' });
+  const [{ text, other }, setDraft] = useState({ text: homeQuery(state), other: '' });
   const setText = (value: string) => setDraft(current => ({ ...current, text: value }));
   // Unsent questions stay in memory only, and never follow a student into another task.
   const drafts = useRef(new Map<string, { text: string; other: string }>());
@@ -243,8 +245,8 @@ ${thread.lastText}`).includes(search);
   useEffect(() => {
     if (loaded.current) return;
     loaded.current = true;
-    void load().then((detail) => { if (detail) display(detail); });
-  }, [load]);
+    void load(homeQuery(state) ? 'new' : undefined).then((detail) => { if (detail) display(detail); });
+  }, [load, state]);
   useEffect(() => {
     if (!threadId || !jobId || pollError) return;
     let active = true;
@@ -563,6 +565,11 @@ ${thread.lastText}`).includes(search);
           )}
           {open.pending && messages.length === 0 && <p className="muted tg-note">Открываем разговор…</p>}
           {messages.map((m) => <Bubble key={m.id} message={m} />)}
+          {messages.length > 1 && messages.at(-1)?.role === 'assistant' && !text && !locked &&
+            <StudyActions draft={value => {
+              setText(value);
+              composer.current?.querySelector('textarea')?.focus();
+            }} />}
           {threadId && messages.length === 1 && !text && !locked && (
             <fieldset className="sky-prompts" aria-label="Начать вопрос">
               {['Объясни по шагам, как ', 'Проверь моё решение: ', 'Подбери репетитора по '].map(prompt => (

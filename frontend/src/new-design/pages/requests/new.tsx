@@ -1,3 +1,4 @@
+import { homeQuery } from '../../lib/home-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { subjects as allSubjects } from '../../../entities/lesson';
@@ -8,7 +9,6 @@ import { validPriceRange } from '../../ui/filters';
 import { AppLayout, PublicLayout } from '../../layout/layouts';
 import { useSession } from '../../api/session';
 import { rub } from '../../lib/format';
-import { useStep } from '../../lib/use-step';
 import { REQUEST_DESCRIPTION_LIMIT, textLength } from '../../lib/request-limits';
 import { Button, Card, CardTitle, FormError, Note, OptionChips, PageHeader, PriceRange, SuccessOverlay, TextArea, TextField } from '../../ui';
 
@@ -69,13 +69,12 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   const publishing = useRef(false);
   const wrap = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const progress = useRef<HTMLOListElement>(null);
-  const previousStep = useRef<number | null>(null);
   const submitError = useRef<HTMLDivElement>(null);
   const submitAction = useRef<HTMLDivElement>(null);
   const budgetErrorId = useId();
   const [schedule, setSchedule] = useState<string[]>(draft?.schedule ?? []);
-  const [description, setDescription] = useState(draft?.description ?? '');
+  const entry = homeQuery(useLocation().state);
+  const [description, setDescription] = useState(draft?.description || entry);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const create = useMutation((input: Parameters<typeof api.createRequest>[0]) => api.createRequest(input));
   const hasOther = picked.includes(OTHER);
@@ -88,31 +87,17 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   function firstStepErrors() {
     const found: Record<string, string> = {};
     if (!picked.length) found.subjects = 'Выберите хотя бы один предмет';
-    else if (picked.filter((s) => s !== OTHER).length > 12) found.subjects = 'Выберите не более 12 предметов';
+    else if (picked.length > 1) found.subjects = 'Выберите один предмет';
     if (hasOther && !custom.trim()) found.custom = 'Напишите, какой предмет нужен';
     else if (hasOther && textLength(custom) > 120) found.custom = 'Название предмета должно быть не длиннее 120 символов';
     if (!level) found.level = 'Укажите, кто будет заниматься';
-    if (!goals.length) found.goal = 'Выберите хотя бы одну цель';
+
     if (hasOtherGoal && !customGoal.trim()) found.customGoal = 'Напишите свою цель';
     else if (textLength(goalText) > 200) found.customGoal = 'Общий текст целей должен быть не длиннее 200 символов';
     return found;
   }
 
-  // Старый адрес шага 2 не должен пропускать проверку неполного черновика.
-  const complete = Object.keys(firstStepErrors()).length === 0;
-  const [urlStep, setUrlStep] = useStep(2, complete ? 2 : 1);
-  const { search } = useLocation();
-  useEffect(() => {
-    if (!embedded && !complete && Number(new URLSearchParams(search).get('step')) >= 2) {
-      setUrlStep(1, true);
-    }
-  }, [embedded, complete, search, setUrlStep]);
-  const [modalStep, setModalStep] = useState(1);
-  const step = embedded ? modalStep : urlStep;
-  const setStep = embedded ? setModalStep : setUrlStep;
-
   // Сохраняем и новую заявку вошедшего ученика. Окно и черновик ИИ не заменяют её.
-  // Шаг определяет адрес: восстановление данных не должно отменять кнопку «Назад».
   useEffect(() => {
     if (embedded || prefill || published) return;
     const key = user ? DRAFT_KEY : GUEST_DRAFT_KEY;
@@ -130,7 +115,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
     if (create.error) create.reset();
   };
   useEffect(() => {
-    if (!create.error || create.pending || step !== 2) return;
+    if (!create.error || create.pending) return;
     const active = document.activeElement;
     if (active && active !== document.body && !submitAction.current?.contains(active)) return;
     const error = submitError.current;
@@ -146,7 +131,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
     } else {
       error.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
     }
-  }, [create.error, create.pending, step]);
+  }, [create.error, create.pending]);
 
   // Только по попытке отправки: не уводим фокус при исправлении соседнего поля.
   const focusError = useRef(false);
@@ -161,13 +146,10 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   }, [errors]);
 
   const check = () => {
-    const found: Record<string, string> = step === 1 ? firstStepErrors() : {};
-    if (step === 2) {
-      if (!schedule.length) found.schedule = 'Выберите хотя бы одно удобное время';
-      if (!validPriceRange(budgetMin, budgetMax, BUDGET_LIMIT)) found.budget = 'Укажите суммы от 0 до 10 000 ₽. Нижняя граница не должна превышать верхнюю';
-      if (!description.trim()) found.description = 'Опишите задачу';
-      else if (textLength(description) > REQUEST_DESCRIPTION_LIMIT) found.description = `Сократите описание до ${REQUEST_DESCRIPTION_LIMIT} символов`;
-    }
+    const found: Record<string, string> = firstStepErrors();
+    if (!validPriceRange(budgetMin, budgetMax, BUDGET_LIMIT)) found.budget = 'Укажите суммы от 0 до 10 000 ₽. Нижняя граница не должна превышать верхнюю';
+    if (!description.trim()) found.description = 'Опишите задачу';
+    else if (textLength(description) > REQUEST_DESCRIPTION_LIMIT) found.description = `Сократите описание до ${REQUEST_DESCRIPTION_LIMIT} символов`;
     focusError.current = Object.keys(found).length > 0;
     setErrors(found);
     return Object.keys(found).length === 0;
@@ -175,7 +157,6 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
 
   const next = async () => {
     if (publishing.current || !check()) return;
-    if (step === 1) { setStep(2); return; }
     if (onSignIn) {
       saveDraft({ picked, custom, level, goals, customGoal, budget: [budgetMin, budgetMax], schedule, description });
       dropDraft(GUEST_DRAFT_KEY);
@@ -194,101 +175,74 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   };
 
 
-  // Возвращаемся к заголовку шагов, а не оставляем фокус на старом действии внизу.
-  useEffect(() => {
-    const changed = previousStep.current !== null && previousStep.current !== step;
-    previousStep.current = step;
-    if (!changed) return;
-    (heading.current ?? progress.current)?.focus({ preventScroll: true });
-    const dialog = wrap.current?.closest('dialog');
-    if (dialog) dialog.scrollTo({ top: 0 });
-    else {
-      wrap.current?.closest('.trk-task-viewport main')?.scrollTo({ top: 0, behavior: 'instant' });
-      window.scrollTo({ top: 0, behavior: 'instant' });
-    }
-  }, [step]);
-
   return (
     <div ref={wrap} className={`trk-wizard p-request-wizard${embedded ? ' embedded' : ''}`}>
-      {!embedded && <PageHeader center title={step === 1 ? 'Какая помощь нужна' : 'Расскажите подробнее'} titleRef={heading} back={onSignIn ? { to: '/', label: 'На главную' } : { to: '/me/requests', label: 'Мои заявки' }} />}
-      <ol hidden ref={progress} className="p-request-progress" data-step={step} tabIndex={embedded ? -1 : undefined} aria-label="Шаги заявки">
-        {['Предмет и цель', 'Время и бюджет'].map((name, i) => <li key={name} aria-current={step === i + 1 ? 'step' : undefined}>
-          <span aria-hidden="true">{i + 1}</span><b>{name}</b>
-        </li>)}
-      </ol>
+      {!embedded && <PageHeader center title="Создать заявку" titleRef={heading} back={onSignIn ? { to: '/', label: 'На главную' } : { to: '/me/requests', label: 'Мои заявки' }} />}
       {prefill && <Note tone="plain" icon="check">Проверьте черновик помощника. Можно изменить любое поле. Заявка появится только после нажатия «Опубликовать».</Note>}
-      <fieldset className={`trk-account trk-request-fields p-request-step p-request-step-${step}`} aria-label="Данные заявки" disabled={create.pending}>
-        {step === 1 ? (
-          <>
-            <Card className="p-request-wide">
-              <div className="trk-form">
-                <div className="trk-card-head">
-                  <CardTitle>Предметы</CardTitle>
-                  <Button variant="line" size="s" className="p-request-subject-toggle" aria-expanded={allSubjects} onClick={() => setAllSubjects((v) => !v)}>{allSubjects ? 'Свернуть' : 'Все'}</Button>
-                </div>
-                {errors.subjects && <span role="alert" className="trk-error">{errors.subjects}</span>}
-                <OptionChips multiple options={subjectOptions} value={standardSubjects} onChange={(v) => { setPicked(hasOther ? [...v, OTHER] : v); clear('subjects'); }} />
-                <span className="muted sm">Можно выбрать до 12 предметов.</span>
-                <div className="p-request-custom-subject">
-                  <Button variant="line" size="s" className="p-request-custom-toggle" aria-pressed={hasOther} onClick={() => {
-                    setPicked((current) => current.includes(OTHER) ? current.filter((subject) => subject !== OTHER) : [...current, OTHER]);
-                    clear('subjects', 'custom');
-                  }}>{OTHER}</Button>
-                  {hasOther && <TextField label="Какой предмет" value={custom} onChange={(e) => { setCustom(e.target.value); clear('custom'); }} error={errors.custom} placeholder="Например, шахматы" hint="До 120 символов. Заявку со своим предметом увидят все репетиторы." />}
-                </div>
-              </div>
-            </Card>
-            <Card>
-              <div className="trk-form">
-                <CardTitle>Кто будет заниматься</CardTitle>
-                {errors.level && <span role="alert" className="trk-error">{errors.level}</span>}
-                <OptionChips options={LEVELS} value={level} onChange={(v) => { setLevel(v); clear('level'); }} />
-              </div>
-            </Card>
-            <Card>
-              <div className="trk-form">
-                <CardTitle>Цель</CardTitle>
-                <span className="muted sm">Можно выбрать несколько</span>
-                {errors.goal && <span role="alert" className="trk-error">{errors.goal}</span>}
-                <OptionChips multiple options={GOALS} value={goals} onChange={(v) => { setGoals(v); clear('goal'); }} />
-                {hasOtherGoal && <TextField label="Своя цель" value={customGoal} onChange={(e) => { setCustomGoal(e.target.value); clear('customGoal', 'goal'); }} error={errors.customGoal} placeholder="Например, подготовка к олимпиаде" hint="До 200 символов вместе с остальными целями." />}
-              </div>
-            </Card>
-          </>
-        ) : (
-          <>
-            <Card>
-              <div className="trk-form">
-                <CardTitle>Удобное время</CardTitle>
-                {errors.schedule && <span role="alert" className="trk-error">{errors.schedule}</span>}
-                <OptionChips multiple options={SCHEDULE} value={schedule} onChange={(v) => { setSchedule(v); clear('schedule'); }} />
-              </div>
-            </Card>
-            <Card>
-              <div className="trk-form">
-                <div className="p-request-field-title"><CardTitle>Бюджет за урок</CardTitle><span className="muted sm">Необязательно</span></div>
-                <PriceRange openUpperEnd min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" errorId={errors.budget ? budgetErrorId : undefined} bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => { setBudget([lo, hi]); clear('budget'); }} />
-                <span className="muted sm">Правый край шкалы: {rub(BUDGET_LIMIT)} и больше.</span>
-                {errors.budget && <span id={budgetErrorId} className="trk-error">{errors.budget}</span>}
-              </div>
-            </Card>
-            <Card className="p-request-wide">
-              <div className="trk-form">
-                <CardTitle>Что нужно</CardTitle>
-                <TextArea label="Описание задачи" rows={5} value={description} onChange={(e) => { setDescription(e.target.value); clear('description'); }} error={errors.description} hint="Тема, сроки, что не получается. Без телефонов и ссылок." />
-                <span className="p-request-count muted sm">{textLength(description)} из {REQUEST_DESCRIPTION_LIMIT} символов</span>
-              </div>
-            </Card>
-          </>
-        )}
+      <fieldset className="trk-account trk-request-fields p-request-step" aria-label="Данные заявки" disabled={create.pending}>
+        <Card className="p-request-wide">
+          <div className="trk-form">
+            <div className="trk-card-head">
+              <CardTitle>Предмет</CardTitle>
+              <Button variant="line" size="s" className="p-request-subject-toggle" aria-expanded={allSubjects} onClick={() => setAllSubjects((v) => !v)}>{allSubjects ? 'Свернуть' : 'Все'}</Button>
+            </div>
+            {errors.subjects && <span role="alert" className="trk-error">{errors.subjects}</span>}
+            <OptionChips options={subjectOptions} value={standardSubjects[0] ?? null} onChange={(v) => { setPicked(v ? [v] : []); clear('subjects'); }} />
+            <span className="muted sm">Один предмет на заявку. Через 7 дней её можно продлить.</span>
+            <div className="p-request-custom-subject">
+              <Button variant="line" size="s" className="p-request-custom-toggle" aria-pressed={hasOther} onClick={() => {
+                setPicked((current) => current.includes(OTHER) ? [] : [OTHER]);
+                clear('subjects', 'custom');
+              }}>{OTHER}</Button>
+              {hasOther && <TextField label="Какой предмет" value={custom} onChange={(e) => { setCustom(e.target.value); clear('custom'); }} error={errors.custom} placeholder="Например, шахматы" hint="До 120 символов. Заявку со своим предметом увидят все репетиторы." />}
+            </div>
+          </div>
+        </Card>
+        <Card>
+          <div className="trk-form">
+            <CardTitle>Кто будет заниматься</CardTitle>
+            {errors.level && <span role="alert" className="trk-error">{errors.level}</span>}
+            <OptionChips options={LEVELS} value={level} onChange={(v) => { setLevel(v); clear('level'); }} />
+          </div>
+        </Card>
+        <Card>
+          <div className="trk-form">
+            <CardTitle>Цель</CardTitle>
+            <span className="muted sm">Необязательно, можно выбрать несколько</span>
+            {errors.goal && <span role="alert" className="trk-error">{errors.goal}</span>}
+            <OptionChips multiple options={GOALS} value={goals} onChange={(v) => { setGoals(v); clear('goal'); }} />
+            {hasOtherGoal && <TextField label="Своя цель" value={customGoal} onChange={(e) => { setCustomGoal(e.target.value); clear('customGoal', 'goal'); }} error={errors.customGoal} placeholder="Например, подготовка к олимпиаде" hint="До 200 символов вместе с остальными целями." />}
+          </div>
+        </Card>
+        <Card>
+          <div className="trk-form">
+            <CardTitle>Удобное время · необязательно</CardTitle>
+            {errors.schedule && <span role="alert" className="trk-error">{errors.schedule}</span>}
+            <OptionChips multiple options={SCHEDULE} value={schedule} onChange={(v) => { setSchedule(v); clear('schedule'); }} />
+          </div>
+        </Card>
+        <Card>
+          <div className="trk-form">
+            <div className="p-request-field-title"><CardTitle>Бюджет за урок</CardTitle><span className="muted sm">Необязательно</span></div>
+            <PriceRange openUpperEnd min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" errorId={errors.budget ? budgetErrorId : undefined} bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => { setBudget([lo, hi]); clear('budget'); }} />
+            <span className="muted sm">Правый край шкалы: {rub(BUDGET_LIMIT)} и больше.</span>
+            {errors.budget && <span id={budgetErrorId} className="trk-error">{errors.budget}</span>}
+          </div>
+        </Card>
+        <Card className="p-request-wide">
+          <div className="trk-form">
+            <CardTitle>Что нужно</CardTitle>
+            <TextArea label="Описание задачи" rows={5} value={description} onChange={(e) => { setDescription(e.target.value); clear('description'); }} error={errors.description} hint="Тема, сроки, что не получается. Без телефонов и ссылок." />
+            <span className="p-request-count muted sm">{textLength(description)} из {REQUEST_DESCRIPTION_LIMIT} символов</span>
+          </div>
+        </Card>
       </fieldset>
-      {step === 2 && onSignIn && <Note tone="plain" icon="user">После входа вы сможете проверить и опубликовать черновик.</Note>}
-      {step === 2 && draft && !prefill && !onSignIn && !published && !create.pending && <Note tone="plain" icon="check">Черновик сохранён. Заявка ещё не опубликована.</Note>}
-      {step === 2 && create.error && <div ref={submitError} tabIndex={-1} className="p-request-submit-error"><FormError error={create.error} /></div>}
+      {onSignIn && <Note tone="plain" icon="user">После входа вы сможете проверить и опубликовать черновик.</Note>}
+      {draft && !prefill && !onSignIn && !published && !create.pending && <Note tone="plain" icon="check">Черновик сохранён. Заявка ещё не опубликована.</Note>}
+      {create.error && <div ref={submitError} tabIndex={-1} className="p-request-submit-error"><FormError error={create.error} /></div>}
       <output className={create.pending ? 'p-request-pending sm muted' : 'trk-sr'}>{create.pending ? 'Публикуем заявку…' : ''}</output>
       <div ref={submitAction} className="trk-actions trk-wizard-actions">
-        {step === 2 && <Button className="p-request-back" variant="line" size="lg" disabled={create.pending} onClick={() => { create.reset(); setStep(1); }}>Назад</Button>}
-        <Button size="lg" onClick={next} loading={create.pending}>{step === 1 ? 'Дальше' : onSignIn ? 'Войти' : create.pending ? 'Публикуем заявку…' : 'Опубликовать'}</Button>
+        <Button size="lg" onClick={next} loading={create.pending}>{onSignIn ? 'Войти' : create.pending ? 'Публикуем заявку…' : 'Опубликовать'}</Button>
       </div>
       {published && <SuccessOverlay title="Заявка опубликована" text="Отклики можно посмотреть в разделе «Мои заявки»" onDone={() => onDone(published)} />}
     </div>
@@ -300,6 +254,6 @@ export default function NewRequestPage() {
   const { user } = useSession();
   const { pathname, state } = useLocation();
   const done = (id: string) => void navigate(`/me/requests/${id}`, { replace: true });
-  if (!user) return <PublicLayout><RequestWizard onDone={done} onSignIn={() => void navigate(`/login?next=${encodeURIComponent(pathname + '?step=2')}`)} /></PublicLayout>;
+  if (!user) return <PublicLayout><RequestWizard onDone={done} onSignIn={() => void navigate(`/login?next=${encodeURIComponent(pathname)}`)} /></PublicLayout>;
   return <AppLayout role="student"><RequestWizard key={user.id} onDone={done} assistantDraft={state?.assistantDraft} /></AppLayout>;
 }

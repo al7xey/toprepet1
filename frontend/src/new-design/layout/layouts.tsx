@@ -243,7 +243,7 @@ function Footer() {
       </div>
       <nav aria-label="Ссылки в подвале">
         <Link to="/teachers">Репетиторы</Link>
-        <Link to="/learn">Разборы</Link>
+        <Link to="/learn">Тесты</Link>
         <Link to="/help">Помощь</Link>
         <Link to="/legal/">Документы</Link>
       </nav>
@@ -521,11 +521,23 @@ const tutorRequestSection = { to: '/tutor/requests', also: ['/requests'] } satis
 
 const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
   student: {
-    top: [{ label: 'Найти репетитора', to: '/teachers', icon: 'search' }, { label: 'Тестирование', to: '/learn', icon: 'book' }, { label: 'ИИ-помощник', to: '/me/chats/assistant', icon: 'chat-round' }, { label: 'Мои уроки', to: '/me/lessons', icon: 'cal', also: ['/book', '/me/disputes'] }, { label: 'История обучения', to: '/me/history', icon: 'chart' }, { label: 'Мои заявки', to: '/me/requests', icon: 'list' }, { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' }, { label: 'Сообщения', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Уведомления', to: '/me/notifications', icon: 'bell' }, { label: 'Профиль', to: '/me/account', icon: 'user' }],
+    top: [
+      { label: 'Поиск', to: '/teachers', icon: 'search' },
+      { label: 'Заявки', to: '/me/requests', icon: 'list' },
+      { label: 'Сообщения', to: '/me/chats', icon: 'chat-bubble' },
+      { label: 'Занятия', to: '/me/lessons', icon: 'cal', also: ['/book', '/me/disputes'] },
+      { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/history', '/me/tutors', '/me/notifications'] },
+    ],
     tabs: [{ label: 'Поиск', to: '/teachers', icon: 'search' }, { label: 'Тесты', to: '/learn', icon: 'book' }, { label: 'Занятия', to: '/me/lessons', icon: 'cal', also: ['/book', '/me/disputes'] }, { label: 'Чаты', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/history', '/me/tutors', '/me/requests', '/me/notifications'] }],
   },
   tutor: {
-    top: [{ label: 'Уроки', to: '/tutor/lessons', icon: 'cal', also: ['/tutor/disputes'] }, { label: 'Тестирование', to: '/learn', icon: 'book' }, { label: 'Расписание', to: '/tutor/schedule', icon: 'clock' }, { ...tutorRequestSection, label: 'Заявки и отклики', icon: 'list' }, { label: 'Сообщения', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Ученики', to: '/tutor/students', icon: 'person-plus', also: ['/tutor/history', '/tutor/materials'] }, { label: 'Размещение', to: '/tutor/finance', icon: 'wallet' }, { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' }, { label: 'Анкета', to: '/tutor/profile', icon: 'pen' }, { label: 'Документы', to: '/tutor/documents', icon: 'doc' },{ label: 'Уведомления', to: '/tutor/notifications', icon: 'bell' }, { label: 'Профиль', to: '/tutor/account', icon: 'user' }],
+    top: [
+      { ...tutorRequestSection, label: 'Заявки', icon: 'list' },
+      { label: 'Сообщения', to: '/tutor/chats', icon: 'chat-bubble' },
+      { label: 'Занятия', to: '/tutor/lessons', icon: 'cal', also: ['/tutor/schedule', '/tutor/disputes'] },
+      { label: 'Моя анкета', to: '/tutor/profile', icon: 'pen', also: ['/tutor/finance', '/tutor/reviews', '/tutor/documents'] },
+      { label: 'Профиль', to: '/tutor/account', icon: 'user', also: ['/tutor/students', '/tutor/history', '/tutor/materials', '/tutor/notifications'] },
+    ],
     tabs: [{ ...tutorRequestSection, label: 'Заявки', icon: 'circle-check' }, { label: 'Тесты', to: '/learn', icon: 'book' }, { label: 'Занятия', to: '/tutor/lessons', icon: 'cal', also: ['/tutor/schedule', '/tutor/disputes'] }, { label: 'Чаты', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/tutor/account', icon: 'user', also: ['/tutor/documents', '/tutor/profile', '/tutor/finance', '/tutor/students', '/tutor/history', '/tutor/materials', '/tutor/reviews', '/tutor/notifications'] }],
   },
   admin: {

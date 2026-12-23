@@ -1,5 +1,5 @@
 import { DesktopLens, movingLens } from '../../ui/desktop-lens';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { rememberEntry } from '../../lib/contact-entry';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, staticTutors } from '../../api';
@@ -13,6 +13,8 @@ import './sky-home.css';
 
 
 export default function HomePage() {
+  const [input, setInput] = useState('');
+  const context = { homeQuery: input.trim() };
   const navigate = useNavigate();
   const { user } = useSession();
   useEffect(() => rememberEntry(), []);
@@ -28,15 +30,6 @@ export default function HomePage() {
     <PublicLayout>
       <section className="sky-hero" aria-labelledby="hero-title">
         <DesktopLens id="search-optics" target=".sky-search" />
-        <svg className="sky-flight" viewBox="0 0 260 155" fill="none" aria-hidden="true">
-          <path d="M2 142C143 169 143 52 88 81S122 166 185 60" stroke="white" strokeWidth="2" strokeDasharray="5 7" strokeLinecap="round"/>
-          <g>
-            <path fill="#ffffff" d="M142 39 252 5l-40 83-24-26-18 12 4-23z"/>
-            <path fill="#74aef3" d="m174 51 78-46-69 51-13 18z"/>
-            <path fill="#2667c9" d="m170 74 13-18 9 9z"/>
-            <path fill="#e1f3ff" d="M183 56 252 5l-40 83z"/>
-          </g>
-        </svg>
         <h1 id="hero-title">Найдите своего <br/><em>репетитора</em></h1>
         <search className="hero-search"><form className="sky-search" onSubmit={(event) => {
           event.preventDefault();
@@ -45,18 +38,14 @@ export default function HomePage() {
           void navigate(query ? '/teachers?' + new URLSearchParams({ query }) : '/teachers');
         }}>
           <Icon name="search" />
-          <input type="search" name="query" maxLength={200} aria-label="Предмет или имя репетитора" placeholder="Предмет или имя" />
+          <input type="search" name="query" value={input} onChange={event => setInput(event.target.value)} maxLength={200} aria-label="Предмет или имя репетитора" placeholder="Предмет или имя" />
           <Button type="submit" size="s" aria-label="Найти репетитора">Найти</Button>
         </form></search>
-        <div {...movingLens} className="sky-topics">
-          {['Математика', 'Английский язык', 'Физика', 'Русский язык'].map(subject =>
-            <Link key={subject} to={'/teachers?' + new URLSearchParams({subject})} onClick={() => enter('search')}>{subject}</Link>)}
-        </div>
         <DesktopLens id="actions-optics" target=".sky-paths" />
         <nav {...movingLens} className="sky-paths" aria-label="Помощь с учёбой">
-          {canRequest && <Link to="/me/requests/new"><Icon name="list" /><span>Создать заявку<small>Укажите цель и бюджет</small></span><Icon name="right" /></Link>}
-          {canRequest && <Link to="/assistant"><Icon name="chat-round" /><span>ИИ-помощник<small>Разберите задачу по шагам</small></span><Icon name="right" /></Link>}
-          <Link to="/learn" onClick={() => enter('learn')}><Icon name="book" /><span>Тестирование<small>Проверьте свои знания</small></span><Icon name="right" /></Link>
+          {canRequest && <Link to="/me/requests/new" state={context}><Icon name="list" /><span>Создать заявку<small>Укажите цель и бюджет</small></span><Icon name="right" /></Link>}
+          {canRequest && <Link to="/assistant" state={context}><Icon name="chat-round" /><span>Спросить ИИ<small>Разберите задачу по шагам</small></span><Icon name="right" /></Link>}
+          <Link to="/learn" state={context} onClick={() => enter('learn')}><Icon name="book" /><span>Тестирование<small>Проверьте свои знания</small></span><Icon name="right" /></Link>
         </nav>
       </section>
 

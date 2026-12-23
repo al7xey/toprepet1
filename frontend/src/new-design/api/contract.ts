@@ -64,6 +64,7 @@ export interface Api {
   listMyRequests(): Promise<StudyRequest[]>; // GET /me/requests
   createRequest(input: CreateRequestInput): Promise<StudyRequest>; // POST /requests
   getRequest(id: Id): Promise<StudyRequest>; // GET /requests/:id
+  renewRequest(id: Id): Promise<StudyRequest>;
   closeRequest(id: Id): Promise<StudyRequest>; // POST /requests/:id/close
   listResponses(requestId: Id): Promise<RequestResponse[]>; // GET /requests/:id/responses
   listOpenRequests(subject?: string | null): Promise<StudyRequest[]>; // GET /requests?status=open

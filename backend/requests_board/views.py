@@ -18,7 +18,7 @@ from tutors.placement import can_receive_new_contacts
 
 from .models import RequestResponse, StudyRequest
 
-MAX_OPEN = 5
+REQUEST_TERM = timedelta(days=7)
 MAX_DESCRIPTION = 3000
 MAX_RESPONSE = 2000
 
@@ -110,8 +110,8 @@ class RequestsView(APIView):
             subjects = [d.get('subject')]
         if not isinstance(subjects, list) or not all(isinstance(s, str) for s in subjects):
             raise ApiError('Выберите предмет')
-        if len(subjects) > 12:
-            raise ApiError('Можно выбрать до 12 предметов')
+        if len(subjects) > 1 or (subjects and d.get('customSubject')):
+            raise ApiError('Выберите один предмет для заявки')
         subjects = [bounded_text(s, 'Название предмета', 80) for s in subjects if s.strip()]
         custom = bounded_text(d.get('customSubject', ''), 'Название своего предмета', 120)
         description = bounded_text(d.get('description', ''), 'Описание задачи', MAX_DESCRIPTION)
@@ -141,10 +141,11 @@ class RequestsView(APIView):
         schedule = [bounded_text(value, 'Название времени', 120) for value in schedule]
         from accounts.models import User
         User.objects.select_for_update(no_key=True).get(pk=user.pk)
-        if StudyRequest.objects.filter(student=user, status='open', expires_at__gt=timezone.now()).count() >= MAX_OPEN:
-            raise ApiError(f'Одновременно можно держать до {MAX_OPEN} открытых заявок. Закройте ненужные.', 409, 'too_many')
+        if StudyRequest.objects.filter(student=user, status='open', expires_at__gt=timezone.now(),
+                                       subject__iexact=subject, description__iexact=description, level=level, goal=goal).exists():
+            raise ApiError('Такая заявка уже опубликована', 409, 'duplicate')
         r = StudyRequest.objects.create(student=user, subject=subject[:120], subjects=subjects, custom_subject=custom, goal=goal, level=level, budget_min=budget_min, budget_max=budget,
-                                        schedule=schedule, description=description, expires_at=timezone.now() + timedelta(days=14))
+                                        schedule=schedule, description=description, expires_at=timezone.now() + REQUEST_TERM)
         return Response(request_json(r), status=201)
 
 
@@ -166,6 +167,27 @@ class RequestDetailView(APIView):
             statuses = ('pending',) if data['status'] != 'booked' else ('confirmed', 'completed', 'disputed', 'no_show_student', 'no_show_tutor')
             data['linkedLesson'] = r.lessons.filter(student=user, status__in=statuses).order_by('-created_at').values('id', 'status').first()
         return Response(data)
+
+
+class RenewRequestView(APIView):
+    @transaction.atomic
+    def post(self, request, request_id):
+        user = require_role(request, 'student')
+        from accounts.models import User
+        User.objects.select_for_update(no_key=True).get(pk=user.pk)
+        r = StudyRequest.objects.select_for_update().filter(pk=request_id, student=user).first()
+        if r is None:
+            raise not_found('Заявка не найдена')
+        if effective_status(r) != 'expired':
+            raise ApiError('Продлить можно только истёкшую заявку', 409, 'not_expired')
+        now = timezone.now()
+        if StudyRequest.objects.filter(student=user, status='open', expires_at__gt=now,
+                                       subject__iexact=r.subject, description__iexact=r.description,
+                                       level=r.level, goal=r.goal).exists():
+            raise ApiError('Такая заявка уже опубликована', 409, 'duplicate')
+        r.expires_at = now + REQUEST_TERM
+        r.save(update_fields=['expires_at'])
+        return Response(request_json(r))
 
 
 class CloseRequestView(APIView):

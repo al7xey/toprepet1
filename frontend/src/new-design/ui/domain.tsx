@@ -90,8 +90,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
               <span className="tutor-card-experience">Опыт {tutor.experience.trim().toLocaleLowerCase('ru-RU')}</span>
             </span>}
           </span>
-          <span className="trh-price">{rub(tutor.studentPrice)}<small> / час</small></span>
-          {lessonLength !== LESSON_MINUTES && <span className="tutor-card-lesson">Урок {minutes(lessonLength)} · {rub(Math.round(tutor.studentPrice * lessonLength / 60))}</span>}
+          <span className="trh-price">{rub(Math.round(tutor.studentPrice * lessonLength / 60))}<small> за {minutes(lessonLength)}</small></span>
         </span>
       </span>
     </Link>

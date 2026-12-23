@@ -438,6 +438,12 @@ const checkReview = (rating: number, text: string) => {
   if (hasContacts(content)) fail(CONTACTS_MESSAGE);
   return content;
 };
+function rejectDuplicate(item: StudyRequest) {
+  if (load().requests.some(row => row.id !== item.id && row.studentId === item.studentId &&
+    withExpiry(row).status === 'open' && row.subject.toLowerCase() === item.subject.toLowerCase() &&
+    row.description.trim().toLowerCase() === item.description.trim().toLowerCase() &&
+    row.level === item.level && row.goal === item.goal)) fail('Такая заявка уже опубликована', 409);
+}
 const withExpiry = (r: StudyRequest): StudyRequest => (r.status === 'open' && new Date(r.expiresAt).getTime() <= Date.now() ? { ...r, status: 'expired' } : r);
 /** Диалог глазами текущего пользователя: репетитор видит имя ученика, ученик — репетитора. */
 const peerView = (c: Conversation): Conversation => {
@@ -865,11 +871,12 @@ export function createMockApi(): Api {
       if (!input.subjects.length && !custom) fail('Выберите предмет или напишите свой');
       if (!input.description.trim()) fail('Опишите задачу');
       if (textLength(input.description) > REQUEST_DESCRIPTION_LIMIT) fail(`Описание задачи: не более ${REQUEST_DESCRIPTION_LIMIT} символов`);
-      if (input.subjects.length > 12 || input.subjects.some((x) => textLength(x) > 80)) fail('Выберите до 12 предметов с названиями до 80 символов');
+      if (input.subjects.length + Number(Boolean(custom)) > 1 || input.subjects.some((x) => textLength(x) > 80)) fail('Выберите один предмет');
       if (textLength(custom) > 120 || textLength(input.goal) > 200 || textLength(input.level) > 120) fail('Сократите описание предмета, цели или уровня');
       if (input.schedule.length > 7 || input.schedule.some((x) => textLength(x) > 120)) fail('Укажите до 7 вариантов удобного времени');
       const { subjects, customSubject: _c, ...rest } = input;
-      const r: StudyRequest = { ...rest, subject: [...subjects, ...(custom ? [custom] : [])].join(', '), subjects, customSubject: custom, id: nextId('r'), studentId: u.id, studentName: u.name, studentPhoto: u.photo ?? null, status: 'open', createdAt: iso(Date.now()), expiresAt: iso(Date.now() + 14 * DAY), responsesCount: 0 };
+      const r: StudyRequest = { ...rest, subject: [...subjects, ...(custom ? [custom] : [])].join(', '), subjects, customSubject: custom, id: nextId('r'), studentId: u.id, studentName: u.name, studentPhoto: u.photo ?? null, status: 'open', createdAt: iso(Date.now()), expiresAt: iso(Date.now() + 7 * DAY), responsesCount: 0 };
+      rejectDuplicate(r);
       load().requests.unshift(r); save(); return delay(r, 400);
     },
     async getRequest(id) {
@@ -881,6 +888,17 @@ export function createMockApi(): Api {
       const statuses = item.status === 'booked' ? ['confirmed','completed','disputed','no_show_student','no_show_tutor'] : ['pending'];
       const linked = db.lessons.find(l => db.lessonRequests?.[l.id] === id && l.studentId === u.id && statuses.includes(l.status));
       return delay({ ...item, linkedLesson: linked ? { id: linked.id, status: linked.status } : null });
+    },
+    async renewRequest(id) {
+      const u = me();
+      const r = load().requests.find(x => x.id === id && x.studentId === u.id);
+      if (!r) throw new Error('Заявка не найдена');
+      if (withExpiry(r).status !== 'expired') fail('Продлить можно только истёкшую заявку', 409);
+      rejectDuplicate(r);
+      r.expiresAt = iso(Date.now() + 7 * DAY);
+      r.status = 'open';
+      save();
+      return delay(r);
     },
     async closeRequest(id) {
       const u = me(); const r = load().requests.find((x) => x.id === id);
