@@ -524,6 +524,8 @@ const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
     top: [
       { label: 'Поиск', to: '/teachers', icon: 'search' },
       { label: 'Заявки', to: '/me/requests', icon: 'list' },
+      { label: 'ИИ-помощник', to: '/me/chats/assistant', icon: 'chat-round' },
+      { label: 'Тестирование', to: '/learn', icon: 'book' },
       { label: 'Сообщения', to: '/me/chats', icon: 'chat-bubble' },
       { label: 'Занятия', to: '/me/lessons', icon: 'cal', also: ['/book', '/me/disputes'] },
       { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/history', '/me/tutors', '/me/notifications'] },
@@ -533,6 +535,7 @@ const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
   tutor: {
     top: [
       { ...tutorRequestSection, label: 'Заявки', icon: 'list' },
+      { label: 'Тестирование', to: '/learn', icon: 'book' },
       { label: 'Сообщения', to: '/tutor/chats', icon: 'chat-bubble' },
       { label: 'Занятия', to: '/tutor/lessons', icon: 'cal', also: ['/tutor/schedule', '/tutor/disputes'] },
       { label: 'Моя анкета', to: '/tutor/profile', icon: 'pen', also: ['/tutor/finance', '/tutor/reviews', '/tutor/documents'] },
