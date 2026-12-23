@@ -1,3 +1,5 @@
+from secrets import token_urlsafe
+from accounts.models import User
 from accounts.serializers import SIGNUP_TERMS_VERSION
 import pytest
 from django.core.management import call_command
@@ -9,13 +11,23 @@ from conftest import Api
 def world(db):
     call_command('seed_demo', verbosity=0)
     clients = {}
-    for key, email in (('olga', 'olga@mail.ru'), ('tutor', 'ekaterina@toprepet.ru'), ('admin', 'admin@toprepet.ru')):
+    for key, pk in (('olga', 'u-student'), ('tutor', 'u-tutor'), ('admin', 'u-admin')):
         clients[key] = Api()
-        clients[key].login_as(email)
+        clients[key].force_authenticate(user=User.objects.get(pk=pk))
     return clients
 
 
 TEXT = 'Очень понятно объясняет, после урока всё стало ясно.'
+
+
+def second_reviewer():
+    # Each learner can review this tutor once across contact and lesson entry points.
+    from lessons.models import Lesson
+    student = User.objects.create_user('second-learner@example.invalid', name='Второй ученик', role='student', email_verified=True)
+    Lesson.objects.filter(pk='l-5').update(student=student)
+    client = Api()
+    client.force_authenticate(user=student)
+    return client
 
 
 def test_review_goes_through_moderation_and_changes_rating(world):
@@ -31,7 +43,8 @@ def test_review_goes_through_moderation_and_changes_rating(world):
     assert olga.get_ok('/tutors/ekaterina-morozova/reviews')[0]['text'] == TEXT
     card = olga.get_ok('/tutors/ekaterina-morozova')
     assert card['rating'] == 5.0 and card['reviewsCount'] == 1
-    other = olga.post_ok('/lessons/l-5/review', {'rating': 4, 'text': 'Хорошо, но хотелось бы больше практики.'}, 201)
+    assert olga.call('post', '/lessons/l-5/review', {'rating': 4, 'text': TEXT}).status_code == 409
+    other = second_reviewer().post_ok('/lessons/l-5/review', {'rating': 4, 'text': 'Хорошо, но хотелось бы больше практики.'}, 201)
     admin.post_ok(f'/admin/reviews/{other["id"]}', {'approve': True})
     assert olga.get_ok('/tutors/ekaterina-morozova')['rating'] == 4.5
     assert admin.call('post', f'/admin/reviews/{other["id"]}', {'approve': False}).status_code == 400
@@ -41,7 +54,7 @@ def test_review_rules(world):
     olga, tutor = world['olga'], world['tutor']
     assert olga.call('post', '/lessons/l-4/review', {'rating': 5, 'text': '   '}).status_code == 400
     assert olga.call('post', '/lessons/l-4/review', {'rating': 7, 'text': TEXT}).status_code == 400
-    assert olga.call('post', '/lessons/l-4/review', {'rating': 5, 'text': 'Пишите мне на почту test@mail.ru, всё объясню'}).status_code == 400
+    assert olga.call('post', '/lessons/l-4/review', {'rating': 5, 'text': 'Пишите мне на почту contact@example.invalid, всё объясню'}).status_code == 400
     assert olga.call('post', '/lessons/l-1/review', {'rating': 5, 'text': TEXT}).status_code == 400  # урок ещё не прошёл
     assert tutor.call('post', '/lessons/l-4/review', {'rating': 5, 'text': TEXT}).status_code == 403
     olga.post_ok('/lessons/l-4/review', {'rating': 5, 'text': TEXT}, 201)
@@ -54,7 +67,8 @@ def test_rejected_review_stays_hidden_and_tutor_replies_once(world):
     assert tutor.call('post', f'/reviews/{review["id"]}/reply', {'text': 'Спасибо'}).status_code == 400  # ещё не опубликован
     admin.post_ok(f'/admin/reviews/{review["id"]}', {'approve': False, 'note': 'Опишите конкретные замечания о занятии.'})
     assert olga.get_ok('/tutors/ekaterina-morozova/reviews') == [] and Api().call('get', f'/reviews/{review["id"]}').status_code == 404
-    other = olga.post_ok('/lessons/l-5/review', {'rating': 5, 'text': 'Всё отлично, заниматься одно удовольствие.'}, 201)
+    assert olga.call('post', '/lessons/l-5/review', {'rating': 4, 'text': TEXT}).status_code == 409
+    other = second_reviewer().post_ok('/lessons/l-5/review', {'rating': 5, 'text': 'Всё отлично, заниматься одно удовольствие.'}, 201)
     admin.post_ok(f'/admin/reviews/{other["id"]}', {'approve': True})
     assert tutor.post_ok(f'/reviews/{other["id"]}/reply', {'text': 'Спасибо большое!'})['reply'] == 'Спасибо большое!'
     assert tutor.call('post', f'/reviews/{other["id"]}/reply', {'text': 'Ещё раз'}).status_code == 409
@@ -89,7 +103,7 @@ def test_admin_does_not_infer_old_cancellation_time_from_payment(world):
 
 def test_profile_moderation_cycle(world):
     newbie = Api()
-    newbie.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'tutor', 'name': 'Ирина', 'email': 'irina.m@mail.ru', 'password': 'Strong-local-test-42!'}, 201)
+    newbie.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'tutor', 'name': 'Ирина', 'email': 'new-tutor@example.invalid', 'password': token_urlsafe(32)}, 201)
     newbie.call('patch', '/tutor/profile', {'headline': 'Математика', 'about': 'Преподаю математику десять лет', 'subjects': ['Математика'], 'price': 1500, 'introMinutes': 15}, 200)
     newbie.call('put', '/tutor/schedule', {'days': [{'weekday': 1, 'intervals': [{'from': '10:00', 'to': '14:00'}]}]}, 200)
     tutor_id = newbie.post_ok('/tutor/profile/submit')['slug']
@@ -117,7 +131,7 @@ def test_rejected_review_can_be_corrected_in_place_and_only_published_revision_c
     tutor.call('get', f"/reviews/{original['id']}", status=404)
     assert any(n['link'] == '/me/lessons/l-4/review' and n['text'] == note for n in author.get_ok('/me/notifications'))
     stranger = Api()
-    stranger.login_as('irina.demo@mail.ru')
+    stranger.force_authenticate(user=User.objects.get(pk='u-other'))
     url = '/lessons/l-4/review'
     updated = {'rating': 4, 'text': 'Упражнения помогли лучше понять окончания и порядок слов.'}
     stranger.call('patch', url, updated, 404)
@@ -142,8 +156,8 @@ def test_conversation_review_needs_both_participants(world):
     from accounts.models import User
     student = world['olga']
     # Use the same seeded participants as the lesson review fixtures.
-    tutor = User.objects.get(email='ekaterina@toprepet.ru').tutor
-    learner = User.objects.get(email='olga@mail.ru')
+    tutor = User.objects.get(pk='u-tutor').tutor
+    learner = User.objects.get(pk='u-student')
     chat, _ = Conversation.objects.get_or_create(tutor=tutor, student=learner)
     url = f'/conversations/{chat.pk}/review'
     Review.objects.filter(tutor=tutor).delete()
@@ -156,6 +170,6 @@ def test_conversation_review_needs_both_participants(world):
     data = student.post_ok(url, body, 201)
     assert data['lessonId'] is None and data['authorNote'] == 'Общались на TopRepet'
     assert student.call('post', url, body).status_code == 409
-    admin = User.objects.get(email='admin@toprepet.ru')
+    admin = User.objects.get(pk='u-admin')
     services.moderate(data['id'], True, actor=admin)
     assert student.get_ok(url)['status'] == 'published'
