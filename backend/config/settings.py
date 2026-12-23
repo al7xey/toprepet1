@@ -244,7 +244,7 @@ ASSISTANT_PHOTO_HOURLY_LIMIT = int(env('ASSISTANT_PHOTO_HOURLY_LIMIT', '5' if DE
 ASSISTANT_PHOTO_DAILY_BUDGET = int(env('ASSISTANT_PHOTO_DAILY_BUDGET', '100' if DEBUG else '0'))
 
 # Independent of the old placement simulator. Never accept test orders on live data.
-PRO_SANDBOX = _LOCAL_AI_PREVIEW and not TESTING
+PRO_SANDBOX = _LOCAL_AI_PREVIEW and not TESTING and env('TOPREPET_PREVIEW_PRO', '1') == '1'
 
 # Keep commercial limits off until the full Plus launch is approved.
-PLUS_PREVIEW = _LOCAL_AI_PREVIEW and not TESTING
+PLUS_PREVIEW = _LOCAL_AI_PREVIEW and not TESTING and env('TOPREPET_PREVIEW_PLUS', '1') == '1'

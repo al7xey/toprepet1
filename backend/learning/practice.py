@@ -10,6 +10,7 @@ from accounts.models import User
 from core.errors import ApiError, not_found
 from core.utils import iso
 from core.views import StudentAPIView
+from payments.preview_sales import accepting, require_sales
 from .models import PracticePlan
 from .practice_variants import examples
 from .study_results import bundled_topics, bundled_quiz_revision
@@ -68,6 +69,7 @@ def summary(plan, now):
     from requests_board.access import current
     topics = bank()
     result = {
+        'salesOpen': accepting('plus'),
         'topics': [{'key': key, 'subject': t['subject'], 'title': t['title']} for key, t in topics.items()],
         'requests': [{'id': item.pk, 'label': item.subject + ' · ' + item.description[:48]}
                      for item in current(plan.student_id, now)],
@@ -104,6 +106,8 @@ class PracticeView(StudentAPIView):
         now = timezone.now()
         term = timedelta(days=30)
         feedback = None
+        if action in ('trial','sandbox'):
+            require_sales('plus')
         if action == 'trial':
             if plan.trial_end or active(plan, now):
                 raise ApiError('Пробный период недоступен', 409)

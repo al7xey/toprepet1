@@ -29,7 +29,7 @@ export function PersonalPlan({ student }: { student: string }) {
         {!active && <>
           <p>Выберите тему для тренировки. После ошибки или пропуска на следующий день появится другой пример по теме, если он есть в банке. Обычные тесты доступны бесплатно. Плюс позволяет открыть несколько заявок и прикреплять фото в ИИ-чате при доступности распознавания.</p>
           <details><summary>Доступные предметы · {subjects.length}</summary><p>{subjects.join(', ')}</p></details>
-          {!trialEnd && <Button disabled={change.pending} onClick={() => void change.run('trial')}>Попробовать Плюс бесплатно на 30 дней</Button>}
+          {data.salesOpen !== false && !trialEnd && <Button disabled={change.pending} onClick={() => void change.run('trial')}>Попробовать Плюс бесплатно на 30 дней</Button>}
         </>}
         {active && <>
           <SelectField label="Что хотите освоить?" value={data.topic} disabled={change.pending}
@@ -61,7 +61,7 @@ export function PersonalPlan({ student }: { student: string }) {
             {paidEnd && <p>Оплаченный период до {date(paidEnd)}</p>}
             {trialEnd && <p>Окончание пробного периода · {date(trialEnd)}</p>}
             <p>Тестовый стенд. Без списаний и автопродления.</p>
-            {api.previewOrder && <PreviewCheckout product="plus" price={199} onConfirmed={plan.reload} />}
+            {api.previewOrder && <PreviewCheckout product="plus" price={199} onConfirmed={plan.reload} salesOpen={data.salesOpen} />}
             {receipt && <output>Тестовый чек № {receipt.id} · {receipt.amount} ₽ · до {date(receipt.until)}</output>}
             {data.topic && (confirm ? <>
               <p>Удалить результаты всех персональных тренировок? История обычных тестов сохранится.</p>

@@ -11,6 +11,7 @@ web=http://127.0.0.1:$frontend_port
 python="${LOCAL_JOURNEY_PYTHON:-$root/.venv/bin/python}"
 cd "$stage"
 local_env=(env -i "PATH=$PATH" "HOME=$HOME" DEBUG=1 TOPREPET_LOCAL_AI_PREVIEW=1 DATABASE_URL=sqlite:///toprepet-local-preview.sqlite3 EMAIL_VERIFICATION_REQUIRED=0 ALLOWED_HOSTS=127.0.0.1 "ALLOWED_ORIGINS=$web" "SITE_URL=$web")
+if [[ "${1:-}" == sales-pause ]]; then local_env+=(TOPREPET_PREVIEW_PLUS_SALES=0); fi
 "${local_env[@]}" "$python" "$root/backend/manage.py" migrate --noinput >migrate.log
 "${local_env[@]}" "$python" "$root/backend/manage.py" runserver "127.0.0.1:$backend_port" --noreload >api.log 2>&1 & backend=$!
 cd "$root"
@@ -24,8 +25,9 @@ done
 export E2E_JOURNEY_TEST_DIR="$stage" E2E_API_URL="$api" E2E_BASE_URL="$web"
 case "${1:-outcomes}" in
   outcomes) specs=(e2e/four-journey-attribution.spec.ts e2e/catalog-observed-outcomes.spec.ts);;
+  sales-pause) specs=(e2e/sales-pause.spec.ts);;
   subscription-orders) specs=(e2e/subscription-preview-orders.spec.ts);;
   recommended-test) specs=(e2e/recommended-test.spec.ts);;
-  *) echo "Use outcomes, recommended-test or subscription-orders" >&2; exit 2;;
+  *) echo "Use outcomes, recommended-test subscription-orders or sales-pause" >&2; exit 2;;
 esac
 pnpm exec playwright test "${specs[@]}" --project=desktop --project=phone --workers=1 --retries=0 --output="$stage/browser"

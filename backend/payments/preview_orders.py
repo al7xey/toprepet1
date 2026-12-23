@@ -16,6 +16,7 @@ from learning.models import PracticePlan
 from tutors.models import Tutor
 
 from .models import PreviewSubscriptionOrder, ProAccess
+from .preview_sales import require_sales
 
 PRODUCTS = {'pro': ('tutor', 490), 'plus': ('student', 199)}
 def new_order(owner, product, key):
@@ -105,6 +106,7 @@ class PreviewOrderView(APIView):
             prior = PreviewSubscriptionOrder.objects.filter(owner=owner, product=product, key=key).first()
             if prior:
                 return Response(public(prior))
+            require_sales(product)
             pending = PreviewSubscriptionOrder.objects.filter(owner=owner, product=product, status='pending').first()
             if pending:
                 raise ApiError('Уже открыт другой тестовый заказ. Обновите страницу.', 409)

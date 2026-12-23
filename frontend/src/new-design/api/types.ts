@@ -461,6 +461,7 @@ export interface AdminMetrics {
 /** Launch never exposes a subscription or a checkout. */
 export type ProAction = 'trial' | 'sandbox' | 'catalog' | 'link' | 'closed' | 'returnDate';
 export interface ProState {
+  salesOpen?: boolean;
   conversations30d?: {newDialogs:number;observedForDay:number;answeredInDay:number};
   revision: number;
   tier: 'free' | 'trial' | 'paid';
@@ -474,6 +475,7 @@ export interface ProState {
 }
 
 export interface PersonalPractice {
+  salesOpen?: boolean;
   preferred: string;
   requests: { id: string; label: string }[];
   revision: number;

@@ -4,8 +4,8 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { PreviewOrder } from '../../api/types';
 import { Button, FormError } from '../../ui';
 
-export function PreviewCheckout({ product, price, onConfirmed }: {
-  product: 'plus' | 'pro'; price: number; onConfirmed: () => void;
+export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true }: {
+  product: 'plus' | 'pro'; price: number; onConfirmed: () => void; salesOpen?:boolean;
 }) {
   const order = useQuery('local-checkout-' + product, () => api.previewOrder!(product));
   const [reviewRefund, setReviewRefund] = useState(false);
@@ -45,7 +45,8 @@ export function PreviewCheckout({ product, price, onConfirmed }: {
         <Button variant="line" disabled={change.pending} onClick={()=>setReviewRefund(false)}>Оставить доступ</Button></div>
     </> : <Button variant="line" disabled={change.pending} onClick={()=>setReviewRefund(true)}>Проверить тестовый возврат</Button>)}
     {current?.status === 'cancelled' && <output>Тестовый заказ отменён. Доступ не изменился.</output>}
-    {current?.status !== 'pending' && (!current || current.status !== 'confirmed' || current.receiptStatus === 'delivered') &&
+    {!salesOpen && <p>Новые покупки приостановлены. Выданный доступ сохраняется.</p>}
+    {salesOpen && current?.status !== 'pending' && (!current || current.status !== 'confirmed' || current.receiptStatus === 'delivered') &&
       <Button variant="line" disabled={change.pending} onClick={act('open')}>Тестовая покупка · {price} ₽</Button>}
     {api.previewNoticePreference && <PeriodNoticePreference product={product} />}
     {change.error && <FormError error={change.error} />}

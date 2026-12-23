@@ -16,6 +16,7 @@ from tutors.return_reminders import return_context
 from tutors.catalog_outcomes import tutor_counts
 
 from .models import ProAccess
+from .preview_sales import accepting, require_sales
 
 TERM = timedelta(days=30)
 PRICE = 490
@@ -34,7 +35,7 @@ def details(tutor):
     now = timezone.now()
     receipt = access.receipts.order_by('-revision').first() if access else None
     return {
-        'revision': access.revision if access else 0, 'price': PRICE,
+        'revision': access.revision if access else 0, 'price': PRICE, 'salesOpen': accepting('pro'),
         'conversations30d':tutor_counts(tutor,now),
         'tier': tier(access, now),
         'trialUntil': iso(access.trial_until) if access else None,
@@ -60,6 +61,8 @@ class ProView(TutorAPIView):
         if type(revision) is not int or revision != access.revision:
             raise ApiError('Условия изменились. Обновите страницу.', 409)
         now = timezone.now()
+        if action in ('trial','sandbox'):
+            require_sales('pro')
         if action == 'trial':
             if access.trial_until or tier(access, now) == 'paid':
                 raise ApiError('Пробный период недоступен', 409)
