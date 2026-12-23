@@ -514,3 +514,12 @@ export interface ChatReport {
   outcome: ChatReportOutcome | null;
 }
 export type ChatReportOutcome = 'confirmed' | 'not_confirmed';
+
+export interface SavedRequestSearches {
+  revision:number; page:number; digestEnabled:boolean; paused:boolean; subjects:string[];
+  searches:{id:number; subject:string; minBudget:number|null; duration:number|null}[];
+  count:number; lastDigestCount:number; matches:{id:string;subject:string}[]; lastDigest:{id:string;subject:string}[];
+}
+export type SavedRequestChange =
+  | {action:'add'; subject:string; minBudget:number|null; duration:number|null}
+  | {action:'remove'; id:number} | {action:'digest'; enabled:boolean};

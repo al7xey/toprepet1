@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from chats.reminders import remind_unanswered
 from tutors.return_reminders import process_return_reminders
+from requests_board.saved_search import process_digests
 
 
 class Command(BaseCommand):
@@ -24,7 +25,8 @@ class Command(BaseCommand):
             now = timezone.now()
             count = remind_unanswered(now)
             returns = process_return_reminders(now)
-            self.stdout.write(f'Внутренних напоминаний об ответе: {count}; о наборе: {returns}')
+            digests = process_digests(now)
+            self.stdout.write(f'Внутренних напоминаний об ответе: {count}; о наборе: {returns}; сводок: {digests}')
             if not watch:
                 return
             time.sleep(60)

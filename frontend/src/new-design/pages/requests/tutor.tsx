@@ -1,3 +1,4 @@
+import {SavedSearchPanel} from './saved-searches';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
@@ -80,6 +81,7 @@ export default function TutorRequestsPage() {
       {published && mine.error && currentScope === 'feed' && <Note tone="info" action={<Button size="s" onClick={mine.reload}>Повторить</Button>}>Не удалось проверить ваши отклики.</Note>}
       {unavailable && <Note tone="info" action={<Button size="s" onClick={() => leaveLinkedRequest('')}>К новым заявкам</Button>}>Эта заявка больше не доступна для отклика.</Note>}
       {targetAnswered && <Note tone="plain" icon="check">На эту заявку вы уже откликнулись.</Note>}
+      {pro && api.savedRequestSearches && !id && currentScope==='feed' && <SavedSearchPanel fromDigest={params.get('digest')==='latest'} />}
       <Tabs<Scope> items={[{ value: 'feed', label: 'Новые заявки' }, { value: 'mine', label: 'Мои отклики', count: mine.data?.length }]} value={currentScope} onChange={setScope} />
       {currentScope === 'feed' ? (
         <>

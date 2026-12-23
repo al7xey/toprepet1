@@ -42,3 +42,26 @@ class RequestResponse(models.Model):
     class Meta:
         unique_together = [('request', 'tutor')]
         ordering = ['created_at']
+
+
+class SavedSearchPreferences(models.Model):
+    tutor = models.OneToOneField('tutors.Tutor', on_delete=models.CASCADE)
+    digest_enabled_at = models.DateTimeField(null=True, blank=True)
+    last_digest_on = models.DateField(null=True, blank=True)
+    revision = models.PositiveIntegerField(default=0)
+
+
+class SavedSearch(models.Model):
+    settings = models.ForeignKey(SavedSearchPreferences, on_delete=models.CASCADE, related_name='searches')
+    subject = models.CharField(max_length=120, blank=True)
+    min_budget = models.PositiveIntegerField(null=True, blank=True)
+    duration = models.PositiveSmallIntegerField(null=True, blank=True)
+
+
+class DigestMatch(models.Model):
+    settings = models.ForeignKey(SavedSearchPreferences, on_delete=models.CASCADE, related_name='delivered')
+    request = models.ForeignKey(StudyRequest, on_delete=models.CASCADE)
+    delivered_on = models.DateField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['settings','request'],name='one_digest_per_request_and_tutor')]

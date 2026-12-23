@@ -1,8 +1,10 @@
 from django.urls import path
 
 from . import views
+from .saved_search import SavedSearchView
 
 urlpatterns = [
+    path('tutor/saved-searches', SavedSearchView.as_view()),
     path('requests', views.RequestsView.as_view()),
     path('me/requests', views.MyRequestsView.as_view()),
     path('requests/<str:request_id>', views.RequestDetailView.as_view()),
