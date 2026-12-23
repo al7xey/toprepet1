@@ -17,7 +17,6 @@ def tutor_json(t) -> dict:
         'rating': float(t.rating) if t.rating is not None else None, 'reviewsCount': t.reviews_count, 'status': t.status, 'timezone': t.timezone,
         'documentsVerified': t.documents_verified if hasattr(t, 'documents_verified') else t.documents.filter(status='approved').exists(),
         'durations': t.durations or [60], 'moderationPending': t.moderation_pending,
-        'versionNote': (t.versions.first().note if t.versions.exists() else None),
     }
 
 
