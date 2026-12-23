@@ -1,7 +1,4 @@
-from datetime import timedelta
-
 import pytest
-from django.utils import timezone
 from chats.models import ChatAppointment,Conversation,Message
 from lessons.models import Lesson
 from payments.models import PaymentRecord

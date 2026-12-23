@@ -22,7 +22,10 @@ class Command(BaseCommand):
         if not settings.DEBUG or not (settings.PRO_SANDBOX or settings.PLUS_PREVIEW):
             raise CommandError('Требуется отдельный локальный стенд; рабочий сервис не поддерживается.')
         while True:
-            close_old_connections()
+            # A one-shot call can run inside a caller-owned transaction. Only the
+            # long-lived worker owns its connection lifecycle between polling cycles.
+            if watch:
+                close_old_connections()
             now = timezone.now()
             count = remind_unanswered(now)
             returns = process_return_reminders(now)

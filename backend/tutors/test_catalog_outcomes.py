@@ -7,7 +7,6 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.utils import timezone
 from chats.models import Conversation,ProductContact,ProductVisit
-from payments.models import ProAccess
 from tutors.catalog_outcomes import apply,catalog_report,key,start_or_reconcile,tutor_counts
 from tutors.models import CatalogExposure,CatalogObservation,Tutor
 from conftest import Api
