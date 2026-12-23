@@ -25,6 +25,7 @@ done
 export E2E_JOURNEY_TEST_DIR="$stage" E2E_API_URL="$api" E2E_BASE_URL="$web"
 case "${1:-outcomes}" in
   outcomes) specs=(e2e/four-journey-attribution.spec.ts e2e/catalog-observed-outcomes.spec.ts);;
+  checkout-routes) specs=(e2e/private-checkout-routes.spec.ts);;
   account-entry) specs=(e2e/catalog-observed-outcomes.spec.ts e2e/plus-entry-paths.spec.ts);;
   sales-pause) specs=(e2e/sales-pause.spec.ts);;
   subscription-orders) specs=(e2e/subscription-preview-orders.spec.ts);;

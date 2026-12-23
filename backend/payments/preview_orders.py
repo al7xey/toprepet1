@@ -81,10 +81,36 @@ def legacy_confirm(access, owner, product, now):
     return order
 
 
+class PreviewHistoryView(APIView):
+    def get(self, request, product):
+        boundary(request, product)
+        try:
+            page = int(request.query_params.get('page', '1'))
+            if not 1 <= page <= 100000:
+                raise ValueError
+        except ValueError:
+            raise ApiError('Неверный номер страницы')
+        offset = (page - 1) * 15
+        rows = list(PreviewSubscriptionOrder.objects.filter(owner=request.user, product=product)
+                    .order_by('-created_at', '-pk')[offset:offset + 16])
+        return Response({'hasNext': len(rows) > 15, 'items': [
+            {**public(order), 'createdAt': iso(order.created_at)} for order in rows[:15]]})
+
+
 class PreviewOrderView(APIView):
     def get(self, request, product):
         boundary(request, product)
-        item = PreviewSubscriptionOrder.objects.filter(owner=request.user, product=product).order_by('-created_at', '-pk').first()
+        rows = PreviewSubscriptionOrder.objects.filter(owner=request.user, product=product)
+        selected = request.query_params.get('order')
+        if selected is not None:
+            try:
+                item = rows.filter(pk=UUID(selected)).first()
+            except ValueError:
+                item = None
+            if not item:
+                raise not_found('Заказ не найден')
+            return Response(public(item))
+        item = rows.order_by('-created_at', '-pk').first()
         return Response(public(item)) if item else Response(status=204)
 
     @transaction.atomic

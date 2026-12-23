@@ -2,6 +2,8 @@ import { lazy } from 'react';
 import { Navigate, Route, useParams } from 'react-router-dom';
 
 // Пути модулей совпадают с теми, что знает пререндер (scripts/prerender.mjs), чтобы стили грузились заранее.
+const PricingPage = lazy(() => import('../pages/public/pricing'));
+const AccessPage = lazy(() => import('../pages/shared/subscription'));
 const StudyPage = lazy(() => import('../pages/public/study'));
 const HomePage = lazy(() => import('../../pages/home/home-page'));
 const CatalogPage = lazy(() => import('../../pages/teachers/teachers-page'));
@@ -21,6 +23,10 @@ function TeacherRedirect() {
 /** Старые адреса остаются рабочими: ссылки из поиска и чужих сайтов ведут на новые страницы. */
 export const publicRoutes = (
   <>
+    <Route path="/pricing" element={<PricingPage />} />
+    <Route path="/account/subscription" element={<AccessPage mode="account" />} />
+    <Route path="/checkout" element={<AccessPage mode="checkout" />} />
+    <Route path="/checkout/:id" element={<AccessPage mode="checkout" />} />
     <Route path="/" element={<HomePage />} />
     <Route path="/teachers" element={<CatalogPage />} />
     <Route path="/teachers/:id" element={<ProfilePage />} />

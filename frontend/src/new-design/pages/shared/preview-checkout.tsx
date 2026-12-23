@@ -4,10 +4,10 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { PreviewOrder } from '../../api/types';
 import { Button, FormError } from '../../ui';
 
-export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true }: {
-  product: 'plus' | 'pro'; price: number; onConfirmed: () => void; salesOpen?:boolean;
+export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, orderId, onOpened }: {
+  product: 'plus' | 'pro'; price: number; onConfirmed: () => void; salesOpen?:boolean; orderId?:string; onOpened?:(id:string)=>void;
 }) {
-  const order = useQuery('local-checkout-' + product, () => api.previewOrder!(product));
+  const order = useQuery('local-checkout-' + product + (orderId??''), () => api.previewOrder!(product, undefined, orderId));
   const [reviewRefund, setReviewRefund] = useState(false);
   const key = useRef<string | null>(null);
   const change = useMutation(async (action: string) => {
@@ -17,10 +17,12 @@ export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true }:
     });
     if (!data) throw new Error('Не удалось получить заказ');
     order.setData(data);
+    if (action === 'open') onOpened?.(data.id);
     if (data.status !== 'pending') key.current = null;
     if (action === 'refund') setReviewRefund(false);
     if ((action === 'confirm' && data.status === 'confirmed') || data.status === 'refunded') onConfirmed();
   });
+  if (order.status===404 && orderId) return <output>Этот заказ недоступен. Проверьте ссылку или откройте свою историю заказов.</output>;
   if (order.error) return <Button variant="line" onClick={order.reload}>Повторить загрузку заказа</Button>;
   if (order.loading && !order.data) return <output>Загружаем тестовый заказ…</output>;
   const current: PreviewOrder | null | undefined = order.data;
@@ -46,7 +48,7 @@ export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true }:
     </> : <Button variant="line" disabled={change.pending} onClick={()=>setReviewRefund(true)}>Проверить тестовый возврат</Button>)}
     {current?.status === 'cancelled' && <output>Тестовый заказ отменён. Доступ не изменился.</output>}
     {!salesOpen && <p>Новые покупки приостановлены. Выданный доступ сохраняется.</p>}
-    {salesOpen && current?.status !== 'pending' && (!current || current.status !== 'confirmed' || current.receiptStatus === 'delivered') &&
+    {salesOpen && (!orderId || !current) && current?.status !== 'pending' && (!current || current.status !== 'confirmed' || current.receiptStatus === 'delivered' || !!onOpened) &&
       <Button variant="line" disabled={change.pending} onClick={act('open')}>Тестовая покупка · {price} ₽</Button>}
     {api.previewNoticePreference && <PeriodNoticePreference product={product} />}
     {change.error && <FormError error={change.error} />}

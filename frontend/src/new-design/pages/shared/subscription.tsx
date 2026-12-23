@@ -1,0 +1,84 @@
+import { useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { api } from '../../api';
+import { RequireRole, useSession } from '../../api/session';
+import { useMutation, useQuery } from '../../api/hooks';
+import { AppLayout } from '../../layout/layouts';
+import { Button, Card, FormError, PageHeader } from '../../ui';
+import { PreviewCheckout } from './preview-checkout';
+
+type Product = 'plus'|'pro';
+type Mode = 'account'|'checkout';
+const name = {plus:'Плюс',pro:'Pro'};
+const price = {plus:199,pro:490};
+const statuses = {pending:'Ожидает подтверждения',confirmed:'Подтверждён',cancelled:'Отменён',refunded:'Возврат'};
+const date = (value:string) => new Date(value).toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'});
+const orderPath = (id:string,product:Product)=>'/checkout/'+encodeURIComponent(id)+'?product='+product;
+type Details = {sales:boolean; permitted:boolean; revision:number; paid:string|null; trial:string|null};
+
+async function terms(product:Product):Promise<Details|null> {
+  if(product==='pro'){
+    const {pro,published}=await api.getPlacement();
+    return pro?{sales:pro.salesOpen!==false,permitted:published,revision:pro.revision,paid:pro.paidUntil,trial:pro.trialUntil}:null;
+  }
+  const plan=await api.practice?.();
+  return plan?{sales:plan.salesOpen!==false,permitted:true,revision:plan.revision,paid:plan.paidEnd,trial:plan.trialEnd}:null;
+}
+
+function History({product}:{product:Product}){
+  const [page,setPage]=useState(1);
+  const history=useQuery('history-'+product+page,()=>api.previewHistory!(product,page));
+  return <section aria-label="История заказов"><h2 className="trk-cardtitle">История заказов</h2>
+    {history.error ? <Button variant="line" onClick={history.reload}>Загрузить историю ещё раз</Button> :
+      !history.data ? <p>Загрузка…</p> : <>
+        {!history.data.items.length && <p>Заказов пока нет.</p>}
+        <ul>{history.data.items.map(order=><li key={order.id}><Button variant="line" to={orderPath(order.id,product)}>{date(order.createdAt)} · {order.amount} ₽ · {statuses[order.status]}</Button></li>)}</ul>
+        {page>1 && <Button variant="line" onClick={()=>setPage(page-1)}>Предыдущие заказы</Button>}
+        {history.data.hasNext && <Button variant="line" onClick={()=>setPage(page+1)}>Следующие заказы</Button>}
+      </>}
+  </section>;
+}
+
+function Panel({product, mode, id}:{product:Product;mode:Mode;id?:string}){
+  const nav=useNavigate();
+  const state=useQuery('subscriptions-'+product,()=>terms(product));
+  const trial=useMutation(async()=>{
+    if(!state.data)return;
+    if(product==='pro') await api.changePro!('trial',state.data.revision,price.pro); else await api.practice!({action:'trial',revision:state.data.revision});
+    state.reload();
+  });
+  if(state.error)return <Button variant="line" onClick={state.reload}>Загрузить условия ещё раз</Button>;
+  if(state.loading&&!state.data)return <p>Загрузка условий…</p>;
+  const data=state.data;
+  if(!data)return <Card><p>Платный доступ пока не запущен. Карта не нужна, списаний нет.</p><Button variant="line" to="/pricing">Посмотреть бесплатные возможности</Button></Card>;
+  const now=Date.now(), paid=data.paid&&Date.parse(data.paid)>now, trialActive=data.trial&&Date.parse(data.trial)>now;
+  return <div className="trk-form"><Card><h2 className="trk-cardtitle">{name[product]} · {price[product]} ₽ за 30 дней</h2>
+    <p>Локальный тестовый стенд. Только функции TopRepet, без оплаты урока, привязки карты и автопродления.</p>
+    {paid && <p>Оплаченный доступ до {date(data.paid!)}</p>}
+    {trialActive && <p>{paid?'Пробный доступ возобновится после оплаченного периода, до ':'Пробный доступ до '}{date(data.trial!)}</p>}
+    {!paid&&!trialActive&&<p>Сейчас действует бесплатный уровень.</p>}
+    {!data.permitted&&<p>Для нового заказа Pro нужна одобренная анкета.</p>}
+    {mode==='account'&&<>
+      {data.permitted&&data.sales&&!data.trial&&<Button variant="line" disabled={trial.pending} onClick={()=>void trial.run()}>Включить пробные 30 дней</Button>}
+      {trial.error&&<FormError error={trial.error}/>}
+      {data.sales&&data.permitted?<Button to={'/checkout?product='+product}>Оформить тестовый доступ</Button>:!data.sales&&<p>Новые покупки приостановлены.</p>}
+    </>}
+    {mode==='checkout'&&api.previewOrder&&<PreviewCheckout key={id??product} product={product} price={price[product]} orderId={id} onOpened={ref=>void nav(orderPath(ref,product),{replace:true})} salesOpen={data.sales&&data.permitted} onConfirmed={state.reload}/>}
+  </Card>{mode==='account'&&api.previewHistory&&<Card><History product={product}/></Card>}
+    {mode==='checkout'&&<Button variant="line" to={'/account/subscription?product='+product}>Доступ и история заказов</Button>}
+  </div>;
+}
+
+function PrivatePage({mode}:{mode:Mode}){
+  const {user}=useSession();const [params]=useSearchParams();const {id}=useParams();
+  const role=user?.role==='tutor'?'tutor':'student', product=role==='tutor'?'pro':'plus';
+  const requested=params.get('product')??product;
+  return <AppLayout role={role} narrow><PageHeader title={mode==='checkout'?'Оформление доступа':'Доступ и чеки'}/>
+    {requested!==product?<Card><p>{requested==='pro'?'Pro доступен в режиме преподавателя.':requested==='plus'?'Плюс доступен в режиме ученика.':'Такого тарифа нет.'}</p>
+      <Button variant="line" to={role==='tutor'?'/tutor/account':'/me/account'}>В свой профиль</Button></Card>:
+      <Panel key={user?.id+product} product={product} mode={mode} id={id}/>}
+  </AppLayout>;
+}
+export default function SubscriptionPage({mode}:{mode:Mode}){
+  return <RequireRole role={['student','tutor']}><PrivatePage mode={mode}/></RequireRole>;
+}

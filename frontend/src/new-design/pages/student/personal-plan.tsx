@@ -61,6 +61,7 @@ export function PersonalPlan({ student }: { student: string }) {
             {paidEnd && <p>Оплаченный период до {date(paidEnd)}</p>}
             {trialEnd && <p>Окончание пробного периода · {date(trialEnd)}</p>}
             <p>Тестовый стенд. Без списаний и автопродления.</p>
+        <Button variant="line" to="/account/subscription">Доступ и история заказов</Button>
             {api.previewOrder && <PreviewCheckout product="plus" price={199} onConfirmed={plan.reload} salesOpen={data.salesOpen} />}
             {receipt && <output>Тестовый чек № {receipt.id} · {receipt.amount} ₽ · до {date(receipt.until)}</output>}
             {data.topic && (confirm ? <>

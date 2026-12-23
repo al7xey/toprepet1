@@ -245,6 +245,7 @@ function Footer() {
         <Link to="/teachers">Репетиторы</Link>
         <Link to="/learn">Тесты</Link>
         <Link to="/help">Помощь</Link>
+        <Link to="/pricing">Тарифы</Link>
         <Link to="/legal/">Документы</Link>
       </nav>
     </footer>

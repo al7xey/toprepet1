@@ -95,6 +95,7 @@ function ProPanel({ pro, reload }: { pro: ProState; reload: () => void }) {
         {pro.trialUntil && new Date(pro.trialUntil) > new Date() && <p>Пробный доступ {pro.tier === 'paid' ? 'возобновится после оплаченного срока и продлится ' : ''}до {date(pro.trialUntil)}</p>}
         {pro.salesOpen !== false && !pro.trialUntil && pro.tier === 'free' && <Button disabled={change.pending} onClick={() => void change.run('trial')}>Активировать Pro бесплатно на 30 дней</Button>}
         <p className="wr-placement-copy">Тестовый стенд. Деньги не списываются. Остаток пробного периода сохраняется.</p>
+        <Button variant="line" to="/account/subscription">Доступ и история заказов</Button>
         {api.previewOrder && <PreviewCheckout product="pro" price={pro.price} onConfirmed={reload} salesOpen={pro.salesOpen} />}
         {pro.receipt && <output>Тестовый чек № {pro.receipt.id} · {pro.receipt.amount} ₽ · Pro до {date(pro.receipt.endsAt)}</output>}
       </div>

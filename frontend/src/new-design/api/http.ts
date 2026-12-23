@@ -44,7 +44,8 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
   return {
     mode: 'http',
     previewNoticePreference: (product, emailAllowed) => typeof emailAllowed === 'boolean' ? post('/me/preview-period-notices/'+product,{emailAllowed}) : get('/me/preview-period-notices/'+product),
-    previewOrder: (product, body) => body ? post('/me/preview-orders/' + product, body) : get<import('./types').PreviewOrder | undefined>('/me/preview-orders/' + product).then(order => order ?? null),
+    previewHistory: (product,page) => get('/me/preview-orders/'+product+'/history'+q({page})),
+    previewOrder: (product, body, order) => body ? post('/me/preview-orders/' + product, body) : get<import('./types').PreviewOrder | undefined>('/me/preview-orders/' + product + q({order})).then(order => order ?? null),
     async beginJourney(product) {
       const j=currentJourney(product);
       if(j) await post('/local-journeys/start',{token:j.token,product:j.product,traffic:j.traffic}).catch(()=>undefined);

@@ -10,12 +10,14 @@ import { Avatar, Button, FormError, Icon, IconButton, NavigationRow, PageHeader 
 import './account-glass.css';
 
 const STUDENT_SECTIONS = [
+  { label: 'Доступ и чеки', to: '/account/subscription', icon: 'wallet' },
   { label: 'История обучения', to: '/me/history', icon: 'chart' },
   { label: 'Мои заявки', to: '/me/requests', icon: 'list' },
   { label: 'Мои репетиторы', to: '/me/tutors', icon: 'book' },
   { label: 'Уведомления', to: '/me/notifications', icon: 'bell' },
 ];
 const TUTOR_SECTIONS = [
+  { label: 'Доступ и чеки', to: '/account/subscription', icon: 'wallet' },
   { label: 'Моя анкета', to: '/tutor/profile', icon: 'user' },
   { label: 'Расписание', to: '/tutor/schedule', icon: 'cal' },
   { label: 'Ученики', to: '/tutor/students', icon: 'person-plus' },
