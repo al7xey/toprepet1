@@ -480,8 +480,8 @@ export interface PersonalPractice {
   receipt?: { id: string; amount: number; until: string };
   practice?: {
     newCorrect: number; seen: number; total: number; errors: number; skips: number;
-    nextRepeat: string | null;
-    question?: { position: number; prompt: string; version: string; options: string[]; repeat: boolean };
+    nextRepeat: string | null; repeatBankExhausted?: boolean;
+    question?: { position: number; prompt: string; version: string; options: string[]; repeat: boolean; exampleKey?: string | null };
   };
   feedback?: { outcome: 'correct' | 'skipped' | 'wrong'; explanation: string; correct: string };
 }

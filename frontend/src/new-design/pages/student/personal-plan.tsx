@@ -26,7 +26,7 @@ export function PersonalPlan({ student }: { student: string }) {
       <div className="trk-form">
         <h2 className="trk-cardtitle">{active ? 'Продолжить подготовку' : 'Плюс · 199 ₽ за 30 дней'}</h2>
         {!active && <>
-          <p>Выберите тему для тренировки. Ошибки и пропущенные вопросы вернутся завтра. Обычные тесты доступны бесплатно. Плюс позволяет открыть несколько заявок и прикреплять фото в ИИ-чате при доступности распознавания.</p>
+          <p>Выберите тему для тренировки. После ошибки или пропуска на следующий день появится другой пример по теме, если он есть в банке. Обычные тесты доступны бесплатно. Плюс позволяет открыть несколько заявок и прикреплять фото в ИИ-чате при доступности распознавания.</p>
           <details><summary>Доступные предметы · {subjects.length}</summary><p>{subjects.join(', ')}</p></details>
           {!trialEnd && <Button disabled={change.pending} onClick={() => void change.run('trial')}>Попробовать Плюс бесплатно на 30 дней</Button>}
         </>}
@@ -38,15 +38,15 @@ export function PersonalPlan({ student }: { student: string }) {
             <p className="muted">Новые задания · {practice.seen} из {practice.total} · Верно с первого раза {practice.newCorrect} · Ошибки {practice.errors} · Пропуски {practice.skips}</p>
             {feedback && <output className="personal-feedback"><b>{outcomes[feedback.outcome]}</b> · {feedback.correct}<br/>{feedback.explanation}</output>}
             {q ? <div className="trk-form" key={data.revision}>
-              <span className="muted">{q.repeat ? 'Повтор' : 'Задача на сегодня'} · {selected?.title}</span>
+              <span className="muted">{q.repeat ? 'Новый пример по теме' : 'Задача на сегодня'} · {selected?.title}</span>
               <strong>{q.prompt}</strong>
               <div className="trk-actions">
                 {q.options.map((option, index) => <Button key={index} variant="line" disabled={change.pending}
-                  onClick={() => void change.run('answer', { choice: index, version: q.version, position: q.position })}>{option}</Button>)}
+                  onClick={() => void change.run('answer', { choice: index, version: q.version, position: q.position, exampleKey: q.exampleKey })}>{option}</Button>)}
                 <Button size="s" variant="line" disabled={change.pending}
-                  onClick={() => void change.run('answer', { choice: null, version: q.version, position: q.position })}>Пропустить</Button>
+                  onClick={() => void change.run('answer', { choice: null, version: q.version, position: q.position, exampleKey: q.exampleKey })}>Пропустить</Button>
               </div>
-            </div> : <p>{practice.nextRepeat ? 'Следующий повтор ' + date(practice.nextRepeat) : 'Тема пройдена. Выберите следующую тему.'}</p>}
+            </div> : <p>{practice.repeatBankExhausted ? 'Новых примеров по этой теме пока нет. Ошибки сохранены.' : practice.nextRepeat ? 'Следующий повтор ' + date(practice.nextRepeat) : 'Тема пройдена. Выберите следующую тему.'}</p>}
           </div>}
         </>}
         {data.requests.length > 1 && <SelectField label={active ? 'Какую заявку оставить после окончания Плюса?' : 'Активная заявка'}

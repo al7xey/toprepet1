@@ -138,6 +138,7 @@ class PracticeAnswer(models.Model):
     outcome = models.CharField(max_length=10)
     created_at = models.DateTimeField(auto_now_add=True)
     repeat_at = models.DateTimeField(null=True)
+    example_key = models.CharField(max_length=64, null=True, blank=True)
 
 
 class PlusReceipt(models.Model):

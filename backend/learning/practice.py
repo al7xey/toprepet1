@@ -11,6 +11,7 @@ from core.errors import ApiError, not_found
 from core.utils import iso
 from core.views import StudentAPIView
 from .models import PracticePlan
+from .practice_variants import examples
 from .study_results import bundled_topics, bundled_quiz_revision
 
 
@@ -30,27 +31,36 @@ def exercise(plan, topic, now):
     questions = topic['quiz']
     version = bundled_quiz_revision(questions)
     rows = plan.attempts.filter(topic=plan.topic, version=version).order_by('pk')
-    last, first = {}, {}
+    last, first, used = {}, {}, set()
     for row in rows:
         last[row.position] = row
         first.setdefault(row.position, row.outcome)
+        if row.example_key:
+            used.add(row.example_key)
     due = sorted((r.repeat_at, i) for i, r in last.items() if r.repeat_at)
     fresh = [i for i in range(len(questions)) if i not in first]
-    index = None
-    if due and due[0][0] <= now:
-        index = due[0][1]
-    elif fresh:
-        index = fresh[0]
+    primary = {q['prompt'].casefold().strip() for q in questions}
+    alternatives = [(bundled_quiz_revision([q]),q) for q in examples(topic['slug'])
+                    if q['prompt'].casefold().strip() not in primary]
+    remaining = [(key,q) for key,q in alternatives if key not in used]
     result = {
         'newCorrect': sum(x == 'correct' for x in first.values()), 'seen': len(first),
         'total': len(questions), 'errors': sum(r.outcome == 'wrong' for r in last.values()),
         'skips': sum(r.outcome == 'skipped' for r in last.values()),
-        'nextRepeat': iso(due[0][0]) if due else None,
+        'nextRepeat': iso(due[0][0]) if due and remaining else None,
+        'repeatBankExhausted': bool(due and not remaining),
     }
-    if index is not None:
-        q = questions[index]
-        result['question'] = {'position': index, 'version': version, 'prompt': q['prompt'],
-                              'options': q['options'], 'repeat': index in last}
+    if due and due[0][0] <= now and remaining:
+        index = due[0][1]
+        example_key,q = remaining[0]
+    elif fresh:
+        index = fresh[0]
+        example_key,q = None,questions[index]
+    else:
+        return result
+    result['question'] = {'position': index, 'version': version, 'prompt': q['prompt'],
+                          'options': q['options'], 'repeat': example_key is not None,
+                          'exampleKey': example_key}
     return result
 
 
@@ -128,12 +138,16 @@ class PracticeView(StudentAPIView):
             if not current or any(data.get(k) != current[k] for k in ('position', 'version')):
                 raise ApiError('Задание изменилось. Обновите страницу.', 409)
             index = current['position']
-            q = topic['quiz'][index]
+            example_key = current['exampleKey']
+            if data.get('exampleKey') != example_key:
+                raise ApiError('Пример изменился. Обновите страницу.', 409)
+            q = (next(q for q in examples(topic['slug']) if bundled_quiz_revision([q]) == example_key)
+                 if example_key else topic['quiz'][index])
             choice = data.get('choice', -1)
             if choice is not None and (type(choice) is not int or not 0 <= choice < len(q['options'])):
                 raise ApiError('Выберите один вариант')
             outcome = 'skipped' if choice is None else 'correct' if choice == q['correct'] else 'wrong'
-            plan.attempts.create(topic=plan.topic, version=current['version'], position=index, outcome=outcome,
+            plan.attempts.create(topic=plan.topic, version=current['version'], position=index, outcome=outcome, example_key=example_key,
                                  repeat_at=None if outcome == 'correct' else now + timedelta(days=1))
             feedback = {'outcome': outcome, 'explanation': q['explanation'], 'correct': q['options'][q['correct']]}
         else:
