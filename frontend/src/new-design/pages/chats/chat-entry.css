@@ -86,7 +86,9 @@
    full-screen sheets. Only small stationary controls sample the backdrop:
    never blur the transcript, its text, or every message during scrolling. */
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  @media (max-width:960px) and (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
+  /* Unsupported preference queries are unknown, not a request for opaque white.
+     Explicit accessibility preferences restore solid colors below. */
+  @media (max-width:960px) {
     .tr.tr.tr .trk-app.trk-chat-thread .tg.open,
     .tr.tr.tr .trk-app.trk-chat-thread .tg.open > .tg-main {
       background:transparent;
@@ -131,7 +133,7 @@
 
 /* Direction is visible even on an entirely white backdrop, for both roles. */
 .tr.tr.tr .trk-chat-thread .tg-pair .tg-thread .tg-msg.out {
-  background:rgb(255 255 255 / 84%) !important;
+  background:color-mix(in srgb, var(--highlight, #e4eaf7) 88%, #a1b9ea) !important;
   box-shadow:0 3px 12px rgb(34 42 61 / 8%);
   color:var(--ink);
   border-radius:var(--r-card-compact) var(--r-card-compact) var(--r-control) var(--r-card-compact);

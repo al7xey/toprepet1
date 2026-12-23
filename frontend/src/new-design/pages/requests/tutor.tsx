@@ -12,6 +12,7 @@ import { budgetText, offerDuration, RequestCard } from './parts';
 
 import { RemovableChoice } from '../../ui/removable-choice';
 import './tutor-response.css';
+import '../../ux-request-chat.css';
 
 type Scope = 'feed' | 'mine';
 
@@ -211,7 +212,7 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
           </div>}
         </div>
         <div className="p-tutor-response-price">
-          <div className="trk-actions">{durations.map(value => <Button key={value} size="s" aria-pressed={value === durationMin}
+          {durations.length === 1 ? <p className="p-response-duration">Длительность урока: <b>{durations[0]} мин</b></p> : <fieldset className="trk-actions p-response-durations"><legend className="label">Длительность урока</legend>{durations.map(value => <Button key={value} size="s" aria-pressed={value === durationMin}
             variant={value === durationMin ? undefined : 'line'} onClick={() => {
               if (value === durationMin) return;
               setPrice(Math.round((defaultPrice || 1500) * value / 60));
@@ -219,7 +220,7 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
               setPicked(null);
               setSlots([]);
               setError({});
-            }}>{value} мин</Button>)}</div>
+            }}>{value} мин</Button>)}</fieldset>}
           <TextField label="Ваша цена за урок, ₽" type="number" inputMode="numeric" min={300} step={50} value={price || ''} onChange={(e) => { setPrice(Number(e.target.value)); setError((c) => ({ ...c, price: undefined })); send.reset(); }} error={error.price} />
           <p className="muted sm">Ученик платит вам напрямую.</p>
         </div>

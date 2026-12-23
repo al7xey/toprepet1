@@ -1,3 +1,4 @@
+import '../../ux-request-chat.css';
 import {Appointment} from './appointment';
 import { ChatReview } from './review';
 import { documentScale } from '@/shared/ui/document-scale';
@@ -36,15 +37,11 @@ function presenceLabel(c: Conversation) {
 }
 /** Ответ хранится в тексте первой строкой: «↩ Имя: цитата». */
 const REPLY = '↩ ';
-// Старые пересылки сохраняют подпись автора, новые не создаются из меню чата.
-const FORWARD = '⇢ ';
 function splitReply(value: string) {
   const text = value.replace(/^↩\uFE0F? /, REPLY);
-  const kind = text.startsWith(REPLY) ? 'quote' : text.startsWith(FORWARD) ? 'forwarded' : null;
-  if (!kind) return { quote: null, forwarded: null, body: text };
+  if (!text.startsWith(REPLY)) return { quote: null, body: value };
   const cut = text.indexOf('\n');
-  const header = text.slice(2, cut < 0 ? undefined : cut);
-  return { quote: kind === 'quote' ? header : null, forwarded: kind === 'forwarded' ? header : null, body: cut < 0 ? '' : text.slice(cut + 1) };
+  return { quote: text.slice(REPLY.length, cut < 0 ? undefined : cut), body: cut < 0 ? '' : text.slice(cut + 1) };
 }
 
 /** Цитата в ответе: имя автора сверху, текст ниже, без цветной полоски. */
@@ -56,8 +53,8 @@ function QuoteBlock({ text }: { text: string }) {
 }
 
 function MessagePreview({ text }: { text: string }) {
-  const { quote, forwarded, body } = splitReply(text);
-  return <>{forwarded && <span className="tg-preview-from">Переслано от {forwarded}{body ? ': ' : ''}</span>}{body || (forwarded ? '' : quote ? 'Ответ на сообщение' : 'Диалог пока пуст')}</>;
+  const { quote, body } = splitReply(text);
+  return <>{body || (quote ? 'Ответ на сообщение' : 'Диалог пока пуст')}</>;
 }
 const dayKey = (iso: string) => new Date(iso).toDateString();
 function dayLabel(iso: string) {
@@ -235,8 +232,10 @@ function Dialog({ id, role, base, listState, initial, onRead }: { id: string; ro
         )}
         <IconButton icon="flag" label="Пожаловаться на диалог" className="tg-flag" onClick={() => setReportOpen(true)} />
       </header>
+      <div className="tg-context-actions">
       {!c.blocked&&api.chatAppointment&&<Appointment key={c.id} id={c.id} role={role} latest={list.at(-1)?.id}/>}
       {role === 'student' && api.chatReview && <ChatReview id={c.id} />}
+      </div>
       {reportOpen && <ChatReportDialog id={c.id} alreadyBlocked={!!c.blocked} onClose={() => setReportOpen(false)}
         onBlock={() => { conversation.setData({ ...c, blocked: true }); onRead(); }} />}
       {(messages.error || history.error || mark.error) && <div className="tg-pad tg-feedback">
@@ -592,7 +591,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
                           <b>{m.card.title}</b>
                           <Rows boxed rows={m.card.rows.map(([k, v]) => (k === 'Сообщение' || v.includes('\n') ? [k, v, 'block'] as [string, string, 'block'] : [k, v] as [string, string]))} />
                         </div>
-                      ) : m.text && (() => { const { quote, forwarded, body } = splitReply(m.text); return <span className="tg-text">{quote && <QuoteBlock text={quote} />}{forwarded && <span className="tg-forwarded">Переслано от <b>{forwarded}</b></span>}{body}</span>; })()}
+                      ) : m.text && (() => { const { quote, body } = splitReply(m.text); return <span className="tg-text">{quote && <QuoteBlock text={quote} />}{body}</span>; })()}
                       <small>{timeLabel(m.at)}{mine && <span className="tg-receipt" title={m.read ? 'Прочитано' : 'Отправлено'}><Icon name={m.read ? 'ticks' : 'tick'} /><span className="trk-sr">{m.read ? 'Прочитано' : 'Отправлено'}</span></span>}</small>
                     </div>
                     <button type="button" className="tg-msg-more" aria-label="Действия с сообщением" aria-haspopup="true" aria-expanded={menu?.m.id === m.id} onKeyDown={(event) => {

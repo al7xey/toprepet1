@@ -1,0 +1,39 @@
+/* The response is a form, not a scrolling document: keep its title and submit
+   reachable while the long offer and the optional calendar scroll together. */
+.tr.trk-modal-root > dialog.trk-modal.p-tutor-response {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-block-size: calc(var(--dynamic-viewport-height, 100dvh) - 24px);
+  overflow: hidden;
+  gap: var(--s2);
+  background: linear-gradient(130deg, rgb(244 250 255 / .87), rgb(244 241 255 / .83));
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.tr.tr .p-tutor-response > .trk-grab { display: none }
+.tr.tr .p-tutor-response > .trk-modal-head,.tr.tr .p-tutor-response > .trk-modal-foot { margin: 0 }
+.tr.tr .p-tutor-response > .trk-modal-body {
+  min-block-size: 0; overflow-y: auto; overscroll-behavior: contain;
+  align-content: start; padding: 4px; scroll-padding-block: var(--s2);
+}
+.tr.tr .p-tutor-response .p-response-duration { color: var(--muted); font-size: 14px }
+.tr.tr .p-tutor-response .p-response-duration b { color: var(--ink); white-space: nowrap }
+.tr.tr .tg-pair .tg-context-actions {
+  display: flex; align-items: center; gap: var(--s2); flex: none;
+  padding: var(--s1) var(--s3); overflow-x: auto; scrollbar-width: none;
+}
+.tr.tr .tg-pair .tg-context-actions:not(:has(button)) { display: none }
+.tr.tr .tg-pair .tg-context-actions .tg-feedback { display: block; padding: 0; max-block-size: none; overflow: visible; flex: none }
+.tr.tr .tg-pair .tg-context-actions .btn { width: auto; min-height: var(--target-min,44px); white-space: nowrap }
+@media (max-width: 760px) {
+  .tr.trk-modal-root > dialog.trk-modal.p-tutor-response {
+    max-block-size: calc(100dvh - max(12px, env(safe-area-inset-top)));
+    padding-block-end: max(12px, env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .tr.trk-modal-root > dialog.trk-modal.p-tutor-response { background: var(--surface, Canvas); backdrop-filter: none; -webkit-backdrop-filter: none }
+}
+
+.tr.tr .p-response-durations { min-inline-size: 0; border: 0; padding: 0; margin: 0 }

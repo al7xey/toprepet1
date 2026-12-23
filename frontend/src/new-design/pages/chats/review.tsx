@@ -14,7 +14,7 @@ export function ChatReview({ id }: { id: string }) {
   });
   const editable = !review.data || review.data.status === 'rejected';
   return <>
-    <div className="tg-feedback"><Button size="s" variant="line" onClick={() => setOpen(true)}>Отзыв о преподавателе</Button></div>
+    <div className="tg-feedback"><Button size="s" variant="line" aria-label="Оставить отзыв о преподавателе" onClick={() => setOpen(true)}>Оставить отзыв</Button></div>
     <Modal open={open} onClose={() => setOpen(false)} title="Общались на TopRepet">
       <div className="trk-form">
         <p>Оцените общение после ответа преподавателя. Отзыв появится после проверки. Эта отметка подтверждает переписку.</p>

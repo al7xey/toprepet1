@@ -45,5 +45,5 @@ pnpm exec playwright test e2e/http-visibility.spec.ts e2e/catalog-http-regressio
 
 # These regressions need a fresh database and captured mail, not the existing release fixture.
 bash backend/scripts/frontend-audit.sh node node_modules/@playwright/test/cli.js test \
-  e2e/auth-audit-fixes.spec.ts e2e/chat-delivery-retry.spec.ts e2e/chat-draft-retry.spec.ts e2e/workspace-feedback.spec.ts \
+  e2e/auth-audit-fixes.spec.ts e2e/chat-delivery-retry.spec.ts e2e/chat-draft-retry.spec.ts e2e/workspace-feedback.spec.ts e2e/handoff04-request-chat-layout.spec.ts \
   --project=desktop --project=phone --workers=1

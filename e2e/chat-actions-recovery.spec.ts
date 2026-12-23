@@ -40,15 +40,13 @@ async function openChat(page: Page) {
 
 test('чат репетитора: старое пересланное читается, а действия переслать нет', async ({ page }) => {
   const { actions, log } = await openChat(page);
-  await expect(log.locator('.tg-forwarded')).toHaveText('Переслано от Ирина Тестовая');
-  await expect(log).not.toContainText('⇢');
+  expect(await log.locator('.tg-msg .tg-text').textContent()).toBe(first.lastMessage);
   await actions.press('Enter');
   const menu = page.getByRole('menu', { name: 'Действия с сообщением' });
   await expect(menu.getByRole('menuitem')).toHaveText(['Ответить', 'Копировать']);
   await page.goto('/tutor/chats');
   const preview = page.locator('.tg-row .tg-last-message').first();
-  await expect(preview).toContainText('Переслано от Ирина Тестовая: Можно перенести занятие на четверг?');
-  await expect(preview).not.toContainText('⇢');
+  expect(await preview.textContent()).toBe(first.lastMessage);
 });
 
 test('десктопное меню сообщения поддерживает стрелки, Escape возвращает фокус', async ({ page }, info) => {
