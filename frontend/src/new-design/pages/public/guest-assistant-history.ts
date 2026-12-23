@@ -10,7 +10,7 @@ const MAX_SNAPSHOT = 700_000;
 
 export type GuestAnswer = { text: string; source: 'gigachat' | 'demo'; subjectCatalogUrl: string | null };
 export type GuestTurn = { id: string; question: string; answer: GuestAnswer | null };
-export type GuestThread = { id: string; title: string; updatedAt: number; turns: GuestTurn[] };
+export type GuestThread = { humanHelp?: 'offered'|'declined'; id: string; title: string; updatedAt: number; turns: GuestTurn[] };
 export type GuestHistory = { activeId: string | null; threads: GuestThread[] };
 export const EMPTY_GUEST_HISTORY: GuestHistory = { activeId: null, threads: [] };
 
@@ -46,7 +46,7 @@ export function readGuestHistory(raw: string | null): GuestHistory {
       }
       if (!turns.length) continue;
       ids.add(thread.id);
-      threads.push({ id: thread.id, title: guestTitle(typeof thread.title === 'string' && thread.title.trim() ? thread.title : turns[0].question), updatedAt: thread.updatedAt, turns: turns.filter((turn, index) => turn.answer || index === turns.length - 1) });
+      threads.push({ ...(thread.humanHelp==='offered'||thread.humanHelp==='declined'?{humanHelp:thread.humanHelp}:{}),id: thread.id, title: guestTitle(typeof thread.title === 'string' && thread.title.trim() ? thread.title : turns[0].question), updatedAt: thread.updatedAt, turns: turns.filter((turn, index) => turn.answer || index === turns.length - 1) });
     }
     threads.sort((a, b) => b.updatedAt - a.updatedAt);
     return { activeId: threads.some(t => t.id === data.activeId) ? data.activeId as string : null, threads };

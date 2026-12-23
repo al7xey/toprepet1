@@ -29,7 +29,7 @@ const DRAFT_KEY = 'toprepet-request-draft';
 const GUEST_DRAFT_KEY = 'toprepet-guest-request-draft';
 interface Draft { budgetDurationMin?: number | null; strictBudget?: boolean; picked: string[]; custom: string; level: string | null; goals: string[]; customGoal: string; budget: [number | null, number | null]; schedule: string[]; description: string }
 function fromAssistant(input?: CreateRequestInput): Draft | null {
-  if (!input?.subjects?.length) return null;
+  if (!input || !Array.isArray(input.subjects) || (!input.subjects.length && !input.description)) return null;
   const picked = input.subjects.filter((s) => SUBJECTS.includes(s));
   const custom = input.subjects.filter((s) => !SUBJECTS.includes(s)).join(', ').slice(0, 120);
   const grade = Number(/^(\d+) класс/.exec(input.level)?.[1]);
@@ -264,6 +264,6 @@ export default function NewRequestPage() {
   const { user } = useSession();
   const { pathname, state } = useLocation();
   const done = (id: string) => void navigate(`/me/requests/${id}`, { replace: true });
-  if (!user) return <PublicLayout><RequestWizard onDone={done} onSignIn={() => void navigate(`/login?next=${encodeURIComponent(pathname)}`)} /></PublicLayout>;
+  if (!user) return <PublicLayout><RequestWizard onDone={done} assistantDraft={state?.assistantDraft} onSignIn={() => void navigate(`/login?next=${encodeURIComponent(pathname)}`)} /></PublicLayout>;
   return <AppLayout role="student"><RequestWizard key={user.id} onDone={done} assistantDraft={state?.assistantDraft} /></AppLayout>;
 }

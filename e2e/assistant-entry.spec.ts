@@ -16,6 +16,9 @@ for (const role of ['admin', 'tutor', 'student', 'guest'] as const) {
     } else if (role === 'guest') {
       await expect(main.getByRole('heading', { name: 'Разберите задание' })).toBeVisible();
       await main.getByRole('button', { name: 'Как найти процент от числа?' }).click();
+      await expect(page.locator('.guest-message.assistant')).toHaveCount(0);
+      await expect(page.locator('.guest-compose textarea')).toHaveValue('Как найти процент от числа?');
+      await page.getByRole('button',{name:'Отправить сообщение',exact:true}).click();
       await expect(main.locator('.guest-message.assistant')).toContainText('Процент');
       const loginLink = main.getByRole('link', { name: 'Войти, чтобы прикрепить фото', exact: true });
       await expect(loginLink).toHaveAttribute('href', '/login?next=%2Fme%2Fchats%2Fassistant');
@@ -32,10 +35,10 @@ for (const role of ['admin', 'tutor', 'student', 'guest'] as const) {
       const label = await link.innerText();
       const href = await link.getAttribute('href');
       await page.keyboard.press('Enter');
-      const target = role === 'admin' ? '/admin/disputes' : '/tutor/lessons';
+      const target = role === 'admin' ? '/admin/disputes' : '/tutor/account';
       await expect(page).toHaveURL(new RegExp(target + '$'));
       expect({ label, href }).toEqual({
-        label: role === 'admin' ? 'К спорам' : 'К урокам',
+        label: role === 'admin' ? 'К спорам' : 'В профиль',
         href: target,
       });
     }

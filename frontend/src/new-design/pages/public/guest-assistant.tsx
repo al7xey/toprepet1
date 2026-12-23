@@ -1,3 +1,5 @@
+import {DifficultTopics} from '../../ui/difficult-topics';
+import {HumanStudyHelp} from '../../ui/human-study-help';
 import { StudyActions } from '../../ui/study-actions';
 import './guest-assistant.css';
 import '../chats/chat-entry.css';
@@ -311,7 +313,6 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
               {turn.answer && <div className="guest-message assistant">
                 <BrandMark size={26} className="p-guest-avatar" />
                 <p>{turn.answer.text}</p>
-                {turn.answer.subjectCatalogUrl && <Button to={turn.answer.subjectCatalogUrl} variant="line" size="s">Найти репетитора по предмету</Button>}
               </div>}
             </div>
           ))}
@@ -329,13 +330,17 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
         {cooldown && !unanswered && <Note tone="bad">{cooldownMessage(cooldown)}</Note>}
         {!active && api.mode !== 'mock' && <p className="p-guest-small">Вопрос и последние сообщения передаются ИИ. Не вводите личные данные.</p>}
         {!active && <div className="p-guest-examples">
-          <Button variant="line" size="s" disabled={!loaded || Boolean(request) || Boolean(cooldown)} onClick={() => send(example)}>{example}</Button>
+          <Button variant="line" size="s" disabled={!loaded || Boolean(request) || Boolean(cooldown)} onClick={() => {setDraft(draftKey,example);formRef.current?.querySelector('textarea')?.focus();}}>{example}</Button>
         </div>}
         {active?.turns.at(-1)?.answer && !draft && !request && !cooldown &&
           <StudyActions draft={value => {
             setDraft(draftKey, value);
             formRef.current?.querySelector('textarea')?.focus();
           }} />}
+        {active && active.turns.filter(t=>t.answer).length>=2 && <HumanStudyHelp key={active.id} status={active.humanHelp??'idle'}
+          catalog={[...active.turns].reverse().find(t=>t.answer?.subjectCatalogUrl)?.answer?.subjectCatalogUrl}
+          change={action=>{const id=active.id;update(h=>({...h,threads:h.threads.map(t=>t.id===id?{...t,humanHelp:action==='decline'?'declined':'offered'}:t)}));}}/>}
+        <DifficultTopics guest draft={value=>{setDraft(draftKey,value);formRef.current?.querySelector('textarea')?.focus();}}/>
         <form className="guest-compose" ref={formRef} onSubmit={submit} aria-controls={logId}>
           <div className={`tg-compose-row tr-chat-entry${draft.trim() ? ' has-draft' : ''}`}>
             <IconButton to={loginHref} className="tg-attach" icon="attach" label="Войти, чтобы прикрепить фото" />

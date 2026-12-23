@@ -38,6 +38,9 @@ test('Гостевые чаты восстанавливаются, перекл
   await historyPanel.getByRole('button', { name: 'К чату' }).click();
   await expect(page.locator('input[type=file]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Как найти процент от числа?' }).click();
+  await expect(page.locator('.guest-message.assistant')).toHaveCount(0);
+  await expect(page.locator('.guest-compose textarea')).toHaveValue('Как найти процент от числа?');
+  await page.getByRole('button',{name:'Отправить сообщение',exact:true}).click();
   await expect(page.locator('.guest-message.assistant p').last()).not.toBeEmpty();
   await page.getByRole('button', { name: 'Новый чат' }).click();
   await expect(page.getByRole('heading', { name: 'Разберите задание' })).toBeFocused();
@@ -150,7 +153,11 @@ test('HTTP отправляет только текст с 6 последним�
   }
   expect(sent.at(-1)?.history.filter(m => m.role === 'user').map(m => m.text)).toEqual(['Задача 2', 'Задача 3', 'Задача 4']);
   expect(sent.at(-1)?.history).toHaveLength(6);
-  await expect(page.getByRole('link', { name: 'Найти репетитора по предмету' })).toHaveCount(4);
+  await expect(page.getByRole('link',{name:'Найти преподавателя'})).toHaveCount(0);
+  await page.getByRole('button',{name:'Не понял',exact:true}).click();
+  await expect(page.getByRole('link',{name:'Найти преподавателя'})).toHaveAttribute('href',/subject=/);
+  await page.getByRole('button',{name:'Продолжить без преподавателя'}).click();
+  await expect(page.getByRole('link',{name:'Найти преподавателя'})).toHaveCount(0);
   await expect(page.locator('a[href*="example.invalid"]')).toHaveCount(0);
   await page.reload();
   await expect(page.locator('.guest-message.assistant').last()).toContainText('Задача 5');
@@ -250,3 +257,20 @@ for (const withHeader of [true, false]) {
     expect(sent).toEqual([text, text]);
   });
 }
+
+test('Гость: сохранённая сложная тема не переносит сообщения и только подставляет черновик', async({page})=>{
+  test.skip(Boolean(apiOrigin),'Изолированное демо браузера');
+  await page.goto('/assistant');
+  const shelf=page.locator('.as-topics');
+  await shelf.locator('summary').click();
+  await shelf.getByRole('textbox',{name:'Название темы'}).fill('Деление дробей');
+  await shelf.getByRole('button',{name:'Сохранить сложную тему'}).click();
+  await expect(shelf.getByRole('button',{name:'Деление дробей',exact:true})).toBeVisible();
+  await page.reload();await shelf.locator('summary').click();
+  await shelf.getByRole('button',{name:'Деление дробей',exact:true}).click();
+  await expect(page.locator('.guest-compose textarea')).toHaveValue('Деление дробей');
+  await expect(page.locator('.guest-message')).toHaveCount(0);
+  const raw=await page.evaluate(()=>JSON.parse(localStorage.getItem('toprepet-guest-topic-labels-v1')??'[]'));
+  expect(raw).toEqual([{id:expect.any(String),title:'Деление дробей'}]);
+  await shelf.getByRole('button',{name:'Удалить тему: Деление дробей',exact:true}).click();await expect(shelf.getByRole('button',{name:'Деление дробей',exact:true})).toHaveCount(0);
+});

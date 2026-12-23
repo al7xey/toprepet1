@@ -47,6 +47,7 @@ def message_json(m: AssistantMessage, cache: dict | None = None) -> dict:
             'tutors': [{'tutor': tutor_json(tutors[x['tutorId']]), 'reasons': x['reasons']} for x in matches
                        if x['tutorId'] in tutors and (budget is None or tutors[x['tutorId']].student_price <= budget)],
             'draft': payload.get('draft'), 'needsSubject': payload.get('needsSubject', False),
+            'completedExplanation':m.role=='assistant' and payload.get('study') is True,
             'subjectCatalogUrl': recommendations.catalog_url(payload.get('catalogSubject')) if m.role == 'assistant' else None}
 
 
@@ -54,7 +55,7 @@ def thread_json(t: AssistantThread, last: AssistantMessage | None = None) -> dic
     last = last or t.messages.filter(role='assistant').order_by('-created_at').first()
     matched = {x['tutorId'] for m in t.messages.filter(role='assistant') for x in (m.payload or {}).get('matches', [])}
     return {'id': t.id, 'title': t.title, 'updatedAt': iso(t.updated_at), 'createdAt': iso(t.created_at), 'lastText': (last.text[:140] if last else ''),
-            'matchedCount': len(matched), 'requestId': (t.state or {}).get('requestId')}
+            'humanHelp':t.human_help, 'matchedCount': len(matched), 'requestId': (t.state or {}).get('requestId')}
 
 
 def own_thread(user, thread_id: str, *, lock=False) -> AssistantThread:

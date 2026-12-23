@@ -366,8 +366,10 @@ export interface AssistantMessage {
   needsSubject?: boolean;
   /** Optional, server-validated subject-only catalog link after a solved task. */
   subjectCatalogUrl?: string | null;
+  completedExplanation?: boolean;
 }
 export interface AssistantThread {
+  humanHelp?: 'idle'|'offered'|'declined';
   id: Id;
   title: string;
   createdAt: IsoDate;

@@ -55,17 +55,20 @@ test('Фото в ИИ-помощнике: решение, нечитаемое 
     await expectNoHorizontalScroll(page);
   };
   const answer = page.locator('.as-thread .as-item.in').last();
-  const linkName = 'Репетиторы по этому предмету';
+  const linkName = 'Найти преподавателя';
   await send(sample!, /Вычтем 2 из обеих частей/);
   const knownLink = page.locator('.as-thread').getByRole('link', { name: linkName });
-  await expect(knownLink).toHaveCount(1);
-  await expect(answer.getByRole('link', { name: linkName })).toBeVisible();
+  await expect(knownLink).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Не понял',exact:true})).toHaveCount(0);
 
   await send(await blank(page, '#fff'), /Переснимите/);
   await expect(answer.getByRole('link', { name: linkName })).toHaveCount(0);
   await send(await blank(page, 'orange'), /не получается разобрать фото/);
   await expect(answer.getByRole('link', { name: linkName })).toHaveCount(0);
-  // Return to the earlier answer as a reader would, not under floating chat controls.
+  // Another completed explanation and an explicit request, not an unreadable photo, surface help.
+  await send(sample!, /Вычтем 2 из обеих частей/);
+  await page.getByRole('button',{name:'Не понял',exact:true}).click();
+  await expect(knownLink).toBeVisible();
   // Keep the real pointer click; it must not pass through a dialog or overlay.
   await knownLink.evaluate((link) => link.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await expect(page.locator('.trk-modal-root')).toHaveCount(0);

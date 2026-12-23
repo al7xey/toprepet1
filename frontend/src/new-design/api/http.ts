@@ -212,6 +212,10 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     createAssistantThread: () => post('/assistant/threads'),
     getAssistantThread: (id) => get(`/assistant/threads/${encodeURIComponent(id)}`),
     deleteAssistantThread: (id) => request('DELETE', `/assistant/threads/${encodeURIComponent(id)}`),
+    listDifficultTopics:()=>get('/assistant/study-topics'),
+    saveDifficultTopic:title=>post('/assistant/study-topics',{title}),
+    removeDifficultTopic:id=>request('DELETE','/assistant/study-topics/'+encodeURIComponent(id)),
+    chooseStudyHelp:(id,action)=>post('/assistant/threads/'+encodeURIComponent(id)+'/study-help',{action}),
     sendAssistantMessage: (id, text) => post(`/assistant/threads/${encodeURIComponent(id)}/messages`, { text,...journeyPayload() }),
     sendAssistantPhoto: async (id, file, text, requestId = crypto.randomUUID()) => {
       const form = new FormData();

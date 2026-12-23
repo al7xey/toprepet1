@@ -134,6 +134,10 @@ export interface Api {
   createAssistantThread(): Promise<AssistantThreadDetail>; // POST /assistant/threads
   getAssistantThread(id: Id): Promise<AssistantThreadDetail>; // GET /assistant/threads/:id
   deleteAssistantThread(id: Id): Promise<void>; // DELETE /assistant/threads/:id
+  listDifficultTopics?():Promise<{id:string;title:string}[]>;
+  saveDifficultTopic?(title:string):Promise<{id:string;title:string}>;
+  removeDifficultTopic?(id:string):Promise<void>;
+  chooseStudyHelp?(id: Id, action:'not_understood'|'decline'): Promise<{status:'idle'|'offered'|'declined'}>;
   sendAssistantMessage(id: Id, text: string): Promise<{ messages: AssistantMessage[]; thread: AssistantThread }>; // POST /assistant/threads/:id/messages
   sendAssistantPhoto(id: Id, file: File, text?: string, requestId?: string): Promise<{ id: Id }>; // POST /assistant/threads/:id/photo (202)
   getAssistantPhoto(id: Id, jobId: Id): Promise<AssistantPhoto>; // GET /assistant/threads/:id/photo/:jobId

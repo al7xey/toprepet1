@@ -1,0 +1,40 @@
+import {useState,useRef} from 'react';
+import {api} from '../api';
+import {Button} from './index';
+type Topic={id:string;title:string};
+const storage='toprepet-guest-topic-labels-v1';
+function guestTopics():Topic[]{
+  const data:unknown=JSON.parse(localStorage.getItem(storage)??'[]');
+  if(!Array.isArray(data))return [];
+  return data.filter((v):v is Topic=>v && typeof v.id==='string' && typeof v.title==='string' && [...v.title].length<=100).slice(0,30).map(({id,title})=>({id,title}));
+}
+export function DifficultTopics({guest,draft}:{guest:boolean;draft:(s:string)=>void}){
+  const [topics,setTopics]=useState<Topic[]>([]),[title,setTitle]=useState(''),[pending,setPending]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+  const version=useRef(0);
+  const read=async()=>guest?guestTopics():await api.listDifficultTopics!();
+  const run=async(fn:()=>Promise<void>)=>{++version.current;setPending(true);setError('');setNotice('');try{await fn();}catch(e){setError(e instanceof Error && /^(Введите|Уже сохранено)/.test(e.message) ? e.message : 'Список тем недоступен. Попробуйте ещё раз.');}finally{setPending(false);}};
+  if(!guest && !api.listDifficultTopics)return null;
+  const add=async()=>{
+    const text=title.trim().replace(/\s+/g,' ');if(!text || [...text].length>100)throw new Error('Введите название до 100 символов.');
+    if(guest){
+      const rows=guestTopics();
+      if(!rows.some(r=>r.title.toLocaleLowerCase()===text.toLocaleLowerCase())){
+        if(rows.length>=30)throw new Error('Уже сохранено 30 тем. Удалите ненужную тему.');
+        localStorage.setItem(storage,JSON.stringify([{id:crypto.randomUUID(),title:text},...rows]));
+      }
+    }else await api.saveDifficultTopic!(text);
+    setTopics(await read());setTitle('');setNotice('Тема сохранена.');
+  };
+  const remove=async(id:string)=>{if(guest)localStorage.setItem(storage,JSON.stringify(guestTopics().filter(t=>t.id!==id)));else await api.removeDifficultTopic!(id);setTopics(await read());};
+  return <details className="as-topics" onToggle={e=>{if(e.currentTarget.open){const key=++version.current;void read().then(rows=>{if(key===version.current)setTopics(rows);}).catch(()=>{if(key===version.current)setError('Список тем недоступен. Попробуйте ещё раз.');});}}}>
+    <summary>Сложные темы</summary>
+    <label>Название темы<input type="text" value={title} onChange={e=>setTitle(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();if(title.trim()&&!pending)void run(add);}}} placeholder="Например, формула Виета" /></label>
+    <Button type="button" variant="line" size="s" disabled={!title.trim()||pending} onClick={()=>void run(add)}>Сохранить сложную тему</Button>
+    <p className="muted">{guest?'Только на этом устройстве.':'Только в вашем профиле.'} Сохраняется название, не переписка.</p>
+    {error&&<p role="alert">{error}</p>}{notice&&<output>{notice}</output>}
+    {topics.length>0&&<ul>{topics.map(t=><li key={t.id}>
+      <Button type="button" size="s" variant="line" onClick={()=>draft(t.title)}>{t.title}</Button>
+      <button type="button" className="trk-btn trk-btn-line trk-btn-s" aria-label={'Удалить тему: '+t.title} disabled={pending} onClick={()=>void run(()=>remove(t.id))}>Удалить</button>
+    </li>)}</ul>}
+  </details>;
+}

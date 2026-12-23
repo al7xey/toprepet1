@@ -9,6 +9,8 @@ class AssistantThread(models.Model):
     id = ShortIdField('at')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='assistant_threads')
     title = models.CharField(max_length=120, default='Новый подбор')
+    # No automatic offers. A refusal belongs to this conversation, not the account.
+    human_help = models.CharField(max_length=10,default='idle')
     # Собранные уточнения: subjects, goal, level, difficulty, schedule, budgetMax, awaiting, requestId
     state = models.JSONField(default=dict)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -58,3 +60,16 @@ class RemotePhoto(models.Model):
     file_id = models.CharField(max_length=128, primary_key=True)
     delete_after = models.DateTimeField(db_index=True)
     failures = models.PositiveSmallIntegerField(default=0)
+
+
+class DifficultTopic(models.Model):
+    """A label deliberately entered by the student. No transcript, thread FK or tutor access."""
+    id=ShortIdField('st')
+    student=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.CASCADE)
+    title=models.CharField(max_length=100)
+    normalized=models.CharField(max_length=300)
+    created_at=models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints=[models.UniqueConstraint(fields=['student','normalized'],name='unique_owned_difficult_topic')]
+        ordering=['-created_at','id']

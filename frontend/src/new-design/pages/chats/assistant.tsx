@@ -1,3 +1,5 @@
+import {DifficultTopics} from '../../ui/difficult-topics';
+import {HumanStudyHelp,type HelpChoice} from '../../ui/human-study-help';
 import { StudyActions } from '../../ui/study-actions';
 import { homeQuery } from '../../lib/home-query';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
@@ -55,9 +57,6 @@ function Bubble({ message }: { message: AssistantMessage }) {
         </div>
       </div>
 
-      {!mine && message.subjectCatalogUrl && (
-        <Button to={message.subjectCatalogUrl} variant="line">Репетиторы по этому предмету</Button>
-      )}
       {message.tutors.length > 0 && (
         <ul className="as-matches" aria-label="Подобранные репетиторы">
           {message.tutors.map(({ tutor, reasons }) => (
@@ -87,6 +86,7 @@ function AssistantConversation() {
   // Only the study index is a valid return target for the study entry.
   const studySearch: unknown = state?.studySearch;
   const studyBack = typeof studySearch === 'string' && (studySearch === '' || studySearch.startsWith('?')) ? '/learn' + studySearch : null;
+  const [help,setHelp]=useState<Record<string,HelpChoice>>({});
   const [threadId, setThreadId] = useState<string | null>(null);
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [openingSelection, setOpeningSelection] = useState<string | null>(null);
@@ -236,6 +236,7 @@ ${thread.lastText}`).includes(search);
   const fileInput = useRef<HTMLInputElement>(null);
   const load = open.run;
   const display = (detail: AssistantThreadDetail) => {
+    setHelp(old=>({...old,[detail.thread.id]:detail.thread.humanHelp??'idle'}));
     setThreadId(detail.thread.id);
     setMessages(detail.messages);
     setJobId(detail.pendingPhotoId ?? null);
@@ -570,6 +571,9 @@ ${thread.lastText}`).includes(search);
               setText(value);
               composer.current?.querySelector('textarea')?.focus();
             }} />}
+          {threadId && api.chooseStudyHelp && !locked && messages.filter(m=>m.completedExplanation).length>=2 &&
+            <HumanStudyHelp key={threadId} status={help[threadId]??'idle'} catalog={[...messages].reverse().find(m=>m.subjectCatalogUrl)?.subjectCatalogUrl}
+              change={async action=>{const id=threadId;const next=await api.chooseStudyHelp!(id,action);setHelp(old=>({...old,[id]:next.status}));}}/>}
           {threadId && messages.length === 1 && !text && !locked && (
             <fieldset className="sky-prompts" aria-label="Начать вопрос">
               {['Объясни по шагам, как ', 'Проверь моё решение: ', 'Подбери репетитора по '].map(prompt => (
@@ -593,6 +597,7 @@ ${thread.lastText}`).includes(search);
           )}
         </div>
         <form ref={composer} className="tg-compose as-compose" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+          <DifficultTopics guest={false} draft={value=>{setText(value);composer.current?.querySelector('textarea')?.focus();}}/>
           {(send.error || fileError) && <FormError error={send.error || fileError} />}
           {other && <Button type="button" variant="line" disabled={open.pending || remove.pending} onClick={() => {
             setDraft({ text: other, other: text });
