@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import {
   expect,
   test,
@@ -15,7 +15,7 @@ if (process.env.E2E_NEW_BROWSER === 'webkit')
 
 async function newStudent(page: Page, app: string, api: string) {
   const account = `direct-${randomUUID()}@example.invalid`;
-  const password = 'Browser-direct-only-42!';
+  const password = randomBytes(32).toString('base64url');
   await page
     .context()
     .route('**/*', (route) =>
@@ -102,7 +102,10 @@ test('TRD-190: стенд: свободное время сразу подтве
     '/teachers/ekaterina-morozova/',
     '/tutors/ekaterina-morozova/slots',
   );
-  const calendar = page.locator('.trh-pf-calendar');
+  const schedule = page.getByRole('button', { name: 'Расписание', exact: true });
+  await expect(schedule).toHaveAttribute('aria-expanded', 'false');
+  await schedule.click();
+  const calendar = page.getByRole('region', { name: 'Расписание занятий' });
   const days = calendar.getByRole('tab');
   const slots = calendar.locator('button.slot:enabled');
   await expect(days.first()).toBeVisible();
@@ -186,7 +189,7 @@ async function publishTutor(
         data: {
           termsVersion: SIGNUP_TERMS_VERSION,
           email: `booking-${randomUUID()}@example.invalid`,
-          password: 'Browser-booking-only-42!',
+          password: randomBytes(32).toString('base64url'),
           name: 'Проверочный репетитор',
           role: 'tutor',
         },

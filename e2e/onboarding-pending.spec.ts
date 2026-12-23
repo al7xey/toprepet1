@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { expectNoHorizontalScroll } from './helpers';
 
@@ -21,7 +21,7 @@ for (const leave of [false, true]) {
         !local.test(baseURL ?? '') || !local.test(api ?? ''),
         'Local Django only',
       );
-      const password = 'Test-only-local-42!';
+      const password = randomBytes(32).toString('base64url');
       const next = '/teachers?sort=price_desc';
       const posts: string[] = [];
       let committed = 0;
@@ -56,6 +56,9 @@ for (const leave of [false, true]) {
         .getByText('Принимаю правила регистрации', { exact: true })
         .click();
       await button('Создать аккаунт').click();
+      await expect(page).toHaveURL(baseURL + next);
+      // Signup resumes the requested destination; onboarding is a voluntary visit.
+      await page.goto('/onboarding?next=' + encodeURIComponent(next));
       await page.getByText('Для себя', { exact: true }).click();
       await button('Дальше').click();
       await button('Дальше').click();
@@ -66,11 +69,11 @@ for (const leave of [false, true]) {
       await done.click();
       await expect.poll(() => committed).toBe(1);
       if (leave) {
-        await page
-          .getByRole('link', { name: 'Кабинет', exact: true })
-          .first()
-          .click();
-        await expect(page).toHaveURL(/\/me\/lessons\/?$/);
+        const account = page.getByRole('link', { name: 'Кабинет', exact: true });
+        if (!(await account.first().isVisible()))
+          await button('Открыть меню').click();
+        await account.filter({ visible: true }).first().click();
+        await expect(page).toHaveURL(/\/me\/account\/?$/);
         const reply = page.waitForResponse(
           (r) =>
             r.request().method() === 'POST' &&
@@ -86,7 +89,7 @@ for (const leave of [false, true]) {
               ),
             ),
         );
-        await expect(page).toHaveURL(/\/me\/lessons\/?$/);
+        await expect(page).toHaveURL(/\/me\/account\/?$/);
       } else {
         await button(revised).click();
         await expect(button(revised)).toHaveAttribute('aria-pressed', 'true');
@@ -114,7 +117,7 @@ for (const leave of [false, true]) {
       }
       await page.reload();
       await expect(page).toHaveURL(
-        leave ? /\/me\/lessons\/?$/ : baseURL + next,
+        leave ? /\/me\/account\/?$/ : baseURL + next,
       );
       expect(posts).toEqual(leave ? [original] : [original, revised, revised]);
       const saved = await page.request.post(api + '/me/data/export', {
