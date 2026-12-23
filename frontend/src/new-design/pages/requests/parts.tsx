@@ -51,6 +51,11 @@ export function RequestCard({ request, actions, showStatus = true, own = false }
 }
 
 /** Принимаем только отклик: собеседники сами решат, договариваться ли об уроке. */
+export function offerDuration(amount: number, duration?: number) {
+  if (!duration) return 'длительность не указана';
+  return `за ${duration} мин` + (duration === 60 ? '' : ` · ${rub(Math.round(amount * 60 / duration))}/ч`);
+}
+
 export function ResponseCard({ response, requestStatus, canBook = true }: { response: RequestResponse; requestStatus: RequestStatus; canBook?: boolean }) {
   const navigate = useNavigate();
   const open = requestStatus === 'open';
@@ -75,7 +80,7 @@ export function ResponseCard({ response, requestStatus, canBook = true }: { resp
   return (
     <Card as="article" className="trk-request p-response-card">
       <Person name={response.tutorName} photo={response.tutorPhoto} sub={response.tutorRating ? <span className="trk-response-rating">{String(response.tutorRating).replace('.', ',')}<Icon name="star" size={16} /></span> : undefined}
-        right={<span className="p-response-price"><b className="tn trk-request-price">{rub(response.price)}</b><span>за {response.durationMin ?? 60} мин</span></span>} />
+        right={<span className="p-response-price"><b className="tn trk-request-price">{rub(response.price)}</b><span>{offerDuration(response.price, response.durationMin)}</span></span>} />
       <p className="trk-request-text">{response.message}</p>
       {accepted && <Status tone="ok" icon="check">Отклик принят</Status>}
       {response.slots.length > 0 && open && (

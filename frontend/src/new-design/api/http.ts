@@ -82,7 +82,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
       return get(search.size ? `/tutors?${search}` : '/tutors');
     },
     getTutor: (id) => get(`/tutors/${id}`),
-    getTutorSlots: (id, from, days, durationMin) => get(`/tutors/${id}/slots${q({ from, days, durationMin })}`),
+    getTutorSlots: (id, from, days, durationMin, purpose) => get(`/tutors/${id}/slots${q({ from, days, durationMin, ...purpose })}`),
     getTutorReviews: (id) => get(`/tutors/${id}/reviews`),
 
     createBooking: ({ idempotencyKey, ...input }) => request('POST', '/bookings', input, idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined),

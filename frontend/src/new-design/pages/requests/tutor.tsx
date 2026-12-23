@@ -8,7 +8,7 @@ import { AppLayout } from '../../layout/layouts';
 import { bookingWhenLabel, rub } from '../../lib/format';
 import { RESPONSE_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 import { Button, EmptyState, FormError, LoadingList, Modal, Note, PageHeader, Icon, QueryView, SlotPicker, Status, SuccessOverlay, Tabs, TextArea, TextField } from '../../ui';
-import { budgetText, RequestCard } from './parts';
+import { budgetText, offerDuration, RequestCard } from './parts';
 
 import { RemovableChoice } from '../../ui/removable-choice';
 import './tutor-response.css';
@@ -123,7 +123,7 @@ const OFFER_STATES = {
 function SentOffer({ response }: { response: RequestResponse }) {
   return <div className="p-sent-offer">
     <strong>{OFFER_STATES[response.status]}</strong>
-    <span>{rub(response.price)} за {response.durationMin ?? 60} мин</span>
+    <span>{rub(response.price)} {offerDuration(response.price, response.durationMin)}</span>
     <details>
       <summary>Ваше предложение</summary>
       <div><p>{response.message}</p>

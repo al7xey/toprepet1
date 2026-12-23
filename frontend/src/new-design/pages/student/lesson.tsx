@@ -178,7 +178,7 @@ function CancelModal({ lesson, onClose, onDone }: { lesson: Lesson; onClose: () 
 function MoveModal({ lesson, upcoming, onClose, onDone }: { lesson: Lesson; upcoming: Lesson[]; onClose: () => void; onDone: (l: Lesson) => void }) {
   const [start, setStart] = useState<string | null>(null);
   const from = useState(() => new Date().toISOString())[0];
-  const slots = useQuery(`slots-${lesson.tutorId}-move-${lesson.durationMin}`, () => api.getTutorSlots(lesson.tutorId, from, 14, lesson.durationMin));
+  const slots = useQuery(`slots-${lesson.id}-move-${lesson.durationMin}`, () => api.getTutorSlots(lesson.tutorId, from, 14, lesson.durationMin, {lessonId:lesson.id}));
   const [acceptedOverlapStart, setAcceptedOverlapStart] = useState<string | null>(null);
   const [serverOverlapStart, setServerOverlapStart] = useState<string | null>(null);
   const hasOverlap = !!start && (serverOverlapStart === start || studentLessonOverlap(upcoming, start, lesson.durationMin, lesson.id));

@@ -125,7 +125,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
   const regularDuration = durations.includes(chosenDuration) ? chosenDuration : durations[0];
   const duration = kind === 'intro' ? tutor.introMinutes : regularDuration;
   const from = useMemo(() => new Date().toISOString(), []);
-  const slots = useQuery(`slots-${tutor.id}-${duration}`, () => api.getTutorSlots(tutor.id, from, 14, duration));
+  const slots = useQuery(`slots-${tutor.id}-${kind}-${duration}`, () => api.getTutorSlots(tutor.id, from, 14, duration, { kind }));
   const noSlots = !slots.loading && !slots.error && slots.data?.every((slot) => !slot.available) === true;
   const selectedStart = start && Date.parse(start) > Date.now() ? slots.data?.find((slot) => slot.available && Date.parse(slot.start) === Date.parse(start))?.start : null;
   const when = !start ? 'Время не выбрано'

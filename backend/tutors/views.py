@@ -35,7 +35,9 @@ def norm(value: str) -> str:
 def visible_tutor(request, tutor_id: str) -> Tutor:
     tutor = Tutor.objects.filter(id=tutor_id).first()
     user = getattr(request, 'user', None)
-    own = user and user.is_authenticated and (user.role == 'admin' or getattr(user, 'tutor', None) == tutor)
+    own = bool(tutor and user and user.is_authenticated and user.is_active and (
+        user.active_role == 'admin' or (user.active_role == 'tutor' and tutor.user_id == user.pk)
+    ))
     if not tutor or (not own and not readable_tutors().filter(pk=tutor.pk).exists()):
         raise not_found('Анкета не найдена')
     return tutor
@@ -148,6 +150,9 @@ class TutorSlotsView(PublicAPIView):
                 raise ValueError('duration')
         except (ValueError, KeyError):
             raise ApiError('Неверные параметры')
+        from .calendar_terms import offers_duration
+        if not offers_duration(request, tutor, duration):
+            return Response([])
         return Response([slot_json(s) for s in slots_for(tutor, start, days, duration_min=duration)])
 
 

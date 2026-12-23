@@ -59,7 +59,7 @@
 
 ## Stage 5: reviews, disputes, payments, notifications, admin
 
-- Student: `/me/lessons/:id/review` (`RatingInput`, min 20 characters, goes to moderation), `/me/lessons/:id/problem` (24 hours after the start), `/me/disputes/:id`, `/me/payments` (history + cards, `AddCardModal` from the kit), `/me/notifications`.
+- Student: `/me/lessons/:id/review` (`RatingInput`, min 20 characters, goes to moderation), `/me/lessons/:id/problem` (24 hours after the start), `/me/disputes/:id`, `/me/payments` (archived operations and deletion of previously saved methods; no card-entry form), `/me/notifications`.
 - Tutor: `/tutor/reviews` (one reply per published review), `/tutor/disputes/:id`, `/tutor/notifications`; a new profile goes to moderation (`TutorStatus 'review'`), a returned one carries `moderationNote`.
 - Admin: `/admin/disputes` (refund or pay out), `/admin/cancellations`, `/admin/reviews`, `/admin/profiles` (`adminProfileQueue`, `adminModerateProfile`).
 - The mock writes notifications for the other party on every step (`note()` in `api/mock.ts`); the header bell refreshes on the `tr:notes` window event.

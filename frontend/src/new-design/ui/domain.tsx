@@ -1,13 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { api, LESSON_MINUTES, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
-import { useMutation } from '../api/hooks';
-import type { Card as PayCard, Lesson, Role, Slot, Tutor } from '../api/types';
+import { LESSON_MINUTES, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
+import type { Lesson, Role, Slot, Tutor } from '../api/types';
 import { bookingDayKey, bookingDayLabel, bookingDayParts, bookingTimeLabel, minutes, plural, rub, timeLabel, lessonWhenLabel } from '../lib/format';
 import { useNow } from '../lib/useNow';
 import { Icon } from './icon';
-import { Modal } from './overlay';
-import { Button, FormError, Note, onChoiceTabKey, Person, Status, TextField, useRovingTabFocus, type Tone } from './kit';
+import { onChoiceTabKey, Person, Status, useRovingTabFocus, type Tone } from './kit';
 import type { CatalogAnchor } from '../lib/catalog-return';
 import { useChoiceLens } from './choice-lens';
 import { useTutorPortrait } from './tutor-portrait';
@@ -90,7 +88,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
               <span className="tutor-card-experience">Опыт {tutor.experience.trim().toLocaleLowerCase('ru-RU')}</span>
             </span>}
           </span>
-          <span className="trh-price">{rub(Math.round(tutor.studentPrice * lessonLength / 60))}<small> за {minutes(lessonLength)}</small></span>
+          <span className="trh-price">{rub(Math.round(tutor.studentPrice * lessonLength / 60))}<small> за {minutes(lessonLength)}</small>{lessonLength !== LESSON_MINUTES && <small> · {rub(tutor.studentPrice)}/ч</small>}</span>
         </span>
       </span>
     </Link>
@@ -298,27 +296,4 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
 export function Bubble({ mine, system, text, at }: { mine?: boolean; system?: boolean; text: string; at?: string }) {
   if (system) return <div className="bubble b-sys">{text}</div>;
   return <div className={`bubble ${mine ? 'b-out' : 'b-in'}`}>{text}{at && <small>{timeLabel(at)}</small>}</div>;
-}
-
-/** Добавление карты. В демо-режиме поля ввода; с настоящим бэкендом здесь встанет виджет платёжного провайдера (номер карты не должен попадать на наш сервер). */
-export function AddCardModal({ open, onClose, onAdded }: { open: boolean; onClose: () => void; onAdded: (card: PayCard) => void }) {
-  const [number, setNumber] = useState('');
-  const [expiry, setExpiry] = useState('');
-  const [cvc, setCvc] = useState('');
-  const add = useMutation((input: { number: string; expiry: string; cvc: string }) => api.addCard(input));
-  const save = async () => {
-    const card = await add.run({ number, expiry, cvc });
-    if (card) { setNumber(''); setExpiry(''); setCvc(''); onAdded(card); }
-  };
-  return (
-    <Modal open={open} dismissible={!add.pending} onClose={onClose} title="Новая карта" footer={<><Button variant="fill" disabled={add.pending} onClick={onClose}>Отмена</Button><Button onClick={save} loading={add.pending}>Сохранить карту</Button></>}>
-      {api.mode === 'mock' && <Note tone="plain" icon="lock">Не вводите настоящие данные карты. Для проверки используйте номер 4000 0000 0000 0002.</Note>}
-      <TextField label="Номер карты" inputMode="numeric" autoComplete="cc-number" placeholder="0000 0000 0000 0000" value={number} onChange={(e) => setNumber(e.target.value)} />
-      <div className="trk-two">
-        <TextField label="Срок" autoComplete="cc-exp" placeholder="ММ/ГГ" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
-        <TextField label="CVC" inputMode="numeric" autoComplete="cc-csc" placeholder="000" value={cvc} onChange={(e) => setCvc(e.target.value)} />
-      </div>
-      <FormError error={add.error} />
-    </Modal>
-  );
 }
