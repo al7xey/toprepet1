@@ -141,3 +141,19 @@ class PreviewContactProof(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['tutor', 'channel'],name='one_preview_proof_per_channel')]
+
+
+class CatalogObservation(models.Model):
+    # Explicit local start, never backfilled from currently visible profiles.
+    started_at=models.DateTimeField()
+    uncertain_at=models.DateTimeField(null=True)
+
+
+class CatalogExposure(models.Model):
+    # No name, contact information, query, price, message or public profile ID.
+    tutor_key=models.CharField(max_length=64)
+    opened_at=models.DateTimeField(db_index=True)
+    closed_at=models.DateTimeField(null=True,db_index=True)
+
+    class Meta:
+        constraints=[models.UniqueConstraint(fields=['tutor_key'],condition=models.Q(closed_at__isnull=True),name='at_most_one_open_catalog_interval')]

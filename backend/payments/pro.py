@@ -13,6 +13,7 @@ from core.utils import iso
 from core.views import TutorAPIView
 from tutors.models import Tutor
 from tutors.return_reminders import return_context
+from tutors.catalog_outcomes import tutor_counts
 
 from .models import ProAccess
 
@@ -34,6 +35,7 @@ def details(tutor):
     receipt = access.receipts.order_by('-revision').first() if access else None
     return {
         'revision': access.revision if access else 0, 'price': PRICE,
+        'conversations30d':tutor_counts(tutor,now),
         'tier': tier(access, now),
         'trialUntil': iso(access.trial_until) if access else None,
         'paidUntil': iso(access.paid_until) if access else None,

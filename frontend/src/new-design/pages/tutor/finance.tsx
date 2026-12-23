@@ -49,6 +49,14 @@ function ProPanel({ pro, reload }: { pro: ProState; reload: () => void }) {
     reload();
   });
   return <>
+    {pro.conversations30d&&<Card>
+      <section aria-label="Диалоги за 30 дней">
+        <h2 className="trk-cardtitle">Новые диалоги за 30 дней: {pro.conversations30d.newDialogs}</h2>
+        {pro.conversations30d.observedForDay?
+          <p>Ответили за сутки: {pro.conversations30d.answeredInDay} из {pro.conversations30d.observedForDay}</p>:
+          <p>Пока нет диалогов, по которым прошли полные сутки.</p>}
+      </section>
+    </Card>}
     <Card>
       <div className="trk-form">
         <h2 className="trk-cardtitle">Набор учеников</h2>

@@ -22,4 +22,4 @@ for _ in {1..100}; do
   sleep .3
 done
 export E2E_JOURNEY_TEST_DIR="$stage" E2E_API_URL="$api" E2E_BASE_URL="$web"
-pnpm exec playwright test e2e/four-journey-attribution.spec.ts --project=desktop --project=phone --workers=1 --retries=0 --output="$stage/browser"
+pnpm exec playwright test e2e/four-journey-attribution.spec.ts e2e/catalog-observed-outcomes.spec.ts --project=desktop --project=phone --workers=1 --retries=0 --output="$stage/browser"
