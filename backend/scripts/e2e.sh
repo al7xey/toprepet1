@@ -5,22 +5,42 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 API_PORT="${API_PORT:-8766}"
 WEB_PORT="${WEB_PORT:-4174}"
-DB="$(mktemp -d)/e2e.sqlite3"
+umask 077
+export E2E_FIXTURE_DIR="$(mktemp -d -t toprepet-e2e-XXXXXXXX)"
+DB="$E2E_FIXTURE_DIR/e2e.sqlite3"
+cleanup() {
+  if [[ -n "${API:-}" ]]; then kill "$API" 2>/dev/null || true; fi
+  if [[ -n "${WEB:-}" ]]; then kill "$WEB" 2>/dev/null || true; fi
+  rm -f -- "$E2E_FIXTURE_DIR/accounts.json"
+}
+trap cleanup EXIT
+export MEDIA_ROOT="$E2E_FIXTURE_DIR/media" PRIVATE_MEDIA_ROOT="$E2E_FIXTURE_DIR/private"
+export ASSISTANT_PHOTO_PROVIDER=stub EMAIL_BACKEND=django.core.mail.backends.locmem.EmailBackend
 cd "$ROOT/backend"
 [ -f .venv/bin/activate ] && . .venv/bin/activate
 export DATABASE_URL="sqlite:///$DB" DEBUG=1 AUTH_THROTTLE=100000/min ALLOWED_ORIGINS="http://127.0.0.1:$WEB_PORT"
 python manage.py migrate -v0
 python manage.py seed_demo >/dev/null
-python manage.py runserver "127.0.0.1:$API_PORT" --noreload >/tmp/e2e-api.log 2>&1 &
+python manage.py shell < "$ROOT/backend/scripts/real_browser_accounts.py" >/dev/null
+python manage.py runserver "127.0.0.1:$API_PORT" --noreload >"$E2E_FIXTURE_DIR/api.log" 2>&1 &
 API=$!
 cd "$ROOT"
 VITE_API_URL="http://127.0.0.1:$API_PORT" pnpm exec vite build --emptyOutDir --outDir "$ROOT/dist-real" >/dev/null
-pnpm exec vite preview --outDir "$ROOT/dist-real" --host 127.0.0.1 --port "$WEB_PORT" --strictPort >/tmp/e2e-web.log 2>&1 &
+pnpm exec vite preview --outDir "$ROOT/dist-real" --host 127.0.0.1 --port "$WEB_PORT" --strictPort >"$E2E_FIXTURE_DIR/web.log" 2>&1 &
 WEB=$!
-trap 'kill $API $WEB 2>/dev/null || true' EXIT
 for _ in $(seq 1 40); do curl -sf "http://127.0.0.1:$API_PORT/health" >/dev/null && curl -sf "http://127.0.0.1:$WEB_PORT/" >/dev/null && break; sleep 0.5; done
 export E2E_API_URL="http://127.0.0.1:$API_PORT" E2E_BASE_URL="http://127.0.0.1:$WEB_PORT"
 pnpm exec playwright test e2e/real-backend.spec.ts --project=desktop
+# Subsequent compatibility suites use their own freshly seeded DB, never the rotated identities.
+kill "$API" 2>/dev/null || true
+wait "$API" 2>/dev/null || true
+rm -f -- "$E2E_FIXTURE_DIR/accounts.json"
+export DATABASE_URL="sqlite:///$E2E_FIXTURE_DIR/visibility.sqlite3"
+python backend/manage.py migrate -v0
+python backend/manage.py seed_demo >/dev/null
+python backend/manage.py runserver "127.0.0.1:$API_PORT" --noreload >"$E2E_FIXTURE_DIR/visibility.log" 2>&1 &
+API=$!
+for _ in $(seq 1 40); do curl -sf "http://127.0.0.1:$API_PORT/health" >/dev/null && break; sleep 0.5; done
 pnpm exec playwright test e2e/http-visibility.spec.ts e2e/catalog-http-regressions.spec.ts e2e/study-journey-regression.spec.ts
 
 # These regressions need a fresh database and captured mail, not the existing release fixture.

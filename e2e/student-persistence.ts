@@ -35,7 +35,10 @@ export async function bookFromChat(
     .getByRole('link', { name: 'Анкета: ' + name, exact: true })
     .click();
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
-  const calendar = page.locator('.trh-pf-calendar');
+  const toggle = page.getByRole('button',{name:'Расписание',exact:true});
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await toggle.click();
+  const calendar = page.getByRole('region',{name:'Расписание занятий'});
   const days = calendar.getByRole('tab');
   const slots = calendar.locator('button.slot:enabled');
   await expect(days.first()).toBeVisible();
@@ -57,10 +60,10 @@ export async function bookFromChat(
       url.origin === process.env.E2E_API_URL &&
       url.pathname === '/tutors/' + tutor + '/slots',
     async (route) => {
+      if (route.request().method() !== 'GET') return route.continue();
       await paused;
       await route.continue();
     },
-    { times: 1 },
   );
   try {
     await page

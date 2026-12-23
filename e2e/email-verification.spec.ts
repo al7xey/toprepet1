@@ -1,12 +1,13 @@
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import type { User } from '../frontend/src/new-design/api/types';
 
 const apiOrigin = process.env.E2E_RELEASE_ORIGIN;
-const email = 'new-reader-for-email-check@example.invalid';
+const email = randomUUID() + '@example.invalid';
 const nextPage = '/teachers?sort=price_desc#catalog-test';
-const code = '001042';
-const replacementCode = '015210';
-const password = 'Synthetic-email-test-only-42!';
+const code = String(randomInt(1, 500_000)).padStart(6, '0');
+const replacementCode = String(randomInt(500_000, 1_000_000));
+const password = randomBytes(32).toString('base64url');
 const badCode = '000000';
 const codeError = 'Код неверный или истёк. Проверьте его или запросите новый.';
 
@@ -152,7 +153,7 @@ test.describe('подтверждение почты через HTTP без ре
     'Требуется HTTP-сборка; почта и ответы API — только тестовые',
   );
 
-  test('регистрация ученика: письмо, неверный код, перезагрузка, онбординг и возврат', async ({
+  test('регистрация ученика: письмо, неверный код, перезагрузка и прямой возврат без обязательного онбординга', async ({
     page,
     baseURL,
   }) => {
@@ -182,12 +183,7 @@ test.describe('подтверждение почты через HTTP без ре
     await expect(verifyHeading(page)).toBeVisible();
     await codeInput(page).fill(code);
     await confirm(page).click();
-    await expect(
-      page.getByRole('heading', { name: 'Для кого занятия?' }),
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Дальше' }).click();
-    await page.getByRole('button', { name: 'Дальше' }).click();
-    await page.getByRole('button', { name: 'Готово' }).click();
+    expect(calls).not.toContain('POST /me/onboarding');
     await expect(page).toHaveURL(
       (url) =>
         url.pathname === '/teachers' &&
@@ -200,7 +196,7 @@ test.describe('подтверждение почты через HTTP без ре
     expect(calls).not.toContain('POST /auth/verify/resend');
   });
 
-  test('регистрация репетитора открывает анкету только после кода', async ({
+  test('регистрация репетитора возвращает к запрошенному разделу только после кода', async ({
     page,
     baseURL,
   }) => {
@@ -216,10 +212,8 @@ test.describe('подтверждение почты через HTTP без ре
     await expect(verifyHeading(page)).toBeVisible();
     await codeInput(page).fill(code);
     await confirm(page).click();
-    await expect(page).toHaveURL(/\/tutor\/profile\/edit$/);
-    expect(await page.evaluate(() => history.state.usr?.from)).toBe(
-      '/tutor/lessons',
-    );
+    await expect(page).toHaveURL(/\/tutor\/lessons$/);
+    expect(new URL(page.url()).pathname).not.toBe('/tutor/profile/edit');
   });
 
   test('вход: можно запросить новый код сразу и вернуться на безопасный next', async ({
@@ -287,7 +281,7 @@ test.describe('подтверждение почты через HTTP без ре
     await expect(page.getByText('Письмо отправлено ещё раз')).toBeVisible();
     await expect(codeInput(page)).toHaveValue(replacementCode);
     await confirm(page).click();
-    await expect(page).toHaveURL(/\/tutor\/lessons$/);
+    await expect(page).toHaveURL(/\/tutor\/account$/);
     expect(calls.filter((call) => call === 'POST /auth/verify')).toHaveLength(
       1,
     );
@@ -310,9 +304,7 @@ test.describe('подтверждение почты через HTTP без ре
       await page.goto('/' + entry + '?next=' + encodeURIComponent(nextPage));
       await submit(page, entry);
       await expect(page).toHaveURL(
-        entry === 'signup'
-          ? /\/onboarding\?next=/
-          : /\/teachers\?sort=price_desc#catalog-test$/,
+        /\/teachers\?sort=price_desc#catalog-test$/,
       );
       expect(redirects.join(',')).not.toContain('/verify-email');
       expect(calls).not.toContain('POST /auth/verify');

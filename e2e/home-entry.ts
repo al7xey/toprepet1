@@ -44,10 +44,12 @@ export async function inspectHomeEntry(page: Page) {
   const input = form.getByRole('searchbox', { name: 'Предмет или имя репетитора', exact: true });
   const submit = form.getByRole('button', { name: 'Найти репетитора', exact: true });
   const shortcuts = hero.getByRole('navigation', { name: 'Помощь с учёбой', exact: true });
-  const lesson = shortcuts.getByRole('link', { name: /^Разборы заданий/ });
+  const lesson = shortcuts.getByRole('link', { name: /^Тестирование/ });
+  const assistant = shortcuts.getByRole('link', { name: /^Спросить ИИ/ });
   const request = shortcuts.getByRole('link', { name: /^Создать заявку/ });
   await expect(input).toBeEditable();
   await expect(submit).toHaveAttribute('type', 'submit');
+  await expect(assistant).toHaveAttribute('href', /^\/assistant\/?$/);
   await expect(lesson).toHaveAttribute('href', /^\/learn\/?$/);
   await expect(request).toHaveAttribute('href', /^\/me\/requests\/new\/?$/);
   for (const control of [title, form, input, submit, request])

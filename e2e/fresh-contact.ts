@@ -1,9 +1,22 @@
+import { randomBytes } from 'node:crypto';
+import { readFileSync,writeFileSync,statSync } from 'node:fs';
+import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { expectNoHorizontalScroll } from './helpers';
 
 // Only used in a disposable, loopback-only staging database.
-const password = 'Test-only-local-42!';
+function fixturePassword(email:string, create:boolean) {
+  const dir=process.env.E2E_NEW_STATE;
+  if (!dir || (statSync(dir).mode & 0o077)!==0 || !/^smoke-[a-z0-9-]+@example\.invalid$/.test(email))
+    throw new Error('Private disposable stage required');
+  for (const name of ['E2E_API_URL','E2E_BASE_URL']) {
+    if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(process.env[name]??'')) throw new Error('Loopback-only fixture');
+  }
+  const file=path.join(dir,email+'.credential');
+  if (create) writeFileSync(file,randomBytes(32).toString('base64url'),{ flag:'wx',mode:0o600 });
+  return readFileSync(file,'utf8');
+}
 const paymentAction =
   /оплатить|продлить|оформить подписку|подтвердить .*платёж/i;
 
@@ -22,6 +35,7 @@ export async function auditContactScreen(page: Page) {
 }
 
 export async function register(page: Page, email: string) {
+  const password=fixturePassword(email,true);
   await page.getByRole('link', { name: 'Зарегистрироваться' }).click();
   await page.getByLabel('Имя', { exact: true }).fill('Новый ученик');
   await page.getByLabel('Почта', { exact: true }).fill(email);
@@ -43,18 +57,9 @@ export async function register(page: Page, email: string) {
     role: 'student',
     onboarded: false,
   });
-  await expect(page).toHaveURL(/\/onboarding\?next=/);
-  await page.getByText('Для себя', { exact: true }).click();
-  for (const question of ['Для кого занятия?', 'Какие предметы нужны?']) {
-    await expect(page.getByRole('heading', { name: question })).toBeVisible();
-    await expectNoHorizontalScroll(page);
-    await page.getByRole('button', { name: 'Дальше' }).click();
-  }
-  await expect(
-    page.getByRole('heading', { name: 'Какая цель?' }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(/\/me\/chats\/[^/?]+/);
+  await expect(page.getByRole('button',{name:'Отправить',exact:true})).toBeVisible();
   await expectNoHorizontalScroll(page);
-  await page.getByRole('button', { name: 'Готово' }).click();
 }
 
 export async function verifyFreeListing(page: Page) {
@@ -85,6 +90,7 @@ export async function reopen(
   text: string,
   answer: string,
 ) {
+  const password=fixturePassword(email,false);
   await page.goto('/login');
   await page.getByLabel('Почта', { exact: true }).fill(email);
   await page.getByLabel('Пароль', { exact: true }).fill(password);
@@ -94,7 +100,7 @@ export async function reopen(
   expect(await me.json()).toMatchObject({
     email,
     role: 'student',
-    onboarded: true,
+    onboarded: false,
   });
   await page.goto('/me/chats');
   await page.locator('.tg-row').filter({ hasText: name }).click();

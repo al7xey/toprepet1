@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { login } from './helpers';
+import { randomBytes } from 'node:crypto';
+import { login, account } from './real-browser-accounts';
 
 // These scenarios share a seeded database and change the same tutor profile.
 test.describe.configure({ mode: 'serial' });
@@ -61,16 +62,18 @@ test('Django: вход → мгновенная запись и сообщени
   const cardReads: string[] = [];
   page.on('request', (request) => { if (new URL(request.url()).pathname === '/me/cards') cardReads.push(request.url()); });
   await page.goto('/login');
-  await page.locator('input[type=email]').fill('olga@mail.ru');
-  await page.locator('input[type=password]').fill('wrong-password');
+  await page.locator('input[type=email]').fill(account('student').email);
+  await page.locator('input[type=password]').fill(randomBytes(32).toString('base64url'));
   await page.locator('main button[type=submit]').click();
   await expect(page.getByText('Неверная почта или пароль')).toBeVisible();
 
   await login(page, 'student');
-  await expect(page).toHaveURL(/\/me\/lessons/);
+  await expect(page).toHaveURL(/\/me\/account$/);
 
   await page.goto('/teachers/ekaterina-morozova/');
-  await page.locator('.slot:not(.off)').first().click();
+  await page.getByRole('button',{name:'Расписание',exact:true}).click();
+  await expect(page.getByRole('region',{name:'Расписание занятий'})).toBeVisible();
+  await page.getByRole('region',{name:'Расписание занятий'}).locator('.slot:not([disabled])').first().click();
   await page.getByRole('link', { name: /Записаться/ }).first().click();
   await expect(page).toHaveURL(/\/book\/ekaterina-morozova/);
   await page.getByText(/Согласен/).first().click();
@@ -92,7 +95,10 @@ test('Django: вход → мгновенная запись и сообщени
   await context.clearCookies();
   await login(page, 'tutor');
   await page.goto(`/tutor/lessons/${lessonId}`);
-  await expect(page.getByText('Запись подтверждена.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Подтверждён', { exact:true })).toBeVisible();
+  const lessonState = await page.request.get(process.env.E2E_API_URL+'/lessons/'+lessonId);
+  expect(lessonState.status()).toBe(200);
+  expect(await lessonState.json()).toMatchObject({id:lessonId,status:'confirmed'});
   await expect(page.getByRole('button', { name: 'Подтвердить', exact: true })).toHaveCount(0);
   await page.goto(`/tutor/chats/${chatId}`);
   await expect(event).toHaveCount(1);
@@ -111,7 +117,7 @@ test('Django: смена ставки не бронирует урок, пока
   });
   const tutorId = 'ekaterina-morozova';
   try {
-    expect((await api.post('/auth/login', { data: { email: 'ekaterina@toprepet.ru', password: 'demo' } })).ok()).toBe(true);
+    expect((await api.post('/auth/login', { data: account('tutor') })).ok()).toBe(true);
     const oldPrice = (await (await api.get(`/tutors/${tutorId}`)).json()).studentPrice;
     const updatedPrice = oldPrice + 300;
     await login(page, 'student');
@@ -148,7 +154,9 @@ test('Django: приватное фото чата загружается с coo
     return canvas.toDataURL('image/png').split(',')[1];
   });
   await page.locator('input[type=file]').setInputFiles({ name: 'private.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
-  const photo = page.locator('.tg-photo').last();
+  await expect(page.getByAltText('Фото перед отправкой')).toBeVisible();
+  await page.getByRole('button',{name:'Отправить',exact:true}).click();
+  const photo = page.getByAltText('Фото в сообщении').last();
   await expect(photo).toBeVisible();
   await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
   const url = await photo.getAttribute('src');
@@ -237,13 +245,15 @@ test('Django: сбой проверки входа не завершает се�
 test('Django: отложенный ответ до входа не сбрасывает новую сессию', async ({ page }) => {
   let release!: () => void;
   const held = new Promise<void>((resolve) => { release = resolve; });
-  await page.route('**/auth/me', async (route) => { await held; await route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }); });
+  await page.route('**/auth/me', async (route) => { if (route.request().method() !== 'GET') return route.continue(); await held; await route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }); });
   await login(page, 'student');
-  await expect(page.getByRole('heading', { name: 'Мои уроки', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Профиль', exact: true })).toBeVisible();
+  await expect(page.getByRole('region',{name:'Личные данные'})).toContainText(account('student').email);
   release();
   // Allow the deliberately delayed initial auth response to finish and React to commit.
   await page.waitForTimeout(350);
-  await expect(page.getByRole('heading', { name: 'Мои уроки', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Профиль', exact: true })).toBeVisible();
+  await expect(page.getByRole('region',{name:'Личные данные'})).toContainText(account('student').email);
 });
 
 test('Django: ошибка выхода видна и сессия остаётся действующей', async ({ page }) => {
