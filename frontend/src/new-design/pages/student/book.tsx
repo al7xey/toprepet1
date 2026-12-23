@@ -121,7 +121,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
   }, [focusRequest, validationId]);
   const durations = tutor.durations?.length ? tutor.durations : [LESSON_MINUTES];
   const [pickedDuration, setRegularDuration] = useState<number>();
-  const chosenDuration = pickedDuration ?? response?.durationMin ?? LESSON_MINUTES;
+  const chosenDuration = pickedDuration ?? response?.durationMin ?? (Number(params.get('durationMin')) || LESSON_MINUTES);
   const regularDuration = durations.includes(chosenDuration) ? chosenDuration : durations[0];
   const duration = kind === 'intro' ? tutor.introMinutes : regularDuration;
   const from = useMemo(() => new Date().toISOString(), []);

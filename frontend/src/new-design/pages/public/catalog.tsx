@@ -73,7 +73,7 @@ export default function CatalogPage() {
   const error = fresh ? list.error : null;
   // The build snapshot is valid only for the unfiltered catalogue. Never let a
   // quick click on stale results open an unrelated tutor while filters load.
-  const initialUnfiltered = items.length > 0 && list.key === '' && !filter.query && !filter.subject && !filter.subjects?.length && filter.priceMin == null && filter.priceMax == null && !filter.readyNow && !filter.hasIntro && filter.sort === 'recommended';
+  const initialUnfiltered = items.length > 0 && list.key === '' && !filter.durationMin && !filter.lessonFormat && !filter.query && !filter.subject && !filter.subjects?.length && filter.priceMin == null && filter.priceMax == null && !filter.readyNow && !filter.hasIntro && filter.sort === 'recommended';
   const visibleItems = fresh || initialUnfiltered ? items : [];
 
   const returning = restored?.locationKey === catalogKey && restored.key === key;
@@ -144,7 +144,7 @@ export default function CatalogPage() {
   }, [cursor, fresh, filter, error, restoring, loadToAnchor]);
 
   const set = (patch: Partial<TutorFilter>) => setFilter({ ...filter, ...patch, cursor: null });
-  const filterCount = Number(Boolean(filter.readyNow)) + Number(Boolean(filter.subject || filter.subjects?.length)) + Number(filter.priceMin != null || filter.priceMax != null) + Number(Boolean(filter.hasIntro));
+  const filterCount = Number(Boolean(filter.durationMin)) + Number(Boolean(filter.lessonFormat)) + Number(filter.lessonBudgetMax!=null) + Number(Boolean(filter.readyNow)) + Number(Boolean(filter.subject || filter.subjects?.length)) + Number(filter.priceMin != null || filter.priceMax != null) + Number(Boolean(filter.hasIntro));
   const suggestion = !loading && total === 0 && filter.query ? suggestSubject(filter.query, SUBJECTS) : null;
   const emptyResetVariant = suggestion ? 'line' : 'primary';
   const clearFilters = () => recover(0, () => setFilter({ sort: filter.sort, query: filter.query }));
@@ -155,6 +155,9 @@ export default function CatalogPage() {
     : filter.query ? 'Попробуйте другое имя, предмет или тему.' : 'В каталоге пока нет опубликованных анкет.';
   const selectedSubjects = filter.subjects ?? (filter.subject ? [filter.subject] : []);
   const appliedFilters = [
+    ...(filter.durationMin ? [{label:filter.durationMin+' мин',remove:()=>set({durationMin:undefined,lessonBudgetMax:undefined})}]:[]),
+    ...(filter.lessonFormat ? [{label:filter.lessonFormat==='online'?'Онлайн':'Очно',remove:()=>set({lessonFormat:undefined})}]:[]),
+    ...(filter.lessonBudgetMax!=null ? [{label:'До '+rub(filter.lessonBudgetMax)+' за '+filter.durationMin+' мин',remove:()=>set({lessonBudgetMax:undefined})}]:[]),
     ...selectedSubjects.map((subject) => ({
       label: subject,
       remove: () => set({ subject: undefined, subjects: selectedSubjects.filter((value) => value !== subject) }),
@@ -188,7 +191,7 @@ export default function CatalogPage() {
           <FilterMenu
             sort={filter.sort ?? 'recommended'}
             onSort={(sort) => set({ sort })}
-            value={{ subjects: filter.subjects ?? (filter.subject ? [filter.subject] : []), priceMin: filter.priceMin ?? null, priceMax: filter.priceMax ?? null, readyNow: Boolean(filter.readyNow), hasIntro: Boolean(filter.hasIntro) }}
+            value={{ durationMin:filter.durationMin,lessonFormat:filter.lessonFormat,lessonBudgetMax:filter.lessonBudgetMax,subjects: filter.subjects ?? (filter.subject ? [filter.subject] : []), priceMin: filter.priceMin ?? null, priceMax: filter.priceMax ?? null, readyNow: Boolean(filter.readyNow), hasIntro: Boolean(filter.hasIntro) }}
             options={SUBJECTS}
             onApply={(draft) => {
               set({ ...draft, readyNow: draft.readyNow || undefined, subject: undefined, hasIntro: draft.hasIntro || undefined });

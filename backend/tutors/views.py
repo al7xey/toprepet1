@@ -20,8 +20,9 @@ from services.contacts import CONTACTS_MESSAGE, has_contacts
 from services.images import save_photo
 from services.slots import slots_for
 
+from .catalog_constraints import CatalogQuery, constrain
 from .models import ScheduleException, Tutor, TutorDocument
-from .serializers import (ExceptionIn, ProfilePatchIn, WeekIn, TutorQueryIn, document_json, exception_json, profile_json, slot_json, tutor_json)
+from .serializers import (ExceptionIn, ProfilePatchIn, WeekIn, document_json, exception_json, profile_json, slot_json, tutor_json)
 from .services import EMPTY_WEEK
 from .versions import capture, apply, editing
 from .models import ProfileVersion
@@ -45,7 +46,7 @@ def visible_tutor(request, tutor_id: str) -> Tutor:
 
 class TutorListView(PublicAPIView):
     def get(self, request):
-        parsed = TutorQueryIn(data=request.query_params)
+        parsed = CatalogQuery(data=request.query_params)
         parsed.is_valid(raise_exception=True)
         q = parsed.validated_data
         tokens = list(dict.fromkeys(norm(q['query']).split()))
@@ -59,6 +60,7 @@ class TutorListView(PublicAPIView):
             documents_verified=Exists(TutorDocument.objects.filter(tutor_id=OuterRef('pk'), status='approved')),
             student_amount=F('price') if settings.DIRECT_LESSON_PAYMENTS else Cast((Cast('price', output_field=IntegerField()) * 11 + 5) / 10, output_field=IntegerField()),
         )
+        items = constrain(items,q)
         if subjects:
             if connection.vendor == 'postgresql':
                 # Tutor subjects are JSON arrays of strings. Match stored names that

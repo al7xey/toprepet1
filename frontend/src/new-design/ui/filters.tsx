@@ -138,7 +138,7 @@ async function catalogPriceBounds(): Promise<PriceBounds | null> {
   return { min: floor, max: floor + 2000 };
 }
 
-type CatalogFilters = {
+type CatalogFilters = Pick<TutorFilter,'durationMin'|'lessonFormat'|'lessonBudgetMax'> & {
   subjects: string[];
   priceMin: number | null;
   priceMax: number | null;
@@ -191,7 +191,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   const prices = useQuery(loadPrices ? 'catalog-price-bounds' : null, catalogPriceBounds);
   const bounds = prices.data ?? null;
   const inSubjectList = subjectDraft !== null;
-  const filtersActive = value.readyNow || value.priceMin !== null || value.priceMax !== null || value.hasIntro || value.subjects.length > 0;
+  const filtersActive = value.durationMin || value.lessonFormat || value.readyNow || value.priceMin !== null || value.priceMax !== null || value.hasIntro || value.subjects.length > 0;
   const section = SECTIONS.find(({ key }) => key === panel);
   const title = inSubjectList ? 'Предмет' : panel === 'sort' ? 'Сортировка' : section?.label ?? 'Фильтры';
   const sortLabel = SORTS.find(({ value }) => value === sort)?.label;
@@ -204,7 +204,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
       : !validPriceRange(draft.priceMin, draft.priceMax, maximum)
         ? 'Цена «От» не должна превышать цену «До».'
         : undefined;
-  const filtersChanged = draft.readyNow !== value.readyNow || priceChanged || draft.hasIntro !== value.hasIntro || !sameSubjects(draft.subjects, value.subjects);
+  const filtersChanged = draft.durationMin!==value.durationMin || draft.lessonFormat!==value.lessonFormat || draft.lessonBudgetMax!==value.lessonBudgetMax || draft.readyNow !== value.readyNow || priceChanged || draft.hasIntro !== value.hasIntro || !sameSubjects(draft.subjects, value.subjects);
   const changed = inSubjectList ? !sameSubjects(subjectDraft, draft.subjects) : panel === 'sort' ? draftSort !== sort : filtersChanged;
   const orderedSubjects = [...new Set([...EXAM_SUBJECTS, ...options])].filter((subject) => options.includes(subject));
   const shownSubjects = orderedSubjects.filter((subject, index) => index < SUBJECT_PREVIEW_COUNT || draft.subjects.includes(subject));
@@ -407,7 +407,12 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
           </div>
         </div>}
         {panel === 'all' && !inSubjectList && <div className="trh-fpage-group">
-          <b>Формат</b>
+          <label className="fld"><span>Формат занятий</span><select value={draft.lessonFormat??''} onChange={e=>setDraft({...draft,lessonFormat:e.target.value as TutorFilter['lessonFormat']||undefined})}>
+            <option value="">Любой</option><option value="online">Онлайн</option><option value="in_person">Очно</option></select></label>
+          <label className="fld"><span>Длительность занятия</span><select value={draft.durationMin??''} onChange={e=>setDraft({...draft,durationMin:Number(e.target.value)||undefined,lessonBudgetMax:undefined})}>
+            <option value="">Любая</option>{Array.from({length:16},(_,i)=>(i+1)*15).map(n=><option key={n} value={n}>{n} мин</option>)}</select></label>
+          {draft.durationMin&&<label className="fld"><span>Максимум за {draft.durationMin} мин, ₽</span><input type="number" min={0} max={1000000} value={draft.lessonBudgetMax??''} onChange={e=>{const n=e.target.valueAsNumber;if(e.target.value==='')setDraft({...draft,lessonBudgetMax:undefined});else if(Number.isInteger(n)&&n>=0&&n<=1000000)setDraft({...draft,lessonBudgetMax:n});}}/></label>}
+          <b>Дополнительно</b>
           <div className="trh-fpage-opts">
             <button type="button" className={draft.readyNow ? "opt on" : "opt"} aria-pressed={Boolean(draft.readyNow)} onClick={() => setDraft(current => ({ ...current, readyNow: !current.readyNow }))}>Готовы помочь сейчас</button>
             <button type="button" className={draft.hasIntro ? 'opt on' : 'opt'} aria-pressed={draft.hasIntro}
@@ -430,7 +435,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
       </div>
       <div className="trh-fpage-foot">
         {panel === 'all' && !inSubjectList && (
-          <Button variant="line" disabled={!draft.subjects.length && draft.priceMin === null && draft.priceMax === null && !draft.readyNow && !draft.hasIntro} onClick={() => setDraft({ ...draft, subjects: [], priceMin: null, priceMax: null, readyNow: false, hasIntro: false })}>Сбросить</Button>
+          <Button variant="line" disabled={!draft.durationMin && !draft.lessonFormat && !draft.subjects.length && draft.priceMin === null && draft.priceMax === null && !draft.readyNow && !draft.hasIntro} onClick={() => setDraft({ ...draft, durationMin:undefined,lessonFormat:undefined,lessonBudgetMax:undefined,subjects: [], priceMin: null, priceMax: null, readyNow: false, hasIntro: false })}>Сбросить</Button>
         )}
         <Button buttonRef={sortApplyButton} size="lg" disabled={inSubjectList ? !changed : panel !== 'sort' && changed && Boolean(priceError)}
           onClick={applyPanel}>{panel === 'all' || inSubjectList || changed ? 'Применить' : 'Закрыть'}</Button>

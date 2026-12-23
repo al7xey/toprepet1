@@ -17,10 +17,12 @@ from accounts.models import User
 from tutors.models import Tutor
 assert settings._LOCAL_AI_PREVIEW and settings.DIRECT_LESSON_PAYMENTS
 owner=User.objects.create_user('teacher-'+os.environ['MAIL'],role='tutor')
-print(Tutor.objects.create(user=owner,status='published',name='Преподаватель математики',subjects=['Математика'],price=int(os.environ['FEE']),durations=[60],week=[{'weekday':i,'intervals':[{'from':'09:00','to':'18:00'}]} for i in range(1,8)]).pk)`);
+print(Tutor.objects.create(user=owner,status='published',name='Преподаватель математики',subjects=['Математика'],headline=os.environ['MAIL'].split('@')[0],price=int(os.environ['FEE']),durations=[60],week=[{'weekday':i,'intervals':[{'from':'09:00','to':'18:00'}]} for i in range(1,8)]).pk)`);
  const ledger=()=>manage('from payments.models import PaymentRecord,ProReceipt,PreviewSubscriptionOrder;print(PaymentRecord.objects.count(),ProReceipt.objects.count(),PreviewSubscriptionOrder.objects.count())');
  const before=ledger(),label=price===0?'Бесплатно':/500\s*₽/;
- await page.goto('/teachers/'+id+'/');await expect(page.locator('.profile-fee b')).toHaveText(label);
+ await page.goto('/teachers/?'+new URLSearchParams({query:email.split('@')[0]}));
+ const card=page.locator('a[data-tutor-id="'+id+'"]');await expect(card.locator('.trh-price')).toContainText(label);await card.click();
+ await expect(page.locator('.profile-fee b')).toHaveText(label);
  await page.getByRole('button',{name:'Расписание',exact:true}).click();await page.locator('button.slot:enabled').first().click();
  await page.getByRole('link',{name:'Записаться на урок',exact:true}).click();
  await expect(page.locator('.trk-total b')).toHaveText(label);

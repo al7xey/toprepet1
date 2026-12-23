@@ -65,6 +65,9 @@ export interface Tutor {
 }
 
 export interface TutorFilter {
+  durationMin?: number;
+  lessonFormat?: 'online'|'in_person';
+  lessonBudgetMax?: number;
   query?: string;
   subject?: string | null;
   subjects?: string[];

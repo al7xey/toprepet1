@@ -39,7 +39,12 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
   const matches = tutor.subjects.filter((name) =>
     filters.some((filter) => canonicalSubject(name).toLocaleLowerCase('ru-RU') === canonicalSubject(filter).toLocaleLowerCase('ru-RU')),
   );
-  const subjectSearch = matches.length === 1 ? '?' + new URLSearchParams({ subject: matches[0] }) : '';
+  const requested=back?Number(new URLSearchParams(search).get('durationMin')):0;
+  const selectedMinutes=tutor.durations?.includes(requested)?requested:undefined;
+  const options=new URLSearchParams();
+  if(matches.length===1)options.set('subject',matches[0]);
+  if(selectedMinutes)options.set('durationMin',String(selectedMinutes));
+  const subjectSearch=options.size?'?'+options:'';
   const href = `/teachers/${tutor.id}/${subjectSearch}`;
   const handleOpen = (event: MouseEvent<HTMLAnchorElement>) => {
     if (!back || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -59,7 +64,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
   const extraSubjects = sortedSubjects.length - visibleSubjects.length;
   const description = tutorCardDescription(tutor);
   // Сравнение всегда за час. При другом стандартном уроке показываем и его реальную цену.
-  const lessonLength = tutor.durations?.includes(LESSON_MINUTES) ? LESSON_MINUTES : tutor.durations?.[0] ?? LESSON_MINUTES;
+  const lessonLength = selectedMinutes ?? (tutor.durations?.includes(LESSON_MINUTES) ? LESSON_MINUTES : tutor.durations?.[0] ?? LESSON_MINUTES);
   const { imageRef, failed, activeSrcSet, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
 
   if (!compact) return (

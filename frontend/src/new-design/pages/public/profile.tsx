@@ -67,12 +67,13 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
     section?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
   const { user } = useSession();
-  const lessonMinutes = tutor.durations?.includes(LESSON_MINUTES) ? LESSON_MINUTES : tutor.durations?.[0] ?? LESSON_MINUTES;
+  const location = useLocation();
+  const preferred=Number(new URLSearchParams(location.search).get('durationMin'));
+  const lessonMinutes = preferred&&tutor.durations?.includes(preferred)?preferred:(tutor.durations?.includes(LESSON_MINUTES) ? LESSON_MINUTES : tutor.durations?.[0] ?? LESSON_MINUTES);
   const lessonPrice = Math.round(tutor.studentPrice * lessonMinutes / 60);
   const [start, setStart] = useState<string | null>(null);
   const bookingActions = useRef<HTMLDivElement>(null);
   const revealBooking = useRef(false);
-  const location = useLocation();
   const requestedSubject = new URLSearchParams(location.search).get('subject');
   const [editedSubject, setSubject] = useState<string | null>(null);
   const subject = [editedSubject, requestedSubject].find((item) => item && tutor.subjects.includes(item)) ?? tutor.subjects[0] ?? '';
@@ -140,7 +141,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
     } catch { setShareFallback(url); }
   };
 
-  const bookHref = `/book/${tutor.id}?kind=regular&subject=${encodeURIComponent(subject)}${selectedStart ? `&start=${encodeURIComponent(selectedStart)}` : ''}`;
+  const bookHref = `/book/${tutor.id}?kind=regular&subject=${encodeURIComponent(subject)}${preferred===lessonMinutes ? '&durationMin='+lessonMinutes : ''}${selectedStart ? `&start=${encodeURIComponent(selectedStart)}` : ''}`;
   // выбранное время переносится и в знакомство: оно короче урока, поэтому то же начало обычно свободно
   const introHref = `/book/${tutor.id}?kind=intro&subject=${encodeURIComponent(subject)}${selectedStart ? `&start=${encodeURIComponent(selectedStart)}` : ''}`;
   const write = () => {choseProfile(tutor.id);navigate(`/me/chats/new?tutor=${tutor.id}`);};
