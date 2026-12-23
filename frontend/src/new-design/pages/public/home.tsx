@@ -1,4 +1,4 @@
-import { DesktopLens } from '../../ui/desktop-lens';
+import { DesktopLens, movingLens } from '../../ui/desktop-lens';
 import { useEffect, useState } from 'react';
 import { rememberEntry } from '../../lib/contact-entry';
 import { Link, useNavigate } from 'react-router-dom';
@@ -41,10 +41,8 @@ export default function HomePage() {
           <input type="search" name="query" value={input} onChange={event => setInput(event.target.value)} maxLength={200} aria-label="Предмет или имя репетитора" placeholder="Предмет или имя" />
           <Button type="submit" size="s" aria-label="Найти репетитора">Найти</Button>
         </form></search>
-        {canRequest && <DesktopLens id="request-optics" target=".sky-paths > a[href='/me/requests/new']" />}
-        {canRequest && <DesktopLens id="assistant-optics" target=".sky-paths > a[href='/assistant']" />}
-        <DesktopLens id="tests-optics" target=".sky-paths > a[href='/learn']" />
-        <nav className="sky-paths" aria-label="Помощь с учёбой">
+        <DesktopLens id="actions-optics" target=".sky-paths" />
+        <nav {...movingLens} className="sky-paths" aria-label="Помощь с учёбой">
           {canRequest && <Link to="/me/requests/new" state={context}><Icon name="list" /><span>Создать заявку<small>Укажите цель и бюджет</small></span><Icon name="right" /></Link>}
           {canRequest && <Link to="/assistant" state={context}><Icon name="chat-round" /><span>Спросить ИИ<small>Разберите задачу по шагам</small></span><Icon name="right" /></Link>}
           <Link to="/learn" state={context} onClick={() => enter('learn')}><Icon name="book" /><span>Тестирование<small>Проверьте свои знания</small></span><Icon name="right" /></Link>
