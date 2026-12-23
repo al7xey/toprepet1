@@ -142,32 +142,35 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
   const photo = useMutation((file: File) => api.uploadPhoto(file));
   const busy = saveProfile.pending || saveWeek.pending;
 
+  const moderated = draft.publicationPolicy === 'moderated';
   const validate = (): Record<string, string> => {
     const found: Record<string, string> = {};
     if (step === 1) {
       const name = lengthError(draft.name, 120, 2, 'Введите имя');
       if (name) found.name = name;
-      if (!draft.headline.trim()) found.headline = 'Напишите, чем вы занимаетесь';
-      const about = lengthError(draft.about, 4000, 40, 'Расскажите о себе подробнее: не меньше 40 символов');
+      if (moderated && !draft.photo) found.photo = 'Добавьте фото для проверки';
+      if (!moderated && !draft.headline.trim()) found.headline = 'Напишите, чем вы занимаетесь';
+      const about = lengthError(draft.about, 4000, moderated ? 0 : 40, 'Расскажите о себе подробнее: не меньше 40 символов');
       if (about) found.about = about;
     }
     if (step === 2) {
       if (!draft.subjects.length) found.subjects = 'Выберите хотя бы один предмет';
-      if (!draft.levels.length) found.levels = 'Выберите, с кем работаете';
-      if (!draft.experience) found.experience = 'Укажите опыт';
+      if (!moderated && !draft.levels.length) found.levels = 'Выберите, с кем работаете';
+      if (!moderated && !draft.experience) found.experience = 'Укажите опыт';
       const approach = lengthError(draft.approach, 4000);
       if (approach) found.approach = approach;
       const invalid = draft.education.map(achievementErrors).find((row) => row.title || row.text);
       if (invalid) found.education = invalid.title || invalid.text;
     }
     if (step === 3) {
+      if (moderated && !draft.lessonFormat) found.lessonFormat = 'Выберите формат занятий';
       if (!validPrice) found.price = priceRange;
       if (introInput !== null && (!Number.isInteger(introMinutes) || introMinutes < 5 || introMinutes > 60)) found.introMinutes = 'От 5 до 60 минут';
     }
     if (step === 4) {
       const problem = weekProblem(week);
       if (problem) found.week = problem;
-      else if (weekIsEmpty(week)) found.week = 'Откройте хотя бы одно время, иначе записаться будет нельзя';
+      else if (!moderated && weekIsEmpty(week)) found.week = 'Откройте хотя бы одно время, иначе записаться будет нельзя';
     }
     return found;
   };
@@ -203,7 +206,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
         ? { ...current, studyTopicKeys: saved.studyTopicKeys }
         : current);
     } else if (step === 3) {
-      const saved = await saveProfile.run({ price, introMinutes });
+      const saved = await saveProfile.run({ price, introMinutes, ...(moderated ? { lessonFormat: draft.lessonFormat, durations: draft.durations.length ? draft.durations : [60] } : {}) });
       if (!saved) return;
       setDraft((current) => ({ ...current, price: saved.price, introMinutes: saved.introMinutes }));
     } else if (step === 4 && !(await saveWeek.run(week))) return;
@@ -248,6 +251,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
               </div>
               <span className="muted sm">Так фото увидят ученики. Лицо крупно, спокойный фон. Подойдёт фото любого размера: мы сами его уменьшим.</span>
               <FormError error={photo.error} />
+              {errors.photo && <span role="alert" className="trk-error">{errors.photo}</span>}
               <TextField label="Имя" value={draft.name} onChange={(e) => patch({ name: e.target.value })} error={errors.name} autoComplete="given-name" />
               <TextField label="Коротко о вас" value={draft.headline} onChange={(e) => patch({ headline: e.target.value })} error={errors.headline} placeholder="Готовлю к ОГЭ" hint={`Текст для карточки в каталоге, до ${TUTOR_HEADLINE_MAX_LENGTH} символов`} maxLength={TUTOR_HEADLINE_MAX_LENGTH} />
               <TextArea label="О себе" value={draft.about} onChange={(e) => patch({ about: e.target.value })} error={errors.about} rows={6} hint="Как проходят занятия, чем вы можете помочь ученику" />
@@ -267,14 +271,18 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
           )}
           {step === 3 && (
             <>
-              <TextField label="Цена за урок, ₽" type="number" inputMode="numeric" min={300} max={15000} step={1} value={priceInput} onChange={(e) => { revision.current++; setPriceInput(e.target.value); clearError('price'); }} error={errors.price} hint={validPrice ? `Ученики увидят ${rub(studentPriceOf(price))}. Оплата напрямую вам` : priceInput ? priceRange : 'Урок длится 60 минут'} />
+              <TextField label={moderated ? "Цена за 60 минут, ₽" : "Цена за урок, ₽"} type="number" inputMode="numeric" min={300} max={15000} step={1} value={priceInput} onChange={(e) => { revision.current++; setPriceInput(e.target.value); clearError('price'); }} error={errors.price} hint={validPrice ? `Ученики увидят ${rub(studentPriceOf(price))}. Оплата напрямую вам` : priceInput ? priceRange : 'Урок длится 60 минут'} />
+              {moderated && <>
+                <SelectField label="Формат занятий" value={draft.lessonFormat ?? ''} onChange={e => patch({lessonFormat:e.target.value as TutorProfileDraft['lessonFormat']})} options={[{value:'',label:'Выберите'},{value:'online',label:'Онлайн'},{value:'in_person',label:'Очно'},{value:'both',label:'Онлайн или очно'}]} error={errors.lessonFormat} />
+                <SelectField label="Длительность урока" value={String(draft.durations[0] ?? 60)} onChange={e => patch({durations:[Number(e.target.value)]})} options={[...new Set([30,45,60,90,...draft.durations])].sort((a,b) => a-b).map(n => ({value:String(n),label:n+' мин'}))} />
+              </>}
               <Switch checked={introInput !== null} onChange={(on) => changeIntro(on ? '20' : null)} title="Бесплатное знакомство" text="Один раз на ученика, без оплаты." />
               {introInput !== null && <TextField label="Длительность знакомства, минут" type="number" inputMode="numeric" min={5} max={60} step={1} value={introInput} onChange={(e) => changeIntro(e.target.value)} error={errors.introMinutes} hint="От 5 до 60 минут" />}
             </>
           )}
           {step === 4 && (
             <>
-              <p className="cap">Отметьте, когда готовы вести уроки. Ученики записываются на целые часы, время московское.</p>
+              <p className="cap">{moderated ? 'Расписание необязательно. Без него ученики смогут написать вам.' : 'Отметьте, когда готовы вести уроки. Ученики записываются на целые часы, время московское.'}</p>
               {errors.week && weekIsEmpty(week) && <span role="alert" className="trk-error">{errors.week}</span>}
               <WeekEditor value={week} showError={Boolean(errors.week)} onChange={(value) => { revision.current++; setWeek(value); clearError('week'); }} />
             </>
@@ -285,7 +293,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
             {step > 1 && <Button variant="fill" onClick={() => setStep(step - 1)}>Назад</Button>}
             {step < STEPS.length
               ? <Button onClick={next} loading={busy}>Дальше</Button>
-              : <Button onClick={submit} loading={publish.pending}>{draft.status === 'hidden' || draft.status === 'review' ? 'Отправить на проверку' : 'Опубликовать анкету'}</Button>}
+              : <Button onClick={submit} loading={publish.pending}>{draft.status === 'hidden' || draft.status === 'review' || (moderated && draft.status === 'draft') ? 'Отправить на проверку' : moderated ? 'Сохранить анкету' : 'Опубликовать анкету'}</Button>}
           </div>
         </div>
       </Card>
@@ -361,10 +369,10 @@ function Finish({ draft, week }: { draft: TutorProfileDraft; week: WeekSchedule 
   const upload = useMutation((file: File) => api.uploadDocument(file.name.replace(/\.[^.]+$/, ''), file));
   // фото и подробное описание сервер не требует, поэтому не называем их обязательными
   const checks: [string, boolean, string?][] = [
-    ['Фото и описание', Boolean(draft.photo) && textLength(draft.about) >= 40, 'Лучше добавить'],
-    ['Предметы и опыт', draft.subjects.length > 0 && Boolean(draft.experience)],
+    draft.publicationPolicy === 'moderated' ? ['Фото', Boolean(draft.photo)] : ['Фото и описание', Boolean(draft.photo) && textLength(draft.about) >= 40, 'Лучше добавить'],
+    draft.publicationPolicy === 'moderated' ? ['Предметы', draft.subjects.length > 0] : ['Предметы и опыт', draft.subjects.length > 0 && Boolean(draft.experience)],
     ['Цена', draft.price > 0],
-    ['Время для записи', !weekIsEmpty(week)],
+    ['Время для записи', !weekIsEmpty(week), draft.publicationPolicy === 'moderated' ? 'Необязательно' : undefined],
   ];
   return (
     <>

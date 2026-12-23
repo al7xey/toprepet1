@@ -110,6 +110,9 @@ class ModerateProfile(APIView):
                        'Опубликована новая версия.' if approve else comment, '/tutor/profile')
                 return Response(profile_json(tutor))
         initial_review = tutor.status == 'review'
+        if approve and settings.PRO_SANDBOX and tutor.status in ('review', 'hidden'):
+            from tutors.publication import validate_listing
+            validate_listing(tutor)
         tutor.status = 'published' if approve else 'hidden'
         tutor.moderation_note = '' if approve else comment
         tutor.moderation_reviewed_at = timezone.now()

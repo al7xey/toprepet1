@@ -33,6 +33,7 @@ export const LESSON_MINUTES = 60;
 export const TUTOR_HEADLINE_MAX_LENGTH = 120;
 
 export interface Tutor {
+  lessonFormat?: 'online' | 'in_person' | 'both';
   canContact?: boolean;
   durations?: number[];
   id: Id;
@@ -310,6 +311,8 @@ export interface WeekSchedule { days: { weekday: number; intervals: WeekInterval
 export interface ScheduleException { date: string; kind: 'off' | 'extra' | 'replace'; intervals: WeekInterval[] }
 
 export interface TutorProfileDraft {
+  publicationPolicy?: 'moderated';
+  lessonFormat?: '' | 'online' | 'in_person' | 'both';
   name: string;
   headline: string;
   about: string;

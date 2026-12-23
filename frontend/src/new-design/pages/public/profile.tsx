@@ -191,6 +191,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
                   </button>}
                 </div>
                 {listedSubjects.length > 0 && <p className="trh-pf-subjects">{listedSubjects.join(' · ')}</p>}
+                {tutor.lessonFormat && <span className="muted sm">{{online: 'Онлайн', in_person: 'Очно', both: 'Онлайн или очно'}[tutor.lessonFormat]}</span>}
                 {(tutor.documentsVerified || tutor.introMinutes > 0) && <div className="fr fw u-gap8">
                   {tutor.documentsVerified && <Status tone="ok" icon="shield">Документы проверены</Status>}
                   {tutor.introMinutes > 0 && <span className="trh-pf-intro-tag"><Icon name="gift" />Бесплатное знакомство</span>}

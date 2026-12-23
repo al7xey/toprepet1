@@ -32,6 +32,7 @@ class Tutor(models.Model):
     intro_minutes = models.PositiveIntegerField(default=0)
     durations = models.JSONField(default=list)
     status = models.CharField(max_length=10, choices=STATUSES, default='draft')
+    lesson_format = models.CharField(max_length=10, blank=True)
     owner_paused = models.BooleanField(default=False)
     moderation_note = models.TextField(blank=True)
     moderation_reviewed_at = models.DateTimeField(null=True, blank=True)

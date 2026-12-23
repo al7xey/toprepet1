@@ -164,7 +164,7 @@ class MyProfileView(APIView):
         data.is_valid(raise_exception=True)
         v = data.validated_data
         # A no-op save from the wizard must not invalidate an already reviewed profile.
-        review_fields = ('name', 'headline', 'intro', 'approach', 'experience', 'achievements', 'subjects', 'photo')
+        review_fields = ('name', 'headline', 'intro', 'approach', 'experience', 'achievements', 'subjects', 'photo', 'price', 'durations', 'lesson_format')
         previous = tuple(getattr(tutor, key) for key in review_fields)
         for key in ('headline', 'about', 'approach'):
             if key in v and has_contacts(v[key]):
@@ -173,7 +173,7 @@ class MyProfileView(APIView):
             if not v['name'].strip():
                 raise ApiError('Укажите имя')
             tutor.name = v['name'].strip()
-        mapping = {'headline': 'headline', 'about': 'intro', 'approach': 'approach', 'experience': 'experience', 'price': 'price', 'introMinutes': 'intro_minutes', 'levels': 'levels', 'durations': 'durations', 'education': 'achievements'}
+        mapping = {'headline': 'headline', 'about': 'intro', 'approach': 'approach', 'experience': 'experience', 'price': 'price', 'introMinutes': 'intro_minutes', 'levels': 'levels', 'durations': 'durations', 'lessonFormat': 'lesson_format', 'education': 'achievements'}
         for key, attr in mapping.items():
             if key in v:
                 setattr(tutor, attr, v[key])
@@ -216,9 +216,13 @@ class SubmitProfileView(APIView):
     def post(self, request):
         tutor = my_tutor(request)
         tutor = Tutor.objects.select_for_update().get(pk=tutor.pk)
-        if not tutor.name.strip() or not tutor.intro.strip() or not tutor.subjects or not tutor.price:
+        moderated = settings.PRO_SANDBOX
+        if moderated and tutor.status != 'published':
+            from .publication import validate_listing
+            validate_listing(tutor)
+        if not moderated and (not tutor.name.strip() or not tutor.intro.strip() or not tutor.subjects or not tutor.price):
             raise ApiError('Заполните имя, описание, предметы и цену')
-        if not any(d.get('intervals') for d in tutor.week or []):
+        if not moderated and not any(d.get('intervals') for d in tutor.week or []):
             raise ApiError('Откройте хотя бы одно время для записи в расписании')
         if tutor.status == 'hidden':
             if tutor.moderation_reviewed_at and (not tutor.submitted_at or tutor.submitted_at <= tutor.moderation_reviewed_at):
@@ -228,12 +232,13 @@ class SubmitProfileView(APIView):
             tutor.save(update_fields=['status', 'submitted_at'])
             notify_admins('system', 'Анкета повторно на проверке', tutor.name, '/admin/profiles')
         elif tutor.status == 'draft':
-            tutor.status = 'published'
+            tutor.status = 'review' if moderated else 'published'
             tutor.submitted_at = timezone.now()
             tutor.moderation_note = ''
             tutor.save(update_fields=['status', 'submitted_at', 'moderation_note'])
             notify_admins('system', 'Новая анкета ждёт проверки', tutor.name, '/admin/profiles')
-            start_trial(tutor)
+            if not moderated:
+                start_trial(tutor)
         # Published edits are queued by PATCH. Repeated submits do not duplicate notices.
         request.user.onboarded = True
         request.user.save(update_fields=['onboarded'])

@@ -1,5 +1,6 @@
 import re
 
+from django.conf import settings
 from rest_framework import serializers
 
 from core.utils import iso
@@ -11,6 +12,7 @@ _TIME = re.compile(r'^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$')
 def tutor_json(t) -> dict:
     return {
         'id': t.id, 'name': t.name, 'photo': t.photo, **({'photoSrcSet': t.photo_srcset} if t.photo_srcset else {}), 'headline': t.headline,
+        **({'lessonFormat': t.lesson_format} if t.lesson_format else {}),
         'subjects': t.subjects, 'cardSubjects': t.card_subjects or ' / '.join(t.subjects), 'helpTopics': t.help_topics or t.subjects,
         'experience': t.experience, 'intro': t.intro, 'approach': t.approach, 'achievements': t.achievements,
         'price': t.price, 'studentPrice': t.student_price, 'introMinutes': t.intro_minutes,
@@ -25,6 +27,7 @@ def profile_json(t) -> dict:
     t = editing(t)
     return {
         'name': t.name, 'headline': t.headline, 'about': t.intro, 'approach': t.approach, 'subjects': t.subjects, 'levels': t.levels,
+        **({'publicationPolicy': 'moderated', 'lessonFormat': t.lesson_format} if settings.PRO_SANDBOX else {}),
         'studyTopicKeys': t.study_topic_keys, 'ownerPaused': t.owner_paused,
         'experience': t.experience, 'education': t.achievements, 'price': t.price, 'introMinutes': t.intro_minutes,
         'durations': t.durations or [60], 'photo': t.photo or None, 'status': t.status, 'slug': t.id, 'moderationNote': t.moderation_note or None,
@@ -91,6 +94,7 @@ class AchievementIn(serializers.Serializer):
 
 
 class ProfilePatchIn(serializers.Serializer):
+    lessonFormat = serializers.ChoiceField(choices=['online','in_person','both'], required=False)
     name = serializers.CharField(max_length=120, required=False)
     headline = serializers.CharField(max_length=200, allow_blank=True, required=False)
     about = serializers.CharField(max_length=4000, allow_blank=True, required=False)

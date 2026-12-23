@@ -3,7 +3,7 @@ from django.conf import settings
 
 FIELDS = ('name', 'headline', 'intro', 'approach', 'subjects', 'levels', 'study_topic_keys',
           'experience', 'achievements', 'price', 'intro_minutes', 'durations', 'photo',
-          'photo_srcset', 'help_topics', 'card_subjects')
+          'photo_srcset', 'help_topics', 'card_subjects', 'lesson_format')
 
 
 def capture(tutor):
