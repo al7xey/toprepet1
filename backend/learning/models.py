@@ -154,3 +154,14 @@ class PlusReceipt(models.Model):
 
     class Meta:
         unique_together = [('plan', 'revision')]
+
+
+class StudyRecommendation(models.Model):
+    """A reusable recommendation for a public test; contains no recipient or answer data."""
+    id=ShortIdField('qr')
+    tutor=models.ForeignKey('tutors.Tutor',on_delete=models.CASCADE)
+    subject_key=models.SlugField(max_length=50)
+    slug=models.SlugField(max_length=50)
+    bundled=models.BooleanField(default=False)
+    class Meta:
+        constraints=[models.UniqueConstraint(fields=['tutor','subject_key','slug','bundled'],name='one_tutor_topic_recommendation_variant')]

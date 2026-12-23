@@ -215,6 +215,8 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     listDifficultTopics:()=>get('/assistant/study-topics'),
     saveDifficultTopic:title=>post('/assistant/study-topics',{title}),
     removeDifficultTopic:id=>request('DELETE','/assistant/study-topics/'+encodeURIComponent(id)),
+    recommendTest:(key,slug,bundled)=>post('/learn/'+encodeURIComponent(key)+'/'+encodeURIComponent(slug)+'/recommendation',{bundled}),
+    testRecommendedBy:(key,slug,ref,bundled)=>get('/learn/'+encodeURIComponent(key)+'/'+encodeURIComponent(slug)+'/recommendation/'+encodeURIComponent(ref)+(bundled?'?variant=library':'')),
     chooseStudyHelp:(id,action)=>post('/assistant/threads/'+encodeURIComponent(id)+'/study-help',{action}),
     sendAssistantMessage: (id, text) => post(`/assistant/threads/${encodeURIComponent(id)}/messages`, { text,...journeyPayload() }),
     sendAssistantPhoto: async (id, file, text, requestId = crypto.randomUUID()) => {

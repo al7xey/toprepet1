@@ -137,6 +137,8 @@ export interface Api {
   listDifficultTopics?():Promise<{id:string;title:string}[]>;
   saveDifficultTopic?(title:string):Promise<{id:string;title:string}>;
   removeDifficultTopic?(id:string):Promise<void>;
+  recommendTest?(key:string,slug:string,bundled:boolean):Promise<{id:string}>;
+  testRecommendedBy?(key:string,slug:string,ref:string,bundled:boolean):Promise<{id:string;name:string}>;
   chooseStudyHelp?(id: Id, action:'not_understood'|'decline'): Promise<{status:'idle'|'offered'|'declined'}>;
   sendAssistantMessage(id: Id, text: string): Promise<{ messages: AssistantMessage[]; thread: AssistantThread }>; // POST /assistant/threads/:id/messages
   sendAssistantPhoto(id: Id, file: File, text?: string, requestId?: string): Promise<{ id: Id }>; // POST /assistant/threads/:id/photo (202)

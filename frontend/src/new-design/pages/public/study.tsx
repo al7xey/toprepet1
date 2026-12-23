@@ -1,3 +1,4 @@
+import {ShareStudyTest,TestRecommendationResult} from '../../ui/test-recommendation';
 import { homeQuery } from '../../lib/home-query';
 import { type MouseEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
@@ -283,6 +284,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
                   total={total}
                 />
               </output>
+              <TestRecommendationResult topic={topic}/>
               <Button variant="line" disabled={writeResult.pending} onClick={() => {
                 writeResult.reset();
                 update(emptyAttempt, true);
@@ -342,6 +344,7 @@ function Article({ data }: { data: StudyTopic }) {
         {data.author && <strong>Автор: {data.author}</strong>}
         <p className="p-study-text">{data.body}</p>
       </Card>
+      <ShareStudyTest key={key} topic={data}/>
       <Practice key={key + attemptKey(data)} topic={data} />
       {(data.authorId || subjectSearch) && (
         <Section title="Нужна помощь с темой?" reveal={false}>
