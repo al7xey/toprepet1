@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { SIGNUP_TERMS_VERSION } from '../frontend/src/new-design/lib/signup-terms';
 
-test('Плюс: после 200 успешных ответов можно отправить обычный вопрос из чата', async ({page,baseURL}) => {
+test('Plus: после 200 успешных ответов можно отправить обычный вопрос из чата', async ({page,baseURL}) => {
   const api = process.env.E2E_API_URL;
   const local = /^http:\/\/127\.0\.0\.1:\d+$/;
   test.skip(process.env.E2E_PERSONAL_USE_FIXTURE !== '1' || !local.test(baseURL ?? '') || !local.test(api ?? ''), 'Disposable local provider stub only');

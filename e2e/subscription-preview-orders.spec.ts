@@ -17,7 +17,7 @@ for (const [product,role,route,price] of [['pro','tutor','/tutor/finance',490],[
       {cwd:dir,env:{PATH:process.env.PATH,HOME:process.env.HOME,DEBUG:'1',TOPREPET_LOCAL_AI_PREVIEW:'1',DATABASE_URL:'sqlite:///toprepet-local-preview.sqlite3',FIXTURE_EMAIL:email}});
     const forbiddenWrites:string[]=[];
     page.on('request',r=>{if(r.method()==='POST' && /\/(?:bookings|lessons|requests|cards|payout)(?:\/|$)/.test(new URL(r.url()).pathname))forbiddenWrites.push(r.url());});
-    const openPanel=async()=>{await page.goto(route);if(product==='plus')await page.locator('summary').filter({hasText:/Тестовая покупка|Условия Плюса/}).click();};
+    const openPanel=async()=>{await page.goto(route);if(product==='plus')await page.locator('summary').filter({hasText:/Тестовая покупка|Условия Plus/}).click();};
     const panel=page.getByRole('region',{name:'Заказ на тестовом стенде'});
     const button=(name:string)=>panel.getByRole('button',{name,exact:true});
     const buy='Тестовая покупка · '+price+' ₽';
@@ -55,7 +55,7 @@ for (const [product,role,route,price] of [['pro','tutor','/tutor/finance',490],[
     manage('shell','-c',"from django.conf import settings;from django.utils import timezone;from datetime import timedelta;import os;email=os.environ['FIXTURE_EMAIL'];assert settings.PRO_SANDBOX and email.endswith('@example.invalid');end=timezone.now()+timedelta(days=3);"+target+";r.save()");
     manage('process_preview_reminders');manage('process_preview_reminders');
     await page.goto(product==='pro'?'/tutor/notifications':'/me/notifications');
-    const notice=page.getByRole('heading',{name:new RegExp('^'+(product==='pro'?'Pro':'Плюс')+': через три дня закончится оплаченный период(?: Непрочитанное)?$')});
+    const notice=page.getByRole('heading',{name:new RegExp('^'+(product==='pro'?'Pro':'Plus')+': через три дня закончится оплаченный период(?: Непрочитанное)?$')});
     await expect(notice).toHaveCount(1);await expect(notice).toBeVisible();
     expect(manage('shell','-c',"import os;from payments.models import PreviewPeriodNotice as N;print(N.objects.filter(owner__email=os.environ['FIXTURE_EMAIL'],channel='captured-email').count())").trim().split('\n').at(-1)).toBe('1');
     expect(forbiddenWrites).toEqual([]);

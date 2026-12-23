@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test,expect } from '@playwright/test';
 import { SIGNUP_TERMS_VERSION } from '../frontend/src/new-design/lib/signup-terms';
 
-test('Остановка новых продаж Плюса не скрывает уже выданную практику и не выключает заказы Pro',async({page,browser,baseURL})=>{
+test('Остановка новых продаж Plus не скрывает уже выданную практику и не выключает заказы Pro',async({page,browser,baseURL})=>{
   const dir=process.env.E2E_JOURNEY_TEST_DIR,api=process.env.E2E_API_URL;
   test.skip(!dir||!/^http:\/\/127\.0\.0\.1:\d+$/.test(api??'')||!/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL??''),'Локальный отдельный стенд');
   for(const role of ['student','tutor'] as const){
@@ -19,7 +19,7 @@ test('Остановка новых продаж Плюса не скрывае�
       await expect(p.getByRole('heading',{name:'Продолжить подготовку'})).toBeVisible();
       await p.getByLabel('Что хотите освоить?').selectOption({index:1});
       await expect(p.getByText(/Новые задания/)).toBeVisible();
-      await p.locator('summary').filter({hasText:'Условия Плюса и настройки'}).click();
+      await p.locator('summary').filter({hasText:'Условия Plus и настройки'}).click();
       await expect(p.getByText('Новые покупки приостановлены. Выданный доступ сохраняется.')).toBeVisible();
       await expect(p.getByRole('button',{name:'Тестовая покупка · 199 ₽'})).toHaveCount(0);
     }else{

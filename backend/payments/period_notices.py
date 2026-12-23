@@ -33,7 +33,7 @@ class PreviewNoticePreferenceView(APIView):
 
 def notify_period(owner,product,kind,end,when,now,next_trial):
     item={'owner':owner,'product':product,'kind':kind,'ends_at':end,'milestone':when}
-    name='Pro' if product=='pro' else 'Плюс'
+    name='Pro' if product=='pro' else 'Plus'
     period='оплаченный' if kind=='paid' else 'пробный'
     title=f'{name}: через три дня закончится {period} период' if when=='three-days' else f'{name}: сегодня заканчивается {period} период'
     text='После оплаченного срока продолжится оставшийся пробный период.' if next_trial else 'Автопродления нет. Переписки и уроки сохранятся.'

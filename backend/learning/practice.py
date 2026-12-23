@@ -98,7 +98,7 @@ class PracticeView(StudentAPIView):
     @transaction.atomic
     def post(self, request):
         if not settings.PLUS_PREVIEW:
-            raise not_found('Плюс пока недоступен')
+            raise not_found('Plus пока недоступен')
         User.objects.select_for_update().get(pk=request.user.pk)
         plan, _ = PracticePlan.objects.select_for_update().get_or_create(student=request.user)
         data = request.data
@@ -116,7 +116,7 @@ class PracticeView(StudentAPIView):
             plan.trial_end = now + term
         elif action == 'sandbox':
             if data.get('price') != 199:
-                raise ApiError('Проверьте стоимость Плюса', 409)
+                raise ApiError('Проверьте стоимость Plus', 409)
             from payments.preview_orders import legacy_confirm
             legacy_confirm(plan, request.user, 'plus', now)
             return Response({**summary(plan, now), 'feedback': None})
@@ -131,7 +131,7 @@ class PracticeView(StudentAPIView):
             plan.topic = ''
             plan.resume_on = None
         elif not active(plan, now):
-            raise ApiError('Для персональной подготовки нужен Плюс', 403)
+            raise ApiError('Для персональной подготовки нужен Plus', 403)
         elif action == 'goal':
             revise(plan,data,learner_day(plan.student,now))
         elif action == 'postpone':

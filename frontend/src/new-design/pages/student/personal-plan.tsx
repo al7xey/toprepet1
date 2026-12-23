@@ -26,11 +26,11 @@ export function PersonalPlan({ student,full=false }: { student: string;full?:boo
   return <section className="personal-plan" aria-label="Персональная подготовка">
     <Card>
       <div className="trk-form">
-        <h2 className="trk-cardtitle">{active ? 'Продолжить подготовку' : 'Плюс · 199 ₽ за 30 дней'}</h2>
+        <h2 className="trk-cardtitle">{active ? 'Продолжить подготовку' : 'Plus · 199 ₽ за 30 дней'}</h2>
         {!active && <>
-          <p>Выберите тему для тренировки. После ошибки или пропуска на следующий день появится другой пример по теме, если он есть в банке. Обычные тесты доступны бесплатно. Плюс позволяет открыть несколько заявок и прикреплять фото в ИИ-чате при доступности распознавания.</p>
+          <p>Выберите тему для тренировки. После ошибки или пропуска на следующий день появится другой пример по теме, если он есть в банке. Обычные тесты доступны бесплатно. Plus позволяет открыть несколько заявок и прикреплять фото в ИИ-чате при доступности распознавания.</p>
           <details><summary>Доступные предметы · {subjects.length}</summary><p>{subjects.join(', ')}</p></details>
-          {data.salesOpen !== false && !trialEnd && <Button disabled={change.pending} onClick={() => void change.run('trial')}>Попробовать Плюс бесплатно на 30 дней</Button>}
+          {data.salesOpen !== false && !trialEnd && <Button disabled={change.pending} onClick={() => void change.run('trial')}>Попробовать Plus бесплатно на 30 дней</Button>}
         </>}
         {active && <>
           <SelectField label="Что хотите освоить?" value={data.topic} disabled={change.pending}
@@ -57,13 +57,13 @@ export function PersonalPlan({ student,full=false }: { student: string;full?:boo
           {data.schedule.minutes&&active&&!data.schedule.resumeOn&&<p>На сегодня выделено {data.schedule.minutes} мин.</p>}
           <Button variant="line" to="/me/practice">Открыть мой план</Button>
         </>)}
-        {data.requests.length > 1 && <SelectField label={active ? 'Какую заявку оставить после окончания Плюса?' : 'Активная заявка'}
+        {data.requests.length > 1 && <SelectField label={active ? 'Какую заявку оставить после окончания Plus?' : 'Активная заявка'}
           value={data.requests.some(r => r.id === data.preferred) ? data.preferred : data.requests[0].id}
           options={data.requests.map(r => ({ value: r.id, label: r.label }))}
           onChange={event => void change.run('prefer', { request: event.target.value })} disabled={change.pending} />}
         {change.error && <FormError error={change.error} />}
         <details>
-          <summary>{active ? 'Условия Плюса и настройки' : 'Тестовая покупка'}</summary>
+          <summary>{active ? 'Условия Plus и настройки' : 'Тестовая покупка'}</summary>
           <div className="trk-form">
             {paidEnd && <p>Оплаченный период до {date(paidEnd)}</p>}
             {trialEnd && <p>Окончание пробного периода · {date(trialEnd)}</p>}

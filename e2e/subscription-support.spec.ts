@@ -26,7 +26,7 @@ test('Отдельное право поддержки: проверка, бон
       expect((await ctx.request.get(api+'/admin/preview-subscriptions/'+opened.id)).status()).toBe(403);
     }else{
       await tab.getByLabel('Номер тестового заказа').fill(opened.id);await tab.getByRole('button',{name:'Найти заказ'}).click();
-      await expect(tab.getByRole('heading',{name:'Плюс · 199 ₽'})).toBeVisible();
+      await expect(tab.getByRole('heading',{name:'Plus · 199 ₽'})).toBeVisible();
       await expect(tab.getByRole('button',{name:'Проверить изменение'})).toBeDisabled();
       await tab.getByLabel('Количество дней').fill('2');await tab.getByLabel('Причина изменения').fill('Проверка исправления на стенде');
       await tab.getByRole('button',{name:'Проверить изменение'}).click();

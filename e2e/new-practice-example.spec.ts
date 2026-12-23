@@ -13,7 +13,7 @@ test('a missed diagnostics question returns as a different practice example',asy
   expect((await page.request.post(api+'/me/onboarding',{headers,data:{forWhom:'Для себя',subjects:['Математика'],goal:'Экзамен'}})).ok()).toBe(true);
   await page.goto('/me/account');
   const region=page.getByRole('region',{name:'Персональная подготовка'});
-  await region.getByRole('button',{name:/Попробовать Плюс бесплатно/}).click();
+  await region.getByRole('button',{name:/Попробовать Plus бесплатно/}).click();
   await region.getByLabel('Что хотите освоить?').selectOption('math/percent');
   await expect(region.getByText('Сколько составляют 20% от 150?',{exact:true})).toBeVisible();
   await region.getByRole('button',{name:'Пропустить',exact:true}).click();

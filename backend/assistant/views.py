@@ -275,7 +275,7 @@ class PhotoView(APIView):
     def post(self, request, thread_id):
         thread = own_thread(student_user(request), thread_id)
         if settings.PLUS_PREVIEW and not has_plus(request.user):
-            raise ApiError('Фото задания доступно с Плюсом', 403, 'plus_required')
+            raise ApiError('Фото задания доступно с подпиской Plus', 403, 'plus_required')
         upload = request.FILES.get('file')
         if upload is None:
             raise ApiError('Выберите фото')

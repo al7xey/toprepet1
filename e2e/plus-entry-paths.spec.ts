@@ -2,7 +2,7 @@ import {randomUUID,randomBytes} from 'node:crypto';
 import {expect,test} from '@playwright/test';
 import {SIGNUP_TERMS_VERSION} from '../frontend/src/new-design/lib/signup-terms';
 
-test('Обычный вход Плюса продолжает одну выбранную задачу; глубокие ссылки в тест и чаты не перехватываются',async({browser,baseURL,page})=>{
+test('Обычный вход Plus продолжает одну выбранную задачу; глубокие ссылки в тест и чаты не перехватываются',async({browser,baseURL,page})=>{
   const api=process.env.E2E_API_URL;
   test.skip(!process.env.E2E_JOURNEY_TEST_DIR||!/^http:\/\/127\.0\.0\.1:\d+$/.test(api??'')||!/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL??''),'Изолированная локальная БД');
   const email=randomUUID()+'@example.invalid',password=randomBytes(32).toString('base64url'),headers={Origin:baseURL!};

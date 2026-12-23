@@ -123,7 +123,7 @@ def enqueue(thread, upload, caption, request_id):
                 from learning.practice import has_plus
                 user = User.objects.select_for_update(no_key=True).get(pk=thread.user_id)
                 if not has_plus(user):
-                    raise ApiError('Фото задания доступно с Плюсом', 403, 'plus_required')
+                    raise ApiError('Фото задания доступно с подпиской Plus', 403, 'plus_required')
             locked = AssistantThread.objects.select_for_update().filter(pk=thread.pk, user_id=thread.user_id).first()
             if locked is None:
                 raise ApiError('Разговор не найден', 404)

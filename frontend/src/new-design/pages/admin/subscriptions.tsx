@@ -19,7 +19,7 @@ function Review({id}:{id:string}){
   if(!q.data)return <output>Загрузка заказа…</output>;
   const {order,until,canEdit,audit,revision}=q.data,n=Number(days);
   const valid=reason.trim().length>=4&&(action==='refund'||(Number.isInteger(n)&&n!==0&&Math.abs(n)<=30&&(action!=='bonus'||n>0)));
-  return <Card><div className="trk-form"><h2 className="trk-cardtitle">{order.product==='plus'?'Плюс':'Pro'} · {order.amount} ₽</h2>
+  return <Card><div className="trk-form"><h2 className="trk-cardtitle">{order.product==='plus'?'Plus':'Pro'} · {order.amount} ₽</h2>
     <p>{states[order.status]} · Тестовый заказ</p><p>Текущий срок: {when(until)}</p>
     {!canEdit&&<p>Только просмотр</p>}
     {canEdit&&order.status==='confirmed'&&(approval?<div className="trk-form">

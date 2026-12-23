@@ -28,7 +28,10 @@ def test_reminders_check_current_period_timezone_consent_and_channel_once(settin
     else:
         row=PracticePlan.objects.create(student=user,paid_end=end,trial_end=end+timedelta(days=15));field='paid_end'
     assert process_period_notices(now)==2 and process_period_notices(now)==0
-    assert Notification.objects.filter(user=user,text__contains='пробный').count()==1
+    label='Plus' if product=='plus' else 'Pro'
+    title=f'{label}: через три дня закончится оплаченный период'
+    assert Notification.objects.filter(user=user,title=title,text__contains='пробный').count()==1
+    assert list(PreviewPeriodNotice.objects.filter(owner=user,title=title).order_by('channel').values_list('channel',flat=True))==['captured-email','in-app']
     assert PreviewPeriodNotice.objects.filter(owner=user,channel='captured-email').count()==1
     assert not Notification.objects.filter(user=opposite).exists()
     # The purchase changed its end date before the old last-day notice.

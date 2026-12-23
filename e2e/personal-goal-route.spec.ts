@@ -8,7 +8,7 @@ test('Моя подготовка: цель, одна задача, перено
   await page.goto('/me/account');await page.getByRole('link',{name:'Открыть мой план'}).click();
   await expect(page.getByRole('heading',{name:'Моя подготовка',exact:true})).toBeVisible();
   await page.getByText('Доступные предметы',{exact:false}).click();
-  await page.getByRole('button',{name:'Попробовать Плюс бесплатно на 30 дней'}).click();
+  await page.getByRole('button',{name:'Попробовать Plus бесплатно на 30 дней'}).click();
   await page.getByLabel('Моя цель').fill('Разобраться в процентах');
   const day=new Date(Date.now()+86400000*21).toISOString().slice(0,10);
   await page.getByLabel('Дата цели').fill(day);await page.getByLabel('Минут в день').fill('25');

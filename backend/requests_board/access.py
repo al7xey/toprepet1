@@ -24,4 +24,4 @@ def available_ids(student_id, now):
 
 def check_capacity(student):
     if settings.PLUS_PREVIEW and available_ids(student.pk, timezone.now()):
-        raise ApiError('Закройте активную заявку или подключите Плюс в профиле. Черновик сохранён.', 409, 'plus_required')
+        raise ApiError('Закройте активную заявку или подключите Plus в профиле. Черновик сохранён.', 409, 'plus_required')

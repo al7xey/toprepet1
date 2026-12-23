@@ -9,7 +9,7 @@ import { PreviewCheckout } from './preview-checkout';
 
 type Product = 'plus'|'pro';
 type Mode = 'account'|'checkout';
-const name = {plus:'Плюс',pro:'Pro'};
+const name = {plus:'Plus',pro:'Pro'};
 const price = {plus:199,pro:490};
 const statuses = {pending:'Ожидает подтверждения',confirmed:'Подтверждён',cancelled:'Отменён',refunded:'Возврат'};
 const date = (value:string) => new Date(value).toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'});
@@ -74,7 +74,7 @@ function PrivatePage({mode}:{mode:Mode}){
   const role=user?.role==='tutor'?'tutor':'student', product=role==='tutor'?'pro':'plus';
   const requested=params.get('product')??product;
   return <AppLayout role={role} narrow><PageHeader title={mode==='checkout'?'Оформление доступа':'Доступ и чеки'}/>
-    {requested!==product?<Card><p>{requested==='pro'?'Pro доступен в режиме преподавателя.':requested==='plus'?'Плюс доступен в режиме ученика.':'Такого тарифа нет.'}</p>
+    {requested!==product?<Card><p>{requested==='pro'?'Pro доступен в режиме преподавателя.':requested==='plus'?'Plus доступен в режиме ученика.':'Такого тарифа нет.'}</p>
       <Button variant="line" to={role==='tutor'?'/tutor/account':'/me/account'}>В свой профиль</Button></Card>:
       <Panel key={user?.id+product} product={product} mode={mode} id={id}/>}
   </AppLayout>;
