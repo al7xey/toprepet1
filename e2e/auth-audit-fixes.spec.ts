@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
 const backend = process.env.E2E_AUTH_CAPTURE_ORIGIN;
@@ -37,13 +38,17 @@ test('Регистрация: правила пароля, код и огран�
     await shot(value === 'Password123' ? 'common' : 'numeric');
   }
   expect(signupCalls).toBe(1); // Numeric rejected locally; the common password was rejected by the real server.
-  const allowed = ' Local QA passphrase ! ';
+  const allowed = ' ' + randomBytes(32).toString('base64url') + ' ';
   await pass.fill(allowed); await repeat.fill(allowed); await submit.click();
   await expect(page.getByRole('heading', {name:'Проверьте почту'})).toBeVisible();
   const mail = await page.request.get(backend + '/_test/email-token', {params: {email, kind:'verify'}});
   expect(mail.ok()).toBe(true);
   await page.getByLabel('Код из письма').fill((await mail.json()).token);
   await page.getByRole('button', {name:'Подтвердить почту'}).click();
+  await expect(page).toHaveURL(/\/me\/account$/);
+  await expect(page.getByRole('region',{name:'Личные данные'})).toContainText(email);
+  // Optional form: entering it explicitly must still enforce the selection limit.
+  await page.goto('/onboarding');
   await expect(page).toHaveURL(/\/onboarding/);
   await page.getByRole('button', {name:'Дальше',exact:true}).click();
   const picker = page.locator('.trk-subject-picker');
@@ -80,7 +85,7 @@ test('Восстановление: ошибка сети оставляет ф�
   await page.goto('/reset-password?token=unusable-local-link&next=%2Fme%2Fhistory');
   const pass = page.getByLabel('Новый пароль', {exact:true});
   const save = page.getByRole('button',{name:'Сохранить пароль'});
-  await pass.fill('Synthetic uncommon reset sample!');
+  await pass.fill(randomBytes(32).toString('base64url'));
   const endpoint = backend + '/auth/password-reset/confirm';
   await page.route(endpoint, route => route.fulfill({status:503, contentType:'application/json',body:JSON.stringify({message:'Временная ошибка',code:'unavailable'})}));
   await save.click();
