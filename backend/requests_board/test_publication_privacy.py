@@ -52,3 +52,24 @@ def test_old_private_text_hidden_in_read_model_not_destroyed(actors):
         assert item['description']==item['level']==item['goal']=='Контакт скрыт'
         assert item['schedule']==['Контакт скрыт']
     row.refresh_from_db();assert row.goal==row.description==value
+
+
+def test_draft_and_expiry_do_not_consume_capacity_and_retry_never_extends_twice(actors,settings,monkeypatch):
+    student,teacher,api=actors
+    settings.PLUS_PREVIEW=True
+    clock=timezone.now();monkeypatch.setattr(timezone,'now',lambda:clock)
+    StudyRequest.objects.create(student=student,status='draft',subject='История',subjects=['История'],description='Ещё выбираю',expires_at=clock+timedelta(days=7))
+    created=api.post_ok('/requests',{'subject':'Физика','description':'Задача'},201);url='/requests/'+created['id']
+    row=StudyRequest.objects.get(pk=created['id'])
+    assert row.expires_at==clock+timedelta(days=7)
+    clock=row.expires_at
+    assert all(item['id']!=row.pk for item in teacher.get_ok('/requests'))
+    assert api.get_ok(url)['status']=='expired'
+    other=api.post_ok('/requests',{'subject':'Физика','description':'Другая опубликованная задача'},201)
+    assert api.call('post',url+'/renew',{}).status_code==409
+    api.post_ok('/requests/'+other['id']+'/close')
+    assert api.post_ok(url+'/renew')['status']=='open'
+    row.refresh_from_db();expected=clock+timedelta(days=7);assert row.expires_at==expected
+    assert api.call('post',url+'/renew',{}).status_code==409
+    row.refresh_from_db();assert row.expires_at==expected
+    assert StudyRequest.objects.filter(student=student,status='draft').count()==1
