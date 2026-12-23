@@ -128,7 +128,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     listCards: () => get('/me/cards'),
     addCard: (input) => post('/me/cards', input),
     removeCard: (id) => request('DELETE', `/me/cards/${id}`),
-    changePro: (action, revision, price) => post('/tutor/pro', { action, revision, price }),
+    changePro: (action, revision, price, returnOn) => post('/tutor/pro', { action, revision, price, ...(action === 'returnDate' ? { returnOn } : {}) }),
     switchRole: (role) => post('/auth/role', { role }),
     chatReview: (id, input, revise) => input ? request(revise ? 'PATCH' : 'POST', `/conversations/${id}/review`, input) : get(`/conversations/${id}/review`),
     getPlacement: () => get('/tutor/placement'),

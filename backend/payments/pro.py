@@ -1,5 +1,6 @@
 """Local checkout only. Production never grants rights from sandbox receipts."""
-from datetime import timedelta
+from datetime import date, timedelta
+from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.db import transaction
@@ -11,6 +12,7 @@ from core.perm import my_tutor
 from core.utils import iso
 from core.views import TutorAPIView
 from tutors.models import Tutor
+from tutors.return_reminders import return_context
 
 from .models import ProAccess
 
@@ -36,6 +38,8 @@ def details(tutor):
         'trialUntil': iso(access.trial_until) if access else None,
         'paidUntil': iso(access.paid_until) if access else None,
         'visibility': 'closed' if tutor.owner_paused else 'link' if access and access.link_only else 'catalog',
+        'returnOn': access.return_on.isoformat() if access and access.return_on else None,
+        'returnContext': return_context(access, tutor, now),
         'receipt': {'id': receipt.pk, 'amount': receipt.amount, 'endsAt': iso(receipt.ends_at)} if receipt else None,
     }
 
@@ -66,10 +70,26 @@ class ProView(TutorAPIView):
             if access.trial_until and access.trial_until > start:
                 access.trial_until += TERM
             access.receipts.create(revision=revision, amount=PRICE, starts_at=start, ends_at=access.paid_until)
+        elif action == 'returnDate':
+            if not tutor.owner_paused:
+                raise ApiError('Дата напоминания доступна при закрытом наборе', 409)
+            if 'returnOn' not in request.data:
+                raise ApiError('Укажите дату или откажитесь от напоминания')
+            value = request.data['returnOn']
+            try:
+                selected = date.fromisoformat(value) if isinstance(value,str) else None
+            except ValueError:
+                raise ApiError('Выберите корректную дату') from None
+            if value is not None and (selected is None or value != selected.isoformat() or selected <= now.astimezone(ZoneInfo('Europe/Moscow')).date()):
+                raise ApiError('Выберите будущую дату по Москве')
+            if access.return_on != selected:
+                access.return_on, access.return_notified_at = selected, None
         elif action in ('catalog', 'link', 'closed'):
             tutor.owner_paused = action == 'closed'
             tutor.save(update_fields=['owner_paused'])
             access.link_only = action == 'link'
+            if action != 'closed':
+                access.return_on, access.return_notified_at = None, None
         else:
             raise ApiError('Неизвестное действие')
         access.revision += 1

@@ -64,6 +64,8 @@ class ProAccess(models.Model):
     trial_until = models.DateTimeField(null=True)
     paid_until = models.DateTimeField(null=True)
     link_only = models.BooleanField(default=False)
+    return_on = models.DateField(null=True, blank=True, db_index=True)
+    return_notified_at = models.DateTimeField(null=True, blank=True)
     revision = models.PositiveIntegerField(default=0)
 
 

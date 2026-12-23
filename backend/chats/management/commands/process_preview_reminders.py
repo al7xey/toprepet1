@@ -7,6 +7,7 @@ from django.db import close_old_connections
 from django.utils import timezone
 
 from chats.reminders import remind_unanswered
+from tutors.return_reminders import process_return_reminders
 
 
 class Command(BaseCommand):
@@ -20,8 +21,10 @@ class Command(BaseCommand):
             raise CommandError('Требуется отдельный локальный стенд; рабочий сервис не поддерживается.')
         while True:
             close_old_connections()
-            count = remind_unanswered(timezone.now())
-            self.stdout.write(f'Внутренних напоминаний об ответе: {count}')
+            now = timezone.now()
+            count = remind_unanswered(now)
+            returns = process_return_reminders(now)
+            self.stdout.write(f'Внутренних напоминаний об ответе: {count}; о наборе: {returns}')
             if not watch:
                 return
             time.sleep(60)

@@ -457,11 +457,13 @@ export interface AdminMetrics {
 }
 
 /** Launch never exposes a subscription or a checkout. */
-export type ProAction = 'trial' | 'sandbox' | 'catalog' | 'link' | 'closed';
+export type ProAction = 'trial' | 'sandbox' | 'catalog' | 'link' | 'closed' | 'returnDate';
 export interface ProState {
   revision: number;
   tier: 'free' | 'trial' | 'paid';
   visibility: 'catalog' | 'link' | 'closed';
+  returnOn?: string | null;
+  returnContext?: {openRequests:number; published:boolean; proDaysLeft:number} | null;
   trialUntil: string | null;
   paidUntil: string | null;
   price: number;

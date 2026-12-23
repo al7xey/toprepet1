@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import '../shared/workspace-records.css';
 import { api } from '../../api';
 import type { ProAction, ProState } from '../../api/types';
@@ -27,7 +28,7 @@ export default function PlacementPage() {
           <p className="wr-placement-copy">Сейчас размещение бесплатно для всех. Продлевать анкету и привязывать карту не нужно.</p>
           <Button variant="line" to="/tutor/profile">Моя анкета</Button>
       </Card>
-      {placement.data?.pro && placement.data.published && <ProPanel pro={placement.data.pro} reload={placement.reload} />}
+      {placement.data?.pro && placement.data.published && <ProPanel key={placement.data.pro.visibility} pro={placement.data.pro} reload={placement.reload} />}
       <Card>
         <h2 className="trk-cardtitle">Оплата занятий</h2>
         <p className="wr-placement-copy">Ученик платит вам напрямую. TopRepet не принимает оплату за уроки и не берёт комиссию.</p>
@@ -41,9 +42,10 @@ const date = (value: string) => new Date(value).toLocaleString('ru-RU', { dateSt
 const modes = [['catalog', 'В каталоге'], ['link', 'По ссылке'], ['closed', 'Набор закрыт']] as const;
 
 function ProPanel({ pro, reload }: { pro: ProState; reload: () => void }) {
-  const change = useMutation(async (action: ProAction) => {
+  const [returnOn,setReturnOn] = useState(pro.returnOn ?? '');
+  const change = useMutation(async (action: ProAction, selected?:string|null) => {
     if (!api.changePro) return;
-    await api.changePro(action, pro.revision, pro.price);
+    await api.changePro(action, pro.revision, pro.price, selected);
     reload();
   });
   return <>
@@ -55,6 +57,22 @@ function ProPanel({ pro, reload }: { pro: ProState; reload: () => void }) {
             aria-pressed={key === pro.visibility} disabled={change.pending || key === pro.visibility}
             onClick={() => void change.run(key)}>{label}</Button>)}
         </div>
+        {pro.visibility === 'closed' && <>
+          <label className="trk-field">Напомнить о наборе (МСК)
+            <input type="date" value={returnOn} onChange={e=>setReturnOn(e.target.value)} />
+          </label>
+          <div className="trk-actions">
+            <Button size="s" variant="line" disabled={change.pending || !returnOn || returnOn === pro.returnOn}
+              onClick={()=>void change.run('returnDate', returnOn)}>Сохранить дату</Button>
+            {pro.returnOn && <Button size="s" variant="line" disabled={change.pending}
+              onClick={()=>{setReturnOn(''); void change.run('returnDate', null);}}>Не напоминать</Button>}
+          </div>
+          {pro.returnContext && <section aria-label="Возврат к набору">
+            <p>Заявок в вашей ленте: {pro.returnContext.openRequests}. Осталось дней Pro: {pro.returnContext.proDaysLeft}.</p>
+            <p>{pro.returnContext.published ? 'Анкета одобрена.' : 'Анкета ещё не одобрена.'} Проверьте цену и расписание перед открытием набора.</p>
+            <Button size="s" variant="line" to="/tutor/profile">Проверить анкету</Button>
+          </section>}
+        </>}
         <p className="wr-placement-copy">По ссылке анкету видит любой, а написать могут получатели откликов и прежние собеседники. Закрытый набор останавливает новые записи и отклики. Срок Pro продолжает идти.</p>
         {change.error && <FormError error={change.error} />}
       </div>

@@ -23,5 +23,9 @@ class MyTutorVisibilityView(TutorAPIView):
         if tutor.owner_paused != paused:
             tutor.owner_paused = paused
             tutor.save(update_fields=['owner_paused'])
+            if not paused:
+                from payments.models import ProAccess
+                ProAccess.objects.filter(tutor=tutor, return_on__isnull=False).update(
+                    return_on=None, return_notified_at=None)
             record(request.user, 'tutor.owner_visibility', tutor.pk, 'paused' if paused else 'resumed')
         return Response({'paused': paused, 'visible': can_receive_new_contacts(tutor)})

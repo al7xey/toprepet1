@@ -88,7 +88,7 @@ export interface Api {
   listCards(): Promise<Card[]>; // GET /me/cards
   addCard(input: { number: string; expiry: string; cvc: string }): Promise<Card>; // POST /me/cards (в проде — виджет провайдера)
   removeCard(id: Id): Promise<void>; // DELETE /me/cards/:id
-  changePro?(action: import('./types').ProAction, revision: number, price: number): Promise<import('./types').ProState>;
+  changePro?(action: import('./types').ProAction, revision: number, price: number, returnOn?: string | null): Promise<import('./types').ProState>;
   switchRole?(role: 'student' | 'tutor'): Promise<import('./types').User>;
   chatReview?(id: Id, input?: { rating: number; text: string }, revise?: boolean): Promise<import('./types').Review | null>;
   getPlacement(): Promise<import('./types').Placement>; // GET /tutor/placement
