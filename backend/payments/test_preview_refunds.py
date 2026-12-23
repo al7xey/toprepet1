@@ -10,7 +10,7 @@ from .test_preview_orders import identity
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize('product,role,amount',[('pro','tutor',490),('plus','student',199)])
+@pytest.mark.parametrize('product,role,amount',[('pro','tutor',499),('plus','student',199)])
 def test_reverse_only_unused_part_of_chosen_order_across_stacked_terms(settings,product,role,amount):
     settings.PRO_SANDBOX=settings.PLUS_PREVIEW=True
     start=datetime(2030,4,1,12,tzinfo=UTC)

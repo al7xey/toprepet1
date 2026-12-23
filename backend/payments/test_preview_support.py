@@ -26,7 +26,7 @@ def command(verb,days,rev):
     return {'action':verb,'days':days,'reason':'Проверка на стенде','revision':rev,'acknowledge':True,'key':str(uuid4())}
 
 @pytest.mark.django_db
-@pytest.mark.parametrize('role,product,amount',[('student','plus',199),('tutor','pro',490)])
+@pytest.mark.parametrize('role,product,amount',[('student','plus',199),('tutor','pro',499)])
 def test_scoped_adjustment_bonus_and_refund_never_rewrites_receipts_or_another_order(settings,role,product,amount):
     settings.PRO_SANDBOX=settings.PLUS_PREVIEW=True
     owner,user=identity(role)

@@ -1,3 +1,4 @@
+import {useListingProfile} from '../../lib/listing-observation';
 import {choseProfile} from '../../lib/journey';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -43,6 +44,7 @@ export default function ProfilePage() {
   useEffect(()=>{if(tutorQuery.data)void api.recordJourneyValue?.('profile_view');},[tutorQuery.data]);
   const tutor = tutorQuery.data;
   const confirmedPublicProfile = confirmedProfileView(tutor, tutorQuery);
+  useListingProfile(confirmedPublicProfile?.id);
   useEffect(() => trackProfileViewOnce(confirmedPublicProfile, viewed), [confirmedPublicProfile]);
   if (tutorQuery.status === 404 || (!tutor && !tutorQuery.loading && !tutorQuery.error)) {
     return <PublicLayout tight><TutorMetadata tutor={null} /><NotFoundBody title="Анкета не найдена" recovery={backToMyTutors ? { onClick: backToMyTutors, label: 'К моим репетиторам' } : { to: '/teachers', label: 'К репетиторам' }} /></PublicLayout>;

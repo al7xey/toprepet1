@@ -83,7 +83,7 @@ function ProPanel({ pro, reload }: { pro: ProState; reload: () => void }) {
     <Card>
       <div className="trk-form">
         <h2 className="trk-cardtitle">Pro · {pro.price} ₽ за 30 дней</h2>
-        <p className="wr-placement-copy">Приоритет в каталоге и отклики на заявки. Без автопродления и гарантии обращений.</p>
+        <p className="wr-placement-copy">Приоритет в каталоге, отклики на заявки, подробная статистика и помощник преподавателя. На стенде материалы готовятся по локальным шаблонам. Без автопродления и гарантии обращений.</p>
         {pro.tier === 'paid' && pro.paidUntil && <strong>Оплаченный приоритет до {date(pro.paidUntil)}</strong>}
         {pro.trialUntil && new Date(pro.trialUntil) > new Date() && <p>Пробный доступ {pro.tier === 'paid' ? 'возобновится после оплаченного срока и продлится ' : ''}до {date(pro.trialUntil)}</p>}
         {pro.salesOpen !== false && !pro.trialUntil && pro.tier === 'free' && <Button disabled={change.pending} onClick={() => void change.run('trial')}>Активировать Pro бесплатно на 30 дней</Button>}

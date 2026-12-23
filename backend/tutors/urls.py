@@ -1,5 +1,7 @@
 from django.urls import path
 
+from .pro_materials import ProMaterialsView, ProMaterialView
+from .pro_stats import ObserveTutorStatsView, ProProfileStatsView
 from .profile_stats import ProfileStatsView
 from .contact_preview import ContactPreviewView
 from . import views
@@ -10,6 +12,10 @@ urlpatterns = [
     path('tutors', views.TutorListView.as_view()),
     path('tutors/<str:tutor_id>', views.TutorDetailView.as_view()),
     path('tutors/<str:tutor_id>/slots', views.TutorSlotsView.as_view()),
+    path('tutor-stats/observe', ObserveTutorStatsView.as_view()),
+    path('tutor/profile/stats/pro', ProProfileStatsView.as_view()),
+    path('tutor/pro-materials', ProMaterialsView.as_view()),
+    path('tutor/pro-materials/<str:draft_id>', ProMaterialView.as_view()),
     path('tutor/profile/stats', ProfileStatsView.as_view()),
     path('tutor/profile/contacts', ContactPreviewView.as_view()),
     path('tutor/profile', views.MyProfileView.as_view()),

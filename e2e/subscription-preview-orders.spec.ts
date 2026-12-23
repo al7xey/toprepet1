@@ -4,7 +4,7 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { SIGNUP_TERMS_VERSION } from '../frontend/src/new-design/lib/signup-terms';
 
-for (const [product,role,route,price] of [['pro','tutor','/tutor/finance',490],['plus','student','/me/account',199]] as const) {
+for (const [product,role,route,price] of [['pro','tutor','/tutor/finance',499],['plus','student','/me/account',199]] as const) {
   test(product + ': ожидающий заказ, отмена, подтверждение и повтор тестового чека',async({page,baseURL})=>{
     const dir=process.env.E2E_JOURNEY_TEST_DIR, api=process.env.E2E_API_URL, loop=/^http:\/\/127\.0\.0\.1:\d+$/;
     test.skip(!dir||!loop.test(api??'')||!loop.test(baseURL??''),'Только отдельная пустая БД');

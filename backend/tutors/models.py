@@ -157,3 +157,23 @@ class CatalogExposure(models.Model):
 
     class Meta:
         constraints=[models.UniqueConstraint(fields=['tutor_key'],condition=models.Q(closed_at__isnull=True),name='at_most_one_open_catalog_interval')]
+
+
+class TutorListingVisit(models.Model):
+    """Deduplicated consented observation, removed with its 30-day ProductVisit.
+
+    Neither a viewer/student ID nor message data is stored here. A visit can see
+    the same listing many times without inflating the funnel.
+    """
+    tutor = models.ForeignKey(Tutor, on_delete=models.CASCADE)
+    visit = models.ForeignKey('chats.ProductVisit', on_delete=models.CASCADE)
+    impression_at = models.DateTimeField(null=True)
+    profile_at = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['tutor', 'visit'], name='one_listing_per_consented_visit'),
+        ]
+
+# Register the private Pro draft; it is not a public tutor material.
+from .pro_material_model import ProMaterialDraft  # noqa: E402,F401

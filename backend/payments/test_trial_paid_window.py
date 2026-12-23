@@ -34,9 +34,9 @@ def test_day_two_purchase_preserves_twenty_eight_days_and_second_manual_purchase
     when = start + timedelta(days=2)
     path = '/me/preview-orders/pro'
     for number in (1, 2):
-        request = dict(action='open', key=str(uuid4()), amount=490, currency='RUB')
+        request = dict(action='open', key=str(uuid4()), amount=499, currency='RUB')
         order = api.post_ok(path, request, status=201)
-        event = dict(action='confirm', order=order['id'], amount=490, currency='RUB')
+        event = dict(action='confirm', order=order['id'], amount=499, currency='RUB')
         confirmed = api.post_ok(path, event)
         assert api.post_ok(path, event) == confirmed
         account = ProAccess.objects.get(tutor=tutor)

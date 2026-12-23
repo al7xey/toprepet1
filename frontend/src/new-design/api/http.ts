@@ -149,6 +149,20 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     switchRole: (role) => post('/auth/role', { role }),
     chatReview: (id, input, revise) => input ? request(revise ? 'PATCH' : 'POST', `/conversations/${id}/review`, input) : get(`/conversations/${id}/review`),
     getPlacement: () => get('/tutor/placement'),
+    async observeListing(event, ids) {
+      const j=currentJourney('catalog');
+      if(!j || !ids.length) return;
+      try {
+        await post('/local-journeys/start',{token:j.token,product:j.product,traffic:j.traffic});
+        if (currentJourney()?.token!==j.token) return;
+        await post('/tutor-stats/observe',{token:j.token,event,tutorIds:[...new Set(ids)].slice(0,50)});
+      } catch { /* Optional observations never block a catalog visit. */ }
+    },
+    listingInsights:()=>get('/tutor/profile/stats/pro'),
+    proMaterials:()=>get('/tutor/pro-materials'),
+    createProMaterial:input=>post('/tutor/pro-materials',input),
+    updateProMaterial:(id,body)=>request('PATCH','/tutor/pro-materials/'+encodeURIComponent(id),{body}),
+    deleteProMaterial:id=>request('DELETE','/tutor/pro-materials/'+encodeURIComponent(id)),
     profileStats:()=>get('/tutor/profile/stats'),
     getFinance: () => get('/tutor/finance'),
     getPayoutSettings: () => get('/tutor/payout'),

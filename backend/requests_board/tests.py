@@ -267,7 +267,7 @@ def test_pro_preview_and_no_double_charge(world, settings):
     assert data['tier'] == 'trial'
     access = ProAccess.objects.get(tutor__user__email='ekaterina@toprepet.ru')
     trial_end = access.trial_until
-    buy = {'action': 'sandbox', 'price': 490, 'revision': 1}
+    buy = {'action': 'sandbox', 'price': 499, 'revision': 1}
     assert tutor.post_ok('/tutor/pro', buy)['tier'] == 'paid'
     assert tutor.call('post', '/tutor/pro', buy).status_code == 409
     assert ProReceipt.objects.filter(access=access).count() == 1
@@ -288,7 +288,7 @@ def test_pro_preview_and_no_double_charge(world, settings):
 
 def test_pro_sandbox_disabled(world, settings):
     settings.PRO_SANDBOX = False
-    assert world['tutor'].call('post', '/tutor/pro', {'action': 'sandbox', 'price': 490, 'revision': 0}).status_code == 404
+    assert world['tutor'].call('post', '/tutor/pro', {'action': 'sandbox', 'price': 499, 'revision': 0}).status_code == 404
 
 
 def test_strict_budget_and_duration(world, settings):

@@ -28,6 +28,7 @@
   "/me/chats/assistant": "ИИ-помощник — помощь с заданием",
   "/me/chats/:id": "Переписка с репетитором",
   "/me/practice": "Моя подготовка",
+  "/tutor/pro-materials": "Личные учебные черновики",
   "/tutor/profile/stats": "Результаты размещения",
   "/me/history": "История занятий",
   "/me/requests": "Мои заявки",

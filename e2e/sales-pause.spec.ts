@@ -24,7 +24,7 @@ test('Остановка новых продаж Plus не скрывает уж
       await expect(p.getByRole('button',{name:'Тестовая покупка · 199 ₽'})).toHaveCount(0);
     }else{
       await p.goto('/tutor/finance');
-      await p.getByRole('button',{name:'Тестовая покупка · 490 ₽'}).click();
+      await p.getByRole('button',{name:'Тестовая покупка · 499 ₽'}).click();
       await expect(p.getByText('Заказ ожидает подтверждения. Доступ пока не изменился.')).toBeVisible();
     }
     await ctx.close();

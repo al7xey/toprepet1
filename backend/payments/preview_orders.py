@@ -16,12 +16,12 @@ from learning.models import PracticePlan
 from tutors.models import Tutor
 
 from .models import PreviewSubscriptionOrder, ProAccess
+from .offers import PRODUCTS
 from .preview_sales import require_sales
 
-PRODUCTS = {'pro': ('tutor', 490), 'plus': ('student', 199)}
 def new_order(owner, product, key):
     order = PreviewSubscriptionOrder.objects.create(owner=owner, product=product,
-        offer_version=product+'-30-v1', days=30, amount=PRODUCTS[product][1], key=key)
+        offer_version=PRODUCTS[product][2], days=30, amount=PRODUCTS[product][1], key=key)
     order.history.create(event='opened')
     return order
 
@@ -60,7 +60,10 @@ def grant_access(access, paid, trial, order, now):
     setattr(access, paid, until)
     if remaining_trial and remaining_trial > start:
         setattr(access, trial, remaining_trial + term)
-    receipt = access.receipts.create(revision=access.revision, amount=order.amount, starts_at=start, ends_at=until)
+    receipt_data = {'revision':access.revision,'amount':order.amount,'starts_at':start,'ends_at':until}
+    if order.product == 'pro':
+        receipt_data['product'] = order.offer_version
+    receipt = access.receipts.create(**receipt_data)
     access.revision += 1
     access.save(update_fields=[paid, trial, 'revision'])
     order.starts_at, order.ends_at, order.receipt_id = start, until, str(receipt.pk)
@@ -125,13 +128,15 @@ class PreviewOrderView(APIView):
                 key = UUID(str(data.get('key')))
             except ValueError:
                 raise ApiError('Нужен идентификатор попытки')
-            if type(data.get('amount')) is not int or data['amount'] != price or data.get('currency') != 'RUB':
-                raise ApiError('Проверьте стоимость и валюту', 409)
-            if product == 'pro' and my_tutor(request).status != 'published':
-                raise ApiError('Дождитесь одобрения анкеты', 403)
             prior = PreviewSubscriptionOrder.objects.filter(owner=owner, product=product, key=key).first()
+            expected_amount = prior.amount if prior else price
+            expected_currency = prior.currency if prior else 'RUB'
+            if type(data.get('amount')) is not int or data['amount'] != expected_amount or data.get('currency') != expected_currency:
+                raise ApiError('Проверьте стоимость и валюту', 409)
             if prior:
                 return Response(public(prior))
+            if product == 'pro' and my_tutor(request).status != 'published':
+                raise ApiError('Дождитесь одобрения анкеты', 403)
             require_sales(product)
             pending = PreviewSubscriptionOrder.objects.filter(owner=owner, product=product, status='pending').first()
             if pending:

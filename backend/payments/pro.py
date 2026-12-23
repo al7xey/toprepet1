@@ -18,8 +18,9 @@ from tutors.profile_stats import numbers
 from .models import ProAccess
 from .preview_sales import accepting, require_sales
 
+from .offers import PRO_PRICE as PRICE
+
 TERM = timedelta(days=30)
-PRICE = 490
 
 
 def tier(access, now):

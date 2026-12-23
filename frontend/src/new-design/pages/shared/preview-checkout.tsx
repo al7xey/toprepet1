@@ -13,7 +13,7 @@ export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, o
   const change = useMutation(async (action: string) => {
     if (action === 'open') key.current ??= crypto.randomUUID();
     const data = await api.previewOrder!(product, {
-      action, key: key.current, order: order.data?.id, amount: price, currency: 'RUB', ...(action === 'refund' ? { acknowledge: true } : {}),
+      action, key: key.current, order: order.data?.id, amount: action==='open' ? price : order.data?.amount ?? price, currency: 'RUB', ...(action === 'refund' ? { acknowledge: true } : {}),
     });
     if (!data) throw new Error('Не удалось получить заказ');
     order.setData(data);
@@ -31,6 +31,7 @@ export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, o
     {orderId&&current&&<p>Номер тестового заказа: <code>{current.id}</code></p>}
     {current?.status === 'pending' && <>
       <output>Заказ ожидает подтверждения. Доступ пока не изменился.</output>
+      <p>Стоимость заказа: <strong>{current.amount} ₽</strong></p>
       <div className="trk-actions"><Button disabled={change.pending} onClick={act('confirm')}>Подтвердить тестовую покупку</Button>
         <Button variant="line" disabled={change.pending} onClick={act('cancel')}>Отменить заказ</Button></div>
     </>}

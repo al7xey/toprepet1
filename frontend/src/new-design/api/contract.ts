@@ -100,6 +100,12 @@ export interface Api {
   switchRole?(role: 'student' | 'tutor'): Promise<import('./types').User>;
   chatReview?(id: Id, input?: { rating: number; text: string }, revise?: boolean): Promise<import('./types').Review | null>;
   getPlacement(): Promise<import('./types').Placement>; // GET /tutor/placement
+  observeListing?(event:'impression'|'profile', ids:string[]):Promise<void>;
+  listingInsights?():Promise<import('./types').ListingInsights>;
+  proMaterials?():Promise<import('./types').ProMaterialShelf>;
+  createProMaterial?(input:import('./types').ProMaterialInput):Promise<import('./types').ProMaterialDraft>;
+  updateProMaterial?(id:string,body:string):Promise<import('./types').ProMaterialDraft>;
+  deleteProMaterial?(id:string):Promise<void>;
   profileStats?():Promise<import('./types').ProfileStats>;
   getFinance(): Promise<Finance>; // GET /tutor/finance
   getPayoutSettings(): Promise<PayoutSettings>; // GET /tutor/payout

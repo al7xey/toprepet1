@@ -472,6 +472,20 @@ export interface AdminMetrics {
 
 /** Launch never exposes a subscription or a checkout. */
 export type ProAction = 'trial' | 'sandbox' | 'catalog' | 'link' | 'closed' | 'returnDate';
+export type ProMaterialKind = 'plan'|'tasks'|'test'|'homework'|'explain'|'errors';
+export interface ProMaterialInput { requestId?:string; kind:ProMaterialKind; topic:string; level:string; goal:string }
+export interface ProMaterialDraft extends ProMaterialInput { id:string; body:string; createdAt:string; updatedAt:string }
+export interface ProMaterialShelf { available:boolean; canCreate:boolean; drafts:ProMaterialDraft[] }
+export interface ListingMetrics {
+  impressions:number|null; views:number|null; contacts:number|null; viewsAfterImpression:number|null; contactsAfterView:number|null;
+  impressionToView:number|null; viewToContact:number|null;
+}
+export interface ListingPeriod extends ListingMetrics { from:string; to:string; coverage:'none'|'partial'|'observed' }
+export interface ListingInsights {
+  unit:'consented_visit_30m'; observedFrom:string|null; observedUntil:string;
+  current:ListingPeriod; previous:ListingPeriod; daily:(ListingMetrics & {date:string})[];
+  sources:{source:string;visits:number;contacts:number|null}[];
+}
 export interface ProfileStats {
   conversations30d:{newDialogs:number;observedForDay:number;answeredInDay:number};
   profileHistory?:{createdAt:string;fullMonth:boolean};

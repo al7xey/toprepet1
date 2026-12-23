@@ -10,6 +10,7 @@ from accounts.models import User
 from core.errors import ApiError, not_found
 from core.utils import iso
 from core.views import StudentAPIView
+from payments.offers import PLUS_PRICE
 from payments.preview_sales import accepting, require_sales
 from .practice_goals import learner_day, revise, snapshot
 from .models import PracticePlan
@@ -115,7 +116,7 @@ class PracticeView(StudentAPIView):
                 raise ApiError('Пробный период недоступен', 409)
             plan.trial_end = now + term
         elif action == 'sandbox':
-            if data.get('price') != 199:
+            if data.get('price') != PLUS_PRICE:
                 raise ApiError('Проверьте стоимость Plus', 409)
             from payments.preview_orders import legacy_confirm
             legacy_confirm(plan, request.user, 'plus', now)

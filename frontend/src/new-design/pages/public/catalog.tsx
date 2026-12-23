@@ -26,6 +26,8 @@ function revealCatalogControl({ target }: FocusEvent<HTMLElement>) {
   });
 }
 
+import {useListingImpressions} from '../../lib/listing-observation';
+
 const SUBJECTS = subjects.filter((s) => s !== 'Другой предмет');
 export default function CatalogPage() {
   const { user } = useSession();
@@ -74,6 +76,8 @@ export default function CatalogPage() {
   // The build snapshot is valid only for the unfiltered catalogue. Never let a
   // quick click on stale results open an unrelated tutor while filters load.
   const initialUnfiltered = items.length > 0 && list.key === '' && !filter.durationMin && !filter.lessonFormat && !filter.query && !filter.subject && !filter.subjects?.length && filter.priceMin == null && filter.priceMax == null && !filter.readyNow && !filter.hasIntro && filter.sort === 'recommended';
+  const resultsRef=useRef<HTMLElement>(null);
+  useListingImpressions(resultsRef, fresh && !error ? items : undefined);
   const visibleItems = fresh || initialUnfiltered ? items : [];
 
   const returning = restored?.locationKey === catalogKey && restored.key === key;
@@ -213,7 +217,7 @@ export default function CatalogPage() {
         </output>
         {filterCount > 0 && total !== 0 && <Button variant="line" size="s" aria-label="Сбросить фильтры" onClick={clearFilters}>Сбросить</Button>}
       </div>
-      <section className="trh-sec" aria-label="Преподаватели" aria-busy={loading}>
+      <section ref={resultsRef} className="trh-sec" aria-label="Преподаватели" aria-busy={loading}>
         {error && !cursor ? <ErrorState text={error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
         {!loading && total === 0 ? (
           <EmptyState icon="search" title="Репетиторы не найдены" text={suggestion ? undefined : emptyHint}

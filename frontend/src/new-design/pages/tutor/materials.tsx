@@ -81,6 +81,7 @@ export default function TutorMaterialsPage() {
   return (
     <AppLayout role="tutor">
       <PageHeader titleRef={heading} title="Бесплатные материалы" back={back} />
+      {api.proMaterials && <Button variant="line" to="/tutor/pro-materials">Конструктор материалов Pro</Button>}
       {atLimit ? <>
         <Note tone="plain">Достигнут лимит в {TUTOR_MATERIAL_COUNT_LIMIT} материалов. Удалите один, чтобы добавить новый.</Note>
         <details className="wr-material-draft"><summary>Черновик нового материала</summary>{editor}</details>

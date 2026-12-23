@@ -4,7 +4,7 @@ import path from 'node:path';
 import {test,expect} from '@playwright/test';
 import {SIGNUP_TERMS_VERSION} from '../frontend/src/new-design/lib/signup-terms';
 
-for(const [role,product,label,price] of [['student','plus','Plus',199],['tutor','pro','Pro',490]] as const){
+for(const [role,product,label,price] of [['student','plus','Plus',199],['tutor','pro','Pro',499]] as const){
   test(product+' · тарифы, вход, два разных заказа и восстановление именно выбранного',async({page,baseURL,request})=>{
     const dir=process.env.E2E_JOURNEY_TEST_DIR,api=process.env.E2E_API_URL,loop=/^http:\/\/127\.0\.0\.1:\d+$/;
     test.skip(!dir||!loop.test(api??'')||!loop.test(baseURL??''),'Изолированная Django с синтетическими аккаунтами');

@@ -11,7 +11,7 @@ from .test_preview_orders import identity
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize('role,product,amount',[('student','plus',199),('tutor','pro',490)])
+@pytest.mark.parametrize('role,product,amount',[('student','plus',199),('tutor','pro',499)])
 def test_independent_sale_pause_keeps_existing_rights_and_allows_settlement(settings,monkeypatch,role,product,amount):
     from .preview_sales import accepting
     settings.PLUS_PREVIEW=settings.PRO_SANDBOX=True
