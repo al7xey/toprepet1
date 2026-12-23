@@ -6,7 +6,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson } from '../../api/types';
 import { LessonDispute } from '../shared/lesson-dispute';
 import { AppLayout } from '../../layout/layouts';
-import { minutes, rub, bookingWhenLabel, lessonWhenLabel } from '../../lib/format';
+import { minutes, lessonFee, bookingWhenLabel, lessonWhenLabel } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
 import { Button, Card, ErrorState, FormError, LessonStatus, Modal, Note, OptionChips, PageHeader, QueryView, Rows, SlotPicker, StudentCard, lessonTitle, useToast } from '../../ui';
 import { DeclineModal } from './lessons';
@@ -75,8 +75,8 @@ function View({ lesson, onChange, conversationId }: { lesson: Lesson; conversati
           ...(lesson.topic ? [['Тема', lesson.topic] as [string, string]] : []),
           ...(lesson.agreedFormat ? [['Формат', lesson.agreedFormat==='online'?'Онлайн':'Очно'] as [string,string]] : []),
           ['Длительность', minutes(lesson.durationMin)],
-          ['Стоимость', lesson.kind === 'intro' ? 'Бесплатное знакомство' : rub(lesson.tutorPrice)],
-          ...(lesson.kind === 'regular' ? [['Оплата', 'Напрямую от ученика'] as [string, string]] : []),
+          ['Стоимость', lesson.kind === 'intro' ? 'Бесплатное знакомство' : lessonFee(lesson.tutorPrice)],
+          ...(lesson.kind === 'regular' && lesson.price > 0 ? [['Оплата', 'Напрямую от ученика'] as [string, string]] : []),
         ]} />
       </Card>
       {lesson.status === 'pending' && <Note tone="info" icon="clock">Ответьте {lesson.confirmBy ? <b>до <time dateTime={lesson.confirmBy}>{lessonWhenLabel(lesson.confirmBy)}</time></b> : 'как можно скорее'}: если не ответить вовремя, запись отменится.</Note>}

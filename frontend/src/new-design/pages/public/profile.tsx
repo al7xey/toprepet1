@@ -8,7 +8,7 @@ import type { TutorBookingState, TutorProfileOrigin } from '../../lib/catalog-re
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
-import { lessonWhenLabel, minutes, plural, rub } from '../../lib/format';
+import { lessonWhenLabel, minutes, plural, rub, lessonFee } from '../../lib/format';
 import { MaterialsSection, ReviewsSection } from './profile-extras';
 import { BackLink, Button, ErrorState, Icon, IconButton, LoadingList, Modal, Note, PageHeader, Section, SelectField, SlotPicker, Status, Tags, TextField } from '../../ui';
 import { NotFoundBody } from './notfound';
@@ -163,7 +163,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
       {tutor.subjects.length > 1
         ? <SelectField label="Предмет" value={subject} onChange={(event) => setSubject(event.target.value)} options={tutor.subjects} />
         : <div className="g4 trh-pf-fixed-subject"><span className="sm muted">Предмет</span><b>{subject}</b></div>}
-      <div className="trh-pf-lesson-rate"><b className="tn trk-price-xl">{rub(lessonPrice)}</b> <span>за {minutes(lessonMinutes)}</span></div>
+      <div className="trh-pf-lesson-rate"><b className="tn trk-price-xl">{lessonFee(lessonPrice)}</b> <span>за {minutes(lessonMinutes)}</span></div>
       {selectedStart && <output className="sr-only trh-pf-chosen">Выбрано: {lessonWhenLabel(selectedStart)}</output>}
       {isTutorAccount ? <Note tone="plain">Записываться могут ученики. Войдите в аккаунт ученика.</Note> : (
         <div className="trh-pf-actions" ref={bookingActions}>
@@ -219,7 +219,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
           </section>
 
             <aside className="trh-pf-scheduling" aria-label="Связь с преподавателем">
-              <p className="profile-fee"><b>{rub(lessonPrice)}</b> <span>за {minutes(lessonMinutes)}</span></p>
+              <p className="profile-fee"><b>{lessonFee(lessonPrice)}</b> <span>за {minutes(lessonMinutes)}</span></p>
               {tutor.canContact === false && !isTutorAccount && <Note tone="plain">Анкета доступна по ссылке. Написать могут получатели отклика и прежние собеседники.</Note>}
               {tutor.canContact !== false && !isTutorAccount && <Button onClick={write} size="lg" block>Написать</Button>}
               {slots.error && <ErrorState text={slots.error} onRetry={slots.reload} />}
@@ -271,8 +271,8 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
               <Section title="Цены">
                 <div>
                   {tutor.introMinutes > 0 && <div className="rowline"><span><b>Знакомство</b><br /><span className="muted">{minutes(tutor.introMinutes)}, один раз</span></span><b className="u-ok">бесплатно</b></div>}
-                  <div className="rowline"><span><b>Занятие</b><br /><span className="muted">{minutes(lessonMinutes)}</span></span><b className="tn">{rub(lessonPrice)}</b></div>
-                  {lessonMinutes !== 60 && <p className="sm muted">Для сравнения в каталоге: {rub(tutor.studentPrice)} за 60 минут.</p>}
+                  <div className="rowline"><span><b>Занятие</b><br /><span className="muted">{minutes(lessonMinutes)}</span></span><b className="tn">{lessonFee(lessonPrice)}</b></div>
+                  {lessonMinutes !== 60 && tutor.studentPrice > 0 && <p className="sm muted">Для сравнения в каталоге: {rub(tutor.studentPrice)} за 60 минут.</p>}
                 </div>
               </Section>
             </>}

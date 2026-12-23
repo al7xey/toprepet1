@@ -7,7 +7,7 @@ import { LessonDispute } from '../shared/lesson-dispute';
 import { AppLayout } from '../../layout/layouts';
 import { studentLessonOverlap } from '../../lib/lesson-overlap';
 import { useNow } from '../../lib/useNow';
-import { minutes, rub, bookingWhenLabel, lessonWhenLabel } from '../../lib/format';
+import { minutes, lessonFee, bookingWhenLabel, lessonWhenLabel } from '../../lib/format';
 import { StudentRecordCard } from '../shared/lesson-record';
 import { StudentReviewProgress } from './review-progress';
 import { Button, Card, Checkbox, FormError, MissingRecord, LessonStatus, Modal, Note, OptionChips, PageHeader, Person, QueryView, Rows, SlotPicker, TextArea, lessonTitle, studentLessonListPath, useToast } from '../../ui';
@@ -115,9 +115,9 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
           ...(lesson.topic ? [['Тема', lesson.topic] as [string, string]] : []),
           ...(lesson.agreedFormat ? [['Формат', lesson.agreedFormat==='online'?'Онлайн':'Очно'] as [string,string]] : []),
           ['Длительность', minutes(lesson.durationMin)],
-          ['Стоимость', lesson.kind === 'intro' ? 'Бесплатно' : rub(lesson.price)],
+          ['Стоимость', lessonFee(lesson.price)],
           // у бесплатного знакомства строка «Оплата» повторяла бы «Стоимость: Бесплатно»
-          ...(lesson.kind === 'regular' ? [['Оплата', 'Напрямую репетитору'] as [string, string]] : []),
+          ...(lesson.kind === 'regular' && lesson.price > 0 ? [['Оплата', 'Напрямую репетитору'] as [string, string]] : []),
         ]} />
       </Card>
 

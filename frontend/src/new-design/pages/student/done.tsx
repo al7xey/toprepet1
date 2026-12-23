@@ -3,7 +3,7 @@ import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import type { Lesson } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
-import { bookingWhenLabel, minutes, rub } from '../../lib/format';
+import { bookingWhenLabel, minutes, lessonFee } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
 import { Button, Card, PageHeader, QueryView, lessonHref, lessonOutcomeTitle, studentLessonListPath } from '../../ui';
 import './booking-glass.css';
@@ -40,7 +40,7 @@ function BookingResult({ lesson }: { lesson: Lesson }) {
           <time dateTime={lesson.start}>{bookingWhenLabel(lesson.start)}</time> <span>МСК</span>
         </p>
         <p className="muted p-book-outcome-facts">
-          {lesson.subject} · {minutes(lesson.durationMin)} · {introduction ? 'бесплатное знакомство' : rub(lesson.price)}
+          {lesson.subject} · {minutes(lesson.durationMin)} · {introduction ? 'бесплатное знакомство' : lessonFee(lesson.price)}
         </p>
         {lesson.status === 'pending' && <p className="p-book-outcome-note">
           {lesson.confirmBy ? <>Ждём ответ репетитора до <time dateTime={lesson.confirmBy}>{bookingWhenLabel(lesson.confirmBy)}</time> МСК. Без ответа запись отменится.</> : 'Сообщим, когда репетитор ответит.'}

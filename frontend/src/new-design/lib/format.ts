@@ -3,6 +3,8 @@
 const nbsp = (s: string) => s.replace(/\s/g, ' ');
 
 export const rub = (value: number) => `${nbsp(new Intl.NumberFormat('ru-RU').format(value))} ₽`;
+// Free is a lesson price, not a paid status or a platform payout.
+export const lessonFee = (value: number) => value === 0 ? 'Бесплатно' : rub(value);
 export const fromRub = (value: number) => `от ${rub(value)}`;
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

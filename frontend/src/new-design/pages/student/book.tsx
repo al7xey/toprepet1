@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { studentLessonOverlap } from '../../lib/lesson-overlap';
 import type { TutorBookingState } from '../../lib/catalog-return';
-import { minutes, rub, bookingWhenLabel } from '../../lib/format';
+import { minutes, lessonFee, bookingWhenLabel } from '../../lib/format';
 import { Button, Card, Checkbox, EmptyState, FormError, Icon, Note, PageHeader, QueryView, Rows, Section, SelectField, Skeleton, SlotPicker, TutorCard } from '../../ui';
 import './student.css';
 import './booking-glass.css';
@@ -269,10 +269,10 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
           <div className="p-student-book-price">
             <div aria-live="polite" aria-atomic="true" className="trk-total" ref={quote} tabIndex={-1}>
               <span>{kind === 'intro' ? 'Стоимость' : 'Стоимость урока'}</span>
-              {quoteReady ? <b className="tn trk-price-xl">{kind === 'intro' ? 'Бесплатно' : rub(total)}</b>
+              {quoteReady ? <b className="tn trk-price-xl">{lessonFee(total)}</b>
                 : <span className="muted">{responses.loading ? 'Проверяем цену отклика…' : 'Цена отклика недоступна'}</span>}
             </div>
-            {kind === 'regular' && <p className="muted sm">Оплата напрямую репетитору. TopRepet не принимает оплату за урок.</p>}
+            {kind === 'regular' && quoteReady && total > 0 && <p className="muted sm">Оплата напрямую репетитору. TopRepet не принимает оплату за урок.</p>}
           </div>
           {!requestId && <p className="sm">Запись подтвердится сразу и появится в чате.</p>}
           <details className="p-student-book-rules sm">
