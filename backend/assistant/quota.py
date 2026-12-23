@@ -118,11 +118,25 @@ def unlock_interactive(lease):
     RateLimitBucket.objects.filter(pk=key, hits=token).update(expires_at=timezone.now())
 
 
-def successful_answers(user_id, now, *, record=False):
+def successful_answers(user_id, now, *, record=False, photo=False):
     day = now.astimezone(UTC).date()
-    key = salted_hmac('toprepet.assistant.success', f'{user_id}:{day}', algorithm='sha256').hexdigest()
+    label = 'toprepet.assistant.photo.success' if photo else 'toprepet.assistant.success'
+    key = salted_hmac(label, f'{user_id}:{day}', algorithm='sha256').hexdigest()
     if record:
         expiry = datetime.combine(day + timedelta(days=1), datetime.min.time(), UTC)
         RateLimitBucket.objects.get_or_create(key=key, defaults={'expires_at': expiry})
         RateLimitBucket.objects.filter(pk=key).update(hits=F('hits') + 1)
     return RateLimitBucket.objects.filter(pk=key).values_list('hits', flat=True).first() or 0
+
+def personal_use_available(user_id, now):
+    """Local Plus: crossing 200 successes starts a short burst check, not a daily cap.
+
+    No content, IP or device fingerprint is collected. Unrelated learning endpoints
+    never call this guard. Admission is atomic even when multiple tabs ask together.
+    """
+    successes = successful_answers(user_id, now) + successful_answers(user_id, now, photo=True)
+    if successes < 200:
+        return True
+    minute = now.replace(second=0, microsecond=0)
+    key = salted_hmac('toprepet.assistant.personal-pace', f'{user_id}:{minute.isoformat()}', algorithm='sha256').hexdigest()
+    return _take(key, minute + timedelta(minutes=1), 12)

@@ -178,8 +178,9 @@ class MessagesView(APIView):
             thread = own_thread(user, thread_id, lock=True)
             now = timezone.now()
             state = dict(thread.state or {})
+            plus = settings.PLUS_PREVIEW and has_plus(user)
             if state.get('searching') or SEARCH.search(text):
-                self._reserve_turn(user)
+                self._reserve_turn(user, plus, now)
                 return self._match(thread, text, state)
             # Do not let a second tab include an unanswered question in its context.
             # An interrupted web worker cannot block the conversation indefinitely.
@@ -189,7 +190,7 @@ class MessagesView(APIView):
                     raise ApiError('Дождитесь ответа на предыдущий вопрос и отправьте новый ещё раз.', 409, 'study_pending')
                 pending.payload = {'study': False}
                 pending.save(update_fields=['payload'])
-            if settings.PLUS_PREVIEW and not has_plus(user):
+            if settings.PLUS_PREVIEW and not plus:
                 pending_count = AssistantMessage.objects.filter(
                     thread__user=user, role='user', payload__pendingStudy=True, created_at__gt=now - STUDY_LEASE,
                 ).count()
@@ -198,14 +199,20 @@ class MessagesView(APIView):
                     raise ApiError('Дождитесь ответа в другом чате.' if pending_count else
                                    'Сегодня получено 10 ответов. Продолжите завтра или откройте Плюс в профиле.',
                                    429, 'daily_answers')
-            self._reserve_turn(user)
+            self._reserve_turn(user, plus, now)
             question = thread.messages.create(role='user', text=text, payload={'pendingStudy': True})
             history = _history(thread)
         return self._help(user, thread_id, question, history)
 
     @staticmethod
-    def _reserve_turn(user):
-        if not quota.reserve_account_turn(user.pk):
+    def _reserve_turn(user, plus, now):
+        if plus:
+            if settings.ASSISTANT_ACCOUNT_HOURLY_LIMIT <= 0:
+                raise ApiError('Помощник временно недоступен. Упражнения доступны.', 503, 'assistant_disabled')
+            if not quota.personal_use_available(user.pk, now):
+                raise ApiError('Несколько вопросов пришли слишком быстро. Повторите через минуту. Упражнения доступны.',
+                               429, 'personal_pace')
+        elif not quota.reserve_account_turn(user.pk):
             raise ApiError('Лимит помощника на этот час исчерпан. Попробуйте позже.', 429, 'throttled')
 
     def _match(self, thread, text, state):

@@ -118,6 +118,12 @@ def enqueue(thread, upload, caption, request_id):
     name = storage.save(f'assistant/{uuid4().hex}.jpg', ContentFile(data))
     try:
         with transaction.atomic():
+            if settings.PLUS_PREVIEW:
+                from accounts.models import User
+                from learning.practice import has_plus
+                user = User.objects.select_for_update(no_key=True).get(pk=thread.user_id)
+                if not has_plus(user):
+                    raise ApiError('Фото задания доступно с Плюсом', 403, 'plus_required')
             locked = AssistantThread.objects.select_for_update().filter(pk=thread.pk, user_id=thread.user_id).first()
             if locked is None:
                 raise ApiError('Разговор не найден', 404)
@@ -127,9 +133,14 @@ def enqueue(thread, upload, caption, request_id):
                 return old
             if locked.photos.filter(ready_at__isnull=False).exists():
                 raise ApiError('Предыдущее фото ещё обрабатывается', 409)
-            if not consume(locked.user_id, 3600, settings.ASSISTANT_PHOTO_HOURLY_LIMIT):
+            if settings.PLUS_PREVIEW:
+                if PhotoJob.objects.filter(thread__user_id=locked.user_id, ready_at__isnull=False).exists():
+                    raise ApiError('Дождитесь обработки предыдущего фото.', 409, 'photo_pending')
+                if not quota.personal_use_available(locked.user_id, timezone.now()):
+                    raise ApiError('Слишком много вопросов сразу. Повторите через минуту. Упражнения доступны.', 429, 'personal_pace')
+            elif not consume(locked.user_id, 3600, settings.ASSISTANT_PHOTO_HOURLY_LIMIT):
                 raise ApiError('Лимит фото на этот час исчерпан. Попробуйте позже.', 429, 'throttled')
-            if not quota.reserve_account_turn(locked.user_id):
+            if not settings.PLUS_PREVIEW and not quota.reserve_account_turn(locked.user_id):
                 raise ApiError('Лимит помощника на этот час исчерпан. Попробуйте позже.', 429, 'throttled')
             label = f'Фото задания. {caption}' if caption else 'Фото задания'
             question = locked.messages.create(role='user', text=label, payload={'photo': True})
@@ -169,6 +180,8 @@ def finish(job, text, source, subject=None, *, failed=False):
     # The caption is input for the vision call only, not part of completed photo history.
     AssistantMessage.objects.filter(pk=job.question_id).update(text='Фото задания')
     job.answer = AssistantMessage.objects.create(thread_id=job.thread_id, role='assistant', text=text, payload=payload)
+    if study and settings.PLUS_PREVIEW:
+        quota.successful_answers(job.thread.user_id, timezone.now(), record=True, photo=True)
     job.status = 'failed' if failed else 'done'
     job.ready_at = None
     name, job.photo_name = job.photo_name, ''
