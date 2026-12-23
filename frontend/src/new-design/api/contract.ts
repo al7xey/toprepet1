@@ -90,6 +90,7 @@ export interface Api {
   removeCard(id: Id): Promise<void>; // DELETE /me/cards/:id
   changePro?(action: import('./types').ProAction, revision: number, price: number): Promise<import('./types').ProState>;
   switchRole?(role: 'student' | 'tutor'): Promise<import('./types').User>;
+  chatReview?(id: Id, input?: { rating: number; text: string }, revise?: boolean): Promise<import('./types').Review | null>;
   getPlacement(): Promise<import('./types').Placement>; // GET /tutor/placement
   getFinance(): Promise<Finance>; // GET /tutor/finance
   getPayoutSettings(): Promise<PayoutSettings>; // GET /tutor/payout

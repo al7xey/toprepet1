@@ -23,6 +23,8 @@ from services.slots import slots_for
 from .models import ScheduleException, Tutor, TutorDocument
 from .serializers import (ExceptionIn, ProfilePatchIn, WeekIn, TutorQueryIn, document_json, exception_json, profile_json, slot_json, tutor_json)
 from .services import EMPTY_WEEK
+from .versions import capture, apply, editing
+from .models import ProfileVersion
 from .placement import contactable_tutors, readable_tutors, start_trial, visible_tutors
 
 
@@ -156,6 +158,8 @@ class MyProfileView(APIView):
     @transaction.atomic
     def patch(self, request):
         tutor = Tutor.objects.select_for_update().get(pk=my_tutor(request).pk)
+        live = capture(tutor)
+        tutor = editing(tutor)
         data = ProfilePatchIn(data=request.data)
         data.is_valid(raise_exception=True)
         v = data.validated_data
@@ -197,6 +201,12 @@ class MyProfileView(APIView):
             tutor.submitted_at = timezone.now()
             if tutor.status != 'hidden':
                 notify_admins('system', 'Анкета обновлена', tutor.name, '/admin/profiles')
+        if settings.PRO_SANDBOX and tutor.status == 'published' and capture(tutor) != live:
+            candidate = capture(tutor)
+            ProfileVersion.objects.filter(tutor=tutor, state='pending').update(state='superseded')
+            ProfileVersion.objects.create(tutor=tutor, data=candidate)
+            apply(tutor, live)
+            tutor.moderation_note = ''
         tutor.save()
         return Response(profile_json(tutor))
 

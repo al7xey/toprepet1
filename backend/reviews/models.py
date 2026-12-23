@@ -5,7 +5,8 @@ from core.ids import ShortIdField
 
 class Review(models.Model):
     id = ShortIdField('rv')
-    lesson = models.OneToOneField('lessons.Lesson', on_delete=models.CASCADE, related_name='review')
+    lesson = models.OneToOneField('lessons.Lesson', null=True, blank=True, on_delete=models.CASCADE, related_name='review')
+    conversation = models.OneToOneField('chats.Conversation', null=True, blank=True, on_delete=models.CASCADE, related_name='review')
     tutor = models.ForeignKey('tutors.Tutor', on_delete=models.CASCADE, related_name='reviews')
     author_name = models.CharField(max_length=120)
     author_note = models.CharField(max_length=200, blank=True)

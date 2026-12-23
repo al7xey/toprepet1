@@ -171,3 +171,20 @@ def test_duplicate_confirmation_postgres(owner):
         assert results[0].result(timeout=15) == results[1].result(timeout=15)
     term = TutorPlacement.objects.get(tutor_id=TUTOR)
     assert term.paid_until == next_month(term.trial_ends_at, term.tutor.timezone)
+
+
+def test_profile_version_keeps_public_snapshot(api, settings):
+    from accounts.models import User
+    from tutors.models import Tutor, ProfileVersion
+    from tutors.serializers import profile_json, tutor_json
+    settings.PRO_SANDBOX = True
+    user = User.objects.create_user('version@example.invalid', 'demo', name='Автор', role='tutor', email_verified=True)
+    tutor = Tutor.objects.create(user=user, name='Автор', subjects=['Математика'], status='published', price=1000)
+    api.login_as(user.email)
+    data = api.call('patch', '/tutor/profile', {'headline': 'Новая версия'})
+    assert data.status_code == 200
+    tutor.refresh_from_db()
+    assert tutor.headline == ''
+    assert tutor_json(tutor)['headline'] == ''
+    assert profile_json(tutor)['headline'] == 'Новая версия'
+    assert ProfileVersion.objects.get(tutor=tutor).state == 'pending'

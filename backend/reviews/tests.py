@@ -133,3 +133,29 @@ def test_rejected_review_can_be_corrected_in_place_and_only_published_revision_c
     assert [r['id'] for r in all_published] == [original['id']]
     card = author.get_ok('/tutors/ekaterina-morozova')
     assert (card['rating'], card['reviewsCount']) == (4.0, 1)
+
+
+def test_conversation_review_needs_both_participants(world):
+    from chats.models import Conversation, Message
+    from reviews.models import Review
+    from reviews import services
+    from accounts.models import User
+    student = world['olga']
+    # Use the same seeded participants as the lesson review fixtures.
+    tutor = User.objects.get(email='ekaterina@toprepet.ru').tutor
+    learner = User.objects.get(email='olga@mail.ru')
+    chat, _ = Conversation.objects.get_or_create(tutor=tutor, student=learner)
+    url = f'/conversations/{chat.pk}/review'
+    Review.objects.filter(tutor=tutor).delete()
+    Message.objects.filter(conversation=chat).delete()
+    body = {'rating': 5, 'text': 'Ответили подробно, договорились о занятиях.'}
+    assert student.call('post', url, body).status_code == 403
+    Message.objects.create(conversation=chat, author=learner, kind='text', text='Здравствуйте')
+    assert student.call('post', url, body).status_code == 403
+    Message.objects.create(conversation=chat, author=tutor.user, kind='text', text='Добрый день')
+    data = student.post_ok(url, body, 201)
+    assert data['lessonId'] is None and data['authorNote'] == 'Общались на TopRepet'
+    assert student.call('post', url, body).status_code == 409
+    admin = User.objects.get(email='admin@toprepet.ru')
+    services.moderate(data['id'], True, actor=admin)
+    assert student.get_ok(url)['status'] == 'published'

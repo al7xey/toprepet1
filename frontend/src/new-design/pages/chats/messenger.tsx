@@ -1,3 +1,4 @@
+import { ChatReview } from './review';
 import { documentScale } from '@/shared/ui/document-scale';
 import { usePolling } from '../../lib/usePolling';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
@@ -233,6 +234,7 @@ function Dialog({ id, role, base, listState, initial, onRead }: { id: string; ro
         )}
         <IconButton icon="flag" label="Пожаловаться на диалог" className="tg-flag" onClick={() => setReportOpen(true)} />
       </header>
+      {role === 'student' && api.chatReview && <ChatReview id={c.id} />}
       {reportOpen && <ChatReportDialog id={c.id} alreadyBlocked={!!c.blocked} onClose={() => setReportOpen(false)}
         onBlock={() => { conversation.setData({ ...c, blocked: true }); onRead(); }} />}
       {(messages.error || history.error || mark.error) && <div className="tg-pad tg-feedback">

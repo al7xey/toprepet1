@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, Q
 
 from core.errors import ApiError, forbidden, not_found
 from core.audit import record
@@ -14,6 +14,8 @@ REVIEW_REPLY_LIMIT = 1000
 
 @transaction.atomic
 def create_review(user, lesson_id: str, rating, text: str) -> Review:
+    from accounts.models import User
+    User.objects.select_for_update().get(pk=user.pk)
     lesson = Lesson.objects.select_for_update(of=('self',)).select_related('tutor', 'student').filter(id=lesson_id, student=user).first()
     if lesson is None:
         raise forbidden('Отзыв оставляет ученик урока')
@@ -21,6 +23,8 @@ def create_review(user, lesson_id: str, rating, text: str) -> Review:
         raise ApiError('Отзыв можно оставить после проведённого занятия')
     if Review.objects.filter(lesson=lesson).exists():
         raise ApiError('Отзыв уже оставлен', 409, 'review_exists')
+    if Review.objects.filter(tutor=lesson.tutor).filter(Q(lesson__student=user) | Q(conversation__student=user)).exists():
+        raise ApiError('Вы уже оставили отзыв об этом преподавателе', 409)
     text = validated_review(rating, text)
     review = Review.objects.create(lesson=lesson, tutor=lesson.tutor, author_name=user.name, author_note=lesson.subject, rating=rating, text=text)
     notify_admins('review', 'Отзыв ждёт проверки', f'{user.name} о {lesson.tutor.name}, оценка {rating}', '/admin/reviews')
@@ -89,13 +93,13 @@ def moderate(review_id: str, approve: bool, *, actor, note='', expected_revision
     review.rejection_note = '' if approve else note
     review.save(update_fields=['status', 'rejection_note'])
     record(actor, 'review.moderate', review.pk, review.status)
-    student, tutor = review.lesson.student, review.tutor
+    student, tutor = (review.lesson.student if review.lesson_id else review.conversation.student), review.tutor
     if approve:
         recalc_rating(tutor)
         notify(student, 'review', 'Отзыв опубликован', f'Спасибо! Ваш отзыв о {tutor.name} виден в анкете.', f'/teachers/{tutor.id}')
         notify(tutor.user, 'review', 'Новый отзыв', f'{review.author_name}: оценка {review.rating}', '/tutor/reviews')
     else:
-        notify(student, 'review', 'Отзыв можно исправить', review.rejection_note, f'/me/lessons/{review.lesson_id}/review')
+        notify(student, 'review', 'Отзыв можно исправить', review.rejection_note, f'/me/lessons/{review.lesson_id}/review' if review.lesson_id else f'/me/chats/{review.conversation_id}')
     return review
 
 
@@ -117,5 +121,30 @@ def reply(user, review_id: str, text: str) -> Review:
         raise ApiError(f'Ответ слишком длинный. Максимум {REVIEW_REPLY_LIMIT} символов.')
     review.reply = text
     review.save(update_fields=['reply'])
-    notify(review.lesson.student, 'review', 'Репетитор ответил на отзыв', f'{review.tutor.name} ответил на ваш отзыв.', f'/teachers/{review.tutor_id}')
+    notify(review.lesson.student if review.lesson_id else review.conversation.student, 'review', 'Репетитор ответил на отзыв', f'{review.tutor.name} ответил на ваш отзыв.', f'/teachers/{review.tutor_id}')
+    return review
+
+
+@transaction.atomic
+def conversation_review(user, conversation_id, rating, text):
+    from accounts.models import User
+    User.objects.select_for_update().get(pk=user.pk)
+    from chats.models import Conversation
+    conversation = Conversation.objects.select_for_update().select_related('tutor').filter(
+        pk=conversation_id, student=user,
+    ).exclude(tutor__user=user).first()
+    if not conversation:
+        raise not_found('Диалог не найден')
+    if not conversation.messages.filter(author=user, kind='text').exists() or not conversation.messages.filter(
+        author_id=conversation.tutor.user_id, kind='text',
+    ).exists():
+        raise ApiError('Отзыв доступен после двусторонней переписки', 403)
+    if Review.objects.filter(tutor=conversation.tutor).filter(
+        Q(conversation__student=user) | Q(lesson__student=user)
+    ).exists():
+        raise ApiError('Вы уже оставили отзыв об этом преподавателе', 409)
+    review = Review.objects.create(conversation=conversation, tutor=conversation.tutor,
+                                  author_name=user.name, author_note='Общались на TopRepet',
+                                  rating=rating, text=validated_review(rating, text))
+    notify_admins('review', 'Отзыв ждёт проверки', f'{user.name} о {conversation.tutor.name}', '/admin/reviews')
     return review

@@ -6,6 +6,7 @@ from core.perm import require_role, require_user
 from core.utils import iso
 from tutors.placement import visible_tutors
 
+from django.db import transaction
 from . import services
 from .models import Review
 
@@ -40,7 +41,7 @@ class ReviewView(PublicAPIView):
     def get(self, request, review_id):
         user = require_user(request) if request.user and request.user.is_authenticated else None
         review = Review.objects.select_related('tutor', 'lesson').filter(id=review_id).first()
-        allowed = review and (review.status == 'published' or (user and (user.role == 'admin' or review.lesson.student_id == user.id)))
+        allowed = review and (review.status == 'published' or (user and (user.role == 'admin' or (review.lesson.student_id if review.lesson_id else review.conversation.student_id) == user.id)))
         if not allowed:
             raise not_found('Отзыв не найден')
         return Response(review_json(review))
@@ -56,3 +57,39 @@ class ReplyView(APIView):
     def post(self, request, review_id):
         user = require_role(request, 'tutor')
         return Response(review_json(services.reply(user, review_id, str(request.data.get('text', '')))))
+
+
+class ConversationReviewView(APIView):
+    def get(self, request, conversation_id):
+        user = require_role(request, 'student')
+        from chats.models import Conversation
+        chat = Conversation.objects.filter(pk=conversation_id, student=user).first()
+        if not chat:
+            raise not_found('Диалог не найден')
+        from django.db.models import Q
+        review = Review.objects.filter(tutor=chat.tutor).filter(
+            Q(conversation__student=user) | Q(lesson__student=user),
+        ).first()
+        return Response(review_json(review) if review else None)
+
+    def post(self, request, conversation_id):
+        user = require_role(request, 'student')
+        review = services.conversation_review(user, conversation_id, request.data.get('rating'), request.data.get('text'))
+        return Response(review_json(review), status=201)
+
+    @transaction.atomic
+    def patch(self, request, conversation_id):
+        user = require_role(request, 'student')
+        review = Review.objects.select_for_update().filter(conversation_id=conversation_id, conversation__student=user).first()
+        if not review:
+            raise not_found('Отзыв не найден')
+        if review.status != 'rejected':
+            raise ApiError('Редактировать можно возвращённый отзыв', 409)
+        review.text = services.validated_review(request.data.get('rating'), request.data.get('text'))
+        review.rating = request.data['rating']
+        review.status = 'pending'
+        review.rejection_note = ''
+        review.revision += 1
+        review.save()
+        services.notify_admins('review', 'Исправленный отзыв', user.name, '/admin/reviews')
+        return Response(review_json(review))

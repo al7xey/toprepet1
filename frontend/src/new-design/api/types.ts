@@ -277,7 +277,7 @@ export interface Notification {
 
 export interface Review {
   id: Id;
-  lessonId: Id;
+  lessonId: Id | null;
   tutorId: Id;
   authorName: string;
   authorNote: string;

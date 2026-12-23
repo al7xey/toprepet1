@@ -1,3 +1,4 @@
+from django.conf import settings
 from core.inputs import boolean_input
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
@@ -91,6 +92,23 @@ class ModerateProfile(APIView):
         comment = str(request.data.get('note') or '').strip()
         if not approve and not comment:
             raise ApiError('Напишите, что нужно исправить')
+        if settings.PRO_SANDBOX and tutor.status == 'published':
+            from tutors.versions import apply
+            version = tutor.versions.filter(state='pending').first()
+            if version:
+                if approve:
+                    apply(tutor, version.data)
+                version.state = 'approved' if approve else 'rejected'
+                version.note = '' if approve else comment
+                version.reviewed_at = timezone.now()
+                version.save()
+                tutor.moderation_note = '' if approve else comment
+                tutor.moderation_reviewed_at = version.reviewed_at
+                tutor.save()
+                record(request.user, 'profile.version_review', tutor.pk, version.state)
+                notify(tutor.user, 'system', 'Правки анкеты одобрены' if approve else 'Правки требуют исправления',
+                       'Опубликована новая версия.' if approve else comment, '/tutor/profile')
+                return Response(profile_json(tutor))
         initial_review = tutor.status == 'review'
         tutor.status = 'published' if approve else 'hidden'
         tutor.moderation_note = '' if approve else comment

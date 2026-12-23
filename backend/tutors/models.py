@@ -113,3 +113,15 @@ class TutorPlacement(models.Model):
                 name='payment_extends_trial',
             ),
         ]
+
+
+class ProfileVersion(models.Model):
+    tutor = models.ForeignKey(Tutor, on_delete=models.CASCADE, related_name='versions')
+    data = models.JSONField()
+    state = models.CharField(max_length=12, default='pending')
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ['-pk']

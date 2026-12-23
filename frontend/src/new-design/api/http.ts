@@ -130,6 +130,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     removeCard: (id) => request('DELETE', `/me/cards/${id}`),
     changePro: (action, revision, price) => post('/tutor/pro', { action, revision, price }),
     switchRole: (role) => post('/auth/role', { role }),
+    chatReview: (id, input, revise) => input ? request(revise ? 'PATCH' : 'POST', `/conversations/${id}/review`, input) : get(`/conversations/${id}/review`),
     getPlacement: () => get('/tutor/placement'),
     getFinance: () => get('/tutor/finance'),
     getPayoutSettings: () => get('/tutor/payout'),

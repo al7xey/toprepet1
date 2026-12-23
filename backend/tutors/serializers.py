@@ -17,16 +17,20 @@ def tutor_json(t) -> dict:
         'rating': float(t.rating) if t.rating is not None else None, 'reviewsCount': t.reviews_count, 'status': t.status, 'timezone': t.timezone,
         'documentsVerified': t.documents_verified if hasattr(t, 'documents_verified') else t.documents.filter(status='approved').exists(),
         'durations': t.durations or [60], 'moderationPending': t.moderation_pending,
+        'versionNote': (t.versions.first().note if t.versions.exists() else None),
     }
 
 
 def profile_json(t) -> dict:
+    from .versions import editing
+    t = editing(t)
     return {
         'name': t.name, 'headline': t.headline, 'about': t.intro, 'approach': t.approach, 'subjects': t.subjects, 'levels': t.levels,
         'studyTopicKeys': t.study_topic_keys, 'ownerPaused': t.owner_paused,
         'experience': t.experience, 'education': t.achievements, 'price': t.price, 'introMinutes': t.intro_minutes,
         'durations': t.durations or [60], 'photo': t.photo or None, 'status': t.status, 'slug': t.id, 'moderationNote': t.moderation_note or None,
         'moderationPending': t.moderation_pending,
+        'versionNote': (t.versions.first().note if t.versions.exists() else None),
     }
 
 
