@@ -16,7 +16,7 @@ from notifications.service import notify, notify_admins
 from requests_board.models import RequestResponse
 from services.contacts import CONTACTS_MESSAGE, has_contacts
 from services.images import normalize_photo
-from tutors.placement import reachable_tutors, visible_tutors
+from tutors.placement import contactable_tutors, reachable_tutors, visible_tutors
 
 from .entry import record_conversion
 from .models import Conversation, ConversationReport, Message
@@ -134,7 +134,7 @@ class MessagesView(APIView):
         if c.blocked:
             raise ApiError('Диалог заблокирован: писать в него нельзя', 403, 'blocked')
         if user.role == 'student':
-            recipients = reachable_tutors() if has_started(c) else visible_tutors()
+            recipients = reachable_tutors() if has_started(c) else contactable_tutors(user)
             if not recipients.filter(pk=c.tutor_id).exists():
                 raise ApiError('Собеседник недоступен. Старые сообщения сохранены.', 409, 'recipient_unavailable')
         if user.role == 'tutor' and not c.student.is_active:

@@ -1,9 +1,10 @@
 from django.conf import settings
 from django.urls import path
 
-from . import views, placement
+from . import views, placement, pro
 
 urlpatterns = [
+    path('tutor/pro', pro.ProView.as_view()),
     path("tutor/placement", placement.PlacementView.as_view()),
     path('me/payments', views.PaymentsView.as_view()),
     path('me/cards', views.CardsView.as_view()),

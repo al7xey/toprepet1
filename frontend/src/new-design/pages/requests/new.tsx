@@ -27,7 +27,7 @@ const BUDGET_LIMIT = 10000; // правый край ползунка бюдже
 const DRAFT_KEY = 'toprepet-request-draft';
 // A guest edit is local to this tab, not a pending transfer to the next signed-in account.
 const GUEST_DRAFT_KEY = 'toprepet-guest-request-draft';
-interface Draft { picked: string[]; custom: string; level: string | null; goals: string[]; customGoal: string; budget: [number | null, number | null]; schedule: string[]; description: string }
+interface Draft { strictBudget?: boolean; picked: string[]; custom: string; level: string | null; goals: string[]; customGoal: string; budget: [number | null, number | null]; schedule: string[]; description: string }
 function fromAssistant(input?: CreateRequestInput): Draft | null {
   if (!input?.subjects?.length) return null;
   const picked = input.subjects.filter((s) => SUBJECTS.includes(s));
@@ -65,6 +65,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   const [goals, setGoals] = useState<string[]>(draft?.goals ?? []);
   const [customGoal, setCustomGoal] = useState(draft?.customGoal ?? '');
   const [published, setPublished] = useState<string | null>(null);
+  const [strict, setStrict] = useState(draft?.strictBudget ?? false);
   const [[budgetMin, budgetMax], setBudget] = useState<[number | null, number | null]>(draft?.budget ?? [null, null]);
   const publishing = useRef(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -106,8 +107,8 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
       if (readDraft(user?.id, key)) dropDraft(key);
       return;
     }
-    saveDraft({ picked, custom, level, goals, customGoal, budget: [budgetMin, budgetMax], schedule, description }, user?.id, key);
-  }, [embedded, prefill, user, published, picked, custom, level, goals, customGoal, budgetMin, budgetMax, schedule, description]);
+    saveDraft({ strictBudget: strict && !!budgetMax, picked, custom, level, goals, customGoal, budget: [budgetMin, budgetMax], schedule, description }, user?.id, key);
+  }, [embedded, prefill, user, published, strict, picked, custom, level, goals, customGoal, budgetMin, budgetMax, schedule, description]);
 
   // Не оставляем ошибку предыдущей попытки рядом с уже исправленными данными.
   const clear = (...keys: string[]) => {
@@ -158,7 +159,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   const next = async () => {
     if (publishing.current || !check()) return;
     if (onSignIn) {
-      saveDraft({ picked, custom, level, goals, customGoal, budget: [budgetMin, budgetMax], schedule, description });
+      saveDraft({ strictBudget: strict && !!budgetMax, picked, custom, level, goals, customGoal, budget: [budgetMin, budgetMax], schedule, description });
       dropDraft(GUEST_DRAFT_KEY);
       onSignIn();
       return;
@@ -166,7 +167,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
     publishing.current = true;
     const created = await create.run({
       subjects: picked.filter((s) => s !== OTHER), customSubject: hasOther ? custom.trim() : '',
-      goal: goalText, level: level ?? '', budgetMin, budgetMax, schedule, description: description.trim(),
+      strictBudget: strict && !!budgetMax, goal: goalText, level: level ?? '', budgetMin, budgetMax, schedule, description: description.trim(),
     }).finally(() => { publishing.current = false; });
     if (created) {
       if (!embedded && !prefill) dropDraft();
@@ -226,6 +227,10 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
             <div className="p-request-field-title"><CardTitle>Бюджет за урок</CardTitle><span className="muted sm">Необязательно</span></div>
             <PriceRange openUpperEnd min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" errorId={errors.budget ? budgetErrorId : undefined} bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => { setBudget([lo, hi]); clear('budget'); }} />
             <span className="muted sm">Правый край шкалы: {rub(BUDGET_LIMIT)} и больше.</span>
+            {!!budgetMax && <div className="trk-actions">
+              <Button size="s" variant={strict ? undefined : 'line'} aria-pressed={strict} onClick={() => setStrict(true)}>Строго до {rub(budgetMax)}</Button>
+              <Button size="s" variant={strict ? 'line' : undefined} aria-pressed={!strict} onClick={() => setStrict(false)}>Готов обсудить</Button>
+            </div>}
             {errors.budget && <span id={budgetErrorId} className="trk-error">{errors.budget}</span>}
           </div>
         </Card>

@@ -689,7 +689,7 @@ export function createMockApi(): Api {
       if (input.requestId && (!response || !request || input.kind === 'intro')) fail('Отклик больше недоступен', 409);
       if (request && !request.customSubject && !(request.subjects?.length ? request.subjects : [request.subject]).some((sub) => sub.startsWith(input.subject))) fail('Выберите предмет из заявки');
       if (request && s.lessons.some((l) => s.lessonRequests?.[l.id] === request.id && l.status === 'pending')) fail('По этой заявке уже ждёт ответа другая запись. Можно написать другим репетиторам.', 409, 'booking_pending');
-      const price = input.kind === 'intro' ? 0 : Math.round((response?.price ?? tutor.studentPrice) * input.durationMin / 60);
+      const price = input.kind === 'intro' ? 0 : Math.round((response?.price ?? tutor.studentPrice) * input.durationMin / (response?.durationMin ?? 60));
       if (input.expectedPrice !== undefined && input.expectedPrice !== price) fail('Стоимость изменилась. Проверьте сумму и подтвердите запись ещё раз.', 409, 'price_changed');
       if (input.expectedPrice !== undefined && !input.allowOverlap &&
         studentLessonOverlap(s.lessons.filter((l) => l.studentId === u.id), input.start, input.kind === 'intro' ? tutor.introMinutes : input.durationMin))
@@ -698,7 +698,7 @@ export function createMockApi(): Api {
       const lesson: Lesson = {
         id: nextId('l'), kind: input.kind, tutorId: tutor.id, tutorName: tutor.name, tutorPhoto: tutor.photo, studentId: u.id, studentName: u.name, studentPhoto: u.photo ?? null,
         subject: input.subject, topic: input.topic?.trim() ?? "", start: input.start, durationMin: input.kind === 'intro' ? tutor.introMinutes : input.durationMin, status: instant ? 'confirmed' : 'pending',
-        price, tutorPrice: input.kind === 'intro' ? 0 : Math.round((response ? Math.round(response.price / (1 + FEE)) : tutor.price) * input.durationMin / 60), payment: 'none',
+        price, tutorPrice: input.kind === 'intro' ? 0 : Math.round((response ? Math.round(response.price / (1 + FEE)) : tutor.price) * input.durationMin / (response?.durationMin ?? 60)), payment: 'none',
         ...(!instant && { confirmBy: iso(Math.min(startMs - 2 * HOUR, Date.now() + DAY)) }), meetingUrl: null, moveProposal: null, reviewId: null, disputeId: null, seriesId: null,
       };
       s.lessons.push(lesson);
@@ -933,7 +933,8 @@ export function createMockApi(): Api {
       if (hasContacts(input.message)) fail(CONTACTS_MESSAGE);
       if (!Number.isInteger(input.price) || input.price < 300) fail('Укажите цену от 300 ₽');
       if (s.responses.some((x) => x.requestId === requestId && x.tutorId === t.id)) fail('Вы уже откликнулись на эту заявку');
-      const resp: RequestResponse = { id: nextId('rr'), requestId, tutorId: t.id, tutorName: t.name, tutorPhoto: t.photo, tutorRating: t.rating, price: studentPriceOf(input.price), message: input.message, slots: input.slots, status: 'sent', createdAt: iso(Date.now()) };
+      if (r?.strictBudget && r.budgetMax && studentPriceOf(input.price) > r.budgetMax) fail('Цена выше строгого бюджета ученика');
+      const resp: RequestResponse = { durationMin: input.durationMin ?? 60, id: nextId('rr'), requestId, tutorId: t.id, tutorName: t.name, tutorPhoto: t.photo, tutorRating: t.rating, price: studentPriceOf(input.price), message: input.message, slots: input.slots, status: 'sent', createdAt: iso(Date.now()) };
       s.responses.push(resp); (r as StudyRequest).responsesCount += 1;
       notify((r as StudyRequest).studentId, { kind: 'request', title: 'Новый отклик на заявку', text: `Отклик от ${t.name}`, link: `/me/requests/${requestId}` });
       save(); return delay(resp);

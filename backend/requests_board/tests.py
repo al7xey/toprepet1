@@ -232,3 +232,61 @@ def test_length_limits_reject_without_truncating_the_request_or_response(world):
     data = {'price': 1800, 'message': message}
     tutor.call('post', path, {**data, 'message': message + 'б'}, 400)
     assert tutor.post_ok(path, data, 201)['message'] == message
+
+
+def test_pro_preview_and_no_double_charge(world, settings):
+    settings.PRO_SANDBOX = True
+    tutor = world['tutor']
+    from payments.models import ProAccess, ProReceipt
+    from tutors.placement import visible_tutors
+    body = {'price': 1600, 'message': 'Помогу разобраться с темой', 'slots': []}
+    assert tutor.call('post', '/requests/r-3/responses', body).status_code == 403
+    data = tutor.post_ok('/tutor/pro', {'action': 'trial', 'revision': 0})
+    assert data['tier'] == 'trial'
+    access = ProAccess.objects.get(tutor__user__email='ekaterina@toprepet.ru')
+    trial_end = access.trial_until
+    buy = {'action': 'sandbox', 'price': 490, 'revision': 1}
+    assert tutor.post_ok('/tutor/pro', buy)['tier'] == 'paid'
+    assert tutor.call('post', '/tutor/pro', buy).status_code == 409
+    assert ProReceipt.objects.filter(access=access).count() == 1
+    access.refresh_from_db()
+    assert access.trial_until == trial_end + timedelta(days=30)
+    assert tutor.get_ok('/tutor/placement')['pro']['tier'] == 'paid'
+    assert tutor.get_ok('/tutors')['items'][0]['id'] == access.tutor_id
+    tutor.post_ok('/tutor/pro', {'action': 'link', 'revision': 2})
+    assert not visible_tutors().filter(pk=access.tutor_id).exists()
+    assert Api().get_ok('/tutors/' + access.tutor_id)['canContact'] is False
+    tutor.post_ok('/requests/r-3/responses', body, 201)
+    tutor.post_ok('/tutor/pro', {'action': 'catalog', 'revision': 3})
+    ProAccess.objects.filter(pk=access.pk).update(paid_until=timezone.now(), trial_until=timezone.now())
+    assert visible_tutors().filter(pk=access.tutor_id).exists()
+    assert tutor.get_ok('/tutor/placement')['pro']['tier'] == 'free'
+    assert tutor.call('post', '/tutor/pro', {'action': 'trial', 'revision': 4}).status_code == 409
+
+
+def test_pro_sandbox_disabled(world, settings):
+    settings.PRO_SANDBOX = False
+    assert world['tutor'].call('post', '/tutor/pro', {'action': 'sandbox', 'price': 490, 'revision': 0}).status_code == 404
+
+
+def test_strict_budget_and_duration(world, settings):
+    settings.DIRECT_LESSON_PAYMENTS = True
+    item = world['olga'].post_ok('/requests', {**NEW, 'subject': 'Английский язык', 'budgetMax': 1000, 'strictBudget': True}, 201)
+    url = f"/requests/{item['id']}/responses"
+    tutor = world['tutor']
+    offer = {'message': 'Разберём грамматику', 'durationMin': 60, 'price': 1000}
+    assert tutor.call('post', url, {**offer, 'price': 1001}).status_code == 400
+    assert tutor.call('post', url, {**offer, 'durationMin': -1}).status_code == 400
+    reply = tutor.post_ok(url, offer, 201)
+    assert reply['durationMin'] == 60 and reply['price'] == 1000
+
+
+def test_closed_recruitment_preserves_existing_offer(world, settings):
+    from requests_board.models import RequestResponse
+    settings.PRO_SANDBOX = True
+    reply = RequestResponse.objects.get(pk='rr-1')
+    reply.tutor.owner_paused = True
+    reply.tutor.save(update_fields=['owner_paused'])
+    world['olga'].post_ok('/requests/r-1/responses/rr-1/accept', {})
+    reply.refresh_from_db()
+    assert reply.status == 'accepted'

@@ -6,7 +6,7 @@ from django.utils import timezone
 from rest_framework.response import Response
 from core.views import APIView
 
-from chats.service import open_student_conversation
+from chats.service import get_or_create_conversation, open_student_conversation
 from chats.views import conversation_json
 from core.errors import ApiError, forbidden, not_found
 from core.perm import my_tutor, require_role, require_user
@@ -14,7 +14,9 @@ from core.utils import iso, parse_iso
 from notifications.service import notify
 from services.contacts import CONTACTS_MESSAGE, has_contacts
 from tutors.models import student_price
-from tutors.placement import can_receive_new_contacts
+from tutors.placement import readable_tutors, reachable_tutors
+from django.conf import settings
+from payments.pro import tier
 
 from .models import RequestResponse, StudyRequest
 
@@ -46,13 +48,13 @@ def request_json(r, short_name: bool = False) -> dict:
     # Reconstruct the display label from canonical fields, not the legacy short column.
     label = ', '.join(filter(None, [*r.subjects, r.custom_subject])) or r.subject
     return {'id': r.id, 'studentId': r.student_id, 'studentName': name.split(' ')[0] if short_name else name, 'studentPhoto': r.student.photo or None, 'subject': label, 'subjects': request_subjects(r), 'customSubject': r.custom_subject, 'goal': r.goal, 'level': r.level,
-            'budgetMin': r.budget_min, 'budgetMax': r.budget_max, 'schedule': r.schedule, 'description': r.description, 'status': effective_status(r), 'createdAt': iso(r.created_at),
+            'strictBudget': r.strict_budget, 'budgetMin': r.budget_min, 'budgetMax': r.budget_max, 'schedule': r.schedule, 'description': r.description, 'status': effective_status(r), 'createdAt': iso(r.created_at),
             'expiresAt': iso(r.expires_at), 'responsesCount': r.response_count if hasattr(r, 'response_count') else r.responses.count()}
 
 
 def response_json(x) -> dict:
     return {'id': x.id, 'requestId': x.request_id, 'tutorId': x.tutor_id, 'tutorName': x.tutor.name, 'tutorPhoto': x.tutor.photo,
-            'tutorRating': float(x.tutor.rating) if x.tutor.rating is not None else None, 'price': x.price, 'message': x.message, 'slots': x.slots,
+            'tutorRating': float(x.tutor.rating) if x.tutor.rating is not None else None, 'durationMin': x.duration_min, 'price': x.price, 'message': x.message, 'slots': x.slots,
             'status': x.status, 'createdAt': iso(x.created_at)}
 
 
@@ -127,6 +129,9 @@ class RequestsView(APIView):
         if has_contacts(description):
             raise ApiError(CONTACTS_MESSAGE)
         budget = d.get('budgetMax')
+        strict = d.get('strictBudget', False)
+        if type(strict) is not bool or (strict and not budget):
+            raise ApiError('Укажите верхнюю границу бюджета')
         budget_min = d.get('budgetMin')
         for value in (budget, budget_min):
             if value is not None and (not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 1_000_000):
@@ -144,7 +149,7 @@ class RequestsView(APIView):
         if StudyRequest.objects.filter(student=user, status='open', expires_at__gt=timezone.now(),
                                        subject__iexact=subject, description__iexact=description, level=level, goal=goal).exists():
             raise ApiError('Такая заявка уже опубликована', 409, 'duplicate')
-        r = StudyRequest.objects.create(student=user, subject=subject[:120], subjects=subjects, custom_subject=custom, goal=goal, level=level, budget_min=budget_min, budget_max=budget,
+        r = StudyRequest.objects.create(student=user, subject=subject[:120], subjects=subjects, custom_subject=custom, goal=goal, level=level, budget_min=budget_min, budget_max=budget, strict_budget=strict,
                                         schedule=schedule, description=description, expires_at=timezone.now() + REQUEST_TERM)
         return Response(request_json(r), status=201)
 
@@ -216,7 +221,9 @@ class ResponsesView(APIView):
         r = StudyRequest.objects.select_for_update(of=('self',)).select_related('student').filter(id=request_id).first()
         if r is None:
             raise not_found('Заявка не найдена')
-        if not can_receive_new_contacts(tutor):
+        if settings.PRO_SANDBOX and tier(getattr(tutor, 'pro_access', None), timezone.now()) == 'free':
+            raise ApiError('Для отклика активируйте Pro', 403, 'pro_required')
+        if not readable_tutors().filter(pk=tutor.pk).exists():
             raise ApiError('Для отклика нужна видимая анкета')
         if effective_status(r) != 'open':
             raise ApiError('Заявка уже закрыта')
@@ -230,6 +237,11 @@ class ResponsesView(APIView):
         price = request.data.get('price')
         if not isinstance(price, int) or isinstance(price, bool) or price < 300 or price > 100000:
             raise ApiError('Укажите цену от 300 ₽')
+        duration = request.data.get('durationMin', 60)
+        if type(duration) is not int or duration <= 0 or duration not in (tutor.durations or [60]):
+            raise ApiError('Выберите длительность из анкеты')
+        if r.strict_budget and r.budget_max is not None and student_price(price) > r.budget_max:
+            raise ApiError('Цена выше строгого бюджета ученика')
         if RequestResponse.objects.filter(request=r, tutor=tutor).exists():
             raise ApiError('Вы уже откликнулись на эту заявку', 409, 'already_responded')
         slots = request.data.get('slots') or []
@@ -241,7 +253,7 @@ class ResponsesView(APIView):
             slots = [iso(parse_iso(s)) for s in slots]
         except ValueError:
             raise ApiError('Неверное время в отклике')
-        x = RequestResponse.objects.create(request=r, tutor=tutor, price=student_price(price), tutor_price=price, message=message, slots=slots)
+        x = RequestResponse.objects.create(request=r, tutor=tutor, price=student_price(price), tutor_price=price, duration_min=duration, message=message, slots=slots)
         notify(r.student, 'request', 'Новый отклик на заявку', f'Отклик от {tutor.name}', f'/me/requests/{r.id}')
         return Response(response_json(x), status=201)
 
@@ -259,9 +271,15 @@ class AcceptResponseView(APIView):
             raise not_found('Отклик не найден')
         if reply.status != 'accepted' and (reply.status != 'sent' or effective_status(item) != 'open'):
             raise ApiError('Отклик больше недоступен', 409, 'response_unavailable')
-        if reply.status == 'sent' and not can_receive_new_contacts(reply.tutor):
-            raise not_found('Анкета не найдена')
-        conversation = open_student_conversation(student, reply.tutor_id)
+        if settings.PRO_SANDBOX and reply.tutor.owner_paused:
+            # A previously sent offer can still be accepted after recruitment closes.
+            if not reachable_tutors().filter(pk=reply.tutor_id, status='published').exists():
+                raise not_found('Анкета не найдена')
+            conversation = get_or_create_conversation(reply.tutor, student)
+        else:
+            if reply.status == 'sent' and not readable_tutors().filter(pk=reply.tutor_id).exists():
+                raise not_found('Анкета не найдена')
+            conversation = open_student_conversation(student, reply.tutor_id)
         if reply.status == 'sent':
             reply.status = 'accepted'
             reply.save(update_fields=['status'])

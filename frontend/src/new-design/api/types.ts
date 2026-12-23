@@ -32,6 +32,7 @@ export const LESSON_MINUTES = 60;
 export const TUTOR_HEADLINE_MAX_LENGTH = 120;
 
 export interface Tutor {
+  canContact?: boolean;
   durations?: number[];
   id: Id;
   name: string;
@@ -160,6 +161,7 @@ export interface StudyRequest {
   goal: string;
   level: string;
   budgetMin?: number | null;
+  strictBudget?: boolean;
   budgetMax: number | null;
   schedule: string[];
   description: string;
@@ -175,6 +177,7 @@ export interface CreateRequestInput {
   goal: string;
   level: string;
   budgetMin?: number | null;
+  strictBudget?: boolean;
   budgetMax: number | null;
   schedule: string[];
   description: string;
@@ -183,6 +186,7 @@ export interface CreateRequestInput {
 export type ResponseStatus = 'sent' | 'accepted' | 'declined' | 'closed';
 
 export interface RequestResponse {
+  durationMin?: number;
   id: Id;
   requestId: Id;
   tutorId: Id;
@@ -444,7 +448,19 @@ export interface AdminMetrics {
 }
 
 /** Launch never exposes a subscription or a checkout. */
+export type ProAction = 'trial' | 'sandbox' | 'catalog' | 'link' | 'closed';
+export interface ProState {
+  revision: number;
+  tier: 'free' | 'trial' | 'paid';
+  visibility: 'catalog' | 'link' | 'closed';
+  trialUntil: string | null;
+  paidUntil: string | null;
+  price: number;
+  receipt: { id: string; amount: number; endsAt: string } | null;
+}
+
 export interface Placement {
+  pro?: ProState;
   mode: 'free';
   visible: boolean;
   published: boolean;

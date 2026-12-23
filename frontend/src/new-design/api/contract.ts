@@ -68,7 +68,7 @@ export interface Api {
   closeRequest(id: Id): Promise<StudyRequest>; // POST /requests/:id/close
   listResponses(requestId: Id): Promise<RequestResponse[]>; // GET /requests/:id/responses
   listOpenRequests(subject?: string | null): Promise<StudyRequest[]>; // GET /requests?status=open
-  respondToRequest(requestId: Id, input: { price: number; message: string; slots: IsoDate[] }): Promise<RequestResponse>; // POST /requests/:id/responses
+  respondToRequest(requestId: Id, input: { durationMin?: number; price: number; message: string; slots: IsoDate[] }): Promise<RequestResponse>; // POST /requests/:id/responses
   acceptResponse(requestId: Id, responseId: Id): Promise<Conversation>; // POST /requests/:id/responses/:responseId/accept
   listMyResponses(): Promise<(RequestResponse & { request: StudyRequest })[]>; // GET /me/responses
 
@@ -88,6 +88,7 @@ export interface Api {
   listCards(): Promise<Card[]>; // GET /me/cards
   addCard(input: { number: string; expiry: string; cvc: string }): Promise<Card>; // POST /me/cards (в проде — виджет провайдера)
   removeCard(id: Id): Promise<void>; // DELETE /me/cards/:id
+  changePro?(action: import('./types').ProAction, revision: number, price: number): Promise<import('./types').ProState>;
   getPlacement(): Promise<import('./types').Placement>; // GET /tutor/placement
   getFinance(): Promise<Finance>; // GET /tutor/finance
   getPayoutSettings(): Promise<PayoutSettings>; // GET /tutor/payout

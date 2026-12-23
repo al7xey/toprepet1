@@ -120,7 +120,8 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
     (target?.closest('.trk-check, .trk-field') ?? target)?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [focusRequest, validationId]);
   const durations = tutor.durations?.length ? tutor.durations : [LESSON_MINUTES];
-  const [chosenDuration, setRegularDuration] = useState(LESSON_MINUTES);
+  const [pickedDuration, setRegularDuration] = useState<number>();
+  const chosenDuration = pickedDuration ?? response?.durationMin ?? LESSON_MINUTES;
   const regularDuration = durations.includes(chosenDuration) ? chosenDuration : durations[0];
   const duration = kind === 'intro' ? tutor.introMinutes : regularDuration;
   const from = useMemo(() => new Date().toISOString(), []);
@@ -165,7 +166,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
     }
     setStart(value);
   };
-  const total = kind === 'intro' ? 0 : Math.round((response?.price ?? tutor.studentPrice) * duration / 60);
+  const total = kind === 'intro' ? 0 : Math.round((response?.price ?? tutor.studentPrice) * duration / (response?.durationMin ?? 60));
   const quoteReady = !requestId || !!response;
   const canBookRequest = quoteReady && (!requestId || allowedSubjects.length > 0);
   const problems = { start: !selectedStart, agree: !agree, subject: !subject, overlap: hasOverlap && overlapKey !== slotKey };

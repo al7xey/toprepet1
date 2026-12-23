@@ -1,7 +1,7 @@
 from django.utils import timezone
 
 from core.errors import not_found
-from tutors.placement import visible_tutors
+from tutors.placement import contactable_tutors
 
 from .models import Conversation, Message
 
@@ -23,7 +23,7 @@ def open_student_conversation(student, tutor_id: str) -> Conversation:
     existing = Conversation.objects.select_related('tutor', 'student').filter(tutor_id=tutor_id, student=student).first()
     if existing and has_started(existing):
         return existing
-    tutor = visible_tutors().filter(id=tutor_id).first()
+    tutor = contactable_tutors(student).filter(id=tutor_id).first()
     if tutor is None:
         raise not_found('Анкета не найдена')
     return existing or get_or_create_conversation(tutor, student)

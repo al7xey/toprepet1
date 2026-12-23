@@ -140,7 +140,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const listedSubjects = Array.from(new Set(tutor.subjects.length ? tutor.subjects : tutor.cardSubjects.split(' / ').filter(Boolean)));
   const achievements = tutor.achievements.filter((item) => item.title.trim() || item.text.trim());
   const helpTopics = tutor.helpTopics.filter((topic) => topic.trim());
-  const hasSlots = slots.data?.some(slot => slot.available);
+  const hasSlots = tutor.canContact !== false && slots.data?.some(slot => slot.available);
   const booking = (
     <div className="trh-sec trh-pf-booking">
       {tutor.subjects.length > 1
@@ -205,7 +205,8 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
 
             <aside className="trh-pf-scheduling" aria-label="Связь с преподавателем">
               <p className="profile-fee"><b>{rub(lessonPrice)}</b> за {minutes(lessonMinutes)}</p>
-              {!isTutorAccount && <Button onClick={write} size="lg" block>Написать</Button>}
+              {tutor.canContact === false && !isTutorAccount && <Note tone="plain">Анкета доступна по ссылке. Написать могут получатели отклика и прежние собеседники.</Note>}
+              {tutor.canContact !== false && !isTutorAccount && <Button onClick={write} size="lg" block>Написать</Button>}
               {slots.error && <ErrorState text={slots.error} onRetry={slots.reload} />}
               {hasSlots && <Button variant="line" block aria-expanded={expanded} aria-controls="schedule"
                 onClick={() => setExpanded(value => !value)}>{expanded ? 'Скрыть расписание' : 'Расписание'}</Button>}

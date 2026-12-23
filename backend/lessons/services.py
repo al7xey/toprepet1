@@ -91,9 +91,9 @@ def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
             if existing.booking_fingerprint and existing.booking_fingerprint != fingerprint:
                 raise ApiError('Этот ключ записи уже использован для другого запроса', 409, 'idempotency_conflict')
             return existing
-    from tutors.placement import can_receive_new_contacts
+    from tutors.placement import contactable_tutors
     tutor = Tutor.objects.select_for_update(no_key=True).filter(id=data['tutorId']).first()
-    if tutor is None or not can_receive_new_contacts(tutor):
+    if tutor is None or not contactable_tutors(user).filter(pk=tutor.pk).exists():
         raise not_found('Анкета не найдена')
     start = data['start'].astimezone(dt_timezone.utc).replace(second=0, microsecond=0)
     if data['subject'] not in tutor.subjects:
@@ -124,8 +124,8 @@ def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
             raise ApiError('Выберите предмет из заявки')
         if Lesson.objects.filter(request=study_request, status='pending').exists():
             raise ApiError('По этой заявке уже ждёт ответа другая запись. Можно написать другим репетиторам.', 409, 'booking_pending')
-        price = round_half_up(response.price * duration / 60)
-        tutor_price = round_half_up(response.tutor_price * duration / 60)
+        price = round_half_up(response.price * duration / response.duration_min)
+        tutor_price = round_half_up(response.tutor_price * duration / response.duration_min)
     if 'expectedPrice' in data and data['expectedPrice'] != price:
         raise ApiError('Стоимость изменилась. Проверьте сумму и подтвердите запись ещё раз.', 409, 'price_changed')
     # The current form displays overlaps and asks for an explicit acknowledgement. Existing integrations

@@ -23,7 +23,7 @@ from services.slots import slots_for
 from .models import ScheduleException, Tutor, TutorDocument
 from .serializers import (ExceptionIn, ProfilePatchIn, WeekIn, TutorQueryIn, document_json, exception_json, profile_json, slot_json, tutor_json)
 from .services import EMPTY_WEEK
-from .placement import can_receive_new_contacts, start_trial, visible_tutors
+from .placement import contactable_tutors, readable_tutors, start_trial, visible_tutors
 
 
 def norm(value: str) -> str:
@@ -34,7 +34,7 @@ def visible_tutor(request, tutor_id: str) -> Tutor:
     tutor = Tutor.objects.filter(id=tutor_id).first()
     user = getattr(request, 'user', None)
     own = user and user.is_authenticated and (user.role == 'admin' or getattr(user, 'tutor', None) == tutor)
-    if not tutor or (not own and not can_receive_new_contacts(tutor)):
+    if not tutor or (not own and not readable_tutors().filter(pk=tutor.pk).exists()):
         raise not_found('Анкета не найдена')
     return tutor
 
@@ -102,11 +102,20 @@ class TutorListView(PublicAPIView):
                 When(search_matches(query), then=Value(0)),
                 default=Value(1),
             ))
+        priority = []
+        if settings.PRO_SANDBOX:
+            now = timezone.now()
+            items = items.alias(pro_rank=Case(
+                When(pro_access__paid_until__gt=now, then=Value(0)),
+                When(pro_access__trial_until__gt=now, then=Value(1)),
+                default=Value(2),
+            ))
+            priority = ['pro_rank']
         sort = q.get('sort')
         if sort in ('price_asc', 'price_desc'):
-            items = items.order_by('price' if sort == 'price_asc' else '-price', 'sort_order', 'pk')
+            items = items.order_by('price' if sort == 'price_asc' else '-price', *priority, 'sort_order', 'pk')
         else:
-            items = items.order_by(*(['phrase_rank'] if tokens else []), 'sort_order', 'created_at', 'pk')
+            items = items.order_by(*priority, *(['phrase_rank'] if tokens else []), *([F('rating').desc(nulls_last=True), '-reviews_count'] if priority else []), 'sort_order', 'created_at', 'pk')
         if (tokens or subjects) and connection.vendor == 'postgresql':
             page = list(items.annotate(catalog_total=Window(Count('*')))[start:start + limit])
             # An out-of-range nonzero cursor still returns the true total.
@@ -119,7 +128,11 @@ class TutorListView(PublicAPIView):
 
 class TutorDetailView(PublicAPIView):
     def get(self, request, tutor_id):
-        return Response(tutor_json(visible_tutor(request, tutor_id)))
+        tutor = visible_tutor(request, tutor_id)
+        data = tutor_json(tutor)
+        if settings.PRO_SANDBOX:
+            data['canContact'] = contactable_tutors(request.user).filter(pk=tutor.pk).exists()
+        return Response(data)
 
 
 class TutorSlotsView(PublicAPIView):

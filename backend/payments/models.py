@@ -57,3 +57,26 @@ class PlacementOrder(models.Model):
             models.UniqueConstraint(fields=['placement'], condition=models.Q(status='pending'),
                                     name='one_pending_placement_order'),
         ]
+
+
+class ProAccess(models.Model):
+    tutor = models.OneToOneField('tutors.Tutor', on_delete=models.CASCADE, related_name='pro_access')
+    trial_until = models.DateTimeField(null=True)
+    paid_until = models.DateTimeField(null=True)
+    link_only = models.BooleanField(default=False)
+    revision = models.PositiveIntegerField(default=0)
+
+
+class ProReceipt(models.Model):
+    id = ShortIdField('sandbox')
+    access = models.ForeignKey(ProAccess, on_delete=models.CASCADE, related_name='receipts')
+    revision = models.PositiveIntegerField()
+    amount = models.PositiveIntegerField()
+    currency = models.CharField(max_length=3, default='RUB')
+    product = models.CharField(max_length=32, default='pro-30-v1')
+    created_at = models.DateTimeField(auto_now_add=True)
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+
+    class Meta:
+        unique_together = [('access', 'revision')]

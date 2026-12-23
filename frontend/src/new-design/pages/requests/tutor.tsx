@@ -31,7 +31,9 @@ export default function TutorRequestsPage() {
   const mine = useQuery('my-responses', () => api.listMyResponses());
   const answered = new Set((mine.data ?? []).map((x) => x.requestId));
   const published = profile.data?.status === 'published';
-  const canRespond = published && !!placement.data?.visible && mine.data !== undefined && !mine.error;
+  const pro = placement.data?.pro;
+  const accepting = pro ? pro.visibility !== 'closed' : placement.data?.visible;
+  const canRespond = published && !!accepting && pro?.tier !== 'free' && mine.data !== undefined && !mine.error;
   const target = id && !feed.loading && !feed.error ? feed.data?.find((r) => r.id === id) : undefined;
   const unavailable = Boolean(id && feed.data && !feed.loading && !feed.error && !target);
   const targetAnswered = Boolean(target && answered.has(target.id));
@@ -72,7 +74,8 @@ export default function TutorRequestsPage() {
     <AppLayout role="tutor">
       <PageHeader title="Заявки" titleRef={heading} />
       {profile.data && !published && <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Заполнить анкету</Button>}>Откликаться можно после публикации анкеты.</Note>}
-      {published && placement.data && !placement.data.visible && <Note tone="info" icon="info" action={<Button size="s" to="/tutor/finance">Размещение</Button>}>Для отклика анкета должна быть видна ученикам.</Note>}
+      {published && placement.data && !accepting && <Note tone="info" icon="info" action={<Button size="s" to="/tutor/finance">Размещение</Button>}>Откройте набор, чтобы отправлять отклики.</Note>}
+      {published && accepting && pro?.tier === 'free' && <Note tone="info" action={<Button size="s" to="/tutor/finance">Перейти к Pro</Button>}>Просмотр заявок бесплатный. Для отклика нужен Pro.</Note>}
       {published && placement.error && <Note tone="info" icon="info" action={<Button size="s" onClick={placement.reload}>Повторить</Button>}>Не удалось проверить видимость анкеты.</Note>}
       {published && mine.error && currentScope === 'feed' && <Note tone="info" action={<Button size="s" onClick={mine.reload}>Повторить</Button>}>Не удалось проверить ваши отклики.</Note>}
       {unavailable && <Note tone="info" action={<Button size="s" onClick={() => leaveLinkedRequest('')}>К новым заявкам</Button>}>Эта заявка больше не доступна для отклика.</Note>}
@@ -105,7 +108,7 @@ export default function TutorRequestsPage() {
           )}
         </QueryView>
       )}
-      {selected && profile.data && <RespondModal key={selected.id} request={selected} tutorSlug={profile.data.slug} defaultPrice={profile.data.price} onClose={dismiss} onDone={() => { setResponding(null); leaveLinkedRequest(); setSent(true); }} />}
+      {selected && profile.data && <RespondModal key={selected.id} request={selected} tutorSlug={profile.data.slug} durations={profile.data.durations?.length ? profile.data.durations : [60]} defaultPrice={profile.data.price} onClose={dismiss} onDone={() => { setResponding(null); leaveLinkedRequest(); setSent(true); }} />}
       {sent && <SuccessOverlay title="Отклик отправлен" text="Ученик увидит его в заявке" delay={1300} onDone={() => { setSent(false); feed.reload(); mine.reload(); }} />}
     </AppLayout>
   );
@@ -118,7 +121,7 @@ const OFFER_STATES = {
 function SentOffer({ response }: { response: RequestResponse }) {
   return <div className="p-sent-offer">
     <strong>{OFFER_STATES[response.status]}</strong>
-    <span>{rub(response.price)} за урок</span>
+    <span>{rub(response.price)} за {response.durationMin ?? 60} мин</span>
     <details>
       <summary>Ваше предложение</summary>
       <div><p>{response.message}</p>
@@ -128,13 +131,14 @@ function SentOffer({ response }: { response: RequestResponse }) {
   </div>;
 }
 
-function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { request: StudyRequest; tutorSlug: string; defaultPrice: number; onClose: () => void; onDone: () => void }) {
+function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, onDone }: { request: StudyRequest; tutorSlug: string; durations: number[]; defaultPrice: number; onClose: () => void; onDone: () => void }) {
   const budget = budgetText(request);
   const task = request.description.trim();
   const longTask = task.length > 180 || task.split('\n').length > 3;
   const taskId = useId();
   const [taskExpanded, setTaskExpanded] = useState(false);
-  const [price, setPrice] = useState(defaultPrice || 1500);
+  const [durationMin, setDuration] = useState(durations.includes(60) ? 60 : durations[0]);
+  const [price, setPrice] = useState(Math.round((defaultPrice || 1500) * durationMin / 60));
   const [message, setMessage] = useState('');
   const [slots, setSlots] = useState<string[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
@@ -144,14 +148,14 @@ function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { r
   const errorRegion = useRef<HTMLDivElement>(null);
   const submitButton = useRef<HTMLDivElement>(null);
   const from = useState(() => new Date().toISOString())[0];
-  const mySlots = useQuery(`my-slots-${tutorSlug}`, () => api.getTutorSlots(tutorSlug, from, 14));
+  const mySlots = useQuery(`my-slots-${tutorSlug}-${durationMin}`, () => api.getTutorSlots(tutorSlug, from, 14, durationMin));
   const pendingAvailability = mySlots.loading;
   const emptyAvailability = !pendingAvailability && !mySlots.data?.some((slot) => slot.available);
   const reloadAvailability = () => {
     timeLabel.current?.focus({ preventScroll: true });
     mySlots.reload();
   };
-  const send = useMutation((input: { price: number; message: string; slots: string[] }) => api.respondToRequest(request.id, input), 'Не удалось подтвердить отправку отклика. Проверьте соединение и попробуйте ещё раз.');
+  const send = useMutation((input: { price: number; message: string; slots: string[] }) => api.respondToRequest(request.id, { ...input, durationMin }), 'Не удалось подтвердить отправку отклика. Проверьте соединение и попробуйте ещё раз.');
 
   const focusInvalid = useRef(false);
   useEffect(() => {
@@ -174,6 +178,7 @@ function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { r
     if (!Number.isInteger(price) || price < 300) found.price = 'Цена от 300 ₽ за урок';
     if (!message.trim()) found.message = 'Напишите ученику сообщение';
     else if (count > RESPONSE_MESSAGE_LIMIT) found.message = `Сократите сообщение до ${RESPONSE_MESSAGE_LIMIT} символов`;
+    if (request.strictBudget && request.budgetMax && price > request.budgetMax) found.price = 'Предложите цену в пределах бюджета';
     focusInvalid.current = Boolean(found.price || found.message);
     setError(found);
     if (focusInvalid.current) return;
@@ -202,6 +207,15 @@ function RespondModal({ request, tutorSlug, defaultPrice, onClose, onDone }: { r
           </div>}
         </div>
         <div className="p-tutor-response-price">
+          <div className="trk-actions">{durations.map(value => <Button key={value} size="s" aria-pressed={value === durationMin}
+            variant={value === durationMin ? undefined : 'line'} onClick={() => {
+              if (value === durationMin) return;
+              setPrice(Math.round((defaultPrice || 1500) * value / 60));
+              setDuration(value);
+              setPicked(null);
+              setSlots([]);
+              setError({});
+            }}>{value} мин</Button>)}</div>
           <TextField label="Ваша цена за урок, ₽" type="number" inputMode="numeric" min={300} step={50} value={price || ''} onChange={(e) => { setPrice(Number(e.target.value)); setError((c) => ({ ...c, price: undefined })); send.reset(); }} error={error.price} />
           <p className="muted sm">Ученик платит вам напрямую.</p>
         </div>

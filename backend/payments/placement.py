@@ -14,6 +14,7 @@ from tutors.models import TutorPlacement
 from tutors.placement import can_receive_new_contacts, simulating_subscription
 
 from .models import PlacementOrder
+from .pro import details
 
 
 def next_month(instant, zone):
@@ -34,6 +35,7 @@ def snapshot(tutor):
     until = (term.paid_until or term.trial_ends_at) if term else None
     latest = term.orders.order_by('-created_at').first() if term else None
     return {
+        **({'pro': details(tutor)} if settings.PRO_SANDBOX else {}),
         'mode': 'simulation' if simulation else 'free',
         'visible': can_receive_new_contacts(tutor, at=now),
         'published': tutor.status == 'published',

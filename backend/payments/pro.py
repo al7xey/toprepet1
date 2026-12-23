@@ -1,0 +1,77 @@
+"""Local checkout only. Production never grants rights from sandbox receipts."""
+from datetime import timedelta
+
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+from rest_framework.response import Response
+
+from core.errors import ApiError, not_found
+from core.perm import my_tutor
+from core.utils import iso
+from core.views import TutorAPIView
+from tutors.models import Tutor
+
+from .models import ProAccess
+
+TERM = timedelta(days=30)
+PRICE = 490
+
+
+def tier(access, now):
+    if access and access.paid_until and access.paid_until > now:
+        return 'paid'
+    if access and access.trial_until and access.trial_until > now:
+        return 'trial'
+    return 'free'
+
+
+def details(tutor):
+    access = ProAccess.objects.filter(tutor=tutor).first()
+    now = timezone.now()
+    receipt = access.receipts.order_by('-revision').first() if access else None
+    return {
+        'revision': access.revision if access else 0, 'price': PRICE,
+        'tier': tier(access, now),
+        'trialUntil': iso(access.trial_until) if access else None,
+        'paidUntil': iso(access.paid_until) if access else None,
+        'visibility': 'closed' if tutor.owner_paused else 'link' if access and access.link_only else 'catalog',
+        'receipt': {'id': receipt.pk, 'amount': receipt.amount, 'endsAt': iso(receipt.ends_at)} if receipt else None,
+    }
+
+
+class ProView(TutorAPIView):
+    @transaction.atomic
+    def post(self, request):
+        if not settings.PRO_SANDBOX:
+            raise not_found('Тестовый стенд отключён')
+        tutor = Tutor.objects.select_for_update().get(pk=my_tutor(request).pk)
+        if tutor.status != 'published':
+            raise ApiError('Дождитесь одобрения анкеты', 403)
+        access, _ = ProAccess.objects.select_for_update().get_or_create(tutor=tutor)
+        action = request.data.get('action')
+        revision = request.data.get('revision')
+        if type(revision) is not int or revision != access.revision:
+            raise ApiError('Условия изменились. Обновите страницу.', 409)
+        now = timezone.now()
+        if action == 'trial':
+            if access.trial_until or tier(access, now) == 'paid':
+                raise ApiError('Пробный период недоступен', 409)
+            access.trial_until = now + TERM
+        elif action == 'sandbox':
+            if request.data.get('price') != PRICE:
+                raise ApiError('Проверьте стоимость Pro', 409)
+            start = max(now, access.paid_until or now)
+            access.paid_until = start + TERM
+            if access.trial_until and access.trial_until > start:
+                access.trial_until += TERM
+            access.receipts.create(revision=revision, amount=PRICE, starts_at=start, ends_at=access.paid_until)
+        elif action in ('catalog', 'link', 'closed'):
+            tutor.owner_paused = action == 'closed'
+            tutor.save(update_fields=['owner_paused'])
+            access.link_only = action == 'link'
+        else:
+            raise ApiError('Неизвестное действие')
+        access.revision += 1
+        access.save()
+        return Response(details(tutor))

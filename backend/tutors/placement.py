@@ -20,6 +20,8 @@ def reachable_tutors():
 
 def visible_tutors(*, at=None):
     published = reachable_tutors().filter(status='published', owner_paused=False)
+    if settings.PRO_SANDBOX:
+        return published.exclude(pro_access__link_only=True)
     if not simulating_subscription():
         # No trial clock on launch, even for migrated profiles with expired test data.
         return published
@@ -47,4 +49,23 @@ def start_trial(tutor):
     TutorPlacement.objects.get_or_create(
         tutor=tutor,
         defaults={'trial_started_at': now, 'trial_ends_at': now + timedelta(days=30)},
+    )
+
+
+def readable_tutors():
+    if not settings.PRO_SANDBOX:
+        return visible_tutors()
+    return reachable_tutors().filter(status='published', owner_paused=False)
+
+
+def contactable_tutors(student):
+    if not settings.PRO_SANDBOX or not getattr(student, 'is_authenticated', False):
+        return visible_tutors()
+    from chats.models import Conversation
+    from requests_board.models import RequestResponse
+    contacted = Conversation.objects.filter(student=student, messages__isnull=False)
+    proposals = RequestResponse.objects.filter(request__student=student, status__in=['sent', 'accepted'])
+    return readable_tutors().exclude(user=student).filter(
+        ~Q(pro_access__link_only=True) | Q(pk__in=contacted.values('tutor_id'))
+        | Q(pk__in=proposals.values('tutor_id'))
     )
