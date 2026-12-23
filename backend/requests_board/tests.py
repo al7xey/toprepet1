@@ -198,7 +198,7 @@ def test_response_does_not_write_to_existing_chat_even_on_acceptance(world):
     assert olga.get_ok('/conversations/c-1/messages') == before
 
 
-@pytest.mark.parametrize('state', ['closed', 'expired', 'declined', 'unpublished'])
+@pytest.mark.parametrize('state', ['closed', 'declined', 'unpublished'])
 def test_unavailable_response_never_opens_chat(world, state):
     from requests_board.models import RequestResponse
     from tutors.models import Tutor
@@ -206,9 +206,7 @@ def test_unavailable_response_never_opens_chat(world, state):
     student = world['olga']
     reply = RequestResponse.objects.get(pk='rr-1')
     before = student.get_ok('/me/conversations')
-    if state == 'expired':
-        StudyRequest.objects.filter(pk='r-1').update(expires_at=timezone.now())
-    elif state == 'closed':
+    if state == 'closed':
         student.post_ok('/requests/r-1/close')
     elif state == 'declined':
         reply.status = 'declined'
@@ -219,6 +217,30 @@ def test_unavailable_response_never_opens_chat(world, state):
     reply.refresh_from_db()
     assert reply.status != 'accepted'
     assert student.get_ok('/me/conversations') == before
+
+
+@pytest.mark.parametrize('state', ['expired', 'paused'])
+def test_owner_can_contact_received_offer_without_renewal_or_booking(world, settings, state):
+    from requests_board.models import RequestResponse
+    from lessons.models import Lesson
+    student, tutor = world['olga'], world['tutor']
+    item = StudyRequest.objects.get(pk='r-1')
+    if state == 'expired':
+        StudyRequest.objects.filter(pk=item.pk).update(expires_at=timezone.now())
+    else:
+        settings.PLUS_PREVIEW = True
+        # A newer open request occupies the free plan's only live slot.
+        StudyRequest.objects.create(student=item.student, subject='Биология', description='Новая задача',
+                                    expires_at=timezone.now() + timedelta(days=7))
+    assert student.get_ok('/requests/r-1')['status'] == state
+    assert 'r-1' not in {r['id'] for r in tutor.get_ok('/requests')}
+    before = Lesson.objects.count()
+    chat = student.post_ok('/requests/r-1/responses/rr-1/accept')
+    messages = student.get_ok(f"/conversations/{chat['id']}/messages")
+    assert student.post_ok('/requests/r-1/responses/rr-1/accept')['id'] == chat['id']
+    assert student.get_ok(f"/conversations/{chat['id']}/messages") == messages
+    assert RequestResponse.objects.get(pk='rr-1').status == 'accepted'
+    assert student.get_ok('/requests/r-1')['status'] == state and Lesson.objects.count() == before
 
 
 def test_length_limits_reject_without_truncating_the_request_or_response(world):

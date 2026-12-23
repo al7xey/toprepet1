@@ -283,9 +283,9 @@ class AcceptResponseView(APIView):
         reply = item.responses.filter(pk=response_id).first()
         if reply is None:
             raise not_found('Отклик не найден')
-        if reply.status != 'accepted' and (reply.status != 'sent' or effective_status(item) != 'open'):
+        if reply.status != 'accepted' and (reply.status != 'sent' or effective_status(item) not in ('open', 'paused', 'expired')):
             raise ApiError('Отклик больше недоступен', 409, 'response_unavailable')
-        if settings.PRO_SANDBOX and reply.tutor.owner_paused:
+        if reply.tutor.owner_paused:
             # A previously sent offer can still be accepted after recruitment closes.
             if not reachable_tutors().filter(pk=reply.tutor_id, status='published').exists():
                 raise not_found('Анкета не найдена')

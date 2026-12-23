@@ -455,12 +455,12 @@ const peerView = (c: Conversation): Conversation => {
 function visibleInDemo(tutor: Tutor) {
   return tutor.status === 'published' && !load().profiles[tutor.id]?.ownerPaused;
 }
-function openStudentConversation(tutorId: Id): Conversation {
+function openStudentConversation(tutorId: Id, fromReceivedOffer = false): Conversation {
   const u = me(); const s = load();
   if (u.role !== 'student') throw new ApiError('Нужен аккаунт ученика', 403);
   const existing = s.conversations.find((x) => x.tutorId === tutorId && x.studentId === u.id);
   if (existing) return existing;
-  const tutor = s.tutors.find((x) => x.id === tutorId && visibleInDemo(x));
+  const tutor = s.tutors.find((x) => x.id === tutorId && (visibleInDemo(x) || (fromReceivedOffer && x.status === 'published')));
   if (!tutor) throw new ApiError('Анкета не найдена', 404);
   const chat: Conversation = { id: nextId('c'), peerName: tutor.name, peerPhoto: tutor.photo, peerRole: 'tutor', lastMessage: '', updatedAt: iso(Date.now()), unread: 0, tutorId, studentId: u.id };
   s.conversations.unshift(chat);
@@ -946,8 +946,9 @@ export function createMockApi(): Api {
       if (!item) throw new ApiError('Заявка не найдена', 404);
       const reply = s.responses.find((r) => r.requestId === requestId && r.id === responseId);
       if (!reply) throw new ApiError('Отклик не найден', 404);
-      if (reply.status !== 'accepted' && (reply.status !== 'sent' || withExpiry(item).status !== 'open')) fail('Отклик больше недоступен', 409);
-      const chat = openStudentConversation(reply.tutorId);
+      if (reply.status !== 'accepted' && (reply.status !== 'sent' || !['open', 'paused', 'expired'].includes(withExpiry(item).status))) fail('Отклик больше недоступен', 409);
+      if (reply.status === 'sent' && !s.tutors.some(t => t.id === reply.tutorId && t.status === 'published')) throw new ApiError('Анкета не найдена', 404);
+      const chat = openStudentConversation(reply.tutorId, true);
       if (reply.status === 'sent') {
         reply.status = 'accepted';
         note(tutorUserId(reply.tutorId), 'request', 'Отклик принят', 'Ученик выбрал ваш отклик. Можно обсудить занятие в чате.', `/tutor/chats/${chat.id}`);

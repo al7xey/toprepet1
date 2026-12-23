@@ -50,8 +50,10 @@ export function RequestCard({ request, actions, showStatus = true, own = false }
 }
 
 /** Принимаем только отклик: собеседники сами решат, договариваться ли об уроке. */
-export function ResponseCard({ response, open, canBook = true }: { response: RequestResponse; open: boolean; canBook?: boolean }) {
+export function ResponseCard({ response, requestStatus, canBook = true }: { response: RequestResponse; requestStatus: RequestStatus; canBook?: boolean }) {
   const navigate = useNavigate();
+  const open = requestStatus === 'open';
+  const canAccept = open || requestStatus === 'expired' || requestStatus === 'paused';
   const accepted = response.status === 'accepted';
   const now = useNow();
   const allExpired = response.slots.length > 0 && response.slots.every(slot => Date.parse(slot) <= now);
@@ -85,7 +87,7 @@ export function ResponseCard({ response, open, canBook = true }: { response: Req
       )}
       {chat.error && <div ref={retryFocus} className="p-response-error" tabIndex={-1}><FormError error={chat.error} /></div>}
       <div ref={actions} className="trk-actions p-response-actions">
-        {(accepted || (open && response.status === 'sent')) && (
+        {(accepted || (canAccept && response.status === 'sent')) && (
           <Button size="s" loading={chat.pending} onClick={openChat}>{accepted ? 'Открыть чат' : 'Принять и написать'}</Button>
         )}
         {open && accepted && canBook && (allExpired || !response.slots.length) && <Button size="s" variant="line" to={`/book/${encodeURIComponent(response.tutorId)}?kind=regular&request=${encodeURIComponent(response.requestId)}`}>{allExpired ? 'Выбрать другое время' : 'Выбрать время'}</Button>}

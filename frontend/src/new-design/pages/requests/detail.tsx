@@ -109,7 +109,7 @@ function Detail({ request, responses, onChange, title }: { request: StudyRequest
             {(list) => (
               <div className="trk-list">
                 {list.map((r) => (
-                  <ResponseCard key={r.id} response={r} open={open} canBook={request.linkedLesson?.status !== 'pending'} />
+                  <ResponseCard key={r.id} response={r} requestStatus={request.status} canBook={request.linkedLesson?.status !== 'pending'} />
                 ))}
               </div>
             )}
