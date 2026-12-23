@@ -54,6 +54,14 @@ class User(AbstractBaseUser, PermissionsMixin):
     def __str__(self):
         return self.email
 
+    @property
+    def active_role(self):
+        # role is the account's original role. An authenticated request may select
+        # a different workspace only for its own Django session.
+        if self.role == 'admin':
+            return 'admin'
+        return getattr(self, '_session_role', self.role)
+
     def mailbox_address_digest(self) -> str:
         # Match the mailbox used by signup/login; do not retain a second raw address.
         return salted_hmac(

@@ -16,15 +16,16 @@ class PasswordField(serializers.CharField):
 NOTIFY_DEFAULTS = {'lessons': True, 'messages': True, 'reminders': True}
 
 
-def user_json(user) -> dict:
+def user_json(user, *, role=None) -> dict:
+    role = role or user.active_role
     data = {
-        'id': user.id, 'role': user.role, 'name': user.name, 'email': user.email, 'emailVerified': user.email_verified,
+        'id': user.id, 'role': role, 'name': user.name, 'email': user.email, 'emailVerified': user.email_verified,
         'timezone': user.timezone, 'onboarded': user.onboarded, 'photo': user.photo or None,
         'notifications': {**NOTIFY_DEFAULTS, **(user.notify_prefs or {})},
     }
     if settings.PRO_SANDBOX and user.role != 'admin':
         data['canSwitchRole'] = True
-    if user.role == 'tutor' and user.tutor_id:
+    if role == 'tutor' and user.tutor_id:
         data['tutorId'] = user.tutor_id
     return data
 

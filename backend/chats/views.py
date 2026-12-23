@@ -24,13 +24,13 @@ from .service import has_started, open_student_conversation
 
 
 def conversation_json(c, user) -> dict:
-    tutor_side = user.role == 'tutor'
+    tutor_side = user.active_role == 'tutor'
     data = {
         'id': c.id, 'peerName': c.student.name if tutor_side else c.tutor.name, 'peerPhoto': None if tutor_side else (c.tutor.photo or None),
         'peerRole': 'student' if tutor_side else 'tutor', 'lastMessage': c.last_message, 'updatedAt': iso(c.updated_at),
         'unread': c.unread_tutor if tutor_side else c.unread_student, 'tutorId': c.tutor_id, 'studentId': c.student_id,
     }
-    if user.role == 'student':
+    if user.active_role == 'student':
         data['profileVisible'] = c.profile_visible if hasattr(c, 'profile_visible') else visible_tutors().filter(pk=c.tutor_id).exists()
     if c.blocked:
         data['blocked'] = True
@@ -54,12 +54,12 @@ def message_json(m, peer_read_at=None, viewer_id=None, request=None) -> dict:
 
 def participant_chats(user, *, include_profile=False):
     query = Conversation.objects.select_related('tutor', 'student')
-    if user.role == 'student':
+    if user.active_role == 'student':
         query = query.filter(student=user)
         if include_profile:
             query = query.annotate(profile_visible=Exists(visible_tutors().filter(pk=OuterRef('tutor_id'))))
         return query
-    if user.role == 'tutor':
+    if user.active_role == 'tutor':
         return query.filter(tutor__user=user)
     return query.none()
 
@@ -78,7 +78,7 @@ class ConversationsView(APIView):
     def get(self, request):
         user = require_user(request)
         query = participant_chats(user, include_profile=True)
-        if user.role == 'tutor':
+        if user.active_role == 'tutor':
             accepted = RequestResponse.objects.filter(
                 request__student_id=OuterRef('student_id'), tutor_id=OuterRef('tutor_id'), status='accepted',
             )
@@ -124,7 +124,7 @@ class MessagesView(APIView):
             query = query.filter(Q(at__lt=anchor.at) | Q(at=anchor.at, id__lt=anchor.id))
         page = list(query.order_by('-at', '-id')[:data['limit']])
         page.reverse()
-        peer_read_at = c.student_read_at if user.role == 'tutor' else c.tutor_read_at
+        peer_read_at = c.student_read_at if user.active_role == 'tutor' else c.tutor_read_at
         return Response([message_json(m, peer_read_at, user.id, request) for m in page])
 
     @transaction.atomic
@@ -133,11 +133,11 @@ class MessagesView(APIView):
         c = mine(user, conversation_id, lock=True)
         if c.blocked:
             raise ApiError('Диалог заблокирован: писать в него нельзя', 403, 'blocked')
-        if user.role == 'student':
+        if user.active_role == 'student':
             recipients = reachable_tutors() if has_started(c) else contactable_tutors(user)
             if not recipients.filter(pk=c.tutor_id).exists():
                 raise ApiError('Собеседник недоступен. Старые сообщения сохранены.', 409, 'recipient_unavailable')
-        if user.role == 'tutor' and not c.student.is_active:
+        if user.active_role == 'tutor' and not c.student.is_active:
             raise ApiError('Собеседник недоступен. Старые сообщения сохранены.', 409, 'recipient_unavailable')
         text = str(request.data.get('text', '')).strip()
         has_file = bool(request.FILES.get('file'))
@@ -161,7 +161,7 @@ class MessagesView(APIView):
             if previous:
                 if previous.text != text:
                     raise ApiError('Этот идентификатор уже использован для другого сообщения', 409, 'idempotency_conflict')
-                read_at = c.student_read_at if user.role == 'tutor' else c.tutor_read_at
+                read_at = c.student_read_at if user.active_role == 'tutor' else c.tutor_read_at
                 return Response(message_json(previous, read_at, user.id, request))
         from django.core.files.base import ContentFile
         m = Message(conversation=c, author=user, client_request_id=request_id, kind='photo' if has_file else 'text', text=text)
@@ -170,7 +170,7 @@ class MessagesView(APIView):
             m.attachment.save(uuid.uuid4().hex + '.' + ext, ContentFile(data), save=False)
         m.save()
         text = text or 'Фото'
-        mine_side = user.role == 'tutor'
+        mine_side = user.active_role == 'tutor'
         # The conversation is already locked until this message and its counters commit.
         milestones = {}
         if not mine_side and not c.entry_source:
@@ -202,7 +202,7 @@ class MessageView(APIView):
             raise ApiError('Можно удалить только своё сообщение', 404, 'not_found')
         m.delete()
         last = c.messages.order_by('-at', '-id').first()
-        from_tutor = user.role == 'tutor'
+        from_tutor = user.active_role == 'tutor'
         recipient = c.student if from_tutor else c.tutor.user
         side = 'student' if from_tutor else 'tutor'
         read_at = getattr(c, side + '_read_at')
@@ -255,7 +255,7 @@ class ReadView(APIView):
         anchor = c.messages.filter(pk=through).first() if through else c.messages.order_by('-at', '-id').first()
         if through and anchor is None:
             raise not_found('Сообщение не найдено')
-        side_name = 'tutor' if user.role == 'tutor' else 'student'
+        side_name = 'tutor' if user.active_role == 'tutor' else 'student'
         previous = getattr(c, side_name + '_read_at')
         cutoff = max(anchor.at, previous) if anchor and previous else anchor.at if anchor else timezone.now()
         unread = c.messages.filter(at__gt=cutoff, author__isnull=False).exclude(author=user).count()

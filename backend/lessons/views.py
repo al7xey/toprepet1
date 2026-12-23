@@ -31,7 +31,7 @@ class MyLessonsView(APIView):
         user = require_user(request)
         scope = request.query_params.get('scope', 'upcoming')
         now = timezone.now()
-        lessons = list(services.visible_lessons(user).select_related('tutor', 'student', 'review', 'dispute')) if user.role != 'admin' else []
+        lessons = list(services.visible_lessons(user).select_related('tutor', 'student', 'review', 'dispute')) if user.active_role != 'admin' else []
         active = lambda l: l.status in Lesson.ACTIVE and l.end > now
         items = [l for l in lessons if (active(l) if scope == 'upcoming' else not active(l))]
         items.sort(key=lambda l: l.start, reverse=(scope != 'upcoming'))

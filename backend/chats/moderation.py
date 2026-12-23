@@ -19,7 +19,7 @@ def case_json(case, admin):
     return {
         'id': case.id, 'reason': case.reason, 'blocked': case.requested_block,
         'studentName': case.conversation.student.name, 'tutorName': case.conversation.tutor.name,
-        'fromRole': case.reporter.role if case.reporter else None,
+        'fromRole': ('student' if case.reporter_id == case.conversation.student_id else 'tutor') if case.reporter_id else None,
         'createdAt': iso(case.created_at), 'resolvedAt': iso(case.resolved_at),
         'assigneeName': case.assignee.name if case.assignee else None,
         'assignedToMe': case.assignee_id == admin.id, 'outcome': case.outcome or None,

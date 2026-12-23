@@ -95,7 +95,7 @@ class RequestsView(APIView):
         user = require_user(request)
         subject = request.query_params.get('subject')
         items = StudyRequest.objects.filter(status='open', expires_at__gt=timezone.now()).select_related('student').annotate(response_count=Count('responses'))
-        mine = tutor_subjects(user) if user.role == 'tutor' else None
+        mine = tutor_subjects(user) if user.active_role == 'tutor' else None
         if mine is not None:
             items = items.annotate(responded_by_me=Exists(RequestResponse.objects.filter(request_id=OuterRef('pk'), tutor__user=user)))
         result = []
@@ -177,11 +177,11 @@ class RequestDetailView(APIView):
     def get(self, request, request_id):
         user = require_user(request)
         r = StudyRequest.objects.select_related('student').filter(id=request_id).first()
-        if r is None or (user.role == 'student' and r.student_id != user.id) or (user.role == 'tutor' and (effective_status(r) != 'open' or not visible_to_tutor(r, tutor_subjects(user)))):
+        if r is None or (user.active_role == 'student' and r.student_id != user.id) or (user.active_role == 'tutor' and (effective_status(r) != 'open' or not visible_to_tutor(r, tutor_subjects(user)))):
             raise not_found('Заявка не найдена')
-        data = request_json(r, short_name=user.role != 'admin' and r.student_id != user.id)
+        data = request_json(r, short_name=user.active_role != 'admin' and r.student_id != user.id)
         # Only the owning student needs a shortcut to their own lesson; never include it in the tutor feed.
-        if user.role == 'student' and r.student_id == user.id:
+        if user.active_role == 'student' and r.student_id == user.id:
             statuses = ('pending',) if data['status'] != 'booked' else ('confirmed', 'completed', 'disputed', 'no_show_student', 'no_show_tutor')
             data['linkedLesson'] = r.lessons.filter(student=user, status__in=statuses).order_by('-created_at').values('id', 'status').first()
         return Response(data)

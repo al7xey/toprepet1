@@ -19,7 +19,7 @@ class PublicAPIView(APIView):
 
 class RolePermission(BasePermission):
     def has_permission(self, request, view):
-        return bool(request.user and request.user.is_authenticated and request.user.is_active and request.user.role in view.roles)
+        return bool(request.user and request.user.is_authenticated and request.user.is_active and request.user.active_role in view.roles)
 
 
 class StudentAPIView(APIView):

@@ -28,11 +28,11 @@ def round_half_up(value: float) -> int:
 def visible_lessons(user):
     if not user or not user.is_authenticated or not user.is_active:
         return Lesson.objects.none()
-    if user.role == 'student':
+    if user.active_role == 'student':
         return Lesson.objects.filter(student=user)
-    if user.role == 'tutor':
+    if user.active_role == 'tutor':
         return Lesson.objects.filter(tutor__user=user)
-    return Lesson.objects.all() if user.role == 'admin' else Lesson.objects.none()
+    return Lesson.objects.all() if user.active_role == 'admin' else Lesson.objects.none()
 
 
 def get_lesson(user, lesson_id: str, *, lock: bool = False) -> Lesson:
@@ -46,11 +46,11 @@ def get_lesson(user, lesson_id: str, *, lock: bool = False) -> Lesson:
 
 
 def _is_tutor_of(user, lesson) -> bool:
-    return user.role == 'tutor' and lesson.tutor.user_id == user.id
+    return user.active_role == 'tutor' and lesson.tutor.user_id == user.id
 
 
 def _is_student_of(user, lesson) -> bool:
-    return user.role == 'student' and lesson.student_id == user.id
+    return user.active_role == 'student' and lesson.student_id == user.id
 
 
 def _student_has_overlap(student_id, start, duration_min, *, exclude_id=None) -> bool:
@@ -68,7 +68,7 @@ def _require_overlap_acknowledgement(student_id, start, duration_min, *, exclude
 
 
 def _other_party(user, lesson):
-    return lesson.tutor.user if user.role == 'student' else lesson.student
+    return lesson.tutor.user if user.active_role == 'student' else lesson.student
 
 
 @transaction.atomic
@@ -77,7 +77,7 @@ def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
     from requests_board.views import request_subjects, matches_subjects, effective_status
     from tutors.models import Tutor
 
-    if user.role != 'student':
+    if user.active_role != 'student':
         raise ApiError('Записываться могут только ученики', 403, 'forbidden')
     # Serialize retries even when the same key is submitted for different tutors.
     from accounts.models import User
@@ -167,15 +167,15 @@ def create_booking(user, data: dict, idempotency_key: str = '') -> Lesson:
 @transaction.atomic
 def cancel(user, lesson_id: str, reason: str) -> Lesson:
     lesson = get_lesson(user, lesson_id, lock=True)
-    if user.role == 'admin':
+    if user.active_role == 'admin':
         raise forbidden()
     if lesson.status not in Lesson.ACTIVE:
         raise ApiError('Этот урок уже нельзя отменить')
     lesson.cancelled_at = timezone.now()
     late = lesson.start - lesson.cancelled_at < FREE_CANCEL
-    lesson.status, lesson.cancel_reason, lesson.cancelled_by = 'cancelled', reason, user.role
+    lesson.status, lesson.cancel_reason, lesson.cancelled_by = 'cancelled', reason, user.active_role
     lesson.move_start, lesson.move_by = None, ''
-    free = user.role == 'tutor' or not late or lesson.payment == 'hold'
+    free = user.active_role == 'tutor' or not late or lesson.payment == 'hold'
     if lesson.price == 0:
         lesson.payment = 'none'
     elif free:
@@ -184,7 +184,7 @@ def cancel(user, lesson_id: str, reason: str) -> Lesson:
     lesson.save()
     record(user, 'lesson.cancel', lesson.pk, lesson.payment)
     system_message(lesson.tutor, lesson.student, f'Урок отменён: {user.name}')
-    notify(_other_party(user, lesson), 'lesson', 'Урок отменён', reason, f'/tutor/lessons/{lesson.id}' if user.role == 'student' else f'/me/lessons/{lesson.id}')
+    notify(_other_party(user, lesson), 'lesson', 'Урок отменён', reason, f'/tutor/lessons/{lesson.id}' if user.active_role == 'student' else f'/me/lessons/{lesson.id}')
     return lesson
 
 
@@ -211,7 +211,7 @@ def _slot_free_for(lesson, start) -> bool:
 def propose_move(user, lesson_id: str, start, allow_overlap: bool | None = None) -> Lesson:
     _lock_schedule(user, lesson_id)
     lesson = get_lesson(user, lesson_id, lock=True)
-    if user.role == 'admin':
+    if user.active_role == 'admin':
         raise forbidden()
     if lesson.status not in Lesson.ACTIVE:
         raise ApiError('Перенести можно только предстоящий урок')
@@ -220,11 +220,11 @@ def propose_move(user, lesson_id: str, start, allow_overlap: bool | None = None)
         raise ApiError('Начавшийся урок уже нельзя переносить')
     if not _slot_free_for(lesson, start):
         raise ApiError('Это время недоступно. Выберите другое.', 409, 'slot_taken')
-    if user.role == 'student' and allow_overlap is False:
+    if user.active_role == 'student' and allow_overlap is False:
         _require_overlap_acknowledgement(user.pk, start, lesson.duration_min, exclude_id=lesson.pk)
-    lesson.move_start, lesson.move_by = start, user.role
+    lesson.move_start, lesson.move_by = start, user.active_role
     lesson.save(update_fields=['move_start', 'move_by'])
-    notify(_other_party(user, lesson), 'lesson', 'Предложен перенос урока', 'Подтвердите или отклоните новое время.', f'/tutor/lessons/{lesson.id}' if user.role == 'student' else f'/me/lessons/{lesson.id}')
+    notify(_other_party(user, lesson), 'lesson', 'Предложен перенос урока', 'Подтвердите или отклоните новое время.', f'/tutor/lessons/{lesson.id}' if user.active_role == 'student' else f'/me/lessons/{lesson.id}')
     return lesson
 
 
@@ -238,7 +238,7 @@ def answer_move(user, lesson_id: str, accept: bool, allow_overlap: bool | None =
 
 @transaction.atomic
 def _apply_move_answer(user, lesson_id: str, accept: bool, allow_overlap: bool | None = None) -> tuple[Lesson, bool]:
-    if user.role == 'student' and accept and allow_overlap is False:
+    if user.active_role == 'student' and accept and allow_overlap is False:
         from accounts.models import User
         # Same order as create_booking: student before tutor. Keep the conflict check and move together.
         User.objects.select_for_update(no_key=True).get(pk=user.pk)
@@ -248,7 +248,7 @@ def _apply_move_answer(user, lesson_id: str, accept: bool, allow_overlap: bool |
         raise ApiError('Перенести можно только предстоящий урок')
     if not lesson.move_start:
         raise ApiError('Нет предложения о переносе')
-    if lesson.move_by == user.role or user.role == 'admin':
+    if lesson.move_by == user.active_role or user.active_role == 'admin':
         raise forbidden('Ответить на перенос может другая сторона')
     if lesson.start <= timezone.now():
         raise ApiError('Начавшийся урок уже нельзя переносить')
@@ -256,16 +256,16 @@ def _apply_move_answer(user, lesson_id: str, accept: bool, allow_overlap: bool |
         if not _slot_free_for(lesson, lesson.move_start):
             lesson.move_start, lesson.move_by = None, ''
             lesson.save(update_fields=['move_start', 'move_by'])
-            notify(_other_party(user, lesson), 'lesson', 'Время для переноса занято', 'Прежняя запись действует. Можно предложить другое время.', f'/tutor/lessons/{lesson.id}' if user.role == 'student' else f'/me/lessons/{lesson.id}')
+            notify(_other_party(user, lesson), 'lesson', 'Время для переноса занято', 'Прежняя запись действует. Можно предложить другое время.', f'/tutor/lessons/{lesson.id}' if user.active_role == 'student' else f'/me/lessons/{lesson.id}')
             return lesson, True
-        if user.role == 'student' and allow_overlap is False:
+        if user.active_role == 'student' and allow_overlap is False:
             _require_overlap_acknowledgement(user.pk, lesson.move_start, lesson.duration_min, exclude_id=lesson.pk)
         lesson.start = lesson.move_start
         if lesson.status == 'pending':
             lesson.confirm_by = min(lesson.start - 2 * HOUR, timezone.now() + DAY)
     lesson.move_start, lesson.move_by = None, ''
     lesson.save()
-    notify(_other_party(user, lesson), 'lesson', 'Перенос принят' if accept else 'Перенос отклонён', '', f'/tutor/lessons/{lesson.id}' if user.role == 'student' else f'/me/lessons/{lesson.id}')
+    notify(_other_party(user, lesson), 'lesson', 'Перенос принят' if accept else 'Перенос отклонён', '', f'/tutor/lessons/{lesson.id}' if user.active_role == 'student' else f'/me/lessons/{lesson.id}')
     return lesson, False
 
 
@@ -357,7 +357,7 @@ def get_dispute(user, dispute_id: str) -> Dispute:
     if dispute is None:
         raise not_found('Спор не найден')
     lesson = dispute.lesson
-    if user.role != 'admin' and not (_is_student_of(user, lesson) or _is_tutor_of(user, lesson)):
+    if user.active_role != 'admin' and not (_is_student_of(user, lesson) or _is_tutor_of(user, lesson)):
         raise not_found('Спор не найден')
     return dispute
 

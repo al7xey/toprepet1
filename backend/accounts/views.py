@@ -74,7 +74,7 @@ class MeView(APIView):
             fields.append('notify_prefs')
         if fields:
             user.save(update_fields=fields)
-        return Response(user_json(user))
+        return Response(user_json(user, role=request.user.active_role))
 
 
 class MePhotoView(APIView):
@@ -121,6 +121,7 @@ class LoginView(Throttled):
             user.email_verified = True
             user.save(update_fields=['email_verified'])
         login(request._request, user)
+        request.session.pop('workspace_role', None)
         return Response(user_json(user))
 
 
@@ -214,7 +215,7 @@ class VerifyEmailView(Throttled):
             user = EmailToken.verify_code(request.user, code)
             if not user:
                 raise ApiError('Код неверный или истёк. Проверьте его или запросите новый.', 400, 'code')
-            return Response(user_json(user))
+            return Response(user_json(user, role=request.user.active_role))
         item = EmailToken.consume(parsed.validated_data['token'], EmailToken.VERIFY)
         if not item:
             raise ApiError('Ссылка устарела. Запросите письмо ещё раз.', 400, 'token')
@@ -244,8 +245,7 @@ class SwitchRoleView(APIView):
         if role == 'tutor' and not user.tutor_id:
             from tutors.services import create_draft_profile
             create_draft_profile(user)
-        if user.role != role:
-            user.role = role
-            user.save(update_fields=['role'])
+        if request.user.active_role != role:
+            request.session['workspace_role'] = role
             record(user, 'account.role_switch', user.pk, role)
-        return Response(user_json(user))
+        return Response(user_json(user, role=role))

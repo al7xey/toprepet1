@@ -6,7 +6,7 @@ from core.utils import iso
 
 def lesson_json(lesson, viewer) -> dict:
     """Урок глазами пользователя. Ученик не видит «цену репетитора», репетитор — цену ученика: сервисный сбор показывает только админка."""
-    role = viewer.role
+    role = viewer.active_role
     price, tutor_price = lesson.price, lesson.tutor_price
     if role == 'student':
         tutor_price = price

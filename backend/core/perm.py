@@ -10,7 +10,7 @@ def require_user(request):
 
 def require_role(request, *roles):
     user = require_user(request)
-    if user.role not in roles:
+    if user.active_role not in roles:
         raise forbidden({'tutor': 'Раздел для репетиторов', 'student': 'Раздел для учеников', 'admin': 'Раздел для администратора'}.get(roles[0], 'Нет доступа'))
     return user
 
