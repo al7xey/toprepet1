@@ -491,3 +491,22 @@
 @media (min-width: 761px) {
   .tr.tr.tr .trk-pagehead.back-phone .trk-pagehead-row > .trk-back { display: none; }
 }
+
+/* Shared surface geometry for the public site and both workspaces. */
+.tr.tr {
+  --glass-radius: clamp(28px, 3vw, 40px);
+  --r-card: var(--glass-radius);
+}
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  .tr.tr.tr .wash .trh-main :is(.card.trk-card,.panel,.trk-empty,.trk-profile-identity,.trh-pf-main,.trh-pf-scheduling,.p-study-subject),
+  .tr.tr.tr .wash :is(.trk-auth-card,.trk-sidebar,.tc.s.tutor-card--sketch) {
+    border-radius: var(--glass-radius);
+    background: var(--panel);
+    box-shadow: var(--rim);
+    backdrop-filter: blur(16px) saturate(130%);
+  }
+  .tr.tr.tr .wash :is(.btn,.trk-iconbtn,.chipf) { border-radius: 999px; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .tr.tr { --water: white; --panel: white; --field: white; }
+}
