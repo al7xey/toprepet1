@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoHorizontalScroll, login, logout } from './helpers';
 import { bookingDayLabel, bookingTimeLabel } from '../frontend/src/new-design/lib/format';
@@ -42,7 +42,7 @@ test('заявка ученика → отклик репетитора → пр
   // viewports (or by a retry). Keep the no-existing-chat assertion meaningful.
   const run = api ? randomUUID() : null;
   const student = run ? `request-${run}@example.invalid` : 'student';
-  const password = run ? 'Browser-request-only-42!' : undefined;
+  const password = run ? randomBytes(32).toString('base64url') : undefined;
   const loginStudent = () => login(page, student, password);
   // Keep the unique test text free of numerical sequences that resemble contact details.
   const marker = run?.replace(/[0-9]/g, (digit) => 'ghijklmnop'[Number(digit)]);
@@ -83,7 +83,7 @@ test('заявка ученика → отклик репетитора → пр
   await page.getByRole('button', { name: 'Английский язык', exact: true }).click();
   await page.getByRole('button', { name: '5–9 класс', exact: true }).click();
   await page.getByRole('button', { name: 'Подготовка к ОГЭ или ЕГЭ' }).click();
-  await page.getByRole('button', { name: 'Дальше' }).click();
+  await expect(page.getByRole('heading', { name: 'Бюджет за урок' })).toBeVisible();
   await page.getByRole('button', { name: 'Будни вечером' }).click();
   await page.getByLabel('От, ₽', { exact: true }).fill('1200');
   await expect(page.getByText('10 000 ₽ и больше')).toBeVisible();
@@ -247,17 +247,18 @@ test('заявка ученика → отклик репетитора → пр
   }
 });
 
-test('заявка со своим предметом видна репетитору, а несколько предметов выбираются сразу', async ({ page }) => {
+test('свой предмет заменяет выбранный и виден в заявке репетитору', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/me/requests/new');
   const physics = page.getByRole('button', { name: 'Физика', exact: true });
   await physics.click();
   await expect(physics).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Другой предмет', exact: true }).click();
+  await expect(physics).toHaveAttribute('aria-pressed', 'false');
   await page.getByLabel('Какой предмет').fill('Шахматы');
   await page.getByRole('button', { name: 'Студент', exact: true }).click();
   await page.getByRole('button', { name: 'Домашние задания' }).click();
-  await page.getByRole('button', { name: 'Дальше' }).click();
+  await expect(page.getByRole('heading', { name: 'Бюджет за урок' })).toBeVisible();
   await page.getByRole('button', { name: 'Выходные' }).click();
   await page.getByLabel('До, ₽').fill('900');
   await page.getByLabel('Описание задачи').fill('Хочу научиться играть');
@@ -265,7 +266,7 @@ test('заявка со своим предметом видна репетит�
   // The confirmation overlay precedes navigation. Wait for the loaded detail, not just a URL change.
   await expect(page.getByRole('heading', { name: 'Ваша заявка', exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/me\/requests\/(?!new)[^/]+$/);
-  await expect(page.getByText('Физика, Шахматы').first()).toBeVisible();
+  await expect(page.getByRole('article').filter({ hasText: 'Хочу научиться играть' }).getByRole('heading', { name: 'Шахматы', exact: true })).toBeVisible();
   await expect(page.getByText('до 900 ₽').first()).toBeVisible();
   await page.context().clearCookies();
   await logout(page);
@@ -273,7 +274,7 @@ test('заявка со своим предметом видна репетит�
   await login(page, 'tutor');
   await page.goto('/tutor/requests');
   await expect(page.getByText('Хочу научиться играть')).toBeVisible();
-  await expect(page.getByText('Физика, Шахматы').first()).toBeVisible();
+  await expect(page.getByRole('article').filter({ hasText: 'Хочу научиться играть' }).getByRole('heading', { name: 'Шахматы', exact: true })).toBeVisible();
 });
 
 test('лента заявок: пустую выдачу можно сбросить, пустая доска не предлагает менять предмет', async ({ page }) => {
