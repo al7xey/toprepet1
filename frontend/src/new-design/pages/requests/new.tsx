@@ -154,7 +154,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
     focusError.current = false;
     const error = wrap.current?.querySelector('.trk-error');
     const group = error?.closest('.trk-field, .trk-form');
-    const control = group?.querySelector<HTMLElement>('fieldset button[aria-pressed], input:not([type="range"]), textarea');
+    const control = group?.querySelector<HTMLElement>('fieldset button[aria-pressed], input:not([type="range"]), select, textarea');
     control?.focus({ preventScroll: true });
     (control ?? error)?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [errors]);
@@ -162,7 +162,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   const check = () => {
     const found: Record<string, string> = firstStepErrors();
     if (!validPriceRange(budgetMin, budgetMax, BUDGET_LIMIT)) found.budget = 'Укажите суммы от 0 до 10 000 ₽. Нижняя граница не должна превышать верхнюю';
-    if (strict && budgetMax && !budgetDuration) found.budget = 'Выберите длительность для строгого бюджета';
+    if (strict && budgetMax && !budgetDuration) found.budgetDuration = 'Выберите длительность для строгого бюджета';
     if (!description.trim()) found.description = 'Опишите задачу';
     else if (textLength(description) > REQUEST_DESCRIPTION_LIMIT) found.description = `Сократите описание до ${REQUEST_DESCRIPTION_LIMIT} символов`;
     focusError.current = Object.keys(found).length > 0;
@@ -239,14 +239,14 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
         <Card>
           <div className="trk-form">
             <div className="p-request-field-title"><CardTitle>Бюджет за урок</CardTitle><span className="muted sm">Необязательно</span></div>
-            <PriceRange openUpperEnd min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" errorId={errors.budget ? budgetErrorId : undefined} bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => { setBudget([lo, hi]); clear('budget'); }} />
+            <PriceRange openUpperEnd min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" errorId={errors.budget ? budgetErrorId : undefined} bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => { setBudget([lo, hi]); clear('budget', ...(!hi ? ['budgetDuration'] : [])); }} />
             <span className="muted sm">Правый край шкалы: {rub(BUDGET_LIMIT)} и больше.</span>
-            {(!!budgetMin || !!budgetMax) && <SelectField label="Длительность урока для бюджета" value={String(budgetDuration ?? '')}
-              onChange={(e) => {setBudgetDuration(e.target.value ? Number(e.target.value) : null);clear('budget');}}
+            {(!!budgetMin || !!budgetMax) && <SelectField label="Длительность урока для бюджета" error={errors.budgetDuration} value={String(budgetDuration ?? '')}
+              onChange={(e) => {setBudgetDuration(e.target.value ? Number(e.target.value) : null);clear('budgetDuration');}}
               options={[{value:'',label:'Не указана'},...[30,45,60,90,120].map(n=>({value:String(n),label:n+' мин'}))]} />}
             {!!budgetMax && <div className="trk-actions">
               <Button size="s" variant={strict ? undefined : 'line'} aria-pressed={strict} onClick={() => setStrict(true)}>Строго до {rub(budgetMax)}</Button>
-              <Button size="s" variant={strict ? 'line' : undefined} aria-pressed={!strict} onClick={() => setStrict(false)}>Готов обсудить</Button>
+              <Button size="s" variant={strict ? 'line' : undefined} aria-pressed={!strict} onClick={() => { setStrict(false); clear('budgetDuration'); }}>Готов обсудить</Button>
             </div>}
             {errors.budget && <span id={budgetErrorId} className="trk-error">{errors.budget}</span>}
           </div>

@@ -3,7 +3,7 @@ import { expect,test } from '@playwright/test';
 test('signing in resumes the request draft without publishing', async({page},info) => {
   test.setTimeout(180000); await page.goto('/me/requests/new');
   const wizard=page.locator('.p-request-wizard');
-  for(const name of ['Математика','5–9 класс','Домашние задания','Дальше','Будни вечером'])
+  for(const name of ['Математика','5–9 класс','Домашние задания','Будни вечером'])
     await wizard.getByRole('button',{name,exact:true}).click();
   await wizard.getByLabel('Описание задачи').fill('Сохранить без публикации');
   const phase=process.env.UX_PHASE;

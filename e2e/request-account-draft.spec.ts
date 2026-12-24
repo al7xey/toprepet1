@@ -36,7 +36,6 @@ test('ученик начинает заявку после входа, обно
   const lower = page.getByLabel('От, ₽', { exact: true });
   const choices = ['Математика', '5–9 класс', 'Домашние задания'];
   for (const name of choices) await button(name).click();
-  await button('Дальше').click();
   await button('Выходные').click();
   await lower.fill('1200');
   await task.fill(description);
@@ -45,9 +44,7 @@ test('ученик начинает заявку после входа, обно
   await expect(button('Выходные')).toHaveAttribute('aria-pressed', 'true');
   await expect(lower).toHaveValue('1200');
   await expectNoHorizontalScroll(page);
-  await button('Назад').click();
   for (const name of choices) await expect(button(name)).toHaveAttribute('aria-pressed', 'true');
-  await button('Дальше').click();
   await button('Опубликовать').click();
   await expect(page.getByRole('heading', { name: 'Ваша заявка' })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(description, { exact: true })).toBeVisible();
