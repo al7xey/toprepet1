@@ -2,9 +2,11 @@ import {useState} from 'react';
 import {api} from '../../api';
 import type {AppointmentSnapshot} from '../../api/types';
 import {useMutation,useQuery} from '../../api/hooks';
-import {Button,Modal,SelectField,FormError} from '../../ui';
+import {Button,IconButton,Modal,SelectField,SlotPicker,FormError} from '../../ui';
+import {bookingWhenLabel} from '../../lib/format';
+import './appointment.css';
 const format={online:'Онлайн',in_person:'Очно'};
-const when=(value:string,zone:string)=>new Intl.DateTimeFormat('ru-RU',{timeZone:zone,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(new Date(value));
+
 const priceLabel=(price:number,minutes:number)=>price===0?`Бесплатно · ${minutes} минут.`:`Стоимость: ${price} ₽ за ${minutes} минут. Оплата напрямую.`;
 const offerPriceLabel=(price:number)=>price===0?'Бесплатно.':`${price} ₽ напрямую репетитору.`;
 
@@ -22,14 +24,26 @@ function PickTime({id,snapshot,refresh}:{id:string;snapshot:AppointmentSnapshot;
   });
   return <div className="trk-form">
     <SelectField label="Предмет" value={subject} options={setup.subjects.map(x=>({value:x,label:x}))} onChange={e=>setSubject(e.target.value)}/>
+    <div className="trk-appointment-terms">
     <SelectField label="Длительность" value={String(minutes)} options={setup.durations.map(x=>({value:String(x),label:x+' минут'}))} onChange={e=>{setMinutes(Number(e.target.value));setStart('');}}/>
     <SelectField label="Формат" value={kind} options={setup.formats.map(x=>({value:x,label:format[x]}))} onChange={e=>setKind(e.target.value as keyof typeof format)}/>
-    <SelectField label="Неделя" value={String(week)} options={Array.from({length:13},(_,i)=>({value:String(i),label:i===0?'Ближайшие 7 дней':'Через '+i+' нед.'}))} onChange={e=>{setWeek(Number(e.target.value));setStart('');}}/>
-    {times.error?<Button variant="line" onClick={times.reload}>Ещё раз загрузить время</Button>:times.loading?<output>Загружаем время…</output>:slots.length>0?
-      <SelectField label="Свободное время" value={start} options={[{value:'',label:'Выберите время'},...slots.map(value=>({value,label:when(value,setup.timezone)}))]} onChange={e=>setStart(e.target.value)}/>:
-      <p>На этой неделе нет свободных окон. Выберите другую неделю или договоритесь в сообщениях.</p>}
+    </div>
+    <section aria-label="Свободное время" className="trk-form">
+      <div className="trk-date-toolbar">
+        <strong aria-live="polite">{week===0?'Ближайшие 7 дней':'Через '+week+' нед.'}</strong>
+        <div className="trk-date-arrows">
+          <IconButton icon="back" label="Предыдущая неделя" disabled={week===0} onClick={()=>{setWeek(week-1);setStart('');}}/>
+          <IconButton icon="right" label="Следующая неделя" disabled={week===12} onClick={()=>{setWeek(week+1);setStart('');}}/>
+        </div>
+      </div>
+      {times.error?<Button variant="line" onClick={times.reload}>Ещё раз загрузить время</Button>:times.loading?
+        <SlotPicker slots={[]} value={null} onChange={()=>{}} loading/>:slots.length>0?
+        <SlotPicker key={minutes+':'+week} slots={slots.map(value=>({start:value,available:true}))} value={start||null}
+          onChange={setStart} onDayChange={()=>setStart('')} timezoneInToolbar showTimezone={false}/>:
+        <p>На этой неделе нет свободных окон. Выберите другую неделю или договоритесь в сообщениях.</p>}
+    </section>
     {price!==null&&<p>{priceLabel(price,minutes)}</p>}
-    <Button loading={send.pending} disabled={!subject||!start||!slots.includes(start)||!fresh?.formats.includes(kind)||!fresh.subjects.includes(subject)||price===null} onClick={()=>void send.run()}>Отправить предложение</Button>
+    <Button block loading={send.pending} disabled={times.loading||!!times.error||!subject||!start||!slots.includes(start)||!fresh?.formats.includes(kind)||!fresh.subjects.includes(subject)||price===null} onClick={()=>void send.run()}>Отправить предложение</Button>
     {send.error&&<FormError error={send.error}/>}
   </div>;
 }
@@ -52,7 +66,7 @@ export function Appointment({id,role,latest}:{id:string;role:'student'|'tutor';l
     <Modal open={open} onClose={()=>setOpen(false)} title="Время занятия"><div className="trk-form">
       {state.error?<Button variant="line" onClick={state.reload}>Обновить предложение</Button>:!state.data?<output>Загрузка…</output>:<>
         {row&&!editing&&<>
-          <strong>{row.subject} · {when(row.start,setup?.timezone??'Europe/Moscow')}</strong>
+          <strong>{row.subject} · {bookingWhenLabel(row.start)} МСК</strong>
           <p>{format[row.format]} · {row.minutes} мин · {offerPriceLabel(row.price)}</p>
           {row.status==='pending'?<>
             <p>{row.mine?'Ждём ответа собеседника.':'Собеседник предлагает это время.'} До подтверждения время свободно.</p>

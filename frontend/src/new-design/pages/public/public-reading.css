@@ -199,3 +199,18 @@
   border-radius: var(--s1);
 }
 .tr .p-cookie-choices :is(.p-cookie-actions, .trk-cookie-result) { overflow-wrap: anywhere; }
+
+
+/* The teacher's onboarding introduction must not compete with its CTA
+ * for horizontal room on touch-width screens. Keep desktop rails intact. */
+@media (max-width: 760px) {
+  .tr.tr.tr .p-tutor-landing-heading .trk-pagehead-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+    width: 100%;
+  }
+  .tr.tr.tr .p-tutor-landing-heading .trk-pagehead-text { width: 100%; max-width: none; justify-items: stretch; }
+  .tr.tr.tr .p-tutor-landing-heading .trk-pagehead-actions { width: 100%; }
+  .tr.tr.tr .p-tutor-landing-heading .trk-pagehead-actions .btn { width: 100%; }
+}

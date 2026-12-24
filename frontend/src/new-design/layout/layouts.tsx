@@ -338,6 +338,14 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
     input?.focus({ preventScroll: true });
   };
   const header = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const bar = header.current;
+    if (!bar) return;
+    const update = () => bar.toggleAttribute('data-scrolled', window.scrollY > 8);
+    update();
+    window.addEventListener('scroll', update, {passive:true});
+    return () => window.removeEventListener('scroll', update);
+  }, [pathname,user?.role]);
   const [showJump, setShowJump] = useState(false);
   useLayoutEffect(() => {
     const bar = header.current;
@@ -606,7 +614,7 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
   const path = pathname.replace(/\/+$/, '') || '/';
   // These tasks need the entire interactive surface to end above the phone
   // dock, including after a validation error or a change of quiz question.
-  const boundedTask = /^\/learn\/[^/]+\/[^/]+$/.test(path) ||
+  const boundedTask = /^\/learn\/[^/]+\/[^/]+$/.test(path) || /^\/me\/lessons\/[^/]+\/(?:problem|review)$/.test(path) ||
     ['/admin/chat-reports', '/admin/reviews', '/me/requests/new'].includes(path);
   const desktopEntry = top.some(({ to }) => to === path);
   const phoneEntry = tabs.some(({ to }) => to === path) || (role === 'admin' && ['/admin/documents', '/admin/metrics'].includes(path));

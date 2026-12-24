@@ -22,7 +22,7 @@ export default function TutorLessonPage() {
   const chats = useQuery(user ? `chats-${user.id}` : null, () => api.listConversations());
   return (
     <AppLayout role="tutor" narrow conversationList={chats}>
-      {lesson.data === undefined && <PageHeader title="Урок" back={{ to: '/tutor/lessons', label: 'Уроки' }} />}
+      {lesson.data === undefined && <PageHeader className="trk-lesson-heading" title="Урок" back={{ to: '/tutor/lessons', label: 'Уроки' }} />}
       <QueryView query={lesson} empty={() => null}>
         {(l) => <View lesson={l} onChange={lesson.setData} conversationId={chats.data?.find(c => c.studentId === l.studentId)?.id} />}
       </QueryView>
@@ -67,7 +67,7 @@ function View({ lesson, onChange, conversationId }: { lesson: Lesson; conversati
 
   return (
     <>
-      <PageHeader titleRef={title} title={lessonTitle(lesson)} back={fromNotifications ? { to: '/tutor/notifications', label: 'К уведомлениям' } : { to: listPath, label: 'Уроки' }} lead={<><time dateTime={lesson.start} data-lesson-start>{lessonWhenLabel(lesson.start)}</time><span className="trk-lesson-state"><LessonStatus lesson={lesson} role="tutor" /></span></>} />
+      <PageHeader className="trk-lesson-heading" titleRef={title} title={lessonTitle(lesson)} back={fromNotifications ? { to: '/tutor/notifications', label: 'К уведомлениям' } : { to: listPath, label: 'Уроки' }} lead={<><time dateTime={lesson.start} data-lesson-start>{lessonWhenLabel(lesson.start)}</time><span className="trk-lesson-state"><LessonStatus lesson={lesson} role="tutor" /></span></>} />
       <Card>
         <StudentCard name={lesson.studentName} photo={lesson.studentPhoto} sub={lesson.kind === 'intro' ? lesson.subject : undefined} />
         {conversationId && <Button to={`/tutor/chats/${encodeURIComponent(conversationId)}`} state={{ from: `/tutor/lessons/${encodeURIComponent(lesson.id)}` }}>Открыть переписку</Button>}

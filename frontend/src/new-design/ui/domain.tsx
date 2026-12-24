@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LESSON_MINUTES, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
 import type { Lesson, Role, Slot, Tutor } from '../api/types';
@@ -286,7 +286,7 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
         })}
       </div>
       {!hasHiddenDates && !timezoneInToolbar && dateLabel}
-      <div id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${current}`} className="slots trh-slots trk-optic-choices" {...timeLens.host}>
+      <div id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${current}`} className="slots trh-slots trk-optic-choices" {...timeLens.host} style={{...timeLens.host.style, '--slot-count': list.length} as CSSProperties}>
         {timeLens.indicator}
         {list.map((s) => (
           <button key={s.start} data-choice={s.start} type="button" className={`slot${(values ? values.includes(s.start) : s.start === value) ? ' sel' : ''}`} aria-pressed={values ? values.includes(s.start) : s.start === value} onClick={() => onChange(s.start)}>

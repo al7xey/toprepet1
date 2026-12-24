@@ -24,7 +24,7 @@ export default function LessonPage() {
   }
   return (
     <AppLayout role="student" narrow>
-      {lesson.data === undefined && <PageHeader center title="Урок" back={{ to: '/me/lessons', label: 'Уроки' }} />}
+      {lesson.data === undefined && <PageHeader className="trk-lesson-heading" center title="Урок" back={{ to: '/me/lessons', label: 'Уроки' }} />}
       <QueryView query={lesson} empty={() => null}>
         {(l) => <LessonView lesson={l} onChange={lesson.setData} />}
       </QueryView>
@@ -111,7 +111,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
 
   return (
     <>
-      <PageHeader center title={lessonTitle(lesson)} back={fromNotifications ? { to: '/me/notifications', label: 'К уведомлениям' } : { to: listPath, label: 'Мои уроки' }} lead={<><time dateTime={lesson.start} data-lesson-start>{lessonWhenLabel(lesson.start)}</time><span className="trk-lesson-state"><LessonStatus lesson={lesson} role="student" /></span></>} />
+      <PageHeader className="trk-lesson-heading" center title={lessonTitle(lesson)} back={fromNotifications ? { to: '/me/notifications', label: 'К уведомлениям' } : { to: listPath, label: 'Мои уроки' }} lead={<><time dateTime={lesson.start} data-lesson-start>{lessonWhenLabel(lesson.start)}</time><span className="trk-lesson-state"><LessonStatus lesson={lesson} role="student" /></span></>} />
       <Card className="trk-lesson-summary">
         <Person name={lesson.tutorName} photo={lesson.tutorPhoto} sub={lesson.kind === 'intro' ? lesson.subject : undefined} />
         <LessonTutorActions tutorId={lesson.tutorId} planMeeting={lesson.status === 'confirmed' && now < startMs + lesson.durationMin * 60_000} />

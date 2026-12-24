@@ -301,7 +301,7 @@
   }
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  @media (max-width:960px) and (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
+  @media (max-width:960px) {
     .tr.tr.tr .trk-tabs.trk-seg,
     .tr.tr.tr .trk-app .trk-tabbar.tabbar,
     .tr.tr.tr .trh-public-nav .trh-menu-frame .trh-menu {
@@ -328,7 +328,8 @@
        (max-width:960px) and (prefers-contrast:more),
        (max-width:960px) and (forced-colors:active) {
   .tr.tr.tr .trk-tabs.trk-seg,
-  .tr.tr.tr .trk-app .trk-tabbar.tabbar {
+  .tr.tr.tr .trk-app .trk-tabbar.tabbar,
+  .tr.tr.tr .trh-public-nav .trh-menu-frame .trh-menu {
     background:Canvas !important;
     color:CanvasText;
     box-shadow:none;
@@ -338,4 +339,25 @@
   .tr.tr.tr .trk-tabs.trk-seg .trk-seg-pill { display:none; }
   .tr.tr.tr .trk-tabs.trk-seg button[aria-selected="true"] { outline:2px solid CanvasText; outline-offset:-3px; }
   .tr.tr.tr .trk-tabs.trk-seg button:focus-visible { outline:3px solid Highlight; outline-offset:-3px; }
+}
+
+
+/* Only the scrolled header needs a deeper frosted glass layer: a headline
+   underneath must not compete with the logo or links. The foreground and
+   the moving lens stay sharp, and the ordinary glass is unchanged at rest. */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .tr.tr.tr.tr .trh-public-nav > .hdr.surf[data-scrolled]:not(.m) {
+    background:linear-gradient(125deg,rgb(255 255 255 / 72%),rgb(244 246 255 / 62%)) !important;
+    -webkit-backdrop-filter:blur(26px) saturate(125%);
+    backdrop-filter:blur(26px) saturate(125%) var(--refraction,brightness(1));
+  }
+}
+/* Engines without the transparency preference still use the glass. Respect
+   explicitly reduced transparency, contrast, and forced colors where supported. */
+@media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
+  .tr.tr.tr.tr .trh-public-nav > .hdr.surf[data-scrolled]:not(.m) {
+    background:var(--surface)!important;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
 }

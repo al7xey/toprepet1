@@ -82,7 +82,7 @@ export const ShellHeaderActions = createContext<ReactNode>(null);
 export const ShellMenuEntry = createContext<'none' | 'desktop' | 'all'>('none');
 
 /** Заголовок страницы: 28 px на компьютере, 24 px на телефоне. Одна h1 на странице. */
-export function PageHeader({ title, titleRef, lead, back, close, actions, center }: { title: ReactNode; titleRef?: Ref<HTMLHeadingElement>; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string; state?: unknown }; close?: { to: string; label: string }; actions?: ReactNode; center?: boolean }) {
+export function PageHeader({ title, titleRef, lead, back, close, actions, center, className }: { title: ReactNode; titleRef?: Ref<HTMLHeadingElement>; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string; state?: unknown }; close?: { to: string; label: string }; actions?: ReactNode; center?: boolean; className?: string }) {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
   const profileBack = from && /^\/(me|tutor)\/account\/?(?:\?|$)/.test(from) && from.split('?')[0].replace(/\/$/, '') !== location.pathname.replace(/\/$/, '')
@@ -93,7 +93,7 @@ export function PageHeader({ title, titleRef, lead, back, close, actions, center
   const destination: typeof back = close ? undefined : hideBack === 'all' ? undefined : profileBack ?? back;
   const shellActions = useContext(ShellHeaderActions);
   return (
-    <header className={cx('trk-pagehead', center && 'center', (close || destination) && 'has-back', profileBack && 'from-profile', destination && hideBack === 'desktop' && 'back-phone')}>
+    <header className={cx('trk-pagehead', className, center && 'center', (close || destination) && 'has-back', profileBack && 'from-profile', destination && hideBack === 'desktop' && 'back-phone')}>
       <div className="trk-pagehead-row">
         {close && <IconButton icon="x" to={close.to} label={close.label} className="trk-back" />}
         {destination && (destination.to ? <BackLink to={destination.to} state={destination.state}>{destination.label}</BackLink> : <IconButton icon="back" label={destination.label} onClick={destination.onClick} className="trk-back" />)}

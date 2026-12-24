@@ -16,7 +16,7 @@ export default function TutorsLandingPage() {
   const tutors = useQuery('tutors-landing', () => api.listTutors({ limit: 6 }).then((p) => p.items), first.length ? first : undefined);
   return (
     <PublicLayout tight>
-      <PageHeader title="Разместите анкету репетитора"
+      <PageHeader className="p-tutor-landing-heading" title="Разместите анкету репетитора"
         lead="Размещение бесплатно. Назначайте цену сами и получайте оплату от ученика напрямую, без комиссии."
         actions={<Button to={entryHref}>{entryLabel}</Button>} />
 

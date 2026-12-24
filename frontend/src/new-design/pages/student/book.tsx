@@ -245,6 +245,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
                 onDayChange={() => setStart(null)}
                 days={14}
                 loading={!!slotConflict && slots.loading}
+                timezoneInToolbar showTimezone={false}
               />}
             </QueryView>}
             {hasOverlap && <Note tone="info">В это время у вас уже есть запись. Если занятия для разных учеников, можно записаться и на это время.

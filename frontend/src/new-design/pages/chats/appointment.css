@@ -1,0 +1,7 @@
+/* Duration and format are paired choices, even in the narrow appointment sheet. */
+.tr .trk-appointment-terms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+.tr .trk-appointment-terms .trk-field { min-inline-size: 0; }
