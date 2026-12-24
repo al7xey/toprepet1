@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
+import { expectPointerHit } from './pointer-geometry';
 
 const api = process.env.E2E_API_URL;
 const loopback = /^http:\/\/127\.0\.0\.1:\d+$/;
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
-test.beforeEach(async ({ baseURL, page, context, viewport }) => {
+test.beforeEach(async ({ baseURL, page, context }) => {
   test.skip(!loopback.test(api ?? '') || !loopback.test(baseURL ?? ''), 'Только изолированный стенд PostgreSQL');
-  test.skip(![320, 390, 1024, 1440].includes(viewport?.width ?? 0), 'Проверяем четыре основных размера');
   await context.route('**/*', (route) => [baseURL, api].includes(new URL(route.request().url()).origin)
     ? route.continue() : route.abort());
   await login(page, 'tutor');
@@ -20,11 +20,9 @@ test('имя, фото и управление показом видны на п
   const action = page.getByRole('button', { name: 'Скрыть анкету' });
   await expect(name).toBeInViewport({ ratio: 1 });
   await expect(action).toBeInViewport({ ratio: 1 });
-  expect(await action.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-    return r.height >= 44 && el.contains(hit);
-  })).toBe(true);
+  expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expectPointerHit(action);
+  await expectPointerHit(action, 'vertical-edges');
   const photo = page.getByRole('img', { name: 'Фото: Екатерина Морозова' });
   await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   const [portrait, heading] = await Promise.all([photo.boundingBox(), name.boundingBox()]);

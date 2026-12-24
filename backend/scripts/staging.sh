@@ -305,7 +305,7 @@ print(f"Monitor: {key}")
         tail -n 40 "$state/api.log"
         exit 1
       }
-    elif [[ $phase == student-start-recovery || $phase == tutor-wizard-visible-state ]]; then
+    elif [[ $phase == tutor-wizard-visible-state ]]; then
       "${browser_run[@]}" --project=phone-compact --project=phone --project=desktop "e2e/$phase.spec.ts" || {
         echo "Recent HTTP requests on the disposable $phase stand:"
         tail -n 40 "$state/api.log"

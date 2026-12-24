@@ -1,10 +1,11 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
+import { expectPointerHit } from './pointer-geometry';
 import { SIGNUP_TERMS_VERSION } from '../frontend/src/new-design/lib/signup-terms';
 
 const api = process.env.E2E_API_URL;
 const local = /^http:\/\/127\.0\.0\.1:\d+$/;
-const password = 'Synthetic-local-signup-81!';
+const password = randomBytes(32).toString('base64url');
 const subject = 'ПроектированиеИнтеллектуальныхИнформационныхСистемАлгоритмы';
 const goal = 'Подтянуть школьную программу';
 test.use({ serviceWorkers: 'block', ...(process.env.E2E_NEW_BROWSER === 'webkit' ? { browserName: 'webkit' } : {}) });
@@ -43,26 +44,29 @@ async function openOnboarding(page: Page, origin: string) {
 
 async function chipIsReadable(chip: Locator) {
   await expect(chip).toBeVisible();
+  expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await chip.evaluate((element) => {
     const rect = element.getBoundingClientRect();
     const card = element.closest('.trk-auth-card')!.getBoundingClientRect();
     const label = document.createRange();
     label.selectNodeContents(element);
     const textFits = Array.from(label.getClientRects()).every((part) => part.left >= rect.left - 1 && part.right <= rect.right + 1);
-    return rect.left >= card.left && rect.right <= card.right && rect.height >= 44 && textFits;
+    return rect.left >= card.left && rect.right <= card.right && textFits;
   })).toBe(true);
 }
 
 async function expectVisibleFeedback(message: Locator) {
   await expect(message.locator('..')).toBeFocused();
-  // WPE occasionally reports an outdated IntersectionObserver ratio for a focus scroll.
-  // Check the actual geometry and hit target, including the fixed header.
-  await expect.poll(() => message.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    const header = document.querySelector('.trh-public-nav .hdr')?.getBoundingClientRect().bottom ?? 0;
-    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-    return r.top >= Math.max(0, header) && r.bottom <= innerHeight && el.contains(hit);
-  })).toBe(true);
+  // Compare rendered viewport coordinates for both elements, including the sticky header.
+  const page = message.page();
+  const header = page.locator('.trh-public-nav .hdr').first();
+  await expect.poll(async () => {
+    const rect = await message.boundingBox();
+    const nav = await header.count() ? await header.boundingBox() : null;
+    return !!rect && rect.y >= Math.max(0, nav ? nav.y + nav.height : 0)
+      && rect.y + rect.height <= page.viewportSize()!.height;
+  }).toBe(true);
+  await expectPointerHit(message);
 }
 
 test('ответ регистрации 409 виден под формой и получает фокус без сброса введённых данных', async ({ request, baseURL, page }) => {
@@ -80,9 +84,28 @@ test('ответ регистрации 409 виден под формой и п
   await expect(signup(page)).toBeEnabled();
   await page.keyboard.press('Tab');
   await expect(signup(page)).toBeFocused();
-  await page.getByLabel('Почта', { exact: true }).fill(`fixed-start-${randomUUID()}@example.invalid`);
+  const corrected = `fixed-start-${randomUUID()}@example.invalid`;
+  await page.getByLabel('Почта', { exact: true }).fill(corrected);
+  const created = page.waitForResponse((response) =>
+    response.url() === api + '/auth/signup' && response.request().method() === 'POST');
   await signup(page).press('Enter');
-  await expect(page.getByRole('heading', { name: 'Для кого занятия?' })).toBeVisible();
+  const registered = await created;
+  expect(registered.status()).toBe(201);
+  const account = await registered.json();
+  expect(account).toMatchObject({ email: corrected, role: 'student', onboarded: false });
+  // No next destination: the student goes to their own profile, not a compulsory questionnaire.
+  const identity = page.getByRole('region', { name: 'Личные данные' });
+  await expect(page).toHaveURL(baseURL + '/me/account');
+  await expect(identity.getByText(corrected, { exact: true })).toBeVisible();
+  const restored = page.waitForResponse((response) => response.url() === api + '/auth/me');
+  await page.reload();
+  const session = await restored;
+  expect(session.status()).toBe(200);
+  expect(await session.json()).toMatchObject({ id: account.id, email: corrected, onboarded: false });
+  await expect(page).toHaveURL(baseURL + '/me/account');
+  await expect(identity.getByRole('heading', { name: 'Проверка настроек ученика' })).toBeVisible();
+  await expect(identity.getByText(corrected, { exact: true })).toBeVisible();
+  await expect(identity.getByText('Ученик', { exact: true })).toBeVisible();
 });
 
 test('штатная цель и длинное название предмета помещаются в карточку целиком', async ({ baseURL, page }) => {
