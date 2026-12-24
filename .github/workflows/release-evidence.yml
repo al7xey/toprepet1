@@ -11,8 +11,10 @@ permissions:
 jobs:
   local-pg:
     runs-on: ubuntu-24.04
-    # WebKit installs extra OS packages on a cold runner. Keep all test stages.
-    timeout-minutes: ${{ matrix.suite == 'webkit' && 40 || 25 }}
+    # Both browser lanes install an engine and start isolated fixtures for
+    # every journey. A cold Chromium job exhausted 25 minutes before all
+    # journeys finished in #51551448533. Keep individual test deadlines intact.
+    timeout-minutes: ${{ (matrix.suite == 'chromium' || matrix.suite == 'webkit') && 40 || 25 }}
     strategy:
       fail-fast: false
       matrix:

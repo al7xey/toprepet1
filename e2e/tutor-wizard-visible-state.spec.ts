@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { login } from './helpers';
+import { expectPointerHit, expectReadableChip } from './pointer-geometry';
 
 const api = process.env.E2E_API_URL;
 const local = /^http:\/\/127\.0\.0\.1:\d+$/;
@@ -20,15 +21,7 @@ test('название темы и подпись предмета целико�
   if ((await math.getAttribute('aria-pressed')) !== 'true') await math.click();
   const topics = page.getByRole('group', { name: 'Темы, с которыми вы помогаете' });
   const chip = topics.getByRole('button', { name: /Вопросы в Past Simple.*Английский язык/ });
-  await expect(chip).toBeVisible();
-  expect(await chip.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    const card = el.closest('.trk-card')!.getBoundingClientRect();
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const textFits = Array.from(range.getClientRects()).every((part) => part.left >= r.left - 1 && part.right <= r.right + 1);
-    return r.left >= card.left && r.right <= card.right && r.height >= 44 && textFits;
-  })).toBe(true);
+  await expectReadableChip(chip, '.trk-card');
   if (viewport && viewport.width <= 480) {
     expect(await chip.locator('small').evaluate((hint) => {
       const range = document.createRange();
@@ -43,31 +36,42 @@ test('название темы и подпись предмета целико�
 test('ошибка сохранения цены видна, не переезжает на другой шаг и цену можно сохранить повторно', async ({ page }) => {
   await page.goto('/tutor/profile/edit?step=3');
   const price = page.getByLabel('Цена за урок, ₽', { exact: true });
-  await price.fill('1775');
   const endpoint = api + '/tutor/profile';
+  const original = await page.request.get(endpoint);
+  expect(original.status()).toBe(200);
+  const oldPrice: number = (await original.json()).price;
+  const newPrice = oldPrice === 1775 ? 1776 : 1775;
+  await price.fill(String(newPrice));
   await page.route(endpoint, (route) => route.request().method() === 'PATCH' ? route.abort('failed') : route.continue());
   const next = button(page, 'Дальше');
   await next.press('Enter');
   const alert = page.getByRole('alert').filter({ hasText: 'Не удалось сохранить шаг анкеты' });
   await expect(alert.locator('..')).toBeFocused();
-  await expect.poll(() => alert.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    return r.top >= 0 && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-  })).toBe(true);
-  await expect(price).toHaveValue('1775');
+  await expect(alert).toBeInViewport({ ratio: 1 });
+  await expectPointerHit(alert);
+  await expect(price).toHaveValue(String(newPrice));
+  const unchanged = await page.request.get(endpoint);
+  expect(unchanged.status()).toBe(200);
+  expect(await unchanged.json()).toMatchObject({ price: oldPrice });
   await button(page, 'Назад').press('Enter');
   await expect(page.getByRole('heading', { name: 'Что и как вы преподаёте' })).toBeVisible();
   await expect(alert).toHaveCount(0);
   await page.goBack();
-  await expect(price).toHaveValue('1775');
+  await expect(price).toHaveValue(String(newPrice));
   await page.unroute(endpoint);
   const retry = page.waitForResponse((response) => response.url() === endpoint && response.request().method() === 'PATCH');
   await next.press('Enter');
   const saved = await retry;
   expect(saved.ok()).toBe(true);
-  expect(await saved.json()).toMatchObject({ price: 1775 });
+  expect(await saved.json()).toMatchObject({ price: newPrice });
   await expect(page.getByRole('heading', { name: 'Когда вы свободны' })).toBeVisible();
   await expect(alert).toHaveCount(0);
+  const reread = page.waitForResponse((response) => response.url() === endpoint && response.request().method() === 'GET');
+  await page.goto('/tutor/profile/edit?step=3');
+  const persisted = await reread;
+  expect(persisted.status()).toBe(200);
+  expect(await persisted.json()).toMatchObject({ price: newPrice });
+  await expect(price).toHaveValue(String(newPrice));
 });
 
 test('сбой загрузки документов отличается от пустого списка и повтор работает с клавиатуры', async ({ page }) => {

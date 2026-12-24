@@ -47,6 +47,32 @@ export async function expectPointerHit(
   }
 }
 
+/** Range fragments and their ancestors are compared in the *same* DOM coordinate
+ * system. The tap target minimum is a rendered viewport size, not a local DOMRect. */
+export async function expectReadableChip(chip: Locator, cardSelector: string) {
+  await expect(chip).toBeVisible();
+  expect((await chip.boundingBox())!.height, 'Rendered chip height').toBeGreaterThanOrEqual(44);
+  const layout = await chip.evaluate((element, selector) => {
+    const rect = element.getBoundingClientRect();
+    const card = element.closest(selector)!.getBoundingClientRect();
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const fragments: DOMRect[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent?.trim()) continue;
+      const text = document.createRange();
+      text.selectNodeContents(node);
+      fragments.push(...Array.from(text.getClientRects()).filter((r) => r.width > 0 && r.height > 0));
+    }
+    return {
+      cardFits: rect.left >= card.left && rect.right <= card.right,
+      hasText: fragments.length > 0,
+      textFits: fragments.every((part) => part.left >= rect.left - 1 && part.right <= rect.right + 1
+        && part.top >= rect.top - 1 && part.bottom <= rect.bottom + 1),
+    };
+  }, cardSelector);
+  expect(layout).toEqual({ cardFits: true, hasText: true, textFits: true });
+}
+
 /** Compare in the engine's own rounded pixels, at the same effective zoom.
  * The reference is hidden and cannot scroll, intercept input or change focus. */
 export async function expectQueueFocusRing(row: Locator) {

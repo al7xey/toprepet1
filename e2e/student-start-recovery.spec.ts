@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
-import { expectPointerHit } from './pointer-geometry';
+import { expectPointerHit, expectReadableChip } from './pointer-geometry';
 import { SIGNUP_TERMS_VERSION } from '../frontend/src/new-design/lib/signup-terms';
 
 const api = process.env.E2E_API_URL;
@@ -40,19 +40,6 @@ async function openOnboarding(page: Page, origin: string) {
   await seedStudent(page.request, origin, `start-ui-${randomUUID()}@example.invalid`);
   await page.goto('/onboarding');
   await expect(page.getByRole('heading', { name: 'Для кого занятия?' })).toBeVisible();
-}
-
-async function chipIsReadable(chip: Locator) {
-  await expect(chip).toBeVisible();
-  expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  expect(await chip.evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    const card = element.closest('.trk-auth-card')!.getBoundingClientRect();
-    const label = document.createRange();
-    label.selectNodeContents(element);
-    const textFits = Array.from(label.getClientRects()).every((part) => part.left >= rect.left - 1 && part.right <= rect.right + 1);
-    return rect.left >= card.left && rect.right <= card.right && textFits;
-  })).toBe(true);
 }
 
 async function expectVisibleFeedback(message: Locator) {
@@ -116,9 +103,9 @@ test('штатная цель и длинное название предмет�
   await custom.press('Enter');
   const chosen = button(page, subject);
   await expect(chosen).toHaveAttribute('aria-pressed', 'true');
-  await chipIsReadable(chosen);
+  await expectReadableChip(chosen, '.trk-auth-card');
   await button(page, 'Дальше').press('Enter');
-  await chipIsReadable(button(page, goal));
+  await expectReadableChip(button(page, goal), '.trk-auth-card');
 });
 
 test('сбой сохранения настроек переводит к понятной ошибке, повтор сохраняет выбор', async ({ baseURL, page }) => {
