@@ -116,3 +116,18 @@
 }
 
 .ap-stale-notice { display: block; }
+
+/* Show the actual profile before operational details and keep the existing
+   disclosure visible. Expanding it replaces the short preview with full text. */
+.tr.tr dialog .ap-content-overview { display:grid; min-width:0; gap:var(--s2); }
+.tr.tr dialog .ap-review-preview {
+  margin:0; overflow-wrap:anywhere; line-height:1.5; white-space:pre-wrap;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden;
+}
+.tr.tr dialog .ap-content-overview:has(details[open]) > .ap-review-preview { display:none; }
+@media (max-width:760px) {
+  .tr.tr.tr.tr .ap-queue-head .trk-pagehead-row:has(.trk-admin-tools) { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto; gap:var(--s2); align-items:center; }
+  .tr.tr.tr.tr .ap-queue-head .trk-pagehead-text, .tr.tr.tr.tr .ap-queue-head .trk-pagehead-actions { grid-column:auto; grid-row:1; }
+  .tr.tr.tr.tr .ap-queue-head .trk-pagehead-actions { display:flex; flex-wrap:nowrap; gap:var(--s1); }
+  .tr.tr.tr.tr .ap-queue-head .trk-pagehead-actions > * { flex:none; }
+}

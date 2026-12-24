@@ -2,3 +2,14 @@
 .tr.tr.tr .wash .btn.trk-report-negative.trk-loading {
   color: transparent !important;
 }
+
+/* Search is a toolbar, not a second report. Keep the number and its action
+   together on wide screens, with a stable compact layout on phones. */
+.tr.tr .trk-report-toolbar { min-width:0; max-width:44rem; }
+.tr.tr .trk-report-search { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:var(--s2); min-width:0; }
+.tr.tr .trk-report-search .trk-field { min-width:0; }
+.tr.tr.tr .trk-report-search .trk-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:var(--s2); }
+.tr.tr.tr .trk-report-search .trk-actions > .btn { flex:none; inline-size:auto; min-inline-size:var(--target-min); min-block-size:var(--target-min); }
+@media (max-width:760px) {
+  .tr.tr .trk-report-search:has(.trk-actions > :nth-child(2)) { grid-template-columns:minmax(0,1fr); }
+}

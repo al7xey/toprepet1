@@ -92,7 +92,7 @@ export default function AdminProfilesPage() {
   const open = items.find((i) => i.tutorId === openId) ?? null;
   return (
     <AppLayout role="admin">
-      <PageHeader title="Анкеты репетиторов" actions={<IconButton icon="repeat" label="Обновить список" onClick={queue.reload} />} />
+      <PageHeader className="ap-queue-head" title="Анкеты репетиторов" actions={<IconButton icon="repeat" label="Обновить список" onClick={queue.reload} />} />
       <div className="trk-admin-tools-row ap-filters">
         <SearchField value={query} onChange={setQuery} label="Поиск анкеты" placeholder="Имя, почта или предмет" />
         <div className="trk-profile-filter">
@@ -195,7 +195,7 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, o
   const extendedName = p.name.length > 72;
   const keepPublished = p.status === 'published' && !rejecting;
   return (
-    <Modal open className={`trk-profile-review${keepPublished ? ' ap-review-keep' : ''}`} onClose={onClose} title={extendedName ? 'Проверка анкеты' : p.name} footer={canModerate ? (rejecting
+    <Modal open width={760} className={`trk-profile-review${keepPublished ? ' ap-review-keep' : ''}`} onClose={onClose} title={extendedName ? 'Проверка анкеты' : p.name} footer={canModerate ? (rejecting
       ? <><Button variant="fill" disabled={moderate.pending} onClick={() => { moderate.reset(); setNote(''); setRejecting(false); }}>Назад</Button><Button disabled={!note.trim()} onClick={() => void act(false)} loading={moderate.pending}>Скрыть анкету</Button></>
       : <>{p.status !== 'hidden' && <Button key="hide" className="trk-profile-hide" variant="line" disabled={moderate.pending} onClick={() => setRejecting(true)}>Скрыть</Button>}<Button size={keepPublished ? 's' : 'md'}
           aria-label={keepPublished ? 'Оставить в каталоге' : undefined}
@@ -207,14 +207,8 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, o
       ) : (
         <>
           {p.status === 'hidden' && p.moderationNote?.trim() && <p className="wr-review-text"><b>Причина скрытия:</b> {p.moderationNote}</p>}
-          <Rows boxed rows={[['Почта', <span key="contact-email" className="ap-review-email">{item.email || '—'}</span>], ['Цена за час', rub(p.price)], ...(p.introMinutes > 0 ? [['Знакомство', `${p.introMinutes} мин`] as [string, string]] : []), ['Фото', p.photo ? 'Загружено' : 'Нет фото']]} />
-          <Tags items={p.subjects} />
-          {Boolean(item.documents?.length) && <section className="ap-body-group" aria-labelledby="ap-document-section">
-            <h3 id="ap-document-section" className="trk-cardtitle">Документы</h3>
-            <div className="ap-document-cards">
-              {item.documents?.map((doc) => <article key={doc.id}><Document document={doc} titleLevel={4} onModerated={onDocumentChange} loadCurrent={loadDocument} /></article>)}
-            </div>
-          </section>}
+          <section className="ap-content-overview" aria-label="Обзор содержания анкеты">
+            <p className="ap-review-preview">{p.about || p.approach || p.education[0]?.title || 'Описание и образование не заполнены.'}</p>
           <details className="trk-admin-content ap-dialog-content">
             <summary onFocus={({ currentTarget }) => {
               if (currentTarget.matches(':focus-visible')) currentTarget.scrollIntoView({ block: 'nearest', behavior: 'instant' });
@@ -226,6 +220,16 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, o
               {!p.about && !p.approach && !p.education.length && <p className="muted">Описание и образование не заполнены.</p>}
             </div>
           </details>
+          </section>
+          <Rows boxed rows={[['Почта', <span key="contact-email" className="ap-review-email">{item.email || '—'}</span>], ['Цена за час', rub(p.price)], ...(p.introMinutes > 0 ? [['Знакомство', `${p.introMinutes} мин`] as [string, string]] : []), ['Фото', p.photo ? 'Загружено' : 'Нет фото']]} />
+          <Tags items={p.subjects} />
+          {Boolean(item.documents?.length) && <section className="ap-body-group" aria-labelledby="ap-document-section">
+            <h3 id="ap-document-section" className="trk-cardtitle">Документы</h3>
+            <div className="ap-document-cards">
+              {item.documents?.map((doc) => <article key={doc.id}><Document document={doc} titleLevel={4} onModerated={onDocumentChange} loadCurrent={loadDocument} /></article>)}
+            </div>
+          </section>}
+
         </>
       )}
       <FormError error={moderate.error} />

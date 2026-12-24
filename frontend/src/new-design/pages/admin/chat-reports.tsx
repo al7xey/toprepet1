@@ -69,12 +69,12 @@ export default function ChatReportsPage() {
 
   return <AppLayout role="admin">
     <PageHeader titleRef={title} title="Жалобы на чаты" back={{ to: '/admin/disputes', label: 'Споры' }} lead="Взять жалобу в работу и записать результат. Текст переписки не показывается." />
-    <Card>
-      <form ref={searchForm} className="trk-list" onSubmit={search}>
+    <div className="trk-report-toolbar">
+      <form ref={searchForm} className="trk-report-search" onSubmit={search}>
         <TextField key={id} name="id" label="Номер обращения" defaultValue={id} maxLength={40} />
         <div className="trk-actions"><Button type="submit">Найти</Button>{id && <Button variant="line" onClick={resetSearch}>{listCursor ? 'Вернуться к результатам' : 'Сбросить поиск'}</Button>}</div>
       </form>
-    </Card>
+    </div>
     {!id && <Tabs items={[{ value: 'open', label: 'Открытые' }, { value: 'resolved', label: 'Рассмотренные' }]} value={tab} onChange={(status) => { selectedTab.current = status; setParams({ status }); }} />}
     <QueryView query={reports}>
       {({ items, nextCursor }) => {
