@@ -260,7 +260,11 @@ print(f"Monitor: {key}")
         "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" \
         E2E_NEW_PHASE=vision-photo "E2E_ASSISTANT_IMAGE=$sample" \
         node node_modules/@playwright/test/cli.js test --config=playwright.student.config.ts e2e/assistant-photo.spec.ts \
-        --grep 'решение, нечитаемое фото и сбой' --workers=1 --retries=0
+        --grep 'решение, нечитаемое фото и сбой|Сбой проверки входа не превращает' --workers=1 --retries=0 || {
+          # Link a browser 500 to its exception class without publishing logs, identities or payloads.
+          sed -nE 's/^.*Unhandled ([A-Za-z0-9_]+) request_id=([0-9a-f]{32})$/Django: \1 (request \2)/p' "$state/api.log" | tail -n 8
+          exit 1
+        }
       check_processes
     fi
     # The admin must keep keyboard focus when a failed metrics request is retried.

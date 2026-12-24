@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
+import { expectPointerHit } from './pointer-geometry';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit')
   test.use({ browserName: 'webkit' });
@@ -15,16 +16,7 @@ test.skip(
 
 async function focusVisible(control: Locator) {
   await expect(control).toBeFocused();
-  await expect
-    .poll(() =>
-      control.evaluate((el) => {
-        const { left, top, width, height } = el.getBoundingClientRect();
-        return el.contains(
-          document.elementFromPoint(left + width / 2, top + height / 2),
-        );
-      }),
-    )
-    .toBe(true);
+  await expectPointerHit(control);
 }
 
 async function holdResponse(page: Page, path: string) {

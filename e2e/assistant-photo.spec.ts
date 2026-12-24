@@ -29,6 +29,36 @@ async function openFreshConversation(page: Page) {
   await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
 }
 
+test('Сбой проверки входа не превращает личный чат в гостевой', async ({ page }) => {
+  await login(page, 'student');
+  const me = process.env.E2E_API_URL + '/auth/me';
+  let failures = 0;
+  let guestMessages = 0;
+  page.on('request', r => {
+    if (r.method() === 'POST' && r.url().endsWith('/assistant/guest/messages')) guestMessages++;
+  });
+  const guest = page.getByRole('region', { name: 'Гостевой чат' });
+  await page.route(me, async route => {
+    if (route.request().method() === 'GET' && failures < 2) {
+      failures++;
+      await route.fulfill({ status: 500, json: { message: 'Не удалось выполнить запрос.', code: 'internal_error' } });
+    } else await route.continue();
+  });
+  await page.goto('/assistant');
+  const alert = page.getByRole('main').getByRole('alert');
+  const retry = alert.getByRole('button', { name: 'Повторить', exact: true });
+  await expect(retry).toBeVisible();
+  await expect(guest).toHaveCount(0);
+  await retry.click();
+  await expect.poll(() => failures).toBe(2);
+  await expect(retry).toBeVisible();
+  await expect(guest).toHaveCount(0);
+  await retry.click();
+  await expect(page).toHaveURL(/\/me\/chats\/assistant\/?$/);
+  await expect(page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' })).toBeVisible();
+  expect(guestMessages).toBe(0);
+});
+
 test('Фото в ИИ-помощнике: решение, нечитаемое фото и сбой', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/assistant');
@@ -167,13 +197,27 @@ test('Сбой фото и отправки: история без снимка,
   await page.getByRole('button', { name: 'Удалить текущий разговор' }).click();
   // DELETE succeeds, but creating its replacement fails. Retrying must not open another conversation.
   await page.route('**/assistant/threads', route => route.request().method() === 'POST' ? route.abort() : route.continue());
+  let deletes = 0;
+  let creates = 0;
+  page.on('request', r => {
+    const path = new URL(r.url()).pathname;
+    if (r.method() === 'DELETE' && /^\/assistant\/threads\/[^/]+$/.test(path)) deletes++;
+    if (r.method() === 'POST' && path === '/assistant/threads') creates++;
+  });
+  const deleted = page.waitForResponse(r => r.request().method() === 'DELETE' && r.url().includes('/assistant/threads/'));
   await page.getByRole('button', { name: 'Удалить разговор', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('Проверьте соединение');
-  await page.getByRole('dialog').getByRole('button', { name: 'Закрыть' }).click();
+  expect((await deleted).status()).toBe(204);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // Failure to open the replacement belongs to history, not to the completed deletion.
+  const pane = page.getByRole('complementary', { name: 'История ИИ-помощника' });
+  await expect(pane.getByRole('alert')).toContainText('Проверьте соединение');
+  expect([deletes, creates]).toEqual([1, 1]);
   await page.unroute('**/assistant/threads');
-  const fresh = page.waitForResponse(r => r.url().endsWith('/assistant/threads') && r.request().method() !== 'OPTIONS');
-  await page.getByRole('button', { name: 'Открыть разговор ещё раз' }).click();
+  const fresh = page.waitForResponse(r => r.url().endsWith('/assistant/threads') && r.request().method() === 'POST');
+  await pane.getByRole('button', { name: 'Повторить открытие разговора' }).click();
   expect((await fresh).status()).toBe(201);
+  await expect(pane).toBeHidden();
+  expect([deletes, creates]).toEqual([1, 2]);
   await expect(messages).toHaveCount(1);
   await expect(field).toHaveValue('');
   await expect(page.locator('.as-compose')).not.toContainText('Проверьте соединение');

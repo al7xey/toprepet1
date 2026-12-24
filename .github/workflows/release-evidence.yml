@@ -64,6 +64,10 @@ jobs:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/tr-browsers
         run: |
           bash .github/scripts/install-browser.sh "$ENGINE"
+          # The Plus launch gate is currently enabled only in the isolated
+          # preview. Do not treat the ordinary PostgreSQL photo lane as an
+          # entitlement check.
+          LOCAL_JOURNEY_PYTHON=python LOCAL_JOURNEY_BROWSER_OUTPUT="$PWD/test-results" E2E_NEW_BROWSER="$ENGINE" bash backend/scripts/test_local_journey_metrics.sh photo-entitlement
           bash backend/scripts/staging.sh --check-new "$ENGINE"
           bash backend/scripts/staging.sh --check-tutor "$ENGINE"
           CMS_LOCAL_FIXTURE=1 pnpm exec playwright test -c playwright.cms.config.ts --project="$ENGINE"
