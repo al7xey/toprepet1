@@ -63,6 +63,12 @@
 От владельца: ничего не нужно.
 Продолжить: проверить следующий выпуск Release Evidence после включения исправления.
 
+## 2026-12-23 — Аудит main, исправление 500 в отзывах по чату и багов фронтенда
+
+Задача завершена: исправлен runtime-сбой HTTP 500 (NameError: ApiError не импортирован) в `PATCH /conversations/<id>/review`, повторная отправка отзыва по чату переведена на `services.resubmit_conversation_review` с `select_for_update(of=('self',))`, `update_fields`, кодом `review_not_rejected` и записью в `SecurityEvent`. Устранены потенциальные `AttributeError` для осиротевших отзывов (`lesson=None, conversation=None`) в `ReviewView.get`, `services.moderate` и `services.reply`, добавлен `of=('self',)` в `requests_board/saved_search.py`, исправлены `E721` в `learning/recommendations.py` и `B023` в `scripts/catalog_benchmark.py`. На фронтенде исправлены предзаполнение и сброс формы отзыва в чате (`chats/review.tsx`), отображение «Бесплатно» при цене 0 ₽ (`chats/appointment.tsx`) и единый источник цены `previewPrice.plus` в `student/personal-plan.tsx`.
+
+Проверил: `backend/reviews/tests.py` (новый регрессионный тест падал с 500 до правки и проходит после), полный `pytest -q` на SQLite (все активные тесты прошли, PG-only пропущены), `makemigrations --check --dry-run` (чисто), `ruff check . --select F,B023,E721 --exclude migrations` (0 ошибок), `pnpm exec tsc --noEmit`, `pnpm lint` (0 предупреждений/ошибок), `pnpm test` (32/32 файлов, 148 тестов прошли, 2 пропущены), `pnpm build:e2e`, `verify-seo.mjs`, `verify-analytics.mjs`, `verify-agent-docs.mjs`, контрактные тесты `http.contract.test.ts` против локального Django (23/23 прошли). PostgreSQL и Playwright не прогонялись; пуш в GitHub требует локальной авторизации владельца.
+
 ## 2026-12-23 — PostgreSQL и конкурентные сценарии Handoff 04
 
 Задача завершена: воспроизведён сбой одноразового запуска напоминаний с уже открытой транзакцией. Команда больше не закрывает соединение вызывающего кода; периодический режим по-прежнему обновляет подключения. Три неиспользуемых импорта удалены.

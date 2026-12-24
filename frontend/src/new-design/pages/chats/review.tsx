@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { Button, FormError, Modal, SelectField, TextArea } from '../../ui';
@@ -12,12 +12,26 @@ export function ChatReview({ id }: { id: string }) {
     const result = await api.chatReview!(id, { rating: Number(rating), text }, review.data?.status === 'rejected');
     review.setData(result);
   });
+  useEffect(() => {
+    setOpen(false);
+    setText('');
+    setRating('5');
+    save.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+  useEffect(() => {
+    if (review.data?.status === 'rejected') {
+      setText(review.data.text);
+      setRating(String(review.data.rating));
+    }
+  }, [review.data?.id, review.data?.revision, review.data?.status, review.data?.text, review.data?.rating]);
   const editable = !review.data || review.data.status === 'rejected';
   return <>
     <div className="tg-feedback"><Button size="s" variant="line" aria-label="Оставить отзыв о преподавателе" onClick={() => setOpen(true)}>Оставить отзыв</Button></div>
     <Modal open={open} onClose={() => setOpen(false)} title="Общались на TopRepet">
       <div className="trk-form">
         <p>Оцените общение после ответа преподавателя. Отзыв появится после проверки. Эта отметка подтверждает переписку.</p>
+        {review.loading && <output>Загрузка…</output>}
         {review.error && <FormError error={review.error} />}
         {!review.loading && !review.error && <>
           {review.data && <p>{review.data.status === 'pending' ? 'Отзыв на проверке' : review.data.status === 'published' ? 'Отзыв опубликован' : review.data.rejectionNote}</p>}

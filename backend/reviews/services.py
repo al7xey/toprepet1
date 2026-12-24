@@ -12,6 +12,14 @@ from .models import Review
 REVIEW_REPLY_LIMIT = 1000
 
 
+def _review_student(review: Review):
+    if review.lesson_id:
+        return review.lesson.student
+    if review.conversation_id:
+        return review.conversation.student
+    return None
+
+
 @transaction.atomic
 def create_review(user, lesson_id: str, rating, text: str) -> Review:
     from accounts.models import User
@@ -44,10 +52,7 @@ def validated_review(rating, text):
     return text
 
 
-@transaction.atomic
-def resubmit_review(user, lesson_id, rating, text):
-    review = (Review.objects.select_for_update(of=('self',)).select_related('tutor')
-              .filter(lesson_id=lesson_id, lesson__student=user).first())
+def _apply_resubmit(user, review, rating, text):
     if not review:
         raise not_found('Отзыв не найден')
     if review.status != 'rejected':
@@ -61,6 +66,20 @@ def resubmit_review(user, lesson_id, rating, text):
     record(user, 'review.resubmit', review.pk)
     notify_admins('review', 'Исправленный отзыв ждёт проверки', f'{user.name} о {review.tutor.name}', '/admin/reviews')
     return review
+
+
+@transaction.atomic
+def resubmit_review(user, lesson_id, rating, text):
+    review = (Review.objects.select_for_update(of=('self',)).select_related('tutor')
+              .filter(lesson_id=lesson_id, lesson__student=user).first())
+    return _apply_resubmit(user, review, rating, text)
+
+
+@transaction.atomic
+def resubmit_conversation_review(user, conversation_id, rating, text):
+    review = (Review.objects.select_for_update(of=('self',)).select_related('tutor')
+              .filter(conversation_id=conversation_id, conversation__student=user).first())
+    return _apply_resubmit(user, review, rating, text)
 
 
 def recalc_rating(tutor):
@@ -83,7 +102,7 @@ def recalc_rating(tutor):
 def moderate(review_id: str, approve: bool, *, actor, note='', expected_revision=None) -> Review:
     if not actor.is_authenticated or not actor.is_active or actor.role != 'admin':
         raise forbidden()
-    review = Review.objects.select_for_update(of=('self',)).select_related('tutor', 'lesson__student').filter(id=review_id).first()
+    review = Review.objects.select_for_update(of=('self',)).select_related('tutor', 'lesson__student', 'conversation__student').filter(id=review_id).first()
     if review is None:
         raise not_found('Отзыв не найден')
     if expected_revision is not None and (type(expected_revision) is not int or expected_revision != review.revision):
@@ -100,19 +119,20 @@ def moderate(review_id: str, approve: bool, *, actor, note='', expected_revision
     review.rejection_note = '' if approve else note
     review.save(update_fields=['status', 'rejection_note'])
     record(actor, 'review.moderate', review.pk, review.status)
-    student, tutor = (review.lesson.student if review.lesson_id else review.conversation.student), review.tutor
+    student, tutor = _review_student(review), review.tutor
     if approve:
         recalc_rating(tutor)
-        notify(student, 'review', 'Отзыв опубликован', f'Спасибо! Ваш отзыв о {tutor.name} виден в анкете.', f'/teachers/{tutor.id}')
+        if student:
+            notify(student, 'review', 'Отзыв опубликован', f'Спасибо! Ваш отзыв о {tutor.name} виден в анкете.', f'/teachers/{tutor.id}')
         notify(tutor.user, 'review', 'Новый отзыв', f'{review.author_name}: оценка {review.rating}', '/tutor/reviews')
-    else:
+    elif student:
         notify(student, 'review', 'Отзыв можно исправить', review.rejection_note, f'/me/lessons/{review.lesson_id}/review' if review.lesson_id else f'/me/chats/{review.conversation_id}')
     return review
 
 
 @transaction.atomic
 def reply(user, review_id: str, text: str) -> Review:
-    review = Review.objects.select_for_update(of=('self',)).select_related('tutor', 'lesson__student').filter(id=review_id).first()
+    review = Review.objects.select_for_update(of=('self',)).select_related('tutor', 'lesson__student', 'conversation__student').filter(id=review_id).first()
     if review is None or review.tutor.user_id != user.id:
         raise not_found('Отзыв не найден')
     if review.status != 'published':
@@ -128,7 +148,9 @@ def reply(user, review_id: str, text: str) -> Review:
         raise ApiError(f'Ответ слишком длинный. Максимум {REVIEW_REPLY_LIMIT} символов.')
     review.reply = text
     review.save(update_fields=['reply'])
-    notify(review.lesson.student if review.lesson_id else review.conversation.student, 'review', 'Репетитор ответил на отзыв', f'{review.tutor.name} ответил на ваш отзыв.', f'/teachers/{review.tutor_id}')
+    student = _review_student(review)
+    if student:
+        notify(student, 'review', 'Репетитор ответил на отзыв', f'{review.tutor.name} ответил на ваш отзыв.', f'/teachers/{review.tutor_id}')
     return review
 
 

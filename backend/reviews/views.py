@@ -6,7 +6,6 @@ from core.perm import require_role, require_user
 from core.utils import iso
 from tutors.placement import visible_tutors
 
-from django.db import transaction
 from . import services
 from .models import Review
 
@@ -51,8 +50,12 @@ class LessonReviewView(APIView):
 class ReviewView(PublicAPIView):
     def get(self, request, review_id):
         user = require_user(request) if request.user and request.user.is_authenticated else None
-        review = Review.objects.select_related('tutor', 'lesson').filter(id=review_id).first()
-        allowed = review and (review.status == 'published' or (user and (user.role == 'admin' or (review.lesson.student_id if review.lesson_id else review.conversation.student_id) == user.id)))
+        review = Review.objects.select_related('tutor', 'lesson', 'conversation').filter(id=review_id).first()
+        author_id = (
+            review.lesson.student_id if review and review.lesson_id
+            else (review.conversation.student_id if review and review.conversation_id else None)
+        )
+        allowed = review and (review.status == 'published' or (user and (user.role == 'admin' or author_id == user.id)))
         if not allowed:
             raise not_found('Отзыв не найден')
         return Response(review_json(review))
@@ -88,19 +91,7 @@ class ConversationReviewView(APIView):
         review = services.conversation_review(user, conversation_id, request.data.get('rating'), request.data.get('text'))
         return Response(review_json(review), status=201)
 
-    @transaction.atomic
     def patch(self, request, conversation_id):
         user = require_role(request, 'student')
-        review = Review.objects.select_for_update().filter(conversation_id=conversation_id, conversation__student=user).first()
-        if not review:
-            raise not_found('Отзыв не найден')
-        if review.status != 'rejected':
-            raise ApiError('Редактировать можно возвращённый отзыв', 409)
-        review.text = services.validated_review(request.data.get('rating'), request.data.get('text'))
-        review.rating = request.data['rating']
-        review.status = 'pending'
-        review.rejection_note = ''
-        review.revision += 1
-        review.save()
-        services.notify_admins('review', 'Исправленный отзыв', user.name, '/admin/reviews')
+        review = services.resubmit_conversation_review(user, conversation_id, request.data.get('rating'), request.data.get('text'))
         return Response(review_json(review))

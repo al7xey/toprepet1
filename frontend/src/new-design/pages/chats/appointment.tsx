@@ -5,6 +5,8 @@ import {useMutation,useQuery} from '../../api/hooks';
 import {Button,Modal,SelectField,FormError} from '../../ui';
 const format={online:'Онлайн',in_person:'Очно'};
 const when=(value:string,zone:string)=>new Intl.DateTimeFormat('ru-RU',{timeZone:zone,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(new Date(value));
+const priceLabel=(price:number,minutes:number)=>price===0?`Бесплатно · ${minutes} минут.`:`Стоимость: ${price} ₽ за ${minutes} минут. Оплата напрямую.`;
+const offerPriceLabel=(price:number)=>price===0?'Бесплатно.':`${price} ₽ напрямую репетитору.`;
 
 function PickTime({id,snapshot,refresh}:{id:string;snapshot:AppointmentSnapshot;refresh:(s:AppointmentSnapshot)=>void}){
   const setup=snapshot.options!;
@@ -26,7 +28,7 @@ function PickTime({id,snapshot,refresh}:{id:string;snapshot:AppointmentSnapshot;
     {times.error?<Button variant="line" onClick={times.reload}>Ещё раз загрузить время</Button>:times.loading?<output>Загружаем время…</output>:slots.length>0?
       <SelectField label="Свободное время" value={start} options={[{value:'',label:'Выберите время'},...slots.map(value=>({value,label:when(value,setup.timezone)}))]} onChange={e=>setStart(e.target.value)}/>:
       <p>На этой неделе нет свободных окон. Выберите другую неделю или договоритесь в сообщениях.</p>}
-    {price!==null&&<p>Стоимость: {price} ₽ за {minutes} минут. Оплата напрямую.</p>}
+    {price!==null&&<p>{priceLabel(price,minutes)}</p>}
     <Button loading={send.pending} disabled={!subject||!start||!slots.includes(start)||!fresh?.formats.includes(kind)||!fresh.subjects.includes(subject)||price===null} onClick={()=>void send.run()}>Отправить предложение</Button>
     {send.error&&<FormError error={send.error}/>}
   </div>;
@@ -51,7 +53,7 @@ export function Appointment({id,role,latest}:{id:string;role:'student'|'tutor';l
       {state.error?<Button variant="line" onClick={state.reload}>Обновить предложение</Button>:!state.data?<output>Загрузка…</output>:<>
         {row&&!editing&&<>
           <strong>{row.subject} · {when(row.start,setup?.timezone??'Europe/Moscow')}</strong>
-          <p>{format[row.format]} · {row.minutes} мин · {row.price} ₽ напрямую репетитору.</p>
+          <p>{format[row.format]} · {row.minutes} мин · {offerPriceLabel(row.price)}</p>
           {row.status==='pending'?<>
             <p>{row.mine?'Ждём ответа собеседника.':'Собеседник предлагает это время.'} До подтверждения время свободно.</p>
             {!row.mine&&can&&<Button disabled={action.pending} onClick={()=>void action.run('accept')}>Подтвердить время</Button>}

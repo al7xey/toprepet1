@@ -125,7 +125,7 @@ def process_digests(now):
     for tutor_id in ready.iterator(chunk_size=100):
         with transaction.atomic():
             # Match order of the user's changes: tutor then preferences.
-            tutor=Tutor.objects.select_for_update().select_related('user').filter(pk=tutor_id,owner_paused=False,user__is_active=True).first()
+            tutor=Tutor.objects.select_for_update(of=('self',)).select_related('user').filter(pk=tutor_id,owner_paused=False,user__is_active=True).first()
             if not tutor:
                 continue
             pref=SavedSearchPreferences.objects.select_for_update().filter(tutor=tutor,digest_enabled_at__isnull=False).first()

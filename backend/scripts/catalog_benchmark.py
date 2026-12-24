@@ -67,7 +67,7 @@ def run():
             expected = plan(query, label)
             gate = Barrier(WORKERS, timeout=30)
 
-            def sample(_):
+            def sample(_, gate=gate, query=query, expected=expected):
                 opener = build_opener(ProxyHandler({}))
                 gate.wait()
                 start = time.monotonic()

@@ -173,3 +173,48 @@ def test_conversation_review_needs_both_participants(world):
     admin = User.objects.get(pk='u-admin')
     services.moderate(data['id'], True, actor=admin)
     assert student.get_ok(url)['status'] == 'published'
+
+
+def test_conversation_review_resubmit_rejects_non_rejected_and_handles_orphaned_review(world):
+    from chats.models import Conversation, Message
+    from core.models import SecurityEvent
+    from reviews.models import Review
+    from reviews import services
+
+    student, admin_api = world['olga'], world['admin']
+    tutor = User.objects.get(pk='u-tutor').tutor
+    learner = User.objects.get(pk='u-student')
+    admin_user = User.objects.get(pk='u-admin')
+    chat, _ = Conversation.objects.get_or_create(tutor=tutor, student=learner)
+    url = f'/conversations/{chat.pk}/review'
+    Review.objects.filter(tutor=tutor).delete()
+    Message.objects.filter(conversation=chat).delete()
+    Message.objects.create(conversation=chat, author=learner, kind='text', text='Здравствуйте')
+    Message.objects.create(conversation=chat, author=tutor.user, kind='text', text='Добрый день')
+
+    created = student.post_ok(url, {'rating': 4, 'text': 'Хорошее общение.'}, 201)
+    # Non-rejected conversation review must return 409 (not crash with 500 NameError).
+    conflict = student.call('patch', url, {'rating': 5, 'text': 'Правка до модерации.'}, 409)
+    assert conflict.json()['code'] == 'review_not_rejected'
+
+    # Author can inspect own pending conversation review; stranger cannot.
+    assert student.get_ok(f"/reviews/{created['id']}")['id'] == created['id']
+    stranger = Api()
+    stranger.force_authenticate(user=User.objects.get(pk='u-other'))
+    stranger.call('get', f"/reviews/{created['id']}", status=404)
+
+    # Reject, then resubmit in place: revision increments and audit event is recorded.
+    admin_api.post_ok(f"/admin/reviews/{created['id']}", {'approve': False, 'note': 'Добавьте подробности.'})
+    resubmitted = student.call('patch', url, {'rating': 5, 'text': 'Ответили быстро и подробно.'}, 200).json()
+    assert resubmitted['id'] == created['id']
+    assert resubmitted['status'] == 'pending'
+    assert resubmitted['revision'] == 2
+    assert resubmitted['rejectionNote'] is None
+    assert SecurityEvent.objects.filter(action='review.resubmit', object_id=created['id']).count() == 1
+
+    # Orphaned review (both lesson and conversation removed via SET_NULL) must not crash GET / moderate / reply.
+    orphaned = Review.objects.create(tutor=tutor, author_name='Удалённый', rating=5, text='Текст без привязки.')
+    student.call('get', f'/reviews/{orphaned.pk}', status=404)
+    assert admin_api.get_ok(f'/reviews/{orphaned.pk}')['id'] == orphaned.pk
+    services.moderate(orphaned.pk, True, actor=admin_user)
+    assert world['tutor'].post_ok(f'/reviews/{orphaned.pk}/reply', {'text': 'Спасибо за отзыв!'})['reply'] == 'Спасибо за отзыв!'

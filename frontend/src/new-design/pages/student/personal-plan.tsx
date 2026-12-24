@@ -1,3 +1,4 @@
+import { previewPrice } from '../../lib/product-terms';
 import { PracticePreferences } from './practice-preferences';
 import { PreviewCheckout } from '../shared/preview-checkout';
 import { useState } from 'react';
@@ -26,7 +27,7 @@ export function PersonalPlan({ student,full=false }: { student: string;full?:boo
   return <section className="personal-plan" aria-label="Персональная подготовка">
     <Card>
       <div className="trk-form">
-        <h2 className="trk-cardtitle">{active ? 'Продолжить подготовку' : 'Plus · 199 ₽ за 30 дней'}</h2>
+        <h2 className="trk-cardtitle">{active ? 'Продолжить подготовку' : `Plus · ${previewPrice.plus} ₽ за 30 дней`}</h2>
         {!active && <>
           <p>Тренировки по выбранной теме и повторение ошибок. Обычные тесты бесплатны.</p>
           <details><summary>Доступные предметы · {subjects.length}</summary><p>{subjects.join(', ')}</p></details>
@@ -69,7 +70,7 @@ export function PersonalPlan({ student,full=false }: { student: string;full?:boo
             {trialEnd && <p>Окончание пробного периода · {date(trialEnd)}</p>}
             <p>Тестовый стенд. Без списаний и автопродления.</p>
         <Button variant="line" to="/account/subscription">Доступ и история заказов</Button>
-            {api.previewOrder && <PreviewCheckout product="plus" price={199} onConfirmed={plan.reload} salesOpen={data.salesOpen} />}
+            {api.previewOrder && <PreviewCheckout product="plus" price={previewPrice.plus} onConfirmed={plan.reload} salesOpen={data.salesOpen} />}
             {receipt && <output>Тестовый чек № {receipt.id} · {receipt.amount} ₽ · до {date(receipt.until)}</output>}
             {data.topic && (confirm ? <>
               <p>Удалить результаты всех персональных тренировок? История обычных тестов сохранится.</p>

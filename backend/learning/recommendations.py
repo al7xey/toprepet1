@@ -20,7 +20,7 @@ class ShareTest(APIView):
         if not visible_tutors().filter(pk=tutor.pk).exists():
             raise ApiError('Для рекомендации нужна открытая анкета',409)
         data=request.data
-        if set(data)!={'bundled'} or type(data['bundled'])!=bool:
+        if set(data)!={'bundled'} or type(data['bundled']) is not bool:
             raise ApiError('Укажите вариант опубликованного теста')
         bundled=data['bundled']
         if not available(subject_key,slug,bundled):raise not_found('Тест не найден')
