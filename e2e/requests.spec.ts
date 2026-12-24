@@ -1,13 +1,75 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { expectNoHorizontalScroll, login, logout } from './helpers';
 import { bookingDayLabel, bookingTimeLabel } from '../frontend/src/new-design/lib/format';
 import { SIGNUP_TERMS_VERSION } from '../frontend/src/new-design/lib/signup-terms';
 
 test.use({ timezoneId: 'UTC' });
 
-test('каталог → написать без заявки и без слота → репетитор видит сообщение', async ({ page }) => {
-  await login(page, 'student');
+async function freshStudent(page:Page,baseURL:string|undefined){
+  const api=process.env.E2E_API_URL;
+  const local=/^http:\/\/127\.0\.0\.1:\d+$/;
+  test.skip(Boolean(api)&&(!local.test(api??'')||!local.test(baseURL??'')),'Только локальный Django');
+  if(!api){await login(page,'student');return '';}
+  const marker=randomUUID().replace(/[0-9]/g,d=>'ghijklmnop'[Number(d)]);
+  const email=randomUUID()+'@example.invalid', password=randomBytes(32).toString('base64url'),headers={Origin:baseURL!};
+  expect((await page.request.post(api+'/auth/signup',{headers,data:{email,password,name:'Проверочный ученик',role:'student',termsVersion:SIGNUP_TERMS_VERSION}})).status()).toBe(201);
+  expect((await page.request.post(api+'/me/onboarding',{headers,data:{forWhom:'Для себя',subjects:['Английский язык'],goal:'Экзамен'}})).status()).toBe(200);
+  await page.context().clearCookies();
+  await login(page,email,password);
+  return ' Проверка '+marker+'.';
+}
+async function freshPreviewTutor(page: Page, moderator: APIRequestContext, api: string, origin: string) {
+  const local=/^http:\/\/127\.0\.0\.1:\d+$/;
+  if (!local.test(api) || !local.test(origin) || !process.env.E2E_CONTACT_TEST_DIR || !process.env.E2E_REVIEW_MODERATOR) {
+    throw new Error('Для нового преподавателя нужен изолированный стенд модерации и доставки кодов');
+  }
+  const headers={Origin:origin};
+  const email=randomUUID()+'@example.invalid', password=randomBytes(32).toString('base64url');
+  expect((await page.request.post(api+'/auth/signup',{headers,data:{email,password,role:'tutor',name:'Проверочный преподаватель',termsVersion:SIGNUP_TERMS_VERSION}})).status()).toBe(201);
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a058AAAAASUVORK5CYII=','base64');
+  const photo=await page.request.post(api+'/tutor/photo',{headers,multipart:{file:{name:'sample.png',mimeType:'image/png',buffer:png}}});
+  expect(photo.ok()).toBe(true);
+  expect((await page.request.patch(api+'/tutor/profile',{headers,data:{photo:(await photo.json()).url,subjects:['Английский язык'],about:'Разберём задачи и подготовимся к экзамену.',price:1500,durations:[60],lessonFormat:'online'}})).ok()).toBe(true);
+  const days=Array.from({length:7},(_,i)=>({weekday:i+1,intervals:[{from:'09:00',to:'21:00'}]}));
+  expect((await page.request.put(api+'/tutor/schedule',{headers,data:{days}})).ok()).toBe(true);
+  // A new tutor cannot submit with neither contact verified. Only the local
+  // operator command delivers codes; the browser API never exposes them.
+  expect((await page.request.post(api+'/tutor/profile/submit',{headers})).status()).toBe(403);
+  for (const channel of ['email','phone']) {
+    const issued=await page.request.post(api+'/tutor/profile/contacts',{headers,data:{action:'issue',channel,...(channel==='phone'?{phone:'+12025550155'}:{})}});
+    expect(issued.ok()).toBe(true);
+    const challenge=(await issued.json()).challenge;
+    expect(challenge).toBeTruthy();
+    const env={PATH:process.env.PATH,HOME:process.env.HOME,DEBUG:'1',TOPREPET_LOCAL_AI_PREVIEW:'1',DATABASE_URL:'sqlite:///toprepet-local-preview.sqlite3'};
+    const code=execFileSync(process.env.E2E_JOURNEY_PYTHON??path.resolve('.venv/bin/python'),[path.resolve('backend/manage.py'),'preview_contact_code',challenge],{cwd:process.env.E2E_CONTACT_TEST_DIR,env,encoding:'utf8'}).trim();
+    const verified=await page.request.post(api+'/tutor/profile/contacts',{headers,data:{action:'verify',channel,challenge,code}});
+    expect(verified.ok()).toBe(true);
+    expect((await verified.json())[channel]).toBe(true);
+  }
+  const submitted=await page.request.post(api+'/tutor/profile/submit',{headers});
+  expect(submitted.ok()).toBe(true);
+  const profile=await submitted.json();
+  expect(profile.status).toBe('review');
+  const slug:string=profile.slug;
+  expect(slug).toBeTruthy();
+  expect((await moderator.get(api+'/tutors/'+slug)).status()).toBe(404);
+  expect((await moderator.post(api+'/auth/login',{headers,data:{email:'moderator@example.invalid',password:process.env.E2E_REVIEW_MODERATOR}})).ok()).toBe(true);
+  expect((await moderator.post(api+'/admin/profiles/'+slug,{headers,data:{approve:true}})).ok()).toBe(true);
+  const published=await page.request.get(api+'/tutors/'+slug);
+  expect(published.ok()).toBe(true);
+  expect((await published.json()).durations).toEqual([60]);
+  await page.context().clearCookies();
+  await login(page,email,password);
+  return {email,password,slug};
+}
+
+test('каталог → написать без заявки и без слота → репетитор видит сообщение', async ({ page,baseURL }) => {
+  const marker=await freshStudent(page,baseURL);
+  const api=process.env.E2E_API_URL;
+  if(api){expect(await localGet(page,api,'/me/requests')).toEqual([]);expect(await localGet(page,api,'/me/lessons?scope=upcoming')).toEqual([]);}
   await page.goto('/teachers');
   await page.getByRole('searchbox').fill('Морозова');
   await page.getByRole('searchbox').press('Enter');
@@ -16,10 +78,11 @@ test('каталог → написать без заявки и без слот
   await page.getByRole('button', { name: 'Написать', exact: true }).click();
   await expect(page.getByLabel('Сообщение', { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/me\/chats\/(?!new)[^/?]+$/);
-  const text = 'Подскажите, готовите к устной части ОГЭ?';
+  const text = 'Подскажите, готовите к устной части ОГЭ?'+marker;
   await page.getByLabel('Сообщение', { exact: true }).fill(text);
   await page.getByRole('button', { name: 'Отправить', exact: true }).click();
-  await expect(page.locator('.tg-thread').getByText(text)).toBeVisible();
+  await expect(page.locator('.tg-thread').getByText(text,{exact:true})).toBeVisible();
+  if(api){expect(await localGet(page,api,'/me/requests')).toEqual([]);expect(await localGet(page,api,'/me/lessons?scope=upcoming')).toEqual([]);}
   await page.context().clearCookies();
   await logout(page);
   await login(page, 'tutor');
@@ -34,7 +97,7 @@ async function localGet(page: Page, api: string, path: string) {
   return response.json();
 }
 
-test('заявка ученика → отклик репетитора → принять и написать без записи', async ({ page, isMobile, baseURL }, info) => {
+test('заявка ученика → отклик репетитора → принять и написать без записи', async ({ page, request, isMobile, baseURL }, info) => {
   const api = process.env.E2E_API_URL;
   const local = /^http:\/\/127\.0\.0\.1:\d+$/;
   test.skip(Boolean(api) && (!local.test(api ?? '') || !local.test(baseURL ?? '')), 'Реальный API разрешён только на локальном стенде');
@@ -51,8 +114,9 @@ test('заявка ученика → отклик репетитора → пр
     + (isMobile ? ' Особенно сложны задания на аудирование. Хочу научиться выделять главную мысль и успевать проверять ответы до конца занятия.' : '');
   const text = 'Расскажите, как проходит диагностика?' + suffix;
   const proposal = 'Здравствуйте! Подготовлю к ОГЭ по шагам, начнём с диагностики.';
-  const tutorId = 'ekaterina-morozova';
-  const chatForTutor = { tutorId };
+  let tutorId = 'ekaterina-morozova';
+  let tutorEmail = 'tutor', tutorPassword: string|undefined;
+  const loginTutor=()=>login(page,tutorEmail,tutorPassword);
   const writes: string[] = [];
   if (api && baseURL) {
     await page.route('**/*', (route) =>
@@ -86,7 +150,7 @@ test('заявка ученика → отклик репетитора → пр
   await expect(page.getByRole('heading', { name: 'Бюджет за урок' })).toBeVisible();
   await page.getByRole('button', { name: 'Будни вечером' }).click();
   await page.getByLabel('От, ₽', { exact: true }).fill('1200');
-  await expect(page.getByText('10 000 ₽ и больше')).toBeVisible();
+  await expect(page.getByText('Правый край шкалы: без лимита. Точный предел — в поле.',{exact:true})).toBeVisible();
   const tooLongDescription = 'а'.repeat(3001);
   await page.getByLabel('Описание задачи').fill(tooLongDescription);
   await page.getByRole('button', { name: /Опубликовать/ }).click();
@@ -103,8 +167,24 @@ test('заявка ученика → отклик репетитора → пр
   await page.context().clearCookies();
   await logout(page);
 
-  await login(page, 'tutor');
+  if(api && baseURL && process.env.E2E_CONTACT_TEST_DIR){
+    const fixture=await freshPreviewTutor(page,request,api,baseURL);
+    tutorId=fixture.slug;tutorEmail=fixture.email;tutorPassword=fixture.password;
+  }else await loginTutor();
   await page.goto('/tutor/requests');
+  if(api){
+    const placement=await localGet(page,api,'/tutor/placement');
+    if(process.env.E2E_CONTACT_TEST_DIR)expect(placement.pro?.tier).toBe('free');
+    if(placement.pro?.tier==='free'){
+      await expect(page.getByRole('article').filter({hasText:description}).getByRole('button',{name:'Откликнуться',exact:true})).toBeDisabled();
+      await page.getByRole('link',{name:'Перейти к Pro'}).click();
+      const trial=page.getByRole('button',{name:'Активировать Pro бесплатно на 30 дней'});
+      await expect(trial.or(page.getByText(/Пробный доступ до/))).toBeVisible();
+      if(await trial.isVisible())await trial.click();
+      await expect.poll(async()=> (await localGet(page,api,'/tutor/placement')).pro.tier).not.toBe('free');
+      await page.goto('/tutor/requests');
+    }
+  }
   await page.getByRole('article').filter({ has: page.getByText(description, { exact: true }) })
     .getByRole('button', { name: 'Откликнуться', exact: true }).click();
   const dialog = page.getByRole('dialog');
@@ -185,7 +265,7 @@ test('заявка ученика → отклик репетитора → пр
     expect(await localGet(page, api, `/requests/${requestId}/responses`)).toEqual([
       expect.objectContaining({ tutorId, status: 'sent', message: proposal, slots: postedSlots }),
     ]);
-    expect(await localGet(page, api, '/me/conversations')).not.toContainEqual(expect.objectContaining(chatForTutor));
+    expect(await localGet(page, api, '/me/conversations')).not.toContainEqual(expect.objectContaining({tutorId}));
   }
   await expectNoHorizontalScroll(page);
   await expect(page.locator('a[href^="/book/"]')).toHaveCount(0);
@@ -223,11 +303,11 @@ test('заявка ученика → отклик репетитора → пр
 
   if (api) {
     expect((await localGet(page, api, '/me/conversations')).filter((chat: { tutorId: string }) => chat.tutorId === tutorId))
-      .toEqual([expect.objectContaining({ id: chatId, ...chatForTutor })]);
+      .toEqual([expect.objectContaining({ id: chatId, tutorId })]);
     expect(await localGet(page, api, '/me/lessons?scope=upcoming')).toEqual([]);
 
     await page.context().clearCookies();
-    await login(page, 'tutor');
+    await loginTutor();
     await page.goto('/tutor/chats');
     await page.locator('.tg-row').filter({ hasText: text }).click();
     await expect(page).toHaveURL(baseURL + '/tutor/chats/' + chatId);
@@ -247,8 +327,8 @@ test('заявка ученика → отклик репетитора → пр
   }
 });
 
-test('свой предмет заменяет выбранный и виден в заявке репетитору', async ({ page }) => {
-  await login(page, 'student');
+test('свой предмет заменяет выбранный и виден в заявке репетитору', async ({ page,baseURL }) => {
+  const description='Хочу научиться играть'+await freshStudent(page,baseURL);
   await page.goto('/me/requests/new');
   const physics = page.getByRole('button', { name: 'Физика', exact: true });
   await physics.click();
@@ -261,20 +341,20 @@ test('свой предмет заменяет выбранный и виден 
   await expect(page.getByRole('heading', { name: 'Бюджет за урок' })).toBeVisible();
   await page.getByRole('button', { name: 'Выходные' }).click();
   await page.getByLabel('До, ₽').fill('900');
-  await page.getByLabel('Описание задачи').fill('Хочу научиться играть');
+  await page.getByLabel('Описание задачи').fill(description);
   await page.getByRole('button', { name: /Опубликовать/ }).click();
   // The confirmation overlay precedes navigation. Wait for the loaded detail, not just a URL change.
   await expect(page.getByRole('heading', { name: 'Ваша заявка', exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/me\/requests\/(?!new)[^/]+$/);
-  await expect(page.getByRole('article').filter({ hasText: 'Хочу научиться играть' }).getByRole('heading', { name: 'Шахматы', exact: true })).toBeVisible();
+  await expect(page.getByRole('article').filter({ hasText: description }).getByRole('heading', { name: 'Шахматы', exact: true })).toBeVisible();
   await expect(page.getByText('до 900 ₽').first()).toBeVisible();
   await page.context().clearCookies();
   await logout(page);
 
   await login(page, 'tutor');
   await page.goto('/tutor/requests');
-  await expect(page.getByText('Хочу научиться играть')).toBeVisible();
-  await expect(page.getByRole('article').filter({ hasText: 'Хочу научиться играть' }).getByRole('heading', { name: 'Шахматы', exact: true })).toBeVisible();
+  await expect(page.getByText(description,{exact:true})).toBeVisible();
+  await expect(page.getByRole('article').filter({ hasText: description }).getByRole('heading', { name: 'Шахматы', exact: true })).toBeVisible();
 });
 
 test('лента заявок: пустую выдачу можно сбросить, пустая доска не предлагает менять предмет', async ({ page }) => {
