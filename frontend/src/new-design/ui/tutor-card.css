@@ -13,3 +13,7 @@
 .tr.tr.tr .tutor-card--compact .tutor-card-review-label { color: var(--muted); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .tr.tr.tr .tutor-card--compact .tutor-card-subject-tag { display: inline-flex; max-width: 100%; color: var(--ink); font-size: 18px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .tr.tr.tr .tutor-card--compact .tutor-card-subject-tag::before { content: none; }
+
+/* Trust signals are informative text, not interactive pills. */
+.tr.tr.tr .tutor-card .tutor-card-verification { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: 13px; line-height: 1.35; color: var(--muted); font-weight: 550; white-space: normal; }
+.tr.tr.tr .tutor-card .tutor-card-verification .i { flex: none; --icon-ink: currentColor; }

@@ -4,7 +4,7 @@ import { api } from '../api';
 import { useQuery } from '../api/hooks';
 import type { TutorFilter } from '../api/types';
 import { Icon } from './icon';
-import { Button, IconButton, Tabs } from './kit';
+import { Button, IconButton, SelectField, TextField, Tabs } from './kit';
 
 /** Закрываем раскрытый список по внешнему нажатию или Escape с возвратом фокуса. */
 export function useDropdownRef(enabled = true) {
@@ -408,11 +408,13 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
           </div>
         </div>}
         {panel === 'all' && !inSubjectList && <div className="trh-fpage-group">
-          <label className="fld"><span>Формат занятий</span><select value={draft.lessonFormat??''} onChange={e=>setDraft({...draft,lessonFormat:e.target.value as TutorFilter['lessonFormat']||undefined})}>
-            <option value="">Любой</option><option value="online">Онлайн</option><option value="in_person">Очно</option></select></label>
-          <label className="fld"><span>Длительность занятия</span><select value={draft.durationMin??''} onChange={e=>setDraft({...draft,durationMin:Number(e.target.value)||undefined,lessonBudgetMax:undefined})}>
-            <option value="">Любая</option>{Array.from({length:16},(_,i)=>(i+1)*15).map(n=><option key={n} value={n}>{n} мин</option>)}</select></label>
-          {draft.durationMin&&<label className="fld"><span>Максимум за {draft.durationMin} мин, ₽</span><input type="number" min={0} max={1000000} value={draft.lessonBudgetMax??''} onChange={e=>{const n=e.target.valueAsNumber;if(e.target.value==='')setDraft({...draft,lessonBudgetMax:undefined});else if(Number.isInteger(n)&&n>=0&&n<=1000000)setDraft({...draft,lessonBudgetMax:n});}}/></label>}
+          <SelectField label="Формат занятий" value={draft.lessonFormat??''}
+            options={[{value:'',label:'Любой'},{value:'online',label:'Онлайн'},{value:'in_person',label:'Очно'}]}
+            onChange={e=>setDraft({...draft,lessonFormat:e.target.value as TutorFilter['lessonFormat']||undefined})} />
+          <SelectField label="Длительность занятия" value={draft.durationMin??''}
+            options={[{value:'',label:'Любая'},...Array.from({length:16},(_,i)=>({value:String((i+1)*15),label:((i+1)*15)+' мин'}))]}
+            onChange={e=>setDraft({...draft,durationMin:Number(e.target.value)||undefined,lessonBudgetMax:undefined})} />
+          {draft.durationMin&&<TextField label={`Максимум за ${draft.durationMin} мин, ₽`} type="number" inputMode="numeric" min={0} max={1000000} value={draft.lessonBudgetMax??''} onChange={e=>{const n=e.target.valueAsNumber;if(e.target.value==='')setDraft({...draft,lessonBudgetMax:undefined});else if(Number.isInteger(n)&&n>=0&&n<=1000000)setDraft({...draft,lessonBudgetMax:n});}}/>}
           <b>Дополнительно</b>
           <div className="trh-fpage-opts">
             <button type="button" className={draft.readyNow ? "opt on" : "opt"} aria-pressed={Boolean(draft.readyNow)} onClick={() => setDraft(current => ({ ...current, readyNow: !current.readyNow }))}>Готовы помочь сейчас</button>

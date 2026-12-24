@@ -14,7 +14,7 @@ for(const [role,product,label,price] of [['student','plus','Plus',199],['tutor',
       "import os;from django.conf import settings;from tutors.models import Tutor;assert settings.PRO_SANDBOX and os.environ['FIXTURE_EMAIL'].endswith('@example.invalid');Tutor.objects.filter(user__email=os.environ['FIXTURE_EMAIL']).update(status='published')"],
       {cwd:dir,env:{PATH:process.env.PATH,HOME:process.env.HOME,DEBUG:'1',TOPREPET_LOCAL_AI_PREVIEW:'1',DATABASE_URL:'sqlite:///toprepet-local-preview.sqlite3',FIXTURE_EMAIL:email}});
     await page.goto('/pricing');
-    await expect(page.getByRole('heading',{name:'Бесплатно · 0 ₽'})).toBeVisible();
+    await expect(page.getByRole('region',{name:role==='student'?'Ученику':'Репетитору'}).getByRole('heading',{name:'Free · Бесплатно'})).toBeVisible();
     await page.getByRole('link',{name:'Условия '+label}).click();
     await expect(page).toHaveURL(/\/login\?next=/);
     await page.locator('input[type=email]').fill(email);await page.locator('input[type=password]').fill(password);await page.locator('form button[type=submit]').click();

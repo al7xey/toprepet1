@@ -1,23 +1,39 @@
 import {expect, test} from '@playwright/test';
 import {login} from './helpers';
 
-test('Тарифы: все три цены одновременно видны на десктопе; на телефоне карточки не обрезаются', async ({page}) => {
+if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
+
+test('Тарифы: бесплатный и платный вариант для каждой роли, отклики только с Pro', async ({page}) => {
   await page.goto('/pricing');
-  const cards = page.getByRole('article').filter({has:page.getByRole('heading', {level:2})});
-  await expect(cards).toHaveCount(3);
-  await expect(cards.nth(1).getByRole('link')).toHaveAttribute('href','/account/subscription?product=plus');
-  await expect(cards.nth(2).getByRole('link')).toHaveAttribute('href','/account/subscription?product=pro');
+  const pupil = page.getByRole('region', {name: 'Ученику'});
+  const tutor = page.getByRole('region', {name: 'Репетитору'});
+  const cards = page.getByRole('article').filter({has:page.getByRole('heading', {level:3})});
+  await expect(cards).toHaveCount(4);
+  await expect(pupil.getByRole('heading', {name:'Free · Бесплатно'})).toBeVisible();
+  await expect(tutor.getByRole('heading', {name:'Free · Бесплатно'})).toBeVisible();
+  await expect(pupil.getByRole('heading',{name:/^Plus.*199 ₽/})).toBeVisible();
+  await expect(tutor.getByRole('heading',{name:/^Pro.*499 ₽/})).toBeVisible();
+  await expect(pupil.getByText('10 текстовых ответов ИИ в день')).toBeVisible();
+  await expect(pupil.getByText('Одна активная заявка на поиск репетитора')).toBeVisible();
+  await expect(tutor.getByText('Просмотр заявок учеников без отправки новых откликов')).toBeVisible();
+  await expect(tutor.getByText('Только с Pro: отклики на заявки учеников со своей ценой и сообщением')).toBeVisible();
+  for (const [i,product] of [[1,'plus'],[3,'pro']] as const) {
+    await expect(cards.nth(i).getByRole('link')).toHaveAttribute('href','/account/subscription?product='+product);
+    await expect(cards.nth(i).getByRole('listitem').last()).toHaveText('Все возможности Free');
+  }
   const boxes = await cards.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(); return {top:r.top,left:r.left,right:r.right,bottom:r.bottom};}));
   const width = await page.evaluate(()=>document.documentElement.clientWidth);
   for(const box of boxes){expect(box.left).toBeGreaterThanOrEqual(0);expect(box.right).toBeLessThanOrEqual(width+1);}
   if(width>=761){
-    expect(Math.abs(boxes[2].top-boxes[0].top)).toBeLessThanOrEqual(1);
-    expect(boxes[1].left).toBeGreaterThan(boxes[0].right);
-    expect(boxes[2].left).toBeGreaterThan(boxes[1].right);
+    for(const i of [0,2]){
+      expect(Math.abs(boxes[i+1].top-boxes[i].top)).toBeLessThanOrEqual(1);
+      expect(boxes[i+1].left).toBeGreaterThan(boxes[i].right);
+    }
+    expect(boxes[2].top).toBeGreaterThan(Math.max(boxes[0].bottom, boxes[1].bottom));
   }else{
-    expect(boxes[1].top).toBeGreaterThan(boxes[0].bottom);
-    expect(boxes[2].top).toBeGreaterThan(boxes[1].bottom);
+    for(let i=1;i<boxes.length;i++) expect(boxes[i].top).toBeGreaterThan(boxes[i-1].bottom);
   }
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 });
 
 test('В профиле разделы кабинета предшествуют предложению подписки',async({page,baseURL})=>{

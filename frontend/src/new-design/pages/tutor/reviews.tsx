@@ -14,7 +14,7 @@ export default function TutorReviewsPage() {
   return (
     <AppLayout role="tutor" narrow>
       <PageHeader title="Отзывы" />
-      <QueryView query={reviews} empty={(items) => items.every((r) => r.status !== 'published') ? <EmptyState icon="star" title="Отзывов пока нет" text="Первый отзыв появится после проведённого урока." /> : null}>
+      <QueryView query={reviews} empty={(items) => items.every((r) => r.status !== 'published') ? <EmptyState icon="star" title="Отзывов пока нет" text="Ученики могут оставить отзыв после урока или двусторонней переписки. Отзывы публикуются после проверки." /> : null}>
         {(items) => (
           <div className="trk-list">
             {items.filter((r) => r.status === 'published').sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((r) => <ReviewItem key={r.id} review={r} onChange={(next) => reviews.setData((prev) => (prev ?? []).map((x) => (x.id === next.id ? next : x)))} />)}

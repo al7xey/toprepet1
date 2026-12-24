@@ -88,7 +88,8 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
                 <span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>
                 {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={19} />{rating}</span>}
               </span>
-            ) : null}
+            ) : <span className="trh-card-reviews"><span className="tutor-card-review-label">Пока нет отзывов</span></span>}
+            {tutor.documentsVerified === true && <span className="tutor-card-verification"><Icon name="shield" size={15} />Документы проверены</span>}
             {tutor.experience.trim() && <span className="tutor-card-facts">
               <span className="tutor-card-experience">Опыт {tutor.experience.trim().toLocaleLowerCase('ru-RU')}</span>
             </span>}
@@ -113,8 +114,9 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
           <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
           <span className="trh-card-reviews">
             {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={14} />{rating}</span>}
-            {tutor.reviewsCount > 0 && <span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>}
+            {tutor.reviewsCount > 0 ? <span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span> : <span className="tutor-card-review-label">Пока нет отзывов</span>}
           </span>
+          {tutor.documentsVerified === true && <span className="tutor-card-verification"><Icon name="shield" size={15} />Документы проверены</span>}
         </span>
       </span>
     </Link>

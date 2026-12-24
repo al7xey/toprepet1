@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type FocusEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { subjects } from '../../../entities/lesson';
-import { api, staticTutors, type TutorFilter } from '../../api';
+import { ApiError, api, staticTutors, type TutorFilter } from '../../api';
 import { safeChoice, trackGoal } from '../../../features/analytics';
 import { PublicLayout } from '../../layout/layouts';
 import { getCatalogReturn, markCatalogReturn } from '../../lib/catalog-return';
@@ -117,7 +117,7 @@ export default function CatalogPage() {
     const k = key;
     api.listTutors({ ...filter, limit }).then(
       (page) => { if (alive) dispatch({ type: 'first', key: k, items: page.items, total: page.total, cursor: page.nextCursor }); },
-      (e: Error) => { if (alive) dispatch({ type: 'fail', key: k, message: e.message }); },
+      (e: unknown) => { if (alive) dispatch({ type: 'fail', key: k, message: e instanceof ApiError ? e.message : 'Не удалось загрузить каталог. Проверьте соединение и попробуйте ещё раз.' }); },
     );
     return () => { alive = false; };
   }, [filter, key, reuseInitial, limit]);
@@ -131,7 +131,7 @@ export default function CatalogPage() {
       dispatch({ type: 'more-start' });
       api.listTutors({ ...filter, limit: PAGE, cursor }).then(
         (page) => { if (alive) dispatch({ type: 'more', items: page.items, cursor: page.nextCursor }); },
-        (e: Error) => { if (alive) dispatch({ type: 'more-fail', message: e.message }); },
+        () => { if (alive) dispatch({ type: 'more-fail', message: 'Не удалось загрузить ещё анкеты.' }); },
       );
     };
     if (loadToAnchor) {

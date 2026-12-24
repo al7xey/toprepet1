@@ -1,8 +1,15 @@
+.tr .account-pricing-groups {display:grid; gap:var(--s5)}
+.tr .account-pricing-group {min-width:0; display:grid; gap:var(--s2)}
 .tr .account-pricing-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3)}
 .tr .account-pricing-grid .account-pricing-card {min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2)}
-.tr .account-pricing-card p,.tr .account-pricing-card h2 {margin:0}
+.tr .account-pricing-card p,.tr .account-pricing-card h3 {margin:0}
+.tr .account-pricing-card ul {padding-inline-start:1.25em; margin:0 0 var(--s2);display:grid;gap:var(--s1);line-height:1.45;list-style:disc}
+.tr .account-pricing-card li {list-style:disc}
+.tr .account-pricing-card li::marker {color:var(--muted)}
+.tr .account-pricing-paid {background:var(--water)}
+.tr .account-price-line {font-size:clamp(1.125rem,1.6vw,1.3rem);font-weight:700;}
 .tr .account-price-line {display:flex;gap:var(--s2);align-items:baseline;flex-wrap:wrap;justify-content:space-between;width:100%}
-.tr .account-price-amount {white-space:nowrap;font-variant-numeric:tabular-nums}
+.tr .account-price-amount {white-space:nowrap;font-variant-numeric:tabular-nums;display:inline-flex;align-items:baseline;gap:.3em;flex-wrap:wrap}
 .tr .account-price-amount small {font-size:var(--fs-small,.82rem);font-weight:500;color:var(--muted)}
 .tr .account-pricing-card .btn {width:100%;margin-block-start:auto}
 .tr .account-pricing-note {margin:var(--s4) 0 0;max-width:78ch}
@@ -10,9 +17,9 @@
 .tr .account-reminder-choice .trk-check {min-height:var(--target-min);align-items:center}
 .tr .account-reminder-choice p {margin:0}
 @media(min-width:761px) {
-  .tr .account-pricing-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tr .account-pricing-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
   .tr .account-pricing-card .btn {width:auto}
-  .tr .account-price-line {display:grid;gap:var(--s1)}
+
 }
 
 .tr .account-order-reference summary {width:fit-content;max-width:100%;min-height:var(--target-min);align-content:center;cursor:pointer}

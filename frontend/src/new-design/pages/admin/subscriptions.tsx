@@ -2,7 +2,8 @@ import {useState} from 'react';
 import {api} from '../../api';
 import {useMutation,useQuery} from '../../api/hooks';
 import {AppLayout} from '../../layout/layouts';
-import {Button,Card,FormError,PageHeader} from '../../ui';
+import {Button,Card,EmptyState,FormError,PageHeader,SelectField,TextArea,TextField} from '../../ui';
+import './subscriptions.css';
 
 const kind={bonus:'Бонусные дни',correction:'Исправление срока',refund:'Тестовый возврат'};
 const states={pending:'Ожидает подтверждения',confirmed:'Подтверждён',cancelled:'Отменён',refunded:'Возвращён'};
@@ -15,7 +16,9 @@ function Review({id}:{id:string}){
     if(!approval)return;
     q.setData(await api.previewSupport!(id,{...approval,acknowledge:true}));setApproval(null);setReason('');
   });
-  if(q.error)return <div><p>{q.error}</p><Button variant="line" onClick={q.reload}>Повторить загрузку</Button></div>;
+  if(q.error)return q.status===404?
+    <Card><FormError error="Заказ не найден. Проверьте номер и попробуйте снова."/></Card>:
+    <Card><FormError error="Не удалось загрузить заказ. Попробуйте ещё раз."/><Button variant="line" onClick={q.reload}>Повторить загрузку</Button></Card>;
   if(!q.data)return <output>Загрузка заказа…</output>;
   const {order,until,canEdit,audit,revision}=q.data,n=Number(days);
   const valid=reason.trim().length>=4&&(action==='refund'||(Number.isInteger(n)&&n!==0&&Math.abs(n)<=30&&(action!=='bonus'||n>0)));
@@ -28,10 +31,10 @@ function Review({id}:{id:string}){
       <Button disabled={mutate.pending} onClick={()=>void mutate.run()}>Подтвердить изменение</Button>
       <Button variant="line" disabled={mutate.pending} onClick={()=>{setApproval(null);mutate.reset();q.reload();}}>Вернуться к заказу</Button>
     </div>:<div className="trk-form">
-      <label>Действие<select value={action} onChange={e=>setAction(e.target.value as keyof typeof kind)}>
-        {Object.entries(kind).map(([k,label])=><option key={k} value={k}>{label}</option>)}</select></label>
-      {action!=='refund'&&<label>Количество дней<input type="number" min={action==='bonus'?1:-30} max={30} value={days} onChange={e=>setDays(e.target.value)}/></label>}
-      <label>Причина изменения<textarea maxLength={240} value={reason} onChange={e=>setReason(e.target.value)}/></label>
+      <SelectField label="Действие" value={action} onChange={e=>setAction(e.target.value as keyof typeof kind)}
+        options={Object.entries(kind).map(([value,label])=>({value,label}))}/>
+      {action!=='refund'&&<TextField label="Количество дней" type="number" min={action==='bonus'?1:-30} max={30} value={days} onChange={e=>setDays(e.target.value)}/>}
+      <TextArea label="Причина изменения" maxLength={240} value={reason} onChange={e=>setReason(e.target.value)}/>
       <Button disabled={!valid} onClick={()=>setApproval({action,days:action==='refund'?0:n,reason:reason.trim(),key:crypto.randomUUID(),revision})}>Проверить изменение</Button>
     </div>)}
     {mutate.error&&<FormError error={mutate.error}/>}
@@ -44,12 +47,16 @@ export default function SubscriptionsPage(){
   const [draft,setDraft]=useState(''),[ref,setRef]=useState('');
   const valid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(draft.trim());
   return <AppLayout role="admin" narrow><PageHeader title="Поддержка подписок" back={{to:"/admin/metrics",label:"К метрикам"}}/>
-    {granted.data&&!granted.error?<div className="trk-form">
+    {granted.data&&!granted.error?<div className="trk-form trk-subscription-support">
       <form className="trk-form" onSubmit={e=>{e.preventDefault();if(valid)setRef(draft.trim());}}>
-        <label>Номер тестового заказа<input value={draft} onChange={e=>{setDraft(e.target.value);setRef('');}} /></label>
+        <TextField label="Номер тестового заказа" value={draft} autoComplete="off" autoCapitalize="off" spellCheck={false}
+          error={draft.trim()&&!valid?'Введите полный номер заказа в формате UUID.':undefined}
+          onChange={e=>{setDraft(e.target.value);setRef('');}}/>
         <Button type="submit" disabled={!valid}>Найти заказ</Button>
       </form>{ref&&<Review key={ref} id={ref}/>}
-    </div>:granted.loading?<output>Проверяем доступ…</output>:granted.status===403||granted.status===404||!api.previewSupportAccess?<p>Управление подписками недоступно.</p>:
+    </div>:granted.loading?<output>Проверяем доступ…</output>:granted.status===403||granted.status===404||!api.previewSupportAccess?<EmptyState icon="lock" title="Управление подписками недоступно."
+        text={granted.status===403?'У вашей учетной записи нет права поддержки подписок.':'Раздел поддержки подписок сейчас недоступен.'}
+        actions={<Button to="/admin/metrics" variant="line">К метрикам</Button>}/>:
       <Button variant="line" onClick={granted.reload}>Повторить проверку доступа</Button>}
   </AppLayout>;
 }
