@@ -47,7 +47,11 @@ test('Споры: после повтора фокус в очереди; пот
   const reply = 'Я ждала в комнате, но не видела ученика.';
   await page.getByRole('textbox').fill(reply);
   await page.getByRole('button', { name: 'Отправить ответ' }).click();
-  await expect(page.getByText('Ответ репетитора', { exact: true })).toBeVisible();
+  const replyCard=page.locator('.trk-card').filter({has:page.getByRole('heading',{name:'Ответ репетитора',exact:true,level:2})});
+  await expect(replyCard.getByText(reply,{exact:true})).toBeVisible();
+  await expect(page.getByRole('region',{name:'Что дальше'}).getByRole('heading',{name:'Вы ответили',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Ответ репетитора',exact:true})).toHaveCount(1);
+  if(process.env.UX_EVIDENCE)await page.screenshot({path:process.env.UX_EVIDENCE+'/dispute-'+test.info().project.name+'.png',fullPage:true});
   expect(replyRequests).toBe(1);
   await page.goto('/tutor/lessons/l-7');
   await expect(page.locator('main')).toContainText('Поддержка рассматривает обращение.');
@@ -126,6 +130,8 @@ test('Споры: после повтора фокус в очереди; пот
     await participant.getByRole('link', { name: 'Открыть спор' }).press('Enter');
     await expect(participant.locator('main')).toContainText('Решение в пользу ученика.');
     await expect(participant.locator('main textarea')).toHaveCount(0);
+    await expect(participant.locator('.trk-card').filter({has:participant.getByRole('heading',{name:'Ответ репетитора',exact:true,level:2})}).getByText(reply,{exact:true})).toBeVisible();
+    await expect(participant.getByRole('region',{name:'История обращения'}).getByRole('heading',{name:role==='tutor'?'Вы ответили':'Репетитор ответил',exact:true})).toBeVisible();
     await participant.close();
   }
 });

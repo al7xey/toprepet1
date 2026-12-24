@@ -19,8 +19,8 @@ function stepsFor(d: Dispute, role: Role): StepItem[] {
   const resolved = d.status === 'resolved_refund' || d.status === 'resolved_paid';
   return [
     { title: role === 'student' ? 'Вы сообщили о проблеме' : 'Ученик сообщил о проблеме', text: `Обращение создано ${ago(d.createdAt)}.`, state: 'done' },
-    { title: d.tutorReply || resolved ? 'Ответ репетитора' : 'Репетитор отвечает',
-      text: d.tutorReply ? 'Ответ получен.' : resolved ? 'Поддержка приняла решение без ответа репетитора.' : 'Репетитору отправили уведомление.',
+    { title: d.tutorReply ? (role === 'tutor' ? 'Вы ответили' : 'Репетитор ответил') : resolved ? 'Ответ не поступил' : 'Репетитор отвечает',
+      text: d.tutorReply ? undefined : resolved ? 'Поддержка приняла решение без ответа репетитора.' : 'Репетитору отправили уведомление.',
       state: d.tutorReply || resolved ? 'done' : 'current' },
     { title: resolved ? 'Решение принято' : 'Поддержка принимает решение', text: resolved ? undefined : 'Поддержка рассмотрит обращение. Оплату и возврат согласуйте напрямую.', state: resolved ? 'done' : d.tutorReply ? 'current' : 'todo' },
   ];
