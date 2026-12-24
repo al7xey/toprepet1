@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { PersonalPlan } from './personal-plan';
 import { QuizResults } from './quiz-results';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -111,8 +112,10 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
             </NavigationRow>
           ))}
         </nav>
-        {role === 'student' && user && api.practice && <PersonalPlan key={user.id} student={user.id} />}
-        {role === 'student' && user && <QuizResults key={user.id} studentId={user.id} timezone={user.timezone} />}
+        {role === 'student' && user && <Fragment key={user.id}>
+          {api.practice && <PersonalPlan student={user.id} />}
+          <QuizResults studentId={user.id} timezone={user.timezone} />
+        </Fragment>}
       </div>
     </AppLayout>
   );

@@ -70,3 +70,32 @@ test('Реквизиты тестового заказа не перекрыва
   await ref.locator('summary').click();await expect(ref.locator('code')).toHaveText(id);
   if(!existing) await page.getByRole('button',{name:'Отменить заказ'}).click();
 });
+
+test('Профиль ученика: план и результаты остаются отдельными разделами после возврата', async ({ page, baseURL }) => {
+  const local = /^http:\/\/127\.0\.0\.1:\d+$/;
+  test.skip(!process.env.E2E_LOCAL_ACCOUNT_PREVIEW || !local.test(baseURL ?? '') || !local.test(process.env.E2E_API_URL ?? ''), 'Только изолированный Django');
+  const duplicateKeys: string[] = [];
+  page.on('console', message => {
+    if (message.type() === 'error' && message.text().includes('two children with the same key'))
+      duplicateKeys.push(message.text());
+  });
+  await login(page, 'student');
+  await page.goto('/me/account');
+  const main = page.getByRole('main');
+  const plan = main.getByRole('region', { name: 'Персональная подготовка' });
+  const results = main.getByRole('region', { name: 'Результаты тестов' });
+  const checkSections = async () => {
+    await expect(plan.getByRole('heading').first()).toBeVisible();
+    await expect(results.getByRole('heading', { name: 'Результаты тестов' })).toBeVisible();
+    await expect(plan).toHaveCount(1);
+    await expect(results).toHaveCount(1);
+    expect(duplicateKeys).toEqual([]);
+  };
+  await checkSections();
+  await main.getByRole('navigation', { name: 'Разделы кабинета' })
+    .getByRole('link', { name: 'История обучения' }).click();
+  await expect(page).toHaveURL(/\/me\/history$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/me\/account$/);
+  await checkSections();
+});
