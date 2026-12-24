@@ -20,6 +20,7 @@ for (const viewport of [
       await expect(page.getByRole('region', { name: 'Преподаватели', exact: true })).toHaveAttribute('aria-busy', 'false');
       await card.press('Enter');
       await expect(page.getByRole('heading', { name: 'Михаил Орлов', level: 1 })).toBeVisible();
+      await page.getByRole('button',{name:'Расписание',exact:true}).click();
       const booking = page.locator('.trh-pf-booking');
       await booking.getByRole('link', { name: 'Записаться на урок', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Запись на урок' })).toBeVisible();
@@ -131,6 +132,7 @@ test('вход при записи сохраняет обратный путь 
   const catalogueUrl = page.url();
   const card = page.locator('a.tc[data-tutor-id="mikhail-orlov"]');
   await card.press('Enter');
+  await page.getByRole('button',{name:'Расписание',exact:true}).click();
   await page.locator('.trh-pf-booking').getByRole('link', { name: 'Записаться на урок', exact: true }).click();
   await expect(page).toHaveURL(/\/login\?next=/);
   await page.locator('input[type=email]').fill('olga@mail.ru');

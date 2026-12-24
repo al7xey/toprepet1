@@ -934,7 +934,11 @@ export function createMockApi(): Api {
       if (!Number.isInteger(input.price) || input.price < 300) fail('Укажите цену от 300 ₽');
       if (s.responses.some((x) => x.requestId === requestId && x.tutorId === t.id)) fail('Вы уже откликнулись на эту заявку');
       if (r?.strictBudget && r.budgetMax && studentPriceOf(input.price) > r.budgetMax) fail('Цена выше строгого бюджета ученика');
-      const resp: RequestResponse = { durationMin: input.durationMin ?? 60, id: nextId('rr'), requestId, tutorId: t.id, tutorName: t.name, tutorPhoto: t.photo, tutorRating: t.rating, price: studentPriceOf(input.price), message: input.message, slots: input.slots, status: 'sent', createdAt: iso(Date.now()) };
+      const durationMin = input.durationMin ?? LESSON_MINUTES;
+      const allowedDurations = s.profiles[t.id]?.durations ?? t.durations ?? [LESSON_MINUTES];
+      if (!allowedDurations.includes(durationMin)) fail('Выберите длительность из анкеты');
+      if (r?.strictBudget && r.budgetDurationMin && durationMin !== r.budgetDurationMin) fail('Длительность не соответствует строгому бюджету ученика');
+      const resp: RequestResponse = { durationMin, id: nextId('rr'), requestId, tutorId: t.id, tutorName: t.name, tutorPhoto: t.photo, tutorRating: t.rating, price: studentPriceOf(input.price), message: input.message, slots: input.slots, status: 'sent', createdAt: iso(Date.now()) };
       s.responses.push(resp); (r as StudyRequest).responsesCount += 1;
       notify((r as StudyRequest).studentId, { kind: 'request', title: 'Новый отклик на заявку', text: `Отклик от ${t.name}`, link: `/me/requests/${requestId}` });
       save(); return delay(resp);

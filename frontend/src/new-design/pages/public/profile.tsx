@@ -56,13 +56,17 @@ export default function ProfilePage() {
 
 function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () => void }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const origin = (location.state as TutorProfileOrigin | null) ?? {};
+  const returningSlot = Boolean(origin.afterBooking && origin.bookingStart !== undefined);
+
   const phone = useSyncExternalStore(subscribeLayout, readPhoneLayout, serverLayout);
   const [bioExpanded, setBioExpanded] = useState(false);
   const bio = tutor.intro.trim() || tutor.headline.trim();
   const bioCharacters = Array.from(bio);
   const longBio = bioCharacters.length > 420;
   const bioPreview = bioCharacters.slice(0, 230).join('').replace(/\s+\S*$/u, '').trimEnd() || bioCharacters.slice(0, 230).join('');
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(returningSlot);
   const schedulePanel = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (!expanded || !matchMedia('(max-height: 540px)').matches) return;
@@ -82,11 +86,10 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
     section?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
   const { user } = useSession();
-  const location = useLocation();
   const preferred=Number(new URLSearchParams(location.search).get('durationMin'));
   const lessonMinutes = preferred&&tutor.durations?.includes(preferred)?preferred:(tutor.durations?.includes(LESSON_MINUTES) ? LESSON_MINUTES : tutor.durations?.[0] ?? LESSON_MINUTES);
   const lessonPrice = Math.round(tutor.studentPrice * lessonMinutes / 60);
-  const [start, setStart] = useState<string | null>(null);
+  const [start, setStart] = useState<string | null>(returningSlot && origin.bookingStart && Number.isFinite(Date.parse(origin.bookingStart)) ? origin.bookingStart : null);
   const bookingActions = useRef<HTMLDivElement>(null);
   const revealBooking = useRef(false);
   const requestedSubject = new URLSearchParams(location.search).get('subject');
@@ -94,7 +97,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const subject = [editedSubject, requestedSubject].find((item) => item && tutor.subjects.includes(item)) ?? tutor.subjects[0] ?? '';
   const from = useMemo(() => new Date().toISOString(), []);
   const slots = useQuery(`profile-slots-${tutor.id}-${lessonMinutes}`, () => api.getTutorSlots(tutor.id, from, 14, lessonMinutes));
-  const selectedStart = start && slots.data?.some((slot) => slot.available && slot.start === start) ? start : null;
+  const selectedStart = start && Date.parse(start)>Date.now() ? slots.data?.find(slot=>slot.available && Date.parse(slot.start)===Date.parse(start))?.start ?? null : null;
   useLayoutEffect(() => {
     if (!selectedStart || !revealBooking.current) return;
     revealBooking.current = false;
@@ -105,7 +108,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
     }
   }, [selectedStart]);
   const isTutorAccount = user?.role === 'tutor' || user?.role === 'admin';
-  const { back: returnPath, catalogAnchor, readyCatalogBack, afterBooking = false } = (location.state as TutorProfileOrigin | null) ?? {};
+  const { back: returnPath, catalogAnchor, readyCatalogBack, afterBooking = false } = origin;
   const bookingState: TutorBookingState | undefined = returnPath ? { profileOrigin: { back: returnPath, catalogAnchor, readyCatalogBack } } : undefined;
   const returnState = returnPath === '/ready' ? { catalogBack: readyCatalogBack } : catalogAnchor ? { catalogAnchor } : undefined;
   const backLabel = returnPath === '/ready' ? 'К готовым помочь сейчас' : returnPath === '/tutor/profile' ? 'К моей анкете'
@@ -158,7 +161,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
 
   const bookHref = `/book/${tutor.id}?kind=regular&subject=${encodeURIComponent(subject)}${preferred===lessonMinutes ? '&durationMin='+lessonMinutes : ''}${selectedStart ? `&start=${encodeURIComponent(selectedStart)}` : ''}`;
   // выбранное время переносится и в знакомство: оно короче урока, поэтому то же начало обычно свободно
-  const introHref = `/book/${tutor.id}?kind=intro&subject=${encodeURIComponent(subject)}${selectedStart ? `&start=${encodeURIComponent(selectedStart)}` : ''}`;
+  const introHref = `/book/${tutor.id}?kind=intro&subject=${encodeURIComponent(subject)}&durationMin=${lessonMinutes}${selectedStart ? `&start=${encodeURIComponent(selectedStart)}` : ''}`;
   const write = () => {choseProfile(tutor.id);navigate(`/me/chats/new?tutor=${tutor.id}`);};
 
 

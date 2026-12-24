@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 for (const viewport of [{ width: 1024, height: 768 }, { width: 1440, height: 900 }]) {
-  test(`мастер заявки ${viewport.width}px: оба возврата слева, основное действие справа`, async ({ page }, info) => {
+  test(`форма заявки ${viewport.width}px: возврат слева, основное действие справа`, async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'Десктопные размеры заданы явно');
     await page.setViewportSize(viewport);
     await page.goto('/me/requests/new');
@@ -9,13 +9,11 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1440, height: 900
     for (const name of ['Математика', '5–9 класс', 'Домашние задания']) {
       await wizard.getByRole('button', { name, exact: true }).click();
     }
-    await wizard.getByRole('button', { name: 'Дальше', exact: true }).click();
-    await expect(wizard.getByRole('heading', { name: 'Расскажите подробнее', exact: true })).toBeVisible();
+    await expect(wizard.getByRole('heading', { name: 'Создать заявку', exact: true })).toBeVisible();
 
     const header = wizard.getByRole('link', { name: 'На главную', exact: true });
-    const back = wizard.getByRole('button', { name: 'Назад', exact: true });
     const next = wizard.getByRole('button', { name: 'Войти', exact: true });
-    for (const control of [header, back]) {
+    for (const control of [header]) {
       await expect(control).toBeVisible();
       const left = await control.evaluate(el => el.getBoundingClientRect().left - el.parentElement!.getBoundingClientRect().left);
       expect(Math.abs(left), 'возврат начинается на левом крае своего ряда').toBeLessThan(2);
@@ -26,10 +24,10 @@ for (const viewport of [{ width: 1024, height: 768 }, { width: 1440, height: 900
     await wizard.getByRole('button', { name: 'Будни вечером', exact: true }).click();
     const description = wizard.getByRole('textbox', { name: 'Описание задачи', exact: true });
     await description.fill('Локальный проверочный черновик.');
-    await back.press('Enter');
-    await expect(wizard.getByRole('heading', { name: 'Какая помощь нужна', exact: true })).toBeFocused();
+    await header.press('Enter');
+    await expect(page).toHaveURL('/');
+    await page.getByRole('navigation',{name:'Помощь с учёбой'}).getByRole('link',{name:/Создать заявку/}).click();
     await expect(wizard.getByRole('button', { name: 'Математика', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await wizard.getByRole('button', { name: 'Дальше', exact: true }).click();
     await expect(description).toHaveValue('Локальный проверочный черновик.');
   });
 }

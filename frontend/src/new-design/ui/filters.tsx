@@ -101,7 +101,8 @@ export function PriceRange({ min, max, onChange, limit = PRICE_HI, ceiling = 1_0
               onFocus={() => setEditing(key)} onBlur={() => setEditing(null)}
               onChange={(event) => {
                 const entered = event.target.value === '' ? null : Number(event.target.value);
-                const next = entered === fallback ? null : entered;
+                // A typed ceiling is precise; only the slider's right edge removes it.
+                const next = entered === fallback && !(openUpperEnd && key === 'max') ? null : entered;
                 if (key === 'min') onChange(next, max);
                 else onChange(min, next);
               }}

@@ -13,6 +13,8 @@ export interface TutorProfileOrigin {
   readyCatalogBack?: string;
   catalogAnchor?: CatalogAnchor;
   afterBooking?: boolean;
+  /** The last selected slot is only a draft, never a reservation. */
+  bookingStart?: string | null;
 }
 
 export interface TutorBookingState {

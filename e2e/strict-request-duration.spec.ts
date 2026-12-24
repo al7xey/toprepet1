@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { expect,test } from '@playwright/test';
 import { SIGNUP_TERMS_VERSION } from '../frontend/src/new-design/lib/signup-terms';
 
-test('a student publishes the selected price for the selected lesson duration',async({page,baseURL})=>{
+for(const maximum of [1000,10000])test(`a student publishes the selected price ${maximum} for the selected lesson duration`,async({page,baseURL})=>{
   const api=process.env.E2E_API_URL;
   test.skip(!/^http:\/\/127\.0\.0\.1:\d+$/.test(api??'') || !/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL??'') || !process.env.E2E_REQUEST_DURATION,'Isolated local Django only');
   const headers={Origin:baseURL!};
@@ -11,7 +11,7 @@ test('a student publishes the selected price for the selected lesson duration',a
   await page.goto('/me/requests/new');
   await page.getByRole('button',{name:'Физика',exact:true}).click();
   await page.getByRole('button',{name:'10–11 класс',exact:true}).click();
-  await page.getByRole('spinbutton',{name:'До, ₽'}).fill('1000');
+  await page.getByRole('spinbutton',{name:'До, ₽'}).fill(String(maximum));
   await page.getByRole('button',{name:/Строго до/}).click();
   await page.getByLabel('Описание задачи').fill('Научиться решать задачи на движение');
   const publish=page.getByRole('button',{name:/Опубликовать/});
@@ -23,7 +23,7 @@ test('a student publishes the selected price for the selected lesson duration',a
   const response=await posted;
   expect(response.status()).toBe(201);
   const data=await response.json();
-  expect([data.strictBudget,data.budgetDurationMin,data.budgetMax]).toEqual([true,45,1000]);
+  expect([data.strictBudget,data.budgetDurationMin,data.budgetMax]).toEqual([true,45,maximum]);
   await page.goto('/me/requests/'+data.id);
-  await expect(page.locator('.trk-request-budget')).toContainText(/строго до 1\s000\s₽ за 45 мин/);
+  await expect(page.locator('.trk-request-budget')).toContainText(new RegExp('строго до '+(maximum===1000?'1':'10')+'\\s000\\s₽ за 45 мин'));
 });

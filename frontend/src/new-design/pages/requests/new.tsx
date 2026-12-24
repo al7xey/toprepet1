@@ -240,7 +240,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
           <div className="trk-form">
             <div className="p-request-field-title"><CardTitle>Бюджет за урок</CardTitle><span className="muted sm">Необязательно</span></div>
             <PriceRange openUpperEnd min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" errorId={errors.budget ? budgetErrorId : undefined} bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => { setBudget([lo, hi]); clear('budget', ...(!hi ? ['budgetDuration'] : [])); }} />
-            <span className="muted sm">Правый край шкалы: {rub(BUDGET_LIMIT)} и больше.</span>
+            <span className="muted sm">Правый край шкалы: без лимита. Точный предел — в поле.</span>
             {(!!budgetMin || !!budgetMax) && <SelectField label="Длительность урока для бюджета" error={errors.budgetDuration} value={String(budgetDuration ?? '')}
               onChange={(e) => {setBudgetDuration(e.target.value ? Number(e.target.value) : null);clear('budgetDuration');}}
               options={[{value:'',label:'Не указана'},...[30,45,60,90,120].map(n=>({value:String(n),label:n+' мин'}))]} />}

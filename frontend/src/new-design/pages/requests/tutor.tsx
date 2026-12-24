@@ -140,6 +140,9 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
   const longTask = task.length > 180 || task.split('\n').length > 3;
   const taskId = useId();
   const [taskExpanded, setTaskExpanded] = useState(false);
+  const requiredDuration = request.strictBudget ? request.budgetDurationMin : undefined;
+  const offeredDurations = requiredDuration ? durations.filter(value => value === requiredDuration) : durations;
+  const durationUnavailable = offeredDurations.length === 0;
   const [durationMin, setDuration] = useState(request.budgetDurationMin && durations.includes(request.budgetDurationMin) ? request.budgetDurationMin : durations.includes(60) ? 60 : durations[0]);
   const [price, setPrice] = useState(Math.round((defaultPrice || 1500) * durationMin / 60));
   const [message, setMessage] = useState('');
@@ -151,7 +154,7 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
   const errorRegion = useRef<HTMLDivElement>(null);
   const submitButton = useRef<HTMLDivElement>(null);
   const from = useState(() => new Date().toISOString())[0];
-  const mySlots = useQuery(`my-slots-${tutorSlug}-${durationMin}`, () => api.getTutorSlots(tutorSlug, from, 14, durationMin));
+  const mySlots = useQuery(durationUnavailable ? null : `my-slots-${tutorSlug}-${durationMin}`, () => api.getTutorSlots(tutorSlug, from, 14, durationMin));
   const pendingAvailability = mySlots.loading;
   const emptyAvailability = !pendingAvailability && !mySlots.data?.some((slot) => slot.available);
   const reloadAvailability = () => {
@@ -177,13 +180,12 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
   }, [send.error]);
   const count = textLength(message);
   const submit = async () => {
+    if (durationUnavailable || (requiredDuration && durationMin !== requiredDuration)) return;
     const found: { price?: string; message?: string } = {};
     if (!Number.isInteger(price) || price < 300) found.price = 'Цена от 300 ₽ за урок';
     if (!message.trim()) found.message = 'Напишите ученику сообщение';
     else if (count > RESPONSE_MESSAGE_LIMIT) found.message = `Сократите сообщение до ${RESPONSE_MESSAGE_LIMIT} символов`;
     if (request.strictBudget && request.budgetMax && price > request.budgetMax) found.price = 'Предложите цену в пределах бюджета';
-    if (request.strictBudget && request.budgetDurationMin && durationMin !== request.budgetDurationMin)
-      found.price = `Строгий бюджет задан за ${request.budgetDurationMin} мин. Предложите эту длительность.`;
     focusInvalid.current = Boolean(found.price || found.message);
     setError(found);
     if (focusInvalid.current) return;
@@ -193,7 +195,7 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
     <Modal open className="p-tutor-response" dismissible={!send.pending} onClose={onClose} width={640} title="Отклик на заявку" formActions={{
       primary: <div ref={submitButton} className="p-tutor-response-submit">
         {send.error && <div className="p-tutor-response-error" ref={errorRegion} tabIndex={-1}><FormError error={send.error} /></div>}
-        <Button onClick={submit} loading={send.pending}>{send.error ? 'Повторить отправку' : 'Отправить'}</Button>
+        <Button onClick={submit} disabled={durationUnavailable} loading={send.pending}>{send.error ? 'Повторить отправку' : 'Отправить'}</Button>
       </div>,
       secondary: <Button variant="fill" disabled={send.pending} onClick={onClose}>Отмена</Button>,
     }}>
@@ -211,8 +213,9 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
             <p id={taskId} hidden={longTask && !taskExpanded}>{task}</p>
           </div>}
         </div>
+        {durationUnavailable ? <Note tone="plain" action={<Button variant="line" to="/tutor/profile/edit">Изменить анкету</Button>}>В вашей анкете нет уроков по {requiredDuration} мин. Измените длительность в анкете, чтобы откликнуться.</Note> : <>
         <div className="p-tutor-response-price">
-          {durations.length === 1 ? <p className="p-response-duration">Длительность урока: <b>{durations[0]} мин</b></p> : <fieldset className="trk-actions p-response-durations"><legend className="label">Длительность урока</legend>{durations.map(value => <Button key={value} size="s" aria-pressed={value === durationMin}
+          {offeredDurations.length === 1 ? <p className="p-response-duration">Длительность урока: <b>{offeredDurations[0]} мин</b></p> : <fieldset className="trk-actions p-response-durations"><legend className="label">Длительность урока</legend>{offeredDurations.map(value => <Button key={value} size="s" aria-pressed={value === durationMin}
             variant={value === durationMin ? undefined : 'line'} onClick={() => {
               if (value === durationMin) return;
               setPrice(Math.round((defaultPrice || 1500) * value / 60));
@@ -238,6 +241,7 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
               : <SlotPicker slots={mySlots.data ?? []} value={picked} values={slots} onChange={(start) => { if (slots.length < 6 || slots.includes(start)) setPicked(start); setSlots((list) => (list.includes(start) ? list.filter((x) => x !== start) : list.length >= 6 ? list : [...list, start])); }} days={14} loading={pendingAvailability} />}
           {slots.length > 0 && <ul className="trk-chosen" aria-label="Выбранное время">{slots.map((s) => <li key={s}><RemovableChoice className="trk-chosen-chip" label={bookingWhenLabel(s)} removeLabel={`Убрать ${bookingWhenLabel(s)}`} onRemove={() => setSlots(current => current.filter(x => x !== s))} /></li>)}</ul>}
         </div>
+        </>}
       </fieldset>
     </Modal>
   );

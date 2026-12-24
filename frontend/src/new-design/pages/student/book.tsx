@@ -46,8 +46,11 @@ export default function BookPage() {
   );
 }
 
-function bookingProfilePath(id: string, subject: string) {
-  return `/teachers/${encodeURIComponent(id)}/${subject ? '?' + new URLSearchParams({ subject }) : ''}`;
+function bookingProfilePath(id: string, subject: string, durationMin?: number) {
+  const params = new URLSearchParams();
+  if (subject) params.set('subject', subject);
+  if (durationMin) params.set('durationMin', String(durationMin));
+  return `/teachers/${encodeURIComponent(id)}/${params.size ? '?' + params : ''}`;
 }
 
 function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tutor: Tutor; profileState?: TutorBookingState['profileOrigin']; refreshTutor: () => void; tutorRefreshing: boolean }) {
@@ -188,7 +191,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
     if (lesson) void navigate(`/book/${tutor.id}/done?lesson=${lesson.id}`, { replace: true });
   };
 
-  const profileLink = { to: bookingProfilePath(tutor.id, subject), state: profileState };
+  const profileLink = { to: bookingProfilePath(tutor.id, subject, regularDuration), state: { ...profileState, bookingStart: selectedStart ?? null } };
   const chatPath = `/me/chats/new?tutor=${encodeURIComponent(tutor.id)}`;
   if (requestId && response && allowedSubjects.length === 0) {
     const requestPath = `/me/requests/${encodeURIComponent(requestId)}`;

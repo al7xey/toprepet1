@@ -1,27 +1,23 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
 
-test('гостевая заявка: шкала шагов, сгруппированные поля и один левый край', async ({ page }) => {
+test('гостевая заявка: одна форма, сгруппированные поля, стабильный заголовок', async ({ page }) => {
   await page.goto('/me/requests/new');
   const wizard = page.locator('.p-request-wizard');
   const heading = page.getByRole('heading', { level: 1 });
-  const steps = wizard.getByRole('list', { name: 'Шаги заявки' });
-  const active = steps.locator('[aria-current=step]');
   const back = wizard.getByRole('link', { name: 'На главную' });
   await expect(back).toHaveAttribute('href', '/');
-  await expect(active).toHaveText('1Предмет и цель');
+  await expect(wizard.getByRole('group',{name:'Данные заявки'})).toBeVisible();
   const initialX = (await heading.boundingBox())!.x;
   await expect(page.getByRole('button', { name: 'Все', exact: true })).toBeVisible();
   for (const name of ['Математика', '5–9 класс', 'Домашние задания']) {
     await page.getByRole('button', { name, exact: true }).click();
   }
-  await page.getByRole('button', { name: 'Дальше', exact: true }).click();
-  await expect(active).toHaveText('2Время и бюджет');
-  await expect(heading).toBeFocused();
+  await expect(page.getByRole('button',{name:'Выходные',exact:true})).toBeVisible();
   expect((await heading.boundingBox())!.x).toBeCloseTo(initialX);
   const cards = wizard.locator('.p-request-step .trk-card');
-  const first = (await cards.nth(0).boundingBox())!;
-  const second = (await cards.nth(1).boundingBox())!;
+  const first = (await cards.nth(1).boundingBox())!;
+  const second = (await cards.nth(2).boundingBox())!;
   if ((await wizard.boundingBox())!.width >= 720) expect(first.y).toBeCloseTo(second.y);
   else expect(second.y).toBeGreaterThan(first.y + first.height);
   const hint = wizard.getByText('Правый край шкалы:', { exact: false });
@@ -34,6 +30,10 @@ test('гостевая заявка: шкала шагов, сгруппиров
   await expect(upper).toHaveValue('9500');
   await upper.fill('10000');
   await upper.blur();
+  await expect(upper).toHaveValue('10000');
+  const slider=page.getByRole('slider',{name:'Бюджет до'});
+  await slider.press('ArrowLeft');
+  await slider.press('End');
   await expect(upper).toHaveValue('');
   await expect(page.getByRole('slider', { name: 'Бюджет до' })).toHaveAttribute('aria-valuetext', 'Без лимита');
   await expect(hint).toBeVisible();
@@ -43,6 +43,13 @@ test('гостевая заявка: шкала шагов, сгруппиров
 test('заявка ученика: цена за урок, читаемые времена и принятие без брони', async ({ page }) => {
   test.skip(Boolean(process.env.E2E_API_URL), 'Используются две отклика из демо');
   await login(page, 'student');
+  await page.evaluate(()=>{
+    const key='toprepet-mock-v5',state=JSON.parse(localStorage.getItem(key)!);
+    const replies=state.responses.filter((row:{requestId:string})=>row.requestId==='r-1');
+    replies[0].durationMin=45;
+    delete replies[1].durationMin;
+    localStorage.setItem(key,JSON.stringify(state));
+  });
   await page.goto('/me/requests/r-1');
   const layout = page.locator('.p-request-detail');
   const replies = page.getByRole('region', { name: 'Отклики' });
@@ -53,7 +60,8 @@ test('заявка ученика: цена за урок, читаемые вр
   const first = replies.getByRole('article').first();
   const time = first.locator('.p-response-time').first();
   await expect(accept).toBeVisible();
-  await expect(first.getByText('за урок', { exact: true })).toBeVisible();
+  await expect(first.locator('.p-response-price')).toHaveText(/1\s500\s₽за 45 мин · 2\s000\s₽\/ч/);
+  await expect(replies.getByRole('article').nth(1).getByText('длительность не указана',{exact:true})).toBeVisible();
   await expect(time).toBeVisible();
   await expect(first.locator('.p-response-slots a')).toHaveCount(0);
   const actions = first.locator('.p-response-actions');
@@ -133,11 +141,11 @@ test('пустые активные заявки оставляют один в�
   await expect(create).toHaveCount(1);
   await expect(create).toHaveAccessibleName('Новая заявка');
   await create.click();
-  await expect(page.getByRole('heading', { name: 'Какая помощь нужна' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Создать заявку' })).toBeVisible();
 });
 
 
-test('другой предмет отделён от вариантов и сохраняется при возврате на первый шаг', async ({ page }) => {
+test('другой предмет отделён, выбор единственный, введённое остаётся в черновике', async ({ page }) => {
   await page.goto('/me/requests/new');
   const customButton = page.getByRole('button', { name: 'Другой предмет', exact: true });
   const math = page.getByRole('button', { name: 'Математика', exact: true });
@@ -155,18 +163,18 @@ test('другой предмет отделён от вариантов и со
   await expect(customButton).toHaveAttribute('aria-pressed', 'true');
   await customField.fill('Шахматы');
   await math.click();
-  await expect(customField).toHaveValue('Шахматы');
-  await customButton.focus();
-  await customButton.press('Space');
-  await expect(customButton).toHaveAttribute('aria-pressed', 'false');
   await expect(customField).toHaveCount(0);
-  await expect(math).toHaveAttribute('aria-pressed', 'true');
-  await customButton.press('Enter');
+  await expect(customButton).toHaveAttribute('aria-pressed','false');
+  await expect(math).toHaveAttribute('aria-pressed','true');
+  await customButton.press('Space');
+  await expect(customButton).toHaveAttribute('aria-pressed','true');
+  await expect(math).toHaveAttribute('aria-pressed','false');
   await expect(customField).toHaveValue('Шахматы');
   await page.getByRole('button', { name: 'Взрослый', exact: true }).click();
   await page.getByRole('button', { name: 'Разговорная практика', exact: true }).click();
-  await page.getByRole('button', { name: 'Дальше', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Расскажите подробнее' })).toBeVisible();
-  await page.getByRole('button', { name: 'Назад', exact: true }).click();
+  await page.getByLabel('Описание задачи').fill('Индивидуальные занятия шахматами.');
+  await page.reload();
   await expect(customField).toHaveValue('Шахматы');
+  await expect(customButton).toHaveAttribute('aria-pressed','true');
+  await expect(math).toHaveAttribute('aria-pressed','false');
 });
