@@ -75,7 +75,9 @@ function PrivatePage({mode}:{mode:Mode}){
   const {user}=useSession();const [params]=useSearchParams();const {id}=useParams();
   const role=user?.role==='tutor'?'tutor':'student', product=role==='tutor'?'pro':'plus';
   const requested=params.get('product')??product;
-  return <AppLayout role={role} narrow><PageHeader title={mode==='checkout'?'Оформление доступа':'Доступ и чеки'}/>
+  return <AppLayout role={role} narrow><PageHeader title={mode==='checkout'?'Оформление доступа':'Доступ и чеки'} back={mode==='checkout'
+    ? {to:'/account/subscription?product='+product,label:'Доступ и чеки'}
+    : {to:role==='tutor'?'/tutor/account':'/me/account',label:'Назад в профиль'}}/>
     {requested!==product?<Card><p>{requested==='pro'?'Pro доступен в режиме преподавателя.':requested==='plus'?'Plus доступен в режиме ученика.':'Такого тарифа нет.'}</p>
       <Button variant="line" to={role==='tutor'?'/tutor/account':'/me/account'}>В свой профиль</Button></Card>:
       <Panel key={user?.id+product} product={product} mode={mode} id={id}/>}

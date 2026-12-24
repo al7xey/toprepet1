@@ -48,7 +48,7 @@
   }
   .tr.tr .trh-menu-list a {
     position: relative;
-    min-block-size: var(--target-min);
+    min-block-size: max(48px,var(--target-min));
     padding: var(--s2) var(--s4);
     border: 0;
     border-radius: var(--r-action);
@@ -168,7 +168,7 @@
     border-radius:var(--r-pill);
   }
   .tr .trh-public-nav:has(.trh-menu-frame[open]) .trh-burger { visibility:hidden; }
-  .tr .trh-menu-frame .trh-menu-list a { min-block-size:var(--target-min); }
+  .tr .trh-menu-frame .trh-menu-list a { min-block-size:max(48px,var(--target-min)); }
   html:has(.trh-menu-frame[open]) { overflow-y:hidden; }
 }
 

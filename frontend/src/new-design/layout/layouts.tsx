@@ -529,9 +529,9 @@ const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
       { label: 'Тестирование', to: '/learn', icon: 'book' },
       { label: 'Сообщения', to: '/me/chats', icon: 'chat-bubble' },
       { label: 'Занятия', to: '/me/lessons', icon: 'cal', also: ['/book', '/me/disputes'] },
-      { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/history', '/me/tutors', '/me/notifications'] },
+      { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/history', '/me/tutors', '/me/notifications', '/account/subscription', '/checkout'] },
     ],
-    tabs: [{ label: 'Поиск', to: '/teachers', icon: 'search' }, { label: 'Тесты', to: '/learn', icon: 'book' }, { label: 'Занятия', to: '/me/lessons', icon: 'cal', also: ['/book', '/me/disputes'] }, { label: 'Чаты', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/history', '/me/tutors', '/me/requests', '/me/notifications'] }],
+    tabs: [{ label: 'Поиск', to: '/teachers', icon: 'search' }, { label: 'Тесты', to: '/learn', icon: 'book' }, { label: 'Занятия', to: '/me/lessons', icon: 'cal', also: ['/book', '/me/disputes'] }, { label: 'Чаты', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/history', '/me/tutors', '/me/requests', '/me/notifications', '/account/subscription', '/checkout'] }],
   },
   tutor: {
     top: [
@@ -540,12 +540,12 @@ const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
       { label: 'Сообщения', to: '/tutor/chats', icon: 'chat-bubble' },
       { label: 'Занятия', to: '/tutor/lessons', icon: 'cal', also: ['/tutor/schedule', '/tutor/disputes'] },
       { label: 'Моя анкета', to: '/tutor/profile', icon: 'pen', also: ['/tutor/finance', '/tutor/reviews', '/tutor/documents'] },
-      { label: 'Профиль', to: '/tutor/account', icon: 'user', also: ['/tutor/students', '/tutor/history', '/tutor/materials', '/tutor/notifications'] },
+      { label: 'Профиль', to: '/tutor/account', icon: 'user', also: ['/tutor/students', '/tutor/history', '/tutor/materials', '/tutor/pro-materials', '/tutor/notifications', '/account/subscription', '/checkout'] },
     ],
-    tabs: [{ ...tutorRequestSection, label: 'Заявки', icon: 'circle-check' }, { label: 'Тесты', to: '/learn', icon: 'book' }, { label: 'Занятия', to: '/tutor/lessons', icon: 'cal', also: ['/tutor/schedule', '/tutor/disputes'] }, { label: 'Чаты', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/tutor/account', icon: 'user', also: ['/tutor/documents', '/tutor/profile', '/tutor/finance', '/tutor/students', '/tutor/history', '/tutor/materials', '/tutor/reviews', '/tutor/notifications'] }],
+    tabs: [{ ...tutorRequestSection, label: 'Заявки', icon: 'circle-check' }, { label: 'Тесты', to: '/learn', icon: 'book' }, { label: 'Занятия', to: '/tutor/lessons', icon: 'cal', also: ['/tutor/schedule', '/tutor/disputes'] }, { label: 'Чаты', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/tutor/account', icon: 'user', also: ['/tutor/documents', '/tutor/profile', '/tutor/finance', '/tutor/students', '/tutor/history', '/tutor/materials', '/tutor/pro-materials', '/tutor/reviews', '/tutor/notifications', '/account/subscription', '/checkout'] }],
   },
   admin: {
-    top: [{ label: 'Споры', to: '/admin/disputes', icon: 'flag', also: ['/admin/chat-reports'] }, { label: 'Отмены', to: '/admin/cancellations', icon: 'cal' }, { label: 'Отзывы', to: '/admin/reviews', icon: 'star' }, { label: 'Анкеты', to: '/admin/profiles', entry: '/admin/profiles?status=review', icon: 'school' }, { label: 'Документы', to: '/admin/documents', icon: 'doc' }, { label: 'Метрики', to: '/admin/metrics', icon: 'chart' }],
+    top: [{ label: 'Споры', to: '/admin/disputes', icon: 'flag', also: ['/admin/chat-reports'] }, { label: 'Отмены', to: '/admin/cancellations', icon: 'cal' }, { label: 'Отзывы', to: '/admin/reviews', icon: 'star' }, { label: 'Анкеты', to: '/admin/profiles', entry: '/admin/profiles?status=review', icon: 'school' }, { label: 'Документы', to: '/admin/documents', icon: 'doc' }, { label: 'Метрики', to: '/admin/metrics', icon: 'chart', also: ['/admin/subscriptions'] }],
     tabs: [{ label: 'Споры', to: '/admin/disputes', icon: 'flag', also: ['/admin/chat-reports'] }, { label: 'Отмены', to: '/admin/cancellations', icon: 'cal' }, { label: 'Отзывы', to: '/admin/reviews', icon: 'star' }, { label: 'Анкеты', to: '/admin/profiles', entry: '/admin/profiles?status=review', icon: 'school' }, { label: 'Документы', to: '/admin/documents', icon: 'doc' }],
   },
 };
