@@ -5,7 +5,6 @@ export const iconArtwork: Record<string, ReactNode> = {
   'back': <><g><path fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" d="M15 5l-7 7 7 7" /></g></>,
   'right': <><g><path fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></g></>,
   'down': <><g><path fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" d="M5 9l7 7 7-7" /></g></>,
-  heart: <path d="M20.8 8.6c0 4.2-8.8 9.9-8.8 9.9S3.2 12.8 3.2 8.6a4.5 4.5 0 0 1 8.8-1 4.5 4.5 0 0 1 8.8 1Z" />,
   'arrow-up': <><g><path fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" /></g></>,
   'menu': <><g><path fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="2.2" strokeLinecap="round" d="M4 7h16M4 12h16M4 17h16" /></g></>,
   'x': <><g><path fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="2.400" strokeLinecap="round" d="M6.500 6.500l11 11M17.500 6.500l-11 11" /></g></>,
@@ -68,12 +67,14 @@ export const iconArtwork: Record<string, ReactNode> = {
   'bold': <><g fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h7a4.5 4.5 0 0 1 0 9H6Zm0 9h8a4.5 4.5 0 0 1 0 9H6Z" /></g></>,
   'italic': <><g fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10 3h9M5 21h9M15 3 9 21" /></g></>,
   'strikethrough': <><g fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 5q-2-3-5-2-5 1-4 5 .5 2 4 3M8 18q2 4 6 3 4-1 3-5M3 12h18" /></g></>,
-  'reply': <path d="M10 5 3 11l7 6v-4c5 0 8 2 11 6-1-8-4-10-11-10V5Z" />,
-  'forward': <path d="m14 5 7 6-7 6v-4c-5 0-8 2-11 6C4 11 7 9 14 9V5Z" />,
   'quote': <><g fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h6v7H4q0 5 4 7M14 5h6v7h-6q0 5 4 7" /></g></>,
   'table': <><g fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3h18v18H3ZM3 9h18M3 15h18M9 3v18M15 3v18" /></g></>,
   'image-plus': <><g fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12v8H3V4h10M3 16l5-5 5 5 3-3 4 4" /><path d="M19 2v7M15.5 5.5h7" stroke="var(--icon-ink,#202020)" fill="none" /><circle cx="8" cy="8" r="1" /></g></>,
   'list-ordered': <><g fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5h12M9 12h12M9 19h12M3 3h1v5M2.5 11q3-2 3 1 0 1-3 2.5h3M2.5 18q3-1 3 1-1 .5-2 .5 3-.5 2 2-1.5 1-3 0" /></g></>,
+  'assistant': <><g fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="1.8" strokeLinejoin="round"><path d="M10 4.5 12 10l5.5 2-5.5 2-2 5.5L8 14l-5.5-2L8 10zM18 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></g></>,
+  'heart': <><path d="M20.8 8.6c0 4.2-8.8 9.9-8.8 9.9S3.2 12.8 3.2 8.6a4.5 4.5 0 0 1 8.8-1 4.5 4.5 0 0 1 8.8 1Z" /></>,
+  'reply': <><path d="M10 5 3 11l7 6v-4c5 0 8 2 11 6-1-8-4-10-11-10V5Z" /></>,
+  'forward': <><path d="m14 5 7 6-7 6v-4c-5 0-8 2-11 6C4 11 7 9 14 9V5Z" /></>,
 };
 
 export const iconAliases: Record<string, string> = {

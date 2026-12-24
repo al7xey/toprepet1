@@ -94,7 +94,8 @@ test('История ИИ: остаётся доступной при сбое, 
   await expect(dialog.getByText('Временный сбой открытия разговора')).toBeVisible();
   await expect(rows).toHaveCount(51);
   await dialog.getByRole('button', { name: 'Повторить открытие разговора' }).click();
-  await expect(dialog).toHaveCount(0);
+  if (page.viewportSize()!.width >= 1100) await expect(dialog).toBeVisible();
+  else await expect(dialog).toHaveCount(0);
   await expect(page.getByText('Ответ: Задача 51', { exact: true })).toBeVisible();
   expect(getAttempts).toEqual([threads[0].id, threads[50].id, threads[50].id]);
   expect([firstAttempts, olderAttempts]).toEqual([2, 2]);

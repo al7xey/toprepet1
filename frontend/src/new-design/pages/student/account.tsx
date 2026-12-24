@@ -11,6 +11,8 @@ import { Avatar, Button, FormError, Icon, IconButton, NavigationRow, PageHeader 
 import './account-glass.css';
 
 const STUDENT_SECTIONS = [
+  { label: 'Тестирование', to: '/learn', icon: 'book' },
+  { label: 'Мои занятия', to: '/me/lessons', icon: 'cal' },
   { label: 'Доступ и чеки', to: '/account/subscription', icon: 'wallet' },
   { label: 'История обучения', to: '/me/history', icon: 'chart' },
   { label: 'Мои заявки', to: '/me/requests', icon: 'list' },
@@ -18,6 +20,8 @@ const STUDENT_SECTIONS = [
   { label: 'Уведомления', to: '/me/notifications', icon: 'bell' },
 ];
 const TUTOR_SECTIONS = [
+  { label: 'Тестирование', to: '/learn', icon: 'book' },
+  { label: 'Материалы', to: '/tutor/materials', icon: 'doc' },
   { label: 'Доступ и чеки', to: '/account/subscription', icon: 'wallet' },
   { label: 'Моя анкета', to: '/tutor/profile', icon: 'user' },
   { label: 'Расписание', to: '/tutor/schedule', icon: 'cal' },
@@ -98,10 +102,8 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
           {role === 'student' ? <>
             <Link to="/me/requests/new">Создать заявку</Link>
             <Link to="/me/chats/assistant">Спросить ИИ</Link>
-            <Link to="/learn">Пройти тест</Link>
           </> : <>
             <Link to="/requests">Найти учеников</Link>
-            <Link to="/learn">Тестирование</Link>
             <Link to="/tutor/schedule?view=week">Настроить расписание</Link>
           </>}
         </nav>

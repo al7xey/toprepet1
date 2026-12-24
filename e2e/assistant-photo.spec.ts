@@ -24,7 +24,10 @@ async function openFreshConversation(page: Page) {
   await history.getByRole('button', { name: 'Новый разговор', exact: true }).click();
   // setInputFiles can bypass the modal's inert background. Wait for the new
   // conversation to open: the previous one can also have exactly one message.
-  await expect(history).toBeHidden();
+  if (page.viewportSize()!.width >= 1100) {
+    await expect(history).toBeVisible();
+    await expect(history.locator('li[aria-current=true]')).toContainText('Разговор без вопроса');
+  } else await expect(history).toBeHidden();
   await expect(page.getByRole('button', { name: 'Прикрепить фото задания' })).toBeEnabled();
   await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
 }
@@ -216,7 +219,8 @@ test('Сбой фото и отправки: история без снимка,
   const fresh = page.waitForResponse(r => r.url().endsWith('/assistant/threads') && r.request().method() === 'POST');
   await pane.getByRole('button', { name: 'Повторить открытие разговора' }).click();
   expect((await fresh).status()).toBe(201);
-  await expect(pane).toBeHidden();
+  if (page.viewportSize()!.width >= 1100) await expect(pane).toBeVisible();
+  else await expect(pane).toBeHidden();
   expect([deletes, creates]).toEqual([1, 2]);
   await expect(messages).toHaveCount(1);
   await expect(field).toHaveValue('');

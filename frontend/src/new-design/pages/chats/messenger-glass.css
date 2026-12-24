@@ -166,10 +166,32 @@
 }
 
 /* Date and unread count share the preview line; identity uses the full width. */
-.tr .tg-person-row { align-content:center; row-gap:2px; min-width:0 }
-.tr .tg-person-name { grid-column:1 / -1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1rem }
-.tr .tg-person-row .tg-row-meta { display:flex; align-items:center; gap:4px }
+.tr.tr.tr .wash .tg .tg-person-row { align-content:center; row-gap:4px; min-width:0 }
+.tr.tr.tr .wash .tg .tg-person-name { grid-column:1 / -1; grid-row:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1rem }
+.tr.tr.tr .wash .tg .tg-person-row .tg-row-meta { display:flex; grid-column:2; grid-row:2; align-items:center; justify-content:end; gap:4px }
 
 .tg-photo-preview{display:flex;align-items:center;gap:.65rem;min-width:0;padding:.3rem .6rem;}
 .tg-photo-preview img{width:3.5rem;height:3.5rem;object-fit:contain;flex:none;border-radius:.65rem;}
 .tg-photo-preview span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* Compact chat still needs both 44px actions; give the identity the remaining
+   width instead of breaking a surname into single-character fragments. */
+@media (max-width:360px) {
+  .tr.tr.tr .tg-pair .tg-head.tg-head-reports {
+    margin-inline:var(--s1);
+    padding-inline:var(--s1);
+    gap:var(--s1);
+  }
+  .tr.tr.tr .tg-pair .tg-head .tg-identity {
+    width:100%; padding-inline:0; gap:var(--s1);
+  }
+  .tr.tr.tr .tg-pair .tg-head .tg-identity > :first-child {
+    width:28px !important; height:28px !important;
+  }
+  .tr.tr.tr .tg-pair .tg-head .tg-identity .tg-head-text {
+    flex:1; grid-template-columns:minmax(0,1fr);
+  }
+  .tr.tr.tr .tg-pair .tg-head .tg-identity .tg-head-text b {
+    font-size:15px; line-height:1.3; overflow-wrap:break-word;
+  }
+}

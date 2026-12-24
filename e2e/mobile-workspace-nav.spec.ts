@@ -16,17 +16,18 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
         const account = role === 'tutor' ? '/tutor/account' : '/me/account';
         await page.goto(account);
         const dock = page.getByRole('navigation', { name: 'Разделы', exact: true });
-        const study = dock.getByRole('link', { name: 'Разборы', exact: true });
-        await expect(study.locator('.i-book')).toBeVisible();
-        await expect(dock.getByRole('link', { name: 'Занятия', exact: true }).locator('.i-cal')).toBeVisible();
+        await expect(dock.getByRole('link')).toHaveCount(4);
+        const profile = dock.getByRole('link', { name: 'Профиль', exact: true });
+        const study = page.getByRole('main').getByRole('navigation', { name: 'Разделы кабинета', exact: true })
+          .getByRole('link', { name: 'Тестирование', exact: true });
         await study.press('Enter');
-        await expect(page.getByRole('heading', { name: 'Разборы и тесты' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Тестирование', exact: true })).toBeVisible();
         await expect(dock).toBeVisible();
-        await expect(study).toHaveAttribute('aria-current', 'page');
+        await expect(profile).toHaveAttribute('aria-current', 'page');
         await page.getByRole('link', { name: 'Проценты от числа' }).click();
         await expect(page).toHaveURL(/\/learn\/math\/percent\/?$/);
-        await expect(study).toHaveAttribute('aria-current', 'page');
-        await dock.getByRole('link', { name: 'Профиль', exact: true }).press('Enter');
+        await expect(profile).toHaveAttribute('aria-current', 'page');
+        await profile.press('Enter');
         await expect(page).toHaveURL(new RegExp(account + '$'));
         await expectNoHorizontalScroll(page);
       });

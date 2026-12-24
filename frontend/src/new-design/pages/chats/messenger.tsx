@@ -97,7 +97,7 @@ export function Messenger({ role }: { role: Side }) {
           <div className="tg-list-head">
             <PageHeader title="Сообщения" />
             <div className="tg-tools" ref={searchTools}>
-              <SearchField value={query} onChange={changeQuery} label="Поиск диалогов по имени или последнему сообщению" placeholder="Имя или последнее сообщение" />
+              <SearchField value={query} onChange={changeQuery} label="Поиск диалогов по имени или последнему сообщению" placeholder="Поиск диалогов" />
             </div>
           </div>
           {chats.error && <div className="tg-pad tg-list-error"><Note tone="bad" action={<Button size="s" variant="line" onClick={reloadChats}>Повторить</Button>}>{chats.error}</Note></div>}

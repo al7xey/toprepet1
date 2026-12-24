@@ -1,4 +1,4 @@
-/* History and the transcript are mutually exclusive workspace views. */
+/* Phone history replaces the conversation; the desktop history uses an independent rail. */
 .tr .assistant-workspace .as-workspace-grid {
   display:grid; grid-template-columns:minmax(0,1fr); min-height:0; height:calc(100% - var(--assistant-keyboard-offset, 0px));
 }
@@ -179,3 +179,17 @@
 .as-topics input { color:inherit; background:transparent; font:inherit; border:1px solid currentColor; border-radius:1rem; padding:.55rem .8rem; min-width:0; }
 .as-topics ul { padding:0; list-style:none; }
 .as-topics li { display:flex; align-items:center; flex-wrap:wrap; gap:.35rem; margin-block:.35rem; }
+
+@media (min-width:1100px) {
+  .tr .assistant-workspace .as-workspace-grid.as-workspace-docked {
+    grid-template-columns:minmax(0,1fr) minmax(310px,31%);
+    gap:var(--s2);
+  }
+  .tr.tr .as-workspace-docked .as-history-pane .as-history-controls {
+    grid-template-columns:minmax(0,1fr);
+  }
+  .tr .as-workspace-docked .as-history-new-button { width:100%; }
+  .tr .as-workspace-docked .as-history-head {
+    grid-template-columns:var(--target-min,44px) minmax(0,1fr) var(--target-min,44px);
+  }
+}

@@ -9,6 +9,7 @@ import { api, ApiError } from '../../api';
 import { useMutation } from '../../api/hooks';
 import type { Role } from '../../api/types';
 import { useSession } from '../../api/session';
+import { safeNext } from '../../lib/safeNext';
 import '../../ux-public-paths.css';
 import { AuthLayout } from '../../layout/layouts';
 import { Button, Tabs, Checkbox, PageHeader, PasswordField, TextField } from '../../ui';
@@ -22,7 +23,14 @@ export default function SignupPage() {
   const [params] = useSearchParams();
   const next = params.get('next');
   const { user, setUser } = useSession();
-  const [role, setRole] = useState<SignupRole>(params.get('role') === 'tutor' ? 'tutor' : 'student');
+  const [role, setRole] = useState<SignupRole>(() => {
+    const requestedRole = params.get('role');
+    if (requestedRole === 'student' || requestedRole === 'tutor') return requestedRole;
+    // The public Pro card leads through login to signup. Preserve that intent
+    // as the initial selection, not as a grant of rights or a locked role.
+    const destination = new URL(safeNext(next, '/'), 'https://toprepet.invalid');
+    return destination.pathname === '/account/subscription' && destination.searchParams.get('product') === 'pro' ? 'tutor' : 'student';
+  });
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

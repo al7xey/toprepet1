@@ -23,7 +23,7 @@ const aliases = {
   "Trash2": "trash"
 };
 const symbols = [...sprite.matchAll(/<symbol id="ic-([^"]+)"[^>]*>([\s\S]*?)<\/symbol>/g)];
-if (symbols.length !== 69) throw new Error('Expected the complete minimal icon set');
+if (symbols.length !== 73) throw new Error('Expected the complete minimal icon set');
 const jsx = (body) => body
   .replaceAll('currentColor', 'var(--icon-ink,#202020)')
   .replace(/([a-z]+)-([a-z]+)=/g, (_, a, b) => a + b[0].toUpperCase() + b.slice(1) + '=');

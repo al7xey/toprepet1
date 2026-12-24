@@ -103,6 +103,14 @@ function AssistantConversation() {
   const [fileError, setFileError] = useState('');
   const photoRequestKey = useRef<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [wideHistory, setWideHistory] = useState(false);
+  useLayoutEffect(() => {
+    const media = window.matchMedia('(min-width: 1100px)');
+    const update = () => setWideHistory(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
   const [historySearch, setHistorySearch] = useState('');
   const [newInHistory, setNewInHistory] = useState<AssistantThread[]>([]);
   const dockHeading = useRef<HTMLHeadingElement>(null);
@@ -331,10 +339,10 @@ ${thread.lastText}`).includes(search);
   }, []);
   useLayoutEffect(() => {
     const input = composer.current?.querySelector('textarea');
-    if (!input || historyOpen) return;
+    if (!input || (historyOpen && !wideHistory)) return;
     input.style.height = 'auto';
     input.style.height = input.scrollHeight + 'px';
-  }, [text, status.data?.photo, historyOpen]);
+  }, [text, status.data?.photo, historyOpen, wideHistory]);
   const submit = async () => {
     const value = text.trim();
     if (!value || tooLong || !threadId || open.pending || remove.pending || send.pending || photoBusy) return;
@@ -405,9 +413,23 @@ ${thread.lastText}`).includes(search);
     }
     needsFreshThread.current = false;
     display(detail);
-    if (historyOpen && !keepHistory) {
-      closeHistory(false);
-      requestAnimationFrame(() => chatHeading.current?.focus({ preventScroll: true }));
+    if (historyOpen) {
+      if (!historyItems.some(thread => thread.id === detail.thread.id)) placeInHistory(detail.thread);
+      if (action === 'new') setHistorySearch('');
+      if (!keepHistory && !window.matchMedia('(min-width: 1100px)').matches) {
+        closeHistory(false);
+        requestAnimationFrame(() => chatHeading.current?.focus({ preventScroll: true }));
+      } else if (!keepHistory) {
+        // A disabled row can lose focus during its request. Restore a usable
+        // control in the dock rather than forcing focus into the composer.
+        requestAnimationFrame(() => {
+          if (!dock.current || document.activeElement !== document.body) return;
+          const row = [...(historyList.current?.children ?? [])].find(
+            item => (item as HTMLElement).dataset.threadId === detail.thread.id,
+          );
+          (row?.querySelector<HTMLButtonElement>('button') ?? visibleHistoryAction())?.focus({ preventScroll: true });
+        });
+      }
     }
   };
   const confirmDelete = async () => {
@@ -494,7 +516,7 @@ ${thread.lastText}`).includes(search);
           const preview = thread.lastText.trim();
           return <li key={thread.id} data-thread-id={thread.id} aria-current={active ? 'true' : undefined}>
             <button type="button" className="as-history-select" aria-label={title} aria-busy={openingSelection === thread.id || undefined} disabled={locked}
-              onClick={() => { if (!active || open.error) void chooseThread(undefined, thread.id); else dismissHistory(); }}>
+              onClick={() => { if (!active || open.error) void chooseThread(undefined, thread.id); else if (!wideHistory) dismissHistory(); }}>
               <span className="as-history-row-top"><b title={title}>{title}</b><HistoryDate value={thread.updatedAt} /></span>
               <span className="as-history-row-bottom">
                 {preview && preview !== title && <span className="as-history-preview">{preview}</span>}
@@ -538,11 +560,11 @@ ${thread.lastText}`).includes(search);
     </div>
   </>;
   return (
-    <div className="as-workspace-grid">
-      <div className="as-conversation" hidden={historyOpen}>
+    <div className={`as-workspace-grid${historyOpen && wideHistory ? ' as-workspace-docked' : ''}`}>
+      <div className="as-conversation" hidden={historyOpen && !wideHistory}>
         <header className="tg-head as-head">
           <div className="tg-peer">
-            {studyBack && <BackLink to={studyBack}>К разборам заданий</BackLink>}
+            {studyBack ? <BackLink to={studyBack}>К разборам заданий</BackLink> : <BackLink to="/me/account" className="trh-mb-only">Назад</BackLink>}
             <div className="tg-head-text">
               <h1 ref={chatHeading} tabIndex={-1}>ИИ-помощник</h1>
             </div>

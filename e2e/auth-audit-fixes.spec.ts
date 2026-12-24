@@ -71,13 +71,13 @@ test('Регистрация: правила пароля, код и огран�
   for (const href of ['/auth/verify','/auth/verify?token=unusable-local-link']) {
     await page.goto(href);
     await expect(page.getByRole('heading',{name:'Ваша почта уже подтверждена'})).toBeVisible();
-    await expect(page.getByRole('link',{name:'Перейти ко входу'})).toHaveCount(0);
+    await expect(page.getByRole('link',{name:'Войти и запросить код'})).toHaveCount(0);
     await page.getByRole('link',{name:'Перейти в кабинет'}).click();
     await expect(page).not.toHaveURL(/auth\/verify|\/login/);
   }
   await context.clearCookies();
   await page.goto('/auth/verify');
-  await expect(page.getByRole('link',{name:'Перейти ко входу'})).toBeVisible();
+  await expect(page.getByRole('link',{name:'Войти и запросить код'})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Ваша почта уже подтверждена'})).toHaveCount(0);
 });
 

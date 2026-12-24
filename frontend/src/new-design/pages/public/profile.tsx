@@ -173,6 +173,9 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const achievements = tutor.achievements.filter((item) => item.title.trim() || item.text.trim());
   const helpTopics = tutor.helpTopics.filter((topic) => topic.trim());
   const hasSlots = tutor.canContact !== false && slots.data?.some(slot => slot.available);
+  // An empty successful result is different from an unavailable schedule or a
+  // request still in flight. Keep contact independent of all three states.
+  const noSlots = tutor.canContact !== false && !slots.loading && !slots.error && slots.data !== undefined && !hasSlots;
   const introduction = bio && (longBio ? <div className="trh-pf-bio">
                 <p className="trh-pf-intro" id="profile-intro">{bioExpanded ? bio : bioPreview + '…'}</p>
                 <Button variant="line" size="s" aria-controls="profile-intro" aria-expanded={bioExpanded} onClick={() => setBioExpanded(value => !value)}>{bioExpanded ? 'Свернуть' : 'Читать полностью'}</Button>
@@ -240,6 +243,9 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
             <aside className="trh-pf-scheduling" aria-label="Связь с преподавателем">
               <p className="profile-fee"><b>{lessonFee(lessonPrice)}</b> <span>за {minutes(lessonMinutes)}</span></p>
               {tutor.canContact === false && !isTutorAccount && <Note tone="plain">Анкета доступна по ссылке. Написать могут получатели отклика и прежние собеседники.</Note>}
+              {noSlots && <output className="sm muted trh-pf-availability">
+                Нет свободного времени на ближайшие 14 дней.{!isTutorAccount && ' Напишите преподавателю, чтобы договориться.'}
+              </output>}
               {tutor.canContact !== false && !isTutorAccount && <Button onClick={write} size="lg" block>Написать</Button>}
               {slots.error && <ErrorState text={slots.error} onRetry={slots.reload} />}
               {hasSlots && <Button variant="line" block aria-expanded={expanded} aria-controls="schedule"

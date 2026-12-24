@@ -96,6 +96,7 @@ export function VerifyByTokenPage() {
   const verified = result.data;
   const heading = useRef<HTMLHeadingElement>(null);
   const failed = !token || Boolean(result.error);
+  const unverified = Boolean(user && !checking && !sessionError && needsEmailVerification(user));
   const canRetry = Boolean(token && result.error && (!result.status || result.status >= 500));
   useEffect(() => { if (verified) setUser(verified); }, [verified, setUser]);
   useEffect(() => {
@@ -115,9 +116,12 @@ export function VerifyByTokenPage() {
       <AuthCard>
         {failed ? <div className="p-auth-link-state">
           <span className="p-auth-reset-icon" aria-hidden="true"><Icon name="alert" size={24} /></span>
-          <p role="alert">{result.error ?? 'Ссылка устарела или неполная. Войдите и запросите письмо ещё раз.'}</p>
+          <p role="alert">{result.error ?? 'Ссылка устарела или неполная.'}
+            {!canRetry && !unverified && ' Войдите в свой аккаунт, чтобы запросить новый код.'}</p>
           {canRetry && <Button block onClick={result.reload}>Повторить проверку</Button>}
-          <Link className="p-auth-inline-link" to="/login">Перейти ко входу</Link>
+          {unverified
+            ? <Link className="p-auth-inline-link" to="/verify-email">Запросить новый код</Link>
+            : <Link className="p-auth-inline-link" to="/login">Войти и запросить код</Link>}
         </div> : <output className="p-auth-link-state">
           <span className="p-auth-reset-icon" aria-hidden="true"><Icon name="clock" size={24} /></span>
           <span>Проверяем ссылку из письма.</span>

@@ -4,9 +4,9 @@ import { expectNoHorizontalScroll, login } from './helpers';
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
 const dockCases = [
-  { role: 'student', start: '/me/account', next: '/me/lessons', names: ['Поиск', 'Занятия', 'Чаты', 'Профиль'] },
+  { role: 'student', start: '/me/account', next: '/me/chats/assistant', names: ['Поиск', 'ИИ-помощник', 'Чаты', 'Профиль'] },
   { role: 'tutor', start: '/tutor/account', next: '/tutor/lessons', names: ['Заявки', 'Занятия', 'Чаты', 'Профиль'] },
-  { role: 'admin', start: '/admin/profiles', next: '/admin/cancellations', names: ['Споры', 'Отмены', 'Отзывы', 'Анкеты', 'Документы'] },
+  { role: 'admin', start: '/admin/profiles', next: '/admin/cancellations', names: ['Споры', 'Отмены', 'Отзывы', 'Анкеты'] },
 ];
 
 for (const { role, start, next, names } of dockCases) {
@@ -36,12 +36,12 @@ for (const { role, start, next, names } of dockCases) {
         };
       });
       expect(bounds, section).toEqual({ centered: true, reachable: true });
-      await expect(tab.getByText(section, { exact: true })).toHaveCSS('width', '1px');
+      await expect(tab.locator('.trk-sr')).toHaveCSS('width', '1px');
     }
     await tabs.nth(1).focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(next);
-    await expect(tabs.nth(1)).toHaveAttribute('aria-current', 'page');
+    await expect(dock.locator('a[aria-current="page"]')).toHaveAttribute('href', next);
     await expectNoHorizontalScroll(page);
   });
 }
@@ -58,8 +58,8 @@ for (const role of ['student', 'tutor'] as const) {
     const current = page.locator((mobile ? '.trk-tabbar' : '.trk-sidebar-nav') + ' a[aria-current="page"]');
     await expect(current).toHaveCount(1);
     await expect(current).toHaveAttribute('href', student
-      ? (mobile ? '/me/chats' : '/me/chats/assistant')
-      : (mobile ? '/tutor/account' : '/tutor/students'));
+      ? '/me/chats/assistant'
+      : '/tutor/account');
     await expectNoHorizontalScroll(page);
   });
 }
@@ -122,25 +122,27 @@ for (const { role, start, next } of dockCases) {
     await login(page, role);
     await page.goto(start);
     const menu = page.locator('nav.trk-sidebar-nav');
-    await expect(menu.locator('[aria-current="page"]')).toHaveAttribute('href', start);
+    await expect(menu.locator('[aria-current="page"]')).toHaveAttribute('href', role === 'admin' ? start + '?status=review' : start);
     const measure = () => menu.evaluate((nav) => {
       const rail = nav.parentElement!;
       const railBox = rail.getBoundingClientRect();
       const railStyle = getComputedStyle(rail);
       const { left, right } = nav.getBoundingClientRect();
       const navStyle = getComputedStyle(nav);
-      const rowLeft = left + nav.clientLeft + parseFloat(navStyle.paddingLeft);
-      const rowRight = left + nav.clientLeft + nav.clientWidth - parseFloat(navStyle.paddingRight);
+      const scale = nav.getBoundingClientRect().width / parseFloat(navStyle.width);
+      const cssPx = (physical: number) => Math.round(physical / scale * 10) / 10;
+      const rowLeft = left + (nav.clientLeft + parseFloat(navStyle.paddingLeft)) * scale;
+      const rowRight = right - (nav.clientLeft + parseFloat(navStyle.paddingRight)) * scale;
       const rows = [...nav.querySelectorAll('a')];
       const boxes = rows.map((row) => row.getBoundingClientRect());
       const active = nav.querySelector('a[aria-current="page"]')!.getBoundingClientRect();
       const pill = nav.querySelector('.trk-side-pill')!.getBoundingClientRect();
-      const gap = left - railBox.left - parseFloat(railStyle.borderLeftWidth);
-      const endGap = railBox.right - right - parseFloat(railStyle.borderRightWidth);
+      const gap = cssPx(left - railBox.left) - parseFloat(railStyle.borderLeftWidth);
+      const endGap = cssPx(railBox.right - right) - parseFloat(railStyle.borderRightWidth);
       const same = (a: number, b: number) => Math.abs(a - b) <= 0.1;
       return {
         gap, endGap,
-        rowGaps: boxes.slice(1).map((box, i) => box.top - boxes[i]!.bottom),
+        rowGaps: boxes.slice(1).map((box, i) => cssPx(box.top - boxes[i]!.bottom)),
         sameEdges: rows.every((row) => {
           const box = row.getBoundingClientRect();
           return same(box.left, rowLeft) && same(box.right, rowRight)

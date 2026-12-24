@@ -34,7 +34,7 @@ function cellsOf(host: HTMLElement) {
 
 /** Нижняя панель с плавно перемещающейся подложкой. При горизонтальном жесте он следует за пальцем, вкладка открывается при отпускании. */
 function TabBar({ tabs }: { tabs: NavItem[] }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { user } = useSession();
   const navigate = useNavigate();
   const bar = useRef<HTMLElement>(null);
@@ -46,6 +46,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
   const [width, setWidth] = useState(0);
   const [dragIndex, setDragIndex] = useState<number | null>(null); // пункт под пальцем: подсвечивает значок
   const tabSet = tabs.map((tab) => tab.to).join('|');
+  const assistantReturn = (to: string) => to === STUDENT_AI.to && pathname !== to ? { from: pathname + search } : undefined;
   const target = currentSection(tabs, pathname);
   const shown = dragIndex ?? target;
 
@@ -112,8 +113,12 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
   }, [tabSet]);
 
   useLayoutEffect(() => () => {
+    // A route can replay layout effects before its replacement paints.
+    // After cancelling WAAPI the inline transform is the destination, not the
+    // last visible position. Resume from lastPill on the replacement mount.
     motion.current?.animation.cancel();
     motion.current = null;
+    placed.current = false;
   }, [tabSet]);
   // пилюля идёт за пальцем без анимации и без перерисовки страницы
   const follow = (pos: number, cells: ReturnType<typeof cellsOf>) => {
@@ -165,7 +170,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
     window.setTimeout(() => { swallowClick.current = false; }, 0);
     const cells = bar.current ? cellsOf(bar.current) : [];
     if (cells[index]) glide(cells[index].left, cells[index].width);
-    if (to && pathname !== to.to) void navigate(to.entry ?? to.to);
+    if (to && pathname !== to.to) void navigate(to.entry ?? to.to, { state: assistantReturn(to.to) });
   };
 
   const onCancel = (e: PointerEvent) => {
@@ -219,7 +224,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
       <DesktopLens id="compact-dock-optics" compact elementRef={pill} />
       <span ref={pill} className="tabpill" hidden={shown < 0} aria-hidden="true" />
       {tabs.map((t, i) => (
-        <Link key={t.to} to={t.entry ?? t.to} draggable={false} aria-current={i === target ? 'page' : undefined} className={cx('tab', i === shown && 'cur')}>
+        <Link key={t.to} to={t.entry ?? t.to} state={assistantReturn(t.to)} draggable={false} aria-current={i === target ? 'page' : undefined} className={cx('tab', i === shown && 'cur')}>
           {t.icon === 'user' && user ? <Avatar name={user.name} photo={user.photo} size={28} /> : <Icon name={t.icon} />}
           {!!t.badge && <span className="dot" aria-hidden="true" />}
           <span className="trk-sr">{t.label}{t.badge ? `, непрочитанных: ${t.badge}` : ''}</span>
@@ -520,18 +525,20 @@ const ready = (to: string) => READY.some((p) => to === p || to.startsWith(`${p}/
 // The tutor’s shared feed and response editor are one task in both navigation surfaces.
 const tutorRequestSection = { to: '/tutor/requests', also: ['/requests'] } satisfies Pick<NavItem, 'to' | 'also'>;
 
+const STUDENT_AI = { label: 'ИИ-помощник', to: '/me/chats/assistant', icon: 'assistant' };
+
 const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
   student: {
     top: [
       { label: 'Поиск', to: '/teachers', icon: 'search' },
       { label: 'Заявки', to: '/me/requests', icon: 'list' },
-      { label: 'ИИ-помощник', to: '/me/chats/assistant', icon: 'chat-round' },
+      STUDENT_AI,
       { label: 'Тестирование', to: '/learn', icon: 'book' },
       { label: 'Сообщения', to: '/me/chats', icon: 'chat-bubble' },
       { label: 'Занятия', to: '/me/lessons', icon: 'cal', also: ['/book', '/me/disputes'] },
       { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/history', '/me/tutors', '/me/notifications', '/account/subscription', '/checkout'] },
     ],
-    tabs: [{ label: 'Поиск', to: '/teachers', icon: 'search' }, { label: 'Тесты', to: '/learn', icon: 'book' }, { label: 'Занятия', to: '/me/lessons', icon: 'cal', also: ['/book', '/me/disputes'] }, { label: 'Чаты', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/history', '/me/tutors', '/me/requests', '/me/notifications', '/account/subscription', '/checkout'] }],
+    tabs: [{ label: 'Поиск', to: '/teachers', icon: 'search' }, STUDENT_AI, { label: 'Чаты', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/learn', '/me/lessons', '/book', '/me/disputes', '/me/history', '/me/tutors', '/me/requests', '/me/notifications', '/account/subscription', '/checkout'] }],
   },
   tutor: {
     top: [
@@ -542,11 +549,11 @@ const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
       { label: 'Моя анкета', to: '/tutor/profile', icon: 'pen', also: ['/tutor/finance', '/tutor/reviews', '/tutor/documents'] },
       { label: 'Профиль', to: '/tutor/account', icon: 'user', also: ['/tutor/students', '/tutor/history', '/tutor/materials', '/tutor/pro-materials', '/tutor/notifications', '/account/subscription', '/checkout'] },
     ],
-    tabs: [{ ...tutorRequestSection, label: 'Заявки', icon: 'circle-check' }, { label: 'Тесты', to: '/learn', icon: 'book' }, { label: 'Занятия', to: '/tutor/lessons', icon: 'cal', also: ['/tutor/schedule', '/tutor/disputes'] }, { label: 'Чаты', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/tutor/account', icon: 'user', also: ['/tutor/documents', '/tutor/profile', '/tutor/finance', '/tutor/students', '/tutor/history', '/tutor/materials', '/tutor/pro-materials', '/tutor/reviews', '/tutor/notifications', '/account/subscription', '/checkout'] }],
+    tabs: [{ ...tutorRequestSection, label: 'Заявки', icon: 'circle-check' }, { label: 'Занятия', to: '/tutor/lessons', icon: 'cal', also: ['/tutor/schedule', '/tutor/disputes'] }, { label: 'Чаты', to: '/tutor/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/tutor/account', icon: 'user', also: ['/learn', '/tutor/documents', '/tutor/profile', '/tutor/finance', '/tutor/students', '/tutor/history', '/tutor/materials', '/tutor/pro-materials', '/tutor/reviews', '/tutor/notifications', '/account/subscription', '/checkout'] }],
   },
   admin: {
     top: [{ label: 'Споры', to: '/admin/disputes', icon: 'flag', also: ['/admin/chat-reports'] }, { label: 'Отмены', to: '/admin/cancellations', icon: 'cal' }, { label: 'Отзывы', to: '/admin/reviews', icon: 'star' }, { label: 'Анкеты', to: '/admin/profiles', entry: '/admin/profiles?status=review', icon: 'school' }, { label: 'Документы', to: '/admin/documents', icon: 'doc' }, { label: 'Метрики', to: '/admin/metrics', icon: 'chart', also: ['/admin/subscriptions'] }],
-    tabs: [{ label: 'Споры', to: '/admin/disputes', icon: 'flag', also: ['/admin/chat-reports'] }, { label: 'Отмены', to: '/admin/cancellations', icon: 'cal' }, { label: 'Отзывы', to: '/admin/reviews', icon: 'star' }, { label: 'Анкеты', to: '/admin/profiles', entry: '/admin/profiles?status=review', icon: 'school' }, { label: 'Документы', to: '/admin/documents', icon: 'doc' }],
+    tabs: [{ label: 'Споры', to: '/admin/disputes', icon: 'flag', also: ['/admin/chat-reports'] }, { label: 'Отмены', to: '/admin/cancellations', icon: 'cal' }, { label: 'Отзывы', to: '/admin/reviews', icon: 'star' }, { label: 'Анкеты', to: '/admin/profiles', entry: '/admin/profiles?status=review', icon: 'school', also: ['/admin/documents'] }],
   },
 };
 
@@ -602,7 +609,7 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
   const boundedTask = /^\/learn\/[^/]+\/[^/]+$/.test(path) ||
     ['/admin/chat-reports', '/admin/reviews', '/me/requests/new'].includes(path);
   const desktopEntry = top.some(({ to }) => to === path);
-  const phoneEntry = tabs.some(({ to }) => to === path) || (role === 'admin' && path === '/admin/metrics');
+  const phoneEntry = tabs.some(({ to }) => to === path) || (role === 'admin' && ['/admin/documents', '/admin/metrics'].includes(path));
   const menuEntry = phoneEntry ? 'all' : desktopEntry ? 'desktop' : 'none';
   const activeSection = currentSection(top, path);
   const sideNav = useRef<HTMLElement>(null);
@@ -624,6 +631,7 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
       <details className="trh-drop" ref={adminMenu}>
         <summary className="trk-iconbtn trk-round" aria-label="Администратор"><Icon name="more" /></summary>
         <div className="trh-drop-menu right">
+          <Button size="s" variant="line" block className="trh-mb-only" to="/admin/documents">Документы</Button>
           <Button size="s" variant="line" block className="trh-mb-only" to="/admin/metrics">Метрики</Button>
           <Button size="s" variant="line" block loading={exit.pending} onClick={() => { void exit.run(); }}>Выйти</Button>
         </div>
