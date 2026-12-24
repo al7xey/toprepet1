@@ -22,6 +22,7 @@ import {
   CardTitle,
   ChoiceCards,
   EmptyState,
+  Icon,
   Note,
   PageHeader,
   QueryView,
@@ -123,7 +124,7 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
               .filter((t) => t.subject === subject)
               .map((t) => (
                 <Link to={practicePath(t)} key={topicPath(t)} state={{ studyIndexSubject: selection, studyIndexSearch: query }}>
-                  {t.title}
+                  <span>{t.title}</span><Icon name="right" size={17} />
                 </Link>
               ))}
           </div>

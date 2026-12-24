@@ -167,15 +167,20 @@
   border-radius: var(--r-card);
   background: var(--surface);
 }
-.tr.tr.tr .p-study-library .p-study-index { gap: 0; }
-.tr.tr.tr .p-study-library .p-study-index a {
-  display:flex; align-items:center; min-inline-size:0; min-block-size:var(--target-min);
-  padding:var(--s2) var(--s1); border-radius:0; background:transparent;
+.tr.tr.tr .p-study-library .p-study-index { gap: var(--s1); }
+.tr.tr.tr .wash .p-study-library .p-study-index a {
+  display:flex; align-items:center; justify-content:space-between; gap:var(--s2);
+  min-inline-size:0; min-block-size:var(--target-min);
+  margin:0; padding:var(--s2) var(--s1); border:0; border-radius:var(--r-control);
+  background:transparent; box-shadow:none;
   font-size:1rem; line-height:1.45; color:var(--ink); text-decoration:none; overflow-wrap:anywhere;
 }
-.tr.tr.tr .p-study-library .p-study-index a + a { border-block-start:1px solid var(--line); }
+.tr .p-study-library .p-study-index a > span { min-width:0; }
+.tr .p-study-library .p-study-index a > .i { flex:none; color:var(--muted); }
 .tr.tr .p-study-index a:focus-visible { outline-offset:-2px; }
-@media (hover:hover) { .tr.tr.tr .p-study-index a:hover { text-decoration:underline; } }
+@media (hover:hover) {
+  .tr.tr.tr .wash .p-study-library .p-study-index a:hover { background:var(--fill); box-shadow:none; }
+}
 .tr .p-study-topic .p-study-practice > .p-study-block { gap: var(--s4); }
 .tr.tr .p-study-practice .trk-choice {
   align-items: center;

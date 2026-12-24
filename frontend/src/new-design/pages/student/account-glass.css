@@ -50,3 +50,33 @@
 .tr .personal-plan .btn { white-space: normal; overflow-wrap: anywhere; }
 .tr .personal-plan summary { cursor: pointer; padding-block: 10px; font-weight: 650; }
 .tr .personal-feedback { background: var(--water); padding: 18px; border-radius: 24px; }
+
+
+/* Student destinations already share a glass surface. Avoid individual
+   glass badges and close the odd row instead of leaving an empty grid cell. */
+@media (min-width: 761px) {
+  .tr.tr.tr .trk-profile-layout.trk-profile-layout--student .trk-profile-sections {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--s5);
+  }
+  .tr.tr.tr .trk-profile-layout.trk-profile-layout--student .trk-profile-sections .trk-navrow {
+    position: relative;
+    min-width: 0;
+    padding: var(--s3) var(--s1);
+    border: 0;
+    border-radius: var(--r-control);
+    background: transparent;
+    box-shadow: none;
+  }
+  .tr.tr.tr .trk-profile-layout.trk-profile-layout--student .trk-profile-sections .trk-navrow:nth-child(n+3)::before {
+    content: "";
+    position: absolute;
+    inset: 0 var(--s1) auto;
+    height: 1px;
+    background: var(--line);
+    pointer-events: none;
+  }
+  .tr.tr.tr .trk-profile-layout.trk-profile-layout--student .trk-profile-sections .trk-navrow:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}

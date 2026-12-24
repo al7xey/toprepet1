@@ -78,7 +78,7 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
   return (
     <AppLayout role={role}>
       <PageHeader title="Профиль" actions={<IconButton icon="settings" label="Настройки" to={settings} />} />
-      <div className="trk-profile-layout">
+      <div className={`trk-profile-layout trk-profile-layout--${role}`}>
         <section className="trk-profile-identity" aria-label="Личные данные">
           <Link className="trk-profile-edit-identity" to={edit} state={{ from: pathname }}>
             <span className="trk-sr">Редактировать профиль </span>
@@ -101,7 +101,6 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
         <nav className="pearl-shortcuts" aria-label="Быстрые действия">
           {role === 'student' ? <>
             <Link to="/me/requests/new">Создать заявку</Link>
-            <Link to="/me/chats/assistant">Спросить ИИ</Link>
           </> : <>
             <Link to="/requests">Найти учеников</Link>
             <Link to="/tutor/schedule?view=week">Настроить расписание</Link>
