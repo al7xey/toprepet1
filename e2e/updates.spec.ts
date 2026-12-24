@@ -143,8 +143,25 @@ test('чат: фото сжимается и отправляется, у сво
   await page.goto('/me/chats/new?tutor=ekaterina-morozova');
   await expect(page).toHaveURL(/\/me\/chats\/(?!new)[^/?]+$/);
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
-  await page.locator('input[type=file]').setInputFiles({ name: 'zadanie.png', mimeType: 'image/png', buffer: png });
-  await expect(page.locator('.tg-thread .tg-photo').last()).toBeVisible();
+  const thread=page.locator('.tg-thread');
+  await expect(thread.locator('.tg-msg').first()).toBeVisible();
+  const previous=await thread.locator('.tg-msg').count();
+  const previousPhotos=await thread.locator('.tg-photo').count();
+  const attach=()=>page.locator('input[type=file]').setInputFiles({name:'zadanie.png',mimeType:'image/png',buffer:png});
+  const preview=page.getByRole('img',{name:'Фото перед отправкой'});
+  await attach();
+  await expect(preview).toBeVisible();
+  await expect(thread.locator('.tg-msg')).toHaveCount(previous);
+  await page.getByRole('button',{name:'Убрать фото'}).click();
+  await expect(preview).toHaveCount(0);
+  await expect(thread.locator('.tg-msg')).toHaveCount(previous);
+  await attach();
+  await expect(preview).toBeVisible();
+  await page.getByRole('button',{name:'Отправить',exact:true}).click();
+  await expect(thread.locator('.tg-msg')).toHaveCount(previous+1);
+  await expect(thread.locator('.tg-photo')).toHaveCount(previousPhotos+1);
+  await expect(thread.locator('.tg-photo').last()).toBeVisible();
+  await expect(preview).toHaveCount(0);
   // у своего непрочитанного сообщения одна галочка
   await expect(page.locator('.tg-msg.out').last().locator('small .i-tick')).toHaveCount(1);
   await expect(page.locator('.tg-msg.out').last().locator('small .i-ticks')).toHaveCount(0);
