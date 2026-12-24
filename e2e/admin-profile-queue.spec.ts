@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
+import { expectPointerHit, expectQueueFocusRing } from './pointer-geometry';
 
 const api = process.env.E2E_API_URL;
 const loopback = /^http:\/\/127\.0\.0\.1:\d+$/;
@@ -41,18 +42,7 @@ async function selectStatus(page: Page, status: 'published' | 'hidden') {
 
 async function reachable(field: Locator) {
   await expect(field).toBeFocused({ timeout: 2000 });
-  await expect
-    .poll(() =>
-      field.evaluate((el) => {
-        const rect = el.getBoundingClientRect();
-        const top = document.elementFromPoint(
-          rect.x + rect.width / 2,
-          rect.y + rect.height / 2,
-        );
-        return el.contains(top);
-      }),
-    )
-    .toBe(true);
+  await expectPointerHit(field);
 }
 
 test('TRD-271: статус после обновления не теряется, адрес почты не попадает в URL', async ({
@@ -91,6 +81,10 @@ test('TRD-277: скрытие переводит к комментарию, от
   const row = page.locator('.trk-admin-row');
   await expect(row).toHaveCount(1);
   const original = await row.innerText();
+  const decisions: string[] = [];
+  page.on('request', request => {
+    if (request.method() === 'POST' && /^\/admin\/profiles\/[^/]+\/?$/.test(new URL(request.url()).pathname)) decisions.push(request.url());
+  });
   await row.press('Enter');
   const dialog = page.getByRole('dialog');
   const hide = dialog.getByRole('button', { name: 'Скрыть', exact: true });
@@ -114,6 +108,7 @@ test('TRD-277: скрытие переводит к комментарию, от
   await expect(search).toHaveValue('Екатерина Морозова');
   await expect(status).toBeVisible();
   await expect(row).toHaveText(original, { useInnerText: true });
+  expect(decisions, 'Cancel must not submit a moderation decision').toEqual([]);
   await expectNoHorizontalScroll(page);
 });
 
@@ -126,7 +121,7 @@ test('После сброса пустой выдачи первую анкет�
   const first = page.locator('.trk-admin-row').first();
   await expect(first).toBeVisible();
   await reachable(first);
-  await expect(first).toHaveCSS('outline-offset', '-3px');
+  await expectQueueFocusRing(first);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');

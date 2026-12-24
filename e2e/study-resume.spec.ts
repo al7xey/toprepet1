@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll } from './helpers';
+import { expectPointerHit } from './pointer-geometry';
 import { correctChoices, expectQuizStep, expectUngradedQuiz, fillQuiz, percentages, quizBack, quizGroup, quizNext, quizRepeat, quizReview, quizScore, quizSubmit, scoreText } from './study-answers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
@@ -117,22 +118,7 @@ test('TRD-327/328: повтор с длинными ответами показ�
   await expect(group.locator('input:checked')).toHaveCount(0);
   for (const target of [legend, group.locator('label').first()]) {
     await expect(target).toBeInViewport({ ratio: 0.99 });
-    // Real pointer coordinates also work under WebKit's root CSS zoom, where
-    // raw DOMRect values differ from what the user sees on the screen.
-    const box = await target.boundingBox();
-    expect(box).not.toBeNull();
-    for (const y of [box!.y+3,box!.y+box!.height-3]) {
-      const probe = await target.evaluateHandle(element => {
-        const observed: {hit:boolean|null} = {hit:null};
-        document.addEventListener('mousemove',event => {
-          observed.hit = event.target instanceof Node && element.contains(event.target);
-        },{once:true,capture:true});
-        return observed;
-      });
-      await page.mouse.move(box!.x+box!.width/2,y);
-      await expect.poll(()=>probe.evaluate(observed=>observed.hit)).toBe(true);
-      await probe.dispose();
-    }
+    await expectPointerHit(target, 'vertical-edges');
   }
   await page.keyboard.press('Tab');
   await expect(first).toBeFocused();

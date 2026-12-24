@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login, logout } from './helpers';
+import { expectPointerHit } from './pointer-geometry';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit')
   test.use({ browserName: 'webkit' });
@@ -63,21 +64,10 @@ test('TRD-200/212: из уведомления о занятии открыва�
     await chat.focus();
     await expect(chat).toBeFocused();
     await expect(chat).toBeInViewport();
-    // WebKit's DOMRect and elementFromPoint can use different spaces under root zoom.
-    // Probe the visible centre with a real pointer without scrolling the target into place.
     const box = await chat.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.height).toBeGreaterThanOrEqual(44);
-    const hit = await chat.evaluateHandle(element => {
-      const probe: { matched: boolean | null } = { matched: null };
-      document.addEventListener('mousemove', event => {
-        probe.matched = event.target instanceof Node && element.contains(event.target);
-      }, { capture: true, once: true });
-      return probe;
-    });
-    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
-    await expect.poll(() => hit.evaluate(probe => probe.matched)).toBe(true);
-    await hit.dispose();
+    await expectPointerHit(chat);
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/me\/chats\/c-1$/);
     await expect(page.locator('.tg-main')).toContainText(
