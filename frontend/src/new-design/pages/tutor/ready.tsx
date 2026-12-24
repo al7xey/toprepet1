@@ -8,7 +8,7 @@ import './ready-panel.css';
 const OPTIONS: (30 | 60 | 120)[] = [30, 60, 120];
 
 /** «Готов помочь сейчас»: включается на ограниченный срок и выключается сам. */
-export function ReadyCard() {
+export function ReadyCard({ canEnable }: { canEnable: boolean }) {
   const toast = useToast();
   const status = useQuery('tutor-ready', () => api.getReady());
   const set = useMutation((minutes: 30 | 60 | 120) => api.setReady(minutes));
@@ -32,6 +32,9 @@ export function ReadyCard() {
     set.reset();
     void apply(clear.run(), 'Отметка выключена');
   };
+  // A hidden profile cannot start an availability marker. An existing marker
+  // can still be turned off; the backend retains final authority.
+  if (!canEnable && !until && !status.error) return null;
   return (
     <Card as="section" className="ready-card mr-ready-panel">
       <header className="mr-ready-head">
@@ -47,7 +50,7 @@ export function ReadyCard() {
         <>
           <div className="mr-ready-copy" aria-live="polite">
             {status.data === undefined ? 'Проверяем видимость отметки…' : until
-              ? <>Включено до <time dateTime={until}>{bookingTimeLabel(until)} МСК</time>. Вас видно в списке готовых помочь.</>
+              ? <>Включено до <time dateTime={until}>{bookingTimeLabel(until)} МСК</time>. {canEnable ? 'Вас видно в списке готовых помочь.' : 'Показ зависит от видимости вашей анкеты.'}</>
               : 'Ученики увидят вас в списке и смогут написать. Отметка выключится сама.'}
           </div>
           <div className={`mr-ready-actions ${until ? 'mr-ready-active' : ''}`}>

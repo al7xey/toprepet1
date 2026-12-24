@@ -55,12 +55,11 @@ test('Завершённая заявка ведёт к следующему ш�
   await expect(page.getByRole('button',{name:'Дальше',exact:true})).toBeVisible();
 });
 
-test('Архив уроков показывает уроки до переключателя текущей доступности', async ({page}) => {
+test('Архив уроков не показывает текущую доступность', async ({page}) => {
   await login(page,'tutor');
   await page.goto('/tutor/lessons');
   await page.getByRole('tab',{name:'Прошедшие'}).click();
   const first=page.locator('.ll-fit article').first();
   const ready=page.getByRole('heading',{name:'Готов помочь сейчас'});
-  await expect(first).toBeVisible(); await expect(ready).toBeVisible();
-  expect((await first.boundingBox())!.y).toBeLessThan((await ready.boundingBox())!.y);
+  await expect(first).toBeVisible(); await expect(ready).toHaveCount(0);
 });

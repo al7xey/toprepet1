@@ -51,6 +51,7 @@ export default function TutorLessonsPage() {
   const [declining, setDeclining] = useState<Lesson | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const profile = useQuery('my-profile', () => api.getMyProfile());
+  const placement = useQuery(scope === 'upcoming' ? 'placement' : null, () => api.getPlacement());
   const lessons = useQuery(`lessons-${scope}`, () => api.listLessons(scope));
   const upcoming = useQuery('lessons-upcoming-all', () => api.listLessons('upcoming'));
   const confirm = useMutation((id: string) => api.confirmLesson(id));
@@ -72,16 +73,15 @@ export default function TutorLessonsPage() {
   const pending = (upcoming.data ?? []).filter((l) => l.status === 'pending');
   const ended = (l: Lesson) => l.status === 'confirmed' && new Date(l.start).getTime() + l.durationMin * 60_000 < now;
 
-  const pendingFirst = scope === 'upcoming' && pending.length > 0;
+  const canEnableReady = placement.data?.visible === true && !placement.error;
   return (
     <AppLayout role="tutor">
       <PageHeader title="Уроки" actions={<IconButton icon="clock" label="Расписание" to="/tutor/schedule" />} />
       <Tabs<Scope> reserveLabelWidth items={[{ value: 'upcoming', label: 'Предстоящие' }, { value: 'past', label: 'Прошедшие' }]} value={scope} onChange={setScope} />
-      {/* неподтверждённые записи важнее отметки «готов помочь»: она идёт ниже */}
-      {scope === 'upcoming' && !pendingFirst && <ReadyCard />}
       {profile.data?.status === 'draft' && (
         <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Заполнить анкету</Button>}>Анкета ещё не опубликована: ученики вас не видят. Это займёт около трёх минут.</Note>
       )}
+      {scope === 'upcoming' && <ReadyCard canEnable={canEnableReady} />}
       <FormError error={confirm.error ?? result.error} />
       {scope === 'upcoming' && pending.length > 0 && (
         <Section title="Ждут подтверждения">
@@ -95,7 +95,6 @@ export default function TutorLessonsPage() {
           </div>
         </Section>
       )}
-      {pendingFirst && <ReadyCard />}
       <QueryView
         query={lessons}
         loading={<LoadingList rows={3} height={132} />}
@@ -116,7 +115,6 @@ export default function TutorLessonsPage() {
           </div>
         )}
       </QueryView>
-      {scope === 'past' && <ReadyCard />}
       {declining && <DeclineModal lesson={declining} open onClose={() => setDeclining(null)} onDone={() => { setDeclining(null); toast('Запись отклонена'); refresh(); }} />}
     </AppLayout>
   );

@@ -96,12 +96,15 @@ export default function LearningHistoryPage() {
   const revoke = useMutation(async (id: string) => { await api.revokeHistoryShare(id); shares.reload(); toast('Доступ отозван'); });
   const toggle = ({ id, subject, lessonStart }: ChosenRecord) => setPicked(previous =>
     previous.some(record => record.id === id) ? previous.filter(record => record.id !== id) : [...previous, { id, subject, lessonStart }]);
+  const emptyHistory = subject === ALL && !history.loading && !history.error && history.data?.items.length === 0;
+  const summaryPanel = summary.data && summary.data.completedLessons + summary.data.bySubject.length > 0 ? <Summary summary={summary.data} /> : null;
   return (
     <AppLayout role="student">
       <PageHeader title="История обучения" />
+      {emptyHistory && summaryPanel}
       {subjects.length > 1 && <OptionChips options={[ALL, ...subjects]} value={subject} onChange={changeSubject} label="Предмет" />}
       <QueryView query={history} empty={(data) => (data.items.length || subject !== ALL ? null : (
-        <EmptyState icon="book" title="Записей пока нет" text="После занятия репетитор запишет, что вы разобрали и какое задание дал. Записи соберутся здесь." actions={<Button to="/me/lessons">К урокам</Button>} />
+        <EmptyState icon="book" title="Пока нет конспектов от репетиторов" text="Здесь появятся итоги занятий и задания, которые преподаватели добавят после уроков." actions={<Button to="/me/lessons">К урокам</Button>} />
       ))}>
         {(data) => (
           <>
@@ -142,8 +145,9 @@ export default function LearningHistoryPage() {
           <FormError error={revoke.error} />
         </Section>
       )}
-      {/* Сводка загружается отдельно: её появление не должно сдвигать записи под пальцем. */}
-      {summary.data && summary.data.completedLessons + summary.data.bySubject.length > 0 && <Summary summary={summary.data} />}
+      {/* Show completed lessons before an empty record list. With records present,
+          keep the independent summary below interactive records and sharing. */}
+      {!emptyHistory && summaryPanel}
       {open && <ShareModal selected={picked} onClose={() => setOpen(false)} onDone={() => { setOpen(false); setPicked([]); shares.reload(); toast('Записи переданы. Доступ можно отозвать ниже'); }} />}
     </AppLayout>
   );
