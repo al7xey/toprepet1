@@ -202,8 +202,8 @@ def test_payout_waits_for_tutor_requisites(olga, anastasia):
 def test_lists_students_and_tutors_and_lesson_scopes(olga, anastasia):
     upcoming = olga.get_ok('/me/lessons', {'scope': 'upcoming'})
     past = olga.get_ok('/me/lessons', {'scope': 'past'})
-    assert [l['id'] for l in upcoming] == ['l-1', 'l-2', 'l-3']
-    assert {l['id'] for l in past} == {'l-4', 'l-5', 'l-6', 'l-7'}
+    assert [lesson['id'] for lesson in upcoming] == ['l-1', 'l-2', 'l-3']
+    assert {lesson['id'] for lesson in past} == {'l-4', 'l-5', 'l-6', 'l-7'}
     assert anastasia.get_ok('/tutor/students')[0]['name'] == 'Ольга'
     assert olga.get_ok('/me/tutors')[0]['name'] in ('Екатерина Морозова', 'Анна Соколова')
     assert olga.call('get', '/tutor/students').status_code == 403

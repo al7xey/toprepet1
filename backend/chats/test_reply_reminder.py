@@ -15,7 +15,8 @@ from tutors.models import Tutor
 @pytest.fixture
 def scene(db, settings):
     settings.PRO_SANDBOX = True
-    new = lambda role: get_user_model().objects.create_user(f'{uuid4()}@example.invalid', role=role)
+    def new(role):
+        return get_user_model().objects.create_user(f'{uuid4()}@example.invalid', role=role)
     tutor_user = new('tutor')
     tutor = Tutor.objects.create(user=tutor_user, name='Преподаватель')
     student = new('student')

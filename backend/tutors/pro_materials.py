@@ -122,7 +122,7 @@ class ProMaterialsView(TutorAPIView):
         try:
             request_key = UUID(request.data.get('requestId', ''))
         except (ValueError, TypeError, AttributeError):
-            raise ApiError('Обновите форму перед отправкой.')
+            raise ApiError('Обновите форму перед отправкой.') from None
         existing = tutor.pro_material_drafts.filter(request_key=request_key).first()
         if existing:
             if (existing.kind,existing.topic,existing.level,existing.goal) != (kind,topic,level,goal):

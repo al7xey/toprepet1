@@ -12,7 +12,7 @@ from .models import StudyAttemptRecord
 def begin(student,key,subject,slug,bundled,revision,wrong):
     if key is None:return None,None
     try:key=UUID(str(key))
-    except ValueError:raise ApiError('Неверный номер попытки')
+    except ValueError:raise ApiError('Неверный номер попытки') from None
     User.objects.select_for_update().get(pk=student.pk)
     saved=StudyAttemptRecord.objects.filter(attempt=key).first()
     if saved and saved.student_id!=student.pk:raise ApiError('Попытка недоступна для сохранения',409)
@@ -39,7 +39,7 @@ class AttemptHistoryView(APIView):
         try:
             page=int(request.query_params.get('page','1'))
             if not 1<=page<=100000:raise ValueError
-        except ValueError:raise ApiError('Неверный номер страницы')
+        except ValueError:raise ApiError('Неверный номер страницы') from None
         offset=(page-1)*15
         rows=list(StudyAttemptRecord.objects.filter(student=student)[offset:offset+16])
         return Response({'hasNext':len(rows)>15,'items':[{

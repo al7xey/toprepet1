@@ -65,7 +65,7 @@ class MeView(APIView):
             try:
                 ZoneInfo(data.validated_data['timezone'])
             except (ZoneInfoNotFoundError, ValueError):
-                raise ApiError('Неизвестный часовой пояс')
+                raise ApiError('Неизвестный часовой пояс') from None
             user.timezone = data.validated_data['timezone']
             fields.append('timezone')
         if 'notifications' in data.validated_data:
@@ -143,7 +143,7 @@ class SignupView(Throttled):
                 user = User.objects.create_user(email, v['password'], name=name, role=v['role'], email_verified=not settings.EMAIL_VERIFICATION_REQUIRED)
         except IntegrityError:
             if User.objects.filter(email=email).exists():
-                raise ApiError('Аккаунт с этой почтой уже есть. Войдите или восстановите пароль.', 409, 'exists')
+                raise ApiError('Аккаунт с этой почтой уже есть. Войдите или восстановите пароль.', 409, 'exists') from None
             raise
         record(user, 'account.signup_terms', user.pk, v['termsVersion'])
         if user.role == 'tutor':

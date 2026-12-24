@@ -32,10 +32,12 @@ class MyLessonsView(APIView):
         scope = request.query_params.get('scope', 'upcoming')
         now = timezone.now()
         lessons = list(services.visible_lessons(user).select_related('tutor', 'student', 'review', 'dispute')) if user.active_role != 'admin' else []
-        active = lambda l: l.status in Lesson.ACTIVE and l.end > now
-        items = [l for l in lessons if (active(l) if scope == 'upcoming' else not active(l))]
-        items.sort(key=lambda l: l.start, reverse=(scope != 'upcoming'))
-        return Response([lesson_json(l, user) for l in items])
+        def active(lesson):
+            return lesson.status in Lesson.ACTIVE and lesson.end > now
+
+        items = [lesson for lesson in lessons if (active(lesson) if scope == 'upcoming' else not active(lesson))]
+        items.sort(key=lambda lesson: lesson.start, reverse=(scope != 'upcoming'))
+        return Response([lesson_json(lesson, user) for lesson in items])
 
 
 class LessonView(APIView):
@@ -60,7 +62,7 @@ class MoveView(APIView):
         try:
             start = field.run_validation(request.data.get('start'))
         except serializers.ValidationError:
-            raise ApiError('Выберите время')
+            raise ApiError('Выберите время') from None
         allow_overlap = boolean_input(request.data, 'allowOverlap') if 'allowOverlap' in request.data else None
         return Response(lesson_json(services.propose_move(user, lesson_id, start, allow_overlap), user))
 
@@ -126,9 +128,9 @@ class MyStudentsView(APIView):
         now = timezone.now()
         out = []
         for student_id, lessons in groups.items():
-            upcoming = sorted(l.start for l in lessons if l.start > now and l.status in Lesson.ACTIVE)
+            upcoming = sorted(lesson.start for lesson in lessons if lesson.start > now and lesson.status in Lesson.ACTIVE)
             from core.utils import iso
-            out.append({'id': student_id, 'name': lessons[0].student.name, 'note': lessons[0].subject, 'lessonsCount': sum(1 for l in lessons if l.status == 'completed'), 'nextLesson': iso(upcoming[0]) if upcoming else None})
+            out.append({'id': student_id, 'name': lessons[0].student.name, 'note': lessons[0].subject, 'lessonsCount': sum(1 for lesson in lessons if lesson.status == 'completed'), 'nextLesson': iso(upcoming[0]) if upcoming else None})
         return Response(out)
 
 
@@ -144,11 +146,11 @@ class MyTutorsView(APIView):
         chats = dict(Conversation.objects.filter(student=user, tutor_id__in=groups).values_list('tutor_id', 'id'))
         out = []
         for tutor_id, lessons in groups.items():
-            done = [l for l in lessons if l.status == 'completed']
-            related = done or [l for l in lessons if l.status in Lesson.ACTIVE]
+            done = [lesson for lesson in lessons if lesson.status == 'completed']
+            related = done or [lesson for lesson in lessons if lesson.status in Lesson.ACTIVE]
             out.append({
                 'tutorId': tutor_id, 'name': lessons[0].tutor.name, 'photo': lessons[0].tutor.photo,
-                'subject': lessons[0].subject, 'subjects': sorted({l.subject for l in related if l.subject}),
+                'subject': lessons[0].subject, 'subjects': sorted({lesson.subject for lesson in related if lesson.subject}),
                 'lessonsCount': len(done),
                 'lastLesson': iso(done[-1].start) if done else None,
                 'profileVisible': tutor_id in visible, 'conversationId': chats.get(tutor_id),

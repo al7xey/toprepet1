@@ -276,7 +276,7 @@ class ResponsesView(APIView):
         try:
             slots = [iso(parse_iso(s)) for s in slots]
         except ValueError:
-            raise ApiError('Неверное время в отклике')
+            raise ApiError('Неверное время в отклике') from None
         x = RequestResponse.objects.create(request=r, tutor=tutor, price=student_price(price), tutor_price=price, duration_min=duration, message=message, slots=slots)
         notify(r.student, 'request', 'Новый отклик на заявку', f'Отклик от {tutor.name}', f'/me/requests/{r.id}')
         return Response(response_json(x), status=201)

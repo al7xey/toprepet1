@@ -46,7 +46,7 @@ def test_due_failure_uses_unseen_equivalent_example_not_old_answer_or_free_progr
     assert alternate==c.get_ok(URL)['practice']['question']
     c.call('post',URL,answer(s,0,None),409)
     keys=set()
-    for iteration in range(2):
+    for _iteration in range(2):
         current=s['practice']['question']
         key=current['exampleKey']
         assert key not in keys

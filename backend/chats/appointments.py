@@ -77,7 +77,7 @@ class ChatAppointmentView(APIView):
                 dur=int(request.query_params['minutes'])
                 week=int(request.query_params.get('week',0))
                 if dur not in setup['durations'] or not 0<=week<=12:raise ValueError
-            except ValueError:raise ApiError('Проверьте длительность и неделю')
+            except ValueError:raise ApiError('Проверьте длительность и неделю') from None
             begin=timezone.now()+timedelta(weeks=week)
             result['slots']=[iso(s['start']) for s in slots_for(chat.tutor,begin,7,duration_min=dur) if s['available']]
         return Response(result)

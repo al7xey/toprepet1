@@ -276,7 +276,7 @@ class ImageView(APIView):
         try:
             stream = m.attachment.open('rb')
         except FileNotFoundError:
-            raise not_found('Фото не найдено')
+            raise not_found('Фото не найдено') from None
         ext = m.attachment.name.rsplit('.', 1)[-1].lower()
         mime = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp'}.get(ext)
         if not mime:

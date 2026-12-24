@@ -35,7 +35,7 @@ def normalize_photo(file):
                 output = io.BytesIO()
                 clean.save(output, format=fmt.upper(), **({'quality': 85} if fmt != 'png' else {}))
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError, Image.DecompressionBombWarning):
-        raise ApiError('Нужна картинка: JPG, PNG или WebP.')
+        raise ApiError('Нужна картинка: JPG, PNG или WebP.') from None
     return output.getvalue(), ('jpg' if fmt == 'jpeg' else fmt)
 
 

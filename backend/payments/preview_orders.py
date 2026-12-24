@@ -92,7 +92,7 @@ class PreviewHistoryView(APIView):
             if not 1 <= page <= 100000:
                 raise ValueError
         except ValueError:
-            raise ApiError('Неверный номер страницы')
+            raise ApiError('Неверный номер страницы') from None
         offset = (page - 1) * 15
         rows = list(PreviewSubscriptionOrder.objects.filter(owner=request.user, product=product)
                     .order_by('-created_at', '-pk')[offset:offset + 16])
@@ -127,7 +127,7 @@ class PreviewOrderView(APIView):
             try:
                 key = UUID(str(data.get('key')))
             except ValueError:
-                raise ApiError('Нужен идентификатор попытки')
+                raise ApiError('Нужен идентификатор попытки') from None
             prior = PreviewSubscriptionOrder.objects.filter(owner=owner, product=product, key=key).first()
             expected_amount = prior.amount if prior else price
             expected_currency = prior.currency if prior else 'RUB'
@@ -146,7 +146,7 @@ class PreviewOrderView(APIView):
         try:
             order_id = UUID(str(data.get('order')))
         except ValueError:
-            raise not_found('Заказ не найден')
+            raise not_found('Заказ не найден') from None
         order = PreviewSubscriptionOrder.objects.select_for_update().filter(pk=order_id, owner=owner, product=product).first()
         if not order:
             raise not_found('Заказ не найден')

@@ -1,7 +1,7 @@
 """Render school notation as plain text without reinterpreting code or Excel formulas."""
 import re
 
-GREEK = dict(zip('alpha beta gamma delta varepsilon epsilon theta lambda mu pi rho sigma tau varphi phi omega Delta Omega'.split(), 'αβγδεεθλμπρστφφωΔΩ'))
+GREEK = dict(zip('alpha beta gamma delta varepsilon epsilon theta lambda mu pi rho sigma tau varphi phi omega Delta Omega'.split(), 'αβγδεεθλμπρστφφωΔΩ', strict=True))
 PROTECTED = re.compile(
     r'^ {0,3}(?P<fence>`{3,}|~{3,})[^\n]*\n(?P<block>[\s\S]*?)(?:^ {0,3}(?P=fence)[ \t]*(?:\n|\Z)|\Z)'
     r'|(?P<tick>`+)(?P<inline>[^\n]+?)(?P=tick)(?!`)'

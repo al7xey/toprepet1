@@ -71,15 +71,15 @@ class FinanceView(APIView):
         lessons = list(Lesson.objects.filter(tutor=tutor, tutor_price__gt=0, payment__in=['hold', 'captured', 'paid_out']).select_related('student').order_by('start'))
         entries, available, pending, paid_month = [], 0, 0, 0
         now = timezone.now().astimezone(ZoneInfo(tutor.timezone))
-        for l in lessons:
-            status = 'paid' if l.payment == 'paid_out' else 'held' if l.payment == 'hold' else 'pending'
-            entries.append({'id': l.id, 'title': f'{l.student.name}, {l.subject}', 'amount': l.tutor_price, 'status': status, 'at': iso(l.start)})
+        for lesson in lessons:
+            status = 'paid' if lesson.payment == 'paid_out' else 'held' if lesson.payment == 'hold' else 'pending'
+            entries.append({'id': lesson.id, 'title': f'{lesson.student.name}, {lesson.subject}', 'amount': lesson.tutor_price, 'status': status, 'at': iso(lesson.start)})
             if status != 'paid':
-                pending += l.tutor_price
-            if status == 'pending' and l.status == 'completed':
-                available += l.tutor_price
-            if status == 'paid' and l.paid_out_at and l.paid_out_at.astimezone(now.tzinfo).strftime('%Y-%m') == now.strftime('%Y-%m'):
-                paid_month += l.tutor_price
+                pending += lesson.tutor_price
+            if status == 'pending' and lesson.status == 'completed':
+                available += lesson.tutor_price
+            if status == 'paid' and lesson.paid_out_at and lesson.paid_out_at.astimezone(now.tzinfo).strftime('%Y-%m') == now.strftime('%Y-%m'):
+                paid_month += lesson.tutor_price
         # In direct-pay mode, old recorded states are read-only history, never a balance due.
         if settings.DIRECT_LESSON_PAYMENTS:
             return Response({'available': 0, 'pending': 0, 'paidThisMonth': 0, 'entries': entries, 'archiveOnly': True})

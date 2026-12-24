@@ -66,4 +66,4 @@ def busy_ranges(tutor, first, days, tz):
 
     lo = datetime(first.year, first.month, first.day, tzinfo=tz).astimezone(timezone.utc) - timedelta(days=1)
     hi = lo + timedelta(days=days + 2)
-    return [(l.start, l.end) for l in Lesson.objects.filter(tutor=tutor, status__in=Lesson.ACTIVE, start__gte=lo, start__lt=hi).only('start', 'duration_min')]
+    return [(lesson.start, lesson.end) for lesson in Lesson.objects.filter(tutor=tutor, status__in=Lesson.ACTIVE, start__gte=lo, start__lt=hi).only('start', 'duration_min')]

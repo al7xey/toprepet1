@@ -17,7 +17,7 @@ def revise(plan,data,today):
     if not isinstance(goal,str) or not 1<=len(goal.strip())<=160:
         raise ApiError('Опишите цель: от 1 до 160 символов')
     try:target=date.fromisoformat(data.get('target',''))
-    except (ValueError,TypeError):raise ApiError('Укажите дату цели')
+    except (ValueError,TypeError):raise ApiError('Укажите дату цели') from None
     if target<today:raise ApiError('Дата цели уже прошла')
     minutes=data.get('minutes')
     if type(minutes) is not int or not 5<=minutes<=240:raise ApiError('Выберите от 5 до 240 минут в день')
@@ -32,7 +32,7 @@ def snapshot(plan,topics,now):
     if plan.pk:
         from .study_results import bundled_quiz_revision
         versions={}
-        for key,version,index,outcome,extra in plan.attempts.order_by('pk').values_list('topic','version','position','outcome','example_key'):
+        for key,version,_index,outcome,extra in plan.attempts.order_by('pk').values_list('topic','version','position','outcome','example_key'):
             if key not in topics:continue
             if key not in versions:versions[key]=bundled_quiz_revision(topics[key]['quiz'])
             if version!=versions[key]:continue

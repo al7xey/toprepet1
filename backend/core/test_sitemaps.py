@@ -15,7 +15,8 @@ def locations(client, path):
     response = client.get(path)
     assert response.status_code == 200 and response['Cache-Control'] == 'no-store'
     assert response['Content-Type'].startswith('application/xml')
-    return {element.text for element in ET.fromstring(response.content).findall('.//s:loc', NS)}
+    # XML is generated locally by Django's sitemap view in this test.
+    return {element.text for element in ET.fromstring(response.content).findall('.//s:loc', NS)}  # nosec B314
 
 
 def test_published_profiles_and_topics_are_discovered_and_removed(client, settings):

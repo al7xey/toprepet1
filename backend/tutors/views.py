@@ -151,7 +151,7 @@ class TutorSlotsView(PublicAPIView):
             if not 1 <= duration <= 240:
                 raise ValueError('duration')
         except (ValueError, KeyError):
-            raise ApiError('Неверные параметры')
+            raise ApiError('Неверные параметры') from None
         from .calendar_terms import offers_duration
         if not offers_duration(request, tutor, duration):
             return Response([])
@@ -350,7 +350,7 @@ class DocumentFileView(AuthenticatedAPIView):
         try:
             stream = doc.file.open('rb')
         except FileNotFoundError:
-            raise not_found('Документ не найден')
+            raise not_found('Документ не найден') from None
         ext = os.path.splitext(doc.file.name)[1].lower()
         response = FileResponse(stream, as_attachment=True, filename=f'document-{doc.pk}{ext}')
         response['Cache-Control'] = 'no-store'

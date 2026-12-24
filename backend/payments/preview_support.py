@@ -72,7 +72,7 @@ class PreviewSupportView(AdminAPIView):
             raise ApiError('Укажите причину от 4 до 240 символов')
         reason=reason.strip()
         try:key=UUID(str(data.get('key')))
-        except ValueError:raise ApiError('Нужен идентификатор операции')
+        except ValueError:raise ApiError('Нужен идентификатор операции') from None
         if action not in ('bonus','correction','refund') or type(days) is not int or not (
             (action=='refund' and days==0) or (action=='bonus' and 1<=days<=30) or (action=='correction' and -30<=days<=30 and days!=0)):
             raise ApiError('Проверьте действие и количество дней')
