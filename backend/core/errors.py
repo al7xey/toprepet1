@@ -1,10 +1,24 @@
 import logging
 
-from django.core.exceptions import RequestDataTooBig, TooManyFieldsSent, TooManyFilesSent
+from django.core.exceptions import (
+    RequestDataTooBig,
+    TooManyFieldsSent,
+    TooManyFilesSent,
+)
+from django.db import OperationalError
+from psycopg import Error as PostgresError
 from rest_framework import status
-from rest_framework.exceptions import APIException, AuthenticationFailed, NotAuthenticated, PermissionDenied, ValidationError
+from rest_framework.exceptions import (
+    APIException,
+    AuthenticationFailed,
+    NotAuthenticated,
+    PermissionDenied,
+    ValidationError,
+)
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_handler
+
+from .db_diagnostics import known_state
 
 GENERIC = 'Не удалось выполнить запрос. Попробуйте ещё раз.'
 
@@ -44,7 +58,15 @@ def exception_handler(exc, context):
         response.data = {'message': _first_message(response.data.get('detail', response.data)) if isinstance(response.data, dict) else GENERIC, 'code': None}
     if response is None:
         request = context.get('request')
-        logging.getLogger('security').error('Unhandled %s request_id=%s', type(exc).__name__, getattr(request, 'request_id', 'unknown'))
+        log = logging.getLogger('security')
+        rid = getattr(request, 'request_id', 'unknown')
+        if isinstance(exc, OperationalError):
+            # Never stringify an exception or open a new connection during an outage.
+            cause = exc.__cause__
+            code = known_state(cause.sqlstate) if isinstance(cause, PostgresError) else 'unknown'
+            log.error('Unhandled OperationalError request_id=%s sqlstate=%s', rid, code)
+        else:
+            log.error('Unhandled %s request_id=%s', type(exc).__name__, rid)
         return Response({'message': GENERIC, 'code': 'internal_error'}, status=500)
     return response
 

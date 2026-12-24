@@ -71,7 +71,21 @@ stop() {
     started=0
   fi
 }
-trap stop EXIT
+# A failed browser login can be a real database 500, not just a stalled UI.
+# Report only allowlisted metadata and keep the original exit status.
+diagnose=0
+pg_cycle=0
+pg_log="$state/postgres.log"
+[[ ${1:-} != --check-new ]] || diagnose=1
+finish() {
+  local rc=$?
+  if (( rc != 0 && diagnose )); then
+    "$PY" backend/core/db_diagnostics.py "$state/api.log" "$pg_log" || true
+  fi
+  stop
+  return "$rc"
+}
+trap finish EXIT
 trap 'exit 130' INT TERM
 check_processes() {
   for pid in "${pids[@]}"; do
@@ -98,8 +112,15 @@ print(f"Contact metrics {phase}: {expected} messages and replies per entry; no u
 ' "$1" "$2"
 }
 start() {
-  "${clean[@]}" pg_ctl -D "$state/pg" -l "$state/postgres.log" -w \
-    -o "-h 127.0.0.1 -k '' -p 55431" start
+  local pgopts="-h 127.0.0.1 -k '' -p 55431"
+  # libpq can return no client SQLSTATE when the server rejects a connection.
+  if (( diagnose )); then
+    pg_cycle=$((pg_cycle + 1))
+    pg_log="$state/postgres-$pg_cycle.log"
+    pgopts+=" -c log_line_prefix='TR-STAGE[%e] '"
+  fi
+  "${clean[@]}" pg_ctl -D "$state/pg" -l "$pg_log" -w \
+    -o "$pgopts" start
   started=1
   "${django[@]}" migrate --noinput -v0
   "${django[@]}" seed_demo >/dev/null
@@ -260,11 +281,7 @@ print(f"Monitor: {key}")
         "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" E2E_BASE_URL="$web" E2E_API_URL="$api" \
         E2E_NEW_PHASE=vision-photo "E2E_ASSISTANT_IMAGE=$sample" \
         node node_modules/@playwright/test/cli.js test --config=playwright.student.config.ts e2e/assistant-photo.spec.ts \
-        --grep 'решение, нечитаемое фото и сбой|Сбой проверки входа не превращает' --workers=1 --retries=0 || {
-          # Link a browser 500 to its exception class without publishing logs, identities or payloads.
-          sed -nE 's/^.*Unhandled ([A-Za-z0-9_]+) request_id=([0-9a-f]{32})$/Django: \1 (request \2)/p' "$state/api.log" | tail -n 8
-          exit 1
-        }
+        --grep 'решение, нечитаемое фото и сбой|Сбой проверки входа не превращает' --workers=1 --retries=0
       check_processes
     fi
     # The admin must keep keyboard focus when a failed metrics request is retried.
