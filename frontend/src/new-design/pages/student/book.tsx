@@ -225,11 +225,6 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
             {slotConflict && <div ref={conflictNotice} tabIndex={-1}>
               <Note tone="bad">{noSlots ? 'Выбранное время уже недоступно.' : slotConflict.message}</Note>
             </div>}
-            {!noSlots && !slotConflict && !slots.loading && !slots.error && showErrors && problems.start && (
-              <span className="trk-error" tabIndex={-1} ref={slotError}>
-                {start ? 'Это время больше недоступно. Выберите другое.' : 'Выберите время'}
-              </span>
-            )}
             {slots.error ? <Note tone="bad" action={<Button variant="line" size="s" onClick={slots.reload}>Обновить расписание</Button>}>Не удалось загрузить свободное время.</Note> : <QueryView query={slots}
               loading={<SlotPicker slots={[]} value={start} onChange={chooseStart} days={14} loading />}
               empty={() => noSlots ? <EmptyState
@@ -241,6 +236,9 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
             >
               {(items) => <SlotPicker
                 slots={items}
+                dayError={!noSlots && !slotConflict && !slots.loading && showErrors && problems.start
+                  ? (start ? 'Это время больше недоступно. Выберите другое.' : 'Выберите время') : undefined}
+                dayErrorRef={slotError}
                 value={selectedStart ?? null}
                 dayHint={slotConflict?.start}
                 onChange={chooseStart}

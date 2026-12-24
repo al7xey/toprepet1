@@ -39,12 +39,19 @@ test('Запись: с нижней кнопки видны ошибки вре�
   await expect(timeError).toBeFocused();
   await expect(timeError).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Tab');
-  await expect(picker.getByRole('tab', { selected: true })).toBeFocused();
+  const currentDay = picker.getByRole('tab', { selected: true });
+  await expect(currentDay).toBeFocused();
+  await expect(currentDay).toHaveAccessibleDescription('Выберите время');
+  await page.keyboard.press('Tab');
+  await expect(firstSlot).toBeFocused();
 
-  await firstSlot.click();
+  await firstSlot.press('Enter');
+  await expect(timeError).toHaveCount(0);
   await submit.press('Enter');
   await expect(consent).toBeFocused();
-  await expect(consent).toHaveAccessibleDescription('Подтвердите согласие');
+  const transferRule = 'До согласия второй стороны время урока не меняется.';
+  await expect(consent).toHaveAccessibleDescription(transferRule + ' Подтвердите согласие');
+  await expect(consent).toHaveAttribute('aria-invalid', 'true');
   await expect(
     page.getByText('Подтвердите согласие', { exact: true }),
   ).toBeInViewport({ ratio: 1 });
@@ -53,6 +60,7 @@ test('Запись: с нижней кнопки видны ошибки вре�
 
   await page.keyboard.press('Space');
   await expect(consent).toBeChecked();
+  await expect(consent).toHaveAccessibleDescription(transferRule);
   await submit.press('Enter');
   await expect(
     page.getByRole('heading', { name: 'Запись подтверждена' }),

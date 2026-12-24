@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LESSON_MINUTES, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
 import type { Lesson, Role, Slot, Tutor } from '../api/types';
@@ -197,7 +197,7 @@ export function LessonCard({ lesson, role, actions, from }: { lesson: Lesson; ro
  * Календарь записи: дни сверху, время ниже. Один компонент для анкеты, записи, переноса и откликов.
  * slots — свободные и занятые окна от сервера, value — выбранное начало (ISO).
  */
-export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChange, days = 7, loading, showTimezone = true, timezoneInToolbar = false }: { slots: Slot[]; value: string | null; /** Несколько выбранных окошек: тогда подсвечиваются все. */ values?: string[]; /** День для показа после сброса времени; не отмечает слот выбранным. */ dayHint?: string; onChange: (start: string) => void; onDayChange?: () => void; days?: number; loading?: boolean; showTimezone?: boolean; timezoneInToolbar?: boolean }) {
+export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChange, days = 7, loading, showTimezone = true, timezoneInToolbar = false, dayError, dayErrorRef }: { slots: Slot[]; value: string | null; /** Несколько выбранных окошек: тогда подсвечиваются все. */ values?: string[]; /** День для показа после сброса времени; не отмечает слот выбранным. */ dayHint?: string; onChange: (start: string) => void; onDayChange?: () => void; days?: number; loading?: boolean; showTimezone?: boolean; timezoneInToolbar?: boolean; dayError?: string; dayErrorRef?: Ref<HTMLSpanElement> }) {
   // занятое время не показываем вовсе: только свободные слоты и дни, где они есть
   const byDay = useMemo(() => {
     const map = new Map<string, Slot[]>();
@@ -268,12 +268,13 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
           <button type="button" className="trk-iconbtn trk-round" aria-controls={`dates-${panelId}`} aria-label="Следующие даты" aria-disabled={!dateNavigation.next} onClick={() => turnDates(1)}><Icon name="right" size={16} /></button>
         </div>}
       </div>}
+      {dayError && <span id={`error-${panelId}`} className="trk-error" tabIndex={-1} ref={dayErrorRef}>{dayError}</span>}
       <div className="dates trh-dates trk-optic-choices" role="tablist" id={`dates-${panelId}`} aria-label="День" {...dateLens.host} onScroll={(event) => syncDateNavigation(event.currentTarget)}>
         {dateLens.indicator}
         {byDay.map(([key, items]) => {
           const date = bookingDayParts(items[0].start);
           return (
-            <button key={key} ref={key === current ? activeDate : undefined} type="button" role="tab" id={`${panelId}-${key}`} aria-controls={panelId} data-choice={key} aria-selected={key === current} tabIndex={key === current ? 0 : -1} aria-label={bookingDayLabel(items[0].start)} className={`date${key === current ? ' sel' : ''}`} onKeyDown={(event) => {
+            <button key={key} ref={key === current ? activeDate : undefined} type="button" role="tab" id={`${panelId}-${key}`} aria-controls={panelId} data-choice={key} aria-selected={key === current} aria-describedby={key === current && dayError ? `error-${panelId}` : undefined} tabIndex={key === current ? 0 : -1} aria-label={bookingDayLabel(items[0].start)} className={`date${key === current ? ' sel' : ''}`} onKeyDown={(event) => {
                 const next = onChoiceTabKey(event);
                 if (next) markDayFocus(next);
               }} onClick={() => { if (key !== current) onDayChange?.(); setDay(key); }}>
