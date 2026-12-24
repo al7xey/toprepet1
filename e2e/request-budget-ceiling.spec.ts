@@ -9,7 +9,7 @@ test('Ручной потолок 10 000 ₽ не отменяет строги�
   const upper=page.getByRole('spinbutton',{name:'До, ₽',exact:true});
   await upper.fill('10000');
   await upper.blur();
-  if(process.env.UX_EVIDENCE){await upper.scrollIntoViewIfNeeded(); await page.screenshot({path:process.env.UX_EVIDENCE+'/budget-'+test.info().project.name+'.png'});}
+  if(process.env.UX_EVIDENCE){await upper.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'})); await page.screenshot({path:process.env.UX_EVIDENCE+'/budget-'+test.info().project.name+'.png'});}
   await expect(upper).toHaveValue('10000');
   await page.getByRole('button',{name:/Строго до/}).click();
   await page.getByRole('combobox',{name:'Длительность урока для бюджета'}).selectOption('60');

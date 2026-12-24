@@ -23,36 +23,45 @@ for (const viewport of [
       await expect(contact).toBeInViewport({ ratio: 1 });
       const action = (await contact.boundingBox())!;
       expect(action.height).toBeGreaterThanOrEqual(44);
-      if (viewport.height >= 720) {
-        const intro = (await page.locator('.trh-pf-intro').boundingBox())!;
-        expect(action.y).toBeGreaterThanOrEqual(intro.y + intro.height + 12);
+      const jump = page.getByRole('button', { name: 'Расписание', exact: true });
+      const rate = page.locator('.profile-fee');
+      await expect(rate).toBeVisible();
+      await expect(jump).toBeVisible();
+      await expect(schedule).toHaveCount(0);
+      await expect(jump).toHaveAttribute('aria-expanded','false');
+      await expect(contact.locator('svg,.i')).toHaveCount(0);
+      await expect(jump.locator('svg,.i')).toHaveCount(0);
+      const scheduleAction=(await jump.boundingBox())!;
+      expect(scheduleAction.height).toBeGreaterThanOrEqual(44);
+      expect(Math.abs(scheduleAction.width-action.width)).toBeLessThan(2);
+      expect(scheduleAction.y).toBeGreaterThanOrEqual(action.y+action.height);
+      if (viewport.width>1080) {
+        const panel=(await page.locator('.trh-pf-scheduling').boundingBox())!;
+        expect(panel.width).toBeGreaterThanOrEqual(300);
+        const photo=(await page.locator('.trh-pf-photo').boundingBox())!;
+        expect(photo.y).toBeCloseTo(panel.y,0);
       }
-
-      if (viewport.width <= 1080) {
-        const jump = page.getByRole('button', { name: 'Расписание', exact: true });
-        await expect(jump).toBeInViewport({ ratio: 1 });
-        expect(Math.abs((await jump.boundingBox())!.y - action.y)).toBeLessThan(4);
-        await jump.click();
-        await expect(schedule).toBeFocused();
-      } else {
-        expect(action.width).toBeLessThan(240);
-        const photo = (await page.locator('.trh-pf-photo').boundingBox())!;
-        expect(photo.y).toBeCloseTo((await page.locator('.trh-pf-scheduling').boundingBox())!.y, 0);
-      }
-      await expect(schedule).toBeInViewport();
-      const lesson = page.getByRole('link', { name: 'Записаться на урок', exact: true });
-      await expect(lesson).toHaveAttribute('href', /kind=regular/);
-      await expect(lesson).toHaveCSS('color', 'rgb(255, 255, 255)');
+      await jump.click();
+      await expect(schedule).toBeVisible();
+      await expect(page.getByRole('button',{name:'Скрыть расписание'})).toHaveAttribute('aria-expanded','true');
+      const lesson=page.getByRole('link',{name:'Записаться на урок',exact:true});
+      await expect(lesson).toHaveAttribute('href',/kind=regular/);
+      await expect(lesson.locator('svg,.i')).toHaveCount(0);
+      const box=(await lesson.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(Math.abs(box.width-(await page.locator('.trh-pf-actions').boundingBox())!.width)).toBeLessThan(2);
+      await expectNoHorizontalScroll(page);
     });
 
     test('TRD-458: при 200% текста даты, время и цена не распадаются на цифры', async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'Размеры заданы явно');
       await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));
       await page.goto('/teachers/anna-sokolova/');
+      await page.getByRole('button',{name:'Расписание',exact:true}).click();
       const calendar = page.getByRole('region', { name: 'Расписание занятий' });
       const time = calendar.locator('.slot').first();
       await expect(time).toBeVisible();
-      await expect(page.locator('.trh-pf-booking .trk-price-xl')).toBeVisible();
+      await expect(page.locator('.profile-fee b')).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
 
       // Имитируем увеличение именно текста, без изменения ширины окна.
@@ -61,7 +70,8 @@ for (const viewport of [
         const sizes = labels.map(el => parseFloat(getComputedStyle(el).fontSize));
         labels.forEach((el, i) => (el as HTMLElement).style.setProperty('font-size', sizes[i] * 2 + 'px', 'important'));
       });
-      const broken = await page.locator('.trh-pf :is(.date b, .slot, .trk-price-xl, .rowline > .tn, .rowline > .u-ok)').evaluateAll(nodes =>
+      if(process.env.UX_EVIDENCE && viewport.width===320){await time.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await page.screenshot({path:process.env.UX_EVIDENCE+'/calendar-zoom-320.png'});}
+      const broken = await page.locator('.trh-pf :is(.date b, .slot, .profile-fee b, .rowline > .tn, .rowline > .u-ok):visible').evaluateAll(nodes =>
         nodes.filter(el => {
           const range = document.createRange();
           range.selectNodeContents(el);

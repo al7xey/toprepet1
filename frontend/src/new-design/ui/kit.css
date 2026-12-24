@@ -160,16 +160,16 @@
 }
 .tr.tr .trk-slots > .trh-dates > .date {
   flex:0 0 var(--slot-date-width); inline-size:var(--slot-date-width);
-  min-inline-size:0; min-block-size:var(--slot-date-height);
+  min-inline-size:max-content; min-block-size:var(--slot-date-height);
   padding:var(--s1) 0; scroll-snap-align:start;
 }
 .tr.tr .trk-slots > .trh-slots {
-  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s2);
+  display:flex; flex-wrap:wrap; gap:var(--s2);
   inline-size:min(100%,calc(3 * var(--slot-time-width) + 2 * var(--s2)));
   min-inline-size:0;
 }
 .tr.tr .trk-slots > .trh-slots > .slot {
-  inline-size:100%; min-inline-size:0; min-block-size:var(--slot-time-height);
+  flex:0 1 calc((100% - 2 * var(--s2)) / 3); inline-size:auto; min-inline-size:max-content; min-block-size:var(--slot-time-height);
   padding-inline:var(--s1); white-space:nowrap;
 }
 @media (min-width: 761px) {

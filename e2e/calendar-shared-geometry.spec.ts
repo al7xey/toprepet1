@@ -15,9 +15,9 @@ for (const viewport of sizes) {
     await page.goto('/teachers/');
     await page.locator('a.tutor-card').filter({ hasText: 'Анна Соколова' }).click();
     const profileCalendar = page.getByRole('region', { name: 'Расписание занятий' });
-    await expect(profileCalendar).toBeVisible();
     const schedule = page.getByRole('button', { name: 'Расписание', exact: true });
-    if (await schedule.isVisible()) await schedule.click();
+    await schedule.click();
+    await expect(profileCalendar).toBeVisible();
     const geometry = async (container: typeof profileCalendar) => {
       const row = container.getByRole('tablist', { name: 'День' });
       const day = row.getByRole('tab', { selected: true });

@@ -7,8 +7,8 @@ test('общие даты и часы скруглены и показывают
   await page.locator('a.tutor-card').filter({ hasText: 'Анна Соколова' }).click();
   const schedule = page.getByRole('region', { name: 'Расписание занятий' });
   const jump = page.getByRole('button', { name: 'Расписание', exact: true });
+  await jump.click();
   await expect(schedule).toBeVisible();
-  if (await jump.isVisible()) await jump.click();
   const date = schedule.getByRole('tab', { selected: true });
   const hour = schedule.getByRole('tabpanel').getByRole('button').first();
   await hour.click();
