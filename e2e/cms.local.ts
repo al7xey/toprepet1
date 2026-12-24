@@ -346,6 +346,7 @@ for (const width of [320, 390, 768, 1024, 1440]) test.describe('CMS ' + width, (
     }
     await expect(bold).toHaveAttribute('aria-pressed', 'true');
     await expect(bold).not.toHaveCSS('color', inactiveColor);
+    await expect(bold.locator('svg')).toHaveCSS('stroke', await bold.evaluate(node => getComputedStyle(node).color));
     await bold.click();
     await expect(bold).toHaveAttribute('aria-pressed', 'false');
     await page.getByRole('button', { name: 'Предпросмотр' }).click();

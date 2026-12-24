@@ -138,7 +138,7 @@
 .blog-root .simple-editor-history { margin-left:auto; padding-right:0; border-right:0; }
 .blog-root .simple-editor-toolbar button { flex:none; min-height:40px; min-width:40px; border-radius:10px; padding:8px 10px; font-size:.75rem; font-weight:700; }
 .blog-root .simple-editor-toolbar button:hover { background:var(--surface-emphasis); color:var(--ink); }
-.blog-root .simple-editor-toolbar button[data-active="true"] { background:var(--ink); color:var(--on-accent); }
+.blog-root .simple-editor-toolbar button[data-active="true"] { background:var(--ink); color:var(--on-accent); --icon-ink:currentColor; }
 .blog-root .simple-editor-toolbar button:disabled { opacity:.35; cursor:default; }
 .blog-root .simple-editor-inline-panel { padding:16px 20px; border-bottom:1px solid var(--line); background:var(--surface); }
 .blog-root .simple-editor-inline-panel .label { margin-bottom:8px; }

@@ -63,6 +63,19 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const longBio = bioCharacters.length > 420;
   const bioPreview = bioCharacters.slice(0, 230).join('').replace(/\s+\S*$/u, '').trimEnd() || bioCharacters.slice(0, 230).join('');
   const [expanded, setExpanded] = useState(false);
+  const schedulePanel = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (!expanded || !matchMedia('(max-height: 540px)').matches) return;
+    // Explicit opening on a short screen must reveal an actionable time, not
+    // leave the newly opened calendar below the fold or behind a sticky bar.
+    const panel = schedulePanel.current;
+    const slot = panel?.querySelector<HTMLElement>('button.slot:not(:disabled)');
+    if (!panel || !slot) return;
+    // Keep the heading and dates with the times when the whole calendar fits.
+    // In a tall calendar reveal just the first time, rather than its midpoint.
+    const target = panel.getBoundingClientRect().height <= window.innerHeight * 0.7 ? panel : slot;
+    target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  }, [expanded]);
   const reviews = useRef<HTMLElement>(null);
   function showSection(section: HTMLElement | null) {
     section?.focus({ preventScroll: true });
@@ -229,7 +242,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
               {hasSlots && <Button variant="line" block aria-expanded={expanded} aria-controls="schedule"
                 onClick={() => setExpanded(value => !value)}>{expanded ? 'Скрыть расписание' : 'Расписание'}</Button>}
               {hasSlots && expanded && <>
-              <section className="trh-pf-calendar" id="schedule" aria-label="Расписание занятий" tabIndex={-1}>
+              <section ref={schedulePanel} className="trh-pf-calendar" id="schedule" aria-label="Расписание занятий" tabIndex={-1}>
                 <Section title="Свободное время">
                   <SlotPicker days={14} slots={slots.data ?? []} loading={slots.loading && !slots.data} value={selectedStart} onChange={(next) => { revealBooking.current = true; setStart(next); }} onDayChange={() => setStart(null)} timezoneInToolbar showTimezone={false} />
                 </Section>

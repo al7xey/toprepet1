@@ -9,6 +9,8 @@ test('Календарь из каталога: все доступные дат
   await login(page, 'student');
   await page.goto('/teachers');
   await page.locator('a.tc[href$="/ekaterina-morozova/"]').click();
+  await page.getByRole('button', { name: 'Расписание', exact: true }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Скрыть расписание' })).toHaveAttribute('aria-expanded', 'true');
   const dates = page.locator('.trk-slots .date');
   const slots = page.locator('.trk-slots .slot');
   const labels = () =>

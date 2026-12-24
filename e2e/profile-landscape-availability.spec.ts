@@ -24,9 +24,32 @@ test('короткое горизонтальное окно: «Расписан
       hit: [top + 2, bottom - 2].every(py => element.contains(document.elementFromPoint(x, py))),
     };
   });
+  const title = schedule.getByRole('heading', { name: 'Свободное время' });
+  const titleClear = await title.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(rect.left + 5, rect.top + rect.height / 2));
+  });
+  expect(titleClear, 'название открытого календаря не уходит под шапку').toBe(true);
+  if (process.env.TOPREPET_PUBLIC_CAPTURE) await page.screenshot({path: process.env.TOPREPET_PUBLIC_CAPTURE + '-open-schedule.png', animations: 'disabled'});
   expect(touch.hit, 'кнопка времени целиком нажимается после перехода к расписанию').toBe(true);
   await page.touchscreen.tap(touch.x, touch.y);
   await expect(firstSlot).toHaveAttribute('aria-pressed', 'true');
-  await expect(schedule.getByRole('button', { name: 'Следующие даты' })).toBeVisible();
+  const days = schedule.getByRole('tablist', { name: 'День' });
+  const next = schedule.getByRole('button', { name: 'Следующие даты' });
+  const overflows = await days.evaluate(el => el.scrollWidth > el.clientWidth + 1);
+  if (overflows) {
+    await expect(next).toBeVisible();
+    await expect(next).toBeEnabled();
+  } else {
+    await expect(next).toHaveCount(0);
+    const allFit = await days.getByRole('tab').evaluateAll(tabs => {
+      const strip = tabs[0].parentElement!.getBoundingClientRect();
+      return tabs.every(tab => {
+        const rect = tab.getBoundingClientRect();
+        return rect.left >= strip.left - 1 && rect.right <= strip.right + 1;
+      });
+    });
+    expect(allFit, 'Когда стрелок нет, все даты действительно помещаются').toBe(true);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(844);
 });
