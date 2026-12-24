@@ -5,7 +5,7 @@
 
 /* ---------- Общее: цветовые роли, ссылки меню, фокус, текст в кнопках ---------- */
 .tr {
-  --accent: var(--action-orange);
+  --accent: var(--action-graphite);
   --accent-soft: var(--surface-emphasis);
   --bad: var(--error-ink);
   --bad-soft: var(--error-surface);
@@ -33,7 +33,7 @@
 }
 
 /* Меню использует короткий общий переход; пункты доступны сразу. */
-/* Выбранная сортировка — оранжевая обводка. */
+/* Выбранная сортировка — нейтральная обводка. */
 .tr .trh-drop-menu { display: grid; gap: 4px; padding: 8px; }
 .tr .trh-drop-menu > button { min-height: 46px; padding: 0 16px; border-radius: var(--r-pill); text-align: left; justify-content: flex-start; }
 .tr .trh-drop-menu > button.on { color: var(--accent-text); background: #fff; box-shadow: inset 0 0 0 2px var(--line); }
@@ -51,7 +51,7 @@
 .tr .trk-tab-reserve { visibility: hidden; pointer-events: none; user-select: none; }
 
 .tr .trk-tabs.trk-seg:not(.has-pill) button.on { background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); }
-.tr .trk-seg-pill { position: absolute; z-index: 0; left: 0; top: 0; width: var(--iw, 0); height: var(--ih, 0); transform: translate(var(--ix, 0), var(--iy, 0)); border-radius: var(--r-pill); background: #fff; box-shadow: inset 0 0 0 1.5px var(--line), 0 4px 12px rgb(242 106 46 / 14%); pointer-events: none; }
+.tr .trk-seg-pill { position: absolute; z-index: 0; left: 0; top: 0; width: var(--iw, 0); height: var(--ih, 0); transform: translate(var(--ix, 0), var(--iy, 0)); border-radius: var(--r-pill); background: #fff; box-shadow: inset 0 0 0 1.5px var(--line), 0 4px 12px rgb(48 49 57 / 14%); pointer-events: none; }
 .tr .trk-tabs.trk-seg:not(.has-pill) .trk-seg-pill { display: none; }
 .tr .trk-tabs.trk-seg .cnt2 { margin-left: 8px; min-width: 22px; height: 22px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: var(--r-pill); background: var(--surface-emphasis); color: var(--ink); font-size: 12px; font-weight: 800; }
 @media (prefers-reduced-motion: no-preference) {
@@ -81,7 +81,7 @@
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
   .tr .trk-side-pill { transition: transform 480ms var(--mo-spring), height 300ms var(--mo-out); }
 }
-/* Short counters are too small for white on light orange. Keep them on neutral surfaces. */
+/* Short counters are too small for white on pale surfaces. Keep them on neutral surfaces. */
 .tr.tr :is(.trk-badge, .cnt2, .tab .dot, .side .cnt) {
   background: var(--surface-emphasis);
   color: var(--ink);
@@ -188,10 +188,10 @@
 .tr .trh-range-compact .trh-range-track input { height: 28px; }
 .tr .trh-range-compact .trh-range-track::before,
 .tr .trh-range-compact .trh-range-track::after { top: 13px; height: 3px; }
-.tr .trh-range-compact .trh-range-track::after { background: var(--brand-orange); }
+.tr .trh-range-compact .trh-range-track::after { background: var(--brand-graphite); }
 .tr .trh-range-compact .trh-range-track input::-webkit-slider-runnable-track { height: 28px; }
-.tr .trh-range-compact .trh-range-track input::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: 4px; border-color: var(--brand-orange); box-shadow: none; }
-.tr .trh-range-compact .trh-range-track input::-moz-range-thumb { width: 18px; height: 18px; border-color: var(--brand-orange); }
+.tr .trh-range-compact .trh-range-track input::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: 4px; border-color: var(--brand-graphite); box-shadow: none; }
+.tr .trh-range-compact .trh-range-track input::-moz-range-thumb { width: 18px; height: 18px; border-color: var(--brand-graphite); }
 .tr .trh-range-compact .trh-range-track input:disabled { opacity: .55; }
 .tr .trh-price-status { font-size: 13px; color: var(--muted); }
 .tr .trh-price-error { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
@@ -373,7 +373,7 @@
 .tr .mo-steps { margin-block: 4px 8px; }
 .tr .trk-demo-pay { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px; border-radius: 24px; background: #fff; }
 .tr .trk-demo-pay > span:last-child { display: grid; gap: 2px; }
-.tr .trk-demo-pay-card { display: grid; align-content: space-between; width: 86px; height: 56px; padding: 8px 10px; border-radius: 12px; background: var(--surface-emphasis); color: var(--ink); font-size: 12px; font-weight: 800; box-shadow: 0 8px 18px rgb(242 106 46 / 30%); }
+.tr .trk-demo-pay-card { display: grid; align-content: space-between; width: 86px; height: 56px; padding: 8px 10px; border-radius: 12px; background: var(--surface-emphasis); color: var(--ink); font-size: 12px; font-weight: 800; box-shadow: 0 8px 18px rgb(48 49 57 / 30%); }
 .tr .trk-demo-pay-card .i { width: 18px; height: 18px; --icon-ink: var(--ink); }
 .tr .trk-slide-hint { margin: -6px 0 0; text-align: center; }
 .tr .trk-done-head { display: grid; justify-items: center; gap: 10px; text-align: center; }
@@ -536,7 +536,7 @@
 }
 .tr .trk-request { display: grid; gap: 14px; }
 .tr .trk-request .rowline { min-height: 44px; }
-@media (hover: hover) { .tr .trk-request { transition: box-shadow 260ms var(--mo-out); } .tr .trk-request:hover { box-shadow: inset 0 0 0 1.5px var(--line), 0 16px 32px rgb(242 106 46 / 8%); } }
+@media (hover: hover) { .tr .trk-request { transition: box-shadow 260ms var(--mo-out); } .tr .trk-request:hover { box-shadow: inset 0 0 0 1.5px var(--line), 0 16px 32px rgb(48 49 57 / 8%); } }
 .tr .trk-admin-row .st { justify-self: start; }
 
 /* The dock and segmented controls use the same frosted track and indicator. */
@@ -604,7 +604,7 @@
   to { opacity: 1; transform: none; }
 }
 
-/* Motion adapted from DesignBookmark. Keep the existing white and orange theme. */
+/* Motion adapted from DesignBookmark. Keep the existing cool graphite theme. */
 
 .tr .trk-date-range { align-self: start; width: min(100%, 560px); }
 .tr .trk-date-range > summary { width: fit-content; }
@@ -811,7 +811,7 @@
   border-radius: 32px;
 }
 .tr .tc.s.tutor-card {
-  --portrait-tint: #e4d7cc;
+  --portrait-tint: #dce5fa;
   --card-tint: color-mix(in srgb, white 79%, var(--portrait-tint));
   --card-inset-radius: 22px;
   display: grid;

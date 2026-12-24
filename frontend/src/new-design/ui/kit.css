@@ -183,7 +183,7 @@
 .tr .trk-date-arrows .trk-iconbtn{inline-size:var(--target-min,44px);block-size:var(--target-min,44px);flex:none}
 .tr .trk-date-arrows .trk-iconbtn[aria-disabled=true]{opacity:.48;cursor:default}
 .tr .trk-slots .date{min-height:64px;cursor:pointer;font:inherit;color:inherit;padding:0}
-.tr .trk-slots .date.trk-off{background:#f6f2ef;color:var(--muted)}
+.tr .trk-slots .date.trk-off{background:#eef1fb;color:var(--muted)}
 .tr .trk-slots .slot{cursor:pointer;font:inherit;font-weight:650;color:inherit}
 .tr .trk-slots .slot.off{cursor:not-allowed}
 .tr .trk-tz{display:flex;gap:8px;align-items:center}
@@ -270,7 +270,7 @@
 .tr .u-gap8{gap:8px}
 .tr .u-ink{color:var(--ink)}
 .tr .u-ok{color:var(--ok)}
-.tr .u-peach{color:var(--accent)}
+.tr .u-accent{color:var(--accent)}
 .tr .logo.logo-l{font-size:22px}
 .tr .logo-l .logo-mark{width:30px;height:30px}
 .tr .trh-actions{gap:8px}
@@ -294,7 +294,7 @@
 .tr .trk-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tr .trk-list{display:grid;gap:14px}
 .tr .trk-error{color:var(--error-ink);font-size:.875rem;line-height:1.45;font-weight:600}
-/* Ссылки-акценты: тёмнее фирменного оранжевого, чтобы текст читался (контраст ≥ 4,5:1) */
+/* Ссылки-акценты: контрастные на светлом фоне, чтобы текст читался (контраст ≥ 4,5:1) */
 .tr a.acc{color:var(--ink)}
 
 .tr .trk-app .trk-tabbar{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}
@@ -435,7 +435,7 @@
 .tr .opt{padding:0 20px}
 .tr .opt::before{display:none}
 
-/* Галочка в чекбоксе: белая на оранжевом (вложенный значок не наследует рамку и заливку коробки) */
+/* Галочка в чекбоксе: белая на графитовом (вложенный значок не наследует рамку и заливку коробки) */
 .tr .trk-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex-shrink:0}
 
 /* Каталог: компактные фильтры, меню под кнопкой в рамке, сортировка значком */
@@ -468,7 +468,7 @@
 }
 @media(max-width:760px){.tr .chipf{min-height:40px}}
 
-/* Наведение в шапке — яркий оранжевый, как остальные акценты */
+/* Наведение в шапке — графитовый, как остальные акценты */
 .tr .hdr .trh-nav a:hover,.tr .hdr .trh-nav a:focus-visible{color:var(--accent)}
 @media(max-width:760px){.tr .trh-chips{flex-wrap:wrap}}
 
@@ -476,7 +476,7 @@
 /* карточки при наведении сохраняют рамку и не двигаются */
 .tr .card,.tr .tc,.tr .trh-fmt,.tr .trk-choice,.tr .trk-lesson{transform:none!important}
 .tr .btn:active,.tr .opt:active,.tr .chipf:active,.tr .tab:active,.tr .gbtn:active,.tr .icbtn:active{transform:none}
-/* шапка: жирнее, выбранный и наведённый пункт — ярко-оранжевый */
+/* шапка: жирнее, выбранный и наведённый пункт — графитовый */
 .tr .hdr nav a{font-weight:700}
 .tr .hdr nav a:hover,.tr .hdr nav a.cur,.tr .hdr .trh-nav a:hover,.tr .hdr .trh-nav a:focus-visible{color:var(--accent)}
 .tr .hdr .btn{font-weight:800}
@@ -584,7 +584,7 @@
   .tr .trh-pf-bar .meta{width:100%}
   .tr main:has(.trh-pf-bar){padding-bottom:170px}
 }
-/* белый текст на оранжевом: крупный и жирный, чтобы проходил контраст */
+/* белый текст на графитовом: крупный и жирный, чтобы проходил контраст */
 .tr main .btn.btn-primary{font-size:var(--tr-button-label);font-weight:800}
 
 /* ---- v10: детальный просмотр репетитора ---- */
@@ -929,7 +929,7 @@ html{overflow-y:scroll}
 .tr .trk-pagehead.has-back .trk-pagehead-text h1{min-height:44px;display:flex;align-items:center;justify-content:center}
 
 
-/* v44: окна, чекбокс с галочкой, круглый крестик, ровные кнопки в окнах, ховер без серого, карточки выбора с оранжевой иконкой */
+/* v44: окна, чекбокс с галочкой, круглый крестик, ровные кнопки в окнах, ховер без серого, карточки выбора с графитовой иконкой */
 .tr .trk-modal{animation-fill-mode:backwards}
 .tr .trk-modal-head .trk-cardtitle{font-size:28px;line-height:1.15;letter-spacing:-0.03em}
 .tr .trk-modal-body p,.tr .trk-modal-body .cap{margin:0;text-align:left}
@@ -962,7 +962,7 @@ html{overflow-y:scroll}
 .tr .btn-danger,.tr .btn-danger:hover{background:var(--bad-soft);color:var(--bad);box-shadow:none}
 /* окна: кнопки как на остальном сайте */
 .tr .trk-modal-foot .btn{height:52px;min-height:52px;padding:0 20px;font-size:var(--tr-button-label);font-weight:700;line-height:1}
-/* выбранный день в расписании по датам: без оранжевой заливки */
+/* выбранный день в расписании по датам: без графитовой заливки */
 .tr .trk-month-day.on{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .tr .trk-day-windows{container:day-windows / inline-size}
 .tr .trk-window{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:12px}

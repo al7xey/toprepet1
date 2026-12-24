@@ -89,7 +89,7 @@ def test_photo_message(world, settings, tmp_path):
     from PIL import Image
     settings.MEDIA_ROOT = tmp_path
     buf = io.BytesIO()
-    Image.new('RGB', (8, 8), 'orange').save(buf, 'PNG')
+    Image.new('RGB', (8, 8), 'blue').save(buf, 'PNG')
     ok = world['olga'].post('/conversations/c-1/messages', {'file': SimpleUploadedFile('a.png', buf.getvalue(), 'image/png'), 'text': 'Вот задание'}, format='multipart')
     assert ok.status_code == 201
     body = ok.json()

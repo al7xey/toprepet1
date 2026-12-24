@@ -47,11 +47,11 @@ const routes = {
 async function checkPalette(page: Page) {
   return page.evaluate(() => {
     const matches = (color: string) => color.match(/[\d.]+/g)?.map(Number);
-    const isBrand = (color: string) => {
+    const isRetiredAccent = (color: string) => {
       const [r, g, b, a = 1] = matches(color) ?? [];
       return r === 242 && g === 106 && b === 46 && a === 1;
     };
-    const isDarkOrange = (color: string) => {
+    const isLegacyWarmPaint = (color: string) => {
       const [r, g, b, a = 1] = matches(color) ?? [];
       return (
         a > 0.9 &&
@@ -81,10 +81,11 @@ async function checkPalette(page: Page) {
         .join('')
         .trim();
       if (
-        isDarkOrange(style.backgroundColor) ||
-        (label && isDarkOrange(style.color))
+        isRetiredAccent(style.backgroundColor) ||
+        isLegacyWarmPaint(style.backgroundColor) ||
+        (label && (isRetiredAccent(style.color) || isLegacyWarmPaint(style.color)))
       ) {
-        issues.add('Тёмно-оранжевый: ' + localName(element, label));
+        issues.add('Устаревший тёплый цвет: ' + localName(element, label));
       }
       if (!label || element.closest('[aria-hidden=true]')) continue;
       // Look through transparent text wrappers but stop at their first solid surface.
@@ -95,13 +96,13 @@ async function checkPalette(page: Page) {
         current = current.parentElement;
       }
       if (
-        isBrand(background) &&
+        isRetiredAccent(background) &&
         (style.color !== 'rgb(255, 255, 255)' ||
           parseFloat(style.fontSize) < 19 ||
           Number(style.fontWeight) < 700)
       ) {
         issues.add(
-          'Текст на светло-оранжевом: ' +
+          'Текст на устаревшем цветовом акценте: ' +
             localName(element, label) +
             ' (' +
             [style.color, style.fontSize, style.fontWeight].join(', ') +
@@ -132,3 +133,24 @@ for (const [role, pages] of Object.entries(routes)) {
     }
   });
 }
+
+test('действующие семантические цвета шапки, холста и основного действия', async ({ page }) => {
+  await page.goto('/');
+  const search = page.locator('.sky-search button');
+  await expect(search).toBeVisible();
+  const theme = await search.evaluate(el => {
+    const css = getComputedStyle(el);
+    return { brand: css.getPropertyValue('--brand-graphite').trim(),
+      action: css.getPropertyValue('--action-graphite').trim(),
+      ink: css.color, paint: css.backgroundImage, panel: css.getPropertyValue('--panel').trim() };
+  });
+  expect(theme.brand).toBe('#303139');
+  expect(theme.action).toBe('#303139');
+  expect(theme.ink).toBe('rgb(255, 255, 255)');
+  expect(theme.paint).toContain('rgb(72, 73, 82)');
+  expect(theme.paint).toContain('rgb(36, 37, 44)');
+  expect(theme.panel).toBe('linear-gradient(125deg,#ffffff80,#ffffff40)');
+  await page.goto('/blog/admin/login/');
+  const token = await page.locator('.blog-root').evaluate(el => getComputedStyle(el).getPropertyValue('--blog-accent').trim());
+  expect(token).toBe('#303139');
+});

@@ -1,11 +1,11 @@
 /* The original blog stylesheet is scoped to .blog-root in blog.css.
    These aliases cover the GitHub Pages admin markup. */
 .blog-root *, .blog-root *::before, .blog-root *::after { box-sizing:border-box; }
-.blog-root .site-header { --muted:#667085; --line:#f0e3dc; --surface:#fff; background:rgb(255 255 255 / 76%); }
-.blog-root .footer { --muted:#667085; --line:#f0e3dc; }
+.blog-root .site-header { --muted:#667085; --line:#e3e5e8; --surface:#fff; background:rgb(255 255 255 / 76%); }
+.blog-root .footer { --muted:#667085; --line:#e3e5e8; }
 .blog-root .blog-container { width:min(1184px,calc(100% - 64px)); margin-inline:auto; }
-.blog-root .blog-button { min-height:var(--action-min-height); border:1px solid transparent; border-radius:var(--r-action); padding:var(--action-padding); display:inline-flex; align-items:center; justify-content:center; gap:8px; background:var(--orange); color:var(--on-accent); font:var(--action-font); text-align:center; cursor:pointer; }
-.blog-root .blog-button:hover { background:var(--orange); color:var(--on-accent); }
+.blog-root .blog-button { min-height:var(--action-min-height); border:1px solid transparent; border-radius:var(--r-action); padding:var(--action-padding); display:inline-flex; align-items:center; justify-content:center; gap:8px; background:var(--blog-accent); color:var(--on-accent); font:var(--action-font); text-align:center; cursor:pointer; }
+.blog-root .blog-button:hover { background:var(--blog-accent); color:var(--on-accent); }
 .blog-root .blog-button:disabled { background:var(--surface-emphasis); color:var(--muted); cursor:not-allowed; }
 .blog-root .blog-admin-header { position:sticky; top:0; z-index:1000; background:var(--surface); border-bottom:1px solid var(--line); }
 .blog-root .blog-admin-header > div { min-height:62px; display:flex; align-items:center; gap:18px; }

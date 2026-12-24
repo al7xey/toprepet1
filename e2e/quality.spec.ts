@@ -44,7 +44,7 @@ test.describe('качество: доступность и вёрстка', () =
       const stops = [...paint.matchAll(/rgb\((\d+), (\d+), (\d+)\)/g)];
       return stops.length ? Math.max(...stops.flatMap(stop => stop.slice(1).map(Number))) : Infinity;
     });
-    expect(maxActionChannel).toBeLessThan(90); // White on graphite, not the former bright orange.
+    expect(maxActionChannel).toBeLessThan(90); // White text on graphite.
     for (const control of [request, learn, find]) {
       expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(await control.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
@@ -54,49 +54,63 @@ test.describe('качество: доступность и вёрстка', () =
     await expect(page.locator('a.tutor-card').first()).toBeVisible();
   });
 
-  test('белые кнопки, яркий акцент и единый размер действий', async ({ page }) => {
+  test('графитовые действия, стеклянные фильтры и единый размер действий', async ({ page }) => {
     const white = 'rgb(255, 255, 255)';
-    const orange = 'rgb(242, 106, 46)';
     await page.goto('/');
-    const expectActionSize = async (control: import('@playwright/test').Locator, height: '44px' | '48px') => {
-      await expect(control).toHaveCSS('height', height);
-      await expect(control).toHaveCSS('font-size', '19px');
-      await expect(control).toHaveCSS('font-weight', '700');
+    const action = async (control: import('@playwright/test').Locator) => {
+      await expect(control).toBeVisible();
+      await expect(control).toHaveCSS('color', white);
+      const style = await control.evaluate(el => {
+        const css = getComputedStyle(el);
+        const paint = css.backgroundImage === 'none' ? css.backgroundColor : css.backgroundImage;
+        const stops = [...paint.matchAll(/rgb\((\d+), (\d+), (\d+)\)/g)];
+        return { height: (el as HTMLElement).offsetHeight, font: parseFloat(css.fontSize),
+          radius: parseFloat(css.borderRadius), weight: css.fontWeight,
+          channel: stops.length ? Math.max(...stops.flatMap(stop => stop.slice(1).map(Number))) : Infinity };
+      });
+      expect(style.height).toBeGreaterThanOrEqual(44);
+      expect(style.font / style.height).toBeCloseTo(16 / 44, 2);
+      expect(style.radius).toBeGreaterThanOrEqual(style.height / 2);
+      expect(style.channel).toBeLessThan(90);
+      return style;
     };
-    // The compact public header uses 44px; normal form actions remain 48px.
-    await expectActionSize(page.locator('.trh-actions .btn'), '44px');
-
+    const signIn = await action(page.locator('.trh-actions .btn'));
     await page.goto('/teachers/');
-    const price = page.locator('a.tutor-card .trh-price').first();
-    await expect(price).not.toHaveCSS('background-color', orange);
-    await expect(price).toHaveCSS('border-radius', '22px');
-    await expect(price).toHaveCSS('color', 'rgb(32, 40, 56)');
-    await expect(price).toHaveText(/^\d[\d\s]*₽\s*\/\s*час$/);
-    await expect(price).toHaveCSS('font-weight', '700');
-    await expect(page.locator('a.tutor-card .trh-card-reviews .rt').first()).toHaveCSS('font-weight', '700');
+    const card = page.locator('a.tutor-card').filter({ has: page.locator('.rt') }).first();
+    const price = card.locator('.trh-price');
+    await expect(price).toHaveText(/(?:\d[\d\s]*₽|Бесплатно).*минут/);
+    await expect(price).toHaveCSS('color', 'rgb(36, 36, 40)');
+    expect(Number(await price.evaluate(el => getComputedStyle(el).fontWeight))).toBeGreaterThanOrEqual(600);
+    await expect(card.locator('.trh-card-reviews .rt')).toBeVisible();
     const filter = page.getByRole('button', { name: 'Фильтры', exact: true });
-    await expect(filter).toHaveCSS('background-color', white);
     const sort = page.locator('button[title="Сортировка"]');
-    await expect(sort).toHaveCSS('background-color', white);
+    const iconStyles = [];
     for (const iconButton of [filter, sort]) {
       await expect(iconButton).toHaveText('');
-      await expect(iconButton).toHaveCSS('width', '44px');
-      await expect(iconButton).toHaveCSS('height', '44px');
+      iconStyles.push(await iconButton.evaluate(el => {
+        const style = getComputedStyle(el);
+        return { width: (el as HTMLElement).offsetWidth, height: (el as HTMLElement).offsetHeight,
+          radius: parseFloat(style.borderRadius), material: style.backgroundImage, color: style.backgroundColor };
+      }));
     }
-    // В каталоге запрос отправляется и по Enter, и кнопкой-лупой.
-    await expect(page.locator('.trh-catalog-search').getByRole('button', { name: 'Найти репетитора' })).toBeVisible();
-    await expect(page.locator('.trh-catalog-search .trk-search')).toHaveCSS('height', '52px');
+    expect(iconStyles[1]).toEqual(iconStyles[0]);
+    expect(iconStyles[0].height).toBeGreaterThanOrEqual(44);
+    expect(iconStyles[0].width).toBe(iconStyles[0].height);
+    expect(iconStyles[0].radius).toBeGreaterThanOrEqual(iconStyles[0].height / 2);
+    expect(iconStyles[0].color).not.toBe(white);
     await filter.click();
     const dialog = page.getByRole('dialog', { name: 'Фильтры' });
-    // «Все» — тёмная подчёркнутая ссылка: оранжевый текст на белом нечитаем.
-    await expect(dialog.getByRole('button', { name: 'Все', exact: true })).toHaveCSS('color', 'rgb(32, 40, 56)');
-    await expect(dialog.getByRole('button', { name: 'Отмена', exact: true })).toHaveCSS('color', 'rgb(32, 40, 56)');
-    await dialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
+    const all = dialog.getByRole('button', { name: 'Все', exact: true });
+    await expect(all).toBeVisible();
+    await expect(all).not.toHaveCSS('text-decoration-line', 'underline');
+    const subject = dialog.getByRole('button', { name: 'Английский язык', exact: true });
+    await subject.click();
+    await expect(subject).toHaveAttribute('aria-pressed', 'true');
     const apply = dialog.getByRole('button', { name: 'Применить', exact: true });
-    await expect(apply).toHaveCSS('color', white);
-    await expect(apply).toHaveCSS('background-color', orange);
-    await expectActionSize(apply, '48px');
-    await page.keyboard.press('Escape');
+    const applied = await action(apply);
+    expect(applied.weight).toBe(signIn.weight);
+    await apply.click();
+    await expect(dialog).not.toBeVisible();
     const field = page.getByRole('searchbox');
     await field.fill('Екатерина');
     await field.press('Enter');

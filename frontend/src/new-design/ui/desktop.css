@@ -67,7 +67,7 @@
 }
 .tr.tr .trh-applied-x .i { width: 12px; height: 12px; overflow: visible; }
 
-/* Search clear: neutral grey circle, never orange. */
+/* Search clear: neutral glass circle. */
 .tr.tr.tr .search .trk-search-clear,
 .tr.tr.tr .search .trk-search-clear:is(:hover, :focus-visible, :active) {
   color: var(--ink);
@@ -82,7 +82,7 @@
   .tr.tr .trh-catalog-search .search > .btn { display: none; }
 }
 
-/* ---------- Chat: quotes without the orange strip, forwards show the author ---------- */
+/* ---------- Chat: quotes without an accent strip ---------- */
 .tr.tr.tr .tg-quote {
   display: grid;
   gap: 1px;
@@ -269,7 +269,7 @@
   .tr.tr .trh-fpage .trh-fpage-body { flex: 1 1 auto; }
 }
 
-/* ---------- Переключатели: выбранный вариант в сортировке — яркая оранжевая обводка ---------- */
+/* ---------- Переключатели: выбранный вариант в сортировке — графитовая обводка ---------- */
 .tr.tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill,
 .tr.tr.tr .trh-fpage .trk-seg.vertical:not(.has-pill) button.on { background: #fff; box-shadow: inset 0 0 0 2px var(--accent); }
 

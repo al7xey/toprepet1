@@ -56,7 +56,7 @@ def test_photos_are_resized_and_metadata_removed(demo, settings, tmp_path):
     client = Api()
     client.login_as('olga@mail.ru')
     buffer = io.BytesIO()
-    source = Image.new('RGB', (2000, 1000), 'orange')
+    source = Image.new('RGB', (2000, 1000), 'blue')
     exif = source.getexif()
     exif[270] = 'private'
     source.save(buffer, 'JPEG', exif=exif)

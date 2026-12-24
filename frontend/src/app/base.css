@@ -15,10 +15,10 @@
   --small-viewport-height: calc(100svh / var(--interface-scale));
   --ink: #202838;
   --muted: #626977;
-  /* Legacy token name kept for CSS consumers; the active accent is graphite. */
-  --brand-orange: #303139;
-  --action-orange: var(--brand-orange);
-  --accent: var(--action-orange);
+  /* Shared graphite tokens; use semantic accent roles rather than literal colours. */
+  --brand-graphite: #303139;
+  --action-graphite: var(--brand-graphite);
+  --accent: var(--action-graphite);
   --surface: #fff;
   --surface-emphasis: #f5f5f5;
   --on-accent: #fff;

@@ -90,7 +90,7 @@
   .tr .trh-panel-h{font-size:26px}
 }
 
-/* Фон только белый, без оранжевых переливов. */
+/* Светлая базовая поверхность; итоговый холст определяется общей темой. */
 .tr .wash.trh-page{background:#fff}
 .tr .wash.trh-page::before,.tr .wash.trh-page::after{display:none}
 

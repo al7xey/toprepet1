@@ -413,7 +413,7 @@ export const GLOW = {
 /**
  * What the rim mirrors of the page around the glass. Each point of the rim looks outwards and
  * takes the colour of what it faces, where that differs from the surface the glass sits on: an
- * orange button above a control shows as an orange edge along its top. Only clear glass
+ * colored button above a control shows as a tinted edge along its top. Only clear glass
  * mirrors: glass in its own colour (tinted, or a lens frosted over at rest) shows nothing.
  * These values are the look.
  */

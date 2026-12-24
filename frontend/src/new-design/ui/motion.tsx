@@ -48,7 +48,7 @@ export function WordRoll({ words, interval = 2200, className }: { words: string[
   );
 }
 
-/** Marker text: оранжевый маркер проходит под словами, когда блок появился на экране. */
+/** Marker text: графитовый маркер проходит под словами, когда блок появился на экране. */
 export function Marker({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLSpanElement>(null);
   const seen = useInView(ref, .6);

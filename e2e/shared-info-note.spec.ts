@@ -16,7 +16,7 @@ async function surface(note: Locator) {
 async function expectCoolGlass(note: Locator) {
   await expect(note).toBeVisible();
   const colors = await surface(note);
-  expect(colors.blue, 'информационный фон прохладный, не персиковый').toBeGreaterThan(colors.red);
+  expect(colors.blue, 'информационный фон прохладный').toBeGreaterThan(colors.red);
   expect(colors.alpha).toBeGreaterThan(64);
   expect(colors.alpha).toBeLessThan(235);
   expect(colors.shadow).toBe('none');

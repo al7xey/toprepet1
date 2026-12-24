@@ -145,7 +145,7 @@ def test_profile_photo_upload(api, settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path
     signup(api)
     buf = io.BytesIO()
-    Image.new('RGB', (8, 8), 'orange').save(buf, 'PNG')
+    Image.new('RGB', (8, 8), 'blue').save(buf, 'PNG')
     ok = api.post('/me/photo', {'file': SimpleUploadedFile('a.png', buf.getvalue(), 'image/png')}, format='multipart')
     assert ok.status_code == 200 and ok.json()['photo'].endswith('.png')
     bad = api.post('/me/photo', {'file': SimpleUploadedFile('a.png', b'not an image', 'image/png')}, format='multipart')

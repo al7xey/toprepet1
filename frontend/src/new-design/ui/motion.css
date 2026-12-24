@@ -26,7 +26,7 @@
 .tr .mo-marker { position: relative; z-index: 0; white-space: nowrap; }
 .tr .mo-marker::after {
   content: ''; position: absolute; z-index: -1; left: -.06em; right: -.06em; bottom: .04em; height: .34em;
-  border-radius: .2em; background: rgb(242 106 46 / 22%); transform-origin: left; transform: scaleX(1);
+  border-radius: .2em; background: rgb(48 49 57 / 22%); transform-origin: left; transform: scaleX(1);
 }
 @media (prefers-reduced-motion: no-preference) {
   .tr .mo-marker:not(.on)::after { transform: scaleX(0); }
@@ -39,7 +39,7 @@
 .tr .mo-stat > span:last-child { color: var(--muted); font-size: 15px; line-height: 1.35; }
 .tr .mo-stat-ic { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--accent-soft); margin-bottom: 6px; }
 .tr .mo-stat-ic .i { width: 22px; height: 22px; --icon-ink: var(--accent); }
-@media (hover: hover) { .tr .mo-stat:hover { box-shadow: inset 0 0 0 1.5px var(--line), 0 14px 30px rgb(242 106 46 / 10%); transform: translateY(-2px); } }
+@media (hover: hover) { .tr .mo-stat:hover { box-shadow: inset 0 0 0 1.5px var(--line), 0 14px 30px rgb(48 49 57 / 10%); transform: translateY(-2px); } }
 
 /* ---------- Marquee ---------- */
 .tr .mo-marquee { overflow: hidden; margin-inline: calc(-1 * max(48px, (var(--viewport-width) - 1184px) / 2)); padding-block: 4px; mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
@@ -117,7 +117,7 @@
 
 /* ---------- Fan cards ---------- */
 .tr .mo-fan { position: relative; display: grid; place-items: center; height: 380px; perspective: 1200px; }
-.tr .mo-fan-card { --i: 0; grid-area: 1 / 1; position: relative; width: 220px; aspect-ratio: 3 / 4; margin: 0; border-radius: 32px; overflow: hidden; background: #f7ede7; box-shadow: 0 20px 40px rgb(32 40 56 / 14%); transform: translateX(calc(var(--i) * 70px)) rotate(calc(var(--i) * 9deg)) translateY(calc(var(--i) * var(--i) * 18px)); transition: transform 620ms var(--mo-spring); z-index: calc(3 - var(--i) * var(--i)); }
+.tr .mo-fan-card { --i: 0; grid-area: 1 / 1; position: relative; width: 220px; aspect-ratio: 3 / 4; margin: 0; border-radius: 32px; overflow: hidden; background: #eef1fb; box-shadow: 0 20px 40px rgb(32 40 56 / 14%); transform: translateX(calc(var(--i) * 70px)) rotate(calc(var(--i) * 9deg)) translateY(calc(var(--i) * var(--i) * 18px)); transition: transform 620ms var(--mo-spring); z-index: calc(3 - var(--i) * var(--i)); }
 .tr .mo-fan-card img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .tr .mo-fan-card figcaption { position: absolute; left: 10px; right: 10px; bottom: 10px; display: grid; gap: 1px; padding: 10px 14px; border-radius: 20px; }
 .tr .mo-fan-card figcaption b { font-size: 15px; }
@@ -129,7 +129,7 @@
 
 /* ---------- Pagination dots ---------- */
 .tr .mo-dots { display: flex; justify-content: center; gap: 6px; margin-top: -8px; }
-.tr .mo-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: #e9d9cf; cursor: pointer; transition: width 420ms var(--mo-spring), background-color 260ms; }
+.tr .mo-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: #dce5fa; cursor: pointer; transition: width 420ms var(--mo-spring), background-color 260ms; }
 .tr .mo-dots button.on { width: 26px; background: var(--accent); }
 .tr .mo-dots button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (min-width: 761px) { .tr .mo-dots { display: none; } }
@@ -143,7 +143,7 @@
 .tr .mo-steps i .i { width: 18px; height: 18px; --icon-ink: #fff; }
 .tr .mo-steps li.done i { background: var(--accent); box-shadow: none; color: #fff; }
 .tr .mo-steps li.cur { color: var(--ink); }
-.tr .mo-steps li.cur i { box-shadow: inset 0 0 0 2px var(--line), 0 0 0 6px rgb(242 106 46 / 14%); color: var(--accent); }
+.tr .mo-steps li.cur i { box-shadow: inset 0 0 0 2px var(--line), 0 0 0 6px rgb(48 49 57 / 14%); color: var(--accent); }
 
 /* ---------- Slide to confirm ---------- */
 .tr .mo-slide { --x: 0px; --p: 0; position: relative; display: flex; align-items: center; justify-content: center; height: 64px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; user-select: none; touch-action: pan-y; }
@@ -196,7 +196,7 @@
 
 /* ---------- Success burst ---------- */
 .tr .mo-burst { position: relative; display: grid; place-items: center; width: 84px; height: 84px; }
-.tr .mo-burst-core { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--accent); box-shadow: 0 12px 30px rgb(242 106 46 / 35%); }
+.tr .mo-burst-core { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--accent); box-shadow: 0 12px 30px rgb(48 49 57 / 35%); }
 .tr .mo-burst-core .i { width: 34px; height: 34px; --icon-ink: #fff; stroke-width: 2.4; }
 .tr .mo-burst i { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--accent); opacity: 0; }
 .tr .mo-burst i:nth-child(even) { background: var(--highlight); }

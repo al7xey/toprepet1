@@ -58,7 +58,7 @@
   .tr .trk-modal { animation: motion-surface-in 180ms var(--lg-spring) both; transform-origin: center; }
   .tr .faq details[open] > p { animation: motion-faq-in 180ms var(--lg-spring) both; }
 
-  /* 14–20: filters, fields, dates and form progress. Selection is shown by the existing orange state. */
+  /* 14–20: filters, fields, dates and form progress. Selection is shown by the existing selection state. */
   .tr .chk.on > i .i { animation: motion-check-in 240ms var(--lg-spring) both; }
   .tr .switch::after { transition: left 180ms var(--lg-spring), transform 180ms var(--lg-spring); }
   .tr .trk-input-box::after, .tr .search { transition: box-shadow var(--response-time) var(--motion-soft), background-color var(--response-time) var(--motion-soft); }

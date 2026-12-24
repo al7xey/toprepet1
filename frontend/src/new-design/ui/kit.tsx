@@ -616,7 +616,7 @@ export function OptionChips<T extends string>(props: OptionChipsProps<T>) {
 
 export interface ChoiceOption<T extends string> { value: T; title: string; text?: ReactNode; icon?: string }
 
-/** Крупные карточки выбора (роль, онбординг, причина). Выбранная — с оранжевой обводкой. */
+/** Крупные карточки выбора (роль, онбординг, причина). Выбранная — с графитовой обводкой. */
 export function ChoiceCards<T extends string>({ options, value, onChange, columns = 2, label, legendRef, disabled = false }: { options: ChoiceOption<T>[]; disabled?: boolean; value: T | null; onChange: (v: T) => void; columns?: 1 | 2 | 3; label?: string; legendRef?: Ref<HTMLLegendElement> }) {
   const name = useId();
   return (

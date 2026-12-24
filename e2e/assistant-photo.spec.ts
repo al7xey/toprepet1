@@ -93,7 +93,7 @@ test('Фото в ИИ-помощнике: решение, нечитаемое 
 
   await send(await blank(page, '#fff'), /Переснимите/);
   await expect(answer.getByRole('link', { name: linkName })).toHaveCount(0);
-  await send(await blank(page, 'orange'), /не получается разобрать фото/);
+  await send(await blank(page, 'blue'), /не получается разобрать фото/);
   await expect(answer.getByRole('link', { name: linkName })).toHaveCount(0);
   // Another completed explanation and an explicit request, not an unreadable photo, surface help.
   await send(sample!, /Вычтем 2 из обеих частей/);
@@ -174,7 +174,7 @@ test('Сбой фото и отправки: история без снимка,
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   const caption = 'Посмотри на последнюю строку';
-  const png = await blank(page, 'orange');
+  const png = await blank(page, 'blue');
   await field.fill(caption);
   await page.locator('.as-compose input[type=file]').setInputFiles({
     name: 'synthetic.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),

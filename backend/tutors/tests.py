@@ -107,7 +107,7 @@ def test_only_tutors_reach_cabinet_endpoints(api, demo):
 
 def png(size=(20, 20)):
     buf = io.BytesIO()
-    Image.new('RGB', size, 'orange').save(buf, 'PNG')
+    Image.new('RGB', size, 'blue').save(buf, 'PNG')
     return buf.getvalue()
 
 

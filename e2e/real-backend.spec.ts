@@ -150,7 +150,7 @@ test('Django: приватное фото чата загружается с coo
     const canvas = document.createElement('canvas');
     canvas.width = 8; canvas.height = 8;
     const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = 'orange'; ctx.fillRect(0, 0, 8, 8);
+    ctx.fillStyle = 'blue'; ctx.fillRect(0, 0, 8, 8);
     return canvas.toDataURL('image/png').split(',')[1];
   });
   await page.locator('input[type=file]').setInputFiles({ name: 'private.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });

@@ -48,7 +48,7 @@ def test_read_ack_does_not_mark_a_later_unseen_message(world):
 @pytest.mark.django_db(transaction=True)
 def test_photo_requires_conversation_access_and_stays_out_of_public_storage(world, settings):
     source = io.BytesIO()
-    Image.new('RGB', (8, 8), 'orange').save(source, 'PNG')
+    Image.new('RGB', (8, 8), 'blue').save(source, 'PNG')
     response = world.post('/conversations/c-1/messages', {'file': SimpleUploadedFile('image.png', source.getvalue(), 'image/png')}, format='multipart')
     assert response.status_code == 201
     message = Message.objects.get(pk=response.json()['id'])

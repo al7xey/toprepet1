@@ -1,29 +1,29 @@
 /* Sky — one canvas, with stronger opacity on reading surfaces. */
 .tr.tr {
-  --rubber-pillow: #fff0e0;
-  --action-orange: #303139;
-  --brand-orange: #303139;
+  --rubber-pillow: #eef1fb;
+  --action-graphite: #303139;
+  --brand-graphite: #303139;
   --accent: #303139;
   --accent-press: #49494f;
   --accent-soft: #eef1fb;
-  --accent-tint: #fff6ee;
+  --accent-tint: #f8fbff;
   --ink: #242428;
   --muted: #59595e;
   --line: #dedee1;
-  --fill: #fff1e4;
+  --fill: #eef1fb;
   --fill-strong: #eef1fb;
   --lg-selection: #eef1fb;
   --icon-ink: currentColor;
   --sky-shadow: inset 0 1px 1px white, 0 8px 32px #45465010, 0 1px 4px #4546500a;
   --sky-glass: linear-gradient(130deg,#ffffffda,#ffffff96);
   --sky-image:none;
-  background: #fff6ed;
+  background: #f8fbff;
 }
 .tr.tr .wash.trh-page {
-  background: linear-gradient(#fff6edc9, #fff6ed 740px),var(--sky-image) center top / 100% 740px no-repeat, #fff6ed;
+  background: linear-gradient(#f8fbffc9, #f8fbff 740px),var(--sky-image) center top / 100% 740px no-repeat, #f8fbff;
 }
 .tr.tr .trh-page:has(.sky-hero) {
-  background: linear-gradient(#ffffff45, #ffffff15 300px, #fff6ed 740px),var(--sky-image) center top / 100% 740px no-repeat, #fff6ed;
+  background: linear-gradient(#ffffff45, #ffffff15 300px, #f8fbff 740px),var(--sky-image) center top / 100% 740px no-repeat, #f8fbff;
 }
 .tr.tr .trh-public-nav > .hdr.surf:not(.m),
 .tr.tr .trk-app .trk-sidebar,
@@ -40,7 +40,7 @@
   flex:none;
   object-fit:contain;
   border-radius:50%;
-  background:var(--brand-orange);
+  background:var(--brand-graphite);
 }
 .tr.tr .btn.btn-primary:not(:disabled) {
   background: linear-gradient(#dce5fa,#303139);
@@ -116,14 +116,14 @@
 .tr.tr .trh-hero .trk-calc {width:100%}
 .tr.tr .trh-main :focus-visible:not(input,textarea) {outline:3px solid #303139;outline-offset:3px}
 
-.tr.tr .tg-thread.as-thread {background:linear-gradient(#fff6ed,#fff)}
+.tr.tr .tg-thread.as-thread {background:linear-gradient(#f8fbff,#fff)}
 .tr .sky-prompts {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .tr .sky-prompts button {
   min-height:44px;
   padding:10px 16px;
   font-size:15px;
   font-weight:650;
-  border:1px solid #ead8c8;
+  border:1px solid #dedee1;
   background:white;
   color:var(--accent-press);
   border-radius:24px;

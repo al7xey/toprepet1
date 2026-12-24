@@ -13,21 +13,21 @@
 @media(min-width:961px) {
   .tr.tr {
     --ink:#242428;--muted:#59595e;--accent:#49494f;--accent-press:#424247;
-    --accent-text:var(--accent);--accent-soft:#eef1fb;--accent-tint:#fff5eb;
+    --accent-text:var(--accent);--accent-soft:#eef1fb;--accent-tint:#f8fbff;
     --surface-emphasis:#e7e7e9;--line:#dedee1;--fill:#efeff1;--fill-strong:#dadade;
-    --focus-ring:#303139;--brand-orange:#303139;--action-orange:var(--accent);
+    --focus-ring:#303139;--brand-graphite:#303139;--action-graphite:var(--accent);
     --lg-selection:#eef1fb;--control:48px;--label:17px;
     --spring:cubic-bezier(.2,.8,.22,1);
     --water:linear-gradient(123deg,#ffffff73,#ffffff38 52%,#ffffff59);
-    --tint:linear-gradient(175deg,#dce5fa,var(--brand-orange) 48%,#303139);
+    --tint:linear-gradient(175deg,#dce5fa,var(--brand-graphite) 48%,#303139);
     --dome:inset 0 1px 1px #ffffff80,inset 0 -1px 2px #45465024,
       0 1px 2px #4546501a,0 4px 10px #30313926;
     --rim:inset 0 1.5px 1px #ffffffed,inset 1px 0 1px #ffffff8f,
       inset -1px 0 1px #ffffff96,inset 0 -1px 1px #ffffff85,
-      inset 0 -5px 12px #7369580a,0 0 0 1px #4546500c,0 2px 4px #3a344110,0 7px 22px #40344412;
+      inset 0 -5px 12px #4546500a,0 0 0 1px #4546500c,0 2px 4px #3a344110,0 7px 22px #40344412;
     --depth:inset 0 1px 1px #ffffffc9,0 1px 3px #39354410,0 8px 26px #4431400f;
     --lens:blur(5px) saturate(125%);
-    isolation:isolate;background:#fff8f1;
+    isolation:isolate;background:#f8fbff;
   }
   .tr.tr .wash.trh-page,.tr.tr .wash.trh-page:has(.sky-hero) {background:transparent}
   .tr.tr:not(.trk-modal-root)::before {
@@ -35,8 +35,8 @@
     background:
       radial-gradient(ellipse 45% 45% at -8% 36%,#eef1fb80,transparent 90%),
       radial-gradient(ellipse 46% 52% at 108% 8%,#eef1fb82,transparent 90%),
-      radial-gradient(ellipse 45% 42% at 72% 112%,#fff0e380,transparent 90%),
-      linear-gradient(125deg,#fffdfa,#fff 48%,#fffaf6);
+      radial-gradient(ellipse 45% 42% at 72% 112%,#e9e3fa80,transparent 90%),
+      linear-gradient(125deg,#f8fbff,#fff 48%,#f8fbff);
   }
   /* Glass controls share their label metrics, including links rendered as buttons. */
   .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) :is(.btn:not(.btn-icon),.trk-tabs.trk-seg:not(.vertical) button,.chipf,.trh-ready-chip,.sky-prompts button) {
@@ -98,7 +98,7 @@
   .tr.tr .sky-hero h1 {font-size:clamp(40px,3.8vw,56px);font-weight:760;color:var(--ink);letter-spacing:-.052em;line-height:1.14;animation:none}
   .tr.tr .sky-hero .hero-copy {display:block;margin:16px auto 0;color:#424246;font-size:18px;line-height:1.5;max-width:640px;text-wrap:balance}
   .tr.tr .sky-hero :is(.sky-search,.sky-paths) {width:min(100%,var(--tr-home-rail))}
-  .tr.tr .sky-search {background:linear-gradient(118deg,#ffffff78,#fffcf638 64%,#ffffff64);margin-top:30px;--lens:blur(4px) saturate(135%)}
+  .tr.tr .sky-search {background:linear-gradient(118deg,#ffffff78,#f8fbff38 64%,#ffffff64);margin-top:30px;--lens:blur(4px) saturate(135%)}
   .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) :is(.sky-search,.trh-catalog-search .trk-search):focus-within {
     border-color:transparent;outline:none;box-shadow:var(--rim);
   }
@@ -137,7 +137,7 @@
     grid-template-columns:var(--portrait) minmax(0,1fr);
     grid-template-areas:'photo subject' 'photo heading' 'specialty specialty' 'preview preview' 'footer footer';
     grid-template-rows:auto auto auto 1fr auto;align-items:center;
-    padding:24px;gap:6px 16px;border:0;background:linear-gradient(128deg,#ffffffdf,#fffaf4ba);
+    padding:24px;gap:6px 16px;border:0;background:linear-gradient(128deg,#ffffffdf,#f8fbffba);
     box-shadow:var(--depth);backdrop-filter:blur(10px);
     transition:scale .28s var(--spring),backdrop-filter .3s ease,box-shadow .3s ease;
   }
