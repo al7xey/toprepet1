@@ -52,7 +52,7 @@ const saveDraft = (draft: Draft, owner?: string, key = DRAFT_KEY) => {
 };
 const dropDraft = (key = DRAFT_KEY) => { try { sessionStorage.removeItem(key); } catch { /* хранилище недоступно */ } };
 
-/** Новая заявка: два шага. Репетиторы по этим предметам могут откликнуться. Один мастер для страницы и для окна в профиле. */
+/** Одна форма заявки для отдельной страницы и окна в профиле. */
 export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { onDone: (id: string) => void; embedded?: boolean; onSignIn?: () => void; assistantDraft?: CreateRequestInput }) {
   // гость заполняет заявку сразу, а вход просим только перед публикацией: введённое ждёт в sessionStorage
   const { user } = useSession();
@@ -75,8 +75,20 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   const submitAction = useRef<HTMLDivElement>(null);
   const budgetErrorId = useId();
   const [schedule, setSchedule] = useState<string[]>(draft?.schedule ?? []);
-  const entry = homeQuery(useLocation().state);
-  const [description, setDescription] = useState(draft?.description || entry);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const entry = homeQuery(location.state);
+  const [description, setDescription] = useState(draft?.description ?? entry);
+  // A homepage suggestion is an initial value, not a default to restore on
+  // reload. Consume it once, even when the student clears the entire form.
+  useEffect(() => {
+    if (embedded || !entry) return;
+    const state = { ...location.state };
+    delete state.homeQuery;
+    void navigate(location.pathname + location.search + location.hash, {
+      replace: true, state, preventScrollReset: true,
+    });
+  }, [embedded, entry, location, navigate]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const create = useMutation((input: Parameters<typeof api.createRequest>[0]) => api.createRequest(input));
   const hasOther = picked.includes(OTHER);

@@ -79,6 +79,9 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
     ],
     content: initial,
     immediatelyRender: true,
+    // Selection-only commands change stored marks without changing the document.
+    // Keep the toolbar (and its accessible pressed state) in sync with them.
+    shouldRerenderOnTransaction: true,
     autofocus: false,
     editorProps: {
       attributes: {

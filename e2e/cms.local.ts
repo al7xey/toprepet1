@@ -92,12 +92,14 @@ async function layout(page: Page, step: string) {
   const clipped = await page.locator('main :is(h1,h2,button,a):visible').evaluateAll(elements =>
     elements.filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 2).map(el => el.textContent?.slice(0, 60)));
   expect(clipped, step).toEqual([]);
-  const small = await page.locator('main :is(input, select, button):visible, header :is(a,button):visible').evaluateAll(nodes =>
-    nodes.filter(node => {
-      const { width, height } = node.getBoundingClientRect();
-      return width < 44 || height < 44;
-    }).map(node => node.getAttribute('aria-label') || node.textContent?.slice(0, 18)));
-  expect(small, step).toEqual([]);
+  // Playwright's boxes use the same viewport coordinates as pointer actions.
+  // WebKit's DOMRect under root CSS zoom is not in those coordinates.
+  const targets = await page.locator('main :is(input, select, button):visible, header :is(a,button):visible').all();
+  await Promise.all(targets.map(async target => {
+    const box = await target.boundingBox();
+    expect(box, step).not.toBeNull();
+    expect(Math.min(box!.width, box!.height), step).toBeGreaterThanOrEqual(44);
+  }));
   if (process.env.CMS_CAPTURE === '1') {
     await page.screenshot({ path: test.info().outputPath(step + '.png'), fullPage: true });
   }
@@ -324,17 +326,28 @@ for (const width of [320, 390, 768, 1024, 1440]) test.describe('CMS ' + width, (
     const editor = page.locator('.ProseMirror[contenteditable=true]');
     await editor.fill(body);
     await layout(page, 'Редактор');
-    const clearance = await page.locator('.simple-editor-toolbar').evaluate(async toolbar => {
+    const toolbar = page.locator('.simple-editor-toolbar');
+    await toolbar.evaluate(async toolbar => {
       // The focused editor schedules a caret reveal after input. Finish it
       // before measuring the requested scroll, rather than sampling mid-frame.
       (document.activeElement as HTMLElement | null)?.blur();
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       toolbar.scrollIntoView({ block: 'start', behavior: 'instant' });
       await new Promise(resolve => requestAnimationFrame(resolve));
-      const bottom = document.querySelector('.blog-admin-header')!.getBoundingClientRect().bottom;
-      return toolbar.getBoundingClientRect().top - Math.max(0, bottom);
     });
-    expect(clearance).toBeGreaterThanOrEqual(-1);
+    const [bar, header] = await Promise.all([toolbar.boundingBox(), page.locator('.blog-admin-header').boundingBox()]);
+    expect(bar!.y - Math.max(0, header!.y + header!.height)).toBeGreaterThanOrEqual(-1);
+    const bold = toolbar.getByRole('button', { name: 'Жирный', exact: true });
+    const inactiveColor = await bold.evaluate(node => getComputedStyle(node).color);
+    await bold.click();
+    if (process.env.CMS_CAPTURE === '1') {
+      await page.mouse.move(0, 0);
+      await page.screenshot({ path: test.info().outputPath('Выбранный формат.png') });
+    }
+    await expect(bold).toHaveAttribute('aria-pressed', 'true');
+    await expect(bold).not.toHaveCSS('color', inactiveColor);
+    await bold.click();
+    await expect(bold).toHaveAttribute('aria-pressed', 'false');
     await page.getByRole('button', { name: 'Предпросмотр' }).click();
     await expect(page.locator('.article-body')).toContainText(body);
     await layout(page, 'Предпросмотр');

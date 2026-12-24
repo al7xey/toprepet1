@@ -25,38 +25,34 @@ for (const [width, height] of cases) {
     test('заявка с главной переживает обновление до входа', async ({
       page,
     }) => {
+      const seed = 'Подготовка к экзамену';
       await page.goto('/');
-      await page
-        .getByRole('navigation', { name: 'Помощь с учёбой' })
-        .getByRole('link', { name: /Создать заявку/ })
-        .click();
-      const button = (name: string) =>
-        page.getByRole('button', { name, exact: true });
+      await page.getByRole('searchbox', { name: 'Предмет или имя репетитора' }).fill(seed);
+      await page.getByRole('navigation', { name: 'Помощь с учёбой' })
+        .getByRole('link', { name: /Создать заявку/ }).click();
+      const form = page.getByRole('group', { name: 'Данные заявки' });
+      const button = (name: string) => form.getByRole('button', { name, exact: true });
+      const description = form.getByRole('textbox', { name: 'Описание задачи' });
+      await expect(description).toHaveValue(seed);
       for (const name of ['Математика', '5–9 класс', 'Домашние задания'])
         await button(name).click();
-      await button('Дальше').press('Enter');
       await button('Выходные').press('Space');
-      const description = page.getByRole('textbox', {
-        name: 'Описание задачи',
-      });
-      await description.fill('Хочу разобраться с квадратными уравнениями.');
+      await description.fill('');
       await page.reload();
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await shot(page, 'request');
-      await expect(button('Выходные')).toHaveAttribute('aria-pressed', 'true', {
-        timeout: 3000,
-      });
-      await expect(description).toHaveValue(
-        'Хочу разобраться с квадратными уравнениями.',
-      );
+      await description.scrollIntoViewIfNeeded();
+      await shot(page, 'draft-cleared');
+      await expect(description).toHaveValue('');
+      for (const name of ['Математика', '5–9 класс', 'Домашние задания', 'Выходные'])
+        await expect(button(name)).toHaveAttribute('aria-pressed', 'true');
+      const revised = 'Хочу разобраться с квадратными уравнениями.';
+      await description.fill(revised);
+      await page.reload();
+      await expect(description).toHaveValue(revised);
       await expectNoHorizontalScroll(page);
-      await button('Назад').press('Enter');
-      await expect(button('Математика')).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-      await expect(button('5–9 класс')).toHaveAttribute('aria-pressed', 'true');
-      await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+      await page.getByRole('main').getByRole('button', { name: 'Войти', exact: true }).press('Enter');
+      await expect(page).toHaveURL(/\/login\?next=/);
+      await page.goBack();
+      await expect(description).toHaveValue(revised);
     });
     test('профиль из поиска различает ошибку, повтор и отсутствие материалов', async ({
       page,
