@@ -82,7 +82,11 @@ TEMPLATES = [{
     'OPTIONS': {'context_processors': ['django.template.context_processors.request', 'django.contrib.auth.context_processors.auth']},
 }]
 
-DATABASES = {'default': dj_database_url.parse(env('DATABASE_URL', f'sqlite:///{BASE_DIR / "db.sqlite3"}'), conn_max_age=60)}
+# runserver uses short-lived request threads. A persistent connection held by
+# a retired thread cannot serve the next browser request; close it at request
+# end. Bounded production workers and management jobs retain their normal reuse.
+_db_connection_age = 0 if sys.argv[1:2] == ['runserver'] else 60
+DATABASES = {'default': dj_database_url.parse(env('DATABASE_URL', f'sqlite:///{BASE_DIR / "db.sqlite3"}'), conn_max_age=_db_connection_age)}
 if DATABASES['default']['ENGINE'] == 'django.db.backends.sqlite3':
     # Local development only: acquire the write lock before reading in atomic blocks.
     DATABASES['default'].setdefault('OPTIONS', {}).update(transaction_mode='IMMEDIATE', timeout=5)
@@ -154,8 +158,9 @@ REST_FRAMEWORK = {
 # Почта: SMTP с STARTTLS (587) или с TLS с момента подключения (465).
 _email = env('EMAIL_URL')
 if _email:
-    from django.core.exceptions import ImproperlyConfigured
     from urllib.parse import unquote, urlparse
+
+    from django.core.exceptions import ImproperlyConfigured
 
     try:
         _u = urlparse(_email)

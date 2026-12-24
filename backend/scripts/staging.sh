@@ -247,6 +247,7 @@ print(f"Monitor: {key}")
     ;;
   --check-new)
     # Real signup and messages before a full restart; no browser state is reused.
+    "${server_env[@]}" "$PY" backend/scripts/check_stage_connections.py
     check_contact_metrics baseline 0
     for phase in signup restart; do
       echo "New student: $phase (${2:-chromium})"
