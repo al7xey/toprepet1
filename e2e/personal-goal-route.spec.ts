@@ -8,7 +8,7 @@ test('Моя подготовка: цель, одна задача, перено
   await page.goto('/me/account');await page.getByRole('link',{name:'Открыть мой план'}).click();
   await expect(page.getByRole('heading',{name:'Моя подготовка',exact:true})).toBeVisible();
   await page.getByText('Доступные предметы',{exact:false}).click();
-  await page.getByRole('button',{name:'Попробовать Plus бесплатно на 30 дней'}).click();
+  await page.getByRole('button',{name:'Попробовать Plus'}).click();
   await page.getByLabel('Моя цель').fill('Разобраться в процентах');
   const day=new Date(Date.now()+86400000*21).toISOString().slice(0,10);
   await page.getByLabel('Дата цели').fill(day);await page.getByLabel('Минут в день').fill('25');
@@ -31,6 +31,6 @@ test('Результаты размещения открываются отде�
   test.skip(!process.env.E2E_JOURNEY_TEST_DIR||!/^http:\/\/127\.0\.0\.1:\d+$/.test(api??'')||!/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL??''),'Изолированная локальная БД');
   expect((await page.request.post(api+'/auth/signup',{headers:{Origin:baseURL!},data:{role:'tutor',email:randomUUID()+'@example.invalid',password:randomBytes(32).toString('base64url'),name:'Преподаватель стенда',termsVersion:SIGNUP_TERMS_VERSION}})).status()).toBe(201);
   await page.goto('/tutor/profile/stats');await expect(page.getByRole('heading',{name:'Результаты размещения'})).toBeVisible();
-  await expect(page.getByRole('heading',{name:'Новая анкета: диалогов пока нет'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Недостаточно данных за 30 дней'})).toBeVisible();
   await expect(page.getByText('Пока нет диалогов, по которым прошли полные сутки.')).toBeVisible();
 });

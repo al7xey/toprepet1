@@ -7,9 +7,13 @@ import {Button,Card,PageHeader} from '../../ui';
 
 export function DialogSummary({stats}:{stats:ProfileStats}){
   const counts=stats.conversations30d,age=stats.profileHistory;
+  const complete=age?.fullMonth===true;
+  const headline=complete ? 'Новые диалоги за 30 дней: '+counts.newDialogs
+    : counts.newDialogs>0 ? 'Новые диалоги в доступной истории: '+counts.newDialogs : 'Недостаточно данных за 30 дней';
   return <Card><section aria-label="Диалоги за 30 дней">
-    <h2 className="trk-cardtitle">{age?.fullMonth===false&&!counts.newDialogs?'Новая анкета: диалогов пока нет':'Новые диалоги за 30 дней: '+counts.newDialogs}</h2>
+    <h2 className="trk-cardtitle">{headline}</h2>
     {age?.fullMonth===false&&<p>Анкета создана {new Date(age.createdAt).toLocaleDateString('ru-RU')}. Полных 30 дней истории ещё нет.</p>}
+    {!age&&<p>Полнота периода наблюдения неизвестна.</p>}
     {counts.observedForDay?<p>Ответили за сутки: {counts.answeredInDay} из {counts.observedForDay}</p>:<p>Пока нет диалогов, по которым прошли полные сутки.</p>}
   </section></Card>;
 }

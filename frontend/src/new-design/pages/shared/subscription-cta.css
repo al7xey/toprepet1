@@ -1,0 +1,6 @@
+.tr .p-subscription-trial {display:grid;gap:var(--s2)}
+.tr .p-subscription-trial > p {margin:0}
+.tr.tr .p-subscription-cta {justify-self:start;align-self:flex-start;inline-size:fit-content;max-inline-size:100%;min-height:var(--target-min,44px)}
+@media (max-width:760px) {
+  .tr.tr .p-subscription-cta {justify-self:stretch;align-self:stretch;inline-size:100%}
+}

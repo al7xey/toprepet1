@@ -77,7 +77,7 @@ export default function TutorRequestsPage() {
       <PageHeader title="Заявки" titleRef={heading} />
       {profile.data && !published && <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Заполнить анкету</Button>}>Откликаться можно после публикации анкеты.</Note>}
       {published && placement.data && !accepting && <Note tone="info" icon="info" action={<Button size="s" to="/tutor/finance">Размещение</Button>}>Откройте набор, чтобы отправлять отклики.</Note>}
-      {published && accepting && pro?.tier === 'free' && <Note tone="info" action={<Button size="s" to="/tutor/finance">Перейти к Pro</Button>}>Просмотр заявок бесплатный. Для отклика нужен Pro.</Note>}
+      {published && accepting && pro?.tier === 'free' && <Note tone="info" action={<Button size="s" to={'/account/subscription?product=pro&from=requests'+(currentScope==='mine'?'&view=mine':'')+(params.get('digest')==='latest'?'&digest=latest':'')}>Перейти к Pro</Button>}>Просмотр заявок бесплатный. Для отклика нужен Pro.</Note>}
       {published && placement.error && <Note tone="info" icon="info" action={<Button size="s" onClick={placement.reload}>Повторить</Button>}>Не удалось проверить видимость анкеты.</Note>}
       {published && mine.error && currentScope === 'feed' && <Note tone="info" action={<Button size="s" onClick={mine.reload}>Повторить</Button>}>Не удалось проверить ваши отклики.</Note>}
       {unavailable && <Note tone="info" action={<Button size="s" onClick={() => leaveLinkedRequest('')}>К новым заявкам</Button>}>Эта заявка больше не доступна для отклика.</Note>}

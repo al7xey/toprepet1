@@ -91,7 +91,7 @@ test('Django: consented catalog and profile visits; Pro statistics preserve free
   await owner.goto('/tutor/profile');
   await owner.getByRole('link',{name:'Результаты размещения'}).click();
   await expect(owner.getByRole('heading',{name:'Подробная статистика в Pro'})).toBeVisible();
-  await expect(owner.getByRole('heading',{name:/Новая анкета: диалогов пока нет|Новые диалоги за 30 дней: 0/})).toBeVisible();
+  await expect(owner.getByRole('heading',{name:/Недостаточно данных за 30 дней|Новые диалоги за 30 дней: 0/})).toBeVisible();
   await screenshot('free');
   const placement=await owner.request.get(process.env.E2E_API_URL+'/tutor/placement');
   expect(placement.status()).toBe(200);

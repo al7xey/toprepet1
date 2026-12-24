@@ -1,3 +1,4 @@
+import '../shared/subscription-cta.css';
 import { previewPrice } from '../../lib/product-terms';
 import { PracticePreferences } from './practice-preferences';
 import { PreviewCheckout } from '../shared/preview-checkout';
@@ -31,7 +32,7 @@ export function PersonalPlan({ student,full=false }: { student: string;full?:boo
         {!active && <>
           <p>Тренировки по выбранной теме и повторение ошибок. Обычные тесты бесплатны.</p>
           <details><summary>Доступные предметы · {subjects.length}</summary><p>{subjects.join(', ')}</p></details>
-          {data.salesOpen !== false && !trialEnd && <Button disabled={change.pending} onClick={() => void change.run('trial')}>Попробовать Plus бесплатно на 30 дней</Button>}
+          {data.salesOpen !== false && !trialEnd && <div className="p-subscription-trial"><p className="muted sm">30 дней бесплатно, без карты и автосписаний.</p><Button className="p-subscription-cta" disabled={change.pending} onClick={() => void change.run('trial')}>Попробовать Plus</Button></div>}
         </>}
         {active && <>
           <SelectField label="Что хотите освоить?" value={data.topic} disabled={change.pending}

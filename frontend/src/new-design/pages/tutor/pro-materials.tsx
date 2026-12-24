@@ -1,3 +1,4 @@
+import '../shared/subscription-cta.css';
 import {useEffect,useRef,useState} from 'react';
 import {api} from '../../api';
 import {useSession} from '../../api/session';
@@ -84,13 +85,13 @@ export default function ProMaterialsPage(){
           <TextArea label="Цель занятия" hint="Без имён и контактов учеников." rows={3} required maxLength={240} value={form.goal} disabled={create.pending||!q.data.canCreate} onChange={e=>changeForm({...form,goal:e.target.value})}/>
           <FormError error={create.error}/>
           <Button type="submit" loading={create.pending} disabled={!q.data.canCreate||!form.topic.trim()||!form.level.trim()||!form.goal.trim()||q.data.drafts.length>=50} block>Создать черновик</Button>
-          {!q.data.canCreate&&q.data.available&&<Button to="/account/subscription?product=pro" block>Перейти к Pro</Button>}
+          {!q.data.canCreate&&q.data.available&&<Button to="/account/subscription?product=pro" className="p-subscription-cta">Перейти к Pro</Button>}
           {q.data.drafts.length>=50&&<p>Достигнут лимит в 50 черновиков.</p>}
         </form>
       </Card>:<Card>
         <h2 className="trk-cardtitle">Новые материалы с Pro</h2>
         <p>{!q.data.available?'Помощник пока недоступен.':q.data.drafts.length?'Сохранённые черновики доступны для чтения. Для создания и редактирования нужен Pro.':'Создавайте и редактируйте планы, задания, объяснения и другие учебные черновики с Pro.'}</p>
-        {q.data.available&&<Button to="/account/subscription?product=pro" block>Перейти к Pro</Button>}
+        {q.data.available&&<Button to="/account/subscription?product=pro" className="p-subscription-cta">Перейти к Pro</Button>}
       </Card>}
       <h2 className="trk-cardtitle" style={{marginTop:'1.5rem'}}>Мои черновики</h2>
       {!q.data.drafts.length?<p>Пока нет сохранённых черновиков.</p>:
