@@ -213,14 +213,14 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
             </div>
           </div>
         </Card>
-        <Card>
+        <Card className="p-request-wide">
           <div className="trk-form">
             <CardTitle>Кто будет заниматься</CardTitle>
             {errors.level && <span role="alert" className="trk-error">{errors.level}</span>}
             <OptionChips options={LEVELS} value={level} onChange={(v) => { setLevel(v); clear('level'); }} />
           </div>
         </Card>
-        <Card>
+        <Card className="p-request-wide">
           <div className="trk-form">
             <CardTitle>Цель</CardTitle>
             <span className="muted sm">Необязательно, можно выбрать несколько</span>
