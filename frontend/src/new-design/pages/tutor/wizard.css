@@ -27,3 +27,27 @@
 
 .tr .p-tutor-review-note summary { cursor: pointer; font-weight: 650; color: var(--ink); }
 .tr .p-tutor-review-note p { margin: var(--s2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+
+/* Preserve the existing input order on a phone. Desktop step one is a
+   single overview: portrait and its upload feedback alongside the fields. */
+.tr .p-tutor-wizard :is(.p-tutor-wizard-basics,.p-tutor-wizard-portrait-column,.p-tutor-wizard-fields-column) { display: contents; }
+@media (min-width: 961px) {
+  .tr.tr .p-tutor-wizard .p-tutor-wizard-basics {
+    display: grid;
+    grid-template-columns: minmax(0, min(36%, 280px)) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--s6);
+    width: 100%;
+  }
+  .tr.tr .p-tutor-wizard :is(.p-tutor-wizard-portrait-column,.p-tutor-wizard-fields-column) {
+    display: grid;
+    align-content: start;
+    gap: var(--s4);
+    min-width: 0;
+  }
+  .tr.tr.tr .p-tutor-wizard-portrait-column .trk-photo-wrap {
+    width: 100%;
+    max-width: 100%;
+  }
+}
