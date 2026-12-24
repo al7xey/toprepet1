@@ -622,7 +622,7 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
   const adminActions = role === 'admin' ? (
     <div className="trk-admin-tools">
       <details className="trh-drop" ref={adminMenu}>
-        <summary className="chipf">Администратор</summary>
+        <summary className="trk-iconbtn trk-round" aria-label="Администратор"><Icon name="more" /></summary>
         <div className="trh-drop-menu right">
           <Button size="s" variant="line" block className="trh-mb-only" to="/admin/metrics">Метрики</Button>
           <Button size="s" variant="line" block loading={exit.pending} onClick={() => { void exit.run(); }}>Выйти</Button>

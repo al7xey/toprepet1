@@ -472,18 +472,44 @@
   flex: none;
   align-self: start;
 }
+/* Account commands stay beside the page title. Route-specific actions
+   use a separate row only when the screen is narrow. */
+.tr.tr.tr .trk-admin-tools summary.trk-iconbtn {
+  min-inline-size: var(--target-min,44px);
+  min-block-size: var(--target-min,44px);
+  border:0;
+  background:var(--water);
+  box-shadow:var(--rim);
+  list-style:none;
+}
+.tr.tr .trk-admin-tools summary::-webkit-details-marker { display:none; }
+.tr.tr.tr .trk-admin-tools .trh-drop-menu.right {
+  background:var(--glass-sheet, var(--lg-dense));
+  backdrop-filter:blur(28px) saturate(140%);
+  -webkit-backdrop-filter:blur(28px) saturate(140%);
+}
 @media (max-width: 760px) {
-  .tr.tr .trk-pagehead:not(.center) .trk-pagehead-row:has(.trk-admin-tools) .trk-pagehead-actions {
-    flex: 0 1 auto;
+  .tr.tr.tr .trk-pagehead:not(.center) .trk-pagehead-row:has(.trk-admin-tools) {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
   }
-  .tr.tr .trk-pagehead:not(.center) .trk-pagehead-row:has(.trk-admin-tools) .trk-pagehead-text {
-    flex-basis: min(200px, 100%);
+  .tr.tr.tr .trk-pagehead.has-back:not(.center) .trk-pagehead-row:has(.trk-admin-tools) {
+    grid-template-columns:auto minmax(0,1fr) auto;
+  }
+  .tr.tr.tr .trk-pagehead-row:has(.trk-admin-tools) .trk-pagehead-actions { display:contents; }
+  .tr.tr.tr .trk-pagehead-row:has(.trk-admin-tools) .trk-admin-tools {
+    grid-column:-2/-1; grid-row:1; justify-self:end;
+  }
+  .tr.tr.tr .trk-pagehead-row:has(.trk-admin-tools) .trk-pagehead-actions > :not(.trk-admin-tools) {
+    grid-column:1/-1; justify-self:start;
+  }
+  .tr.tr.tr .trk-pagehead-row:has(.trk-admin-tools) .trk-pagehead-actions > .btn:not(.btn-icon) {
+    inline-size:100%;
   }
 }
-.tr.tr .trk-admin-tools summary.chipf {
-  border-radius: var(--r-action);
-  background: var(--water);
-  box-shadow: var(--rim);
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .tr.tr.tr .trk-admin-tools .trh-drop-menu.right { background:Canvas; color:CanvasText; backdrop-filter:none; -webkit-backdrop-filter:none; }
 }
 
 /* The side rail exists only on desktop; its destinations may still need a

@@ -101,7 +101,7 @@ export function PageHeader({ title, titleRef, lead, back, close, actions, center
           <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="trh-h1">{title}</h1>
           {lead && <p className="lead">{lead}</p>}
         </div>
-        {(actions || shellActions) && <div className="trk-pagehead-actions">{actions}{shellActions}</div>}
+        {(actions || shellActions) && <div className="trk-pagehead-actions">{shellActions}{actions}</div>}
       </div>
     </header>
   );
