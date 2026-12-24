@@ -6,7 +6,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { TutorStatus } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { minutes, rub } from '../../lib/format';
-import { Button, Card, ConfirmDialog, FormError, Icon, IconButton, Note, PageHeader, QueryView, Rows, Section, Status, Tags } from '../../ui';
+import { Button, Card, ConfirmDialog, FormError, Icon, Note, PageHeader, QueryView, Rows, Section, Status, Tags } from '../../ui';
 import './profile.css';
 
 const STATUS: Record<TutorStatus, { tone: 'ok' | 'wait' | 'neutral' | 'bad'; text: string }> = {
@@ -66,7 +66,7 @@ export default function TutorProfilePage() {
               : placement.data?.pro?.visibility === 'link' ? 'Доступна по ссылке'
               : placement.data ? (placement.data.visible ? 'Видна ученикам' : 'Не видна ученикам') : 'Проверяем видимость…';
           return <>
-            <PageHeader title="Моя анкета" actions={<IconButton icon="edit" label="Редактировать анкету" to="/tutor/profile/edit" state={{ from: "/tutor/profile" }} />} />
+            <PageHeader title="Моя анкета" />
             <div className="p-owner-visibility">
               <div className="trk-profile-status" ref={placementCheck}>
                 <Status tone={STATUS[p.status].tone}>{STATUS[p.status].text}</Status>
@@ -76,14 +76,16 @@ export default function TutorProfilePage() {
                   placement.reload();
                 }}>Проверить ещё раз</Button>}
               </div>
+              <Button to="/tutor/profile/edit" state={{ from: "/tutor/profile" }} className="p-owner-edit">Редактировать анкету</Button>
               {isPublished && <div className="trk-profile-actions p-owner-actions">
-                <Button variant="line" loading={visibility.pending}
-                  onClick={() => { visibility.reset(); if (p.ownerPaused) void setPaused(false); else setConfirmPause(true); }}>
-                  {p.ownerPaused ? 'Возобновить показ' : 'Скрыть анкету'}
-                </Button>
-                <Button to="/tutor/profile/stats" variant="line">Результаты размещения</Button>
+                {canOpenPublic && <Button to={`/teachers/${p.slug}/`} state={{ back: "/tutor/profile" }} aria-label="Открыть как ученик" variant="line">Как ученик</Button>}
+                <Button to="/tutor/profile/stats" aria-label="Результаты размещения" variant="line">Статистика</Button>
                 <Button to="/tutor/finance" variant="line">Размещение</Button>
-                {canOpenPublic && <Button to={`/teachers/${p.slug}/`} state={{ back: "/tutor/profile" }} variant="line">Открыть как ученик</Button>}
+                <Button variant="line" loading={visibility.pending}
+                  aria-label={p.ownerPaused ? 'Возобновить показ' : 'Скрыть анкету'}
+                  onClick={() => { visibility.reset(); if (p.ownerPaused) void setPaused(false); else setConfirmPause(true); }}>
+                  {p.ownerPaused ? 'Возобновить' : 'Скрыть анкету'}
+                </Button>
               </div>}
               {!confirmPause && <FormError error={visibility.error} />}
             </div>

@@ -1,6 +1,8 @@
 import {DialogSummary} from './profile-stats';
 import { PreviewCheckout } from '../shared/preview-checkout';
 import {useState} from 'react';
+import {useChoiceLens} from '../../ui/choice-lens';
+import './recruiting-mode.css';
 import '../shared/workspace-records.css';
 import { api } from '../../api';
 import type { ProAction, ProState } from '../../api/types';
@@ -30,7 +32,7 @@ export default function PlacementPage() {
           <p className="wr-placement-copy">Сейчас размещение бесплатно для всех. Продлевать анкету и привязывать карту не нужно.</p>
           <Button variant="line" to="/tutor/profile">Моя анкета</Button>
       </Card>
-      {!placement.error && placement.data?.pro && placement.data.published && <ProPanel key={placement.data.pro.visibility} pro={placement.data.pro} reload={placement.reload} />}
+      {!placement.error && placement.data?.pro && placement.data.published && <ProPanel pro={placement.data.pro} refreshing={placement.loading} reload={placement.reload} />}
       <Card>
         <h2 className="trk-cardtitle">Оплата занятий</h2>
         <p className="wr-placement-copy">Ученик платит вам напрямую. TopRepet не принимает оплату за уроки и не берёт комиссию.</p>
@@ -41,33 +43,45 @@ export default function PlacementPage() {
 }
 
 const date = (value: string) => new Date(value).toLocaleString('ru-RU', { dateStyle: 'long', timeStyle: 'short' });
-const modes = [['catalog', 'В каталоге'], ['link', 'По ссылке'], ['closed', 'Набор закрыт']] as const;
+const modes = [['catalog', 'Каталог', 'В каталоге'], ['link', 'По ссылке', 'По ссылке'], ['closed', 'Закрыт', 'Набор закрыт']] as const;
+const modeCopy: Record<ProState['visibility'],string> = {
+  catalog:'При включенном показе анкета видна в каталоге. Доступны новые записи и сообщения.',
+  link:'При включенном показе анкету видят по ссылке. Написать могут получатели откликов и прежние собеседники.',
+  closed:'Новые записи и отклики недоступны. Срок Pro продолжает идти.',
+};
 
-function ProPanel({ pro, reload }: { pro: ProState; reload: () => void }) {
-  const [returnOn,setReturnOn] = useState(pro.returnOn ?? '');
+function ProPanel({ pro, refreshing, reload }: { pro: ProState; refreshing: boolean; reload: () => void }) {
+  const [returnDraft,setReturnDraft] = useState<{revision:number; value:string} | null>(null);
+  const returnOn = returnDraft?.revision===pro.revision ? returnDraft.value : pro.returnOn ?? '';
+  const setReturnOn = (value:string)=>setReturnDraft({revision:pro.revision,value});
+  const lens = useChoiceLens(pro.visibility,true);
   const change = useMutation(async (action: ProAction, selected?:string|null) => {
     if (!api.changePro) return;
     await api.changePro(action, pro.revision, pro.price, selected);
     reload();
   });
+  const locked=change.pending || refreshing;
   return <>
-    {pro.conversations30d&&<DialogSummary stats={{conversations30d:pro.conversations30d,profileHistory:pro.profileHistory}}/>}
     <Card>
       <div className="trk-form">
         <h2 className="trk-cardtitle">Набор учеников</h2>
-        <div className="trk-actions">
-          {modes.map(([key, label]) => <Button key={key} size="s" variant={key === pro.visibility ? undefined : 'line'}
-            aria-pressed={key === pro.visibility} disabled={change.pending || key === pro.visibility}
-            onClick={() => void change.run(key)}>{label}</Button>)}
-        </div>
+        <fieldset className="p-recruiting-fieldset" aria-label="Режим набора учеников" aria-busy={locked}>
+          <div className="p-recruiting-switch trk-optic-choices" {...lens.host}>
+            {lens.indicator}
+            {modes.map(([key, label, accessible]) => <button key={key} type="button" data-choice={key}
+              aria-label={accessible} aria-pressed={key === pro.visibility} disabled={locked}
+              onClick={() => {if(key!==pro.visibility && !locked) void change.run(key);}}>{label}</button>)}
+          </div>
+        </fieldset>
+        <p className="wr-placement-copy" aria-live="polite">{modeCopy[pro.visibility]}</p>
         {pro.visibility === 'closed' && <>
           <label className="trk-field">Напомнить о наборе (МСК)
             <input type="date" value={returnOn} onChange={e=>setReturnOn(e.target.value)} />
           </label>
           <div className="trk-actions">
-            <Button size="s" variant="line" disabled={change.pending || !returnOn || returnOn === pro.returnOn}
+            <Button size="s" variant="line" disabled={locked || !returnOn || returnOn === pro.returnOn}
               onClick={()=>void change.run('returnDate', returnOn)}>Сохранить дату</Button>
-            {pro.returnOn && <Button size="s" variant="line" disabled={change.pending}
+            {pro.returnOn && <Button size="s" variant="line" disabled={locked}
               onClick={()=>{setReturnOn(''); void change.run('returnDate', null);}}>Не напоминать</Button>}
           </div>
           {pro.returnContext && <section aria-label="Возврат к набору">
@@ -76,17 +90,17 @@ function ProPanel({ pro, reload }: { pro: ProState; reload: () => void }) {
             <Button size="s" variant="line" to="/tutor/profile">Проверить анкету</Button>
           </section>}
         </>}
-        <p className="wr-placement-copy">По ссылке анкету видит любой, а написать могут получатели откликов и прежние собеседники. Закрытый набор останавливает новые записи и отклики. Срок Pro продолжает идти.</p>
         {change.error && <FormError error={change.error} />}
       </div>
     </Card>
+    {pro.conversations30d&&<DialogSummary stats={{conversations30d:pro.conversations30d,profileHistory:pro.profileHistory}}/>}
     <Card>
       <div className="trk-form">
         <h2 className="trk-cardtitle">Pro · {pro.price} ₽ за 30 дней</h2>
         <p className="wr-placement-copy">Приоритет в каталоге, отклики на заявки, подробная статистика и помощник преподавателя. На стенде материалы готовятся по локальным шаблонам. Без автопродления и гарантии обращений.</p>
         {pro.tier === 'paid' && pro.paidUntil && <strong>Оплаченный приоритет до {date(pro.paidUntil)}</strong>}
         {pro.trialUntil && new Date(pro.trialUntil) > new Date() && <p>Пробный доступ {pro.tier === 'paid' ? 'возобновится после оплаченного срока и продлится ' : ''}до {date(pro.trialUntil)}</p>}
-        {pro.salesOpen !== false && !pro.trialUntil && pro.tier === 'free' && <Button disabled={change.pending} onClick={() => void change.run('trial')}>Активировать Pro бесплатно на 30 дней</Button>}
+        {pro.salesOpen !== false && !pro.trialUntil && pro.tier === 'free' && <Button disabled={locked} onClick={() => void change.run('trial')}>Активировать Pro бесплатно на 30 дней</Button>}
         <p className="wr-placement-copy">Тестовый стенд. Деньги не списываются. Остаток пробного периода сохраняется.</p>
         <Button variant="line" to="/account/subscription">Доступ и история заказов</Button>
         {api.previewOrder && <PreviewCheckout product="pro" price={pro.price} onConfirmed={reload} salesOpen={pro.salesOpen} />}
