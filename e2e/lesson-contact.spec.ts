@@ -20,6 +20,14 @@ test('TRD-200/212: из уведомления о занятии открыва�
   const owner = api
     ? await browser.newPage({ baseURL, viewport: page.viewportSize() })
     : await page.context().newPage();
+  const newConversationsOrMessages: string[] = [];
+  if (api) page.context().on('request', request => {
+    const url = new URL(request.url());
+    if (url.origin === api && request.method() === 'POST'
+      && /^\/(?:me\/)?conversations(?:\/[^/]+\/messages)?\/?$/.test(url.pathname)) {
+      newConversationsOrMessages.push(url.pathname);
+    }
+  });
   await login(owner, 'tutor');
   await owner.goto('/tutor/profile');
   await owner
@@ -55,19 +63,21 @@ test('TRD-200/212: из уведомления о занятии открыва�
     await chat.focus();
     await expect(chat).toBeFocused();
     await expect(chat).toBeInViewport();
-    await expect
-      .poll(() =>
-        chat.evaluate((el) => {
-          const r = el.getBoundingClientRect();
-          return (
-            r.height >= 44 &&
-            el.contains(
-              document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
-            )
-          );
-        }),
-      )
-      .toBe(true);
+    // WebKit's DOMRect and elementFromPoint can use different spaces under root zoom.
+    // Probe the visible centre with a real pointer without scrolling the target into place.
+    const box = await chat.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    const hit = await chat.evaluateHandle(element => {
+      const probe: { matched: boolean | null } = { matched: null };
+      document.addEventListener('mousemove', event => {
+        probe.matched = event.target instanceof Node && element.contains(event.target);
+      }, { capture: true, once: true });
+      return probe;
+    });
+    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    await expect.poll(() => hit.evaluate(probe => probe.matched)).toBe(true);
+    await hit.dispose();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/me\/chats\/c-1$/);
     await expect(page.locator('.tg-main')).toContainText(
@@ -96,17 +106,27 @@ test('TRD-200/212: из уведомления о занятии открыва�
     exact: true,
   });
   if (!api) await login(direct, 'student');
-  if (api)
-    await direct.route(api + '/me/tutors', (route) => route.abort('failed'), {
-      times: 1,
-    });
+  let offline = true;
+  let rejected = 0;
+  if (api) await direct.route(api + '/me/tutors', async route => {
+    if (!offline) return route.continue();
+    rejected++;
+    return route.abort('failed');
+  });
   await direct.goto('/me/lessons/l-1');
   if (api) {
     await expect(
       details.getByText('Не удалось загрузить ссылки на анкету и чат.'),
     ).toBeVisible();
     await expect(details.getByText('Анкета сейчас недоступна')).toHaveCount(0);
-    await details.getByRole('button', { name: 'Повторить' }).press('Enter');
+    const retry = details.getByRole('button', { name: 'Повторить' });
+    const first = rejected;
+    await retry.press('Enter');
+    await expect.poll(() => rejected).toBeGreaterThan(first);
+    await expect(retry).toBeFocused();
+    await expect(visibleProfile).toHaveCount(0);
+    offline = false;
+    await retry.press('Enter');
     await expect(visibleProfile).toBeFocused();
   }
   await expect(visibleProfile).toHaveAttribute(
@@ -122,4 +142,5 @@ test('TRD-200/212: из уведомления о занятии открыва�
       .getByRole('link', { name: 'Мои уроки', exact: true }),
   ).toHaveAttribute('href', '/me/lessons');
   await expectNoHorizontalScroll(direct);
+  expect(newConversationsOrMessages).toEqual([]);
 });

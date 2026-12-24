@@ -43,7 +43,11 @@ function LessonTutorActions({ tutorId, planMeeting }: { tutorId: string; planMee
     if (!retryFocus.current || tutors.loading) return;
     retryFocus.current = false;
     if (document.activeElement === document.body) {
-      (actions.current?.querySelector<HTMLElement>('a, button') ?? actions.current)?.focus();
+      // Recovery follows the restored profile when public, not the visual order of the CTAs.
+      // For a hidden profile only the existing chat (or the status itself) is available.
+      const target = actions.current?.querySelector<HTMLAnchorElement>('a[href*="/teachers/"]')
+        ?? actions.current?.querySelector<HTMLElement>('a, button') ?? actions.current;
+      target?.focus();
     }
   }, [tutors.loading]);
   return (
