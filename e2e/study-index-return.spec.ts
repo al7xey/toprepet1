@@ -26,7 +26,7 @@ test('Назад из разбора возвращает к прочитанн�
   await fresh.goto('/learn/');
   await expect(fresh.locator('.p-study-index a').last()).toBeVisible();
   await expect(fresh.locator('.p-study-index a:focus')).toHaveCount(0);
-  await expect(fresh.getByRole('heading', { name: 'Разборы и тесты' })).toBeInViewport();
+  await expect(fresh.getByRole('heading', { name: 'Тестирование', exact: true })).toBeInViewport();
   await fresh.close();
 });
 

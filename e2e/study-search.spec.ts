@@ -4,7 +4,7 @@ import { expectNoHorizontalScroll } from './helpers';
 
 test('гость находит тест, возвращается к поиску и может сбросить пустую выдачу', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: /Разборы заданий/ }).first().click();
+  await page.getByRole('navigation',{name:'Помощь с учёбой'}).getByRole('link',{name:/^Тестирование/}).click();
   const search = page.getByRole('searchbox', { name: 'Поиск по темам' });
   await search.fill('объем растрового');
   const topic = page.getByRole('link', { name: 'Объём растрового изображения', exact: true });
@@ -64,4 +64,29 @@ test('выбор ответа не меняет высоту стеклянно�
   await quizRepeat(page).click();
   await expect(options.first()).toBeVisible();
   expect(await measure()).toEqual(before);
+});
+
+test('Тема с главной сохраняется при возврате из теста, а сброшенная тема не появляется после обновления',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('searchbox',{name:'Предмет или имя репетитора'}).fill('Линейные уравнения');
+  await page.getByRole('navigation',{name:'Помощь с учёбой'}).getByRole('link',{name:/^Тестирование/}).click();
+  const search=page.getByRole('searchbox',{name:'Поиск по темам'});
+  await expect(search).toHaveValue('Линейные уравнения');
+  const subject=page.getByLabel('Предмет',{exact:true});
+  await subject.selectOption('Математика');
+  await page.reload();
+  await expect(subject).toHaveValue('Математика');
+  await expect(search).toHaveValue('Линейные уравнения');
+  if(process.env.UX_EVIDENCE) await page.screenshot({path:process.env.UX_EVIDENCE+'/study-filter-'+test.info().project.name+'.png'});
+  await search.fill('');
+  await page.reload();
+  await expect(search).toHaveValue('');
+  await search.fill('Линейные уравнения');
+  await page.getByRole('link',{name:'Линейные уравнения',exact:true}).click();
+  await page.getByRole('link',{name:'Все темы',exact:true}).click();
+  await expect(search).toHaveValue('Линейные уравнения');
+  await search.fill('');
+  await page.reload();
+  await expect(search).toHaveValue('');
+  await expect(page.getByRole('link',{name:'Проценты от числа',exact:true})).toBeVisible();
 });

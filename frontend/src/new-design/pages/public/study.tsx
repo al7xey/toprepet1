@@ -84,12 +84,20 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
   const available = [...new Set(topics.map((t) => t.subject))];
   const current = params.get('subject') ?? '';
   const selection = available.includes(current) ? current : '';
-  const [entry, setEntry] = useState(() => homeQuery(state));
+  const entry = homeQuery(state);
   const query = params.get('q') ?? entry;
+  useLayoutEffect(() => {
+    // The topic entered on the home page is a real search filter. Preserve it
+    // in the same URL state as ordinary searches so changing the subject,
+    // reloading, and returning from a test cannot silently clear it.
+    if (!entry || params.has('q')) return;
+    const next = new URLSearchParams(params);
+    next.set('q', entry);
+    setParams(next, { replace: true, preventScrollReset: true });
+  }, [entry, params, setParams]);
   const shown = searchStudy(topics, selection, query);
   const groups = [...new Set(shown.map(t => t.subject))];
   function filter(key: string, value: string) {
-    if (key === 'q') setEntry('');
     const next = new URLSearchParams(params);
     if (value) next.set(key, value); else next.delete(key);
     setParams(next, { replace: key === 'q', preventScrollReset: true });
