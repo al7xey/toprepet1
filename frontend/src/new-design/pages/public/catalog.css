@@ -151,6 +151,18 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* Narrow desktop/tablet sheets need room only for their own options.
+   Keep the full filter panel and the full subject list scrollable at their
+   established height instead of applying that height to three sorting choices. */
+@media (min-width: 761px) and (max-width: 960px) {
+  .tr.tr.tr dialog.trh-fpage[open]:not([data-panel="all"]):not(:has(.trh-subject-choices)) {
+    block-size: fit-content;
+    max-block-size: min(720px, calc(var(--dynamic-viewport-height) - 24px));
+  }
+  .tr.tr.tr dialog.trh-fpage[open]:not([data-panel="all"]):not(:has(.trh-subject-choices)) .trh-fpage-foot {
+    padding-block-end: max(var(--s4), env(safe-area-inset-bottom, 0px));
+  }
+}
 /* Keep the centered sheet anchored while price data adds/removes presets. */
 @media (min-width: 961px) {
   .tr.tr.tr dialog.trh-fpage[open][data-panel="all"] {
