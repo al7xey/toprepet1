@@ -6,6 +6,7 @@ import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { Button, Card, EmptyState, PageHeader, QueryView } from '../../ui';
 import { Document } from './document';
+import { QueueAccessLost, queueAccessLost } from './queue-access';
 
 export default function DocumentsPage() {
   const [params, setParams] = useSearchParams();
@@ -18,6 +19,10 @@ export default function DocumentsPage() {
     title.current?.focus();
     queue.reload();
   };
+  if (queueAccessLost(queue.status)) return <AppLayout role="admin">
+    <PageHeader title="Проверка документов"/>
+    <QueueAccessLost/>
+  </AppLayout>;
   return (
     <AppLayout role="admin">
       <PageHeader title="Проверка документов" titleRef={title} actions={<>
