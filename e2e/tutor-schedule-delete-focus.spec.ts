@@ -31,7 +31,12 @@ for (const viewport of viewports) test.describe('Удаление расписа
     await expect(add).toBeFocused();
     await expect.poll(() => add.evaluate(el => {
       const r = el.getBoundingClientRect();
-      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      // WPE reports a layout-pixel DOMRect under the 112% desktop zoom;
+      // elementFromPoint still expects visual viewport coordinates.
+      const z=Number.parseFloat(getComputedStyle(document.documentElement).zoom)||1;
+      const measured=r.width/((el as HTMLElement).offsetWidth||r.width);
+      const scale=Math.abs(measured-1)<Math.abs(measured-z)?z:1;
+      return el.contains(document.elementFromPoint((r.x + r.width / 2)*scale, (r.y + r.height / 2)*scale));
     })).toBe(true);
     await add.press('Enter');
     await expect(remove).toHaveCount(1);

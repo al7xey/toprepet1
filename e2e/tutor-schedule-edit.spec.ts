@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalScroll, login, logout } from './helpers';
+import { expectNoHorizontalScroll, login, logout, openProfileSchedule } from './helpers';
 
 const api = process.env.E2E_API_URL;
 const loopback = /^http:\/\/127\.0\.0\.1:\d+$/;
@@ -9,6 +9,7 @@ test.beforeEach(async ({ baseURL, page }) => {
   test.skip(!loopback.test(baseURL ?? '') || (!!api && !loopback.test(api)), 'Только локальные тестовые данные');
   await page.context().route('**/*', route => [baseURL, api].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort());
   await login(page, 'tutor');
+  await expect(page.getByRole('heading', {name:'Профиль',exact:true})).toBeVisible();
   await page.goto('/tutor/schedule');
   await expect(page.locator('.trk-tt-row.today')).toBeVisible();
   await expect(page.getByText('Время по МСК', { exact: true })).toBeVisible();
@@ -219,6 +220,8 @@ test('особые часы: ученик и репетитор видят од�
   await save.click();
   await expect(page.getByText('Сохранено', { exact: true })).toBeVisible();
   await page.reload();
+  // The chosen calendar view persists in the URL; verify the saved date in the bookings view.
+  await page.getByRole('tab', { name: 'Записи', exact: true }).click();
   await expect(page.locator('.trk-tt-row').nth(offset)).toContainText('07:00–11:00');
   const student = api ? await browser.newPage({ baseURL, viewport: page.viewportSize(), timezoneId: 'Pacific/Kiritimati' }) : page;
   try {
@@ -226,6 +229,7 @@ test('особые часы: ученик и репетитор видят од�
     else await student.route('**/*', route => [baseURL, api].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort());
     await login(student, 'student');
     await student.goto('/teachers/ekaterina-morozova/');
+    await openProfileSchedule(student);
     const calendar = student.locator('.trh-pf-calendar');
     await calendar.getByRole('tab').filter({ has: student.locator('b').filter({ hasText: new RegExp('^' + date + '$') }) }).click({timeout: 5000});
     const times = calendar.locator('button.slot');
@@ -265,7 +269,8 @@ test('даты: черновик особых часов не исчезает �
   await page.getByRole('tab', { name: 'Записи' }).press('Enter');
   await expect(page.locator('.trk-tt-row.today')).toBeVisible();
   await dates.press('Enter');
-  await expect(day).toHaveAttribute('aria-label', label);
+  // Saved hours are unchanged; the separate draft marker honestly identifies the unsaved date.
+  await expect(day).toHaveAttribute('aria-label', label+', черновик');
   await expect(day).toHaveAttribute('aria-pressed', 'true');
   await expect(start).toHaveValue('08:00');
   await expect(save).toBeEnabled();

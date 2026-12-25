@@ -1,6 +1,6 @@
 import { Activity, useId, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson, ScheduleException, WeekSchedule } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
@@ -9,6 +9,7 @@ import { Button, Card, CardTitle, FormError, Icon, IconButton, LoadingList, Mont
 
 import './schedule-layout.css';
 import './schedule-workbench.css';
+import './schedule-drafts.css';
 import { IntervalActions, focusAfterIntervalRemoval } from '../../ui/schedule';
 
 type Mode = 'bookings' | 'week' | 'dates';
@@ -33,6 +34,8 @@ export default function SchedulePage() {
   const exceptions = useQuery('my-exceptions', () => api.listExceptions());
   const lessons = useQuery('my-upcoming-lessons', () => api.listLessons('upcoming'));
   const editor = useWeekDraft(week.setData);
+  const [unconfirmedDates,setUnconfirmedDates]=useState<string[]>([]);
+  const datePending=(date:string,pending:boolean)=>setUnconfirmedDates(current=>pending ? current.includes(date)?current:[...current,date] : current.includes(date)?current.filter(item=>item!==date):current);
   // Ответ содержит все даты на момент записи. Опоздавший снимок не должен отменять соседние правки.
   const daySaved = (date: string, items: ScheduleException[]) => {
     exceptions.setData((current) => [
@@ -45,7 +48,7 @@ export default function SchedulePage() {
     <AppLayout role="tutor">
       <PageHeader title="Расписание" lead={<span className="sm trk-tz"><Icon name="globe" />{timeZone === DEFAULT_SCHEDULE_TIME_ZONE ? 'Время по МСК' : timeZone}</span>} />
       <Tabs<Mode> items={[{ value: 'bookings', label: 'Записи' }, { value: 'week', label: 'Неделя' }, { value: 'dates', label: 'Даты' }]} value={mode} onChange={setMode} />
-      {mode === 'bookings' && <BookingsPanel week={week} exceptions={exceptions} lessons={lessons} timeZone={timeZone} />}
+      {mode === 'bookings' && <BookingsPanel week={week} exceptions={exceptions} lessons={lessons} timeZone={timeZone} weekUnconfirmed={editor.save.pending || editor.verify.pending || !!editor.checkAttempt} unconfirmedDates={unconfirmedDates} />}
       {/* Working-hours editors need all three sources. The independent list of
           bookings remains usable if one schedule request fails. Keep editor
           state alive while switching back to this read-only list. */}
@@ -63,7 +66,7 @@ export default function SchedulePage() {
                 {/* Сверка с другими вкладками не должна сбрасывать месяц, дату и несохранённые часы. */}
                 <Activity mode={mode === 'dates' ? 'visible' : 'hidden'}>
                   <QueryView query={lessons}>
-                    {(upcoming) => <DatesPanel week={saved} exceptions={changes} upcoming={upcoming} timeZone={timeZone} onChanged={daySaved} />}
+                    {(upcoming) => <DatesPanel week={saved} exceptions={changes} upcoming={upcoming} timeZone={timeZone} onChanged={daySaved} onPendingDate={datePending} />}
                   </QueryView>
                 </Activity>
               </>
@@ -78,19 +81,20 @@ export default function SchedulePage() {
 
 
 /** Записи на две недели вперёд таблицей: по строке на день, в строке — кто записан и во сколько. Сегодня выделен. */
-function BookingsPanel({ week, exceptions, lessons, timeZone }: { week: ReturnType<typeof useQuery<WeekSchedule>>; exceptions: ReturnType<typeof useQuery<ScheduleException[]>>; lessons: ReturnType<typeof useQuery<Lesson[]>>; timeZone: string }) {
-  const hoursKnown = Boolean(week.data && exceptions.data && !week.loading && !exceptions.loading && !week.error && !exceptions.error);
+function BookingsPanel({ week, exceptions, lessons, timeZone, weekUnconfirmed, unconfirmedDates }: { week: ReturnType<typeof useQuery<WeekSchedule>>; exceptions: ReturnType<typeof useQuery<ScheduleException[]>>; lessons: ReturnType<typeof useQuery<Lesson[]>>; timeZone: string; weekUnconfirmed:boolean; unconfirmedDates:string[] }) {
+  const hoursKnown = Boolean(!weekUnconfirmed && week.data && exceptions.data && !week.loading && !exceptions.loading && !week.error && !exceptions.error);
   const failedHours = [week, exceptions].filter(query => query.error);
   const retryable = failedHours.filter(query => query.status !== 401 && query.status !== 403);
   const retryHours = () => retryable.forEach(query => query.reload());
   const today = Date.parse(`${scheduleStamp(new Date(), timeZone).date}T12:00:00Z`);
   const days = Array.from({ length: 14 }, (_, i) => new Date(today + i * 86_400_000));
   const active = (lessons.data ?? []).filter((l) => ['pending', 'confirmed'].includes(l.status));
+  const dateUnconfirmed=days.some(day=>unconfirmedDates.includes(day.toISOString().slice(0,10)));
   return (
     <div className="trk-form">
       {failedHours.length > 0 ? <Note tone="bad" action={retryable.length > 0 ? <Button variant="line" size="s" aria-label="Повторить загрузку часов" onClick={retryHours}>Повторить</Button> : undefined}>
         {retryable.length ? 'Не удалось загрузить рабочие часы.' : 'Рабочие часы недоступны.'}
-      </Note> : !hoursKnown && <output className="sm muted">Загружаем рабочие часы…</output>}
+      </Note> : weekUnconfirmed ? <output className="sm muted">Сохранение рабочих часов недели не подтверждено.</output> : dateUnconfirmed ? <output className="sm muted">Сохранение часов отдельных дат не подтверждено.</output> : !hoursKnown && <output className="sm muted">Загружаем рабочие часы…</output>}
       <Card pad="sm" className="ms-book-card">
       <QueryView query={lessons} loading={<LoadingList rows={4} height={64} />}>
         {() => (
@@ -99,7 +103,7 @@ function BookingsPanel({ week, exceptions, lessons, timeZone }: { week: ReturnTy
               const key = d.toISOString().slice(0, 10);
               const items = active.filter((l) => scheduleStamp(new Date(l.start), timeZone).date === key).sort((a, b) => a.start.localeCompare(b.start));
               const exception = exceptions.data?.find((x) => x.date === key);
-              const hours = hoursKnown && week.data ? hoursOn(week.data, key, exception) : undefined;
+              const hours = hoursKnown && !unconfirmedDates.includes(key) && week.data ? hoursOn(week.data, key, exception) : undefined;
               const label = i === 0 ? 'Сегодня' : i === 1 ? 'Завтра' : d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
               return (
                 <div className={`trk-tt-row${i === 0 ? ' today' : ''}`} key={key} aria-current={i === 0 ? 'date' : undefined}>
@@ -125,26 +129,60 @@ function BookingsPanel({ week, exceptions, lessons, timeZone }: { week: ReturnTy
   );
 }
 
-// Keep the draft and pending request alive while the tutor checks other schedule tabs.
+// Keep the draft, pending write and read-only confirmation alive while the
+// tutor checks other schedule tabs. A later edit is not the submitted version.
+function sameWeek(left:WeekSchedule,right:WeekSchedule) {
+  return left.days.length===right.days.length && left.days.every(day=>{
+    const other=right.days.find(item=>item.weekday===day.weekday);
+    return !!other && matchingWindows(day.intervals,other.intervals);
+  });
+}
 function useWeekDraft(onSaved: (week: WeekSchedule) => void) {
   const toast = useToast();
   const [draft, setDraft] = useState<WeekSchedule | null>(null);
-  const save = useMutation((value: WeekSchedule) => api.saveWeek(value), 'Не удалось подтвердить сохранение расписания. Проверьте соединение и попробуйте ещё раз.');
-  const submit = async () => {
-    if (!draft || weekProblem(draft)) return;
-    const done = await save.run(draft);
-    if (!done) return;
-    onSaved(done);
+  const [checkAttempt,setCheckAttempt]=useState<WeekSchedule|null>(null);
+  const readWeek=async(value:WeekSchedule)=>{
+    try { return await api.getWeek(); }
+    catch(error) { setCheckAttempt(value); throw error; }
+  };
+  const save = useMutation(async(value: WeekSchedule) => {
+    try { return await api.saveWeek(value); }
+    catch(error) {
+      if (scheduleAccessDenied(error)) { setCheckAttempt(value); throw error; }
+      if (!uncertainScheduleWrite(error)) throw error;
+      const actual=await readWeek(value);
+      if (sameWeek(actual,value)) return actual;
+      onSaved(actual);
+      throw new ApiError('Расписание пока не сохранено. Повторите сохранение расписания.',0);
+    }
+  }, 'Не удалось подтвердить сохранение расписания. Проверьте соединение и попробуйте ещё раз.');
+  const verify=useMutation(readWeek);
+  const adopt=(done:WeekSchedule,submitted:WeekSchedule)=>{
+    onSaved(done);setCheckAttempt(null);save.reset();verify.reset();
     // Adopt the server's normalized week unless the tutor edited it again during the request.
-    setDraft((current) => current === draft ? null : current);
+    setDraft(current=>current===submitted ? null : current);
     toast('Расписание сохранено');
   };
-  const reset = () => { setDraft(null); save.reset(); };
-  return { draft, setDraft, save, submit, reset };
+  const submit = async () => {
+    if (!draft || weekProblem(draft) || checkAttempt || save.pending || verify.pending) return;
+    const submitted=draft;
+    const done = await save.run(submitted);
+    if (done) adopt(done,submitted);
+  };
+  const verifySave=async()=>{
+    if (!checkAttempt || verify.pending || save.pending) return;
+    const submitted=checkAttempt;
+    const actual=await verify.run(submitted);
+    if (!actual) return;
+    if (sameWeek(actual,submitted)) adopt(actual,submitted);
+    else { onSaved(actual);setCheckAttempt(null);save.reset();verify.reset();toast('Расписание пока не сохранено','info'); }
+  };
+  const reset = () => { if (!checkAttempt && !save.pending && !verify.pending) { setDraft(null); save.reset(); } };
+  return { draft, setDraft, save, verify, checkAttempt, verifySave, submit, reset };
 }
 
 function WeekPanel({ saved, exceptions, upcoming, timeZone, editor }: { saved: WeekSchedule; exceptions: ScheduleException[]; upcoming: Lesson[]; timeZone: string; editor: ReturnType<typeof useWeekDraft> }) {
-  const { setDraft, save, submit, reset } = editor;
+  const { setDraft, save, verify, checkAttempt, verifySave, submit, reset } = editor;
   const draft = editor.draft ?? saved;
   const dirty = draft !== saved && JSON.stringify(draft.days) !== JSON.stringify(saved.days);
   const problem = weekProblem(draft);
@@ -162,12 +200,14 @@ function WeekPanel({ saved, exceptions, upcoming, timeZone, editor }: { saved: W
         </div>
         <WeekEditor value={draft} onChange={setDraft} showError workbench />
         {dirty && !problem && <ScheduleConflicts lessons={conflicts} timeZone={timeZone} />}
-        <FormError error={save.error} />
+        {checkAttempt ? <Note tone="bad">Не удалось подтвердить сохранение расписания.{verify.error?' Повторите проверку позже.':''}</Note> : <FormError error={save.error} />}
         <div className={dirty ? 'msw-save is-dirty' : 'msw-save'}>
-          <output className="muted">{save.pending ? 'Сохраняем…' : dirty ? 'Есть несохранённые изменения' : 'Изменений нет'}</output>
+          {!checkAttempt && <output className="muted">{save.pending ? 'Сохраняем…' : dirty ? 'Есть несохранённые изменения' : 'Изменений нет'}</output>}
           <div className="trk-actions">
-          <Button size="lg" onClick={submit} disabled={!dirty || Boolean(problem)} loading={save.pending}>Сохранить расписание</Button>
-          {dirty && <Button size="lg" variant="fill" onClick={reset} disabled={save.pending}>Сбросить изменения</Button>}
+          {checkAttempt ? <Button size="lg" onClick={verifySave} loading={verify.pending||save.pending}>Проверить сохранение</Button> : <>
+            <Button size="lg" onClick={submit} disabled={!dirty || Boolean(problem)} loading={save.pending}>Сохранить расписание</Button>
+            {dirty && <Button size="lg" variant="fill" onClick={reset} disabled={save.pending}>Сбросить изменения</Button>}
+          </>}
           </div>
         </div>
       </div>
@@ -175,73 +215,126 @@ function WeekPanel({ saved, exceptions, upcoming, timeZone, editor }: { saved: W
   );
 }
 
-function DatesPanel({ week, exceptions, upcoming, timeZone, onChanged }: { week: WeekSchedule; exceptions: ScheduleException[]; upcoming: Lesson[]; timeZone: string; onChanged: (date: string, items: ScheduleException[]) => void }) {
+type DayDraft = { kind: DayKind; windows: ScheduleException['intervals'] };
+type DateEdit = { draft?: DayDraft; busy?: boolean; checking?: boolean; error?: string };
+const fromException = (exception?: ScheduleException): DayDraft => ({
+  kind:exception?.kind ?? 'normal', windows:exception?.intervals.length ? exception.intervals : [{ from:'10:00', to:'14:00' }],
+});
+const customKind = (kind: DayKind) => kind==='extra' || kind==='replace';
+function matchingWindows(a: ScheduleException['intervals'], b: ScheduleException['intervals']) {
+  const left=checkIntervals(a).sorted, right=checkIntervals(b).sorted;
+  return left.length===right.length && left.every((item,i)=>item.from===right[i].from && item.to===right[i].to);
+}
+function changedDay(draft: DayDraft, original?: ScheduleException) {
+  return draft.kind!==(original?.kind ?? 'normal') || (customKind(draft.kind) && !matchingWindows(draft.windows, original?.intervals ?? []));
+}
+function exceptionFor(date: string, draft: DayDraft): ScheduleException | null {
+  return draft.kind==='normal' ? null : {date,kind:draft.kind,intervals:customKind(draft.kind)?checkIntervals(draft.windows).sorted:[]};
+}
+function matchesException(sent: ScheduleException | null, actual?: ScheduleException) {
+  return sent===null ? !actual : !!actual && sent.kind===actual.kind && matchingWindows(sent.intervals,actual.intervals);
+}
+const uncertainScheduleWrite = (error: unknown) => !(error instanceof ApiError) || error.status===0 || error.status===408 || error.status>=500;
+const scheduleAccessDenied = (error: unknown) => error instanceof ApiError && [401,403,404].includes(error.status);
+const scheduleError = (error: unknown) => error instanceof ApiError ? error.message : 'Не удалось сохранить рабочие часы.';
+
+function DatesPanel({ week, exceptions, upcoming, timeZone, onChanged, onPendingDate }: { week: WeekSchedule; exceptions: ScheduleException[]; upcoming: Lesson[]; timeZone: string; onChanged: (date: string, items: ScheduleException[]) => void; onPendingDate:(date:string,pending:boolean)=>void }) {
+  const toast=useToast();
   const [date, setDate] = useState<string | null>(null);
-  // При возврате до ответа нужен тот же редактор с блокировкой повторной отправки.
-  const [saving, setSaving] = useState<string[]>([]);
-  const editors = date && !saving.includes(date) ? [...saving, date] : saving;
+  // Data belongs to the date, not to the visible editor. Switching dates,
+  // months or schedule tabs cannot discard unfinished work or its response.
+  const [edits,setEdits] = useState<Record<string,DateEdit>>({});
+  const busyDates=useRef(new Set<string>());
   const byDate = new Map(exceptions.map((x) => [x.date, x]));
   const regular = new Set(week.days.filter((d) => d.intervals.length).map((d) => d.weekday));
+  const update = (key: string, patch: Partial<DateEdit>) => setEdits(current => {
+    const entry={...current[key],...patch}; const next={...current};
+    if (!entry.draft && !entry.busy && !entry.checking && !entry.error) delete next[key]; else next[key]=entry;
+    return next;
+  });
+  const updateDraft=(key: string, draft: DayDraft) => update(key,{draft:changedDay(draft,byDate.get(key))?draft:undefined,error:undefined});
   const markOf = (key: string): DayMark | undefined => {
     const x = byDate.get(key);
     if (x) return x.kind === 'off' ? 'off' : 'extra';
     return regular.has(weekdayOf(key)) ? 'regular' : undefined;
   };
+  const hasDraft=(key: string) => !!(edits[key]?.draft || edits[key]?.busy || edits[key]?.checking);
+  const hasDrafts=Object.keys(edits).some(hasDraft);
+  const readAfterUncertain=(key: string, error: unknown) => update(key,{checking:true,error:scheduleAccessDenied(error)
+    ? 'Рабочие часы недоступны. Проверьте сохранение позже.' : 'Не удалось подтвердить сохранение этой даты.'});
+  const saveDate = async (key: string, draft: DayDraft, checkOnly = false) => {
+    if (busyDates.current.has(key) || (!checkOnly && (!changedDay(draft,byDate.get(key)) || (customKind(draft.kind) && checkIntervals(draft.windows).issue)))) return;
+    const sent=exceptionFor(key,draft);
+    busyDates.current.add(key); update(key,{busy:true,error:undefined}); onPendingDate(key,true);
+    let actual:ScheduleException[], unresolved=false;
+    try {
+      if (checkOnly) {
+        try { actual=await api.listExceptions(); }
+        catch(error) { unresolved=true; readAfterUncertain(key,error); return; }
+      } else {
+        try { actual=sent ? await api.saveException(sent) : await api.deleteException(key); }
+        catch(error) {
+          if (scheduleAccessDenied(error)) { unresolved=true; readAfterUncertain(key,error); return; }
+          if (!uncertainScheduleWrite(error)) throw error;
+          // A lost response is not a failed save. Check the actual date;
+          // the read-only verification never changes a second date or resends a PUT.
+          try { actual=await api.listExceptions(); }
+          catch(readError) { unresolved=true; readAfterUncertain(key,readError); return; }
+        }
+      }
+      onChanged(key,actual);
+      if (matchesException(sent,actual.find(item=>item.date===key))) {
+        update(key,{draft:undefined,checking:false,error:undefined});
+        toast(sent===null?'День снова по расписанию':'Сохранено');
+      } else update(key,{checking:false,error:'Часы пока не сохранены. Повторите сохранение.'});
+    } catch(error) { update(key,{checking:false,error:scheduleError(error)}); }
+    finally { busyDates.current.delete(key); update(key,{busy:false}); if(!unresolved)onPendingDate(key,false); }
+  };
+  const edit = date ? edits[date] : undefined;
+  const draft = date ? edit?.draft ?? fromException(byDate.get(date)) : undefined;
   return (
     <div className="trk-account ms-dates-layout">
       <Card className="ms-month-card">
-        <MonthCalendar todayKey={scheduleStamp(new Date(), timeZone).date} value={date} onChange={setDate} markOf={markOf} />
+        <MonthCalendar todayKey={scheduleStamp(new Date(), timeZone).date} value={date} onChange={setDate} markOf={markOf} draftOf={hasDraft} hasDrafts={hasDrafts} />
       </Card>
       <Card className="ms-day-panel">
-        {editors.map((key) => (
-          <Activity key={key} mode={key === date ? 'visible' : 'hidden'}>
-            <DayPanel date={key} week={week} exception={byDate.get(key)} upcoming={upcoming} timeZone={timeZone} onChanged={onChanged}
-              onSaving={(pending) => setSaving((days) => pending ? [...days, key] : days.filter((d) => d !== key))} />
-          </Activity>
-        ))}
-        {!date && <div className="trk-form"><CardTitle>Выберите дату</CardTitle><p className="cap">Нажмите на день в календаре: можно сделать его выходным, добавить или заменить рабочие часы.</p></div>}
+        {date && draft ? <DayPanel key={date} date={date} week={week} exception={byDate.get(date)} upcoming={upcoming} timeZone={timeZone}
+          draft={draft} busy={Boolean(edit?.busy)} checking={Boolean(edit?.checking)} error={edit?.error}
+          onDraftChange={value=>updateDraft(date,value)} onSave={()=>void saveDate(date,draft,Boolean(edit?.checking))}
+          onReset={()=>{ if (!busyDates.current.has(date) && !edit?.checking) update(date,{draft:undefined,error:undefined}); }} />
+          : <div className="trk-form"><CardTitle>Выберите дату</CardTitle><p className="cap">Можно добавить часы или сделать день выходным.</p></div>}
       </Card>
     </div>
   );
 }
 
-function DayPanel({ date, week, exception, upcoming, timeZone, onChanged, onSaving }: { date: string; onSaving: (pending: boolean) => void; week: WeekSchedule; exception: ScheduleException | undefined; upcoming: Lesson[]; timeZone: string; onChanged: (date: string, items: ScheduleException[]) => void }) {
-  const toast = useToast();
-  const initialKind: DayKind = exception?.kind ?? 'normal';
-  const [kind, setKind] = useState<DayKind>(initialKind);
-  const [windows, setWindows] = useState<{ from: string; to: string }[]>(exception?.intervals.length ? exception.intervals : [{ from: '10:00', to: '14:00' }]);
+function DayPanel({ date, week, exception, upcoming, timeZone, draft, busy, checking, error, onDraftChange, onSave, onReset }: {
+  date:string; week:WeekSchedule; exception?:ScheduleException; upcoming:Lesson[]; timeZone:string;
+  draft:DayDraft; busy:boolean; checking:boolean; error?:string; onDraftChange:(draft:DayDraft)=>void; onSave:()=>void; onReset:()=>void;
+}) {
+  const {kind,windows}=draft;
+  const setKind=(next:DayKind)=>onDraftChange({...draft,kind:next});
+  const setWindows=(next:DayDraft['windows'])=>onDraftChange({...draft,windows:next});
   const errorId = useId();
   const group = useRef<HTMLDivElement>(null);
-  const save = useMutation((item: ScheduleException | null) => item ? api.saveException(item) : api.deleteException(date), 'Не удалось подтвердить сохранение расписания на эту дату. Проверьте соединение и попробуйте ещё раз.');
   const usual = week.days.find((d) => d.weekday === weekdayOf(date))?.intervals ?? [];
-  const customHours = kind === 'extra' || kind === 'replace';
-  const { sorted, issue } = checkIntervals(customHours ? windows : []);
-  const saved = checkIntervals(exception?.intervals ?? []).sorted;
-  const changed = kind !== initialKind || (customHours && (sorted.length !== saved.length ||
-    sorted.some((w, i) => w.from !== saved[i].from || w.to !== saved[i].to)));
+  const customHours = customKind(kind);
+  const { issue } = checkIntervals(customHours ? windows : []);
+  const changed=changedDay(draft,exception);
   const invalid = (window: typeof windows[number], bound: 'from' | 'to') =>
     issue?.interval === window && issue.bound === bound ? { 'aria-invalid': true, 'aria-describedby': errorId } : {};
-  const pendingHours = effectiveHours(usual, kind === 'normal' ? undefined : { date, kind, intervals: customHours ? windows : [] });
+  const pendingHours = effectiveHours(usual, exceptionFor(date,draft) ?? undefined);
+  const savedHours=effectiveHours(usual,exception);
   const conflicts = upcoming.filter((lesson) =>
-    scheduleStamp(new Date(lesson.start), timeZone).date === date && !lessonFits(lesson, timeZone, pendingHours));
-
+    scheduleStamp(new Date(lesson.start), timeZone).date === date && lessonFits(lesson,timeZone,savedHours) && !lessonFits(lesson, timeZone, pendingHours));
   const title = new Date(`${date}T12:00:00Z`).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   const usualText = usual.length ? usual.map((i) => `${i.from}–${i.to}`).join(', ') : 'нет времени';
-
-  const apply = async () => {
-    if (!changed || issue || save.pending) return;
-    const item: ScheduleException | null = kind === 'normal' ? null : { date, kind, intervals: customHours ? sorted : [] };
-    onSaving(true);
-    const done = await save.run(item);
-    onSaving(false);
-    if (done) { toast(kind === 'normal' ? 'День снова по расписанию' : 'Сохранено'); onChanged(date, done); }
-  };
 
   return (
     <div className="trk-form">
       <CardTitle>{title.charAt(0).toUpperCase() + title.slice(1)}</CardTitle>
-      <p className="cap">По расписанию в этот день: {usualText}.</p>
-      <fieldset className="trk-form trk-fieldset" disabled={save.pending}>
+      <p className="cap">По расписанию: {usualText}.</p>
+      <fieldset className="trk-form trk-fieldset" disabled={busy || checking}>
         <OptionChips options={DAY_KINDS} value={kind} onChange={setKind} />
         {customHours && (
           <div ref={group} className="trk-form trk-day-windows">
@@ -260,12 +353,15 @@ function DayPanel({ date, week, exception, upcoming, timeZone, onChanged, onSavi
           </div>
         )}
       </fieldset>
-      {!issue && <>
+      {changed && !issue && <>
         <p className="cap"><b>После изменения:</b> {pendingHours.length ? pendingHours.map((i) => `${i.from}–${i.to}`).join(', ') : 'выходной'}.</p>
         <ScheduleConflicts lessons={conflicts} timeZone={timeZone} />
       </>}
-      <FormError error={save.error} />
-      <Button size="lg" block onClick={apply} disabled={!changed || Boolean(issue)} loading={save.pending}>Сохранить</Button>
+      {checking ? <Note tone="bad">{error ?? 'Не удалось подтвердить сохранение этой даты.'}</Note> : <FormError error={error} />}
+      <div className="ms-day-actions">
+        <Button size="lg" block onClick={onSave} disabled={!checking && (!changed || Boolean(issue))} loading={busy}>{checking?'Проверить сохранение':'Сохранить'}</Button>
+        {changed && !checking && <Button size="lg" block variant="fill" onClick={onReset} disabled={busy}>Сбросить изменения</Button>}
+      </div>
     </div>
   );
 }

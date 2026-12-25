@@ -11,7 +11,7 @@ export type DayMark = 'off' | 'extra' | 'regular';
  * Месячный календарь для выбора даты. Прошлые дни недоступны.
  * Отметки под числом: «regular» — по недельному расписанию есть время, «extra» — добавлено время, «off» — выходной.
  */
-export function MonthCalendar({ todayKey, value, onChange, markOf }: { todayKey: string; value: string | null; onChange: (date: string | null) => void; markOf: (key: string) => DayMark | undefined }) {
+export function MonthCalendar({ todayKey, value, onChange, markOf, draftOf, hasDrafts }: { todayKey: string; value: string | null; onChange: (date: string | null) => void; markOf: (key: string) => DayMark | undefined; draftOf?: (key: string) => boolean; hasDrafts?: boolean }) {
   // The caller supplies the date in the schedule's own timezone. Use UTC
   // internally only as a stable representation of calendar dates, not instants.
   const [todayYear, todayMonth] = todayKey.split('-').map(Number);
@@ -78,9 +78,10 @@ export function MonthCalendar({ todayKey, value, onChange, markOf }: { todayKey:
           const past = key < todayKey;
           // у прошедших дней нет отметок: записаться на них уже нельзя
           const mark = past ? undefined : markOf(key);
-          const label = `${date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })}${mark === 'off' ? ', выходной' : mark === 'extra' ? ', часы изменены' : mark === 'regular' ? ', есть время по расписанию' : past ? ', прошёл' : ', нет времени'}`;
+          const draft = !past && Boolean(draftOf?.(key));
+          const label = `${date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })}${mark === 'off' ? ', выходной' : mark === 'extra' ? ', часы изменены' : mark === 'regular' ? ', есть время по расписанию' : past ? ', прошёл' : ', нет времени'}${draft ? ', черновик' : ''}`;
           return (
-            <button key={key} data-choice={key} type="button" disabled={past} tabIndex={key === tabDate ? 0 : -1}
+            <button key={key} data-choice={key} data-draft={draft ? 'true' : undefined} type="button" disabled={past} tabIndex={key === tabDate ? 0 : -1}
               aria-label={label} aria-current={key === todayKey ? 'date' : undefined} aria-pressed={value === key}
               className={['trk-month-day', value === key && 'on', key === todayKey && 'today', mark && `m-${mark}`].filter(Boolean).join(' ')}
               onFocus={() => setFocusedDate(key)} onKeyDown={(event) => moveFocus(event, i)}
@@ -94,6 +95,7 @@ export function MonthCalendar({ todayKey, value, onChange, markOf }: { todayKey:
         <li><span className="trk-month-key m-regular" />По расписанию</li>
         <li><span className="trk-month-key m-extra" />Часы изменены</li>
         <li><span className="trk-month-key m-off" />Выходной</li>
+        {hasDrafts && <li><span className="trk-month-key m-draft" />Черновик</li>}
       </ul>
     </div>
   );

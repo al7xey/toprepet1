@@ -1,0 +1,9 @@
+/* Independent draft indicator. It never replaces the saved working-hours marker or the selected outline. */
+.tr .ms-month-card .trk-month-day[data-draft=true]::before {
+  content:""; position:absolute; inset-block-start:5px; inset-inline-end:5px;
+  inline-size:6px; block-size:6px; border-radius:50%; background:var(--ink); pointer-events:none;
+}
+.tr .ms-month-card .trk-month-key.m-draft { --month-marker-color:var(--ink); inline-size:6px; block-size:6px; }
+.tr .ms-day-panel .ms-day-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--s2); }
+.tr .ms-day-panel .ms-day-actions .btn { min-inline-size:0; max-inline-size:100%; white-space:normal; }
+@media (forced-colors:active) { .tr .ms-month-card .trk-month-day[data-draft=true]::before { background:CanvasText; } }
