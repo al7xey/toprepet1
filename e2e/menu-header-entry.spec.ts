@@ -77,12 +77,12 @@ test('Мобильное публичное меню показывает акт
   await expect(menu).toHaveCount(0);
 });
 
-test('Публичное меню на телефоне повторяет шапку и открывает регистрацию через вход', async ({ page }) => {
+test('Публичное меню на телефоне сохраняет главную и открывает регистрацию через вход', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/assistant/');
   const desktop = page.getByRole('navigation', { name: 'Разделы сайта' });
   const expected = ['Главная', 'Репетиторы', 'ИИ-помощник', 'Тесты'];
-  await expect(desktop.getByRole('link')).toHaveText(expected);
+  await expect(desktop.getByRole('link')).toHaveText(expected.slice(1));
   for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 667, height: 360 }, { width: 768, height: 700 }]) {
     await page.setViewportSize(viewport);
     const trigger = page.getByRole('button', { name: 'Открыть меню' });

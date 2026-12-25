@@ -22,17 +22,17 @@ test('Вход не дублируется в навигации и остаёт
   }
   await expect(signInLink).toHaveCount(0);
   await expect(page).toHaveURL(url => url.pathname === '/login/' && url.searchParams.get('next') === next);
-  const desktopNavHome = page.getByRole('navigation', { name: 'Разделы сайта', exact: true })
-    .getByRole('link', { name: 'Главная', exact: true });
-  const desktopHomeX = async () => {
-    await expect(desktopNavHome).toBeVisible();
+  const desktopNavFirst = page.getByRole('navigation', { name: 'Разделы сайта', exact: true })
+    .getByRole('link', { name: 'Репетиторы', exact: true });
+  const desktopSectionX = async () => {
+    await expect(desktopNavFirst).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    return (await desktopNavHome.boundingBox())!.x;
+    return (await desktopNavFirst.boundingBox())!.x;
   };
-  const loginHomeX = viewport && viewport.width > 960 ? await desktopHomeX() : undefined;
+  const loginSectionX = viewport && viewport.width > 960 ? await desktopSectionX() : undefined;
 
   await page.goto('/signup');
   if (viewport && viewport.width <= 960) await menuToggle.tap();
   await expect(page.getByRole('link', { name: 'Войти', exact: true }).first()).toBeVisible();
-  if (loginHomeX !== undefined) expect(Math.abs(await desktopHomeX() - loginHomeX)).toBeLessThan(1);
+  if (loginSectionX !== undefined) expect(Math.abs(await desktopSectionX() - loginSectionX)).toBeLessThan(1);
 });

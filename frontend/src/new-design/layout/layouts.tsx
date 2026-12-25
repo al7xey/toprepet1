@@ -448,7 +448,7 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
                 aria-label="Разделы сайта"
                 onPointerLeave={() => { setPublicPreview(null); publicDrag.handlers.onPointerLeave(); }}
               >
-                {publicSections.map(({label, to}) => (
+                {publicSections.filter(({to}) => to !== '/').map(({label, to}) => (
                   <Link
                     key={to}
                     to={to}

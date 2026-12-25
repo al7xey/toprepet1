@@ -1,0 +1,41 @@
+import {expect,test,type Locator} from '@playwright/test';
+test.use({hasTouch:false,isMobile:false});
+async function center(link:Locator){const r=await link.boundingBox();if(!r)throw new Error('Пункт не виден');return {x:r.x+r.width/2,y:r.y+r.height/2};}
+for(const width of [980,1440])test('На компьютере главная доступна по логотипу, линза остается рабочей '+width,async({page,baseURL})=>{
+  test.skip(!/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL??''),'Только локальная проверка');
+  await page.context().route('**/*',r=>new URL(r.request().url()).origin===baseURL?r.continue():r.abort());
+  await page.setViewportSize({width,height:900});await page.goto('/');
+  const nav=page.getByRole('navigation',{name:'Разделы сайта'});
+  await expect(nav).toBeVisible();
+  await expect(nav.getByRole('link',{name:'Репетиторы',exact:true})).toBeVisible();
+  await page.evaluate(()=>document.fonts.ready);
+  if(process.env.DESKTOP_NAV_CAPTURE)await page.screenshot({path:process.env.DESKTOP_NAV_CAPTURE+'-'+width+'.png'});
+  await expect(nav.getByRole('link')).toHaveText(['Репетиторы','ИИ-помощник','Тесты']);
+  await expect(nav.locator('[aria-current]')).toHaveCount(0);
+  await expect.poll(()=>nav.evaluate(el=>parseFloat(getComputedStyle(el,'::before').width))).toBe(0);
+  const header=page.locator('.trh-public-nav > .hdr');
+  expect(Math.abs((await center(nav)).x-(await center(header)).x)).toBeLessThan(12);
+  const first=nav.getByRole('link',{name:'Репетиторы'}),last=nav.getByRole('link',{name:'Тесты'});
+  await first.hover();
+  await expect.poll(()=>nav.evaluate(el=>parseFloat(getComputedStyle(el,'::before').width))).toBeGreaterThan(40);
+  await page.mouse.move(10,300);
+  await expect.poll(()=>nav.evaluate(el=>parseFloat(getComputedStyle(el,'::before').width))).toBe(0);
+  const a=await center(first), b=await center(last);
+  await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:10});
+  await expect(nav).toHaveAttribute('data-dragging','');await expect(nav.locator('[aria-current]')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);await page.mouse.up();
+  await expect(page).toHaveURL(/\/learn\/?$/);await expect(last).toHaveAttribute('aria-current','page');
+  await page.mouse.move(10,300);
+  const expected=await last.evaluate(el=>(el as HTMLElement).offsetLeft);
+  await expect.poll(()=>nav.evaluate(el=>Math.round(new DOMMatrixReadOnly(getComputedStyle(el,'::before').transform).e))).toBe(expected);
+  await page.goBack();await expect(page).toHaveURL(/\/$/);await expect(nav.locator('[aria-current]')).toHaveCount(0);
+  await first.click();await expect(page).toHaveURL(/\/teachers\/?$/);await expect(first).toHaveAttribute('aria-current','page');
+  await page.getByRole('link',{name:'TopRepet, главная',exact:true}).first().click();await expect(page).toHaveURL(/\/$/);await expect(nav.locator('[aria-current]')).toHaveCount(0);
+});
+test('Мобильное меню по-прежнему содержит четыре раздела',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto('/');
+  await page.getByRole('button',{name:'Открыть меню'}).click();
+  const menu=page.getByRole('navigation',{name:'Меню',exact:true});
+  await expect(menu.getByRole('link')).toHaveText(['Главная','Репетиторы','ИИ-помощник','Тесты']);
+  await expect(menu.getByRole('link',{name:'Главная',exact:true})).toHaveAttribute('aria-current','page');
+});

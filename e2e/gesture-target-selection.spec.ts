@@ -44,11 +44,11 @@ test('Public desktop lens reaches a nonadjacent destination directly', async ({p
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/');
   const nav=page.getByRole('navigation',{name:'Разделы сайта'});
-  const first=nav.getByRole('link',{name:'Главная',exact:true});
+  const first=nav.getByRole('link',{name:'Репетиторы',exact:true});
   const last=nav.getByRole('link',{name:'Тесты',exact:true});
   await mouseDrag(page,first,last,async()=>{
     await expect(nav).toHaveAttribute('data-dragging','');
-    await expect(first).toHaveAttribute('aria-current','page');
+    await expect(nav.locator('a[aria-current]')).toHaveCount(0);
     await expect(page).toHaveURL(/\/$/);
   });
   await expect(page).toHaveURL(/\/learn\/?$/);
