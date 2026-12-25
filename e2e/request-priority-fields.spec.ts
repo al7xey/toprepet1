@@ -14,8 +14,8 @@ for(const width of [390,1440]) test('Обязательные поля заяв�
   await level.click();
   const card=(target:import('@playwright/test').Locator)=>target.locator('xpath=ancestor::div[contains(concat(" ",normalize-space(@class)," ")," trk-card ")][1]');
   const choices=card(level), task=card(description), goal=card(wizard.getByRole('heading',{name:'Цель',exact:true}));
-  const time=card(wizard.getByRole('heading',{name:'Удобное время · необязательно',exact:true}));
-  const budget=card(wizard.getByRole('heading',{name:'Бюджет за урок',exact:true}));
+  const time=card(wizard.getByRole('heading',{name:'Удобное время',exact:true}));
+  const budget=card(wizard.getByRole('heading',{name:'Бюджет за урок, ₽',exact:true}));
   const taskBox=await task.boundingBox(), levelBox=await choices.boundingBox();
   if(process.env.REQUEST_PRIORITY_CAPTURE) await page.screenshot({path:process.env.REQUEST_PRIORITY_CAPTURE+'-'+width+'.png'});
   expect(taskBox!.y).toBeLessThan((await goal.boundingBox())!.y);

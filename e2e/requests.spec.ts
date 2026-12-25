@@ -147,10 +147,10 @@ test('заявка ученика → отклик репетитора → пр
   await page.getByRole('button', { name: 'Английский язык', exact: true }).click();
   await page.getByRole('button', { name: '5–9 класс', exact: true }).click();
   await page.getByRole('button', { name: 'Подготовка к ОГЭ или ЕГЭ' }).click();
-  await expect(page.getByRole('heading', { name: 'Бюджет за урок' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Бюджет за урок, ₽' })).toBeVisible();
   await page.getByRole('button', { name: 'Будни вечером' }).click();
   await page.getByLabel('От, ₽', { exact: true }).fill('1200');
-  await expect(page.getByText('Правый край шкалы: без лимита. Точный предел — в поле.',{exact:true})).toBeVisible();
+  await expect(page.getByText('Правый край — без лимита. Точный предел — в поле.',{exact:true})).toBeVisible();
   const tooLongDescription = 'а'.repeat(3001);
   await page.getByLabel('Описание задачи').fill(tooLongDescription);
   await page.getByRole('button', { name: /Опубликовать/ }).click();
@@ -340,7 +340,7 @@ test('свой предмет заменяет выбранный и виден 
   await page.getByLabel('Какой предмет').fill('Шахматы');
   await page.getByRole('button', { name: 'Студент', exact: true }).click();
   await page.getByRole('button', { name: 'Домашние задания' }).click();
-  await expect(page.getByRole('heading', { name: 'Бюджет за урок' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Бюджет за урок, ₽' })).toBeVisible();
   await page.getByRole('button', { name: 'Выходные' }).click();
   await page.getByLabel('До, ₽').fill('900');
   await page.getByLabel('Описание задачи').fill(description);

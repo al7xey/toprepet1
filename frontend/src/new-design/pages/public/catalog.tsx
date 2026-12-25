@@ -217,7 +217,7 @@ export default function CatalogPage() {
         </output>
         {filterCount > 0 && total !== 0 && <Button variant="line" size="s" aria-label="Сбросить фильтры" onClick={clearFilters}>Сбросить</Button>}
       </div>
-      <section ref={resultsRef} className="trh-sec" aria-label="Преподаватели" aria-busy={loading}>
+      <section ref={resultsRef} className="trh-sec trh-catalog-results" aria-label="Преподаватели" aria-busy={loading}>
         {error && !cursor ? <ErrorState text={error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
         {!loading && total === 0 ? (
           <EmptyState icon="search" title="Репетиторы не найдены" text={suggestion ? undefined : emptyHint}

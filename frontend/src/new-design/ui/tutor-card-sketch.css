@@ -145,6 +145,17 @@
 .tr .tutor-card-subject-overflow { align-self: center; color: var(--muted); font-size: .875rem; white-space: nowrap; }
 
 
+/* The tablet catalogue has two lines of review information just like the desktop.
+   Match the amount and its unit to that reading order, without changing phone cards. */
+@media (min-width:600px) and (max-width:960px) {
+  .tr.tr .trh-catalog-results .tc.tutor-card--sketch .trh-price {
+    flex-direction:column;
+    align-items:flex-end;
+    gap:4px;
+    max-inline-size:100%;
+  }
+}
+
 /* Wide comparison cards already reserve a two-line footer for reviews and
    experience. Amount and duration use the same vertical reading order. */
 @media (min-width:961px) {

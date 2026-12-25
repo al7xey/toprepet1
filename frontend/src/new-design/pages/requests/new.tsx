@@ -241,16 +241,16 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
         </Card>
         <Card>
           <div className="trk-form">
-            <CardTitle>Удобное время · необязательно</CardTitle>
+            <div className="p-request-field-title"><CardTitle>Удобное время</CardTitle><span className="muted sm">Необязательно</span></div>
             {errors.schedule && <span role="alert" className="trk-error">{errors.schedule}</span>}
             <OptionChips multiple options={SCHEDULE} value={schedule} onChange={(v) => { setSchedule(v); clear('schedule'); }} />
           </div>
         </Card>
         <Card>
           <div className="trk-form">
-            <div className="p-request-field-title"><CardTitle>Бюджет за урок</CardTitle><span className="muted sm">Необязательно</span></div>
+            <div className="p-request-field-title"><CardTitle>Бюджет за урок, ₽</CardTitle><span className="muted sm">Необязательно</span></div>
             <PriceRange openUpperEnd min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" errorId={errors.budget ? budgetErrorId : undefined} bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => { setBudget([lo, hi]); clear('budget', ...(!hi ? ['budgetDuration'] : [])); }} />
-            <span className="muted sm">Правый край шкалы: без лимита. Точный предел — в поле.</span>
+            <span className="muted sm">Правый край — без лимита. Точный предел — в поле.</span>
             {(!!budgetMin || !!budgetMax) && <SelectField label="Длительность урока для бюджета" error={errors.budgetDuration} value={String(budgetDuration ?? '')}
               onChange={(e) => {setBudgetDuration(e.target.value ? Number(e.target.value) : null);clear('budgetDuration');}}
               options={[{value:'',label:'Не указана'},...[30,45,60,90,120].map(n=>({value:String(n),label:n+' мин'}))]} />}

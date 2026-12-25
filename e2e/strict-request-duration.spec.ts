@@ -14,7 +14,7 @@ for(const maximum of [1000,10000])test(`a student publishes the selected price $
   const who = page.getByRole('heading',{name:'Кто будет заниматься',exact:true});
   const purpose = page.getByRole('heading',{name:'Цель',exact:true});
   const schedule = page.getByRole('heading',{name:/Удобное время/});
-  const budget = page.getByRole('heading',{name:'Бюджет за урок',exact:true});
+  const budget = page.getByRole('heading',{name:'Бюджет за урок, ₽',exact:true});
   await expect(who).toBeVisible();
   const cards = await Promise.all([who,purpose,schedule,budget].map(h=>h.locator('xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " trk-card ")][1]').boundingBox()));
   const [w,p,t,b] = cards;
