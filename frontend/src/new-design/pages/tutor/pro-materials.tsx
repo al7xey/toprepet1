@@ -1,5 +1,6 @@
 import '../shared/subscription-cta.css';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import './pro-materials-layout.css';
 import {api} from '../../api';
 import {useSession} from '../../api/session';
 import {useMutation,useQuery} from '../../api/hooks';
@@ -35,7 +36,7 @@ function DraftCard({draft,canEdit,onSaved,onDelete,onExpired}:{draft:ProMaterial
     if(saved){workingCopy(owner).edits.delete(draft.id);onSaved(saved);}
   };
   return <Card>
-    <h2 className="trk-cardtitle">{draft.topic}</h2>
+    <h2 className="trk-cardtitle" data-pro-draft-title={draft.id} tabIndex={-1}>{draft.topic}</h2>
     <p>{formats.find(f=>f.value===draft.kind)?.label} · {draft.level}</p>
     <TextArea label="Черновик" value={body} rows={10} maxLength={8000} readOnly={!canEdit} disabled={save.pending} onChange={e=>{const value=e.target.value;const edits=workingCopy(owner).edits;if(value===draft.body)edits.delete(draft.id);else edits.set(draft.id,value);setBody(value);}}/>
     {!canEdit&&body!==draft.body&&<p>Изменения не сохранены. Вы можете скопировать введённый текст.</p>}
@@ -54,6 +55,18 @@ export default function ProMaterialsPage(){
   const [form,setForm] = useState<ProMaterialInput>(()=>workingCopy(owner).form);
   const requestId = useRef<string|null>(workingCopy(owner).id);
   const [removing,setRemoving] = useState<ProMaterialDraft|null>(null);
+  const draftList = useRef<HTMLDivElement>(null);
+  const openedDraft = useRef<string|null>(null);
+  useLayoutEffect(()=>{
+    const id=openedDraft.current;
+    if(!id)return;
+    const heading=Array.from(draftList.current?.querySelectorAll<HTMLHeadingElement>('[data-pro-draft-title]')??[])
+      .find(node=>node.dataset.proDraftTitle===id);
+    if(!heading)return;
+    openedDraft.current=null;
+    heading.focus({preventScroll:true});
+    heading.scrollIntoView({block:'start',behavior:'instant'});
+  },[q.data?.drafts]);
   const create = useMutation((input:ProMaterialInput & {requestId:string})=>api.createProMaterial!(input));
   const remove = useMutation(async(id:string)=>{await api.deleteProMaterial!(id);return true;});
   const reload=q.reload;
@@ -65,6 +78,7 @@ export default function ProMaterialsPage(){
     requestId.current=id;workingCopy(owner).id=id;
     const draft=await create.run({...form,requestId:id});
     if(draft){
+      openedDraft.current=draft.id;
       q.setData(current=>({...current!,drafts:[draft,...(current?.drafts??[]).filter(d=>d.id!==draft.id)]}));
       changeForm({...emptyForm(),kind:form.kind});
     }
@@ -74,7 +88,7 @@ export default function ProMaterialsPage(){
     {!api.proMaterials?<EmptyState icon="book" title="Помощник пока недоступен" text="Бесплатные материалы можно добавлять в свою анкету." actions={<Button to="/tutor/materials">К материалам</Button>} />:
     q.error?<Card><FormError error={q.error}/><Button onClick={q.reload}>Повторить</Button></Card>:
     !q.data?<output>Загружаем черновики…</output>:<>
-      {(q.data.canCreate||!!form.topic||!!form.level||!!form.goal)?<Card>
+      {(q.data.canCreate||!!form.topic||!!form.level||!!form.goal)?<Card className="p-pro-new">
         <h2 className="trk-cardtitle">Новый материал</h2>
         <p>Локальные шаблоны, без внешнего ИИ.</p>
         {!q.data.canCreate&&<p>Доступ Pro закончился. Введённые поля остались на экране, но черновик не создан.</p>}
@@ -95,7 +109,7 @@ export default function ProMaterialsPage(){
       </Card>}
       <h2 className="trk-cardtitle" style={{marginTop:'1.5rem'}}>Мои черновики</h2>
       {!q.data.drafts.length?<p>Пока нет сохранённых черновиков.</p>:
-        <div className="lh-list">{q.data.drafts.map(draft=><DraftCard key={draft.id} draft={draft} canEdit={!!q.data?.canCreate} onSaved={saved=>q.setData(current=>({...current!,drafts:(current?.drafts??[]).map(d=>d.id===saved.id?saved:d)}))} onExpired={q.reload} onDelete={()=>{remove.reset();setRemoving(draft);}}/>)}</div>}
+        <div ref={draftList} className="lh-list">{q.data.drafts.map(draft=><DraftCard key={draft.id} draft={draft} canEdit={!!q.data?.canCreate} onSaved={saved=>q.setData(current=>({...current!,drafts:(current?.drafts??[]).map(d=>d.id===saved.id?saved:d)}))} onExpired={q.reload} onDelete={()=>{remove.reset();setRemoving(draft);}}/>)}</div>}
     </>}
     <ConfirmDialog open={removing!==null} onClose={()=>{if(!remove.pending)setRemoving(null);}} title="Удалить черновик?" text="Сохранённый текст будет удалён." confirmLabel="Удалить" variant="danger" pending={remove.pending} error={remove.error} onConfirm={async()=>{if(removing&&await remove.run(removing.id)){workingCopy(owner).edits.delete(removing.id);q.setData(current=>({...current!,drafts:(current?.drafts??[]).filter(d=>d.id!==removing.id)}));setRemoving(null);}}}/>
   </AppLayout>;

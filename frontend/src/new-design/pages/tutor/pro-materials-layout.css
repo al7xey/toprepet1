@@ -1,0 +1,9 @@
+/* The creation form uses a real desktop row, while its result stays in the same workspace. */
+.tr .p-pro-new { container-type:inline-size; }
+.tr .p-pro-new .lr-form > * { min-inline-size:0; }
+.tr [data-pro-draft-title] { scroll-margin-block-start:var(--s5); }
+@container (min-width:42rem) {
+  .tr .p-pro-new .lr-form { grid-template-columns:minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); align-items:start; }
+  .tr .p-pro-new .lr-form > :nth-child(n+4) { grid-column:1 / -1; }
+  .tr .p-pro-new .lr-form > button { justify-self:start; inline-size:auto; }
+}
