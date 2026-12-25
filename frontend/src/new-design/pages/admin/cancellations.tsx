@@ -1,4 +1,5 @@
 import '../shared/workspace-records.css';
+import './cancellations.css';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import type { Role } from '../../api/types';

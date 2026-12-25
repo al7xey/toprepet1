@@ -69,13 +69,15 @@ export default function ChatReportsPage() {
 
   return <AppLayout role="admin">
     <PageHeader titleRef={title} title="Жалобы на чаты" back={{ to: '/admin/disputes', label: 'Споры' }} lead="Взять жалобу в работу и записать результат. Текст переписки не показывается." />
-    <div className="trk-report-toolbar">
-      <form ref={searchForm} className="trk-report-search" onSubmit={search}>
-        <TextField key={id} name="id" label="Номер обращения" defaultValue={id} maxLength={40} />
-        <div className="trk-actions"><Button type="submit">Найти</Button>{id && <Button variant="line" onClick={resetSearch}>{listCursor ? 'Вернуться к результатам' : 'Сбросить поиск'}</Button>}</div>
-      </form>
+    <div className="trk-report-controls">
+      <div className="trk-report-toolbar">
+        <form ref={searchForm} className="trk-report-search" onSubmit={search}>
+          <TextField key={id} name="id" label="Номер обращения" defaultValue={id} maxLength={40} />
+          <div className="trk-actions"><Button type="submit">Найти</Button>{id && <Button variant="line" onClick={resetSearch}>{listCursor ? 'Вернуться к результатам' : 'Сбросить поиск'}</Button>}</div>
+        </form>
+      </div>
+      {!id && <Tabs items={[{ value: 'open', label: 'Открытые' }, { value: 'resolved', label: 'Рассмотренные' }]} value={tab} onChange={(status) => { selectedTab.current = status; setParams({ status }); }} />}
     </div>
-    {!id && <Tabs items={[{ value: 'open', label: 'Открытые' }, { value: 'resolved', label: 'Рассмотренные' }]} value={tab} onChange={(status) => { selectedTab.current = status; setParams({ status }); }} />}
     <QueryView query={reports}>
       {({ items, nextCursor }) => {
         const pages = !id && (cursor || nextCursor) ? <div className="trk-actions">

@@ -1,0 +1,9 @@
+/* Keep the event date, recorded cancellation and actor together in a wide row. */
+@media (min-width:1024px) {
+  .tr .wr-cancel-facts {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    align-items:start;
+    gap:var(--s2) var(--s4);
+  }
+  .tr .wr-cancel-facts > span { min-inline-size:0; overflow-wrap:anywhere; }
+}

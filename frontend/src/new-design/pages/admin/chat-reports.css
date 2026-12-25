@@ -13,3 +13,22 @@
 @media (max-width:760px) {
   .tr.tr .trk-report-search:has(.trk-actions > :nth-child(2)) { grid-template-columns:minmax(0,1fr); }
 }
+
+
+.tr .trk-report-controls { display:grid; gap:var(--s4); min-inline-size:0; }
+@media (min-width:961px) {
+  /* A search toolbar uses the same compact control height as its action,
+     not the full-height form field (which would inflate the button label). */
+  .tr.tr.tr .trk-report-search .trk-input-box {
+    height:var(--target-min);
+    min-height:var(--target-min);
+    padding-block:var(--s1);
+  }
+}
+@media (min-width:1200px) {
+  .tr .trk-report-controls:has(> .trk-tabs) {
+    grid-template-columns:minmax(0,1fr) max-content;
+    align-items:end;
+    gap:var(--s3);
+  }
+}

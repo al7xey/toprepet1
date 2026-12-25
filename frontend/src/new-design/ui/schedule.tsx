@@ -88,9 +88,9 @@ export function IntervalActions({ intervals, onAdd, label }: { intervals: WeekIn
       <Button variant="line" size="s" aria-label={next ? undefined : label + ': нет свободных часов'} disabled={!next} onClick={() => { if (next) addRange(next); }}>
         {next ? `${label}: ${next.from}–${next.to}` : 'Нет свободных часов'}
       </Button>
-      <button className="msw-preset-toggle" type="button" aria-expanded={open} aria-controls={open ? hint : undefined} disabled={!options.length} onClick={() => setOpen(v => !v)}>
+      <Button className="msw-preset-toggle" variant="line" size="s" aria-expanded={open} aria-controls={open ? hint : undefined} disabled={!options.length} onClick={() => setOpen(v => !v)}>
         Другие интервалы
-      </button>
+      </Button>
     </div>
     {open && options.length > 0 && <div className="msw-presets" id={hint}>
       {options.map(({ name, range }) => <button key={name} type="button" className="msw-preset" onClick={() => addRange(range, true)}>
