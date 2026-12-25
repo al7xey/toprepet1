@@ -53,11 +53,10 @@ export default function TutorLessonsPage() {
   const profile = useQuery('my-profile', () => api.getMyProfile());
   const placement = useQuery(scope === 'upcoming' ? 'placement' : null, () => api.getPlacement());
   const lessons = useQuery(`lessons-${scope}`, () => api.listLessons(scope));
-  const upcoming = useQuery('lessons-upcoming-all', () => api.listLessons('upcoming'));
   const confirm = useMutation((id: string) => api.confirmLesson(id));
   const result = useMutation((input: { id: string; result: 'happened' | 'no_show_student' }) => api.markLessonResult(input.id, input.result));
 
-  const refresh = () => { lessons.reload(); upcoming.reload(); };
+  const refresh = lessons.reload;
   const answer = async (l: Lesson) => {
     setBusy(l.id);
     const done = await confirm.run(l.id);
@@ -70,7 +69,6 @@ export default function TutorLessonsPage() {
     setBusy(null);
     if (done) { toast(value === 'happened' ? 'Урок отмечен как состоявшийся' : 'Отметили: ученик не пришёл'); refresh(); }
   };
-  const pending = (upcoming.data ?? []).filter((l) => l.status === 'pending');
   const ended = (l: Lesson) => l.status === 'confirmed' && new Date(l.start).getTime() + l.durationMin * 60_000 < now;
 
   const canEnableReady = placement.data?.visible === true && !placement.error;
@@ -83,18 +81,6 @@ export default function TutorLessonsPage() {
       )}
       {scope === 'upcoming' && <ReadyCard canEnable={canEnableReady} />}
       <FormError error={confirm.error ?? result.error} />
-      {scope === 'upcoming' && pending.length > 0 && (
-        <Section title="Ждут подтверждения">
-          <div className="trk-list ll-fit">
-            {pending.map((l) => (
-              <LessonCard key={l.id} lesson={l} role="tutor" actions={<>
-                <Button size="s" onClick={() => answer(l)} loading={busy === l.id}>Подтвердить запись</Button>
-                <Button size="s" variant="fill" onClick={() => setDeclining(l)}>Отклонить</Button>
-              </>} />
-            ))}
-          </div>
-        </Section>
-      )}
       <QueryView
         query={lessons}
         loading={<LoadingList rows={3} height={132} />}
@@ -104,16 +90,31 @@ export default function TutorLessonsPage() {
             : <EmptyState icon="cal" title="Прошедших уроков пока нет" text="Здесь появятся состоявшиеся и отменённые уроки." />
         ))}
       >
-        {(items) => (
-          <div className="trk-list ll-fit">
-            {items.filter((l) => scope !== 'upcoming' || l.status !== 'pending').map((l) => (
+        {(items) => {
+          // Use one result for the whole tab: a second request could hide
+          // pending lessons on failure or briefly put one lesson in both lists.
+          const needsAnswer = scope === 'upcoming' ? items.filter(l => l.status === 'pending') : [];
+          const others = scope === 'upcoming' ? items.filter(l => l.status !== 'pending') : items;
+          const schedule = others.length > 0 && <div className="trk-list ll-fit">
+            {others.map((l) => (
               <LessonCard key={l.id} lesson={l} role="tutor" from={scope === 'past' ? '/tutor/lessons?scope=past' : undefined} actions={ended(l) ? <>
                 <Button size="s" onClick={() => mark(l, 'happened')} loading={busy === l.id}>Урок состоялся</Button>
                 <Button size="s" variant="fill" onClick={() => mark(l, 'no_show_student')}>Ученик не пришёл</Button>
               </> : undefined} />
             ))}
-          </div>
-        )}
+          </div>;
+          return <>
+            {needsAnswer.length > 0 && <Section title="Ждут подтверждения">
+              <div className="trk-list ll-fit">{needsAnswer.map((l) => (
+                <LessonCard key={l.id} lesson={l} role="tutor" actions={<>
+                  <Button size="s" onClick={() => answer(l)} loading={busy === l.id}>Подтвердить запись</Button>
+                  <Button size="s" variant="fill" onClick={() => setDeclining(l)}>Отклонить</Button>
+                </>} />
+              ))}</div>
+            </Section>}
+            {needsAnswer.length > 0 && schedule ? <Section title="В расписании">{schedule}</Section> : schedule}
+          </>;
+        }}
       </QueryView>
       {declining && <DeclineModal lesson={declining} open onClose={() => setDeclining(null)} onDone={() => { setDeclining(null); toast('Запись отклонена'); refresh(); }} />}
     </AppLayout>
