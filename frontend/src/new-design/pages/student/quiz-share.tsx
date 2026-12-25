@@ -2,7 +2,7 @@ import {useRef, useState} from 'react';
 import {api} from '../../api';
 import type {StudyHistoryItem} from '../../api/types';
 import {useMutation,useQuery} from '../../api/hooks';
-import {Button,FormError,Modal} from '../../ui';
+import {Button,Checkbox,FormError,Modal,SelectField,TextField} from '../../ui';
 
 export function quizSummary(r:StudyHistoryItem, includeScore:boolean, includeErrors:boolean) {
   const lines=['Тест: '+r.title+' ('+r.subject+').'];
@@ -29,19 +29,27 @@ export function QuizShare({item,studentId,close}:{item:StudyHistoryItem;studentI
     if(conversation.blocked||conversation.studentId!==studentId||conversation.tutorId!==recipient.id)throw new Error('Переписка с этим преподавателем недоступна.');
     await api.sendMessage(conversation.id,text,key.current.id);return conversation.id;
   },'Не удалось подтвердить отправку результата. Повторите после проверки связи.');
+  const eligibleChats=chats.data?.filter(c=>!c.blocked&&c.studentId===studentId&&c.peerRole==='tutor')??[];
+  const chatPlaceholder=chats.loading?'Загружаем переписки…':chats.error?'Переписки недоступны':eligibleChats.length?'Выберите преподавателя':'Пока нет переписок';
   return <Modal open title={sent?'Результат отправлен':confirm?'Проверить сообщение':'Поделиться результатом'} onClose={close} dismissible={!send.pending}>
     {sent?<><p>Сообщение отправлено: {recipient?.name}.</p><Button to={'/me/chats/'+sent}>Открыть переписку</Button></>:confirm?<><p>Получатель: <strong>{recipient?.name}</strong></p><p style={{whiteSpace:'pre-line'}}>{text}</p>
       <p className="muted sm">Будет отправлено только это сообщение, без других попыток и переписки с ИИ.</p><FormError error={send.error}/>
       <div className="trk-actions"><Button disabled={send.pending} onClick={async()=>{const chat=await send.run();if(chat)setSent(chat);}}>Отправить преподавателю</Button>
       <Button variant="line" disabled={send.pending} onClick={()=>setConfirm(false)}>Изменить</Button></div></>:<>
-      <label>Из переписок<select value={recipient?.chat??''} onChange={e=>{const c=chats.data?.find(i=>i.id===e.target.value);setRecipient(c?{id:c.tutorId,name:c.peerName,chat:c.id}:null);}}>
-        <option value="">Выберите преподавателя</option>{chats.data?.filter(c=>!c.blocked&&c.studentId===studentId&&c.peerRole==='tutor').map(c=><option key={c.id} value={c.id}>{c.peerName}</option>)}</select></label>
+      <SelectField label="Из переписок" value={recipient?.chat??''} disabled={!eligibleChats.length}
+        options={[{value:'',label:chatPlaceholder},...eligibleChats.map(c=>({value:c.id,label:c.peerName}))]}
+        onChange={e=>{const c=eligibleChats.find(i=>i.id===e.target.value);setRecipient(c?{id:c.tutorId,name:c.peerName,chat:c.id}:null);}}/>
       {chats.error&&<Button variant="line" onClick={chats.reload}>Повторить загрузку переписок</Button>}
-      <form onSubmit={e=>{e.preventDefault();setQuery(search.trim());}}><label>Или найти по имени<input value={search} onChange={e=>{setSearch(e.target.value);setQuery('');}}/></label><Button size="s" type="submit" variant="line" disabled={search.trim().length<2}>Найти</Button></form>
-      {query&&<><FormError error={catalog.error}/>{!catalog.loading&&!catalog.error&&!catalog.data?.items.length&&<p>Никого не найдено.</p>}{catalog.data?.items.map(t=><Button key={t.id} size="s" variant="line" aria-pressed={recipient?.id===t.id} onClick={()=>setRecipient({id:t.id,name:t.name})}>{t.name}</Button>)}</>}
+      <form className="trk-form" onSubmit={e=>{e.preventDefault();const next=search.trim();if(next.length<2||catalog.loading)return;if(next===query)catalog.reload();else setQuery(next);}}>
+        <TextField type="search" label="Или найти по имени" value={search} onChange={e=>{setSearch(e.target.value);setQuery('');}}/>
+        <Button size="s" type="submit" variant="line" disabled={search.trim().length<2||catalog.loading}>Найти</Button>
+      </form>
+      {query&&<><FormError error={catalog.error}/>{catalog.loading?<output className="muted">Ищем преподавателей…</output>:!catalog.error&&(
+        catalog.data?.items.length?<div className="trk-actions">{catalog.data.items.map(t=><Button key={t.id} size="s" variant="line" aria-pressed={recipient?.id===t.id} onClick={()=>setRecipient({id:t.id,name:t.name})}>{t.name}</Button>)}</div>:<p>Никого не найдено.</p>
+      )}</>}
       {recipient&&<p>Получатель: {recipient.name}</p>}
-      <label className="trk-check"><input type="checkbox" checked={score} onChange={e=>setScore(e.target.checked)}/>Оценка</label>
-      {item.wrongPositions!==null&&<label className="trk-check"><input type="checkbox" checked={errors} onChange={e=>setErrors(e.target.checked)}/>Номера вопросов с ошибками</label>}
+      <Checkbox checked={score} onChange={setScore}>Оценка</Checkbox>
+      {item.wrongPositions!==null&&<Checkbox checked={errors} onChange={setErrors}>Номера вопросов с ошибками</Checkbox>}
       <Button disabled={!recipient||(!score&&!errors)} onClick={()=>setConfirm(true)}>Проверить сообщение</Button>
     </>}
   </Modal>;

@@ -116,6 +116,11 @@
 .tr .trk-eye:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .tr .trk-error{color:var(--bad);font-size:14px;font-weight:600}
 .tr .trk-check{cursor:pointer;line-height:1.45}
+/* Keep the real checkbox directly hittable over its painted square. The
+   surrounding label (including a link, if present) keeps its normal behavior. */
+.tr .trk-modal .chk.trk-check { position:relative; }
+.tr .trk-modal .chk.trk-check > input.trk-sr { inset-inline-start:0; inline-size:24px; block-size:24px; margin:0; clip:auto; opacity:0; z-index:1; cursor:inherit; }
+
 .tr .trk-check a{color:var(--accent-press);border-bottom:1px solid #eef1fb}
 .tr .trk-switch-row{display:flex;justify-content:space-between;align-items:center;gap:16px;cursor:pointer}
 .tr .trk-switch-text{display:grid;gap:2px}
