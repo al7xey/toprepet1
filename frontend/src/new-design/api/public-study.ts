@@ -28,19 +28,26 @@ export function createPublicStudy(remote = studyApi, included = bundledBank) {
   async function localTopic(subject: string, slug: string) {
     return (await included()).find(t => t.subjectKey === subject && t.slug === slug);
   }
+  async function listWithAvailability() {
+    let live: TopicSummary[];
+    let incomplete = false;
+    try { live = await remote.list(); }
+    catch (error) {
+      // A static host may serve an HTML shell (200) or have no collection route (404).
+      // This is intentional library-only mode, not a transient service failure.
+      const missingCollection = (error instanceof ApiError && error.status === 404) || error instanceof SyntaxError;
+      if (!isUnavailable(error) && !missingCollection) throw error;
+      incomplete = !missingCollection;
+      live = [];
+    }
+    const keys = new Set(live.map(studyTopicKey));
+    const topics: LibrarySummary[] = [...live, ...(await included()).filter(t => !keys.has(studyTopicKey(t))).map(t => ({ ...summary(t), included: true as const }))];
+    return { topics, incomplete };
+  }
   return {
+    listWithAvailability,
     async list(): Promise<LibrarySummary[]> {
-      let live: TopicSummary[];
-      try { live = await remote.list(); }
-      catch (error) {
-        // A static host may serve an HTML shell (200) or have no collection route (404).
-        // Use *library* URLs only; a 404 for an individual published resource stays authoritative.
-        const missingCollection = (error instanceof ApiError && error.status === 404) || error instanceof SyntaxError;
-        if (!isUnavailable(error) && !missingCollection) throw error;
-        live = [];
-      }
-      const keys = new Set(live.map(studyTopicKey));
-      return [...live, ...(await included()).filter(t => !keys.has(studyTopicKey(t))).map(t => ({ ...summary(t), included: true as const }))];
+      return (await listWithAvailability()).topics;
     },
     async topic(subject: string, slug: string, library = false): Promise<LibraryTopic> {
       if (![subject, slug].every(s => /^[\w-]{1,50}$/.test(s))) throw new ApiError('Разбор не найден', 404);

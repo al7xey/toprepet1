@@ -38,10 +38,10 @@ export function QuizShare({item,studentId,close}:{item:StudyHistoryItem;studentI
       <Button variant="line" disabled={send.pending} onClick={()=>setConfirm(false)}>Изменить</Button></div></>:<>
       <SelectField label="Из переписок" value={recipient?.chat??''} disabled={!eligibleChats.length}
         options={[{value:'',label:chatPlaceholder},...eligibleChats.map(c=>({value:c.id,label:c.peerName}))]}
-        onChange={e=>{const c=eligibleChats.find(i=>i.id===e.target.value);setRecipient(c?{id:c.tutorId,name:c.peerName,chat:c.id}:null);}}/>
+        onChange={e=>{const c=eligibleChats.find(i=>i.id===e.target.value);setRecipient(c?{id:c.tutorId,name:c.peerName,chat:c.id}:null);setSearch('');setQuery('');}}/>
       {chats.error&&<Button variant="line" onClick={chats.reload}>Повторить загрузку переписок</Button>}
       <SearchField label="Или найти по имени" placeholder="Имя репетитора" value={search}
-        onChange={value=>{setSearch(value);setQuery('');}}
+        onChange={value=>{setSearch(value);setQuery('');setRecipient(null);}}
         onSubmit={next=>{if(next.length<2||catalog.loading)return;if(next===query)catalog.reload();else setQuery(next);}}
         submitLabel="Найти" submitDisabled={search.trim().length<2||catalog.loading}/>
       {query&&<><FormError error={catalog.error}/>{catalog.loading?<output className="muted">Ищем преподавателей…</output>:!catalog.error&&(
@@ -54,7 +54,7 @@ export function QuizShare({item,studentId,close}:{item:StudyHistoryItem;studentI
       {recipient&&<p>Получатель: {recipient.name}</p>}
       <Checkbox checked={score} onChange={setScore}>Оценка</Checkbox>
       {item.wrongPositions!==null&&<Checkbox checked={errors} onChange={setErrors}>Номера вопросов с ошибками</Checkbox>}
-      <Button disabled={!recipient||(!score&&!errors)} onClick={()=>setConfirm(true)}>Проверить сообщение</Button>
+      <Button block disabled={!recipient||(!score&&!errors)} onClick={()=>setConfirm(true)}>Проверить сообщение</Button>
     </>}
   </Modal>;
 }

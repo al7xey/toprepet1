@@ -64,7 +64,7 @@ function useStudyReturn(subject: string, path: string) {
   };
 }
 
-function Topics({ topics }: { topics: TopicSummary[] }) {
+function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[]; incomplete: boolean; loading: boolean; reload: () => void }) {
   const { key, state } = useLocation();
   const navigation = useNavigationType();
   useLayoutEffect(() => {
@@ -84,6 +84,9 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
   const [params, setParams] = useSearchParams();
   const available = [...new Set(topics.map((t) => t.subject))];
   const current = params.get('subject') ?? '';
+  // During a temporary outage the current subject might exist only on the server.
+  // Keep the user's filter instead of silently showing unrelated bundled topics.
+  if (incomplete && current && !available.includes(current)) available.push(current);
   const selection = available.includes(current) ? current : '';
   const entry = homeQuery(state);
   const query = params.get('q') ?? entry;
@@ -113,8 +116,11 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
         <SelectField label="Предмет" options={[{ value: '', label: 'Все предметы' }, ...available]}
           value={selection} onChange={event => filter('subject', event.target.value)} />
       </div>
-      {(query || selection) && <output className="trk-sr">Найдено тем: {shown.length}</output>}
-      {!groups.length && <EmptyState icon="search" title="Темы не найдены"
+      {incomplete && <Note tone="plain" action={<Button variant="line" size="s" disabled={loading} onClick={reload}>Повторить</Button>}>
+        <output>{loading ? 'Проверяем доступность тем…' : 'Доступны только встроенные темы. Остальные временно недоступны.'}</output>
+      </Note>}
+      {(query || selection) && <output className="trk-sr">{incomplete ? 'Найдено встроенных тем' : 'Найдено тем'}: {shown.length}</output>}
+      {!groups.length && !incomplete && <EmptyState icon="search" title="Темы не найдены"
         actions={<Button variant="line" onClick={() => filter('q', '')}>Сбросить поиск</Button>} />}
       {groups.map((subject) => (
         <section key={subject} className="trh-sec p-study-subject" aria-label={subject}>
@@ -135,7 +141,7 @@ function Topics({ topics }: { topics: TopicSummary[] }) {
 }
 
 function TopicList() {
-  const query = useQuery('study-topics', publicStudy.list);
+  const query = useQuery('study-topics', publicStudy.listWithAvailability);
   const { search } = useLocation();
   return (
     <div className="p-study-overview">
@@ -143,8 +149,8 @@ function TopicList() {
       <div className="trh-sec p-study-library">
         <QueryView
           query={query}
-          empty={(items) =>
-            items.length ? null : (
+          empty={({ topics, incomplete }) =>
+            topics.length || incomplete ? null : (
               <EmptyState
                 icon="book"
                 title="Пока нет опубликованных разборов"
@@ -154,7 +160,7 @@ function TopicList() {
             )
           }
         >
-          {(topics) => <Topics topics={topics} />}
+          {({ topics, incomplete }) => <Topics topics={topics} incomplete={incomplete} loading={query.loading} reload={query.reload} />}
         </QueryView>
       </div>
     </div>
