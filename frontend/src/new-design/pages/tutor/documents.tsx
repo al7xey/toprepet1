@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { rejectionReason } from '../../lib/document-rejection';
 import type { TutorDocument } from '../../api/types';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import {
@@ -27,7 +27,15 @@ export default function DocumentsPage() {
   const [removing, setRemoving] = useState<TutorDocument | null>(null);
   const toast = useToast();
   const remove = useMutation(async (id: string) => {
-    await api.removeDocument(id);
+    try {
+      await api.removeDocument(id);
+    } catch (error) {
+      // The response can fail after deletion. A successful owner-list read
+      // showing this exact ID absent is sufficient; do not mutate it twice.
+      if (error instanceof ApiError && [401,403].includes(error.status)) throw error;
+      const latest = await api.listDocuments().catch(() => null);
+      if (!latest || latest.some(doc => doc.id === id)) throw error;
+    }
     return id;
   });
   const confirmRemove = async () => {
@@ -47,7 +55,19 @@ export default function DocumentsPage() {
   const replacementError = useRef<HTMLDivElement>(null);
   const uploadError = useRef<HTMLDivElement>(null);
   const uploadEditor = useRef<HTMLDivElement>(null);
-  const replace = useMutation((id: string, file: File) => api.replaceDocument(id, file));
+  const replace = useMutation(async (doc: TutorDocument, file: File) => {
+    try {
+      return { next: await api.replaceDocument(doc.id, file), reconciled: false };
+    } catch (error) {
+      if (error instanceof ApiError && [400,401,403,413,415,422].includes(error.status)) throw error;
+      // A newer revision proves the stale rejected-file editor is no longer
+      // valid, but not that a concurrent replacement was ours. Show current
+      // authoritative state without claiming the identity of the uploaded file.
+      const current = (await api.listDocuments().catch(() => null))?.find(item => item.id === doc.id);
+      if (!current || (current.revision <= doc.revision && current.status === doc.status)) throw error;
+      return { next: current, reconciled: true };
+    }
+  });
   useEffect(() => {
     if (!replace.error || !replacementError.current) return;
     replacementError.current.focus({ preventScroll: true });
@@ -111,11 +131,12 @@ export default function DocumentsPage() {
                   <FilePick accept={TUTOR_DOCUMENT_ACCEPT} loading={replace.pending && replacementId === doc.id} disabled={documentBusy}
                     onPick={async (file) => {
                       setReplacementId(doc.id);
-                      const next = await replace.run(doc.id, file);
-                      if (next) {
+                      const result = await replace.run(doc, file);
+                      if (result) {
+                        const { next, reconciled } = result;
                         replaced.current = next.id;
                         docs.setData((items) => (items ?? []).map((item) => item.id === next.id ? next : item));
-                        toast(attachmentUnavailable(next) ? 'Файл недоступен для проверки' : 'Замена отправлена на проверку', attachmentUnavailable(next) ? 'info' : 'ok');
+                        toast(reconciled ? 'Показано текущее состояние документа' : attachmentUnavailable(next) ? 'Файл недоступен для проверки' : 'Замена отправлена на проверку', reconciled || attachmentUnavailable(next) ? 'info' : 'ok');
                       }
                     }}>Заменить документ</FilePick>
                   {replacementId === doc.id && replace.error && (
