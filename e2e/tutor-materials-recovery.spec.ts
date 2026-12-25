@@ -56,7 +56,10 @@ test('после отказа сохранения фокус переходит
   const body = page.getByRole('textbox', { name: 'Текст материала' });
   await field.fill('Мой следующий материал');
   await body.fill('Пример решения. https://example.invalid/');
-  await page.getByRole('button', { name: 'Добавить в анкету' }).press('Enter');
+  // The list is refreshed after confirmed removal. Wait for the editable action, rather than pressing a disabled button.
+  const submit = page.getByRole('button', { name: 'Добавить в анкету' });
+  await expect(submit).toBeEnabled();
+  await submit.press('Enter');
   const error = page.getByRole('alert').filter({ hasText: 'Телефоны, ссылки и мессенджеры' });
   await expect(error).toBeVisible();
   if (capture) await page.screenshot({ path: capture + '-error.png' });
