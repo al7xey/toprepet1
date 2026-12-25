@@ -35,8 +35,9 @@ test.describe('учебная история, помощник и дополни
     await logout(page);
     await login(page, 'student');
     await page.goto('/me/history');
-    await expect(page.getByText('Количество занятий не показывает')).toBeVisible();
-    await page.getByLabel('Выбрать для передачи').check();
+    await expect(page.getByRole('region',{name:'Сводка',exact:true})).toBeVisible();
+    await expect(page.locator('.lh-record').filter({hasText:'Past Simple и неправильные глаголы'})).toBeVisible();
+    await page.locator('.lh-record').filter({hasText:'Past Simple и неправильные глаголы'}).getByLabel('Выбрать для передачи').check();
     await page.getByRole('button', { name: 'Передать другому репетитору' }).click();
     await page.getByLabel('Репетитор', { exact: true }).selectOption('anna-sokolova');
     await page.getByRole('button', { name: 'Передать', exact: true }).click();
@@ -52,6 +53,7 @@ test.describe('учебная история, помощник и дополни
     await login(page, 'student');
     await page.goto('/me/history');
     await page.getByRole('button', { name: 'Отозвать доступ' }).click();
+    await expect(page.getByRole('button',{name:'Отозвать доступ'})).toHaveCount(0);
     await logout(page);
     await login(page, 'anna@toprepet.ru');
     await page.goto('/tutor/history');
