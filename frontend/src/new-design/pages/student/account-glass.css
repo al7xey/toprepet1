@@ -20,6 +20,11 @@
 .tr .trk-profile-quiz-list li+li {border-block-start:1px solid var(--line)}
 .tr .trk-profile-quiz-list li>a>div:first-child {display:grid;min-width:0;gap:4px;overflow-wrap:anywhere}
 .tr .trk-profile-quiz .btn {justify-self:start}
+.tr .study-attempts { list-style:none; margin:0; padding:0; }
+.tr .study-attempts li { display:grid; gap:var(--s2); min-width:0; padding-block:var(--s3); overflow-wrap:anywhere; }
+.tr .study-attempts li + li { border-block-start:1px solid var(--line); }
+.tr .study-attempts p { margin:0; }
+
 @media (hover:hover) {.tr .trk-profile-quiz-list li>a:hover strong {text-decoration:underline}}
 .tr .trk-profile-quiz-empty {display:grid;justify-items:start;gap:var(--s2)}
 .tr .trk-profile-quiz-empty p {margin:0}

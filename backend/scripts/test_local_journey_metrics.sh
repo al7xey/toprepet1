@@ -70,7 +70,7 @@ case "${1:-outcomes}" in
   personal-goal) specs=(e2e/personal-goal-route.spec.ts);;
   operator) specs=(e2e/subscription-support.spec.ts);;
   checkout-routes) specs=(e2e/private-checkout-routes.spec.ts);;
-  account-layout) specs=(e2e/handoff04-account-surfaces.spec.ts);;
+  account-layout) specs=(e2e/handoff04-account-surfaces.spec.ts e2e/quiz-share-search-retry.spec.ts e2e/study-history-timezone.spec.ts);;
   account-entry) specs=(e2e/catalog-observed-outcomes.spec.ts e2e/plus-entry-paths.spec.ts);;
   pro-eligibility|pro-sales-paused) specs=(e2e/pro-eligibility-and-return.spec.ts);;
   sales-pause) specs=(e2e/sales-pause.spec.ts);;
