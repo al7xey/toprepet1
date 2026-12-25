@@ -11,7 +11,8 @@ import { requestRoutes } from './routes/requests';
 import { studentRoutes } from './routes/student';
 import { tutorRoutes } from './routes/tutor';
 import { tutorProfileRoutes } from './routes/tutorprofile';
-import { LoadingList, ToastProvider } from './ui';
+import { ToastProvider } from './ui';
+import { RouteLoading } from './ui/route-status';
 import './tr.css';
 import './home.css';
 import './ui/kit.css';
@@ -78,7 +79,7 @@ export function NewApp() {
       <div className="tr">
         <JourneyObserver />
         <ToastProvider>
-          <Suspense fallback={<div className="trk-route-loading"><LoadingList rows={3} height={88} /></div>}>
+          <Suspense fallback={<RouteLoading />}>
             <SkipToMain />
             <ScrollToTop />
             <ChatDraftsProvider>

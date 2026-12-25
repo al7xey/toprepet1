@@ -35,9 +35,8 @@
 .tr .trk-blog-body-text :is(h2,h3,h4) + * { margin-top: .65em; }
 .tr .p-blog-empty { display: grid; justify-items: start; gap: 16px; max-width: 46ch; }
 .tr .p-blog-empty p { margin: 0; font-size: 17px; line-height: 1.6; }
-.tr.tr .trh-main .trh-notfound { padding-block-start: 0; align-content: start; justify-items: start; gap: var(--s4); }
-.tr.tr .trh-main .trh-notfound > h1 { font-size: var(--tr-section-title); }
-.tr.tr .trh-main .trh-notfound > .btn { inline-size: fit-content; max-inline-size: 100%; }
+/* The recovery card belongs to the available content area, not to the header. */
+.tr.tr .trh-main .trh-notfound { min-block-size: clamp(12rem, 44svh, 25rem); padding-block: 0; }
 @media (max-width: 480px) {
   .tr :is(.p-help-ways, .p-blog-empty) .btn { width: 100%; white-space: normal; }
 }

@@ -7,9 +7,11 @@ type Recovery = { label: string } & ({ to: string; state?: unknown; onClick?: ne
 /** A missing page has a single destination. Keep the section or the caller's return state. */
 export function NotFoundBody({ title = 'Страница не найдена', recovery = { label: 'На главную', to: '/' } }: { title?: string; recovery?: Recovery }) {
   return (
-    <section className="trh-sec trh-notfound">
-      <h1 className="trk-cardtitle">{title}</h1>
-      <Button to={recovery.to} state={recovery.state} onClick={recovery.onClick}>{recovery.label}</Button>
+    <section className="tr-route-result trh-notfound">
+      <div className="tr-route-card">
+        <h1>{title}</h1>
+        <Button to={recovery.to} state={recovery.state} onClick={recovery.onClick}>{recovery.label}</Button>
+      </div>
     </section>
   );
 }
