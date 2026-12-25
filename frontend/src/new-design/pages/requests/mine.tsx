@@ -1,8 +1,10 @@
+import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSession } from '../../api/session';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
+import { usePolling } from '../../lib/usePolling';
 import { Button, Card, EmptyState, FormError, IconButton, LoadingList, PageHeader, QueryView, SelectField, Tabs, useToast } from '../../ui';
 import { RequestCard } from './parts';
 
@@ -17,21 +19,44 @@ export default function MyRequestsPage() {
   const toast = useToast();
   // Only multi-request accounts need this control. It belongs in the
   // request workspace, not mixed into personal training or subscription sales.
-  const multiple = (requests.data ?? []).filter(r => r.status === 'open' || r.status === 'paused').length > 1;
+  const listData = [401,403,404].includes(requests.status ?? 0) ? undefined : requests.data;
+  const multiple = (listData ?? []).filter(r => r.status === 'open' || r.status === 'paused').length > 1;
   const preference = useQuery(user && api.practice && multiple ? 'request-choice-' + user.id : null, () => api.practice!());
-  const plan = preference.data;
+  const plan = [401,403,404].includes(preference.status ?? 0) ? undefined : preference.data;
   const change = useMutation((id: string, revision: number) => api.practice!({ action: 'prefer', request: id, revision }));
-  const choose = async (id: string) => {
-    if (!plan || !plan.requests.some(r => r.id === id)) return;
-    const updated = await change.run(id, plan.revision);
-    if (!updated) return;
-    preference.setData(updated);
+  const refreshBusy = useRef(requests.loading || preference.loading);
+  const choosing = useRef(false);
+  const choiceFocused = useRef(false);
+  const loading = requests.loading || preference.loading;
+  useEffect(() => { refreshBusy.current = loading; }, [loading]);
+  // New responses and the existing Plus cutoff are server-time facts. Keep
+  // this open workspace current without interrupting an explicit choice or
+  // retry, and without making any writes on a timer.
+  usePolling(() => {
+    if (!user || !listData || loading || requests.error || preference.error || change.pending || change.error ||
+        refreshBusy.current || choosing.current || choiceFocused.current) return;
+    refreshBusy.current = true;
     requests.reload();
-    toast(updated.active ? 'Выбор на окончание Plus сохранён' : 'Активная заявка изменена');
+    if (multiple) preference.reload();
+  }, 60_000);
+  const choose = async (id: string) => {
+    if (!plan || !plan.requests.some(r => r.id === id) || loading || requests.error || preference.error ||
+        change.pending || change.error || refreshBusy.current || choosing.current) return;
+    choosing.current = true;
+    try {
+      const updated = await change.run(id, plan.revision);
+      if (!updated) return;
+      preference.setData(updated);
+      if (document.visibilityState === 'visible') {
+        refreshBusy.current = true;
+        requests.reload();
+      }
+      toast(updated.active ? 'Выбор на окончание Plus сохранён' : 'Активная заявка изменена');
+    } finally { choosing.current = false; }
   };
   const retryChoice = () => { change.reset(); preference.reload(); requests.reload(); };
   // Only the loaded, empty active list supplies its own way to create a request.
-  const showEmptyAction = scope === 'active' && !requests.error && requests.data?.some(r => r.status === 'open') === false;
+  const showEmptyAction = scope === 'active' && !requests.error && listData?.some(r => r.status === 'open') === false;
   return (
     <AppLayout role="student">
       <PageHeader title="Мои заявки" actions={!showEmptyAction && <span className="trh-mb-only"><IconButton icon="plus" label="Новая заявка" to="/me/requests/new" className="trk-addbtn" /></span>} />
@@ -46,7 +71,8 @@ export default function MyRequestsPage() {
               options={plan.requests.map(r => ({ value: r.id, label: r.label }))}
               disabled={change.pending || requests.loading || !!requests.error || preference.loading || !!preference.error || !!change.error}
               hint={plan.active ? undefined : 'Остальные заявки приостановлены. Их отклики сохранены.'}
-              onChange={event => void choose(event.target.value)} />}
+              onFocus={()=>{choiceFocused.current=true;}} onBlur={()=>{choiceFocused.current=false;}}
+              onChange={event => {choiceFocused.current=false;void choose(event.target.value);}} />}
             {(preference.error || change.error) && <>
               <FormError error={preference.error || change.error} />
               <Button variant="line" onClick={retryChoice}>Обновить выбор</Button>
@@ -59,7 +85,7 @@ export default function MyRequestsPage() {
         {!showEmptyAction && <Button to="/me/requests/new" className="trh-dk-only">Новая заявка</Button>}
       </div>
       <QueryView
-        query={requests}
+        query={{...requests,data:listData}}
         loading={<LoadingList rows={2} height={200} />}
         empty={(all) => {
           const list = all.filter((r) => (scope === 'active') === (r.status === 'open'));

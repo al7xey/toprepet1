@@ -32,8 +32,9 @@ function SavedMatch({match}:{match:SavedRequestMatch}) {
   </Link></li>;
 }
 
-export function SavedSearchPanel({fromDigest}:{fromDigest:boolean}) {
+export function SavedSearchPanel({fromDigest,onOpenChange}:{fromDigest:boolean;onOpenChange?:(open:boolean)=>void}) {
   const [open,setOpen]=useState(fromDigest);
+  useLayoutEffect(()=>{onOpenChange?.(open);return()=>onOpenChange?.(false);},[open,onOpenChange]);
   return <Card><details open={open} onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary>Сохранённые поиски</summary>
     {open && <SavedSearchForm fromDigest={fromDigest}/>}

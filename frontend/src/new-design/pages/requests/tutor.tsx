@@ -1,5 +1,5 @@
 import {SavedSearchPanel} from './saved-searches';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -7,6 +7,7 @@ import type { RequestResponse, StudyRequest } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { bookingWhenLabel, rub } from '../../lib/format';
 import { RESPONSE_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
+import { usePolling } from '../../lib/usePolling';
 import { Button, EmptyState, FormError, LoadingList, Modal, Note, PageHeader, Icon, QueryView, SlotPicker, Status, SuccessOverlay, Tabs, TextArea, TextField } from '../../ui';
 import { budgetText, offerDuration, RequestCard } from './parts';
 
@@ -32,17 +33,64 @@ export default function TutorRequestsPage() {
   const placement = useQuery('placement', () => api.getPlacement());
   const feed = useQuery('open-requests', () => api.listOpenRequests(null));
   const mine = useQuery('my-responses', () => api.listMyResponses());
-  const answered = new Set((mine.data ?? []).map((x) => x.requestId));
+  const feedRead = useRef(feed.loading), mineRead = useRef(mine.loading);
+  useLayoutEffect(() => { feedRead.current = feed.loading; }, [feed.loading]);
+  useLayoutEffect(() => { mineRead.current = mine.loading; }, [mine.loading]);
+  const [unconfirmedFeed, setUnconfirmedFeed] = useState<typeof feed.data>();
+  const [unconfirmedMine, setUnconfirmedMine] = useState<typeof mine.data>();
+  if (feed.error && feed.data !== undefined && feed.data !== unconfirmedFeed) setUnconfirmedFeed(feed.data);
+  if (!feed.loading && !feed.error && unconfirmedFeed !== undefined) setUnconfirmedFeed(undefined);
+  if (mine.error && mine.data !== undefined && mine.data !== unconfirmedMine) setUnconfirmedMine(mine.data);
+  if (!mine.loading && !mine.error && unconfirmedMine !== undefined) setUnconfirmedMine(undefined);
+  const feedData = feed.error || (unconfirmedFeed !== undefined && feed.data === unconfirmedFeed) ? undefined : feed.data;
+  const mineData = mine.error || (unconfirmedMine !== undefined && mine.data === unconfirmedMine) ? undefined : mine.data;
+  const lastRefreshAt = useRef(-Infinity);
+  const awaitingDecision = useRef(false);
+  const [refreshRequired, setRefreshRequired] = useState(false);
+  const responseOpen = useRef(false), savedSearchOpen = useRef(false);
+  const savedSearchChanged = useCallback((opened: boolean) => { savedSearchOpen.current = opened; }, []);
+  const reloadFeed = () => {
+    if (document.visibilityState !== 'visible' || feedRead.current || feed.loading) return;
+    feedRead.current = true; lastRefreshAt.current = Date.now(); feed.reload();
+  };
+  const reloadMine = () => {
+    if (document.visibilityState !== 'visible' || mineRead.current || mine.loading) return;
+    mineRead.current = true; lastRefreshAt.current = Date.now(); mine.reload();
+  };
+  const reloadBoth = () => {
+    if (document.visibilityState !== 'visible' || feedRead.current || mineRead.current || feed.loading || mine.loading) return;
+    awaitingDecision.current = false; setRefreshRequired(false);
+    reloadFeed(); reloadMine();
+  };
+  const reconcileDecision = () => {
+    // Do not read in a background tab after an offer's outcome is returned.
+    awaitingDecision.current = true; setRefreshRequired(true); reloadBoth();
+  };
+  usePolling(() => {
+    // Keep an open response, its deep link, delivery recovery and the saved
+    // search form completely stable. A refresh is read-only and visible-only.
+    if (id || responding || sent || responseOpen.current || savedSearchOpen.current || feedRead.current || mineRead.current || feed.loading || mine.loading) return;
+    if (awaitingDecision.current) { reloadBoth(); return; }
+    if (Date.now() - lastRefreshAt.current < 1000) return;
+    // An error should remain visible until deliberate Retry, but the other
+    // independently readable list can still follow current server state.
+    if (!feed.error && !mine.error) reloadBoth();
+    else if (!feed.error) reloadFeed();
+    else if (!mine.error) reloadMine();
+  }, 60_000);
+  const feedView = { ...feed, data: feedData, reload: reloadFeed };
+  const mineView = { ...mine, data: mineData, reload: reloadMine };
+  const answered = new Set((mineData ?? []).map((x) => x.requestId));
   // A stale success cannot authorize a new offer while the profile check has
   // failed or is still running. Only a fresh confirmed profile grants access.
   const profileConfirmed = !profile.loading && !profile.error && profile.data !== undefined;
   const published = profileConfirmed && profile.data?.status === 'published';
   const pro = placement.data?.pro;
   const accepting = pro ? pro.visibility !== 'closed' : placement.data?.visible;
-  const canRespond = published && !placement.loading && !placement.error && !!accepting && pro?.tier !== 'free' && mine.data !== undefined && !mine.loading && !mine.error;
+  const canRespond = published && !refreshRequired && feedData !== undefined && !feed.loading && !feed.error && !placement.loading && !placement.error && !!accepting && pro?.tier !== 'free' && mineData !== undefined && !mine.loading && !mine.error;
   const target = id && !feed.loading && !feed.error ? feed.data?.find((r) => r.id === id) : undefined;
   const unavailable = Boolean(id && feed.data && !feed.loading && !feed.error && !target);
-  const targetAnswered = Boolean(target && answered.has(target.id));
+  const targetAnswered = Boolean(target && (target.respondedByMe || answered.has(target.id)));
   const selected = responding ?? (target && canRespond && !targetAnswered ? target : null);
   const currentScope = id ? 'feed' : scope;
   const setScope = (next: Scope) => {
@@ -71,10 +119,15 @@ export default function TutorRequestsPage() {
     restore.current = restoreId ?? null;
     void navigate('/tutor/requests', { replace: true });
   };
+  const beginResponse = (request: StudyRequest) => {
+    if (!canRespond || feedRead.current || mineRead.current || awaitingDecision.current || responseOpen.current) return;
+    responseOpen.current = true; setResponding(request);
+  };
   const dismiss = (uncertain = false) => {
+    responseOpen.current = false;
     setResponding(null);
     leaveLinkedRequest(selected?.id ?? '');
-    if (uncertain) { mine.reload(); feed.reload(); }
+    if (uncertain) reconcileDecision();
   };
 
   return (
@@ -88,21 +141,21 @@ export default function TutorRequestsPage() {
       {published && placement.data && !accepting && <Note tone="info" icon="info" action={<Button size="s" to="/tutor/finance">Размещение</Button>}>Откройте набор, чтобы отправлять отклики.</Note>}
       {published && accepting && pro?.tier === 'free' && <Note tone="info" action={<Button size="s" to={'/account/subscription?product=pro&from=requests'+(currentScope==='mine'?'&view=mine':'')+(params.get('digest')==='latest'?'&digest=latest':'')}>Перейти к Pro</Button>}>Просмотр заявок бесплатный. Для отклика нужен Pro.</Note>}
       {published && placement.error && <Note tone="info" icon="info" action={<Button size="s" onClick={placement.reload}>Повторить</Button>}>Не удалось проверить видимость анкеты.</Note>}
-      {published && mine.error && currentScope === 'feed' && <Note tone="info" action={<Button size="s" onClick={mine.reload}>Повторить</Button>}>Не удалось проверить ваши отклики.</Note>}
+      {published && mine.error && currentScope === 'feed' && <Note tone="info" action={<Button size="s" onClick={reloadMine}>Повторить</Button>}>Не удалось проверить ваши отклики.</Note>}
       {unavailable && <Note tone="info" action={<Button size="s" onClick={() => leaveLinkedRequest('')}>К новым заявкам</Button>}>Эта заявка больше не доступна для отклика.</Note>}
       {targetAnswered && <Note tone="plain" icon="check">На эту заявку вы уже откликнулись.</Note>}
-      {pro && api.savedRequestSearches && !id && currentScope==='feed' && <SavedSearchPanel fromDigest={params.get('digest')==='latest'} />}
-      <Tabs<Scope> items={[{ value: 'feed', label: 'Новые заявки' }, { value: 'mine', label: 'Мои отклики', count: mine.data?.length }]} value={currentScope} onChange={setScope} />
+      {pro && api.savedRequestSearches && !id && currentScope==='feed' && <SavedSearchPanel fromDigest={params.get('digest')==='latest'} onOpenChange={savedSearchChanged} />}
+      <Tabs<Scope> items={[{ value: 'feed', label: 'Новые заявки' }, { value: 'mine', label: 'Мои отклики', count: mineData?.length }]} value={currentScope} onChange={setScope} />
       {currentScope === 'feed' ? (
         <>
-          <QueryView query={feed} loading={<LoadingList rows={3} height={200} />} empty={(list) => (list.length ? null : <EmptyState icon="list" title="Новых заявок нет" text="Здесь появляются заявки по вашим предметам и заявки с другим предметом. Загляните позже." />)}>
+          <QueryView query={feedView} loading={<LoadingList rows={3} height={200} />} empty={(list) => (list.length ? null : <EmptyState icon="list" title="Новых заявок нет" text="Здесь появляются заявки по вашим предметам и заявки с другим предметом. Загляните позже." />)}>
             {(list) => (
               <div className="trk-list" ref={rows}>
                 {list.map((r) => (
                   <div key={r.id} data-request-row={r.id}>
-                    <RequestCard request={r} forTutor showStatus={false} actions={answered.has(r.id)
+                    <RequestCard request={r} forTutor showStatus={false} actions={r.respondedByMe || answered.has(r.id)
                       ? <Status tone="ok" icon="check">Вы откликнулись</Status>
-                      : <Button size="s" onClick={() => setResponding(r)} disabled={!canRespond}>Откликнуться</Button>} />
+                      : <Button size="s" onClick={() => beginResponse(r)} disabled={!canRespond}>Откликнуться</Button>} />
                   </div>
                 ))}
               </div>
@@ -110,7 +163,7 @@ export default function TutorRequestsPage() {
           </QueryView>
         </>
       ) : (
-        <QueryView query={mine} loading={<LoadingList rows={2} height={200} />} empty={(list) => (list.length ? null : <EmptyState icon="send" title="Откликов пока нет" text="Откликнитесь на подходящую заявку, и она появится здесь." actions={<Button onClick={() => setScope('feed')}>К заявкам</Button>} />)}>
+        <QueryView query={mineView} loading={<LoadingList rows={2} height={200} />} empty={(list) => (list.length ? null : <EmptyState icon="send" title="Откликов пока нет" text="Откликнитесь на подходящую заявку, и она появится здесь." actions={<Button onClick={() => setScope('feed')}>К заявкам</Button>} />)}>
           {(list) => (
             <div className="trk-list">
               {list.map((x) => (
@@ -120,8 +173,8 @@ export default function TutorRequestsPage() {
           )}
         </QueryView>
       )}
-      {selected && profile.data && <RespondModal key={selected.id} request={selected} tutorSlug={profile.data.slug} durations={profile.data.durations?.length ? profile.data.durations : [60]} defaultPrice={profile.data.price} onClose={dismiss} onDone={existing => { setResponding(null); leaveLinkedRequest(); setSent(existing ? 'existing' : 'new'); }} />}
-      {sent && <SuccessOverlay title={sent==='existing'?'Отклик уже отправлен':'Отклик отправлен'} text={sent==='new'?'Ученик увидит его в заявке':'Предложение доступно в ваших откликах'} delay={1300} onDone={() => { setSent(null); feed.reload(); mine.reload(); }} />}
+      {selected && profile.data && <RespondModal key={selected.id} request={selected} tutorSlug={profile.data.slug} durations={profile.data.durations?.length ? profile.data.durations : [60]} defaultPrice={profile.data.price} onClose={dismiss} onDone={existing => { responseOpen.current=true; setResponding(null); leaveLinkedRequest(); setSent(existing ? 'existing' : 'new'); }} />}
+      {sent && <SuccessOverlay title={sent==='existing'?'Отклик уже отправлен':'Отклик отправлен'} text={sent==='new'?'Ученик увидит его в заявке':'Предложение доступно в ваших откликах'} delay={1300} onDone={() => { responseOpen.current=false; setSent(null); reconcileDecision(); }} />}
     </AppLayout>
   );
 }
