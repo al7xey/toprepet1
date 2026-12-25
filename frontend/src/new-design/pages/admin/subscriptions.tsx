@@ -2,12 +2,17 @@ import {useState} from 'react';
 import {api} from '../../api';
 import {useMutation,useQuery} from '../../api/hooks';
 import {AppLayout} from '../../layout/layouts';
+import {moscowDateTime} from '../../lib/format';
 import {Button,Card,EmptyState,ErrorState,FormError,PageHeader,SelectField,TextArea,TextField} from '../../ui';
 import './subscriptions.css';
 
 const kind={bonus:'Бонусные дни',correction:'Исправление срока',refund:'Тестовый возврат'};
 const states={pending:'Ожидает подтверждения',confirmed:'Подтверждён',cancelled:'Отменён',refunded:'Возвращён'};
-const when=(x:string|null)=>x?new Date(x).toLocaleString('ru-RU'):'Нет срока';
+const when=(value:string|null)=>{
+  if(value===null)return 'Нет срока';
+  const date=new Date(value);
+  return Number.isFinite(date.getTime()) ? <time dateTime={value}>{moscowDateTime.format(date)} МСК</time> : 'Дата неизвестна';
+};
 function Review({id}:{id:string}){
   const q=useQuery('support-'+id,()=>api.previewSupport!(id));
   const [action,setAction]=useState<keyof typeof kind>('bonus'),[days,setDays]=useState('1'),[reason,setReason]=useState('');

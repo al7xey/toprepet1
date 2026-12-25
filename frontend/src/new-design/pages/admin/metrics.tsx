@@ -29,6 +29,11 @@ export default function MetricsPage() {
     <AppLayout role="admin">
       <PageHeader title="Метрики" titleRef={title} />
       {support.data&&!support.error&&<Button to="/admin/subscriptions" variant="line">Поддержка подписок</Button>}
+      {support.error && ![401, 403, 404].includes(support.status ?? 0) && (
+        <Note tone="bad" action={<Button variant="line" size="s" onClick={support.reload}>Повторить</Button>}>
+          Не удалось проверить доступ к поддержке подписок.
+        </Note>
+      )}
       <QueryView query={{ ...metrics, reload: retry }}>
         {(m) => (
           <>
