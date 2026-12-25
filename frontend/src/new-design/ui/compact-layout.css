@@ -21,13 +21,6 @@
   }
 }
 @media (prefers-contrast: no-preference) and (forced-colors: none) and (prefers-reduced-transparency: no-preference) {
-  .tr.tr.tr .wash :is(.btn.btn-line, .btn.btn-fill, .btn.btn-soft, .sky-prompts button, .search.trk-search, .sky-search),
-  .tr.tr.tr dialog.trh-fpage :is(.btn-line, .opt:not(.on)),
-  .tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.on) {
-    background: var(--compact-glass) !important;
-    box-shadow: var(--compact-edge) !important;
-    border-color: transparent;
-  }
   .tr.tr.tr .wash .trk-search input { background: transparent; }
   .tr.tr.tr .wash .trk-lesson-status .st,
   .tr.tr.tr .wash .trk-lesson-state .st {
@@ -225,3 +218,24 @@
 }
 
 .tr.tr.tr .trh-fpage-group-title > .btn-line { background: rgb(235 239 246 / 65%) !important; color: var(--ink); }
+
+
+/* Shared secondary actions are clear even in engines that omit a preference
+   media query. Do not apply this material to primary actions or reading text. */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .tr {
+    --action-glass:linear-gradient(130deg,rgb(255 255 255 / 27%),rgb(218 229 250 / 18%));
+    --action-glass-shadow:none;
+    --action-glass-border:transparent;
+  }
+  .tr.tr.tr .wash :is(.btn.btn-line, .btn.btn-fill, .btn.btn-soft, .sky-prompts button, .search.trk-search, .sky-search),
+  .tr.tr.tr dialog.trh-fpage :is(.btn-line, .opt:not(.on)),
+  .tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.on) {
+    background:var(--action-glass) !important;
+    box-shadow:var(--action-glass-shadow) !important;
+    border-color:var(--action-glass-border);
+  }
+  @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
+    .tr { --action-glass:Canvas; --action-glass-border:CanvasText; --action-glass-shadow:inset 0 0 0 1px CanvasText; }
+  }
+}

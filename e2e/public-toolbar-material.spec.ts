@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('compact public toolbar: clear controls, one lens, explicit contrast fallback', async ({ page }) => {
+test('compact public toolbar: clear controls, one lens, explicit contrast fallback', async ({ page, browserName, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/teachers/');
   const header = page.locator('.trh-public-nav header');
@@ -22,19 +22,26 @@ test('compact public toolbar: clear controls, one lens, explicit contrast fallba
     await expect(el).toHaveCSS('background-image', /linear-gradient\(.*rgba\(/);
     await expect(el).toHaveCSS('box-shadow', 'none');
   }
-  // A clear panel must not place background search labels under its own links.
+  // The page stays live below the floating navigation, including during a wheel/touch scroll.
   const main = page.locator('main');
-  await dialog.locator('.trh-menu').evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
-  const panel = await dialog.locator('.trh-menu').boundingBox();
-  const cut = await main.evaluate(el => {
-    const css = getComputedStyle(el), box = el.getBoundingClientRect();
-    const [x,y] = css.getPropertyValue('--cut-origin').trim().split(/\s+/).map(parseFloat);
-    const [w,h] = css.getPropertyValue('--cut-size').trim().split(/\s+/).map(parseFloat);
-    return { x:box.x+x, y:box.y+y, w, h, mask:css.maskImage };
-  });
-  expect(cut.mask).not.toBe('none');
-  for (const [actual,expected] of [[cut.x,panel!.x],[cut.y,panel!.y],[cut.w,panel!.width],[cut.h,panel!.height]])
-    expect(Math.abs(actual-expected)).toBeLessThan(1);
+  expect(await dialog.evaluate(el => el.matches(':modal'))).toBe(false);
+  await expect(main).toHaveCSS('mask-image','none');
+  expect(await page.locator('html').evaluate(el => getComputedStyle(el).overflowY)).not.toBe('hidden');
+  const close = dialog.getByRole('button', {name:'Закрыть меню'});
+  expect(await close.evaluate(el => { const r = el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)); })).toBe(true);
+  if (browserName === 'chromium') {
+    const input = await context.newCDPSession(page);
+    await input.send('Emulation.setTouchEmulationEnabled', {enabled:true});
+    await input.send('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:[{x:160,y:740}]});
+    for (const y of [710,650,590,520,450]) await input.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:160,y}]});
+    await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await input.detach();
+  } else {
+    await page.keyboard.press('PageDown');
+  }
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  await expect(dialog).toBeVisible();
+  expect(await page.evaluate(() => !!document.elementFromPoint(160,700)?.closest('main'))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(main).not.toHaveAttribute('data-menu-underlay','');
   await expect(burger).toBeFocused();

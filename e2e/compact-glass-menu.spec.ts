@@ -81,3 +81,51 @@ test('cancelled touch returns the lens and does not leave the page', async ({ pa
   await expect(nav).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
 });
+
+
+test('navigation and role selection refract on the lens, not the label', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  for (const width of [390,1440]) {
+    await page.setViewportSize({width,height:844});
+    await page.goto('/signup/');
+    const roles = page.locator('.p-auth-role-switch');
+    const pill = roles.locator('.trk-seg-pill'), rail = roles.getByRole('tablist');
+    await expect(rail).toHaveCSS('background-image',/linear-gradient.*rgba/);
+    await expect(pill).toHaveCSS('background-image',/linear-gradient.*rgba/);
+    await expect.poll(() => pill.evaluate(el => el.style.getPropertyValue('--refraction'))).toMatch(/#choice-glass-[\w-]+\)/);
+    await expect(rail).toHaveCSS('box-shadow','none');
+    for (const role of ['Хочу преподавать','Хочу учиться']) {
+      const tab = roles.getByRole('tab',{name:role});
+      await tab.click();
+      await expect(tab).toHaveAttribute('aria-selected','true');
+      await expect(tab).toHaveCSS('filter','none');
+    }
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/teachers/');
+  await page.getByRole('button',{name:'Открыть меню'}).click();
+  const menu = page.getByRole('dialog',{name:'Меню сайта'});
+  const optic = menu.locator('.trh-menu-lens');
+  await expect.poll(() => optic.evaluate(el => el.style.getPropertyValue('--refraction'))).toMatch(/#public-menu-optics\)/);
+  await expect(menu.getByRole('link',{name:'Репетиторы'})).toHaveCSS('filter','none');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect.poll(() => optic.evaluate(el => el.style.getPropertyValue('--refraction'))).toBe('');
+});
+
+test('swiping an inactive menu row scrolls the page without picking a section', async ({page,context,browserName}) => {
+  test.skip(browserName !== 'chromium','CDP issues native touch input');
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/');
+  await page.getByRole('button',{name:'Открыть меню'}).tap();
+  const menu = page.getByRole('dialog',{name:'Меню сайта'});
+  const row = (await menu.getByRole('link',{name:'Тесты',exact:true}).boundingBox())!;
+  const x = row.x+row.width/2,y = row.y+row.height/2;
+  const touch = await context.newCDPSession(page);
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  for (const delta of [15,35,60,90,120,150]) await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-delta}]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(30);
+  await expect(menu.getByRole('link',{name:'Главная',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(menu).toBeVisible();
+  await touch.detach();
+});

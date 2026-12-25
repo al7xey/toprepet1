@@ -30,14 +30,14 @@ function displacement(width: number, height: number, radius: number) {
 }
 
 /** Static refraction map for the moving surface only; never filter its labels. */
-export function DesktopLens({ id, target, elementRef, compact = false }: { id: string; target?: string; elementRef?: RefObject<HTMLElement | null>; compact?: boolean }) {
+export function DesktopLens({ id, target, elementRef, compact = false }: { id: string; target?: string; elementRef?: RefObject<HTMLElement | null>; compact?: boolean | 'adaptive' }) {
   const map = useRef<SVGFEImageElement>(null);
   useEffect(() => {
     const element = elementRef?.current ?? (target ? document.querySelector<HTMLElement>(target) : null);
     const image = map.current;
     if (!element || !image || !window.ResizeObserver) return;
-    const breakpoint = compact ? '(min-width: 961px)' : '(max-width: 960px)';
-    const disabled = matchMedia(`${breakpoint}, (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)`);
+    const breakpoint = compact === 'adaptive' ? '' : compact ? '(min-width: 961px), ' : '(max-width: 960px), ';
+    const disabled = matchMedia(`${breakpoint}(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)`);
     let frame = 0;
     const update = () => {
       cancelAnimationFrame(frame);

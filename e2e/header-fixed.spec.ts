@@ -122,7 +122,7 @@ test('TRD-110: из середины каталога доступны меню 
   }
 });
 
-test('мобильное меню удерживает Tab и Shift+Tab, возвращает фокус при закрытии', async ({ page }) => {
+test('немодальное мобильное меню пропускает Tab на страницу и возвращает фокус по Escape', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   const trigger = page.getByRole('button', { name: 'Открыть меню', exact: true });
@@ -132,25 +132,18 @@ test('мобильное меню удерживает Tab и Shift+Tab, воз�
   await trigger.focus();
   await page.keyboard.press('Enter');
   await expect(close).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
-  await expect(session).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(close).toBeFocused();
-  for (let index = 0; index < 12; index++) {
-    await page.keyboard.press('Tab');
-    await expect.poll(() => dialog.evaluate(element => element.contains(document.activeElement))).toBe(true);
-  }
-  expect(await page.locator('main a[href]').first().evaluate(element => {
-    (element as HTMLElement).focus();
-    return element === document.activeElement;
-  })).toBe(false);
+  await expect(dialog.getByRole('link', {name:'Главная',exact:true})).toBeFocused();
+  await session.focus();
+  await page.keyboard.press('Tab');
+  await expect.poll(() => page.locator('main').evaluate(el => el.contains(document.activeElement))).toBe(true);
+  await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
   await expect(dialog).toHaveCount(0);
-  // Tapping the backdrop has the same dismissal behavior as Escape.
+  // An outside tap dismisses without consuming the page action.
   await trigger.click();
   await page.mouse.click(4, 400);
-  await expect(trigger).toBeFocused();
   await expect(dialog).toHaveCount(0);
   // Switching to desktop while open must not leave the page inert.
   await trigger.click();

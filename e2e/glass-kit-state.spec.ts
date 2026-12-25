@@ -18,7 +18,9 @@ for (const width of [320, 1440]) {
     if (checked) await expect(toggle).not.toBeChecked();
     else await expect(toggle).toBeChecked();
     await expect.poll(() => track.evaluate((el) => getComputedStyle(el, '::after').transform)).not.toBe(old);
-    expect(await track.evaluate((el) => getComputedStyle(el, '::after').backgroundImage)).toContain('linear-gradient');
+    await expect(track).toHaveCSS('background-image', /linear-gradient.*rgba/);
+    await expect(track).not.toHaveCSS('backdrop-filter','none');
+    expect(await track.evaluate((el) => getComputedStyle(el, '::after').backgroundImage)).toMatch(/linear-gradient.*rgba/);
     expect(Math.abs((await track.boundingBox())!.width - 52 * await desktopScale(page))).toBeLessThan(0.1);
     await expectNoHorizontalScroll(page);
   });

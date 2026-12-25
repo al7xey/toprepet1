@@ -437,9 +437,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
   .tr .trh-public-nav-slot { margin-block-start: var(--tr-public-safe-top); }
   .tr .trh-bare:has(.trh-pf) .trh-public-nav-slot { display: none; }
 
-  html:has(.trh-menu-frame[open]) { overflow-y: hidden; }
   .tr .trh-menu-frame { position: fixed; inset: var(--tr-public-header-top) var(--tr-public-header-inset-end) auto var(--tr-public-header-inset-start); width: auto; max-width: none; max-height: none; margin: 0; padding: calc(var(--tr-public-header-height) + 8px) 0 0; border: 0; background: transparent; color: inherit; overflow: visible; }
-  .tr .trh-menu-frame::backdrop { background: linear-gradient(to bottom, transparent calc(var(--tr-public-header-top) + var(--tr-public-header-height)), rgb(20 26 36 / 38%) calc(var(--tr-public-header-top) + var(--tr-public-header-height))); }
   .tr .trh-menu-frame .trh-menu { position: static; max-height: calc(var(--dynamic-viewport-height) - var(--tr-public-header-top) - var(--tr-public-header-height) - 16px - env(safe-area-inset-bottom, 0px)); }
   .tr.tr .trh-menu-frame .trh-menu-close { position: absolute; top: var(--tr-public-inset); right: var(--tr-public-inset); width: 44px; height: 44px; min-height: 44px; min-width: 44px; margin: 0; padding: 0; border-radius: 50%; color: var(--ink); background: #fff; box-shadow: inset 0 0 0 1px var(--lg-rim); }
   .tr .trh-public-nav:has(.trh-menu-frame[open]) .trh-burger { visibility: hidden; }

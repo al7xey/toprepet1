@@ -342,7 +342,7 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical,
   const [preview, setPreview] = useState<T | null>(null);
   const indicator = useSlidingIndicator(host, preview === null ? 'button[aria-selected="true"]' : 'button[data-preview]', [value, preview, items.length]);
   const pill = useRef<HTMLSpanElement>(null);
-  const compactLensId = 'choice-glass-' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const lensId = 'choice-glass-' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const previousIndex = useRef(items.findIndex((item) => item.value === value));
   const index = items.findIndex((item) => item.value === value);
   useLayoutEffect(() => {
@@ -428,7 +428,7 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical,
         event.stopPropagation();
       }}
     >
-      <DesktopLens id={compactLensId} compact elementRef={pill} />
+      <DesktopLens id={lensId} compact="adaptive" elementRef={pill} />
       <span ref={pill} className="trk-seg-pill" aria-hidden="true" />
       {items.map((item) => (
         <button key={item.value} data-preview={preview === item.value ? "" : undefined} onPointerEnter={(event) => { if (event.pointerType !== "touch") setPreview(item.value); }} type="button" role="tab" aria-selected={item.value === value} tabIndex={item.value === value || (index < 0 && item.value === items[0]?.value) ? 0 : -1} className={item.value === value ? 'on' : undefined} onKeyDown={onChoiceTabKey} onClick={() => onChange(item.value)}>

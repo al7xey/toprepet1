@@ -381,57 +381,44 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
     if (!menu || !menuDialog.current) return;
     const dialog = menuDialog.current;
     const compact = window.matchMedia('(max-width: 960px)');
-    // Resizing to desktop must also remove the modal state and restore the page.
+    // This is a navigation disclosure, not a blocking workflow: page scroll,
+    // keyboard traversal and the underlying content remain available.
     const closeOnDesktop = () => { if (!compact.matches) setMenuAt(null); };
     if (!compact.matches) { closeOnDesktop(); return; }
-    dialog.showModal();
-    const panel = dialog.querySelector<HTMLElement>('.trh-menu');
-    const underlay = Array.from(dialog.closest('.trh-page')?.querySelectorAll<HTMLElement>(':scope > main, :scope > footer') ?? []);
-    const positionUnderlay = () => {
-      if (!panel) return;
-      const rect = panel.getBoundingClientRect(), scale = documentScale();
-      for (const el of underlay) {
-        const box = el.getBoundingClientRect();
-        el.style.setProperty('--cut-origin', `${(rect.left - box.left) / scale}px ${(rect.top - box.top) / scale}px`);
-        el.style.setProperty('--cut-size', `${rect.width / scale}px ${rect.height / scale}px`);
-        el.setAttribute('data-menu-underlay', '');
-      }
-    };
-    positionUnderlay();
-    const geometry = new ResizeObserver(positionUnderlay);
-    if (panel) {
-      geometry.observe(panel);
-      // The entrance transform changes painted bounds without a resize.
-      panel.addEventListener('animationend', positionUnderlay);
-      panel.addEventListener('animationcancel', positionUnderlay);
+    dialog.show();
+    // From the top, give the disclosure room rather than putting the first
+    // search field directly behind its links. Further down, keep the reader's
+    // scroll position; the page stays scrollable behind the fixed navigation.
+    const slot = headerSlot.current, panel = dialog.querySelector<HTMLElement>('.trh-menu');
+    const reveal = slot && panel && window.scrollY < 8 ? new ResizeObserver(() => {
+      slot.style.setProperty('--menu-reveal-space', `${panel.offsetHeight + 8}px`);
+    }) : null;
+    if (reveal && panel && slot) {
+      slot.dataset.expandedAtTop = '';
+      slot.style.setProperty('--menu-reveal-space', `${panel.offsetHeight + 8}px`);
+      reveal.observe(panel);
     }
-    window.addEventListener('resize', positionUnderlay);
     closeButton.current?.focus({ preventScroll: true });
-    const dismissBackdrop = (event: MouseEvent) => { if (event.target === dialog) closeMenu(); };
-    const wrapFocus = (event: KeyboardEvent) => {
-      if (event.key !== 'Tab') return;
-      // Native modal blocks the page; wrap Tab too so it doesn't go to browser chrome.
-      const controls = Array.from(dialog.querySelectorAll<HTMLElement>('a[href], button:not(:disabled)'));
-      const first = controls[0], last = controls.at(-1);
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog:modal')) return;
+      event.preventDefault();
+      closeMenu();
     };
-    dialog.addEventListener('click', dismissBackdrop);
-    dialog.addEventListener('keydown', wrapFocus);
+    // A scroll gesture never emits a click. Outside links keep their native action.
+    const onOutsideClick = (event: MouseEvent) => {
+      if (event.target instanceof Node && !dialog.contains(event.target) && !menuButton.current?.contains(event.target))
+        closeMenu(false);
+    };
+    document.addEventListener('keydown', onEscape);
+    document.addEventListener('click', onOutsideClick);
     compact.addEventListener('change', closeOnDesktop);
     return () => {
-      geometry.disconnect();
-      panel?.removeEventListener('animationend', positionUnderlay);
-      panel?.removeEventListener('animationcancel', positionUnderlay);
-      window.removeEventListener('resize', positionUnderlay);
-      for (const el of underlay) {
-        el.removeAttribute('data-menu-underlay');
-        el.style.removeProperty('--cut-origin');
-        el.style.removeProperty('--cut-size');
-      }
       compact.removeEventListener('change', closeOnDesktop);
-      dialog.removeEventListener('click', dismissBackdrop);
-      dialog.removeEventListener('keydown', wrapFocus);
+      reveal?.disconnect();
+      slot?.removeAttribute('data-expanded-at-top');
+      slot?.style.removeProperty('--menu-reveal-space');
+      document.removeEventListener('keydown', onEscape);
+      document.removeEventListener('click', onOutsideClick);
       dialog.close();
     };
   }, [menu, closeMenu]);

@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useSlidingIndicator } from '../ui';
+import { DesktopLens } from '../ui/desktop-lens';
 
 type MenuItem = { label: string; to: string; current?: 'page' | 'location' };
 const threshold = 6;
@@ -12,6 +13,7 @@ export function CompactMenuLinks({ items, onTap, onDragSelect }: {
   onDragSelect: (to: string) => void;
 }) {
   const nav = useRef<HTMLElement>(null);
+  const lens = useRef<HTMLSpanElement>(null);
   const gesture = useRef<{ id: number; x: number; y: number; offset: number; dragging: boolean } | null>(null);
   const swallowClick = useRef(false);
   const [preview, setPreview] = useState<{ index: number; top: number } | null>(null);
@@ -86,7 +88,8 @@ export function CompactMenuLinks({ items, onTap, onDragSelect }: {
         if (event.detail && swallowClick.current) { event.preventDefault(); event.stopPropagation(); }
         swallowClick.current = false;
       }}>
-      {(indicator || preview) && <span className="trh-menu-lens" aria-hidden="true" />}
+      <DesktopLens id="public-menu-optics" compact elementRef={lens} />
+      <span ref={lens} className="trh-menu-lens" hidden={!indicator && !preview} aria-hidden="true" />
       {items.map(({ label, to, current: selected }, index) => (
         <Link key={to} to={to} draggable={false} aria-current={selected} data-menu-index={index}
           data-highlight={(preview ? preview.index === index : !!selected) ? '' : undefined} onClick={onTap}>

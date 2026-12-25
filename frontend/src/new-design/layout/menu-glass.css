@@ -59,6 +59,10 @@
     user-select: none;
     touch-action: pinch-zoom;
   }
+  /* The selected lens owns the swipe. Everywhere else a vertical gesture
+     remains a native scroll, even when it begins on a menu label. */
+  .tr.tr .trh-menu-list a:not([aria-current]) { touch-action:pan-y pinch-zoom; }
+  .tr.tr.tr .trh-menu-frame .trh-menu { overscroll-behavior-y:auto; }
   .tr.tr .trh-menu-list a[data-highlight] { font-weight: 750; }
   .tr.tr .trh-menu-list a:focus-visible { outline-offset: -2px; }
   .tr.tr .trh-menu-list .trh-menu-lens {
@@ -149,7 +153,6 @@
     color:inherit;
     overflow:visible;
   }
-  .tr.tr .trh-menu-frame::backdrop { background:rgb(20 26 36 / 24%); }
   .tr.tr.tr .trh-menu-frame .trh-menu {
     position:static;
     display:flex;
@@ -168,7 +171,6 @@
   }
   .tr .trh-public-nav:has(.trh-menu-frame[open]) .trh-burger { visibility:hidden; }
   .tr .trh-menu-frame .trh-menu-list a { min-block-size:max(48px,var(--target-min)); }
-  html:has(.trh-menu-frame[open]) { overflow-y:hidden; }
 }
 
 /* Match the desktop sign-in column without adding an action on the login screen. */
@@ -210,30 +212,18 @@
     -webkit-backdrop-filter:var(--public-menu-frost);
     backdrop-filter:var(--public-menu-frost);
   }
-  /* A light, continuous scrim separates modal and page without a dark seam
-     under the header or a second shadow underneath the panel. */
-  .tr.tr.tr dialog.trh-menu-frame::backdrop {
-    background:rgb(224 232 247 / 48%);
-    /* Leave the header and close button undimmed. */
-    -webkit-mask-image:linear-gradient(to bottom,transparent calc(var(--tr-public-header-top) + var(--tr-public-header-height) - 6px),black calc(var(--tr-public-header-top) + var(--tr-public-header-height) + 10px));
-    mask-image:linear-gradient(to bottom,transparent calc(var(--tr-public-header-top) + var(--tr-public-header-height) - 6px),black calc(var(--tr-public-header-top) + var(--tr-public-header-height) + 10px));
-  }
-  /* A native dialog and the underlying page can be separate compositor
-     surfaces in Safari. Knock back only overlapping inactive content; the
-     actual canvas remains visible through the glass and stays sharp outside. */
-  .tr .trh-page:has(.trh-menu-frame[open]) > [data-menu-underlay] {
-    mask-image:linear-gradient(black,black),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Crect width='100' height='100' rx='8' fill-opacity='.98'/%3E%3C/svg%3E");
-    mask-repeat:no-repeat;
-    mask-size:100% 100%,var(--cut-size);
-    mask-position:0 0,var(--cut-origin);
-    mask-composite:exclude;
-  }
+  /* Only the floating panel samples the page. No viewport scrim or cutout. */
+  .tr.tr.tr .trh-menu-frame { z-index:31; pointer-events:none; }
+  .tr.tr.tr .trh-menu-frame > * { pointer-events:auto; }
   .tr.tr.tr .trh-public-nav .trh-menu-list .trh-menu-lens {
     background:var(--public-selection);
     box-shadow:none;
+    -webkit-backdrop-filter:var(--selection-frost,none);
+    backdrop-filter:var(--selection-frost,none);
   }
 }
 @media (max-width:760px) {
+  .tr .trh-public-nav-slot[data-expanded-at-top] { margin-block-end:var(--menu-reveal-space); }
   .tr.tr .trh-public-nav::before {
     content:"";
     position:absolute;
@@ -249,10 +239,10 @@
     .tr {
       --public-rail:var(--water);
       --public-control:linear-gradient(130deg,rgb(255 255 255 / 27%),rgb(218 229 250 / 18%));
-      --public-menu:linear-gradient(125deg,rgb(248 251 255 / 54%),rgb(229 234 251 / 47%));
-      --public-selection:linear-gradient(120deg,rgb(255 255 255 / 56%),rgb(205 221 247 / 35%));
+      --public-menu:linear-gradient(125deg,rgb(247 251 255 / 31%),rgb(212 226 250 / 24%));
+      --public-selection:var(--selection-glass);
       --public-frost:blur(14px) saturate(135%);
-      --public-menu-frost:blur(23px) saturate(112%);
+      --public-menu-frost:blur(20px) saturate(145%);
     }
   }
 }
@@ -303,67 +293,57 @@
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
   }
-  /* Unselected rows still scroll; grab the selected lens to drag on short screens. */
-  .tr.tr .trh-menu-list a:not([aria-current]) { touch-action: pan-y pinch-zoom; }
   .tr.tr.tr .trh-menu-frame .trh-menu > :not(.trh-menu-list) { flex-shrink: 0; }
 }
 
-/* Compact navigation shares one rail and one borderless selection lens.
-   Contrast comes from glass tint and lift, not a dark outline around the lens. */
-@media (max-width:960px) {
-  .tr {
-    --compact-glass-depth:0 3px 12px rgb(54 67 110 / 9%);
-    --compact-glass-lens:linear-gradient(145deg, rgb(255 255 255 / 52%), rgb(207 218 245 / 22%));
-    --compact-glass-lift:0 2px 7px rgb(40 54 90 / 12%);
-  }
-  .tr.tr.tr .trk-tabs.trk-seg,
-  .tr.tr.tr .trk-app .trk-tabbar.tabbar { background:var(--surface) !important; }
-  .tr.tr.tr .trk-tabs.trk-seg.has-pill .trk-seg-pill,
-  .tr.tr.tr .trk-tabbar .tabpill:not([hidden]),
-  .tr.tr.tr .trk-tabs.trk-seg:not(.has-pill) button[aria-selected="true"] {
-    background:var(--surface-emphasis) !important;
-    box-shadow:var(--compact-glass-lift);
-  }
+/* Each segmented control (including signup roles), the mobile dock and the
+   vertical menu use the same material. Only the moving lens refracts; labels
+   are painted above it. Explicit accessible materials also cover WebKit. */
+.tr {
+  --selection-rail:var(--surface);
+  --selection-glass:var(--surface-emphasis);
+  --selection-rail-frost:none;
+  --selection-frost:none;
+
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  @media (max-width:960px) {
-    .tr.tr.tr .trk-tabs.trk-seg,
-    .tr.tr.tr .trk-app .trk-tabbar.tabbar {
-      background:var(--water) !important;
-      border-color:transparent;
-      box-shadow:var(--compact-glass-depth);
-      -webkit-backdrop-filter:blur(14px) saturate(135%);
-      backdrop-filter:blur(14px) saturate(135%);
-    }
-    .tr.tr.tr .trk-tabs.trk-seg.has-pill .trk-seg-pill,
-    .tr.tr.tr .trk-tabbar .tabpill:not([hidden]),
-    .tr.tr.tr .trk-tabs.trk-seg:not(.has-pill) button[aria-selected="true"] {
-      background:var(--compact-glass-lens) !important;
-      box-shadow:var(--compact-glass-lift);
-    }
-    .tr.tr.tr .trk-tabs.trk-seg.has-pill .trk-seg-pill,
-    .tr.tr.tr .trk-tabbar .tabpill:not([hidden]) {
-      -webkit-backdrop-filter:blur(2px) brightness(1.05);
-      backdrop-filter:blur(2px) var(--refraction, brightness(1.05));
-    }
+  .tr {
+    --selection-rail:linear-gradient(118deg,rgb(165 193 233 / 23%),rgb(200 195 232 / 17%));
+    --selection-glass:linear-gradient(145deg,rgb(255 255 255 / 43%),rgb(220 232 255 / 19%) 60%,rgb(178 197 233 / 34%));
+    --selection-rail-frost:blur(12px) saturate(138%);
+    --selection-frost:blur(1px) brightness(1.05) saturate(135%);
   }
 }
-@media (max-width:960px) and (prefers-reduced-transparency:reduce),
-       (max-width:960px) and (prefers-contrast:more),
-       (max-width:960px) and (forced-colors:active) {
-  .tr.tr.tr .trk-tabs.trk-seg,
-  .tr.tr.tr .trk-app .trk-tabbar.tabbar {
-    background:Canvas !important;
-    color:CanvasText;
-    box-shadow:none;
-    -webkit-backdrop-filter:none;
-    backdrop-filter:none;
+.tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg,
+.tr.tr.tr .wash .trk-app .trk-tabbar.tabbar {
+  background:var(--selection-rail) !important;
+  border-color:transparent;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:var(--selection-rail-frost);
+  backdrop-filter:var(--selection-rail-frost);
+}
+.tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg.has-pill .trk-seg-pill,
+.tr.tr.tr .wash .trk-tabbar .tabpill:not([hidden]),
+.tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg:not(.has-pill) button[aria-selected="true"] {
+  background:var(--selection-glass) !important;
+  box-shadow:none !important;
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg.has-pill .trk-seg-pill,
+  .tr.tr.tr .wash .trk-tabbar .tabpill:not([hidden]),
+  .tr.tr.tr .trh-public-nav .trh-menu-list .trh-menu-lens {
+    -webkit-backdrop-filter:var(--selection-frost);
+    backdrop-filter:blur(1px) saturate(135%) var(--refraction, brightness(1.05));
   }
-  .tr.tr.tr .trk-tabs.trk-seg .trk-seg-pill { display:none; }
+}
+@media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
+  .tr { --selection-rail:Canvas; --selection-glass:Canvas; --selection-rail-frost:none; --selection-frost:none; }
+  .tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg .trk-seg-pill,
+  .tr.tr.tr .trh-public-nav .trh-menu-list .trh-menu-lens { display:none; }
+  .tr.tr.tr .wash .trk-tabbar .tabpill { backdrop-filter:none; -webkit-backdrop-filter:none; }
   .tr.tr.tr .trk-tabs.trk-seg button[aria-selected="true"] { outline:2px solid CanvasText; outline-offset:-3px; }
   .tr.tr.tr .trk-tabs.trk-seg button:focus-visible { outline:3px solid Highlight; outline-offset:-3px; }
 }
-
 
 /* Only the scrolled header needs a deeper frosted glass layer: a headline
    underneath must not compete with the logo or links. The foreground and
