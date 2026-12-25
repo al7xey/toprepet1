@@ -84,7 +84,7 @@ export interface Api {
   sendMessage(id: Id, text: string, clientRequestId?: string): Promise<Message>; // POST /conversations/:id/messages
   sendPhoto(id: Id, file: File, caption?: string): Promise<Message>; // POST /conversations/:id/messages (multipart: file, text)
   deleteMessage(id: Id, messageId: Id): Promise<void>; // DELETE /conversations/:id/messages/:messageId (только своё сообщение)
-  reportConversation(id: Id, reason: string, block: boolean): Promise<{ id: Id }>; // POST /conversations/:id/report
+  reportConversation(id: Id, reason: string, block: boolean, clientRequestId?: string): Promise<{ id: Id; blocked?: boolean }>; // POST /conversations/:id/report
 
   // Деньги
   listPayments(): Promise<PaymentRecord[]>; // GET /me/payments

@@ -238,12 +238,27 @@ class ReportView(APIView):
         if not reason or len(reason) > 300:
             raise ApiError('Опишите причину жалобы: до 300 символов')
         block = boolean_input(request.data, 'block', default=False)
-        case = ConversationReport.objects.create(conversation=c, reporter=user, reason=reason, requested_block=block)
+        request_id = None
+        if 'clientRequestId' in request.data:
+            try:
+                request_id = uuid.UUID(str(request.data['clientRequestId']))
+            except ValueError:
+                raise ApiError('Некорректный идентификатор отправки') from None
+            # Current participant access was checked under the conversation row lock.
+            # A committed attempt returns its receipt without another notice or block.
+            previous = c.moderation_cases.filter(reporter=user, client_request_id=request_id).first()
+            if previous:
+                if previous.reason != reason or previous.requested_block != block:
+                    raise ApiError('Этот идентификатор уже использован для другой жалобы', 409, 'idempotency_conflict')
+                return Response({'id': previous.pk, 'blocked': c.blocked})
+        case = ConversationReport.objects.create(
+            conversation=c, reporter=user, reason=reason, requested_block=block, client_request_id=request_id,
+        )
         if block and not c.blocked:
             c.blocked = True
             c.save(update_fields=['blocked'])
         notify_admins('message', 'Жалоба на диалог', f'Обращение № {case.pk}', f'/admin/chat-reports?id={case.pk}')
-        return Response({'id': case.pk}, status=201)
+        return Response({'id': case.pk, 'blocked': c.blocked}, status=201)
 
 
 class ReadView(APIView):

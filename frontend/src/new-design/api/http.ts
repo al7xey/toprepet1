@@ -137,7 +137,7 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
       return post(`/conversations/${id}/messages`, form);
     },
     deleteMessage: (id, messageId) => request('DELETE', `/conversations/${id}/messages/${messageId}`),
-    reportConversation: (id, reason, block) => post(`/conversations/${id}/report`, { reason, block }),
+    reportConversation: (id, reason, block, clientRequestId) => post(`/conversations/${id}/report`, { reason, block, clientRequestId }),
 
     listPayments: () => get('/me/payments'),
     listCards: () => get('/me/cards'),

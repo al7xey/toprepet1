@@ -99,6 +99,7 @@ type StoredChatReport = Omit<ChatReport, 'assignedToMe'> & { reporterId: Id; ass
 
 interface State {
   chatReports?: StoredChatReport[];
+  reportRequestIds?: Record<Id, { conversationId: Id; reporterId: Id; requestId: string }>;
   profileReview?: Record<Id, { submittedAt: string; reviewedAt?: string }>;
   contactedChats?: Id[];
   demoPricesSeeded?: boolean;
@@ -1060,20 +1061,31 @@ export function createMockApi(): Api {
       (c as Conversation).lastMessage = last ? (last.text || 'Фото') : '';
       save(); return delay(undefined);
     },
-    async reportConversation(id, reason, block) {
+    async reportConversation(id, reason, block, clientRequestId) {
       const c = myConversation(id); const s = load(); const user = me();
       if (user.role === 'admin') fail('Диалог не найден', 404);
       const message = reason.trim();
       if (!message || Array.from(message).length > 300) fail('Опишите причину жалобы: до 300 символов');
+      if (clientRequestId !== undefined) {
+        if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(clientRequestId)) fail('Некорректный идентификатор отправки');
+        const prior = Object.entries(s.reportRequestIds ?? {}).find(([, v]) =>
+          v.conversationId === id && v.reporterId === user.id && v.requestId === clientRequestId);
+        const previous = prior && s.chatReports?.find(entry => entry.id === prior[0]);
+        if (previous) {
+          if (previous.reason !== message || previous.blocked !== block) fail('Этот идентификатор уже использован для другой жалобы', 409, 'idempotency_conflict');
+          return delay({ id: previous.id, blocked: !!c.blocked });
+        }
+      }
       if (block) c.blocked = true;
       const ticket = nextId('cr');
+      if (clientRequestId) (s.reportRequestIds ??= {})[ticket] = { conversationId: id, reporterId: user.id, requestId: clientRequestId };
       (s.chatReports ??= []).unshift({
         id: ticket, reason: message, blocked: block, studentName: s.users.find((u) => u.id === c.studentId)?.name ?? 'Ученик',
         tutorName: s.tutors.find((t) => t.id === c.tutorId)?.name ?? 'Репетитор', fromRole: user.role === 'tutor' ? 'tutor' : 'student',
         createdAt: iso(Date.now()), resolvedAt: null, reporterId: user.id, assigneeName: null, assigneeId: null, outcome: null,
       });
       note(adminUserId(), 'message', 'Жалоба на диалог', `Обращение № ${ticket}`, `/admin/chat-reports?id=${ticket}`);
-      save(); return delay({ id: ticket });
+      save(); return delay({ id: ticket, blocked: !!c.blocked });
     },
 
     async listPayments() { const u = me(); return delay(load().payments.filter((p) => p.userId === u.id)); },

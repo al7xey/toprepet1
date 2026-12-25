@@ -19,10 +19,12 @@ if [[ "${1:-}" == photo-entitlement ]]; then
   local_env+=("MEDIA_ROOT=$stage/media" "PRIVATE_MEDIA_ROOT=$stage/private")
 fi
 if [[ "${1:-}" == requests-flow ]]; then local_env+=(AUTH_THROTTLE=120/min); fi
+# Twelve deliberate synthetic submits share the same loopback IP; production throttles stay unchanged.
+if [[ "${1:-}" == report-retry ]]; then local_env+=(AUTH_THROTTLE=120/min REPORT_THROTTLE=60/min ASSISTANT_DAILY_PROVIDER_CALLS=0 ASSISTANT_PHOTO_PROVIDER=stub GIGACHAT_AUTH_KEY=); fi
 if [[ "${1:-}" == pro-sales-paused ]]; then local_env+=(TOPREPET_PREVIEW_PRO_SALES=0); fi
 if [[ "${1:-}" == sales-pause ]]; then local_env+=(TOPREPET_PREVIEW_PLUS_SALES=0); fi
 "${local_env[@]}" "$python" "$root/backend/manage.py" migrate --noinput >migrate.log
-if [[ "${1:-}" == account-layout || "${1:-}" == requests-flow || "${1:-}" == request-profile-retry ]]; then
+if [[ "${1:-}" == account-layout || "${1:-}" == requests-flow || "${1:-}" == request-profile-retry || "${1:-}" == report-retry ]]; then
   # Known sample users exist only inside this disposable local database.
   "${local_env[@]}" "$python" "$root/backend/manage.py" seed_demo >/dev/null
   if [[ "${1:-}" == account-layout ]]; then export E2E_LOCAL_ACCOUNT_PREVIEW=1; fi
@@ -55,6 +57,7 @@ case "${1:-outcomes}" in
   first-listing) specs=(e2e/first-listing-preview.spec.ts);;
   requests-flow) specs=(e2e/requests.spec.ts);;
   request-profile-retry) specs=(e2e/tutor-request-profile-retry.spec.ts);;
+  report-retry) specs=(e2e/report-retry-receipt.spec.ts);;
   long-tutor) specs=(e2e/handoff-long-name.spec.ts);;
   answer-limit) specs=(e2e/assistant-daily-limit-links.spec.ts);;
   photo-entitlement) specs=(e2e/assistant-photo-entitlement.spec.ts);;

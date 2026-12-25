@@ -281,3 +281,85 @@ def test_overlapping_text_retries_commit_one_message():
     assert Message.objects.filter(client_request_id=data['clientRequestId']).count() == 1
     conversation.refresh_from_db()
     assert conversation.unread_tutor == start_unread + 1
+
+
+@pytest.mark.parametrize('block', [False, True])
+def test_report_retry_returns_receipt_without_duplicate_or_reblock(world, block):
+    from uuid import uuid4
+
+    from chats.models import Conversation, ConversationReport
+    from notifications.models import Notification
+
+    student, tutor = world['olga'], world['tutor']
+    url = '/conversations/c-1/report'
+    data = {'reason': 'Локальная проверка жалобы', 'block': block, 'clientRequestId': str(uuid4())}
+    student.call('post', url, {**data, 'clientRequestId': 'invalid'}, 400)
+    original = student.post_ok(url, data, 201)
+    assert original['blocked'] is block
+    assert student.post_ok(url, data, 200) == original
+    assert ConversationReport.objects.filter(conversation_id='c-1').count() == 1
+    link = '/admin/chat-reports?id=' + original['id']
+    count = Notification.objects.filter(link=link).count()
+    assert count > 0
+    assert student.call('post', url, {**data, 'reason': 'Другая причина'}, 409).json()['code'] == 'idempotency_conflict'
+    assert student.call('post', url, {**data, 'block': not block}, 409).json()['code'] == 'idempotency_conflict'
+    assert Notification.objects.filter(link=link).count() == count
+    # Current conversation state wins over the original requested block; no replay side effects.
+    Conversation.objects.filter(pk='c-1').update(blocked=False)
+    assert student.post_ok(url, data, 200) == {'id': original['id'], 'blocked': False}
+    assert not Conversation.objects.get(pk='c-1').blocked
+    assert ConversationReport.objects.filter(conversation_id='c-1').count() == 1
+    assert Notification.objects.filter(link=link).count() == count
+    # New explicit report or the other participant, even with the same reason, is independent.
+    distinct = student.post_ok(url, {**data, 'clientRequestId': str(uuid4()), 'block': False}, 201)
+    assert distinct['id'] != original['id']
+    other = tutor.post_ok(url, {**data, 'block': False}, 201)
+    assert other['id'] != original['id']
+    legacy = student.post_ok(url, {'reason': data['reason'], 'block': False}, 201)
+    assert legacy['id'] not in {original['id'], distinct['id'], other['id']}
+    assert ConversationReport.objects.filter(conversation_id='c-1').count() == 4
+    unauthorized = Api()
+    unauthorized.post_ok('/auth/signup', {'termsVersion': SIGNUP_TERMS_VERSION, 'role': 'student',
+        'name': 'Проверка', 'email': str(uuid4())+'@example.invalid', 'password': 'Strong-local-test-42!'}, 201)
+    unauthorized.call('post', url, data, 404)
+    assert ConversationReport.objects.filter(conversation_id='c-1').count() == 4
+
+
+@pytest.mark.django_db(transaction=True)
+def test_overlapping_report_attempts_commit_one_case():
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from uuid import uuid4
+
+    from django.db import connection, connections
+    from chats.models import ConversationReport
+    from notifications.models import Notification
+
+    if connection.vendor != 'postgresql':
+        pytest.skip('Concurrent row locks require PostgreSQL')
+    call_command('seed_demo', verbosity=0)
+    clients = [Api(), Api()]
+    for client in clients:
+        client.login_as('olga@mail.ru')
+    url = '/conversations/c-1/report'
+    data = {'reason': 'Проверка одновременного повтора', 'block': True, 'clientRequestId': str(uuid4())}
+    start = Barrier(2)
+
+    def send(client):
+        try:
+            start.wait(timeout=10)
+            response = client.call('post', url, data)
+            return response.status_code, response.json()['id']
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(send, clients))
+    assert sorted(status for status, _ in results) == [200, 201]
+    ids = {case_id for _, case_id in results}
+    assert len(ids) == 1
+    case = ConversationReport.objects.get(conversation_id='c-1')
+    assert ids == {case.pk}
+    notices = Notification.objects.filter(link='/admin/chat-reports?id='+case.pk)
+    assert notices.exists()
+    assert notices.count() == notices.values('user_id').distinct().count()

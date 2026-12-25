@@ -64,6 +64,7 @@ class ConversationReport(models.Model):
     assignee = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='assigned_chat_reports',
     )
+    client_request_id = models.UUIDField(null=True, blank=True)  # Only keyed user report attempts.
     reason = models.CharField(max_length=300)
     requested_block = models.BooleanField(default=False)
     outcome = models.CharField(max_length=16, default='', blank=True)
@@ -73,6 +74,11 @@ class ConversationReport(models.Model):
     class Meta:
         ordering = ['-created_at', '-id']
         indexes = [models.Index(fields=['resolved_at', '-created_at'], name='chat_report_open_idx')]
+        constraints = [
+            models.UniqueConstraint(fields=['conversation', 'reporter', 'client_request_id'],
+                                    condition=models.Q(client_request_id__isnull=False),
+                                    name='chat_unique_client_report'),
+        ]
 
 
 class ContactEntryVisit(models.Model):
