@@ -1,5 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { expectNoHorizontalScroll } from './helpers';
+
+// WebKit escapes a fragment hash when serializing custom-property URLs. Its
+// computed string still refers to the identical SVG filter. Compare the exact
+// semantic ID in both states, including when reduced motion disables it.
+const refraction = (control: Locator) => control.evaluate(node =>
+  getComputedStyle(node).getPropertyValue('--refraction').trim().replace(/\\#/g, '#'));
 
 for (const [width, minimum, maximum, cards] of [
   [961, 0, 0, 2],
@@ -60,10 +66,10 @@ for (const [width, minimum, maximum, cards] of [
     if (width === 1920) {
       // Desktop refraction is SVG; the mobile header uses a separate renderer.
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await expect(header).toHaveCSS('--refraction', 'url(#nav-optics)');
-      await expect(page.locator('.sky-search')).toHaveCSS('--refraction', 'url(#search-optics)');
+      await expect.poll(() => refraction(header)).toBe('url(#nav-optics)');
+      await expect.poll(() => refraction(page.locator('.sky-search'))).toBe('url(#search-optics)');
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await expect(header).not.toHaveCSS('--refraction', 'url(#nav-optics)');
+      await expect.poll(() => refraction(header)).not.toBe('url(#nav-optics)');
       await page.getByRole('searchbox', { name: 'Предмет или имя репетитора' }).fill('Математика');
       await page.getByRole('button', { name: 'Найти репетитора' }).click();
       await expect(page).toHaveURL(/\/teachers.*query=/);

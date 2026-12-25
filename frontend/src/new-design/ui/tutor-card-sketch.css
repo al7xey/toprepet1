@@ -143,3 +143,16 @@
 }
 
 .tr .tutor-card-subject-overflow { align-self: center; color: var(--muted); font-size: .875rem; white-space: nowrap; }
+
+
+/* Wide comparison cards already reserve a two-line footer for reviews and
+   experience. Amount and duration use the same vertical reading order. */
+@media (min-width:961px) {
+  .tr.tr .tc.tutor-card--sketch .trh-price {
+    flex-direction:column;
+    align-items:flex-end;
+    gap:4px;
+    max-inline-size:100%;
+  }
+  .tr.tr .tc.tutor-card--sketch .trh-price small { letter-spacing:normal; }
+}

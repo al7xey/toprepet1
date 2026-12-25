@@ -3,11 +3,14 @@
 /* Публичная шапка и страницы используют один внешний край. Внутренние колонки имеют свои пределы. */
 .tr .trh-page {
   /* The rail is specified in viewport pixels. Controls keep the document zoom. */
-  --tr-public-rail: calc(clamp(1184px, 50vw + 530px, 1490px) / var(--interface-scale));
+  --tr-public-rail: calc(clamp(1184px, var(--tr-public-viewport-width,100vw) / 2 + 530px, 1490px) / var(--interface-scale));
   --tr-public-gutter: max(48px, calc((100% - var(--tr-public-rail)) / 2));
 }
 @media (min-width: 961px) {
-  .tr .trh-page:not(.trk-app) { padding-inline: var(--tr-public-gutter); }
+  .tr .trh-page:not(.trk-app) { padding-inline: var(--tr-public-gutter); min-height:var(--tr-public-viewport-height,var(--viewport-height)); }
+  /* A short public page fills the normal flex column before the footer.
+     Long content still scrolls in the document; the footer is never fixed. */
+  .tr .trh-page:not(.trk-app) > .trh-main { flex: 1 0 auto; }
 }
 .tr .trh-main{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;min-width:0;gap:inherit}
 .tr .trh-main:focus{outline:none}

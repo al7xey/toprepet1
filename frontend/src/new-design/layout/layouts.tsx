@@ -370,7 +370,18 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
   useLayoutEffect(() => {
     const element = header.current;
     if (!element || !headerSlot.current) return;
-    const update = () => { if (headerSlot.current) headerSlot.current.style.height = `${element.getBoundingClientRect().height / documentScale()}px`; };
+    const update = () => {
+      const slot = headerSlot.current;
+      if (!slot) return;
+      // offsetHeight is in layout pixels in both engines. WebKit already
+      // compensates viewport units for document zoom, whereas Chromium does not.
+      // Measure the viewport once here instead of dividing an adjusted vh/vw twice.
+      const scale = documentScale();
+      slot.style.height = `${element.offsetHeight}px`;
+      const page = slot.parentElement;
+      page?.style.setProperty('--tr-public-viewport-height', `${window.innerHeight / scale}px`);
+      page?.style.setProperty('--tr-public-viewport-width', `${window.innerWidth}px`);
+    };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(element);

@@ -170,13 +170,6 @@
 @media (min-width: 961px) and (max-height: 620px) {
   .tr.tr.tr dialog.trh-fpage[open] { max-block-size: calc(var(--dynamic-viewport-height) - 24px); }
 }
-/* У широкой выдачи больше места и для поиска; формы в кабинете не меняются. */
-@media (min-width: 1310px) {
-  .tr.tr.tr .trh-page:not(.trk-app) .trh-catalog-search .search.catalog-search-main {
-    inline-size: min(100%, clamp(760px, calc(23vw + 458px), 900px));
-  }
-}
-
 /* A glass rim alone does not distinguish an active input from the idle field. */
 .tr.tr.tr .wash .trh-catalog-search .search.trk-search:has(.trh-search-input:focus-visible) {
   outline: 2px solid var(--focus-ring);

@@ -313,7 +313,7 @@
   .tr.tr .sky-show .sec-h h2,.tr.tr .home-guide h2 {font-size:25px}
   .tr.tr .trk-cardtitle,.tr.tr .tg-title {font-size:22px}
   .tr.tr .sky-search {padding-inline-start:20px;gap:12px}
-  .tr.tr.tr .trh-catalog-search .search.catalog-search-main {width:min(760px,100%)}
+  .tr.tr.tr .trh-catalog-search .search.catalog-search-main {width:100%}
   .tr.tr .sky-search input,.tr.tr.tr .trh-catalog-search .catalog-search-main .trh-search-input {height:44px;min-height:0;font-size:16px}
   .tr.tr.tr .trh-tools .chipf,.tr.tr.tr .trh-tools .trh-ready-chip {
     min-height:40px!important;font-size:15px!important;padding:8px 16px!important;

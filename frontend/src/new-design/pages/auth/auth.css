@@ -84,20 +84,27 @@
   inline-size:100%;
   gap:4px 12px;
 }
-@media (min-width: 390px) and (max-width: 760px) {
+@media (min-width: 390px) {
   .tr.tr.tr .trk-auth-card .p-auth-reset-actions {
     display: grid;
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
     justify-items: stretch;
     align-items: stretch;
   }
+  .tr.tr.tr .trk-auth-card .p-auth-reset-actions > button.btn {
+    justify-self:stretch;
+    inline-size:100%;
+  }
+  .tr.tr.tr .trk-auth-card .p-auth-reset-actions > .p-auth-inline-link {
+    justify-self:stretch; justify-content:center;
+  }
+}
+@media (min-width: 390px) and (max-width: 760px) {
   .tr.tr.tr .wash .trk-auth-card .p-auth-reset-actions > button.btn {
     --control: var(--target-min);
     padding-inline: var(--s1) !important;
   }
   .tr.tr.tr .trk-auth-card .p-auth-reset-actions > .p-auth-inline-link {
-    justify-self: stretch;
-    justify-content: center;
     font-size: .875rem;
   }
 }
@@ -159,6 +166,11 @@
   align-content:start;
 }
 .tr.tr.tr .trh-main:has(> .trk-auth-card) > .trk-pagehead { margin-block:0; }
+@media (min-width:961px) and (min-height:621px) {
+  /* Keep the longer registration form close to the header; the primary
+     action should not fall below the fold on a regular desktop viewport. */
+  .tr.tr.tr .trh-main:has(.p-auth-signup-form) {padding-block-start:var(--s4);}
+}
 .tr.tr.tr .trk-auth-card.card {
   display:grid; align-content:start; min-inline-size:0;
   gap:var(--auth-rhythm,16px);

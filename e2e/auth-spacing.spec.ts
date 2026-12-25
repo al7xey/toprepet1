@@ -4,11 +4,14 @@ import { expectNoHorizontalScroll } from './helpers';
 async function inPlace(control: Locator) {
   await control.scrollIntoViewIfNeeded();
   await expect(control).toBeInViewport({ ratio: 1 });
-  expect(await control.evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    const at = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-    return element.contains(at);
-  }), 'середина элемента не перекрыта').toBe(true);
+  // Playwright's physical viewport coordinates are consistent under CSS
+  // zoom. WebKit DOMRects use layout coordinates, but elementFromPoint
+  // expects physical coordinates just like Chromium.
+  const box = (await control.boundingBox())!;
+  expect(await control.evaluate((element, center) => {
+    return element.contains(document.elementFromPoint(center.x, center.y));
+  }, { x: box.x + box.width / 2, y: box.y + box.height / 2 }), 'середина элемента не перекрыта').toBe(true);
+  await control.click({ trial: true });
 }
 
 function form(page: Page) {
