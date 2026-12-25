@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getCatalogReturn } from '../new-design/lib/catalog-return';
+import { revealReviewAnchor } from '../new-design/lib/review-scroll';
 
 type ScrollLocationState = {
   scrollTo?: string;
@@ -19,6 +20,7 @@ export function useScrollToSection() {
     let attempts = 0;
     let cancelled = false;
     let fontsReady = false;
+    let stopReview: (() => void) | undefined;
     const mutations = sectionId ? new MutationObserver(() => {
       if (!fontsReady || cancelled) return;
       window.cancelAnimationFrame(frame);
@@ -38,6 +40,11 @@ export function useScrollToSection() {
       const section = document.getElementById(sectionId);
       if (section) {
         mutations?.disconnect();
+        if (section.hasAttribute('data-review-anchor')) {
+          stopReview?.();
+          stopReview = revealReviewAnchor(section);
+          return;
+        }
         const publicHeader = section.hasAttribute('data-public-anchor') ? document.querySelector('.trh-public-nav') : null;
         if (publicHeader) {
           const clearance = Math.max(0, publicHeader.getBoundingClientRect().bottom) + 16;
@@ -75,6 +82,7 @@ export function useScrollToSection() {
     return () => {
       cancelled = true;
       mutations?.disconnect();
+      stopReview?.();
       window.cancelAnimationFrame(frame);
     };
   }, [location]);

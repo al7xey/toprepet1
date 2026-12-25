@@ -41,6 +41,8 @@ def test_review_goes_through_moderation_and_changes_rating(world):
     assert queue[0]['tutorName'] == olga.get_ok('/tutors/ekaterina-morozova')['name']
     assert admin.post_ok(f'/admin/reviews/{review["id"]}', {'approve': True})['status'] == 'published'
     assert olga.get_ok('/tutors/ekaterina-morozova/reviews')[0]['text'] == TEXT
+    assert any(n['link'] == f"/teachers/ekaterina-morozova#review-{review['id']}"
+               for n in olga.get_ok('/me/notifications'))
     card = olga.get_ok('/tutors/ekaterina-morozova')
     assert card['rating'] == 5.0 and card['reviewsCount'] == 1
     assert olga.call('post', '/lessons/l-5/review', {'rating': 4, 'text': TEXT}).status_code == 409
@@ -87,6 +89,8 @@ def test_reply_length_is_checked_before_publication(world):
     assert tutor.get_ok(f'/reviews/{review["id"]}')['reply'] is None
     assert olga.get_ok('/me/notifications') == before
     assert tutor.post_ok(path, {'text': supported})['reply'] == supported
+    assert any(n['link'] == f"/teachers/ekaterina-morozova#review-reply-{review['id']}"
+               for n in olga.get_ok('/me/notifications'))
     assert tutor.call('post', path, {'text': 'Да'}, 409).json()['code'] == 'reply_exists'
 
 

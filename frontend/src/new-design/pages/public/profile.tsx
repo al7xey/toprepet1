@@ -28,6 +28,11 @@ function subscribeLayout(notify: () => void) {
 const readPhoneLayout = () => window.matchMedia(phoneLayout).matches;
 const serverLayout = () => false;
 
+function notificationOrigin(state: unknown): string | undefined {
+  const from = (state as { from?: string } | null)?.from;
+  return typeof from === 'string' && /^\/(?:me|tutor)\/notifications\/?$/u.test(from) ? from : undefined;
+}
+
 /** Анкета репетитора: написать можно сразу, не выбирая слот или формат урока. */
 export default function ProfilePage() {
   const { id = '' } = useParams();
@@ -41,7 +46,8 @@ export default function ProfilePage() {
   const origin = (location.state as TutorProfileOrigin | null) ?? {};
   // A vanished or forbidden profile has the same useful destination as a
   // successful profile. Keep the existing catalogue search and bookmark.
-  const profileBack = backToMyTutors ? { label: 'К моим репетиторам', onClick: backToMyTutors } :
+  const notifications = notificationOrigin(location.state);
+  const profileBack = notifications ? { label: 'К уведомлениям', to: notifications } : backToMyTutors ? { label: 'К моим репетиторам', onClick: backToMyTutors } :
     back === '/ready' ? { label: 'К готовым помочь сейчас', to: '/ready', state: { catalogBack: origin.readyCatalogBack } } :
     back && /^\/teachers\/?(?:\?|$)/u.test(back) ? { label: back.includes('?') ? 'К результатам поиска' : 'К репетиторам', to: back, state: origin.catalogAnchor ? { catalogAnchor: origin.catalogAnchor } : undefined } :
     back === '/tutor/profile' ? { label: 'К моей анкете', to: back } :
@@ -60,10 +66,10 @@ export default function ProfilePage() {
   }
   if (tutorQuery.error) return <PublicLayout tight><PageHeader title="Анкета преподавателя" back={profileBack} /><ErrorState text="Не удалось загрузить анкету." onRetry={tutorQuery.reload} /></PublicLayout>;
   if (!tutor) return <PublicLayout tight><PageHeader title="Анкета преподавателя" back={profileBack} /><LoadingList rows={3} /></PublicLayout>;
-  return <Profile key={id} tutor={tutor} backToMyTutors={backToMyTutors} />;
+  return <Profile key={id} tutor={tutor} profileLoading={tutorQuery.loading} backToMyTutors={backToMyTutors} />;
 }
 
-function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () => void }) {
+function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; profileLoading: boolean; backToMyTutors?: () => void }) {
   const navigate = useNavigate();
   const location = useLocation();
   const origin = (location.state as TutorProfileOrigin | null) ?? {};
@@ -121,14 +127,15 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const { back: returnPath, catalogAnchor, readyCatalogBack, afterBooking = false, afterContact = false } = origin;
   const bookingState: TutorBookingState | undefined = returnPath ? { profileOrigin: { back: returnPath, catalogAnchor, readyCatalogBack } } : undefined;
   const returnState = returnPath === '/ready' ? { catalogBack: readyCatalogBack } : catalogAnchor ? { catalogAnchor } : undefined;
-  const backLabel = returnPath === '/ready' ? 'К готовым помочь сейчас' : returnPath === '/tutor/profile' ? 'К моей анкете'
+  const notifications = notificationOrigin(location.state);
+  const backLabel = notifications ? 'К уведомлениям' : returnPath === '/ready' ? 'К готовым помочь сейчас' : returnPath === '/tutor/profile' ? 'К моей анкете'
     : returnPath && /^\/(me|tutor)\/chats/.test(returnPath) ? 'К сообщениям' : 'Все преподаватели';
   const close = () => {
     if (backToMyTutors) return backToMyTutors();
     // A linked return from booking or a guest message creates a new profile entry;
     // another history Back would reopen the form instead of the catalogue.
     if (!afterBooking && !afterContact && location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1);
-    else void navigate(returnPath ?? '/teachers', { state: returnState });
+    else void navigate(notifications ?? returnPath ?? '/teachers', { state: returnState });
   };
   const [shareFallback, setShareFallback] = useState('');
   const [copied, setCopied] = useState(false);
@@ -242,7 +249,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
         <IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share-top" />
       </div>
       <div className="trh-pf profile-contact-first">
-        <div className="trh-pf-main">
+        <div className="trh-pf-main" data-review-layout-pending={profileLoading || slots.loading || introSlots.loading ? '' : undefined}>
           <section className="trh-pf-top" aria-labelledby="tutor-name">
             <div className="trh-pf-photo">
               {tutor.photo && portraitStage !== 'placeholder' ? (
@@ -250,7 +257,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
                   sizes="(min-width: 761px) 300px, 100vw" alt={`Фото: ${tutor.name}`} fetchPriority="high" decoding="async"
                   onError={handlePortraitError} />
               ) : <Icon name="user" size={40} />}
-              <IconButton icon="back" label="Назад" onClick={close} className="trh-pf-back" />
+              <IconButton icon="back" label={notifications ? 'К уведомлениям' : 'Назад'} onClick={close} className="trh-pf-back" />
               <IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share" />
             </div>
             <div className="trh-pf-sheet">

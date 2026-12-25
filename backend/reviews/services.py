@@ -12,6 +12,16 @@ from .models import Review
 REVIEW_REPLY_LIMIT = 1000
 
 
+def _published_review_link(review, *, reply=False):
+    # The public list already exposes these published IDs. A legacy ID that
+    # cannot serve as a safe literal DOM anchor falls back to the public section.
+    from re import fullmatch
+    if not fullmatch(r'[A-Za-z0-9_-]{1,40}', review.pk):
+        return f'/teachers/{review.tutor_id}#profile-reviews'
+    anchor = 'review-reply-' if reply else 'review-'
+    return f'/teachers/{review.tutor_id}#{anchor}{review.pk}'
+
+
 def _review_student(review: Review):
     if review.lesson_id:
         return review.lesson.student
@@ -123,7 +133,7 @@ def moderate(review_id: str, approve: bool, *, actor, note='', expected_revision
     if approve:
         recalc_rating(tutor)
         if student:
-            notify(student, 'review', 'Отзыв опубликован', f'Спасибо! Ваш отзыв о {tutor.name} виден в анкете.', f'/teachers/{tutor.id}')
+            notify(student, 'review', 'Отзыв опубликован', f'Спасибо! Ваш отзыв о {tutor.name} виден в анкете.', _published_review_link(review))
         notify(tutor.user, 'review', 'Новый отзыв', f'{review.author_name}: оценка {review.rating}', '/tutor/reviews')
     elif student:
         notify(student, 'review', 'Отзыв можно исправить', review.rejection_note, f'/me/lessons/{review.lesson_id}/review' if review.lesson_id else f'/me/chats/{review.conversation_id}')
@@ -150,7 +160,7 @@ def reply(user, review_id: str, text: str) -> Review:
     review.save(update_fields=['reply'])
     student = _review_student(review)
     if student:
-        notify(student, 'review', 'Репетитор ответил на отзыв', f'{review.tutor.name} ответил на ваш отзыв.', f'/teachers/{review.tutor_id}')
+        notify(student, 'review', 'Репетитор ответил на отзыв', f'{review.tutor.name} ответил на ваш отзыв.', _published_review_link(review, reply=True))
     return review
 
 

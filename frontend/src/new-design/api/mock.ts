@@ -1,3 +1,4 @@
+import { publishedReviewPath } from '../lib/review-anchor';
 import { newPasswordError, passwordLengthMessage, passwordTooLong } from '../lib/password';
 import { SIGNUP_TERMS_VERSION } from '../lib/signup-terms';
 import { teachers } from '../../entities/teacher';
@@ -872,7 +873,7 @@ export function createMockApi(): Api {
       if (textLength(answer) > REVIEW_REPLY_LIMIT) fail(`Ответ слишком длинный. Максимум ${REVIEW_REPLY_LIMIT} символов.`);
       review.reply = answer;
       const lesson = load().lessons.find((item) => item.id === review.lessonId);
-      note(lesson?.studentId, 'review', 'Репетитор ответил на отзыв', `${lesson?.tutorName ?? 'Репетитор'} ответил на ваш отзыв.`, `/teachers/${review.tutorId}`);
+      note(lesson?.studentId, 'review', 'Репетитор ответил на отзыв', `${lesson?.tutorName ?? 'Репетитор'} ответил на ваш отзыв.`, publishedReviewPath(review.tutorId, review.id, true));
       save();
       return delay(review);
     },
@@ -1474,7 +1475,7 @@ export function createMockApi(): Api {
       review.status = approve ? 'published' : 'rejected';
       if (approve) { const t = s.tutors.find((x) => x.id === review.tutorId); if (t) { const all = s.reviews.filter((x) => x.tutorId === t.id && x.status === 'published'); t.reviewsCount = all.length; t.rating = Math.round((all.reduce((a, x) => a + x.rating, 0) / all.length) * 10) / 10; } }
       const lesson = s.lessons.find((x) => x.id === review.lessonId);
-      note(lesson?.studentId, 'review', approve ? 'Отзыв опубликован' : 'Отзыв можно исправить', approve ? `Спасибо! Ваш отзыв о ${review.tutorId ? lesson?.tutorName : ''} виден в анкете.` : reason, approve ? `/teachers/${review.tutorId}` : `/me/lessons/${review.lessonId}/review`);
+      note(lesson?.studentId, 'review', approve ? 'Отзыв опубликован' : 'Отзыв можно исправить', approve ? `Спасибо! Ваш отзыв о ${review.tutorId ? lesson?.tutorName : ''} виден в анкете.` : reason, approve ? publishedReviewPath(review.tutorId, review.id) : `/me/lessons/${review.lessonId}/review`);
       if (approve) note(tutorUserId(review.tutorId), 'review', 'Новый отзыв', `${review.authorName}: оценка ${review.rating}`, '/tutor/reviews');
       save(); return delay(review);
     },
