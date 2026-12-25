@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, u
 import { Link, useLocation } from 'react-router-dom';
 import type { Query } from '../api/hooks';
 import { initial } from '../lib/format';
+import { publicAvatarCors } from '../lib/avatar-cors';
 import { Icon } from './icon';
 import { DesktopLens } from './desktop-lens';
 import { lensViewportRect, useLensDrag } from './lens-drag';
@@ -212,7 +213,7 @@ export function QueryView<T>({ query, children, loading, empty }: { query: Query
 /* ---------- Люди ---------- */
 
 export function Avatar({ name, photo, size = 48 }: { name: string; photo?: string | null; size?: number }) {
-  if (photo) return <img className="avatar" src={photo} alt="" width={size} height={size} style={{ width: size, height: size }} loading="lazy" />;
+  if (photo) return <img className="avatar" crossOrigin={publicAvatarCors(photo, import.meta.env.VITE_API_URL, typeof window === 'undefined' ? undefined : window.location.origin)} src={photo} alt="" width={size} height={size} style={{ width: size, height: size }} loading="lazy" />;
   return <span className="avatar trk-avatar-letter" style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }} aria-hidden="true">{initial(name)}</span>;
 }
 

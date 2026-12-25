@@ -1,20 +1,58 @@
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
+import { useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
-import { Card, EmptyState, PageHeader, QueryView, Section, Status } from '../../ui';
+import { Card, EmptyState, ErrorState, PageHeader, QueryView, Section, Status } from '../../ui';
 import { TASK_LABEL } from '../shared/lesson-record';
 import '../shared/member-records.css';
 import { useStudentsBack } from './student-tools-navigation';
 
-/** Записи, которыми ученики сами поделились. Отозванный доступ исчезает отсюда сразу. */
+/** Записи, которыми ученики сами поделились. Права подтверждаются сервером при возврате и периодически на видимой странице. */
 export default function TutorSharedHistoryPage() {
   const back = useStudentsBack();
-  const shared = useQuery('shared-history', () => api.listSharedHistory());
+  const userId = useSession().user?.id;
+  const shared = useQuery(userId ? `shared-history-${userId}` : null, () => api.listSharedHistory());
+  const [visible, setVisible] = useState(() => typeof document === 'undefined' || document.visibilityState === 'visible');
+  const [requireFresh, setRequireFresh] = useState(false);
+  const busy = useRef(shared.loading);
+  useEffect(() => { busy.current = shared.loading; }, [shared.loading]);
+  if (requireFresh && !shared.loading) setRequireFresh(false);
+  const reload = shared.reload;
+  useEffect(() => {
+    if (!userId) return;
+    let timer: number | undefined;
+    const poll = () => {
+      if (document.visibilityState !== 'visible' || busy.current) return;
+      busy.current = true;
+      reload();
+    };
+    const syncVisibility = () => {
+      window.clearInterval(timer);
+      const nowVisible = document.visibilityState === 'visible';
+      setVisible(nowVisible);
+      if (nowVisible) {
+        // Never redisplay an old grant after a hidden tab returns; wait for
+        // fresh server permission. Supersede any request that started earlier.
+        setRequireFresh(true);
+        busy.current = true;
+        reload();
+        timer = window.setInterval(poll, 30_000);
+      }
+    };
+    if (document.visibilityState === 'visible') timer = window.setInterval(poll, 30_000);
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', syncVisibility); };
+  }, [userId, reload]);
+  const denied = shared.status === 401 || shared.status === 403 || shared.status === 404;
+  const retry = () => { setRequireFresh(true); reload(); };
+  const display = {...shared, data: visible && !requireFresh && !shared.error ? shared.data : undefined, reload:retry};
+
   return (
     <AppLayout role="tutor">
       <PageHeader title="Истории учеников" back={back} />
-      <QueryView query={shared} empty={(items) => (items.length ? null : <EmptyState icon="book" title="Пока никто не поделился" text="Когда ученик решит показать вам записи прошлых занятий, они появятся здесь." />)}>
+      {shared.error ? <ErrorState text={denied ? 'Нет доступа' : 'Не удалось проверить доступ к учебным записям.'} onRetry={denied ? undefined : retry} /> : <QueryView query={display} empty={(items) => (items.length ? null : <EmptyState icon="book" title="Пока никто не поделился" text="Когда ученик решит показать вам записи прошлых занятий, они появятся здесь." />)}>
         {(items) => items.map((s) => (
           <Section key={s.shareId} title={s.studentName} reveal={false}>
             <div className="mr-list">
@@ -36,7 +74,7 @@ export default function TutorSharedHistoryPage() {
             </div>
           </Section>
         ))}
-      </QueryView>
+      </QueryView>}
     </AppLayout>
   );
 }

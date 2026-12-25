@@ -123,7 +123,7 @@ test.describe('Настройки аккаунта при медленных о�
     await expect(page.locator('.trk-settings-who img')).toHaveAttribute('src', portrait);
   });
 
-  test('неверный текущий пароль и сетевой сбой дают понятный фокус и сохраняют поля', async ({ page }) => {
+  test('неверный текущий пароль сохраняет поля, а неизвестный результат защищает от повторной отправки', async ({ page }) => {
     let attempt = 0;
     await stubApi(page, () => profile, async (path, method, _route, respond) => {
       if (path !== '/me/password' || method !== 'POST') return respond([]);
@@ -143,12 +143,29 @@ test.describe('Настройки аккаунта при медленных о�
     await expect(next).toHaveValue('New-fixture-value-2042');
     await current.fill('current-test-value');
     await next.press('Enter');
-    await expect(page.getByRole('alert')).toHaveText('Сервис временно недоступен');
-    await expect(page.getByRole('alert').locator('..')).toBeFocused();
-    await expect(next).toHaveValue('New-fixture-value-2042');
-    await expect(current).toHaveValue('current-test-value');
-    await next.press('Enter');
+    await expect(page.getByRole('alert')).toHaveText('Не удалось подтвердить смену пароля');
+    await expect(next).toHaveCount(0);
+    await expect(current).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Сменить пароль', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Восстановить пароль', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'К настройкам', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Настройки', exact: true })).toBeVisible();
+    expect(attempt).toBe(2);
     await expectNoHorizontalScroll(page);
+  });
+
+  test('подтвержденная смена пароля возвращает в настройки после единственного POST', async ({page}) => {
+    let attempt=0;
+    await stubApi(page, () => profile, async (path, method, _route, respond) => {
+      if(path !== '/me/password' || method !== 'POST') return respond([]);
+      attempt++; return respond({ok:true});
+    });
+    await page.goto(settingsPath+'?section=password');
+    await page.getByLabel('Текущий пароль').fill('current-test-value');
+    await page.getByLabel('Новый пароль').fill('New-fixture-value-2042');
+    await page.getByRole('button',{name:'Сменить пароль',exact:true}).click();
+    await expect(page.getByRole('heading',{name:'Настройки',exact:true})).toBeVisible();
+    await expect(page.getByText('Пароль изменён',{exact:true})).toBeVisible();
+    expect(attempt).toBe(1);
   });
 });
