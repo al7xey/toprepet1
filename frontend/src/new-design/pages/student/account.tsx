@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { PersonalPlan } from './personal-plan';
 import { QuizResults } from './quiz-results';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { homeFor, useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
@@ -63,13 +63,33 @@ function ProfileStats({ role }: { role: 'student' | 'tutor' }) {
 }
 
 export function AccountView({ role }: { role: 'student' | 'tutor' }) {
-  const { user, setUser } = useSession();
+  const { user, setUser, retry: retrySession } = useSession();
   const navigate = useNavigate();
   const switchRole = useMutation(async () => {
-    if (!api.switchRole) return;
-    const changed = await api.switchRole(role === 'tutor' ? 'student' : 'tutor');
-    setUser(changed);
-    void navigate(homeFor(changed.role), { replace: true });
+    if (!api.switchRole || !user) return;
+    const target = role === 'tutor' ? 'student' : 'tutor';
+    try {
+      const changed = await api.switchRole(target);
+      if (changed.id !== user.id || changed.role !== target) throw new ApiError('Не удалось подтвердить смену режима.');
+      setUser(changed);
+      void navigate(homeFor(changed.role), { replace: true });
+    } catch (reason) {
+      // A lost response can leave the actual session in the other workspace.
+      // Do not guess its role or send another decision: read the current session.
+      let current;
+      try { current = await api.me(); }
+      catch {
+        // The global session guard blocks all workspace routes during verification
+        // and offers a read-only retry if the connection is still unavailable.
+        retrySession();
+        return;
+      }
+      if (!current) { setUser(null); return; }
+      if (current.id !== user.id) { retrySession(); return; }
+      setUser(current);
+      if (current.role === role) throw reason;
+      void navigate(homeFor(current.role), { replace: true });
+    }
   });
   const { pathname } = useLocation();
   const settings = role === 'tutor' ? '/tutor/account/settings' : '/me/account/settings';
