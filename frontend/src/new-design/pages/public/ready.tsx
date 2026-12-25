@@ -5,6 +5,7 @@ import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
 import { bookingTimeLabel } from '../../lib/format';
+import { usePolling } from '../../lib/usePolling';
 import { Button, EmptyState, Icon, PageHeader, QueryView, TutorCard } from '../../ui';
 import './ready.css';
 
@@ -18,15 +19,9 @@ export default function ReadyTutorsPage() {
   const [now, setNow] = useState(Date.now);
   const { data, reload } = list;
   const refresh = () => setNow(Date.now());
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState !== 'visible') return;
-      refresh();
-      reload();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
-  }, [reload]);
+  // An empty list has no expiry to wait for. Refresh visible tabs so a pupil
+  // who stays here can see a newly available teacher without reloading.
+  usePolling(() => { refresh(); reload(); }, 60_000);
   useEffect(() => {
     const expires = data?.map(({ until }) => new Date(until).getTime()).filter((value) => value > now);
     if (!expires?.length) return;

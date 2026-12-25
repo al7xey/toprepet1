@@ -381,6 +381,18 @@ const recordView = (r: LessonRecord & { studentId?: Id }, viewer: 'student' | 't
 const blankRecord = (l: Lesson): LessonRecord & { studentId: Id } => ({ id: nextId('lr'), lessonId: l.id, subject: l.subject, lessonStart: l.start, tutorId: l.tutorId, tutorName: l.tutorName, covered: '', difficulties: '', nextTask: '', taskStatus: 'none', studentAnswer: '', tutorFeedback: '', plan: '', planShared: false, updatedAt: iso(Date.now()), studentId: l.studentId });
 const recordOf = (lessonId: Id) => learningOf().records.find((r) => r.lessonId === lessonId);
 const myRecords = () => { const u = me(); return learningOf().records.filter((r) => r.studentId === u.id && r.covered).sort((a, b) => b.lessonStart.localeCompare(a.lessonStart)); };
+// Availability may be changed in another Pages tab. Refresh just that shared
+// demo field; never replace the active tab's session or its unsaved state.
+function syncReadyFromStorage() {
+  if (!hasStorage()) return;
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return;
+    const marks: unknown = JSON.parse(raw)?.learning?.ready;
+    if (marks && typeof marks === 'object' && !Array.isArray(marks))
+      learningOf().ready = Object.fromEntries(Object.entries(marks).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
+  } catch { /* Private sessions keep the in-memory demo value. */ }
+}
 const readyUntil = (tutorId: Id) => { const until = learningOf().ready[tutorId]; return until && new Date(until).getTime() > Date.now() ? until : null; };
 const shareView = (s: HistoryShare & { studentId?: Id; revoked?: boolean }): HistoryShare => ({ id: s.id, tutorId: s.tutorId, tutorName: s.tutorName, tutorPhoto: s.tutorPhoto, recordIds: s.recordIds, records: learningOf().records.filter(r => r.studentId === s.studentId && s.recordIds.includes(r.id)).sort((a,b) => b.lessonStart.localeCompare(a.lessonStart)).map(({id, subject, lessonStart}) => ({id, subject, lessonStart})), createdAt: s.createdAt });
 function expireDemoLessons(s: State) {
@@ -626,6 +638,7 @@ export function createMockApi(): Api {
     },
 
     async listTutors(filter) {
+      if (filter.readyNow) syncReadyFromStorage();
       const subjects = filter.subjects ?? (filter.subject ? [filter.subject] : []);
       const s = load();
       const query = filter.query ? norm(filter.query).trim().replace(/\s+/gu, ' ') : '';
@@ -1289,10 +1302,10 @@ export function createMockApi(): Api {
         records: store.records.filter((r) => x.recordIds.includes(r.id)).sort((a, b) => b.lessonStart.localeCompare(a.lessonStart)).map((r) => ({ id: r.id, subject: r.subject, lessonStart: r.lessonStart, tutorName: r.tutorName, covered: r.covered, difficulties: r.difficulties, nextTask: r.nextTask, taskStatus: r.taskStatus })) }));
       return delay(result);
     },
-    async getReady() { const t = myTutor(); return delay({ until: readyUntil(t.id) }); },
+    async getReady() { const t = myTutor(); syncReadyFromStorage(); return delay({ until: readyUntil(t.id) }); },
     async setReady(minutes) { const t = myTutor(); if (!visibleInDemo(t)) fail('Анкета пока не видна ученикам'); if (![30, 60, 120].includes(minutes)) fail('Выберите срок: 30, 60 или 120 минут'); const until = iso(Date.now() + minutes * 60_000); learningOf().ready[t.id] = until; save(); return delay({ until }); },
     async clearReady() { const t = myTutor(); delete learningOf().ready[t.id]; save(); return delay({ until: null }); },
-    async listReadyTutors() { return delay(load().tutors.filter((t) => visibleInDemo(t) && readyUntil(t.id)).map((t): ReadyTutor => ({ tutor: t as Tutor, until: readyUntil(t.id)! })).sort((a, b) => a.until.localeCompare(b.until))); },
+    async listReadyTutors() { syncReadyFromStorage(); return delay(load().tutors.filter((t) => visibleInDemo(t) && readyUntil(t.id)).map((t): ReadyTutor => ({ tutor: t as Tutor, until: readyUntil(t.id)! })).sort((a, b) => a.until.localeCompare(b.until))); },
     async listMyMaterials() { const t = myTutor(); return delay(learningOf().materials[t.id] ?? []); },
     async addMaterial(input) {
       const t = myTutor(); const title = need(input.title, 120, true); const body = need(input.body, 4000, true); const subject = need(input.subject, 80);
@@ -1303,6 +1316,7 @@ export function createMockApi(): Api {
     async removeMaterial(id) { const t = myTutor(); const store = learningOf(); const list = store.materials[t.id] ?? []; if (!list.some((m) => m.id === id)) fail('Материал не найден', 404); store.materials[t.id] = list.filter((m) => m.id !== id); save(); return delay(undefined); },
     async listTutorMaterials(tutorId) { if (!load().tutors.some((t) => t.id === tutorId && visibleInDemo(t))) fail('Анкета не найдена', 404); return delay(learningOf().materials[tutorId] ?? []); },
     async adminMetrics() {
+      syncReadyFromStorage();
       const u = me(); if (u.role !== 'admin') fail('Раздел для администратора', 403);
       const s = load(); const l = learningOf(); const a = assistantOf();
       // Same inclusive ±30-day observation window as the Django admin summary.

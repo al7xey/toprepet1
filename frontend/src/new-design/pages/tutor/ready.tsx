@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { Button, Card, FormError, Status, useToast } from '../../ui';
@@ -14,10 +14,21 @@ export function ReadyCard({ canEnable }: { canEnable: boolean }) {
   const set = useMutation((minutes: 30 | 60 | 120) => api.setReady(minutes));
   const clear = useMutation(() => api.clearReady());
   const [submittedDuration, setSubmittedDuration] = useState<number | null>(null);
-  const until = status.data?.until && new Date(status.data.until).getTime() > Date.now() ? status.data.until : null;
+  const deadline = status.data?.until ? Date.parse(status.data.until) : NaN;
+  const until = deadline > Date.now() ? status.data?.until : null;
+  const reload = status.reload;
+  useEffect(() => {
+    // Teacher and pupil must see the same deadline, not the next clock minute.
+    const ms = deadline - Date.now();
+    const timeout = Number.isFinite(ms) && ms > 0 ? window.setTimeout(reload, ms) : undefined;
+    // Another device can turn the marker off while this tab is in the background.
+    const resume = () => { if (document.visibilityState === 'visible') reload(); };
+    document.addEventListener('visibilitychange', resume);
+    return () => { window.clearTimeout(timeout); document.removeEventListener('visibilitychange', resume); };
+  }, [deadline, reload]);
   const apply = async (action: Promise<{ until: string | null } | undefined>, message: string) => {
     const next = await action;
-    if (next) { status.setData(next); toast(message); }
+    if (next) { status.setData(next); reload(); toast(message); }
   };
   const submit = async (minutes: 30 | 60 | 120) => {
     if (set.pending) return;
@@ -41,7 +52,7 @@ export function ReadyCard({ canEnable }: { canEnable: boolean }) {
         <h2 className="trk-cardtitle">Готов помочь сейчас</h2>
         {until && <Status tone="ok">Активна</Status>}
       </header>
-      {status.error && !status.data ? (
+      {status.error ? (
         <div className="mr-ready-state">
           <FormError error={status.error} />
           <Button variant="line" onClick={status.reload}>Повторить</Button>
