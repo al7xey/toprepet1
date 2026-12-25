@@ -49,3 +49,21 @@
 @media (max-width:400px) {
   .tr.tr .p-tutor-response .trk-form-actions > .p-tutor-response-submit { flex: 0 0 auto; inline-size: 100%; }
 }
+
+
+/* In the wide tutor feed the author and response action belong together.
+   Keep the narrower feed and sent-offer details in their existing stack. */
+@media (min-width: 1024px) {
+  .tr.tr .trk-list > [data-request-row] > .trk-request:has(> .trk-student):has(> .trk-actions) {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center;
+    column-gap: var(--s4);
+  }
+  .tr.tr .trk-list > [data-request-row] > .trk-request > :not(.trk-student,.trk-actions) { grid-column: 1 / -1; }
+  .tr.tr .trk-list > [data-request-row] > .trk-request .trk-student-text { overflow-wrap: anywhere; }
+  .tr.tr .trk-list > [data-request-row] > .trk-request > .trk-actions {
+    align-self: center;
+    justify-content: flex-end;
+    min-inline-size: 0;
+  }
+}
