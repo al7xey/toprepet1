@@ -25,7 +25,7 @@ test.beforeEach(async ({ page }) => {
 
 test('загрузка: название не меняется до ответа, ошибка не теряет его', async ({ page }) => {
   const title = page.getByRole('textbox', { name: 'Название документа (необязательно)' });
-  const upload = page.locator('.trk-filepick').first().locator('input[type=file]');
+  const upload = page.getByLabel('Загрузить документ',{exact:true});
   await title.fill('Документ о квалификации');
   await upload.setInputFiles({ ...pdf, name: 'wrong.txt', mimeType: 'text/plain' });
   const error = page.getByRole('alert').filter({ hasText: 'Подойдут PDF и изображения' });

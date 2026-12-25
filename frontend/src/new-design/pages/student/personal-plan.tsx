@@ -6,30 +6,37 @@ import { PreviewCheckout } from '../shared/preview-checkout';
 import { useState } from 'react';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
-import { Button, Card, FormError, SelectField } from '../../ui';
+import { Button, Card, FormError, LoadingList, SelectField } from '../../ui';
+import { civilDateLabel, learnerDateTime } from '../../lib/format';
 
-const date = (iso: string) => new Date(iso).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' });
 const outcomes = { correct: 'Верно', wrong: 'Повторим завтра', skipped: 'Пропущено · повторим завтра' };
 
-export function PersonalPlan({ student,full=false }: { student: string;full?:boolean }) {
+export function PersonalPlan({ student, timezone, full=false }: { student: string; timezone: string; full?:boolean }) {
   const plan = useQuery('practice-' + student, () => api.practice!());
   const [confirm, setConfirm] = useState(false);
   const data = plan.data;
+  const date = (iso: string) => learnerDateTime(iso, timezone);
   const change = useMutation(async (action: string, fields: Record<string, unknown> = {}) => {
     const updated = await api.practice!({ action, revision: data?.revision, ...fields });
     plan.setData(updated);
     setConfirm(false);
   });
-  if (plan.error) return <Button variant="line" onClick={plan.reload}>Загрузить план ещё раз</Button>;
+  // A stale local snapshot must never be shown once access is denied.
+  const permanent = plan.status === 401 || plan.status === 403 || plan.status === 404;
+  if (plan.loading || plan.error || !data) return <section className="personal-plan" aria-label="Персональная подготовка"><Card><div className="trk-form">
+    <h2 className="trk-cardtitle">Мой план подготовки</h2>
+    {plan.loading ? <LoadingList rows={2} height={56}/> :
+      permanent || !plan.error ? <><p>{permanent ? 'План подготовки недоступен.' : 'Персонального плана пока нет.'} Обычные тесты бесплатны.</p><Button to="/learn" variant="line">Открыть тесты</Button></> :
+      <><p role="alert">Не удалось загрузить план. Попробуйте ещё раз.</p><Button onClick={plan.reload}>Загрузить план ещё раз</Button></>}
+  </div></Card></section>;
   if (change.errorCode === 'practice_stale') return <section className="personal-plan" aria-label="Персональная подготовка"><Card><div className="trk-form">
     <FormError error={change.error}/>
     <Button variant="line" onClick={()=>{setConfirm(false);change.reset();plan.reload();}}>Обновить план</Button>
   </div></Card></section>;
-  if (plan.loading) return full ? <output>Загружаем подготовку…</output> : null;
-  if (!data) return full ? <Card><p>Персональный план пока недоступен. Обычные тесты бесплатны.</p><Button to="/learn" variant="line">Открыть тесты</Button></Card> : null;
   const { active, topics, trialEnd, paidEnd, receipt, practice, feedback } = data;
   const subjects = [...new Set(topics.map(t => t.subject))];
   const q = practice?.question;
+  const nextRepeat = practice?.nextRepeat ? date(practice.nextRepeat) : null;
   const selected = topics.find(t => t.key === data.topic);
   return <section className="personal-plan" aria-label="Персональная подготовка">
     <Card>
@@ -56,12 +63,12 @@ export function PersonalPlan({ student,full=false }: { student: string;full?:boo
                 <Button size="s" variant="line" disabled={change.pending}
                   onClick={() => void change.run('answer', { choice: null, version: q.version, position: q.position, exampleKey: q.exampleKey })}>Пропустить</Button>
               </div>
-            </div> : <p>{practice.repeatBankExhausted ? 'Новых примеров по этой теме пока нет. Ошибки сохранены.' : practice.nextRepeat ? 'Следующий повтор ' + date(practice.nextRepeat) : 'Тема пройдена. Выберите следующую тему.'}</p>}
+            </div> : <p>{practice.repeatBankExhausted ? 'Новых примеров по этой теме пока нет. Ошибки сохранены.' : practice.nextRepeat ? nextRepeat ? <>Следующий повтор · <time dateTime={practice.nextRepeat}>{nextRepeat}</time></> : 'Время следующего повтора пока неизвестно.' : 'Тема пройдена. Выберите следующую тему.'}</p>}
           </div>}
         </>}
         {data.schedule&&(full?<PracticePreferences schedule={data.schedule} active={active} pending={change.pending} topic={data.topic} full
           save={(action,body)=>{void change.run(action,body??{});}}/>:<>
-          {data.schedule.resumeOn&&<p>Следующее занятие · {data.schedule.resumeOn}</p>}
+          {data.schedule.resumeOn&&<p>Следующее занятие · <time dateTime={data.schedule.resumeOn}>{civilDateLabel(data.schedule.resumeOn) ?? 'Дата уточняется'}</time></p>}
           {data.schedule.minutes&&active&&!data.schedule.resumeOn&&<p>На сегодня выделено {data.schedule.minutes} мин.</p>}
           <Button variant="line" to="/me/practice">Открыть мой план</Button>
         </>)}
@@ -69,12 +76,12 @@ export function PersonalPlan({ student,full=false }: { student: string;full?:boo
         <details>
           <DisclosureSummary>{active ? 'Условия Plus и настройки' : 'Тестовая покупка'}</DisclosureSummary>
           <div className="trk-form">
-            {paidEnd && <p>Оплаченный период до {date(paidEnd)}</p>}
-            {trialEnd && <p>Окончание пробного периода · {date(trialEnd)}</p>}
+            {paidEnd && <p>Оплаченный период до {date(paidEnd) ?? 'Дата уточняется'}</p>}
+            {trialEnd && <p>Окончание пробного периода · {date(trialEnd) ?? 'Дата уточняется'}</p>}
             <p>Тестовый стенд. Без списаний и автопродления.</p>
         <Button variant="line" to="/account/subscription">Доступ и история заказов</Button>
             {api.previewOrder && <PreviewCheckout product="plus" price={previewPrice.plus} onConfirmed={plan.reload} salesOpen={data.salesOpen} />}
-            {receipt && <output>Тестовый чек № {receipt.id} · {receipt.amount} ₽ · до {date(receipt.until)}</output>}
+            {receipt && <output>Тестовый чек № {receipt.id} · {receipt.amount} ₽ · до {date(receipt.until) ?? 'Дата уточняется'}</output>}
             {data.topic && (confirm ? <>
               <p>Удалить результаты всех персональных тренировок? История обычных тестов сохранится.</p>
               <div className="trk-actions"><Button variant="line" onClick={() => setConfirm(false)}>Отмена</Button>

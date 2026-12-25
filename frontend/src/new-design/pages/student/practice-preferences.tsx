@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {Button,TextField} from '../../ui';
 import {DisclosureSummary} from '../../ui/disclosure';
+import {civilDateLabel} from '../../lib/format';
 
 import type {PracticeSchedule as Schedule} from '../../api/types';
 
@@ -9,7 +10,7 @@ export function PracticePreferences({schedule,active,pending,topic,save,full}:{s
   const minutes=Number(time);
   const changed=goal.trim()!==schedule.goal||target!==schedule.target||minutes!==schedule.minutes;
   return <div className="trk-form">
-    {schedule.goal&&<p><strong>{schedule.goal}</strong> · до {schedule.target} · {schedule.minutes} мин в день</p>}
+    {schedule.goal&&<p><strong>{schedule.goal}</strong> · до {schedule.target ? <time dateTime={schedule.target}>{civilDateLabel(schedule.target) ?? 'Дата уточняется'}</time> : 'дата уточняется'} · {schedule.minutes} мин в день</p>}
     {active&&<details open={full||undefined}><DisclosureSummary>{schedule.goal?'Изменить план':'Выбрать цель и время'}</DisclosureSummary>
       <form className="trk-form" onSubmit={e=>{e.preventDefault();if(changed)save('goal',{goal,target,minutes});}}>
         <TextField label="Моя цель" value={goal} maxLength={160} required onChange={e=>setGoal(e.target.value)}/>
@@ -18,7 +19,7 @@ export function PracticePreferences({schedule,active,pending,topic,save,full}:{s
         <Button type="submit" variant="line" disabled={pending||!changed||!goal.trim()||!target||target<schedule.today||!Number.isInteger(minutes)||minutes<5||minutes>240}>Сохранить план</Button>
       </form></details>}
     {active&&topic&&<>
-      {schedule.resumeOn?<><p>Следующее занятие · {schedule.resumeOn}</p><Button variant="line" disabled={pending} onClick={()=>save('resume')}>Вернуть занятие на сегодня</Button></>:
+      {schedule.resumeOn?<><p>Следующее занятие · <time dateTime={schedule.resumeOn}>{civilDateLabel(schedule.resumeOn) ?? 'Дата уточняется'}</time></p><Button variant="line" disabled={pending} onClick={()=>save('resume')}>Вернуть занятие на сегодня</Button></>:
         <Button variant="line" disabled={pending} onClick={()=>save('postpone')}>Перенести на завтра</Button>}
       {schedule.baseline?<p>Последняя диагностика по выбранной теме: {schedule.baseline.score} из {schedule.baseline.total}.</p>:
         <Button variant="line" to={'/learn/'+topic+'?practice=library'}>Пройти диагностику по теме</Button>}

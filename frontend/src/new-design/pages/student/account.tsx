@@ -114,7 +114,7 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
           ))}
         </nav>
         {role === 'student' && user && <Fragment key={user.id}>
-          {api.practice && <PersonalPlan student={user.id} />}
+          {api.practice && <PersonalPlan student={user.id} timezone={user.timezone} />}
           <QuizResults studentId={user.id} timezone={user.timezone} />
         </Fragment>}
       </div>

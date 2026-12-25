@@ -43,7 +43,7 @@ test('TR-039: решение из старой вкладки не меняет 
     await login(tutor, 'tutor');
     await tutor.goto('/tutor/documents');
     await tutor.getByLabel('Название документа (необязательно)').fill(title);
-    await tutor.locator('input[type=file]').first().setInputFiles(pdf(1));
+    await tutor.getByLabel('Загрузить документ',{exact:true}).setInputFiles(pdf(1));
     const own = tutor.locator('.trk-card').filter({ hasText: title });
     await expect(own.getByText('На проверке', { exact: true })).toBeVisible();
 

@@ -23,6 +23,27 @@ export const timeLabel = (value: string | Date) => d(value).toLocaleTimeString('
 export const whenLabel = (value: string | Date) => `${dayLabel(value)}, ${timeLabel(value)}`;
 /** «16 октября 2026» */
 export const dateLong = (value: string | Date) => d(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+/** Civil date from the learner's server-side calendar, not a local browser instant. */
+export function civilDateLabel(value: string | null | undefined): string | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const parsed = new Date(value + 'T00:00:00Z');
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) return null;
+  return new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(parsed);
+}
+
+/** Personal reminders have an absolute instant and are shown in the saved account timezone. */
+export function learnerDateTime(value: string, timeZone: string): string | null {
+  const parsed = new Date(value);
+  if (!Number.isFinite(parsed.getTime())) return null;
+  try {
+    return new Intl.DateTimeFormat('ru-RU', { timeZone, day: 'numeric', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'short' }).format(parsed);
+  } catch {
+    return new Intl.DateTimeFormat('ru-RU', { timeZone: BOOKING_TIMEZONE, day: 'numeric', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'short' }).format(parsed);
+  }
+}
+
 /** «2 часа назад», «16 окт» */
 export const ago = (value: string | Date) => {
   const diff = Date.now() - d(value).getTime();
