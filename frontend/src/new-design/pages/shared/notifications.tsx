@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -6,6 +6,7 @@ import { useSession } from '../../api/session';
 import type { Notification } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { ago } from '../../lib/format';
+import { usePolling } from '../../lib/usePolling';
 import { Button, Card, EmptyState, FormError, Icon, IconButton, PageHeader, QueryView, UnreadDot, useToast } from '../../ui';
 
 import './member-records.css';
@@ -38,9 +39,19 @@ export default function NotificationsPage() {
   };
   const failedRecheck = Boolean(acknowledged && list.error);
   const localReadBusy = readAll.pending || readOne.pending || list.loading || acknowledged !== null;
+  const refreshBusy = useRef(list.loading);
+  const linkedReads = useRef(0);
+  useEffect(() => { refreshBusy.current = list.loading; }, [list.loading]);
+  // New notice arrivals do not emit a browser event in this open tab. Refresh
+  // only this visible page, without interfering with proof of a read mutation.
+  usePolling(() => {
+    if (!user || !list.data || list.error || localReadBusy || refreshBusy.current || linkedReads.current) return;
+    refreshBusy.current = true;
+    list.reload();
+  }, 60_000);
   const unread = list.data?.some((n) => !n.read) ?? false;
   const markAll = async () => {
-    if (localReadBusy) return;
+    if (localReadBusy || refreshBusy.current) return;
     // The trigger is disabled during the request and may disappear on success.
     title.current?.focus();
     readOne.reset();
@@ -49,7 +60,7 @@ export default function NotificationsPage() {
     afterRead(ids);
   };
   const markUnlinked = async (id: string) => {
-    if (localReadBusy) return;
+    if (localReadBusy || refreshBusy.current) return;
     setLastRead(id);
     readAll.reset();
     if (!(await readOne.run(id))) return;
@@ -60,10 +71,11 @@ export default function NotificationsPage() {
   const open = (n: Notification) => {
     if (n.read || acknowledged?.ids.has(n.id)) return;
     list.setData((prev) => (prev ?? []).map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+    linkedReads.current++;
     void api.markNotificationRead(n.id).then(() => window.dispatchEvent(new Event('tr:notes'))).catch(() => {
       list.setData((prev) => (prev ?? []).map((item) => item.id === n.id ? { ...item, read: false } : item));
       toast('Не удалось отметить уведомление прочитанным');
-    });
+    }).finally(() => { linkedReads.current--; });
   };
   return (
     <AppLayout role={role} notificationList={list}>
