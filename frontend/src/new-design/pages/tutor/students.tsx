@@ -5,7 +5,7 @@ import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
-import { Button, Card, EmptyState, PageHeader, QueryView } from '../../ui';
+import { Button, Card, EmptyState, PageHeader, QueryView, Note } from '../../ui';
 import { MemberFacts, MemberIdentity } from '../shared/member-records';
 import { STUDENT_TOOL_ORIGIN, rememberStudentTool, type StudentTool } from './student-tools-navigation';
 
@@ -27,7 +27,8 @@ export default function TutorStudentsPage() {
   const students = useQuery('my-students', () => api.listMyStudents());
   const { user } = useSession();
   const chats = useQuery(user ? `chats-${user.id}` : null, () => api.listConversations());
-  const conversations = new Map((chats.data ?? []).map(c => [c.studentId, c.id]));
+  const denied = chats.status === 401 || chats.status === 403;
+  const conversations = new Map((denied ? [] : chats.data ?? []).map(c => [c.studentId, c.id]));
   return (
     <AppLayout role="tutor" conversationList={chats}>
       <PageHeader title="Ученики" />
@@ -38,6 +39,9 @@ export default function TutorStudentsPage() {
       <QueryView query={students} empty={(items) => (items.length ? null : <EmptyState icon="person-plus" title="Учеников пока нет" text="Когда кто-то запишется на урок или знакомство, он появится здесь." />)}>
         {(items) => (
           <div className="mr-list mr-roster">
+            {chats.error && <Note tone="bad" action={denied ? undefined : <Button size="s" variant="line" onClick={chats.reload}>Повторить</Button>}>
+              {denied ? 'Нет доступа к перепискам.' : 'Не удалось загрузить переписки.'}
+            </Note>}
             {items.map((s) => {
               const chat = conversations.get(s.id);
               return (
