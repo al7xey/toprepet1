@@ -15,8 +15,7 @@
     display:flex;justify-content:flex-start;gap:var(--s3);
   }
   .tr.tr.tr .trk-book-flow > .trk-pagehead .trk-pagehead-text {flex:1;justify-items:start;text-align:start}
-  .tr.tr.tr .trk-book-flow > .trk-pagehead .trh-h1 {justify-content:flex-start}
-  .tr.tr.tr .trk-book-flow > .trk-pagehead .trh-h1 {font-size:clamp(28px,2.4vw,34px);line-height:1.15}
+  .tr.tr.tr .trk-book-flow > .trk-pagehead .trh-h1 {justify-content:flex-start;font-size:var(--page-size);line-height:1.2}
   .tr.tr.tr .trk-book-flow:not(:has(.p-book-review)) {grid-template-columns:minmax(0,1fr)}
 }
 .tr.tr.tr .trk-book-flow .trk-summary > .p-book-submit {

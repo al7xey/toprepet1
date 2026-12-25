@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { login } from './helpers';
+import { openProfileSchedule, login } from './helpers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
@@ -21,6 +21,7 @@ async function expectLensOn(cell: Locator) {
 test('Анкета: при смене дня стрелкой линза не остаётся под мышью', async ({ page }) => {
   await page.goto('/teachers/');
   await page.locator('a.tutor-card').filter({ hasText: 'Анна Соколова' }).click();
+  await openProfileSchedule(page);
   const dates = page.getByRole('region', { name: 'Расписание занятий' }).getByRole('tablist', { name: 'День' });
   const first = dates.getByRole('tab').first();
   const next = dates.getByRole('tab').nth(1);

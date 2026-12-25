@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login } from './helpers';
+import { openProfileSchedule, login } from './helpers';
 
 test('урок и знакомство сохраняют выбранный предмет и используют отдельные слоты', async ({ page }) => {
   await login(page, 'student');
@@ -17,13 +17,17 @@ test('урок и знакомство сохраняют выбранный п�
   } else {
     await expect(page.locator('.trh-pf-photo')).toHaveCSS('position', 'relative');
   }
+  await openProfileSchedule(page);
   const booking = page.locator('.trh-pf-booking');
   // Один неизменяемый предмет виден в шапке; на телефоне повторять его под слотами не нужно.
   await expect(page.locator('.trh-pf-subjects')).toHaveText('Английский язык');
   const fixedSubject = booking.getByText('Английский язык', { exact: true });
   if (await page.evaluate(() => matchMedia('(max-width: 760px)').matches)) await expect(fixedSubject).toBeHidden();
   else await expect(fixedSubject).toBeVisible();
-  await expect(booking.locator('.trh-pf-lesson-rate')).toBeVisible();
+  const rate=page.getByRole('complementary',{name:'Связь с преподавателем'}).locator('.profile-fee');
+  await expect(rate).toBeVisible();
+  await expect(rate).toContainText(/1\s?200\s?₽/);
+  await expect(rate).toContainText(/60\sминут/);
   await expect(booking.getByRole('link', { name: /Бесплатное знакомство/ })).toBeVisible();
   expect(new URL(await booking.getByRole('link', { name: /Бесплатное знакомство/ }).getAttribute('href') ?? '', page.url()).searchParams.get('start')).toBeNull();
 
@@ -54,6 +58,14 @@ test('урок и знакомство сохраняют выбранный п�
   expect((await submit.boundingBox())!.height).toBeGreaterThanOrEqual(compact ? 48 : 44);
   expect(new URL(page.url()).searchParams.get('kind')).toBe('intro');
   await expect(page.locator('.slot:not([disabled])').first()).toBeVisible();
+  // Both entry types preserve the chosen start only when their own calendar offers it.
+  await expect(page.locator('.slot[aria-pressed=true]')).toHaveText(time);
+  const stale=new URL(page.url());
+  const original=stale.searchParams.get('start');
+  expect(original).toBeTruthy();
+  stale.searchParams.set('start',new Date(Date.parse(original!)+37_000).toISOString());
+  await page.goto(stale.pathname+stale.search);
+  await expect(page.getByText('Это время больше недоступно. Выберите другое.',{exact:true})).toBeVisible();
   await expect(page.locator('.slot[aria-pressed=true]')).toHaveCount(0);
   await expect(page.getByText('Способ оплаты', { exact: true })).toHaveCount(0);
 });

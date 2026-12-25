@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { login, expectNoHorizontalScroll } from './helpers';
+import { openProfileSchedule, login, expectNoHorizontalScroll } from './helpers';
 
 test('Отключённое знакомство не становится платным уроком', async ({
   page,
 }) => {
   await login(page, 'student');
   await page.goto('/teachers/ekaterina-morozova/');
+  await openProfileSchedule(page);
   const oldLink = await page
     .locator('.trh-pf-booking')
     .getByRole('link', { name: /Бесплатное знакомство/ })
@@ -32,6 +33,10 @@ test('Отключённое знакомство не становится пл
   await expect(back).toHaveCount(1);
   await back.press('Enter');
   await expect(page).toHaveURL(/teachers\/ekaterina-morozova/);
+  const schedule=page.getByRole('button',{name:/^(Скрыть расписание|Расписание)$/});
+  await expect(schedule).toBeVisible();
+  if(await schedule.getAttribute('aria-expanded')==='false')await openProfileSchedule(page);
+
   await expect(
     page
       .locator('.trh-pf-booking')
@@ -51,6 +56,7 @@ test('Анкета и запись совпадают при единствен�
     localStorage.setItem(k, JSON.stringify(db));
   });
   await page.goto('/teachers/ekaterina-morozova/');
+  await openProfileSchedule(page);
   const offer = page.locator('.trh-pf-booking');
   await expect(offer).toContainText('45 минут');
   await expect(offer).toContainText('900 ₽');

@@ -36,6 +36,16 @@ export async function expectNoHorizontalScroll(page: Page) {
   expect(over, 'страница шире экрана').toBeLessThanOrEqual(0);
 }
 
+/** The profile is contact-first on every width. Exercise its visible disclosure. */
+export async function openProfileSchedule(page: Page) {
+  const toggle=page.getByRole('button',{name:'Расписание',exact:true});
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  if (await page.evaluate(()=>matchMedia('(pointer:coarse)').matches)) await toggle.tap();
+  else await toggle.click();
+  await expect(page.getByRole('button',{name:'Скрыть расписание',exact:true})).toHaveAttribute('aria-expanded','true');
+  await expect(page.getByRole('region',{name:'Расписание занятий',exact:true})).toBeVisible();
+}
+
 /** Expected viewport-to-layout ratio; independent of the application's CSS. */
 export async function desktopScale(page: Page): Promise<number> {
   return await page.evaluate(() => matchMedia('(min-width: 1200px) and (hover: hover) and (pointer: fine)').matches) ? 1.12 : 1;

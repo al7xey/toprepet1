@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { login, expectNoHorizontalScroll } from './helpers';
+import { openProfileSchedule, login, expectNoHorizontalScroll } from './helpers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit')
   test.use({ browserName: 'webkit' });
@@ -41,6 +41,7 @@ test('Анкета и запись: размеры и скругления не 
   await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));
   await login(page, 'student');
   await page.goto('/teachers/ekaterina-morozova/');
+  await openProfileSchedule(page);
   const dates = page.locator('.trk-slots .date');
   const slots = page.locator('.trk-slots .slot');
   const dateShapes = (await checkCells(dates)).map(cellShape);
@@ -141,6 +142,7 @@ test('Расписание: интервалы недели и семь коло
 test('граница года видна в датах, не меняет форму капсул и не дублирует строку календаря', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-29T05:30:00Z'));
   await page.goto('/teachers/anna-sokolova/');
+  await openProfileSchedule(page);
   const strip = page.getByRole('tablist', { name: 'День' });
   const dates = strip.getByRole('tab');
   const firstJanuary = strip.getByRole('tab', { name: /янв/ }).first();
