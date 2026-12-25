@@ -1,0 +1,32 @@
+import { expect,test } from '@playwright/test';
+import { login } from './helpers';
+
+test('Из старой сводки можно перейти к новым подходящим заявкам, не отправляя отклик',async({page,baseURL})=>{
+  const api=process.env.E2E_API_URL;
+  const local=/^http:\/\/127\.0\.0\.1:\d+$/;
+  test.skip(!local.test(baseURL ?? '') || !local.test(api ?? ''),'Только временный локальный Django');
+  await login(page,'tutor');
+  const response=await page.request.get(api+'/requests?status=open');
+  expect(response.ok()).toBe(true);
+  const [active]=await response.json() as {id:string;subject:string}[];
+  expect(active).toBeTruthy();
+  let writes=0;
+  page.on('request',req=>{if(req.method()==='POST' && req.url().includes('/responses')) writes++;});
+  await page.route(api+'/me/notifications',r=>r.fulfill({json:[{id:'sample-digest',kind:'request',title:'Новые заявки по вашим поискам',text:'Ежедневная сводка',at:'2026-12-01T10:00:00Z',read:true,link:'/tutor/requests?digest=latest'}]}));
+  await page.route(api+'/tutor/placement',r=>r.fulfill({json:{visible:true,published:true,pro:{revision:1,tier:'free',visibility:'catalog',trialUntil:null,paidUntil:null,price:499,receipt:null}}}));
+  await page.route(api+'/tutor/saved-searches?page=1',r=>r.fulfill({json:{revision:1,page:1,digestEnabled:true,paused:false,subjects:[active.subject],searches:[{id:1,subject:active.subject,minBudget:null,duration:null}],count:1,lastDigestCount:0,matches:[{id:active.id,subject:active.subject}],lastDigest:[]}}));
+  await page.goto('/tutor/notifications');
+  await page.getByRole('link',{name:/Новые заявки по вашим поискам/}).click();
+  const panel=page.locator('details[open]').filter({hasText:'Сохранённые поиски'});
+  const recent=panel.getByRole('heading',{name:'Последняя сводка: 0'});
+  await expect(recent).toBeVisible();
+  await recent.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
+  if(process.env.DIGEST_CAPTURE) await page.screenshot({path:process.env.DIGEST_CAPTURE});
+  await panel.getByRole('button',{name:'Все совпадения',exact:true}).click();
+  await expect(panel.getByRole('heading',{name:'Подходящие заявки: 1'})).toBeVisible();
+  const hit=panel.getByRole('link',{name:active.subject,exact:true});
+  await expect(hit).toHaveAttribute('href','/tutor/requests/'+active.id);
+  await hit.click();
+  await expect(page).toHaveURL(new RegExp('/tutor/requests/'+active.id+'/?$'));
+  expect(writes).toBe(0);
+});

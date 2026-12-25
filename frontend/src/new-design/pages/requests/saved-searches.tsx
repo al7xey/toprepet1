@@ -42,8 +42,8 @@ function SavedSearchForm({fromDigest}:{fromDigest:boolean}) {
       {update.error && <FormError error={update.error}/>}
       {s.searches.length>0 && <>
         <h3>{last?'Последняя сводка':'Подходящие заявки'}: {total}</h3>
-        {s.lastDigestCount>0 && <Button variant="line" size="s" onClick={()=>{setLast(!last);setPage(1);}}>{last?'Все совпадения':'Последняя сводка'}</Button>}
-        {total===0 && <p>Сейчас нет действующих совпадений.</p>}
+        {(last ? s.count>0 : s.lastDigestCount>0) && <Button variant="line" size="s" onClick={()=>{setLast(!last);setPage(1);}}>{last?'Все совпадения':'Последняя сводка'}</Button>}
+        {total===0 && <p>{last ? 'В этой сводке нет действующих заявок.' : 'Сейчас нет действующих совпадений.'}</p>}
         <ul>{items.map(x=><li key={x.id}><Button size="s" variant="line" to={'/tutor/requests/'+encodeURIComponent(x.id)}>{x.subject}</Button></li>)}</ul>
         {total>25 && <div className="trk-actions"><Button size="s" disabled={page===1} onClick={()=>setPage(page-1)}>Назад</Button><Button size="s" disabled={page*25>=total} onClick={()=>setPage(page+1)}>Дальше</Button></div>}
       </>}

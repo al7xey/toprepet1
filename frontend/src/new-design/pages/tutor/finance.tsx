@@ -4,7 +4,7 @@ import {useState} from 'react';
 import {useChoiceLens} from '../../ui/choice-lens';
 import './recruiting-mode.css';
 import '../shared/workspace-records.css';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import type { ProAction, ProState } from '../../api/types';
 import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
@@ -57,7 +57,17 @@ function ProPanel({ pro, refreshing, reload }: { pro: ProState; refreshing: bool
   const lens = useChoiceLens(pro.visibility,true,'adaptive');
   const change = useMutation(async (action: ProAction, selected?:string|null) => {
     if (!api.changePro) return;
-    await api.changePro(action, pro.revision, pro.price, selected);
+    try {
+      await api.changePro(action, pro.revision, pro.price, selected);
+    } catch (error) {
+      // The reminder can be changed or recruiting reopened in another tab.
+      // Refresh what is actually saved, but never replay the user's mutation.
+      if (action === 'returnDate' && error instanceof ApiError && error.status === 409) {
+        reload();
+        throw new ApiError('Настройки набора изменились. Проверьте текущий режим и дату напоминания.', 409);
+      }
+      throw error;
+    }
     reload();
   });
   const locked=change.pending || refreshing;
@@ -80,7 +90,7 @@ function ProPanel({ pro, refreshing, reload }: { pro: ProState; refreshing: bool
             <Button size="s" variant="line" disabled={locked || !returnOn || returnOn === pro.returnOn}
               onClick={()=>void change.run('returnDate', returnOn)}>Сохранить дату</Button>
             {pro.returnOn && <Button size="s" variant="line" disabled={locked}
-              onClick={()=>{setReturnOn(''); void change.run('returnDate', null);}}>Не напоминать</Button>}
+              onClick={()=>void change.run('returnDate', null)}>Не напоминать</Button>}
           </div>
           {pro.returnContext && <section aria-label="Возврат к набору">
             <p>Заявок в вашей ленте: {pro.returnContext.openRequests}. Осталось дней Pro: {pro.returnContext.proDaysLeft}.</p>
