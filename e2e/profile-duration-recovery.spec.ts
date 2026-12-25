@@ -1,0 +1,44 @@
+import {expect, test} from '@playwright/test';
+import {login} from './helpers';
+
+test('Анкета не скрывает доступный короткий урок и не меняет выбранную длительность сама',async({page,baseURL})=>{
+  const api=process.env.E2E_API_URL;
+  const local=/^http:\/\/127\.0\.0\.1:\d+$/;
+  test.skip(!local.test(baseURL??'')||(!!api&&(!local.test(api)||process.env.E2E_SHORT_LESSON_HTTP!=='1')),'Local synthetic 45/60-minute profile only');
+  const id='ekaterina-morozova',subject='Английский язык';
+  await login(page,'student');
+  if(!api)await page.evaluate(id=>{
+    const key='toprepet-mock-v5',s=JSON.parse(localStorage.getItem(key)!);
+    Object.assign(s.tutors.find((t:{id:string})=>t.id===id),{durations:[45,60],introMinutes:0});
+    s.weeks[id]={days:[1,2,3,4,5,6,7].map(weekday=>({weekday,intervals:[{from:'18:00',to:'18:45'}]}))};s.exceptions[id]=[];
+    localStorage.setItem(key,JSON.stringify(s));
+  },id);
+  await page.goto('/teachers/'+id+'/?'+new URLSearchParams({durationMin:'60',subject}));
+  const contact=page.getByRole('complementary',{name:'Связь с преподавателем'});
+  const choose=contact.getByRole('combobox',{name:'Длительность занятия'});
+  const time=contact.getByRole('button',{name:'18:00',exact:true});
+  await expect(choose).toHaveValue('60');
+  await expect(contact.getByRole('status')).toContainText(/На урок длительностью 60.минут нет времени/);
+  await expect(contact.getByRole('button',{name:'Написать',exact:true})).toBeVisible();
+  await expect(time).toHaveCount(0);
+  await choose.selectOption('45');
+  await expect(page).toHaveURL(url=>url.searchParams.get('durationMin')==='45'&&url.searchParams.get('subject')===subject);
+  await time.click();await expect(time).toHaveAttribute('aria-pressed','true');
+  await choose.selectOption('60');await expect(choose).toHaveValue('60');
+  await expect(contact.getByRole('status')).toContainText(/60.минут/);
+  await choose.selectOption('45');await expect(time).toHaveAttribute('aria-pressed','false');
+  await time.click();await contact.getByRole('link',{name:'Записаться на урок',exact:true}).click();
+  await expect(page).toHaveURL(url=>url.pathname==='/book/'+id&&url.searchParams.get('durationMin')==='45'&&!!url.searchParams.get('start')&&url.searchParams.get('subject')===subject);
+  await expect(page.locator('.trk-summary')).toContainText(/45.минут/);
+  await expect(page.locator('.trk-total')).toContainText(/900.₽/);
+  await expect(page.getByRole('region',{name:'Когда'}).getByRole('button',{name:'18:00',exact:true})).toHaveAttribute('aria-pressed','true');
+  const consent=page.getByRole('checkbox',{name:/Согласен/});
+  await page.locator('label').filter({has:consent}).click();await expect(consent).toBeChecked();
+  await page.getByRole('button',{name:'Записаться',exact:true}).click();
+  await expect(page).toHaveURL(/\/done\?lesson=/);
+  await page.getByRole('link',{name:'Открыть запись'}).click();
+  const saved=page.getByRole('main');
+  await expect(saved).toContainText(/45.минут/);
+  await expect(saved).toContainText(/900.₽/);
+  await expect(saved).toContainText('Подтверждён');
+});

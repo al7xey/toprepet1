@@ -30,6 +30,11 @@ stop() {
 trap stop EXIT
 "${django[@]}" migrate --noinput -v0
 "${django[@]}" seed_demo >/dev/null
+# Optional, synthetic regression fixture: a 45-minute slot fits a shorter
+# published lesson, not the 60-minute lesson selected in the catalogue.
+if [[ "${E2E_SHORT_LESSON_HTTP:-0}" == 1 ]]; then
+  "${django[@]}" shell -c "from tutors.models import Tutor; t=Tutor.objects.get(pk='ekaterina-morozova'); t.durations=[45,60]; t.intro_minutes=0; t.week=[{'weekday':d,'intervals':[{'from':'18:00','to':'18:45'}]} for d in range(1,8)]; t.save(update_fields=['durations','intro_minutes','week'])" >/dev/null
+fi
 if [[ "${E2E_BUNDLED_UNSEEDED:-0}" != 1 ]]; then "${django[@]}" seed_study_demo >/dev/null; fi
 "${clean[@]}" "VITE_API_URL=$api" node node_modules/vite/bin/vite.js build --emptyOutDir --outDir "$state/site" >"$state/build.log"
 server=("${django[@]}" runserver "127.0.0.1:$API_PORT" --noreload)

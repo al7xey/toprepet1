@@ -68,18 +68,7 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const bioPreview = bioCharacters.slice(0, 230).join('').replace(/\s+\S*$/u, '').trimEnd() || bioCharacters.slice(0, 230).join('');
   const [expanded, setExpanded] = useState(returningSlot);
   const schedulePanel = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    if (!expanded || !matchMedia('(max-height: 540px)').matches) return;
-    // Explicit opening on a short screen must reveal an actionable time, not
-    // leave the newly opened calendar below the fold or behind a sticky bar.
-    const panel = schedulePanel.current;
-    const slot = panel?.querySelector<HTMLElement>('button.slot:not(:disabled)');
-    if (!panel || !slot) return;
-    // Keep the heading and dates with the times when the whole calendar fits.
-    // In a tall calendar reveal just the first time, rather than its midpoint.
-    const target = panel.getBoundingClientRect().height <= window.innerHeight * 0.7 ? panel : slot;
-    target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
-  }, [expanded]);
+
   const reviews = useRef<HTMLElement>(null);
   function showSection(section: HTMLElement | null) {
     section?.focus({ preventScroll: true });
@@ -97,6 +86,18 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const subject = [editedSubject, requestedSubject].find((item) => item && tutor.subjects.includes(item)) ?? tutor.subjects[0] ?? '';
   const from = useMemo(() => new Date().toISOString(), []);
   const slots = useQuery(`profile-slots-${tutor.id}-${lessonMinutes}`, () => api.getTutorSlots(tutor.id, from, 14, lessonMinutes));
+  useLayoutEffect(() => {
+    if (!expanded || !matchMedia('(max-height: 540px)').matches) return;
+    // Explicit opening on a short screen must reveal an actionable time, not
+    // leave the newly opened calendar below the fold or behind a sticky bar.
+    const panel = schedulePanel.current;
+    const slot = panel?.querySelector<HTMLElement>('button.slot:not(:disabled)');
+    if (!panel || !slot) return;
+    // Keep the heading and dates with the times when the whole calendar fits.
+    // In a tall calendar reveal just the first time, rather than its midpoint.
+    const target = panel.getBoundingClientRect().height <= window.innerHeight * 0.7 ? panel : slot;
+    target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  }, [expanded, slots.loading]);
   const selectedStart = start && Date.parse(start)>Date.now() ? slots.data?.find(slot=>slot.available && Date.parse(slot.start)===Date.parse(start))?.start ?? null : null;
   useLayoutEffect(() => {
     if (!selectedStart || !revealBooking.current) return;
@@ -172,6 +173,17 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const listedSubjects = Array.from(new Set(tutor.subjects.length ? tutor.subjects : tutor.cardSubjects.split(' / ').filter(Boolean)));
   const achievements = tutor.achievements.filter((item) => item.title.trim() || item.text.trim());
   const helpTopics = tutor.helpTopics.filter((topic) => topic.trim());
+  const durations = Array.from(new Set(tutor.durations ?? [])).filter(value => Number.isInteger(value) && value > 0);
+  const canChooseDuration = !isTutorAccount && tutor.canContact !== false && durations.length > 1;
+  const hasShorterDuration = canChooseDuration && durations.some(value => value < lessonMinutes);
+  const chooseDuration = (next: number) => {
+    if (!durations.includes(next) || next === lessonMinutes) return;
+    const search = new URLSearchParams(location.search);
+    search.set('durationMin', String(next));
+    setStart(null);
+    setExpanded(true);
+    navigate({pathname:location.pathname,search:search.toString()},{replace:true,state:location.state,preventScrollReset:true});
+  };
   const hasSlots = tutor.canContact !== false && slots.data?.some(slot => slot.available);
   // An empty successful result is different from an unavailable schedule or a
   // request still in flight. Keep contact independent of all three states.
@@ -251,8 +263,11 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
             <aside className="trh-pf-scheduling" aria-label="Связь с преподавателем">
               <p className="profile-fee"><b>{lessonFee(lessonPrice)}</b> <span>за {minutes(lessonMinutes)}</span></p>
               {tutor.canContact === false && !isTutorAccount && <Note tone="plain">Анкета доступна по ссылке. Написать могут получатели отклика и прежние собеседники.</Note>}
+              {canChooseDuration && (expanded || (noSlots && hasShorterDuration)) && <SelectField label="Длительность занятия"
+                value={String(lessonMinutes)} onChange={event => chooseDuration(Number(event.target.value))}
+                options={durations.map(value => ({value:String(value),label:minutes(value)}))}/>}
               {noSlots && <output className="sm muted trh-pf-availability">
-                {knownEmpty ? <>Нет свободного времени на ближайшие 14 дней.{!isTutorAccount && ' Напишите преподавателю, чтобы договориться.'}</> : <>На урок длительностью {minutes(lessonMinutes)} нет времени в ближайшие 14 дней.</>}
+                {knownEmpty && !hasShorterDuration ? <>Нет свободного времени на ближайшие 14 дней.{!isTutorAccount && ' Напишите преподавателю, чтобы договориться.'}</> : <>На урок длительностью {minutes(lessonMinutes)} нет времени в ближайшие 14 дней.</>}
               </output>}
               {tutor.canContact !== false && !isTutorAccount && <Button onClick={write} size="lg" block>Написать</Button>}
               {hasShortIntro && <Button variant="line" block to={introHref} state={bookingState} onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство</Button>}
