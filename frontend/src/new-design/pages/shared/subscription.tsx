@@ -103,6 +103,8 @@ function PrivatePage({mode}:{mode:Mode}){
   };
   const role=user?.role==='tutor'?'tutor':'student', product=role==='tutor'?'pro':'plus';
   const requested=params.get('product')??product;
+  const notifications=role==='tutor'?'/tutor/notifications':'/me/notifications';
+  const fromNotifications=(location.state as {from?:string}|null)?.from===notifications;
   const returnToRequests=role==='tutor'&&requested==='pro'&&params.get('from')==='requests';
   const requestParams = new URLSearchParams();
   if(returnToRequests&&params.get('view')==='mine') requestParams.set('view','mine');
@@ -111,7 +113,7 @@ function PrivatePage({mode}:{mode:Mode}){
   const contextQuery=returnToRequests?'&from=requests'+(requestQuery?'&'+requestQuery:''):'';
   return <AppLayout role={role} narrow><PageHeader title={mode==='checkout'?'Оформление доступа':'Доступ и чеки'} back={mode==='checkout'
     ? {to:accountPath(product,contextQuery,id?historyPage:1),label:'Доступ и чеки'}
-    : returnToRequests ? {to:'/tutor/requests'+(requestQuery?'?'+requestQuery:''),label:'К заявкам'} : {to:role==='tutor'?'/tutor/account':'/me/account',label:'Назад в профиль'}}/>
+    : fromNotifications ? {to:notifications,label:'К уведомлениям'} : returnToRequests ? {to:'/tutor/requests'+(requestQuery?'?'+requestQuery:''),label:'К заявкам'} : {to:role==='tutor'?'/tutor/account':'/me/account',label:'Назад в профиль'}}/>
     {requested!==product?<Card><p>{requested==='pro'?'Pro доступен в режиме преподавателя.':requested==='plus'?'Plus доступен в режиме ученика.':'Такого тарифа нет.'}</p>
       <Button variant="line" to={role==='tutor'?'/tutor/account':'/me/account'}>В свой профиль</Button></Card>:
       <Panel key={user?.id+product} product={product} mode={mode} id={id} contextQuery={contextQuery} historyPage={historyPage} setHistoryPage={setHistoryPage}/>}

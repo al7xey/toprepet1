@@ -73,3 +73,36 @@ def test_explicit_refund_does_not_masquerade_as_an_expiry_notice(settings):
     order=PreviewSubscriptionOrder.objects.create(owner=user,product='pro',offer_version='pro-30-v1',amount=490,key=uuid4(),status='refunded')
     PreviewRefund.objects.create(order=order,unused_service=timedelta(days=20),recorded_at=now,reason='owner-request-preview')
     assert process_period_notices(now)==0 and not Notification.objects.exists()
+
+
+@pytest.mark.django_db
+def test_subscription_notices_preserve_role_prefix_and_independent_reads(settings):
+    from secrets import token_urlsafe
+
+    from conftest import Api
+    from django.contrib.auth import get_user_model
+    from tutors.models import Tutor
+
+    settings.PRO_SANDBOX = settings.PLUS_PREVIEW = True
+    password = token_urlsafe(32)
+    user = get_user_model().objects.create_user(
+        'dual-notice@example.invalid', password, role='student', email_verified=True)
+    pupil, teacher = Api(), Api()
+    for client in (pupil, teacher):
+        client.post_ok('/auth/login', {'email': user.email, 'password': password})
+    teacher.post_ok('/auth/role', {'role': 'tutor'})
+    tutor = Tutor.objects.get(user=user)
+    now = datetime(2030, 8, 1, 12, tzinfo=UTC)
+    end = now + timedelta(days=3)
+    PracticePlan.objects.create(student=user, paid_end=end)
+    ProAccess.objects.create(tutor=tutor, paid_until=end)
+    assert tutor.status != 'published'
+    assert process_period_notices(now) == 2
+
+    student_notes = pupil.get_ok('/me/notifications')
+    tutor_notes = teacher.get_ok('/me/notifications')
+    assert [n['link'] for n in student_notes] == ['/me/account?section=subscription']
+    assert [n['link'] for n in tutor_notes] == ['/tutor/finance?section=subscription']
+    teacher.call('post', '/me/notifications/read', {}, 204)
+    assert teacher.get_ok('/me/notifications')[0]['read']
+    assert not pupil.get_ok('/me/notifications')[0]['read']

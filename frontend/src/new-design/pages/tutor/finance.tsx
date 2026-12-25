@@ -32,6 +32,9 @@ export default function PlacementPage() {
         </div>
           <p className="wr-placement-copy">Сейчас размещение бесплатно для всех. Продлевать анкету и привязывать карту не нужно.</p>
           <Button variant="line" to="/tutor/profile">Моя анкета</Button>
+        {!placement.error && placement.data?.pro && !placement.data.published && (
+          <Button variant="line" to="/account/subscription?product=pro">Доступ и история заказов</Button>
+        )}
       </Card>
       {!placement.error && placement.data?.pro && placement.data.published && <ProPanel pro={placement.data.pro} refreshing={placement.loading} reload={placement.reload} />}
       <Card>

@@ -1,6 +1,7 @@
 import { lazy } from 'react';
 import { Navigate, Route } from 'react-router-dom';
 import { RequireRole } from '../api/session';
+import { SubscriptionNoticeEntry } from './subscription-notice-entry';
 
 const PracticePage = lazy(() => import('../pages/student/practice'));
 const MyTutorsPage = lazy(() => import('../pages/student/tutors'));
@@ -37,7 +38,7 @@ export const studentRoutes = (
     <Route path="/me/disputes/:id" element={student(<StudentDisputePage />)} />
     <Route path="/me/payments" element={<Navigate to="/me/lessons" replace />} />
     <Route path="/me/notifications" element={student(<NotificationsPage />)} />
-    <Route path="/me/account" element={student(<AccountPage />)} />
+    <Route path="/me/account" element={student(<SubscriptionNoticeEntry product="plus"><AccountPage /></SubscriptionNoticeEntry>)} />
     <Route path="/me/account/settings" element={student(<SettingsPage />)} />
     <Route path="/me/chats" element={student(<ChatsPage />)} />
     <Route path="/me/chats/assistant" element={student(<AssistantWorkspacePage />)} />

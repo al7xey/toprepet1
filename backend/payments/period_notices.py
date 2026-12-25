@@ -39,7 +39,9 @@ def notify_period(owner,product,kind,end,when,now,next_trial):
     text='После оплаченного срока продолжится оставшийся пробный период.' if next_trial else 'Автопродления нет. Переписки и уроки сохранятся.'
     changed=0
     if PreviewPeriodNotice.objects.get_or_create(**item,channel='in-app',defaults={'title':title,'body':text})[1]:
-        notify(owner,'system',title,text,'/tutor/finance' if product=='pro' else '/me/account')
+        # Keep the workspace prefix: notification visibility depends on it.
+        entry = '/tutor/finance' if product == 'pro' else '/me/account'
+        notify(owner,'system',title,text,entry+'?section=subscription')
         changed+=1
         # Capture an internal copy only at the time of the three-day notification.
         # Later opt-in must not retroactively dispatch an old reminder.
