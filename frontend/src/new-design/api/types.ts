@@ -562,10 +562,17 @@ export interface ChatReport {
 }
 export type ChatReportOutcome = 'confirmed' | 'not_confirmed';
 
+// Only comparison fields already visible in an eligible request preview.
+// Optional metadata also tolerates an older API during a rolling update.
+export interface SavedRequestMatch {
+  id:string; subject:string; budgetMin?:number|null; budgetMax?:number|null;
+  budgetDurationMin?:number|null; strictBudget?:boolean; expiresAt?:IsoDate;
+}
+
 export interface SavedRequestSearches {
   revision:number; page:number; digestEnabled:boolean; paused:boolean; subjects:string[];
   searches:{id:number; subject:string; minBudget:number|null; duration:number|null}[];
-  count:number; lastDigestCount:number; matches:{id:string;subject:string}[]; lastDigest:{id:string;subject:string}[];
+  count:number; lastDigestCount:number; matches:SavedRequestMatch[]; lastDigest:SavedRequestMatch[];
 }
 export type SavedRequestChange =
   | {action:'add'; subject:string; minBudget:number|null; duration:number|null}

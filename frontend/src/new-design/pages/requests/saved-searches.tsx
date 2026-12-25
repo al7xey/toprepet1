@@ -1,12 +1,35 @@
 import {useLayoutEffect,useRef,useState} from 'react';
+import {Link} from 'react-router-dom';
 import {api,ApiError} from '../../api';
 import {useMutation,useQuery} from '../../api/hooks';
-import type {SavedRequestChange, SavedRequestSearches} from '../../api/types';
+import type {SavedRequestChange, SavedRequestMatch, SavedRequestSearches} from '../../api/types';
 import {Button,Card,Checkbox,Note,QueryView,SelectField,TextField} from '../../ui';
+import {lessonWhenLabel} from '../../lib/format';
+import {budgetText} from './parts';
+import './saved-searches.css';
 
 type Search = SavedRequestSearches['searches'][number];
 function label(s:Search) {
   return [s.subject || 'Все предметы', s.minBudget ? 'от '+s.minBudget+' ₽' : '', s.duration ? s.duration+' мин' : ''].filter(Boolean).join(' · ');
+}
+
+function SavedMatch({match}:{match:SavedRequestMatch}) {
+  const hasBudgetInfo=match.budgetMin!==undefined||match.budgetMax!==undefined;
+  const price=budgetText({budgetMin:match.budgetMin??null,budgetMax:match.budgetMax??null,
+    budgetDurationMin:match.budgetDurationMin??null,strictBudget:match.strictBudget??false});
+  const budget=price
+    ? price+(!match.budgetDurationMin&&!match.strictBudget?' · длительность не указана':'')
+    : 'Бюджет не указан'+(match.budgetDurationMin?' · '+match.budgetDurationMin+' мин':'');
+  const deadline=match.expiresAt&&Number.isFinite(Date.parse(match.expiresAt))?match.expiresAt:null;
+  const info='saved-match-'+match.id;
+  return <li><Link className="p-saved-match" to={'/tutor/requests/'+encodeURIComponent(match.id)}
+    aria-label={match.subject} aria-describedby={hasBudgetInfo||deadline?info:undefined}>
+    <strong>{match.subject}</strong>
+    {(hasBudgetInfo||deadline)&&<span id={info} className="p-saved-match-info">
+      {hasBudgetInfo&&<span className="p-saved-match-budget">{budget}</span>}
+      {deadline&&<time dateTime={deadline}>До {lessonWhenLabel(deadline)}</time>}
+    </span>}
+  </Link></li>;
 }
 
 export function SavedSearchPanel({fromDigest}:{fromDigest:boolean}) {
@@ -71,7 +94,7 @@ function SavedSearchForm({fromDigest}:{fromDigest:boolean}) {
         <h3>{last?'Последняя сводка':'Подходящие заявки'}: {total}</h3>
         {(last ? s.count>0 : s.lastDigestCount>0) && <Button variant="line" size="s" disabled={busy} onClick={()=>{setLast(!last);setPage(1);}}>{last?'Все совпадения':'Последняя сводка'}</Button>}
         {total===0 && <p>{last ? 'В этой сводке нет действующих заявок.' : 'Сейчас нет действующих совпадений.'}</p>}
-        <ul>{items.map(x=><li key={x.id}><Button size="s" variant="line" to={'/tutor/requests/'+encodeURIComponent(x.id)}>{x.subject}</Button></li>)}</ul>
+        <ul className="p-saved-matches" aria-label={last?'Заявки из сводки':'Подходящие заявки'}>{items.map(x=><SavedMatch key={x.id} match={x}/>)}</ul>
         {total>25 && <div className="trk-actions"><Button size="s" disabled={busy||page===1} onClick={()=>setPage(page-1)}>Назад</Button><Button size="s" disabled={busy||page*25>=total} onClick={()=>setPage(page+1)}>Дальше</Button></div>}
       </>}
     </div>;

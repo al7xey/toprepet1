@@ -7,9 +7,11 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.response import Response
 
+from .access import available_ids
 from .privacy import preview_text
 from core.errors import ApiError, not_found
 from core.perm import require_role
+from core.utils import iso
 from core.views import TutorAPIView
 from notifications.service import notify
 from tutors.models import Tutor
@@ -25,11 +27,12 @@ def for_owner(tutor, filters, now, *, since=None):
         return []
     rows = (StudyRequest.objects.filter(status='open', expires_at__gt=now)
             .exclude(student_id=tutor.user_id).exclude(responses__tutor=tutor)
-            .only('pk','subject','subjects','custom_subject','budget_max','budget_duration_min','created_at')
+            .only('pk','student_id','subject','subjects','custom_subject','budget_min','budget_max','budget_duration_min','strict_budget','created_at','expires_at')
             .order_by('-created_at','pk'))
     if since:
         rows = rows.filter(created_at__gte=since)
     items = []
+    active_by_student = {}
     for row in rows.iterator(chunk_size=500):
         if not visible_to_tutor(row, tutor.subjects):
             continue
@@ -40,7 +43,20 @@ def for_owner(tutor, filters, now, *, since=None):
                 continue
             if f.min_budget is not None and (row.budget_max is None or row.budget_max < f.min_budget):
                 continue
-            items.append({'id': row.pk, 'subject':preview_text(row.subject)})
+            # Match the public request feed's effective Plus cutoff. A paused
+            # request must not be listed or become a daily digest match.
+            if settings.PLUS_PREVIEW:
+                if row.student_id not in active_by_student:
+                    active_by_student[row.student_id] = available_ids(row.student_id, now)
+                active = active_by_student[row.student_id]
+                if active is not None and row.pk not in active:
+                    break
+            # Minimal comparison fields already visible in an eligible public
+            # preview; never include name, contact, description or student ID.
+            items.append({'id':row.pk, 'subject':preview_text(row.subject),
+                          'budgetMin':row.budget_min, 'budgetMax':row.budget_max,
+                          'budgetDurationMin':row.budget_duration_min, 'strictBudget':row.strict_budget,
+                          'expiresAt':iso(row.expires_at)})
             break
     return items
 

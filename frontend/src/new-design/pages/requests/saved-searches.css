@@ -1,0 +1,44 @@
+/* Matching requests compare in one compact glass row, not identical pills. */
+.tr .p-saved-matches {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--s2);
+  container-type: inline-size;
+}
+.tr .p-saved-match {
+  min-inline-size: 0;
+  min-block-size: var(--target-min,44px);
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,auto);
+  align-items: start;
+  gap: var(--s1) var(--s3);
+  padding: var(--s3);
+  border-radius: var(--r-card-compact,24px);
+  background: var(--field);
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.tr .p-saved-match strong { min-inline-size: 0; font-weight: 650; }
+.tr .p-saved-match-info {
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--s1);
+  text-align: end;
+  font-size: 14px;
+}
+.tr .p-saved-match-budget { font-weight: 650; }
+.tr .p-saved-match-info time { color: var(--muted); font-size: 13px; }
+@container (inline-size < 460px) {
+  .tr .p-saved-match { grid-template-columns: minmax(0,1fr); }
+  .tr .p-saved-match-info { text-align: start; }
+}
+@media (hover:hover) {
+  .tr .p-saved-match:hover { background:var(--choice-pressed-glass); }
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .tr .p-saved-match { background: Canvas; color:CanvasText; border: 1px solid currentColor; }
+  .tr .p-saved-match-info time { color:CanvasText; }
+}
