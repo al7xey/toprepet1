@@ -19,6 +19,7 @@ if [[ "${1:-}" == photo-entitlement ]]; then
   local_env+=("MEDIA_ROOT=$stage/media" "PRIVATE_MEDIA_ROOT=$stage/private")
 fi
 if [[ "${1:-}" == requests-flow ]]; then local_env+=(AUTH_THROTTLE=120/min); fi
+if [[ "${1:-}" == pro-sales-paused ]]; then local_env+=(TOPREPET_PREVIEW_PRO_SALES=0); fi
 if [[ "${1:-}" == sales-pause ]]; then local_env+=(TOPREPET_PREVIEW_PLUS_SALES=0); fi
 "${local_env[@]}" "$python" "$root/backend/manage.py" migrate --noinput >migrate.log
 if [[ "${1:-}" == account-layout || "${1:-}" == requests-flow ]]; then
@@ -71,6 +72,7 @@ case "${1:-outcomes}" in
   checkout-routes) specs=(e2e/private-checkout-routes.spec.ts);;
   account-layout) specs=(e2e/handoff04-account-surfaces.spec.ts);;
   account-entry) specs=(e2e/catalog-observed-outcomes.spec.ts e2e/plus-entry-paths.spec.ts);;
+  pro-eligibility|pro-sales-paused) specs=(e2e/pro-eligibility-and-return.spec.ts);;
   sales-pause) specs=(e2e/sales-pause.spec.ts);;
   subscription-orders) specs=(e2e/subscription-preview-orders.spec.ts);;
   pro-tools) specs=(e2e/pro-catalog-insights.spec.ts e2e/pro-tutor-materials.spec.ts);;

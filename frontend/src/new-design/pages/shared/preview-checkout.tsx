@@ -6,8 +6,8 @@ import '../../ux-account-surfaces.css';
 import { Button, Checkbox, FormError } from '../../ui';
 import {DisclosureSummary} from '../../ui/disclosure';
 
-export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, orderId, onOpened, primaryAction=false }: {
-  product: 'plus' | 'pro'; price: number; onConfirmed: () => void; salesOpen?:boolean; orderId?:string; primaryAction?:boolean; onOpened?:(id:string)=>void;
+export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, eligibleForNewOrder=true, orderId, onOpened, primaryAction=false }: {
+  product: 'plus' | 'pro'; price: number; onConfirmed: () => void; salesOpen?:boolean; eligibleForNewOrder?:boolean; orderId?:string; primaryAction?:boolean; onOpened?:(id:string)=>void;
 }) {
   const order = useQuery('local-checkout-' + product + (orderId??''), () => api.previewOrder!(product, undefined, orderId));
   const [reviewRefund, setReviewRefund] = useState(false);
@@ -51,7 +51,7 @@ export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, o
     </> : <Button variant="line" disabled={change.pending} onClick={()=>setReviewRefund(true)}>Проверить тестовый возврат</Button>)}
     {current?.status === 'cancelled' && <output>Тестовый заказ отменён. Доступ не изменился.</output>}
     {!salesOpen && <p>Новые покупки приостановлены. Выданный доступ сохраняется.</p>}
-    {salesOpen && (!orderId || !current) && current?.status !== 'pending' && (!current || current.status !== 'confirmed' || current.receiptStatus === 'delivered' || !!onOpened) &&
+    {salesOpen && eligibleForNewOrder && (!orderId || !current) && current?.status !== 'pending' && (!current || current.status !== 'confirmed' || current.receiptStatus === 'delivered' || !!onOpened) &&
       <Button variant={primaryAction ? undefined : 'line'} disabled={change.pending} onClick={act('open')}>Тестовая покупка · {price} ₽</Button>}
     {orderId&&current&&<details className="account-order-reference"><DisclosureSummary>Номер тестового заказа</DisclosureSummary><code>{current.id}</code></details>}
     {api.previewNoticePreference && <PeriodNoticePreference product={product} />}

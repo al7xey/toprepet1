@@ -59,15 +59,18 @@ function Panel({product, mode, id,contextQuery}:{product:Product;mode:Mode;id?:s
     {paid && <p>Оплаченный доступ до {date(data.paid!)}</p>}
     {trialActive && <p>{paid?'Пробный доступ возобновится после оплаченного периода, до ':'Пробный доступ до '}{date(data.trial!)}</p>}
     {mode==='account'&&!paid&&!trialActive&&<p>Сейчас действует бесплатный уровень.</p>}
-    {!data.permitted&&<p>Для нового заказа Pro нужна одобренная анкета.</p>}
+    {!data.permitted&&!id&&<>
+      <p>Для нового заказа Pro нужна одобренная анкета.</p>
+      <Button variant="line" to="/tutor/profile">Моя анкета</Button>
+    </>}
     {mode==='account'&&<>
       {data.permitted&&data.sales&&!data.trial&&<Button variant="line" disabled={trial.pending} onClick={()=>void trial.run()}>Включить пробные 30 дней</Button>}
       {trial.error&&<FormError error={trial.error}/>}
       {data.sales&&data.permitted?<Button to={'/checkout?product='+product+contextQuery}>Оформить тестовый доступ</Button>:!data.sales&&<p>Новые покупки приостановлены.</p>}
     </>}
-    {mode==='checkout'&&api.previewOrder&&<PreviewCheckout primaryAction key={id??product} product={product} price={data.price} orderId={id} onOpened={ref=>void nav(orderPath(ref,product,contextQuery),{replace:true})} salesOpen={data.sales&&data.permitted} onConfirmed={state.reload}/>}
+    {mode==='checkout'&&api.previewOrder&&<PreviewCheckout primaryAction key={id??product} product={product} price={data.price} orderId={id} onOpened={ref=>void nav(orderPath(ref,product,contextQuery),{replace:true})} salesOpen={data.sales} eligibleForNewOrder={data.permitted} onConfirmed={state.reload}/>}
   </Card>{mode==='account'&&api.previewHistory&&<Card><History product={product} contextQuery={contextQuery}/></Card>}
-    {mode==='checkout'&&<Button variant="line" to={'/account/subscription?product='+product}>Доступ и история заказов</Button>}
+    {mode==='checkout'&&<Button variant="line" to={'/account/subscription?product='+product+contextQuery}>Доступ и история заказов</Button>}
   </div>;
 }
 
