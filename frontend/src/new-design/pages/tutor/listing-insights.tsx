@@ -1,5 +1,7 @@
+import {useLayoutEffect,useRef,useState} from 'react';
 import {api} from '../../api';
 import {useQuery} from '../../api/hooks';
+import {usePolling} from '../../lib/usePolling';
 import type {ListingInsights} from '../../api/types';
 import {Card,Button} from '../../ui';
 import './listing-insights.css';
@@ -50,9 +52,30 @@ export function InsightsBody({stats}:{stats:ListingInsights}){
 }
 export function ListingInsightsPanel(){
   const q=useQuery(api.listingInsights?'my-pro-listing-insights':null,()=>api.listingInsights!());
-  if(!api.listingInsights||q.status===404) return null;
-  if(q.status===403) return <Card><h2 className="trk-cardtitle">Подробная статистика в Pro</h2><p>Показы, переходы в анкету и новые диалоги по дням.</p>
+  // Poll the entitlement only while this panel is visible. A normal free
+  // response (403) may change when the user activates Pro in another tab.
+  const reading=useRef({loading:q.loading,status:q.status,error:q.error}), lastRefresh=useRef(-Infinity);
+  useLayoutEffect(()=>{reading.current={loading:q.loading,status:q.status,error:q.error};},[q.loading,q.status,q.error]);
+  const refresh=()=>{
+    if(!api.listingInsights||document.visibilityState!=='visible'||reading.current.loading)return;
+    reading.current.loading=true;lastRefresh.current=Date.now();q.reload();
+  };
+  usePolling(()=>{
+    const state=reading.current;
+    if(state.status!==404&&(!state.error||state.status===403)&&Date.now()-lastRefresh.current>=1000)refresh();
+  },60_000);
+
+  // useQuery retains successful data during subsequent reads. Preserve a
+  // confirmed access denial or read failure until a successful fresh result,
+  // rather than flashing outdated detailed statistics while checking access.
+  const [failed,setFailed]=useState<{status?:number;error:string}|null>(null);
+  if(q.error&&(failed?.status!==q.status||failed?.error!==q.error))setFailed({status:q.status,error:q.error});
+  if(!q.loading&&!q.error&&failed!==null)setFailed(null);
+  const status=q.status??(q.loading?failed?.status:undefined);
+  const error=q.error??(q.loading?failed?.error:undefined);
+  if(!api.listingInsights||status===404) return null;
+  if(status===403) return <Card><h2 className="trk-cardtitle">Подробная статистика в Pro</h2><p>Показы, переходы в анкету и новые диалоги по дням.</p>
     <Button to="/account/subscription?product=pro" variant="line">Условия Pro</Button></Card>;
-  if(q.error) return <Card><p role="alert">Не удалось загрузить подробную статистику.</p><Button variant="line" onClick={q.reload}>Повторить</Button></Card>;
+  if(error) return <Card><p role="alert">Не удалось загрузить подробную статистику.</p><Button variant="line" loading={q.loading} onClick={refresh}>Повторить</Button></Card>;
   return q.data?<InsightsBody stats={q.data}/>:<output>Загружаем подробную статистику…</output>;
 }
