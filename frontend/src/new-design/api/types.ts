@@ -461,6 +461,7 @@ export interface SharedStudentHistory {
 }
 export interface ReadyTutor { tutor: Tutor; until: IsoDate }
 export interface TutorMaterial { id: Id; title: string; subject: string; body: string; createdAt: IsoDate; publishedTopicUrl?: string | null }
+export type TutorMaterialCreation = { status: 'created'; material: TutorMaterial } | { status: 'not_found' } | { status: 'removed' };
 
 export interface AdminMetrics {
   lessonWindow?: { from: IsoDate; to: IsoDate };

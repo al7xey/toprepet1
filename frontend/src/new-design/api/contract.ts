@@ -1,6 +1,6 @@
 import type { StudyResult } from './study';
 import type {
-  AdminCancellation, AdminMetrics, AdminProfile, ChatReport, ChatReportOutcome, AssistantSource, AssistantStatus, AssistantPhoto, AssistantThread, AssistantHistoryPage, AssistantThreadDetail, AssistantMessage, GuestAssistantInput, GuestAssistantReply, Card, HistoryShare, LearningHistory, LearningSummary, LessonRecord, LessonRecordInput, ReadyTutor, SharedStudentHistory, TutorMaterial, Conversation, CreateBookingInput, CreateRequestInput, Dispute, DocumentRejectionReason, Finance, Id, IsoDate, Lesson,
+  AdminCancellation, AdminMetrics, AdminProfile, ChatReport, ChatReportOutcome, AssistantSource, AssistantStatus, AssistantPhoto, AssistantThread, AssistantHistoryPage, AssistantThreadDetail, AssistantMessage, GuestAssistantInput, GuestAssistantReply, Card, HistoryShare, LearningHistory, LearningSummary, LessonRecord, LessonRecordInput, ReadyTutor, SharedStudentHistory, TutorMaterial, TutorMaterialCreation, Conversation, CreateBookingInput, CreateRequestInput, Dispute, DocumentRejectionReason, Finance, Id, IsoDate, Lesson,
   Message, Notification, Page, PaymentRecord, PayoutSettings, ProblemInput, RequestResponse, Review, Role, ScheduleException,
   Slot, StudentSummary, StudyRequest, Tutor, TutorDocument, TutorFilter, TutorProfileDraft, TutorSummary, User, WeekSchedule,
 } from './types';
@@ -180,7 +180,8 @@ export interface Api {
   clearReady(): Promise<{ until: IsoDate | null }>; // DELETE /tutor/ready
   listReadyTutors(): Promise<ReadyTutor[]>; // GET /ready-tutors
   listMyMaterials(): Promise<TutorMaterial[]>; // GET /tutor/materials
-  addMaterial(input: { title: string; subject: string; body: string }): Promise<TutorMaterial>; // POST /tutor/materials
+  addMaterial(input: { title: string; subject: string; body: string }, idempotencyKey?: string): Promise<TutorMaterial>; // POST /tutor/materials
+  getMaterialCreation(key: string): Promise<TutorMaterialCreation>; // GET /tutor/materials?creationKey=... (read-only receipt)
   removeMaterial(id: Id, withdraw?: boolean): Promise<void>; // DELETE /tutor/materials/:id[?withdraw=1]
   listTutorMaterials(tutorId: Id): Promise<TutorMaterial[]>; // GET /tutors/:id/materials
 

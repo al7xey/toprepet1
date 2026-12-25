@@ -3,7 +3,7 @@ import { contactEntry, rememberEntry } from '../lib/contact-entry';
 import { clearEntryVisits, entryVisit } from '../lib/entry-visit';
 import { optimizeImage } from '../lib/images';
 import { ApiError, type AccountDeletionReceipt, type Api } from './contract';
-import type { AssistantHistoryPage, AssistantThread } from './types';
+import type { AssistantHistoryPage, AssistantThread, TutorMaterial, TutorMaterialCreation } from './types';
 
 function retryDeadline(header: string | null, now: number): number | undefined {
   if (!header) return;
@@ -12,6 +12,22 @@ function retryDeadline(header: string | null, now: number): number | undefined {
   const at = /^\d+$/u.test(value) ? now + Number(value) * 1000
     : /^[A-Z][a-z]{2}, .+ GMT$/u.test(value) ? Date.parse(value) : NaN;
   return Number.isSafeInteger(at) && at <= 8.64e15 ? Math.max(at, now) : undefined;
+}
+
+function materialCreationReceipt(value: unknown): TutorMaterialCreation {
+  // An older server may ignore the query and return the normal list. Never
+  // interpret a malformed/legacy response as permission to repeat a write.
+  if (value && typeof value === 'object' && 'status' in value) {
+    if (value.status === 'not_found') return {status:'not_found'};
+    if (value.status === 'removed') return {status:'removed'};
+    if (value.status === 'created' && 'material' in value && value.material && typeof value.material === 'object') {
+      const material = value.material as Partial<TutorMaterial>;
+      if (typeof material.id === 'string' && material.id && typeof material.title === 'string' && typeof material.subject === 'string' && typeof material.body === 'string' && typeof material.createdAt === 'string') {
+        return { status:'created', material:material as TutorMaterial };
+      }
+    }
+  }
+  throw new ApiError('Не удалось проверить результат добавления.', 0);
 }
 
 /** Реальный клиент: включается, когда задан VITE_API_URL. Сессия — в httpOnly cookie, поэтому credentials: 'include'. */
@@ -217,7 +233,8 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     clearReady: () => request('DELETE', '/tutor/ready'),
     listReadyTutors: () => get('/ready-tutors'),
     listMyMaterials: () => get('/tutor/materials'),
-    addMaterial: (input) => post('/tutor/materials', input),
+    addMaterial: (input, key) => request('POST', '/tutor/materials', input, key === undefined ? undefined : { 'Idempotency-Key': key }),
+    getMaterialCreation: (key) => get<unknown>('/tutor/materials' + q({creationKey:key})).then(materialCreationReceipt),
     removeMaterial: (id, withdraw) => request('DELETE', `/tutor/materials/${encodeURIComponent(id)}${withdraw ? '?withdraw=1' : ''}`),
     listTutorMaterials: (tutorId) => get(`/tutors/${encodeURIComponent(tutorId)}/materials`),
 

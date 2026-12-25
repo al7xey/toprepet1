@@ -424,6 +424,27 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       await api.deleteAssistantThread(thread.id);
     });
 
+    it('материалы: квитанция добавления одна, проверка только владельцем, удаление не воскрешается', async () => {
+      await api.login('ekaterina@toprepet.ru', 'demo');
+      const tutorId=(await api.me())?.tutorId as string;
+      const input={title:'Синтетический материал договора',subject:'Английский язык',body:'Пример учебного упражнения'};
+      const key=crypto.randomUUID();
+      expect(await api.getMaterialCreation(key)).toEqual({status:'not_found'});
+      await expect(api.addMaterial({...input,subject:'local-audit@example.invalid'},key)).rejects.toMatchObject({status:400});
+      expect(await api.getMaterialCreation(key)).toEqual({status:'not_found'});
+      const made=await api.addMaterial(input,key);
+      expect((await api.addMaterial({...input,title:' '+input.title+' '},key)).id).toBe(made.id);
+      expect(await api.getMaterialCreation(key)).toMatchObject({status:'created',material:{id:made.id}});
+      expect((await api.listTutorMaterials(tutorId)).filter(item=>item.id===made.id)).toHaveLength(1);
+      await expect(api.addMaterial({...input,body:'Другой текст'},key)).rejects.toMatchObject({status:409,code:'idempotency_conflict'});
+      await api.login('olga@mail.ru','demo');
+      await expect(api.getMaterialCreation(key)).rejects.toMatchObject({status:403});
+      await api.login('ekaterina@toprepet.ru','demo');await api.removeMaterial(made.id);
+      expect(await api.getMaterialCreation(key)).toEqual({status:'removed'});
+      await expect(api.addMaterial(input,key)).rejects.toMatchObject({status:409,code:'material_deleted'});
+      expect((await api.listTutorMaterials(tutorId)).filter(item=>item.id===made.id)).toHaveLength(0);
+    });
+
     it('сброс пароля: письмо, новый пароль, вход только с новым', async () => {
       await api.signup({ termsVersion: SIGNUP_TERMS_VERSION, role: 'student', name: 'Дарья', email: 'reset.test@mail.ru', password: 'Strong-local-test-42!' });
       await api.logout();

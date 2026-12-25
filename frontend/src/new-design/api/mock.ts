@@ -128,6 +128,7 @@ interface State {
   exceptions: Record<Id, ScheduleException[]>;
   lessonRequests?: Record<Id, Id>;
   bookingRetries?: Record<Id, Record<string, { lessonId: Id; fingerprint: string }>>;
+  materialCreateReceipts?: Record<Id, Record<string, { materialId: Id; fingerprint: string }>>;
   documents: Record<Id, TutorDocument[]>;
   profiles: Record<Id, TutorProfileDraft>;
   payouts: Record<Id, PayoutSettings>;
@@ -1320,14 +1321,38 @@ export function createMockApi(): Api {
     async clearReady() { const t = myTutor(); delete learningOf().ready[t.id]; save(); return delay({ until: null }); },
     async listReadyTutors() { syncReadyFromStorage(); return delay(load().tutors.filter((t) => visibleInDemo(t) && readyUntil(t.id)).map((t): ReadyTutor => ({ tutor: t as Tutor, until: readyUntil(t.id)! })).sort((a, b) => a.until.localeCompare(b.until))); },
     async listMyMaterials() { const t = myTutor(); return delay(learningOf().materials[t.id] ?? []); },
-    async addMaterial(input) {
+    async addMaterial(input, key) {
+      if (me().role !== 'tutor') fail('Раздел для репетиторов',403);
       const t = myTutor(); const title = need(input.title, 120, true); const body = need(input.body, 4000, true); const subject = need(input.subject, 80);
-      if (hasContacts(title) || hasContacts(body)) fail(CONTACTS_MESSAGE);
-      const list = learningOf().materials[t.id] ??= []; if (list.length >= TUTOR_MATERIAL_COUNT_LIMIT) fail(`Можно добавить до ${TUTOR_MATERIAL_COUNT_LIMIT} материалов`, 409);
-      const m: TutorMaterial = { id: nextId('tm'), title, subject, body, createdAt: iso(Date.now()) }; list.unshift(m); save(); return delay(m);
+      if (hasContacts(title) || hasContacts(body) || hasContacts(subject)) fail('Телефоны, ссылки и мессенджеры в публичных материалах запрещены.');
+      if (key !== undefined && (!key || key.length > 64 || /[^A-Za-z0-9._:-]/u.test(key))) fail('Некорректный ключ повторной отправки', 400, 'invalid_idempotency_key');
+      const fingerprint = key === undefined ? '' : Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([title, subject, body]))))).map(byte => byte.toString(16).padStart(2,'0')).join('');
+      const list = learningOf().materials[t.id] ??= [];
+      const receipts = load().materialCreateReceipts?.[t.id] ?? {};
+      const receipt = key !== undefined && Object.hasOwn(receipts,key) ? receipts[key] : undefined;
+      if (receipt) {
+        if (receipt.fingerprint !== fingerprint) fail('Этот ключ уже относится к другому материалу',409,'idempotency_conflict');
+        const existing = list.find(m=>m.id===receipt.materialId);
+        if (!existing) fail('Материал уже удалён',409,'material_deleted');
+        return delay(existing!);
+      }
+      if (list.length >= TUTOR_MATERIAL_COUNT_LIMIT) fail(`Можно добавить до ${TUTOR_MATERIAL_COUNT_LIMIT} материалов`, 409, 'too_many');
+      const m: TutorMaterial = { id: nextId('tm'), title, subject, body, createdAt: iso(Date.now()) }; list.unshift(m);
+      if (key !== undefined) (load().materialCreateReceipts ??= {})[t.id] = {...receipts,[key]:{materialId:m.id,fingerprint}};
+      save(); return delay(m);
+    },
+    async getMaterialCreation(key) {
+      if (me().role !== 'tutor') fail('Раздел для репетиторов',403);
+      const t = myTutor();
+      if (!key || key.length > 64 || /[^A-Za-z0-9._:-]/u.test(key)) fail('Некорректный ключ повторной отправки',400,'invalid_idempotency_key');
+      const receipts = load().materialCreateReceipts?.[t.id] ?? {};
+      const receipt = Object.hasOwn(receipts,key) ? receipts[key] : undefined;
+      if (!receipt) return delay({status:'not_found' as const});
+      const material = (learningOf().materials[t.id] ?? []).find(item=>item.id===receipt.materialId);
+      return material ? delay({status:'created' as const,material}) : delay({status:'removed' as const});
     },
     async removeMaterial(id) { const t = myTutor(); const store = learningOf(); const list = store.materials[t.id] ?? []; if (!list.some((m) => m.id === id)) fail('Материал не найден', 404); store.materials[t.id] = list.filter((m) => m.id !== id); save(); return delay(undefined); },
-    async listTutorMaterials(tutorId) { if (!load().tutors.some((t) => t.id === tutorId && visibleInDemo(t))) fail('Анкета не найдена', 404); return delay(learningOf().materials[tutorId] ?? []); },
+    async listTutorMaterials(tutorId) { if (!load().tutors.some((t) => t.id === tutorId && visibleInDemo(t))) fail('Анкета не найдена', 404); return delay((learningOf().materials[tutorId] ?? []).map(item=>hasContacts(item.subject)?{...item,subject:''}:item)); },
     async adminMetrics() {
       syncReadyFromStorage();
       const u = me(); if (u.role !== 'admin') fail('Раздел для администратора', 403);

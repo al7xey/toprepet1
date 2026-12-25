@@ -17,6 +17,7 @@ from services.contacts import CONTACTS_MESSAGE, has_contacts
 from tutors.placement import can_receive_new_contacts, visible_tutors
 from tutors.serializers import tutor_json
 
+from .material_creation import create_material, lock_material_owner, lookup_creation, validate_creation_key
 from .models import HistoryShare, LessonRecord, ReadyStatus, StudyTopic, TutorMaterial
 
 MAX_TEXT = 3000
@@ -279,13 +280,25 @@ class ReadyTutorsView(PublicAPIView):
         return Response([{'tutor': tutor_json(r.tutor), 'until': iso(r.until)} for r in rows[:50]])
 
 
-def material_json(m: TutorMaterial) -> dict:
-    return {'id': m.id, 'title': m.title, 'subject': m.subject, 'body': m.body, 'createdAt': iso(m.created_at)}
+MATERIAL_CONTACTS_MESSAGE = 'Телефоны, ссылки и мессенджеры в публичных материалах запрещены.'
+
+
+def material_json(m: TutorMaterial, *, public=False) -> dict:
+    # The optional subject is public text too. Keep historical owner data,
+    # but do not disclose contacts that older clients could store there.
+    subject = '' if public and has_contacts(m.subject) else m.subject
+    return {'id': m.id, 'title': m.title, 'subject': subject, 'body': m.body, 'createdAt': iso(m.created_at)}
 
 
 class MyMaterialsView(APIView):
     def get(self, request):
-        items = my_tutor(request).materials.filter(study_topic__withdrawn_at__isnull=True).select_related('study_topic')
+        tutor = my_tutor(request)
+        if 'creationKey' in request.query_params:
+            keys = request.query_params.getlist('creationKey')
+            key = validate_creation_key(keys[0] if len(keys) == 1 else None)
+            status, material = lookup_creation(tutor, key)
+            return Response({'status': status, 'material': material_json(material)} if material is not None else {'status': status})
+        items = tutor.materials.filter(study_topic__withdrawn_at__isnull=True).select_related('study_topic')
         return Response([{
             **material_json(m), 'publishedTopicUrl': f'/learn/{m.study_topic.subject_key}/{m.study_topic.slug}/'
             if hasattr(m, 'study_topic') and m.study_topic.published else None,
@@ -296,17 +309,17 @@ class MyMaterialsView(APIView):
         title = text_field(request.data, 'title', required=True, limit=120)
         body = text_field(request.data, 'body', required=True, limit=4000)
         subject = text_field(request.data, 'subject', limit=80)
-        if has_contacts(title) or has_contacts(body):
-            raise ApiError(CONTACTS_MESSAGE)
-        if tutor.materials.filter(study_topic__withdrawn_at__isnull=True).count() >= 20:
-            raise ApiError('Можно добавить до 20 материалов', 409, 'too_many')
-        return Response(material_json(TutorMaterial.objects.create(tutor=tutor, title=title, body=body, subject=subject)), status=201)
+        if has_contacts(title) or has_contacts(body) or has_contacts(subject):
+            raise ApiError(MATERIAL_CONTACTS_MESSAGE)
+        key = validate_creation_key(request.headers['Idempotency-Key']) if 'Idempotency-Key' in request.headers else None
+        material = create_material(tutor, title=title, body=body, subject=subject, key=key)
+        return Response(material_json(material), status=201)
 
 
 class MyMaterialView(APIView):
     @transaction.atomic
     def delete(self, request, material_id):
-        tutor = my_tutor(request)
+        tutor = lock_material_owner(my_tutor(request))
         material = TutorMaterial.objects.select_for_update().filter(id=material_id, tutor=tutor).first()
         if material is None:
             raise not_found('Материал не найден')
@@ -350,4 +363,4 @@ class TutorMaterialsView(PublicAPIView):
         tutor = visible_tutors().filter(id=tutor_id).first()
         if tutor is None:
             raise not_found('Анкета не найдена')
-        return Response([material_json(m) for m in tutor.materials.filter(study_topic__withdrawn_at__isnull=True)])
+        return Response([material_json(m, public=True) for m in tutor.materials.filter(study_topic__withdrawn_at__isnull=True)])

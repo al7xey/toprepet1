@@ -3,11 +3,16 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
-import type { TutorMaterial } from '../../api/types';
+import type { TutorMaterial, TutorMaterialCreation } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { TUTOR_MATERIAL_COUNT_LIMIT } from '../../lib/request-limits';
 import { Button, Card, ConfirmDialog, FormError, Note, PageHeader, QueryView, TextArea, TextField, useToast } from '../../ui';
 import { useStudentsBack } from './student-tools-navigation';
+
+type MaterialDraft = Pick<TutorMaterial,'title'|'subject'|'body'>;
+type CreationAttempt = { key: string; input: MaterialDraft; revision: number };
+type PendingCreation = { attempt: CreationAttempt; status: 'unknown' | 'not_found' };
+const uncertainCreation = (error: unknown) => !(error instanceof ApiError) || error.status === 0 || error.status === 408 || error.status >= 500;
 
 /** Бесплатные материалы: показываются в анкете, помогают ученику познакомиться с подачей репетитора. */
 export default function TutorMaterialsPage() {
@@ -19,9 +24,33 @@ export default function TutorMaterialsPage() {
   const checking = !!removing && checks.has(removing.id);
   const denied = list.status === 401 || list.status === 403 || list.status === 404;
   const canWrite = list.data !== undefined && !list.loading && !list.error;
-  const [form, setForm] = useState({ title: '', subject: '', body: '' });
+  const [form, setForm] = useState<MaterialDraft>({ title: '', subject: '', body: '' });
   const revision = useRef(0);
-  const add = useMutation((draft: typeof form) => api.addMaterial(draft));
+  const [pendingCreate, setPendingCreate] = useState<PendingCreation | null>(null);
+  const checkCreation = async (attempt: CreationAttempt): Promise<TutorMaterialCreation> => {
+    try { return await api.getMaterialCreation(attempt.key); }
+    catch (error) {
+      if (error instanceof ApiError && [401,403].includes(error.status)) { setPendingCreate(null); list.reload(); }
+      else setPendingCreate({ attempt, status:'unknown' });
+      throw error;
+    }
+  };
+  const add = useMutation(async (attempt: CreationAttempt): Promise<TutorMaterialCreation> => {
+    try { return {status:'created',material:await api.addMaterial(attempt.input,attempt.key)}; }
+    catch(error) {
+      if (uncertainCreation(error)) return checkCreation(attempt);
+      if (error instanceof ApiError && error.code==='material_deleted') return {status:'removed'};
+      // A retry can meet a transient cap/rate limit after an uncertain earlier submission.
+      // Keep the original key rather than silently start a new publication.
+      if (pendingCreate?.attempt.key===attempt.key && error instanceof ApiError && (error.status===429 || error.code==='too_many')) {
+        setPendingCreate({attempt,status:'unknown'}); throw error;
+      }
+      setPendingCreate(null);
+      if (error instanceof ApiError && [401,403,404].includes(error.status)) list.reload();
+      throw error;
+    }
+  });
+  const verifyCreation=useMutation(checkCreation);
   const heading = useRef<HTMLHeadingElement>(null);
   const submitError = useRef<HTMLDivElement>(null);
   const submitSource = useRef<{ element: Element | null; revision: number } | null>(null);
@@ -91,21 +120,36 @@ export default function TutorMaterialsPage() {
     submitError.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [add.error]);
 
-  const submit = async () => {
-    if (atLimit || add.pending || !canWrite) return;
-    const submitted = revision.current;
-    submitSource.current = { element: document.activeElement, revision: submitted };
-    const material = await add.run(form);
-    if (!material) return;
-    if (list.data) list.setData((items) => [material, ...(items ?? []).filter((item) => item.id !== material.id)]);
+  const handleCreation = (attempt: CreationAttempt, result: TutorMaterialCreation | undefined) => {
+    if (!result) return;
+    add.reset(); verifyCreation.reset();
+    if (result.status==='not_found') { setPendingCreate({attempt,status:'not_found'}); return; }
+    setPendingCreate(null);
+    if (result.status==='removed') {
+      list.reload();
+      if (revision.current===attempt.revision) setForm({title:'',subject:'',body:''});
+      toast('Материал уже удалён', 'info');
+      return;
+    }
+    if (list.data) list.setData((items) => [result.material, ...(items ?? []).filter((item) => item.id !== result.material.id)]);
     list.reload();
-    // A slow response confirms only the submitted version, not later edits.
-    if (revision.current !== submitted) {
+    if (revision.current !== attempt.revision) {
       toast('Материал добавлен. Новые правки остались в форме.', 'info');
       return;
     }
     setForm({ title: '', subject: '', body: '' });
     toast('Материал добавлен в анкету');
+  };
+  const submit = async (retry?: CreationAttempt) => {
+    if (add.pending || verifyCreation.pending || (!retry && (pendingCreate || atLimit || !canWrite))) return;
+    const attempt=retry ?? {input:{...form},key:crypto.randomUUID(),revision:revision.current};
+    submitSource.current={element:document.activeElement,revision:attempt.revision};
+    handleCreation(attempt,await add.run(attempt));
+  };
+  const verifyPending = async () => {
+    if (!pendingCreate || add.pending || verifyCreation.pending) return;
+    const attempt=pendingCreate.attempt;
+    handleCreation(attempt,await verifyCreation.run(attempt));
   };
   const editor = (
     <Card className="wr-material-editor">
@@ -113,16 +157,22 @@ export default function TutorMaterialsPage() {
           <TextField required label="Название" value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <TextField label="Предмет (необязательно)" value={form.subject} maxLength={80} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
           <TextArea required label="Текст материала" rows={6} value={form.body} maxLength={4000} onChange={(e) => setForm({ ...form, body: e.target.value })} />
-          {add.error && <div ref={submitError} tabIndex={-1}><FormError error={add.error} /></div>}
-          <Button type="submit" loading={add.pending} disabled={!canWrite || atLimit || !form.title.trim() || !form.body.trim()}>Добавить в анкету</Button>
+          {pendingCreate ? <div ref={submitError} tabIndex={-1}>
+            <Note tone={pendingCreate.status==='unknown'?'bad':'plain'}>{pendingCreate.status==='unknown'
+              ? <>Не удалось подтвердить добавление «{pendingCreate.attempt.input.title}». {verifyCreation.error?'Повторите проверку позже.':''}</>
+              : <>Материал «{pendingCreate.attempt.input.title}» пока не добавлен.{(form.title!==pendingCreate.attempt.input.title || form.subject!==pendingCreate.attempt.input.subject || form.body!==pendingCreate.attempt.input.body)?' Повторится отправленная версия; новые правки останутся в форме.':''}</>}
+            </Note>
+          </div> : add.error && <div ref={submitError} tabIndex={-1}><FormError error={add.error} /></div>}
+          {pendingCreate ? <Button loading={add.pending||verifyCreation.pending} onClick={() => pendingCreate.status==='unknown'?void verifyPending():void submit(pendingCreate.attempt)}>{pendingCreate.status==='unknown'?'Проверить добавление':'Повторить добавление'}</Button>
+            : <Button type="submit" loading={add.pending} disabled={!canWrite || atLimit || !form.title.trim() || !form.body.trim()}>Добавить в анкету</Button>}
         </form>
       </Card>
   );
   return (
     <AppLayout role="tutor">
       <PageHeader titleRef={heading} title="Бесплатные материалы" back={back} />
-      {(api.proMaterials || (canWrite && !atLimit && !!list.data?.length)) && <div className="trk-actions">
-        {canWrite && !atLimit && !!list.data?.length && <Button onClick={() => {
+      {(api.proMaterials || (canWrite && !pendingCreate && !atLimit && !!list.data?.length)) && <div className="trk-actions">
+        {canWrite && !pendingCreate && !atLimit && !!list.data?.length && <Button onClick={() => {
           const field = editorForm.current?.querySelector('input');
           field?.focus({ preventScroll: true });
           field?.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -131,7 +181,7 @@ export default function TutorMaterialsPage() {
       </div>}
       {atLimit ? <>
         <Note tone="plain">Достигнут лимит в {TUTOR_MATERIAL_COUNT_LIMIT} материалов. Удалите один, чтобы добавить новый.</Note>
-        <details className="wr-material-draft"><summary>Черновик нового материала</summary>{editor}</details>
+        {!pendingCreate && <details className="wr-material-draft"><summary>Черновик нового материала</summary>{editor}</details>}
       </> : null}
       {denied ? <Note tone="plain">Нет доступа к материалам.</Note> : <QueryView query={list} empty={(items) => (items.length ? null : <p className="muted">Материалов пока нет</p>)}>
         {(items) => (
@@ -147,7 +197,7 @@ export default function TutorMaterialsPage() {
           </div>
         )}
       </QueryView>}
-      {!atLimit && !denied && (list.data !== undefined || form.title || form.body || form.subject) && editor}
+      {!denied && (pendingCreate || (!atLimit && (list.data !== undefined || form.title || form.body || form.subject))) && editor}
       <ConfirmDialog open={removing !== null} onClose={() => {
         if (!remove.pending && !verifyRemove.pending) { setRemoving(null); if (remove.error && !checking) list.reload(); }
       }}

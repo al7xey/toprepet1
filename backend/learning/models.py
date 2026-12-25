@@ -52,6 +52,18 @@ class TutorMaterial(models.Model):
         ordering = ['-created_at']
 
 
+class TutorMaterialCreationReceipt(models.Model):
+    """One accepted creation per tutor/key; deletion retains the receipt, not the content."""
+    tutor = models.ForeignKey('tutors.Tutor', on_delete=models.CASCADE, related_name='material_creation_receipts')
+    key = models.CharField(max_length=64)
+    payload_hash = models.CharField(max_length=64)
+    material = models.ForeignKey(TutorMaterial, on_delete=models.SET_NULL, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=('tutor', 'key'), name='material_creation_tutor_key_unique')]
+
+
 class StudyTopic(models.Model):
     """Проверенный разбор: адрес не зависит от заголовка или срока размещения."""
     material = models.OneToOneField(TutorMaterial, on_delete=models.CASCADE, related_name='study_topic')
