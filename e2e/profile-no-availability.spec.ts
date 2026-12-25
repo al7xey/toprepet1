@@ -29,7 +29,8 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
       }
       await contact.getByRole('button', { name: 'Написать', exact: true }).click();
       await expect(page).toHaveURL(/\/me\/chats\/(?:new|[^/?]+)/);
-      await expect(page.getByText('Анна Соколова', { exact: true }).first()).toBeVisible();
+      await expect(page.getByRole('link',{name:'Анкета: Анна Соколова'})).toHaveAttribute('href','/teachers/anna-sokolova/');
+      await expect(page.getByRole('log',{name:'Переписка: Анна Соколова'})).toBeVisible();
     });
   });
 }
@@ -63,7 +64,8 @@ test('ошибка сети не считается пустым расписа�
   await expect(contact.getByRole('link', { name: 'Записаться на урок', exact: true })).toHaveCount(0);
   await contact.getByRole('button', { name: 'Написать', exact: true }).click();
   await expect(page).toHaveURL(/\/me\/chats\/(?:new|[^/?]+)/);
-  await expect(page.getByText('Анна Соколова', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('link',{name:'Анкета: Анна Соколова'})).toHaveAttribute('href','/teachers/anna-sokolova/');
+  await expect(page.getByRole('log',{name:'Переписка: Анна Соколова'})).toBeVisible();
 });
 
 test('Короткое знакомство доступно из анкеты, даже когда обычный урок не помещается',async({page,baseURL})=>{

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openProfileSchedule } from './helpers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
@@ -30,6 +31,7 @@ test('без доступа к буферу доступна чистая ссы
 
 test('свободное время: до подтверждения можно снять выбор сменой даты', async ({ page }) => {
   await page.goto('/teachers/ekaterina-morozova/');
+  await openProfileSchedule(page);
   const calendar = page.getByRole('region', { name: 'Расписание занятий' });
   const hour = calendar.locator('.slot').first();
   await hour.click();
@@ -38,6 +40,10 @@ test('свободное время: до подтверждения можно 
   await expect(chosen).toContainText('МСК');
   await calendar.getByRole('tab').nth(1).click();
   await expect(chosen).toHaveCount(0);
+  await expect(calendar.getByRole('button',{pressed:true})).toHaveCount(0);
+  const book=page.getByRole('link',{name:'Записаться на урок'});
+  await expect(book).toBeVisible();
+  expect(new URL((await book.getAttribute('href'))!,page.url()).searchParams.has('start')).toBe(false);
 });
 
 test('TRD-147: сломанный портрет сохраняет размер и положение соседней карточки', async ({ page }) => {

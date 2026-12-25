@@ -30,6 +30,10 @@ stop() {
 trap stop EXIT
 "${django[@]}" migrate --noinput -v0
 "${django[@]}" seed_demo >/dev/null
+# Corresponds to profile-no-availability.spec.ts; only the isolated test DB.
+if [[ "${E2E_PROFILE_EMPTY_HTTP:-0}" == 1 ]]; then
+  "${django[@]}" shell -c "from tutors.models import Tutor; t=Tutor.objects.get(pk='anna-sokolova'); t.week=[]; t.save(update_fields=['week'])" >/dev/null
+fi
 # Optional, synthetic regression fixture: a 45-minute slot fits a shorter
 # published lesson, not the 60-minute lesson selected in the catalogue.
 if [[ "${E2E_SHORT_LESSON_HTTP:-0}" == 1 ]]; then
