@@ -68,7 +68,7 @@ case "${1:-outcomes}" in
   quiz-recipient) specs=(e2e/quiz-result-recipient.spec.ts);;
   quiz-claim) specs=(e2e/guest-test-claim.spec.ts);;
   chat-time) specs=(e2e/chat-appointments.spec.ts);;
-  personal-goal) specs=(e2e/personal-goal-route.spec.ts e2e/practice-live-recovery.spec.ts);;
+  personal-goal) specs=(e2e/personal-goal-route.spec.ts e2e/practice-live-recovery.spec.ts e2e/request-choice-workspace.spec.ts e2e/request-choice-focused.spec.ts);;
   operator) specs=(e2e/subscription-support.spec.ts);;
   checkout-routes) specs=(e2e/private-checkout-routes.spec.ts e2e/order-history-return.spec.ts);;
   account-layout) specs=(e2e/handoff04-account-surfaces.spec.ts e2e/quiz-share-search-retry.spec.ts e2e/study-history-timezone.spec.ts e2e/history-lesson-return.spec.ts e2e/problem-delivery-recovery.spec.ts);;

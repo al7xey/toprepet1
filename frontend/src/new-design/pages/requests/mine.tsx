@@ -1,8 +1,9 @@
 import { useSearchParams } from 'react-router-dom';
+import { useSession } from '../../api/session';
 import { api } from '../../api';
-import { useQuery } from '../../api/hooks';
+import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
-import { Button, EmptyState, IconButton, LoadingList, PageHeader, QueryView, Tabs } from '../../ui';
+import { Button, Card, EmptyState, FormError, IconButton, LoadingList, PageHeader, QueryView, SelectField, Tabs, useToast } from '../../ui';
 import { RequestCard } from './parts';
 
 type Scope = 'active' | 'closed';
@@ -12,11 +13,47 @@ export default function MyRequestsPage() {
   const [params, setParams] = useSearchParams();
   const scope = params.get('status') === 'closed' ? 'closed' : 'active';
   const requests = useQuery('my-requests', () => api.listMyRequests());
+  const { user } = useSession();
+  const toast = useToast();
+  // Only multi-request accounts need this control. It belongs in the
+  // request workspace, not mixed into personal training or subscription sales.
+  const multiple = (requests.data ?? []).filter(r => r.status === 'open' || r.status === 'paused').length > 1;
+  const preference = useQuery(user && api.practice && multiple ? 'request-choice-' + user.id : null, () => api.practice!());
+  const plan = preference.data;
+  const change = useMutation((id: string, revision: number) => api.practice!({ action: 'prefer', request: id, revision }));
+  const choose = async (id: string) => {
+    if (!plan || !plan.requests.some(r => r.id === id)) return;
+    const updated = await change.run(id, plan.revision);
+    if (!updated) return;
+    preference.setData(updated);
+    requests.reload();
+    toast(updated.active ? 'Выбор на окончание Plus сохранён' : 'Активная заявка изменена');
+  };
+  const retryChoice = () => { change.reset(); preference.reload(); requests.reload(); };
   // Only the loaded, empty active list supplies its own way to create a request.
   const showEmptyAction = scope === 'active' && !requests.error && requests.data?.some(r => r.status === 'open') === false;
   return (
     <AppLayout role="student">
       <PageHeader title="Мои заявки" actions={!showEmptyAction && <span className="trh-mb-only"><IconButton icon="plus" label="Новая заявка" to="/me/requests/new" className="trk-addbtn" /></span>} />
+      {multiple && (preference.loading || preference.error || change.error || (plan && plan.requests.length > 1)) && (
+        <Card pad="sm" as="section" aria-label="Выбор активной заявки">
+          <div className="trk-form">
+            {preference.loading &&
+              <output className="muted sm">Загружаем выбор заявки…</output>}
+            {plan && plan.requests.length > 1 && <SelectField
+              label={plan.active ? 'Какую заявку оставить после окончания Plus?' : 'Активная заявка'}
+              value={plan.requests.some(r => r.id === plan.preferred) ? plan.preferred : plan.requests[0].id}
+              options={plan.requests.map(r => ({ value: r.id, label: r.label }))}
+              disabled={change.pending || requests.loading || !!requests.error || preference.loading || !!preference.error || !!change.error}
+              hint={plan.active ? undefined : 'Остальные заявки приостановлены. Их отклики сохранены.'}
+              onChange={event => void choose(event.target.value)} />}
+            {(preference.error || change.error) && <>
+              <FormError error={preference.error || change.error} />
+              <Button variant="line" onClick={retryChoice}>Обновить выбор</Button>
+            </>}
+          </div>
+        </Card>
+      )}
       <div className="trk-tabs-row">
         <Tabs<Scope> items={[{ value: 'active', label: 'Активные' }, { value: 'closed', label: 'Закрытые' }]} value={scope} onChange={(value) => setParams(value === 'closed' ? { status: value } : {}, { replace: true })} />
         {!showEmptyAction && <Button to="/me/requests/new" className="trh-dk-only">Новая заявка</Button>}

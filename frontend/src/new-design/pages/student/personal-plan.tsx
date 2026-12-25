@@ -65,10 +65,6 @@ export function PersonalPlan({ student,full=false }: { student: string;full?:boo
           {data.schedule.minutes&&active&&!data.schedule.resumeOn&&<p>На сегодня выделено {data.schedule.minutes} мин.</p>}
           <Button variant="line" to="/me/practice">Открыть мой план</Button>
         </>)}
-        {data.requests.length > 1 && <SelectField label={active ? 'Какую заявку оставить после окончания Plus?' : 'Активная заявка'}
-          value={data.requests.some(r => r.id === data.preferred) ? data.preferred : data.requests[0].id}
-          options={data.requests.map(r => ({ value: r.id, label: r.label }))}
-          onChange={event => void change.run('prefer', { request: event.target.value })} disabled={change.pending} />}
         {change.error && <FormError error={change.error} />}
         <details>
           <DisclosureSummary>{active ? 'Условия Plus и настройки' : 'Тестовая покупка'}</DisclosureSummary>
