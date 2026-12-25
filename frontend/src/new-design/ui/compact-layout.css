@@ -228,12 +228,19 @@
     --action-glass-shadow:none;
     --action-glass-border:transparent;
   }
-  .tr.tr.tr .wash :is(.btn.btn-line, .btn.btn-fill, .btn.btn-soft, .sky-prompts button, .search.trk-search, .sky-search),
+  .tr.tr.tr .wash :is(.btn.btn-line, .btn.btn-fill, .btn.btn-soft, .sky-prompts button),
   .tr.tr.tr dialog.trh-fpage :is(.btn-line, .opt:not(.on)),
   .tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.on) {
     background:var(--action-glass) !important;
     box-shadow:var(--action-glass-shadow) !important;
     border-color:var(--action-glass-border);
+  }
+  /* A search field is a primary input, not a secondary action. Keep its silhouette
+     visible against either end of the page wash without adding another shadow. */
+  .tr.tr.tr .wash :is(.search.trk-search, .sky-search) {
+    background:var(--glass-control-face) !important;
+    border:1px solid var(--glass-control-edge);
+    box-shadow:none !important;
   }
   @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
     .tr { --action-glass:Canvas; --action-glass-border:CanvasText; --action-glass-shadow:inset 0 0 0 1px CanvasText; }

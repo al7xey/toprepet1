@@ -76,7 +76,7 @@
   .tr.tr.tr .wash .trh-tools .trh-chips .trh-applied-filter {
     background:var(--public-control) !important;
     box-shadow:none !important;
-    border:0;
+    border:1px solid var(--glass-control-edge);
   }
   .tr.tr.tr .wash .trh-catalog-search .search.catalog-search-main input { background:transparent; }
 }

@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
+import { lightGlass } from './glass-material-assert';
 
-test('В «Моих заявках» одна стеклянная линза без обводки', async ({page, viewport, baseURL}) => {
+test('В «Моих заявках» одна светлая стеклянная линза без темного края', async ({page, viewport, baseURL}) => {
   test.skip(!viewport || viewport.width > 760 || !/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL ?? '') || !!process.env.E2E_API_URL, 'Мобильный локальный демостенд');
   await login(page, 'student');
   await page.getByRole('navigation', {name:'Разделы', exact:true}).getByRole('link', {name:'Профиль', exact:true}).tap();
@@ -14,8 +15,8 @@ test('В «Моих заявках» одна стеклянная линза б
   await expect(active).toHaveAttribute('aria-selected', 'true');
   await expect(lens).not.toHaveCSS('backdrop-filter', 'none');
   await expect(lens).not.toHaveCSS('box-shadow', /inset/);
-  await expect(lens).toHaveCSS('border-top-width', '0px');
-  await expect(dock).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+  await lightGlass(lens);
+  await lightGlass(dock);
   await closed.tap();
   await expect(page).toHaveURL(/[?&]status=closed/);
   await expect(closed).toHaveAttribute('aria-selected', 'true');

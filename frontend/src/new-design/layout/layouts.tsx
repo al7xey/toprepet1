@@ -9,6 +9,7 @@ import type { Conversation, Notification, Role } from '../api/types';
 import { Avatar, BrandMark, Button, FormError, Icon, IconButton, SearchField, ShellHeaderActions, ShellMenuEntry, useSlidingIndicator, rubberPillFrames, useDropdownRef } from '../ui';
 import PublicHeaderGlass from './public-header-glass';
 import { CompactMenuLinks } from './compact-menu-links';
+import { useLensDrag } from '../ui/lens-drag';
 import './private.css';
 import './menu-glass.css';
 
@@ -324,6 +325,11 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
     publicPreview === null ? 'a[aria-current]' : 'a[data-preview]',
     [pathname, publicPreview, user?.role],
   );
+  const publicDrag = useLensDrag({
+    selector: 'a[data-label]', active: '[aria-current]',
+    onStart: () => setPublicPreview(null),
+    onSelect: element => element.click(),
+  });
   const glassHome = pathname === '/' && !checking && error === null && !user && !menu;
   const closeMenu = useCallback((restoreFocus = true) => {
     menuDialog.current?.close();
@@ -397,18 +403,8 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
     const closeOnDesktop = () => { if (!compact.matches) setMenuAt(null); };
     if (!compact.matches) { closeOnDesktop(); return; }
     dialog.show();
-    // From the top, give the disclosure room rather than putting the first
-    // search field directly behind its links. Further down, keep the reader's
-    // scroll position; the page stays scrollable behind the fixed navigation.
-    const slot = headerSlot.current, panel = dialog.querySelector<HTMLElement>('.trh-menu');
-    const reveal = slot && panel && window.scrollY < 8 ? new ResizeObserver(() => {
-      slot.style.setProperty('--menu-reveal-space', `${panel.offsetHeight + 8}px`);
-    }) : null;
-    if (reveal && panel && slot) {
-      slot.dataset.expandedAtTop = '';
-      slot.style.setProperty('--menu-reveal-space', `${panel.offsetHeight + 8}px`);
-      reveal.observe(panel);
-    }
+    // The menu floats above the unchanged document. No reserved panel space,
+    // no scroll lock and no change to the reader's scroll position.
     closeButton.current?.focus({ preventScroll: true });
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog:modal')) return;
@@ -425,9 +421,6 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
     compact.addEventListener('change', closeOnDesktop);
     return () => {
       compact.removeEventListener('change', closeOnDesktop);
-      reveal?.disconnect();
-      slot?.removeAttribute('data-expanded-at-top');
-      slot?.style.removeProperty('--menu-reveal-space');
       document.removeEventListener('keydown', onEscape);
       document.removeEventListener('click', onOutsideClick);
       dialog.close();
@@ -448,20 +441,23 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
               {!catalog && pathname !== '/' && <HeaderSearch />}
               <nav
                 ref={publicNav}
-                style={publicIndicator}
+                style={publicDrag.style ?? publicIndicator}
+                data-dragging={publicDrag.dragging ? '' : undefined}
+                {...publicDrag.handlers}
                 className={cx('sky-links', pathname !== '/' && 'pearl-nav', pathname === '/' && 'home-nav')}
                 aria-label="Разделы сайта"
-                onPointerLeave={() => setPublicPreview(null)}
+                onPointerLeave={() => { setPublicPreview(null); publicDrag.handlers.onPointerLeave(); }}
               >
                 {publicSections.map(({label, to}) => (
                   <Link
                     key={to}
                     to={to}
+                    draggable={false}
                     data-label={label}
                     data-preview={publicPreview === to ? '' : undefined}
                     aria-current={publicMenuCurrent(pathname, to)}
                     onPointerEnter={event => {
-                      if (event.pointerType === 'mouse') setPublicPreview(to);
+                      if (event.pointerType === 'mouse' && !publicDrag.dragging) setPublicPreview(to);
                     }}
                     onFocus={event => {
                       if (event.currentTarget.matches(':focus-visible')) setPublicPreview(to);
@@ -661,6 +657,11 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
   }, [path, activeSection]);
   const [sidePreview, setSidePreview] = useState<string | null>(null);
   const sideIndicator = useSlidingIndicator(sideNav, sidePreview === null ? 'a[aria-current="page"]' : 'a[data-preview]', [pathname, sidePreview]);
+  const sideDrag = useLensDrag({
+    selector: 'a.trk-sidebar-link', active: '[aria-current="page"]', vertical: true,
+    onStart: () => setSidePreview(null),
+    onSelect: element => element.click(),
+  });
   const adminMenu = useDropdownRef(role === 'admin');
   const adminActions = role === 'admin' ? (
     <div className="trk-admin-tools">
@@ -680,14 +681,14 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
       <DesktopLens id="sidebar-optics" target=".trk-sidebar-nav .trk-side-pill" />
       <aside className="trk-sidebar" aria-label="Кабинет">
         <Logo />
-        <nav ref={sideNav} style={sideIndicator} className="trk-sidebar-nav has-pill" aria-label="Разделы кабинета" onPointerLeave={() => setSidePreview(null)}>
+        <nav ref={sideNav} style={sideDrag.style ?? sideIndicator} data-dragging={sideDrag.dragging ? '' : undefined} {...sideDrag.handlers} className="trk-sidebar-nav has-pill" aria-label="Разделы кабинета" onPointerLeave={() => { setSidePreview(null); sideDrag.handlers.onPointerLeave(); }}>
           <span className="trk-side-pill" aria-hidden="true" />
           {top.map((item, index) => {
             const active = index === activeSection;
             const unread = item.icon === 'chat-bubble' ? counters.chats : item.icon === 'bell' ? counters.notifications : 0;
             return (
               <Link key={item.to} to={item.entry ?? item.to} draggable={false} aria-current={active ? 'page' : undefined}
-                data-preview={sidePreview === item.to ? "" : undefined} onPointerEnter={(event) => { if (event.pointerType !== 'touch') setSidePreview(item.to); }}
+                data-preview={sidePreview === item.to ? "" : undefined} onPointerEnter={(event) => { if (event.pointerType !== 'touch' && !sideDrag.dragging) setSidePreview(item.to); }}
                 className={cx('trk-sidebar-link', active && 'cur')}>
                 <Icon name={item.icon} /><span>{item.label}</span>
                 {unread > 0 && <span className="trk-sr">, непрочитанных: {unread}</span>}

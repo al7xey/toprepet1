@@ -179,7 +179,9 @@
 .tr.tr {--field-radius:999px}
 .tr.tr .trk-tabs.trk-seg {background:transparent!important;box-shadow:var(--rim);border-radius:999px}
 .tr.tr .trk-tabs.trk-seg button {background:transparent!important;padding-inline:16px}
-.tr.tr .trk-tabs.trk-seg button:focus-visible {outline:3px solid currentColor;outline-offset:-3px}
+.tr.tr .trk-tabs.trk-seg:not([data-pointer-focus]) button:focus-visible,
+.tr.tr .trk-tabs.trk-seg button[data-roving-focus]:focus {outline:3px solid currentColor;outline-offset:-3px}
+.tr.tr .trk-tabs.trk-seg[data-pointer-focus] button:where(:focus:not([data-roving-focus])) {outline:none}
 .tr.tr .trk-tabs.trk-seg button.on {box-shadow:none;font-weight:710!important}
 .tr.tr .trk-tabs.trk-seg .trk-seg-pill {background:transparent!important;box-shadow:var(--rim);border:0}
 /* Compact layouts do not load the desktop --rim token. Keep selection visible
@@ -200,7 +202,7 @@
     background:Canvas!important;box-shadow:none;
   }
   .tr.tr.tr .trk-tabs.trk-seg.has-pill .trk-seg-pill {display:none!important}
-  .tr.tr.tr .trk-tabs.trk-seg button[aria-selected=true]:not(:focus-visible) {
+  .tr.tr.tr .trk-tabs.trk-seg button[aria-selected=true]:not(:focus-visible,[data-roving-focus]:focus) {
     outline:2px solid currentColor;outline-offset:-2px;
   }
 }
@@ -298,7 +300,6 @@
     min-height:var(--tr-public-header-height);
     padding-block:var(--tr-public-inset);
     padding-inline-end:var(--tr-public-inset);
-    border:0;
   }
 }
 

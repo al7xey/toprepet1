@@ -29,6 +29,10 @@
   block-size: 32px;
   flex: none;
   border-radius: var(--r-pill);
+  touch-action: pan-y pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: pointer;
 }
 .tr.tr.tr .trk-switch-row > input:not(:checked) + .switch {
   background: linear-gradient(145deg, #eef2fa, #d2dbe9);
@@ -49,6 +53,11 @@
 .tr.tr.tr .trk-switch-row > input:checked + .switch::after {
   transform: translateX(calc(var(--switch-track) - var(--switch-knob) - 2 * var(--switch-inset)));
 }
+.tr.tr.tr .trk-switch-row > input + .switch[data-dragging]::after {
+  transition: none;
+  transform: translateX(calc((var(--switch-track) - var(--switch-knob) - 2 * var(--switch-inset)) * var(--switch-progress)));
+}
+.tr.tr.tr .trk-switch-row > input:disabled + .switch { cursor: not-allowed; }
 /* Use translucent tracks and one moving thumb at all widths, without relying
    on support for optional preference queries. State also changes position. */
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {

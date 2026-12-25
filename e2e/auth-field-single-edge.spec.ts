@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { login } from './helpers';
+import {lightGlass} from './glass-material-assert';
 
 test('регистрация: у поля один контур в покое, при фокусе и ошибке', async ({ page }) => {
   await page.goto('/signup');
@@ -19,6 +20,7 @@ test('регистрация: у поля один контур в покое, �
     };
   });
   const idle = await read(name);
+  await lightGlass(name.locator('xpath=ancestor::div[contains(@class,"trk-input-box")]'));
   expect(idle.stroke).toBe('1px');
   await name.press('Tab');
   await page.keyboard.press('Shift+Tab');
@@ -49,6 +51,7 @@ test('настройки: выпадающий часовой пояс не ду
   await page.goto('/tutor/account/settings');
   await page.getByRole('button', { name: 'Личные данные', exact: true }).click();
   const select = page.getByLabel('Часовой пояс', { exact: true });
+  await lightGlass(select.locator('xpath=ancestor::div[contains(@class,"trk-input-box")]'));
   await select.press('Tab');
   await page.keyboard.press('Shift+Tab');
   await expect(select).toBeFocused();

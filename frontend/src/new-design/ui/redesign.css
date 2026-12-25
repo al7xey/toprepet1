@@ -1275,7 +1275,8 @@
 /* The same inset edge stays above the browser autofill surface.
    The password toggle retains its own focus target. */
 .tr.tr .field.trk-input-box {
-  --field-rim-ink: var(--field-edge);
+  --field-rim-ink: var(--glass-control-edge, #ffffffa0);
+  background: var(--glass-control-face, var(--surface)) !important;
   --field-rim-width: 1px;
   position: relative; border: 0; outline: 0; box-shadow: none;
 }
@@ -1293,7 +1294,7 @@
   --field-rim-width: 2px;
 }
 .tr.tr .field.trk-input-box:has(.trk-input[aria-invalid=true]:focus-visible) { --field-rim-width: 3px; }
-@media (forced-colors: active) {
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .tr.tr .field.trk-input-box::after { outline: var(--field-rim-width) solid CanvasText; outline-offset: calc(-1 * var(--field-rim-width)); box-shadow: none; }
   .tr.tr .field.trk-input-box:has(.trk-input:focus-visible)::after { outline-color: Highlight; }
 }

@@ -4,6 +4,7 @@ import type { Query } from '../api/hooks';
 import { initial } from '../lib/format';
 import { Icon } from './icon';
 import { DesktopLens } from './desktop-lens';
+import { lensViewportRect, useLensDrag } from './lens-drag';
 import { reducedMotion, rubberPillFrames, useSlidingIndicator } from './motion';
 
 export { Icon };
@@ -339,6 +340,17 @@ export function useRovingTabFocus() {
 /** Сегментный переключатель: одна форма для всех пар состояний. Выбранный сегмент — переезжающая подложка. */
 export function Tabs<T extends string>({ items, value, onChange, wide, vertical, reserveLabelWidth }: { items: { value: T; label: string; count?: number; icon?: string }[]; value: T; onChange: (v: T) => void; wide?: boolean; vertical?: boolean; reserveLabelWidth?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
+  const markKeyboardFocus = useRovingTabFocus();
+  const [pointerFocus, setPointerFocus] = useState(false);
+  useEffect(() => {
+    if (!pointerFocus) return;
+    // A tap on an already-focused button may retain :focus-visible in
+    // Chromium. Reset the pointer modality as soon as keyboard input resumes,
+    // including Tab from a different control.
+    const reset = () => setPointerFocus(false);
+    document.addEventListener('keydown', reset, { capture: true, once: true });
+    return () => document.removeEventListener('keydown', reset, true);
+  }, [pointerFocus]);
   const [preview, setPreview] = useState<T | null>(null);
   const indicator = useSlidingIndicator(host, preview === null ? 'button[aria-selected="true"]' : 'button[data-preview]', [value, preview, items.length]);
   const pill = useRef<HTMLSpanElement>(null);
@@ -356,82 +368,37 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical,
     });
     return () => animation.cancel();
   }, [index, vertical]);
-  const gesture = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
-  const suppressClick = useRef(false);
-  const [offset, setOffset] = useState<number | null>(null);
+  const drag = useLensDrag({
+    selector: 'button[role="tab"]', active: '[aria-selected="true"]', vertical,
+    onStart: () => setPreview(null),
+    onSelect: element => {
+      const next = items[Number(element.dataset.tabIndex)];
+      // Use the real target, including nonadjacent tabs.
+      if (next && next.value !== value) onChange(next.value);
+    },
+  });
   return (
     <div
       ref={host}
-      className={cx('seg trk-tabs trk-seg', wide && 'wide', vertical && 'vertical', indicator && 'has-pill', offset !== null && 'is-dragging')}
+      className={cx('seg trk-tabs trk-seg', wide && 'wide', vertical && 'vertical', (indicator || drag.dragging) && 'has-pill', drag.dragging && 'is-dragging')}
       role="tablist"
       aria-orientation={vertical ? "vertical" : undefined}
-      style={offset === null ? indicator : { ...indicator, '--drag-offset': `${offset}px` } as CSSProperties}
-      onPointerDown={(event) => {
-        suppressClick.current = false;
-        if (!event.isPrimary || event.button !== 0) return;
-        gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+      style={drag.style ?? indicator}
+      {...drag.handlers}
+      data-pointer-focus={pointerFocus ? '' : undefined}
+      onPointerDownCapture={(event) => {
+        if (event.isPrimary && event.button === 0) setPointerFocus(true);
       }}
-      onPointerMove={(event) => {
-        const drag = gesture.current;
-        if (!drag || drag.id !== event.pointerId) return;
-        const dx = event.clientX - drag.x;
-        const dy = event.clientY - drag.y;
-        const delta = vertical ? dy : dx;
-        const cross = vertical ? dx : dy;
-        if (!drag.moved && Math.abs(delta) < Math.max(8, Math.abs(cross))) return;
-        if (!drag.moved) { try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* указатель уже отпущен */ } }
-        drag.moved = true;
-        const active = event.currentTarget.querySelector<HTMLElement>('[aria-selected="true"]');
-        if (active) {
-          const style = getComputedStyle(event.currentTarget);
-          const padding = parseFloat(vertical ? style.paddingTop : style.paddingLeft);
-          const start = vertical ? active.offsetTop : active.offsetLeft;
-          const size = vertical ? active.offsetHeight : active.offsetWidth;
-          const limit = vertical ? event.currentTarget.clientHeight : event.currentTarget.clientWidth;
-          const min = padding - start;
-          const max = limit - start - size - padding;
-          setOffset(Math.max(min, Math.min(delta, Math.max(min, max))));
-        }
-      }}
-      onPointerUp={(event) => {
-        const drag = gesture.current;
-        if (!drag || drag.id !== event.pointerId) return;
-        gesture.current = null;
-        setOffset(null);
-        if (!drag.moved) return;
-        suppressClick.current = true;
-        const bounds = event.currentTarget.getBoundingClientRect();
-        const delta = vertical ? event.clientY - drag.y : event.clientX - drag.x;
-        if (Math.abs(delta) < (vertical ? 16 : 24) || event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) return;
-        const index = items.findIndex((item) => item.value === value);
-        const target = vertical
-          ? Array.from(event.currentTarget.querySelectorAll('button')).findIndex((button) => {
-            const row = button.getBoundingClientRect();
-            return event.clientY >= row.top && event.clientY <= row.bottom;
-          })
-          : index + (delta > 0 ? 1 : -1);
-        const next = items[target];
-        if (next) onChange(next.value);
-      }}
-      onPointerCancel={() => { gesture.current = null; setOffset(null); }}
-      onLostPointerCapture={(event) => {
-        if (event.target !== event.currentTarget) return;
-        gesture.current = null;
-        setOffset(null);
-      }}
-      onKeyDownCapture={() => setPreview(null)}
-      onPointerLeave={() => { setPreview(null); if (!gesture.current?.moved) gesture.current = null; }}
-      onClickCapture={(event) => {
-        if (!suppressClick.current || event.detail === 0) return;
-        suppressClick.current = false;
-        event.preventDefault();
-        event.stopPropagation();
-      }}
+      onKeyDownCapture={() => { setPointerFocus(false); setPreview(null); }}
+      onPointerLeave={() => { setPreview(null); drag.handlers.onPointerLeave(); }}
     >
       <DesktopLens id={lensId} compact="adaptive" elementRef={pill} />
       <span ref={pill} className="trk-seg-pill" aria-hidden="true" />
-      {items.map((item) => (
-        <button key={item.value} data-preview={preview === item.value ? "" : undefined} onPointerEnter={(event) => { if (event.pointerType !== "touch") setPreview(item.value); }} type="button" role="tab" aria-selected={item.value === value} tabIndex={item.value === value || (index < 0 && item.value === items[0]?.value) ? 0 : -1} className={item.value === value ? 'on' : undefined} onKeyDown={onChoiceTabKey} onClick={() => onChange(item.value)}>
+      {items.map((item, tabIndex) => (
+        <button key={item.value} data-tab-index={tabIndex} data-preview={preview === item.value ? "" : undefined} onPointerEnter={(event) => { if (event.pointerType !== "touch" && !drag.dragging) setPreview(item.value); }} type="button" role="tab" aria-selected={item.value === value} tabIndex={item.value === value || (index < 0 && item.value === items[0]?.value) ? 0 : -1} className={item.value === value ? 'on' : undefined} onKeyDown={(event) => {
+            const next = onChoiceTabKey(event);
+            if (next) markKeyboardFocus(next);
+          }} onClick={() => onChange(item.value)}>
           {item.icon && <Icon name={item.icon} />}
           {reserveLabelWidth ? (
             <span className="trk-tab-copy">
@@ -574,11 +541,79 @@ export function Checkbox({ checked, onChange, children, ...input }: { checked: b
 }
 
 export function Switch({ checked, onChange, title, text, disabled }: { checked: boolean; onChange: (v: boolean) => void; title: ReactNode; text?: ReactNode; disabled?: boolean }) {
+  // Retain the native checkbox for label taps, Space and accessibility. Only
+  // a deliberate horizontal gesture on its visible track takes over a click.
+  const gesture = useRef<{ id: number; x: number; y: number; travel: number; moved: boolean } | null>(null);
+  const swallowClick = useRef(false);
+  const [offset, setOffset] = useState<number | null>(null);
+  const trackRef = useRef<HTMLSpanElement>(null);
+  const stop = () => { gesture.current = null; setOffset(null); };
+  useEffect(() => {
+    const resetFrame = disabled ? window.requestAnimationFrame(stop) : 0;
+    if (disabled) gesture.current = null;
+    const move = (event: PointerEvent) => {
+      const g = gesture.current;
+      if (!g || disabled || g.id !== event.pointerId) return;
+      const dx = event.clientX - g.x, dy = event.clientY - g.y;
+      if (!g.moved && Math.abs(dx) < Math.max(5, Math.abs(dy))) return;
+      g.moved = true;
+      // The thumb travels between 0 and 1, independently of CSS zoom.
+      setOffset(Math.max(0, Math.min(1, Number(checked) + dx / g.travel)));
+    };
+    const finish = (event: PointerEvent) => {
+      const g = gesture.current;
+      if (!g || g.id !== event.pointerId) return;
+      stop();
+      if (!g.moved) return;
+      // The label's synthetic click must not undo the committed drag.
+      swallowClick.current = true;
+      if (disabled) return;
+      const bounds = trackRef.current ? lensViewportRect(trackRef.current) : null;
+      if (!bounds || event.clientY < bounds.top - 20 || event.clientY > bounds.bottom + 20) return;
+      const next = Number(checked) + (event.clientX - g.x) / g.travel >= .5;
+      if (next !== checked) onChange(next);
+    };
+    const cancel = (event: PointerEvent) => { if (gesture.current?.id === event.pointerId) stop(); };
+    // Listen only to a gesture begun on this thumb; the native touch capture
+    // and pan-y cancellation can work without explicitly recapturing pointers.
+    window.addEventListener('pointermove', move, true);
+    window.addEventListener('pointerup', finish, true);
+    window.addEventListener('pointercancel', cancel, true);
+    window.addEventListener('blur', stop);
+    return () => {
+      if (resetFrame) window.cancelAnimationFrame(resetFrame);
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', finish, true);
+      window.removeEventListener('pointercancel', cancel, true);
+      window.removeEventListener('blur', stop);
+    };
+  }, [checked, disabled, onChange]);
   return (
-    <label className="trk-switch-row">
+    <label className="trk-switch-row" onPointerDownCapture={() => { swallowClick.current = false; }}
+      onClickCapture={e => {
+        if (!swallowClick.current || e.detail === 0) return;
+        swallowClick.current = false;
+        e.preventDefault(); e.stopPropagation();
+      }}>
       <span className="trk-switch-text"><b>{title}</b>{text && <span className="muted sm">{text}</span>}</span>
       <input type="checkbox" role="switch" aria-checked={checked} className="trk-sr" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span className={cx('switch', checked && 'on')} aria-hidden="true" />
+      <span ref={trackRef} className={cx('switch', checked && 'on')} aria-hidden="true"
+        data-dragging={!disabled && offset !== null ? '' : undefined}
+        style={offset === null ? undefined : {'--switch-progress': offset} as CSSProperties}
+        onPointerDown={e => {
+          if (disabled || !e.isPrimary || e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+          if (e.pointerType === 'mouse') e.preventDefault(); // do not select page text during a drag
+          setOffset(null);
+          const track = e.currentTarget;
+          const style = getComputedStyle(track);
+          const distance = track.offsetWidth - parseFloat(style.getPropertyValue('--switch-knob')) - 2 * parseFloat(style.getPropertyValue('--switch-inset'));
+          if (!(distance > 0) || track.offsetWidth <= 0) return;
+          const travel = distance * lensViewportRect(track).width / track.offsetWidth;
+          gesture.current = { id: e.pointerId, x: e.clientX, y: e.clientY, travel, moved: false };
+        }}
+        onPointerCancel={stop}
+        onLostPointerCapture={e => { if (e.target === e.currentTarget) stop(); }}
+      />
     </label>
   );
 }
