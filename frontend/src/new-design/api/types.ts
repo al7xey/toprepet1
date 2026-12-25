@@ -350,6 +350,8 @@ export interface TutorProfileDraft {
   /** Комментарий модератора, если анкету вернули на доработку. */
   moderationNote?: string | null;
   moderationPending?: boolean;
+  /** Owner/moderator only: the displayed editable version is not yet public. */
+  editingVersionState?: 'pending' | 'rejected' | null;
 }
 
 export type DocumentRejectionReason = 'unreadable' | 'incomplete' | 'wrong_type' | 'other';

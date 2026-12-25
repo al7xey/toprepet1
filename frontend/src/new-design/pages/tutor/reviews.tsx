@@ -29,6 +29,7 @@ function ReviewItem({ review, onChange }: { review: Review; onChange: (r: Review
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
+  const [uncertain, setUncertain] = useState(false);
   const length = textLength(text);
   const tooLong = length > REVIEW_REPLY_LIMIT;
   const canSend = length > 0 && !tooLong;
@@ -36,42 +37,64 @@ function ReviewItem({ review, onChange }: { review: Review; onChange: (r: Review
   const editor = useRef<HTMLFormElement>(null);
   const result = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef(false);
+  const readCurrent = async () => {
+    const saved = await api.getReview(review.id).catch(() => null);
+    return saved?.id === review.id && saved.tutorId === review.tutorId && saved.status === 'published' ? saved : null;
+  };
+  const check = useMutation(readCurrent);
   const reply = useMutation(async () => {
     try {
-      return await api.replyReview(review.id, text.trim());
+      const saved = await api.replyReview(review.id, text.trim());
+      if (saved?.id === review.id && saved.tutorId === review.tutorId && saved.status === 'published' && saved.reply) return saved;
     } catch (error) {
-      // A lost response or another tab can leave a published answer behind. Never replay the POST.
       if (error instanceof ApiError && error.status < 500 && error.status !== 409) throw error;
-      const saved = await api.getReview(review.id).catch(() => null);
-      if (saved?.id !== review.id || saved.status !== 'published' || !saved.reply) throw error;
-      return saved;
     }
+    // A lost response or another tab can leave a published answer behind.
+    // Do not invite another write until reading the original review succeeds.
+    return readCurrent();
   });
   useEffect(() => {
     if (!restoreFocus.current) return;
     restoreFocus.current = false;
-    const target = result.current ?? editor.current?.querySelector('textarea') ?? actions.current?.querySelector('button');
+    const target = result.current ?? (uncertain ? editor.current?.querySelector('button') : editor.current?.querySelector('textarea')) ?? actions.current?.querySelector('button');
     target?.focus();
-  }, [open, review.reply]);
+  }, [open, review.reply, uncertain]);
   const toggle = () => {
     reply.reset();
     restoreFocus.current = true;
     setOpen(!open);
   };
-  const send = async () => {
-    if (reply.pending || !canSend) return;
-    const done = await reply.run();
+  const settle = (done: Review | null | undefined) => {
     // Keep focus on another review if the tutor moved on during a slow request.
     const stillHere = document.activeElement === document.body || editor.current?.contains(document.activeElement);
-    if (!done) {
+    if (done === undefined) {
       if (stillHere) editor.current?.querySelector('textarea')?.focus();
+      return; // Definitive validation failure; editing remains possible.
+    }
+    if (!done) {
+      if (!uncertain) restoreFocus.current = Boolean(stillHere);
+      setUncertain(true);
       return;
     }
     restoreFocus.current = Boolean(stillHere);
+    setUncertain(false);
     onChange(done);
+    if (!done.reply) {
+      toast('Ответ не опубликован. Можно попробовать еще раз.', 'info');
+      if (!uncertain && stillHere) editor.current?.querySelector('textarea')?.focus();
+      return;
+    }
     setOpen(false);
     if (done.reply === text.trim()) toast('Ответ опубликован');
     else toast('На этот отзыв уже ответили. Показываем опубликованный ответ.', 'info');
+  };
+  const send = async () => {
+    if (reply.pending || uncertain || !canSend) return;
+    settle(await reply.run());
+  };
+  const recheck = async () => {
+    if (!uncertain || check.pending) return;
+    settle(await check.run());
   };
   return (
     <Card as="article" className="wr-review">
@@ -79,13 +102,18 @@ function ReviewItem({ review, onChange }: { review: Review; onChange: (r: Review
       <p className="wr-review-text">{review.text}</p>
       {review.reply ? <div ref={result} className="trk-reply" tabIndex={-1}><b>Ваш ответ</b><p className="cap">{review.reply}</p></div> : open ? (
         <form ref={editor} className="trk-form" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-          <TextArea readOnly={reply.pending} label="Ответ на отзыв" rows={3} value={text}
+          <TextArea readOnly={reply.pending || uncertain} label="Ответ на отзыв" rows={3} value={text}
             hint="Ответ появится в вашей анкете. Изменить его после публикации нельзя."
             labelAction={<span className="muted sm" aria-label={`Символов: ${length} из ${REVIEW_REPLY_LIMIT}`}>{length}/{REVIEW_REPLY_LIMIT}</span>}
             error={tooLong ? `Ответ слишком длинный. Максимум ${REVIEW_REPLY_LIMIT} символов.` : undefined}
             onChange={(e) => { setText(e.target.value); if (reply.error) reply.reset(); }} />
-          <FormError error={reply.error} />
-          <div className="trk-actions"><Button type="submit" size="s" loading={reply.pending} disabled={!canSend}>Опубликовать ответ</Button><Button size="s" variant="fill" disabled={reply.pending} onClick={toggle}>Отмена</Button></div>
+          {uncertain ? <>
+            <FormError error="Не удалось проверить публикацию. Ответ мог быть сохранен." />
+            <div className="trk-actions"><Button size="s" loading={check.pending} onClick={() => void recheck()}>Проверить публикацию</Button></div>
+          </> : <>
+            <FormError error={reply.error} />
+            <div className="trk-actions"><Button type="submit" size="s" loading={reply.pending} disabled={!canSend}>Опубликовать ответ</Button><Button size="s" variant="fill" disabled={reply.pending} onClick={toggle}>Отмена</Button></div>
+          </>}
         </form>
       ) : <div ref={actions} className="trk-actions"><Button size="s" variant="line" onClick={toggle}>Ответить</Button></div>}
     </Card>

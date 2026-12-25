@@ -1,4 +1,5 @@
 import { ownerDocumentStatus } from '../../lib/document-status';
+import { isLinkOnlyPlacement } from '../../lib/placement-visibility';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { achievementIcon } from '../../ui/icon';
 import { api, studentPriceOf } from '../../api';
@@ -60,11 +61,13 @@ export default function TutorProfilePage() {
         {(p) => {
           const isPublished = p.status === 'published';
           const canCheckVisibility = isPublished && !p.ownerPaused;
-          const canOpenPublic = canCheckVisibility && !placement.error && placement.data?.visible;
+          const linkOnly = isLinkOnlyPlacement(placement.data);
+          const canOpenPublic = canCheckVisibility && !placement.loading && !placement.error && placement.data?.published && (placement.data.visible || linkOnly);
           const listing = !isPublished ? 'Не видна ученикам' : p.ownerPaused ? 'Показ приостановлен'
             : placement.error ? 'Не удалось проверить видимость'
-              : placement.data?.pro?.visibility === 'link' ? 'Доступна по ссылке'
-              : placement.data ? (placement.data.visible ? 'Видна ученикам' : 'Не видна ученикам') : 'Проверяем видимость…';
+              : placement.loading || !placement.data ? 'Проверяем видимость…'
+              : linkOnly ? 'Доступна по ссылке'
+              : placement.data.visible ? 'Видна ученикам' : 'Не видна ученикам';
           return <>
             <PageHeader title="Моя анкета" />
             <div className="p-owner-visibility">
@@ -90,6 +93,11 @@ export default function TutorProfilePage() {
               {!confirmPause && <FormError error={visibility.error} />}
             </div>
             {p.status === 'hidden' && p.moderationNote && <Note tone="bad" icon="alert" action={<Button size="s" to="/tutor/profile/edit">Исправить</Button>}>Анкета скрыта администратором: {p.moderationNote}</Note>}
+            {isPublished && p.editingVersionState && <section className="p-owner-version" aria-label="Статус изменений">
+              <Status tone={p.editingVersionState === 'pending' ? 'wait' : 'bad'}>{p.editingVersionState === 'pending' ? 'Изменения на проверке' : 'Изменения не одобрены'}</Status>
+              <p className="muted sm">Публичная версия пока не изменилась.</p>
+              {p.editingVersionState === 'rejected' && p.moderationNote?.trim() && <p className="p-owner-version-note">{p.moderationNote}</p>}
+            </section>}
             <Card as="article" className="trk-preview p-owner-preview">
               <header className="p-owner-summary">
                 <ProfilePortrait key={p.photo ?? ''} photo={p.photo} name={p.name} />

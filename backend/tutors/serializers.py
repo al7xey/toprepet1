@@ -25,6 +25,11 @@ def tutor_json(t) -> dict:
 def profile_json(t) -> dict:
     from .versions import editing
     t = editing(t)
+    version = t.versions.first()
+    editing_version_state = (
+        version.state if settings.PRO_SANDBOX and t.status == 'published' and version
+        and version.state in ('pending', 'rejected') else None
+    )
     return {
         'name': t.name, 'headline': t.headline, 'about': t.intro, 'approach': t.approach, 'subjects': t.subjects, 'levels': t.levels,
         **({'publicationPolicy': 'moderated', 'lessonFormat': t.lesson_format} if settings.PRO_SANDBOX else {}),
@@ -32,7 +37,8 @@ def profile_json(t) -> dict:
         'experience': t.experience, 'education': t.achievements, 'price': t.price, 'introMinutes': t.intro_minutes,
         'durations': t.durations or [60], 'photo': t.photo or None, 'status': t.status, 'slug': t.id, 'moderationNote': t.moderation_note or None,
         'moderationPending': t.moderation_pending,
-        'versionNote': (t.versions.first().note if t.versions.exists() else None),
+        'versionNote': version.note if version else None,
+        'editingVersionState': editing_version_state,
     }
 
 

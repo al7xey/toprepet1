@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson, ScheduleException, WeekSchedule } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { DEFAULT_SCHEDULE_TIME_ZONE, effectiveHours, hoursOn, lessonFits, scheduleStamp, weekdayOf } from '../../lib/schedule-window';
-import { Button, Card, CardTitle, FormError, Icon, IconButton, LoadingList, MonthCalendar, OptionChips, PageHeader, QueryView, SelectField, Tabs, WeekEditor, checkIntervals, hourOptions, weekProblem, useToast, type DayMark } from '../../ui';
+import { Button, Card, CardTitle, FormError, Icon, IconButton, LoadingList, MonthCalendar, Note, OptionChips, PageHeader, QueryView, SelectField, Tabs, WeekEditor, checkIntervals, hourOptions, weekProblem, useToast, type DayMark } from '../../ui';
 
 import './schedule-layout.css';
 import './schedule-workbench.css';
@@ -45,12 +45,16 @@ export default function SchedulePage() {
     <AppLayout role="tutor">
       <PageHeader title="Расписание" lead={<span className="sm trk-tz"><Icon name="globe" />{timeZone === DEFAULT_SCHEDULE_TIME_ZONE ? 'Время по МСК' : timeZone}</span>} />
       <Tabs<Mode> items={[{ value: 'bookings', label: 'Записи' }, { value: 'week', label: 'Неделя' }, { value: 'dates', label: 'Даты' }]} value={mode} onChange={setMode} />
+      {mode === 'bookings' && <BookingsPanel week={week} exceptions={exceptions} lessons={lessons} timeZone={timeZone} />}
+      {/* Working-hours editors need all three sources. The independent list of
+          bookings remains usable if one schedule request fails. Keep editor
+          state alive while switching back to this read-only list. */}
+      <Activity mode={mode === 'bookings' ? 'hidden' : 'visible'}>
       <QueryView query={week}>
         {(saved) => (
           <QueryView query={exceptions}>
             {(changes) => (
               <>
-                {mode === 'bookings' && <BookingsPanel week={saved} exceptions={changes} lessons={lessons} timeZone={timeZone} />}
                 {mode === 'week' && (
                   <QueryView query={lessons}>
                     {(upcoming) => <WeekPanel saved={saved} exceptions={changes} upcoming={upcoming} timeZone={timeZone} editor={editor} />}
@@ -67,26 +71,35 @@ export default function SchedulePage() {
           </QueryView>
         )}
       </QueryView>
+      </Activity>
     </AppLayout>
   );
 }
 
 
 /** Записи на две недели вперёд таблицей: по строке на день, в строке — кто записан и во сколько. Сегодня выделен. */
-function BookingsPanel({ week, exceptions, lessons, timeZone }: { week: WeekSchedule; exceptions: ScheduleException[]; lessons: ReturnType<typeof useQuery<Lesson[]>>; timeZone: string }) {
+function BookingsPanel({ week, exceptions, lessons, timeZone }: { week: ReturnType<typeof useQuery<WeekSchedule>>; exceptions: ReturnType<typeof useQuery<ScheduleException[]>>; lessons: ReturnType<typeof useQuery<Lesson[]>>; timeZone: string }) {
+  const hoursKnown = Boolean(week.data && exceptions.data && !week.loading && !exceptions.loading && !week.error && !exceptions.error);
+  const failedHours = [week, exceptions].filter(query => query.error);
+  const retryable = failedHours.filter(query => query.status !== 401 && query.status !== 403);
+  const retryHours = () => retryable.forEach(query => query.reload());
   const today = Date.parse(`${scheduleStamp(new Date(), timeZone).date}T12:00:00Z`);
   const days = Array.from({ length: 14 }, (_, i) => new Date(today + i * 86_400_000));
   const active = (lessons.data ?? []).filter((l) => ['pending', 'confirmed'].includes(l.status));
   return (
-    <Card pad="sm" className="ms-book-card">
+    <div className="trk-form">
+      {failedHours.length > 0 ? <Note tone="bad" action={retryable.length > 0 ? <Button variant="line" size="s" aria-label="Повторить загрузку часов" onClick={retryHours}>Повторить</Button> : undefined}>
+        {retryable.length ? 'Не удалось загрузить рабочие часы.' : 'Рабочие часы недоступны.'}
+      </Note> : !hoursKnown && <output className="sm muted">Загружаем рабочие часы…</output>}
+      <Card pad="sm" className="ms-book-card">
       <QueryView query={lessons} loading={<LoadingList rows={4} height={64} />}>
         {() => (
           <div className="trk-timetable" aria-label="Записи на ближайшие две недели">
             {days.map((d, i) => {
               const key = d.toISOString().slice(0, 10);
               const items = active.filter((l) => scheduleStamp(new Date(l.start), timeZone).date === key).sort((a, b) => a.start.localeCompare(b.start));
-              const exception = exceptions.find((x) => x.date === key);
-              const hours = hoursOn(week, key, exception);
+              const exception = exceptions.data?.find((x) => x.date === key);
+              const hours = hoursKnown && week.data ? hoursOn(week.data, key, exception) : undefined;
               const label = i === 0 ? 'Сегодня' : i === 1 ? 'Завтра' : d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
               return (
                 <div className={`trk-tt-row${i === 0 ? ' today' : ''}`} key={key} aria-current={i === 0 ? 'date' : undefined}>
@@ -99,7 +112,7 @@ function BookingsPanel({ week, exceptions, lessons, timeZone }: { week: WeekSche
                       </Link>
                     ))}
                     {/* часы работы видны и в день с уроками: так понятно, есть ли ещё свободное время */}
-                    {(items.length === 0 || hours.length > 0) && <span className="trk-tt-empty">{hours.length ? `Часы работы: ${hours.map((h) => `${h.from}–${h.to}`).join(', ')}` : 'Выходной'}</span>}
+                    {(items.length === 0 || Boolean(hours?.length)) && <span className="trk-tt-empty">{hours === undefined ? 'Записей нет' : hours.length ? `Часы работы: ${hours.map((h) => `${h.from}–${h.to}`).join(', ')}` : 'Выходной'}</span>}
                   </div>
                 </div>
               );
@@ -107,7 +120,8 @@ function BookingsPanel({ week, exceptions, lessons, timeZone }: { week: WeekSche
           </div>
         )}
       </QueryView>
-    </Card>
+      </Card>
+    </div>
   );
 }
 

@@ -50,11 +50,7 @@ export default function WizardPage() {
   return (
     <AppLayout role="tutor" narrow>
       <QueryView query={profile}>
-        {(p) => (
-          <QueryView query={week}>
-            {(w) => <Wizard initial={p} initialWeek={w} />}
-          </QueryView>
-        )}
+        {(p) => <Wizard initial={p} weekQuery={week} />}
       </QueryView>
     </AppLayout>
   );
@@ -69,7 +65,7 @@ function revealFocusedInput({ currentTarget, target }: FocusEvent<HTMLDivElement
   }
 }
 
-function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialWeek: WeekSchedule }) {
+function Wizard({ initial, weekQuery }: { initial: TutorProfileDraft; weekQuery: Query<WeekSchedule> }) {
   const navigate = useNavigate();
   const location = useLocation();
   const returnTo = safeNext((location.state as { from?: string } | null)?.from, '/tutor/profile');
@@ -100,14 +96,18 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
   const priceRange = 'Цена от 300 до 15 000 ₽ за урок';
   const [savedTopicKeys, setSavedTopicKeys] = useState(initial.studyTopicKeys);
   const topics = useQuery(step === 2 ? 'tutor-study-topics' : null, () => studyApi.list());
-  const [week, setWeek] = useState(initialWeek);
+  // Schedule is independent of the first three steps. Only a loaded value
+  // can be saved; an unavailable optional schedule must never become empty.
+  const [weekDraft, setWeek] = useState<WeekSchedule | null>(null);
+  const week = weekDraft ?? weekQuery.data;
+  const scheduleUnavailable = !week || weekQuery.loading || Boolean(weekQuery.error);
   const [errors, setErrors] = useState<Record<string, string>>({});
   useLayoutEffect(() => {
     const field = pendingError.current;
     if (!field) return;
     pendingError.current = '';
     const target = form.current?.querySelector<HTMLElement>(
-      field === 'week' && weekIsEmpty(week) ? '.trk-week button'
+      field === 'week' && week && weekIsEmpty(week) ? '.trk-week button'
         : field === 'subjects' || field === 'levels' ? `[data-group="${field}"] button`
         : '[aria-invalid="true"]',
     );
@@ -170,7 +170,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
       if (!validPrice) found.price = priceRange;
       if (introInput !== null && (!Number.isInteger(introMinutes) || introMinutes < 5 || introMinutes > 60)) found.introMinutes = 'От 5 до 60 минут';
     }
-    if (step === 4) {
+    if (step === 4 && week) {
       const problem = weekProblem(week);
       if (problem) found.week = problem;
       else if (!moderated && weekIsEmpty(week)) found.week = 'Откройте хотя бы одно время, иначе записаться будет нельзя';
@@ -179,7 +179,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
   };
 
   const next = async () => {
-    if (busy) return;
+    if (busy || (step === 4 && scheduleUnavailable)) return;
     const submittedRevision = revision.current;
     const found = validate();
     setErrors(found);
@@ -212,7 +212,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
       const saved = await saveProfile.run({ price, introMinutes, ...(moderated ? { lessonFormat: draft.lessonFormat, durations: draft.durations.length ? draft.durations : [60] } : {}) });
       if (!saved) return;
       setDraft((current) => ({ ...current, price: saved.price, introMinutes: saved.introMinutes }));
-    } else if (step === 4 && !(await saveWeek.run(week))) return;
+    } else if (step === 4 && (!week || !(await saveWeek.run(week)))) return;
     if (currentRoute.current !== location.key) return;
     if (submittedRevision !== revision.current) {
       toast('Чтобы сохранить новые правки, нажмите „Дальше“ ещё раз.', 'info');
@@ -223,10 +223,10 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
 
   const [finished, setFinished] = useState<string | null>(null);
   const submit = async () => {
-    if (publish.pending) return;
+    if (publish.pending || (!moderated && scheduleUnavailable)) return;
     setAttempt({ route: location.key, kind: 'publish', trigger: document.activeElement });
     const done = await publish.run();
-    if (done) setFinished(done.status === 'review' ? 'Анкета отправлена на проверку' : 'Анкета сохранена');
+    if (done) setFinished(done.status === 'review' ? 'Анкета отправлена на проверку' : done.editingVersionState === 'pending' ? 'Изменения отправлены на проверку' : 'Анкета сохранена');
   };
 
   return (
@@ -234,7 +234,7 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
       {finished && <SuccessOverlay title={finished} onDone={() => { void navigate('/tutor/profile', { replace: true }); }} />}
       <WizardProgress step={step} total={STEPS.length} label={`Шаг ${step} из ${STEPS.length} · ${STEPS[step - 1]}`} />
       <PageHeader titleRef={title} title={STEPS[step - 1]} close={{ to: returnTo, label: "Выйти из редактирования" }} />
-      {draft.status === 'hidden' && draft.moderationNote?.trim() && (
+      {(draft.status === 'hidden' || draft.editingVersionState === 'rejected') && draft.moderationNote?.trim() && (
         <Card as="aside" pad="sm" className="p-tutor-review-note">
           <details open={textLength(draft.moderationNote) <= 180}>
             <summary>Что исправить</summary>
@@ -290,20 +290,28 @@ function Wizard({ initial, initialWeek }: { initial: TutorProfileDraft; initialW
           {step === 4 && (
             <>
               <p className="cap">{moderated ? 'Расписание необязательно. Без него ученики смогут написать вам.' : 'Отметьте, когда готовы вести уроки. Ученики записываются на целые часы, время московское.'}</p>
-              {errors.week && weekIsEmpty(week) && <span role="alert" className="trk-error">{errors.week}</span>}
-              <WeekEditor value={week} showError={Boolean(errors.week)} onChange={(value) => { revision.current++; setWeek(value); clearError('week'); }} />
+              {weekQuery.error
+                ? <Note tone="bad" action={<Button variant="line" size="s" onClick={weekQuery.reload}>Повторить</Button>}>Не удалось загрузить расписание.</Note>
+                : scheduleUnavailable
+                  ? <output className="muted sm">Загружаем расписание…</output>
+                  : week && <>
+                    {errors.week && weekIsEmpty(week) && <span role="alert" className="trk-error">{errors.week}</span>}
+                    <WeekEditor value={week} showError={Boolean(errors.week)} onChange={(value) => { revision.current++; setWeek(value); clearError('week'); }} />
+                  </>}
             </>
           )}
           {step === 5 && draft.publicationPolicy === 'moderated' && api.getPreviewContacts && <PreviewContactCheck />}
           {(step === 1 || step === 5) && offlineDraft && <Note>{staticDraftNotice}</Note>}
-          {step === 5 && <Finish draft={offlineDraft ? {...draft,publicationPolicy:'moderated'} : draft} week={week} />}
+          {step === 5 && <Finish draft={offlineDraft ? {...draft,publicationPolicy:'moderated'} : draft} week={scheduleUnavailable ? undefined : week} weekLoading={weekQuery.loading} />}
           {saveError && <div className="p-tutor-wizard-feedback" ref={feedback} tabIndex={-1}><FormError error={saveError} /></div>}
           <div className="trk-actions">
             {step > 1 && <Button variant="fill" onClick={() => setStep(step - 1)}>Назад</Button>}
             {step < STEPS.length
-              ? <Button onClick={next} loading={busy}>Дальше</Button>
+              ? step === 4 && scheduleUnavailable && moderated
+                ? <Button onClick={() => setStep(5)}>Пропустить расписание</Button>
+                : <Button onClick={next} disabled={step === 4 && scheduleUnavailable} loading={busy}>Дальше</Button>
               : offlineDraft ? <Button to="/tutor/profile">К моей анкете</Button>
-              : <Button onClick={submit} loading={publish.pending}>{draft.status === 'hidden' || draft.status === 'review' || (moderated && draft.status === 'draft') ? 'Отправить на проверку' : moderated ? 'Сохранить анкету' : 'Опубликовать анкету'}</Button>}
+              : <Button onClick={submit} disabled={!moderated && scheduleUnavailable} loading={publish.pending}>{draft.status === 'hidden' || draft.status === 'review' || (moderated && draft.status === 'draft') ? 'Отправить на проверку' : moderated ? 'Сохранить анкету' : 'Опубликовать анкету'}</Button>}
           </div>
         </div>
       </Card>
@@ -364,7 +372,7 @@ function Education({ value, onChange, showErrors }: { showErrors: boolean; value
 }
 
 /** Последний шаг: документы и сводка перед публикацией. */
-function Finish({ draft, week }: { draft: TutorProfileDraft; week: WeekSchedule }) {
+function Finish({ draft, week, weekLoading }: { draft: TutorProfileDraft; week?: WeekSchedule; weekLoading: boolean }) {
   const toast = useToast();
   const docs = useQuery('my-documents', () => api.listDocuments());
   const docsSection = useRef<HTMLElement>(null);
@@ -382,7 +390,7 @@ function Finish({ draft, week }: { draft: TutorProfileDraft; week: WeekSchedule 
     draft.publicationPolicy === 'moderated' ? ['Фото', Boolean(draft.photo)] : ['Фото и описание', Boolean(draft.photo) && textLength(draft.about) >= 40, 'Лучше добавить'],
     draft.publicationPolicy === 'moderated' ? ['Предметы', draft.subjects.length > 0] : ['Предметы и опыт', draft.subjects.length > 0 && Boolean(draft.experience)],
     ['Цена', draft.price > 0],
-    ['Время для записи', !weekIsEmpty(week), draft.publicationPolicy === 'moderated' ? 'Необязательно' : undefined],
+    ['Время для записи', Boolean(week && !weekIsEmpty(week)), !week ? weekLoading ? 'Проверяем…' : 'Не удалось проверить' : draft.publicationPolicy === 'moderated' ? 'Необязательно' : undefined],
   ];
   return (
     <>

@@ -84,7 +84,8 @@ test('один ответ на отзыв: ошибка, восстановле�
     const published = page
       .locator('.pf-reviews article')
       .filter({ hasText: text });
-    await expect(published).toContainText('Ответ репетитора: ' + answer);
+    await expect(published.getByText('Ответ репетитора', { exact: true })).toBeVisible();
+    await expect(published.getByText(answer, { exact: true })).toBeVisible();
     await expectNoHorizontalScroll(page);
   }
 });

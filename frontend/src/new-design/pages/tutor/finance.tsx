@@ -7,6 +7,7 @@ import '../shared/workspace-records.css';
 import { api, ApiError } from '../../api';
 import type { ProAction, ProState } from '../../api/types';
 import { useMutation, useQuery } from '../../api/hooks';
+import { isLinkOnlyPlacement } from '../../lib/placement-visibility';
 import { AppLayout } from '../../layout/layouts';
 import { Button, Card, FormError, PageHeader, QueryView, Status, TextField } from '../../ui';
 
@@ -20,10 +21,10 @@ export default function PlacementPage() {
         <div className="wr-placement-head">
           <h2 className="trk-cardtitle">Анкета в каталоге</h2>
           <QueryView query={placement}>
-            {({ visible }) => (
+            {(current) => (
               <div>
-                <Status tone={visible ? 'ok' : 'neutral'}>
-                  {visible ? 'Видна ученикам' : 'Не видна ученикам'}
+                <Status tone={current.visible ? 'ok' : 'neutral'}>
+                  {current.visible ? 'Видна ученикам' : isLinkOnlyPlacement(current) ? 'Доступна по ссылке' : 'Не видна ученикам'}
                 </Status>
               </div>
             )}

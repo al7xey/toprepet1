@@ -37,7 +37,15 @@ export default function ProfilePage() {
     if (!afterBooking && location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1);
     else void navigate('/me/tutors', { state: { myTutorId: id } });
   } : undefined;
-  const profileBack = backToMyTutors ? { label: 'К моим репетиторам', onClick: backToMyTutors } : undefined;
+  const origin = (location.state as TutorProfileOrigin | null) ?? {};
+  // A vanished or forbidden profile has the same useful destination as a
+  // successful profile. Keep the existing catalogue search and bookmark.
+  const profileBack = backToMyTutors ? { label: 'К моим репетиторам', onClick: backToMyTutors } :
+    back === '/ready' ? { label: 'К готовым помочь сейчас', to: '/ready', state: { catalogBack: origin.readyCatalogBack } } :
+    back && /^\/teachers\/?(?:\?|$)/u.test(back) ? { label: back.includes('?') ? 'К результатам поиска' : 'К репетиторам', to: back, state: origin.catalogAnchor ? { catalogAnchor: origin.catalogAnchor } : undefined } :
+    back === '/tutor/profile' ? { label: 'К моей анкете', to: back } :
+    back && /^\/(me|tutor)\/chats(?:\/[^/?#]+)?\/?$/u.test(back) ? { label: 'К сообщениям', to: back } :
+    { label: 'К репетиторам', to: '/teachers' };
   const viewed = useRef<Tutor | null>(null);
   const initial = useMemo(() => staticTutors().find((t) => t.id === id), [id]);
   const tutorQuery = useQuery(`tutor-${id}`, () => api.getTutor(id), initial);
@@ -46,10 +54,10 @@ export default function ProfilePage() {
   const confirmedPublicProfile = confirmedProfileView(tutor, tutorQuery);
   useListingProfile(confirmedPublicProfile?.id);
   useEffect(() => trackProfileViewOnce(confirmedPublicProfile, viewed), [confirmedPublicProfile]);
-  if (tutorQuery.status === 404 || (!tutor && !tutorQuery.loading && !tutorQuery.error)) {
-    return <PublicLayout tight><TutorMetadata tutor={null} /><NotFoundBody title="Анкета не найдена" recovery={backToMyTutors ? { onClick: backToMyTutors, label: 'К моим репетиторам' } : { to: '/teachers', label: 'К репетиторам' }} /></PublicLayout>;
+  if (tutorQuery.status === 403 || tutorQuery.status === 404 || (!tutor && !tutorQuery.loading && !tutorQuery.error)) {
+    return <PublicLayout tight><TutorMetadata tutor={null} /><NotFoundBody title={tutorQuery.status === 403 ? 'Анкета недоступна' : 'Анкета не найдена'} recovery={profileBack} /></PublicLayout>;
   }
-  if (tutorQuery.error) return <PublicLayout tight><PageHeader title="Анкета преподавателя" back={profileBack} /><ErrorState text={tutorQuery.error} onRetry={tutorQuery.reload} /></PublicLayout>;
+  if (tutorQuery.error) return <PublicLayout tight><PageHeader title="Анкета преподавателя" back={profileBack} /><ErrorState text="Не удалось загрузить анкету." onRetry={tutorQuery.reload} /></PublicLayout>;
   if (!tutor) return <PublicLayout tight><PageHeader title="Анкета преподавателя" back={profileBack} /><LoadingList rows={3} /></PublicLayout>;
   return <Profile key={id} tutor={tutor} backToMyTutors={backToMyTutors} />;
 }

@@ -4,6 +4,8 @@
 .tr .p-owner-actions > .btn { min-inline-size:0;min-height:44px;width:100%;padding-inline:var(--s2);text-align:center;white-space:normal;}
 .tr .p-owner-visibility .trk-profile-status > .btn { min-height: 44px; }
 
+.tr .p-owner-version { display:grid; gap:6px; justify-items:start; }
+.tr .p-owner-version p { margin:0; overflow-wrap:anywhere; }
 .tr .p-owner-preview { grid-template-columns: minmax(0, 1fr); }
 .tr .p-owner-preview :is(.trk-preview-head, section, .ach li > div) { min-inline-size: 0; overflow-wrap: anywhere; }
 .tr .p-owner-summary {
