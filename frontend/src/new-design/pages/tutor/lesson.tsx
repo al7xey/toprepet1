@@ -1,3 +1,4 @@
+import {LessonQueryView} from '../shared/lesson-query-view';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useSession } from '../../api/session';
@@ -8,7 +9,7 @@ import { LessonDispute } from '../shared/lesson-dispute';
 import { AppLayout } from '../../layout/layouts';
 import { minutes, lessonFee, bookingWhenLabel, lessonWhenLabel } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
-import { Button, Card, ErrorState, FormError, LessonStatus, Modal, Note, OptionChips, PageHeader, QueryView, Rows, SlotPicker, StudentCard, lessonTitle, useToast } from '../../ui';
+import { Button, Card, ErrorState, FormError, LessonStatus, Modal, Note, OptionChips, PageHeader, Rows, SlotPicker, StudentCard, lessonTitle, useToast } from '../../ui';
 import { DeclineModal } from './lessons';
 import { TutorRecordCard } from '../shared/lesson-record';
 
@@ -22,10 +23,9 @@ export default function TutorLessonPage() {
   const chats = useQuery(user ? `chats-${user.id}` : null, () => api.listConversations());
   return (
     <AppLayout role="tutor" narrow conversationList={chats}>
-      {lesson.data === undefined && <PageHeader className="trk-lesson-heading" title="Урок" back={{ to: '/tutor/lessons', label: 'Уроки' }} />}
-      <QueryView query={lesson} empty={() => null}>
+      <LessonQueryView query={lesson} role="tutor" pendingHeader={<PageHeader className="trk-lesson-heading" title="Урок" back={{ to: '/tutor/lessons', label: 'Уроки' }} />}>
         {(l) => <View lesson={l} onChange={lesson.setData} conversationId={chats.data?.find(c => c.studentId === l.studentId)?.id} />}
-      </QueryView>
+      </LessonQueryView>
     </AppLayout>
   );
 }

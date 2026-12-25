@@ -1,3 +1,4 @@
+import {LessonQueryView} from '../shared/lesson-query-view';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
@@ -17,7 +18,7 @@ export default function ReviewPage() {
   const { id = '' } = useParams();
   const lesson = useQuery(`lesson-${id}`, () => api.getLesson(id));
   return <AppLayout role="student" narrow>
-    <QueryView query={lesson}>{(item) => <LessonReview lesson={item} />}</QueryView>
+    <LessonQueryView query={lesson} role="student">{(item) => <LessonReview lesson={item} />}</LessonQueryView>
   </AppLayout>;
 }
 

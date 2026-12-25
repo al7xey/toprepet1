@@ -1,3 +1,4 @@
+import {LessonQueryView} from '../shared/lesson-query-view';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
@@ -10,7 +11,7 @@ import { useNow } from '../../lib/useNow';
 import { minutes, lessonFee, bookingWhenLabel, lessonWhenLabel } from '../../lib/format';
 import { StudentRecordCard } from '../shared/lesson-record';
 import { StudentReviewProgress } from './review-progress';
-import { Button, Card, Checkbox, FormError, MissingRecord, LessonStatus, Modal, Note, OptionChips, PageHeader, Person, QueryView, Rows, SlotPicker, TextArea, lessonTitle, studentLessonListPath, useToast } from '../../ui';
+import { Button, Card, Checkbox, FormError, LessonStatus, Modal, Note, OptionChips, PageHeader, Person, Rows, SlotPicker, TextArea, lessonTitle, studentLessonListPath, useToast } from '../../ui';
 
 import { lessonProblemWindow } from '../../lib/lesson-problem-window';
 const REASONS = ['Изменились планы', 'Заболел(а)', 'Нашёл(ла) другого репетитора', 'Другое'];
@@ -19,15 +20,11 @@ const REASONS = ['Изменились планы', 'Заболел(а)', 'На�
 export default function LessonPage() {
   const { id = '' } = useParams();
   const lesson = useQuery(`lesson-${id}`, () => api.getLesson(id));
-  if (!lesson.data && (lesson.status === 404 || lesson.status === 403)) {
-    return <AppLayout role="student" narrow><MissingRecord title="Урок недоступен" to="/me/lessons" action="К моим урокам" /></AppLayout>;
-  }
   return (
     <AppLayout role="student" narrow>
-      {lesson.data === undefined && <PageHeader className="trk-lesson-heading" center title="Урок" back={{ to: '/me/lessons', label: 'Уроки' }} />}
-      <QueryView query={lesson} empty={() => null}>
+      <LessonQueryView query={lesson} role="student" pendingHeader={<PageHeader className="trk-lesson-heading" center title="Урок" back={{ to: '/me/lessons', label: 'Уроки' }} />}>
         {(l) => <LessonView lesson={l} onChange={lesson.setData} />}
-      </QueryView>
+      </LessonQueryView>
     </AppLayout>
   );
 }

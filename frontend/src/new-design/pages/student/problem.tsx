@@ -1,3 +1,4 @@
+import {LessonQueryView} from '../shared/lesson-query-view';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api';
@@ -6,7 +7,7 @@ import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
 import { lessonProblemWindow } from '../../lib/lesson-problem-window';
 import { useNow } from '../../lib/useNow';
-import { Button, Card, FormError, Note, OptionChips, PageHeader, Person, QueryView, Rows, TextArea, lessonTitle } from '../../ui';
+import { Button, Card, FormError, Note, OptionChips, PageHeader, Person, Rows, TextArea, lessonTitle } from '../../ui';
 
 const REASONS = ['Репетитор не пришёл', 'Не получилось подключиться', 'Урок прошёл не так, как договаривались', 'Другое'];
 const MIN = 20;
@@ -30,7 +31,7 @@ export default function ProblemPage() {
   };
   return (
     <AppLayout role="student" narrow>
-      <QueryView query={lesson} empty={() => null}>
+      <LessonQueryView query={lesson} role="student">
         {(l) => (
           <>
             <PageHeader title="Сообщить о проблеме" back={{ to: `/me/lessons/${l.id}`, label: lessonTitle(l) }} />
@@ -58,7 +59,7 @@ export default function ProblemPage() {
             )}
           </>
         )}
-      </QueryView>
+      </LessonQueryView>
     </AppLayout>
   );
 }
