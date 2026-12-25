@@ -10,6 +10,7 @@ test('Споры: после повтора фокус в очереди; пот
   test.skip(!local.test(baseURL ?? '') || !local.test(api ?? ''), 'Только изолированный Django с тестовым уроком l-7');
   const message = 'Пятнадцать минут ждали подключения к занятию.';
   await login(page, 'student');
+  await expect(page.getByRole('heading',{name:'Профиль',exact:true})).toBeVisible();
   await page.goto('/me/lessons/l-7/problem');
   await page.getByRole('button', { name: 'Репетитор не пришёл' }).click();
   await page.getByRole('textbox').fill(message);
@@ -18,8 +19,10 @@ test('Споры: после повтора фокус в очереди; пот
   const id = page.url().split('/disputes/')[1];
   await page.context().clearCookies();
   await login(page, 'tutor');
+  await expect(page.getByRole('heading',{name:'Профиль',exact:true})).toBeVisible();
   await page.goto('/tutor/lessons/l-7');
-  await expect(page.locator('main')).toContainText('Ответьте поддержке.');
+  await expect(page.getByRole('heading',{name:'Английский язык',exact:true})).toBeVisible();
+  await expect(page.locator('main.trh-main:not(.trk-session-state)')).toContainText('Ответьте поддержке.');
   // The lesson details used to arrive above a clickable form and move the submit target.
   let releaseLesson = () => {};
   const waitForLesson = new Promise<void>(resolve => { releaseLesson = resolve; });
@@ -54,8 +57,8 @@ test('Споры: после повтора фокус в очереди; пот
   if(process.env.UX_EVIDENCE)await page.screenshot({path:process.env.UX_EVIDENCE+'/dispute-'+test.info().project.name+'.png',fullPage:true});
   expect(replyRequests).toBe(1);
   await page.goto('/tutor/lessons/l-7');
-  await expect(page.locator('main')).toContainText('Поддержка рассматривает обращение.');
-  await expect(page.locator('main')).not.toContainText('Ответьте поддержке.');
+  await expect(page.locator('main.trh-main:not(.trk-session-state)')).toContainText('Поддержка рассматривает обращение.');
+  await expect(page.locator('main.trh-main:not(.trk-session-state)')).not.toContainText('Ответьте поддержке.');
   await page.context().clearCookies();
   await login(page, 'admin');
   await expect(page.getByRole('tab', { name: /Открытые/ })).toBeVisible();
@@ -123,12 +126,13 @@ test('Споры: после повтора фокус в очереди; пот
   for (const role of ['student', 'tutor'] as const) {
     const participant = await browser.newPage({ baseURL, viewport: page.viewportSize(), hasTouch, isMobile, reducedMotion: 'reduce' });
     await login(participant, role);
+    await expect(participant.getByRole('heading',{name:'Профиль',exact:true})).toBeVisible();
     await participant.goto((role === 'student' ? '/me' : '/tutor') + '/lessons/l-7');
     await expect(participant.getByText('Спор решён в пользу ученика.', { exact: true })).toBeVisible();
-    await expect(participant.locator('main')).not.toContainText(/Ответьте поддержке|Разбираемся|открыт спор/);
+    await expect(participant.locator('main.trh-main:not(.trk-session-state)')).not.toContainText(/Ответьте поддержке|Разбираемся|открыт спор/);
     await expectNoHorizontalScroll(participant);
     await participant.getByRole('link', { name: 'Открыть спор' }).press('Enter');
-    await expect(participant.locator('main')).toContainText('Решение в пользу ученика.');
+    await expect(participant.locator('main.trh-main:not(.trk-session-state)')).toContainText('Решение в пользу ученика.');
     await expect(participant.locator('main textarea')).toHaveCount(0);
     await expect(participant.locator('.trk-card').filter({has:participant.getByRole('heading',{name:'Ответ репетитора',exact:true,level:2})}).getByText(reply,{exact:true})).toBeVisible();
     await expect(participant.getByRole('region',{name:'История обращения'}).getByRole('heading',{name:role==='tutor'?'Вы ответили':'Репетитор ответил',exact:true})).toBeVisible();

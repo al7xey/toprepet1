@@ -196,6 +196,9 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
   const focusAfterUpdate = useRef(false);
 
   const pointerChoice = useRef<HTMLInputElement | null>(null);
+  // WebKit can move a radio's keyboard focus with arrows without setting
+  // :focus-visible on the new input. Track modality only in this question.
+  const [keyboardChoice, setKeyboardChoice] = useState(false);
 
   function choose(choice: string) {
     const picked = pointerChoice.current;
@@ -234,7 +237,15 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
   const firstSkipped = quiz.findIndex((_, i) => answers[i] === undefined);
   const answered = Object.keys(answers).length;
   const last = step === total - 1;
+  const complete = firstSkipped === -1;
   const moveTo = (i: number) => update({ answers, checked: false, step: i }, true);
+  const submitQuiz = () => {
+    if (!complete || checked) return;
+    if (!owner) void api.recordJourneyValue?.('guest_quiz_result');
+    const attempt = { answers, checked: true, step, attemptId: crypto.randomUUID() };
+    update(attempt, true);
+    void capture(attempt);
+  };
 
   return (
     <Section title="Проверьте себя" reveal={false}>
@@ -244,17 +255,19 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
         {!checked ? (
           <Card className="p-study-block p-study-question">
             <div className="p-study-progress">
-              <span className="p-study-step">Вопрос {step + 1} из {total}</span>
-              <span className="p-study-progress-count">Ответы: {answered} из {total}</span>
+              <span className="p-study-step">{`Вопрос ${step + 1} из ${total}`}</span>
+              <span className="p-study-progress-count">{`Ответы: ${answered} из ${total}`}</span>
               <progress max={total} value={answered} aria-label="Ответы в тесте" />
             </div>
             <div
+              data-study-keyboard={keyboardChoice || undefined}
               onPointerDownCapture={event => {
+                setKeyboardChoice(false);
                 const control = event.target instanceof Element ? event.target.closest('label')?.control : null;
                 pointerChoice.current = control instanceof HTMLInputElement ? control : null;
               }}
               onPointerCancelCapture={() => { pointerChoice.current = null; }}
-              onKeyDownCapture={() => { pointerChoice.current = null; }}
+              onKeyDownCapture={() => { setKeyboardChoice(true); pointerChoice.current = null; }}
             >
               <ChoiceCards
                 key={step}
@@ -266,18 +279,12 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
                 onChange={choose}
               />
             </div>
-            <div ref={navigation} className="p-study-navigation">
+            <div ref={navigation} className={'p-study-navigation' + (complete && !last ? ' p-study-ready-navigation' : '')}>
               <Button variant="line" disabled={step === 0} onClick={() => moveTo(step - 1)}>Назад</Button>
-              {last ? (
-                <Button variant={firstSkipped === -1 ? 'primary' : 'line'} disabled={firstSkipped !== -1} onClick={() => {
-                  if(!owner)void api.recordJourneyValue?.('guest_quiz_result');
-                  const attempt = { answers, checked: true, step,attemptId:crypto.randomUUID() };
-                  update(attempt, true);
-                  void capture(attempt);
-                }}>Сдать тест</Button>
-              ) : (
-                <Button onClick={() => moveTo(step + 1)}>{answers[step] === undefined ? 'Пропустить' : 'Далее'}</Button>
+              {!last && (
+                <Button variant={complete ? 'line' : 'primary'} onClick={() => moveTo(step + 1)}>{answers[step] === undefined ? 'Пропустить' : 'Далее'}</Button>
               )}
+              {(last || complete) && <Button variant={complete ? 'primary' : 'line'} disabled={!complete} onClick={submitQuiz}>Сдать тест</Button>}
             </div>
             {last && firstSkipped !== -1 && (
               <div className="p-study-navigation-help">

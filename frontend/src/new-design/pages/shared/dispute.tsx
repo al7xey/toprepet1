@@ -1,7 +1,7 @@
 import './workspace-records.css';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Dispute, DisputeStatus, Lesson, Role } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
@@ -54,13 +54,41 @@ function DisputeBody({ dispute, lesson, lessonLoading, role, onChange }: { dispu
   const toast = useToast();
   const [text, setText] = useState('');
   const [touched, setTouched] = useState(false);
-  const reply = useMutation(() => api.replyDispute(dispute.id, text.trim()));
+  const [uncertain, setUncertain] = useState(false);
+  const readCurrent = async () => {
+    const updated = await api.getDispute(dispute.id).catch(() => null);
+    return updated?.id === dispute.id && updated.lessonId === dispute.lessonId ? updated : null;
+  };
+  const check = useMutation(readCurrent);
+  const reply = useMutation(async () => {
+    try {
+      const updated = await api.replyDispute(dispute.id, text.trim());
+      if (updated?.id === dispute.id && updated.lessonId === dispute.lessonId && updated.status !== 'open') return updated;
+    } catch (error) {
+      if (error instanceof ApiError && [401,403,404].includes(error.status)) throw error;
+      // A server error can arrive after the reply was committed. Confirm the
+      // current dispute instead of sending a second message blindly.
+      const updated = await readCurrent();
+      if (updated?.status === 'open' && error instanceof ApiError && error.status < 500) throw error;
+      return updated;
+    }
+    return readCurrent();
+  });
   const canReply = role === 'tutor' && dispute.status === 'open';
+  const settle = (updated: Dispute | null | undefined) => {
+    if (updated === undefined) return;
+    if (!updated) { setUncertain(true); return; }
+    setUncertain(false);
+    onChange(updated);
+    if (updated.status === 'open') toast('Ответ пока не найден. Можно отправить снова.', 'info');
+    else if (updated.tutorReply === text.trim()) toast('Ответ добавлен к обращению');
+    else if (updated.tutorReply) toast('На обращение уже ответили. Показываем сохраненный ответ.', 'info');
+    else toast('Обращение уже закрыто.', 'info');
+  };
   const submit = async () => {
     setTouched(true);
-    if (!text.trim()) return;
-    const updated = await reply.run();
-    if (updated) { onChange(updated); toast('Ответ добавлен к обращению'); }
+    if (!text.trim() || uncertain || reply.pending || check.pending) return;
+    settle(await reply.run());
   };
   return (
     <>
@@ -71,17 +99,18 @@ function DisputeBody({ dispute, lesson, lessonLoading, role, onChange }: { dispu
       </Card>
       {dispute.tutorReply && <Card><h2 className="trk-cardtitle">Ответ репетитора</h2><p className="wr-review-text">{dispute.tutorReply}</p></Card>}
       {dispute.resolution && <Card><h2 className="trk-cardtitle">Решение поддержки</h2><p className="wr-review-text">{dispute.resolution}</p></Card>}
-      <Section title={dispute.status.startsWith('resolved_') ? 'История обращения' : 'Что дальше'}><Steps items={stepsFor(dispute, role)} /></Section>
+
       {canReply && lessonLoading && <output className="cap">Загружаем данные занятия…</output>}
       {canReply && !lessonLoading && (
         <Card>
           <form className="trk-form" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
-            <TextArea label="Ваш ответ" rows={5} maxLength={1500} hint="Ответ увидят ученик и поддержка." placeholder="Расскажите, как прошло занятие" value={text} onChange={(e) => setText(e.target.value)} error={touched && !text.trim() ? 'Напишите ответ' : undefined} />
-            <FormError error={reply.error} />
-            <div className="trk-actions"><Button type="submit" size="lg" loading={reply.pending}>Отправить ответ</Button></div>
+            <TextArea label="Ваш ответ" rows={5} maxLength={1500} hint="Ответ увидят ученик и поддержка." placeholder="Расскажите, как прошло занятие" value={text} readOnly={reply.pending || check.pending || uncertain} onChange={(e) => setText(e.target.value)} error={touched && !text.trim() ? 'Напишите ответ' : undefined} />
+            {uncertain ? <Note tone="bad">Не удалось подтвердить отправку. Сначала проверьте ответ.</Note> : <FormError error={reply.error} />}
+            <div className="trk-actions">{uncertain ? <Button type="button" size="lg" loading={check.pending} onClick={async()=>settle(await check.run())}>Проверить отправку</Button> : <Button type="submit" size="lg" loading={reply.pending}>Отправить ответ</Button>}</div>
           </form>
         </Card>
       )}
+      <Section title={dispute.status.startsWith('resolved_') ? 'История обращения' : 'Что дальше'}><Steps items={stepsFor(dispute, role)} /></Section>
       {role === 'tutor' && dispute.status === 'tutor_replied' && <Note tone="plain" icon="clock">Ответ отправлен. Решение поддержки появится здесь.</Note>}
     </>
   );

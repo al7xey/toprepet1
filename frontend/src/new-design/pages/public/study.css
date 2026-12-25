@@ -69,9 +69,23 @@
   background: var(--accent);
   box-shadow: inset 0 0 0 3px var(--surface);
 }
-.tr .p-study-practice .trk-choice:focus-within {
+/* Match the light selected glass of the other controls. A focus marker
+   belongs to keyboard selection, not the pointer forwarding focus to a radio. */
+.tr.tr.tr .p-study-practice .trk-choice.on {
+  background: var(--choice-pressed-glass, var(--surface));
+  box-shadow: none;
+  outline: none;
+}
+.tr.tr.tr .p-study-practice .trk-choice:has(input:focus-visible),
+.tr.tr.tr .p-study-practice [data-study-keyboard=true] .trk-choice:focus-within {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .tr.tr.tr .p-study-practice .trk-choice.on:not(:has(input:focus-visible)) {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+  }
 }
 /* Сужаем рабочую колонку на ПК, не меняя шапку и сам текст разбора. */
 .tr .p-study-overview {
@@ -259,7 +273,7 @@
 }
 .tr .p-study-progress {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, max-content));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   justify-content: space-between;
   align-items: baseline;
   gap: var(--s2);
@@ -267,8 +281,8 @@
   font-size: .875rem;
   font-variant-numeric: tabular-nums;
 }
-.tr .p-study-step { color: var(--ink); font-weight: 700; }
-.tr .p-study-progress-count { text-align: end; }
+.tr .p-study-step { color: var(--ink); font-weight: 700; white-space: nowrap; }
+.tr .p-study-progress-count { text-align: end; white-space: nowrap; }
 .tr .p-study-progress progress {
   appearance: none;
   grid-column: 1 / -1;
@@ -292,6 +306,14 @@
   gap: var(--s2) var(--s3);
 }
 .tr .p-study-navigation > .btn { padding-inline: var(--s5); }
+/* Once the last missing answer is filled, review remains secondary and submission
+   is available from that question. Keep the primary action on its own mobile row. */
+.tr .p-study-ready-navigation { justify-content: flex-start; }
+.tr .p-study-ready-navigation > .btn-primary { margin-inline-start: auto; }
+@media (max-width: 560px) {
+  .tr .p-study-ready-navigation { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .tr .p-study-ready-navigation > .btn-primary { grid-column:1/-1; margin:0; width:100%; }
+}
 .tr .p-study-navigation-help > span { color: var(--muted); font-size: .875rem; }
 .tr .p-study-review {
   min-inline-size: 0;

@@ -1,7 +1,7 @@
 import {SavedSearchPanel} from './saved-searches';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { RequestResponse, StudyRequest } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
@@ -25,7 +25,7 @@ export default function TutorRequestsPage() {
   const heading = useRef<HTMLHeadingElement>(null);
   const rows = useRef<HTMLDivElement>(null);
   const restore = useRef<string | null>(null);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<'new'|'existing'|null>(null);
   const [responding, setResponding] = useState<StudyRequest | null>(null);
   const profile = useQuery('my-profile', () => api.getMyProfile());
   const [retryingProfile, setRetryingProfile] = useState(false);
@@ -39,7 +39,7 @@ export default function TutorRequestsPage() {
   const published = profileConfirmed && profile.data?.status === 'published';
   const pro = placement.data?.pro;
   const accepting = pro ? pro.visibility !== 'closed' : placement.data?.visible;
-  const canRespond = published && !!accepting && pro?.tier !== 'free' && mine.data !== undefined && !mine.error;
+  const canRespond = published && !placement.loading && !placement.error && !!accepting && pro?.tier !== 'free' && mine.data !== undefined && !mine.loading && !mine.error;
   const target = id && !feed.loading && !feed.error ? feed.data?.find((r) => r.id === id) : undefined;
   const unavailable = Boolean(id && feed.data && !feed.loading && !feed.error && !target);
   const targetAnswered = Boolean(target && answered.has(target.id));
@@ -71,9 +71,10 @@ export default function TutorRequestsPage() {
     restore.current = restoreId ?? null;
     void navigate('/tutor/requests', { replace: true });
   };
-  const dismiss = () => {
+  const dismiss = (uncertain = false) => {
     setResponding(null);
     leaveLinkedRequest(selected?.id ?? '');
+    if (uncertain) { mine.reload(); feed.reload(); }
   };
 
   return (
@@ -119,8 +120,8 @@ export default function TutorRequestsPage() {
           )}
         </QueryView>
       )}
-      {selected && profile.data && <RespondModal key={selected.id} request={selected} tutorSlug={profile.data.slug} durations={profile.data.durations?.length ? profile.data.durations : [60]} defaultPrice={profile.data.price} onClose={dismiss} onDone={() => { setResponding(null); leaveLinkedRequest(); setSent(true); }} />}
-      {sent && <SuccessOverlay title="Отклик отправлен" text="Ученик увидит его в заявке" delay={1300} onDone={() => { setSent(false); feed.reload(); mine.reload(); }} />}
+      {selected && profile.data && <RespondModal key={selected.id} request={selected} tutorSlug={profile.data.slug} durations={profile.data.durations?.length ? profile.data.durations : [60]} defaultPrice={profile.data.price} onClose={dismiss} onDone={existing => { setResponding(null); leaveLinkedRequest(); setSent(existing ? 'existing' : 'new'); }} />}
+      {sent && <SuccessOverlay title={sent==='existing'?'Отклик уже отправлен':'Отклик отправлен'} text={sent==='new'?'Ученик увидит его в заявке':'Предложение доступно в ваших откликах'} delay={1300} onDone={() => { setSent(null); feed.reload(); mine.reload(); }} />}
     </AppLayout>
   );
 }
@@ -142,7 +143,7 @@ function SentOffer({ response }: { response: RequestResponse }) {
   </div>;
 }
 
-function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, onDone }: { request: StudyRequest; tutorSlug: string; durations: number[]; defaultPrice: number; onClose: () => void; onDone: () => void }) {
+function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, onDone }: { request: StudyRequest; tutorSlug: string; durations: number[]; defaultPrice: number; onClose: (uncertain?:boolean) => void; onDone: (existing:boolean) => void }) {
   const budget = budgetText(request);
   const task = request.description.trim();
   const longTask = task.length > 180 || task.split('\n').length > 3;
@@ -169,7 +170,32 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
     timeLabel.current?.focus({ preventScroll: true });
     mySlots.reload();
   };
-  const send = useMutation((input: { price: number; message: string; slots: string[] }) => api.respondToRequest(request.id, { ...input, durationMin }), 'Не удалось подтвердить отправку отклика. Проверьте соединение и попробуйте ещё раз.');
+  type Delivery = 'sent'|'existing'|'not-sent'|'unknown';
+  const [delivery,setDelivery] = useState<Delivery|null>(null);
+  const checkDelivery = async ():Promise<Delivery> => {
+    try {
+      const responses = await api.listMyResponses();
+      return responses.some(response => response.requestId === request.id && response.tutorId === tutorSlug) ? 'existing' : 'not-sent';
+    } catch { return 'unknown'; }
+  };
+  const check = useMutation(checkDelivery);
+  const send = useMutation(async (input: { price: number; message: string; slots: string[] }):Promise<Delivery> => {
+    try {
+      const response = await api.respondToRequest(request.id, { ...input, durationMin });
+      if(response.requestId === request.id && response.tutorId === tutorSlug) return 'sent';
+    } catch (error) {
+      // Validation and access denials are definitive; a lost reply or an
+      // already-existing proposal is reconciled with read-only own responses.
+      if(error instanceof ApiError && error.status < 500 && error.status !== 409) throw error;
+    }
+    return checkDelivery();
+  });
+  const locked = send.pending || check.pending || delivery === 'unknown';
+  const settle = (result:Delivery|undefined) => {
+    if(!result)return;
+    if(result==='sent'||result==='existing') { onDone(result==='existing'); return; }
+    setDelivery(result);
+  };
 
   const focusInvalid = useRef(false);
   useEffect(() => {
@@ -188,7 +214,7 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
   }, [send.error]);
   const count = textLength(message);
   const submit = async () => {
-    if (durationUnavailable || (requiredDuration && durationMin !== requiredDuration)) return;
+    if (locked || durationUnavailable || (requiredDuration && durationMin !== requiredDuration)) return;
     const found: { price?: string; message?: string } = {};
     if (!Number.isInteger(price) || price < 300) found.price = 'Цена от 300 ₽ за урок';
     if (!message.trim()) found.message = 'Напишите ученику сообщение';
@@ -197,17 +223,21 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
     focusInvalid.current = Boolean(found.price || found.message);
     setError(found);
     if (focusInvalid.current) return;
-    if (await send.run({ price, message: message.trim(), slots })) onDone();
+    setDelivery(null);
+    settle(await send.run({ price, message: message.trim(), slots }));
   };
   return (
-    <Modal open className="p-tutor-response" dismissible={!send.pending} onClose={onClose} width={640} title="Отклик на заявку" formActions={{
+    <Modal open className="p-tutor-response" dismissible={!send.pending && !check.pending} onClose={()=>onClose(delivery==='unknown')} width={640} title="Отклик на заявку" formActions={{
       primary: <div ref={submitButton} className="p-tutor-response-submit">
         {send.error && <div className="p-tutor-response-error" ref={errorRegion} tabIndex={-1}><FormError error={send.error} /></div>}
-        <Button onClick={submit} disabled={durationUnavailable} loading={send.pending}>{send.error ? 'Повторить отправку' : 'Отправить'}</Button>
+        {delivery === 'unknown' ? <><Note tone="bad">Не удалось подтвердить отправку. Сначала проверьте отклик.</Note><Button loading={check.pending} onClick={async()=>settle(await check.run())}>Проверить отправку</Button></> : <>
+          {delivery === 'not-sent' && <output className="muted sm">Отклик не найден. Можно отправить снова.</output>}
+          <Button onClick={submit} disabled={durationUnavailable} loading={send.pending}>{send.error ? 'Повторить отправку' : 'Отправить'}</Button>
+        </>}
       </div>,
-      secondary: <Button variant="fill" disabled={send.pending} onClick={onClose}>Отмена</Button>,
+      secondary: <Button variant="fill" disabled={send.pending || check.pending} onClick={()=>onClose(delivery==='unknown')}>Отмена</Button>,
     }}>
-      <fieldset ref={fields} className="p-tutor-response-fields" aria-label="Данные отклика" disabled={send.pending}>
+      <fieldset ref={fields} className="p-tutor-response-fields" aria-label="Данные отклика" disabled={locked}>
         <div className="p-tutor-response-context">
           <div className="p-tutor-response-subject">
             <span className="p-tutor-response-token" aria-hidden="true"><Icon name="book" size={18} /></span>
