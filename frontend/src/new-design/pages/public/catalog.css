@@ -68,12 +68,24 @@
   white-space: nowrap;
   cursor: default;
 }
-/* Applied conditions are actions too: keep their outline and removable mark legible. */
-@media (max-width: 960px) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
-  .tr.tr.tr .trh-tools .trh-applied-filter {
-    background: var(--water, var(--surface));
-    box-shadow: var(--rim, inset 0 0 0 1px var(--line));
+/* The public toolbar uses the same clear material as its compact header.
+   Keep the semantic selection outline on active chips and the keyboard focus. */
+@media (max-width:960px) {
+  .tr.tr.tr .wash .trh-catalog-search .search.catalog-search-main,
+  .tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.on),
+  .tr.tr.tr .wash .trh-tools .trh-chips .trh-applied-filter {
+    background:var(--public-control) !important;
+    box-shadow:none !important;
+    border:0;
   }
+  .tr.tr.tr .wash .trh-catalog-search .search.catalog-search-main input { background:transparent; }
+}
+@media (max-width:960px) and (prefers-reduced-transparency:reduce),
+       (max-width:960px) and (prefers-contrast:more),
+       (max-width:960px) and (forced-colors:active) {
+  .tr.tr.tr .wash .trh-catalog-search .search.catalog-search-main,
+  .tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.on),
+  .tr.tr.tr .wash .trh-tools .trh-chips .trh-applied-filter { border:1px solid CanvasText; }
 }
 .tr.tr .trh-catalog-summary > .btn {
   width: fit-content;

@@ -139,9 +139,3 @@
 }
 
 .tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.ico) {white-space:nowrap;height:auto!important}
-@media (max-width:960px) and (prefers-contrast:no-preference) and (forced-colors:none) and (prefers-reduced-transparency:no-preference) {
-  .tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.on) {
-    background:var(--sky-glass);
-    box-shadow:var(--sky-shadow);
-  }
-}

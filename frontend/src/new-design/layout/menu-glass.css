@@ -32,7 +32,6 @@
   }
 }
 @media (max-width: 960px) {
-  .tr .trh-page { --compact-glass-control: rgb(255 255 255 / 28%); }
   .tr.tr.tr .trh-menu-frame .trh-menu {
     border: 0;
     border-radius: var(--r-card);
@@ -178,72 +177,98 @@
   .tr.tr.tr .trh-public-nav > .hdr > .trh-login-action-space { display:none; }
 }
 
-/* The compact public header uses the same cool glass material as desktop,
-   with an opaque accessible fallback when transparency is unavailable. */
-@media (max-width:760px) {
+/* Public chrome and catalogue controls share one material. Unsupported media
+   preferences must not disable glass: detect the rendering feature, then
+   opt out for explicitly requested accessibility modes. */
+@media (max-width:960px) {
+  .tr {
+    --public-rail:var(--surface);
+    --public-control:var(--surface);
+    --public-menu:var(--surface);
+    --public-selection:var(--lg-selection);
+    --public-frost:none;
+    --public-menu-frost:none;
+  }
   .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) {
-    background:var(--surface);
+    background:var(--public-rail);
     border:0;
     border-radius:var(--r-pill);
+    box-shadow:none;
+    -webkit-backdrop-filter:var(--public-frost);
+    backdrop-filter:var(--public-frost);
   }
+  .tr.tr.tr .trh-public-nav > .hdr.surf .trh-burger,
+  .tr.tr.tr .trh-public-nav .trh-menu-frame .trh-menu-close {
+    background:var(--public-control) !important;
+    border:0;
+    border-radius:var(--r-pill);
+    box-shadow:none !important;
+  }
+  .tr.tr.tr .trh-public-nav .trh-menu-frame .trh-menu {
+    background:var(--public-menu) !important;
+    box-shadow:none;
+    -webkit-backdrop-filter:var(--public-menu-frost);
+    backdrop-filter:var(--public-menu-frost);
+  }
+  /* A light, continuous scrim separates modal and page without a dark seam
+     under the header or a second shadow underneath the panel. */
+  .tr.tr.tr dialog.trh-menu-frame::backdrop {
+    background:rgb(224 232 247 / 48%);
+    /* Leave the header and close button undimmed. */
+    -webkit-mask-image:linear-gradient(to bottom,transparent calc(var(--tr-public-header-top) + var(--tr-public-header-height) - 6px),black calc(var(--tr-public-header-top) + var(--tr-public-header-height) + 10px));
+    mask-image:linear-gradient(to bottom,transparent calc(var(--tr-public-header-top) + var(--tr-public-header-height) - 6px),black calc(var(--tr-public-header-top) + var(--tr-public-header-height) + 10px));
+  }
+  /* A native dialog and the underlying page can be separate compositor
+     surfaces in Safari. Knock back only overlapping inactive content; the
+     actual canvas remains visible through the glass and stays sharp outside. */
+  .tr .trh-page:has(.trh-menu-frame[open]) > [data-menu-underlay] {
+    mask-image:linear-gradient(black,black),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Crect width='100' height='100' rx='8' fill-opacity='.98'/%3E%3C/svg%3E");
+    mask-repeat:no-repeat;
+    mask-size:100% 100%,var(--cut-size);
+    mask-position:0 0,var(--cut-origin);
+    mask-composite:exclude;
+  }
+  .tr.tr.tr .trh-public-nav .trh-menu-list .trh-menu-lens {
+    background:var(--public-selection);
+    box-shadow:none;
+  }
+}
+@media (max-width:760px) {
   .tr.tr .trh-public-nav::before {
     content:"";
     position:absolute;
     inset-block-start:calc(-1 * var(--tr-public-header-top));
     inset-inline:calc(-1 * var(--tr-public-header-inset-start)) calc(-1 * var(--tr-public-header-inset-end));
     block-size:var(--tr-public-safe-top);
-    background:var(--surface);
+    background:var(--public-rail);
     pointer-events:none;
   }
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  @media (max-width:760px) and (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
-    .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) {
-      background:var(--water);
-      box-shadow:inset 0 0 0 1px rgb(255 255 255 / 62%), 0 8px 22px rgb(32 40 56 / 10%);
-      backdrop-filter:blur(14px) saturate(142%) var(--refraction, brightness(1));
-      -webkit-backdrop-filter:blur(14px) saturate(142%);
+  @media (max-width:960px) {
+    .tr {
+      --public-rail:var(--water);
+      --public-control:linear-gradient(130deg,rgb(255 255 255 / 27%),rgb(218 229 250 / 18%));
+      --public-menu:linear-gradient(125deg,rgb(248 251 255 / 54%),rgb(229 234 251 / 47%));
+      --public-selection:linear-gradient(120deg,rgb(255 255 255 / 56%),rgb(205 221 247 / 35%));
+      --public-frost:blur(14px) saturate(135%);
+      --public-menu-frost:blur(23px) saturate(112%);
     }
   }
 }
-
-@media (max-width: 960px) {
-  .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) .trh-burger {
-    border: 0;
-    border-radius: var(--r-pill);
-    background: var(--compact-glass-control);
-    box-shadow: none;
+@media (max-width:960px) and (prefers-reduced-transparency:reduce),
+       (max-width:960px) and (prefers-contrast:more),
+       (max-width:960px) and (forced-colors:active) {
+  .tr {
+    --public-rail:Canvas;
+    --public-control:Canvas;
+    --public-menu:Canvas;
+    --public-selection:var(--lg-selection);
+    --public-frost:none;
+    --public-menu-frost:none;
   }
-}
-@media (max-width: 960px) and (prefers-reduced-transparency: reduce),
-       (max-width: 960px) and (prefers-contrast: more),
-       (max-width: 960px) and (forced-colors: active) {
-  .tr .trh-page { --compact-glass-control: var(--surface); }
-}
-
-@media (max-width:760px) and (prefers-reduced-transparency:reduce),
-       (max-width:760px) and (prefers-contrast:more),
-       (max-width:760px) and (forced-colors:active) {
-  .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m,.trh-glass-home) {
-    -webkit-backdrop-filter:none;
-    backdrop-filter:none;
-  }
-}
-
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  @media (max-width:960px) and (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
-    .tr.tr.tr .trh-menu-frame .trh-menu {
-      background: linear-gradient(135deg, rgb(255 255 255 / 67%), rgb(224 232 255 / 52%));
-      -webkit-backdrop-filter: blur(18px) saturate(135%);
-      backdrop-filter: blur(18px) saturate(135%);
-    }
-    .tr.tr .trh-menu-list .trh-menu-lens {
-      background: linear-gradient(125deg, rgb(255 255 255 / 43%), rgb(231 238 253 / 32%));
-      box-shadow: inset 0 1px 1px rgb(255 255 255 / 48%), 0 3px 9px rgb(32 40 56 / 9%);
-      -webkit-backdrop-filter: var(--lens, blur(5px) saturate(125%));
-      backdrop-filter: var(--lens, blur(5px) saturate(125%));
-    }
-  }
+  .tr.tr.tr .trh-public-nav > .hdr.surf .trh-burger,
+  .tr.tr.tr .trh-public-nav .trh-menu-frame .trh-menu-close { border:1px solid CanvasText; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tr.tr .trh-menu-list .trh-menu-lens { transition: none; }
@@ -303,8 +328,7 @@
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   @media (max-width:960px) {
     .tr.tr.tr .trk-tabs.trk-seg,
-    .tr.tr.tr .trk-app .trk-tabbar.tabbar,
-    .tr.tr.tr .trh-public-nav .trh-menu-frame .trh-menu {
+    .tr.tr.tr .trk-app .trk-tabbar.tabbar {
       background:var(--water) !important;
       border-color:transparent;
       box-shadow:var(--compact-glass-depth);
@@ -328,8 +352,7 @@
        (max-width:960px) and (prefers-contrast:more),
        (max-width:960px) and (forced-colors:active) {
   .tr.tr.tr .trk-tabs.trk-seg,
-  .tr.tr.tr .trk-app .trk-tabbar.tabbar,
-  .tr.tr.tr .trh-public-nav .trh-menu-frame .trh-menu {
+  .tr.tr.tr .trk-app .trk-tabbar.tabbar {
     background:Canvas !important;
     color:CanvasText;
     box-shadow:none;

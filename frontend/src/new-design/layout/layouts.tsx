@@ -385,6 +385,27 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
     const closeOnDesktop = () => { if (!compact.matches) setMenuAt(null); };
     if (!compact.matches) { closeOnDesktop(); return; }
     dialog.showModal();
+    const panel = dialog.querySelector<HTMLElement>('.trh-menu');
+    const underlay = Array.from(dialog.closest('.trh-page')?.querySelectorAll<HTMLElement>(':scope > main, :scope > footer') ?? []);
+    const positionUnderlay = () => {
+      if (!panel) return;
+      const rect = panel.getBoundingClientRect(), scale = documentScale();
+      for (const el of underlay) {
+        const box = el.getBoundingClientRect();
+        el.style.setProperty('--cut-origin', `${(rect.left - box.left) / scale}px ${(rect.top - box.top) / scale}px`);
+        el.style.setProperty('--cut-size', `${rect.width / scale}px ${rect.height / scale}px`);
+        el.setAttribute('data-menu-underlay', '');
+      }
+    };
+    positionUnderlay();
+    const geometry = new ResizeObserver(positionUnderlay);
+    if (panel) {
+      geometry.observe(panel);
+      // The entrance transform changes painted bounds without a resize.
+      panel.addEventListener('animationend', positionUnderlay);
+      panel.addEventListener('animationcancel', positionUnderlay);
+    }
+    window.addEventListener('resize', positionUnderlay);
     closeButton.current?.focus({ preventScroll: true });
     const dismissBackdrop = (event: MouseEvent) => { if (event.target === dialog) closeMenu(); };
     const wrapFocus = (event: KeyboardEvent) => {
@@ -399,6 +420,15 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
     dialog.addEventListener('keydown', wrapFocus);
     compact.addEventListener('change', closeOnDesktop);
     return () => {
+      geometry.disconnect();
+      panel?.removeEventListener('animationend', positionUnderlay);
+      panel?.removeEventListener('animationcancel', positionUnderlay);
+      window.removeEventListener('resize', positionUnderlay);
+      for (const el of underlay) {
+        el.removeAttribute('data-menu-underlay');
+        el.style.removeProperty('--cut-origin');
+        el.style.removeProperty('--cut-size');
+      }
       compact.removeEventListener('change', closeOnDesktop);
       dialog.removeEventListener('click', dismissBackdrop);
       dialog.removeEventListener('keydown', wrapFocus);

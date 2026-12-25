@@ -39,7 +39,6 @@
   .tr.tr.tr .wash .trk-lesson-status .st { font-weight: 550; }
   @media (max-width: 960px) {
     .tr.tr.tr .wash :is(.trk-tabbar, .tg-head, .as-head, .tr-chat-entry),
-    .tr.tr.tr .trh-menu-frame .trh-menu,
     .tr.tr.tr dialog.trh-fpage[open] {
       background: linear-gradient(125deg, #f8fbffb8, #e6ecff99) !important;
       box-shadow: var(--compact-edge), 0 8px 26px #30385412;
@@ -57,7 +56,7 @@
       border-radius: var(--r-card);
     }
     .tr.tr.tr .wash .trk-card .trk-card { background: transparent; box-shadow: none; }
-    .tr.tr.tr .wash .trk-tabbar .tabpill, .tr.tr.tr .trh-menu-list .trh-menu-lens {
+    .tr.tr.tr .wash .trk-tabbar .tabpill {
       background: var(--compact-glass);
       box-shadow: var(--compact-edge);
     }
