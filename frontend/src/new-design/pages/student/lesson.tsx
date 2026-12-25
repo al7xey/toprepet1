@@ -11,7 +11,7 @@ import { useNow } from '../../lib/useNow';
 import { minutes, lessonFee, bookingWhenLabel, lessonWhenLabel } from '../../lib/format';
 import { StudentRecordCard } from '../shared/lesson-record';
 import { StudentReviewProgress } from './review-progress';
-import { Button, Card, Checkbox, FormError, LessonStatus, Modal, Note, OptionChips, PageHeader, Person, Rows, SlotPicker, TextArea, lessonTitle, studentLessonListPath, useToast } from '../../ui';
+import { Button, Card, Checkbox, ErrorState, FormError, LessonStatus, Modal, Note, OptionChips, PageHeader, Person, Rows, SlotPicker, TextArea, lessonTitle, studentLessonListPath, useToast } from '../../ui';
 
 import { lessonProblemWindow } from '../../lib/lesson-problem-window';
 const REASONS = ['Изменились планы', 'Заболел(а)', 'Нашёл(ла) другого репетитора', 'Другое'];
@@ -139,7 +139,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
       {lesson.status === 'cancelled' && <Note tone="plain" icon="x">Урок отменён{lesson.cancelReason ? `: ${lesson.cancelReason}` : ''}.</Note>}
       {lesson.kind === 'regular' && ['cancelled', 'declined', 'expired'].includes(lesson.status) && <p className="cap">Если вы уже договорились об оплате, обсудите отмену с репетитором напрямую.</p>}
       {proposal && (
-        <Note tone="info" icon="repeat" action={<span className="trk-actions"><Button size="s" onClick={() => reply(true)} loading={answer.pending} disabled={hasOverlap && !allowOverlap}>Принять</Button><Button size="s" variant="fill" onClick={() => reply(false)}>Отклонить</Button></span>}>
+        <Note tone="info" icon="repeat" action={<span className="trk-actions"><Button size="s" onClick={() => reply(true)} loading={answer.pending} disabled={hasOverlap && !allowOverlap}>Принять</Button><Button size="s" variant="fill" disabled={answer.pending} onClick={() => reply(false)}>Отклонить</Button></span>}>
           Репетитор предлагает перенести урок на <b>{bookingWhenLabel(proposal.start)} МСК</b>.
           {hasOverlap && <OverlapWarning checked={allowOverlap} onChange={(checked) => setAcceptedOverlapStart(checked ? proposal.start : null)} />}
         </Note>
@@ -148,8 +148,8 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
 
       {active && (
         <div className="trk-actions">
-          {canMove && !lesson.moveProposal && <Button variant="line" size="lg" onClick={() => setMoveOpen(true)}>Перенести</Button>}
-          <Button variant="danger" size="lg" onClick={() => setCancelOpen(true)}>Отменить урок</Button>
+          {canMove && !lesson.moveProposal && <Button variant="line" size="lg" disabled={answer.pending} onClick={() => setMoveOpen(true)}>Перенести</Button>}
+          <Button variant="danger" size="lg" disabled={answer.pending} onClick={() => setCancelOpen(true)}>Отменить урок</Button>
         </div>
       )}
       {canMove && lesson.moveProposal?.by === 'student' && <Note tone="plain" icon="clock">Вы предложили перенести урок на {bookingWhenLabel(lesson.moveProposal.start)} МСК. Ждём ответ репетитора.</Note>}
@@ -170,18 +170,30 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
 function CancelModal({ lesson, onClose, onDone }: { lesson: Lesson; onClose: () => void; onDone: (l: Lesson) => void }) {
   const [reason, setReason] = useState<string | null>(null);
   const [other, setOther] = useState('');
-  const cancel = useMutation((text: string) => api.cancelLesson(lesson.id, text));
+  const cancel = useMutation(async (text: string) => {
+    try { return await api.cancelLesson(lesson.id, text); }
+    catch (error) {
+      // A lost response must not make an already cancelled lesson appear active.
+      if (error instanceof ApiError && error.status < 500 && error.status !== 409) throw error;
+      const current = await api.getLesson(lesson.id).catch(() => null);
+      if (current?.id !== lesson.id || current.status !== 'cancelled') throw error;
+      return current;
+    }
+  });
   const submit = async () => {
+    if (!reason || cancel.pending) return;
     const text = reason === 'Другое' ? other.trim() || 'Другое' : reason ?? '';
     const updated = await cancel.run(text);
     if (updated) onDone(updated);
   };
   return (
-    <Modal open dismissible={!cancel.pending} onClose={onClose} title="Отменить урок?" footer={<><Button variant="fill" onClick={onClose} disabled={cancel.pending}>Не отменять</Button><Button variant="danger" onClick={submit} disabled={!reason} loading={cancel.pending}>Отменить урок</Button></>}>
+    <Modal open dismissible={!cancel.pending} onClose={onClose} title="Отменить урок?" className="lesson-cancel-dialog" formActions={{ primary: <Button variant="danger" onClick={submit} disabled={!reason} loading={cancel.pending}>Отменить урок</Button>, secondary: <Button variant="fill" onClick={onClose} disabled={cancel.pending}>Не отменять</Button> }}>
       <p className="cap">{lesson.tutorName} · {lessonWhenLabel(lesson.start)}</p>
       {lesson.kind === 'regular' && <Note tone="info">Если вы уже договорились об оплате, обсудите отмену с репетитором напрямую.</Note>}
-      <OptionChips options={REASONS} value={reason} onChange={setReason} label="Причина" />
-      {reason === 'Другое' && <TextArea label="Что случилось" value={other} onChange={(e) => setOther(e.target.value)} rows={3} />}
+      <fieldset disabled={cancel.pending} className="trk-fieldset">
+        <OptionChips options={REASONS} value={reason} onChange={(value) => { setReason(value); cancel.reset(); }} label="Причина" />
+        {reason === 'Другое' && <TextArea label="Что случилось" value={other} onChange={(e) => { setOther(e.target.value); cancel.reset(); }} rows={3} />}
+      </fieldset>
       <FormError error={cancel.error} />
     </Modal>
   );
@@ -195,24 +207,41 @@ function MoveModal({ lesson, upcoming, onClose, onDone }: { lesson: Lesson; upco
   const [serverOverlapStart, setServerOverlapStart] = useState<string | null>(null);
   const hasOverlap = !!start && (serverOverlapStart === start || studentLessonOverlap(upcoming, start, lesson.durationMin, lesson.id));
   const allowOverlap = !!start && acceptedOverlapStart === start;
+  const canSubmit = start !== null && !slots.loading && !slots.error
+    && slots.data?.some(s => s.available && s.start === start) && (!hasOverlap || allowOverlap);
   const move = useMutation(async (value: string) => {
     try {
       return await api.proposeMove(lesson.id, value, allowOverlap);
     } catch (error) {
       if (error instanceof ApiError && error.code === 'student_overlap') setServerOverlapStart(value);
+      if (error instanceof ApiError && error.code === 'slot_taken') {
+        setStart(null);
+        slots.reload();
+      }
+      if (!(error instanceof ApiError) || error.status >= 500) {
+        const current = await api.getLesson(lesson.id).catch(() => null);
+        if (current?.moveProposal?.by === 'student' && Date.parse(current.moveProposal.start) === Date.parse(value)) return current;
+      }
       throw error;
     }
   });
   const submit = async () => {
-    if (!start || (hasOverlap && !allowOverlap)) return;
+    if (!canSubmit || start === null || move.pending) return;
     const updated = await move.run(start);
     if (updated) onDone(updated);
   };
   return (
-    <Modal open dismissible={!move.pending} onClose={onClose} width={640} title="Перенести урок" className="lesson-move-dialog" formActions={{ primary: <Button onClick={submit} disabled={!start || (hasOverlap && !allowOverlap)} loading={move.pending}>Предложить это время</Button>, secondary: <Button variant="fill" onClick={onClose} disabled={move.pending}>Закрыть</Button> }}>
+    <Modal open dismissible={!move.pending} onClose={onClose} width={640} title="Перенести урок" className="lesson-move-dialog" formActions={{ primary: <Button onClick={submit} disabled={!canSubmit} loading={move.pending}>Предложить это время</Button>, secondary: <Button variant="fill" onClick={onClose} disabled={move.pending}>Закрыть</Button> }}>
       <p className="cap">Выберите новое время. Урок перенесётся, когда репетитор его подтвердит.</p>
-      <SlotPicker slots={slots.data ?? []} value={start} onChange={setStart} onDayChange={() => { setStart(null); move.reset(); }} days={14} loading={slots.loading && !slots.data} />
-      {hasOverlap && <OverlapWarning checked={allowOverlap} onChange={(checked) => setAcceptedOverlapStart(checked ? start : null)} />}
+      {slots.error ? <ErrorState text="Не удалось загрузить свободное время."
+        onRetry={slots.status === 401 || slots.status === 403 || slots.status === 404 ? undefined : slots.reload} />
+        : slots.loading || slots.data?.some(slot => slot.available) ? (
+          <fieldset disabled={move.pending} className="trk-fieldset">
+            <SlotPicker slots={slots.data ?? []} value={start} onChange={(value) => { setStart(value); move.reset(); }}
+              onDayChange={() => { setStart(null); move.reset(); }} days={14} loading={slots.loading} />
+            {hasOverlap && <OverlapWarning checked={allowOverlap} onChange={(checked) => setAcceptedOverlapStart(checked ? start : null)} />}
+          </fieldset>
+        ) : <Note tone="plain" icon="clock">На ближайшие 14 дней нет свободного времени.</Note>}
       <FormError error={move.error} />
     </Modal>
   );

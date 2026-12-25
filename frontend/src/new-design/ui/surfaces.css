@@ -465,8 +465,8 @@ html:has(.tr) { scrollbar-gutter: stable; }
 
 /* Rescheduling is reversible: make the proposed time the first action on a phone.
    Desktop keeps the conventional right-hand confirmation; destructive modals are unaffected. */
-.tr.tr .lesson-move-dialog .trk-form-actions { flex-direction: row-reverse; }
+.tr.tr :is(.lesson-move-dialog,.lesson-cancel-dialog) .trk-form-actions { flex-direction: row-reverse; }
 @media (max-width:600px) {
-  .tr.tr .lesson-move-dialog .trk-form-actions { flex-flow: column nowrap; }
-  .tr.tr .lesson-move-dialog .trk-form-actions > .btn { flex: auto; inline-size: 100%; }
+  .tr.tr :is(.lesson-move-dialog,.lesson-cancel-dialog) .trk-form-actions { flex-flow: column nowrap; }
+  .tr.tr :is(.lesson-move-dialog,.lesson-cancel-dialog) .trk-form-actions > .btn { flex: auto; inline-size: 100%; }
 }

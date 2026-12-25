@@ -45,13 +45,16 @@ test('невидимая анкета не даёт начать отклик д
 
 test('TRD-447: ошибка решения видна внутри диалога и не переносится на другое решение', async ({ page }) => {
   await login(page, 'admin');
-  const message = 'Спор уже решён';
+  const message = 'Не удалось сохранить решение';
   const date = new Date().toISOString();
   const api = process.env.E2E_API_URL;
-  await page.route(api + '/admin/disputes', route => route.fulfill({ json: [{
-    id: 'check-dialog', reason: 'Не было занятия', text: 'Не удалось подключиться', status: 'open', createdAt: date,
+  const dispute = { id: 'check-dialog', lessonId: 'check-lesson', reason: 'Не было занятия', text: 'Не удалось подключиться', status: 'open', createdAt: date, tutorReply: null, resolution: null };
+  await page.route(api + '/admin/disputes', route => route.fulfill({ json: [{ ...dispute,
     lesson: { subject: 'Алгебра', start: date, studentName: 'Аня', tutorName: 'Борис', price: 1200 },
   }] }));
+  // The second decision is safe to offer only after the actual dispute is
+  // confirmed open, not when a stale response or missing object is unresolved.
+  await page.route(api + '/disputes/check-dialog', route => route.fulfill({ json: dispute }));
   await page.route(api + '/admin/disputes/check-dialog/resolve', route => route.fulfill({ status: 400, json: { message } }));
   await page.goto('/admin/disputes');
   const dialog = page.getByRole('dialog');

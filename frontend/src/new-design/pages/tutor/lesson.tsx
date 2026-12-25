@@ -91,16 +91,16 @@ function View({ lesson, onChange, conversationId }: { lesson: Lesson; conversati
         </Note>
       )}
       {proposal && (
-        <Note tone="info" icon="repeat" action={<span className="trk-actions"><Button size="s" onClick={() => run(answer.run(true), 'Перенос подтверждён')} loading={answer.pending}>Принять</Button><Button size="s" variant="fill" onClick={() => run(answer.run(false), 'Перенос отклонён')}>Отклонить</Button></span>}>
+        <Note tone="info" icon="repeat" action={<span className="trk-actions"><Button size="s" onClick={() => run(answer.run(true), 'Перенос подтверждён')} loading={answer.pending}>Принять</Button><Button size="s" variant="fill" disabled={answer.pending} onClick={() => run(answer.run(false), 'Перенос отклонён')}>Отклонить</Button></span>}>
           Ученик предлагает перенести урок на <b>{bookingWhenLabel(proposal.start)} МСК</b>.
         </Note>
       )}
       {lesson.disputeId && <LessonDispute id={lesson.disputeId} role="tutor" />}
       <FormError error={confirm.error ?? mark.error ?? answer.error} />
       <div className="trk-actions">
-        {lesson.status === 'pending' && <><Button size="lg" onClick={() => run(confirm.run(), 'Запись подтверждена')} loading={confirm.pending}>Подтвердить</Button><Button size="lg" variant="fill" onClick={() => setDeclineOpen(true)}>Отклонить</Button></>}
-        {ended && <><Button size="lg" onClick={() => run(mark.run('happened'), 'Урок отмечен как состоявшийся')} loading={mark.pending}>Урок состоялся</Button><Button size="lg" variant="fill" onClick={() => run(mark.run('no_show_student'), 'Отметили: ученик не пришёл')}>Ученик не пришёл</Button></>}
-        {lesson.status === 'confirmed' && !ended && <>{canMove && <Button size="lg" variant="line" onClick={() => setMoveOpen(true)}>Предложить перенос</Button>}<Button size="lg" variant="danger" onClick={() => setCancelOpen(true)}>Отменить урок</Button></>}
+        {lesson.status === 'pending' && <><Button size="lg" onClick={() => run(confirm.run(), 'Запись подтверждена')} loading={confirm.pending}>Подтвердить</Button><Button size="lg" variant="fill" disabled={confirm.pending} onClick={() => setDeclineOpen(true)}>Отклонить</Button></>}
+        {ended && <><Button size="lg" onClick={() => run(mark.run('happened'), 'Урок отмечен как состоявшийся')} loading={mark.pending}>Урок состоялся</Button><Button size="lg" variant="fill" disabled={mark.pending} onClick={() => run(mark.run('no_show_student'), 'Отметили: ученик не пришёл')}>Ученик не пришёл</Button></>}
+        {lesson.status === 'confirmed' && !ended && <>{canMove && <Button size="lg" variant="line" disabled={answer.pending} onClick={() => setMoveOpen(true)}>Предложить перенос</Button>}<Button size="lg" variant="danger" disabled={answer.pending} onClick={() => setCancelOpen(true)}>Отменить урок</Button></>}
       </div>
       {lesson.kind === 'regular' && <TutorRecordCard lesson={lesson} />}
       {declineOpen && <DeclineModal lesson={lesson} open onClose={() => setDeclineOpen(false)} onDone={(l) => { onChange(l); setDeclineOpen(false); toast('Запись отклонена'); }} />}
@@ -134,8 +134,8 @@ function CancelModal({ lesson, onClose, onDone }: { lesson: Lesson; onClose: () 
     if (updated) onDone(updated);
   };
   return (
-    <Modal open dismissible={!cancel.pending} onClose={onClose} title="Отменить урок?"
-      footer={<><Button variant="fill" onClick={onClose} disabled={cancel.pending}>Не отменять</Button><Button variant="danger" onClick={submit} disabled={!reason} loading={cancel.pending}>Отменить урок</Button></>}>
+    <Modal open dismissible={!cancel.pending} onClose={onClose} title="Отменить урок?" className="lesson-cancel-dialog"
+      formActions={{ primary: <Button variant="danger" onClick={submit} disabled={!reason} loading={cancel.pending}>Отменить урок</Button>, secondary: <Button variant="fill" onClick={onClose} disabled={cancel.pending}>Не отменять</Button> }}>
       <p className="cap">{lesson.studentName} · {lessonWhenLabel(lesson.start)}</p>
       {lesson.kind === 'regular' && <Note tone="info">Если вы уже договорились об оплате, обсудите отмену с учеником напрямую.</Note>}
       <fieldset disabled={cancel.pending} className="trk-fieldset">
