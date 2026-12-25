@@ -6,7 +6,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { Dispute, DisputeStatus, Lesson, Role } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { ago, lessonWhenLabel } from '../../lib/format';
-import { Button, Card, FormError, Note, PageHeader, QueryView, Rows, Section, Status, Steps, TextArea, lessonTitle, useToast, type StepItem, type Tone } from '../../ui';
+import { Button, Card, FormError, MissingRecord, Note, PageHeader, QueryView, Rows, Section, Status, Steps, TextArea, lessonTitle, useToast, type StepItem, type Tone } from '../../ui';
 
 const STATUS: Record<DisputeStatus, { tone: Tone; text: string }> = {
   open: { tone: 'wait', text: 'Ждём ответ репетитора' },
@@ -33,6 +33,11 @@ export default function DisputePage({ role }: { role: 'student' | 'tutor' }) {
   const lessonId = dispute.data?.lessonId ?? null;
   const lesson = useQuery(lessonId ? `lesson-${lessonId}` : null, () => api.getLesson(lessonId as string));
   const base = role === 'student' ? '/me' : '/tutor';
+  // The backend deliberately returns 404 for both unknown and inaccessible
+  // disputes. Do not retry a permanent absence or reveal which case it is.
+  if (!dispute.data && dispute.status === 404) {
+    return <AppLayout role={role} narrow><MissingRecord title="Спор недоступен" to={`${base}/lessons`} action="К урокам" /></AppLayout>;
+  }
   return (
     <AppLayout role={role} narrow>
       <PageHeader title="Спор по уроку" back={{ to: lessonId ? `${base}/lessons/${lessonId}` : `${base}/lessons`, label: lesson.data ? lessonTitle(lesson.data) : 'Уроки' }} />
