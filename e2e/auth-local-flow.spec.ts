@@ -80,8 +80,11 @@ for (const viewport of viewports) for (const role of ['student', 'tutor'] as con
     await screen('verify-code-error');
     await code.fill(received);
     await confirm.click();
-    await check(page).toHaveURL(role === 'student' ? /\/onboarding(?:\?|$)/ : /\/tutor\/profile\/edit(?:\?|$)/);
+    // Handoff 04 makes onboarding optional and preserves the account as the
+    // normal return after ordinary registration. Still walk the optional paths.
+    await check(page).toHaveURL(role === 'student' ? /\/me\/account\/?$/ : /\/tutor\/account\/?$/);
     if (role === 'student') {
+      await page.goto('/onboarding');
       await page.getByRole('button', { name: 'Дальше', exact: true }).click();
       await page.getByRole('button', { name: 'Пропустить выбор предметов', exact: true }).click();
       await page.getByRole('button', { name: 'Готово', exact: true }).click();
@@ -89,7 +92,16 @@ for (const viewport of viewports) for (const role of ['student', 'tutor'] as con
     }
 
     if (role === 'tutor') {
+      await page.getByRole('link', { name: 'Моя анкета', exact: true }).first().click();
+      await page.getByRole('link', { name: 'Редактировать анкету', exact: true }).click();
       const advance = page.getByRole('button', { name: 'Дальше', exact: true });
+      // The moderated profile flow requires a photo. Use only a synthetic
+      // one-pixel image (the same disposable fixture as the publication test).
+      await page.locator('input[type="file"]').first().setInputFiles({
+        name: 'sample.png', mimeType:'image/png',
+        buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a058AAAAASUVORK5CYII=', 'base64'),
+      });
+      await check(page.getByAltText('Фото: Синтетическая проверка')).toBeVisible();
       await page.getByLabel('Коротко о вас', { exact: true }).fill('Подготовка по математике');
       await page.getByLabel('О себе', { exact: true }).fill('Разбираем задачи по шагам и учимся самостоятельно находить решения.');
       await advance.click();
@@ -97,9 +109,10 @@ for (const viewport of viewports) for (const role of ['student', 'tutor'] as con
       await page.locator('[data-group="levels"] button').first().click();
       await page.getByLabel('Опыт преподавания').selectOption({ index: 1 });
       await advance.click();
-      await page.getByLabel('Цена за урок, ₽').fill('1400');
+      await page.getByLabel('Цена за 60 минут, ₽').fill('1400');
+      await page.getByLabel('Формат занятий').selectOption('online');
       await advance.click();
-      await page.getByRole('button', { name: 'Добавить время' }).first().click();
+      await check(page.getByText('Расписание необязательно.', { exact:false })).toBeVisible();
       await advance.click();
       await check(page).toHaveURL(/step=5/);
       await screen('tutor-preview');

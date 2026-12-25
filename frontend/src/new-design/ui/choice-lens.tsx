@@ -3,7 +3,7 @@ import { DesktopLens } from './desktop-lens';
 import { useSlidingIndicator } from './motion';
 
 /** One optical surface per group, shared by day, time and calendar choices. */
-export function useChoiceLens(selected: unknown, mounted: boolean) {
+export function useChoiceLens(selected: unknown, mounted: boolean, compact: boolean | 'adaptive' = false) {
   const host = useRef<HTMLDivElement>(null);
   const lens = useRef<HTMLSpanElement>(null);
   const id = `choice-optics-${useId().replace(/[^a-z0-9_-]/gi, '')}`;
@@ -21,6 +21,6 @@ export function useChoiceLens(selected: unknown, mounted: boolean) {
   };
   return {
     host: { ref: host, style, onPointerOver, onPointerLeave: () => setPreview(null), onClickCapture },
-    indicator: <><span className="trk-choice-optic" ref={lens} aria-hidden="true" /><DesktopLens id={id} elementRef={lens} /></>,
+    indicator: <><span className="trk-choice-optic" ref={lens} aria-hidden="true" /><DesktopLens id={id} elementRef={lens} compact={compact} /></>,
   };
 }

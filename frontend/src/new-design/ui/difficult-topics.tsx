@@ -1,6 +1,7 @@
 import {useState,useRef} from 'react';
 import {api} from '../api';
-import {Button,Icon,IconButton,TextField} from './index';
+import {Button,IconButton,TextField} from './index';
+import {DisclosureSummary} from './disclosure';
 import './difficult-topics.css';
 type Topic={id:string;title:string};
 const storage='toprepet-guest-topic-labels-v1';
@@ -28,7 +29,7 @@ export function DifficultTopics({guest,draft}:{guest:boolean;draft:(s:string)=>v
   };
   const remove=async(id:string)=>{if(guest)localStorage.setItem(storage,JSON.stringify(guestTopics().filter(t=>t.id!==id)));else await api.removeDifficultTopic!(id);setTopics(await read());};
   return <details className="as-topics" onToggle={e=>{if(e.currentTarget.open){const key=++version.current;void read().then(rows=>{if(key===version.current)setTopics(rows);}).catch(()=>{if(key===version.current)setError('Список тем недоступен. Попробуйте ещё раз.');});}}}>
-    <summary><span>Сложные темы</span><Icon name="down" /></summary>
+    <DisclosureSummary>Сложные темы</DisclosureSummary>
     <TextField label="Название темы" type="text" value={title} onChange={e=>setTitle(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();if(title.trim()&&!pending)void run(add);}}} placeholder="Например, формула Виета" />
     <Button type="button" variant="line" size="s" disabled={!title.trim()||pending} onClick={()=>void run(add)}>Сохранить сложную тему</Button>
     <p className="muted">{guest?'Только на этом устройстве.':'Только в вашем профиле.'} Сохраняется название, не переписка.</p>

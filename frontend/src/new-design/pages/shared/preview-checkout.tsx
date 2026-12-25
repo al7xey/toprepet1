@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { PreviewOrder } from '../../api/types';
 import '../../ux-account-surfaces.css';
 import { Button, Checkbox, FormError } from '../../ui';
+import {DisclosureSummary} from '../../ui/disclosure';
 
 export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, orderId, onOpened, primaryAction=false }: {
   product: 'plus' | 'pro'; price: number; onConfirmed: () => void; salesOpen?:boolean; orderId?:string; primaryAction?:boolean; onOpened?:(id:string)=>void;
@@ -52,7 +53,7 @@ export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, o
     {!salesOpen && <p>Новые покупки приостановлены. Выданный доступ сохраняется.</p>}
     {salesOpen && (!orderId || !current) && current?.status !== 'pending' && (!current || current.status !== 'confirmed' || current.receiptStatus === 'delivered' || !!onOpened) &&
       <Button variant={primaryAction ? undefined : 'line'} disabled={change.pending} onClick={act('open')}>Тестовая покупка · {price} ₽</Button>}
-    {orderId&&current&&<details className="account-order-reference"><summary>Номер тестового заказа</summary><code>{current.id}</code></details>}
+    {orderId&&current&&<details className="account-order-reference"><DisclosureSummary>Номер тестового заказа</DisclosureSummary><code>{current.id}</code></details>}
     {api.previewNoticePreference && <PeriodNoticePreference product={product} />}
     {change.error && <FormError error={change.error} />}
   </section>;

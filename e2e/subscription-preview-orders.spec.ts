@@ -44,7 +44,8 @@ for (const [product,role,route,price] of [['pro','tutor','/tutor/finance',499],[
     const opt=panel.getByRole('checkbox',{name:'Макет письма за три дня до окончания'});
     await expect(opt).not.toBeChecked();
     const written=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/me/preview-period-notices/'+product);
-    await opt.check();
+    await panel.getByText('Макет письма за три дня до окончания',{exact:true}).click();
+    await expect(opt).toBeChecked();
     expect((await written).status()).toBe(200);
     await openPanel();await expect(opt).toBeChecked();
     const cwd=dir,env={PATH:process.env.PATH,HOME:process.env.HOME,DEBUG:'1',TOPREPET_LOCAL_AI_PREVIEW:'1',

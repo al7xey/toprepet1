@@ -1,5 +1,6 @@
 import {useState} from 'react';
-import {Button} from '../../ui';
+import {Button,TextField} from '../../ui';
+import {DisclosureSummary} from '../../ui/disclosure';
 
 import type {PracticeSchedule as Schedule} from '../../api/types';
 
@@ -9,11 +10,11 @@ export function PracticePreferences({schedule,active,pending,topic,save,full}:{s
   const changed=goal.trim()!==schedule.goal||target!==schedule.target||minutes!==schedule.minutes;
   return <div className="trk-form">
     {schedule.goal&&<p><strong>{schedule.goal}</strong> · до {schedule.target} · {schedule.minutes} мин в день</p>}
-    {active&&<details open={full||undefined}><summary>{schedule.goal?'Изменить план':'Выбрать цель и время'}</summary>
+    {active&&<details open={full||undefined}><DisclosureSummary>{schedule.goal?'Изменить план':'Выбрать цель и время'}</DisclosureSummary>
       <form className="trk-form" onSubmit={e=>{e.preventDefault();if(changed)save('goal',{goal,target,minutes});}}>
-        <label>Моя цель<input value={goal} maxLength={160} required onChange={e=>setGoal(e.target.value)}/></label>
-        <label>Дата цели<input type="date" value={target} min={schedule.today} required onChange={e=>setTarget(e.target.value)}/></label>
-        <label>Минут в день<input type="number" value={time} min={5} max={240} required onChange={e=>setTime(e.target.value)}/></label>
+        <TextField label="Моя цель" value={goal} maxLength={160} required onChange={e=>setGoal(e.target.value)}/>
+        <TextField label="Дата цели" type="date" value={target} min={schedule.today} required onChange={e=>setTarget(e.target.value)}/>
+        <TextField label="Минут в день" type="number" inputMode="numeric" value={time} min={5} max={240} required onChange={e=>setTime(e.target.value)}/>
         <Button type="submit" variant="line" disabled={pending||!changed||!goal.trim()||!target||target<schedule.today||!Number.isInteger(minutes)||minutes<5||minutes>240}>Сохранить план</Button>
       </form></details>}
     {active&&topic&&<>
@@ -22,7 +23,7 @@ export function PracticePreferences({schedule,active,pending,topic,save,full}:{s
       {schedule.baseline?<p>Последняя диагностика по выбранной теме: {schedule.baseline.score} из {schedule.baseline.total}.</p>:
         <Button variant="line" to={'/learn/'+topic+'?practice=library'}>Пройти диагностику по теме</Button>}
     </>}
-    {schedule.progress.length>0&&<details open={full||undefined}><summary>Прогресс по темам</summary><ul>
+    {schedule.progress.length>0&&<details open={full||undefined}><DisclosureSummary>Прогресс по темам</DisclosureSummary><ul>
       {schedule.progress.map(t=><li key={t.topic}><b>{t.subject} · {t.title}</b>
         <p>Новые задания: {t.fresh}. Верно с первого раза: {t.newCorrect}. Ошибки: {t.errors}. Пропуски: {t.skips}.</p>
         {t.repeats>0&&<p>Другие примеры на повторении: {t.repeats}. Верно: {t.repeatCorrect}.</p>}</li>)}

@@ -1,4 +1,5 @@
 import '../shared/subscription-cta.css';
+import {DisclosureSummary} from '../../ui/disclosure';
 import { previewPrice } from '../../lib/product-terms';
 import { PracticePreferences } from './practice-preferences';
 import { PreviewCheckout } from '../shared/preview-checkout';
@@ -31,7 +32,7 @@ export function PersonalPlan({ student,full=false }: { student: string;full?:boo
         <h2 className="trk-cardtitle">{active ? 'Продолжить подготовку' : `Plus · ${previewPrice.plus} ₽ за 30 дней`}</h2>
         {!active && <>
           <p>Тренировки по выбранной теме и повторение ошибок. Обычные тесты бесплатны.</p>
-          <details><summary>Доступные предметы · {subjects.length}</summary><p>{subjects.join(', ')}</p></details>
+          <details><DisclosureSummary>Доступные предметы · {subjects.length}</DisclosureSummary><p>{subjects.join(', ')}</p></details>
           {data.salesOpen !== false && !trialEnd && <div className="p-subscription-trial"><p className="muted sm">30 дней бесплатно, без карты и автосписаний.</p><Button className="p-subscription-cta" disabled={change.pending} onClick={() => void change.run('trial')}>Попробовать Plus</Button></div>}
         </>}
         {active && <>
@@ -65,7 +66,7 @@ export function PersonalPlan({ student,full=false }: { student: string;full?:boo
           onChange={event => void change.run('prefer', { request: event.target.value })} disabled={change.pending} />}
         {change.error && <FormError error={change.error} />}
         <details>
-          <summary>{active ? 'Условия Plus и настройки' : 'Тестовая покупка'}</summary>
+          <DisclosureSummary>{active ? 'Условия Plus и настройки' : 'Тестовая покупка'}</DisclosureSummary>
           <div className="trk-form">
             {paidEnd && <p>Оплаченный период до {date(paidEnd)}</p>}
             {trialEnd && <p>Окончание пробного периода · {date(trialEnd)}</p>}

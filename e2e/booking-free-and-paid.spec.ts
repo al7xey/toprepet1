@@ -30,7 +30,13 @@ print(Tutor.objects.create(user=owner,status='published',name='Преподав�
  await page.getByText('Согласен(на) с правилами отмены и переноса').click();await page.getByRole('button',{name:'Записаться',exact:true}).click();
  await expect(page).toHaveURL(/\/done\?lesson=/);await expect(page.getByRole('main')).toContainText(label);
  const lesson=new URL(page.url()).searchParams.get('lesson');await page.reload();
- await page.goto('/me/lessons/'+lesson);await expect(page.getByRole('main')).toContainText(label);
+ // Confirm that the completed booking is really restored, not just that
+ // the document load event fired while the page is still hydrating.
+ await expect(page.getByRole('main')).toContainText(label);
+ const open=page.getByRole('link',{name:'Открыть запись',exact:true});
+ await expect(open).toHaveAttribute('href','/me/lessons/'+lesson);
+ await open.click();await expect(page).toHaveURL(new RegExp('/me/lessons/'+lesson+'/?$'));
+ await expect(page.getByRole('main')).toContainText(label);
  if(price===0)await expect(page.getByText('Напрямую репетитору',{exact:true})).toHaveCount(0);
  const rows=await(await page.request.get(api+'/me/lessons?scope=upcoming')).json();
  expect(rows).toHaveLength(1);expect(rows[0]).toMatchObject({id:lesson,status:'confirmed',kind:'regular',price});

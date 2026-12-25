@@ -1,10 +1,5 @@
 /* The disclosure is shared by the independent guest and account workspaces. */
 .tr .as-topics { margin-block:var(--s2); min-inline-size:0; max-inline-size:100%; overflow-wrap:anywhere; }
-.tr .as-topics summary { list-style:none; display:flex; align-items:center; justify-content:space-between; gap:var(--s2); min-block-size:var(--target-min); padding-inline:var(--s3); border-radius:var(--r-pill); cursor:pointer; font-weight:600; }
-.tr .as-topics summary::-webkit-details-marker { display:none; }
-.tr .as-topics summary::marker { content:""; }
-.tr .as-topics summary .i { flex:none; }
-.tr .as-topics[open] summary .i { transform:rotate(180deg); }
 .tr .as-topics[open] { max-block-size:min(34dvh,19rem); overflow:auto; }
 .tr .as-topics > .trk-field { margin-block:var(--s3); }
 .tr .as-topics ul { list-style:none; padding:0; }

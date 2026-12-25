@@ -23,7 +23,9 @@ test('Моя подготовка: цель, одна задача, перено
   await expect(page.getByText(before.practice.question.prompt,{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Пропустить',exact:true}).click();
   await expect(page.getByText('Новые задания: 1.',{exact:false})).toContainText('Ошибки: 0. Пропуски: 1.');
-  await page.goto('/me/account');await expect(page.getByText('На сегодня выделено 25 мин.')).toBeVisible();
+  await page.getByRole('link',{name:'В профиль',exact:true}).click();
+  await expect(page).toHaveURL(/\/me\/account\/?$/);
+  await expect(page.getByText('На сегодня выделено 25 мин.')).toBeVisible();
   await expect(page.getByRole('button',{name:'Пропустить',exact:true})).toHaveCount(1);
 });
 test('Результаты размещения открываются отдельным маршрутом без покупки',async({page,baseURL})=>{

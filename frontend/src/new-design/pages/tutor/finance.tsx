@@ -8,7 +8,7 @@ import { api } from '../../api';
 import type { ProAction, ProState } from '../../api/types';
 import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
-import { Button, Card, FormError, PageHeader, QueryView, Status } from '../../ui';
+import { Button, Card, FormError, PageHeader, QueryView, Status, TextField } from '../../ui';
 
 export default function PlacementPage() {
   const placement = useQuery('placement', () => api.getPlacement());
@@ -54,7 +54,7 @@ function ProPanel({ pro, refreshing, reload }: { pro: ProState; refreshing: bool
   const [returnDraft,setReturnDraft] = useState<{revision:number; value:string} | null>(null);
   const returnOn = returnDraft?.revision===pro.revision ? returnDraft.value : pro.returnOn ?? '';
   const setReturnOn = (value:string)=>setReturnDraft({revision:pro.revision,value});
-  const lens = useChoiceLens(pro.visibility,true);
+  const lens = useChoiceLens(pro.visibility,true,'adaptive');
   const change = useMutation(async (action: ProAction, selected?:string|null) => {
     if (!api.changePro) return;
     await api.changePro(action, pro.revision, pro.price, selected);
@@ -75,9 +75,7 @@ function ProPanel({ pro, refreshing, reload }: { pro: ProState; refreshing: bool
         </fieldset>
         <p className="wr-placement-copy" aria-live="polite">{modeCopy[pro.visibility]}</p>
         {pro.visibility === 'closed' && <>
-          <label className="trk-field">Напомнить о наборе (МСК)
-            <input type="date" value={returnOn} onChange={e=>setReturnOn(e.target.value)} />
-          </label>
+          <TextField label="Напомнить о наборе (МСК)" type="date" value={returnOn} onChange={e=>setReturnOn(e.target.value)} />
           <div className="trk-actions">
             <Button size="s" variant="line" disabled={locked || !returnOn || returnOn === pro.returnOn}
               onClick={()=>void change.run('returnDate', returnOn)}>Сохранить дату</Button>
