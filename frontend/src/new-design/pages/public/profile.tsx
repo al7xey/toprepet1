@@ -6,6 +6,7 @@ import { api, LESSON_MINUTES, staticTutors, type Tutor } from '../../api';
 import { confirmedProfileView, trackGoal, trackProfileViewOnce } from '../../../features/analytics';
 import { TutorMetadata } from '../../seo/tutor-metadata';
 import type { TutorBookingState, TutorProfileOrigin } from '../../lib/catalog-return';
+import { guestProfileContactState } from '../../lib/guest-contact-return';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
@@ -32,9 +33,9 @@ export default function ProfilePage() {
   const { id = '' } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { back, afterBooking = false } = (location.state as TutorProfileOrigin | null) ?? {};
+  const { back, afterBooking = false, afterContact = false } = (location.state as TutorProfileOrigin | null) ?? {};
   const backToMyTutors = back === '/me/tutors' ? () => {
-    if (!afterBooking && location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1);
+    if (!afterBooking && !afterContact && location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1);
     else void navigate('/me/tutors', { state: { myTutorId: id } });
   } : undefined;
   const origin = (location.state as TutorProfileOrigin | null) ?? {};
@@ -117,16 +118,16 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
     }
   }, [selectedStart]);
   const isTutorAccount = user?.role === 'tutor' || user?.role === 'admin';
-  const { back: returnPath, catalogAnchor, readyCatalogBack, afterBooking = false } = origin;
+  const { back: returnPath, catalogAnchor, readyCatalogBack, afterBooking = false, afterContact = false } = origin;
   const bookingState: TutorBookingState | undefined = returnPath ? { profileOrigin: { back: returnPath, catalogAnchor, readyCatalogBack } } : undefined;
   const returnState = returnPath === '/ready' ? { catalogBack: readyCatalogBack } : catalogAnchor ? { catalogAnchor } : undefined;
   const backLabel = returnPath === '/ready' ? 'К готовым помочь сейчас' : returnPath === '/tutor/profile' ? 'К моей анкете'
     : returnPath && /^\/(me|tutor)\/chats/.test(returnPath) ? 'К сообщениям' : 'Все преподаватели';
   const close = () => {
     if (backToMyTutors) return backToMyTutors();
-    // When the booking form links back to a profile it creates a new entry;
+    // A linked return from booking or a guest message creates a new profile entry;
     // another history Back would reopen the form instead of the catalogue.
-    if (!afterBooking && location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1);
+    if (!afterBooking && !afterContact && location.key !== 'default' && window.history.state?.idx > 0) void navigate(-1);
     else void navigate(returnPath ?? '/teachers', { state: returnState });
   };
   const [shareFallback, setShareFallback] = useState('');
@@ -171,7 +172,10 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   const bookHref = `/book/${tutor.id}?kind=regular&subject=${encodeURIComponent(subject)}${preferred===lessonMinutes ? '&durationMin='+lessonMinutes : ''}${selectedStart ? `&start=${encodeURIComponent(selectedStart)}` : ''}`;
   // выбранное время переносится и в знакомство: оно короче урока, поэтому то же начало обычно свободно
   const introHref = `/book/${tutor.id}?kind=intro&subject=${encodeURIComponent(subject)}&durationMin=${lessonMinutes}${selectedStart ? `&start=${encodeURIComponent(selectedStart)}` : ''}`;
-  const write = () => {choseProfile(tutor.id);navigate(`/me/chats/new?tutor=${tutor.id}`);};
+  const write = () => {
+    choseProfile(tutor.id);
+    navigate(`/me/chats/new?tutor=${encodeURIComponent(tutor.id)}`, { state: !user ? guestProfileContactState(tutor.id, location.search, origin) : undefined });
+  };
 
 
   const rating = tutor.reviewsCount > 0 && tutor.rating != null

@@ -13,6 +13,8 @@ export interface TutorProfileOrigin {
   readyCatalogBack?: string;
   catalogAnchor?: CatalogAnchor;
   afterBooking?: boolean;
+  /** Profile reached via the guest message back link, not browser Back. */
+  afterContact?: boolean;
   /** The last selected slot is only a draft, never a reservation. */
   bookingStart?: string | null;
 }
