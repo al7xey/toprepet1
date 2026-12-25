@@ -27,17 +27,22 @@ const ZONES = [
   { value: 'Asia/Kamchatka', label: 'Камчатка (МСК+9)' },
 ];
 
-function accountTimeZones(saved: string | undefined) {
-  if (!saved || ZONES.some(zone => zone.value === saved)) return ZONES;
-  // The backend accepts all IANA zones. Keep existing accounts addressable
-  // even when a user opens the menu, selects another option, then changes back.
-  let label = saved;
-  try {
-    const localName = new Intl.DateTimeFormat('ru-RU', { timeZone: saved, timeZoneName: 'shortGeneric' })
-      .formatToParts(new Date()).find(part => part.type === 'timeZoneName')?.value;
-    if (localName && localName !== saved) label = localName + ' · ' + saved;
-  } catch { /* Older browsers can lack a server-supported zone; show the original name. */ }
-  return [...ZONES, { value: saved, label }];
+function accountTimeZones(saved: string | undefined, draft: string, entry: string) {
+  // Keep the server value, unsaved draft and the zone at the start of this
+  // edit available. A slow response can change the server value while a
+  // person is comparing it against the previous, non-listed IANA zone.
+  const extras = [...new Set([saved, draft, entry].filter((zone): zone is string =>
+    !!zone && !ZONES.some(item => item.value === zone)))];
+  if (!extras.length) return ZONES;
+  return [...ZONES, ...extras.map(value => {
+    let label = value;
+    try {
+      const localName = new Intl.DateTimeFormat('ru-RU', { timeZone: value, timeZoneName: 'shortGeneric' })
+        .formatToParts(new Date()).find(part => part.type === 'timeZoneName')?.value;
+      if (localName && localName !== value) label = localName + ' · ' + value;
+    } catch { /* Older browsers can lack a server-supported zone; show the original name. */ }
+    return { value, label };
+  })];
 }
 
 type View = 'menu' | 'data' | 'password' | 'privacy';
@@ -63,7 +68,8 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   const [confirmExit, setConfirmExit] = useState(false);
   const [name, setName] = useState(user?.name ?? '');
   const [timezone, setTimezone] = useState(user?.timezone ?? 'Europe/Moscow');
-  const zoneOptions = useMemo(() => accountTimeZones(user?.timezone), [user?.timezone]);
+  const [entryTimezone, setEntryTimezone] = useState(user?.timezone ?? 'Europe/Moscow');
+  const zoneOptions = useMemo(() => accountTimeZones(user?.timezone, timezone, entryTimezone), [user?.timezone, timezone, entryTimezone]);
   const [nameError, setNameError] = useState<string | undefined>();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -90,7 +96,7 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   }, [location.key, password.error, wrongCurrentPassword]);
 
   const openData = () => {
-    setName(user?.name ?? ''); setTimezone(user?.timezone ?? 'Europe/Moscow');
+    setName(user?.name ?? ''); setTimezone(user?.timezone ?? 'Europe/Moscow'); setEntryTimezone(user?.timezone ?? 'Europe/Moscow');
     setNameError(undefined); save.reset(); photo.reset();
     if (photoStatus.current !== 'pending') photoStatus.current = 'ready';
     setView('data');

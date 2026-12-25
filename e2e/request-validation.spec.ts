@@ -16,11 +16,14 @@ test('первая ошибка ведёт к предмету, затем к е
   for (const choice of ['Математика', 'Студент', 'Домашние задания'])
     await expect(button(choice)).toHaveAttribute('aria-pressed', 'true');
   for (const chip of await page.locator('.trk-wizard .opt').all()) {
-    expect(await chip.evaluate((item) => {
-      const box = item.getBoundingClientRect();
-      const bounds = item.closest('fieldset')!.getBoundingClientRect();
-      return box.height >= 44 && box.left >= bounds.left - 1 && box.right <= bounds.right + 1;
-    })).toBe(true);
+    // WebKit exposes pre-zoom DOMRects (43.987 for a 44px layout token at
+    // desktop 112%); test the real viewport touch target in both engines.
+    const box = await chip.boundingBox();
+    const bounds = await chip.locator('xpath=ancestor::fieldset[1]').boundingBox();
+    expect(box).toBeTruthy(); expect(bounds).toBeTruthy();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(box!.x).toBeGreaterThanOrEqual(bounds!.x - 1);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(bounds!.x + bounds!.width + 1);
   }
   await button('Опубликовать').click();
   await expect(page.getByLabel('Описание задачи')).toBeFocused();

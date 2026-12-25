@@ -74,6 +74,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   const submitError = useRef<HTMLDivElement>(null);
   const submitAction = useRef<HTMLDivElement>(null);
   const budgetErrorId = useId();
+  const descriptionTitle = useId();
   const [schedule, setSchedule] = useState<string[]>(draft?.schedule ?? []);
   const location = useLocation();
   const navigate = useNavigate();
@@ -203,8 +204,8 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
             </div>
             {errors.subjects && <span role="alert" className="trk-error">{errors.subjects}</span>}
             <OptionChips options={subjectOptions} value={standardSubjects[0] ?? null} onChange={(v) => { setPicked(v ? [v] : []); clear('subjects'); }} />
-            <span className="muted sm">Один предмет на заявку. Через 7 дней её можно продлить.</span>
             <div className="p-request-custom-subject">
+              <span className="muted sm">Один предмет. Срок заявки — 7 дней, можно продлить.</span>
               <Button variant="line" size="s" className="p-request-custom-toggle" aria-pressed={hasOther} onClick={() => {
                 setPicked((current) => current.includes(OTHER) ? [] : [OTHER]);
                 clear('subjects', 'custom');
@@ -213,11 +214,20 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
             </div>
           </div>
         </Card>
-        <Card className="p-request-wide">
+        <Card className="p-request-core">
           <div className="trk-form">
             <CardTitle>Кто будет заниматься</CardTitle>
             {errors.level && <span role="alert" className="trk-error">{errors.level}</span>}
             <OptionChips options={LEVELS} value={level} onChange={(v) => { setLevel(v); clear('level'); }} />
+          </div>
+        </Card>
+        <Card className="p-request-core">
+          <div className="trk-form">
+            <div className="p-request-field-title">
+              <h3 id={descriptionTitle} className="trk-cardtitle">Описание задачи</h3>
+              <span className="p-request-count muted sm" aria-label={'Символов: '+textLength(description)+' из '+REQUEST_DESCRIPTION_LIMIT}>{textLength(description)} из {REQUEST_DESCRIPTION_LIMIT}</span>
+            </div>
+            <TextArea aria-labelledby={descriptionTitle} required rows={4} value={description} onChange={(e) => { setDescription(e.target.value); clear('description'); }} error={errors.description} hint="Тема, сроки, что не получается. Без телефонов и ссылок." />
           </div>
         </Card>
         <Card className="p-request-wide">
@@ -249,13 +259,6 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
               <Button size="s" variant={strict ? 'line' : undefined} aria-pressed={!strict} onClick={() => { setStrict(false); clear('budgetDuration'); }}>Готов обсудить</Button>
             </div>}
             {errors.budget && <span id={budgetErrorId} className="trk-error">{errors.budget}</span>}
-          </div>
-        </Card>
-        <Card className="p-request-wide">
-          <div className="trk-form">
-            <CardTitle>Что нужно</CardTitle>
-            <TextArea label="Описание задачи" rows={5} value={description} onChange={(e) => { setDescription(e.target.value); clear('description'); }} error={errors.description} hint="Тема, сроки, что не получается. Без телефонов и ссылок." />
-            <span className="p-request-count muted sm">{textLength(description)} из {REQUEST_DESCRIPTION_LIMIT} символов</span>
           </div>
         </Card>
       </fieldset>

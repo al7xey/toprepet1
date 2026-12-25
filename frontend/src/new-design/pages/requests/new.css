@@ -175,3 +175,14 @@
 @media (forced-colors:active) {
   .tr .p-request-progress > li[aria-current="step"],.tr.tr.tr .p-request-wizard .optrow .opt.on { border:2px solid Highlight }
 }
+
+/* Keep the custom subject visibly separate, without spending a full desktop row on the note. */
+@container request-wizard (min-width: 720px) {
+  .tr .p-request-wizard .p-request-core { align-self:stretch; }
+  .tr .p-request-wizard .p-request-custom-subject {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items:center;
+  }
+  .tr .p-request-wizard .p-request-custom-subject > .trk-field { grid-column:1 / -1; }
+  .tr.tr.tr .p-request-wizard .p-request-custom-subject .btn.p-request-custom-toggle { justify-self:end; }
+}

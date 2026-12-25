@@ -1,6 +1,6 @@
 import { useCredentialFormReady } from '../../../shared/lib/use-credential-form';
 import { newPasswordError } from '../../lib/password';
-import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
@@ -23,6 +23,12 @@ type RecoveryLinks = ReturnType<typeof recoveryLinks>;
 
 function NewPasswordPage({ token, links }: { token: string; links: RecoveryLinks }) {
   const navigate = useNavigate();
+  const { key } = useLocation();
+  const activeVisit = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    activeVisit.current = key;
+    return () => { activeVisit.current = null; };
+  }, [key]);
   const [password, setPassword] = useState('');
   const ready = useCredentialFormReady();
   const [error, setError] = useState<string | undefined>();
@@ -59,7 +65,10 @@ function NewPasswordPage({ token, links }: { token: string; links: RecoveryLinks
     }
     setError(undefined);
     submittedFrom.current = document.activeElement;
-    if (await confirm.run(password)) {
+    // Confirmation may already be committed by the server even after the
+    // person leaves this form. Only the submitting visit can navigate.
+    const address = window.location.href;
+    if (await confirm.run(password) && activeVisit.current === key && window.location.href === address) {
       void navigate(links.login, { replace: true, state: { ...links.state, passwordResetCompleted: true } });
     }
   };
