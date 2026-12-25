@@ -29,7 +29,14 @@ test('Ожидающие ответа и подтвержденные уроки
 test('Ошибка списка не теряет ожидающие уроки: одна загрузка, один повтор и обе группы',async({page,baseURL})=>{
   const api=process.env.E2E_API_URL;
   test.skip(!api||!/^http:\/\/127\.0\.0\.1:\d+$/.test(api)||!/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL??''),'disposable local Django only');
+  // Sign-in lands on /tutor/account, which independently loads upcoming lessons.
+  // Wait for that read so it cannot consume the list's one-shot 503.
+  const accountRead=page.waitForResponse(response=>{
+    const url=new URL(response.url());
+    return url.origin===api&&url.pathname==='/me/lessons'&&url.searchParams.get('scope')==='upcoming'&&response.request().method()==='GET';
+  });
   await login(page,'tutor');
+  expect((await accountRead).ok()).toBe(true);
   const main=page.getByRole('main');
   let reads=0;
   await page.route(url=>url.origin===api&&url.pathname==='/me/lessons'&&url.searchParams.get('scope')==='upcoming',async route=>{

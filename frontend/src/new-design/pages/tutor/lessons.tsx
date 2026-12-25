@@ -1,13 +1,14 @@
 import '../shared/lesson-list-layout.css';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { ReadyCard } from './ready';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
+import { usePolling } from '../../lib/usePolling';
 import { Button, EmptyState, FormError, IconButton, LessonCard, LoadingList, Modal, Note, OptionChips, PageHeader, QueryView, Section, Tabs, TextArea, useToast } from '../../ui';
 
 type Scope = 'upcoming' | 'past';
@@ -28,8 +29,8 @@ export function DeclineModal({ lesson, open, onClose, onDone }: { lesson: Lesson
   return (
     <Modal open={open} onClose={onClose} dismissible={!decline.pending} title="Отклонить запись?" footer={<><Button variant="fill" onClick={onClose} disabled={decline.pending}>Не отклонять</Button><Button variant="danger" onClick={submit} disabled={!ready} loading={decline.pending}>Отклонить</Button></>}>
       <p className="cap">{lesson.studentName} · {lessonWhenLabel(lesson.start)}</p>
-      <OptionChips options={DECLINE_REASONS} value={reason} onChange={setReason} label="Причина" />
-      {reason === 'Другое' && <TextArea label="Что написать ученику" value={other} onChange={(e) => setOther(e.target.value)} rows={3} />}
+      <OptionChips options={DECLINE_REASONS} value={reason} onChange={setReason} label="Причина" isDisabled={() => decline.pending} />
+      {reason === 'Другое' && <TextArea label="Что написать ученику" value={other} onChange={(e) => setOther(e.target.value)} rows={3} disabled={decline.pending} />}
       <FormError error={decline.error} />
     </Modal>
   );
@@ -43,6 +44,7 @@ export default function TutorLessonsPage() {
   const [params, setParams] = useSearchParams();
   const scope: Scope = params.get('scope') === 'past' ? 'past' : 'upcoming';
   function setScope(next: Scope) {
+    if (operation.current) return;
     const query = new URLSearchParams(params);
     if (next === 'past') query.set('scope', 'past');
     else query.delete('scope');
@@ -56,18 +58,70 @@ export default function TutorLessonsPage() {
   const confirm = useMutation((id: string) => api.confirmLesson(id));
   const result = useMutation((input: { id: string; result: 'happened' | 'no_show_student' }) => api.markLessonResult(input.id, input.result));
 
-  const refresh = lessons.reload;
+  const operation = useRef<'action' | 'decline' | null>(null);
+  const refreshBusy = useRef(lessons.loading);
+  const lastRefreshAt = useRef(-Infinity);
+  const decisionReadPending = useRef(false);
+  const [awaitingDecisionRead, setAwaitingDecisionRead] = useState(false);
+  useEffect(() => { refreshBusy.current = lessons.loading; }, [lessons.loading]);
+  const refresh = () => {
+    if (document.visibilityState !== 'visible' || operation.current || refreshBusy.current || lessons.loading) return;
+    refreshBusy.current = true;
+    decisionReadPending.current = false;
+    setAwaitingDecisionRead(false);
+    lastRefreshAt.current = Date.now();
+    lessons.reload();
+  };
+  const refreshAfterDecision = () => {
+    // A user may leave the tab before their explicit decision returns.
+    // Keep its action blocked until a fresh read on the next visible turn.
+    decisionReadPending.current = true;
+    setAwaitingDecisionRead(true);
+    refresh();
+  };
+  // A student can cancel or move a booking in another tab. The teacher's
+  // list should follow current server state, but never interrupt a decision.
+  // A visibility event can coincide with a completed decision or the timer.
+  // Coalesce that immediate duplicate, but never suppress an explicit Retry.
+  usePolling(() => {
+    if (decisionReadPending.current || (!lessons.error && Date.now() - lastRefreshAt.current >= 1000)) refresh();
+  }, 60_000);
+  const [unconfirmed, setUnconfirmed] = useState<Lesson[] | undefined>();
+  if (lessons.error && lessons.data !== undefined && lessons.data !== unconfirmed) setUnconfirmed(lessons.data);
+  if (!lessons.loading && !lessons.error && unconfirmed !== undefined) setUnconfirmed(undefined);
+  const visibleData = lessons.error || (unconfirmed !== undefined && lessons.data === unconfirmed) ? undefined : lessons.data;
+  const visibleLessons = { ...lessons, reload: refresh, data: visibleData };
+  const actionsDisabled = awaitingDecisionRead || lessons.loading || !!lessons.error || !visibleData || busy !== null || declining !== null;
+  const canAct = () => !actionsDisabled && !refreshBusy.current && !decisionReadPending.current && operation.current === null;
+  const beginDecline = (l: Lesson) => {
+    if (!canAct()) return;
+    operation.current = 'decline';
+    setDeclining(l);
+  };
+  const endDecline = () => {
+    operation.current = null;
+    setDeclining(null);
+    refreshAfterDecision();
+  };
   const answer = async (l: Lesson) => {
+    if (!canAct()) return;
+    operation.current = 'action';
     setBusy(l.id);
     const done = await confirm.run(l.id);
     setBusy(null);
-    if (done) { toast('Запись подтверждена'); refresh(); }
+    operation.current = null;
+    if (done) toast('Запись подтверждена');
+    refreshAfterDecision();
   };
   const mark = async (l: Lesson, value: 'happened' | 'no_show_student') => {
+    if (!canAct()) return;
+    operation.current = 'action';
     setBusy(l.id);
     const done = await result.run({ id: l.id, result: value });
     setBusy(null);
-    if (done) { toast(value === 'happened' ? 'Урок отмечен как состоявшийся' : 'Отметили: ученик не пришёл'); refresh(); }
+    operation.current = null;
+    if (done) toast(value === 'happened' ? 'Урок отмечен как состоявшийся' : 'Отметили: ученик не пришёл');
+    refreshAfterDecision();
   };
   const ended = (l: Lesson) => l.status === 'confirmed' && new Date(l.start).getTime() + l.durationMin * 60_000 < now;
 
@@ -82,7 +136,7 @@ export default function TutorLessonsPage() {
       {scope === 'upcoming' && <ReadyCard canEnable={canEnableReady} />}
       <FormError error={confirm.error ?? result.error} />
       <QueryView
-        query={lessons}
+        query={visibleLessons}
         loading={<LoadingList rows={3} height={132} />}
         empty={(items) => (items.length ? null : (
           scope === 'upcoming'
@@ -98,8 +152,8 @@ export default function TutorLessonsPage() {
           const schedule = others.length > 0 && <div className="trk-list ll-fit">
             {others.map((l) => (
               <LessonCard key={l.id} lesson={l} role="tutor" from={scope === 'past' ? '/tutor/lessons?scope=past' : undefined} actions={ended(l) ? <>
-                <Button size="s" onClick={() => mark(l, 'happened')} loading={busy === l.id}>Урок состоялся</Button>
-                <Button size="s" variant="fill" onClick={() => mark(l, 'no_show_student')}>Ученик не пришёл</Button>
+                <Button size="s" onClick={() => mark(l, 'happened')} disabled={actionsDisabled} loading={busy === l.id}>Урок состоялся</Button>
+                <Button size="s" variant="fill" onClick={() => mark(l, 'no_show_student')} disabled={actionsDisabled}>Ученик не пришёл</Button>
               </> : undefined} />
             ))}
           </div>;
@@ -107,8 +161,8 @@ export default function TutorLessonsPage() {
             {needsAnswer.length > 0 && <Section title="Ждут подтверждения">
               <div className="trk-list ll-fit">{needsAnswer.map((l) => (
                 <LessonCard key={l.id} lesson={l} role="tutor" actions={<>
-                  <Button size="s" onClick={() => answer(l)} loading={busy === l.id}>Подтвердить запись</Button>
-                  <Button size="s" variant="fill" onClick={() => setDeclining(l)}>Отклонить</Button>
+                  <Button size="s" onClick={() => answer(l)} disabled={actionsDisabled} loading={busy === l.id}>Подтвердить запись</Button>
+                  <Button size="s" variant="fill" onClick={() => beginDecline(l)} disabled={actionsDisabled}>Отклонить</Button>
                 </>} />
               ))}</div>
             </Section>}
@@ -116,7 +170,7 @@ export default function TutorLessonsPage() {
           </>;
         }}
       </QueryView>
-      {declining && <DeclineModal lesson={declining} open onClose={() => setDeclining(null)} onDone={() => { setDeclining(null); toast('Запись отклонена'); refresh(); }} />}
+      {declining && <DeclineModal lesson={declining} open onClose={endDecline} onDone={() => { toast('Запись отклонена'); endDecline(); }} />}
     </AppLayout>
   );
 }
