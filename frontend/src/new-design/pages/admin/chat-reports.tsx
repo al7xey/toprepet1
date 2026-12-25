@@ -7,6 +7,7 @@ import { AppLayout } from '../../layout/layouts';
 import { moscowDateTime } from '../../lib/format';
 import { Button, Card, CardTitle, ConfirmDialog, EmptyState, FormError, PageHeader, QueryView, Rows, Status, Tabs, TextField, useToast } from '../../ui';
 import './chat-reports.css';
+import { QueueAccessLost, queueAccessLost } from './queue-access';
 
 const outcomes: Record<ChatReportOutcome, string> = { confirmed: 'Нарушение подтверждено', not_confirmed: 'Нарушение не подтверждено' };
 
@@ -52,6 +53,12 @@ export default function ChatReportsPage() {
     event.preventDefault();
     const number = String(new FormData(event.currentTarget).get('id') ?? '').trim();
     const status = selectedTab.current;
+    // The operator may check the same number again when a report appears or changes.
+    // Reusing the same URL is not a new useQuery key: explicitly refresh it.
+    if (number === id && status === tab) {
+      if (!reports.loading) reports.reload();
+      return;
+    }
     if (number) setParams({ id: number, status }, listCursor);
     else setParams(listCursor ? { status, cursor: listCursor } : { status });
   };
@@ -66,6 +73,11 @@ export default function ChatReportsPage() {
     title.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
     setParams(cursor ? { status: tab, cursor } : { status: tab });
   };
+
+  if (queueAccessLost(reports.status)) return <AppLayout role="admin">
+    <PageHeader title="Жалобы на чаты" back={{to:'/admin/disputes', label:'Споры'}} />
+    <QueueAccessLost />
+  </AppLayout>;
 
   return <AppLayout role="admin">
     <PageHeader titleRef={title} title="Жалобы на чаты" back={{ to: '/admin/disputes', label: 'Споры' }} lead="Взять жалобу в работу и записать результат. Текст переписки не показывается." />

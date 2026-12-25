@@ -5,6 +5,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { Review } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { ago } from '../../lib/format';
+import { QueueAccessLost, queueAccessLost } from './queue-access';
 import { Button, Card, EmptyState, FormError, PageHeader, QueryView, TextArea, useToast } from '../../ui';
 
 /** Очередь отзывов: опубликовать или вернуть автору. */
@@ -29,6 +30,10 @@ export default function AdminReviewsPage() {
     next?.scrollIntoView({ block: 'center' });
   }, [queue.data]);
 
+  if (queueAccessLost(queue.status)) return <AppLayout role="admin">
+    <PageHeader title="Отзывы на проверке" />
+    <QueueAccessLost />
+  </AppLayout>;
   return (
     <AppLayout role="admin">
       <PageHeader title="Отзывы на проверке" titleRef={title} actions={!queue.error && <Button variant="line" aria-busy={queue.loading} aria-disabled={queue.loading}

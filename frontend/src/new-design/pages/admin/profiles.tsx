@@ -8,6 +8,7 @@ import { AppLayout } from '../../layout/layouts';
 import { rub } from '../../lib/format';
 import '../shared/workspace-records.css';
 import './profile-queue.css';
+import { QueueAccessLost, queueAccessLost } from './queue-access';
 import { Avatar, Button, EmptyState, FormError, IconButton, Modal, PageHeader, QueryView, Rows, SearchField, SelectField, Status, Tabs, Tags, TextArea, useToast } from '../../ui';
 
 type Scope = 'all' | 'review' | 'published' | 'hidden';
@@ -90,6 +91,10 @@ export default function AdminProfilesPage() {
     return () => cancelAnimationFrame(frame);
   }, [query, scope]);
   const open = items.find((i) => i.tutorId === openId) ?? null;
+  if (queueAccessLost(queue.status)) return <AppLayout role="admin">
+    <PageHeader title="Анкеты репетиторов" />
+    <QueueAccessLost />
+  </AppLayout>;
   return (
     <AppLayout role="admin">
       <PageHeader className="ap-queue-head" title="Анкеты репетиторов" actions={<IconButton icon="repeat" label="Обновить список" onClick={queue.reload} />} />
