@@ -34,11 +34,16 @@ async function terms(product:Product):Promise<Details|null> {
 function History({product,contextQuery,page,setPage}:{product:Product;contextQuery:string;page:number;setPage:(page:number)=>void}){
   const history=useQuery('history-'+product+page,()=>api.previewHistory!(product,page));
   return <section id="order-history" aria-label="История заказов"><h2 className="trk-cardtitle">История заказов</h2>
-    {history.error ? <Button variant="line" onClick={history.reload}>Загрузить историю ещё раз</Button> :
-      !history.data ? <p>Загрузка…</p> : <>
-        {!history.data.items.length && <p>Заказов пока нет.</p>}
-        <ul>{history.data.items.map(order=><li key={order.id}><Button variant="line" to={orderPath(order.id,product,contextQuery+pageQuery(page))}>{date(order.createdAt)} · {order.amount} ₽ · {statuses[order.status]}</Button></li>)}</ul>
-        {page>1 && <Button variant="line" onClick={()=>setPage(page-1)}>Предыдущие заказы</Button>}
+    {history.error ? [401,403,404].includes(history.status??0) ? <p>История заказов недоступна.</p> :
+      <div className="trk-form"><p role="alert">Не удалось загрузить историю заказов.</p><Button variant="line" onClick={history.reload}>Загрузить историю ещё раз</Button></div> :
+      !history.data ? <output>Загружаем заказы…</output> : <>
+        {!history.data.items.length ? page>1 ? <>
+          <p>На этой странице заказов нет.</p>
+          <Button variant="line" onClick={()=>setPage(1)}>К началу истории</Button>
+        </> : <p>Заказов пока нет.</p> : <>
+          <ul>{history.data.items.map(order=><li key={order.id}><Button variant="line" to={orderPath(order.id,product,contextQuery+pageQuery(page))}>{date(order.createdAt)} · {order.amount} ₽ · {statuses[order.status]}</Button></li>)}</ul>
+          {page>1 && <Button variant="line" onClick={()=>setPage(page-1)}>Предыдущие заказы</Button>}
+        </>}
         {history.data.hasNext && <Button variant="line" onClick={()=>setPage(page+1)}>Следующие заказы</Button>}
       </>}
   </section>;
@@ -52,10 +57,19 @@ function Panel({product, mode, id,contextQuery,historyPage,setHistoryPage}:{prod
     if(product==='pro') await api.changePro!('trial',state.data.revision,state.data.price); else await api.practice!({action:'trial',revision:state.data.revision});
     state.reload();
   });
-  if(state.error)return <Button variant="line" onClick={state.reload}>Загрузить условия ещё раз</Button>;
-  if(state.loading&&!state.data)return <p>Загрузка условий…</p>;
+  if(state.error && state.status!==404) {
+    if(state.status===401 || state.status===403) return <Card>
+      <h2 className="trk-cardtitle">Доступ к подписке закрыт</h2>
+      <Button variant="line" to="/pricing">Посмотреть тарифы</Button>
+    </Card>;
+    return <Card>
+      <div role="alert"><h2 className="trk-cardtitle">Не удалось загрузить условия</h2></div>
+      <Button variant="line" onClick={state.reload}>Загрузить условия ещё раз</Button>
+    </Card>;
+  }
+  if(state.loading&&!state.data)return <Card><output>Загружаем условия…</output></Card>;
   const data=state.data;
-  if(!data)return <Card><p>Платный доступ пока не запущен. Карта не нужна, списаний нет.</p><Button variant="line" to="/pricing">Посмотреть бесплатные возможности</Button></Card>;
+  if(!data || state.status===404)return <Card><h2 className="trk-cardtitle">Платный доступ пока не запущен</h2><p>Карта не нужна, списаний нет.</p><Button variant="line" to="/pricing">Бесплатные возможности</Button></Card>;
   const now=Date.now(), paid=data.paid&&Date.parse(data.paid)>now, trialActive=data.trial&&Date.parse(data.trial)>now;
   return <div className="trk-form"><Card><h2 className="trk-cardtitle">{id ? 'Тестовый заказ '+name[product] : name[product]+' · '+data.price+' ₽ за 30 дней'}</h2>
     {mode==='account'&&product==='pro'&&<ul>{proBenefits.map(b=><li key={b}>{b}</li>)}</ul>}

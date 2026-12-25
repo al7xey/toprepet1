@@ -24,8 +24,8 @@ export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, e
     if (action === 'refund') setReviewRefund(false);
     if ((action === 'confirm' && data.status === 'confirmed') || data.status === 'refunded') onConfirmed();
   });
-  if (order.status===404 && orderId) return <output>Этот заказ недоступен. Проверьте ссылку или откройте свою историю заказов.</output>;
-  if (order.error) return <Button variant="line" onClick={order.reload}>Повторить загрузку заказа</Button>;
+  if ([401,403,404].includes(order.status??0)) return <output>{orderId?'Этот заказ недоступен. Проверьте ссылку или откройте свою историю заказов.':'Тестовое оформление пока недоступно.'}</output>;
+  if (order.error) return <div className="trk-form"><p role="alert">Не удалось загрузить тестовый заказ.</p><Button variant="line" onClick={order.reload}>Повторить загрузку заказа</Button></div>;
   if (order.loading && !order.data) return <output>Загружаем тестовый заказ…</output>;
   const current: PreviewOrder | null | undefined = order.data;
   const act = (action: string) => () => void change.run(action);

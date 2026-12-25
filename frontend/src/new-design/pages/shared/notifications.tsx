@@ -27,16 +27,26 @@ export default function NotificationsPage() {
   const readAll = useMutation(async () => { await api.markNotificationsRead(); return true; });
   const readOne = useMutation(async (id: string) => { await api.markNotificationRead(id); return true; });
   const [lastRead, setLastRead] = useState<string | null>(null);
-  const localReadBusy = readAll.pending || readOne.pending || list.loading;
+  const [acknowledged, setAcknowledged] = useState<{ ids: ReadonlySet<string>; prior: Notification[] | undefined } | null>(null);
+  // A new GET can discover unread notices that arrived after the POST. Keep
+  // the old list while waiting, but don't offer a second already-confirmed write
+  // if only the reconciliation request failed.
+  if (acknowledged && !list.loading && !list.error && list.data !== acknowledged.prior) setAcknowledged(null);
+  const afterRead = (ids: string[]) => {
+    setAcknowledged({ ids: new Set(ids), prior: list.data });
+    window.dispatchEvent(new Event('tr:notes'));
+  };
+  const failedRecheck = Boolean(acknowledged && list.error);
+  const localReadBusy = readAll.pending || readOne.pending || list.loading || acknowledged !== null;
   const unread = list.data?.some((n) => !n.read) ?? false;
   const markAll = async () => {
     if (localReadBusy) return;
     // The trigger is disabled during the request and may disappear on success.
     title.current?.focus();
     readOne.reset();
+    const ids = (list.data ?? []).filter(n => !n.read).map(n => n.id);
     if (!(await readAll.run())) return;
-    // The server might have received a new notification after applying the bulk update.
-    window.dispatchEvent(new Event('tr:notes'));
+    afterRead(ids);
   };
   const markUnlinked = async (id: string) => {
     if (localReadBusy) return;
@@ -44,11 +54,11 @@ export default function NotificationsPage() {
     readAll.reset();
     if (!(await readOne.run(id))) return;
     title.current?.focus({ preventScroll: true });
-    window.dispatchEvent(new Event('tr:notes'));
+    afterRead([id]);
   };
   // открыв уведомление, считаем его прочитанным: точка пропадает сразу
   const open = (n: Notification) => {
-    if (n.read) return;
+    if (n.read || acknowledged?.ids.has(n.id)) return;
     list.setData((prev) => (prev ?? []).map((x) => (x.id === n.id ? { ...x, read: true } : x)));
     void api.markNotificationRead(n.id).then(() => window.dispatchEvent(new Event('tr:notes'))).catch(() => {
       list.setData((prev) => (prev ?? []).map((item) => item.id === n.id ? { ...item, read: false } : item));
@@ -59,7 +69,11 @@ export default function NotificationsPage() {
     <AppLayout role={role} notificationList={list}>
       <PageHeader title="Уведомления" titleRef={title} actions={unread ? <IconButton icon="checks" label="Прочитать все" disabled={localReadBusy} onClick={() => void markAll()} /> : undefined} />
       <FormError error={readAll.error} />
-      <QueryView query={{ ...list, reload: retry }} empty={(items) => items.length === 0 ? <EmptyState icon="bell" title="Пока тихо" text="Здесь появятся ответы на заявки, подтверждения уроков и сообщения." /> : null}>
+      {failedRecheck && <Card><div className="trk-form">
+        <div role="alert"><h2 className="trk-cardtitle">Отметка сохранена.</h2><p>Не удалось обновить список.</p></div>
+        <Button onClick={retry}>Повторить</Button>
+      </div></Card>}
+      <QueryView query={{ ...list, error: failedRecheck ? null : list.error, reload: retry }} empty={(items) => items.length === 0 ? <EmptyState icon="bell" title="Пока тихо" text="Здесь появятся ответы на заявки, подтверждения уроков и сообщения." /> : null}>
         {(items) => (
           <ul className="mr-list mr-notice-list">
             {[...items].sort((a, b) => b.at.localeCompare(a.at)).map((n) => {
