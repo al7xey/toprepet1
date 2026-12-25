@@ -142,11 +142,13 @@
 .tr.tr.tr .as-keyboard-open .as-history-head { padding-block-start:var(--s2); }
 .tr.tr.tr .as-keyboard-open .as-history-pane .as-history-controls { padding-block:var(--s1); }
 
-/* Нейтральная поверхность, без тёплой подложки из старой темы. */
+/* The outer workspace already has the shared glass material. As in ordinary
+   messages, the conversation is transparent at every width, not an opaque
+   white layer over the glass. Only explicit accessibility modes use Canvas. */
 .tr.tr.tr .assistant-workspace > .tg-main {
-  background:linear-gradient(160deg, #f1f3f8, #fff 80%);
+  background:transparent;
 }
-@media (forced-colors:active) {
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
   .tr.tr.tr .assistant-workspace > .tg-main { background:Canvas; }
 }
 

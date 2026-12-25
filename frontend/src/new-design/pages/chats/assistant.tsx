@@ -226,6 +226,11 @@ ${thread.lastText}`).includes(search);
   }, [olderHistory, historyOpen, nextHistoryCursor]);
   const scroller = useRef<HTMLDivElement>(null);
   const followLatest = useRef(true);
+  // A fresh conversation has only its welcome message and suggested actions.
+  // It is a start screen, not an existing transcript to scroll to the end of.
+  const welcomeOnly=messages.length===1&&messages[0]?.role==='assistant';
+  const welcomeOnlyRef=useRef(welcomeOnly);
+  useLayoutEffect(()=>{welcomeOnlyRef.current=welcomeOnly;},[welcomeOnly]);
   const composer = useRef<HTMLFormElement>(null);
   const open = useMutation(async (action?: 'new', id?: string) => {
     if (action === 'new') return api.createAssistantThread();
@@ -283,19 +288,19 @@ ${thread.lastText}`).includes(search);
   useLayoutEffect(() => {
     const node = scroller.current;
     if (!node) return;
-    followLatest.current = true;
-    node.scrollTop = node.scrollHeight;
+    followLatest.current = !welcomeOnlyRef.current;
+    node.scrollTop = welcomeOnlyRef.current ? 0 : node.scrollHeight;
   }, [threadId]);
   useLayoutEffect(() => {
     const node = scroller.current;
-    if (node && followLatest.current) node.scrollTop = node.scrollHeight;
+    if (node && followLatest.current && !welcomeOnlyRef.current) node.scrollTop = node.scrollHeight;
   }, [messages.length, send.pending, photoBusy, pollError]);
   useLayoutEffect(() => {
     const node = scroller.current;
     if (!node) return;
     const track = () => { followLatest.current = node.scrollHeight - node.clientHeight - node.scrollTop < 24; };
     const observer = new ResizeObserver(() => {
-      if (followLatest.current) node.scrollTop = node.scrollHeight;
+      if (followLatest.current && !welcomeOnlyRef.current) node.scrollTop = node.scrollHeight;
     });
     observer.observe(node);
     node.addEventListener('scroll', track, { passive: true });
@@ -383,6 +388,7 @@ ${thread.lastText}`).includes(search);
       failedQuestion.current = null;
       send.reset();
     }
+    followLatest.current=true;
     setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: 'user', text: caption ? `Фото задания. ${caption}` : 'Фото задания', at: new Date().toISOString(), source: null, tutors: [], draft: null }]);
     setText('');
     setSelectedFile(null);
@@ -598,11 +604,15 @@ ${thread.lastText}`).includes(search);
               change={async action=>{const id=threadId;const next=await api.chooseStudyHelp!(id,action);setHelp(old=>({...old,[id]:next.status}));}}/>}
           {threadId && messages.length === 1 && !text && !locked && (
             <fieldset className="sky-prompts" aria-label="Начать вопрос">
-              {['Объясни по шагам, как ', 'Проверь моё решение: ', 'Подбери репетитора по '].map(prompt => (
+              {[
+                { label: 'Разобрать задачу', prompt: 'Объясни по шагам, как ' },
+                { label: 'Проверить решение', prompt: 'Проверь моё решение: ' },
+                { label: 'Найти репетитора', prompt: 'Подбери репетитора по ' },
+              ].map(({ label, prompt }) => (
                 <button key={prompt} type="button" onClick={() => {
                   setText(prompt);
                   composer.current?.querySelector('textarea')?.focus();
-                }}>{prompt.trim()}…</button>
+                }}>{label}</button>
               ))}
             </fieldset>
           )}
