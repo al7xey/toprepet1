@@ -6,7 +6,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { TutorMaterial } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { TUTOR_MATERIAL_COUNT_LIMIT } from '../../lib/request-limits';
-import { Button, Card, ConfirmDialog, EmptyState, FormError, Note, PageHeader, QueryView, TextArea, TextField, useToast } from '../../ui';
+import { Button, Card, ConfirmDialog, FormError, Note, PageHeader, QueryView, TextArea, TextField, useToast } from '../../ui';
 import { useStudentsBack } from './student-tools-navigation';
 
 /** Бесплатные материалы: показываются в анкете, помогают ученику познакомиться с подачей репетитора. */
@@ -22,6 +22,7 @@ export default function TutorMaterialsPage() {
   const submitError = useRef<HTMLDivElement>(null);
   const submitSource = useRef<{ element: Element | null; revision: number } | null>(null);
   const atLimit = (list.data?.length ?? 0) >= TUTOR_MATERIAL_COUNT_LIMIT;
+  const editorForm = useRef<HTMLFormElement>(null);
   const records = useRef<HTMLDivElement>(null);
   const focusIndex = useRef<number | null>(null);
   const remove = useMutation(async (material: TutorMaterial) => {
@@ -69,7 +70,7 @@ export default function TutorMaterialsPage() {
   };
   const editor = (
     <Card className="wr-material-editor">
-        <form className="lr-form" onChange={() => { revision.current += 1; }} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+        <form ref={editorForm} className="lr-form" onChange={() => { revision.current += 1; }} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <TextField required label="Название" value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <TextField label="Предмет (необязательно)" value={form.subject} maxLength={80} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
           <TextArea required label="Текст материала" rows={6} value={form.body} maxLength={4000} onChange={(e) => setForm({ ...form, body: e.target.value })} />
@@ -81,12 +82,19 @@ export default function TutorMaterialsPage() {
   return (
     <AppLayout role="tutor">
       <PageHeader titleRef={heading} title="Бесплатные материалы" back={back} />
-      {api.proMaterials && <Button variant="line" to="/tutor/pro-materials">Конструктор материалов Pro</Button>}
+      {(api.proMaterials || (!atLimit && !!list.data?.length)) && <div className="trk-actions">
+        {!atLimit && !!list.data?.length && <Button onClick={() => {
+          const field = editorForm.current?.querySelector('input');
+          field?.focus({ preventScroll: true });
+          field?.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }}>Добавить материал</Button>}
+        {api.proMaterials && <Button variant="line" to="/tutor/pro-materials">Конструктор материалов Pro</Button>}
+      </div>}
       {atLimit ? <>
         <Note tone="plain">Достигнут лимит в {TUTOR_MATERIAL_COUNT_LIMIT} материалов. Удалите один, чтобы добавить новый.</Note>
         <details className="wr-material-draft"><summary>Черновик нового материала</summary>{editor}</details>
-      </> : editor}
-      <QueryView query={list} empty={(items) => (items.length ? null : <EmptyState icon="book" title="Материалов пока нет" text="Добавьте короткий разбор темы или подборку задач: ученики увидят его в вашей анкете." />)}>
+      </> : null}
+      <QueryView query={list} empty={(items) => (items.length ? null : <p className="muted">Материалов пока нет</p>)}>
         {(items) => (
           <div ref={records} className="lh-list">
             {items.map((m) => (
@@ -100,6 +108,7 @@ export default function TutorMaterialsPage() {
           </div>
         )}
       </QueryView>
+      {!atLimit && editor}
       <ConfirmDialog open={removing !== null} onClose={() => { if (!remove.pending) { setRemoving(null); if (remove.error) list.reload(); } }}
         title={removing?.publishedTopicUrl ? 'Снять опубликованный разбор?' : 'Удалить материал?'}
         text={<>Материал «{removing?.title}» исчезнет из вашей анкеты{removing?.publishedTopicUrl ? <> и по адресу <code>{removing.publishedTopicUrl}</code>. Проверенные версии сохранятся у редактора.</> : '.'}</>}
