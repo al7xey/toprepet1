@@ -58,3 +58,24 @@ html:has(.tr-route-shell) { overflow-y: auto; scrollbar-gutter: auto !important;
   .tr.tr .tr-route-card .btn.btn-primary:not(:disabled) { background: ButtonFace !important; color: ButtonText; border: 1px solid ButtonText; }
 }
 .tr.tr .tr-route-card .btn.btn-primary { font-size: var(--tr-button-label, 16px); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* A missing record lives inside the existing workspace navigation; it needs the
+   same compact surface as public 404, without taking over the viewport. */
+.tr.tr .tr-route-result.tr-route-private {
+  padding-inline: 0;
+  min-block-size: min(45vh, 23rem);
+}
+.tr.tr.tr .wash .tr-route-private .tr-route-card .btn.btn-primary:not(:disabled) {
+  inline-size: fit-content;
+  white-space: normal;
+  background: var(--action-graphite) !important;
+  box-shadow: none !important;
+}
+@media (max-height: 420px) {
+  .tr.tr .tr-route-result.tr-route-private { min-block-size: 0; }
+}
+@media (forced-colors: active) {
+  .tr.tr.tr .wash .tr-route-private .tr-route-card .btn.btn-primary:not(:disabled) {
+    background: ButtonFace !important; color: ButtonText;
+  }
+}

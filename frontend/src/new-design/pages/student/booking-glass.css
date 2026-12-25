@@ -57,9 +57,9 @@
 
 
 /* The result is a short receipt, not a second booking wizard. */
-.tr .p-book-outcome,.tr .p-book-recovery { display: grid; justify-items: start; gap: var(--s4); min-inline-size: 0; }
+.tr .p-book-outcome { display: grid; justify-items: start; gap: var(--s4); min-inline-size: 0; }
 .tr .p-book-outcome-card { inline-size: 100%; gap: var(--s2); }
-.tr .p-book-outcome-card :is(h2,p), .tr .p-book-recovery p { margin: 0; overflow-wrap: anywhere; }
+.tr .p-book-outcome-card :is(h2,p) { margin: 0; overflow-wrap: anywhere; }
 .tr .p-book-outcome-card h2 { font-size: clamp(20px, 2vw, 25px); line-height: 1.25; }
 .tr .p-book-outcome-when { font-size: 1.125rem; font-weight: 720; line-height: 1.4; }
 .tr .p-book-outcome-when > span { color: var(--muted); font-size: .875em; font-weight: 500; }

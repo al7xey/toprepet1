@@ -5,7 +5,7 @@ import type { Lesson } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { bookingWhenLabel, minutes, lessonFee } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
-import { Button, Card, PageHeader, QueryView, lessonHref, lessonOutcomeTitle, studentLessonListPath } from '../../ui';
+import { Button, Card, MissingRecord, PageHeader, QueryView, lessonHref, lessonOutcomeTitle, studentLessonListPath } from '../../ui';
 import './booking-glass.css';
 
 /** Результат отвечает на три вопроса: что случилось, когда урок, куда идти дальше. */
@@ -13,15 +13,12 @@ export default function BookDonePage() {
   const [params] = useSearchParams();
   const lessonId = params.get('lesson')?.trim() ?? '';
   const lesson = useQuery(lessonId ? `lesson-${lessonId}` : null, () => api.getLesson(lessonId));
-  const unavailable = !lessonId || (!lesson.data && (lesson.status === 403 || lesson.status === 404));
+  const unavailable = !lessonId || lesson.status === 403 || lesson.status === 404;
   return (
     <AppLayout role="student" narrow>
-      {!lesson.data && <PageHeader title={unavailable ? 'Запись не найдена' : 'Результат записи'} />}
+      {!unavailable && !lesson.data && <PageHeader title="Результат записи" />}
       {unavailable ? (
-        <div className="p-book-recovery" role="alert">
-          <p>Актуальные записи доступны в списке уроков.</p>
-          <Button to="/me/lessons">К моим урокам</Button>
-        </div>
+        <MissingRecord title="Запись не найдена" to="/me/lessons" action="К моим урокам" text="Актуальные записи доступны в списке уроков." />
       ) : <QueryView query={lesson}>{(item) => <BookingResult lesson={item} />}</QueryView>}
     </AppLayout>
   );

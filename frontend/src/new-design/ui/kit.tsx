@@ -174,8 +174,10 @@ export function EmptyState({ icon = 'inbox', title, text, actions }: { icon?: st
 }
 
 /** A permanent missing record has a way back; a transient failure keeps Retry. */
-export function MissingRecord({ title, to, action }: { title: string; to: string; action: string }) {
-  return <div role="alert" className="trk-stack"><PageHeader title={title} /><div><Button to={to}>{action}</Button></div></div>;
+export function MissingRecord({ title, to, action, text }: { title: string; to: string; action: string; text?: string }) {
+  return <div role="alert" className="tr-route-result tr-route-private">
+    <div className="tr-route-card"><h1>{title}</h1>{text && <p>{text}</p>}<Button to={to}>{action}</Button></div>
+  </div>;;
 }
 
 export function ErrorState({ text, onRetry }: { text: string; onRetry?: () => void }) {
