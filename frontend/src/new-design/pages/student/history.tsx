@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { LearningSummary, LessonRecord } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { archivedLessonWhenLabel } from '../../lib/format';
-import { Button, Card, EmptyState, FormError, Modal, OptionChips, PageHeader, QueryView, SelectField, Section, useToast } from '../../ui';
+import { Button, Card, EmptyState, FormError, Modal, OptionChips, PageHeader, QueryView, SearchField, SelectField, Section, useToast } from '../../ui';
 import { TASK_LABEL } from '../shared/lesson-record';
 import { MetricStrip } from '../shared/workspace-records';
 import './history.css';
@@ -37,10 +37,19 @@ type ChosenRecord = Pick<LessonRecord, 'id' | 'subject' | 'lessonStart'>;
 
 function ShareModal({ selected, onClose, onDone }: { selected: ChosenRecord[]; onClose: () => void; onDone: () => void }) {
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
   const cursor = cursors[cursors.length - 1];
-  const tutors = useQuery(`share-tutors-${cursor ?? 'first'}`, () => api.listTutors({ limit: 50, cursor }));
+  const tutors = useQuery(JSON.stringify(['share-tutors', query, cursor]), () => api.listTutors({ limit: 50, cursor, query }));
   const [tutorId, setTutorId] = useState('');
-  const currentTutor = tutors.data?.items.find((option) => option.id === tutorId);
+  const editingQuery = search.trim() !== query;
+  const currentTutor = !editingQuery && !tutors.loading && !tutors.error ? tutors.data?.items.find((option) => option.id === tutorId) : undefined;
+  const findTutors = (next: string) => {
+    setTutorId('');
+    setCursors([undefined]);
+    if (next === query && cursor === undefined) tutors.reload();
+    else setQuery(next);
+  };
   const share = useMutation((id: string) => api.shareHistory(id, selected.map(record => record.id)));
   const picker = useRef<HTMLDivElement>(null);
   const retryFocus = useRef(false);
@@ -52,18 +61,21 @@ function ShareModal({ selected, onClose, onDone }: { selected: ChosenRecord[]; o
   }, [tutors.loading, tutors.error]);
   const submit = async () => { if (currentTutor && await share.run(currentTutor.id)) onDone(); };
   return (
-    <Modal open dismissible={!share.pending} onClose={onClose} title="Передать записи репетитору" footer={<><Button variant="line" disabled={share.pending} onClick={onClose}>Не передавать</Button><Button onClick={() => void submit()} disabled={!currentTutor} loading={share.pending}>Передать</Button></>}>
-      <p className="cap">Репетитор увидит только выбранные записи: что разобрали, трудности и задание. Ваши ответы и переписка не передаются. Доступ можно отозвать в любой момент.</p>
+    <Modal open dismissible={!share.pending} onClose={onClose} title="Передать записи репетитору" footer={<><Button onClick={() => void submit()} disabled={!currentTutor} loading={share.pending}>Передать</Button><Button variant="line" disabled={share.pending} onClick={onClose}>Не передавать</Button></>}>
+      <p className="cap">Только выбранные записи: итоги, трудности и задания. Ответы и переписка не передаются. Доступ можно отозвать.</p>
+      <SearchField label="Найти репетитора" placeholder="Имя или предмет" value={search}
+        onChange={value => { setSearch(value); setTutorId(''); }} onSubmit={findTutors}
+        submitLabel="Найти" disabled={share.pending} submitDisabled={tutors.loading && !editingQuery} />
       <div ref={picker}>
         <QueryView query={{ ...tutors, reload: retry }} loading={<output className="muted">Загружаем список репетиторов…</output>}>
           {({ items: options }) => options.length > 0
-            ? <SelectField label="Репетитор" value={tutorId} disabled={share.pending} onChange={(e) => setTutorId(e.target.value)}
+            ? <SelectField label="Репетитор" value={tutorId} disabled={share.pending || editingQuery || tutors.loading} onChange={(e) => setTutorId(e.target.value)}
                 options={[{ value: '', label: 'Выберите репетитора' }, ...options.map((t) => ({ value: t.id, label: `${t.name}, ${t.cardSubjects}` }))]} />
-            : <p className="muted">Нет репетиторов, которым сейчас можно передать записи.</p>}
+            : <p className="muted">{query ? "Никого не найдено. Попробуйте другое имя или предмет." : "Нет репетиторов, которым сейчас можно передать записи."}</p>}
         </QueryView>
         {(cursors.length > 1 || tutors.data?.nextCursor) && <nav aria-label="Страницы списка репетиторов" className="mr-actions">
-          {cursors.length > 1 && <Button variant="line" size="s" disabled={share.pending || tutors.loading} onClick={() => { setTutorId(''); setCursors(prev => prev.slice(0, -1)); }}>Предыдущие репетиторы</Button>}
-          {tutors.data?.nextCursor && <Button variant="line" size="s" disabled={share.pending || tutors.loading} onClick={() => { const next = tutors.data?.nextCursor; if (next) { setTutorId(''); setCursors(prev => [...prev, next]); } }}>Следующие репетиторы</Button>}
+          {cursors.length > 1 && <Button variant="line" size="s" disabled={share.pending || tutors.loading || editingQuery} onClick={() => { setTutorId(''); setCursors(prev => prev.slice(0, -1)); }}>Предыдущие репетиторы</Button>}
+          {tutors.data?.nextCursor && <Button variant="line" size="s" disabled={share.pending || tutors.loading || editingQuery} onClick={() => { const next = tutors.data?.nextCursor; if (next) { setTutorId(''); setCursors(prev => [...prev, next]); } }}>Следующие репетиторы</Button>}
         </nav>}
       </div>
       <details className="lh-share-preview">
