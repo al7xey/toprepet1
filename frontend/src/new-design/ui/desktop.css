@@ -12,7 +12,7 @@
   --dk-shadow: 0 14px 36px rgb(32 40 56 / 8%);
 }
 
-/* ---------- Shared: selected options get a graphite outline, no colour fill ---------- */
+/* Shared selection material and actual choice state are set in workspace.css. */
 .tr.tr.tr :is(.opt, .chipf).on,
 .tr.tr.tr :is(.opt, .chipf).on:hover,
 .tr.tr.tr .trh-fpage .trh-fpage-opts .opt.on,
@@ -33,16 +33,14 @@
 /* Touch layouts use the same material for these chips as desktop.
    Selection and keyboard rims are unchanged. */
 @media (max-width:760px) {
-  .tr.tr.tr .trk-option-chips .opt,
-  .tr.tr.tr .trk-option-chips .opt:is(.on,[aria-pressed=true]):hover {
+  .tr.tr.tr .trk-option-chips .opt:not(.on,[aria-pressed=true]) {
     background:var(--water) !important;
   }
 }
 @media (max-width:760px) and (prefers-reduced-transparency:reduce),
        (max-width:760px) and (prefers-contrast:more),
        (max-width:760px) and (forced-colors:active) {
-  .tr.tr.tr .trk-option-chips .opt,
-  .tr.tr.tr .trk-option-chips .opt:is(.on,[aria-pressed=true]):hover {
+  .tr.tr.tr .trk-option-chips .opt:not(.on,[aria-pressed=true]) {
     background:var(--surface) !important;
   }
 }

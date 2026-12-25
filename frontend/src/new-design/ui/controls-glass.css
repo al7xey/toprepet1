@@ -134,7 +134,16 @@
 .tr.tr.tr .wash :is(.trh-pf-backwrap,.tg-head) .trk-iconbtn {background:var(--water)!important;box-shadow:var(--rim);border:0}
 .tr.tr.tr .wash .trh-tools .trh-chips .chipf {font-size:14px!important;padding:7px 13px!important;min-height:var(--target-min)!important}
 .tr.tr.tr .wash .trh-tools .trh-chips .chipf.ico {padding:var(--s2)!important;width:var(--target-min);min-width:var(--target-min);height:var(--target-min)}
-.tr.tr.tr .wash .trh-tools .trh-chips .chipf.on,.tr.tr.tr .trh-fpage .opt.on {position:relative;background:var(--water)!important;outline:2px solid #667493!important;outline-offset:-2px;box-shadow:var(--rim)!important}
+/* Keep selected catalogue filters and sheet options in the same pressed
+   material as OptionChips; no dark contour in normal pointer interaction. */
+.tr.tr.tr .wash .trh-tools .trh-chips .chipf.on,
+.tr.tr.tr .trh-fpage .opt.on {position:relative;background:var(--choice-pressed-glass)!important;outline:none!important;box-shadow:none!important}
+.tr.tr.tr .wash .trh-tools .trh-chips .chipf.on:focus-visible:not([data-pointer-return]),
+.tr.tr.tr .trh-fpage .opt.on:focus-visible {outline:2px solid var(--focus-ring)!important;outline-offset:-2px}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .tr.tr.tr .wash .trh-tools .trh-chips .chipf.on:is(:not(:focus-visible),[data-pointer-return]),
+  .tr.tr.tr .trh-fpage .opt.on:not(:focus-visible) {outline:2px solid CanvasText!important;outline-offset:-2px}
+}
 .tr.tr.tr .trh-filters[data-active]::after {content:"";position:absolute;inset:0 1px auto auto;width:8px;height:8px;border-radius:50%;background:#343e5a;border:2px solid white}
 .tr.tr.tr .trh-fpage .trk-seg.vertical {border-radius:24px;padding:5px}
 .tr.tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill {background:var(--water)!important;backdrop-filter:blur(10px);box-shadow:var(--rim)!important}

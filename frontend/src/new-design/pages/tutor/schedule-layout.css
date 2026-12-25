@@ -51,9 +51,9 @@
   outline-width: 3px !important;
   outline-offset: -3px;
 }
-@media (forced-colors: active) {
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
   .tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice][aria-pressed=true]:not(:focus-visible,[data-roving-focus]:focus) {
-    outline: 2px solid Highlight !important;
+    outline: 2px solid CanvasText !important;
     outline-offset: -2px;
     box-shadow: none !important;
   }

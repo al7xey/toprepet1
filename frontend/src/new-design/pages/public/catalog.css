@@ -69,7 +69,7 @@
   cursor: default;
 }
 /* The public toolbar uses the same clear material as its compact header.
-   Keep the semantic selection outline on active chips and the keyboard focus. */
+   Selected filters keep the same physical edge and dimensions as idle ones. */
 @media (max-width:960px) {
   .tr.tr.tr .wash .trh-catalog-search .search.catalog-search-main,
   .tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.on),
@@ -78,6 +78,7 @@
     box-shadow:none !important;
     border:1px solid var(--glass-control-edge);
   }
+  .tr.tr.tr .wash .trh-tools .trh-chips .chipf.on { border:1px solid var(--glass-control-edge); }
   .tr.tr.tr .wash .trh-catalog-search .search.catalog-search-main input { background:transparent; }
 }
 @media (max-width:960px) and (prefers-reduced-transparency:reduce),
