@@ -45,7 +45,7 @@ export default function ProblemPage() {
   });
   const submit = async () => {
     setTouched(true);
-    if (!reason || text.trim().length < MIN) return;
+    if (send.pending || !reason || text.trim().length < MIN) return;
     const dispute = await send.run(id, reason, text.trim());
     if (dispute && form.current?.dataset.lesson === id) void navigate(`/me/disputes/${dispute.id}`);
   };
@@ -66,13 +66,14 @@ export default function ProblemPage() {
                 <Person name={l.tutorName} photo={l.tutorPhoto} sub={l.subject} />
                 <Rows rows={[['Когда', lessonWhenLabel(l.start)]]} />
                 <form ref={form} data-lesson={l.id} className="trk-form" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
-                  <OptionChips options={REASONS} value={reason} onChange={setReason} label="Что произошло" />
+                  <OptionChips options={REASONS} value={reason} onChange={setReason} isDisabled={() => send.pending} label="Что произошло" />
                   {touched && !reason && <span className="trk-error" role="alert">Выберите причину</span>}
-                  <TextArea label="Подробности" rows={5} maxLength={MAX} placeholder="Опишите, что случилось и когда" value={text} onChange={(e) => setText(e.target.value)} hint={text.trim().length < MIN ? `Не менее ${MIN} символов · осталось ${MIN - text.trim().length}` : `${text.length} / ${MAX}`} error={touched && text.trim().length < MIN ? `Напишите хотя бы ${MIN} символов` : undefined} />
+                  <TextArea label="Подробности" readOnly={send.pending} rows={5} maxLength={MAX} placeholder="Опишите, что случилось и когда" value={text} onChange={(e) => setText(e.target.value)} hint={text.trim().length < MIN ? `Не менее ${MIN} символов · осталось ${MIN - text.trim().length}` : `${text.length} / ${MAX}`} error={touched && text.trim().length < MIN ? `Напишите хотя бы ${MIN} символов` : undefined} />
                   <FormError error={send.error} />
+                  {send.pending && <output className="sm muted">Отправляем обращение…</output>}
                   <div className="trk-actions">
                     <Button type="submit" size="lg" loading={send.pending}>Отправить обращение</Button>
-                    <Button variant="fill" size="lg" to={`/me/lessons/${l.id}`}>Отмена</Button>
+                    <Button variant="fill" size="lg" disabled={send.pending} to={`/me/lessons/${l.id}`}>Отмена</Button>
                   </div>
                 </form>
               </Card>

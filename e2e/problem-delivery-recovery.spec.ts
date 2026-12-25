@@ -72,3 +72,52 @@ test('Отличающееся обращение из другой вкладк
   await expect(page).toHaveURL(new RegExp('/me/disputes/'+saved.id+'$'));
   await expect(page.getByText(oldText,{exact:true})).toBeVisible();
 });
+
+for (const persisted of [true,false]) test(persisted ? 'Отправляемое обращение нельзя ошибочно отменить после сохранения' : 'После сетевого отказа отмена и черновик снова доступны',async({page,baseURL},info)=>{
+  const {api,lesson,text}=await openReport(page,baseURL);
+  let posts=0, savedId='',release!:()=>void,requestReady!:()=>void;
+  const gate=new Promise<void>(r=>{release=r;}), ready=new Promise<void>(r=>{requestReady=r;});
+  await page.route(api+'/lessons/'+lesson+'/problem',async route=>{
+    posts++;
+    if(persisted){
+      const response=await route.fetch();
+      expect(response.status()).toBe(201);
+      savedId=(await response.json()).id;requestReady();await gate;
+      await route.fulfill({response});
+    }else{
+      requestReady();await gate;await route.abort('failed');
+    }
+  });
+  const button=page.getByRole('button',{name:'Отправить обращение'});
+  await button.click();await ready;
+  try{
+    await expect(button).toBeDisabled();
+    await expect(page.getByText('Отправляем обращение…',{exact:true})).toBeVisible();
+    await expect(page.getByRole('button',{name:'Отмена',exact:true})).toBeDisabled();
+    await expect(page.getByRole('link',{name:'Отмена',exact:true})).toHaveCount(0);
+    for(const choice of ['Репетитор не пришёл','Не получилось подключиться','Урок прошёл не так, как договаривались','Другое'])
+      await expect(page.getByRole('button',{name:choice,exact:true})).toBeDisabled();
+    await expect(page.getByRole('textbox',{name:'Подробности'})).toHaveAttribute('readonly','');
+    await expect(page.getByRole('textbox',{name:'Подробности'})).toHaveValue(text);
+    expect(posts).toBe(1);
+    if(persisted&&info.project.name==='chromium'&&process.env.PENDING_REPORT_CAPTURE){
+      await page.getByRole('button',{name:'Отмена',exact:true}).scrollIntoViewIfNeeded();
+      await page.screenshot({path:process.env.PENDING_REPORT_CAPTURE,animations:'disabled'});
+    }
+  }finally{release();}
+  if(persisted){
+    await expect(page).toHaveURL(new RegExp('/me/disputes/'+savedId+'$'));
+    await expect(page.getByText(text,{exact:true})).toBeVisible();
+    expect((await (await page.request.get(api+'/lessons/'+lesson)).json()).disputeId).toBe(savedId);
+  }else{
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page.getByText('Отправляем обращение…',{exact:true})).toHaveCount(0);
+    await expect(button).toBeEnabled();
+    await expect(page.getByRole('link',{name:'Отмена'})).toBeEnabled();
+    await expect(page.getByRole('textbox',{name:'Подробности'})).toBeEditable();
+    await expect(page.getByRole('textbox',{name:'Подробности'})).toHaveValue(text);
+    expect((await (await page.request.get(api+'/lessons/'+lesson)).json()).disputeId).toBeFalsy();
+    await page.getByRole('link',{name:'Отмена'}).click();await expect(page).toHaveURL(new RegExp('/me/lessons/'+lesson+'$'));
+  }
+  expect(posts).toBe(1);
+});
