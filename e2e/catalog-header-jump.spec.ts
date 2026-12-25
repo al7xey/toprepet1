@@ -11,9 +11,11 @@ test('Каталог: переход к поиску нужен только п�
   const initial = await header.boundingBox();
   await expect(jump).toBeHidden();
   await page.evaluate(() => window.scrollTo({ top: 550, behavior: 'instant' }));
-  if ((page.viewportSize()?.width ?? 0) <= 760) {
+  if ((page.viewportSize()?.width ?? 0) <= 960) {
     await page.getByRole('button', { name: 'Открыть меню' }).press('Enter');
-    await page.getByRole('button', { name: 'К поиску' }).press('Enter');
+    const menu=page.getByRole('dialog',{name:'Меню сайта'});
+    await expect(menu.getByRole('button',{name:'К поиску'})).toHaveCount(0);
+    await menu.getByRole('link',{name:'Репетиторы',exact:true}).press('Enter');
   } else {
     await expect(jump).toBeVisible();
     expect(await header.boundingBox()).toEqual(initial);

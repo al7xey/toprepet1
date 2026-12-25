@@ -78,7 +78,7 @@ test('Tab открывает весь фильтр, возврат к поиск
   await expectSearchAboveFold(page.getByRole('searchbox'));
 });
 
-test('«К поиску» из закреплённой шапки или мобильного меню фокусирует видимое поле', async ({ page }) => {
+test('Поиск: шапка на десктопе, текущий пункт «Репетиторы» на мобильном', async ({ page }) => {
   await page.goto('/teachers/');
   const search = page.getByRole('searchbox');
   await expect(search).toBeEnabled();
@@ -88,7 +88,8 @@ test('«К поиску» из закреплённой шапки или моб
     const menu = page.getByRole('dialog', { name: 'Меню сайта' });
     await page.getByRole('button', { name: 'Открыть меню', exact: true }).click();
     await expect(menu).toBeVisible();
-    await menu.getByRole('button', { name: 'К поиску', exact: true }).click();
+    await expect(menu.getByRole('button', { name: 'К поиску', exact: true })).toHaveCount(0);
+    await menu.getByRole('link', { name: 'Репетиторы', exact: true }).click();
     await expect(menu).toHaveCount(0);
   } else {
     await expect(jump).toBeInViewport();

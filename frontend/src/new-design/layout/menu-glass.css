@@ -47,6 +47,10 @@
   }
   .tr.tr .trh-menu-list a {
     position: relative;
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    box-sizing:border-box;
     min-block-size: max(48px,var(--target-min));
     padding: var(--s2) var(--s4);
     border: 0;
@@ -71,13 +75,15 @@
     inset: 0 auto auto 0;
     inline-size: var(--iw, 100%);
     block-size: var(--ih, var(--target-min));
-    transform: translate(var(--ix, 0), var(--iy, 0));
+    transform: translate3d(var(--ix, 0), var(--iy, 0), 0);
     border-radius: var(--r-action);
     pointer-events: none;
     background: var(--lg-selection);
-    transition: transform 280ms var(--spring, ease);
+    /* The menu is mounted with its selected route already known. Avoid an
+       animated initial jump from zero or a delayed response to a finger. */
+    transition:none;
   }
-  .tr.tr .trh-menu-list[data-dragging] .trh-menu-lens { transition: none; }
+  .tr.tr .trh-menu-list[data-dragging] .trh-menu-lens { will-change:transform; }
   .tr.tr.tr .trh-menu-frame .trh-menu-close {
     border: 0;
     background: transparent;
@@ -340,6 +346,13 @@
   .tr.tr.tr .trh-public-nav .trh-menu-list .trh-menu-lens {
     -webkit-backdrop-filter:var(--selection-frost);
     backdrop-filter:blur(1px) saturate(135%) var(--refraction, brightness(1.05));
+  }
+  /* Refractive SVG sampling is expensive while the surface moves on iOS.
+     Keep the tinted glass and lightweight frost, restore the static map when
+     the user releases the lens. Text and the underlying menu remain sharp. */
+  .tr.tr.tr .trh-public-nav .trh-menu-list[data-dragging] .trh-menu-lens {
+    -webkit-backdrop-filter:var(--selection-frost);
+    backdrop-filter:var(--selection-frost);
   }
 }
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {

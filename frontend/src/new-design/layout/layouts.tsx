@@ -483,13 +483,19 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
                 <div className="trh-menu">
                   <CompactMenuLinks
                     items={publicSections.map(({ label, to }) => ({ label, to, current: publicMenuCurrent(pathname, to) }))}
-                    onTap={() => closeMenu(false)}
+                    onTap={(to,event) => {
+                      // Tapping the already-current catalogue section is the
+                      // single mobile way back to its live search. Keep URL
+                      // filters and unsent input, and let modified links work.
+                      if(catalog&&to==='/teachers'&&event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!event.shiftKey){
+                        event.preventDefault();focusCatalogSearch();
+                      }else closeMenu(false);
+                    }}
                     onDragSelect={to => {
                       const samePage = (pathname.replace(/\/+$/, '') || '/') === to;
                       closeMenu(samePage);
                       if (!samePage) void navigate(to);
                     }} />
-                  {catalog && <Button variant="line" block onClick={focusCatalogSearch}>К поиску</Button>}
                   {!loginPage && <div className="g10 u-mt-auto"><SessionActions block onClick={() => closeMenu(false)} /></div>}
                 </div>
               </dialog>

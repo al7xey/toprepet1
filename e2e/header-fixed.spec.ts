@@ -113,8 +113,12 @@ test('TRD-110: из середины каталога доступны меню 
     await page.evaluate(() => window.scrollTo({ top: 700, behavior: 'instant' }));
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
     expect((await header.boundingBox())!.y).toBe(initial.y);
-    if (width <= 960) await page.getByRole('button', { name: 'Открыть меню', exact: true }).click();
-    await page.getByRole('button', { name: 'К поиску', exact: true }).click();
+    if (width <= 960) {
+      await page.getByRole('button', { name: 'Открыть меню', exact: true }).click();
+      const menu=page.getByRole('dialog',{name:'Меню сайта'});
+      await expect(menu.getByRole('button',{name:'К поиску',exact:true})).toHaveCount(0);
+      await menu.getByRole('link',{name:'Репетиторы',exact:true}).click();
+    } else await page.getByRole('button', { name: 'К поиску', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Меню сайта' })).toHaveCount(0);
     await expect(search).toBeFocused();
     expect((await search.boundingBox())!.y).toBeGreaterThanOrEqual(initial.y + initial.height);

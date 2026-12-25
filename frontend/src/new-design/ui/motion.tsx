@@ -1,3 +1,4 @@
+import { lensLayoutBox } from './lens-drag';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import { Icon } from './icon';
 
@@ -342,7 +343,7 @@ export function SuccessBurst({ icon = 'check' }: { icon?: string }) {
  * Скользящий индикатор для сегментов и меню: подложка переезжает под выбранный пункт.
  * host — контейнер, active — селектор выбранного пункта внутри него.
  */
-export function useSlidingIndicator(host: RefObject<HTMLElement | null>, active: string, deps: unknown[]) {
+export function useSlidingIndicator(host: RefObject<HTMLElement | null>, active: string, deps: unknown[], rectBased = false) {
   const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   useLayoutEffect(() => {
     const el = host.current;
@@ -350,12 +351,14 @@ export function useSlidingIndicator(host: RefObject<HTMLElement | null>, active:
     const measure = () => {
       const cur = el.querySelector<HTMLElement>(active);
       if (!cur) { setBox(null); return; }
-      setBox({ x: cur.offsetLeft, y: cur.offsetTop, w: cur.offsetWidth, h: cur.offsetHeight });
+      const next=rectBased?lensLayoutBox(el,cur):{x:cur.offsetLeft,y:cur.offsetTop,w:cur.offsetWidth,h:cur.offsetHeight};
+      setBox(previous=>previous&&previous.x===next.x&&previous.y===next.y&&previous.w===next.w&&previous.h===next.h?previous:next);
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(measure);
     ro.observe(el);
+    if(rectBased){for(const row of el.querySelectorAll<HTMLElement>('a[data-menu-index]'))ro.observe(row);}
     return () => ro.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
