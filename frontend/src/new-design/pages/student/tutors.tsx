@@ -1,7 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
+import type { TutorSummary } from '../../api/types';
+import { usePolling } from '../../lib/usePolling';
 import { AppLayout } from '../../layout/layouts';
 import {
   Button,
@@ -25,27 +27,55 @@ function rememberTutor(tutorId: string) {
 }
 
 export default function MyTutorsPage() {
-  const { state } = useLocation();
+  const { state, key } = useLocation();
   const returnId = (state as { myTutorId?: string } | null)?.myTutorId;
   const actions = useRef<HTMLDivElement>(null);
   const tutors = useQuery('my-tutors', () => api.listMyTutors());
+  const reading = useRef(tutors.loading);
+  const lastRefreshAt = useRef(-Infinity);
+  useLayoutEffect(() => { reading.current = tutors.loading; }, [tutors.loading]);
+  const refresh = () => {
+    if (document.visibilityState !== 'visible' || reading.current || tutors.loading) return;
+    reading.current = true; lastRefreshAt.current = Date.now(); tutors.reload();
+  };
+  usePolling(() => {
+    // Retain a visible error until explicit Retry, instead of hiding it on a
+    // coincident visibility event. The normal roster is a read-only refresh.
+    if (!tutors.error && Date.now() - lastRefreshAt.current >= 1000) refresh();
+  }, 60_000);
+  const [unconfirmed, setUnconfirmed] = useState<{ data: TutorSummary[]; denied: boolean } | null>(null);
+  const deniedNow = tutors.status === 401 || tutors.status === 403 || tutors.status === 404;
+  if (tutors.error && tutors.data !== undefined) {
+    const denied = deniedNow || Boolean(unconfirmed?.data === tutors.data && unconfirmed.denied);
+    if (unconfirmed?.data !== tutors.data || unconfirmed.denied !== denied) setUnconfirmed({ data: tutors.data, denied });
+  }
+  if (!tutors.loading && !tutors.error && unconfirmed !== null) setUnconfirmed(null);
+  const uncertain = !!tutors.error || (unconfirmed !== null && unconfirmed.data === tutors.data);
+  // A transient failure may retain lesson history and an existing conversation;
+  // a denied read must not restore private data on a subsequent failed Retry.
+  const visibleData = deniedNow || (uncertain && unconfirmed?.denied) ? undefined : tutors.data;
+  const roster = { ...tutors, data: visibleData, reload: refresh };
+  const restored = useRef<string | null>(null);
   useEffect(() => {
-    if (!returnId || !tutors.data) return;
+    if (!returnId || !visibleData) return;
+    const returnKey = `${key}:${returnId}`;
+    if (restored.current === returnKey) return;
     const frame = requestAnimationFrame(() => {
+      restored.current = returnKey;
       const link = actions.current?.querySelector<HTMLAnchorElement>('a[href*="/teachers/"]') ?? actions.current?.querySelector('a');
       if (!link || document.activeElement !== document.body) return;
       link.focus({ preventScroll: true });
       link.scrollIntoView({ block: 'center', behavior: 'instant' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [returnId, tutors.data]);
+  }, [key, returnId, visibleData]);
   return (
     <AppLayout role="student">
       <PageHeader
         title="Мои репетиторы"
       />
       <QueryView
-        query={tutors}
+        query={roster}
         empty={(items) =>
           items.length ? null : (
             <EmptyState
@@ -63,9 +93,9 @@ export default function MyTutorsPage() {
               <Card key={t.tutorId} as="article" className="mr-member-card">
                 <MemberIdentity name={t.name} photo={t.photo} detail={t.subjects?.join(' · ') ?? t.subject} />
                 <MemberFacts entries={[['Последний урок', t.lastLesson ? lessonWhenLabel(t.lastLesson) : 'Не было'], ['Проведено уроков', t.lessonsCount]]} />
-                {t.profileVisible === false ? (
+                {uncertain || t.profileVisible !== true ? (
                   <>
-                    <div className="mr-unavailable"><Status tone="neutral">Анкета сейчас недоступна</Status></div>
+                    <div className="mr-unavailable"><Status tone="neutral">{uncertain ? 'Доступность анкеты не проверена' : 'Анкета сейчас недоступна'}</Status></div>
                     <div className="mr-actions" ref={returnId === t.tutorId ? actions : undefined}>
                       {t.conversationId ? (
                         <Button to={`/me/chats/${encodeURIComponent(t.conversationId)}`} state={{ from: '/me/tutors' }}>Открыть переписку</Button>

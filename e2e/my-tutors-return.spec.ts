@@ -19,7 +19,7 @@ test('Мои репетиторы: стрелка анкеты и Назад б�
     'Екатерина Морозова',
   ].entries()) {
     const card = page.locator('.trk-card').filter({ hasText: name });
-    const open = card.getByRole('link', { name: 'Открыть анкету' });
+    const open = card.getByRole('link', { name: 'Анкета', exact: true });
     await open.press('Enter');
     const heading = page.getByRole('heading', { name, exact: true });
     await expect(heading).toBeVisible();
@@ -41,7 +41,7 @@ test('Мои репетиторы: стрелка анкеты и Назад б�
     await expect(open).toBeFocused();
     await expect(open).toBeInViewport();
     await expectNoHorizontalScroll(page);
-    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
     await expect(card.getByRole('link', { name: 'Написать' })).toBeFocused();
   }
   if (compact) {
