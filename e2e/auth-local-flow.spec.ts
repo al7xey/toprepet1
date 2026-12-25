@@ -86,7 +86,8 @@ for (const viewport of viewports) for (const role of ['student', 'tutor'] as con
     if (role === 'student') {
       await page.goto('/onboarding');
       await page.getByRole('button', { name: 'Дальше', exact: true }).click();
-      await page.getByRole('button', { name: 'Пропустить выбор предметов', exact: true }).click();
+      await check(page.getByText('Шаг 2 из 3 · Необязательно', { exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Дальше', exact: true }).click();
       await page.getByRole('button', { name: 'Готово', exact: true }).click();
       await check(page).toHaveURL(/\/teachers\/?$/);
     }

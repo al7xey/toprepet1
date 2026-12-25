@@ -233,10 +233,27 @@
 .tr .trk-auth-card .p-auth-destination { margin:0; }
 .tr .trk-auth-card .trk-onboarding-progress { margin:0; padding-block-end:var(--s2); border-block-end:1px solid var(--line); }
 .tr .trk-auth-card .trk-onboarding-progress .trk-progress { margin:0; gap:var(--s1); }
-.tr.tr .trk-auth-card .trk-onboarding-form .trk-wizard-actions {
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:var(--s2);
+/* A single primary action, always inside the wizard surface. Desktop uses a
+   wider subject canvas; the short login/reset form widths stay unchanged. */
+.tr.tr .trk-auth-card .p-auth-onboarding-next { min-inline-size:0; inline-size:100%; white-space:nowrap; }
+.tr.tr .p-auth-onboarding-head .trk-pagehead-row { inline-size:100%; }
+/* The title receives focus to announce a new step, but is not an interactive
+   control and should not acquire a button-like outline after a tap/reload. */
+.tr.tr .p-auth-onboarding-head h1:focus { outline:none; }
+.tr.tr.tr .p-auth-onboarding-head.center.has-back .trk-pagehead-row {
+  display:grid; grid-template-columns:var(--target-min,44px) minmax(0,1fr) var(--target-min,44px);
+  gap:8px; justify-content:stretch; align-items:start;
 }
-.tr.tr .trk-auth-card .trk-onboarding-form .trk-wizard-actions > .btn { min-inline-size:0; width:100%; white-space:normal; }
+.tr.tr.tr .p-auth-onboarding-head.center.has-back .trk-pagehead-text {
+  grid-column:2; inline-size:100%; min-inline-size:0; justify-items:center; text-align:center;
+}
+.tr.tr .trk-onboarding-form:has(.trk-subject-picker) .p-auth-onboarding-next {
+  position:sticky; inset-block-end:calc(12px + env(safe-area-inset-bottom, 0px)); z-index:2;
+}
+@media (min-width:961px) {
+  .tr.tr.tr .trh-main:has(.trk-onboarding-form) { max-inline-size:704px; padding-block-start:var(--s4); }
+  .tr.tr.tr .trk-auth-card:has(.trk-onboarding-form) { max-inline-size:none; }
+}
 
 @media (max-width:420px) {
   .tr.tr.tr .trh-main:has(> .trk-auth-card) { --auth-rhythm:12px; --auth-field-rhythm:10px; }
@@ -247,6 +264,5 @@
     padding-block-start:0; padding-block-end:28px;
   }
 }
-.tr .trk-auth-card .p-auth-onboarding-skip { justify-self:start; max-inline-size:100%; min-height:var(--target-min,44px); }
 
 .tr .p-auth-login-notice:focus-visible { border-radius: var(--r-card-compact); outline-offset: 3px; }

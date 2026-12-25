@@ -6,14 +6,17 @@ import { useSession } from '../../api/session';
 import { AuthLayout } from '../../layout/layouts';
 import { safeNext } from '../../lib/safeNext';
 import { useStep } from '../../lib/use-step';
+import { ONBOARDING_FOR_WHOM as FOR_WHOM, ONBOARDING_GOALS as GOALS, readOnboardingDraft, writeOnboardingDraft, clearOnboardingDraft } from '../../lib/onboarding-draft';
 import { Button, Tabs, OptionChips, SubjectPicker, PageHeader, WizardProgress } from '../../ui';
 import { AuthCard, AuthSubmissionError } from './shared';
 
-const FOR_WHOM = ['Для себя', 'Для ребёнка'] as const;
-const GOALS = ['Подтянуть школьную программу', 'Подготовиться к экзамену', 'Разговорная практика', 'Работа и карьера', 'Другое'];
-
 /** Онбординг ученика: три коротких вопроса; ответы не включают фильтры каталога автоматически. Ответы необязательны. */
 export default function OnboardingPage() {
+  const { user } = useSession();
+  return user ? <OnboardingWizard key={user.id} owner={user.id} /> : null;
+}
+
+function OnboardingWizard({ owner }: { owner: string }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { user: student, setUser } = useSession();
@@ -28,9 +31,11 @@ export default function OnboardingPage() {
     window.scrollTo({ top: 0, behavior: 'instant' });
     title.current?.focus({ preventScroll: true });
   }, [step]);
-  const [forWhom, setForWhom] = useState<(typeof FOR_WHOM)[number] | null>(null);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [goal, setGoal] = useState<string | null>(null);
+  const [draft] = useState(() => readOnboardingDraft(owner));
+  const [forWhom, setForWhom] = useState<(typeof FOR_WHOM)[number] | null>(draft?.forWhom ?? null);
+  const [picked, setPicked] = useState<string[]>(draft?.subjects ?? []);
+  const [goal, setGoal] = useState<string | null>(draft?.goal ?? null);
+  useLayoutEffect(() => { writeOnboardingDraft(owner, { forWhom, subjects: picked, goal }); }, [owner, forWhom, picked, goal]);
   const latestGoal = useRef(goal);
   useLayoutEffect(() => { latestGoal.current = goal; }, [goal]);
   const [remind, setRemind] = useState(false);
@@ -59,6 +64,7 @@ export default function OnboardingPage() {
       setRemind(true);
       return;
     }
+    clearOnboardingDraft(owner);
     setUser(user);
     const fallback = '/teachers';
     const next = safeNext(params.get('next'), fallback);
@@ -70,22 +76,16 @@ export default function OnboardingPage() {
 
   return (
     <AuthLayout>
-      <PageHeader titleRef={title} title={titles[step - 1]} lead={step === 2 ? 'Можно выбрать до 12 предметов или пропустить этот шаг.' : 'Можно ничего не выбирать.'} />
+      <PageHeader titleRef={title} title={titles[step - 1]} center className="p-auth-onboarding-head" back={step > 1 ? { onClick: () => setStep(step - 1), label: 'Назад' } : undefined} />
       <AuthCard>
-        <div className="trk-onboarding-progress"><WizardProgress step={step} total={3} label={`Шаг ${step} из 3`} /></div>
+        <div className="trk-onboarding-progress"><WizardProgress step={step} total={3} label={`Шаг ${step} из 3 · Необязательно`} /></div>
         <div className="trk-form trk-onboarding-form">
-          {step === 1 && <Tabs wide value={forWhom ?? ""} onChange={(value) => setForWhom(value as (typeof FOR_WHOM)[number])} items={FOR_WHOM.map((v) => ({ value: v, label: v, icon: v === 'Для себя' ? 'user' : 'school' }))} />}
-          {step === 2 && <>
-            {!picked.length && <Button variant="line" size="s" className="p-auth-onboarding-skip" onClick={() => setStep(3)}>Пропустить выбор предметов</Button>}
-            <SubjectPicker value={picked} onChange={setPicked} />
-          </>}
+          {step === 1 && <Tabs wide value={forWhom ?? ""} onChange={(value) => setForWhom(value as (typeof FOR_WHOM)[number])} items={FOR_WHOM.map((v) => ({ value: v, label: v }))} />}
+          {step === 2 && <SubjectPicker value={picked} onChange={setPicked} /> }
           {step === 3 && <OptionChips options={GOALS} value={goal} onChange={setGoal} label="Цель" />}
           {step === 3 && remind && <output className="muted">Чтобы сохранить новую цель, нажмите «Готово» ещё раз.</output>}
           {step === 3 && <AuthSubmissionError error={save.error} submittedFrom={submittedFrom} />}
-          <div className="trk-actions trk-wizard-actions">
-            {step > 1 && <Button variant="fill" onClick={() => setStep(step - 1)}>Назад</Button>}
-            <Button className="trk-contact-action" onClick={next} loading={save.pending && step === 3}>{step < 3 ? 'Дальше' : 'Готово'}</Button>
-          </div>
+          <Button className="trk-contact-action p-auth-onboarding-next" block onClick={next} loading={save.pending && step === 3}>{step < 3 ? 'Дальше' : 'Готово'}</Button>
         </div>
       </AuthCard>
     </AuthLayout>
