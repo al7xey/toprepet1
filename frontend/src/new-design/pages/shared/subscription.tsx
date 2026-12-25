@@ -1,6 +1,5 @@
 import {previewPrice,proBenefits} from '../../lib/product-terms';
-import { useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { RequireRole, useSession } from '../../api/session';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -15,6 +14,12 @@ const name = {plus:'Plus',pro:'Pro'};
 const statuses = {pending:'Ожидает подтверждения',confirmed:'Подтверждён',cancelled:'Отменён',refunded:'Возврат'};
 const date = (value:string) => new Date(value).toLocaleString('ru-RU',{dateStyle:'medium',timeStyle:'short'});
 const orderPath = (id:string,product:Product,contextQuery='')=>'/checkout/'+encodeURIComponent(id)+'?product='+product+contextQuery;
+const pageQuery = (page:number) => page>1 ? '&historyPage='+page : '';
+const accountPath = (product:Product,contextQuery:string,page:number) => '/account/subscription?product='+product+contextQuery+pageQuery(page)+(page>1?'#order-history':'');
+const readPage = (value:string|null) => {
+  const page=Number(value);
+  return Number.isInteger(page)&&page>=1&&page<=100000?page:1;
+};
 type Details = {price:number;sales:boolean; permitted:boolean; revision:number; paid:string|null; trial:string|null};
 
 async function terms(product:Product):Promise<Details|null> {
@@ -26,21 +31,20 @@ async function terms(product:Product):Promise<Details|null> {
   return plan?{price:previewPrice.plus,sales:plan.salesOpen!==false,permitted:true,revision:plan.revision,paid:plan.paidEnd,trial:plan.trialEnd}:null;
 }
 
-function History({product,contextQuery}:{product:Product;contextQuery:string}){
-  const [page,setPage]=useState(1);
+function History({product,contextQuery,page,setPage}:{product:Product;contextQuery:string;page:number;setPage:(page:number)=>void}){
   const history=useQuery('history-'+product+page,()=>api.previewHistory!(product,page));
-  return <section aria-label="История заказов"><h2 className="trk-cardtitle">История заказов</h2>
+  return <section id="order-history" aria-label="История заказов"><h2 className="trk-cardtitle">История заказов</h2>
     {history.error ? <Button variant="line" onClick={history.reload}>Загрузить историю ещё раз</Button> :
       !history.data ? <p>Загрузка…</p> : <>
         {!history.data.items.length && <p>Заказов пока нет.</p>}
-        <ul>{history.data.items.map(order=><li key={order.id}><Button variant="line" to={orderPath(order.id,product,contextQuery)}>{date(order.createdAt)} · {order.amount} ₽ · {statuses[order.status]}</Button></li>)}</ul>
+        <ul>{history.data.items.map(order=><li key={order.id}><Button variant="line" to={orderPath(order.id,product,contextQuery+pageQuery(page))}>{date(order.createdAt)} · {order.amount} ₽ · {statuses[order.status]}</Button></li>)}</ul>
         {page>1 && <Button variant="line" onClick={()=>setPage(page-1)}>Предыдущие заказы</Button>}
         {history.data.hasNext && <Button variant="line" onClick={()=>setPage(page+1)}>Следующие заказы</Button>}
       </>}
   </section>;
 }
 
-function Panel({product, mode, id,contextQuery}:{product:Product;mode:Mode;id?:string;contextQuery:string}){
+function Panel({product, mode, id,contextQuery,historyPage,setHistoryPage}:{product:Product;mode:Mode;id?:string;contextQuery:string;historyPage:number;setHistoryPage:(page:number)=>void}){
   const nav=useNavigate();
   const state=useQuery('subscriptions-'+product,()=>terms(product));
   const trial=useMutation(async()=>{
@@ -69,13 +73,20 @@ function Panel({product, mode, id,contextQuery}:{product:Product;mode:Mode;id?:s
       {data.sales&&data.permitted?<Button to={'/checkout?product='+product+contextQuery}>Оформить тестовый доступ</Button>:!data.sales&&<p>Новые покупки приостановлены.</p>}
     </>}
     {mode==='checkout'&&api.previewOrder&&<PreviewCheckout primaryAction key={id??product} product={product} price={data.price} orderId={id} onOpened={ref=>void nav(orderPath(ref,product,contextQuery),{replace:true})} salesOpen={data.sales} eligibleForNewOrder={data.permitted} onConfirmed={state.reload}/>}
-  </Card>{mode==='account'&&api.previewHistory&&<Card><History product={product} contextQuery={contextQuery}/></Card>}
-    {mode==='checkout'&&<Button variant="line" to={'/account/subscription?product='+product+contextQuery}>Доступ и история заказов</Button>}
+  </Card>{mode==='account'&&api.previewHistory&&<Card><History product={product} contextQuery={contextQuery} page={historyPage} setPage={setHistoryPage}/></Card>}
+    {mode==='checkout'&&<Button variant="line" to={accountPath(product,contextQuery,id?historyPage:1)}>Доступ и история заказов</Button>}
   </div>;
 }
 
 function PrivatePage({mode}:{mode:Mode}){
-  const {user}=useSession();const [params]=useSearchParams();const {id}=useParams();
+  const {user}=useSession();const [params,setParams]=useSearchParams();const {id}=useParams();
+  const location=useLocation();
+  const historyPage=readPage(params.get('historyPage'));
+  const setHistoryPage=(page:number)=>{
+    const next=new URLSearchParams(params);
+    if(page>1)next.set('historyPage',String(page));else next.delete('historyPage');
+    setParams(next,{state:{...location.state,scrollTo:'order-history'},preventScrollReset:true});
+  };
   const role=user?.role==='tutor'?'tutor':'student', product=role==='tutor'?'pro':'plus';
   const requested=params.get('product')??product;
   const returnToRequests=role==='tutor'&&requested==='pro'&&params.get('from')==='requests';
@@ -85,11 +96,11 @@ function PrivatePage({mode}:{mode:Mode}){
   const requestQuery=requestParams.toString();
   const contextQuery=returnToRequests?'&from=requests'+(requestQuery?'&'+requestQuery:''):'';
   return <AppLayout role={role} narrow><PageHeader title={mode==='checkout'?'Оформление доступа':'Доступ и чеки'} back={mode==='checkout'
-    ? {to:'/account/subscription?product='+product+contextQuery,label:'Доступ и чеки'}
+    ? {to:accountPath(product,contextQuery,id?historyPage:1),label:'Доступ и чеки'}
     : returnToRequests ? {to:'/tutor/requests'+(requestQuery?'?'+requestQuery:''),label:'К заявкам'} : {to:role==='tutor'?'/tutor/account':'/me/account',label:'Назад в профиль'}}/>
     {requested!==product?<Card><p>{requested==='pro'?'Pro доступен в режиме преподавателя.':requested==='plus'?'Plus доступен в режиме ученика.':'Такого тарифа нет.'}</p>
       <Button variant="line" to={role==='tutor'?'/tutor/account':'/me/account'}>В свой профиль</Button></Card>:
-      <Panel key={user?.id+product} product={product} mode={mode} id={id} contextQuery={contextQuery}/>}
+      <Panel key={user?.id+product} product={product} mode={mode} id={id} contextQuery={contextQuery} historyPage={historyPage} setHistoryPage={setHistoryPage}/>}
   </AppLayout>;
 }
 export default function SubscriptionPage({mode}:{mode:Mode}){

@@ -70,8 +70,8 @@ case "${1:-outcomes}" in
   chat-time) specs=(e2e/chat-appointments.spec.ts);;
   personal-goal) specs=(e2e/personal-goal-route.spec.ts e2e/practice-live-recovery.spec.ts);;
   operator) specs=(e2e/subscription-support.spec.ts);;
-  checkout-routes) specs=(e2e/private-checkout-routes.spec.ts);;
-  account-layout) specs=(e2e/handoff04-account-surfaces.spec.ts e2e/quiz-share-search-retry.spec.ts e2e/study-history-timezone.spec.ts e2e/history-lesson-return.spec.ts);;
+  checkout-routes) specs=(e2e/private-checkout-routes.spec.ts e2e/order-history-return.spec.ts);;
+  account-layout) specs=(e2e/handoff04-account-surfaces.spec.ts e2e/quiz-share-search-retry.spec.ts e2e/study-history-timezone.spec.ts e2e/history-lesson-return.spec.ts e2e/problem-delivery-recovery.spec.ts);;
   account-entry) specs=(e2e/catalog-observed-outcomes.spec.ts e2e/plus-entry-paths.spec.ts);;
   pro-eligibility|pro-sales-paused) specs=(e2e/pro-eligibility-and-return.spec.ts);;
   sales-pause) specs=(e2e/sales-pause.spec.ts);;

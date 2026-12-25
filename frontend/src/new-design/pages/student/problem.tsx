@@ -1,7 +1,7 @@
 import {LessonQueryView} from '../shared/lesson-query-view';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
@@ -22,12 +22,32 @@ export default function ProblemPage() {
   const [reason, setReason] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [touched, setTouched] = useState(false);
-  const send = useMutation((lessonId: string) => api.reportProblem({ lessonId, reason: reason ?? '', text: text.trim() }));
+  const form = useRef<HTMLFormElement>(null);
+  const [otherSubmission, setOtherSubmission] = useState<string | null>(null);
+  const send = useMutation(async (lessonId: string, submittedReason: string, submittedText: string) => {
+    try {
+      return await api.reportProblem({ lessonId, reason: submittedReason, text: submittedText });
+    } catch (error) {
+      // If the write may already have reached the server, reconcile read-only.
+      if (error instanceof ApiError && error.status > 0 && error.status < 500 && error.code !== 'dispute_exists') throw error;
+      const latest = await api.getLesson(lessonId).catch(() => null);
+      if (latest?.id !== lessonId || !latest.disputeId) throw error;
+      const existing = await api.getDispute(latest.disputeId).catch(() => null);
+      if (existing?.id !== latest.disputeId || existing.lessonId !== lessonId) throw error;
+      if (existing.reason === submittedReason && existing.text === submittedText) return existing;
+      // Someone submitted different details from another tab. Do not claim this draft was sent.
+      if (form.current?.dataset.lesson === lessonId) {
+        setOtherSubmission(lessonId);
+        lesson.setData(latest);
+      }
+      return null;
+    }
+  });
   const submit = async () => {
     setTouched(true);
     if (!reason || text.trim().length < MIN) return;
-    const dispute = await send.run(id);
-    if (dispute) void navigate(`/me/disputes/${dispute.id}`);
+    const dispute = await send.run(id, reason, text.trim());
+    if (dispute && form.current?.dataset.lesson === id) void navigate(`/me/disputes/${dispute.id}`);
   };
   return (
     <AppLayout role="student" narrow>
@@ -36,7 +56,7 @@ export default function ProblemPage() {
           <>
             <PageHeader title="Сообщить о проблеме" back={{ to: `/me/lessons/${l.id}`, label: lessonTitle(l) }} />
             {l.disputeId ? (
-              <Note tone="plain" icon="info" action={<Button size="s" to={`/me/disputes/${l.disputeId}`}>Открыть спор</Button>}>По этому уроку уже есть обращение.</Note>
+              <Note tone="plain" icon="info" action={<Button size="s" to={`/me/disputes/${l.disputeId}`}>Открыть спор</Button>}>{otherSubmission === l.id ? 'По этому уроку уже открыто другое обращение. Ваш текст не отправлен.' : 'По этому уроку уже есть обращение.'}</Note>
             ) : lessonProblemWindow(l, now) !== 'available' ? (
               <Note tone="plain" action={<Button to={`/me/lessons/${l.id}`}>К уроку</Button>}>
                 {lessonProblemWindow(l, now) === 'upcoming' ? 'Сообщить о проблеме можно после начала урока.' : 'Для этого урока приём обращений закрыт.'}
@@ -45,7 +65,7 @@ export default function ProblemPage() {
               <Card className="trk-lesson-summary trk-lesson-problem">
                 <Person name={l.tutorName} photo={l.tutorPhoto} sub={l.subject} />
                 <Rows rows={[['Когда', lessonWhenLabel(l.start)]]} />
-                <form className="trk-form" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
+                <form ref={form} data-lesson={l.id} className="trk-form" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
                   <OptionChips options={REASONS} value={reason} onChange={setReason} label="Что произошло" />
                   {touched && !reason && <span className="trk-error" role="alert">Выберите причину</span>}
                   <TextArea label="Подробности" rows={5} maxLength={MAX} placeholder="Опишите, что случилось и когда" value={text} onChange={(e) => setText(e.target.value)} hint={text.trim().length < MIN ? `Не менее ${MIN} символов · осталось ${MIN - text.trim().length}` : `${text.length} / ${MAX}`} error={touched && text.trim().length < MIN ? `Напишите хотя бы ${MIN} символов` : undefined} />
