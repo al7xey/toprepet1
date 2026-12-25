@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api } from '../../api';
+import { ApiError } from '../../api/contract';
 import { useMutation, useQuery } from '../../api/hooks';
-import type { LearningSummary, LessonRecord } from '../../api/types';
+import type { HistoryShare, LearningSummary, LessonRecord } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { archivedLessonWhenLabel } from '../../lib/format';
 import { Button, Card, EmptyState, FormError, Modal, OptionChips, PageHeader, QueryView, SearchField, SelectField, Section, useToast } from '../../ui';
@@ -35,7 +36,18 @@ function Summary({ summary, lessonEntry }: { summary: LearningSummary; lessonEnt
 
 type ChosenRecord = Pick<LessonRecord, 'id' | 'subject' | 'lessonStart'>;
 
-function ShareModal({ selected, onClose, onDone }: { selected: ChosenRecord[]; onClose: () => void; onDone: () => void }) {
+// A lost transport/server response may have followed a committed change. Never
+// replay the mutation to find out; only the authenticated access list can confirm it.
+function uncertainDelivery(error: unknown) {
+  return !(error instanceof ApiError) || error.status >= 500 || error.status === 408;
+}
+
+function ShareModal({ selected, onClose, onDone, onAccessRead }: {
+  selected: ChosenRecord[];
+  onClose: (unknown: boolean) => void;
+  onDone: (verified: boolean) => void;
+  onAccessRead: (access: HistoryShare[]) => void;
+}) {
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
@@ -50,7 +62,31 @@ function ShareModal({ selected, onClose, onDone }: { selected: ChosenRecord[]; o
     if (next === query && cursor === undefined) tutors.reload();
     else setQuery(next);
   };
-  const share = useMutation((id: string) => api.shareHistory(id, selected.map(record => record.id)));
+  const [unknownRecipient, setUnknownRecipient] = useState('');
+  const verifyDelivery = async (id: string) => {
+    let access: HistoryShare[];
+    try { access = await api.listHistoryShares(); }
+    catch {
+      setUnknownRecipient(id);
+      throw new ApiError('Не удалось проверить, переданы ли записи. Проверьте доступ, прежде чем отправлять повторно.');
+    }
+    onAccessRead(access);
+    setUnknownRecipient('');
+    if (!access.some(grant => grant.tutorId === id && selected.every(record => grant.recordIds.includes(record.id)))) {
+      throw new ApiError('Не все выбранные записи доступны этому репетитору. Проверьте выбор и при необходимости передайте их снова.');
+    }
+    return true;
+  };
+  const share = useMutation(async (id: string) => {
+    try { await api.shareHistory(id, selected.map(record => record.id)); return { verified: false }; }
+    catch (error) {
+      if (!uncertainDelivery(error)) throw error;
+      await verifyDelivery(id);
+      return { verified: true };
+    }
+  });
+  const check = useMutation(verifyDelivery);
+  const locked = share.pending || check.pending || Boolean(unknownRecipient);
   const picker = useRef<HTMLDivElement>(null);
   const retryFocus = useRef(false);
   const retry = () => { retryFocus.current = true; tutors.reload(); };
@@ -59,30 +95,45 @@ function ShareModal({ selected, onClose, onDone }: { selected: ChosenRecord[]; o
     retryFocus.current = false;
     picker.current?.querySelector<HTMLElement>('select, button')?.focus();
   }, [tutors.loading, tutors.error]);
-  const submit = async () => { if (currentTutor && await share.run(currentTutor.id)) onDone(); };
+  const submit = async () => {
+    if (!currentTutor || locked) return;
+    check.reset();
+    const result = await share.run(currentTutor.id);
+    if (result) onDone(result.verified);
+  };
+  const checkAccess = async () => {
+    if (!unknownRecipient || share.pending || check.pending) return;
+    share.reset();
+    if (await check.run(unknownRecipient)) onDone(true);
+  };
+  const close = () => onClose(Boolean(unknownRecipient));
   return (
-    <Modal open dismissible={!share.pending} onClose={onClose} title="Передать записи репетитору" footer={<><Button onClick={() => void submit()} disabled={!currentTutor} loading={share.pending}>Передать</Button><Button variant="line" disabled={share.pending} onClick={onClose}>Не передавать</Button></>}>
+    <Modal open dismissible={!share.pending && !check.pending} onClose={close} title="Передать записи репетитору" footer={<>
+      <Button onClick={() => void submit()} disabled={!currentTutor || locked} loading={share.pending}>Передать</Button>
+      {unknownRecipient && <Button variant="line" onClick={() => void checkAccess()} disabled={share.pending} loading={check.pending}>Проверить доступ</Button>}
+      <Button variant="line" disabled={share.pending || check.pending} onClick={close}>{unknownRecipient ? 'Закрыть' : 'Не передавать'}</Button>
+    </>}>
       <p className="cap">Только выбранные записи: итоги, трудности и задания. Ответы и переписка не передаются. Доступ можно отозвать.</p>
       <SearchField label="Найти репетитора" placeholder="Имя или предмет" value={search}
         onChange={value => { setSearch(value); setTutorId(''); }} onSubmit={findTutors}
-        submitLabel="Найти" disabled={share.pending} submitDisabled={tutors.loading && !editingQuery} />
+        submitLabel="Найти" disabled={locked} submitDisabled={tutors.loading && !editingQuery} />
       <div ref={picker}>
         <QueryView query={{ ...tutors, reload: retry }} loading={<output className="muted">Загружаем список репетиторов…</output>}>
           {({ items: options }) => options.length > 0
-            ? <SelectField label="Репетитор" value={tutorId} disabled={share.pending || editingQuery || tutors.loading} onChange={(e) => setTutorId(e.target.value)}
+            ? <SelectField label="Репетитор" value={tutorId} disabled={locked || editingQuery || tutors.loading} onChange={(e) => setTutorId(e.target.value)}
                 options={[{ value: '', label: 'Выберите репетитора' }, ...options.map((t) => ({ value: t.id, label: `${t.name}, ${t.cardSubjects}` }))]} />
             : <p className="muted">{query ? "Никого не найдено. Попробуйте другое имя или предмет." : "Нет репетиторов, которым сейчас можно передать записи."}</p>}
         </QueryView>
         {(cursors.length > 1 || tutors.data?.nextCursor) && <nav aria-label="Страницы списка репетиторов" className="mr-actions">
-          {cursors.length > 1 && <Button variant="line" size="s" disabled={share.pending || tutors.loading || editingQuery} onClick={() => { setTutorId(''); setCursors(prev => prev.slice(0, -1)); }}>Предыдущие репетиторы</Button>}
-          {tutors.data?.nextCursor && <Button variant="line" size="s" disabled={share.pending || tutors.loading || editingQuery} onClick={() => { const next = tutors.data?.nextCursor; if (next) { setTutorId(''); setCursors(prev => [...prev, next]); } }}>Следующие репетиторы</Button>}
+          {cursors.length > 1 && <Button variant="line" size="s" disabled={locked || tutors.loading || editingQuery} onClick={() => { setTutorId(''); setCursors(prev => prev.slice(0, -1)); }}>Предыдущие репетиторы</Button>}
+          {tutors.data?.nextCursor && <Button variant="line" size="s" disabled={locked || tutors.loading || editingQuery} onClick={() => { const next = tutors.data?.nextCursor; if (next) { setTutorId(''); setCursors(prev => [...prev, next]); } }}>Следующие репетиторы</Button>}
         </nav>}
       </div>
       <details className="lh-share-preview">
         <summary>Выбранные записи ({selected.length})</summary>
         <ul>{selected.map(record => <li key={record.id}><strong>{record.subject}</strong><time className="muted" dateTime={record.lessonStart}>{archivedLessonWhenLabel(record.lessonStart)}</time></li>)}</ul>
       </details>
-      <FormError error={share.error} />
+      <FormError error={check.error || share.error} />
     </Modal>
   );
 }
@@ -107,8 +158,40 @@ export default function LearningHistoryPage() {
   const [picked, setPicked] = useState<ChosenRecord[]>([]);
   const [open, setOpen] = useState(false);
   const [checkingAccess, setCheckingAccess] = useState(false);
+  const [shareDeliveryUnknown, setShareDeliveryUnknown] = useState(false);
   const retryAccess = () => { setCheckingAccess(true); shares.reload(); };
-  const revoke = useMutation(async (id: string) => { await api.revokeHistoryShare(id); shares.reload(); toast('Доступ отозван'); });
+  const [unknownRevocation, setUnknownRevocation] = useState('');
+  const verifyRevocation = async (id: string) => {
+    let access: HistoryShare[];
+    try { access = await api.listHistoryShares(); }
+    catch {
+      setUnknownRevocation(id);
+      throw new ApiError('Не удалось проверить, отозван ли доступ. Проверьте доступ, прежде чем повторять действие.');
+    }
+    shares.setData(access);
+    setUnknownRevocation('');
+    if (access.some(grant => grant.id === id)) {
+      throw new ApiError('Доступ всё ещё открыт. При необходимости отзовите его снова.');
+    }
+    toast('Доступ отозван');
+  };
+  const revoke = useMutation(async (id: string) => {
+    try { await api.revokeHistoryShare(id); }
+    catch (error) {
+      if (!uncertainDelivery(error) && !(error instanceof ApiError && error.status === 404)) throw error;
+      await verifyRevocation(id);
+      return;
+    }
+    shares.setData(previous => previous?.filter(grant => grant.id !== id) ?? []);
+    shares.reload();
+    toast('Доступ отозван');
+  });
+  const checkRevocation = useMutation(verifyRevocation);
+  const retryRevocation = () => {
+    revoke.reset();
+    void checkRevocation.run(unknownRevocation);
+  };
+  const revokeBusy = revoke.pending || checkRevocation.pending || Boolean(unknownRevocation);
   const toggle = ({ id, subject, lessonStart }: ChosenRecord) => setPicked(previous =>
     previous.some(record => record.id === id) ? previous.filter(record => record.id !== id) : [...previous, { id, subject, lessonStart }]);
   const emptyHistory = subject === ALL && !history.loading && !history.error && history.data?.items.length === 0;
@@ -137,14 +220,17 @@ export default function LearningHistoryPage() {
                 </Card>
               ))}
             </div>
-            {picked.length > 0 && <div className="lh-bar"><span>Выбрано: {picked.length}</span><Button disabled={shares.loading || Boolean(shares.error)} onClick={() => setOpen(true)}>Передать другому репетитору</Button></div>}
+            {picked.length > 0 && <div className="lh-bar"><span>Выбрано: {picked.length}</span><Button disabled={shares.loading || Boolean(shares.error) || revokeBusy} onClick={() => { setShareDeliveryUnknown(false); setOpen(true); }}>Передать другому репетитору</Button></div>}
           </>
         )}
       </QueryView>
-      {(Boolean(shares.error) || Boolean(shares.data?.length) || (checkingAccess && shares.loading)) && (
+      {(Boolean(unknownRevocation) || Boolean(shares.error) || Boolean(shares.data?.length) || (checkingAccess && shares.loading)) && (
         <Section title="Кто видит ваши записи" reveal={false}>
-          {shares.error ? <div role="alert" className="trk-form">
-            <p>Не удалось загрузить список доступа. Уже выданный доступ не изменился.</p>
+          {unknownRevocation ? <div className="trk-form">
+            <FormError error={checkRevocation.error || revoke.error || 'Проверяем, отозван ли доступ.'} />
+            <Button size="s" variant="line" loading={checkRevocation.pending} disabled={revoke.pending} onClick={retryRevocation}>Проверить доступ</Button>
+          </div> : shares.error ? <div role="alert" className="trk-form">
+            <p>{shareDeliveryUnknown ? 'Не удалось проверить, переданы ли записи. Проверьте доступ, прежде чем отправлять повторно.' : 'Не удалось загрузить список доступа. Уже выданный доступ не изменился.'}</p>
             <Button size="s" variant="line" onClick={retryAccess}>Повторить</Button>
           </div> : shares.loading ? <output className="muted">Проверяем доступ…</output> : <div className="lh-list">
             {shares.data?.map((s) => (
@@ -153,17 +239,19 @@ export default function LearningHistoryPage() {
                   <summary>Открыт доступ к записям: {s.recordIds.length}</summary>
                   <ul>{s.recordIds.map(id => { const r = s.records?.find(record => record.id === id); return <li key={id}>{r ? <><strong>{r.subject}</strong><time className="muted" dateTime={r.lessonStart}>{archivedLessonWhenLabel(r.lessonStart)}</time></> : 'Сведения о занятии недоступны'}</li>; })}</ul>
                 </details></div>
-                <Button variant="line" size="s" loading={revoke.pending} onClick={() => void revoke.run(s.id)}>Отозвать доступ</Button>
+                <Button variant="line" size="s" disabled={revokeBusy || shares.loading} loading={revoke.pending} onClick={() => { checkRevocation.reset(); void revoke.run(s.id); }}>Отозвать доступ</Button>
               </Card>
             ))}
           </div>}
-          <FormError error={revoke.error} />
+          {!unknownRevocation && <FormError error={checkRevocation.error || revoke.error} />}
         </Section>
       )}
       {/* Show completed lessons before an empty record list. With records present,
           keep the independent summary below interactive records and sharing. */}
       {!emptyHistory && summaryPanel}
-      {open && <ShareModal selected={picked} onClose={() => setOpen(false)} onDone={() => { setOpen(false); setPicked([]); shares.reload(); toast('Записи переданы. Доступ можно отозвать ниже'); }} />}
+      {open && <ShareModal selected={picked} onAccessRead={shares.setData}
+        onClose={(unknown) => { setOpen(false); if (unknown) { setShareDeliveryUnknown(true); retryAccess(); } }}
+        onDone={(verified) => { setOpen(false); setPicked([]); if (!verified) shares.reload(); toast(verified ? 'Доступ к выбранным записям подтверждён' : 'Записи переданы. Доступ можно отозвать ниже'); }} />}
     </AppLayout>
   );
 }
