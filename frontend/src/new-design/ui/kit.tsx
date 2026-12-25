@@ -416,17 +416,17 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical,
 }
 
 /** Общее поле поиска: значок, поле и, если нужно, кнопка «Найти». Одно на каталог, сообщения и списки. */
-export function SearchField({ value, onChange, onSubmit, placeholder, label, submitLabel, submitIconLabel, disabled, className, nativeDraft }: { value: string; onChange: (v: string) => void; onSubmit?: (v: string) => void; placeholder: string; label: string; submitLabel?: string; submitIconLabel?: string; disabled?: boolean; className?: string; nativeDraft?: Ref<HTMLInputElement> }) {
+export function SearchField({ value, onChange, onSubmit, placeholder, label, submitLabel, submitIconLabel, disabled, submitDisabled, className, nativeDraft }: { value: string; onChange: (v: string) => void; onSubmit?: (v: string) => void; placeholder: string; label: string; submitLabel?: string; submitIconLabel?: string; disabled?: boolean; submitDisabled?: boolean; className?: string; nativeDraft?: Ref<HTMLInputElement> }) {
   const [initialDraft] = useState(value);
   return (
     <form className={cx('search trk-search', className)} onSubmit={(event) => {
       event.preventDefault();
-      if (disabled || !onSubmit) return;
+      if (disabled || submitDisabled || !onSubmit) return;
       const query = new FormData(event.currentTarget).get('query');
       if (typeof query === 'string') onSubmit(query.trim());
     }}>
       {submitIconLabel && onSubmit
-        ? <button className="trk-search-submit" disabled={disabled} type="submit" aria-label={submitIconLabel}><Icon name="search" /></button>
+        ? <button className="trk-search-submit" disabled={disabled||submitDisabled} type="submit" aria-label={submitIconLabel}><Icon name="search" /></button>
         : <Icon name="search" />}
       <input ref={nativeDraft} className="ym-disable-keys trh-search-input" type="search" disabled={disabled} autoComplete="off" name="query" aria-label={label} placeholder={placeholder} maxLength={200}
         value={nativeDraft ? undefined : value} defaultValue={nativeDraft ? initialDraft : undefined}
@@ -440,7 +440,7 @@ export function SearchField({ value, onChange, onSubmit, placeholder, label, sub
         onChange('');
         onSubmit?.('');
       }}><Icon name="x" /></button>}
-      {submitLabel && <Button type="submit" disabled={disabled} size="s">{submitLabel}</Button>}
+      {submitLabel && <Button type="submit" disabled={disabled||submitDisabled} size="s">{submitLabel}</Button>}
     </form>
   );
 }

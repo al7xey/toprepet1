@@ -1,0 +1,61 @@
+import {expect,test,type Locator} from '@playwright/test';
+import {login,expectNoHorizontalScroll} from './helpers';
+
+const material=(button:Locator)=>button.evaluate(el=>{
+  const css=getComputedStyle(el);
+  return {image:css.backgroundImage,outline:css.outlineStyle,width:(el as HTMLElement).offsetWidth,height:(el as HTMLElement).offsetHeight};
+});
+for(const width of [320,390])test(`Поделиться результатом ${width}: выбранный адресат заметен и доступен для проверки до отправки`,async({page,baseURL,browserName})=>{
+  const api=process.env.E2E_API_URL, local=/^http:\/\/127\.0\.0\.1:\d+$/;
+  test.skip(!process.env.E2E_JOURNEY_TEST_DIR||!local.test(api??'')||!local.test(baseURL??''),'Изолированный локальный Django с синтетическими преподавателями');
+  await page.setViewportSize({width,height:844});
+  await login(page,'student');
+  await page.route(api+'/me/study-attempts*',r=>r.fulfill({json:{items:[{id:'sample',title:'Проценты',subject:'Математика',score:9,total:10,wrongPositions:[1],checkedAt:'2026-01-01T10:00:00Z'}],hasNext:false}}));
+  await page.goto('/me/account#study-results');
+  await page.getByText('История попыток',{exact:true}).click();
+  await page.getByRole('button',{name:'Поделиться результатом'}).click();
+  const dialog=page.getByRole('dialog'), search=dialog.getByLabel('Или найти по имени');
+  const submit=dialog.getByRole('button',{name:'Найти',exact:true});
+  await expect(submit).toBeDisabled();
+  await search.fill('Ан');
+  await expect(submit).toBeEnabled();
+  const fieldBox=(await search.boundingBox())!,submitBox=(await submit.boundingBox())!;
+  expect(Math.abs(fieldBox.y+fieldBox.height/2-submitBox.y-submitBox.height/2)).toBeLessThan(4);
+  const sends:string[]=[];
+  page.on('request',req=>{if(req.method()==='POST'&&/\/messages(?:\?|$)/.test(req.url()))sends.push(req.url());});
+  await submit.click();
+  const selected=dialog.getByRole('button',{name:'Анна Соколова',exact:true});
+  await expect(selected).toBeVisible();
+  const initial=await material(selected);
+  await selected.click();
+  await expect(selected).toHaveAttribute('aria-pressed','true');
+  await expect(dialog.locator('.trk-option-chips .opt[aria-pressed=true]')).toHaveCount(1);
+  await expect(dialog.getByText('Получатель: Анна Соколова',{exact:true})).toBeVisible();
+  const active=await material(selected);
+  console.log(width,browserName,'initial',initial,'selected',active);
+  if(process.env.QUIZ_RECIPIENT_PROOF){
+    await page.evaluate(()=>document.fonts.ready);
+    await selected.scrollIntoViewIfNeeded();
+    await page.screenshot({path:`${process.env.QUIZ_RECIPIENT_PROOF}/quiz-recipient-${width}-${browserName}.png`,animations:'disabled'});
+  }
+  expect(active.image).toMatch(/linear-gradient.*rgba\(/);
+  expect(active.image).not.toBe(initial.image);
+  expect(active.outline).toBe('none');
+  expect(active.width).toBe(initial.width);
+  expect(active.height).toBe(initial.height);
+  await expect(dialog.getByRole('button',{name:'Проверить сообщение'})).toBeEnabled();
+  await dialog.getByRole('button',{name:'Проверить сообщение'}).click();
+  await expect(dialog.getByText('Анна Соколова',{exact:true})).toBeVisible();
+  await expect(dialog).toContainText('Результат: 9 из 10.');
+  await dialog.getByRole('button',{name:'Изменить'}).click();
+  await expect(selected).toHaveAttribute('aria-pressed','true');
+  const other=dialog.getByRole('button',{name:'Дмитрий Волков',exact:true});
+  await other.click();
+  await expect(selected).toHaveAttribute('aria-pressed','false');
+  await expect(other).toHaveAttribute('aria-pressed','true');
+  await expect(dialog.locator('.trk-option-chips .opt[aria-pressed=true]')).toHaveCount(1);
+  await dialog.getByRole('button',{name:'Проверить сообщение'}).click();
+  await expect(dialog.getByText('Дмитрий Волков',{exact:true})).toBeVisible();
+  expect(sends).toHaveLength(0);
+  await expectNoHorizontalScroll(page);
+});

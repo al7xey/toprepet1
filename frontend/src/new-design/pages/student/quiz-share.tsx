@@ -2,7 +2,7 @@ import {useRef, useState} from 'react';
 import {api} from '../../api';
 import type {StudyHistoryItem} from '../../api/types';
 import {useMutation,useQuery} from '../../api/hooks';
-import {Button,Checkbox,FormError,Modal,SelectField,TextField} from '../../ui';
+import {Button,Checkbox,FormError,Modal,OptionChips,SearchField,SelectField} from '../../ui';
 
 export function quizSummary(r:StudyHistoryItem, includeScore:boolean, includeErrors:boolean) {
   const lines=['Тест: '+r.title+' ('+r.subject+').'];
@@ -40,12 +40,16 @@ export function QuizShare({item,studentId,close}:{item:StudyHistoryItem;studentI
         options={[{value:'',label:chatPlaceholder},...eligibleChats.map(c=>({value:c.id,label:c.peerName}))]}
         onChange={e=>{const c=eligibleChats.find(i=>i.id===e.target.value);setRecipient(c?{id:c.tutorId,name:c.peerName,chat:c.id}:null);}}/>
       {chats.error&&<Button variant="line" onClick={chats.reload}>Повторить загрузку переписок</Button>}
-      <form className="trk-form" onSubmit={e=>{e.preventDefault();const next=search.trim();if(next.length<2||catalog.loading)return;if(next===query)catalog.reload();else setQuery(next);}}>
-        <TextField type="search" label="Или найти по имени" value={search} onChange={e=>{setSearch(e.target.value);setQuery('');}}/>
-        <Button size="s" type="submit" variant="line" disabled={search.trim().length<2||catalog.loading}>Найти</Button>
-      </form>
+      <SearchField label="Или найти по имени" placeholder="Имя репетитора" value={search}
+        onChange={value=>{setSearch(value);setQuery('');}}
+        onSubmit={next=>{if(next.length<2||catalog.loading)return;if(next===query)catalog.reload();else setQuery(next);}}
+        submitLabel="Найти" submitDisabled={search.trim().length<2||catalog.loading}/>
       {query&&<><FormError error={catalog.error}/>{catalog.loading?<output className="muted">Ищем преподавателей…</output>:!catalog.error&&(
-        catalog.data?.items.length?<div className="trk-actions">{catalog.data.items.map(t=><Button key={t.id} size="s" variant="line" aria-pressed={recipient?.id===t.id} onClick={()=>setRecipient({id:t.id,name:t.name})}>{t.name}</Button>)}</div>:<p>Никого не найдено.</p>
+        catalog.data?.items.length?<OptionChips options={catalog.data.items.map(t=>({value:t.id,label:t.name}))}
+          value={recipient?.id??null} onChange={id=>{
+            const tutor=catalog.data?.items.find(t=>t.id===id);
+            if(tutor)setRecipient({id:tutor.id,name:tutor.name});
+          }}/>:<p>Никого не найдено.</p>
       )}</>}
       {recipient&&<p>Получатель: {recipient.name}</p>}
       <Checkbox checked={score} onChange={setScore}>Оценка</Checkbox>
