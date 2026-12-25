@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalScroll } from './helpers';
+import { expectNoHorizontalScroll, openAdminUtility } from './helpers';
 
 for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }, { width: 667, height: 375 }]) {
   test.describe('Кабинет администратора ' + viewport.width, () => {
@@ -18,7 +18,8 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
       await expect(page.getByRole('heading', { name: 'Жалобы на чаты' })).toBeVisible();
       await expectNoHorizontalScroll(page);
       for (const [label, heading] of [['Отмены','Отмены'], ['Отзывы','Отзывы на проверке'], ['Документы','Проверка документов'], ['Анкеты','Анкеты репетиторов']]) {
-        await page.getByRole('link', { name: label, exact: true }).first().click();
+        if (label === 'Документы') await openAdminUtility(page, label);
+        else await page.getByRole('link', { name: label, exact: true }).first().click();
         await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
         await expectNoHorizontalScroll(page);
       }
@@ -37,9 +38,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);
       await expect(first).toBeFocused();
-      const metrics = page.getByRole('link', { name: 'Метрики', exact: true }).first();
-      if (!await metrics.isVisible()) await page.getByLabel('Администратор', { exact: true }).first().click();
-      await metrics.click();
+      await openAdminUtility(page, 'Метрики');
       await expect(page.getByRole('region', { name: 'Люди', exact: true })).toBeVisible();
       await expectNoHorizontalScroll(page);
     });

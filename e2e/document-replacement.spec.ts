@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalScroll, login } from './helpers';
+import { expectNoHorizontalScroll, login, openAdminUtility } from './helpers';
 
 const api = process.env.E2E_API_URL;
 const loopback = /^http:\/\/127\.0\.0\.1:\d+$/;
@@ -48,7 +48,7 @@ test('TR-039: решение из старой вкладки не меняет 
     await expect(own.getByText('На проверке', { exact: true })).toBeVisible();
 
     await login(admin, 'admin');
-    await admin.getByRole('link', { name: 'Документы', exact: true }).click();
+    await openAdminUtility(admin, 'Документы');
     const card = admin.locator('.trk-card').filter({ hasText: title });
     const approve = card.getByRole('button', { name: 'Подтвердить документ' });
     await expect(approve).toBeVisible();

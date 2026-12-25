@@ -40,3 +40,12 @@ export async function expectNoHorizontalScroll(page: Page) {
 export async function desktopScale(page: Page): Promise<number> {
   return await page.evaluate(() => matchMedia('(min-width: 1200px) and (hover: hover) and (pointer: fine)').matches) ? 1.12 : 1;
 }
+
+/** Use the actual cabinet entry: desktop sidebar or the phone's overflow menu. */
+export async function openAdminUtility(page: Page, name: 'Документы' | 'Метрики') {
+  const menu = page.getByLabel('Администратор', { exact: true });
+  await expect(menu).toBeVisible();
+  const link = page.getByRole('link', { name, exact: true });
+  if (!await link.isVisible()) await menu.click();
+  await link.click();
+}
