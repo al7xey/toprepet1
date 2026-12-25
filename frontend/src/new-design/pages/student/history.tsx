@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { LearningSummary, LessonRecord } from '../../api/types';
@@ -11,8 +11,9 @@ import { MetricStrip } from '../shared/workspace-records';
 import './history.css';
 
 const ALL = 'Все предметы';
+type LessonEntry = { fromLearningHistory: true; historySubject: string; historyFromProfile: boolean };
 
-function Summary({ summary }: { summary: LearningSummary }) {
+function Summary({ summary, lessonEntry }: { summary: LearningSummary; lessonEntry: LessonEntry }) {
   const { tasks } = summary;
   return (
     <Section title="Сводка" className="lh-summary" reveal={false}>
@@ -25,7 +26,7 @@ function Summary({ summary }: { summary: LearningSummary }) {
       {summary.openTasks.length > 0 && (
         <div className="lh-open">
           <b>Открытые задания</b>
-          {summary.openTasks.map((t) => <Link key={t.lessonId} to={`/me/lessons/${t.lessonId}`}><span>{t.subject}: {t.nextTask}</span><small>{TASK_LABEL[t.status]}</small></Link>)}
+          {summary.openTasks.map((t) => <Link key={t.lessonId} to={`/me/lessons/${t.lessonId}`} state={lessonEntry}><span>{t.subject}: {t.nextTask}</span><small>{TASK_LABEL[t.status]}</small></Link>)}
         </div>
       )}
     </Section>
@@ -77,7 +78,9 @@ function ShareModal({ selected, onClose, onDone }: { selected: ChosenRecord[]; o
 /** История обучения: итоги занятий по предметам, задания и передача выбранных записей другому репетитору. */
 export default function LearningHistoryPage() {
   const toast = useToast();
-  const [subject, setSubject] = useState<string>(ALL);
+  const { state } = useLocation();
+  const [subject, setSubject] = useState<string>(() => typeof state?.historySubject === 'string' ? state.historySubject : ALL);
+  const lessonEntry: LessonEntry = { fromLearningHistory: true, historySubject: subject, historyFromProfile: state?.from === '/me/account' };
   const history = useQuery(`learning-history-${subject}`, () => api.getLearningHistory(subject === ALL ? null : subject));
   const [knownSubjects, setKnownSubjects] = useState<string[]>([]);
   const subjects = history.data?.subjects ?? knownSubjects;
@@ -97,7 +100,7 @@ export default function LearningHistoryPage() {
   const toggle = ({ id, subject, lessonStart }: ChosenRecord) => setPicked(previous =>
     previous.some(record => record.id === id) ? previous.filter(record => record.id !== id) : [...previous, { id, subject, lessonStart }]);
   const emptyHistory = subject === ALL && !history.loading && !history.error && history.data?.items.length === 0;
-  const summaryPanel = summary.data && summary.data.completedLessons + summary.data.bySubject.length > 0 ? <Summary summary={summary.data} /> : null;
+  const summaryPanel = summary.data && summary.data.completedLessons + summary.data.bySubject.length > 0 ? <Summary summary={summary.data} lessonEntry={lessonEntry} /> : null;
   return (
     <AppLayout role="student">
       <PageHeader title="История обучения" />
@@ -118,7 +121,7 @@ export default function LearningHistoryPage() {
                   {r.difficulties && <p><b>Трудности:</b> {r.difficulties}</p>}
                   {r.nextTask && <p><b>Задание:</b> {r.nextTask}</p>}
                   {r.nextTask && <span className={`lr-status lr-${r.taskStatus}`}>{TASK_LABEL[r.taskStatus]}</span>}
-                  <Button to={`/me/lessons/${r.lessonId}`} variant="line" size="s">Открыть занятие</Button>
+                  <Button to={`/me/lessons/${r.lessonId}`} state={lessonEntry} variant="line" size="s">Открыть занятие</Button>
                 </Card>
               ))}
             </div>

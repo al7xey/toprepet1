@@ -21,7 +21,12 @@ export function PersonalPlan({ student,full=false }: { student: string;full?:boo
     setConfirm(false);
   });
   if (plan.error) return <Button variant="line" onClick={plan.reload}>Загрузить план ещё раз</Button>;
-  if (!data) return full ? (plan.loading?<output>Загружаем подготовку…</output>:<Card><p>Персональный план пока недоступен. Обычные тесты бесплатны.</p><Button to="/learn" variant="line">Открыть тесты</Button></Card>):null;
+  if (change.errorCode === 'practice_stale') return <section className="personal-plan" aria-label="Персональная подготовка"><Card><div className="trk-form">
+    <FormError error={change.error}/>
+    <Button variant="line" onClick={()=>{setConfirm(false);change.reset();plan.reload();}}>Обновить план</Button>
+  </div></Card></section>;
+  if (plan.loading) return full ? <output>Загружаем подготовку…</output> : null;
+  if (!data) return full ? <Card><p>Персональный план пока недоступен. Обычные тесты бесплатны.</p><Button to="/learn" variant="line">Открыть тесты</Button></Card> : null;
   const { active, topics, trialEnd, paidEnd, receipt, practice, feedback } = data;
   const subjects = [...new Set(topics.map(t => t.subject))];
   const q = practice?.question;

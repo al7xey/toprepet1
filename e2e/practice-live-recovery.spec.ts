@@ -1,0 +1,30 @@
+import {randomBytes,randomUUID} from 'node:crypto';
+import {expect, test} from '@playwright/test';
+import {SIGNUP_TERMS_VERSION} from '../frontend/src/new-design/lib/signup-terms';
+
+test('Вторая вкладка обновляет перенесенную тренировку, не отправляя старый ответ заново',async({page,context,baseURL},info)=>{
+  const api=process.env.E2E_API_URL,local=/^http:\/\/127\.0\.0\.1:\d+$/;
+  test.skip(!process.env.E2E_JOURNEY_TEST_DIR||!local.test(api??'')||!local.test(baseURL??''),'Изолированное локальное приложение');
+  const signup=await page.request.post(api+'/auth/signup',{headers:{Origin:baseURL!},data:{email:randomUUID()+'@example.invalid',password:randomBytes(32).toString('base64url'),role:'student',name:'Ученик стенда',termsVersion:SIGNUP_TERMS_VERSION}});
+  expect(signup.status()).toBe(201);
+  await page.goto('/me/account');await page.getByRole('link',{name:'Открыть мой план'}).click();
+  await page.getByRole('button',{name:'Попробовать Plus'}).click();
+  await page.getByLabel('Что хотите освоить?').selectOption({index:1});
+  await expect(page.getByRole('button',{name:'Пропустить',exact:true})).toBeVisible();
+  const old=await context.newPage();await old.goto(baseURL+'/me/practice');
+  const skip=old.getByRole('button',{name:'Пропустить',exact:true});await expect(skip).toBeVisible();
+  let writes=0;old.on('request',req=>{if(req.method()==='POST'&&new URL(req.url()).pathname==='/me/practice')writes++;});
+  await page.getByRole('button',{name:'Перенести на завтра'}).click();
+  await expect(page.getByRole('button',{name:'Вернуть занятие на сегодня'})).toBeVisible();
+  const before=await(await page.request.get(api+'/me/practice')).json();
+  const rejected=old.waitForResponse(r=>new URL(r.url()).pathname==='/me/practice'&&r.status()===409);
+  await skip.click();await rejected;
+  const error=old.getByRole('alert');await expect(error).toBeVisible();await error.scrollIntoViewIfNeeded();
+  if(process.env.PLAN_CONFLICT_CAPTURE&&info.project.name==='chromium') await old.screenshot({path:process.env.PLAN_CONFLICT_CAPTURE,animations:'disabled'});
+  await old.getByRole('button',{name:'Обновить план',exact:true}).click();
+  await expect(old.getByRole('button',{name:'Вернуть занятие на сегодня'})).toBeVisible();
+  await expect(skip).toHaveCount(0);expect(writes).toBe(1);
+  const after=await(await page.request.get(api+'/me/practice')).json();
+  expect(after.revision).toBe(before.revision);expect(after.schedule.progress).toEqual(before.schedule.progress);
+  await old.close();
+});

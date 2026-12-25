@@ -1,21 +1,21 @@
 """Private, versioned practice on the reviewed, bundled question bank."""
 from datetime import timedelta
 
-from django.conf import settings
-from django.db import transaction
-from django.utils import timezone
-from rest_framework.response import Response
-
 from accounts.models import User
 from core.errors import ApiError, not_found
 from core.utils import iso
 from core.views import StudentAPIView
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
 from payments.offers import PLUS_PRICE
 from payments.preview_sales import accepting, require_sales
-from .practice_goals import learner_day, revise, snapshot
+from rest_framework.response import Response
+
 from .models import PracticePlan
+from .practice_goals import learner_day, revise, snapshot
 from .practice_variants import examples
-from .study_results import bundled_topics, bundled_quiz_revision
+from .study_results import bundled_quiz_revision, bundled_topics
 
 
 def active(plan, now):
@@ -104,7 +104,7 @@ class PracticeView(StudentAPIView):
         plan, _ = PracticePlan.objects.select_for_update().get_or_create(student=request.user)
         data = request.data
         if type(data.get('revision')) is not int or data['revision'] != plan.revision:
-            raise ApiError('Данные изменились. Обновите страницу.', 409)
+            raise ApiError('План изменился. Обновите его перед продолжением.', 409, 'practice_stale')
         action = data.get('action')
         now = timezone.now()
         term = timedelta(days=30)
@@ -149,14 +149,14 @@ class PracticeView(StudentAPIView):
         elif action == 'answer' and plan.topic in bank():
             topic = bank()[plan.topic]
             if plan.resume_on and plan.resume_on>learner_day(plan.student,now):
-                raise ApiError('Занятие перенесено. Верните его на сегодня.',409)
+                raise ApiError('Занятие уже перенесено.', 409, 'practice_stale')
             current = exercise(plan, topic, now).get('question')
             if not current or any(data.get(k) != current[k] for k in ('position', 'version')):
-                raise ApiError('Задание изменилось. Обновите страницу.', 409)
+                raise ApiError('Задание изменилось. Обновите план.', 409, 'practice_stale')
             index = current['position']
             example_key = current['exampleKey']
             if data.get('exampleKey') != example_key:
-                raise ApiError('Пример изменился. Обновите страницу.', 409)
+                raise ApiError('Пример изменился. Обновите план.', 409, 'practice_stale')
             q = (next(q for q in examples(topic['slug']) if bundled_quiz_revision([q]) == example_key)
                  if example_key else topic['quiz'][index])
             choice = data.get('choice', -1)

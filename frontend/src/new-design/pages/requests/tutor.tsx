@@ -28,11 +28,15 @@ export default function TutorRequestsPage() {
   const [sent, setSent] = useState(false);
   const [responding, setResponding] = useState<StudyRequest | null>(null);
   const profile = useQuery('my-profile', () => api.getMyProfile());
+  const [retryingProfile, setRetryingProfile] = useState(false);
   const placement = useQuery('placement', () => api.getPlacement());
   const feed = useQuery('open-requests', () => api.listOpenRequests(null));
   const mine = useQuery('my-responses', () => api.listMyResponses());
   const answered = new Set((mine.data ?? []).map((x) => x.requestId));
-  const published = profile.data?.status === 'published';
+  // A stale success cannot authorize a new offer while the profile check has
+  // failed or is still running. Only a fresh confirmed profile grants access.
+  const profileConfirmed = !profile.loading && !profile.error && profile.data !== undefined;
+  const published = profileConfirmed && profile.data?.status === 'published';
   const pro = placement.data?.pro;
   const accepting = pro ? pro.visibility !== 'closed' : placement.data?.visible;
   const canRespond = published && !!accepting && pro?.tier !== 'free' && mine.data !== undefined && !mine.error;
@@ -75,7 +79,11 @@ export default function TutorRequestsPage() {
   return (
     <AppLayout role="tutor">
       <PageHeader title="Заявки" titleRef={heading} />
-      {profile.data && !published && <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Заполнить анкету</Button>}>Откликаться можно после публикации анкеты.</Note>}
+      {currentScope === 'feed' && (profile.error || (retryingProfile && profile.loading)) && <Note tone={profile.error ? 'bad' : 'info'}
+        action={<Button size="s" variant="line" loading={profile.loading} onClick={() => { setRetryingProfile(true); profile.reload(); }}>Повторить</Button>}>
+        {profile.loading ? 'Проверяем анкету…' : 'Не удалось проверить анкету. Отклики недоступны.'}
+      </Note>}
+      {profileConfirmed && !published && <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Заполнить анкету</Button>}>Откликаться можно после публикации анкеты.</Note>}
       {published && placement.data && !accepting && <Note tone="info" icon="info" action={<Button size="s" to="/tutor/finance">Размещение</Button>}>Откройте набор, чтобы отправлять отклики.</Note>}
       {published && accepting && pro?.tier === 'free' && <Note tone="info" action={<Button size="s" to={'/account/subscription?product=pro&from=requests'+(currentScope==='mine'?'&view=mine':'')+(params.get('digest')==='latest'?'&digest=latest':'')}>Перейти к Pro</Button>}>Просмотр заявок бесплатный. Для отклика нужен Pro.</Note>}
       {published && placement.error && <Note tone="info" icon="info" action={<Button size="s" onClick={placement.reload}>Повторить</Button>}>Не удалось проверить видимость анкеты.</Note>}

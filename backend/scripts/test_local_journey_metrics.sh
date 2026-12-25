@@ -13,7 +13,7 @@ if [[ -e "$root/backend/.env" ]]; then echo 'Use a clean checkout without backen
 cd "$stage"
 local_env=(env -i "PATH=$PATH" "HOME=$HOME" DEBUG=1 TOPREPET_LOCAL_AI_PREVIEW=1 DATABASE_URL=sqlite:///toprepet-local-preview.sqlite3 EMAIL_VERIFICATION_REQUIRED=0 ALLOWED_HOSTS=127.0.0.1 "ALLOWED_ORIGINS=$web" "SITE_URL=$web")
 if [[ "${1:-}" == guest-message ]]; then local_env+=(EMAIL_VERIFICATION_REQUIRED=1 CONTRACT_TESTS=1); fi
-if [[ "${1:-}" == pro-tools || "${1:-}" == requests-flow || "${1:-}" == photo-entitlement ]]; then local_env+=(ASSISTANT_DAILY_PROVIDER_CALLS=0 ASSISTANT_PHOTO_PROVIDER=stub GIGACHAT_AUTH_KEY=); fi
+if [[ "${1:-}" == pro-tools || "${1:-}" == requests-flow || "${1:-}" == photo-entitlement || "${1:-}" == request-profile-retry ]]; then local_env+=(ASSISTANT_DAILY_PROVIDER_CALLS=0 ASSISTANT_PHOTO_PROVIDER=stub GIGACHAT_AUTH_KEY=); fi
 if [[ "${1:-}" == photo-entitlement ]]; then
   mkdir -m 700 "$stage/media" "$stage/private"
   local_env+=("MEDIA_ROOT=$stage/media" "PRIVATE_MEDIA_ROOT=$stage/private")
@@ -22,7 +22,7 @@ if [[ "${1:-}" == requests-flow ]]; then local_env+=(AUTH_THROTTLE=120/min); fi
 if [[ "${1:-}" == pro-sales-paused ]]; then local_env+=(TOPREPET_PREVIEW_PRO_SALES=0); fi
 if [[ "${1:-}" == sales-pause ]]; then local_env+=(TOPREPET_PREVIEW_PLUS_SALES=0); fi
 "${local_env[@]}" "$python" "$root/backend/manage.py" migrate --noinput >migrate.log
-if [[ "${1:-}" == account-layout || "${1:-}" == requests-flow ]]; then
+if [[ "${1:-}" == account-layout || "${1:-}" == requests-flow || "${1:-}" == request-profile-retry ]]; then
   # Known sample users exist only inside this disposable local database.
   "${local_env[@]}" "$python" "$root/backend/manage.py" seed_demo >/dev/null
   if [[ "${1:-}" == account-layout ]]; then export E2E_LOCAL_ACCOUNT_PREVIEW=1; fi
@@ -54,6 +54,7 @@ case "${1:-outcomes}" in
   outcomes) specs=(e2e/four-journey-attribution.spec.ts e2e/catalog-observed-outcomes.spec.ts);;
   first-listing) specs=(e2e/first-listing-preview.spec.ts);;
   requests-flow) specs=(e2e/requests.spec.ts);;
+  request-profile-retry) specs=(e2e/tutor-request-profile-retry.spec.ts);;
   long-tutor) specs=(e2e/handoff-long-name.spec.ts);;
   answer-limit) specs=(e2e/assistant-daily-limit-links.spec.ts);;
   photo-entitlement) specs=(e2e/assistant-photo-entitlement.spec.ts);;
@@ -67,10 +68,10 @@ case "${1:-outcomes}" in
   quiz-recipient) specs=(e2e/quiz-result-recipient.spec.ts);;
   quiz-claim) specs=(e2e/guest-test-claim.spec.ts);;
   chat-time) specs=(e2e/chat-appointments.spec.ts);;
-  personal-goal) specs=(e2e/personal-goal-route.spec.ts);;
+  personal-goal) specs=(e2e/personal-goal-route.spec.ts e2e/practice-live-recovery.spec.ts);;
   operator) specs=(e2e/subscription-support.spec.ts);;
   checkout-routes) specs=(e2e/private-checkout-routes.spec.ts);;
-  account-layout) specs=(e2e/handoff04-account-surfaces.spec.ts e2e/quiz-share-search-retry.spec.ts e2e/study-history-timezone.spec.ts);;
+  account-layout) specs=(e2e/handoff04-account-surfaces.spec.ts e2e/quiz-share-search-retry.spec.ts e2e/study-history-timezone.spec.ts e2e/history-lesson-return.spec.ts);;
   account-entry) specs=(e2e/catalog-observed-outcomes.spec.ts e2e/plus-entry-paths.spec.ts);;
   pro-eligibility|pro-sales-paused) specs=(e2e/pro-eligibility-and-return.spec.ts);;
   sales-pause) specs=(e2e/sales-pause.spec.ts);;

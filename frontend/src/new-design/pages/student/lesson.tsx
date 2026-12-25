@@ -16,13 +16,22 @@ import { Button, Card, Checkbox, FormError, LessonStatus, Modal, Note, OptionChi
 import { lessonProblemWindow } from '../../lib/lesson-problem-window';
 const REASONS = ['Изменились планы', 'Заболел(а)', 'Нашёл(ла) другого репетитора', 'Другое'];
 
+/** Preserve only the explicit local history entry; normal/direct lesson links keep their own parent. */
+const historyBack = (state: { fromLearningHistory?: boolean; historySubject?: string; historyFromProfile?: boolean } | null) =>
+  state?.fromLearningHistory === true ? {
+    to: '/me/history',
+    label: 'К истории обучения',
+    state: { historySubject: state.historySubject, from: state.historyFromProfile ? '/me/account' : undefined },
+  } : undefined;
+
 /** Карточка урока ученика: статус, детали, перенос и отмена. */
 export default function LessonPage() {
   const { id = '' } = useParams();
   const lesson = useQuery(`lesson-${id}`, () => api.getLesson(id));
+  const history = historyBack(useLocation().state);
   return (
     <AppLayout role="student" narrow>
-      <LessonQueryView query={lesson} role="student" pendingHeader={<PageHeader className="trk-lesson-heading" center title="Урок" back={{ to: '/me/lessons', label: 'Уроки' }} />}>
+      <LessonQueryView query={lesson} role="student" pendingHeader={<PageHeader className="trk-lesson-heading" center title="Урок" back={history ?? { to: '/me/lessons', label: 'Уроки' }} />}>
         {(l) => <LessonView lesson={l} onChange={lesson.setData} />}
       </LessonQueryView>
     </AppLayout>
@@ -74,7 +83,9 @@ function LessonTutorActions({ tutorId, planMeeting }: { tutorId: string; planMee
 
 function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => void }) {
   const toast = useToast();
-  const fromNotifications = useLocation().state?.from === '/me/notifications';
+  const { state } = useLocation();
+  const fromNotifications = state?.from === '/me/notifications';
+  const history = historyBack(state);
   const now = useNow();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
@@ -108,7 +119,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
 
   return (
     <>
-      <PageHeader className="trk-lesson-heading" center title={lessonTitle(lesson)} back={fromNotifications ? { to: '/me/notifications', label: 'К уведомлениям' } : { to: listPath, label: 'Мои уроки' }} lead={<><time dateTime={lesson.start} data-lesson-start>{lessonWhenLabel(lesson.start)}</time><span className="trk-lesson-state"><LessonStatus lesson={lesson} role="student" /></span></>} />
+      <PageHeader className="trk-lesson-heading" center title={lessonTitle(lesson)} back={history ?? (fromNotifications ? { to: '/me/notifications', label: 'К уведомлениям' } : { to: listPath, label: 'Мои уроки' })} lead={<><time dateTime={lesson.start} data-lesson-start>{lessonWhenLabel(lesson.start)}</time><span className="trk-lesson-state"><LessonStatus lesson={lesson} role="student" /></span></>} />
       <Card className="trk-lesson-summary">
         <Person name={lesson.tutorName} photo={lesson.tutorPhoto} sub={lesson.kind === 'intro' ? lesson.subject : undefined} />
         <LessonTutorActions tutorId={lesson.tutorId} planMeeting={lesson.status === 'confirmed' && now < startMs + lesson.durationMin * 60_000} />
