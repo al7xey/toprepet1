@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {api} from '../../api';
 import {useMutation,useQuery} from '../../api/hooks';
 import {AppLayout} from '../../layout/layouts';
-import {Button,Card,EmptyState,FormError,PageHeader,SelectField,TextArea,TextField} from '../../ui';
+import {Button,Card,EmptyState,ErrorState,FormError,PageHeader,SelectField,TextArea,TextField} from '../../ui';
 import './subscriptions.css';
 
 const kind={bonus:'Бонусные дни',correction:'Исправление срока',refund:'Тестовый возврат'};
@@ -54,9 +54,10 @@ export default function SubscriptionsPage(){
           onChange={e=>{setDraft(e.target.value);setRef('');}}/>
         <Button type="submit" disabled={!valid}>Найти заказ</Button>
       </form>{ref&&<Review key={ref} id={ref}/>}
-    </div>:granted.loading?<output>Проверяем доступ…</output>:granted.status===403||granted.status===404||!api.previewSupportAccess?<EmptyState icon="lock" title="Управление подписками недоступно."
-        text={granted.status===403?'У вашей учетной записи нет права поддержки подписок.':'Раздел поддержки подписок сейчас недоступен.'}
-        actions={<Button to="/admin/metrics" variant="line">К метрикам</Button>}/>:
-      <Button variant="line" onClick={granted.reload}>Повторить проверку доступа</Button>}
+    </div>:granted.loading?<output>Проверяем доступ…</output>:granted.status===403?
+      <EmptyState icon="lock" title="Управление подписками недоступно." text="У вашей учетной записи нет права поддержки подписок."/>:
+      !api.previewSupportAccess?<EmptyState icon="info" title="В демоверсии нельзя проверить заказ."/>:
+      granted.status===404?<EmptyState icon="info" title="На этом сервере поддержка подписок не подключена."/>:
+      <ErrorState text="Не удалось проверить доступ к заказам. Попробуйте еще раз." onRetry={granted.reload}/>}
   </AppLayout>;
 }

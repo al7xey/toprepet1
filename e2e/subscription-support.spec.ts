@@ -57,3 +57,28 @@ test('Отдельное право поддержки: проверка, бон
     await ctx.close();
   }
 });
+
+test('Сбой проверки доступа объясняется и повторяется; отказ в праве не предлагает бесконечный повтор',async({page,baseURL})=>{
+  const api=process.env.E2E_API_URL;
+  const local=/^http:\/\/127\.0\.0\.1:\d+$/;
+  test.skip(!api||!local.test(api)||!local.test(baseURL??''),'Только локальный стенд');
+  const {login}=await import('./helpers');
+  await login(page,'admin');
+  let reads=0;
+  await page.route(url=>url.origin===api&&url.pathname==='/admin/preview-subscriptions',route=>{
+    const status=++reads===1?503:403;
+    return route.fulfill({status,contentType:'application/json',body:JSON.stringify({detail:status===503?'Сервис недоступен':'Нет права'})});
+  });
+  await page.goto('/admin/subscriptions');
+  const main=page.getByRole('main');
+  const retry=main.getByRole('button',{name:'Повторить',exact:true});
+  await expect(main.getByRole('alert')).toContainText('Не удалось проверить доступ к заказам.');
+  await expect(main.getByLabel('Номер тестового заказа')).toHaveCount(0);
+  await retry.click();
+  await expect(main.getByText('У вашей учетной записи нет права поддержки подписок.')).toBeVisible();
+  expect(reads).toBe(2);
+  await expect(retry).toHaveCount(0);
+  await expect(main.getByLabel('Номер тестового заказа')).toHaveCount(0);
+  await main.getByRole('link',{name:'К метрикам',exact:true}).click();
+  await expect(page).toHaveURL(/\/admin\/metrics\/?$/);
+});

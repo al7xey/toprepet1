@@ -176,6 +176,14 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
   // An empty successful result is different from an unavailable schedule or a
   // request still in flight. Keep contact independent of all three states.
   const noSlots = tutor.canContact !== false && !slots.loading && !slots.error && slots.data !== undefined && !hasSlots;
+  // A short introductory meeting can still fit even when a regular lesson cannot.
+  // Only check its calendar after a successful empty regular result; never treat
+  // a pending/failed secondary query as evidence that both calendars are empty.
+  const checkShortIntro = noSlots && !isTutorAccount && Boolean(subject) && tutor.introMinutes > 0 && tutor.introMinutes < lessonMinutes;
+  const introSlots = useQuery(checkShortIntro ? `profile-intro-slots-${tutor.id}-${tutor.introMinutes}` : null,
+    () => api.getTutorSlots(tutor.id, from, 14, tutor.introMinutes, {kind:'intro'}));
+  const hasShortIntro = checkShortIntro && !introSlots.error && introSlots.data?.some(slot => slot.available);
+  const knownEmpty = !checkShortIntro || (!introSlots.loading && !introSlots.error && introSlots.data !== undefined && !hasShortIntro);
   const introduction = bio && (longBio ? <div className="trh-pf-bio">
                 <p className="trh-pf-intro" id="profile-intro">{bioExpanded ? bio : bioPreview + '…'}</p>
                 <Button variant="line" size="s" aria-controls="profile-intro" aria-expanded={bioExpanded} onClick={() => setBioExpanded(value => !value)}>{bioExpanded ? 'Свернуть' : 'Читать полностью'}</Button>
@@ -244,9 +252,11 @@ function Profile({ tutor, backToMyTutors }: { tutor: Tutor; backToMyTutors?: () 
               <p className="profile-fee"><b>{lessonFee(lessonPrice)}</b> <span>за {minutes(lessonMinutes)}</span></p>
               {tutor.canContact === false && !isTutorAccount && <Note tone="plain">Анкета доступна по ссылке. Написать могут получатели отклика и прежние собеседники.</Note>}
               {noSlots && <output className="sm muted trh-pf-availability">
-                Нет свободного времени на ближайшие 14 дней.{!isTutorAccount && ' Напишите преподавателю, чтобы договориться.'}
+                {knownEmpty ? <>Нет свободного времени на ближайшие 14 дней.{!isTutorAccount && ' Напишите преподавателю, чтобы договориться.'}</> : <>На урок длительностью {minutes(lessonMinutes)} нет времени в ближайшие 14 дней.</>}
               </output>}
               {tutor.canContact !== false && !isTutorAccount && <Button onClick={write} size="lg" block>Написать</Button>}
+              {hasShortIntro && <Button variant="line" block to={introHref} state={bookingState} onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство</Button>}
+              {checkShortIntro && introSlots.error && <ErrorState text="Не удалось загрузить время для знакомства." onRetry={introSlots.reload}/>}
               {slots.error && <ErrorState text={slots.error} onRetry={slots.reload} />}
               {hasSlots && <Button variant="line" block aria-expanded={expanded} aria-controls="schedule"
                 onClick={() => setExpanded(value => !value)}>{expanded ? 'Скрыть расписание' : 'Расписание'}</Button>}
