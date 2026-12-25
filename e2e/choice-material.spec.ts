@@ -17,18 +17,31 @@ async function screenshot(item: Locator, name: string) {
   await item.page().evaluate(() => document.fonts.ready);
   await item.page().screenshot({path: `${dir}/${name}.png`,animations:'disabled'});
 }
+const graphite=/rgba?\(\s*105,\s*105,\s*111(?:,\s*1)?\)/;
+// The existing 200ms optical edge-color transition is allowed to settle;
+// geometry and actual selection are checked separately without a sleep.
+async function selectedPaint(item:Locator) {
+  await expect.poll(async()=> (await paint(item)).shadow).toMatch(graphite);
+  return paint(item);
+}
 function expectSelectedMaterial(active: Awaited<ReturnType<typeof paint>>, neighbor: Awaited<ReturnType<typeof paint>>) {
   expect(active.image).toMatch(/linear-gradient.*rgba\(/);
   expect(active.image).not.toBe(neighbor.image);
+  const colors=[...active.image.matchAll(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/g)];
+  expect(colors.length).toBeGreaterThanOrEqual(2);
+  expect(colors.every(([,r,g,b])=>r===g&&g===b)).toBe(true);
   expect(active.outline).toBe('none');
-  expect(active.shadow).not.toMatch(/rgb\(98, 108, 136\)|rgb\(102, 116, 147\)/);
+  expect(active.shadow).toMatch(graphite);
+  expect(active.shadow).toMatch(/\b1px inset\b/);
+  expect((active.shadow.match(/inset/g)??[]).length).toBe(1);
+  expect(neighbor.shadow).not.toMatch(graphite);
 }
 function expectSelected(active: Awaited<ReturnType<typeof paint>>, neighbor: Awaited<ReturnType<typeof paint>>) {
   expectSelectedMaterial(active,neighbor);
   expect(active.weight).toBeGreaterThanOrEqual(700);
 }
 for (const size of sizes) {
-  test(`Выбранный предмет ${size.width}: стекло без темной рамки`, async ({page, browserName, isMobile}) => {
+  test(`Выбранный предмет ${size.width}: один нейтральный внутренний край`, async ({page, browserName, isMobile}) => {
     await page.setViewportSize(size);
     await page.goto('/me/requests/new');
     const group = page.locator('.trk-option-chips').first();
@@ -38,7 +51,7 @@ for (const size of sizes) {
     const geometry = await paint(first);
     if (size.width < 761 && isMobile) await first.tap(); else await first.click();
     await expect(first).toHaveAttribute('aria-pressed','true');
-    const selected = await paint(first);
+    const selected = await selectedPaint(first);
     await screenshot(group, `chips-${size.width}-${browserName}`);
     expectSelected(selected, await paint(second));
     expect(selected.width).toBe(geometry.width);
@@ -57,7 +70,7 @@ for (const size of sizes) {
     await expect(first).toHaveCSS('outline-style','solid');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
   });
-  test(`Выбор даты и времени ${size.width}: одна светлая поверхность`, async ({page,browserName}) => {
+  test(`Выбор даты и времени ${size.width}: нейтральное стекло и один выбранный край`, async ({page,browserName}) => {
     await page.setViewportSize(size);
     await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));
     await page.goto('/teachers/');
@@ -70,12 +83,12 @@ for (const size of sizes) {
     const original = await paint(second);
     await second.click();
     await expect(second).toHaveAttribute('aria-selected','true');
-    const dateStyle = await paint(second);
+    const dateStyle = await selectedPaint(second);
     const hours=schedule.getByRole('tabpanel').getByRole('button',{disabled:false});
     const hour=hours.first();
     await hour.click();
     await expect(hour).toHaveAttribute('aria-pressed','true');
-    const activeHour=await paint(hour);
+    const activeHour=await selectedPaint(hour);
     await screenshot(schedule,`calendar-${size.width}-${browserName}`);
     expectSelected(dateStyle,await paint(first));
     expectSelected(activeHour,await paint(hours.nth(1)));
@@ -105,12 +118,12 @@ test('Фильтр каталога: выбранный предмет и при
   const neighbor=dialog.getByRole('button',{name:'Русский язык',exact:true});
   await subject.click();
   await expect(subject).toHaveAttribute('aria-pressed','true');
-  expectSelected(await paint(subject),await paint(neighbor));
+  expectSelected(await selectedPaint(subject),await paint(neighbor));
   await dialog.getByRole('button',{name:'Применить',exact:true}).click();
   await expect(page).toHaveURL(/subject=/);
   const applied=page.locator('.trh-chips .chipf.on').filter({hasText:'Предмет'});
   await expect(applied).toBeVisible();
-  const appliedStyle=await paint(applied);
+  const appliedStyle=await selectedPaint(applied);
   expectSelectedMaterial(appliedStyle,await paint(page.locator('.trh-chips .chipf:not(.on)').first()));
   expect(appliedStyle.weight).toBe(before.weight);
   expect(appliedStyle.width).toBe(before.width);
@@ -138,10 +151,8 @@ test('Календарь репетитора: выбранный день ви�
   const initial=await paint(day);
   await day.click();
   await expect(day).toHaveAttribute('aria-pressed','true');
-  const selected=await paint(day);
-  expect(selected.image).toMatch(/linear-gradient.*rgba\(/);
-  expect(selected.image).not.toBe((await paint(next)).image);
-  expect(selected.outline).toBe('none');
+  const selected=await selectedPaint(day);
+  expectSelectedMaterial(selected,await paint(next));
   expect(selected.width).toBe(initial.width);
   expect(selected.height).toBe(initial.height);
   await next.click();

@@ -3,7 +3,7 @@ import {login,expectNoHorizontalScroll} from './helpers';
 
 const material=(button:Locator)=>button.evaluate(el=>{
   const css=getComputedStyle(el);
-  return {image:css.backgroundImage,outline:css.outlineStyle,width:(el as HTMLElement).offsetWidth,height:(el as HTMLElement).offsetHeight};
+  return {image:css.backgroundImage,outline:css.outlineStyle,shadow:css.boxShadow,width:(el as HTMLElement).offsetWidth,height:(el as HTMLElement).offsetHeight};
 });
 for(const width of [320,390])test(`Поделиться результатом ${width}: выбранный адресат заметен и доступен для проверки до отправки`,async({page,baseURL,browserName})=>{
   const api=process.env.E2E_API_URL, local=/^http:\/\/127\.0\.0\.1:\d+$/;
@@ -31,6 +31,8 @@ for(const width of [320,390])test(`Поделиться результатом $
   await expect(selected).toHaveAttribute('aria-pressed','true');
   await expect(dialog.locator('.trk-option-chips .opt[aria-pressed=true]')).toHaveCount(1);
   await expect(dialog.getByText('Получатель: Анна Соколова',{exact:true})).toBeVisible();
+  // Wait for the existing edge transition, then assert the exact neutral state.
+  await expect.poll(async()=> (await material(selected)).shadow).toMatch(/rgba?\(\s*105,\s*105,\s*111(?:,\s*1)?\)/);
   const active=await material(selected);
   console.log(width,browserName,'initial',initial,'selected',active);
   if(process.env.QUIZ_RECIPIENT_PROOF){
@@ -41,6 +43,14 @@ for(const width of [320,390])test(`Поделиться результатом $
   expect(active.image).toMatch(/linear-gradient.*rgba\(/);
   expect(active.image).not.toBe(initial.image);
   expect(active.outline).toBe('none');
+  const graphite=/rgba?\(\s*105,\s*105,\s*111(?:,\s*1)?\)/;
+  const colors=[...active.image.matchAll(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/g)];
+  expect(colors.length).toBeGreaterThanOrEqual(2);
+  expect(colors.every(([,r,g,b])=>r===g&&g===b)).toBe(true);
+  expect(active.shadow).toMatch(graphite);
+  expect(active.shadow).toMatch(/\b1px inset\b/);
+  expect((active.shadow.match(/inset/g)??[]).length).toBe(1);
+  expect(initial.shadow).not.toMatch(graphite);
   expect(active.width).toBe(initial.width);
   expect(active.height).toBe(initial.height);
   await expect(dialog.getByRole('button',{name:'Проверить сообщение'})).toBeEnabled();

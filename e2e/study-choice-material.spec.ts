@@ -4,7 +4,7 @@ import {desktopScale,expectNoHorizontalScroll} from './helpers';
 for(const width of [390,1440]){
   test.describe(`Ответ в тесте · ${width}px`,()=>{
     test.use({viewport:{width,height:width===390?844:900},hasTouch:width===390,isMobile:width===390});
-    test('Тап меняет материал без рамки, клавиатура сохраняет видимый фокус',async({page})=>{
+    test('Тап выбирает нейтральное стекло с одним краем, клавиатура сохраняет фокус',async({page})=>{
       await page.goto('/learn/math/percent?practice=library');
       const group=quizGroup(page,percentages.quiz[0]);
       const first=group.getByRole('radio',{name:percentages.quiz[0].options[0],exact:true});
@@ -20,8 +20,13 @@ for(const width of [390,1440]){
         const expected=getComputedStyle(probe).backgroundImage;probe.remove();
         return {outline:css.outlineStyle,width:css.outlineWidth,shadow:css.boxShadow,background:css.backgroundImage,expected};
       });
-      expect(material.outline).toBe('none');expect(material.shadow).toBe('none');
+      expect(material.outline).toBe('none');
+      expect(material.shadow).toMatch(/rgba?\(\s*105,\s*105,\s*111(?:,\s*1)?\)/);
+      expect(material.shadow).toMatch(/\b1px inset\b/);
+      expect((material.shadow.match(/inset/g)??[]).length).toBe(1);
       expect(material.background).toBe(material.expected);expect(material.background).not.toBe('none');
+      const colors=[...material.background.matchAll(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/g)];
+      expect(colors.length).toBeGreaterThanOrEqual(2);expect(colors.every(([,r,g,b])=>r===g&&g===b)).toBe(true);
       await expect(second).not.toBeChecked();
       await first.press('ArrowDown');await expect(second).toBeChecked();await expect(second).toBeFocused();
       const keyboard=()=>second.locator('..').evaluate(el=>({style:getComputedStyle(el).outlineStyle,width:parseFloat(getComputedStyle(el).outlineWidth)}));
