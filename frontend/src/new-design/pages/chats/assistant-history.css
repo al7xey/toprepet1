@@ -172,13 +172,6 @@
   .tr .as-history-pane .as-history-head h2 { font-size:1rem; }
 }
 
-.as-topics { margin-block: .4rem; padding-inline: .75rem; max-width: 100%; overflow-wrap: anywhere; }
-.as-topics summary { cursor:pointer; font-weight:600; }
-.as-topics[open] { padding-block: .5rem; max-height: min(34dvh, 19rem); overflow: auto; }
-.as-topics label { display:grid; gap:.35rem; margin-block:.65rem; }
-.as-topics input { color:inherit; background:transparent; font:inherit; border:1px solid currentColor; border-radius:1rem; padding:.55rem .8rem; min-width:0; }
-.as-topics ul { padding:0; list-style:none; }
-.as-topics li { display:flex; align-items:center; flex-wrap:wrap; gap:.35rem; margin-block:.35rem; }
 
 @media (min-width:1100px) {
   .tr .assistant-workspace .as-workspace-grid.as-workspace-docked {
