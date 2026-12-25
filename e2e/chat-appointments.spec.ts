@@ -52,7 +52,11 @@ test('Две стороны чата согласуют только после�
   await expect(box.getByText('Ждём ответа собеседника.',{exact:false})).toBeVisible();
   expect(await(await page.request.get(api+'/me/lessons?scope=upcoming')).json()).toHaveLength(0);
   await teacher.goto('/tutor/chats/'+chat);await teacher.getByRole('button',{name:'Предложение времени',exact:true}).click();
-  await other.getByRole('button',{name:'Предложить другое время'}).click();await other.getByLabel('Длительность').selectOption('90');
+  await other.getByRole('button',{name:'Предложить другое время'}).click();
+  await expect(other.getByLabel('Длительность')).toHaveValue('90');
+  // Today may have only one remaining 90-minute slot, depending on when CI runs.
+  // Choose the next full fixture day while still testing a different real slot.
+  await other.getByRole('tablist',{name:'День'}).getByRole('tab').nth(1).click();
   await other.locator('.trk-slots .slot').nth(1).click();await other.getByRole('button',{name:'Отправить предложение'}).click();
   await expect(other.getByText('Ждём ответа собеседника.',{exact:false})).toBeVisible();
   await page.reload();await page.getByRole('button',{name:'Предложение времени',exact:true}).click();
@@ -61,7 +65,9 @@ test('Две стороны чата согласуют только после�
   await expect(box.getByText('Цена изменилась.',{exact:false})).toBeVisible();
   expect(await(await page.request.get(api+'/me/lessons?scope=upcoming')).json()).toHaveLength(0);
   await box.getByRole('button',{name:'Предложить другое время'}).click();
-  await box.getByLabel('Длительность').selectOption('90');await box.locator('.trk-slots .slot').nth(1).click();
+  await expect(box.getByLabel('Длительность')).toHaveValue('90');
+  await box.getByRole('tablist',{name:'День'}).getByRole('tab').nth(1).click();
+  await box.locator('.trk-slots .slot').nth(1).click();
   await expect(box.getByText('Стоимость: 3000 ₽ за 90 минут.',{exact:false})).toBeVisible();
   await box.getByRole('button',{name:'Отправить предложение'}).click();await expect(box.getByText('Ждём ответа собеседника.',{exact:false})).toBeVisible();
   await teacher.reload();await teacher.getByRole('button',{name:'Предложение времени',exact:true}).click();
