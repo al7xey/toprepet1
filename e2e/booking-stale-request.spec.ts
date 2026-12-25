@@ -1,0 +1,62 @@
+import {expect,test} from '@playwright/test';
+import {login,expectNoHorizontalScroll} from './helpers';
+import type { Lesson, StudyRequest, RequestResponse, Slot } from '../frontend/src/new-design/api/types';
+const local=/^http:\/\/127\.0\.0\.1:\d+$/;
+test.beforeEach(async({page,baseURL})=>{
+  const api=process.env.E2E_API_URL;
+  test.skip(!api||!local.test(api)||!local.test(baseURL??''),'Только временный локальный Django с синтетическими заявками');
+  await page.context().route('**/*',r=>[baseURL,api].includes(new URL(r.request().url()).origin)?r.continue():r.abort());
+  await login(page,'student');await expect(page.getByRole('heading',{name:'Профиль',exact:true})).toBeVisible();
+});
+for(const width of [390,1440])test('Нельзя записаться по чужой заявке или без действующего отклика '+width,async({page})=>{
+  const api=process.env.E2E_API_URL!;let slots=0,bookings=0;
+  await page.setViewportSize({width,height:width===390?844:900});
+  await page.route(api+'/tutors/ekaterina-morozova/slots**',r=>{slots++;return r.continue()});
+  await page.route(api+'/bookings',r=>{bookings++;return r.continue()});
+  await page.goto('/book/ekaterina-morozova?request=r-2');
+  await expect(page.getByText('Заявка недоступна',{exact:true}).or(page.getByText('Отклик больше недоступен для записи.',{exact:true}))).toBeVisible();
+  if(process.env.STALE_REQUEST_CAPTURE)await page.screenshot({path:process.env.STALE_REQUEST_CAPTURE+'-foreign-'+width+'.png'});
+  await expect(page.getByRole('heading',{name:'Когда',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Записаться',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('link',{name:'К моим заявкам'})).toHaveAttribute('href','/me/requests');
+  expect(slots).toBe(0);expect(bookings).toBe(0);
+  await page.getByRole('link',{name:'К моим заявкам'}).click();await expect(page.getByRole('heading',{name:'Мои заявки'})).toBeVisible();
+  await page.goto('/book/ekaterina-morozova?request=r-1');
+  await expect(page.getByText('Отклик недоступен',{exact:true})).toBeVisible();
+  if(process.env.STALE_REQUEST_CAPTURE)await page.screenshot({path:process.env.STALE_REQUEST_CAPTURE+'-no-response-'+width+'.png'});
+  await expect(page.getByRole('link',{name:'К заявке',exact:true})).toHaveAttribute('href','/me/requests/r-1');
+  await expect(page.getByRole('heading',{name:'Когда',exact:true})).toHaveCount(0);
+  expect(slots).toBe(0);expect(bookings).toBe(0);await expectNoHorizontalScroll(page);
+});
+test('Старая ссылка записи по заявке открывает существующий урок, даже когда список откликов временно недоступен',async({page,baseURL})=>{
+  const api=process.env.E2E_API_URL!,id='r-1',headers={Origin:baseURL!};
+  const get=async<T>(path:string):Promise<T>=>{const r=await page.request.get(api+path);expect(r.status()).toBe(200);return r.json()};
+  const request=await get<StudyRequest>('/requests/'+id),responses=await get<RequestResponse[]>('/requests/'+id+'/responses');
+  expect(request.status).toBe('open');expect(request.linkedLesson).toBeFalsy();expect(responses.length).toBeGreaterThan(1);
+  const a=responses[0],b=responses[1],duration=a.durationMin??60,subject=request.subjects?.[0]??request.subject;
+  const from=new Date(Date.now()+6*3600000).toISOString();
+  const free=(await get<Slot[]>('/tutors/'+a.tutorId+'/slots?'+new URLSearchParams({from,days:'14',durationMin:String(duration)}))).find(s=>s.available)!;
+  expect(free).toBeTruthy();
+  const posted=await page.request.post(api+'/bookings',{headers,data:{tutorId:a.tutorId,kind:'regular',subject,start:free.start,durationMin:duration,requestId:id,expectedPrice:a.price,allowOverlap:true}});
+  expect(posted.status()).toBe(201);const lesson=await posted.json() as Lesson;expect(lesson.status).toBe('pending');
+  expect((await get<StudyRequest>('/requests/'+id)).linkedLesson).toEqual({id:lesson.id,status:'pending'});
+  let writes=0,replyReads=0,slotReads=0;
+  await page.route(api+'/requests/'+id+'/responses',r=>{replyReads++;return r.fulfill({status:503,json:{message:'Временная ошибка откликов'}})});
+  await page.route(api+'/bookings',r=>{writes++;return r.continue()});
+  await page.route(api+'/tutors/'+b.tutorId+'/slots**',r=>{slotReads++;return r.continue()});
+  for(const width of [390,1440]){
+    await page.setViewportSize({width,height:width===390?844:900});
+    await page.goto('/book/'+b.tutorId+'?request='+id);
+    await expect(page.getByRole('heading',{name:'Запись уже создана',exact:true}).or(page.getByText('Не удалось проверить отклик.',{exact:false}))).toBeVisible();
+    if(process.env.STALE_REQUEST_CAPTURE)await page.screenshot({path:process.env.STALE_REQUEST_CAPTURE+'-pending-'+width+'.png'});
+    await expect(page.getByRole('link',{name:'Открыть запись',exact:true})).toHaveAttribute('href','/me/lessons/'+lesson.id);
+    await expect(page.getByRole('heading',{name:'Когда',exact:true})).toHaveCount(0);
+    await expect(page.getByRole('button',{name:'Записаться',exact:true})).toHaveCount(0);
+    await expectNoHorizontalScroll(page);
+  }
+  expect(writes).toBe(0);expect(replyReads).toBe(0);expect(slotReads).toBe(0);
+  await page.getByRole('link',{name:'Открыть запись',exact:true}).click();
+  await expect(page).toHaveURL(new RegExp('/me/lessons/'+lesson.id+'$'));
+  await expect(page.getByText('Ждёт подтверждения',{exact:true}).or(page.getByText('Ждём подтверждения',{exact:true}))).toBeVisible();
+  expect((await get<StudyRequest>('/requests/'+id)).linkedLesson?.id).toBe(lesson.id);
+});

@@ -6,7 +6,7 @@ import { AppLayout } from '../../layout/layouts';
 import { studentLessonOverlap } from '../../lib/lesson-overlap';
 import type { TutorBookingState } from '../../lib/catalog-return';
 import { minutes, lessonFee, bookingWhenLabel } from '../../lib/format';
-import { Button, Card, Checkbox, EmptyState, FormError, Icon, Note, PageHeader, QueryView, Rows, Section, SelectField, Skeleton, SlotPicker, TutorCard } from '../../ui';
+import { Button, Card, Checkbox, EmptyState, FormError, Icon, MissingRecord, Note, PageHeader, QueryView, Rows, Section, SelectField, Skeleton, SlotPicker, TutorCard } from '../../ui';
 import './student.css';
 import './booking-glass.css';
 
@@ -29,7 +29,7 @@ export default function BookPage() {
       {(!tutor.data || unavailableIntro) && <PageHeader title={title} />}
       {missingTutor ? <div className="p-book-unavailable" role="alert">
         <EmptyState icon="cal" title="Запись недоступна" text={tutor.error}
-          actions={<Button to="/teachers" variant="fill">К репетиторам</Button>} />
+          actions={<Button to={params.has('request')?'/me/requests':'/teachers'} variant="fill">{params.has('request')?'К моим заявкам':'К репетиторам'}</Button>} />
       </div> : <QueryView query={tutor} loading={<div className="p-book-loading" aria-busy="true">
         <output className="trk-sr">Загружаем запись</output>
         <Card><Skeleton height={90} radius={22} /><Skeleton height={210} radius={24} /></Card>
@@ -60,31 +60,40 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
   const kind: 'intro' | 'regular' = wantIntro ? 'intro' : 'regular';
   const requestId = params.get('request') ?? undefined;
   const attempt = useRef<{ signature: string; key: string } | null>(null);
-  const responses = useQuery(requestId ? 'booking-response-' + requestId : null, async () => {
-    const [request, replies] = await Promise.all([api.getRequest(requestId!), api.listResponses(requestId!)]);
-    return { request, response: replies.find((r) => r.tutorId === tutor.id && ['accepted', 'sent'].includes(r.status)) };
-  });
-  const requested = responses.loading || responses.error ? undefined : responses.data?.request;
-  const response = requested?.status === 'open' ? responses.data?.response : undefined;
-  const missingRequest = responses.status === 403 || responses.status === 404;
-  const requestError = Boolean(requestId && responses.error && !missingRequest);
-  const requestUnavailable = Boolean(requestId && !responses.loading && (missingRequest || (requested && !response)));
+  // The owner's request is independent of its offer list. In particular a
+  // pending/confirmed lesson is authoritative even if offers cannot load.
+  const requestInfo = useQuery(requestId ? 'booking-request-' + requestId : null, () => api.getRequest(requestId!));
+  const requested = requestInfo.loading || requestInfo.error ? undefined : requestInfo.data;
+  const linkedLesson = requested?.linkedLesson;
+  const canReadReplies = !!requested && requested.status === 'open' && !linkedLesson && !wantIntro;
+  const responses = useQuery(canReadReplies ? 'booking-responses-' + requestId : null, () => api.listResponses(requestId!));
+  const response = canReadReplies && !responses.loading && !responses.error
+    ? responses.data?.find(r => r.tutorId === tutor.id && ['accepted','sent'].includes(r.status)) : undefined;
+  const denied = (status?: number) => status === 401 || status === 403 || status === 404;
+  const missingRequest = denied(requestInfo.status);
+  const missingReply = denied(responses.status);
+  const requestLoading = !!requestId && (requestInfo.loading || (canReadReplies && responses.loading));
+  const requestError = !!requestId && ((!!requestInfo.error && !missingRequest) || (canReadReplies && !!responses.error && !missingReply));
+  const requestUnavailable = !!requestId && !requestLoading && !linkedLesson &&
+    (missingRequest || missingReply || (!requestError && (!canReadReplies || !response)));
   const requestNotice = useRef<HTMLDivElement>(null);
   const quote = useRef<HTMLDivElement>(null);
   const restoreQuote = useRef(false);
   useEffect(() => {
-    if (!restoreQuote.current || responses.loading) return;
+    if (!restoreQuote.current || requestLoading) return;
     restoreQuote.current = false;
     const active = document.activeElement;
     if (active && active !== document.body && !requestNotice.current?.contains(active)) return;
-    const target = requestError || requestUnavailable ? requestNotice.current : quote.current;
+    const target = requestError || requestUnavailable || linkedLesson ? requestNotice.current : quote.current;
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: 'center', behavior: 'instant' });
-  }, [responses.loading, requestError, requestUnavailable]);
+  }, [requestLoading, requestError, requestUnavailable, linkedLesson]);
   const retryResponse = () => {
     restoreQuote.current = true;
-    responses.reload();
+    if (requestInfo.error) requestInfo.reload();
+    else responses.reload();
   };
+  const quoteReady = !requestId || !!response;
   const allowedSubjects = requestId
     ? requested?.customSubject ? tutor.subjects
       : tutor.subjects.filter((name) => (requested?.subjects?.length ? requested.subjects : [requested?.subject ?? '']).some((s) => s.startsWith(name)))
@@ -128,7 +137,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
   const regularDuration = durations.includes(chosenDuration) ? chosenDuration : durations[0];
   const duration = kind === 'intro' ? tutor.introMinutes : regularDuration;
   const from = useMemo(() => new Date().toISOString(), []);
-  const slots = useQuery(`slots-${tutor.id}-${kind}-${duration}`, () => api.getTutorSlots(tutor.id, from, 14, duration, { kind }));
+  const slots = useQuery(quoteReady ? `slots-${tutor.id}-${kind}-${duration}` : null, () => api.getTutorSlots(tutor.id, from, 14, duration, { kind }));
   const noSlots = !slots.loading && !slots.error && slots.data?.every((slot) => !slot.available) === true;
   const selectedStart = start && Date.parse(start) > Date.now() ? slots.data?.find((slot) => slot.available && Date.parse(slot.start) === Date.parse(start))?.start : null;
   const when = !start ? 'Время не выбрано'
@@ -136,7 +145,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
     : slots.error ? 'Не удалось проверить время'
     : selectedStart ? bookingWhenLabel(selectedStart)
     : 'Время недоступно';
-  const upcoming = useQuery('booking-upcoming', () => api.listLessons('upcoming'));
+  const upcoming = useQuery(quoteReady ? 'booking-upcoming' : null, () => api.listLessons('upcoming'));
   const [overlapKey, setOverlapKey] = useState<string | null>(null);
   const [serverOverlap, setServerOverlap] = useState<string | null>(null);
   const slotKey = selectedStart ? `${selectedStart}|${duration}` : null;
@@ -149,6 +158,12 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
         setAgree(false);
         if (requestId) responses.reload();
         else refreshTutor();
+      }
+      if (error instanceof ApiError && requestId && ['booking_pending','response_unavailable'].includes(error.code ?? '')) {
+        // Another tab or a moderator may have changed the request during checkout.
+        // Show the real linked lesson or the end of the offer instead of a dead form.
+        setAgree(false);
+        requestInfo.reload();
       }
       if (error instanceof ApiError && error.code === 'slot_taken') {
         setSlotConflict({ start: input.start, message: error.message });
@@ -170,7 +185,6 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
     setStart(value);
   };
   const total = kind === 'intro' ? 0 : Math.round((response?.price ?? tutor.studentPrice) * duration / (response?.durationMin ?? 60));
-  const quoteReady = !requestId || !!response;
   const canBookRequest = quoteReady && (!requestId || allowedSubjects.length > 0);
   const problems = { start: !selectedStart, agree: !agree, subject: !subject, overlap: hasOverlap && overlapKey !== slotKey };
 
@@ -193,6 +207,45 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
 
   const profileLink = { to: bookingProfilePath(tutor.id, subject, regularDuration), state: { ...profileState, bookingStart: selectedStart ?? null } };
   const chatPath = `/me/chats/new?tutor=${encodeURIComponent(tutor.id)}`;
+  if (requestId && linkedLesson) {
+    return <div ref={requestNotice} tabIndex={-1} className="tr-route-result tr-route-private">
+      <div className="tr-route-card">
+        <h1>Запись уже создана</h1>
+        <p>{linkedLesson.status === 'pending' ? 'Репетитор ещё не подтвердил запись по этой заявке.' : 'У этой заявки уже есть занятие.'}</p>
+        <Button to={`/me/lessons/${encodeURIComponent(linkedLesson.id)}`}>Открыть запись</Button>
+      </div>
+    </div>;
+  }
+  if (requestUnavailable) {
+    return <div ref={requestNotice} tabIndex={-1}>
+      {missingRequest || missingReply
+        ? <MissingRecord title="Заявка недоступна" to="/me/requests" action="К моим заявкам" />
+        : <MissingRecord
+            title={requested?.status === 'expired' ? 'Срок заявки истёк'
+              : requested?.status === 'paused' ? 'Заявка приостановлена'
+              : requested?.status === 'closed' ? 'Заявка закрыта'
+              : requested?.status === 'booked' ? 'По заявке уже была запись'
+              : 'Отклик недоступен'}
+            text={requested?.status === 'expired' ? 'Продлите заявку, чтобы снова выбрать отклик.'
+              : requested?.status === 'open' && !wantIntro ? 'Выберите другой отклик на вашу заявку.' : undefined}
+            to={`/me/requests/${encodeURIComponent(requestId!)}`} action="К заявке" />}
+    </div>;
+  }
+  if (requestError) {
+    return <div ref={requestNotice} tabIndex={-1} role="alert" className="tr-route-result tr-route-private">
+      <div className="tr-route-card">
+        <h1>Не удалось проверить отклик.</h1>
+        <p>Запись пока недоступна.</p>
+        <Button onClick={retryResponse}>Повторить проверку отклика</Button>
+      </div>
+    </div>;
+  }
+  if (requestLoading) {
+    return <>
+      <PageHeader title={kind === 'intro' ? 'Запись на знакомство' : 'Запись на урок'} back={{to:`/me/requests/${encodeURIComponent(requestId!)}`,label:'К заявке'}} />
+      <Card><output className="trk-sr">Проверяем отклик</output><Skeleton height={120} radius={22} /></Card>
+    </>;
+  }
   if (requestId && response && allowedSubjects.length === 0) {
     const requestPath = `/me/requests/${encodeURIComponent(requestId)}`;
     return <div className="trk-book-flow">
@@ -206,12 +259,6 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
       <PageHeader title={kind === 'intro' ? 'Запись на знакомство' : 'Запись на урок'} back={{ ...profileLink, label: 'К анкете' }} />
       <div className="p-book-choices">
         <TutorCard tutor={tutor} compact profileLink={profileLink} />
-        {requestError && <div ref={requestNotice} tabIndex={-1}>
-          <Note tone="bad" action={<Button variant="line" size="s" onClick={retryResponse}>Повторить проверку отклика</Button>}>Не удалось проверить отклик. Запись пока недоступна.</Note>
-        </div>}
-        {requestUnavailable && <div ref={requestNotice} tabIndex={-1}>
-          <Note tone="plain" action={<Button variant="line" size="s" to={`/me/requests/${encodeURIComponent(requestId!)}`}>К заявке</Button>}>Отклик больше недоступен для записи.</Note>
-        </div>}
         {(allowedSubjects.length > 1 || (kind === 'regular' && durations.length > 1)) && <Card className="p-book-options">
           {allowedSubjects.length > 1 && <SelectField id={validationId + '-subject'} aria-invalid={showErrors && problems.subject || undefined}
             aria-describedby={showErrors && problems.subject ? validationId + '-subject-err' : undefined}
@@ -271,8 +318,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
           <div className="p-student-book-price">
             <div aria-live="polite" aria-atomic="true" className="trk-total" ref={quote} tabIndex={-1}>
               <span>{kind === 'intro' ? 'Стоимость' : 'Стоимость урока'}</span>
-              {quoteReady ? <b className="tn trk-price-xl">{lessonFee(total)}</b>
-                : <span className="muted">{responses.loading ? 'Проверяем цену отклика…' : 'Цена отклика недоступна'}</span>}
+              <b className="tn trk-price-xl">{lessonFee(total)}</b>
             </div>
             {kind === 'regular' && quoteReady && total > 0 && <p className="muted sm">Оплата напрямую репетитору. TopRepet не принимает оплату за урок.</p>}
           </div>

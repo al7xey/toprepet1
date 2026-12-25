@@ -18,6 +18,12 @@ const STATUS: Record<string, { tone: 'ok' | 'wait' | 'bad' | 'neutral'; label: s
   hidden: { tone: 'neutral', label: 'Скрыта' },
   draft: { tone: 'neutral', label: 'Черновик' },
 };
+function profileStatus(p: AdminProfile['profile']) {
+  if (p.status === 'published' && p.editingVersionState === 'pending') return { tone: 'wait' as const, label: 'Изменения на проверке' };
+  if (p.status === 'published' && p.editingVersionState === 'rejected') return { tone: 'bad' as const, label: 'Изменения не одобрены' };
+  return p.status === 'published' && p.moderationPending ? { tone: 'wait' as const, label: 'Видна, ждёт проверки' } : STATUS[p.status] ?? STATUS.draft;
+}
+const reviewTarget = (item: AdminProfile) => item.decisionRevision ?? item.submittedAt;
 
 /** Компактный список анкет: поиск, фильтр по статусу, просмотр и модерация в окне. */
 export default function AdminProfilesPage() {
@@ -42,7 +48,9 @@ export default function AdminProfilesPage() {
   }, [openId]);
   const updateDocument = (next: TutorDocument) => queue.setData((prev) => (prev ?? []).map((item) => ({ ...item, documents: item.documents?.map((doc) => doc.id === next.id && doc.revision <= next.revision ? next : doc) })));
   const items = queue.data ?? [];
-  const fits = (scope: Scope, item: AdminProfile) => scope === 'all' || item.profile.status === scope || (scope === 'review' && item.profile.moderationPending);
+  const fits = (scope: Scope, item: AdminProfile) => scope === 'all' || item.profile.status === scope ||
+    (scope === 'review' && (item.profile.editingVersionState === 'pending' ||
+      (item.profile.editingVersionState !== 'rejected' && item.profile.moderationPending)));
   const count = (s: Scope) => items.filter((i) => fits(s, i)).length;
   const scopes: { value: Scope; label: string; count?: number }[] = [
     { value: 'all', label: 'Все' },
@@ -112,7 +120,7 @@ export default function AdminProfilesPage() {
           <ul ref={listRef} className="trk-admin-list ap-queue">
             {shown.map((item, index) => {
               const p = item.profile;
-              const st = p.status === 'published' && p.moderationPending ? { tone: 'wait' as const, label: 'Видна, ждёт проверки' } : STATUS[p.status] ?? STATUS.draft;
+              const st = profileStatus(p);
               return (
                 <li key={item.tutorId}>
                   <button ref={index === 0 ? firstResult : undefined} type="button" className="trk-admin-row" onClick={(event) => { opener.current = event.currentTarget; setOpenId(item.tutorId); }}>
@@ -130,10 +138,10 @@ export default function AdminProfilesPage() {
         ) : <EmptyState icon={scope === 'review' && !q ? 'school' : 'search'} title={scope === 'review' && !q ? 'Нет анкет на проверке' : 'Ничего не нашлось'} text={q ? 'Измените поиск или выберите другой статус.' : undefined}
           actions={<Button variant="line" onClick={() => { focusOnReset.current = true; setQuery(''); setScope('all'); }}><span ref={resetLabel}>Показать все анкеты</span></Button>} />}
       </QueryView>
-      {open && <ProfileModal key={open.tutorId + ':' + open.submittedAt} item={open} onRefresh={async () => {
+      {open && <ProfileModal key={open.tutorId + ':' + reviewTarget(open)} item={open} onRefresh={async () => {
         const updated = await api.adminProfileQueue();
         const current = updated.find(row => row.tutorId === open.tutorId);
-        if (current && current.submittedAt === open.submittedAt) throw new ApiError('Новая версия ещё не появилась. Попробуйте обновить анкету ещё раз.');
+        if (current && reviewTarget(current) === reviewTarget(open)) throw new ApiError('Новая версия ещё не появилась. Попробуйте обновить анкету ещё раз.');
         queue.setData(updated);
         if (!current) {
           setOpenId(id => id === open.tutorId ? null : id);
@@ -155,6 +163,8 @@ export default function AdminProfilesPage() {
 function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, onRefresh }: { item: AdminProfile; onRefresh: () => Promise<void>; onClose: () => void; onDone: (stillOpen: boolean) => void; onDocumentChange: (doc: TutorDocument) => void; loadDocument: (id: string) => Promise<TutorDocument | undefined> }) {
   const toast = useToast();
   const p = item.profile;
+  const stagedPending = p.status === 'published' && p.editingVersionState === 'pending';
+  const stagedRejected = p.status === 'published' && p.editingVersionState === 'rejected';
   const [rejecting, setRejecting] = useState(false);
   const heading = useRef<HTMLDivElement>(null);
   const previousStep = useRef(rejecting);
@@ -179,7 +189,7 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, o
   }, []);
   const refresh = useMutation(onRefresh);
   const moderate = useMutation(async (approve: boolean, comment?: string) => {
-    try { return await api.adminModerateProfile(item.tutorId, approve, comment, item.submittedAt); }
+    try { return await api.adminModerateProfile(item.tutorId, approve, comment, item.submittedAt, item.decisionRevision); }
     catch (error) {
       if (!(error instanceof ApiError) || error.code !== 'profile_changed') throw error;
       setChanged(true);
@@ -187,9 +197,16 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, o
     }
   });
   const act = async (approve: boolean) => {
-    if (await moderate.run(approve, approve ? undefined : note.trim())) { const message = approve ? 'Анкета доступна ученикам' : 'Анкета скрыта'; toast(sheetOpen.current ? message : `${message}: ${p.name}`); onDone(sheetOpen.current); }
+    const saved = await moderate.run(approve, approve ? undefined : note.trim());
+    if (!saved) return;
+    const message = saved.status === 'published' && saved.editingVersionState === 'rejected'
+      ? 'Изменения возвращены на доработку'
+      : stagedPending && saved.status === 'published' ? 'Изменения опубликованы'
+      : saved.status === 'hidden' ? 'Анкета скрыта' : 'Анкета доступна ученикам';
+    toast(sheetOpen.current ? message : `${message}: ${p.name}`);
+    onDone(sheetOpen.current);
   };
-  const st = p.status === 'published' && p.moderationPending ? { tone: 'wait' as const, label: 'Видна, ждёт проверки' } : STATUS[p.status] ?? STATUS.draft;
+  const st = profileStatus(p);
   if (changed) return <Modal key="stale" open onClose={onClose} title={p.name} footer={
     <Button loading={refresh.pending} onClick={() => void refresh.run()}>Показать обновлённую анкету</Button>
   }>
@@ -198,20 +215,28 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, o
   </Modal>;
   const canModerate = ['published', 'review', 'hidden'].includes(p.status);
   const extendedName = p.name.length > 72;
-  const keepPublished = p.status === 'published' && !rejecting;
+  const keepPublished = p.status === 'published' && !rejecting && !stagedPending && !stagedRejected;
+  const rejectLabel = stagedPending ? 'Вернуть изменения' : stagedRejected ? 'Скрыть действующую анкету' : 'Скрыть';
+  const confirmRejectLabel = stagedPending ? 'Вернуть на доработку' : stagedRejected ? 'Скрыть действующую анкету' : 'Скрыть анкету';
+  const approveLabel = stagedPending ? 'Одобрить изменения' : p.status === 'hidden' ? 'Восстановить' : p.status === 'review' ? 'Одобрить' : 'Оставить';
   return (
     <Modal open width={760} className={`trk-profile-review${keepPublished ? ' ap-review-keep' : ''}`} onClose={onClose} title={extendedName ? 'Проверка анкеты' : p.name} footer={canModerate ? (rejecting
-      ? <><Button variant="fill" disabled={moderate.pending} onClick={() => { moderate.reset(); setNote(''); setRejecting(false); }}>Назад</Button><Button disabled={!note.trim()} onClick={() => void act(false)} loading={moderate.pending}>Скрыть анкету</Button></>
-      : <>{p.status !== 'hidden' && <Button key="hide" className="trk-profile-hide" variant="line" disabled={moderate.pending} onClick={() => setRejecting(true)}>Скрыть</Button>}<Button size={keepPublished ? 's' : 'md'}
+      ? <><Button variant="fill" disabled={moderate.pending} onClick={() => { moderate.reset(); setNote(''); setRejecting(false); }}>Назад</Button><Button disabled={!note.trim()} onClick={() => void act(false)} loading={moderate.pending}>{confirmRejectLabel}</Button></>
+      : <>{p.status !== 'hidden' && <Button key="hide" className="trk-profile-hide" variant="line" disabled={moderate.pending} onClick={() => setRejecting(true)}>{rejectLabel}</Button>}{!stagedRejected && <Button size={keepPublished ? 's' : 'md'}
           aria-label={keepPublished ? 'Оставить в каталоге' : undefined}
-          onClick={() => void act(true)} loading={moderate.pending}>{p.status === 'hidden' ? 'Восстановить' : p.status === 'review' ? 'Одобрить' : 'Оставить'}</Button></>) : undefined}>
+          onClick={() => void act(true)} loading={moderate.pending}>{approveLabel}</Button>}</>) : undefined}>
       {extendedName && <p className="ap-full-name">{p.name}</p>}
       <div ref={heading} className="trk-admin-modal-head ap-review-head"><Avatar name={p.name} photo={p.photo} size={64} /><div><p className="muted">{p.headline || 'Без заголовка'}</p><Status tone={st.tone}>{st.label}</Status></div></div>
+      {stagedPending && <p className="muted sm">Действующая версия остается опубликованной.</p>}
+      {stagedRejected && <p className="muted sm">Показаны отклоненные изменения, а не действующая версия.</p>}
       {rejecting ? (
-        <TextArea label="Комментарий для репетитора" rows={4} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Например: загрузите фото, где хорошо видно лицо" />
+        <>
+          {stagedRejected && <p>Будет скрыта действующая опубликованная анкета.</p>}
+          <TextArea label="Комментарий для репетитора" rows={4} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Например: загрузите фото, где хорошо видно лицо" />
+        </>
       ) : (
         <>
-          {p.status === 'hidden' && p.moderationNote?.trim() && <p className="wr-review-text"><b>Причина скрытия:</b> {p.moderationNote}</p>}
+          {(p.status === 'hidden' || stagedRejected) && p.moderationNote?.trim() && <p className="wr-review-text"><b>{stagedRejected ? 'Причина возврата:' : 'Причина скрытия:'}</b> {p.moderationNote}</p>}
           <section className="ap-content-overview" aria-label="Обзор содержания анкеты">
             <p className="ap-review-preview">{p.about || p.approach || p.education[0]?.title || 'Описание и образование не заполнены.'}</p>
           <details className="trk-admin-content ap-dialog-content">
@@ -222,11 +247,20 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, o
               {p.about && <p>{p.about}</p>}
               {p.approach && <p>{p.approach}</p>}
               {p.education.map((entry, index) => <div key={index}><b>{entry.title}</b><p>{entry.text}</p></div>)}
+              {Boolean(p.studyTopicKeys?.length) && <div><b>Темы</b><p>{p.studyTopicKeys?.join(', ')}</p></div>}
               {!p.about && !p.approach && !p.education.length && <p className="muted">Описание и образование не заполнены.</p>}
             </div>
           </details>
           </section>
-          <Rows boxed rows={[['Почта', <span key="contact-email" className="ap-review-email">{item.email || '—'}</span>], ['Цена за час', rub(p.price)], ...(p.introMinutes > 0 ? [['Знакомство', `${p.introMinutes} мин`] as [string, string]] : []), ['Фото', p.photo ? 'Загружено' : 'Нет фото']]} />
+          <Rows boxed rows={[
+            ['Почта', <span key="contact-email" className="ap-review-email">{item.email || '—'}</span>],
+            ['Цена за час', rub(p.price)],
+            ...(p.introMinutes > 0 ? [['Знакомство', `${p.introMinutes} мин`] as [string, string]] : []),
+            ['С кем работает', p.levels.join(', ') || 'Не указано'],
+            ['Опыт', p.experience || 'Не указан'],
+            ['Занятия', [p.lessonFormat ? { online: 'Онлайн', in_person: 'Очно', both: 'Онлайн или очно' }[p.lessonFormat] : '', p.durations.map(value => `${value} мин`).join(', ')].filter(Boolean).join(' · ') || 'Не указано'],
+            ['Фото', p.photo ? 'Загружено' : 'Нет фото'],
+          ]} />
           <Tags items={p.subjects} />
           {Boolean(item.documents?.length) && <section className="ap-body-group" aria-labelledby="ap-document-section">
             <h3 id="ap-document-section" className="trk-cardtitle">Документы</h3>

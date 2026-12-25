@@ -226,6 +226,10 @@ function Wizard({ initial, weekQuery }: { initial: TutorProfileDraft; weekQuery:
     if (publish.pending || (!moderated && scheduleUnavailable)) return;
     setAttempt({ route: location.key, kind: 'publish', trigger: document.activeElement });
     const done = await publish.run();
+    if (done?.editingVersionState === 'rejected') {
+      toast('Изменения не отправлены. Внесите исправления.', 'info');
+      return;
+    }
     if (done) setFinished(done.status === 'review' ? 'Анкета отправлена на проверку' : done.editingVersionState === 'pending' ? 'Изменения отправлены на проверку' : 'Анкета сохранена');
   };
 

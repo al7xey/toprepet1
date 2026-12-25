@@ -46,9 +46,10 @@ test('цена отклика скрыта до проверки, после с�
   const counters = await setup(page, 503);
   const total = page.locator('.trk-total');
   const submit = page.getByRole('button', { name: 'Записаться', exact: true });
-  await expect(submit).toBeDisabled();
+  await expect(submit).toHaveCount(0);
   await expect(page.getByText('Не удалось проверить отклик.', { exact: false })).toBeVisible();
-  await expect(total).not.toContainText(/1\s?800/);
+  await expect(total).toHaveCount(0);
+  expect(counters.slotReads()).toBe(0);
   if (capture) await page.screenshot({ path: capture + '-retry.png', fullPage: true });
   const beforeRetry = counters.requestReads();
   counters.permitRecovery();
@@ -65,9 +66,10 @@ test('недоступный отклик не выглядит другой ц�
   test.skip(!api, 'HTTP bundle with stubbed responses, no actual booking');
   const counters = await setup(page, 404);
   const total = page.locator('.trk-total');
-  await expect(page.getByText('Отклик больше недоступен для записи.', { exact: true })).toBeVisible();
-  await expect(total).not.toContainText(/1\s?800/);
-  await expect(page.getByRole('link', { name: 'К заявке', exact: true })).toHaveAttribute('href', '/me/requests/' + request.id);
+  await expect(page.getByText('Заявка недоступна', { exact: true })).toBeVisible();
+  await expect(total).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'К моим заявкам', exact: true })).toHaveAttribute('href', '/me/requests');
+  expect(counters.slotReads()).toBe(0);
   await expect(page.getByRole('button', { name: 'Повторить проверку отклика' })).toHaveCount(0);
   if (capture) await page.screenshot({ path: capture + '-unavailable.png', fullPage: true });
   expect(counters.writes()).toBe(0);

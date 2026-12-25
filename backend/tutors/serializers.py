@@ -30,13 +30,16 @@ def profile_json(t) -> dict:
         version.state if settings.PRO_SANDBOX and t.status == 'published' and version
         and version.state in ('pending', 'rejected') else None
     )
+    moderation_pending = t.moderation_pending
+    if settings.PRO_SANDBOX and t.status == 'published' and version:
+        moderation_pending = version.state == 'pending' or (version.state == 'superseded' and t.moderation_reviewed_at is None)
     return {
         'name': t.name, 'headline': t.headline, 'about': t.intro, 'approach': t.approach, 'subjects': t.subjects, 'levels': t.levels,
         **({'publicationPolicy': 'moderated', 'lessonFormat': t.lesson_format} if settings.PRO_SANDBOX else {}),
         'studyTopicKeys': t.study_topic_keys, 'ownerPaused': t.owner_paused,
         'experience': t.experience, 'education': t.achievements, 'price': t.price, 'introMinutes': t.intro_minutes,
         'durations': t.durations or [60], 'photo': t.photo or None, 'status': t.status, 'slug': t.id, 'moderationNote': t.moderation_note or None,
-        'moderationPending': t.moderation_pending,
+        'moderationPending': moderation_pending,
         'versionNote': version.note if version else None,
         'editingVersionState': editing_version_state,
     }

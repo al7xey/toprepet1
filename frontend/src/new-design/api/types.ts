@@ -363,7 +363,7 @@ export interface TutorSummary { tutorId: Id; name: string; photo: string; subjec
 export interface AdminCancellation { lessonId: Id; tutorName: string; studentName: string; by: Role; cancelledBy?: Role | null; reason: string; at: IsoDate; cancelledAt?: IsoDate | null; late: boolean | null }
 
 /** Анкета в очереди на проверку (админка). */
-export interface AdminProfile { documents?: TutorDocument[]; tutorId: Id; email: string; submittedAt: IsoDate; profile: TutorProfileDraft }
+export interface AdminProfile { documents?: TutorDocument[]; tutorId: Id; email: string; submittedAt: IsoDate; decisionRevision?: string; profile: TutorProfileDraft }
 
 /** Помощник по подбору репетиторов. */
 export type AssistantSource = 'gigachat' | 'rules' | 'template';

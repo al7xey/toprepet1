@@ -198,7 +198,7 @@ export interface Api {
   adminModerateReview(id: Id, approve: boolean, note?: string, expectedRevision?: number): Promise<Review>; // POST /admin/reviews/:id
   adminModerateDocument(id: Id, approve: boolean, reason: DocumentRejectionReason | undefined, comment: string | undefined, expectedRevision: number): Promise<TutorDocument>;
   adminProfileQueue(): Promise<AdminProfile[]>; // GET /admin/profiles
-  adminModerateProfile(tutorId: Id, approve: boolean, note?: string, expectedSubmittedAt?: IsoDate): Promise<TutorProfileDraft>; // POST /admin/profiles/:tutorId
+  adminModerateProfile(tutorId: Id, approve: boolean, note?: string, expectedSubmittedAt?: IsoDate, expectedDecisionRevision?: string): Promise<TutorProfileDraft>; // POST /admin/profiles/:tutorId
 }
 
 /** Ошибка API с понятным пользователю текстом. */

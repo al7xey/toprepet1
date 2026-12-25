@@ -167,6 +167,7 @@ class MyProfileView(APIView):
         tutor = Tutor.objects.select_for_update().get(pk=my_tutor(request).pk)
         live = capture(tutor)
         tutor = editing(tutor)
+        editable_before = capture(tutor)
         data = ProfilePatchIn(data=request.data)
         data.is_valid(raise_exception=True)
         v = data.validated_data
@@ -200,20 +201,34 @@ class MyProfileView(APIView):
             tutor.study_topic_keys = keys_belonging_to_subjects(
                 tutor.study_topic_keys, tutor.subjects, published_only=False
             )
-        if 'photo' in v:
+        if 'photo' in v and (v['photo'] or '') != tutor.photo:
             tutor.photo = v['photo'] or ''
             tutor.photo_srcset = ''
         changed = tuple(getattr(tutor, key) for key in review_fields) != previous
-        if changed and tutor.status in ('published', 'review', 'hidden'):
+        if settings.PRO_SANDBOX and tutor.status == 'published':
+            candidate = capture(tutor)
+            # A wizard save may contain only fields such as levels/topics, or no
+            # actual edit at all. Any distinct candidate gets a new decision target;
+            # an unchanged pending/rejected version must not be requeued.
+            if candidate != editable_before:
+                current = tutor.versions.first()
+                ProfileVersion.objects.filter(tutor=tutor, state='pending').update(state='superseded')
+                tutor.submitted_at = timezone.now()
+                tutor.moderation_note = ''
+                if candidate != live:
+                    ProfileVersion.objects.create(tutor=tutor, data=candidate)
+                    notify_admins('system', 'Анкета обновлена', tutor.name, '/admin/profiles')
+                elif current and current.state == 'rejected':
+                    # Cancel a rejected draft without erasing its recorded note.
+                    current.state = 'superseded'
+                    current.save(update_fields=['state'])
+            # `editing()` can return a copy holding private candidate fields.
+            # Never write those fields directly to the live listing, even on a no-op.
+            apply(tutor, live)
+        elif changed and tutor.status in ('published', 'review', 'hidden'):
             tutor.submitted_at = timezone.now()
             if tutor.status != 'hidden':
                 notify_admins('system', 'Анкета обновлена', tutor.name, '/admin/profiles')
-        if settings.PRO_SANDBOX and tutor.status == 'published' and capture(tutor) != live:
-            candidate = capture(tutor)
-            ProfileVersion.objects.filter(tutor=tutor, state='pending').update(state='superseded')
-            ProfileVersion.objects.create(tutor=tutor, data=candidate)
-            apply(tutor, live)
-            tutor.moderation_note = ''
         tutor.save()
         return Response(profile_json(tutor))
 

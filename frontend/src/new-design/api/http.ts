@@ -269,6 +269,6 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
     adminChatReports: (filter) => get(`/admin/chat-reports${q(filter)}`),
     adminChatReportDecision: (id, action, outcome) => post(`/admin/chat-reports/${id}`, { action, outcome }),
     adminProfileQueue: () => get('/admin/profiles'),
-    adminModerateProfile: (tutorId, approve, note, expectedSubmittedAt) => post(`/admin/profiles/${tutorId}`, { approve, note, expectedSubmittedAt }),
+    adminModerateProfile: (tutorId, approve, note, expectedSubmittedAt, expectedDecisionRevision) => post(`/admin/profiles/${tutorId}`, { approve, note, expectedSubmittedAt, expectedDecisionRevision }),
   };
 }

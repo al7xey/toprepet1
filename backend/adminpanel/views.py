@@ -20,6 +20,7 @@ from reviews.views import review_json
 from tutors.models import Tutor, TutorDocument
 from tutors.placement import start_trial
 from tutors.serializers import profile_json, document_json
+from tutors.versions import decision_revision
 
 
 class Cancellations(APIView):
@@ -73,7 +74,7 @@ class ProfileQueue(APIView):
         require_role(request, 'admin')
         checking = TutorDocument.objects.filter(tutor=OuterRef('pk'), status='checking')
         tutors = Tutor.objects.annotate(documents_pending=Exists(checking)).filter(Q(status__in=['review', 'published', 'hidden']) | Q(documents_pending=True)).select_related('user').prefetch_related('documents').order_by('-submitted_at', '-created_at')
-        return Response([{'tutorId': t.id, 'email': t.user.email if t.user else '', 'submittedAt': iso(t.submitted_at or t.created_at), 'profile': profile_json(t), 'documents': [document_json(d, request) for d in t.documents.all()]} for t in tutors])
+        return Response([{'tutorId': t.id, 'email': t.user.email if t.user else '', 'submittedAt': iso(t.submitted_at or t.created_at), 'decisionRevision': decision_revision(t), 'profile': profile_json(t), 'documents': [document_json(d, request) for d in t.documents.all()]} for t in tutors])
 
 
 class ModerateProfile(APIView):
@@ -88,13 +89,22 @@ class ModerateProfile(APIView):
         expected_submitted = request.data.get('expectedSubmittedAt')
         if expected_submitted is not None and expected_submitted != iso(tutor.submitted_at or tutor.created_at):
             raise ApiError('Анкета изменилась. Обновите список и откройте её заново.', 409, 'profile_changed')
+        current_version = tutor.versions.first()
+        expected_revision = request.data.get('expectedDecisionRevision')
+        staged_history = settings.PRO_SANDBOX and tutor.status == 'published' and current_version is not None
+        # All staged decisions require the exact private decision revision. A stale
+        # second rejection must never fall through into hiding the live listing.
+        if (staged_history or expected_revision is not None) and expected_revision != decision_revision(tutor, current_version):
+            raise ApiError('Анкета изменилась. Обновите список и откройте её заново.', 409, 'profile_changed')
         approve = boolean_input(request.data, 'approve')
+        if staged_history and current_version.state == 'rejected' and approve:
+            raise ApiError('Правки уже отклонены. Дождитесь новой версии.', 409, 'profile_changed')
         comment = str(request.data.get('note') or '').strip()
         if not approve and not comment:
             raise ApiError('Напишите, что нужно исправить')
         if settings.PRO_SANDBOX and tutor.status == 'published':
             from tutors.versions import apply
-            version = tutor.versions.filter(state='pending').first()
+            version = current_version if current_version and current_version.state == 'pending' else None
             if version:
                 if approve:
                     apply(tutor, version.data)
