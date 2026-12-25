@@ -33,6 +33,10 @@ import { useRevealOnScroll } from './ui/motion';
 const NotFoundPage = lazy(() => import('./pages/public/notfound'));
 
 function resetPageScroll() {
+  // Native fragment navigation can run before React hydrates. An unconditional
+  // reset here sends a just-opened legal section back to the top on WebKit.
+  // Leave anchor placement (including a lazily mounted target) to the route.
+  if (window.location.hash) return;
   document.querySelector('.trk-task-viewport main')?.scrollTo({ top: 0, behavior: 'instant' });
   window.scrollTo({ top: 0, behavior: 'instant' });
 }

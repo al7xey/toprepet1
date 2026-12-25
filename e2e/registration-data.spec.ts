@@ -55,13 +55,9 @@ for (const role of ['student', 'tutor'] as const) {
       [page.getByLabel('Повторите пароль', { exact: true }), password],
     ] as const;
     for (const [field, value] of fields) await field.fill(value);
-    await expect(
-      page.getByRole('link', { name: 'Условия использования' }),
-    ).toHaveAttribute('href', '/legal/terms/');
-    const [legal] = await Promise.all([
-      page.waitForEvent('popup'),
-      page.getByRole('link', { name: 'Как используются данные' }).click(),
-    ]);
+    const termsLink = page.getByRole('link', { name: 'Читать правила регистрации', exact:true });
+    await expect(termsLink).toHaveAttribute('href', '/legal/terms/#registration-data');
+    const [legal] = await Promise.all([page.waitForEvent('popup'), termsLink.click()]);
     await expect(legal).toHaveURL(/\/legal\/terms\/#registration-data$/);
     await legal.waitForLoadState('domcontentloaded');
     const section = legal.getByRole('heading', { name: 'Данные регистрации' });
@@ -122,6 +118,7 @@ for (const role of ['student', 'tutor'] as const) {
       .getByText('Принимаю правила регистрации', { exact: true })
       .click();
     await expect(consent).toBeChecked();
+    let needsVerification = false;
     if (apiUrl) {
       const sent = page.waitForResponse(
         (response) =>
@@ -131,6 +128,9 @@ for (const role of ['student', 'tutor'] as const) {
       await submit.click();
       const response = await sent;
       expect(response.status()).toBe(201);
+      const payload = await response.json();
+      expect(typeof payload.emailVerified).toBe("boolean");
+      needsVerification = !payload.emailVerified;
       expect(signupPosts).toBe(1);
       expect(response.request().postDataJSON()).toMatchObject({
         role,
@@ -138,7 +138,7 @@ for (const role of ['student', 'tutor'] as const) {
       });
     } else await submit.click();
     await expect(page).toHaveURL(
-      role === 'student' ? /\/onboarding\/?$/ : /\/tutor\/profile\/edit\/?$/,
+      needsVerification ? /\/verify-email\/?$/ : role === 'student' ? /\/me\/account\/?$/ : /\/tutor\/account\/?$/,
     );
     expect(analytics).toEqual([]);
   });

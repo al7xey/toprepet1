@@ -1,4 +1,3 @@
-import { DesktopLens } from '../../ui/desktop-lens';
 import { useCredentialFormReady } from '../../../shared/lib/use-credential-form';
 import { SIGNUP_TERMS_VERSION } from '../../lib/signup-terms';
 import { newPasswordError } from '../../lib/password';
@@ -95,7 +94,6 @@ export default function SignupPage() {
       <AuthCard>
         <form ref={form} className="trk-form p-auth-signup-form" method="post" onSubmit={submit} noValidate>
           <fieldset className="p-auth-role-switch" disabled={signup.pending} aria-label="Роль аккаунта">
-            <DesktopLens id="role-optics" target=".p-auth-role-switch .trk-seg-pill" />
             <Tabs<SignupRole> wide value={role} onChange={setRole} items={[
               { value: 'student', label: 'Хочу учиться' },
               { value: 'tutor', label: 'Хочу преподавать' },
@@ -108,13 +106,13 @@ export default function SignupPage() {
             <PasswordField readOnly={!ready || signup.pending} label="Повторите пароль" name="repeat" noStrength autoComplete="new-password" placeholder="Ещё раз" value={repeat} onChange={field('repeat', setRepeat)} error={errors.repeat} />
           </div>
           <div className="p-auth-agreement">
-            <Checkbox checked={agree} name="agree" disabled={!ready || signup.pending} aria-invalid={errors.agree ? true : undefined}
-              aria-describedby={errors.agree ? consentErrorId : undefined} onChange={(v) => { setAgree(v); setErrors((c) => (c.agree ? { ...c, agree: undefined } : c)); }}>
-              Принимаю правила регистрации
-            </Checkbox>
-            <div className="p-auth-agreement-links sm">
-              <Link className="p-auth-inline-link" to="/legal/terms/" target="_blank" rel="noopener noreferrer">Условия использования</Link>
-              <Link className="p-auth-inline-link" to="/legal/terms/#registration-data" target="_blank" rel="noopener noreferrer">Как используются данные</Link>
+            <div className="p-auth-agreement-line">
+              <Checkbox checked={agree} name="agree" disabled={!ready || signup.pending} aria-invalid={errors.agree ? true : undefined}
+                aria-describedby={errors.agree ? consentErrorId : undefined}
+                onChange={(v) => { setAgree(v); setErrors((c) => (c.agree ? { ...c, agree: undefined } : c)); }}>
+                Принимаю правила регистрации
+              </Checkbox>
+              <Link aria-label="Читать правила регистрации" className="p-auth-inline-link" to="/legal/terms/#registration-data" target="_blank" rel="noopener noreferrer">Читать</Link>
             </div>
             {errors.agree && <span className="trk-error" id={consentErrorId}>{errors.agree}</span>}
           </div>

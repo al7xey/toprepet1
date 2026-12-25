@@ -59,11 +59,9 @@ test('Регистрация обеих ролей: кнопки и реальн
   expect(b.x).toBeCloseTo(a.x, 0);
   await inPlace(eye);
   expect((await eye.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  for (const label of ['Условия использования', 'Как используются данные']) {
-    const link = form(page).getByRole('link', { name: label, exact: true });
-    await inPlace(link);
-    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  }
+  const terms = form(page).getByRole('link', { name: 'Читать правила регистрации', exact: true });
+  await inPlace(terms);
+  expect((await terms.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await inPlace(submit);
   await submit.click();
   await expect(name).toBeFocused();

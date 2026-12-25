@@ -64,11 +64,9 @@ for (const state of [
       await page.goBack();
     }
     if (state.id === 'signup') {
-      for (const label of ['Условия использования', 'Как используются данные']) {
-        const documentLink = card.getByRole('link', { name: label, exact: true });
-        await expect(documentLink).toHaveAttribute('target', '_blank');
-        await expect(documentLink).not.toHaveClass(/\bbtn\b/);
-      }
+      const documentLink = card.getByRole('link', { name: 'Читать правила регистрации', exact:true });
+      await expect(documentLink).toHaveAttribute('target', '_blank');
+      await expect(documentLink).not.toHaveClass(/\bbtn\b/);
     }
 
     const [label, target] = state.actions[0];
