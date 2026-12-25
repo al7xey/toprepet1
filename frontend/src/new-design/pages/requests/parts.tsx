@@ -1,11 +1,12 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useMutation } from '../../api/hooks';
 import type { RequestResponse, RequestStatus, StudyRequest } from '../../api/types';
 import { useNow } from '../../lib/useNow';
+import { choseReply } from '../../lib/journey';
 import { ago, bookingWhenLabel, count, rub } from '../../lib/format';
-import { Button, Card, FormError, Icon, Person, Status, StudentCard } from '../../ui';
+import { Button, Card, FormError, Icon, Note, Person, Status, StudentCard } from '../../ui';
 
 export const REQUEST_STATUS: Record<RequestStatus, { tone: 'wait' | 'ok' | 'neutral'; icon: string; text: string }> = {
   open: { tone: 'wait', icon: 'clock', text: 'Ищем репетитора' },
@@ -56,14 +57,70 @@ export function offerDuration(amount: number, duration?: number) {
   return `за ${duration} мин` + (duration === 60 ? '' : ` · ${rub(Math.round(amount * 60 / duration))}/ч`);
 }
 
-export function ResponseCard({ response, requestStatus, canBook = true }: { response: RequestResponse; requestStatus: RequestStatus; canBook?: boolean }) {
+export function ResponseCard({ response, requestStatus, canBook = true, onResponseChange, onRequestChange, onRefresh }: {
+  response: RequestResponse; requestStatus: RequestStatus; canBook?: boolean;
+  onResponseChange: (value: RequestResponse) => void; onRequestChange: (value: StudyRequest) => void; onRefresh: () => void;
+}) {
   const navigate = useNavigate();
   const open = requestStatus === 'open';
   const canAccept = open || requestStatus === 'expired' || requestStatus === 'paused';
   const accepted = response.status === 'accepted';
   const now = useNow();
   const allExpired = response.slots.length > 0 && response.slots.every(slot => Date.parse(slot) <= now);
-  const chat = useMutation(() => api.acceptResponse(response.requestId, response.id));
+  const [needsCheck,setNeedsCheck]=useState(false);
+  const denied=(error:unknown)=>error instanceof ApiError&&[401,403,404].includes(error.status);
+  const existingChat=async()=> (await api.listConversations()).find(c=>c.tutorId===response.tutorId)??null;
+  const reconcile=async()=>{
+    // Only the owning student's current response and conversation list can
+    // prove acceptance and identify the correct existing dialogue.
+    const [request,replies]=await Promise.all([api.getRequest(response.requestId),api.listResponses(response.requestId)]);
+    onRequestChange(request);
+    const current=replies.find(r=>r.id===response.id);
+    if(!current){onRefresh();throw new ApiError('Отклик недоступен',404)}
+    onResponseChange(current);
+    if(current.status!=='accepted')return null;
+    const conversation=await existingChat();
+    if(!conversation)throw new ApiError('Переписка пока недоступна',503);
+    return conversation;
+  };
+  const chat = useMutation(async()=>{
+    try {
+      if(accepted){
+        const conversation=await existingChat();
+        if(conversation)return conversation;
+      }
+      return await api.acceptResponse(response.requestId,response.id);
+    } catch(error) {
+      if(denied(error)){onRefresh();throw error;}
+      if(error instanceof ApiError&&error.status>0&&error.status<500){
+        if(error.status===409)onRefresh();
+        throw error;
+      }
+      let conversation;
+      try{conversation=await reconcile();}
+      catch(checkError){
+        if(denied(checkError))onRefresh();
+        else setNeedsCheck(true);
+        throw error;
+      }
+      if(conversation)return conversation;
+      throw error;
+    }
+  });
+  const check=useMutation(async()=>{
+    try{return await reconcile();}
+    catch(error){if(denied(error))onRefresh();throw error;}
+  });
+  const enter=(conversationId:string)=>{
+    // Preserve the consent-aware reply attribution when the accepted chat
+    // was recovered by GET rather than the original acceptance response.
+    choseReply(conversationId);
+    void navigate(`/me/chats/${encodeURIComponent(conversationId)}`,{state:{from:`/me/requests/${encodeURIComponent(response.requestId)}`}});
+  };
+  const verifyAcceptance=async()=>{
+    const conversation=await check.run();
+    if(conversation!==undefined){setNeedsCheck(false);chat.reset();if(conversation)enter(conversation.id);}
+  };
   const actions = useRef<HTMLDivElement>(null);
   const retryFocus = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -74,8 +131,9 @@ export function ResponseCard({ response, requestStatus, canBook = true }: { resp
     retryFocus.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [chat.error]);
   const openChat = async () => {
+    if(needsCheck||chat.pending||check.pending)return;
     const conversation = await chat.run();
-    if (conversation) void navigate(`/me/chats/${conversation.id}`);
+    if (conversation) enter(conversation.id);
   };
   return (
     <Card as="article" className="trk-request p-response-card">
@@ -86,17 +144,21 @@ export function ResponseCard({ response, requestStatus, canBook = true }: { resp
       {response.slots.length > 0 && open && (
         <div className="p-response-schedule">
           <span className="muted sm">{allExpired ? 'Предложенное время прошло (МСК):' : 'Предложенное время (МСК, без брони):'}</span>
-          <ul className="p-response-slots">{response.slots.map((slot) => <li key={slot}>{accepted && canBook && Date.parse(slot) > now
+          <ul className="p-response-slots">{response.slots.map((slot) => <li key={slot}>{accepted && canBook && !needsCheck && Date.parse(slot) > now
             ? <Button size="s" variant="line" to={`/book/${response.tutorId}?kind=regular&start=${encodeURIComponent(slot)}&request=${response.requestId}`}>{bookingWhenLabel(slot)}</Button>
             : <time dateTime={slot} className="p-response-time">{bookingWhenLabel(slot)}{!allExpired && Date.parse(slot) <= now ? ' · прошло' : ''}</time>}</li>)}</ul>
         </div>
       )}
-      {chat.error && <div ref={retryFocus} className="p-response-error" tabIndex={-1}><FormError error={chat.error} /></div>}
+      {needsCheck?<div ref={retryFocus} className="p-response-error" tabIndex={-1}>
+        <Note tone="bad" action={<Button variant="line" size="s" loading={check.pending} onClick={()=>void verifyAcceptance()}>Проверить принятие</Button>}>
+          Не удалось подтвердить принятие отклика. {check.error?'Повторите проверку.':'Проверим, открыта ли переписка.'}
+        </Note>
+      </div>:chat.error && <div ref={retryFocus} className="p-response-error" tabIndex={-1}><FormError error={chat.error} /></div>}
       <div ref={actions} className="trk-actions p-response-actions">
-        {(accepted || (canAccept && response.status === 'sent')) && (
+        {!needsCheck&&(accepted || (canAccept && response.status === 'sent')) && (
           <Button size="s" loading={chat.pending} onClick={openChat}>{accepted ? 'Открыть чат' : 'Принять и написать'}</Button>
         )}
-        {open && accepted && canBook && (allExpired || !response.slots.length) && <Button size="s" variant="line" to={`/book/${encodeURIComponent(response.tutorId)}?kind=regular&request=${encodeURIComponent(response.requestId)}`}>{allExpired ? 'Выбрать другое время' : 'Выбрать время'}</Button>}
+        {open && accepted && canBook && !needsCheck && (allExpired || !response.slots.length) && <Button size="s" variant="line" to={`/book/${encodeURIComponent(response.tutorId)}?kind=regular&request=${encodeURIComponent(response.requestId)}`}>{allExpired ? 'Выбрать другое время' : 'Выбрать время'}</Button>}
         <Button size="s" variant="line" to={`/teachers/${response.tutorId}/`}>Анкета</Button>
       </div>
     </Card>

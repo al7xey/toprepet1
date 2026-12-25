@@ -151,6 +151,7 @@ export function Messenger({ role }: { role: Side }) {
 function Dialog({ id, role, base, listState, initial, onRead }: { id: string; role: Side; base: string; listState?: { chatList: { owner: string; query: string } }; initial?: Conversation; onRead: () => void }) {
   const origin: unknown = useLocation().state?.from;
   const backLabel = typeof origin === 'string' && /^\/(?:me|tutor)\/lessons\/[^/]+\/?$/.test(origin) ? 'К уроку'
+    : role === 'student' && typeof origin === 'string' && /^\/me\/requests\/[^/?#]+\/?$/.test(origin) ? 'К заявке'
     : origin === '/me/tutors' ? 'К моим репетиторам' : origin === '/tutor/students' ? 'К ученикам' : 'Назад к списку';
   const conversation = useQuery<Conversation | { unavailable: string }>(`chat-${id}`, async () => {
     try { return await api.getConversation(id); }

@@ -75,10 +75,21 @@ test('после ошибки черновик остаётся, а запозд
   const initial = 'I have finished the first exercise.';
   const edit = 'I have also added a second sentence.';
   await answer.fill(initial);
-  await page.route(server + recordPath + '/answer', (route) => route.abort('failed'), { times: 1 });
+  // A real failed write followed by a successful read must retain the draft and restore the submit action.
+  // Interception is of the POST, not an aborted CORS preflight which can wait for the transport timeout.
+  let firstWrites = 0;
+  await page.route(server + recordPath + '/answer', (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    firstWrites++;
+    if (firstWrites > 1) return route.continue();
+    return route.fulfill({ status: 503, json: { message: 'Временная ошибка отправки' } });
+  });
+  await expect(send).toBeEnabled();
   await send.press('Enter');
   const failure = form.getByRole('alert');
   await expect(failure).toContainText('Текст остался в поле.');
+  expect(firstWrites).toBe(1);
+  await page.unroute(server + recordPath + '/answer');
   await expect(form.locator('.p-student-answer-feedback')).toBeFocused();
   await expect(answer).toHaveValue(initial);
   await page.keyboard.press('Tab');
@@ -89,10 +100,11 @@ test('после ошибки черновик остаётся, а запозд
   const wait = new Promise<void>((resolve) => { release = resolve; });
   const requested = new Promise<void>((resolve) => { reached = resolve; });
   await page.route(server + recordPath + '/answer', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
     reached();
     await wait;
     await route.continue();
-  }, { times: 1 });
+  });
   try {
     await send.press('Enter');
     await requested;

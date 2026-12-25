@@ -19,6 +19,12 @@
   }
 }
 
+/* The smallest supported phone keeps all three equal pills and the normal
+   label size; leave a little more room for their text instead of clipping it. */
+@media (max-width:360px) {
+  .tr.tr.tr .wash .mr-ready-actions:not(.mr-ready-active) > .btn { padding-inline:var(--s1)!important; }
+}
+
 /* Keep this setting distinct from lesson cards and compact on wide screens. */
 @media (min-width:1200px) {
   .tr.tr .ready-card.mr-ready-panel { grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:var(--s2) var(--s4); }
@@ -26,4 +32,6 @@
   .tr.tr .mr-ready-actions { grid-column:2; grid-row:1 / span 2; }
   .tr.tr .mr-ready-actions .btn { white-space:nowrap; padding-inline:var(--s3); }
   .tr.tr .mr-ready-panel > :not(.mr-ready-head,.mr-ready-copy,.mr-ready-actions) { grid-column:1 / -1; }
+  .tr.tr .mr-ready-state { grid-template-columns:minmax(0,1fr) max-content; align-items:center; gap:var(--s2) var(--s4); }
+  .tr.tr .mr-ready-state > .btn { justify-self:end; }
 }

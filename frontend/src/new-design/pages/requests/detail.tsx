@@ -19,7 +19,7 @@ export default function RequestDetailPage() {
   const back = typeof state?.from === 'string' && /^\/me\/notifications\/?$/.test(state.from)
     ? { to: '/me/notifications', label: 'Уведомления' }
     : { to: request.data && request.data.status !== 'open' ? '/me/requests?status=closed' : '/me/requests', label: 'Мои заявки' };
-  const unavailable = !request.data && (request.status === 403 || request.status === 404);
+  const unavailable = request.status === 401 || request.status === 403 || request.status === 404;
   const reload = () => {
     title.current?.focus({ preventScroll: true });
     request.reload();
@@ -33,7 +33,7 @@ export default function RequestDetailPage() {
         <>
           <PageHeader title="Заявка" titleRef={title} back={back} />
           <QueryView query={{ ...request, reload }} empty={() => null}>
-            {(r) => <Detail request={r} responses={responses} onChange={request.setData} title={title} />}
+            {(r) => <Detail request={r} responses={responses} onChange={request.setData} onRefresh={reload} title={title} />}
           </QueryView>
         </>
       )}
@@ -41,7 +41,7 @@ export default function RequestDetailPage() {
   );
 }
 
-function Detail({ request, responses, onChange, title }: { request: StudyRequest; responses: ReturnType<typeof useQuery<Awaited<ReturnType<typeof api.listResponses>>>>; onChange: (r: StudyRequest) => void; title: RefObject<HTMLHeadingElement | null> }) {
+function Detail({ request, responses, onChange, onRefresh, title }: { request: StudyRequest; responses: ReturnType<typeof useQuery<Awaited<ReturnType<typeof api.listResponses>>>>; onChange: (r: StudyRequest) => void; onRefresh: () => void; title: RefObject<HTMLHeadingElement | null> }) {
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
   const restore = useRef(false);
@@ -96,7 +96,10 @@ function Detail({ request, responses, onChange, title }: { request: StudyRequest
       {request.status === 'closed' && <Note tone="plain" icon="check">Заявка снята с публикации. Полученные отклики остаются здесь.</Note>}
       <div className="p-request-detail">
         <Section title="Отклики" className="p-request-replies">
-          <QueryView
+          {responses.error ? (responses.status === 401 || responses.status === 403 || responses.status === 404
+            ? <Note tone="plain">Отклики недоступны.</Note>
+            : <Note tone="bad" action={<Button variant="line" size="s" onClick={responses.reload}>Повторить</Button>}>Не удалось загрузить отклики.</Note>)
+            : responses.loading ? <LoadingList rows={2} height={180} /> : <QueryView
             query={responses}
             loading={<LoadingList rows={2} height={180} />}
             empty={(list) => {
@@ -109,11 +112,13 @@ function Detail({ request, responses, onChange, title }: { request: StudyRequest
             {(list) => (
               <div className="trk-list">
                 {list.map((r) => (
-                  <ResponseCard key={r.id} response={r} requestStatus={request.status} canBook={request.linkedLesson?.status !== 'pending'} />
+                  <ResponseCard key={r.id} response={r} requestStatus={request.status} canBook={request.linkedLesson?.status !== 'pending'}
+                    onResponseChange={value=>responses.setData(prev=>(prev??[]).map(item=>item.id===value.id?value:item))}
+                    onRequestChange={onChange} onRefresh={onRefresh} />
                 ))}
               </div>
             )}
-          </QueryView>
+          </QueryView>}
         </Section>
         <Section title="Ваша заявка" className="p-request-context">
           <RequestCard own request={request} actions={open ? <Button size="s" variant="line" onClick={() => setConfirm(true)}>Снять с публикации</Button> : undefined} />
