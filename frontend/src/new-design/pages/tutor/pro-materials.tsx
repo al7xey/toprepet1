@@ -5,7 +5,7 @@ import {useSession} from '../../api/session';
 import {useMutation,useQuery} from '../../api/hooks';
 import type {ProMaterialDraft,ProMaterialInput} from '../../api/types';
 import {AppLayout} from '../../layout/layouts';
-import {Button,Card,ConfirmDialog,FormError,PageHeader,SelectField,TextArea,TextField} from '../../ui';
+import {Button,Card,ConfirmDialog,EmptyState,FormError,PageHeader,SelectField,TextArea,TextField} from '../../ui';
 
 const formats = [
   {value:'plan',label:'План занятия'},
@@ -71,7 +71,7 @@ export default function ProMaterialsPage(){
   };
   return <AppLayout role="tutor" narrow>
     <PageHeader title="Помощник преподавателя" back={{to:'/tutor/materials',label:'В материалы'}}/>
-    {!api.proMaterials?<Card><p>Помощник пока недоступен в этой версии.</p></Card>:
+    {!api.proMaterials?<EmptyState icon="book" title="Помощник пока недоступен" text="Бесплатные материалы можно добавлять в свою анкету." actions={<Button to="/tutor/materials">К материалам</Button>} />:
     q.error?<Card><FormError error={q.error}/><Button onClick={q.reload}>Повторить</Button></Card>:
     !q.data?<output>Загружаем черновики…</output>:<>
       {(q.data.canCreate||!!form.topic||!!form.level||!!form.goal)?<Card>

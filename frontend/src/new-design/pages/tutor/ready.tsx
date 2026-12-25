@@ -56,7 +56,7 @@ export function ReadyCard({ canEnable }: { canEnable: boolean }) {
           <div className={`mr-ready-actions ${until ? 'mr-ready-active' : ''}`}>
             {until
               ? <Button variant="line" loading={clear.pending} onClick={turnOff}>Выключить</Button>
-              : OPTIONS.map((m) => <Button key={m} variant="line" loading={set.pending && submittedDuration === m} disabled={set.pending || status.data === undefined} onClick={() => void submit(m)}>{m === 120 ? '2 часа' : `${m} минут`}</Button>)}
+              : OPTIONS.map((m) => <Button key={m} variant="line" loading={set.pending && submittedDuration === m} disabled={set.pending || status.data === undefined} onClick={() => void submit(m)} aria-label={m === 120 ? '2 часа' : `${m} минут`}>{m === 120 ? '2 часа' : `${m} мин`}</Button>)}
           </div>
         </>
       )}

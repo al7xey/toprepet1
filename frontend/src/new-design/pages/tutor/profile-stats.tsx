@@ -3,7 +3,7 @@ import {api} from '../../api';
 import type {ProfileStats} from '../../api/types';
 import {useQuery} from '../../api/hooks';
 import {AppLayout} from '../../layout/layouts';
-import {Button,Card,PageHeader} from '../../ui';
+import {Button,Card,EmptyState,ErrorState,PageHeader} from '../../ui';
 
 export function DialogSummary({stats}:{stats:ProfileStats}){
   const counts=stats.conversations30d,age=stats.profileHistory;
@@ -20,7 +20,7 @@ export function DialogSummary({stats}:{stats:ProfileStats}){
 export default function ProfileStatsPage(){
   const q=useQuery(api.profileStats?'owner-profile-stats':null,()=>api.profileStats!());
   return <AppLayout role="tutor"><PageHeader title="Результаты размещения" back={{to:'/tutor/profile',label:'В анкету'}}/>
-    {!api.profileStats?<p>Статистика недоступна в этой версии.</p>:q.error?<Button variant="line" onClick={q.reload}>Загрузить статистику ещё раз</Button>:
+    {!api.profileStats?<EmptyState icon="chart" title="Статистика пока недоступна" actions={<Button to="/tutor/profile">К анкете</Button>} />:q.error?<ErrorState text={q.error} onRetry={q.reload} />:
       q.data?<DialogSummary stats={q.data}/>:<output>Загружаем статистику…</output>}
     <ListingInsightsPanel/>
   </AppLayout>;

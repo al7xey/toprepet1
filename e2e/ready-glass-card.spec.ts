@@ -21,7 +21,16 @@ test('Готовы помочь: фотография, цена и время в
   const contact = entry.getByRole('link', { name: 'Написать в чат', exact: true });
   await expect(contact).toBeVisible();
   expect((await contact.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  const radius = await entry.evaluate((el) => getComputedStyle(el).getPropertyValue('--r-card').trim());
+  // The token is responsive (clamp(...)), so compare its resolved length,
+  // not parseFloat on the uncomputed custom-property expression.
+  const radius = await entry.evaluate((el) => {
+    const probe = document.createElement('span');
+    probe.style.borderRadius = 'var(--r-card)';
+    el.append(probe);
+    const resolved = getComputedStyle(probe).borderTopLeftRadius;
+    probe.remove();
+    return resolved;
+  });
   expect(Number.parseFloat(radius)).toBeGreaterThanOrEqual(24);
   await expect(entry).toHaveCSS('border-radius', radius);
   await expectNoHorizontalScroll(page);
