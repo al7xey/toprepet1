@@ -350,7 +350,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
                 }
               }}
               placeholder="Ваш вопрос" rows={1} aria-invalid={tooLong || undefined} aria-describedby={showCounter ? counterId : undefined} />
-            <IconButton type="submit" className="tg-send" icon="send" label="Отправить сообщение"
+            <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить сообщение"
               disabled={!loaded || !length || tooLong || Boolean(request) || Boolean(unanswered) || Boolean(cooldown)} />
           </div>
           {showCounter && <div id={counterId} className="cap">{tooLong && <strong role="alert">Сократите вопрос. </strong>}{length} / {GUEST_MAX_LENGTH}</div>}

@@ -34,7 +34,7 @@ for (const failure of ['503', 'network'] as const) {
       await page.screenshot({path:process.env.UX_EVIDENCE + '/'+failure+'-'+info.project.name+'.png', fullPage:true});
     }
     await expect(page.getByText('Доступны только встроенные темы. Остальные временно недоступны.')).toBeVisible();
-    await expect(page.getByLabel('Предмет', { exact:true })).toHaveValue(subject);
+    await expect(page.getByLabel('Предмет', { exact:true })).toHaveText(subject);
     await expect(page.getByText('Темы не найдены', { exact:true })).toHaveCount(0);
     await expectNoHorizontalScroll(page);
 
@@ -61,7 +61,7 @@ for (const failure of ['503', 'network'] as const) {
     await retry.click();
     await expect(page.getByRole('link', { name:title, exact:true })).toBeVisible();
     await expect(search).toHaveValue(title);
-    await expect(page.getByLabel('Предмет', { exact:true })).toHaveValue(subject);
+    await expect(page.getByLabel('Предмет', { exact:true })).toHaveText(subject);
     await expect(page).toHaveURL(url => url.searchParams.get('q') === title && url.searchParams.get('subject') === subject);
     await expect(page.getByText('Доступны только встроенные темы. Остальные временно недоступны.')).toHaveCount(0);
   });

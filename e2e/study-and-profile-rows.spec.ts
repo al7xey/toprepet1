@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
-import { fillQuiz, percentages, quizSubmit, scoreText } from './study-answers';
+import { chooseStudySubject, fillQuiz, percentages, quizSubmit, scoreText } from './study-answers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 test.skip(Boolean(process.env.E2E_API_URL), 'Uses local demo history.');
 
 test('subject list uses flat readable rows and keeps filters, practice and result', async ({ page }) => {
   await page.goto('/learn');
-  await page.getByLabel('Предмет', { exact: true }).selectOption('Математика');
+  await chooseStudySubject(page, 'Математика');
   await page.getByRole('searchbox', { name: 'Поиск по темам' }).fill('Проценты от числа');
   const topic = page.getByRole('link', { name: 'Проценты от числа', exact: true });
   await expect(topic).toBeVisible();
@@ -28,7 +28,7 @@ test('subject list uses flat readable rows and keeps filters, practice and resul
   await expect(page.getByText(scoreText(percentages.quiz.length, percentages.quiz))).toBeVisible();
   await page.goBack();
   await expect(topic).toBeVisible();
-  await expect(page.getByLabel('Предмет', { exact: true })).toHaveValue('Математика');
+  await expect(page.getByLabel('Предмет', { exact: true })).toHaveText('Математика');
   await expect(page.getByRole('searchbox', { name: 'Поиск по темам' })).toHaveValue('Проценты от числа');
 });
 

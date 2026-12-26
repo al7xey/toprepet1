@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { login } from './helpers';
-import { correctChoices, fillQuiz, percentages, quizSkip, quizReview, quizSubmit, scoreText } from './study-answers';
+import { chooseStudySubject, correctChoices, fillQuiz, percentages, quizSkip, quizReview, quizSubmit, scoreText } from './study-answers';
 
 test('гость: выбор темы, проверка, повтор, прямая ссылка, каталог', async ({
   page,
 }) => {
   await page.route('**/assistant/**', (route) => route.abort());
   await page.goto('/learn/');
-  await page.getByLabel('Предмет', { exact: true }).selectOption('Математика');
+  await chooseStudySubject(page, 'Математика');
   await page.getByRole('link', { name: 'Проценты от числа' }).click();
   await expect(page).toHaveURL(/\/learn\/math\/percent\/?$/);
   await page.reload();

@@ -52,3 +52,8 @@ export async function fillQuiz(page: Page, quiz: Quiz, answers = correctChoices(
   await expectQuizStep(page, quiz, Math.min(answers.length, quiz.length - 1));
   await expectUngradedQuiz(page);
 }
+export async function chooseStudySubject(page: Page, label: string) {
+  const trigger = page.getByLabel('Предмет', { exact: true });
+  await trigger.click();
+  await page.locator('.p-study-subject-filter .trh-drop-menu').getByRole('button', { name: label, exact: true }).click();
+}

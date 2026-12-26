@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { builtInTopic, chooseAnswer, correctChoices, expectQuizStep, fillQuiz, quizSkip, quizReview, quizSubmit, remainder, scoreText } from './study-answers';
+import { chooseStudySubject, builtInTopic, chooseAnswer, correctChoices, expectQuizStep, fillQuiz, quizSkip, quizReview, quizSubmit, remainder, scoreText } from './study-answers';
 
 test('гость с главной проходит тест по информатике и получает разбор ошибок', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: /Разборы заданий/ }).first().click();
-  await page.getByLabel('Предмет', { exact: true }).selectOption('Информатика');
+  await chooseStudySubject(page, 'Информатика');
   await page.getByRole('link', { name: 'Остаток от деления', exact: true }).click();
   const article = page.getByRole('article');
   await expect(article).toContainText('Три полных стола');
@@ -39,7 +39,7 @@ test('четыре тематических теста доступны из б�
   await page.goto('/');
   await page.getByRole('link', { name: /Разборы заданий/ }).first().click();
   for (const { topic: { subject, title, quiz }, anchors } of cases) {
-    await page.getByLabel('Предмет', { exact: true }).selectOption(subject);
+    await chooseStudySubject(page, subject);
     await page.getByRole('link', { name: title, exact: true }).click();
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     expect(quiz.slice(0, anchors.length).map(question => question.options[question.correct])).toEqual(anchors);

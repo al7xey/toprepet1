@@ -645,7 +645,7 @@ ${thread.lastText}`).includes(search);
             <textarea rows={1} readOnly={open.pending || remove.pending} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               aria-invalid={tooLong || undefined} aria-describedby={showCounter ? 'assistant-counter' : undefined}
               aria-label="Сообщение ИИ-помощнику" placeholder="Задайте вопрос" className="tg-input" />
-            <IconButton type="submit" className="tg-send" icon="send" label="Отправить" disabled={!length || tooLong || locked || !threadId} />
+            <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={!length || tooLong || locked || !threadId} />
           </div>
           {showCounter && <div id="assistant-counter" className="as-counter">
             {tooLong && <strong role="alert">Сократите вопрос.</strong>} {length} / {MESSAGE_LIMIT}

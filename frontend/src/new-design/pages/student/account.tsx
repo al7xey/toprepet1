@@ -108,8 +108,8 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
               <span className="trk-profile-role">{role === 'tutor' ? 'Репетитор' : 'Ученик'}</span>
               <span className="muted">{user?.email}</span>
             </div>
+            <span className="trk-profile-pencil" aria-hidden="true"><Icon name="pen" /></span>
           </Link>
-          <IconButton icon="pen" label="Изменить фото и личные данные" to={edit} state={{ from: pathname }} />
         </section>
         {user?.canSwitchRole && api.switchRole && <div className="personal-plan trk-form">
           <Button variant="line" loading={switchRole.pending} onClick={() => void switchRole.run()}>

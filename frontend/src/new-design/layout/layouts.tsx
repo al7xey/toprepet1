@@ -235,8 +235,8 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
   );
 }
 
-function Logo({ markOnly = false }: { markOnly?: boolean }) {
-  return <Link className="logo" to="/" aria-label="TopRepet, главная"><BrandMark className="logo-mark" />{!markOnly && 'toprepet'}</Link>;
+function Logo() {
+  return <Link className="logo" to="/" aria-label="TopRepet, главная"><BrandMark className="logo-mark" />toprepet</Link>;
 }
 
 function Footer() {
@@ -710,7 +710,7 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
       <DesktopLens id="sidebar-optics" target=".trk-sidebar-nav .trk-side-pill" />
       <aside className="trk-sidebar" aria-label="Кабинет">
         <div className="trk-sidebar-top">
-          <Logo markOnly={sidebarCollapsed} />
+          {!sidebarCollapsed && <Logo />}
           <button type="button" className="trk-sidebar-toggle" onClick={toggleSidebar} aria-label={toggleLabel} aria-expanded={!sidebarCollapsed} aria-controls="trk-sidebar-navigation" title={toggleLabel}>
             <Icon name="sidebar" />
           </button>
@@ -724,6 +724,8 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
             return (
               <Link key={item.to} to={item.entry ?? item.to} draggable={false} aria-label={label} title={item.label} aria-current={active ? 'page' : undefined}
                 data-preview={sidePreview === item.to ? "" : undefined} onPointerEnter={(event) => { if (event.pointerType !== 'touch' && !sideDrag.dragging) setSidePreview(item.to); }}
+                onFocus={(event) => { if (event.currentTarget.matches(':focus-visible')) setSidePreview(item.to); }}
+                onBlur={(event) => { if (!event.currentTarget.closest('nav')?.matches(':hover')) setSidePreview(null); }}
                 className={cx('trk-sidebar-link', active && 'cur')}>
                 <Icon name={item.icon} /><span className="trk-sidebar-label">{item.label}</span>
               </Link>

@@ -199,7 +199,7 @@
     box-shadow:var(--rim);
     padding:5px;border-radius:32px;isolation:isolate;scale:1!important;
   }
-  .tr.tr.tr .wash .trk-tabs.trk-seg:not(.vertical) button {padding:10px 12px!important;min-width:0;white-space:normal;background:transparent!important;color:var(--ink)!important}
+  .tr.tr.tr .wash .trk-tabs.trk-seg:not(.vertical) button {padding:5px 10px!important;min-width:0;white-space:normal;background:transparent!important;color:var(--ink)!important}
   .tr.tr.tr .wash .trk-tabs.trk-seg:not(.vertical) .trk-seg-pill {
     display:block;border-radius:30px;background:transparent;
     box-shadow:var(--rim);backdrop-filter:blur(3px) var(--refraction,brightness(1));

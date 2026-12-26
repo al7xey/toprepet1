@@ -43,16 +43,17 @@
   border-radius: 50%;
   box-sizing: border-box;
 }
-.tr.tr.tr .tr-chat-entry .tg-send:not(:disabled) {
-  background: var(--tint,var(--ink)) !important;
-  color: #fff;
-  box-shadow: var(--dome);
-}
-.tr.tr.tr .tr-chat-entry .tg-send:disabled {
-  background: var(--surface-emphasis) !important;
-  color: var(--muted);
+.tr.tr.tr .tr-chat-entry .tg-send:is(:enabled,:disabled) {
+  background: transparent !important;
+  color: var(--ink);
   box-shadow: none;
   opacity: 1;
+}
+@media (hover: hover) {
+  .tr.tr.tr .tr-chat-entry .tg-send:enabled:hover {
+    background: var(--glass-action-face) !important;
+    box-shadow: inset 0 0 0 1px var(--glass-action-edge);
+  }
 }
 .tr.tr.tr .tr-chat-entry .tg-send .i {
   margin: 0;
@@ -131,14 +132,13 @@
   }
 }
 
-/* Keep human senders distinct on pale glass: a neutral graphite wash on the
-   right, a light face on the left. Do not change AI colors or selection. */
 .tr.tr.tr .trk-chat-thread .tg-pair .tg-thread .tg-msg.out:not(.selected) {
-  background:linear-gradient(130deg,rgb(68 70 80 / 17%),rgb(68 70 80 / 12%)) !important;
+  background:var(--glass-action-face) !important;
   box-shadow:inset 0 0 0 1px var(--glass-panel-edge,rgb(47 50 58 / 18%));
   color:var(--ink);
   border-radius:var(--r-card-compact) var(--r-card-compact) var(--r-control) var(--r-card-compact);
 }
+.tr.tr.tr .trk-chat-thread .tg-pair .tg-thread .tg-msg.out .tg-text { color: var(--ink); }
 .tr.tr.tr .trk-chat-thread .tg-pair .tg-thread .tg-msg.in:not(.selected) {
   background:var(--glass-panel-face,linear-gradient(130deg,#ffffffcf,#ffffff91)) !important;
   box-shadow:inset 0 0 0 1px var(--glass-panel-edge,rgb(47 50 58 / 18%)) !important;

@@ -4,7 +4,9 @@ import { api } from '../api';
 import { useQuery } from '../api/hooks';
 import type { TutorFilter } from '../api/types';
 import { Icon } from './icon';
-import { Button, IconButton, SelectField, TextField, Tabs } from './kit';
+import { Button, IconButton, Tabs } from './kit';
+import { useChoiceLens } from './choice-lens';
+import { useLensDrag } from './lens-drag';
 
 /** Закрываем раскрытый список по внешнему нажатию или Escape с возвратом фокуса. */
 export function useDropdownRef(enabled = true) {
@@ -26,9 +28,15 @@ export function useDropdownRef(enabled = true) {
   return ref;
 }
 
-/** Выпадающее меню фильтра из белого стекла. */
-export function Dropdown<T extends string | number>({ label, icon, value, options, onChange, allLabel, align, iconOnly, compact }: { iconOnly?: boolean; /** Подпись видна на компьютере, на телефоне — только значок. */ compact?: boolean; label: string; icon?: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T | null) => void; allLabel?: string; align?: 'right' }) {
+/** Выпадающий фильтр с общей оптической линзой и отдельной отметкой выбора. */
+export function Dropdown<T extends string | number>({ label, placeholder = label, icon, value, options, onChange, allLabel, align, iconOnly, compact }: { iconOnly?: boolean; /** Подпись видна на компьютере, на телефоне — только значок. */ compact?: boolean; label: string; placeholder?: string; icon?: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T | null) => void; allLabel?: string; align?: 'right' }) {
   const ref = useDropdownRef();
+  const [open, setOpen] = useState(false);
+  const lens = useChoiceLens(value, open, 'adaptive');
+  const drag = useLensDrag({
+    selector: 'button[data-choice]', active: '[aria-pressed="true"]', vertical: true,
+    onSelect: (option) => option.click(),
+  });
   const pick = (v: T | null) => {
     onChange(v);
     ref.current?.removeAttribute('open');
@@ -36,15 +44,22 @@ export function Dropdown<T extends string | number>({ label, icon, value, option
   };
   const current = options.find((o) => o.value === value);
   return (
-    <details className="trh-drop" ref={ref}>
+    <details className="trh-drop" ref={ref} onToggle={(event) => {
+      setOpen(event.currentTarget.open);
+      if (!event.currentTarget.open) lens.host.onPointerLeave();
+    }}>
       <summary className={`chipf${value !== null && allLabel ? ' on' : ''}${iconOnly ? ' ico' : ''}${compact ? ' trh-chip-compact' : ''}`} aria-label={(iconOnly || compact) && current ? `${label}: ${current.label}` : label} title={label}>
-        {icon && <Icon name={icon} />}{iconOnly ? null : compact ? <span className="trh-chip-text">{current?.label ?? label}</span> : <>{current?.label ?? label}<Icon name="down" /></>}
+        {icon && <Icon name={icon} />}{iconOnly ? null : compact ? <span className="trh-chip-text">{current?.label ?? placeholder}</span> : <>{current?.label ?? placeholder}<Icon name="down" /></>}
       </summary>
-      <div className={`trh-drop-menu surf-strong${align === 'right' ? ' right' : ''}`}>
-        {allLabel && <button type="button" className={value === null ? 'on' : undefined} onClick={() => pick(null)}>{allLabel}</button>}
-        {options.map((o) => (
-          <button type="button" key={String(o.value)} className={o.value === value ? 'on' : undefined} aria-pressed={o.value === value} onClick={() => pick(o.value)}>
-            {o.label}
+      <div className={`trh-drop-menu trh-drop-optic surf-strong${align === 'right' ? ' right' : ''}`}
+        {...lens.host} {...drag.handlers} style={drag.style ?? lens.host.style} data-dragging={drag.dragging || undefined}
+        onPointerLeave={() => { lens.host.onPointerLeave(); drag.handlers.onPointerLeave(); }}
+        onClickCapture={(event) => { lens.host.onClickCapture(event); drag.handlers.onClickCapture(event); }}>
+        {lens.indicator}
+        {allLabel && <button type="button" data-choice="all" aria-pressed={value === null} onClick={() => pick(null)}>{allLabel}{value === null && <Icon name="check" />}</button>}
+        {options.map((o, index) => (
+          <button type="button" key={String(o.value)} data-choice={index} aria-pressed={o.value === value} onClick={() => pick(o.value)}>
+            {o.label}{o.value === value && <Icon name="check" />}
           </button>
         ))}
       </div>
@@ -162,6 +177,7 @@ const SORTS = [
   { value: 'price_desc', label: 'Сначала дороже', tab: 'Дороже' },
 ] as const;
 const SORT_TABS = SORTS.map(({ value, tab }) => ({ value, label: tab }));
+const LESSON_FORMATS = [{ value: '', label: 'Любой' }, { value: 'online', label: 'Онлайн' }, { value: 'in_person', label: 'Очно' }] as const;
 type FilterSection = typeof SECTIONS[number]['key'];
 // Mandatory subjects first, then the federal ranking of elective ЕГЭ subjects (2026).
 // https://t.me/s/rosobrnadzor_official/2644
@@ -393,7 +409,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         {(panel === 'all' || panel === 'subject') && !inSubjectList && <div className="trh-fpage-group">
           <div className="trh-fpage-group-title">
             <b>{panel === 'all' ? 'Предмет' : 'Популярные предметы'}</b>
-            <Button buttonRef={allSubjectsButton} variant="line" size="s" onClick={() => {
+            <Button buttonRef={allSubjectsButton} className="trh-all-subjects" variant="line" size="s" onClick={() => {
               filtersScroll.current = panelBody.current?.scrollTop ?? 0;
               setSubjectDraft(draft.subjects);
             }}>Все</Button>
@@ -408,13 +424,10 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
           </div>
         </div>}
         {panel === 'all' && !inSubjectList && <div className="trh-fpage-group">
-          <SelectField label="Формат занятий" value={draft.lessonFormat??''}
-            options={[{value:'',label:'Любой'},{value:'online',label:'Онлайн'},{value:'in_person',label:'Очно'}]}
-            onChange={e=>setDraft({...draft,lessonFormat:e.target.value as TutorFilter['lessonFormat']||undefined})} />
-          <SelectField label="Длительность занятия" value={draft.durationMin??''}
-            options={[{value:'',label:'Любая'},...Array.from({length:16},(_,i)=>({value:String((i+1)*15),label:((i+1)*15)+' мин'}))]}
-            onChange={e=>setDraft({...draft,durationMin:Number(e.target.value)||undefined,lessonBudgetMax:undefined})} />
-          {draft.durationMin&&<TextField label={`Максимум за ${draft.durationMin} мин, ₽`} type="number" inputMode="numeric" min={0} max={1000000} value={draft.lessonBudgetMax??''} onChange={e=>{const n=e.target.valueAsNumber;if(e.target.value==='')setDraft({...draft,lessonBudgetMax:undefined});else if(Number.isInteger(n)&&n>=0&&n<=1000000)setDraft({...draft,lessonBudgetMax:n});}}/>}
+          <fieldset className="trh-format-picker">
+            <legend>Формат занятий</legend>
+            <Tabs items={[...LESSON_FORMATS]} value={draft.lessonFormat ?? ''} wide onChange={(format) => setDraft((current) => ({ ...current, lessonFormat: format || undefined }))} />
+          </fieldset>
           <b>Дополнительно</b>
           <div className="trh-fpage-opts">
             <button type="button" className={draft.readyNow ? "opt on" : "opt"} aria-pressed={Boolean(draft.readyNow)} onClick={() => setDraft(current => ({ ...current, readyNow: !current.readyNow }))}>Готовы помочь сейчас</button>
@@ -438,7 +451,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
       </div>
       <div className="trh-fpage-foot">
         {panel === 'all' && !inSubjectList && (
-          <Button variant="line" disabled={!draft.durationMin && !draft.lessonFormat && !draft.subjects.length && draft.priceMin === null && draft.priceMax === null && !draft.readyNow && !draft.hasIntro} onClick={() => setDraft({ ...draft, durationMin:undefined,lessonFormat:undefined,lessonBudgetMax:undefined,subjects: [], priceMin: null, priceMax: null, readyNow: false, hasIntro: false })}>Сбросить</Button>
+          <button type="button" className="trh-filter-reset" disabled={!draft.durationMin && !draft.lessonFormat && !draft.subjects.length && draft.priceMin === null && draft.priceMax === null && !draft.readyNow && !draft.hasIntro} onClick={() => setDraft({ ...draft, durationMin:undefined,lessonFormat:undefined,lessonBudgetMax:undefined,subjects: [], priceMin: null, priceMax: null, readyNow: false, hasIntro: false })}>Сбросить</button>
         )}
         <Button buttonRef={sortApplyButton} size="lg" disabled={inSubjectList ? !changed : panel !== 'sort' && changed && Boolean(priceError)}
           onClick={applyPanel}>{panel === 'all' || inSubjectList || changed ? 'Применить' : 'Закрыть'}</Button>

@@ -14,7 +14,7 @@ test('Назад из разбора возвращает к прочитанн�
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
   await page.goBack();
-  await expect(page.getByLabel('Предмет', { exact: true })).toHaveValue('');
+  await expect(page.getByLabel('Предмет', { exact: true })).toHaveText('Все предметы');
   await expect(topic).toHaveText(title);
   await expect(topic).toBeFocused();
   await expect(topic).toBeInViewport({ ratio: 0.99 });
@@ -33,7 +33,7 @@ test('Назад из разбора возвращает к прочитанн�
 test('«Все темы» из прямой ссылки ведёт к предмету, без старого фокуса', async ({ page }) => {
   await page.goto('/learn/math/percent/');
   await page.getByRole('link', { name: 'Все темы', exact: true }).click();
-  await expect(page.getByLabel('Предмет', { exact: true })).toHaveValue('Математика');
+  await expect(page.getByLabel('Предмет', { exact: true })).toHaveText('Математика');
   await expect(page.getByRole('link', { name: 'Линейные уравнения' })).toBeVisible();
   await expect(page.locator('.p-study-index a:focus')).toHaveCount(0);
   await expectNoHorizontalScroll(page);
@@ -47,7 +47,7 @@ test('Экранная стрелка возвращает в общий спи�
   await topic.press('Enter');
   await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Все темы', exact: true }).press('Enter');
-  await expect(page.getByLabel('Предмет', { exact: true })).toHaveValue('');
+  await expect(page.getByLabel('Предмет', { exact: true })).toHaveText('Все предметы');
   await expect(topic).toHaveText(title);
   await expect(topic).toBeFocused();
   await expect(topic).toBeInViewport({ ratio: 0.99 });

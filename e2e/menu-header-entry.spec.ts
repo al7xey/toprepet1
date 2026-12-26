@@ -82,6 +82,7 @@ test('Свёрнутое меню кабинета сохраняет ссылк
   await expect(expand).toHaveAttribute('aria-expanded', 'false');
   expect((await sidebar.boundingBox())!.width).toBeLessThan(expandedWidth / 2);
   await expect(profile.locator('.trk-sidebar-account-text')).toBeHidden();
+  await expect(sidebar.getByRole('link', {name:'TopRepet, главная'})).toHaveCount(0);
   const [avatarLink, toggle] = await Promise.all([profile.boundingBox(), expand.boundingBox()]);
   expect(avatarLink!.width).toBeCloseTo(avatarLink!.height);
   expect(avatarLink!.x).toBeCloseTo(toggle!.x);
@@ -97,6 +98,25 @@ test('Свёрнутое меню кабинета сохраняет ссылк
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(sidebar).toBeHidden();
   await expect(page.locator('.trk-tabbar')).toBeVisible();
+});
+
+test('Боковая линза движется к другой строке и возвращается к открытому разделу', async ({page,isMobile}) => {
+  test.skip(isMobile, 'Наведение мыши');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await login(page,'student');
+  await page.goto('/me/requests');
+  const nav = page.getByRole('navigation', {name:'Разделы кабинета'});
+  const active = nav.getByRole('link', {name:'Заявки',exact:true});
+  const target = nav.getByRole('link', {name:'Занятия',exact:true});
+  const lens = nav.locator('.trk-side-pill');
+  const distance = async (item: typeof active) => Math.abs((await lens.boundingBox())!.y - (await item.boundingBox())!.y);
+  await expect.poll(() => distance(active)).toBeLessThan(2);
+  await expect(lens).toHaveCSS('transition-property', /transform/);
+  await target.hover();
+  await expect.poll(() => distance(target)).toBeLessThan(2);
+  await expect(active).toHaveAttribute('aria-current','page');
+  await page.mouse.move(0,0);
+  await expect.poll(() => distance(active)).toBeLessThan(2);
 });
 
 test('Мобильное публичное меню показывает активный раздел и открывает тесты без стрелки', async ({ page }) => {

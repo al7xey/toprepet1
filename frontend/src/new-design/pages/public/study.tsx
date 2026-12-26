@@ -27,10 +27,10 @@ import {
   PageHeader,
   QueryView,
   Section,
-  SelectField,
   SearchField,
   QuizScore,
 } from '../../ui';
+import { Dropdown } from '../../ui/filters';
 import { NotFoundBody } from './notfound';
 import './study.css';
 
@@ -113,8 +113,12 @@ function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[
           <span className="label" aria-hidden="true">Поиск по темам</span>
           <SearchField label="Поиск по темам" placeholder="Например, проценты" value={query} onChange={(v) => filter('q', v)} />
         </div>
-        <SelectField label="Предмет" options={[{ value: '', label: 'Все предметы' }, ...available]}
-          value={selection} onChange={event => filter('subject', event.target.value)} />
+        <div className="p-study-subject-filter">
+          <span className="label" aria-hidden="true">Предмет</span>
+          <Dropdown label="Предмет" placeholder="Все предметы" allLabel="Все предметы" value={selection || null}
+            options={available.map(subject => ({ value: subject, label: subject }))}
+            onChange={(subject) => filter('subject', subject ?? '')} />
+        </div>
       </div>
       {incomplete && <Note tone="plain" action={<Button variant="line" size="s" disabled={loading} onClick={reload}>Повторить</Button>}>
         <output>{loading ? 'Проверяем доступность тем…' : 'Доступны только встроенные темы. Остальные временно недоступны.'}</output>

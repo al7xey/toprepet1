@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll } from './helpers';
-import { builtInTopic, expectQuizStep, expectUngradedQuiz, percentages, quizBack, quizGroup, quizNext, quizRepeat, quizReview, quizScore, quizSubmit, scoreText, wrongChoice } from './study-answers';
+import { chooseStudySubject, builtInTopic, expectQuizStep, expectUngradedQuiz, percentages, quizBack, quizGroup, quizNext, quizRepeat, quizReview, quizScore, quizSubmit, scoreText, wrongChoice } from './study-answers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
@@ -9,8 +9,7 @@ for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1024, 768],
     test.skip(testInfo.project.name !== 'desktop', 'Размер окна задаёт сценарий');
     await page.setViewportSize({ width, height });
     await page.goto('/learn/');
-    const subject = page.getByLabel('Предмет', { exact: true });
-    await subject.selectOption('Математика');
+    await chooseStudySubject(page, 'Математика');
     await page.getByRole('link', { name: 'Проценты от числа' }).click();
     const { quiz } = percentages;
     const question = quizGroup(page, quiz[0]);
@@ -74,7 +73,7 @@ for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1024, 768],
     await expectNoHorizontalScroll(page);
 
     await page.getByRole('link', { name: 'Все темы', exact: true }).click();
-    await expect(subject).toHaveValue('Математика');
+    await expect(page.getByLabel('Предмет', { exact: true })).toHaveText('Математика');
     await page.getByRole('link', { name: 'Линейные уравнения' }).click();
     await expectQuizStep(page, builtInTopic('math', 'equation').quiz, 0);
     await expectUngradedQuiz(page);

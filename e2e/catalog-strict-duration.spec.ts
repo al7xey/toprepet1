@@ -3,7 +3,7 @@ import path from 'node:path';
 import {randomUUID,randomBytes} from 'node:crypto';
 import {SIGNUP_TERMS_VERSION} from '../frontend/src/new-design/lib/signup-terms';
 import {test,expect} from '@playwright/test';
-test('Строго 45 минут онлайн до 900 ₽: от фильтра до регистрации на реально предложенное время',async({page,baseURL})=>{
+test('Старая ссылка с фильтром 45 минут онлайн до 900 ₽ сохраняет условия до регистрации',async({page,baseURL})=>{
  const api=process.env.E2E_API_URL,dir=process.env.E2E_JOURNEY_TEST_DIR,loop=/^http:\/\/127\.0\.0\.1:\d+$/;
  test.skip(!dir||!loop.test(api??'')||!loop.test(baseURL??''),'Изолированные данные');
  const code=randomUUID().slice(0,8);
@@ -17,10 +17,7 @@ for i,(dur,price,mode) in enumerate([([45,60],1200,'both'),([60],900,'online'),(
  {cwd:dir,env:{PATH:process.env.PATH,HOME:process.env.HOME,DEBUG:'1',TOPREPET_LOCAL_AI_PREVIEW:'1',DATABASE_URL:'sqlite:///toprepet-local-preview.sqlite3',CODE:code}});
  await page.goto('/teachers/?query='+code);
  const cards=page.locator('a[data-tutor-id]');await expect(cards).toHaveCount(4);
- await page.getByRole('button',{name:/^Фильтры/}).first().click();
- const dialog=page.getByRole('dialog');
- await dialog.getByLabel('Формат занятий').selectOption('online');await dialog.getByLabel('Длительность занятия').selectOption('45');
- await dialog.getByLabel('Максимум за 45 мин, ₽').fill('900');await dialog.getByRole('button',{name:'Применить'}).click();
+ await page.goto('/teachers/?'+new URLSearchParams({query:code,lessonFormat:'online',durationMin:'45',lessonBudgetMax:'900'}));
  await expect(cards).toHaveCount(1);await expect(cards.first()).toContainText(/900\s*₽\s*за 45/);
  await cards.first().click();await expect(page.locator('.profile-fee')).toContainText(/900\s*₽\s*за 45/);
  await page.getByRole('button',{name:'Расписание',exact:true}).click();await page.locator('button.slot:enabled').first().click();

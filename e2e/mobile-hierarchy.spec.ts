@@ -41,6 +41,10 @@ test('Фильтры открываются, сбрасываются и зак�
     const apply = sheet.getByRole('button', { name: 'Применить', exact: true });
     await expect(apply).toBeInViewport({ ratio: 1 });
     await expect(sheet.locator('.trh-fpage-cancel')).toHaveCSS('box-shadow', 'none');
+    await expect(sheet.getByLabel('Длительность занятия')).toHaveCount(0);
+    const format = sheet.getByRole('group', {name:'Формат занятий'});
+    await format.getByRole('tab', {name:'Онлайн',exact:true}).click();
+    await expect(format.getByRole('tab', {name:'Онлайн',exact:true})).toHaveAttribute('aria-selected', 'true');
     await sheet.getByRole('button', { name: 'Математика', exact: true }).click();
     await reset.click();
     await expect(reset).toBeDisabled();
@@ -62,10 +66,35 @@ test('Нейтральное сообщение, доступные кнопки
     const rgb = await message.evaluate(node => getComputedStyle(node).backgroundColor.match(/\d+/g)?.slice(0, 3));
     expect(new Set(rgb).size).toBe(1);
     const input = page.getByRole('textbox', { name: 'Сообщение', exact: true });
+    const send = page.locator('.tg-send').last();
+    await expect(send).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(send.locator('.i-arrow-up')).toBeVisible();
     await input.fill('длинное сообщение '.repeat(15));
-    await expect(page.locator('.tg-send').last()).toBeInViewport({ ratio: 1 });
+    await expect(send).toBeInViewport({ ratio: 1 });
     await expect(input).toBeInViewport();
   }
+});
+
+test('Стекло списка предметов движется между строками, галочка остаётся на выбранной', async ({page,isMobile}) => {
+  test.skip(isMobile, 'Наведение мыши');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/learn');
+  const trigger = page.getByLabel('Предмет',{exact:true});
+  await trigger.click();
+  const menu = page.locator('.p-study-subject-filter .trh-drop-menu');
+  const current = menu.getByRole('button',{name:'Все предметы',exact:true});
+  const alternative = menu.getByRole('button',{name:'Математика',exact:true});
+  await expect(current).toHaveAttribute('aria-pressed','true');
+  await alternative.hover();
+  const lens = menu.locator('.trk-choice-optic');
+  await expect.poll(async () => Math.abs((await lens.boundingBox())!.y - (await alternative.boundingBox())!.y)).toBeLessThan(2);
+  await expect(current).toHaveAttribute('aria-pressed','true');
+  await alternative.click();
+  await expect(trigger).toHaveText('Математика');
+  await trigger.click();
+  await expect(alternative).toHaveAttribute('aria-pressed','true');
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
 });
 
 test('В карточке предмет выше имени, рейтинг закреплён рядом с ценой', async ({ page }) => {

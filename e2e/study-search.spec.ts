@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { percentages, quizNext, quizRepeat, quizScore, quizGroup, quizSubmit, chooseAnswer } from './study-answers';
+import { chooseStudySubject, percentages, quizNext, quizRepeat, quizScore, quizGroup, quizSubmit, chooseAnswer } from './study-answers';
 import { expectNoHorizontalScroll } from './helpers';
 
 test('гость находит тест, возвращается к поиску и может сбросить пустую выдачу', async ({ page }) => {
@@ -31,12 +31,12 @@ test('сброс текста поиска сохраняет предмет и 
   await page.goto('/learn/?' + new URLSearchParams({subject:'Физика', q:'несуществующее слово'}));
   await page.getByRole('button', { name:'Сбросить поиск' }).click();
   const subject = page.getByLabel('Предмет', { exact:true });
-  await expect(subject).toHaveValue('Физика');
+  await expect(subject).toHaveText('Физика');
   await expect(page).toHaveURL(url => !url.searchParams.has('q') && url.searchParams.get('subject') === 'Физика');
   const topics = page.getByRole('region', {name:'Физика', exact:true});
   await topics.getByRole('link').first().click();
   await page.getByRole('link', {name:'Все темы'}).click();
-  await expect(subject).toHaveValue('Физика');
+  await expect(subject).toHaveText('Физика');
 });
 
 test('выбор ответа не меняет высоту стеклянной строки и не сдвигает следующий вариант', async ({ page }) => {
@@ -73,9 +73,9 @@ test('Тема с главной сохраняется при возврате 
   const search=page.getByRole('searchbox',{name:'Поиск по темам'});
   await expect(search).toHaveValue('Линейные уравнения');
   const subject=page.getByLabel('Предмет',{exact:true});
-  await subject.selectOption('Математика');
+  await chooseStudySubject(page, 'Математика');
   await page.reload();
-  await expect(subject).toHaveValue('Математика');
+  await expect(subject).toHaveText('Математика');
   await expect(search).toHaveValue('Линейные уравнения');
   if(process.env.UX_EVIDENCE) await page.screenshot({path:process.env.UX_EVIDENCE+'/study-filter-'+test.info().project.name+'.png'});
   await search.fill('');

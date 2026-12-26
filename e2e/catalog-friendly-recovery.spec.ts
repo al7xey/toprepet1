@@ -17,19 +17,15 @@ test('Каталог: фильтры в общей форме и восстан�
   await page.getByRole('button',{name:'Повторить'}).click();
   await expect(page.getByText('Репетиторы не найдены',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Фильтры',exact:true}).click();
-  const format=page.getByLabel('Формат занятий');
-  const duration=page.getByLabel('Длительность занятия');
-  for(const control of [format,duration]) await expect(control.locator('..')).toHaveClass(/trk-select/);
-  await format.selectOption('online');
-  await duration.selectOption('60');
-  const budget=page.getByLabel('Максимум за 60 мин, ₽');
-  await expect(budget.locator('..')).toHaveClass(/trk-input-box/);
-  await budget.fill('1000');
+  const format=page.getByRole('group',{name:'Формат занятий'});
+  await format.getByRole('tab',{name:'Онлайн',exact:true}).click();
+  await expect(format.getByRole('tab',{name:'Онлайн',exact:true})).toHaveAttribute('aria-selected','true');
+  await expect(page.getByLabel('Длительность занятия')).toHaveCount(0);
   const [request] = await Promise.all([
     page.waitForRequest(req=>endpoint(new URL(req.url())) && new URL(req.url()).searchParams.get('lessonFormat') === 'online'),
     page.getByRole('button',{name:'Применить',exact:true}).click(),
   ]);
-  expect(new URL(request.url()).searchParams.get('durationMin')).toBe('60');
-  expect(new URL(request.url()).searchParams.get('lessonBudgetMax')).toBe('1000');
+  expect(new URL(request.url()).searchParams.has('durationMin')).toBe(false);
+  expect(new URL(request.url()).searchParams.has('lessonBudgetMax')).toBe(false);
   await expectNoHorizontalScroll(page);
 });

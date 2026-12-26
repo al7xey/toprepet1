@@ -160,15 +160,24 @@
 .tr.tr.tr .trk-app .tg .tg-rows .tg-row:is(.on,:hover) { box-shadow:none }
 .tr.tr.tr .trk-app .tg .tg-rows .tg-row.on { background:var(--field,var(--fill)) }
 .tr.tr.tr .trk-app .tg .tg-rows .tg-row:focus-visible {outline:2px solid var(--focus-ring);outline-offset:-2px}
+@media (hover: hover) {
+  .tr.tr.tr .trk-app .tg .tg-list .tg-rows .tg-row:hover {
+    background: var(--glass-action-face);
+    box-shadow: inset 0 0 0 1px var(--glass-panel-edge);
+  }
+}
 
 @media (max-width:760px) and (prefers-reduced-transparency:reduce), (max-width:760px) and (prefers-contrast:more) {
   .tr.tr.tr .tg-pair .tg-head.tg-head-reports { background:var(--surface) }
 }
 
-/* Date and unread count share the preview line; identity uses the full width. */
+/* Keep the date next to the name and the unread count beside the preview. */
 .tr.tr.tr .wash .tg .tg-person-row { align-content:center; row-gap:4px; min-width:0 }
-.tr.tr.tr .wash .tg .tg-person-name { grid-column:1 / -1; grid-row:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1rem }
-.tr.tr.tr .wash .tg .tg-person-row .tg-row-meta { display:flex; grid-column:2; grid-row:2; align-items:center; justify-content:end; gap:4px }
+.tr.tr.tr .wash .tg .tg-person-name { grid-column:1; grid-row:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1rem }
+.tr.tr.tr .wash .tg .tg-person-row .tg-row-meta { display:contents; }
+.tr.tr.tr .wash .tg .tg-person-row .tg-row-time { grid-column:2; grid-row:1; align-self:center; justify-self:end; }
+.tr.tr.tr .wash .tg .tg-person-row .tg-unread { grid-column:2; grid-row:2; align-self:center; justify-self:end; }
+.tr .tg-head-text .tg-row-time { font-size: .75rem; }
 
 .tg-photo-preview{display:flex;align-items:center;gap:.65rem;min-width:0;padding:.3rem .6rem;}
 .tg-photo-preview img{width:3.5rem;height:3.5rem;object-fit:contain;flex:none;border-radius:.65rem;}

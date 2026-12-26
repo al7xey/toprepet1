@@ -217,6 +217,11 @@ function Dialog({ id, role, base, listState, initial, onRead }: { id: string; ro
     </>
   );
   const presence = presenceLabel(c);
+  const peerDetails = <span className="tg-head-text">
+    <b>{c.peerName}</b>
+    {c.updatedAt && <time className="tg-row-time" dateTime={c.updatedAt}>{rowTime(c.updatedAt)}</time>}
+    {presence && <small>{presence}</small>}
+  </span>;
   return (
     <>
       <header className="tg-head tg-head-reports">
@@ -224,11 +229,11 @@ function Dialog({ id, role, base, listState, initial, onRead }: { id: string; ro
         {profile ? (
           <Link className="tg-peer tg-peer-avatar tg-identity" to={profile} state={profileState} aria-label={`Анкета: ${c.peerName}`}>
             <Avatar name={c.peerName} photo={c.peerPhoto} size={36} />
-            <span className="tg-head-text"><b>{c.peerName}</b>{presence && <small>{presence}</small>}</span>
+            {peerDetails}
           </Link>
         ) : (
           <span className="tg-peer tg-identity"><Avatar name={c.peerName} photo={c.peerPhoto} size={36} />
-            <span className="tg-head-text"><b>{c.peerName}</b>{presence && <small>{presence}</small>}</span>
+            {peerDetails}
           </span>
         )}
         <IconButton icon="flag" label="Пожаловаться на диалог" className="tg-flag" onClick={() => setReportOpen(true)} />
@@ -673,7 +678,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
             <textarea ref={input} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               aria-label="Сообщение" placeholder="Сообщение" className="tg-input" onPointerDown={(e) => { e.currentTarget.dataset.pointerEntry = "true"; }}
               onBlur={(e) => { delete e.currentTarget.dataset.pointerEntry; }} />
-            <IconButton type="submit" className="tg-send" icon="send" label="Отправить" disabled={(!text.trim() && !photo) || pending || tooLong} />
+            <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={(!text.trim() && !photo) || pending || tooLong} />
           </div>
         </form>
       )}
