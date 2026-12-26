@@ -26,6 +26,12 @@ test('гость: выбор темы, проверка, повтор, прям�
   await check.click();
   await quizReview(page).click();
   await expect(page.getByText(/Правильный ответ: 30/)).toBeVisible();
+  const review = page.locator('.p-study-review-list');
+  expect(await review.evaluate(el => {
+    const css = getComputedStyle(el);
+    return css.paddingInlineStart === css.paddingInlineEnd;
+  })).toBe(true);
+
   await expect(page.getByText(scoreText(quiz.length - 1, quiz))).toBeVisible();
   await page.getByRole('button', { name: 'Пройти ещё раз' }).click();
   await fillQuiz(page, quiz);

@@ -338,7 +338,8 @@
   display: grid;
   gap: var(--s4);
   margin: 0;
-  padding: 0 var(--s4) var(--s4) calc(var(--s4) + 1.6rem);
+  /* Markers are hidden by the shared list style; keep both gutters equal. */
+  padding: 0 var(--s4) var(--s4);
 }
 .tr .p-study-review-list > li + li {
   border-top: 1px solid var(--line);
