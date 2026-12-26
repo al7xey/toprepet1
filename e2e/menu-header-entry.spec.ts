@@ -75,10 +75,17 @@ test('Свёрнутое меню кабинета сохраняет ссылк
   const expandedWidth = (await sidebar.boundingBox())!.width;
   await expect(profile.locator('.avatar')).toBeVisible();
   await expect(profile.locator('.trk-sidebar-account-text')).toBeVisible();
+  await expect(profile).toHaveCSS('outline-style', 'none');
+  await profile.hover();
+  await expect(profile).toHaveCSS('outline-style', 'solid');
   await collapse.press('Enter');
   await expect(expand).toHaveAttribute('aria-expanded', 'false');
   expect((await sidebar.boundingBox())!.width).toBeLessThan(expandedWidth / 2);
   await expect(profile.locator('.trk-sidebar-account-text')).toBeHidden();
+  const [avatarLink, toggle] = await Promise.all([profile.boundingBox(), expand.boundingBox()]);
+  expect(avatarLink!.width).toBeCloseTo(avatarLink!.height);
+  expect(avatarLink!.x).toBeCloseTo(toggle!.x);
+  expect(avatarLink!.y).toBeGreaterThan(toggle!.y);
   await sidebar.getByRole('link', { name: 'Заявки', exact: true }).click();
   await expect(page).toHaveURL(/\/me\/requests\/?$/);
   await page.reload();

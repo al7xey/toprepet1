@@ -235,8 +235,8 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
   );
 }
 
-function Logo() {
-  return <Link className="logo" to="/" aria-label="TopRepet, главная"><BrandMark className="logo-mark" />toprepet</Link>;
+function Logo({ markOnly = false }: { markOnly?: boolean }) {
+  return <Link className="logo" to="/" aria-label="TopRepet, главная"><BrandMark className="logo-mark" />{!markOnly && 'toprepet'}</Link>;
 }
 
 function Footer() {
@@ -661,9 +661,13 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
     catch { /* The toggle still works when storage is disabled. */ }
   };
   const toggleLabel = sidebarCollapsed ? 'Развернуть меню' : 'Свернуть меню';
+  const accountRole = { student: 'Ученик', tutor: 'Репетитор', admin: 'Администратор' }[role];
   const identity = user && <>
     <Avatar name={user.name} photo={user.photo} size={36} />
-    <span className="trk-sidebar-account-text"><b>{user.name}</b></span>
+    <span className="trk-sidebar-account-text">
+      <b>{user.name}</b>
+      <small>{accountRole}</small>
+    </span>
   </>;
   const sideNav = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -702,10 +706,7 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
       <DesktopLens id="sidebar-optics" target=".trk-sidebar-nav .trk-side-pill" />
       <aside className="trk-sidebar" aria-label="Кабинет">
         <div className="trk-sidebar-top">
-          <Logo />
-          <button type="button" className="trk-sidebar-toggle" onClick={toggleSidebar} aria-label={toggleLabel} aria-expanded={!sidebarCollapsed} aria-controls="trk-sidebar-navigation" title={toggleLabel}>
-            <Icon name={sidebarCollapsed ? 'right' : 'back'} />
-          </button>
+          <Logo markOnly={sidebarCollapsed} />
         </div>
         <nav id="trk-sidebar-navigation" ref={sideNav} style={sideDrag.style ?? sideIndicator} data-dragging={sideDrag.dragging ? '' : undefined} {...sideDrag.handlers} className="trk-sidebar-nav has-pill" aria-label="Разделы кабинета" onPointerLeave={() => { setSidePreview(null); sideDrag.handlers.onPointerLeave(); }}>
           <span className="trk-side-pill" aria-hidden="true" />
@@ -722,9 +723,14 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
             );
           })}
         </nav>
-        {user && (accountItem
-          ? <Link className="trk-sidebar-account" to={accountItem.to} aria-label={`Профиль, ${user.name}`} title={user.name} aria-current={activeSection === accountItem ? 'page' : undefined}>{identity}</Link>
-          : <div className="trk-sidebar-account" title={user.name}>{identity}</div>)}
+        <div className="trk-sidebar-footer">
+          {user && (accountItem
+            ? <Link className="trk-sidebar-account" to={accountItem.to} aria-label={`Профиль, ${user.name}`} title={user.name} aria-current={activeSection === accountItem ? 'page' : undefined}>{identity}</Link>
+            : <div className="trk-sidebar-account" title={user.name}>{identity}</div>)}
+          <button type="button" className="trk-sidebar-toggle" onClick={toggleSidebar} aria-label={toggleLabel} aria-expanded={!sidebarCollapsed} aria-controls="trk-sidebar-navigation" title={toggleLabel}>
+            <Icon name="sidebar" />
+          </button>
+        </div>
       </aside>
       <div className="trk-app-content">
         <header className="hdr surf trh-hdr trk-app-hdr">
