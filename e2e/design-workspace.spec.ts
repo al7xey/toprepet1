@@ -4,7 +4,7 @@ import { expectNoHorizontalScroll, login } from './helpers';
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
 const dockCases = [
-  { role: 'student', start: '/me/account', next: '/me/chats/assistant', names: ['Поиск', 'ИИ-помощник', 'Чаты', 'Профиль'] },
+  { role: 'student', start: '/me/account', next: '/me/assistant', names: ['Поиск', 'ИИ-помощник', 'Чаты', 'Профиль'] },
   { role: 'tutor', start: '/tutor/account', next: '/tutor/lessons', names: ['Заявки', 'Занятия', 'Чаты', 'Профиль'] },
   { role: 'admin', start: '/admin/profiles', next: '/admin/cancellations', names: ['Споры', 'Отмены', 'Отзывы', 'Анкеты'] },
 ];
@@ -54,11 +54,11 @@ for (const role of ['student', 'tutor'] as const) {
     await page.goto(base + '/account');
     await expect(page.locator('.trk-profile-role')).toHaveText(student ? 'Ученик' : 'Репетитор');
     const mobile = await page.locator('.trk-tabbar').isVisible();
-    await page.goto(student ? '/me/chats/assistant' : '/tutor/materials');
-    const current = page.locator((mobile ? '.trk-tabbar' : '.trk-sidebar-nav') + ' a[aria-current="page"]');
+    await page.goto(student ? '/me/assistant' : '/tutor/materials');
+    const current = page.locator((mobile ? '.trk-tabbar' : '.trk-sidebar') + ' a[aria-current="page"]');
     await expect(current).toHaveCount(1);
     await expect(current).toHaveAttribute('href', student
-      ? '/me/chats/assistant'
+      ? '/me/assistant'
       : '/tutor/account');
     await expectNoHorizontalScroll(page);
   });

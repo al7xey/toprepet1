@@ -91,6 +91,7 @@
     box-shadow:none !important;
     border:1px solid var(--glass-control-edge);
   }
+  .tr.tr.tr .wash .trh-catalog-search .search.catalog-search-main { background:var(--glass-input-face) !important; }
   .tr.tr.tr .wash .trh-tools .trh-chips .chipf.on { border:1px solid transparent; }
   .tr.tr.tr .wash .trh-catalog-search .search.catalog-search-main input { background:transparent; }
 }
@@ -239,7 +240,7 @@
 }
 .tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts button[aria-pressed="true"],
 .tr.tr.tr .wash .trh-tools .trh-chips .chipf.on[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px var(--selection-edge) !important;
+  box-shadow: inset 0 0 0 1px var(--selection-edge) !important;
 }
 .tr.tr.tr :is(dialog.trh-fpage[open] .trh-fpage-opts button, .wash .trh-tools .trh-chips .chipf.on)[aria-pressed="true"]:focus-visible {
   outline: 2px solid var(--focus-ring) !important;
@@ -263,36 +264,29 @@
 .tr .trh-filter-reset:disabled { opacity: .48; cursor: default; }
 .tr .trh-filter-reset:enabled:hover { background:var(--glass-action-face); }
 
-/* The quick-filter strip must not conceal the two useful shortcut actions.
- * All six controls stay in the natural tab order; on compact touch screens
- * the four small controls occupy one row, both long labels the second. */
-@media (max-width: 960px) {
-  .tr.tr.tr .wash .trh-tools .trh-chips {
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    overflow: visible;
-  }
+/* One horizontal toolbar on every screen. Keep every label on one
+ * line and let only the rail scroll, never the page. A cropped next pill
+ * is a natural scroll cue; the final pill can be fully revealed. */
+.tr.tr.tr .wash .trh-tools .trh-chips {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scroll-padding-inline: 1px;
+  scrollbar-width: none;
 }
-@media (max-width: 460px) {
-  .tr.tr.tr .wash .trh-tools .trh-chips { align-items: stretch; }
-  .tr.tr.tr .wash .trh-tools .trh-chips > .chipf:not(.ico, .trh-intro-chip, .trh-ready-chip) { flex: 1 1 auto; }
-  .tr.tr.tr .wash .trh-tools .trh-chips > .chipf:is(.trh-intro-chip, .trh-ready-chip) {
-    flex: 1 1 calc(50% - var(--s2));
-    min-inline-size: 0;
-    max-inline-size: calc(50% - var(--s1));
-    min-block-size: var(--target-min, 44px);
-    block-size: auto;
-    white-space: normal !important;
-    display: grid;
-    place-items: center;
-    overflow-wrap: normal;
-    padding: var(--s2) !important;
-    line-height: 1.3;
-    text-align: center;
-  }
+.tr.tr.tr .wash .trh-tools .trh-chips::-webkit-scrollbar { display: none; }
+.tr.tr.tr .wash .trh-tools .trh-chips > .chipf {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
-
+/* The selected state keeps a single soft inner edge above a light face.
+ * A stronger system/keyboard focus remains a separate accessibility state. */
 /* Small desktop/landscape windows reserve the footer for two actions in
  * one row. The filter body keeps its own scroll room and the CTA remains
  * visible; ordinary tall and mobile sheets retain their previous layout. */

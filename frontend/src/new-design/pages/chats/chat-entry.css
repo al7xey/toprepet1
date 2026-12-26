@@ -145,10 +145,6 @@
     .tr.tr.tr .trk-app.trk-chat-thread .tg.open > .tg-main {
       background:transparent;
     }
-    .tr.tr.tr .trk-chat-list .tg-list .tg-rows {
-      background:var(--panel);
-      border-radius:var(--r-card);
-    }
     .tr.tr.tr .trk-chat-thread .tg.open :is(.tg-head.tg-head-reports,.as-head,.as-history-pane) {
       background:var(--water);
       -webkit-backdrop-filter:var(--lens,blur(8px) saturate(125%));

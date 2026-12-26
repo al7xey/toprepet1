@@ -2,6 +2,7 @@ import { createContext, startTransition, Suspense, useCallback, useContext, useE
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { api } from './index';
 import {clearFirstMessageDraft} from '../lib/first-message-draft';
+import { retainAssistantResume } from '../lib/assistant-resume';
 import {dropClaim} from '../lib/guest-test-claim';
 import { clearOnboardingDraft } from '../lib/onboarding-draft';
 import { bookingAuthContinuation } from '../lib/catalog-return';
@@ -33,6 +34,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   const epoch = useRef(0);
   const acceptUser = useCallback((next: User | null) => {
+    retainAssistantResume(next?.role === 'student' ? next.id : null);
     epoch.current += 1;
     setUser(next); setError(null); setChecking(false);
   }, []);
@@ -48,7 +50,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     let alive = true;
     const current = ++epoch.current;
     const active = () => alive && current === epoch.current;
-    api.me().then((u) => { if (active()) setUser(u); }).catch((reason) => {
+    api.me().then((u) => { if (active()) { retainAssistantResume(u?.role === 'student' ? u.id : null); setUser(u); } }).catch((reason) => {
       if (active()) setError(reason instanceof ApiError ? reason.message : 'Не удалось проверить вход. Проверьте соединение и повторите попытку.');
     }).finally(() => { if (active()) setChecking(false); });
     return () => { alive = false; };

@@ -2,6 +2,7 @@ import {DifficultTopics} from '../../ui/difficult-topics';
 import {HumanStudyHelp,type HelpChoice} from '../../ui/human-study-help';
 import { StudyActions } from '../../ui/study-actions';
 import { homeQuery } from '../../lib/home-query';
+import { readAssistantResume, storeAssistantResume } from '../../lib/assistant-resume';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { subjects } from '../../../entities/lesson';
@@ -79,11 +80,17 @@ function Bubble({ message }: { message: AssistantMessage }) {
 /** Чат с ИИ-помощником внутри мессенджера: объясняет задания и подбирает репетиторов. Разговор хранится на сервере. */
 export function AssistantPanel() {
   const { user } = useSession();
-  return <AssistantConversation key={user?.id ?? 'assistant-unavailable'} />;
+  return <AssistantConversation key={user?.id ?? 'assistant-unavailable'} owner={user?.id ?? ''} />;
 }
 
-function AssistantConversation() {
+function AssistantConversation({ owner }: { owner: string }) {
   const { state } = useLocation();
+  // Only a deliberate opening from the overview resumes a stored draft;
+  // deep links and imported study/guest questions keep their own context.
+  const [resume] = useState(() => state?.resumeAssistant === true && !homeQuery(state) && owner ? readAssistantResume(owner) : undefined);
+  const [initialThread] = useState(() => state?.resumeAssistant === true && typeof state?.assistantThreadId === 'string' ? state.assistantThreadId : resume?.threadId);
+  const initialDraft = initialThread ? resume?.drafts.get(initialThread) : undefined;
+  const initialPhoto = initialThread && initialThread === resume?.threadId ? resume : undefined;
   // Only the study index is a valid return target for the study entry.
   const studySearch: unknown = state?.studySearch;
   const studyBack = typeof studySearch === 'string' && (studySearch === '' || studySearch.startsWith('?')) ? '/learn' + studySearch : null;
@@ -92,20 +99,20 @@ function AssistantConversation() {
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [openingSelection, setOpeningSelection] = useState<string | null>(null);
   const status = useQuery('assistant-status', () => api.assistantStatus());
-  const [{ text, other }, setDraft] = useState({ text: homeQuery(state), other: '' });
+  const [{ text, other }, setDraft] = useState(() => initialDraft ?? { text: homeQuery(state), other: '' });
   const setText = (value: string) => setDraft(current => ({ ...current, text: value }));
   const insertText = (value: string) => setDraft(current => ({
     ...current, text: current.text.trim() ? current.text + '\n' + value : value,
   }));
   // Unsent questions stay in memory only, and never follow a student into another task.
-  const drafts = useRef(new Map<string, { text: string; other: string }>());
+  const drafts = useRef(new Map<string, { text: string; other: string }>(resume?.drafts));
   const needsFreshThread = useRef(false);
   const length = textLength(text.trim());
   const tooLong = length > MESSAGE_LIMIT;
   const showCounter = length >= MESSAGE_LIMIT - 100;
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(initialPhoto?.photo ?? null);
   const [fileError, setFileError] = useState('');
-  const photoRequestKey = useRef<string | null>(null);
+  const photoRequestKey = useRef<string | null>(initialPhoto?.photoKey ?? null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [wideHistory, setWideHistory] = useState(false);
   useLayoutEffect(() => {
@@ -259,12 +266,25 @@ ${thread.lastText}`).includes(search);
     setJobId(detail.pendingPhotoId ?? null);
     setPollError(false);
   };
+  // Remember unsent data in this authenticated tab only; server messages
+  // themselves remain authoritative and are always fetched again.
+  useLayoutEffect(() => {
+    if (!owner || !threadId) return;
+    // The active draft is represented by state, never a stale copy in the
+    // inactive-thread map (clearing it must not resurrect it on thread changes).
+    drafts.current.delete(threadId);
+    const saved = new Map(drafts.current);
+    if (text || other) saved.set(threadId, { text, other }); else saved.delete(threadId);
+    storeAssistantResume(owner, { threadId, drafts: saved, photo: selectedFile, photoKey: selectedFile ? photoRequestKey.current : null });
+  }, [owner, threadId, text, other, selectedFile]);
   const loaded = useRef(false);
   useEffect(() => {
     if (loaded.current) return;
     loaded.current = true;
-    void load(homeQuery(state) ? 'new' : undefined).then((detail) => { if (detail) display(detail); });
-  }, [load, state]);
+    const action = homeQuery(state) ? 'new' : undefined;
+    lastOpenAction.current = { action, id: initialThread };
+    void load(action, initialThread).then((detail) => { if (detail) display(detail); });
+  }, [load, state, initialThread]);
   useEffect(() => {
     if (!threadId || !jobId || pollError) return;
     let active = true;
@@ -576,7 +596,7 @@ ${thread.lastText}`).includes(search);
       <div className="as-conversation" hidden={historyOpen && !wideHistory}>
         <header className="tg-head as-head">
           <div className="tg-peer">
-            {studyBack ? <BackLink to={studyBack}>К разборам заданий</BackLink> : <BackLink to="/me/account" className="trh-mb-only">Назад</BackLink>}
+            {studyBack ? <BackLink to={studyBack}>К разборам заданий</BackLink> : <IconButton icon="back" to="/me/assistant" label="Назад" className="trk-back" disabled={send.pending || photo.pending || remove.pending} />}
             <div className="tg-head-text">
               <h1 ref={chatHeading} tabIndex={-1}>ИИ-помощник</h1>
             </div>

@@ -45,8 +45,18 @@ test('нижняя панель ученика: ИИ отдельно от пе�
   await expect(tabs.nth(1)).toHaveAccessibleName('ИИ-помощник');
   await expect(tabs.nth(1).locator('.i-assistant')).toBeVisible();
   await tabs.nth(1).click();
+  await expect(page).toHaveURL(/\/me\/assistant$/);
   await expect(page.getByRole('heading', { name: 'ИИ-помощник' })).toBeVisible();
+  await expect(dock).toBeVisible();
+  await expect(tabs).toHaveCount(4);
+  await page.getByRole('link', { name: 'Открыть чат', exact: true }).click();
+  await expect(page).toHaveURL(/\/me\/chats\/assistant$/);
+  await expect(dock).toBeHidden();
   await page.getByRole('link', { name: 'Назад', exact: true }).click();
+  await expect(page).toHaveURL(/\/me\/assistant$/);
+  await expect(dock).toBeVisible();
+  await expect(tabs).toHaveCount(4);
+  await tabs.last().click();
   await expect(page).toHaveURL(/\/me\/account$/);
   await expect(tabs.last()).toHaveAttribute('aria-current', 'page');
   await expect(tabs.last().locator('.avatar')).toBeVisible();

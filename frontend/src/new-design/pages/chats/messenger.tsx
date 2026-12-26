@@ -92,7 +92,7 @@ export function Messenger({ role }: { role: Side }) {
   const list = all.filter((c) => !q || c.peerName.toLowerCase().includes(q) || (c.lastMessage ?? '').toLowerCase().includes(q));
   return (
     <AppLayout role={role} chat={id ? 'thread' : 'list'} conversationList={chats}>
-      <div className={`tg${id ? ' open' : ''}${id ? ' tg-pair' : ''}`}>
+      <div className={`tg tg-inbox${id ? ' open' : ''}${id ? ' tg-pair' : ''}`}>
         <aside className="tg-list" aria-label="Диалоги">
           <div className="tg-list-head">
             <PageHeader title="Сообщения" />

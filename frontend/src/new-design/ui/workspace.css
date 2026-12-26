@@ -372,7 +372,7 @@
   outline-width:3px!important;outline-offset:-3px;
 }
 /* Graphite and cool glass palette, latest owner direction. */
-.tr.tr {--glass-sheet:linear-gradient(125deg,#f9fbfff6,#eeeffaed);--brand-graphite:#303139;--action-graphite:#303139;--accent:#303139;--accent-press:#24252c;--focus-ring:#66718f;--selection-edge:#69696f;--choice-selected-ring:inset 0 0 0 1px var(--selection-edge);--choice-pressed-glass:linear-gradient(145deg,rgb(255 255 255 / 90%),rgb(255 255 255 / 58%));--lg-selection:#dce5fa;--tint:linear-gradient(175deg,#484952,#24252c);--panel:linear-gradient(125deg,#ffffff80,#ffffff40);--water:linear-gradient(125deg,#ffffff70,#ffffff28);--field:linear-gradient(125deg,#ffffff90,#ffffff50)}
+.tr.tr {--glass-sheet:linear-gradient(125deg,#f9fbfff6,#eeeffaed);--brand-graphite:#303139;--action-graphite:#303139;--accent:#303139;--accent-press:#24252c;--focus-ring:#66718f;--selection-edge:rgb(47 50 58 / 30%);--choice-selected-ring:inset 0 0 0 1px var(--selection-edge);--choice-pressed-glass:linear-gradient(145deg,rgb(255 255 255 / 90%),rgb(255 255 255 / 58%));--lg-selection:#dce5fa;--tint:linear-gradient(175deg,#484952,#24252c);--panel:linear-gradient(125deg,#ffffff80,#ffffff40);--water:linear-gradient(125deg,#ffffff70,#ffffff28);--field:linear-gradient(125deg,#ffffff90,#ffffff50)}
 .tr.tr:not(.trk-modal-root) {background:linear-gradient(125deg,#b8d9ff,#e7eafb 48%,#cabcf6)!important;background-attachment:fixed!important}
 .tr.tr .wash,.tr.tr .wash.trh-page {background:transparent!important}
 .tr.tr::before {background:radial-gradient(ellipse at 10% 10%,#a6d3ff,transparent 65%),radial-gradient(ellipse at 95% 0%,#b49aef99,transparent 65%),linear-gradient(130deg,#edf4ff,#f7f7ff)!important}

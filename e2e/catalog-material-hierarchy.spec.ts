@@ -1,14 +1,17 @@
 import { expect, test, type Locator } from '@playwright/test';
 
 // Compare the actual composited border paint, not a component class or CSS variable.
-// On the light wash a white rim or transparent edge loses the actionable silhouette.
+// A quiet translucent neutral edge and visible light glass face work together.
+// The owner rejected the darker material: a zero/white edge still loses the silhouette.
 async function expectNeutralEdge(el: Locator) {
   await expect.poll(() => el.evaluate((node) => {
     const css = getComputedStyle(node);
     const [r, g, b, a = 1] = (css.borderTopColor.match(/[\d.]+/g) ?? []).map(Number);
     return css.borderTopStyle !== 'none' && parseFloat(css.borderTopWidth) > 0
       && Math.max(r, g, b) - Math.min(r, g, b) < 30
-      && 255 - ((r + g + b) / 3 * a + 255 * (1 - a)) > 22;
+      && a >= 0.06 && a <= 0.18
+      && 255 - ((r + g + b) / 3 * a + 255 * (1 - a)) > 12
+      && /linear-gradient\(.*rgba\(/.test(css.backgroundImage);
   })).toBe(true);
 }
 

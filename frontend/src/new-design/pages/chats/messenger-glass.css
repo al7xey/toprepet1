@@ -190,27 +190,84 @@
   }
 }
 
-/* The inbox is one list, not a row of unrelated floating names. Do not frame
-   empty space in the desktop side rail: let only actual rows carry dividers. */
-.tr.tr.tr .trk-app .tg .tg-list .tg-row + .tg-row::before {
-  content: ""; display:block; position:absolute; inset-block-start:0;
-  block-size:1px; background:var(--glass-panel-edge, rgb(47 50 58 / 18%));
+/* Conversations sit directly on the canvas. A single chosen/hover row
+   may use a subtle glass highlight, but the list itself is never a card. */
+.tr.tr.tr.tr .trk-app .tg.tg-inbox,
+.tr.tr.tr.tr .trk-app .tg.tg-inbox > .tg-list,
+.tr.tr.tr.tr .trk-app .tg.tg-inbox .tg-rows {
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  border-radius:0;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+.tr.tr.tr.tr .trk-app .tg.tg-inbox .tg-list .tg-rows .tg-row {
+  position:relative;
+  /* Retain the full row as the link and its comfortable touch height. */
+  background:transparent;
+  box-shadow:none;
+  border:0;
+  border-radius:var(--r-card-compact);
+}
+/* Keep the timestamp in its own column and allow a narrow inbox to
+   display the whole peer name rather than indistinguishable ellipses. */
+.tr.tr.tr.tr .trk-app .tg.tg-inbox .tg-person-name {
+  white-space:normal;
+  overflow-wrap:anywhere;
+  text-overflow:clip;
+  line-height:1.3;
+}
+.tr.tr.tr.tr .trk-app .tg.tg-inbox .tg-row-time {align-self:start}
+.tr.tr.tr.tr .trk-app .tg.tg-inbox .tg-list .tg-row + .tg-row::before {
+  content:"";
+  display:block;
+  position:absolute;
+  inset-block-start:0;
+  block-size:1px;
+  background:rgb(47 50 58 / 12%);
   pointer-events:none;
 }
-.tr.tr.tr .trk-app .tg .tg-list .tg-row { position:relative }
-.tr.tr.tr .trk-app .tg .tg-list .tg-rows .tg-row.on {
-  background:var(--glass-action-face, linear-gradient(140deg,#ffffffed,#ffffffab));
-  box-shadow:inset 0 0 0 1px var(--glass-action-edge, rgb(47 50 58 / 28%));
+.tr.tr.tr.tr .trk-app .tg.tg-inbox .tg-list .tg-rows .tg-row.on {
+  background:var(--glass-action-face);
+  box-shadow:none;
 }
-@media (max-width:960px) {
-  .tr.tr.tr .trk-chat-list .tg .tg-list .tg-rows:has(.tg-row) {
-    background:var(--glass-panel-face,linear-gradient(130deg,#ffffffcf,#ffffff91));
-    box-shadow:inset 0 0 0 1px var(--glass-panel-edge,rgb(47 50 58 / 18%));
-    border-radius:var(--r-card-compact);
+.tr.tr.tr.tr .trk-app .tg.tg-inbox .tg-list .tg-rows .tg-row:focus-visible {
+  outline:2px solid var(--focus-ring);
+  outline-offset:-2px;
+}
+@media (hover:hover) {
+  .tr.tr.tr.tr .trk-app .tg.tg-inbox .tg-list .tg-rows .tg-row:hover {
+    background:var(--glass-action-face);
+    box-shadow:none;
   }
-  .tr.tr.tr .trk-chat-list .tg .tg-list .tg-rows .tg-row {
-    padding-inline:var(--s2) !important;
+}
+@media(max-width:960px) {
+  .tr.tr.tr.tr .trk-app .tg.tg-inbox:not(.open) .tg-list .tg-rows .tg-row {
+    padding-inline:var(--s2)!important;
   }
+}
+@media(min-width:1160px) {
+  /* Do not move or redesign the transcript; only its own pane carries the
+     material previously shared by both desktop columns. */
+  .tr.tr.tr.tr .trk-app .tg.tg-inbox.open > .tg-main {
+    background:var(--glass-panel-face);
+    border-radius:var(--r-card);
+  }
+  .tr.tr.tr.tr .trk-app .tg.tg-inbox.open > .tg-list {
+    border-inline-end:1px solid rgb(47 50 58 / 10%)!important;
+  }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .tr.tr.tr.tr .trk-app .tg.tg-inbox,
+  .tr.tr.tr.tr .trk-app .tg.tg-inbox > .tg-list,
+  .tr.tr.tr.tr .trk-app .tg.tg-inbox .tg-rows {color:CanvasText}
+  .tr.tr.tr.tr .trk-app .tg.tg-inbox .tg-list .tg-rows .tg-row.on {
+    background:Canvas;
+    outline:1px solid CanvasText;
+    outline-offset:-1px;
+  }
+  .tr.tr.tr.tr .trk-app .tg.tg-inbox .tg-list .tg-row + .tg-row::before {background:CanvasText}
 }
 /* The date is a separator; a system event beneath must not look like a second
    date. The short rules survive on both the light and lilac canvas. */
@@ -224,10 +281,6 @@
 }
 .tr.tr.tr .tg-pair .tg-thread .tg-day span { background:transparent; padding-inline:0 }
 @media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
-  .tr.tr.tr .trk-chat-list .tg .tg-list .tg-rows:has(.tg-row),
-  .tr.tr.tr .trk-app .tg .tg-list .tg-rows .tg-row.on {
-    background:Canvas; color:CanvasText; box-shadow:none; border:1px solid CanvasText;
-  }
   .tr.tr.tr .tg-pair .tg-thread .tg-day::before,
   .tr.tr.tr .tg-pair .tg-thread .tg-day::after { background:CanvasText }
 }

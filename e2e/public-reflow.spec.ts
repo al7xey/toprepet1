@@ -7,18 +7,36 @@ test('Каталог: быстрые фильтры не скрыты, в кор
   const ready = bar.getByRole('button', { name: 'Готовы помочь сейчас' });
   await expect(ready).toBeVisible();
   await expect(ready).toHaveAttribute('aria-pressed', 'false');
-  expect(await bar.evaluate(node => {
-    const viewport = node.getBoundingClientRect();
-    return [...node.querySelectorAll('button,a')].every(item => {
-      const area = item.getBoundingClientRect();
-      return area.left >= viewport.left - 1 && area.right <= viewport.right + 1;
-    });
+  const geometry = await bar.evaluate(node => {
+    const buttons = [...node.querySelectorAll('button')];
+    const tops = buttons.map(item => item.getBoundingClientRect().top);
+    return {
+      count: buttons.length,
+      topSpread: Math.max(...tops) - Math.min(...tops),
+      nowrap: buttons.every(item => getComputedStyle(item).whiteSpace === 'nowrap' && item.scrollWidth <= item.clientWidth + 1),
+      overflow: node.scrollWidth - node.clientWidth,
+    };
+  });
+  expect(geometry.count).toBe(6);
+  expect(geometry.topSpread).toBeLessThan(2);
+  expect(geometry.nowrap).toBe(true);
+  if ((await page.viewportSize())!.width <= 460) expect(geometry.overflow).toBeGreaterThan(0);
+  const first = bar.getByRole('button', { name: 'Фильтры', exact: true });
+  await first.focus();
+  for (let i = 0; i < 5; i++) await page.keyboard.press('Tab');
+  await expect(ready).toBeFocused();
+  await expect.poll(() => ready.evaluate(item => {
+    const rail = item.parentElement!.getBoundingClientRect(), box = item.getBoundingClientRect();
+    return box.left >= rail.left - 1 && box.right <= rail.right + 1;
   })).toBe(true);
-  if ((await page.viewportSize())!.width <= 460) {
-    const verify = await bar.locator('.trh-intro-chip, .trh-ready-chip').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().top));
-    expect(verify).toHaveLength(2);
-    expect(Math.abs(verify[0] - verify[1])).toBeLessThanOrEqual(1);
-  }
+  if (geometry.overflow > 1) expect(await bar.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+  await ready.press('Enter');
+  await expect(ready).toHaveAttribute('aria-pressed', 'true');
+  await ready.press('Enter');
+  await expect(ready).toHaveAttribute('aria-pressed', 'false');
+  await first.focus();
+  await expect.poll(() => bar.evaluate(el=>el.scrollLeft)).toBeLessThanOrEqual(1);
+  await expectNoHorizontalScroll(page);
   await bar.getByRole('button', { name: 'Фильтры', exact: true }).click();
   const panel = page.getByRole('dialog', { name: 'Фильтры', exact: true });
   const head = panel.locator('.trh-fpage-head');

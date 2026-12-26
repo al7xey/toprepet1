@@ -12,7 +12,9 @@ test('Мобильная переписка: фон кабинета виден 
   await page.goto('/me/chats');
   const list = page.getByRole('navigation', { name: 'Список переписок' });
   await expect(list.getByRole('link').first()).toBeVisible();
-  expect((await material(list)).image).toContain('gradient');
+  expect(await material(list)).toMatchObject({color:'rgba(0, 0, 0, 0)', image:'none'});
+  await expect(list).toHaveCSS('box-shadow','none');
+  await expect(list).toHaveCSS('border-top-width','0px');
   await list.getByRole('link').first().click();
   const open = page.locator('.trk-chat-thread .tg.open');
   const log = page.getByRole('log');

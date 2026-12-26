@@ -35,7 +35,7 @@ function cellsOf(host: HTMLElement) {
 
 /** Нижняя панель с плавно перемещающейся подложкой. При горизонтальном жесте он следует за пальцем, вкладка открывается при отпускании. */
 function TabBar({ tabs }: { tabs: NavItem[] }) {
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const { user } = useSession();
   const navigate = useNavigate();
   const bar = useRef<HTMLElement>(null);
@@ -47,7 +47,6 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
   const [width, setWidth] = useState(0);
   const [dragIndex, setDragIndex] = useState<number | null>(null); // пункт под пальцем: подсвечивает значок
   const tabSet = tabs.map((tab) => tab.to).join('|');
-  const assistantReturn = (to: string) => to === STUDENT_AI.to && pathname !== to ? { from: pathname + search } : undefined;
   const target = currentSection(tabs, pathname);
   const shown = dragIndex ?? target;
 
@@ -171,7 +170,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
     window.setTimeout(() => { swallowClick.current = false; }, 0);
     const cells = bar.current ? cellsOf(bar.current) : [];
     if (cells[index]) glide(cells[index].left, cells[index].width);
-    if (to && pathname !== to.to) void navigate(to.entry ?? to.to, { state: assistantReturn(to.to) });
+    if (to && pathname !== to.to) void navigate(to.entry ?? to.to);
   };
 
   const onCancel = (e: PointerEvent) => {
@@ -225,7 +224,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
       <DesktopLens id="compact-dock-optics" compact elementRef={pill} />
       <span ref={pill} className="tabpill" hidden={shown < 0} aria-hidden="true" />
       {tabs.map((t, i) => (
-        <Link key={t.to} to={t.entry ?? t.to} state={assistantReturn(t.to)} draggable={false} aria-current={i === target ? 'page' : undefined} className={cx('tab', i === shown && 'cur')}>
+        <Link key={t.to} to={t.entry ?? t.to} draggable={false} aria-current={i === target ? 'page' : undefined} className={cx('tab', i === shown && 'cur')}>
           {t.icon === 'user' && user ? <Avatar name={user.name} photo={user.photo} size={28} /> : <Icon name={t.icon} />}
           {!!t.badge && <span className="dot" aria-hidden="true" />}
           <span className="trk-sr">{t.label}{t.badge ? `, непрочитанных: ${t.badge}` : ''}</span>
@@ -561,13 +560,13 @@ function useCounters(role: Role, notificationList?: Query<Notification[]>, conve
  * Разделы кабинета, у которых уже есть страницы. Остальных в меню нет, чтобы ни одна кнопка не вела на 404.
  * По мере сборки страниц сюда добавляются адреса (заявки, чаты, платежи, уведомления, админка).
  */
-const READY = ['/learn', '/me/tutors', '/admin/metrics', '/me/history', '/tutor/history', '/tutor/materials', '/tutor/documents', '/teachers', '/me/lessons', '/me/account', '/me/requests', '/me/chats', '/tutor/requests', '/tutor/chats', '/tutor/lessons', '/tutor/schedule', '/tutor/finance', '/tutor/profile', '/tutor/students', '/tutor/account', '/me/notifications', '/tutor/notifications', '/tutor/reviews', '/admin'];
+const READY = ['/learn', '/me/tutors', '/admin/metrics', '/me/history', '/tutor/history', '/tutor/materials', '/tutor/documents', '/teachers', '/me/lessons', '/me/account', '/me/requests', '/me/assistant', '/me/chats', '/tutor/requests', '/tutor/chats', '/tutor/lessons', '/tutor/schedule', '/tutor/finance', '/tutor/profile', '/tutor/students', '/tutor/account', '/me/notifications', '/tutor/notifications', '/tutor/reviews', '/admin'];
 const ready = (to: string) => READY.some((p) => to === p || to.startsWith(`${p}/`));
 
 // The tutor’s shared feed and response editor are one task in both navigation surfaces.
 const tutorRequestSection = { to: '/tutor/requests', also: ['/requests'] } satisfies Pick<NavItem, 'to' | 'also'>;
 
-const STUDENT_AI = { label: 'ИИ-помощник', to: '/me/chats/assistant', icon: 'assistant' };
+const STUDENT_AI = { label: 'ИИ-помощник', to: '/me/assistant', also: ['/me/chats/assistant'], icon: 'assistant' };
 
 const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
   student: {

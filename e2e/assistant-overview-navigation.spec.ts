@@ -1,0 +1,98 @@
+import { expect, test } from '@playwright/test';
+import { login, expectNoHorizontalScroll } from './helpers';
+
+if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
+test.skip(Boolean(process.env.E2E_API_URL), 'Isolated synthetic demo only.');
+
+const overview = '/me/assistant';
+const workspace = '/me/chats/assistant';
+const inventory = (page: import('@playwright/test').Page) => page.evaluate(() => {
+  const assistant = JSON.parse(localStorage.getItem('toprepet-mock-v5') ?? '{}').assistant;
+  return { threads: assistant?.threads?.length ?? 0, questions: assistant?.messages?.filter((item: { role: string }) => item.role === 'user').length ?? 0 };
+});
+
+test('обзор ИИ не открывает переписку; отдельная кнопка, возврат, переключение разделов и черновик', async ({ page }) => {
+  await login(page, 'student');
+  await page.goto('/me/account');
+  const mobile = (page.viewportSize()?.width ?? 1440) <= 760;
+  const nav = mobile ? page.locator('nav.trk-tabbar') : page.getByRole('navigation', { name: 'Разделы кабинета' });
+  const ai = nav.getByRole('link', { name: 'ИИ-помощник', exact: true });
+  const before = await inventory(page);
+  await ai.click();
+  await expect(page).toHaveURL(overview);
+  await expect(page.getByRole('heading', { name: 'ИИ-помощник', level: 1, exact: true })).toBeVisible();
+  await expect(nav).toBeVisible();
+  if (mobile) await expect(nav.getByRole('link')).toHaveCount(4);
+  await expect(ai).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('region', { name: 'Рабочее пространство ИИ-помощника' })).toHaveCount(0);
+  expect(await inventory(page)).toEqual(before);
+  await expectNoHorizontalScroll(page);
+
+  await page.getByRole('link', { name: 'Открыть чат', exact: true }).click();
+  await expect(page).toHaveURL(workspace);
+  const input = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику', exact: true });
+  await expect(input).toBeEditable();
+  await expect(page.locator('.as-thread .tg-text').first()).toBeVisible();
+  if (mobile) await expect(nav).toBeHidden();
+  const current = await inventory(page);
+  await input.fill('Неотправленный вопрос о процентах');
+  await page.getByRole('link', { name: 'Назад', exact: true }).click();
+  await expect(page).toHaveURL(overview);
+  await expect(nav).toBeVisible();
+  if (mobile) await expect(nav.getByRole('link')).toHaveCount(4);
+  await nav.getByRole('link', { name: mobile ? 'Профиль' : 'Поиск', exact: true }).click();
+  await ai.click();
+  await expect(page).toHaveURL(overview);
+  await page.getByRole('link', { name: 'Открыть чат', exact: true }).click();
+  await expect(input).toHaveValue('Неотправленный вопрос о процентах');
+  await expect(page.locator('.as-thread .tg-text').first()).toBeVisible();
+  expect(await inventory(page)).toEqual(current);
+  await expectNoHorizontalScroll(page);
+  await page.goto(workspace);
+  await expect(input).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Назад', exact: true })).toHaveAttribute('href', overview);
+});
+
+test('последний разговор открывается по выбранному ID, выход из аккаунта очищает временный черновик', async ({ page }) => {
+  await login(page, 'student');
+  await page.goto(overview);
+  const open = page.getByRole('link', { name: 'Открыть чат', exact: true });
+  await open.click();
+  const input = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику', exact: true });
+  const first = 'Первый учебный вопрос о процентах';
+  const second = 'Второй учебный вопрос об уравнениях';
+  await expect(page.locator('.as-thread .tg-text').first()).toBeVisible();
+  await input.fill(first);
+  await input.press('Enter');
+  await expect(page.locator('.as-thread .tg-text')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Начать новый разговор', exact: true }).click();
+  await expect(page.locator('.as-thread .tg-text')).toHaveCount(1);
+  await input.fill(second);
+  await input.press('Enter');
+  await expect(page.locator('.as-thread .tg-text')).toHaveCount(3);
+  await page.getByRole('link', { name: 'Назад', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Последние разговоры', exact: true })).toBeVisible();
+  const row = page.getByRole('link', { name: new RegExp(first) });
+  await row.click();
+  await expect(page.locator('.as-thread')).toContainText(first);
+  await expect(page.locator('.as-thread')).not.toContainText(second);
+  await input.fill('Черновик только текущего входа');
+  await page.getByRole('link', { name: 'Назад', exact: true }).click();
+  const mobile = (page.viewportSize()?.width ?? 1440) <= 760;
+  const profile = mobile ? page.locator('nav.trk-tabbar').getByRole('link', { name: 'Профиль', exact: true }) : page.getByRole('link', { name: /^Профиль,/ });
+  await profile.click();
+  await page.getByRole('main').getByRole('link', { name: 'Настройки', exact: true }).click();
+  await page.getByRole('button', { name: 'Выйти', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Выйти', exact: true }).click();
+  await expect(page).toHaveURL('/');
+  await page.locator('header a[href="/login"]:visible').first().click();
+  await page.locator('input[type=email]').fill('olga@mail.ru');
+  await page.locator('input[type=password]').fill('demo');
+  await page.locator('main button[type=submit]').click();
+  await expect(page).not.toHaveURL(/\/login/);
+  const nav = mobile ? page.locator('nav.trk-tabbar') : page.getByRole('navigation', { name: 'Разделы кабинета' });
+  await nav.getByRole('link', { name: 'ИИ-помощник', exact: true }).click();
+  await open.click();
+  await expect(input).toHaveValue('');
+  await expect(page.locator('.as-thread')).toContainText(second);
+});

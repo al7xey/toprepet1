@@ -8,6 +8,7 @@ const protectedPaths = [
   "/me/chats",
   "/me/chats/new",
   "/me/chats/example",
+  "/me/assistant",
   "/me/chats/assistant",
   "/book/example",
   "/book/example/done",
