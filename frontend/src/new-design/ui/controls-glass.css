@@ -1,6 +1,12 @@
 /* Native controls remain native; the surrounding material follows the kit. */
+.tr.tr.tr .trk-input-box.trk-select:not(.area) {
+  padding: 0;
+}
 .tr.tr.tr .trk-select .trk-input {
-  padding-inline-end: var(--s6);
+  /* The entire visible pill is the native hit target, not only its center. */
+  min-block-size: 100%;
+  padding-inline: 18px calc(18px + var(--s6));
+  border-radius: inherit;
   text-overflow: ellipsis;
 }
 .tr.tr .trk-select > .i {
