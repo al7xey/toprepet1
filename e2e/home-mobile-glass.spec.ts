@@ -16,8 +16,8 @@ test('Мобильная главная: после поиска сразу тр
   await expect(hero.getByRole('link', { name: 'Математика', exact: true })).toHaveCount(0);
   for (const [index, title, route] of [
     [0, /^Создать заявку/, '/me/requests/new'],
-    [1, /^ИИ-помощник/, '/assistant'],
-    [2, /^Разборы заданий/, '/learn'],
+    [1, /^Спросить ИИ/, '/assistant'],
+    [2, /^Тестирование/, '/learn'],
   ] as const) {
     await expect(actions.nth(index)).toHaveAccessibleName(title);
     await expect(actions.nth(index)).toHaveAttribute('href', route);

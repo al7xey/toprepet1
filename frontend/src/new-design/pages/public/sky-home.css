@@ -118,7 +118,7 @@
   }
   .tr.tr .sky-hero .sky-paths::before { display: none; }
   .tr .sky-hero .sky-paths > a {
-    --home-quick-radius: 30px;
+    --home-quick-radius: var(--r-pill);
     min-inline-size: 0;
     min-block-size: 68px;
     padding: 10px 14px;
@@ -142,9 +142,13 @@
   .tr .sky-hero .sky-paths a > .i:first-child {
     flex: none;
     border-radius: 50%;
-    background: linear-gradient(150deg, #ffffffc7, #edf3fc88);
-    box-shadow: inset 0 1px 1px #ffffffeb, 0 2px 8px #45465012;
-    --icon-ink: #383941;
+    width: 44px;
+    height: 44px;
+    padding: 11px;
+    background: rgb(255 255 255 / 44%);
+    border: 1px solid var(--glass-panel-edge);
+    box-shadow: none;
+    --icon-ink: var(--accent);
   }
   .tr .sky-hero .sky-paths a > .i:last-child { display: none; }
   .tr .sky-hero .sky-paths a:focus-visible {

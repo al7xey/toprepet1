@@ -113,12 +113,12 @@
     margin-block-start: var(--s4);
   }
   .tr.tr.tr .wash .sky-hero .sky-paths a {
-    padding: var(--s3) var(--s5);
-    min-height: 64px;
+    padding: 10px 14px;
+    min-height: 68px;
     max-width: none;
-    border-radius: var(--r-card);
+    border-radius: var(--r-pill);
   }
-  .tr.tr.tr .wash .sky-hero .sky-paths a > .i:first-child { display: none; }
+  .tr.tr.tr .wash .sky-hero .sky-paths a > .i:first-child { display: block; }
   .tr.tr.tr .wash .sky-hero .sky-paths a > .i:last-child { display: none; }
   .tr.tr.tr .wash .trk-lesson { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); padding: var(--s4); }
   .tr.tr.tr .wash .trk-lesson > :not(.trk-lesson-link) { grid-column: 1; grid-row: auto; }

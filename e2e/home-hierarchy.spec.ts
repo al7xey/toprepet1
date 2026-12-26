@@ -5,8 +5,8 @@ test('Главная: три учебных маршрута, каталог и 
   await page.goto('/');
   const paths = page.getByRole('navigation', { name: 'Помощь с учёбой' });
   const requests = paths.getByRole('link', { name: /^Создать заявку/ });
-  const assistant = paths.getByRole('link', { name: /^ИИ-помощник/ });
-  const learn = paths.getByRole('link', { name: /^Разборы заданий/ });
+  const assistant = paths.getByRole('link', { name: /^Спросить ИИ/ });
+  const learn = paths.getByRole('link', { name: /^Тестирование/ });
   await expect(paths.getByRole('link')).toHaveCount(3);
   await expect(requests).toHaveAttribute('href', '/me/requests/new');
   await expect(assistant).toHaveAttribute('href', '/assistant');
