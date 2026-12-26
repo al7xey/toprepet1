@@ -1,3 +1,4 @@
+import './review-ui.css';
 import {LessonQueryView} from '../shared/lesson-query-view';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -98,7 +99,7 @@ function ReviewEditor({ lesson, existing }: { lesson: Lesson; existing?: Review 
   return <Card>
     {existing && <Note tone="info" icon="edit"><b>Модератор вернул отзыв на доработку.</b> {existing.rejectionNote ?? 'Отредактируйте текст и отправьте его повторно.'}</Note>}
     <Person name={lesson.tutorName} photo={lesson.tutorPhoto} sub={lesson.subject} />
-    <form ref={form} className="trk-form" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
+    <form ref={form} className="trk-form p-lesson-review" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
       <RatingInput value={rating} onChange={(value) => update({ rating: value, text })} label="Как прошёл урок?" error={touched && !rating ? 'Поставьте оценку' : undefined} />
       <TextArea label="Ваш отзыв" rows={6} placeholder="Что понравилось, чему научились, что можно улучшить"
         value={text} onChange={(e) => update({ rating, text: e.target.value })} hint={`${length} символов. От ${MIN} до ${MAX}.`} error={textError || undefined} />

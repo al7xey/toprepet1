@@ -4,6 +4,7 @@ import { api } from '../../api';
 import { useSession } from '../../api/session';
 import { Button, Card, PageHeader } from '../../ui';
 import '../../ux-account-surfaces.css';
+import './pricing.css';
 
 const groups = [
   {

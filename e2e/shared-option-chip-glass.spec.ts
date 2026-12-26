@@ -11,6 +11,8 @@ test('выбор предметов использует стекло и оди�
   await page.getByLabel('Повторите пароль', { exact: true }).fill('Test-only-local-42!');
   await page.getByText('Принимаю правила регистрации', { exact: true }).click();
   await page.getByRole('button', { name: 'Создать аккаунт', exact: true }).click();
+  await expect(page).toHaveURL(/\/me\/account/); // onboarding is an optional, separate route
+  await page.goto('/onboarding');
   await expect(page).toHaveURL(/onboarding/);
   await page.getByRole('button', { name: 'Дальше', exact: true }).click();
   const group = page.locator('.trk-option-chips');

@@ -29,18 +29,18 @@ export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, e
   if (order.loading && !order.data) return <output>Загружаем тестовый заказ…</output>;
   const current: PreviewOrder | null | undefined = order.data;
   const act = (action: string) => () => void change.run(action);
-  return <section className="trk-form" aria-label="Заказ на тестовом стенде">
+  return <section className="trk-form p-access-checkout" aria-label="Заказ на тестовом стенде">
     {current?.status === 'pending' && <>
-      <output>Заказ ожидает подтверждения. Доступ пока не изменился.</output>
-      <p>Стоимость заказа: <strong>{current.amount} ₽</strong></p>
+      <output className="p-access-status"><strong>Заказ ожидает подтверждения.</strong> Доступ пока не изменился.</output>
+      <p className="p-access-price">Стоимость заказа: <strong>{current.amount} ₽</strong></p>
       <div className="trk-actions"><Button disabled={change.pending} onClick={act('confirm')}>Подтвердить тестовую покупку</Button>
         <Button variant="line" disabled={change.pending} onClick={act('cancel')}>Отменить заказ</Button></div>
     </>}
     {current?.status === 'refunded' && <output>Тестовый возврат выполнен. Неиспользованный срок этого заказа снят.</output>}
-    {current?.status === 'confirmed' && <output>Тестовый заказ подтверждён · {current.amount} ₽</output>}
+    {current?.status === 'confirmed' && <output className="p-access-status"><strong>Тестовый заказ подтверждён</strong> <span className="p-access-price-value">{current.amount} ₽</span></output>}
     {(current?.status === 'confirmed' || current?.status === 'refunded') && <>
       {current.receiptStatus === 'failed' && <p>Тестовый чек не доставлен. Повтор не продлевает срок и не создаёт покупку.</p>}
-      {current.receiptStatus === 'delivered' ? <output>Тестовый чек доставлен · № {current.receipt}</output> :
+      {current.receiptStatus === 'delivered' ? <output className="p-access-receipt">Тестовый чек доставлен <span>№ {current.receipt}</span></output> :
         <div className="trk-actions"><Button variant="line" disabled={change.pending} onClick={act('receipt-retry')}>{current.receiptStatus === 'failed' ? 'Повторить доставку чека' : 'Доставить тестовый чек'}</Button>
           {current.receiptStatus === 'pending' && <Button variant="line" disabled={change.pending} onClick={act('receipt-failure')}>Проверить сбой доставки</Button>}</div>}
     </>}

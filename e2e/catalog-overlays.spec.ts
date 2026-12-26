@@ -427,6 +427,8 @@ test('каталог на телефоне: небольшое фото, все 
   const fits = await chips.evaluateAll((buttons) =>
     buttons.every((button) => button.getBoundingClientRect().right <= innerWidth));
   expect(fits).toBe(true);
-  await expect(dialog.locator('.trh-fpage-foot')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(dialog.locator('.trh-fpage-foot')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(dialog).toHaveCSS('background-image', /linear-gradient.*rgba/);
+  await expect(dialog).not.toHaveCSS('backdrop-filter', 'none');
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#ffffff');
 });

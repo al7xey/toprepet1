@@ -6,3 +6,25 @@
 .tr .as-topics li { display:flex; align-items:center; gap:var(--s2); margin-block:var(--s2); }
 .tr .as-topics li > .btn { flex:1; min-inline-size:0; white-space:normal; overflow-wrap:anywhere; }
 .tr .as-topics li > .trk-iconbtn { flex:none; }
+
+/* Keep the topic manager a disclosure, not a second primary CTA.
+   Its separators belong to the whole region, including the expanded fields. */
+.tr .as-topics {
+  border-block:1px solid var(--glass-panel-edge,rgb(43 43 52 / 16%));
+  scrollbar-gutter:stable;
+}
+.tr .as-topics[open] { padding-block-end:var(--s2); }
+.tr .as-topics > .trk-disclosure-summary { min-block-size:var(--target-min,44px); }
+.tr .as-topics summary:focus-visible { outline-offset:-2px; }
+@media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
+  .tr .as-topics { border-color:CanvasText; }
+}
+
+/* A saved topic can be 100 characters. A pill fits one line, but on a narrow
+   screen its corners used to clip the first and last lines of a wrapped label. */
+.tr.tr.tr .wash .as-topics li > .btn.btn-line {
+  border-radius:min(var(--r-control,20px),22px);
+  padding-inline:var(--s3) !important;
+  justify-content:flex-start;
+  text-align:start;
+}

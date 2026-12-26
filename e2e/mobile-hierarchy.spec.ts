@@ -78,5 +78,13 @@ test('В карточке предмет выше имени, рейтинг з�
   expect((await subject.boundingBox())!.y).toBeLessThan((await name.boundingBox())!.y);
   const size = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
   expect(await subject.evaluate(size)).toBeGreaterThan(await name.evaluate(size));
-  await expect(card.locator('.tutor-card-footer .trh-card-reviews .rt .i')).toHaveCSS('color', 'rgb(189, 136, 9)');
+  const reviewInk = await card.evaluate(el => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--muted)';
+    el.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  await expect(card.locator('.tutor-card-footer .trh-card-reviews .rt .i')).toHaveCSS('color', reviewInk);
 });

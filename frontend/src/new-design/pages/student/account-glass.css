@@ -29,9 +29,7 @@
 .tr .trk-profile-quiz-empty {display:grid;justify-items:start;gap:var(--s2)}
 .tr .trk-profile-quiz-empty p {margin:0}
 .tr.tr.tr .trk-profile-quiz .trk-profile-quiz-empty > .btn {inline-size:fit-content;max-inline-size:100%;white-space:normal;justify-self:start}
-@media (max-width:760px) and (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
-  .tr.tr.tr .trk-profile-quiz .trk-profile-quiz-empty > .btn {background:var(--water)}
-}
+/* Empty-state navigation uses the shared secondary action, including Safari and contrast modes. */
 
 .tr .personal-plan { grid-column: 1 / -1; min-width: 0; }
 .tr .personal-plan .trk-actions { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -68,5 +66,22 @@
   }
   .tr.tr.tr .trk-profile-layout:is(.trk-profile-layout--student,.trk-profile-layout--tutor) .trk-profile-sections .trk-navrow:last-child:nth-child(odd) {
     grid-column: 1 / -1;
+  }
+}
+
+/* The identity is editable. Group the account owner and the pencil in one
+   recognisable surface, separate from the navigation list below it. */
+.tr.tr.tr .wash .trh-main .trk-profile-layout .trk-profile-identity {
+  background:var(--glass-panel-face,linear-gradient(130deg,#ffffffcf,#ffffff91));
+  box-shadow:inset 0 0 0 1px var(--glass-panel-edge,rgb(47 50 58 / 18%));
+}
+.tr.tr.tr .trk-profile-layout nav.pearl-shortcuts > a {
+  background:var(--glass-action-face,linear-gradient(140deg,#ffffffed,#ffffffab));
+  box-shadow:inset 0 0 0 1px var(--glass-action-edge,rgb(47 50 58 / 28%));
+}
+@media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
+  .tr.tr.tr .wash .trh-main .trk-profile-layout .trk-profile-identity,
+  .tr.tr.tr .trk-profile-layout nav.pearl-shortcuts > a {
+    background:Canvas; color:CanvasText; border:1px solid CanvasText; box-shadow:none;
   }
 }

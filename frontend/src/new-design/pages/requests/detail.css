@@ -28,7 +28,7 @@
   display: grid; justify-items: end; gap: 2px;
   max-width: 100%; color: var(--muted); font-size: 13px;
 }
-.tr .p-request-detail .p-response-price b { line-height: 1.2; font-size: clamp(14px, 1.5vw, 18px); white-space: nowrap }
+.tr .p-request-detail .p-response-price b { color: var(--ink); line-height: 1.2; font-size: clamp(14px, 1.5vw, 18px); white-space: nowrap }
 .tr .p-request-detail .p-response-schedule {
   display: grid; gap: var(--s2);
   padding-block-start: var(--s3); border-block-start: 1px solid var(--line);
@@ -39,20 +39,30 @@
 }
 .tr .p-request-detail .p-response-slots li { max-inline-size: 100% }
 .tr .p-request-detail .p-response-time {
-  display: inline-block; padding: 6px var(--s2);
-  background: var(--water, var(--fill)); border-radius: var(--r-pill); color: var(--ink);
+  display: inline-block;
+  color: var(--ink);
   font-size: 13px; font-variant-numeric: tabular-nums; line-height: 1.35;
+}
+.tr .p-request-detail .p-response-slots li:has(> time) + li:has(> time) {
+  border-inline-start: 1px solid var(--glass-panel-edge, rgb(47 50 58 / 18%)); padding-inline-start: var(--s2);
 }
 .tr.tr.tr .p-request-detail .p-response-slots .btn { width: auto; font-variant-numeric:tabular-nums; max-inline-size:100% }
 .tr .p-request-detail .p-response-actions {
   display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center;
 }
 .tr.tr.tr .p-request-detail .p-response-actions .btn { flex: 0 1 auto; width: auto; max-inline-size: 100%; white-space: normal }
+/* A price with an unknown duration can be wider than a tutor's surname.
+   Reflow the metadata against the actual offer width, not the viewport. */
+.tr .p-request-detail .p-response-card { container: response-card / inline-size; }
+@container response-card (max-width: 25rem) {
+  .tr .p-request-detail .p-response-card .trk-person { grid-template-columns: auto minmax(0,1fr); align-items:center; }
+  .tr .p-request-detail .p-response-card .trk-person-right {
+    grid-column:2; justify-self:start; margin-inline-start:0; max-inline-size:100%;
+  }
+  .tr .p-request-detail .p-response-price { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s1) var(--s2); }
+}
 @container (max-width: 264px) {
-  .tr .p-request-detail .p-response-card .trk-person { grid-template-columns: auto minmax(0,1fr) }
-  .tr .p-request-detail .p-response-card .trk-person-right { grid-column: 2; justify-self: start; margin-inline-start: 0 }
-  .tr.tr.tr .p-request-detail .p-response-actions .btn { flex:1 1 100% }
-  .tr .p-request-detail .p-response-price { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s1) }
+  .tr.tr.tr .p-request-detail .p-response-actions .btn { flex:1 1 100%; }
 }
 .tr .p-response-error:focus-visible { outline:2px solid var(--focus-ring); outline-offset:3px; border-radius:var(--r-control) }
 .tr .p-request-close-sheet .trk-modal-body { display:grid; gap:var(--s3) }

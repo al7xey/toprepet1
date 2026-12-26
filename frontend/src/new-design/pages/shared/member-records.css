@@ -75,3 +75,13 @@
     font-size: 1rem !important;
   }
 }
+
+/* Let the labels share one row in the two-column lesson summary. If either
+   wraps, both values still start on the same baseline. */
+@supports (grid-template-rows:subgrid) {
+  .tr .mr-member-card .mr-facts { grid-template-rows:auto auto; row-gap:var(--s1); }
+  .tr .mr-member-card .mr-facts > div {
+    display:grid; grid-row:span 2; grid-template-rows:subgrid; row-gap:inherit;
+  }
+  .tr .mr-member-card .mr-facts dt { margin-block-end:0; }
+}

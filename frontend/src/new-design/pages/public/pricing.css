@@ -1,0 +1,17 @@
+/* Preserve one comparison grid per audience; different neutrals distinguish
+   the upgrade from the included plan without relying on the CTA alone. */
+.tr.tr.tr .wash .account-pricing-grid .card.account-pricing-card {
+  background: var(--glass-panel-face, linear-gradient(132deg, rgb(255 255 255 / 84%), rgb(246 246 248 / 67%)));
+  border: 1px solid var(--glass-panel-edge, rgb(47 50 58 / 18%));
+  box-shadow: none;
+}
+.tr.tr.tr .wash .account-pricing-grid .card.account-pricing-paid {
+  background: linear-gradient(135deg, rgb(245 245 247 / 91%), rgb(211 212 217 / 68%));
+  border-color: var(--glass-action-edge, rgb(47 50 58 / 28%));
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .tr.tr.tr .wash .account-pricing-grid .card.account-pricing-card {
+    background: Canvas;
+    border-color: CanvasText;
+  }
+}

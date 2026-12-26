@@ -375,3 +375,25 @@
     padding-inline: var(--s2) !important;
   }
 }
+
+/* Quiet shells group each set of topics/questions. The progress track must be
+   visible before the first answer too, when there is no filled segment yet. */
+.tr.tr.tr .wash :is(.p-study-topic,.p-study-library) {
+  --learning-panel:var(--glass-panel-face,linear-gradient(125deg,rgb(255 255 255 / 84%),rgb(248 248 251 / 68%)));
+  --learning-edge:var(--glass-panel-edge,rgb(43 43 52 / 16%));
+  --learning-track:rgb(44 46 55 / 22%);
+}
+@media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
+  .tr.tr.tr .wash :is(.p-study-topic,.p-study-library) {
+    --learning-panel:Canvas;
+    --learning-edge:CanvasText;
+    --learning-track:GrayText;
+  }
+}
+.tr.tr.tr .wash :is(.p-study-library .p-study-subject, .p-study-question.trk-card, .p-study-summary.trk-card) {
+  background:var(--learning-panel);
+  border:1px solid var(--learning-edge);
+  box-shadow:none;
+}
+.tr .p-study-progress progress,
+.tr .p-study-progress progress::-webkit-progress-bar { background:var(--learning-track); }

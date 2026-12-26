@@ -61,3 +61,18 @@
   .tr .wr-metrics,.tr .wr-review .trk-reply { background: Canvas; color: CanvasText; box-shadow: none; border: 1px solid currentColor; }
   .tr .wr-metrics :is(dt,dd) { color: CanvasText; }
 }
+
+/* A teacher reply belongs to a different speaker; unlike the review it sits
+   below a light rule with a typographic indent, not a second floating card. */
+.tr.tr .wr-review .trk-reply {
+  border-radius:0; border-inline-start:2px solid var(--glass-action-edge,rgb(47 50 58 / 28%));
+  padding:var(--s1) var(--s3); background:transparent; box-shadow:none;
+}
+.tr.tr .lh-summary .wr-metrics {
+  background:var(--glass-panel-face,linear-gradient(130deg,#ffffffcf,#ffffff91));
+  box-shadow:inset 0 0 0 1px var(--glass-panel-edge,rgb(47 50 58 / 18%));
+}
+@media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
+  .tr.tr .lh-summary .wr-metrics { background:Canvas; box-shadow:none; border:1px solid CanvasText }
+  .tr.tr .wr-review .trk-reply { border-inline-start-color:CanvasText }
+}

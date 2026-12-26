@@ -133,7 +133,7 @@ export const CardTitle = ({ children }: { children: ReactNode }) => <h3 classNam
 
 export function Card({ children, className, pad = 'md', as = 'div', style }: { children: ReactNode; className?: string; pad?: 'sm' | 'md' | 'lg'; as?: 'div' | 'section' | 'article' | 'aside'; style?: CSSProperties }) {
   const Tag = as;
-  return <Tag className={cx('card', 'trk-card', `pad-${pad}`, className)} style={style}>{children}</Tag>;
+  return <Tag className={cx('card', 'trk-card', `pad-${pad}`, !className && !style && 'trk-card-default', className)} style={style}>{children}</Tag>;
 }
 
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {

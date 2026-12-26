@@ -1,4 +1,5 @@
 import '../shared/workspace-records.css';
+import './material-editor-surface.css';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError } from '../../api';

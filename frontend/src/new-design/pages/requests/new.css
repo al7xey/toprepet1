@@ -1,3 +1,4 @@
+@import './request-panels.css';
 .tr .trk-request-fields {
   min-inline-size: 0;
   margin: 0;
@@ -122,8 +123,19 @@
   }
 }
 .tr .p-request-wizard .trk-card-head .trk-cardtitle { overflow-wrap:anywhere }
-.tr.tr.tr .p-request-wizard .optrow .opt.on {
-  color: white; background: var(--tint,var(--ink)); border-color: transparent; box-shadow: var(--dome);
+/* The white input sheet and white gradient used to erase the boundaries
+   of inactive subjects. Match secondary controls while keeping one lens
+   edge on the current subject, including at the short mobile width. */
+.tr.tr.tr .wash .p-request-wizard .optrow .opt:not(.on) {
+  background: var(--glass-action-face, linear-gradient(145deg, rgb(255 255 255 / 86%), rgb(236 237 239 / 66%))) !important;
+  border: 1px solid var(--glass-action-edge, rgb(47 50 58 / 28%)) !important;
+  box-shadow: none !important;
+}
+.tr.tr.tr .wash .p-request-wizard .optrow .opt.on {
+  color: var(--ink);
+  background: var(--choice-pressed-glass) !important;
+  border: 1px solid transparent !important;
+  box-shadow: var(--choice-selected-ring) !important;
 }
 .tr.tr .p-request-wizard .optrow .opt:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px }
 /* Free-form entry belongs below the standard subject choices. */
@@ -132,6 +144,8 @@
   min-inline-size:0;
   gap:var(--s2);
   margin-block-start:var(--s1);
+  border-block-start:1px solid var(--glass-panel-edge, rgb(47 50 58 / 18%));
+  padding-block-start:var(--s3);
 }
 .tr.tr.tr .p-request-wizard .p-request-custom-subject .btn.p-request-custom-toggle {
   --control:var(--target-min,44px);
@@ -140,11 +154,16 @@
   width:fit-content;
   padding-inline:var(--s4)!important;
   min-height:var(--target-min,44px)!important;
-  background:color-mix(in srgb,var(--ink) 7%,transparent)!important;
+  background:var(--glass-action-face, linear-gradient(145deg, rgb(255 255 255 / 86%), rgb(236 237 239 / 66%)))!important;
+  border:1px solid var(--glass-action-edge, rgb(47 50 58 / 28%));
   box-shadow:none!important;
 }
 .tr.tr.tr .p-request-wizard .p-request-custom-subject .btn.p-request-custom-toggle[aria-pressed="true"] {
-  background:color-mix(in srgb,var(--ink) 13%,transparent)!important;
+  background:var(--choice-pressed-glass)!important;
+  border-color:transparent!important;
+  box-shadow:var(--choice-selected-ring)!important;
+  font-weight:710;
+  color:var(--ink)!important;
 }
 .tr .p-request-wizard .p-request-field-title {
   display:flex; flex-wrap:wrap; align-items:baseline; gap: 4px var(--s2); justify-content:space-between;
@@ -185,4 +204,15 @@
   }
   .tr .p-request-wizard .p-request-custom-subject > .trk-field { grid-column:1 / -1; }
   .tr.tr.tr .p-request-wizard .p-request-custom-subject .btn.p-request-custom-toggle { justify-self:end; }
+}
+
+@media (forced-colors:active) {
+  .tr.tr.tr .p-request-wizard .p-request-custom-subject .btn.p-request-custom-toggle[aria-pressed="true"] {
+    background:Highlight!important; color:HighlightText!important; border:1px solid Highlight!important;
+  }
+}
+
+@media (forced-colors:active) {
+  .tr.tr.tr .wash .p-request-wizard .optrow .opt:not(.on) { background:ButtonFace!important; border-color:ButtonText!important; }
+  .tr.tr.tr .wash .p-request-wizard .optrow .opt.on { color:HighlightText; background:Highlight!important; border-color:Highlight!important; }
 }

@@ -51,3 +51,7 @@
     max-width: 100%;
   }
 }
+
+/* Programmatic focus announces the new step to assistive technology; the
+   heading is not an actionable keyboard target and must not look like one. */
+.tr.tr.tr .p-tutor-wizard-heading h1[tabindex="-1"]:focus { outline:none; }

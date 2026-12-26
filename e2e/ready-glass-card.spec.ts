@@ -18,6 +18,9 @@ test('Готовы помочь: фотография, цена и время в
   await expect(entry.getByText(/₽/)).toBeVisible();
   await expect(entry.locator('time[datetime]')).toHaveText('13:30 МСК');
   if(process.env.UX_EVIDENCE) await page.screenshot({path:process.env.UX_EVIDENCE+'/ready-time-public-after-'+info.project.name+'.png'});
+  // The card's contact information and deadline belong to one surface.
+  await expect(entry.locator('a.tutor-card')).toHaveCSS('background-image', 'none');
+  await expect(entry.locator('a.tutor-card')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   const contact = entry.getByRole('link', { name: 'Написать в чат', exact: true });
   await expect(contact).toBeVisible();
   expect((await contact.boundingBox())!.height).toBeGreaterThanOrEqual(44);

@@ -20,7 +20,7 @@ test('гостевая заявка: одна форма, сгруппирова
   const second = (await cards.nth(2).boundingBox())!;
   if ((await wizard.boundingBox())!.width >= 720) expect(first.y).toBeCloseTo(second.y);
   else expect(second.y).toBeGreaterThan(first.y + first.height);
-  const hint = wizard.getByText('Правый край шкалы:', { exact: false });
+  const hint = wizard.getByText('Правый край — без лимита. Точный предел — в поле.', { exact: true });
   await expect(hint).toBeVisible();
   const upper = page.getByRole('spinbutton', { name: 'До, ₽', exact: true });
   await expect(upper).toHaveValue('');

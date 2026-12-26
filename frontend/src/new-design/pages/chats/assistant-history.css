@@ -188,3 +188,20 @@
     grid-template-columns:var(--target-min,44px) minmax(0,1fr) var(--target-min,44px);
   }
 }
+
+/* Distinguish the header and the history rail from the transcript. */
+.tr.tr.tr .assistant-workspace {
+  --learning-panel:var(--glass-panel-face,linear-gradient(125deg,rgb(255 255 255 / 84%),rgb(248 248 251 / 68%)));
+  --learning-edge:var(--glass-panel-edge,rgb(43 43 52 / 16%));
+}
+@media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
+  .tr.tr.tr .assistant-workspace {
+    --learning-panel:Canvas;
+    --learning-edge:CanvasText;
+  }
+}
+.tr.tr.tr .assistant-workspace :is(.as-conversation .tg-head.as-head,.as-history-pane) {
+  background:var(--learning-panel);
+  border:1px solid var(--learning-edge);
+  box-shadow:none;
+}

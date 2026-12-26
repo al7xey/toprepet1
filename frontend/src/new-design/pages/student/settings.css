@@ -9,3 +9,14 @@
 .tr .trk-account-photo-row { display: flex; align-items: center; gap: var(--s3); }
 .tr .trk-account-photo-row .trk-settings-who { margin: 0; flex: none; }
 .tr .trk-account-photo-row p { margin: var(--s1) 0 0; }
+
+/* The selected time zone must fit the 320px field while the entire pill
+   stays a native hit target. The adjacent chevron keeps its own clear lane. */
+@media (max-width:360px) {
+  .tr.tr.tr .trk-select:has(> #account-timezone) #account-timezone {
+    padding-inline:12px 34px;
+  }
+  .tr.tr.tr .trk-select:has(> #account-timezone) > .i {
+    inset-inline-end:10px;
+  }
+}

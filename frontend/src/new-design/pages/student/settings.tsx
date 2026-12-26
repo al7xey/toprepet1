@@ -1,4 +1,5 @@
 import './settings.css';
+import { DisclosureSummary } from '../../ui/disclosure';
 import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -351,7 +352,7 @@ function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () 
           <h2 className="trk-cardtitle">Копия данных</h2>
           <p>Это не полная выгрузка: только основные данные аккаунта. Без переписки, истории уроков, документов и чужих данных.</p>
           <details>
-            <summary>Что входит в файл</summary>
+            <DisclosureSummary>Что входит в файл</DisclosureSummary>
             <p className="sm muted">В JSON также входят ответы при настройке и отметка о принятии правил, если она есть.</p>
           </details>
           <FormError error={download.error} />
@@ -363,7 +364,7 @@ function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () 
           <h2 className="trk-cardtitle">Удаление аккаунта</h2>
           <p>Отправка запроса не удаляет аккаунт сразу. Подтверждённые занятия нужно провести или отменить.</p>
           <details>
-            <summary>Что будет после запроса</summary>
+            <DisclosureSummary>Что будет после запроса</DisclosureSummary>
             <p className="sm muted">Вы получите номер запроса.</p>
             {role === 'tutor' && <p className="sm muted">Чтобы только приостановить показ, откройте <Link to="/tutor/profile">«Моя анкета»</Link>. Скрытие анкеты не удаляет аккаунт.</p>}
           </details>

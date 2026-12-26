@@ -1,0 +1,6 @@
+/* An unselected star is still an actionable radio. Use graphite rather than
+   low-contrast blue-gray; checked stars are distinguished by a solid glyph. */
+.tr.tr .p-lesson-review .trk-rating-star:not(.on) { color:var(--muted,#5e6069); }
+@media (prefers-contrast:more),(forced-colors:active) {
+  .tr.tr .p-lesson-review .trk-rating-star { color:CanvasText; }
+}

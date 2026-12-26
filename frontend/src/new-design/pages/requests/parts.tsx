@@ -1,3 +1,4 @@
+import './request-panels.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../../api';
@@ -57,9 +58,9 @@ export function offerDuration(amount: number, duration?: number) {
   return `за ${duration} мин` + (duration === 60 ? '' : ` · ${rub(Math.round(amount * 60 / duration))}/ч`);
 }
 
-export function ResponseCard({ response, requestStatus, canBook = true, onResponseChange, onRequestChange, onRefresh }: {
+export function ResponseCard({ response, requestStatus, canBook = true, onResponseChange, onRequestChange, onRefresh, refreshFailed, clearFailure }: {
   response: RequestResponse; requestStatus: RequestStatus; canBook?: boolean;
-  onResponseChange: (value: RequestResponse) => void; onRequestChange: (value: StudyRequest) => void; onRefresh: () => void;
+  onResponseChange: (value: RequestResponse) => void; onRequestChange: (value: StudyRequest) => void; onRefresh: () => void; refreshFailed: boolean; clearFailure: () => void;
 }) {
   const navigate = useNavigate();
   const open = requestStatus === 'open';
@@ -123,15 +124,19 @@ export function ResponseCard({ response, requestStatus, canBook = true, onRespon
   };
   const actions = useRef<HTMLDivElement>(null);
   const retryFocus = useRef<HTMLDivElement>(null);
+  const actionError = chat.error ?? (refreshFailed
+    ? 'Не удалось открыть переписку по этому отклику. Проверьте, доступна ли анкета репетитора.'
+    : null);
   useEffect(() => {
-    if (!chat.error) return;
+    if (!actionError) return;
     const active = document.activeElement;
     if (active && active !== document.body && !actions.current?.contains(active)) return;
     retryFocus.current?.focus({ preventScroll: true });
     retryFocus.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
-  }, [chat.error]);
+  }, [actionError]);
   const openChat = async () => {
     if(needsCheck||chat.pending||check.pending)return;
+    clearFailure();
     const conversation = await chat.run();
     if (conversation) enter(conversation.id);
   };
@@ -153,7 +158,7 @@ export function ResponseCard({ response, requestStatus, canBook = true, onRespon
         <Note tone="bad" action={<Button variant="line" size="s" loading={check.pending} onClick={()=>void verifyAcceptance()}>Проверить принятие</Button>}>
           Не удалось подтвердить принятие отклика. {check.error?'Повторите проверку.':'Проверим, открыта ли переписка.'}
         </Note>
-      </div>:chat.error && <div ref={retryFocus} className="p-response-error" tabIndex={-1}><FormError error={chat.error} /></div>}
+      </div>:actionError && <div ref={retryFocus} className="p-response-error" tabIndex={-1}><FormError error={actionError} /></div>}
       <div ref={actions} className="trk-actions p-response-actions">
         {!needsCheck&&(accepted || (canAccept && response.status === 'sent')) && (
           <Button size="s" loading={chat.pending} onClick={openChat}>{accepted ? 'Открыть чат' : 'Принять и написать'}</Button>

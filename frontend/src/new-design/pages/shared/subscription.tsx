@@ -6,6 +6,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { Button, Card, FormError, PageHeader } from '../../ui';
 import { PreviewCheckout } from './preview-checkout';
+import './subscription-access.css';
 
 type Product = 'plus'|'pro';
 type Mode = 'account'|'checkout';
@@ -33,7 +34,7 @@ async function terms(product:Product):Promise<Details|null> {
 
 function History({product,contextQuery,page,setPage}:{product:Product;contextQuery:string;page:number;setPage:(page:number)=>void}){
   const history=useQuery('history-'+product+page,()=>api.previewHistory!(product,page));
-  return <section id="order-history" aria-label="История заказов"><h2 className="trk-cardtitle">История заказов</h2>
+  return <section id="order-history" className="p-access-history" aria-label="История заказов"><h2 className="trk-cardtitle">История заказов</h2>
     {history.error ? [401,403,404].includes(history.status??0) ? <p>История заказов недоступна.</p> :
       <div className="trk-form"><p role="alert">Не удалось загрузить историю заказов.</p><Button variant="line" onClick={history.reload}>Загрузить историю ещё раз</Button></div> :
       !history.data ? <output>Загружаем заказы…</output> : <>
@@ -41,7 +42,13 @@ function History({product,contextQuery,page,setPage}:{product:Product;contextQue
           <p>На этой странице заказов нет.</p>
           <Button variant="line" onClick={()=>setPage(1)}>К началу истории</Button>
         </> : <p>Заказов пока нет.</p> : <>
-          <ul>{history.data.items.map(order=><li key={order.id}><Button variant="line" to={orderPath(order.id,product,contextQuery+pageQuery(page))}>{date(order.createdAt)} · {order.amount} ₽ · {statuses[order.status]}</Button></li>)}</ul>
+          <ul className="p-access-orders">{history.data.items.map(order=><li key={order.id}>
+            <Button className="p-access-order" variant="line" to={orderPath(order.id,product,contextQuery+pageQuery(page))}
+              aria-label={date(order.createdAt)+' · '+order.amount+' ₽ · '+statuses[order.status]}>
+              <span className="p-access-order-status">{statuses[order.status]}</span>
+              <span className="p-access-order-meta"><time dateTime={order.createdAt}>{date(order.createdAt)}</time><strong>{order.amount} ₽</strong></span>
+            </Button>
+          </li>)}</ul>
           {page>1 && <Button variant="line" onClick={()=>setPage(page-1)}>Предыдущие заказы</Button>}
         </>}
         {history.data.hasNext && <Button variant="line" onClick={()=>setPage(page+1)}>Следующие заказы</Button>}
@@ -71,8 +78,8 @@ function Panel({product, mode, id,contextQuery,historyPage,setHistoryPage}:{prod
   const data=state.data;
   if(!data || state.status===404)return <Card><h2 className="trk-cardtitle">Платный доступ пока не запущен</h2><p>Карта не нужна, списаний нет.</p><Button variant="line" to="/pricing">Бесплатные возможности</Button></Card>;
   const now=Date.now(), paid=data.paid&&Date.parse(data.paid)>now, trialActive=data.trial&&Date.parse(data.trial)>now;
-  return <div className="trk-form"><Card><h2 className="trk-cardtitle">{id ? 'Тестовый заказ '+name[product] : name[product]+' · '+data.price+' ₽ за 30 дней'}</h2>
-    {mode==='account'&&product==='pro'&&<ul>{proBenefits.map(b=><li key={b}>{b}</li>)}</ul>}
+  return <div className="trk-form p-access-panel"><Card><h2 className="trk-cardtitle">{id ? 'Тестовый заказ '+name[product] : name[product]+' · '+data.price+' ₽ за 30 дней'}</h2>
+    {mode==='account'&&product==='pro'&&<ul className="p-access-benefits">{proBenefits.map(b=><li key={b}>{b}</li>)}</ul>}
     {mode==='account'&&<p>Тестовый доступ без списаний, привязки карты и автопродления. Уроки оплачиваются преподавателю напрямую.</p>}
     {paid && <p>Оплаченный доступ до {date(data.paid!)}</p>}
     {trialActive && <p>{paid?'Пробный доступ возобновится после оплаченного периода, до ':'Пробный доступ до '}{date(data.trial!)}</p>}

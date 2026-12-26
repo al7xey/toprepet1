@@ -34,6 +34,18 @@ test('Список настроек читает подсказку и не пе
   await expect(select).toHaveAccessibleDescription('Время уроков указано по Москве (МСК).');
   await select.selectOption('Asia/Yekaterinburg');
   await expect(select).toHaveValue('Asia/Yekaterinburg');
-  await expect(select).toHaveCSS('padding-inline-end', '32px');
+  const clearance = await select.evaluate(node => {
+    const field = node as HTMLSelectElement;
+    const css = getComputedStyle(field);
+    const context = document.createElement('canvas').getContext('2d')!;
+    context.font = [css.fontWeight, css.fontSize, css.fontFamily].join(' ');
+    return {
+      end: parseFloat(css.paddingInlineEnd),
+      available: field.clientWidth - parseFloat(css.paddingInlineStart) - parseFloat(css.paddingInlineEnd),
+      selected: context.measureText(field.selectedOptions[0].textContent ?? '').width,
+    };
+  });
+  expect(clearance.end).toBeGreaterThanOrEqual(32);
+  expect(clearance.selected).toBeLessThanOrEqual(clearance.available + 1);
   await expectNoHorizontalScroll(page);
 });

@@ -20,10 +20,10 @@ export default function RequestDetailPage() {
     ? { to: '/me/notifications', label: 'Уведомления' }
     : { to: request.data && request.data.status !== 'open' ? '/me/requests?status=closed' : '/me/requests', label: 'Мои заявки' };
   const unavailable = request.status === 401 || request.status === 403 || request.status === 404;
+  const refresh = () => { request.reload(); responses.reload(); };
   const reload = () => {
     title.current?.focus({ preventScroll: true });
-    request.reload();
-    responses.reload();
+    refresh();
   };
   return (
     <AppLayout role="student">
@@ -33,7 +33,7 @@ export default function RequestDetailPage() {
         <>
           <PageHeader title="Заявка" titleRef={title} back={back} />
           <QueryView query={{ ...request, reload }} empty={() => null}>
-            {(r) => <Detail request={r} responses={responses} onChange={request.setData} onRefresh={reload} title={title} />}
+            {(r) => <Detail key={r.id} request={r} requestVerified={!request.loading && !request.error} responses={responses} onChange={request.setData} onRefresh={refresh} title={title} />}
           </QueryView>
         </>
       )}
@@ -41,9 +41,13 @@ export default function RequestDetailPage() {
   );
 }
 
-function Detail({ request, responses, onChange, onRefresh, title }: { request: StudyRequest; responses: ReturnType<typeof useQuery<Awaited<ReturnType<typeof api.listResponses>>>>; onChange: (r: StudyRequest) => void; onRefresh: () => void; title: RefObject<HTMLHeadingElement | null> }) {
+function Detail({ request, requestVerified, responses, onChange, onRefresh, title }: { request: StudyRequest; requestVerified: boolean; responses: ReturnType<typeof useQuery<Awaited<ReturnType<typeof api.listResponses>>>>; onChange: (r: StudyRequest) => void; onRefresh: () => void; title: RefObject<HTMLHeadingElement | null> }) {
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
+  // During revalidation the old replies must be unmounted. Keep only the id
+  // of the attempted action, never a cached reply or the server error body.
+  const [failedResponse, setFailedResponse] = useState<string | null>(null);
+  const refreshedFailure = requestVerified && !responses.loading && !responses.error ? failedResponse : null;
   const restore = useRef(false);
   const closeError = useRef<HTMLDivElement>(null);
   const renew = useMutation(() => api.renewRequest(request.id));
@@ -96,6 +100,8 @@ function Detail({ request, responses, onChange, onRefresh, title }: { request: S
       {request.status === 'closed' && <Note tone="plain" icon="check">Заявка снята с публикации. Полученные отклики остаются здесь.</Note>}
       <div className="p-request-detail">
         <Section title="Отклики" className="p-request-replies">
+          {refreshedFailure && responses.data && !responses.data.some(r => r.id === refreshedFailure) &&
+            <Note tone="bad">Этот отклик больше недоступен.</Note>}
           {responses.error ? (responses.status === 401 || responses.status === 403 || responses.status === 404
             ? <Note tone="plain">Отклики недоступны.</Note>
             : <Note tone="bad" action={<Button variant="line" size="s" onClick={responses.reload}>Повторить</Button>}>Не удалось загрузить отклики.</Note>)
@@ -114,7 +120,8 @@ function Detail({ request, responses, onChange, onRefresh, title }: { request: S
                 {list.map((r) => (
                   <ResponseCard key={r.id} response={r} requestStatus={request.status} canBook={request.linkedLesson?.status !== 'pending'}
                     onResponseChange={value=>responses.setData(prev=>(prev??[]).map(item=>item.id===value.id?value:item))}
-                    onRequestChange={onChange} onRefresh={onRefresh} />
+                    onRequestChange={onChange} refreshFailed={refreshedFailure === r.id}
+                    clearFailure={() => setFailedResponse(null)} onRefresh={() => { setFailedResponse(r.id); onRefresh(); }} />
                 ))}
               </div>
             )}

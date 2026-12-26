@@ -195,3 +195,28 @@
   block-size: var(--target-min);
   min-block-size: var(--target-min);
 }
+
+/* Applied criteria live in a separate row from the controls that add them. */
+.tr.tr.tr .wash .trh-tools .trh-applied-filters > .trh-applied-filter {
+  background: var(--glass-panel-face, linear-gradient(130deg, rgb(255 255 255 / 86%), rgb(246 247 249 / 78%)));
+  border: 1px solid var(--glass-panel-edge, rgb(48 49 57 / 16%));
+  box-shadow: none;
+}
+.tr.tr.tr .wash .trh-applied-filter .trh-applied-x { position: relative; }
+.tr.tr.tr .wash .trh-applied-filter .trh-applied-x::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 4px;
+  inset-block: 27%;
+  border-inline-start: 1px solid var(--glass-panel-edge, rgb(48 49 57 / 16%));
+}
+.tr.tr.tr dialog.trh-fpage .trh-subject-choice input:not(:checked) + .trh-subject-check {
+  background: var(--glass-action-face, linear-gradient(145deg, rgb(255 255 255 / 90%), rgb(251 251 252 / 68%)));
+  border-color: var(--glass-action-edge, rgb(48 49 57 / 24%));
+}
+.tr.tr.tr dialog.trh-fpage .trh-subject-choice:has(input:checked) > span:first-child { font-weight: 700; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .tr.tr.tr .wash .trh-tools .trh-applied-filters, .tr.tr.tr dialog.trh-fpage .trh-subject-choice {
+    --glass-panel-face: Canvas; --glass-panel-edge: CanvasText; --glass-action-face: Canvas; --glass-action-edge: CanvasText;
+  }
+}

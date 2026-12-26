@@ -1,0 +1,30 @@
+.tr .p-access-history { display:grid; gap:var(--s3); }
+.tr .p-access-history :is(h2,p) { margin:0; }
+.tr .p-access-orders { display:grid; gap:var(--s2); margin:0; padding:0; list-style:none; }
+.tr .p-access-orders > li { min-inline-size:0; }
+.tr.tr.tr .p-access-orders .btn.p-access-order {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:var(--s1); justify-items:start; justify-content:stretch; inline-size:100%; min-inline-size:0;
+  block-size:auto; min-block-size:var(--target-min); padding:var(--s2) var(--s3);
+  text-align:start; border-radius:var(--r-card-compact); white-space:normal;
+}
+.tr .p-access-order-status { font-weight:650; }
+.tr .p-access-order-meta { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s1) var(--s3); justify-content:space-between; inline-size:100%; color:var(--muted); font-size:.875rem; font-weight:500; line-height:1.4; }
+.tr .p-access-order-meta strong { color:var(--ink); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.tr .p-access-benefits { display:grid; gap:var(--s2); margin:0; padding-inline-start:1.2em; list-style:disc; }
+.tr .p-access-benefits > li { list-style:disc; line-height:1.45; }
+.tr .p-access-benefits > li:first-child { font-weight:700; }
+.tr .p-access-benefits > li::marker { color:var(--muted); }
+.tr .p-access-status { line-height:1.5; }
+.tr .p-access-status > strong { display:block; font-weight:650; }
+.tr .p-access-price { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:var(--s1) var(--s3); margin:0; }
+.tr .p-access-price strong,.tr .p-access-price-value { color:var(--ink); font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.tr .p-access-receipt { color:var(--muted); border-block-start:1px solid var(--glass-panel-edge,rgb(47 50 58 / 18%)); padding-block-start:var(--s3); }
+.tr .p-access-receipt > span { display:block; overflow-wrap:anywhere; color:var(--ink); font-variant-numeric:tabular-nums; }
+.tr .p-access-checkout .account-reminder-choice { border-block-start:1px solid var(--glass-panel-edge,rgb(47 50 58 / 18%)); padding-block-start:var(--s3); }
+.tr.tr .p-access-checkout .account-order-reference {
+  border:1px solid var(--glass-action-edge,rgb(47 50 58 / 28%)); border-radius:var(--r-control);
+  background:var(--glass-action-face,#fafafa); padding-inline:var(--s3);
+}
+.tr.tr .p-access-checkout .account-order-reference > summary { inline-size:100%; }
+.tr .p-access-checkout .account-order-reference[open] { padding-block-end:var(--s3); }
+.tr .p-access-checkout .account-order-reference code { display:block; font-size:.875rem; }

@@ -75,3 +75,22 @@
   .tr.tr .ms-month-card :is(.trk-month-head,.trk-month-legend) { padding-inline:var(--s2); }
   .tr.tr .ms-month-card .trk-month-day { min-height:44px; }
 }
+
+/* Only the lesson opens a record; office hours and weekday captions remain flat. */
+.tr.tr.tr .ms-book-card .trk-tt-items > a.trk-tt-item {
+  background:var(--glass-action-face,linear-gradient(140deg,#ffffffed,#ffffffab));
+  box-shadow:inset 0 0 0 1px var(--glass-action-edge,rgb(47 50 58 / 28%));
+  min-block-size:var(--target-min,44px); align-content:center;
+}
+.tr.tr.tr .ms-book-card .trk-timetable .trk-tt-row.today {
+  background:transparent;
+}
+.tr.tr.tr .ms-book-card .trk-tt-row.today .trk-tt-day > b {
+  background:var(--ink); color:var(--surface,#fff);
+  border-radius:var(--r-pill); padding:.12em .65em; width:fit-content;
+}
+@media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
+  .tr.tr.tr .ms-book-card .trk-tt-items > a.trk-tt-item {
+    background:ButtonFace; color:ButtonText; box-shadow:none; border:1px solid ButtonText;
+  }
+}

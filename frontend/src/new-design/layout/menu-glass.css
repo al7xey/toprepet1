@@ -187,7 +187,7 @@
 
 .tr {
   --glass-control-face:linear-gradient(130deg,rgb(255 255 255 / 90%),rgb(247 250 255 / 70%));
-  --glass-control-edge:rgb(255 255 255 / 62%);
+  --glass-control-edge:var(--glass-panel-edge);
 }
 /* Public chrome and catalogue controls share one material. Unsupported media
    preferences must not disable glass: detect the rendering feature, then
@@ -203,7 +203,7 @@
   }
   .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) {
     background:var(--public-rail);
-    border:0;
+    border:1px solid var(--glass-panel-edge);
     border-radius:var(--r-pill);
     box-shadow:none;
     -webkit-backdrop-filter:var(--public-frost);
@@ -248,9 +248,9 @@
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   @media (max-width:960px) {
     .tr {
-      --public-rail:linear-gradient(125deg,rgb(255 255 255 / 82%),rgb(244 248 255 / 62%));
+      --public-rail:var(--glass-panel-face);
       --public-control:var(--glass-control-face);
-      --public-menu:linear-gradient(125deg,rgb(246 250 255 / 96%),rgb(218 229 246 / 94%));
+      --public-menu:linear-gradient(180deg,rgb(240 241 244 / 90%),rgb(239 240 243 / 99%) 7%,rgb(227 228 232 / 99%) 93%,rgb(226 227 231 / 92%));
       --public-selection:var(--selection-glass);
       --public-frost:blur(14px) saturate(135%);
       --public-menu-frost:blur(26px) saturate(130%);
@@ -319,8 +319,8 @@
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   .tr {
-    --selection-rail:linear-gradient(118deg,rgb(199 214 237 / 64%),rgb(213 205 232 / 55%));
-    --selection-glass:linear-gradient(145deg,rgb(255 255 255 / 96%),rgb(254 255 255 / 83%) 58%,rgb(225 237 253 / 69%));
+    --selection-rail:linear-gradient(118deg,rgb(194 197 205 / 65%),rgb(210 210 216 / 66%));
+    --selection-glass:linear-gradient(145deg,rgb(255 255 255 / 96%),rgb(254 254 255 / 85%) 58%,rgb(239 240 243 / 75%));
     --selection-rail-frost:blur(12px) saturate(138%);
     --selection-frost:blur(1px) brightness(1.05) saturate(135%);
   }
@@ -332,6 +332,19 @@
   box-shadow:none !important;
   -webkit-backdrop-filter:var(--selection-rail-frost);
   backdrop-filter:var(--selection-rail-frost);
+}
+/* A fixed dock can sit directly over body text and photos. The center where
+   icons are read is denser than the outer lip; the page stays interactive. */
+.tr.tr.tr .wash.trk-app .trk-tabbar.tabbar {
+  background:var(--glass-dock-face, var(--selection-rail)) !important;
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .tr { --glass-dock-face:linear-gradient(to bottom,
+    rgb(234 235 239 / 89%),rgb(234 235 239 / 99%) 8%,
+    rgb(225 226 231 / 99%) 92%,rgb(224 225 230 / 89%)); }
+}
+@media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
+  .tr { --glass-dock-face:Canvas; }
 }
 .tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg.has-pill .trk-seg-pill,
 .tr.tr.tr .wash .trk-tabbar .tabpill:not([hidden]),
