@@ -6,6 +6,7 @@ export const iconArtwork: Record<string, ReactNode> = {
   'right': <><g><path fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></g></>,
   'down': <><g><path fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" d="M5 9l7 7 7-7" /></g></>,
   'arrow-up': <><g><path fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" /></g></>,
+  'send-up': <><g><path fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" d="M12 19V5M5 12l7-7 7 7" /></g></>,
   'sidebar': <><g fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="1.7" strokeLinecap="round"><rect x="3.5" y="4" width="17" height="16" rx="4.5" /><path d="M10 4.5v15" /></g></>,
   'menu': <><g><path fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="2.2" strokeLinecap="round" d="M4 7h16M4 12h16M4 17h16" /></g></>,
   'x': <><g><path fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="2.400" strokeLinecap="round" d="M6.500 6.500l11 11M17.500 6.500l-11 11" /></g></>,

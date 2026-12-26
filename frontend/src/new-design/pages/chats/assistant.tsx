@@ -647,11 +647,11 @@ ${thread.lastText}`).includes(search);
           }}>Другой черновик</Button>}
           <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''} tr-chat-entry${!status.data?.photo ? ' tr-chat-entry--text' : ''}`}>
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="trk-sr" tabIndex={-1} aria-hidden="true" disabled={!status.data?.photo} onChange={(e) => pick(e.target.files?.[0])} />
-            {status.data?.photo && <IconButton className="tg-attach" icon="attach" label="Прикрепить фото задания" disabled={!threadId || locked} onClick={() => fileInput.current?.click()} />}
+            {status.data?.photo && <IconButton className="tg-attach" icon="plus" label="Прикрепить фото задания" disabled={!threadId || locked} onClick={() => fileInput.current?.click()} />}
             <textarea rows={1} readOnly={open.pending || remove.pending} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               aria-invalid={tooLong || undefined} aria-describedby={showCounter ? 'assistant-counter' : undefined}
-              aria-label="Сообщение ИИ-помощнику" placeholder="Задайте вопрос" className="tg-input" />
-            <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={!length || tooLong || locked || !threadId} />
+              aria-label="Сообщение ИИ-помощнику" placeholder="Задайте вопрос" className="tg-input" onPointerDown={(e) => { e.currentTarget.dataset.pointerEntry = "true"; }} onBlur={(e) => { delete e.currentTarget.dataset.pointerEntry; }} />
+            <IconButton type="submit" className="tg-send" icon="send-up" label="Отправить" disabled={!length || tooLong || locked || !threadId} />
           </div>
           {showCounter && <div id="assistant-counter" className="as-counter">
             {tooLong && <strong role="alert">Сократите вопрос.</strong>} {length} / {MESSAGE_LIMIT}

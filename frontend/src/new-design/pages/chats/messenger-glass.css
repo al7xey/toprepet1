@@ -98,21 +98,6 @@
   .tr.tr.tr .tg-pair .tg-main.keyboard-open .tg-reply { padding-block:0 }
 }
 
-@media (max-width:760px) {
-  .tr.tr.tr .tg-pair .tr-chat-entry .tg-attach:not(:disabled) {
-    background:var(--water);
-    box-shadow:none;
-  }
-}
-@media (max-width:760px) and (prefers-reduced-transparency:reduce),
-       (max-width:760px) and (prefers-contrast:more),
-       (max-width:760px) and (forced-colors:active) {
-  .tr.tr.tr .tg-pair .tr-chat-entry .tg-attach:not(:disabled) {
-    background:var(--surface);
-    border:1px solid currentColor;
-  }
-}
-
 /* Human chat is a workspace: a stable inbox alongside the conversation, with
    one surrounding surface instead of another pill inside each card corner. */
 @media (min-width:1160px) {

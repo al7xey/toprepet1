@@ -676,11 +676,11 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
           </div>}
           <div className={`tg-compose-row tr-chat-entry${(text.trim() || photo) ? ' has-draft' : ''}`}>
             <input ref={fileInput} type="file" accept="image/*" className="trk-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => void pickPhoto(e.target.files?.[0])} />
-            <IconButton className="tg-attach" icon="attach" label="Прикрепить фото" disabled={pending || tooLong} onClick={() => fileInput.current?.click()} />
+            <IconButton className="tg-attach" icon="plus" label="Прикрепить фото" disabled={pending || tooLong} onClick={() => fileInput.current?.click()} />
             <textarea ref={input} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               aria-label="Сообщение" placeholder="Сообщение" className="tg-input" onPointerDown={(e) => { e.currentTarget.dataset.pointerEntry = "true"; }}
               onBlur={(e) => { delete e.currentTarget.dataset.pointerEntry; }} />
-            <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить" disabled={(!text.trim() && !photo) || pending || tooLong} />
+            <IconButton type="submit" className="tg-send" icon="send-up" label="Отправить" disabled={(!text.trim() && !photo) || pending || tooLong} />
           </div>
         </form>
       )}

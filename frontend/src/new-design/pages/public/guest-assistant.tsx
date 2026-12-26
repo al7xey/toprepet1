@@ -346,7 +346,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
           change={action=>{const id=active.id;update(h=>({...h,threads:h.threads.map(t=>t.id===id?{...t,humanHelp:action==='decline'?'declined':'offered'}:t)}));}}/>}
         <form className="guest-compose" ref={formRef} onSubmit={submit} aria-controls={logId}>
           <div className={`tg-compose-row tr-chat-entry${draft.trim() ? ' has-draft' : ''}`}>
-            <IconButton to={loginHref} className="tg-attach" icon="attach" label="Войти, чтобы прикрепить фото" />
+            <IconButton to={loginHref} className="tg-attach" icon="plus" label="Войти, чтобы прикрепить фото" />
             <textarea className="tg-input" aria-label="Сообщение помощнику" value={draft}
               onChange={event => setDraft(draftKey, event.target.value)}
               onKeyDown={event => {
@@ -355,8 +355,8 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
                   send(draft);
                 }
               }}
-              placeholder="Ваш вопрос" rows={1} aria-invalid={tooLong || undefined} aria-describedby={showCounter ? counterId : undefined} />
-            <IconButton type="submit" className="tg-send" icon="arrow-up" label="Отправить сообщение"
+              placeholder="Ваш вопрос" rows={1} onPointerDown={(e) => { e.currentTarget.dataset.pointerEntry = "true"; }} onBlur={(e) => { delete e.currentTarget.dataset.pointerEntry; }} aria-invalid={tooLong || undefined} aria-describedby={showCounter ? counterId : undefined} />
+            <IconButton type="submit" className="tg-send" icon="send-up" label="Отправить сообщение"
               disabled={!loaded || !length || tooLong || Boolean(request) || Boolean(unanswered) || Boolean(cooldown)} />
           </div>
           {showCounter && <div id={counterId} className="cap">{tooLong && <strong role="alert">Сократите вопрос. </strong>}{length} / {GUEST_MAX_LENGTH}</div>}
