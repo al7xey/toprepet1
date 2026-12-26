@@ -52,17 +52,19 @@ export default function HomePage() {
 
       <section className="sky-show" aria-labelledby="sky-tutors">
         <div className="sec-h">
-          <h2 className="h2 trh-h2" id="sky-tutors">Репетиторы</h2>
+          <div className="sky-show-heading">
+            <h2 className="h2 trh-h2" id="sky-tutors">Репетиторы</h2>
+            <p>Сравните предметы, цены и отзывы.</p>
+          </div>
           <CatalogArrow onClick={() => enter('search')} />
         </div>
         <TutorShowcase query={tutors} />
       </section>
 
       <Section title="Как это работает" className="home-guide">
-        <ol>
-          {HOW_STEPS.map(({title, text}, index) => (
+        <ol className="home-guide-flow">
+          {HOW_STEPS.map(({title, text}) => (
             <li key={title}>
-              <span aria-hidden="true">{index + 1}</span>
               <h3>{title}</h3>
               <p>{text}</p>
             </li>
@@ -75,7 +77,7 @@ export default function HomePage() {
       </Section>
 
       <Section title="Вы преподаёте?" className="trh-recruit">
-        <Button to="/for-repetitor/" size="lg" block>Стать репетитором</Button>
+        <Button to="/for-repetitor/" variant="line">Стать репетитором</Button>
       </Section>
     </PublicLayout>
   );

@@ -1,13 +1,32 @@
-/* Preserve one comparison grid per audience; different neutrals distinguish
-   the upgrade from the included plan without relying on the CTA alone. */
+/* Keep the plan tier legible in text and distinguish it with the glass tint. */
 .tr.tr.tr .wash .account-pricing-grid .card.account-pricing-card {
-  background: var(--glass-panel-face, linear-gradient(132deg, rgb(255 255 255 / 84%), rgb(246 246 248 / 67%)));
+  background: linear-gradient(145deg, rgb(232 245 255 / 80%), rgb(188 220 250 / 42%));
   border: 1px solid var(--glass-panel-edge, rgb(47 50 58 / 18%));
   box-shadow: none;
 }
 .tr.tr.tr .wash .account-pricing-grid .card.account-pricing-paid {
-  background: linear-gradient(135deg, rgb(245 245 247 / 91%), rgb(211 212 217 / 68%));
+  background: linear-gradient(145deg, rgb(246 239 255 / 86%), rgb(207 190 249 / 52%));
   border-color: var(--glass-action-edge, rgb(47 50 58 / 28%));
+}
+.tr .account-pricing-groups { gap: var(--s6); }
+.tr .account-pricing-grid .account-pricing-card { gap: var(--s3); padding: clamp(16px, 2.4vw, 28px); }
+.tr .account-pricing-grid:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: var(--r-card); }
+.tr .account-price-line > span:first-child {
+  padding: var(--s1) var(--s3);
+  border-radius: var(--r-pill);
+  background: var(--glass-action-face);
+  border: 1px solid var(--glass-panel-edge);
+}
+@media (max-width: 760px) {
+  .tr.tr.tr .wash .account-pricing-grid {
+    grid-template-columns: repeat(2, 88%);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding-block-end: var(--s2);
+  }
+  .tr .account-pricing-grid > .account-pricing-card { scroll-snap-align: start; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .tr.tr.tr .wash .account-pricing-grid .card.account-pricing-card {

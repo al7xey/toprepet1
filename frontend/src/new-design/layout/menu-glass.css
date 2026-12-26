@@ -16,11 +16,12 @@
     display: flex;
     flex: none;
     align-items: center;
+    justify-content: space-between;
     min-block-size: var(--target-min);
     padding-inline: var(--s1);
   }
   .tr .trk-sidebar-top > .logo { font-size: 19px; gap: var(--s2); }
-  .tr .trk-sidebar-top .logo-mark { inline-size: 36px; block-size: 36px; }
+  .tr .trk-sidebar-top .logo-mark { inline-size: 28px; block-size: 28px; }
   .tr .trk-sidebar-top > .logo {
     display: flex;
     align-items: center;
@@ -110,7 +111,8 @@
     justify-content: center;
     padding-inline: 0;
   }
-  .tr .trk-sidebar-collapsed .trk-sidebar-footer { flex-direction: column-reverse; }
+  .tr .trk-sidebar-collapsed .trk-sidebar-top { flex-direction: column; gap: var(--s1); }
+  .tr .trk-sidebar-collapsed .trk-sidebar-footer { justify-content: center; }
   .tr.tr.tr .trk-sidebar-collapsed :is(.trk-sidebar-link, .trk-sidebar-account, .trk-sidebar-top > .logo) {
     flex: none;
     justify-self: center;
@@ -288,12 +290,6 @@
   .tr .trh-menu-frame .trh-menu-list a { min-block-size:max(48px,var(--target-min)); }
 }
 
-/* Match the desktop sign-in column without adding an action on the login screen. */
-.tr .trh-login-action-space { visibility:hidden; pointer-events:none; }
-@media (max-width:960px) {
-  .tr.tr.tr .trh-public-nav > .hdr > .trh-login-action-space { display:none; }
-}
-
 .tr {
   --glass-control-face:linear-gradient(130deg,rgb(255 255 255 / 90%),rgb(247 250 255 / 70%));
   --glass-control-edge:var(--glass-panel-edge);
@@ -360,7 +356,7 @@
       --public-rail:var(--glass-panel-face);
       --public-control:var(--glass-panel-face);
       /* Diffuse underlying lettering without painting a solid sheet over the page. */
-      --public-menu:linear-gradient(145deg,rgb(245 248 252 / 85%),rgb(234 239 246 / 79%));
+      --public-menu:linear-gradient(145deg,rgb(245 248 252 / 69%),rgb(228 237 250 / 56%));
       --public-selection:var(--selection-glass);
       --public-frost:blur(14px) saturate(135%);
       --public-menu-frost:blur(28px) saturate(125%);
@@ -516,4 +512,5 @@
 .tr.tr .trh-fpage[data-panel="sort"] .trk-seg.wide.vertical { touch-action:pan-y pinch-zoom; }
 .tr .trk-tabs.trk-seg.vertical button[aria-selected="true"],
 .tr .trk-sidebar-link[aria-current] { touch-action:pinch-zoom; }
-.tr .sky-links[data-dragging]::before { transition:none; }
+.tr.tr.tr .trh-public-nav .sky-links::before { transition:opacity 120ms ease; }
+.tr.tr.tr .trh-public-nav .sky-links[data-dragging]::before { transition:none; }

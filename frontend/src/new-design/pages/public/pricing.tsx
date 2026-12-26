@@ -61,9 +61,11 @@ export default function PricingPage() {
       const plan = group.paid;
       return <section key={group.role} aria-labelledby={'pricing-' + group.role} className="account-pricing-group">
         <h2 id={'pricing-' + group.role} className="trk-cardtitle">{group.audience}</h2>
-        <div className="account-pricing-grid">
+        {/* The scroll rail also needs a keyboard entry when a plan has no CTA. */}
+        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+        <section className="account-pricing-grid" aria-label="Сравнение планов" tabIndex={0}>
           <Card as="article" className="account-pricing-card">
-            <h3 className="account-price-line"><span>Free</span><span className="trk-sr"> · </span><span className="account-price-amount">Бесплатно</span></h3>
+            <h3 className="account-price-line"><span>Free</span><span className="trk-sr"> · </span><span className="account-price-amount">0 ₽</span></h3>
             <ul>{group.free.map(benefit => <li key={benefit}>{benefit}</li>)}</ul>
             {group.role === 'student'
               ? <Button to="/teachers" variant="line">Найти репетитора</Button>
@@ -80,7 +82,7 @@ export default function PricingPage() {
                 {user.canSwitchRole && api.switchRole && <Button to={user.role === 'tutor' ? '/tutor/account' : '/me/account'} variant="line">Сменить режим в профиле</Button>}
               </>}
           </Card>
-        </div>
+        </section>
       </section>;
     })}</div>
     <p className="account-pricing-note">Пробные 30 дней включаются по желанию, без карты и автопродления. Покупок за деньги пока нет. Уроки оплачиваются напрямую преподавателю, комиссия за уроки — 0%.</p>

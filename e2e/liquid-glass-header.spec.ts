@@ -62,7 +62,36 @@ test('Liquid Glass: запасная поверхность читаема и у
   await expectNoHorizontalScroll(page);
   await nav.getByRole('link', { name: 'Войти', exact: true }).press('Enter');
   await expect(page).toHaveURL(/\/login\/?$/);
+  await expect(page.locator(header).getByRole('link', { name: 'Войти', exact: true })).toBeVisible();
   await expect(page.locator(header).locator('canvas')).toHaveCount(0);
+});
+
+test('Линза появляется на пункте шапки сразу, центральный пункт открывается нажатием', async ({page,isMobile}) => {
+  test.skip(isMobile, 'Наведение мыши');
+  await page.setViewportSize({width:1440,height:900});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/teachers');
+  const nav = page.getByRole('navigation', {name:'Разделы сайта',exact:true});
+  const middle = nav.getByRole('link', {name:'ИИ-помощник',exact:true});
+  await middle.hover();
+  await expect.poll(() => middle.evaluate(element => {
+    const list = element.closest('nav')!;
+    const lens = getComputedStyle(list, '::before');
+    const x = new DOMMatrixReadOnly(lens.transform).m41;
+    return Math.max(Math.abs(x - (element as HTMLElement).offsetLeft), Math.abs(parseFloat(lens.width) - (element as HTMLElement).offsetWidth));
+  })).toBeLessThan(2);
+  expect(await nav.evaluate(el => getComputedStyle(el, '::before').transitionProperty)).toBe('opacity');
+  await expect(middle).not.toHaveAttribute('data-drag-handle', '');
+  await middle.click();
+  await expect(page).toHaveURL(/\/assistant\/?$/);
+  await expect(page.getByRole('textbox', {name:'Сообщение помощнику'})).toBeVisible();
+  await nav.getByRole('link', {name:'Репетиторы',exact:true}).hover();
+  const right = (await nav.getByRole('link', {name:'Тесты',exact:true}).boundingBox())!;
+  await page.mouse.down();
+  await page.mouse.move(right.x + right.width / 2, right.y + right.height / 2, {steps: 12});
+  await expect(nav).toHaveAttribute('data-dragging', '');
+  await page.mouse.up();
+  await expect(page).toHaveURL(/\/learn\/?$/);
 });
 
 test('Liquid Glass: при уменьшенном движении остаётся поверхность без движущейся линзы', async ({ page }) => {

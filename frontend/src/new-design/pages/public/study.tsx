@@ -153,7 +153,7 @@ function TopicList() {
             topics.length || incomplete ? null : (
               <EmptyState
                 icon="book"
-                title="Пока нет опубликованных разборов"
+                title="Пока нет опубликованных тестов"
                 text="Можно сразу найти преподавателя по своему предмету."
                 actions={<Button to="/teachers">К каталогу</Button>}
               />
@@ -277,6 +277,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
             >
               <ChoiceCards
                 key={step}
+                glass
                 label={question.prompt}
                 legendRef={prompt}
                 columns={1}

@@ -316,8 +316,8 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
   const menuDialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const catalog = /^\/teachers\/?$/.test(pathname);
-  const loginPage = /^\/login\/?$/i.test(pathname);
   const publicSections = PUBLIC_NAV.filter(section => !('assistant' in section) || user?.role !== 'tutor');
+  const headerSections = publicSections.filter(({to}) => to !== '/');
   const publicNav = useRef<HTMLElement>(null);
   const [publicPreview, setPublicPreview] = useState<string | null>(null);
   const publicIndicator = useSlidingIndicator(
@@ -446,14 +446,20 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
                 {...publicDrag.handlers}
                 className={cx('sky-links', pathname !== '/' && 'pearl-nav', pathname === '/' && 'home-nav')}
                 aria-label="Разделы сайта"
+                onPointerDown={(event) => {
+                  if (event.target instanceof Element && event.target.closest('[data-drag-handle]')) {
+                    publicDrag.handlers.onPointerDown(event);
+                  }
+                }}
                 onPointerLeave={() => { setPublicPreview(null); publicDrag.handlers.onPointerLeave(); }}
               >
-                {publicSections.filter(({to}) => to !== '/').map(({label, to}) => (
+                {headerSections.map(({label, to}, index) => (
                   <Link
                     key={to}
                     to={to}
                     draggable={false}
                     data-label={label}
+                    data-drag-handle={index === 0 || index === headerSections.length - 1 ? '' : undefined}
                     data-preview={publicPreview === to ? '' : undefined}
                     aria-current={publicMenuCurrent(pathname, to)}
                     onPointerEnter={event => {
@@ -468,12 +474,10 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
                   ><span>{label}</span></Link>
                 ))}
               </nav>
-              {!hideSignIn && (loginPage
-                ? <span className="fr trh-actions trh-login-action-space" aria-hidden="true"><span className="btn btn-primary btn-s">Войти</span></span>
-                : <span className="fr trh-actions">
+              {!hideSignIn && <span className="fr trh-actions">
                   {catalog && <IconButton icon="search" label="К поиску" className={cx('trh-catalog-jump', !showJump && 'trh-jump-idle')} onClick={focusCatalogSearch} />}
                   <SessionActions />
-                </span>)}
+                </span>}
               <button ref={menuButton} type="button" className="btn btn-icon trh-burger" aria-label="Открыть меню" aria-haspopup="dialog" aria-expanded={menu} aria-controls={menu ? 'public-menu' : undefined} onClick={event => { setPointerFocus(event.detail > 0); setMenu(true); }}><Icon name="menu" /></button>
             </header>
             {menu && (
@@ -496,7 +500,7 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
                       closeMenu(samePage);
                       if (!samePage) void navigate(to);
                     }} />
-                  {!loginPage && <div className="g10 u-mt-auto"><SessionActions block onClick={() => closeMenu(false)} /></div>}
+                  {!hideSignIn && <div className="g10 u-mt-auto"><SessionActions block onClick={() => closeMenu(false)} /></div>}
                 </div>
               </dialog>
             )}
@@ -707,6 +711,9 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
       <aside className="trk-sidebar" aria-label="Кабинет">
         <div className="trk-sidebar-top">
           <Logo markOnly={sidebarCollapsed} />
+          <button type="button" className="trk-sidebar-toggle" onClick={toggleSidebar} aria-label={toggleLabel} aria-expanded={!sidebarCollapsed} aria-controls="trk-sidebar-navigation" title={toggleLabel}>
+            <Icon name="sidebar" />
+          </button>
         </div>
         <nav id="trk-sidebar-navigation" ref={sideNav} style={sideDrag.style ?? sideIndicator} data-dragging={sideDrag.dragging ? '' : undefined} {...sideDrag.handlers} className="trk-sidebar-nav has-pill" aria-label="Разделы кабинета" onPointerLeave={() => { setSidePreview(null); sideDrag.handlers.onPointerLeave(); }}>
           <span className="trk-side-pill" aria-hidden="true" />
@@ -727,9 +734,6 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
           {user && (accountItem
             ? <Link className="trk-sidebar-account" to={accountItem.to} aria-label={`Профиль, ${user.name}`} title={user.name} aria-current={activeSection === accountItem ? 'page' : undefined}>{identity}</Link>
             : <div className="trk-sidebar-account" title={user.name}>{identity}</div>)}
-          <button type="button" className="trk-sidebar-toggle" onClick={toggleSidebar} aria-label={toggleLabel} aria-expanded={!sidebarCollapsed} aria-controls="trk-sidebar-navigation" title={toggleLabel}>
-            <Icon name="sidebar" />
-          </button>
         </div>
       </aside>
       <div className="trk-app-content">

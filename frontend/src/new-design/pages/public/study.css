@@ -268,6 +268,26 @@
   min-inline-size: 0;
   margin: 0;
 }
+.tr .p-study-question .trk-choices-glass {
+  position: relative;
+  isolation: isolate;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: inherit;
+}
+.tr .p-study-question .trk-choices-glass > .trk-choice-optic {
+  background: var(--choice-pressed-glass, var(--selection-glass));
+  box-shadow: var(--choice-selected-ring);
+}
+.tr.tr.tr .p-study-question .trk-choices-glass > .trk-choice {
+  position: relative;
+  background: transparent;
+  transform: none;
+}
+.tr.tr.tr .p-study-question .trk-choices-glass > .trk-choice.on {
+  box-shadow: none;
+}
 .tr .p-study-question legend {
   margin-block-end: var(--s3);
   max-inline-size: 100%;

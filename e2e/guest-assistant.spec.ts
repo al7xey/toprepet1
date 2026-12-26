@@ -193,8 +193,8 @@ test('Поле и отправка выровнены, история не сж�
   const outgoing = page.locator('.guest-message.user').last();
   await expect(outgoing).toHaveText('Объясни по шагам\n2');
   await expect(outgoing).toHaveCSS('justify-self', 'end');
-  await expect(outgoing).toHaveCSS('background-color', 'rgb(36, 36, 40)');
-  await expect(outgoing).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(outgoing).toHaveCSS('background-image', /linear-gradient/);
+  await expect(outgoing).toHaveCSS('color', 'rgb(36, 36, 40)');
   const incoming=page.locator('.guest-message.assistant').last();
   await expect(incoming).toHaveCSS('justify-self', 'start');
   const incomingFace=await incoming.evaluate(el=>getComputedStyle(el).backgroundColor);

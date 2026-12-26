@@ -266,15 +266,6 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
 
   return (
     <section className="guest-assistant" aria-label="Гостевой чат">
-      <div className="p-guest-toolbar" hidden={historyOpen} aria-label="Управление чатами">
-        <Button buttonRef={historyToggleRef} variant="line" size="s" className="p-guest-history-toggle" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => { setHistoryOpen(true); requestAnimationFrame(() => historyTitleRef.current?.focus({ preventScroll: true })); }}>
-          История
-        </Button>
-        {active && <Button buttonRef={newRef} variant="line" size="s" onClick={() => showThread(null)} disabled={!loaded}>
-          Новый чат
-        </Button>}
-      </div>
-
       <aside className="p-guest-history" id={historyId} hidden={!historyOpen} aria-label="История гостевых чатов">
         <header className="p-guest-history-head">
           <IconButton icon="back" label="К чату" className="trk-back" onClick={closeHistory} />
@@ -300,7 +291,18 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
 
       <div className="p-guest-chat" hidden={historyOpen}>
         <header className="p-guest-chat-head">
-          <h2 className="trk-cardtitle" ref={titleRef} tabIndex={-1}>{active ? active.title : 'Разберите задание'}</h2>
+          <div className="p-guest-chat-heading">
+            <h2 className="trk-cardtitle" ref={titleRef} tabIndex={-1}>{active ? active.title : 'Разберите задание'}</h2>
+            {!active && <p>Напишите вопрос, чтобы разобрать решение по шагам.</p>}
+          </div>
+          <div className="p-guest-toolbar" aria-label="Управление чатами">
+            <Button buttonRef={historyToggleRef} variant="line" size="s" className="p-guest-history-toggle" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => { setHistoryOpen(true); requestAnimationFrame(() => historyTitleRef.current?.focus({ preventScroll: true })); }}>
+              История
+            </Button>
+            {active && <Button buttonRef={newRef} variant="line" size="s" onClick={() => showThread(null)} disabled={!loaded}>
+              Новый чат
+            </Button>}
+          </div>
         </header>
         {/* Scrollable transcript needs a keyboard entry point in browsers that do not focus scroll containers. */}
         {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
@@ -328,10 +330,6 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
           </div>
         )}
         {cooldown && !unanswered && <Note tone="bad">{cooldownMessage(cooldown)}</Note>}
-        {!active && api.mode !== 'mock' && <p className="p-guest-small">Вопрос и последние сообщения передаются ИИ. Не вводите личные данные.</p>}
-        {!active && <div className="p-guest-examples">
-          <Button variant="line" size="s" disabled={!loaded || Boolean(request) || Boolean(cooldown)} onClick={() => {setDraft(draftKey,example);formRef.current?.querySelector('textarea')?.focus();}}>{example}</Button>
-        </div>}
         {active?.turns.at(-1)?.answer && !draft && !request && !cooldown &&
           <StudyActions draft={value => {
             setDraft(draftKey, value);
@@ -357,6 +355,10 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
           </div>
           {showCounter && <div id={counterId} className="cap">{tooLong && <strong role="alert">Сократите вопрос. </strong>}{length} / {GUEST_MAX_LENGTH}</div>}
         </form>
+        {!active && <div className="p-guest-examples">
+          <Button variant="line" size="s" disabled={!loaded || Boolean(request) || Boolean(cooldown)} onClick={() => {setDraft(draftKey,example);formRef.current?.querySelector('textarea')?.focus();}}>{example}</Button>
+          {api.mode !== 'mock' && <p className="p-guest-small">Вопрос и последние сообщения передаются ИИ. Не вводите личные данные.</p>}
+        </div>}
         <DifficultTopics guest draft={value=>{setDraft(draftKey,value);formRef.current?.querySelector('textarea')?.focus();}}/>
       </div>
       <Modal open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Конфиденциальность чата">

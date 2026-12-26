@@ -9,8 +9,8 @@ test('Тарифы: бесплатный и платный вариант для
   const tutor = page.getByRole('region', {name: 'Репетитору'});
   const cards = page.getByRole('article').filter({has:page.getByRole('heading', {level:3})});
   await expect(cards).toHaveCount(4);
-  await expect(pupil.getByRole('heading', {name:'Free · Бесплатно'})).toBeVisible();
-  await expect(tutor.getByRole('heading', {name:'Free · Бесплатно'})).toBeVisible();
+  await expect(pupil.getByRole('heading', {name:'Free · 0 ₽'})).toBeVisible();
+  await expect(tutor.getByRole('heading', {name:'Free · 0 ₽'})).toBeVisible();
   await expect(pupil.getByRole('heading',{name:/^Plus.*199 ₽/})).toBeVisible();
   await expect(tutor.getByRole('heading',{name:/^Pro.*499 ₽/})).toBeVisible();
   await expect(pupil.getByText('10 текстовых ответов ИИ в день')).toBeVisible();
@@ -23,15 +23,28 @@ test('Тарифы: бесплатный и платный вариант для
   }
   const boxes = await cards.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(); return {top:r.top,left:r.left,right:r.right,bottom:r.bottom};}));
   const width = await page.evaluate(()=>document.documentElement.clientWidth);
-  for(const box of boxes){expect(box.left).toBeGreaterThanOrEqual(0);expect(box.right).toBeLessThanOrEqual(width+1);}
   if(width>=761){
+    for(const box of boxes){expect(box.left).toBeGreaterThanOrEqual(0);expect(box.right).toBeLessThanOrEqual(width+1);}
     for(const i of [0,2]){
       expect(Math.abs(boxes[i+1].top-boxes[i].top)).toBeLessThanOrEqual(1);
       expect(boxes[i+1].left).toBeGreaterThan(boxes[i].right);
     }
     expect(boxes[2].top).toBeGreaterThan(Math.max(boxes[0].bottom, boxes[1].bottom));
   }else{
-    for(let i=1;i<boxes.length;i++) expect(boxes[i].top).toBeGreaterThan(boxes[i-1].bottom);
+    for(const region of [pupil, tutor]){
+      const rail=region.getByRole('region',{name:'Сравнение планов'});
+      expect(await rail.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeGreaterThan(0);
+      await rail.evaluate(el => el.scrollTo({left: el.scrollWidth, behavior: 'instant'}));
+      const link = rail.getByRole('link', {name: /^Условия/});
+      await link.focus();
+      await expect(link).toBeFocused();
+      await expect.poll(()=>rail.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
+      const paid = region.getByRole('article').last();
+      await expect.poll(async () => {
+        const [viewport, card] = await Promise.all([rail.boundingBox(), paid.boundingBox()]);
+        return card!.x >= viewport!.x - 1 && card!.x + card!.width <= viewport!.x + viewport!.width + 1;
+      }).toBe(true);
+    }
   }
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 });

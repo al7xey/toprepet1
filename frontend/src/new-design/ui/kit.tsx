@@ -655,18 +655,27 @@ export function OptionChips<T extends string>(props: OptionChipsProps<T>) {
 export interface ChoiceOption<T extends string> { value: T; title: string; text?: ReactNode; icon?: string }
 
 /** Крупные карточки выбора (роль, онбординг, причина). Выбранная — с графитовой обводкой. */
-export function ChoiceCards<T extends string>({ options, value, onChange, columns = 2, label, legendRef, disabled = false }: { options: ChoiceOption<T>[]; disabled?: boolean; value: T | null; onChange: (v: T) => void; columns?: 1 | 2 | 3; label?: string; legendRef?: Ref<HTMLLegendElement> }) {
+export function ChoiceCards<T extends string>({ options, value, onChange, columns = 2, label, legendRef, disabled = false, glass = false }: { options: ChoiceOption<T>[]; disabled?: boolean; value: T | null; onChange: (v: T) => void; columns?: 1 | 2 | 3; label?: string; legendRef?: Ref<HTMLLegendElement>; glass?: boolean }) {
   const name = useId();
+  const rows = useRef<HTMLDivElement>(null);
+  const lens = useRef<HTMLSpanElement>(null);
+  const optics = `radio-optics-${name.replace(/[^a-z0-9_-]/gi, '')}`;
+  const indicator = useSlidingIndicator(rows, '.trk-choice.on', [value, glass, options.length]);
+  const choices = options.map((o) => (
+    <label key={o.value} className={cx('trk-choice', value === o.value && 'on')}>
+      <input type="radio" className="trk-sr" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} />
+      {o.icon && <span className="ic-sq"><Icon name={o.icon} /></span>}
+      <span className="trk-choice-text"><b>{o.title}</b>{o.text && <span>{o.text}</span>}</span>
+    </label>
+  ));
   return (
     <fieldset disabled={disabled} className={cx('trk-choices trk-fieldset', `c${columns}`)}>
       {label && <legend ref={legendRef} className={legendRef ? "trk-cardtitle" : "trk-sr"} tabIndex={legendRef ? -1 : undefined}>{label}</legend>}
-      {options.map((o) => (
-        <label key={o.value} className={cx('trk-choice', value === o.value && 'on')}>
-          <input type="radio" className="trk-sr" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} />
-          {o.icon && <span className="ic-sq"><Icon name={o.icon} /></span>}
-          <span className="trk-choice-text"><b>{o.title}</b>{o.text && <span>{o.text}</span>}</span>
-        </label>
-      ))}
+      {glass ? <div ref={rows} className="trk-choices-glass" style={indicator}>
+        <span className="trk-choice-optic" ref={lens} aria-hidden="true" />
+        <DesktopLens id={optics} elementRef={lens} compact="adaptive" />
+        {choices}
+      </div> : choices}
     </fieldset>
   );
 }

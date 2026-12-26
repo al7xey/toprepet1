@@ -106,7 +106,16 @@
   gap: var(--s3);
   padding: clamp(14px, 3vw, 28px);
 }
-.tr .p-guest-chat-head { display: grid; gap: var(--s2); min-inline-size: 0; }
+.tr .p-guest-chat-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3) var(--s5);
+  min-inline-size: 0;
+}
+.tr .p-guest-chat-heading { display: grid; flex: 1 1 16rem; min-inline-size: 0; gap: var(--s1); }
+.tr .p-guest-examples { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .tr .p-guest-chat-head h2 { margin: 0; font-size: 1.25rem; line-height: 1.35; overflow-wrap: anywhere; }
 .tr .p-guest-chat-head p { margin: 0; color: var(--muted); }
 .tr.tr .guest-assistant .guest-conversation {
@@ -247,11 +256,11 @@
 }
 
 .tr.tr.tr .p-guest-chat .guest-message.user {
-  background:var(--ink);
-  color:var(--on-dark,#fff);
-  border-color:transparent;
+  background:var(--glass-panel-face, var(--surface));
+  color:var(--ink);
+  border-color:var(--glass-panel-edge);
 }
 
 @media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
-  .tr.tr.tr .p-guest-chat .guest-message.user { background:CanvasText; color:Canvas; }
+  .tr.tr.tr .p-guest-chat .guest-message.user { background:Canvas; color:CanvasText; border-color:CanvasText; }
 }

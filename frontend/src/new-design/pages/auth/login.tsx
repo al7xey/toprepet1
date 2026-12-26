@@ -58,6 +58,12 @@ export default function LoginPage() {
     submittedFrom.current = document.activeElement;
     finish(await login.run(email.trim(), password));
   };
+  const enterDemo = async (account: string) => {
+    if (api.mode !== 'mock' || !ready || login.pending) return;
+    setErrors({});
+    submittedFrom.current = document.activeElement;
+    finish(await login.run(account, 'demo'));
+  };
 
   return (
     <AuthLayout>
@@ -76,6 +82,11 @@ export default function LoginPage() {
           <Button className="trk-contact-action" type="submit" size="lg" block disabled={!ready} loading={login.pending}>Войти</Button>
         </form>
         <p className="muted trk-auth-foot">Нет аккаунта? <Link className="p-auth-inline-link" to={authPath('/signup', next)}>Зарегистрироваться</Link></p>
+        {api.mode === 'mock' && <fieldset className="p-auth-demo">
+          <legend>Демо-вход</legend>
+          <Button size="s" variant="line" disabled={!ready || login.pending} onClick={() => { void enterDemo('olga@mail.ru'); }}>Как ученик</Button>
+          <Button size="s" variant="line" disabled={!ready || login.pending} onClick={() => { void enterDemo('ekaterina@toprepet.ru'); }}>Как репетитор</Button>
+        </fieldset>}
       </AuthCard>
     </AuthLayout>
   );
