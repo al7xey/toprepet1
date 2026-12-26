@@ -275,6 +275,13 @@
   border-radius:var(--r-action);
 }
 
+/* The short list action supports its section title, not a second primary CTA. */
+.tr.tr.tr .trh-fpage .trh-fpage-group-title > .btn.btn-s {
+  --control:var(--target-min,44px);
+  min-height:var(--control)!important;
+  padding-inline:var(--s4)!important;
+}
+
 /* Search and sign-in use the same compact action within the public rail. */
 .tr.tr.tr .wash :is(.trh-actions,.sky-search,.catalog-search-main) > .btn.btn-s {
   --control:var(--target-min);

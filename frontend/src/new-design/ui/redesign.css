@@ -237,7 +237,7 @@
 }
 .tr.tr .trh-fpage[data-panel="sort"] .trk-seg.wide button {
   min-width: 0;
-  min-height: 40px;
+  min-height: var(--target-min, 44px);
   padding-inline: 8px;
   font-size: 14px;
   line-height: 1.2;
