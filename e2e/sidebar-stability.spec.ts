@@ -11,10 +11,10 @@ test('Кабинет сохраняет положение меню и шири�
     await expect(menu.locator('[aria-current=page]')).toHaveAttribute('href', path);
     await page.evaluate(() => document.fonts.ready);
     if (name === 'ИИ-помощник') {
-      await expect(page.getByRole('link', {name:'Открыть чат',exact:true})).toBeVisible();
+      await expect(page.getByRole('link', {name:'Развернуть чат',exact:true})).toBeVisible();
       const overviewBox = await menu.boundingBox();
       sizes.push([overviewBox!.x,overviewBox!.y,overviewBox!.width,overviewBox!.height,(await page.locator('.trk-app-content').boundingBox())!.width]);
-      await page.getByRole('link',{name:'Открыть чат',exact:true}).click();
+      await page.getByRole('link',{name:'Развернуть чат',exact:true}).click();
       await expect(page).toHaveURL('/me/chats/assistant');
       await expect(page.locator('.as-thread')).toBeVisible();
       await expect(menu.locator('[aria-current=page]')).toHaveAttribute('href',path);

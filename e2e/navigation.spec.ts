@@ -49,7 +49,7 @@ test('нижняя панель ученика: ИИ отдельно от пе�
   await expect(page.getByRole('heading', { name: 'ИИ-помощник' })).toBeVisible();
   await expect(dock).toBeVisible();
   await expect(tabs).toHaveCount(4);
-  await page.getByRole('link', { name: 'Открыть чат', exact: true }).click();
+  await page.getByRole('link', { name: 'Развернуть чат', exact: true }).click();
   await expect(page).toHaveURL(/\/me\/chats\/assistant$/);
   await expect(dock).toBeHidden();
   await page.getByRole('link', { name: 'Назад', exact: true }).click();

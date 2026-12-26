@@ -1,3 +1,4 @@
+import { mkdir } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { login, expectNoHorizontalScroll } from './helpers';
 
@@ -11,7 +12,7 @@ const inventory = (page: import('@playwright/test').Page) => page.evaluate(() =>
   return { threads: assistant?.threads?.length ?? 0, questions: assistant?.messages?.filter((item: { role: string }) => item.role === 'user').length ?? 0 };
 });
 
-test('обзор ИИ не открывает переписку; отдельная кнопка, возврат, переключение разделов и черновик', async ({ page }) => {
+test('компактный чат не создает разговор автоматически; расширение, возврат, переключение разделов и черновик', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/me/account');
   const mobile = (page.viewportSize()?.width ?? 1440) <= 760;
@@ -25,10 +26,13 @@ test('обзор ИИ не открывает переписку; отдельн
   if (mobile) await expect(nav.getByRole('link')).toHaveCount(4);
   await expect(ai).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('region', { name: 'Рабочее пространство ИИ-помощника' })).toHaveCount(0);
+  const compact = page.getByRole('region', { name: 'Компактный чат' });
+  await expect(compact.getByRole('textbox')).toBeEditable();
+  await expect(compact.getByRole('link', {name:'Развернуть чат'})).toBeVisible();
   expect(await inventory(page)).toEqual(before);
   await expectNoHorizontalScroll(page);
 
-  await page.getByRole('link', { name: 'Открыть чат', exact: true }).click();
+  await page.getByRole('link', { name: 'Развернуть чат', exact: true }).click();
   await expect(page).toHaveURL(workspace);
   const input = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику', exact: true });
   await expect(input).toBeEditable();
@@ -43,7 +47,7 @@ test('обзор ИИ не открывает переписку; отдельн
   await nav.getByRole('link', { name: mobile ? 'Профиль' : 'Поиск', exact: true }).click();
   await ai.click();
   await expect(page).toHaveURL(overview);
-  await page.getByRole('link', { name: 'Открыть чат', exact: true }).click();
+  await page.getByRole('link', { name: 'Развернуть чат', exact: true }).click();
   await expect(input).toHaveValue('Неотправленный вопрос о процентах');
   await expect(page.locator('.as-thread .tg-text').first()).toBeVisible();
   expect(await inventory(page)).toEqual(current);
@@ -56,7 +60,7 @@ test('обзор ИИ не открывает переписку; отдельн
 test('последний разговор открывается по выбранному ID, выход из аккаунта очищает временный черновик', async ({ page }) => {
   await login(page, 'student');
   await page.goto(overview);
-  const open = page.getByRole('link', { name: 'Открыть чат', exact: true });
+  const open = page.getByRole('link', { name: 'Развернуть чат', exact: true });
   await open.click();
   const input = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику', exact: true });
   const first = 'Первый учебный вопрос о процентах';
@@ -95,4 +99,107 @@ test('последний разговор открывается по выбра
   await open.click();
   await expect(input).toHaveValue('');
   await expect(page.locator('.as-thread')).toContainText(second);
+});
+
+test('рабочий мини-чат: один вопрос, изменение размера без потери сообщений и видимая навигация', async ({page, browserName}) => {
+  await login(page, 'student');
+  await page.goto('/me/account');
+  const mobile = (page.viewportSize()?.width ?? 1440) <= 760;
+  const nav = mobile ? page.locator('nav.trk-tabbar') : page.getByRole('navigation', {name:'Разделы кабинета'});
+  await nav.getByRole('link',{name:'ИИ-помощник',exact:true}).click();
+  const window = page.getByRole('region',{name:'Компактный чат'});
+  const field = page.getByRole('textbox',{name:'Сообщение ИИ-помощнику',exact:true});
+  await expect(window.getByRole('button',{name:'Найти по математике'})).toBeVisible();
+  await expect(field).toBeEditable();
+  await page.evaluate(()=>document.fonts.ready);
+  const proof=async(stage:string)=>{
+    if(!process.env.AI_COMPACT_PROOF)return;
+    const dir=process.env.AI_COMPACT_PROOF;
+    await mkdir(dir,{recursive:true});
+    await page.screenshot({path:dir+'/'+browserName+'-'+page.viewportSize()?.width+'-'+stage+'.jpg',quality:86});
+  };
+  const rect = await window.boundingBox(), viewport = page.viewportSize()!, inputRect = await field.boundingBox();
+  expect(rect!.height).toBeLessThan(viewport.height * .57);
+  expect(inputRect!.y + inputRect!.height).toBeLessThanOrEqual(mobile ? (await nav.boundingBox())!.y : viewport.height);
+  expect(rect!.y+rect!.height-(inputRect!.y+inputRect!.height)).toBeLessThan(26);
+  await proof('empty');
+  const before = await inventory(page);
+  await window.getByRole('button',{name:'Найти по математике'}).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('Ищу репетитора по математике');
+  expect(await inventory(page)).toEqual(before);
+  await page.getByRole('link',{name:'Развернуть чат'}).click();
+  await expect(field).toHaveValue('Ищу репетитора по математике');
+  await page.getByRole('link',{name:'Назад',exact:true}).click();
+  await expect(window).toBeVisible();
+  await expect(field).toHaveValue('Ищу репетитора по математике');
+  // A restored draft is visible while the thread GET is still pending.
+  // Wait for the same enabled send control as a real user.
+  await expect(window.getByRole('button',{name:'Отправить',exact:true})).toBeEnabled();
+  await field.press('Enter');
+  await expect(window.locator('.as-thread .tg-text')).toHaveCount(3);
+  const after = await inventory(page);
+  expect(after.questions).toBe(before.questions+1);
+  expect(after.threads).toBe(before.threads+1);
+  await expect(window.locator('.as-thread')).toContainText('Ищу репетитора по математике');
+  await expect(nav).toBeVisible();
+  await proof('answer');
+  await field.fill('А если число дробное?');
+  await page.getByRole('link',{name:'Развернуть чат'}).click();
+  await expect(field).toHaveValue('А если число дробное?');
+  await expect(page.locator('.as-thread .tg-text')).toHaveCount(3);
+  await proof('expanded');
+  await page.getByRole('link',{name:'Назад',exact:true}).click();
+  await expect(window.getByRole('textbox')).toHaveValue('А если число дробное?');
+  await expect(window.locator('.as-thread .tg-text')).toHaveCount(3);
+  expect(await inventory(page)).toEqual(after);
+  await expectNoHorizontalScroll(page);
+});
+
+test('первое сообщение отправляется из мини-чата без открытия полного окна',async({page})=>{
+  await login(page,'student');
+  await page.goto(overview);
+  const mini=page.getByRole('region',{name:'Компактный чат'});
+  const field=mini.getByRole('textbox',{name:'Сообщение ИИ-помощнику'});
+  await expect(field).toBeEditable();
+  const before=await inventory(page);
+  await field.fill('Как найти 10 процентов от 80?');
+  await mini.getByRole('button',{name:'Отправить',exact:true}).click();
+  await expect(mini.locator('.as-thread .tg-text')).toHaveCount(3);
+  await expect(page).toHaveURL(overview);
+  const after=await inventory(page);
+  expect(after.questions).toBe(before.questions+1);
+  expect(after.threads).toBe(before.threads+1);
+});
+
+test('320 px: поле и отправка над клавиатурой, после ввода снова доступен док', async({page},info)=>{
+  test.skip(info.project.name!=='phone-compact','Имитация iOS visualViewport на 320 px');
+  await login(page,'student');
+  await page.goto(overview);
+  const win=page.getByRole('region',{name:'Компактный чат'});
+  const field=win.getByRole('textbox');
+  const dock=page.locator('nav.trk-tabbar');
+  await field.fill('Неотправленный вопрос');
+  const keyboardTop=326;
+  await page.evaluate(h=>{
+    const v=window.visualViewport!;
+    Object.defineProperty(v,'height',{configurable:true,get:()=>h});
+    v.dispatchEvent(new Event('resize'));
+  },keyboardTop);
+  await expect(win.locator('.tg-main')).toHaveClass(/as-keyboard-open/);
+  const send=win.getByRole('button',{name:'Отправить',exact:true});
+  const inputBox=await field.boundingBox(), sendBox=await send.boundingBox();
+  expect(inputBox!.y+inputBox!.height).toBeLessThanOrEqual(keyboardTop);
+  expect(sendBox!.y+sendBox!.height).toBeLessThanOrEqual(keyboardTop);
+  await expect(field).toBeFocused();
+  await page.evaluate(()=>{
+    const v=window.visualViewport!;
+    Reflect.deleteProperty(v,'height'); v.dispatchEvent(new Event('resize'));
+  });
+  await expect(win.locator('.tg-main')).not.toHaveClass(/as-keyboard-open/);
+  await expect(dock.getByRole('link')).toHaveCount(4);
+  const profile=dock.getByRole('link',{name:'Профиль',exact:true});
+  await profile.click();await expect(page).toHaveURL('/me/account');
+  await dock.getByRole('link',{name:'ИИ-помощник',exact:true}).click();
+  await expect(field).toHaveValue('Неотправленный вопрос');
 });

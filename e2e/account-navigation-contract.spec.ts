@@ -31,7 +31,7 @@ for(const role of ['student','tutor'] as const){
      await expectNoHorizontalScroll(page);
      if(path === '/me/assistant'){
        await expect(page.getByRole('region',{name:'Рабочее пространство ИИ-помощника'})).toHaveCount(0);
-       await page.getByRole('link',{name:'Открыть чат',exact:true}).click();
+       await page.getByRole('link',{name:'Развернуть чат',exact:true}).click();
        await expect(page).toHaveURL('/me/chats/assistant');
        await expect(page.getByRole('region',{name:'Рабочее пространство ИИ-помощника'})).toBeVisible();
        if(compact) await expect(nav).toBeHidden();

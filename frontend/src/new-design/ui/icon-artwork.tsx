@@ -77,6 +77,7 @@ export const iconArtwork: Record<string, ReactNode> = {
   'heart': <><path d="M20.8 8.6c0 4.2-8.8 9.9-8.8 9.9S3.2 12.8 3.2 8.6a4.5 4.5 0 0 1 8.8-1 4.5 4.5 0 0 1 8.8 1Z" /></>,
   'reply': <><path d="M10 5 3 11l7 6v-4c5 0 8 2 11 6-1-8-4-10-11-10V5Z" /></>,
   'forward': <><path d="m14 5 7 6-7 6v-4c-5 0-8 2-11 6C4 11 7 9 14 9V5Z" /></>,
+  'expand': <><g fill="none" stroke="var(--icon-ink,#202020)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7" /></g></>,
 };
 
 export const iconAliases: Record<string, string> = {

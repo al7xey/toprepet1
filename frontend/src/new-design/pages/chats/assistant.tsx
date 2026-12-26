@@ -78,19 +78,20 @@ function Bubble({ message }: { message: AssistantMessage }) {
 }
 
 /** Чат с ИИ-помощником внутри мессенджера: объясняет задания и подбирает репетиторов. Разговор хранится на сервере. */
-export function AssistantPanel() {
+type PanelMode = { compact?: boolean; latest?: string; onChangeHistory?: () => void };
+export function AssistantPanel(props: PanelMode = {}) {
   const { user } = useSession();
-  return <AssistantConversation key={user?.id ?? 'assistant-unavailable'} owner={user?.id ?? ''} />;
+  return <AssistantConversation key={user?.id ?? 'assistant-unavailable'} owner={user?.id ?? ''} {...props} />;
 }
 
-function AssistantConversation({ owner }: { owner: string }) {
+function AssistantConversation({ owner, compact = false, latest, onChangeHistory }: { owner: string } & PanelMode) {
   const { state } = useLocation();
   // Only a deliberate opening from the overview resumes a stored draft;
   // deep links and imported study/guest questions keep their own context.
-  const [resume] = useState(() => state?.resumeAssistant === true && !homeQuery(state) && owner ? readAssistantResume(owner) : undefined);
-  const [initialThread] = useState(() => state?.resumeAssistant === true && typeof state?.assistantThreadId === 'string' ? state.assistantThreadId : resume?.threadId);
-  const initialDraft = initialThread ? resume?.drafts.get(initialThread) : undefined;
-  const initialPhoto = initialThread && initialThread === resume?.threadId ? resume : undefined;
+  const [resume] = useState(() => (compact || state?.resumeAssistant === true) && !homeQuery(state) && owner ? readAssistantResume(owner) : undefined);
+  const [initialThread] = useState(() => state?.resumeAssistant === true && typeof state?.assistantThreadId === 'string' ? state.assistantThreadId : resume?.threadId || latest);
+  const initialDraft = resume?.drafts.get(initialThread ?? '') ?? (!initialThread ? resume?.drafts.get('') : undefined);
+  const initialPhoto = (initialThread ?? '') === resume?.threadId ? resume : undefined;
   // Only the study index is a valid return target for the study entry.
   const studySearch: unknown = state?.studySearch;
   const studyBack = typeof studySearch === 'string' && (studySearch === '' || studySearch.startsWith('?')) ? '/learn' + studySearch : null;
@@ -107,6 +108,8 @@ function AssistantConversation({ owner }: { owner: string }) {
   // Unsent questions stay in memory only, and never follow a student into another task.
   const drafts = useRef(new Map<string, { text: string; other: string }>(resume?.drafts));
   const needsFreshThread = useRef(false);
+  const matchedExample = status.data?.ai === false && status.data.matching;
+  const example = matchedExample ? 'Ищу репетитора по математике' : 'Как найти процент от числа?';
   const length = textLength(text.trim());
   const tooLong = length > MESSAGE_LIMIT;
   const showCounter = length >= MESSAGE_LIMIT - 100;
@@ -251,8 +254,8 @@ ${thread.lastText}`).includes(search);
   });
   const remove = useMutation(async (id: string) => { await api.deleteAssistantThread(id); return true; });
   const failedQuestion = useRef<string | null>(null);
-  const send = useMutation((value: string) => api.sendAssistantMessage(threadId!, value));
-  const photo = useMutation((file: File, caption: string, key: string) => api.sendAssistantPhoto(threadId!, file, caption || undefined, key));
+  const send = useMutation((id: string, value: string) => api.sendAssistantMessage(id, value));
+  const photo = useMutation((id: string, file: File, caption: string, key: string) => api.sendAssistantPhoto(id, file, caption || undefined, key));
   const [jobId, setJobId] = useState<string | null>(null);
   const [pollError, setPollError] = useState(false);
   const maxPolls = Math.ceil(((status.data?.photoMaxAgeSeconds ?? 900) + 60) / 4) + 10;
@@ -269,22 +272,25 @@ ${thread.lastText}`).includes(search);
   // Remember unsent data in this authenticated tab only; server messages
   // themselves remain authoritative and are always fetched again.
   useLayoutEffect(() => {
-    if (!owner || !threadId) return;
+    if (!owner || (!threadId && (!compact || initialThread))) return;
     // The active draft is represented by state, never a stale copy in the
     // inactive-thread map (clearing it must not resurrect it on thread changes).
-    drafts.current.delete(threadId);
+    const key = threadId ?? '';
+    drafts.current.delete(key);
+    if (threadId) drafts.current.delete('');
     const saved = new Map(drafts.current);
-    if (text || other) saved.set(threadId, { text, other }); else saved.delete(threadId);
-    storeAssistantResume(owner, { threadId, drafts: saved, photo: selectedFile, photoKey: selectedFile ? photoRequestKey.current : null });
-  }, [owner, threadId, text, other, selectedFile]);
+    if (text || other) saved.set(key, { text, other }); else saved.delete(key);
+    storeAssistantResume(owner, { threadId: key, drafts: saved, photo: selectedFile, photoKey: selectedFile ? photoRequestKey.current : null });
+  }, [owner, threadId, text, other, selectedFile, compact, initialThread]);
   const loaded = useRef(false);
   useEffect(() => {
     if (loaded.current) return;
     loaded.current = true;
+    if (compact && !initialThread) return; // Opening a tab must never create a conversation.
     const action = homeQuery(state) ? 'new' : undefined;
     lastOpenAction.current = { action, id: initialThread };
     void load(action, initialThread).then((detail) => { if (detail) display(detail); });
-  }, [load, state, initialThread]);
+  }, [load, state, initialThread, compact]);
   useEffect(() => {
     if (!threadId || !jobId || pollError) return;
     let active = true;
@@ -374,17 +380,29 @@ ${thread.lastText}`).includes(search);
     input.style.height = 'auto';
     input.style.height = input.scrollHeight + 'px';
   }, [text, status.data?.photo, historyOpen, wideHistory]);
+  const ensureThread = async () => {
+    if (threadId) return threadId;
+    if (!compact || open.error) return null;
+    lastOpenAction.current = { action: 'new' };
+    const detail = await load('new');
+    if (!detail) return null;
+    display(detail);
+    return detail.thread.id;
+  };
   const submit = async () => {
     const value = text.trim();
-    if (!value || tooLong || !threadId || open.pending || remove.pending || send.pending || photoBusy) return;
+    if (!value || tooLong || open.pending || remove.pending || send.pending || photoBusy) return;
+    const id = await ensureThread();
+    if (!id) return;
     followLatest.current = true;
     // Keep the next question editable; a failed send must never overwrite it.
     setDraft({ text: other, other: '' });
     setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: 'user', text: value, at: new Date().toISOString(), source: null, tutors: [], draft: null }]);
-    const result = await send.run(value);
+    const result = await send.run(id, value);
     failedQuestion.current = result ? null : value;
     if (result) {
       setMessages((prev) => [...prev.filter((m) => !m.id.startsWith('local-')), ...result.messages]);
+      onChangeHistory?.();
       if (result.thread && historyOpen) placeInHistory(result.thread);
     } else {
       setMessages((prev) => prev.filter((m) => !m.id.startsWith('local-')));
@@ -393,7 +411,7 @@ ${thread.lastText}`).includes(search);
   };
   const pick = (file?: File) => {
     if (fileInput.current) fileInput.current.value = '';
-    if (!file || !status.data?.photo || !threadId || open.pending || remove.pending || photoBusy || send.pending) return;
+    if (!file || !status.data?.photo || (!threadId && !compact) || open.pending || remove.pending || photoBusy || send.pending) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       setFileError('Формат файла не поддерживается. Выберите JPG, PNG или WebP.'); return;
     }
@@ -406,9 +424,12 @@ ${thread.lastText}`).includes(search);
     setSelectedFile(file);
   };
   const sendPhoto = async (file: File, caption: string) => {
-    if (!threadId || !photoRequestKey.current || open.pending || remove.pending || photoBusy || send.pending || [...caption].length > 500) return false;
-    const result = await photo.run(file, caption, photoRequestKey.current);
+    if ((!threadId && !compact) || !photoRequestKey.current || open.pending || remove.pending || photoBusy || send.pending || [...caption].length > 500) return false;
+    const id = await ensureThread();
+    if (!id) return false;
+    const result = await photo.run(id, file, caption, photoRequestKey.current);
     if (!result) return false;
+    onChangeHistory?.();
     // Only the accepted caption supersedes the failed text, not an unrelated pending draft.
     if (failedQuestion.current === caption) {
       failedQuestion.current = null;
@@ -596,18 +617,20 @@ ${thread.lastText}`).includes(search);
       <div className="as-conversation" hidden={historyOpen && !wideHistory}>
         <header className="tg-head as-head">
           <div className="tg-peer">
-            {studyBack ? <BackLink to={studyBack}>К разборам заданий</BackLink> : <IconButton icon="back" to="/me/assistant" label="Назад" className="trk-back" disabled={send.pending || photo.pending || remove.pending} />}
+            {compact ? null : studyBack ? <BackLink to={studyBack}>К разборам заданий</BackLink> : <IconButton icon="back" to="/me/assistant" label="Назад" className="trk-back" disabled={open.pending || (!threadId && !open.error) || send.pending || photo.pending || remove.pending} />}
             <div className="tg-head-text">
-              <h1 ref={chatHeading} tabIndex={-1}>ИИ-помощник</h1>
+              {compact ? <h2>Учебный чат</h2> : <h1 ref={chatHeading} tabIndex={-1}>ИИ-помощник</h1>}
             </div>
           </div>
           <div className="as-head-actions">
+            {compact ? <IconButton icon="expand" label="Развернуть чат" className="as-expand" to="/me/chats/assistant" state={{ resumeAssistant: true }} disabled={open.pending || send.pending || photo.pending || remove.pending} /> : <>
             {messages.some(m => m.role === 'user') && <IconButton icon="plus" label="Начать новый разговор" disabled={locked} onClick={() => void chooseThread('new')} />}
             <div className="as-history-trigger" ref={historyTrigger}>
               <button type="button" className="trk-iconbtn trk-round" aria-label="История разговоров с ИИ-помощником"
                 aria-expanded={historyOpen} aria-controls={historyOpen ? panelId : undefined}
                 disabled={locked} onClick={historyOpen ? dismissHistory : showHistory}><Icon name="clock" /></button>
             </div>
+            </>}
           </div>
         </header>
 
@@ -619,8 +642,13 @@ ${thread.lastText}`).includes(search);
             </div>
           )}
           {open.pending && messages.length === 0 && <p className="muted tg-note">Открываем разговор…</p>}
-          {messages.map((m) => <Bubble key={m.id} message={m} />)}
-          {messages.length > 1 && messages.at(-1)?.role === 'assistant' && !text && !locked &&
+          {compact && !open.pending && !open.error && messages.length <= 1 && <div className="as-compact-welcome">
+            <p>{matchedExample ? 'Подобрать репетитора?' : 'С чего начнем?'}</p>
+            {matchedExample && <span className="as-example-note">Разборы с нейросетью сейчас недоступны. Подбор работает по каталогу.</span>}
+            <button type="button" className="as-example" onClick={() => { insertText(example); composer.current?.querySelector('textarea')?.focus(); }}>{matchedExample ? 'Найти по математике' : example}</button>
+          </div>}
+          {(!compact || messages.length > 1) && messages.map((m) => <Bubble key={m.id} message={m} />)}
+          {!compact && messages.length > 1 && messages.at(-1)?.role === 'assistant' && !text && !locked &&
             <StudyActions draft={value => {
               setText(value);
               composer.current?.querySelector('textarea')?.focus();
@@ -628,7 +656,7 @@ ${thread.lastText}`).includes(search);
           {threadId && api.chooseStudyHelp && !locked && messages.filter(m=>m.completedExplanation).length>=2 &&
             <HumanStudyHelp key={threadId} status={help[threadId]??'idle'} catalog={[...messages].reverse().find(m=>m.subjectCatalogUrl)?.subjectCatalogUrl}
               change={async action=>{const id=threadId;const next=await api.chooseStudyHelp!(id,action);setHelp(old=>({...old,[id]:next.status}));}}/>}
-          {threadId && messages.length === 1 && !text && !locked && (
+          {!compact && threadId && messages.length === 1 && !text && !locked && (
             <fieldset className="sky-prompts" aria-label="Начать вопрос">
               {[
                 { label: 'Разобрать задачу', prompt: 'Объясни по шагам, как ' },
@@ -655,7 +683,7 @@ ${thread.lastText}`).includes(search);
           )}
         </div>
         <form ref={composer} className="tg-compose as-compose" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-          <DifficultTopics guest={false} draft={value=>{insertText(value);composer.current?.querySelector('textarea')?.focus();}}/>
+          {!compact && <DifficultTopics guest={false} draft={value=>{insertText(value);composer.current?.querySelector('textarea')?.focus();}}/>}
           {(send.error || fileError) && <FormError error={send.error || fileError} />}
           {send.errorCode === 'daily_answers' && <nav className="study-actions" aria-label="Пока ответы ИИ недоступны">
             <Button to="/learn" variant="line" size="s">К тестам</Button>
@@ -667,11 +695,11 @@ ${thread.lastText}`).includes(search);
           }}>Другой черновик</Button>}
           <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''} tr-chat-entry${!status.data?.photo ? ' tr-chat-entry--text' : ''}`}>
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="trk-sr" tabIndex={-1} aria-hidden="true" disabled={!status.data?.photo} onChange={(e) => pick(e.target.files?.[0])} />
-            {status.data?.photo && <IconButton className="tg-attach" icon="plus" label="Прикрепить фото задания" disabled={!threadId || locked} onClick={() => fileInput.current?.click()} />}
+            {status.data?.photo && <IconButton className="tg-attach" icon="plus" label="Прикрепить фото задания" disabled={(!threadId && !compact) || !!open.error || locked} onClick={() => fileInput.current?.click()} />}
             <textarea rows={1} readOnly={open.pending || remove.pending} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               aria-invalid={tooLong || undefined} aria-describedby={showCounter ? 'assistant-counter' : undefined}
               aria-label="Сообщение ИИ-помощнику" placeholder="Задайте вопрос" className="tg-input" onPointerDown={(e) => { e.currentTarget.dataset.pointerEntry = "true"; }} onBlur={(e) => { delete e.currentTarget.dataset.pointerEntry; }} />
-            <IconButton type="submit" className="tg-send" icon="send-up" label="Отправить" disabled={!length || tooLong || locked || !threadId} />
+            <IconButton type="submit" className="tg-send" icon="send-up" label="Отправить" disabled={!length || tooLong || locked || !!open.error || (!threadId && !compact)} />
           </div>
           {showCounter && <div id="assistant-counter" className="as-counter">
             {tooLong && <strong role="alert">Сократите вопрос.</strong>} {length} / {MESSAGE_LIMIT}
