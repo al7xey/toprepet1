@@ -251,14 +251,16 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
       <div className="trh-pf profile-contact-first">
         <div className="trh-pf-main" data-review-layout-pending={profileLoading || slots.loading || introSlots.loading ? '' : undefined}>
           <section className="trh-pf-top" aria-labelledby="tutor-name">
-            <div className="trh-pf-photo">
-              {tutor.photo && portraitStage !== 'placeholder' ? (
-                <img key={portraitKey + portraitStage} ref={portraitImage} src={tutor.photo} srcSet={portraitSet}
-                  sizes="(min-width: 761px) 300px, 100vw" alt={`Фото: ${tutor.name}`} fetchPriority="high" decoding="async"
-                  onError={handlePortraitError} />
-              ) : <Icon name="user" size={40} />}
-              <IconButton icon="back" label={notifications ? 'К уведомлениям' : 'Назад'} onClick={close} className="trh-pf-back" />
-              <IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share" />
+            <div className="trh-pf-portrait-stage">
+              <div className="trh-pf-photo">
+                {tutor.photo && portraitStage !== 'placeholder' ? (
+                  <img key={portraitKey + portraitStage} ref={portraitImage} src={tutor.photo} srcSet={portraitSet}
+                    sizes="(min-width: 761px) 300px, 100vw" alt={`Фото: ${tutor.name}`} fetchPriority="high" decoding="async"
+                    onError={handlePortraitError} />
+                ) : <Icon name="user" size={40} />}
+                <IconButton icon="back" label={notifications ? 'К уведомлениям' : 'Назад'} onClick={close} className="trh-pf-back" />
+                <IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share" />
+              </div>
             </div>
             <div className="trh-pf-sheet">
               <div className="trh-sec">

@@ -54,6 +54,14 @@ test('фильтры и выбранные условия идут одной с
   const intro = filters.getByRole('button', { name: 'Бесплатное знакомство', exact: true });
   await expect(intro).toHaveAttribute('aria-pressed', 'true');
   const conditions = page.locator('.trh-applied-filters');
+  for (const rail of [filters, conditions]) {
+    const alignment = await rail.evaluate(row => {
+      const expected = document.querySelector('.trh-catalog-search')!.getBoundingClientRect();
+      const actual = row.getBoundingClientRect();
+      return Math.max(Math.abs(expected.left - actual.left), Math.abs(expected.right - actual.right));
+    });
+    expect(alignment, 'правая и левая границы ленты совпадают с поиском').toBeLessThan(1);
+  }
   const proof = process.env.TOPREPET_CONTROLS_PROOF;
   if (proof) await page.locator('.trh-tools').screenshot({ path: `${proof}/${info.project.name}-catalog.png` });
   for (const row of [filters, conditions]) {

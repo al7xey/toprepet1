@@ -41,6 +41,19 @@
 .tr.tr .trh-tools .trh-chips .chipf { min-height: var(--target-min, 44px); }
 .tr.tr .trh-tools .trh-chips .chipf.ico { width: var(--target-min, 44px); height: var(--target-min, 44px); }
 
+/* The chip rail and its scroll viewport must align with the search and cards.
+   The inherited 100% width plus -4px margin moved the clipped right edge
+   inward while leaving a physical gutter only on the left. */
+.tr.tr.tr .wash .trh-tools :is(.trh-chips, .trh-applied-filters) {
+  inline-size:100%;
+  margin-inline:0;
+  padding-inline:0;
+}
+/* Keep keyboard focus entirely inside the rail even at its start and end. */
+.tr.tr.tr .wash .trh-tools :is(.trh-chips, .trh-applied-filters) :is(.chipf, .trh-applied-x):focus-visible {
+  outline-offset:-2px;
+}
+
 /* Длинная подпись остаётся целой: прокручивается ряд, а не страница. */
 .tr.tr.tr .trh-tools .trh-chips > .chipf { flex: none; white-space: nowrap; }
 

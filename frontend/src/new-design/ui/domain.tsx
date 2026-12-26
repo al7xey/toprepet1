@@ -237,6 +237,20 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
     const strip = button?.parentElement;
     if (!button || !strip) return;
     const reveal = () => {
+      // Keep every visible capsule at the shared 52px size. Distribute only
+      // the space between full dates: the next date begins past the edge,
+      // not as a clipped sliver. Use layout units even under desktop zoom.
+      const css = getComputedStyle(strip);
+      const insetSize = (Number.parseFloat(css.paddingInlineStart) || 0) + (Number.parseFloat(css.paddingInlineEnd) || 0);
+      const baseGap = Number.parseFloat(css.getPropertyValue('--s2')) || 8;
+      const minGap = baseGap / 2;
+      const available = strip.clientWidth - insetSize;
+      const count = strip.querySelectorAll('.date').length;
+      const whole = Math.max(1, Math.floor((available + minGap) / (button.offsetWidth + minGap)));
+      const gap = count >= whole && whole > 1
+        ? Math.max(minGap, Math.floor((available - whole * button.offsetWidth) / (whole - 1) * 100) / 100)
+        : baseGap;
+      strip.style.setProperty('--slot-date-gap', `${gap}px`);
       const dayBounds = button.getBoundingClientRect();
       const bounds = strip.getBoundingClientRect();
       const inset = Number.parseFloat(getComputedStyle(strip).scrollPaddingInlineStart) || 0;
@@ -249,7 +263,7 @@ export function SlotPicker({ slots, value, values, dayHint, onChange, onDayChang
     const resize = new ResizeObserver(reveal);
     resize.observe(strip);
     return () => resize.disconnect();
-  }, [current, loading]);
+  }, [current, loading, byDay.length]);
 
   if (loading) return <div className="trk-slot-skel" aria-busy="true"><span className="skel" /><span className="skel" /></div>;
   if (!byDay.length) return <p className="muted">Свободного времени на ближайшие дни нет. Напишите репетитору или загляните позже.</p>;

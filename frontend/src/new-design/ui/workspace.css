@@ -420,6 +420,16 @@
 .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-optic-choices button[data-choice]:is([aria-selected=true],[aria-pressed=true]) {
   box-shadow:var(--choice-selected-ring)!important;
 }
+/* A selectable date/hour needs a faint but readable graphite edge on
+   both the translucent profile and the near-white booking sheet. */
+.tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-slots .trk-optic-choices button[data-choice]:not(.sel,[aria-selected=true],[aria-pressed=true],:focus-visible,[data-roving-focus]:focus) {
+  box-shadow:inset 0 0 0 1px var(--glass-input-edge)!important;
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-slots .trk-optic-choices button[data-choice]:not(.sel,[aria-selected=true],[aria-pressed=true],:focus-visible,[data-roving-focus]:focus) {
+    box-shadow:inset 0 0 0 1px CanvasText!important;
+  }
+}
 /* Keep the confirmed date/time visible with one neutral edge even while
    the separate optical preview travels to a different cell. */
 .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) :is(.trk-slots .trk-optic-choices,.trk-month-grid) button[data-choice]:is([aria-selected=true],[aria-pressed=true]) {

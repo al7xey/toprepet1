@@ -153,13 +153,12 @@
   --slot-date-height: 72px;
   --slot-time-width: 106px;
   --slot-time-height: 48px;
-  --slot-picker-width: 340px;
-  display:grid; inline-size:min(100%, var(--slot-picker-width)); min-width:0; gap:var(--s3);
+  display:grid; inline-size:100%; min-width:0; gap:var(--s3);
 }
 /* Profile preview, booking and request proposals share the same capsules.
    A wider column reveals more dates, not wider or square-shaped dates. */
 .tr.tr .trk-slots > .trh-dates {
-  display:flex; flex-wrap:nowrap; gap:var(--s2); min-inline-size:0;
+  display:flex; flex-wrap:nowrap; gap:var(--slot-date-gap, var(--s2)); min-inline-size:0;
   overflow-x:auto; scroll-snap-type:x mandatory;
   padding:var(--s1); scroll-padding-inline:var(--s1);
 }
@@ -170,7 +169,7 @@
 }
 .tr.tr .trk-slots > .trh-slots {
   display:flex; flex-wrap:wrap; gap:var(--s2);
-  inline-size:min(100%,calc(3 * var(--slot-time-width) + 2 * var(--s2)));
+  inline-size:100%;
   min-inline-size:0;
 }
 .tr.tr .trk-slots > .trh-slots > .slot {
@@ -192,7 +191,7 @@
   }
 }
 
-.tr .trk-date-toolbar{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);flex-wrap:wrap}
+.tr .trk-date-toolbar{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);flex-wrap:wrap;inline-size:100%;min-inline-size:0}
 .tr .trk-date-arrows{display:flex;align-items:center;gap:var(--s1)}
 .tr .trk-date-arrows .trk-iconbtn{inline-size:var(--target-min,44px);block-size:var(--target-min,44px);flex:none}
 .tr .trk-date-arrows .trk-iconbtn[aria-disabled=true]{opacity:.48;cursor:default}
