@@ -45,14 +45,19 @@
     inline-size: var(--target-min);
     block-size: var(--target-min);
     padding: 0;
-    border: 1px solid var(--glass-panel-edge);
+    border: 0;
     border-radius: var(--r-pill);
-    background: var(--glass-action-face);
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     color: var(--ink);
     cursor: pointer;
   }
   .tr .trk-sidebar-toggle > .i { inline-size: 20px; block-size: 20px; }
   .tr .trk-sidebar-account {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex: 1 1 0;
     min-inline-size: 0;
@@ -73,11 +78,26 @@
     white-space: nowrap;
   }
   .tr .trk-sidebar-account-text > small { color: inherit; font-size: .75rem; }
-  .tr :is(.trk-sidebar-toggle, a.trk-sidebar-account):hover {
-    background: var(--selection-glass);
+  .tr .trk-sidebar-account::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: var(--segment-glass);
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 70%);
+    backdrop-filter: var(--selection-frost);
+    -webkit-backdrop-filter: var(--selection-frost);
+  }
+  .tr a.trk-sidebar-account:is(:hover, :focus-visible)::before {
+    opacity: 1;
+  }
+  .tr a.trk-sidebar-account:hover {
+    text-decoration: none;
     outline: 1px solid var(--glass-control-edge, var(--line));
     outline-offset: -1px;
-    text-decoration: none;
   }
   .tr :is(.trk-sidebar-toggle, .trk-sidebar-account, .trk-sidebar-top > .logo):focus-visible {
     outline: 2px solid var(--focus-ring);
@@ -127,6 +147,7 @@
   }
 }
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  .tr .trk-sidebar-account::before { transition: opacity 180ms ease; }
   .tr.tr.tr .trk-sidebar-nav:not([data-dragging]) .trk-side-pill {
     transition: transform 320ms var(--lg-spring), width 220ms var(--motion-soft), height 220ms var(--motion-soft);
   }
@@ -222,6 +243,12 @@
 
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .tr .trk-sidebar-account::before {
+    background: Canvas;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
   .tr.tr.tr :is(.trh-menu-frame .trh-menu, .trk-app .trk-tabbar.tabbar, .trk-app > .trk-sidebar) {
     background: Canvas;
     border: 1px solid CanvasText;
