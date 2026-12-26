@@ -192,7 +192,13 @@ test('Поле и отправка выровнены, история не сж�
   await expect(page.getByRole('button', { name: 'История', exact: true })).toBeVisible();
   const outgoing = page.locator('.guest-message.user').last();
   await expect(outgoing).toHaveText('Объясни по шагам\n2');
-  await expect(outgoing).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(outgoing).toHaveCSS('justify-self', 'end');
+  await expect(outgoing).toHaveCSS('background-color', 'rgb(36, 36, 40)');
+  await expect(outgoing).toHaveCSS('color', 'rgb(255, 255, 255)');
+  const incoming=page.locator('.guest-message.assistant').last();
+  await expect(incoming).toHaveCSS('justify-self', 'start');
+  const incomingFace=await incoming.evaluate(el=>getComputedStyle(el).backgroundColor);
+  await expect(outgoing).not.toHaveCSS('background-color', incomingFace);
   await expect(page.locator('.guest-message.assistant img')).toHaveAttribute('src', /toprepet-mark\.svg$/);
   await expect(page.locator('.guest-assistant')).not.toContainText('Помощник · демо');
 });
@@ -264,7 +270,7 @@ test('Гость: сохранённая сложная тема не перен
   const shelf=page.locator('.as-topics');
   await shelf.locator('summary').click();
   await shelf.getByRole('textbox',{name:'Название темы'}).fill('Деление дробей');
-  await shelf.getByRole('button',{name:'Сохранить сложную тему'}).click();
+  await shelf.getByRole('button',{name:'Сохранить тему'}).click();
   await expect(shelf.getByRole('button',{name:'Деление дробей',exact:true})).toBeVisible();
   await page.reload();await shelf.locator('summary').click();
   await shelf.getByRole('button',{name:'Деление дробей',exact:true}).click();

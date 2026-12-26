@@ -340,7 +340,6 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
         {active && active.turns.filter(t=>t.answer).length>=2 && <HumanStudyHelp key={active.id} status={active.humanHelp??'idle'}
           catalog={[...active.turns].reverse().find(t=>t.answer?.subjectCatalogUrl)?.answer?.subjectCatalogUrl}
           change={action=>{const id=active.id;update(h=>({...h,threads:h.threads.map(t=>t.id===id?{...t,humanHelp:action==='decline'?'declined':'offered'}:t)}));}}/>}
-        <DifficultTopics guest draft={value=>{setDraft(draftKey,value);formRef.current?.querySelector('textarea')?.focus();}}/>
         <form className="guest-compose" ref={formRef} onSubmit={submit} aria-controls={logId}>
           <div className={`tg-compose-row tr-chat-entry${draft.trim() ? ' has-draft' : ''}`}>
             <IconButton to={loginHref} className="tg-attach" icon="attach" label="Войти, чтобы прикрепить фото" />
@@ -358,6 +357,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
           </div>
           {showCounter && <div id={counterId} className="cap">{tooLong && <strong role="alert">Сократите вопрос. </strong>}{length} / {GUEST_MAX_LENGTH}</div>}
         </form>
+        <DifficultTopics guest draft={value=>{setDraft(draftKey,value);formRef.current?.querySelector('textarea')?.focus();}}/>
       </div>
       <Modal open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Конфиденциальность чата">
         <p>{localAvailable ? 'Гостевая история хранится в этом браузере и не переносится в аккаунт.' : 'История доступна только до закрытия страницы.'}</p>

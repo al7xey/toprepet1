@@ -1,5 +1,6 @@
 import {expect,test} from '@playwright/test';
 import {lightGlass} from './glass-material-assert';
+import {expectClearSegment} from './segment-clear-glass-assert';
 
 for (const width of [320,390,1440]) test('Functional glass is lighter and clear without dark outlines at '+width,async({page})=>{
   await page.setViewportSize({width,height:844});await page.goto('/');
@@ -18,8 +19,7 @@ for (const width of [320,390,1440]) test('Functional glass is lighter and clear 
   expect(await lightGlass(page.locator('.catalog-search-main'))).toBeGreaterThan(240);
   await page.goto('/signup/');
   const rail=page.getByRole('tablist'),lens=rail.locator('.trk-seg-pill');
-  const railLight=await lightGlass(rail),lensLight=await lightGlass(lens);
-  expect(lensLight-railLight).toBeGreaterThan(12);
+  await expectClearSegment(rail,lens);
   for(const label of ['Имя','Почта','Пароль']){
     const field=page.getByLabel(label,{exact:true}).locator('xpath=ancestor::div[contains(@class,"trk-input-box")]');
     expect(await lightGlass(field)).toBeGreaterThan(240);

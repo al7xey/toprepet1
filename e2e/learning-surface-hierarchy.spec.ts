@@ -50,7 +50,7 @@ test('Длинная сохраненная тема не обрезается �
   await page.locator('.as-topics summary').click();
   const title='Графики функций: как определить область значений и точки пересечения прямой с параболой на рисунке';
   await page.getByRole('textbox',{name:'Название темы'}).fill(title);
-  await page.getByRole('button',{name:'Сохранить сложную тему'}).click();
+  await page.getByRole('button',{name:'Сохранить тему'}).click();
   const saved=page.getByRole('button',{name:title,exact:true});
   await expect(saved).toBeVisible();
   expect(await saved.evaluate(el=>parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeLessThanOrEqual(22);

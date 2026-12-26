@@ -138,7 +138,7 @@ test('Тема отдельно от переписки, отказ от реп�
   const form=page.locator('.as-topics');
   await form.locator('summary').click();
   await form.getByRole('textbox',{name:'Название темы'}).fill('Теорема Виета');
-  await form.getByRole('button',{name:'Сохранить сложную тему'}).click();
+  await form.getByRole('button',{name:'Сохранить тему'}).click();
   await expect(form.getByRole('button',{name:'Теорема Виета',exact:true})).toBeVisible();
   const rows=await (await page.request.get(api+'/assistant/study-topics')).json();
   expect(rows).toEqual([{id:expect.any(String),title:'Теорема Виета'}]);

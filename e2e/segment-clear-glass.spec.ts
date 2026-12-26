@@ -1,0 +1,34 @@
+import {expect, test} from '@playwright/test';
+import {expectClearSegment} from './segment-clear-glass-assert';
+
+for(const width of [320,390,1440]) test(`Прозрачная дорожка и отдельная линза формы и сортировки — ${width}px`,async({page})=>{
+  await page.setViewportSize({width,height:844});
+  await page.goto('/signup/');
+  const rail=page.getByRole('tablist');
+  const lens=rail.locator('.trk-seg-pill');
+  const teacher=rail.getByRole('tab',{name:'Хочу преподавать'});
+  const student=rail.getByRole('tab',{name:'Хочу учиться'});
+  await expect(lens).toBeVisible();
+  await expectClearSegment(rail,lens);
+  await teacher.click();
+  await expect(teacher).toHaveAttribute('aria-selected','true');
+  await expectClearSegment(rail,lens);
+  await student.click();
+  await expect(student).toHaveAttribute('aria-selected','true');
+  await page.emulateMedia({contrast:'more'});
+  await expect(rail).toHaveCSS('background-image','none');
+  await expect(lens).toBeHidden();
+  await expect(student).toHaveCSS('outline-style','solid');
+  await page.emulateMedia({contrast:'no-preference'});
+  await page.goto('/teachers/');
+  const button=page.getByRole('button',{name:/^Сортировка/});
+  await button.click();
+  const sheet=page.getByRole('dialog',{name:'Сортировка'});
+  const sort=sheet.locator('.trk-tabs.trk-seg');
+  const sortLens=sort.locator('.trk-seg-pill');
+  await expect(sortLens).toBeVisible();
+  await expectClearSegment(sort,sortLens);
+  await page.getByRole('tab',{name:'Дешевле',exact:true}).click();
+  await expect(page.getByRole('tab',{name:'Дешевле',exact:true})).toHaveAttribute('aria-selected','true');
+  await expectClearSegment(sort,sortLens);
+});

@@ -1,6 +1,11 @@
 /* The disclosure is shared by the independent guest and account workspaces. */
 .tr .as-topics { margin-block:var(--s2); min-inline-size:0; max-inline-size:100%; overflow-wrap:anywhere; }
-.tr .as-topics[open] { max-block-size:min(34dvh,19rem); overflow:auto; }
+/* Only the signed-in, viewport-bound messenger needs a bounded composer.
+   The public workspace scrolls with the page; its shelf follows the question. */
+.tr .as-compose .as-topics[open] { max-block-size:min(34dvh,19rem); overflow:auto; scrollbar-gutter:stable; }
+.tr .p-guest-chat > .as-topics { margin-block:0; border-block-end:0; }
+.tr .as-topics > .as-topic-hint { margin:var(--s2) 0 0; font-size:.875rem; line-height:1.45; }
+
 .tr .as-topics > .trk-field { margin-block:var(--s3); }
 .tr .as-topics ul { list-style:none; padding:0; }
 .tr .as-topics li { display:flex; align-items:center; gap:var(--s2); margin-block:var(--s2); }
@@ -11,7 +16,6 @@
    Its separators belong to the whole region, including the expanded fields. */
 .tr .as-topics {
   border-block:1px solid var(--glass-panel-edge,rgb(43 43 52 / 16%));
-  scrollbar-gutter:stable;
 }
 .tr .as-topics[open] { padding-block-end:var(--s2); }
 .tr .as-topics > .trk-disclosure-summary { min-block-size:var(--target-min,44px); }

@@ -31,8 +31,8 @@ export function DifficultTopics({guest,draft}:{guest:boolean;draft:(s:string)=>v
   return <details className="as-topics" onToggle={e=>{if(e.currentTarget.open){const key=++version.current;void read().then(rows=>{if(key===version.current)setTopics(rows);}).catch(()=>{if(key===version.current)setError('Список тем недоступен. Попробуйте ещё раз.');});}}}>
     <DisclosureSummary>Сложные темы</DisclosureSummary>
     <TextField label="Название темы" type="text" value={title} onChange={e=>setTitle(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();if(title.trim()&&!pending)void run(add);}}} placeholder="Например, формула Виета" />
-    <Button type="button" variant="line" size="s" disabled={!title.trim()||pending} onClick={()=>void run(add)}>Сохранить сложную тему</Button>
-    <p className="muted">{guest?'Только на этом устройстве.':'Только в вашем профиле.'} Сохраняется название, не переписка.</p>
+    <Button type="button" variant="line" size="s" disabled={!title.trim()||pending} onClick={()=>void run(add)}>Сохранить тему</Button>
+    <p className="muted as-topic-hint">Сохраняется только название {guest?'на этом устройстве':'в вашем профиле'}.</p>
     {error&&<p role="alert">{error}</p>}{notice&&<output>{notice}</output>}
     {topics.length>0&&<ul>{topics.map(t=><li key={t.id}>
       <Button type="button" size="s" variant="line" onClick={()=>draft(t.title)}>{t.title}</Button>

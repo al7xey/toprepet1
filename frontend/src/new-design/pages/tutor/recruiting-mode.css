@@ -5,6 +5,8 @@
   grid-template-columns:repeat(3,minmax(0,1fr));
   align-items:stretch;
   padding:var(--s1);
+  box-sizing:border-box;
+  border:1px solid var(--glass-panel-edge);
   border-radius:var(--r-action);
   background:var(--selection-rail);
   box-shadow:none;
@@ -27,7 +29,7 @@
 }
 
 .tr.tr .p-recruiting-switch .trk-choice-optic {
-  background:var(--selection-glass);
+  background:var(--segment-glass);
   box-shadow:none;
   -webkit-backdrop-filter:var(--selection-frost);
   backdrop-filter:blur(1px) saturate(135%) var(--refraction, brightness(1.05));
