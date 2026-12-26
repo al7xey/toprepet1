@@ -167,8 +167,7 @@
   .tr.tr .trh-fpage :is(.trh-fpage-head,.trh-fpage-foot) {padding:24px!important;border:0;background:transparent}
   .tr.tr .trh-fpage .trh-fpage-body {padding:0 24px 24px!important}
   .tr.tr .trh-fpage .trh-fpage-group {animation:none!important}
-  .tr.tr .trh-fpage .trh-filter-prices label {min-height:56px;padding:8px 18px}
-  .tr.tr .trh-fpage .trh-filter-prices input {font-size:17px}
+  .tr.tr .trh-fpage .trh-filter-prices label {min-height:var(--target-min);padding:0 16px}
   .tr.tr .trh-fpage .opt {min-height:48px;border-radius:24px;padding:10px 18px;box-shadow:var(--rim)!important}
   .tr.tr .trh-fpage .trk-seg.vertical {background:transparent}
   .tr.tr .trh-fpage .trk-seg.vertical button {min-height:48px;border-radius:24px;background:transparent;color:var(--ink)}

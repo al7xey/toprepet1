@@ -173,15 +173,22 @@
 }
 .tr .trh-range-compact .trh-filter-prices label span { color: var(--muted); font-size: 13px; }
 .tr .trh-range-compact .trh-filter-prices input {
-  min-height: 36px;
+  min-height: var(--target-min, 44px);
   min-width: 0;
   padding: 4px 0 4px 3px;
   border: 0;
   outline: 0;
   background: transparent;
   font-size: 16px; /* Prevent Safari focus zoom without disabling pinch zoom. */
-  font-weight: 650;
+  font-weight: 550;
   appearance: textfield;
+}
+/* A hint is not a measured price. Keep the actual input at 16px for iOS. */
+.tr .trh-range-compact .trh-filter-prices input::placeholder {
+  font-size: .875rem;
+  font-weight: 450;
+  color: var(--muted);
+  opacity: 1;
 }
 .tr .trh-range-compact .trh-filter-prices input::-webkit-inner-spin-button { appearance: none; }
 .tr .trh-range-compact .trh-range-track,
@@ -202,7 +209,7 @@
 .tr .trh-fpage-group { gap: 8px; }
 .tr .trh-fpage-group > b, .tr .trh-fpage-group-title > b { font-size: 16px; }
 .tr.tr .trh-fpage .trh-fpage-opts .opt {
-  min-height: 36px;
+  min-height: var(--target-min, 44px);
   height: auto;
   padding: 6px 12px;
   border-radius: var(--r-pill);
