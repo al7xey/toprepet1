@@ -112,7 +112,7 @@ test('регулярная запись и обращение: отзывы и �
   await expect(options).toHaveCount(4);
   for (const reason of await options.all()) await fits(reason, card);
   const reason = page.getByRole('button', {
-    name: 'Урок прошёл не так, как договаривались',
+    name: 'Урок не по плану',
   });
   await reason.click();
   await expect(reason).toHaveAttribute('aria-pressed', 'true');

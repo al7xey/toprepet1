@@ -220,8 +220,8 @@ export default function CatalogPage() {
       <section ref={resultsRef} className="trh-sec trh-catalog-results" aria-label="Преподаватели" aria-busy={loading}>
         {error && !cursor ? <ErrorState text={error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
         {!loading && total === 0 ? (
-          <EmptyState icon="search" title="Репетиторы не найдены" text={suggestion ? undefined : emptyHint}
-            actions={<>{suggestion ? <Button onClick={() => recover('search', () => set({ query: suggestion }))}>Возможно, вы искали: {suggestion}</Button> : null}{filterCount > 0 ? <Button variant={emptyResetVariant} onClick={clearFilters}>Сбросить фильтры</Button> : filter.query ? <Button variant={emptyResetVariant} onClick={() => recover('search', () => set({ query: undefined }))}>Очистить поиск</Button> : null}
+          <EmptyState icon="search" title="Репетиторы не найдены" text={suggestion ? `Возможно, вы искали «${suggestion}».` : emptyHint}
+            actions={<>{suggestion ? <Button onClick={() => recover('search', () => set({ query: suggestion }))}>Исправить поиск</Button> : null}{filterCount > 0 ? <Button variant={emptyResetVariant} onClick={clearFilters}>Сбросить фильтры</Button> : filter.query ? <Button variant={emptyResetVariant} onClick={() => recover('search', () => set({ query: undefined }))}>Очистить поиск</Button> : null}
               {(!user || user.role === 'student') && <Button to="/me/requests/new" variant="line">Создать заявку</Button>}</>} />
         ) : (
           <TutorGrid tutors={visibleItems} onOpen={(tutorId) => {

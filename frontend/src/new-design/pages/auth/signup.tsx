@@ -40,7 +40,15 @@ export default function SignupPage() {
   const [sentAt, setSentAt] = useState(0);
   const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string; repeat?: string; agree?: string }>({});
   // ошибка поля уходит, как только человек начал её исправлять
-  const field = (key: keyof typeof errors, set: (value: string) => void) => (e: { target: { value: string } }) => { set(e.target.value); signup.reset(); setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current)); };
+  const field = (key: keyof typeof errors, set: (value: string) => void) => (event: { target: { value: string } }) => {
+    const value = event.target.value;
+    set(value);
+    signup.reset();
+    setErrors(current => {
+      if (key === 'password' && repeat === value && current.repeat) return { ...current, password: undefined, repeat: undefined };
+      return current[key] ? { ...current, [key]: undefined } : current;
+    });
+  };
   const submittedFrom = useRef<Element | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const signup = useMutation(async (input: Parameters<typeof api.signup>[0]) => {
@@ -65,11 +73,12 @@ export default function SignupPage() {
   const submit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!ready || signup.pending) return;
+    const nameLength = Array.from(name.trim()).length;
     const found = {
-      name: name.trim().length >= 2 ? undefined : 'Введите имя',
+      name: !nameLength ? 'Введите имя' : nameLength < 2 ? 'В имени нужно хотя бы два символа' : nameLength > 120 ? 'Имя должно быть не длиннее 120 символов' : undefined,
       email: emailValid(email) ? undefined : 'Введите почту, например name@mail.ru',
       password: newPasswordError(password),
-      repeat: repeat === password ? undefined : 'Пароли не совпадают',
+      repeat: repeat === password ? undefined : !repeat ? 'Повторите пароль' : 'Пароли не совпадают',
       agree: agree ? undefined : 'Нужно согласие, чтобы создать аккаунт',
     };
     if (Object.values(found).some(Boolean)) {

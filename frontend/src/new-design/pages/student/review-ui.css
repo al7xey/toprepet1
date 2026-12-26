@@ -4,3 +4,5 @@
 @media (prefers-contrast:more),(forced-colors:active) {
   .tr.tr .p-lesson-review .trk-rating-star { color:CanvasText; }
 }
+
+.tr .p-review-editable { display:grid; min-width:0; gap:var(--s3); margin:0; padding:0; border:0; }

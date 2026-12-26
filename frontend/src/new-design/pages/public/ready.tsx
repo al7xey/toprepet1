@@ -4,7 +4,7 @@ import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
-import { bookingTimeLabel } from '../../lib/format';
+import { bookingDayKey, bookingTimeLabel, bookingWhenLabel } from '../../lib/format';
 import { guestReadyContactState } from '../../lib/guest-contact-return';
 import { usePolling } from '../../lib/usePolling';
 import { Button, EmptyState, Icon, PageHeader, QueryView, TutorCard } from '../../ui';
@@ -44,7 +44,7 @@ export default function ReadyTutorsPage() {
               <li key={tutor.id}>
                 <TutorCard tutor={tutor} />
                 <div className="ready-row">
-                  <span className="ready-availability"><Icon name="clock" />До <time dateTime={until}>{bookingTimeLabel(until)} МСК</time></span>
+                  <span className="ready-availability"><Icon name="clock" />До <time dateTime={until}>{bookingDayKey(until) === bookingDayKey(new Date(now)) ? bookingTimeLabel(until) : bookingWhenLabel(until)} МСК</time></span>
                   {(!user || user.role === 'student') && <Button to={`/me/chats/new?tutor=${encodeURIComponent(tutor.id)}`} state={!user ? guestReadyContactState(tutor.id, catalog) : undefined}>Написать в чат</Button>}
                 </div>
               </li>

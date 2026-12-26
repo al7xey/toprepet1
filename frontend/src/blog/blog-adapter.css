@@ -203,3 +203,11 @@
   .blog-root.blog-admin .blog-editor-recovery .blog-button,
   .blog-root.blog-admin .blog-category-page .blog-admin-list .blog-button {width:100%;}
 }
+
+.blog-root.blog-admin .blog-list-filters {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin:16px 0;}
+.blog-root.blog-admin .blog-list-filters label {display:grid;gap:4px;min-width:0;font:var(--label-font,inherit);}
+.blog-root.blog-admin .blog-list-filters :is(input,select) {min-height:44px;width:100%;min-width:0;padding:8px 14px;border:1px solid var(--cms-edge);border-radius:var(--r-action,24px);background:var(--cms-field);color:var(--ink);font:inherit;}
+.blog-root.blog-admin .blog-article > .blog-cover-preview {display:block;width:100%;max-inline-size:100%;max-width:100%;height:auto;max-height:none;border-radius:var(--r-card-compact,20px);margin:16px auto;}
+@media (max-width:550px) {.blog-root.blog-admin .blog-list-filters {grid-template-columns:minmax(0,1fr);gap:8px;}}
+.blog-root.blog-admin .blog-unpublish-confirm {display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1;}
+.blog-root.blog-admin .blog-unpublish-confirm p {flex-basis:100%;margin:0;}

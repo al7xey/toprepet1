@@ -30,7 +30,7 @@ test('чат: одна ссылка на собеседника и графит�
   expect(await head.locator('a[href*="/teachers/"]').count()).toBe(1);
   expect((await profile.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const send = page.getByRole('button', { name: 'Отправить', exact: true });
-  await expect(send).toBeDisabled();
+  await expect(send).toBeHidden();
   await page.getByRole('textbox', { name: 'Сообщение', exact: true }).fill('Проверяем черновик');
   await expect(send).toBeEnabled();
   await expect(send.locator('.i')).toHaveCSS('color', 'rgb(255, 255, 255)');

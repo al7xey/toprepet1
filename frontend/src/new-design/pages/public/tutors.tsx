@@ -30,7 +30,7 @@ export default function TutorsLandingPage() {
           <div className="trk-split">
             <div className="trh-sec u-mw560">
               <h2 className="trh-panel-h">Заявки учеников</h2>
-              <p className="muted">Сравните цели, бюджет и расписание учеников. Откликайтесь, если можете помочь.</p>
+              <p className="muted">Смотрите цели, бюджет и расписание бесплатно. Отправлять отклики со своей ценой можно с Pro.</p>
             </div>
             <Button to="/requests" size="lg">Смотреть заявки</Button>
           </div>

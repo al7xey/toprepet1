@@ -7,12 +7,19 @@ import { useMutation, useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
 import { lessonProblemWindow } from '../../lib/lesson-problem-window';
+import { textLength } from '../../lib/request-limits';
 import { useNow } from '../../lib/useNow';
 import { Button, Card, FormError, Note, OptionChips, PageHeader, Person, Rows, TextArea, lessonTitle } from '../../ui';
 
-const REASONS = ['Репетитор не пришёл', 'Не получилось подключиться', 'Урок прошёл не так, как договаривались', 'Другое'];
 const MIN = 20;
 const MAX = 1500;
+// Keep recorded reasons stable; the visible choices fit even a narrow phone.
+const reasonOptions = [
+  'Репетитор не пришёл',
+  { value: 'Не получилось подключиться', label: 'Нет подключения' },
+  { value: 'Урок прошёл не так, как договаривались', label: 'Урок не по плану' },
+  'Другое',
+];
 
 /** «Сообщить о проблеме»: причина и описание, затем открывается спор с поддержкой. */
 export default function ProblemPage() {
@@ -44,9 +51,16 @@ export default function ProblemPage() {
       return null;
     }
   });
+  const length = textLength(text);
   const submit = async () => {
     setTouched(true);
-    if (send.pending || !reason || text.trim().length < MIN) return;
+    if (send.pending) return;
+    if (!reason || length < MIN || length > MAX) {
+      const field = form.current?.querySelector<HTMLElement>(!reason ? 'fieldset button' : 'textarea');
+      field?.focus({ preventScroll: true });
+      field?.closest('.field-row')?.scrollIntoView({ block: 'center', behavior: 'instant' });
+      return;
+    }
     const dispute = await send.run(id, reason, text.trim());
     if (dispute && form.current?.dataset.lesson === id) void navigate(`/me/disputes/${dispute.id}`);
   };
@@ -67,9 +81,9 @@ export default function ProblemPage() {
                 <Person name={l.tutorName} photo={l.tutorPhoto} sub={l.subject} />
                 <Rows rows={[['Когда', lessonWhenLabel(l.start)]]} />
                 <form ref={form} data-lesson={l.id} className="trk-form" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
-                  <OptionChips options={REASONS} value={reason} onChange={setReason} isDisabled={() => send.pending} label="Что произошло" />
+                  <OptionChips options={reasonOptions} value={reason} onChange={setReason} isDisabled={() => send.pending} label="Что произошло" />
                   {touched && !reason && <span className="trk-error" role="alert">Выберите причину</span>}
-                  <TextArea label="Подробности" readOnly={send.pending} rows={5} maxLength={MAX} placeholder="Опишите, что случилось и когда" value={text} onChange={(e) => setText(e.target.value)} hint={text.trim().length < MIN ? `Не менее ${MIN} символов · осталось ${MIN - text.trim().length}` : `${text.length} / ${MAX}`} error={touched && text.trim().length < MIN ? `Напишите хотя бы ${MIN} символов` : undefined} />
+                  <TextArea label="Подробности" readOnly={send.pending} rows={5} placeholder="Опишите, что случилось и когда" value={text} onChange={(e) => setText(e.target.value)} hint={length < MIN ? `Не менее ${MIN} символов · осталось ${MIN - length}` : `${length} / ${MAX}`} error={touched && length < MIN ? `Напишите хотя бы ${MIN} символов` : length > MAX ? `Сократите текст до ${MAX} символов` : undefined} />
                   <FormError error={send.error} />
                   {send.pending && <output className="sm muted">Отправляем обращение…</output>}
                   <div className="trk-actions">

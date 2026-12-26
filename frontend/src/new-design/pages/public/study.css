@@ -466,3 +466,16 @@
   .tr.tr.tr .p-study-library .p-study-subject { padding:var(--s3) var(--s4); }
   .tr.tr.tr .p-study-topic .p-study-question { gap:var(--s3); }
 }
+
+/* Keep the visible result count in the same live region used by screen readers. */
+.tr .p-study-library .p-study-result-count {
+  grid-column:1/-1; margin:0; color:var(--muted);
+  font-size:.875rem; line-height:1.45; font-variant-numeric:tabular-nums;
+}
+.tr .p-study-review-filter {
+  display:flex; align-items:center; gap:var(--s2); width:fit-content;
+  max-width:100%; min-height:var(--target-min); margin:0 var(--s4) var(--s3);
+  color:var(--ink); cursor:pointer;
+}
+.tr .p-study-review-filter input { inline-size:1.1rem; block-size:1.1rem; accent-color:var(--ink); }
+.tr .p-study-review-number { display:block; margin-block-end:var(--s1); color:var(--muted); font-size:.875rem; }

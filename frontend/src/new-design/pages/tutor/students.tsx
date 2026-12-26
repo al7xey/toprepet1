@@ -1,16 +1,18 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
-import { Button, Card, EmptyState, PageHeader, QueryView, Note } from '../../ui';
+import { Button, Card, EmptyState, PageHeader, QueryView, Note, SearchField } from '../../ui';
 import { MemberFacts, MemberIdentity } from '../shared/member-records';
 import { STUDENT_TOOL_ORIGIN, rememberStudentTool, type StudentTool } from './student-tools-navigation';
 
 /** Ученики: с кем были уроки и когда следующий. */
 export default function TutorStudentsPage() {
+  const [query,setQuery] = useState('');
+  const normalize = (value:string) => value.toLocaleLowerCase('ru').replaceAll('ё','е').trim();
   const { state } = useLocation();
   const tools = useRef<HTMLElement>(null);
   const returnTool = (state as { studentTool?: StudentTool } | null)?.studentTool;
@@ -37,12 +39,17 @@ export default function TutorStudentsPage() {
         <Button to="/tutor/materials" state={STUDENT_TOOL_ORIGIN} onClick={() => rememberStudentTool('/tutor/materials')} variant="line" size="s">Материалы</Button>
       </nav>
       <QueryView query={students} empty={(items) => (items.length ? null : <EmptyState icon="person-plus" title="Учеников пока нет" text="Когда кто-то запишется на урок или знакомство, он появится здесь." />)}>
-        {(items) => (
-          <div className="mr-list mr-roster">
+        {(items) => {
+          const searchable=items.length>3;
+          const matches=searchable && query.trim() ? items.filter(s=>normalize(s.name).includes(normalize(query))) : items;
+          return (<>
+            {searchable && <SearchField value={query} onChange={setQuery} label="Поиск учеников" placeholder="Имя ученика" />}
+            {searchable && query.trim() && <output className="muted">{matches.length ? 'Найдено: '+matches.length : 'Учеников с таким именем нет'}</output>}
             {chats.error && <Note tone="bad" action={denied ? undefined : <Button size="s" variant="line" onClick={chats.reload}>Повторить</Button>}>
               {denied ? 'Нет доступа к перепискам.' : 'Не удалось загрузить переписки.'}
             </Note>}
-            {items.map((s) => {
+            <div className="mr-list mr-roster">
+            {matches.map((s) => {
               const chat = conversations.get(s.id);
               return (
               <Card key={s.id} as="article" className="mr-member-card">
@@ -52,7 +59,7 @@ export default function TutorStudentsPage() {
               </Card>
             );})}
           </div>
-        )}
+        </>);}}
       </QueryView>
     </AppLayout>
   );

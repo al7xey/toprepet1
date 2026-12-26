@@ -412,3 +412,10 @@
     white-space:nowrap;
   }
 }
+
+/* Photos are useful for coursework: the transcript thumbnail can be opened
+   without losing the conversation, reply target or draft. */
+.tr .tg-open-photo {display:block;max-inline-size:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;cursor:zoom-in}
+.tr .tg-open-photo:focus-visible {outline:2px solid var(--focus-ring);outline-offset:-3px}
+.tr .tg-photo-viewer .trk-modal-body img {display:block;margin-inline:auto;max-inline-size:100%;max-block-size:66dvh;object-fit:contain}
+.tr .tg-photo-viewer p {margin-block:.65rem 0;white-space:pre-wrap;overflow-wrap:anywhere}

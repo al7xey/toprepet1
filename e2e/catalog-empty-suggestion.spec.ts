@@ -18,9 +18,14 @@ test('TRD-109/120: исправив опечатку, можно убрать о
   const main = page.getByRole('main');
   const search = main.getByRole('searchbox');
   const suggestion = main.getByRole('button', {
-    name: 'Возможно, вы искали: ' + subject,
+    name: 'Исправить поиск',
   });
   await expect(suggestion).toBeVisible();
+  await expect(main.getByText('Возможно, вы искали «' + subject + '».')).toBeVisible();
+  expect(await suggestion.evaluate(button => {
+    const range = document.createRange(); range.selectNodeContents(button);
+    return new Set([...range.getClientRects()].filter(rect => rect.width > 0).map(rect => Math.round(rect.top))).size;
+  })).toBe(1);
   await expect(search).toHaveValue(typo);
   await expectNoHorizontalScroll(page);
   if (testInfo.project.use.hasTouch) await suggestion.tap();
@@ -59,7 +64,7 @@ test('TRD-109/120: исправив опечатку, можно убрать о
 test('Пустой каталог предлагает одно основное действие и сохраняет сортировку', async ({ page }) => {
   const panel = page.locator('main .trk-empty');
   for (const [query, primary, result] of [
-    ['Англиский язык', 'Возможно, вы искали: Английский язык', 'Английский язык'],
+    ['Англиский язык', 'Исправить поиск', 'Английский язык'],
     ['zzzzqqq', 'Очистить поиск', ''],
   ]) {
     await page.goto('/teachers/?' + new URLSearchParams({ query, sort: 'price_asc' }));

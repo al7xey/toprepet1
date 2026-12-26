@@ -3,7 +3,7 @@ import {Appointment} from './appointment';
 import { ChatReview } from './review';
 import { documentScale } from '@/shared/ui/document-scale';
 import { usePolling } from '../../lib/usePolling';
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, NavLink, useLocation, useParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -403,6 +403,10 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
     else toast('Не удалось удалить сообщение', 'bad');
   };
   const fileInput = useRef<HTMLInputElement>(null);
+  const validationId = useId();
+  const [viewPhotoId, setViewPhotoId] = useState<string | null>(null);
+  const viewedPhoto = viewPhotoId ? list.find(message => message.id === viewPhotoId && message.imageUrl) : undefined;
+  const [photoError, setPhotoError] = useState('');
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
   const preservingScroll = useRef(false);
@@ -534,22 +538,29 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
     if ((!text.trim() && !file) || pending || tooLong) return;
     // Upload receipts can be lost. Do not retain an attachment that might already have arrived.
     if (file) setPhoto(null);
+    if (document.activeElement?.classList.contains('tg-send')) input.current?.focus({ preventScroll: true });
+    setPhotoError('');
     const sent = await send((requestId) => file
       ? api.sendPhoto(conversation.id, file, value || undefined)
       : api.sendMessage(conversation.id, value, requestId), Boolean(file));
     if (sent) {
       followLatest.current = true;
       onSent(sent);
-      if (!file) input.current?.focus({ preventScroll: true });
     }
   };
   const pickPhoto = (file: File | undefined) => {
-    if (file) setPhoto({ file, url: URL.createObjectURL(file) });
+    if (file) {
+      // The server accepts these still-image formats. Keep a previously selected
+      // image and its caption intact when a replacement is unsupported.
+      const supported = file.type ? ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) : /\.(?:jpe?g|png|webp)$/i.test(file.name);
+      setPhotoError(supported ? '' : 'Выберите фото в формате JPG, PNG или WebP.');
+      if (supported) setPhoto({ file, url: URL.createObjectURL(file) });
+    }
     if (fileInput.current) fileInput.current.value = '';
   };
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     // Enter отправляет, Shift+Enter — новая строка (как в Telegram)
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) { e.preventDefault(); void submit(); }
   };
 
   const menuActions = menu && (
@@ -590,7 +601,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
                   <div data-incoming-id={mine || !m.authorId ? undefined : m.id}
                     data-incoming-cursor={mine || !m.authorId ? undefined : `${m.at}/${m.id}`}
                     className={`tg-msg ${mine ? 'out' : 'in'}${joined ? ' joined' : ''}${menu?.m.id === m.id || pressedMessage === m.id ? ' selected' : ''}${m.imageUrl ? ' has-photo' : ''}${m.text || m.card ? ' has-caption' : ''}${vanishing.includes(m.id) ? ' dust' : ''}`} {...holdProps(m)}>
-                    {m.imageUrl && <img className="tg-photo" src={m.imageUrl} crossOrigin="use-credentials" alt="Фото в сообщении" loading="lazy" onLoad={() => { if (followLatest.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight; }} />}
+                    {m.imageUrl && <button type="button" className="tg-open-photo" aria-label="Увеличить фото" onClick={() => setViewPhotoId(m.id)}><img className="tg-photo" src={m.imageUrl} crossOrigin="use-credentials" alt="Фото в сообщении" loading="lazy" onLoad={() => { if (followLatest.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight; }} /></button>}
                     <div className="tg-message-body">
                       <span className="trk-sr">{authorName(m)}: </span>
                       {m.card ? (
@@ -624,6 +635,10 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
         }}><span aria-hidden="true" className="tg-latest-icon"><Icon name="down" /></span><span className="tg-latest-label">К последним сообщениям</span></Button>
       </div>}
       </div>
+      {viewedPhoto?.imageUrl && <Modal open onClose={() => setViewPhotoId(null)} width={900} title="Фото в сообщении" className="tg-photo-viewer">
+        <img src={viewedPhoto.imageUrl} alt="Увеличенное фото" crossOrigin="use-credentials" />
+        {viewedPhoto.text && <p>{splitReply(viewedPhoto.text).body}</p>}
+      </Modal>}
       {menu && (menu.mobile ? (
         <Modal open onClose={() => setMenu(null)} title="Действия с сообщением" width={320} className="tg-actions-modal">
           <div className="tg-action-preview"><b>{authorName(menu.m)}</b><IconButton icon="x" label="Закрыть действия с сообщением" className="tg-action-close" onClick={() => setMenu(null)} /><span>{splitReply(menu.m.text || '').body || (menu.m.imageUrl ? 'Фото' : menu.m.card?.title || 'Сообщение')}</span></div>
@@ -657,7 +672,8 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
         <span>Диалог заблокирован: писать в него нельзя.</span>
       </output> : (
         <form className={`tg-compose${reply ? ' replying' : ''}`} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-          {tooLong ? <FormError error={`Сократите сообщение на ${excess} ${plural(excess, 'символ', 'символа', 'символов')}.`} /> : error && <FormError error={error} />}
+          {tooLong ? <div id={validationId}><FormError error={`Сократите сообщение на ${excess} ${plural(excess, 'символ', 'символа', 'символов')}.`} /></div> : error && <FormError error={error} />}
+          {photoError && <FormError error={photoError} />}
           {others.length > 0 && <Button type="button" variant="line" disabled={pending} onClick={() => {
             switchDraft();
             input.current?.focus({ preventScroll: true });
@@ -672,15 +688,15 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
           {photo && <div className="tg-photo-preview">
             <img src={photo.url} alt="Фото перед отправкой" />
             <span>{photo.file.name}</span>
-            <IconButton icon="x" label="Убрать фото" onClick={() => { setPhoto(null); input.current?.focus({ preventScroll: true }); }} />
+            <IconButton icon="x" label="Убрать фото" onClick={() => { setPhoto(null); setPhotoError(''); input.current?.focus({ preventScroll: true }); }} />
           </div>}
           <div className={`tg-compose-row tr-chat-entry${(text.trim() || photo) ? ' has-draft' : ''}`}>
-            <input ref={fileInput} type="file" accept="image/*" className="trk-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => void pickPhoto(e.target.files?.[0])} />
+            <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" className="trk-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => void pickPhoto(e.target.files?.[0])} />
             <IconButton className="tg-attach" icon="plus" label="Прикрепить фото" disabled={pending || tooLong} onClick={() => fileInput.current?.click()} />
             <textarea ref={input} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
-              aria-label="Сообщение" placeholder="Сообщение" className="tg-input" onPointerDown={(e) => { e.currentTarget.dataset.pointerEntry = "true"; }}
+              aria-label="Сообщение" aria-invalid={tooLong || undefined} aria-describedby={tooLong ? validationId : undefined} placeholder="Сообщение" className="tg-input" onPointerDown={(e) => { e.currentTarget.dataset.pointerEntry = "true"; }}
               onBlur={(e) => { delete e.currentTarget.dataset.pointerEntry; }} />
-            <IconButton type="submit" className="tg-send" icon="send-up" label="Отправить" disabled={(!text.trim() && !photo) || pending || tooLong} />
+            <IconButton type="submit" className="tg-send" icon={photo && !text.trim() ? "check" : "send-up"} label={photo && !text.trim() ? "Отправить фото" : "Отправить"} disabled={(!text.trim() && !photo) || pending || tooLong} />
           </div>
         </form>
       )}

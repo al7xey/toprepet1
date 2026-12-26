@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useSyncExternalStore } from 'react';
 import { PersonalPlan } from './personal-plan';
 import { QuizResults } from './quiz-results';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -63,6 +63,20 @@ function ProfileStats({ role }: { role: 'student' | 'tutor' }) {
   );
 }
 
+const desktopStatsMedia = '(min-width: 761px)';
+function subscribeToStatsLayout(notify: () => void) {
+  const media = window.matchMedia(desktopStatsMedia);
+  media.addEventListener('change', notify);
+  return () => media.removeEventListener('change', notify);
+}
+
+function VisibleProfileStats({ role }: { role: 'student' | 'tutor' }) {
+  // Do not request private lesson and roster data for a panel hidden on phones.
+  const visible = useSyncExternalStore(subscribeToStatsLayout,
+    () => window.matchMedia(desktopStatsMedia).matches, () => false);
+  return visible ? <ProfileStats role={role} /> : null;
+}
+
 export function AccountView({ role }: { role: 'student' | 'tutor' }) {
   const { user, setUser, retry: retrySession } = useSession();
   const navigate = useNavigate();
@@ -118,7 +132,7 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
           </Button>
           {switchRole.error && <FormError error={switchRole.error} />}
         </div>}
-        <ProfileStats role={role} />
+        <VisibleProfileStats role={role} />
         <nav className="pearl-shortcuts" aria-label="Быстрые действия">
           {role === 'student' ? <>
             <Link to="/me/requests/new">Создать заявку</Link>

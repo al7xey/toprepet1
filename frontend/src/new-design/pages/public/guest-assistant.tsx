@@ -218,6 +218,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
   function send(text: string) {
     const question = text.trim();
     if (!loaded || !question || textLength(question) > GUEST_MAX_LENGTH || inFlight.current || unanswered || cooldown) return;
+    if (document.activeElement?.classList.contains('tg-send')) formRef.current?.querySelector('textarea')?.focus({ preventScroll: true });
     const turn: GuestTurn = { id: newId(), question, answer: null };
     const id = active?.id ?? newId();
     const prior = active?.turns ?? [];
@@ -316,11 +317,11 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
           {active?.turns.map(turn => (
             <div className="p-guest-turn" key={turn.id}>
               <div className="guest-message user">
-                <p>{turn.question}</p>
+                <span className="trk-sr">Вы: </span><p>{turn.question}</p>
               </div>
               {turn.answer && <div className="guest-message assistant">
                 <BrandMark size={26} className="p-guest-avatar" />
-                <p>{turn.answer.text}</p>
+                <span className="trk-sr">ИИ-помощник: </span><p>{turn.answer.text}</p>
               </div>}
             </div>
           ))}
@@ -350,7 +351,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
             <textarea className="tg-input" aria-label="Сообщение помощнику" value={draft}
               onChange={event => setDraft(draftKey, event.target.value)}
               onKeyDown={event => {
-                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
                   event.preventDefault();
                   send(draft);
                 }

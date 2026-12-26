@@ -19,18 +19,20 @@ export function DeclineModal({ lesson, open, onClose, onDone }: { lesson: Lesson
   const [reason, setReason] = useState<string | null>(null);
   const [other, setOther] = useState('');
   const decline = useMutation((text: string) => api.declineLesson(lesson.id, text));
+  const otherLength = Array.from(other.trim()).length;
+  const tooLong = reason === 'Другое' && otherLength > 1000;
   const submit = async () => {
     const text = reason === 'Другое' ? other.trim() : reason ?? '';
-    if (!text) return;
+    if (!text || tooLong) return;
     const updated = await decline.run(text);
     if (updated) { setReason(null); setOther(''); onDone(updated); }
   };
-  const ready = reason !== null && (reason !== 'Другое' || other.trim().length > 0);
+  const ready = reason !== null && (reason !== 'Другое' || (otherLength > 0 && !tooLong));
   return (
     <Modal open={open} onClose={onClose} dismissible={!decline.pending} title="Отклонить запись?" footer={<><Button variant="fill" onClick={onClose} disabled={decline.pending}>Не отклонять</Button><Button variant="danger" onClick={submit} disabled={!ready} loading={decline.pending}>Отклонить</Button></>}>
       <p className="cap">{lesson.studentName} · {lessonWhenLabel(lesson.start)}</p>
-      <OptionChips options={DECLINE_REASONS} value={reason} onChange={setReason} label="Причина" isDisabled={() => decline.pending} />
-      {reason === 'Другое' && <TextArea label="Что написать ученику" value={other} onChange={(e) => setOther(e.target.value)} rows={3} disabled={decline.pending} />}
+      <OptionChips options={DECLINE_REASONS} value={reason} onChange={next=>{setReason(next);decline.reset();}} label="Причина" isDisabled={() => decline.pending} />
+      {reason === 'Другое' && <TextArea label="Что написать ученику" value={other} onChange={(e) => {setOther(e.target.value);decline.reset();}} hint="До 1000 символов. Причину увидит ученик." error={tooLong ? `Сократите причину на ${otherLength - 1000} симв.` : undefined} rows={3} disabled={decline.pending} />}
       <FormError error={decline.error} />
     </Modal>
   );

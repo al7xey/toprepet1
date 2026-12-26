@@ -15,3 +15,6 @@
   border:1px solid var(--learning-edge);
   box-shadow:none;
 }
+
+.tr .p-tutor-long-material { min-inline-size:0; }
+.tr .p-tutor-long-material > p { margin-block-start:var(--s2); max-inline-size:65ch; white-space:pre-wrap; overflow-wrap:anywhere; }

@@ -18,7 +18,7 @@ async function openReport(page:Page, baseURL?:string) {
   await page.goto('/me/lessons/'+lesson);
   await page.getByRole('link',{name:'Сообщить о проблеме'}).click();
   const reason='Не получилось подключиться', text='Синтетическое занятие: участники не смогли подключиться.';
-  await page.getByText(reason,{exact:true}).click();
+  await page.getByRole('button',{name:'Нет подключения',exact:true}).click();
   await page.getByRole('textbox',{name:'Подробности'}).fill(text);
   return {api:api!,lesson,reason,text};
 }
@@ -95,7 +95,7 @@ for (const persisted of [true,false]) test(persisted ? 'Отправляемое
     await expect(page.getByText('Отправляем обращение…',{exact:true})).toBeVisible();
     await expect(page.getByRole('button',{name:'Отмена',exact:true})).toBeDisabled();
     await expect(page.getByRole('link',{name:'Отмена',exact:true})).toHaveCount(0);
-    for(const choice of ['Репетитор не пришёл','Не получилось подключиться','Урок прошёл не так, как договаривались','Другое'])
+    for(const choice of ['Репетитор не пришёл','Нет подключения','Урок не по плану','Другое'])
       await expect(page.getByRole('button',{name:choice,exact:true})).toBeDisabled();
     await expect(page.getByRole('textbox',{name:'Подробности'})).toHaveAttribute('readonly','');
     await expect(page.getByRole('textbox',{name:'Подробности'})).toHaveValue(text);

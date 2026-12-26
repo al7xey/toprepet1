@@ -1,7 +1,7 @@
 import { DesktopLens, movingLens } from '../../ui/desktop-lens';
 import { useEffect, useState } from 'react';
 import { rememberEntry } from '../../lib/contact-entry';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useHref, useNavigate } from 'react-router-dom';
 import { api, staticTutors } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
@@ -17,6 +17,7 @@ export default function HomePage() {
   const [input, setInput] = useState('');
   const context = { homeQuery: input.trim() };
   const navigate = useNavigate();
+  const catalogHref = useHref('/teachers/');
   const { user } = useSession();
   useEffect(() => rememberEntry(), []);
   const canRequest = !user || user.role === 'student';
@@ -32,7 +33,7 @@ export default function HomePage() {
       <section className="sky-hero" aria-labelledby="hero-title">
         <DesktopLens id="search-optics" target=".sky-search" />
         <h1 id="hero-title">Найдите своего <br/><em>репетитора</em></h1>
-        <search className="hero-search"><form className="sky-search" onSubmit={(event) => {
+        <search className="hero-search"><form className="sky-search" action={catalogHref} method="get" onSubmit={(event) => {
           event.preventDefault();
           const query = String(new FormData(event.currentTarget).get('query') ?? '').trim();
           enter('search');
@@ -76,9 +77,9 @@ export default function HomePage() {
         <Faq items={STUDENT_FAQ} />
       </Section>
 
-      <Section title="Вы преподаёте?" className="trh-recruit">
+      {!user || user.role === 'student' ? <Section title="Вы преподаёте?" className="trh-recruit">
         <Button to="/for-repetitor/" variant="line">Стать репетитором</Button>
-      </Section>
+      </Section> : null}
     </PublicLayout>
   );
 }

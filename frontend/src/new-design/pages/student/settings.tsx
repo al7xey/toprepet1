@@ -1,6 +1,6 @@
 import './settings.css';
 import { DisclosureSummary } from '../../ui/disclosure';
-import { passwordLengthMessage, passwordTooLong } from '../../lib/password';
+import { newPasswordError, newPasswordHint, passwordLengthMessage, passwordTooLong } from '../../lib/password';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
@@ -32,7 +32,8 @@ function accountTimeZones(saved: string | undefined, draft: string, entry: strin
   // Keep the server value, unsaved draft and the zone at the start of this
   // edit available. A slow response can change the server value while a
   // person is comparing it against the previous, non-listed IANA zone.
-  const extras = [...new Set([saved, draft, entry].filter((zone): zone is string =>
+  const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const extras = [...new Set([saved, draft, entry, device].filter((zone): zone is string =>
     !!zone && !ZONES.some(item => item.value === zone)))];
   if (!extras.length) return ZONES;
   return [...ZONES, ...extras.map(value => {
@@ -215,7 +216,7 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
     if (!current) found.current = 'Введите текущий пароль';
     else if (passwordTooLong(current)) found.current = passwordLengthMessage;
     if (!next) found.next = 'Введите новый пароль';
-    else if (passwordTooLong(next)) found.next = passwordLengthMessage;
+    else found.next = newPasswordError(next);
     setPasswordError(found);
     if (found.current || found.next) {
       const field = found.current ? 'current-password' : 'new-password';
@@ -279,7 +280,7 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
           </div> : <form className="trk-form" onSubmit={(event) => { event.preventDefault(); void submitPassword(event.currentTarget); }}>
             <PasswordField label="Текущий пароль" name="current-password" value={current} onChange={(e) => { setCurrent(e.target.value); setPasswordError((errors) => ({ ...errors, current: undefined })); password.reset(); }} error={passwordError.current} autoComplete="current-password" readOnly={password.pending}
               {...(wrongCurrentPassword ? { 'aria-invalid': true as const, 'aria-describedby': 'account-password-error' } : {})} />
-            <PasswordField label="Новый пароль" name="new-password" value={next} onChange={(e) => { setNext(e.target.value); setPasswordError((errors) => ({ ...errors, next: undefined })); password.reset(); }} error={passwordError.next} autoComplete="new-password" readOnly={password.pending} />
+            <PasswordField label="Новый пароль" name="new-password" hint={newPasswordHint} value={next} onChange={(e) => { setNext(e.target.value); setPasswordError((errors) => ({ ...errors, next: undefined })); password.reset(); }} error={passwordError.next} autoComplete="new-password" readOnly={password.pending} />
             {password.error && <div id="account-password-error" tabIndex={-1} ref={passwordErrorBox}><FormError error={password.error} /></div>}
             <Button type="submit" size="lg" block loading={password.pending}>Сменить пароль</Button>
           </form>}
@@ -379,7 +380,7 @@ function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () 
                 receiptQuery.reload();
               }}>Проверить ещё раз</Button>
             </div>}
-            <Button variant="line" disabled={!canSend || receiptQuery.loading} onClick={() => { deletion.reset(); setConfirm(true); }}>Запросить удаление аккаунта</Button>
+            <Button variant="line" disabled={!canSend || receiptQuery.loading || !!receiptQuery.error} onClick={() => { deletion.reset(); setConfirm(true); }}>Запросить удаление аккаунта</Button>
           </>}
         </div>
       </Card>

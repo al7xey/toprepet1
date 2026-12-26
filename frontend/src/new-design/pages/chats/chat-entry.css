@@ -74,6 +74,8 @@
   color:var(--muted);
   opacity:1;
 }
+/* Reserve the target without painting an inert arrow or adding a tab stop. */
+.tr.tr.tr.tr .tr-chat-entry:not(.has-draft) .tg-send {visibility:hidden}
 .tr.tr.tr.tr .tr-chat-entry .tg-send::before {
   content:"";
   position:absolute;

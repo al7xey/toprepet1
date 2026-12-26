@@ -12,7 +12,10 @@ test('problem details distinguish the minimum from the maximum as the user types
  await expect(hint).toContainText(' / 1500');
  await expect(hint).not.toContainText('минимум');
  await field.fill(''); await expect(field).toHaveAccessibleDescription(/Не менее 20 символов/);
- await expect(field).toHaveAttribute('maxlength','1500');
+ await field.fill('🙂'.repeat(1501)); await expect(field).toHaveValue('🙂'.repeat(1501));
+ await expect(field).toHaveAccessibleDescription('Сократите текст до 1500 символов');
+ await field.fill('🙂'.repeat(1500));
+ await expect(field).toHaveAccessibleDescription('1500 / 1500');
 });
 
 test('future lesson opens the lesson details rather than an unusable report form',async({page},info)=>{

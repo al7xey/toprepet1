@@ -9,8 +9,8 @@ test('Тарифы: бесплатный и платный вариант для
   const tutor = page.getByRole('region', {name: 'Репетитору'});
   const cards = page.getByRole('article').filter({has:page.getByRole('heading', {level:3})});
   await expect(cards).toHaveCount(4);
-  await expect(pupil.getByRole('heading', {name:'Free · 0 ₽'})).toBeVisible();
-  await expect(tutor.getByRole('heading', {name:'Free · 0 ₽'})).toBeVisible();
+  await expect(pupil.getByRole('heading', {name:'Free · Бесплатно'})).toBeVisible();
+  await expect(tutor.getByRole('heading', {name:'Free · Бесплатно'})).toBeVisible();
   await expect(pupil.getByRole('heading',{name:/^Plus.*199 ₽/})).toBeVisible();
   await expect(tutor.getByRole('heading',{name:/^Pro.*499 ₽/})).toBeVisible();
   await expect(pupil.getByText('10 текстовых ответов ИИ в день')).toBeVisible();

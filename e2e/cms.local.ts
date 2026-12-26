@@ -13,7 +13,7 @@ const now = '2026-03-10T12:00:00Z';
 async function installCms(page: Page) {
   const calls: string[] = [];
   const blocked: string[] = [];
-  const categories = [{ id: 'math', name: 'Математика', slug: 'math', parent_id: null, sort_order: 0 }];
+  const categories: {id:string;name:string;slug:string;parent_id:string|null;sort_order:number}[] = [{ id: 'math', name: 'Математика', slug: 'math', parent_id: null, sort_order: 0 }];
   const articles: Record<string, unknown>[] = [];
   let savedRecommendations: { recommended_article_id: string; sort_order: number }[] = [];
   const state = { failReadRecommendations: false, failCategories: false, pendingCategoryCreate: null as Promise<void> | null, allowed: false, failLoad: false, failSave: false, failRecommendations: false, failInsert: false, pendingLoad: null as Promise<void> | null, pendingSave: null as Promise<void> | null };
@@ -568,5 +568,79 @@ for (const width of [390,1440]) test.describe('CMS followup ' + width, () => {
     await expect(page.getByRole('textbox',{name:'Текст статьи'})).toBeVisible({timeout:30000});
     expect(cms.calls.filter(c=>c.startsWith('POST /rest/v1/articles'))).toHaveLength(0);
     await layout(page,'new-recovered');
+  });
+});
+
+for (const width of [390,1440]) test.describe('CMS редакция ' + width, () => {
+  test.use({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500});
+  test('поиск, отбор и вложенность рубрик; предпросмотр и действия над публикацией', async ({page}) => {
+    const cms = await installCms(page);
+    cms.state.allowed = true;
+    const cover = '/images/sky.webp';
+    cms.articles.push({id:'local-draft',title:'Пропорции',slug:'ratio',status:'published',updated_at:now,
+      category_id:'math',excerpt:'',content_json:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:body}]}]},
+      cover_image_url:cover,cover_image_alt:'Схема пропорции'},
+      {id:'draft-two',title:'Дроби',slug:'fraction',status:'draft',updated_at:now});
+    cms.categories.push({id:'algebra',name:'Алгебра',slug:'algebra',parent_id:'math',sort_order:1});
+    async function shot(step:string) {
+      if(process.env.CMS_CAPTURE==='1') await page.screenshot({path:test.info().outputPath(step+'.png')});
+    }
+    await page.goto('/blog/admin/login/');
+    await signIn(page);
+    await page.getByRole('link',{name:'Статьи',exact:true}).click();
+    await expect(page.getByRole('link',{name:/Пропорции/})).toBeVisible();
+    await page.getByRole('searchbox',{name:'Найти статью'}).fill('РОПОР');
+    await expect(page.getByRole('link',{name:/Дроби/})).toHaveCount(0);
+    await page.getByLabel('Статус статьи').selectOption('draft');
+    await expect(page.getByText('Статьи не найдены')).toBeVisible();
+    await page.getByRole('button',{name:'Сбросить фильтры'}).click();
+    await page.getByLabel('Статус статьи').selectOption('published');
+    await expect(page.getByRole('link',{name:/Пропорции/})).toBeVisible();
+    await expect(page.getByRole('link',{name:/Дроби/})).toHaveCount(0);
+    await shot('list');
+    await page.getByRole('link',{name:/Пропорции/}).click();
+    await expect(page.getByLabel('Адрес статьи')).toHaveValue('ratio');
+    await page.goBack();
+    await expect(page.getByLabel('Статус статьи')).toHaveValue('published');
+    await page.getByRole('link',{name:'Рубрики',exact:true}).click();
+    await page.getByLabel('Название',{exact:true}).fill('Math');
+    await expect(page.getByText('Рубрика с таким адресом уже есть.')).toBeVisible();
+    await expect(page.getByRole('button',{name:'Создать рубрику'})).toBeDisabled();
+    await expect(page.locator('.blog-admin-list')).toContainText('Математика / Алгебра');
+    await shot('categories');
+    expect(cms.calls.filter(c=>c==='POST /rest/v1/categories')).toHaveLength(0);
+    await page.getByRole('link',{name:'Статьи',exact:true}).click();
+    await page.getByRole('link',{name:/Пропорции/}).click();
+    await page.getByLabel('Адрес статьи').fill('other-address');
+    await expect(page.getByRole('link',{name:'Открыть статью'})).toHaveAttribute('href',/\/ratio\/$/);
+    await page.getByRole('button',{name:'Снять с публикации'}).click();
+    await expect(page.getByText('Перевести статью в черновики?')).toBeVisible();
+    await page.getByRole('button',{name:'Отмена',exact:true}).click();
+    await expect(page.getByRole('button',{name:'Снять с публикации'})).toBeVisible();
+    await page.getByRole('button',{name:'Предпросмотр'}).click();
+    await expect(page.locator('.blog-article .blog-lead')).toHaveText(body);
+    await expect(page.getByAltText('Схема пропорции')).toHaveAttribute('src',cover);
+    await expect.poll(()=>page.getByAltText('Схема пропорции').evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await shot('preview');
+    await page.getByRole('button',{name:'Редактировать',exact:true}).click();
+    await page.getByLabel('Адрес статьи').fill('!!!');
+    await page.getByRole('button',{name:'Обновить',exact:true}).click();
+    await expect(page.getByRole('alert')).toHaveText('Укажите адрес статьи буквами или цифрами.');
+    await shot('validation');
+    const picker=page.getByLabel('Выбрать изображение');
+    await page.getByLabel('Описание изображения',{exact:true}).fill('');
+    const fake={name:'illustration.gif',mimeType:'image/gif',buffer:Buffer.from('local fixture: non image')};
+    await picker.setInputFiles(fake);
+    const area=page.locator('section').filter({has:page.getByRole('heading',{name:'Обложка'})});
+    await expect(area.getByRole('alert')).toHaveText('Опишите изображение');
+    await expect(picker).toHaveValue('');
+    await page.getByLabel('Описание изображения',{exact:true}).fill('Пример');
+    await picker.setInputFiles(fake);
+    await expect(area.getByRole('alert')).toContainText('формат');
+    expect(cms.calls.filter(c=>c.includes('/storage/'))).toHaveLength(0);
+    await picker.scrollIntoViewIfNeeded();
+    await shot('cover-error');
+    expect(cms.calls.filter(c=>c.startsWith('PATCH '))).toHaveLength(0);
+    await expectNoHorizontalScroll(page);
   });
 });

@@ -115,7 +115,7 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
   const [editedSubject, setSubject] = useState<string | null>(null);
   const subject = [editedSubject, requestedSubject].find((item) => item && tutor.subjects.includes(item)) ?? tutor.subjects[0] ?? '';
   const from = useMemo(() => new Date().toISOString(), []);
-  const slots = useQuery(`profile-slots-${tutor.id}-${lessonMinutes}`, () => api.getTutorSlots(tutor.id, from, 14, lessonMinutes));
+  const slots = useQuery(tutor.canContact === false ? null : `profile-slots-${tutor.id}-${lessonMinutes}`, () => api.getTutorSlots(tutor.id, from, 14, lessonMinutes));
   useLayoutEffect(() => {
     if (!expanded) return;
     const short = matchMedia('(max-height: 540px)').matches;
@@ -184,6 +184,7 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
   const share = async () => {
     const shareUrl = new URL(window.location.pathname, window.location.origin);
     if (tutor.subjects.length > 1 && subject) shareUrl.searchParams.set('subject', subject);
+    if (preferred === lessonMinutes && tutor.durations?.includes(lessonMinutes)) shareUrl.searchParams.set('durationMin', String(lessonMinutes));
     const url = shareUrl.href;
     setCopied(false);
     if (navigator.share) {

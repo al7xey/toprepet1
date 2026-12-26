@@ -101,13 +101,15 @@ function ReviewEditor({ lesson, existing }: { lesson: Lesson; existing?: Review 
     {existing && <Note tone="info" icon="edit"><b>Модератор вернул отзыв на доработку.</b> {existing.rejectionNote ?? 'Отредактируйте текст и отправьте его повторно.'}</Note>}
     <Person name={lesson.tutorName} photo={lesson.tutorPhoto} sub={lesson.subject} />
     <form ref={form} className="trk-form p-lesson-review" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
+      <fieldset className="p-review-editable" aria-label="Оценка и текст отзыва" disabled={send.pending}>
       <RatingInput value={rating} onChange={(value) => update({ rating: value, text })} label="Как прошёл урок?" error={touched && !rating ? 'Поставьте оценку' : undefined} />
       <TextArea label="Ваш отзыв" rows={6} placeholder="Что понравилось, чему научились, что можно улучшить"
         value={text} onChange={(e) => update({ rating, text: e.target.value })} hint={`${length} символов. От ${MIN} до ${MAX}.`} error={textError || undefined} />
+      </fieldset>
       <FormError error={send.error} />
       <div className="trk-actions">
         <Button type="submit" size="lg" loading={send.pending}>{existing ? 'Отправить исправленный отзыв' : 'Отправить отзыв'}</Button>
-        <Button variant="fill" size="lg" to={`/me/lessons/${lesson.id}`}>Позже</Button>
+        <Button variant="fill" size="lg" disabled={send.pending} to={`/me/lessons/${lesson.id}`}>Позже</Button>
       </div>
     </form>
   </Card>;

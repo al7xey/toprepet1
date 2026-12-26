@@ -54,6 +54,7 @@ function Bubble({ message }: { message: AssistantMessage }) {
     <div className={`tg-fragment as-item ${mine ? 'out' : 'in'}`}>
       <div className={`tg-msg ${mine ? 'out' : 'in'}`}>
         <div className="tg-message-body">
+          <span className="trk-sr">{mine ? 'Вы: ' : 'ИИ-помощник: '}</span>
           <span className="tg-text">{mine ? message.text : message.text.replace(/^Привет! Я Ai-репет\./, 'Привет! Я ИИ-помощник.')}</span>
           <small>{timeLabel(message.at)}</small>
         </div>
@@ -389,25 +390,30 @@ ${thread.lastText}`).includes(search);
     display(detail);
     return detail.thread.id;
   };
+  const submitting = useRef(false);
   const submit = async () => {
     const value = text.trim();
-    if (!value || tooLong || open.pending || remove.pending || send.pending || photoBusy) return;
-    const id = await ensureThread();
-    if (!id) return;
-    followLatest.current = true;
-    // Keep the next question editable; a failed send must never overwrite it.
-    setDraft({ text: other, other: '' });
-    setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: 'user', text: value, at: new Date().toISOString(), source: null, tutors: [], draft: null }]);
-    const result = await send.run(id, value);
-    failedQuestion.current = result ? null : value;
-    if (result) {
-      setMessages((prev) => [...prev.filter((m) => !m.id.startsWith('local-')), ...result.messages]);
-      onChangeHistory?.();
-      if (result.thread && historyOpen) placeInHistory(result.thread);
-    } else {
-      setMessages((prev) => prev.filter((m) => !m.id.startsWith('local-')));
-      setDraft(current => current.text ? { text: current.text, other: text } : { text, other: '' });
-    }
+    if (!value || tooLong || open.error || submitting.current || open.pending || remove.pending || send.pending || photoBusy) return;
+    if (document.activeElement?.classList.contains('tg-send')) composer.current?.querySelector('textarea')?.focus({ preventScroll: true });
+    submitting.current = true;
+    try {
+      const id = await ensureThread();
+      if (!id) return;
+      followLatest.current = true;
+      // Keep the next question editable; a failed send must never overwrite it.
+      setDraft(current => current.text === text ? { text: current.other, other: '' } : current);
+      setMessages((prev) => [...prev, { id: `local-${Date.now()}`, role: 'user', text: value, at: new Date().toISOString(), source: null, tutors: [], draft: null }]);
+      const result = await send.run(id, value);
+      failedQuestion.current = result ? null : value;
+      if (result) {
+        setMessages((prev) => [...prev.filter((m) => !m.id.startsWith('local-')), ...result.messages]);
+        onChangeHistory?.();
+        if (result.thread && historyOpen) placeInHistory(result.thread);
+      } else {
+        setMessages((prev) => prev.filter((m) => !m.id.startsWith('local-')));
+        setDraft(current => current.text ? { text: current.text, other: text } : { text, other: '' });
+      }
+    } finally { submitting.current = false; }
   };
   const pick = (file?: File) => {
     if (fileInput.current) fileInput.current.value = '';
@@ -442,7 +448,7 @@ ${thread.lastText}`).includes(search);
     setJobId(result.id);
     return true;
   };
-  const onKey = (event: KeyboardEvent<HTMLTextAreaElement>) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void submit(); } };
+  const onKey = (event: KeyboardEvent<HTMLTextAreaElement>) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) { event.preventDefault(); void submit(); } };
   const resetComposer = (value = { text: '', other: '' }) => {
     setDraft(value);
     setFileError('');
@@ -634,7 +640,7 @@ ${thread.lastText}`).includes(search);
           </div>
         </header>
 
-        <div className="tg-thread as-thread" ref={scroller} aria-live="polite">
+        <div className="tg-thread as-thread" ref={scroller} role="log" aria-label="Диалог с ИИ-помощником" aria-live="polite">
           {open.error && !historyOpen && (
             <div className="tg-note">
               <FormError error={open.error} />
@@ -643,8 +649,9 @@ ${thread.lastText}`).includes(search);
           )}
           {open.pending && messages.length === 0 && <p className="muted tg-note">Открываем разговор…</p>}
           {compact && !open.pending && !open.error && messages.length <= 1 && <div className="as-compact-welcome">
-            <p>{matchedExample ? 'Подобрать репетитора?' : 'С чего начнем?'}</p>
-            {matchedExample && <span className="as-example-note">Разборы с нейросетью сейчас недоступны. Подбор работает по каталогу.</span>}
+            {matchedExample
+              ? <span className="as-example-note">Разбор задач недоступен. Можно найти репетитора.</span>
+              : <p>С чего начнем?</p>}
             <button type="button" className="as-example" onClick={() => { insertText(example); composer.current?.querySelector('textarea')?.focus(); }}>{matchedExample ? 'Найти по математике' : example}</button>
           </div>}
           {(!compact || messages.length > 1) && messages.map((m) => <Bubble key={m.id} message={m} />)}

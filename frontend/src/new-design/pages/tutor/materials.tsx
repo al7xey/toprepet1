@@ -2,6 +2,7 @@ import './tutor-workspace.css';
 import '../shared/workspace-records.css';
 import './material-editor-surface.css';
 import { useLayoutEffect, useRef, useState } from 'react';
+import { DisclosureSummary } from '../../ui/disclosure';
 import { Link } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -159,7 +160,7 @@ export default function TutorMaterialsPage() {
         <form ref={editorForm} className="lr-form" onChange={() => { revision.current += 1; }} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <TextField required label="Название" value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <TextField label="Предмет (необязательно)" value={form.subject} maxLength={80} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
-          <TextArea required label="Текст материала" rows={6} value={form.body} maxLength={4000} onChange={(e) => setForm({ ...form, body: e.target.value })} />
+          <TextArea required label="Текст материала" hint="После добавления текст будет виден ученикам в вашей анкете." rows={6} value={form.body} maxLength={4000} onChange={(e) => setForm({ ...form, body: e.target.value })} />
           {pendingCreate ? <div ref={submitError} tabIndex={-1}>
             <Note tone={pendingCreate.status==='unknown'?'bad':'plain'}>{pendingCreate.status==='unknown'
               ? <>Не удалось подтвердить добавление «{pendingCreate.attempt.input.title}». {verifyCreation.error?'Повторите проверку позже.':''}</>
@@ -195,7 +196,9 @@ export default function TutorMaterialsPage() {
               <Card key={m.id} pad="sm" className="lh-record wr-material-entry">
                 <h2 className="trk-cardtitle wr-record-name" data-material-title tabIndex={-1}>{m.publishedTopicUrl && /^\/learn\/[\w-]{1,50}\/[\w-]{1,50}\/?$/.test(m.publishedTopicUrl)
                   ? <Link className="wr-published-topic" to={m.publishedTopicUrl}>{m.title}</Link> : m.title}</h2>{m.subject && <small className="muted">{m.subject}</small>}
-                <p>{m.body}</p>
+                {m.body.length > 360 || m.body.split('\n').length > 5
+                  ? <details className="p-tutor-long-material"><DisclosureSummary>Текст материала</DisclosureSummary><p>{m.body}</p></details>
+                  : <p>{m.body}</p>}
                 <Button variant="line" size="s" aria-label={`${checks.has(m.id) ? 'Проверить удаление материала' : 'Удалить материал'} «${m.title}»`} onClick={() => { remove.reset(); verifyRemove.reset(); setRemoving(m); }}>{checks.has(m.id) ? 'Проверить удаление' : 'Удалить'}</Button>
               </Card>
             ))}

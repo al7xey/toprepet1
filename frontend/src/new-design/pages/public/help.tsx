@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import './public-reading.css';
 import './landing-refine.css';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
-import { Button, Faq, PageHeader, Section } from '../../ui';
+import { Button, Faq, PageHeader, Section, Tabs } from '../../ui';
 import { STUDENT_FAQ, TUTOR_FAQ } from './content';
 
 const MORE_FAQ: [string, string][] = [
@@ -21,7 +22,8 @@ const faqSchema = (items: [string, string][]) => ({
 export default function HelpPage() {
   const { user } = useSession();
   const tutor = user?.role === 'tutor';
-  const items = tutor ? TUTOR_FAQ : FAQ;
+  const [audience, setAudience] = useState<'student' | 'tutor'>('student');
+  const items = (user ? tutor : audience === 'tutor') ? TUTOR_FAQ : FAQ;
   return (
     <PublicLayout tight>
       <PageHeader title="Помощь" />
@@ -40,7 +42,10 @@ export default function HelpPage() {
           </div>
         </div>
       </Section>
-      <Section title="Вопросы и ответы" className="p-help-faq"><Faq items={items} /></Section>
+      <Section title="Вопросы и ответы" className="p-help-faq">
+        {!user && <Tabs value={audience} onChange={setAudience} items={[{value:'student',label:'Ученику'},{value:'tutor',label:'Репетитору'}]} />}
+        <Faq items={items} />
+      </Section>
     </PublicLayout>
   );
 }

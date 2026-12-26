@@ -72,7 +72,7 @@ function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[
     const priorLink = navigation === 'POP' ? window.history.state?.studyLink : undefined;
     if (!returning && !priorLink) return;
     const link = Array.from(document.querySelectorAll<HTMLAnchorElement>('.p-study-index a'))
-      .find((item) => item.href === priorLink || (returning && item.pathname.replace(/\/$/, '') === returning));
+      .find((item) => item.href === priorLink || (returning && item.dataset.studyPath === returning));
     if (!link) return;
     const frame = requestAnimationFrame(() => {
       if (document.activeElement !== document.body && document.activeElement !== link) return;
@@ -87,7 +87,9 @@ function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[
   // During a temporary outage the current subject might exist only on the server.
   // Keep the user's filter instead of silently showing unrelated bundled topics.
   if (incomplete && current && !available.includes(current)) available.push(current);
-  const selection = available.includes(current) ? current : '';
+  const selection = current;
+  const unknownSubject = !!current && !available.includes(current);
+  if (unknownSubject) available.push(current);
   const entry = homeQuery(state);
   const query = params.get('q') ?? entry;
   useLayoutEffect(() => {
@@ -123,9 +125,12 @@ function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[
       {incomplete && <Note tone="plain" action={<Button variant="line" size="s" disabled={loading} onClick={reload}>Повторить</Button>}>
         <output>{loading ? 'Проверяем доступность тем…' : 'Доступны только встроенные темы. Остальные временно недоступны.'}</output>
       </Note>}
-      {(query || selection) && <output className="trk-sr">{incomplete ? 'Найдено встроенных тем' : 'Найдено тем'}: {shown.length}</output>}
-      {!groups.length && !incomplete && <EmptyState icon="search" title="Темы не найдены"
-        actions={<Button variant="line" onClick={() => filter('q', '')}>Сбросить поиск</Button>} />}
+      {(query || selection) && <output className="p-study-result-count">{incomplete ? 'Найдено встроенных тем' : 'Найдено тем'}: {shown.length}</output>}
+      {!groups.length && (!incomplete || !!query || !!selection) && <EmptyState icon="search" title={incomplete ? 'Среди доступных тем совпадений нет' : 'Темы не найдены'}
+        text={unknownSubject ? 'Для этого предмета пока нет опубликованных тестов.' : undefined}
+        actions={unknownSubject || !query
+          ? <Button variant="line" onClick={() => filter('subject', '')}>Все предметы</Button>
+          : <Button variant="line" onClick={() => filter('q', '')}>Сбросить поиск</Button>} />}
       {groups.map((subject) => (
         <section key={subject} className="trh-sec p-study-subject" aria-label={subject}>
           <h2 className="trk-cardtitle">{subject}</h2>
@@ -133,7 +138,7 @@ function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[
             {shown
               .filter((t) => t.subject === subject)
               .map((t) => (
-                <Link to={practicePath(t)} key={topicPath(t)} state={{ studyIndexSubject: selection, studyIndexSearch: query }}>
+                <Link to={practicePath(t)} data-study-path={topicPath(t)} key={topicPath(t)} state={{ studyIndexSubject: selection, studyIndexSearch: query }}>
                   <span>{t.title}</span><Icon name="right" size={17} />
                 </Link>
               ))}
@@ -241,6 +246,8 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
     });
   }, [checked, step]);
 
+  const [mistakesOnly, setMistakesOnly] = useState(false);
+  const mistakeCount = quiz.filter((item, i) => answers[i] !== String(item.correct)).length;
   const question = quiz[step];
   if (!question) return null;
   const total = quiz.length;
@@ -320,6 +327,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
               {!owner&&api.studyAttempts&&<StartGuestSave topic={topic} choices={quiz.map((_,i)=>Number(answers[i]))} attemptId={draft.attemptId??crypto.randomUUID()}/>}
               <Button variant="line" disabled={writeResult.pending} onClick={() => {
                 writeResult.reset();
+                setMistakesOnly(false);
                 update(emptyAttempt, true);
               }}>Пройти ещё раз</Button>
               {personal && recorded && <Link to="/me/account#study-results">Результаты в профиле</Link>}
@@ -330,14 +338,20 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
             </Card>
             <details className="p-study-review">
               <summary>Разбор ответов</summary>
+              {mistakeCount > 0 && mistakeCount < total && <label className="p-study-review-filter">
+                <input type="checkbox" checked={mistakesOnly} onChange={event => setMistakesOnly(event.target.checked)} />
+                Только ошибки ({mistakeCount})
+              </label>}
               <ol className="p-study-review-list">
                 {quiz.map((item, i) => {
                   const picked = Number(answers[i]);
                   const ok = picked === item.correct;
+                  if (mistakesOnly && ok) return null;
                   return (
-                    <li key={i}>
+                    <li key={i} value={i + 1}>
+                      <span className="p-study-review-number">Вопрос {i + 1} из {total}</span>
                       <CardTitle>{item.prompt}</CardTitle>
-                      {!ok && <p className="p-study-review-picked">Ваш ответ: {item.options[picked]}</p>}
+                      <p className="p-study-review-picked">Ваш ответ: {item.options[picked]}</p>
                       <Note tone={ok ? 'ok' : 'bad'}>
                         {ok ? 'Верно!' : 'Правильный ответ: ' + item.options[item.correct] + '.'}{' '}
                         {item.explanation}

@@ -169,7 +169,7 @@ test('Поле и отправка выровнены, история не сж�
   await page.goto('/assistant/');
   const box = page.getByRole('textbox', { name: 'Сообщение помощнику' });
   const button = page.getByRole('button', { name: 'Отправить сообщение' });
-  await expect(button).toBeDisabled();
+  await expect(button).toBeHidden();
   await box.fill('Объясни по шагам');
   await box.press('Shift+Enter');
   await box.press('2');

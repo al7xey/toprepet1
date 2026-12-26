@@ -25,7 +25,7 @@ for (const { width, height, project } of layouts) {
       const send = page.getByRole('button', { name: 'Отправить', exact: true });
       await expect(row).toHaveCSS('box-shadow', 'none');
       await expect(row).toHaveCSS('border-top-color', 'rgb(130, 139, 153)');
-      await expect(send).toBeDisabled();
+      await expect(send).toBeHidden();
       const attachment = page.getByRole('button', { name: 'Прикрепить фото', exact: true });
       await expect(attachment).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       await attachment.focus();

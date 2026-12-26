@@ -15,7 +15,7 @@ import {
   Status,
 } from '../../ui';
 import { MemberFacts, MemberIdentity } from '../shared/member-records';
-import { lessonWhenLabel } from '../../lib/format';
+import { archivedLessonWhenLabel } from '../../lib/format';
 
 // Запоминаем только идентификатор в этой записи истории. Не затираем путь из профиля.
 function rememberTutor(tutorId: string) {
@@ -93,7 +93,7 @@ export default function MyTutorsPage() {
             {items.map((t) => (
               <Card key={t.tutorId} as="article" className="mr-member-card">
                 <MemberIdentity name={t.name} photo={t.photo} detail={t.subjects?.join(' · ') ?? t.subject} />
-                <MemberFacts entries={[['Последний урок', t.lastLesson ? lessonWhenLabel(t.lastLesson) : 'Не было'], ['Проведено уроков', t.lessonsCount]]} />
+                <MemberFacts entries={[['Последний урок', t.lastLesson ? archivedLessonWhenLabel(t.lastLesson) : 'Не было'], ['Проведено уроков', t.lessonsCount]]} />
                 {uncertain || t.profileVisible !== true ? (
                   <>
                     <div className="mr-unavailable"><Status tone="neutral">{uncertain ? 'Доступность анкеты не проверена' : 'Анкета сейчас недоступна'}</Status></div>
@@ -107,7 +107,7 @@ export default function MyTutorsPage() {
                   </>
                 ) : (
                   <div className="mr-actions" ref={returnId === t.tutorId ? actions : undefined}>
-                    <Button to={`/me/chats/new?tutor=${encodeURIComponent(t.tutorId)}`} state={{ from: '/me/tutors' }}>Написать</Button>
+                    <Button to={t.conversationId ? `/me/chats/${encodeURIComponent(t.conversationId)}` : `/me/chats/new?tutor=${encodeURIComponent(t.tutorId)}`} state={{ from: '/me/tutors' }}>Написать</Button>
                     <Button variant="line"
                       to={`/teachers/${t.tutorId}`}
                       state={{ back: '/me/tutors' }}
