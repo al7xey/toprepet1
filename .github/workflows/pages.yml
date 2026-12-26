@@ -18,15 +18,20 @@ concurrency:
 
 jobs:
   build:
-    # A default branch merge or a manual run in the product repo must never publish demo data.
+    # Explicit one-off demo publication to the existing GitHub Pages default URL only.
+    # This file lives only on the dedicated deployment branch; main retains its production guard.
     if: >-
       ${{ github.event_name == 'workflow_dispatch' && inputs.publish_demo &&
-          github.repository != 'al7xey/toprepet1' &&
-          vars.TOPREPET_DEMO_REPOSITORY == github.repository }}
+          github.repository == 'al7xey/toprepet1' &&
+          github.ref == 'refs/heads/preview' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout the selected demo ref
         uses: actions/checkout@v4
+
+      - name: Verify the pinned demo source
+        run: |
+          test "$(git cat-file -p HEAD | sed -n 's/^parent //p' | head -n 1)" = "0c4a8f0c2d518011a63c4ef3f25e57487666ed1e"
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -50,6 +55,12 @@ jobs:
           pnpm run build:e2e
           pnpm exec tsc --noEmit
           rm -f dist/CNAME
+          test -s dist/index.html
+          test -s dist/404.html
+          grep -q '/toprepet1/assets/' dist/index.html
+          grep -q 'name="robots" content="noindex,nofollow"' dist/index.html
+          printf 'User-agent: *\nDisallow: /\n' > dist/robots.txt
+          printf '{"mode":"demo","source":"0c4a8f0c2d518011a63c4ef3f25e57487666ed1e","deployment":"%s"}\n' "$GITHUB_SHA" > dist/demo-build.json
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
