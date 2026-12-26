@@ -16,7 +16,7 @@ const STUDENT_SECTIONS = [
   { label: 'Доступ и чеки', to: '/account/subscription', icon: 'wallet' },
   { label: 'История обучения', to: '/me/history', icon: 'chart' },
   { label: 'Мои заявки', to: '/me/requests', icon: 'list' },
-  { label: 'Мои репетиторы', to: '/me/tutors', icon: 'book' },
+  { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' },
   { label: 'Уведомления', to: '/me/notifications', icon: 'bell' },
 ];
 const TUTOR_SECTIONS = [
