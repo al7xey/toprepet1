@@ -52,3 +52,24 @@
 @container (max-width:25rem) {
   .tr .p-owner-doclist > li { grid-template-columns:minmax(0,1fr); }
 }
+
+/* Keep the owner actions on the compact control scale when two fit abreast.
+   A long translated label can still wrap instead of being clipped. */
+@media (max-width: 960px) {
+  .tr.tr.tr .p-owner-actions > .btn {
+    --control: var(--target-min);
+    padding-inline: var(--s1) !important;
+  }
+}
+@media (max-width: 360px) {
+  .tr .p-owner-summary { align-items: center; }
+  .tr .p-owner-summary .trk-preview-head { display: contents; }
+  .tr .p-owner-summary .trk-preview-head h2 { grid-column: 2; grid-row: 1; margin: 0; min-inline-size: 0; overflow-wrap: anywhere; }
+  .tr .p-owner-summary .trk-preview-head :is(p,.st) {
+    grid-column: 1 / -1;
+    justify-self: start;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin: 0;
+  }
+}
