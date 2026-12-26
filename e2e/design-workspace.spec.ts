@@ -16,7 +16,7 @@ for (const { role, start, next, names } of dockCases) {
     const dock = page.locator('nav.trk-tabbar');
     if ((page.viewportSize()?.width ?? 0) > 760) {
       await expect(dock).toBeHidden();
-      await expect(page.locator('.trk-sidebar-link.cur > span').first()).toBeVisible();
+      await expect(page.locator('.trk-sidebar a[aria-current="page"] > span').first()).toBeVisible();
       return;
     }
     const tabs = dock.getByRole('link');
@@ -120,9 +120,10 @@ for (const { role, start, next } of dockCases) {
   test(`TRD-205: ${role}, одинаковые промежутки и края строк бокового меню`, async ({ page }) => {
     test.skip((page.viewportSize()?.width ?? 0) <= 760, 'на телефоне левое меню скрыто');
     await login(page, role);
-    await page.goto(start);
+    const sidebarStart = role === 'admin' ? start : role === 'tutor' ? '/tutor/profile' : '/me/requests';
+    await page.goto(sidebarStart);
     const menu = page.locator('nav.trk-sidebar-nav');
-    await expect(menu.locator('[aria-current="page"]')).toHaveAttribute('href', role === 'admin' ? start + '?status=review' : start);
+    await expect(menu.locator('[aria-current="page"]')).toHaveAttribute('href', role === 'admin' ? sidebarStart + '?status=review' : sidebarStart);
     const measure = () => menu.evaluate((nav) => {
       const rail = nav.parentElement!;
       const railBox = rail.getBoundingClientRect();
@@ -155,7 +156,7 @@ for (const { role, start, next } of dockCases) {
       const expectedGaps = Array<number>(await menu.getByRole('link').count() - 1).fill(4);
       expect(expectedGaps.length).toBeGreaterThan(0);
       await expect.poll(measure).toEqual({
-        gap: 16, endGap: 16, rowGaps: expectedGaps, sameEdges: true, alignedPill: true,
+        gap: 8, endGap: 8, rowGaps: expectedGaps, sameEdges: true, alignedPill: true,
       });
     };
     await check();

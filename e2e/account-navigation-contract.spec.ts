@@ -41,8 +41,9 @@ for(const role of ['student','tutor'] as const){
    await login(page,role);
    const prefix=role==='student'?'/me':'/tutor',product=role==='student'?'plus':'pro';
    const compact=(page.viewportSize()?.width??1440)<=760;
-   const nav=compact?page.locator('nav.trk-tabbar'):page.getByRole('complementary',{name:'Кабинет'}).getByRole('navigation');
-   const profile=nav.getByRole('link',{name:'Профиль',exact:true});
+   const profile=compact
+     ? page.locator('nav.trk-tabbar').getByRole('link',{name:'Профиль',exact:true})
+     : page.getByRole('complementary',{name:'Кабинет'}).getByRole('link',{name:/^Профиль,/});
    const access=page.getByRole('main').getByRole('link',{name:'Доступ и чеки',exact:true});
    await access.click();
    await expect(page).toHaveURL(/\/account\/subscription/);

@@ -22,6 +22,7 @@ test('основные разделы выровнены и открываютс
 test('мышь перетаскивает вкладки в обе стороны и открывает раздел сайдбара', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop mouse');
   await login(page, 'student');
+  await page.goto('/me/lessons');
   const drag = async (from: string, to: string) => {
     const start = (await page.getByRole('tab', { name: from }).boundingBox())!;
     const end = (await page.getByRole('tab', { name: to }).boundingBox())!;
@@ -34,13 +35,13 @@ test('мышь перетаскивает вкладки в обе сторон�
   await drag('Предстоящие', 'Прошедшие');
   await drag('Прошедшие', 'Предстоящие');
   const side = page.getByRole('navigation', { name: 'Разделы кабинета' });
-  const first = (await side.getByRole('link', { name: 'Мои уроки' }).boundingBox())!;
-  const last = (await side.getByRole('link', { name: 'Профиль', exact: true }).boundingBox())!;
+  const first = (await side.getByRole('link', { name: 'Занятия', exact: true }).boundingBox())!;
+  const last = (await side.getByRole('link', { name: 'Заявки', exact: true }).boundingBox())!;
   await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
   await page.mouse.down();
   await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2, { steps: 10 });
   await page.mouse.up();
-  await expect(page).toHaveURL(/\/me\/account$/);
+  await expect(page).toHaveURL(/\/me\/requests\/?$/);
 });
 
 test('смена предмета сохраняет день, время и календарь', async ({ page }) => {

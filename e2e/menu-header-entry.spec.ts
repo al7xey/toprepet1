@@ -52,14 +52,44 @@ test('Вне мобильного меню сохраняется выход и�
   await expect(page).toHaveURL(/\/tutor\/profile\/?$/);
 });
 
-test('Низкое окно кабинета: активный пункт виден, логотип не уезжает с меню', async ({ page }) => {
+test('Низкое окно кабинета: выбранный раздел прокручивается, профиль остаётся внизу', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 320 });
   await login(page, 'tutor');
-  await page.goto('/tutor/account');
-  const menu=page.getByRole('complementary',{name:'Кабинет'}).getByRole('navigation',{name:'Разделы кабинета'});
-  await expect(menu.getByRole('link', { name: 'Профиль', exact: true })).toBeInViewport({ ratio: 1 });
+  await page.goto('/tutor/profile');
+  const sidebar = page.getByRole('complementary', { name: 'Кабинет' });
+  const menu = sidebar.getByRole('navigation', { name: 'Разделы кабинета' });
+  const profile = sidebar.getByRole('link', { name: /^Профиль,/ });
+  await expect(menu.getByRole('link', { name: 'Моя анкета', exact: true })).toBeInViewport({ ratio: 1 });
   expect(await menu.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-  await expect(page.getByRole('complementary', { name: 'Кабинет' }).getByRole('link', { name: 'TopRepet, главная' })).toBeInViewport({ ratio: 1 });
+  await expect(profile).toBeInViewport({ ratio: 1 });
+  await expect(sidebar.getByRole('link', { name: 'TopRepet, главная' })).toBeInViewport({ ratio: 1 });
+});
+
+test('Свёрнутое меню кабинета сохраняет ссылки и состояние после перезагрузки', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await login(page, 'student');
+  const sidebar = page.getByRole('complementary', { name: 'Кабинет' });
+  const profile = sidebar.getByRole('link', { name: /^Профиль,/ });
+  const collapse = sidebar.getByRole('button', { name: 'Свернуть меню' });
+  const expand = sidebar.getByRole('button', { name: 'Развернуть меню' });
+  const expandedWidth = (await sidebar.boundingBox())!.width;
+  await expect(profile.locator('.avatar')).toBeVisible();
+  await expect(profile.locator('.trk-sidebar-account-text')).toBeVisible();
+  await collapse.press('Enter');
+  await expect(expand).toHaveAttribute('aria-expanded', 'false');
+  expect((await sidebar.boundingBox())!.width).toBeLessThan(expandedWidth / 2);
+  await expect(profile.locator('.trk-sidebar-account-text')).toBeHidden();
+  await sidebar.getByRole('link', { name: 'Заявки', exact: true }).click();
+  await expect(page).toHaveURL(/\/me\/requests\/?$/);
+  await page.reload();
+  await expect(expand).toBeVisible();
+  await profile.click();
+  await expect(profile).toHaveAttribute('aria-current', 'page');
+  await expand.click();
+  await expect(profile.locator('.trk-sidebar-account-text')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(sidebar).toBeHidden();
+  await expect(page.locator('.trk-tabbar')).toBeVisible();
 });
 
 test('Мобильное публичное меню показывает активный раздел и открывает тесты без стрелки', async ({ page }) => {

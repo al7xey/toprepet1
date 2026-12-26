@@ -628,7 +628,7 @@ function revealAboveTabBar({ currentTarget, target }: FocusEvent<HTMLElement>) {
 
 /**
  * Кабинет ученика, репетитора или администратора.
- * Компьютер: стеклянная шапка с разделами и значками. Телефон: без закреплённой шапки, снизу стеклянная панель вкладок.
+ * Компьютер: сворачиваемая стеклянная боковая панель. Телефон: нижняя панель вкладок.
  */
 export function AppLayout({ role, children, narrow, chat, notificationList, conversationList }: { role: Role; children: ReactNode; narrow?: boolean; chat?: 'list' | 'thread'; notificationList?: Query<Notification[]>; conversationList?: Query<Conversation[]> }) {
   const { user, logout } = useSession();
@@ -636,8 +636,8 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
   const counters = useCounters(role, notificationList, conversationList);
   const nav = NAV[role];
   const top = nav.top.filter((item) => ready(item.to));
+  const accountItem = top.find((item) => item.to === `${counters.prefix}/account`);
   const tabs = nav.tabs.filter((t) => ready(t.to)).map((t) => (t.icon === 'chat-bubble' ? { ...t, badge: counters.chats } : t));
-  const accountTo = role === 'admin' ? '/admin/disputes' : `${counters.prefix}/account`;
   const { pathname } = useLocation();
   // Exact visible destinations are menu entries; “also” and nested routes
   // only highlight a parent section and never lose their contextual return.
@@ -649,7 +649,22 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
   const desktopEntry = top.some(({ to }) => to === path);
   const phoneEntry = tabs.some(({ to }) => to === path) || (role === 'admin' && ['/admin/documents', '/admin/metrics'].includes(path));
   const menuEntry = phoneEntry ? 'all' : desktopEntry ? 'desktop' : 'none';
-  const activeSection = currentSection(top, path);
+  const activeSection = top[currentSection(top, path)];
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try { return window.localStorage.getItem('toprepet.sidebar-collapsed') === 'true'; }
+    catch { return false; }
+  });
+  const toggleSidebar = () => {
+    const next = !sidebarCollapsed;
+    setSidebarCollapsed(next);
+    try { window.localStorage.setItem('toprepet.sidebar-collapsed', String(next)); }
+    catch { /* The toggle still works when storage is disabled. */ }
+  };
+  const toggleLabel = sidebarCollapsed ? 'Развернуть меню' : 'Свернуть меню';
+  const identity = user && <>
+    <Avatar name={user.name} photo={user.photo} size={36} />
+    <span className="trk-sidebar-account-text"><b>{user.name}</b></span>
+  </>;
   const sideNav = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const list = sideNav.current;
@@ -683,25 +698,33 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
   ) : null;
 
   return (
-    <div className={cx('wash trh-page trh-tight trk-app', `tabs-${tabs.length}`, boundedTask && 'trk-task-viewport', chat && `trk-chat-${chat}`)} style={{ '--n': tabs.length } as CSSProperties}>
+    <div className={cx('wash trh-page trh-tight trk-app', `tabs-${tabs.length}`, sidebarCollapsed && 'trk-sidebar-collapsed', boundedTask && 'trk-task-viewport', chat && `trk-chat-${chat}`)} style={{ '--n': tabs.length } as CSSProperties}>
       <DesktopLens id="sidebar-optics" target=".trk-sidebar-nav .trk-side-pill" />
       <aside className="trk-sidebar" aria-label="Кабинет">
-        <Logo />
-        <nav ref={sideNav} style={sideDrag.style ?? sideIndicator} data-dragging={sideDrag.dragging ? '' : undefined} {...sideDrag.handlers} className="trk-sidebar-nav has-pill" aria-label="Разделы кабинета" onPointerLeave={() => { setSidePreview(null); sideDrag.handlers.onPointerLeave(); }}>
+        <div className="trk-sidebar-top">
+          <Logo />
+          <button type="button" className="trk-sidebar-toggle" onClick={toggleSidebar} aria-label={toggleLabel} aria-expanded={!sidebarCollapsed} aria-controls="trk-sidebar-navigation" title={toggleLabel}>
+            <Icon name={sidebarCollapsed ? 'right' : 'back'} />
+          </button>
+        </div>
+        <nav id="trk-sidebar-navigation" ref={sideNav} style={sideDrag.style ?? sideIndicator} data-dragging={sideDrag.dragging ? '' : undefined} {...sideDrag.handlers} className="trk-sidebar-nav has-pill" aria-label="Разделы кабинета" onPointerLeave={() => { setSidePreview(null); sideDrag.handlers.onPointerLeave(); }}>
           <span className="trk-side-pill" aria-hidden="true" />
-          {top.map((item, index) => {
-            const active = index === activeSection;
+          {top.filter((item) => item !== accountItem).map((item) => {
+            const active = item === activeSection;
             const unread = item.icon === 'chat-bubble' ? counters.chats : item.icon === 'bell' ? counters.notifications : 0;
+            const label = unread ? `${item.label}, непрочитанных: ${unread}` : item.label;
             return (
-              <Link key={item.to} to={item.entry ?? item.to} draggable={false} aria-current={active ? 'page' : undefined}
+              <Link key={item.to} to={item.entry ?? item.to} draggable={false} aria-label={label} title={item.label} aria-current={active ? 'page' : undefined}
                 data-preview={sidePreview === item.to ? "" : undefined} onPointerEnter={(event) => { if (event.pointerType !== 'touch' && !sideDrag.dragging) setSidePreview(item.to); }}
                 className={cx('trk-sidebar-link', active && 'cur')}>
-                <Icon name={item.icon} /><span>{item.label}</span>
-                {unread > 0 && <span className="trk-sr">, непрочитанных: {unread}</span>}
+                <Icon name={item.icon} /><span className="trk-sidebar-label">{item.label}</span>
               </Link>
             );
           })}
         </nav>
+        {user && (accountItem
+          ? <Link className="trk-sidebar-account" to={accountItem.to} aria-label={`Профиль, ${user.name}`} title={user.name} aria-current={activeSection === accountItem ? 'page' : undefined}>{identity}</Link>
+          : <div className="trk-sidebar-account" title={user.name}>{identity}</div>)}
       </aside>
       <div className="trk-app-content">
         <header className="hdr surf trh-hdr trk-app-hdr">
@@ -709,7 +732,6 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
             <span className="icons">
               {ready(`${counters.prefix}/notifications`) && <IconButton icon="bell" label="Уведомления" to={`${counters.prefix}/notifications`} badge={counters.notifications} className="trk-hdr-ic" />}
               {ready(`${counters.prefix}/chats`) && <IconButton icon="chat" label="Сообщения" to={`${counters.prefix}/chats`} badge={counters.chats || false} className="trk-hdr-ic" />}
-              <Link className="trk-ava-link" to={accountTo} aria-label="Профиль"><Avatar name={user?.name ?? '•'} size={44} /></Link>
             </span>
           )}
         </header>

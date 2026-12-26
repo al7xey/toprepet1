@@ -1,15 +1,65 @@
 /* Navigation carries the material; the label and focus ring stay sharp. */
 @media (min-width: 761px) {
+  .tr.tr.tr .wash.trk-app {
+    grid-template-columns: 196px minmax(0, 1fr);
+  }
+  .tr.tr.tr .wash.trk-app.trk-sidebar-collapsed {
+    grid-template-columns: 74px minmax(0, 1fr);
+  }
   .tr.tr.tr .trk-app > .trk-sidebar {
-    gap: var(--s4);
+    gap: var(--s3);
     block-size: calc(var(--dynamic-viewport-height) - 40px);
+    padding: var(--s3) var(--s2);
     overflow: hidden;
   }
-  .tr.tr .trk-app > .trk-sidebar > .logo { flex: none; margin-block-end: 0; }
+  .tr .trk-sidebar-top {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: var(--s1);
+  }
+  .tr .trk-sidebar-top > .logo { font-size: 20px; gap: var(--s2); }
+  .tr .trk-sidebar-top .logo-mark { inline-size: 30px; block-size: 30px; }
+  .tr .trk-sidebar-toggle {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--target-min);
+    block-size: var(--target-min);
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .tr .trk-sidebar-toggle > .i { inline-size: 17px; block-size: 17px; }
+  .tr .trk-sidebar-account {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--s2);
+    min-block-size: var(--target-min);
+    padding: var(--s1) var(--s2);
+    border-radius: var(--r-pill);
+    color: var(--ink);
+    font-size: .875rem;
+  }
+  .tr .trk-sidebar-account .avatar { flex: none; }
+  .tr .trk-sidebar-account-text { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tr :is(.trk-sidebar-toggle:hover, a.trk-sidebar-account:hover, .trk-sidebar-account[aria-current]) {
+    background: var(--lg-selection);
+    text-decoration: none;
+  }
+  .tr :is(.trk-sidebar-toggle, .trk-sidebar-account):focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
   .tr.tr .trk-app .trk-sidebar-nav {
     flex: 1 1 auto;
     min-block-size: 0;
-    padding: var(--s2);
+    padding: var(--s1);
     overflow: auto;
     scrollbar-width: thin;
     scrollbar-color: #66718f50 transparent;
@@ -17,7 +67,22 @@
     overscroll-behavior: contain;
   }
   .tr.tr.tr .trk-app .trk-sidebar-link { min-block-size: var(--target-min); padding-inline: var(--s3); }
+  .tr.tr.tr .trk-app .trk-sidebar-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .tr.tr.tr .trk-app .trk-sidebar-link:focus-visible { outline-offset: -2px; }
+  .tr .trk-sidebar-collapsed :is(.trk-sidebar-top > .logo, .trk-sidebar-label, .trk-sidebar-account-text) { display: none; }
+  .tr.tr.tr .trk-sidebar-collapsed :is(.trk-sidebar-top, .trk-sidebar-link, .trk-sidebar-account) {
+    justify-content: center;
+    padding-inline: 0;
+  }
+}
+@media (min-width: 1100px) {
+  .tr.tr.tr .wash.trk-app:not(.trk-sidebar-collapsed) {
+    grid-template-columns: 214px minmax(0, 1fr);
+  }
 }
 @media (min-width: 761px) and (max-width: 960px) {
   .tr.tr.tr .trk-app > .trk-sidebar {
@@ -111,7 +176,7 @@
     backdrop-filter: none;
     box-shadow: none;
   }
-  .tr.tr.tr :is(.trh-menu-list a, .trk-sidebar-link, .trk-tabbar .tab):is([aria-current="page"],[aria-current="location"]) {
+  .tr.tr.tr :is(.trh-menu-list a, .trk-sidebar-link, .trk-sidebar-account, .trk-tabbar .tab):is([aria-current="page"],[aria-current="location"]) {
     outline: 1px solid CanvasText;
     outline-offset: -2px;
   }

@@ -6,9 +6,9 @@ test('Кабинет сохраняет положение меню и шири�
   await login(page,'student');
   const menu = page.locator('.trk-sidebar');
   const sizes: number[][] = [];
-  for (const name of ['Мои уроки','Найти репетитора','ИИ-помощник','История обучения','Сообщения','Профиль']) {
-    await menu.getByText(name,{exact:true}).click();
-    await expect(menu.locator('[aria-current=page]')).toHaveText(name);
+  for (const [name, path] of [['Занятия', '/me/lessons'], ['Поиск', '/teachers'], ['ИИ-помощник', '/me/chats/assistant'], ['Заявки', '/me/requests'], ['Сообщения', '/me/chats'], ['Профиль', '/me/account']]) {
+    await menu.locator(`a[href="${path}"]`).click();
+    await expect(menu.locator('[aria-current=page]')).toHaveAttribute('href', path);
     await page.evaluate(() => document.fonts.ready);
     if (name === 'ИИ-помощник') await expect(page.locator('.as-thread')).toBeVisible();
     const box = await menu.boundingBox();
