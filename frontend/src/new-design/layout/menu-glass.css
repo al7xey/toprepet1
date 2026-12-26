@@ -39,6 +39,8 @@
     padding-inline: var(--s1);
   }
   .tr .trk-sidebar-toggle {
+    position: relative;
+    isolation: isolate;
     display: grid;
     flex: none;
     place-items: center;
@@ -78,7 +80,7 @@
     white-space: nowrap;
   }
   .tr .trk-sidebar-account-text > small { color: inherit; font-size: .75rem; }
-  .tr .trk-sidebar-account::before {
+  .tr :is(.trk-sidebar-account, .trk-sidebar-toggle)::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -91,7 +93,7 @@
     backdrop-filter: var(--selection-frost);
     -webkit-backdrop-filter: var(--selection-frost);
   }
-  .tr a.trk-sidebar-account:is(:hover, :focus-visible)::before {
+  .tr :is(a.trk-sidebar-account, .trk-sidebar-toggle):is(:hover, :focus-visible)::before {
     opacity: 1;
   }
   .tr a.trk-sidebar-account:hover {
@@ -147,7 +149,7 @@
   }
 }
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
-  .tr .trk-sidebar-account::before { transition: opacity 180ms ease; }
+  .tr :is(.trk-sidebar-account, .trk-sidebar-toggle)::before { transition: opacity 180ms ease; }
   .tr.tr.tr .trk-sidebar-nav:not([data-dragging]) .trk-side-pill {
     transition: transform 320ms var(--lg-spring), width 220ms var(--motion-soft), height 220ms var(--motion-soft);
   }
@@ -243,7 +245,7 @@
 
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  .tr .trk-sidebar-account::before {
+  .tr :is(.trk-sidebar-account, .trk-sidebar-toggle)::before {
     background: Canvas;
     box-shadow: none;
     backdrop-filter: none;
