@@ -13,7 +13,7 @@ from core.utils import iso
 from core.views import APIView, PublicAPIView
 from lessons.models import Lesson
 from notifications.service import notify, notify_admins
-from services.contacts import CONTACTS_MESSAGE, has_contacts
+from services.contacts import has_contacts
 from tutors.placement import can_receive_new_contacts, visible_tutors
 from tutors.serializers import tutor_json
 

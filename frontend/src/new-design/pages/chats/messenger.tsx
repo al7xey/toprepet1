@@ -561,6 +561,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
   );
   return (
     <>
+      <div className="tg-thread-frame">
       <div className="tg-thread" ref={scroller} role="log" aria-label={`Переписка: ${conversation.peerName}`} aria-relevant="additions" aria-atomic="false" onScroll={(event) => {
         const node = event.currentTarget;
         const remaining = node.scrollHeight - node.clientHeight - node.scrollTop;
@@ -620,11 +621,12 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
           log.scrollTop = log.scrollHeight;
           setAwayFromLatest(false);
           input.current?.focus({ preventScroll: true });
-        }}>К последним сообщениям</Button>
+        }}><span aria-hidden="true" className="tg-latest-icon"><Icon name="down" /></span><span className="tg-latest-label">К последним сообщениям</span></Button>
       </div>}
+      </div>
       {menu && (menu.mobile ? (
         <Modal open onClose={() => setMenu(null)} title="Действия с сообщением" width={320} className="tg-actions-modal">
-          <div className="tg-action-preview"><b>{authorName(menu.m)}</b><span>{splitReply(menu.m.text || '').body || (menu.m.imageUrl ? 'Фото' : menu.m.card?.title || 'Сообщение')}</span></div>
+          <div className="tg-action-preview"><b>{authorName(menu.m)}</b><IconButton icon="x" label="Закрыть действия с сообщением" className="tg-action-close" onClick={() => setMenu(null)} /><span>{splitReply(menu.m.text || '').body || (menu.m.imageUrl ? 'Фото' : menu.m.card?.title || 'Сообщение')}</span></div>
           <div className="tg-menu tg-menu-sheet" role="menu" tabIndex={-1} aria-label="Действия с сообщением" onKeyDown={moveMenuFocus}>{menuActions}</div>
         </Modal>
       ) : (

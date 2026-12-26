@@ -28,7 +28,7 @@ export function DifficultTopics({guest,draft}:{guest:boolean;draft:(s:string)=>v
     setTopics(await read());setTitle('');setNotice('Тема сохранена.');
   };
   const remove=async(id:string)=>{if(guest)localStorage.setItem(storage,JSON.stringify(guestTopics().filter(t=>t.id!==id)));else await api.removeDifficultTopic!(id);setTopics(await read());};
-  return <details className="as-topics" onToggle={e=>{if(e.currentTarget.open){const key=++version.current;void read().then(rows=>{if(key===version.current)setTopics(rows);}).catch(()=>{if(key===version.current)setError('Список тем недоступен. Попробуйте ещё раз.');});}}}>
+  return <details className="as-topics" onToggle={e=>{if(e.currentTarget.open){const key=++version.current;void read().then(rows=>{if(key===version.current){setTopics(rows);setError('');}}).catch(()=>{if(key===version.current)setError('Список тем недоступен. Попробуйте ещё раз.');});}}}>
     <DisclosureSummary>Сложные темы</DisclosureSummary>
     <TextField label="Название темы" type="text" value={title} onChange={e=>setTitle(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();if(title.trim()&&!pending)void run(add);}}} placeholder="Например, формула Виета" />
     <Button type="button" variant="line" size="s" disabled={!title.trim()||pending} onClick={()=>void run(add)}>Сохранить тему</Button>

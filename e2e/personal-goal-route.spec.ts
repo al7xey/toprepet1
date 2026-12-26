@@ -5,7 +5,7 @@ test('Моя подготовка: цель, одна задача, перено
   const api=process.env.E2E_API_URL;
   test.skip(!process.env.E2E_JOURNEY_TEST_DIR||!/^http:\/\/127\.0\.0\.1:\d+$/.test(api??'')||!/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL??''),'Изолированная локальная БД');
   expect((await page.request.post(api+'/auth/signup',{headers:{Origin:baseURL!},data:{role:'student',email:randomUUID()+'@example.invalid',password:randomBytes(32).toString('base64url'),name:'Ученик стенда',termsVersion:SIGNUP_TERMS_VERSION}})).status()).toBe(201);
-  await page.goto('/me/account');await page.getByRole('link',{name:'Открыть мой план'}).click();
+  await page.goto('/me/account');const planLink=page.locator('a[href="/me/practice"]');await expect(planLink).toHaveCount(1);await page.getByRole('link',{name:'Моя подготовка',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Моя подготовка',exact:true})).toBeVisible();
   await page.getByText('Доступные предметы',{exact:false}).click();
   await page.getByRole('button',{name:'Попробовать Plus'}).click();
@@ -22,10 +22,11 @@ test('Моя подготовка: цель, одна задача, перено
   await page.reload();await page.getByRole('button',{name:'Вернуть занятие на сегодня'}).click();
   await expect(page.getByText(before.practice.question.prompt,{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Пропустить',exact:true}).click();
-  await expect(page.getByText('Новые задания: 1.',{exact:false})).toContainText('Ошибки: 0. Пропуски: 1.');
-  await page.getByRole('link',{name:'В профиль',exact:true}).click();
+  await expect(page.getByText(/Новые задания · 1 из /)).toContainText('Ошибки 0 · Пропуски 1');
+  await page.getByRole('link',{name:'Назад в профиль',exact:true}).click();
   await expect(page).toHaveURL(/\/me\/account\/?$/);
   await expect(page.getByText('На сегодня выделено 25 мин.')).toBeVisible();
+  await expect(planLink).toHaveCount(1);
   await expect(page.getByRole('button',{name:'Пропустить',exact:true})).toHaveCount(1);
 });
 test('Результаты размещения открываются отдельным маршрутом без покупки',async({page,baseURL})=>{
@@ -35,4 +36,18 @@ test('Результаты размещения открываются отде�
   await page.goto('/tutor/profile/stats');await expect(page.getByRole('heading',{name:'Результаты размещения'})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Недостаточно данных за 30 дней'})).toBeVisible();
   await expect(page.getByText('Пока нет диалогов, по которым прошли полные сутки.')).toBeVisible();
+});
+
+test('Ссылка на подготовку остаётся единственной и доступной при сбое загрузки плана',async({page,baseURL})=>{
+  const api=process.env.E2E_API_URL;
+  test.skip(!process.env.E2E_JOURNEY_TEST_DIR||!/^http:\/\/127\.0\.0\.1:\d+$/.test(api??'')||!/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL??''),'Изолированная локальная БД');
+  expect((await page.request.post(api+'/auth/signup',{headers:{Origin:baseURL!},data:{role:'student',email:randomUUID()+'@example.invalid',password:randomBytes(32).toString('base64url'),name:'Ученик стенда',termsVersion:SIGNUP_TERMS_VERSION}})).status()).toBe(201);
+  await page.route(api+'/me/practice',route=>route.fulfill({status:503,json:{message:'Временная недоступность плана'}}));
+  await page.goto('/me/account');
+  const plan=page.getByRole('link',{name:'Моя подготовка',exact:true});
+  await expect(plan).toHaveCount(1);
+  await expect(page.locator('a[href="/me/practice"]')).toHaveCount(1);
+  await plan.click();
+  await expect(page).toHaveURL(/\/me\/practice$/);
+  await expect(page.getByRole('heading',{name:'Моя подготовка',exact:true})).toBeVisible();
 });

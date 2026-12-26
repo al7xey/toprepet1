@@ -78,7 +78,7 @@ function AppRoutes() {
   // админка блога: отдельная простая оболочка, без сессии кабинетов и вне Метрики
   if (pathname === '/blog/admin' || pathname.startsWith('/blog/admin/')) {
     return (
-      <Suspense fallback={<RouteLoading />}>
+      <Suspense key={pathname} fallback={<RouteLoading />}>
           {/* A guest redirect must not retain the old denial after a successful login. */}
           <Routes key={pathname}>
             <Route path="/blog/admin/login" element={<AdminBlog page="login" />} />

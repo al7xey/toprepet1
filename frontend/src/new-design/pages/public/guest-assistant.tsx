@@ -135,6 +135,12 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
   function setDraft(key: string, value: string) {
     setDrafts(previous => ({ ...previous, [key]: value }));
   }
+  function insertDraft(key: string, value: string) {
+    setDrafts(previous => {
+      const current = previous[key] ?? '';
+      return { ...previous, [key]: current.trim() ? current + '\n' + value : value };
+    });
+  }
 
   useLayoutEffect(() => {
     const input = formRef.current?.querySelector('textarea');
@@ -356,10 +362,10 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
           {showCounter && <div id={counterId} className="cap">{tooLong && <strong role="alert">Сократите вопрос. </strong>}{length} / {GUEST_MAX_LENGTH}</div>}
         </form>
         {!active && <div className="p-guest-examples">
-          <Button variant="line" size="s" disabled={!loaded || Boolean(request) || Boolean(cooldown)} onClick={() => {setDraft(draftKey,example);formRef.current?.querySelector('textarea')?.focus();}}>{example}</Button>
+          <Button variant="line" size="s" disabled={!loaded || Boolean(request) || Boolean(cooldown)} onClick={() => {insertDraft(draftKey,example);formRef.current?.querySelector('textarea')?.focus();}}>{example}</Button>
           {api.mode !== 'mock' && <p className="p-guest-small">Вопрос и последние сообщения передаются ИИ. Не вводите личные данные.</p>}
         </div>}
-        <DifficultTopics guest draft={value=>{setDraft(draftKey,value);formRef.current?.querySelector('textarea')?.focus();}}/>
+        <DifficultTopics guest draft={value=>{insertDraft(draftKey,value);formRef.current?.querySelector('textarea')?.focus();}}/>
       </div>
       <Modal open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Конфиденциальность чата">
         <p>{localAvailable ? 'Гостевая история хранится в этом браузере и не переносится в аккаунт.' : 'История доступна только до закрытия страницы.'}</p>

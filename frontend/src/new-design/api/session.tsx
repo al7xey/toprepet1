@@ -1,4 +1,4 @@
-import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, startTransition, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { api } from './index';
 import {clearFirstMessageDraft} from '../lib/first-message-draft';
@@ -7,6 +7,7 @@ import { clearOnboardingDraft } from '../lib/onboarding-draft';
 import { bookingAuthContinuation } from '../lib/catalog-return';
 import { ApiError } from './contract';
 import { ErrorState, LoadingList, PageHeader } from '../ui/kit';
+import { RouteLoading } from '../ui/route-status';
 import type { Role, User } from './types';
 
 type UserSettingsPatch = Partial<Pick<User, 'name' | 'timezone' | 'photo'>>;
@@ -71,5 +72,8 @@ export function RequireRole({ role, children }: { role: Role | Role[]; children:
     state={bookingAuthContinuation(location.pathname, location.search, location.state)} replace />;
   const roles = Array.isArray(role) ? role : [role];
   if (!roles.includes(user.role)) return <Navigate to={homeFor(user.role)} replace />;
-  return <>{children}</>;
+  // The role check owns its own landmark. Mount a fresh boundary only once
+  // the role is known: otherwise React hides the old session-check main
+  // while the outer fallback mounts a second main with the same id.
+  return <Suspense key={location.pathname} fallback={<RouteLoading />}>{children}</Suspense>;
 }

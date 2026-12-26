@@ -32,7 +32,7 @@ export default function PlacementPage() {
             )}
           </QueryView>
         </div>
-          <p className="wr-placement-copy">Размещение бесплатно. Продление и карта не нужны.</p>
+          <p className="wr-placement-copy">Сейчас размещение бесплатно для всех. Продление и карта не нужны.</p>
           <Button variant="line" to="/tutor/profile">Моя анкета</Button>
         {!placement.error && placement.data?.pro && !placement.data.published && (
           <Button variant="line" to="/account/subscription?product=pro">Доступ и история заказов</Button>

@@ -74,16 +74,21 @@ function SkipToMain() {
 }
 
 export function NewApp() {
+  const { pathname } = useLocation();
   return (
     <SessionProvider>
       <div className="tr">
         <JourneyObserver />
         <ToastProvider>
-          <Suspense fallback={<RouteLoading />}>
-            <SkipToMain />
-            <ScrollToTop />
-            <ChatDraftsProvider>
-              <ReviewDraftsProvider>
+          {/* Keep the skip link and in-memory drafts available even while a
+              lazy route is pending. A path change replaces the old boundary,
+              not an offscreen main with another loading main. Search/hash
+              changes keep the current route mounted. */}
+          <SkipToMain />
+          <ChatDraftsProvider>
+            <ReviewDraftsProvider>
+              <Suspense key={pathname} fallback={<RouteLoading />}>
+                <ScrollToTop />
                 <Routes>
                   {publicRoutes}
                   {authRoutes}
@@ -94,9 +99,9 @@ export function NewApp() {
                   {adminRoutes}
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
-              </ReviewDraftsProvider>
-            </ChatDraftsProvider>
-          </Suspense>
+              </Suspense>
+            </ReviewDraftsProvider>
+          </ChatDraftsProvider>
         </ToastProvider>
       </div>
     </SessionProvider>

@@ -99,15 +99,86 @@ function ArticleList() {
       <Link to={`/blog/admin/articles/edit/?id=${item.id}`} key={item.id}>{item.title}<small>{item.status === 'published' ? 'Опубликована' : 'Черновик'} · {formatDate(item.updated_at)}</small></Link>)}</div> : <p>Статей пока нет.</p>}
   </main>;
 }
-function Categories() { const [items,setItems]=useState<Category[]>([]); const [name,setName]=useState(''); const [parent,setParent]=useState(''); const [error,setError]=useState(''); async function load(){const {data,error}=await blogDb.from('categories').select('id,name,slug,parent_id,description,sort_order').order('sort_order'); if(error)setError(error.message); else setItems((data||[]) as Category[])} useEffect(()=>{void Promise.resolve().then(load)},[]); async function create(event:SyntheticEvent){event.preventDefault();setError('');const {error}=await blogDb.from('categories').insert({name:name.trim(),slug:slugify(name),parent_id:parent||null});if(error){setError(error.message);return}setName('');await load()} return <main className="blog-container blog-admin-main blog-category-page"><h1>Рубрики</h1><div className="blog-category-layout"><form className="blog-admin-form" onSubmit={create}><h2>Новая рубрика</h2><label>Название<input required value={name} onChange={e=>setName(e.target.value)} /></label><label>Родительская рубрика<select value={parent} onChange={e=>setParent(e.target.value)}><option value="">Нет</option>{items.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label><button className="blog-button">Создать рубрику</button></form>{error&&<p className="blog-error">{error}</p>}<div className="blog-admin-list">{items.map(item=><div key={item.id}>{item.name}<small>{item.slug}</small></div>)}</div></div></main> }
+function Categories() {
+  const [items,setItems] = useState<Category[] | null>(null);
+  const [name,setName] = useState('');
+  const [parent,setParent] = useState('');
+  const [loadError,setLoadError] = useState('');
+  const [saveError,setSaveError] = useState('');
+  const [busy,setBusy] = useState(false);
+  const saving = useRef(false);
+
+  async function fetchCategories() {
+    const {data,error} = await blogDb.from('categories').select('id,name,slug,parent_id,description,sort_order').order('sort_order');
+    if (error) throw error;
+    return (data || []) as Category[];
+  }
+  async function load() {
+    setItems(null);
+    setLoadError('');
+    try {
+      setItems(await fetchCategories());
+    } catch (error) {
+      setLoadError('Не удалось загрузить рубрики: ' + message(error));
+    }
+  }
+  useEffect(() => {
+    let current = true;
+    void fetchCategories().then(
+      result => { if (current) setItems(result); },
+      error => { if (current) setLoadError('Не удалось загрузить рубрики: ' + message(error)); },
+    );
+    return () => { current = false; };
+  },[]);
+  const valid = Boolean(name.trim() && slugify(name.trim()));
+  const canCreate = items !== null && valid && !busy;
+  async function create(event:SyntheticEvent) {
+    event.preventDefault();
+    if (!canCreate || saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    setSaveError('');
+    try {
+      const {error} = await blogDb.from('categories').insert({name:name.trim(),slug:slugify(name.trim()),parent_id:parent||null});
+      if (error) throw error;
+      setName('');
+      await load();
+    } catch (error) {
+      setSaveError('Не удалось создать рубрику: ' + message(error));
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
+  }
+  return <main className="blog-container blog-admin-main blog-category-page">
+    <h1>Рубрики</h1>
+    <div className="blog-category-layout">
+      <form className="blog-admin-form" onSubmit={create} aria-busy={busy}>
+        <h2>Новая рубрика</h2>
+        <label>Название<input required value={name} disabled={busy} onChange={e=>{setName(e.target.value);setSaveError('');}} /></label>
+        {name && !valid && <p className="blog-error">Введите название буквами или цифрами.</p>}
+        <label>Родительская рубрика<select value={parent} disabled={items===null || busy} onChange={e=>setParent(e.target.value)}><option value="">Нет</option>{items?.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        {saveError && <p className="blog-error" role="alert">{saveError}</p>}
+        <button className="blog-button" disabled={!canCreate}>{busy?'Создаём рубрику…':'Создать рубрику'}</button>
+      </form>
+      <div className="blog-admin-list" aria-busy={items===null && !loadError}>
+        {loadError ? <div className="blog-dashboard-state"><p className="blog-error" role="alert">{loadError}</p><button className="blog-button" onClick={()=>void load()}>Повторить загрузку</button></div>
+          : items===null ? <output>Загружаем рубрики…</output>
+          : items.length ? items.map(item=><div key={item.id}>{item.name}<small>{item.slug}</small></div>)
+          : <p>Рубрик пока нет.</p>}
+      </div>
+    </div>
+  </main>;
+}
 
 function ArticleEditor() {
   const { pathname } = useLocation()
-  const [params] = useSearchParams(); const id = params.get('id'); const navigate=useNavigate(); const [loadedId,setLoadedId]=useState<string | null>(null); const [error,setError]=useState(''); const [notice,setNotice]=useState(''); const [busy,setBusy]=useState(false); const [title,setTitle]=useState(''); const [slug,setSlug]=useState(''); const [excerpt,setExcerpt]=useState(''); const [categoryId,setCategoryId]=useState(''); const [categories,setCategories]=useState<Category[]>([]); const [json,setJson]=useState<Record<string,unknown>>(emptyDoc); const [status,setStatus]=useState<'draft'|'published'>('draft'); const [coverUrl,setCoverUrl]=useState(''); const [coverAlt,setCoverAlt]=useState(''); const [seoTitle,setSeoTitle]=useState(''); const [seoDescription,setSeoDescription]=useState(''); const [recommendations,setRecommendations]=useState<string[]>(['','','']); const [published,setPublished]=useState<Article[]>([]); const [preview,setPreview]=useState(false)
+  const [params] = useSearchParams(); const editing = /\/edit\/?$/.test(pathname); const id = params.get('id')?.trim() || null; const navigate=useNavigate(); const [loadedId,setLoadedId]=useState<string | null | undefined>(undefined); const [error,setError]=useState(''); const [notice,setNotice]=useState(''); const [busy,setBusy]=useState(false); const [title,setTitle]=useState(''); const [slug,setSlug]=useState(''); const [excerpt,setExcerpt]=useState(''); const [categoryId,setCategoryId]=useState(''); const [categories,setCategories]=useState<Category[]>([]); const [json,setJson]=useState<Record<string,unknown>>(emptyDoc); const [status,setStatus]=useState<'draft'|'published'>('draft'); const [coverUrl,setCoverUrl]=useState(''); const [coverAlt,setCoverAlt]=useState(''); const [seoTitle,setSeoTitle]=useState(''); const [seoDescription,setSeoDescription]=useState(''); const [recommendations,setRecommendations]=useState<string[]>(['','','']); const [published,setPublished]=useState<Article[]>([]); const [preview,setPreview]=useState(false)
   // После частичного успеха меняем URL, но не затираем выбранные рекомендации повторным чтением.
   const justCreated = useRef<string | null>(null)
   const [loadAttempt, setLoadAttempt] = useState(0)
   useEffect(()=>{
+    if (editing && !id) return
     if (id && justCreated.current === id) {
       justCreated.current = null
       return
@@ -121,11 +192,11 @@ function ArticleEditor() {
       ])
       if (stale) return
       // Сохранение заменяет связи целиком: сбой чтения нельзя принимать за пустой выбор.
-      if (id && (rec.error || other.error || !rec.data || !other.data)) {
+      if (rec.error || other.error || !rec.data || !other.data) {
         setError('Не удалось загрузить рекомендации. Чтобы не потерять ваш выбор, откройте статью ещё раз.')
         return
       }
-      if (cat.error) { setError(cat.error.message); return }
+      if (cat.error) { setError('Не удалось загрузить рубрики: ' + cat.error.message); return }
       setCategories((cat.data || []) as Category[])
       setPublished((other.data || []) as Article[])
       if (rec.data) setRecommendations([0,1,2].map(index => rec.data?.find(item => item.sort_order === index)?.recommended_article_id || ''))
@@ -145,9 +216,9 @@ function ArticleEditor() {
         setSeoDescription(data.seo_description || '')
       }
       setLoadedId(id)
-    })()
+    })().catch(cause => { if (!stale) setError('Не удалось загрузить статью: ' + message(cause)) })
     return () => { stale = true }
-  }, [id, loadAttempt])
+  }, [editing, id, loadAttempt])
   type SaveMode = 'draft' | 'published'
   const [feedback, setFeedback] = useState<{ failed: boolean; text: string; validation?: SaveMode } | null>(null)
   function validation(mode: SaveMode) {
@@ -165,7 +236,7 @@ function ArticleEditor() {
     // Действия в конце длинной формы. Редактор должен увидеть итог, не разыскивая его в шапке.
     if (feedback.failed) resultRef.current.focus({ preventScroll: true })
     resultRef.current.scrollIntoView({ block: 'center', behavior: 'instant' })
-  }, [feedback])
+  }, [feedback, id, loadedId])
 
   async function save(nextStatus: 'draft'|'published') {
     if (busy) return
@@ -222,12 +293,17 @@ function ArticleEditor() {
   }
   async function upload(file:File,alt:string,caption:string,cover=false){if(!alt.trim())throw new Error('Опишите изображение');const optimized=await compressImage(file,cover);const articleId=id||crypto.randomUUID();const path=`articles/${articleId}/${crypto.randomUUID()}.webp`;const {error:uploadError}=await blogDb.storage.from('article-images').upload(path,optimized.file,{contentType:'image/webp'});if(uploadError)throw uploadError;const url=blogDb.storage.from('article-images').getPublicUrl(path).data.publicUrl;const {data,error}=await blogDb.from('media').insert({article_id:id||null,storage_path:path,public_url:url,alt:alt.trim(),caption:caption||null,width:optimized.width,height:optimized.height,file_size:optimized.file.size,mime_type:'image/webp',status:'attached'}).select('id').single();if(error)throw error;setNotice(`Изображение сжато до ${Math.round(optimized.file.size/1024)} КБ`);return {id:data.id,url,width:optimized.width,height:optimized.height}}
   async function deleteImage(mediaId:string){const {data}=await blogDb.from('media').select('storage_path').eq('id',mediaId).maybeSingle();if(data){await blogDb.storage.from('article-images').remove([data.storage_path]);await blogDb.from('media').delete().eq('id',mediaId)}}
-  if (id && loadedId !== id) return <main className="blog-container blog-admin-main">
+  if (editing && !id) return <main className="blog-container blog-admin-main">
+    <section className="blog-editor-recovery"><h1>Статья не выбрана</h1><p>Откройте нужную статью из списка.</p><Link className="blog-button" to="/blog/admin/articles/">Все статьи</Link></section>
+  </main>
+  if (loadedId !== id) return <main className="blog-container blog-admin-main">
+    <section className="blog-editor-recovery">
+      <h1>{editing?'Редактировать статью':'Новая статья'}</h1>
     {error ? <>
-      <h1>Редактировать статью</h1>
       <p className="blog-error blog-save-error" role="alert">{error}</p>
       <button className="blog-button" onClick={() => { setError(''); setLoadAttempt(attempt => attempt + 1) }}>Повторить загрузку</button>
-    </> : 'Загрузка…'}
+    </> : <output>Загружаем редактор…</output>}
+    </section>
   </main>
   const previewHtml=preview?renderContent(json).html:''
   const actions = <>

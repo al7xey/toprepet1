@@ -20,3 +20,24 @@
     inset-inline-end:10px;
   }
 }
+
+/* The portrait, its explanation and edit action form one coherent row.
+   Keep the full label readable, including the smallest phone width. */
+.tr.tr .trk-account-photo-row .trk-settings-who {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:var(--s2);
+  width:100%;
+  min-inline-size:0;
+}
+.tr .trk-account-photo-text {min-inline-size:0;overflow-wrap:anywhere}
+.tr .trk-account-photo-text .trk-cardtitle {line-height:1.25}
+.tr .trk-account-photo-text p {line-height:1.35}
+@media (max-width:360px) {
+  .tr.tr .trk-account-photo-row .trk-settings-who {
+    grid-template-columns:auto minmax(0,1fr) auto;
+    gap:var(--s2);
+  }
+  .tr.tr .trk-account-photo-row .trk-settings-who > :first-child {width:48px!important;height:48px!important}
+}

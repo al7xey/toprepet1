@@ -16,7 +16,7 @@ async function installCms(page: Page) {
   const categories = [{ id: 'math', name: 'Математика', slug: 'math', parent_id: null, sort_order: 0 }];
   const articles: Record<string, unknown>[] = [];
   let savedRecommendations: { recommended_article_id: string; sort_order: number }[] = [];
-  const state = { failReadRecommendations: false, allowed: false, failLoad: false, failSave: false, failRecommendations: false, failInsert: false, pendingLoad: null as Promise<void> | null, pendingSave: null as Promise<void> | null };
+  const state = { failReadRecommendations: false, failCategories: false, pendingCategoryCreate: null as Promise<void> | null, allowed: false, failLoad: false, failSave: false, failRecommendations: false, failInsert: false, pendingLoad: null as Promise<void> | null, pendingSave: null as Promise<void> | null };
   await page.context().route('**/*', async route => {
     const req = route.request();
     const url = new URL(req.url());
@@ -43,8 +43,9 @@ async function installCms(page: Page) {
     if (key === 'POST /rest/v1/rpc/is_blog_admin') return send(state.allowed);
     if (!state.allowed) return reject();
     switch (key) {
-      case 'GET /rest/v1/categories': return send(categories);
+      case 'GET /rest/v1/categories': return state.failCategories ? send({ message: 'Временно недоступны рубрики' }, 400) : send(categories);
       case 'POST /rest/v1/categories':
+        if (state.pendingCategoryCreate) await state.pendingCategoryCreate;
         categories.push({ ...req.postDataJSON(), id: 'new-category', sort_order: 1 });
         return send(null, 201);
       case 'GET /rest/v1/articles':
@@ -511,3 +512,61 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
     });
   });
 }
+
+for (const width of [390,1440]) test.describe('CMS followup ' + width, () => {
+  test.use({ viewport: { width, height: 900 }, isMobile: width === 390, hasTouch: width === 390 });
+  test('рубрики: ошибка чтения с повтором, валидация и один запрос создания', async ({ page }) => {
+    const cms = await installCms(page);
+    cms.state.allowed = true;
+    await page.goto('/blog/admin/login/');
+    await signIn(page);
+    await expect(page.getByRole('heading', { name:'Обзор' })).toBeVisible();
+    cms.state.failCategories = true;
+    await page.getByRole('link', {name:'Рубрики',exact:true}).click();
+    await expect(page.getByRole('alert')).toContainText('рубрик');
+    await expect(page.getByRole('button',{name:'Создать рубрику'})).toBeDisabled();
+    if (process.env.CMS_CAPTURE === '1') await page.screenshot({path:test.info().outputPath('categories-error.png'),fullPage:true});
+    cms.state.failCategories = false;
+    await page.getByRole('button',{name:'Повторить загрузку'}).click();
+    await expect(page.locator('.blog-admin-list')).toContainText('Математика');
+    const name=page.getByLabel('Название',{exact:true});
+    const create=page.getByRole('button',{name:/Создать рубрику|Создаём рубрику/});
+    await name.fill('   ');
+    await expect(create).toBeDisabled();
+    await name.fill('!!!');
+    await expect(create).toBeDisabled();
+    await name.fill('Новая рубрика');
+    let release!:()=>void;
+    cms.state.pendingCategoryCreate = new Promise<void>(resolve => { release = resolve; });
+    await create.click();
+    await expect(create).toBeDisabled();
+    await expect.poll(()=>cms.calls.filter(c=>c==='POST /rest/v1/categories').length).toBe(1);
+    release();
+    await expect(page.locator('.blog-admin-list')).toContainText('Новая рубрика');
+    await expect(name).toHaveValue('');
+    await expect(create).toBeDisabled();
+    await layout(page,'categories-recovered');
+  });
+  test('прямая ссылка редактирования без ID не создаёт новую статью; новая форма ждёт данные', async ({page}) => {
+    const cms=await installCms(page);
+    cms.state.allowed=true;
+    await page.goto('/blog/admin/login/');
+    await signIn(page);
+    await expect(page.getByRole('heading',{name:'Обзор'})).toBeVisible();
+    await page.goto('/blog/admin/articles/edit/');
+    await expect(page.getByRole('heading',{name:'Статья не выбрана'})).toBeVisible();
+    await expect(page.getByRole('button',{name:'Опубликовать'})).toHaveCount(0);
+    if (process.env.CMS_CAPTURE === '1') await page.screenshot({path:test.info().outputPath('edit-missing-id.png'),fullPage:true});
+    await page.getByRole('link',{name:'Все статьи'}).click();
+    cms.state.failCategories=true;
+    await page.getByRole('link',{name:'Новая статья'}).click();
+    await expect(page.getByRole('alert')).toContainText('рубрик');
+    await expect(page.getByRole('button',{name:'Опубликовать'})).toHaveCount(0);
+    if (process.env.CMS_CAPTURE === '1') await page.screenshot({path:test.info().outputPath('new-load-error.png'),fullPage:true});
+    cms.state.failCategories=false;
+    await page.getByRole('button',{name:'Повторить загрузку'}).click();
+    await expect(page.getByRole('textbox',{name:'Текст статьи'})).toBeVisible({timeout:30000});
+    expect(cms.calls.filter(c=>c.startsWith('POST /rest/v1/articles'))).toHaveLength(0);
+    await layout(page,'new-recovered');
+  });
+});

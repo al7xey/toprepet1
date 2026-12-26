@@ -38,6 +38,8 @@ test('TRD-441/445: пропустить навигацию и вернуться
   await page.locator('.trk-contact-action').focus();
   await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
   await page.keyboard.press('Shift+Tab');
+  await focusIsReachable(page.locator('.trh-pf-review-jump'));
+  await page.keyboard.press('Shift+Tab');
   await focusIsReachable(page.locator('.trh-pf-photo .trh-pf-share'));
   await page.keyboard.press('Shift+Tab');
   await focusIsReachable(page.locator('.trh-pf-photo .trh-pf-back'));

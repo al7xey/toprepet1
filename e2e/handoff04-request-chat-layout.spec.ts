@@ -44,9 +44,18 @@ test('Чат: действия рядом, исходящие выделены, 
   expect(Math.abs(a!.y-b!.y)).toBeLessThanOrEqual(2);
   const out=page.locator('.tg-msg.out').first();
   await expect(out).toBeVisible();
-  const color=await out.evaluate(e=>getComputedStyle(e).backgroundColor);
-  expect(color).not.toBe('rgba(255, 255, 255, 0.84)');
-  expect(color).not.toBe(await page.locator('.tg-msg.in').first().evaluate(e=>getComputedStyle(e).backgroundColor));
+  const outgoing=await out.evaluate(e=>({color:getComputedStyle(e).backgroundColor,image:getComputedStyle(e).backgroundImage}));
+  expect(outgoing.color).toBe('rgba(0, 0, 0, 0)');
+  expect(outgoing.image).toContain('linear-gradient');
+  const stops=[...outgoing.image.matchAll(/rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/g)];
+  expect(stops.length).toBeGreaterThanOrEqual(2);
+  for(const [,r,g,b,alpha] of stops){
+    expect(Math.max(Number(r),Number(g),Number(b))).toBeLessThan(80);
+    expect(Number(alpha)).toBeGreaterThanOrEqual(.75);
+    expect(Number(alpha)).toBeLessThan(1);
+  }
+  expect(outgoing.image).not.toBe(await page.locator('.tg-msg.in').first().evaluate(e=>getComputedStyle(e).backgroundImage));
+  await expect(out.locator('.tg-text')).toHaveCSS('color','rgb(255, 255, 255)');
   await row.getByRole('button',{name:'Оставить отзыв о преподавателе'}).click();
   await expect(page.getByRole('dialog')).toBeVisible();
 });

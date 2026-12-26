@@ -269,16 +269,20 @@ function Wizard({ initial, weekQuery }: { initial: TutorProfileDraft; weekQuery:
             </div>
           )}
           {step === 2 && (
-            <>
+            <div className="p-tutor-wizard-method">
+              <div className="p-tutor-wizard-method-teaching">
               {errors.subjects && <span role="alert" className="trk-error">{errors.subjects}</span>}
               <div data-group="subjects"><SubjectPicker value={draft.subjects} onChange={(v) => patch({ subjects: v })} /></div>
               <StudyTopicPicker topics={topics} subjects={draft.subjects} value={draft.studyTopicKeys} onChange={(v) => patch({ studyTopicKeys: v })} />
               <div data-group="levels"><OptionChips multiple options={LEVELS} value={draft.levels} onChange={(v) => patch({ levels: v })} label="С кем работаете" /></div>
               {errors.levels && <span role="alert" className="trk-error">{errors.levels}</span>}
+              </div>
+              <div className="p-tutor-wizard-method-experience">
               <SelectField aria-invalid={errors.experience ? true : undefined} label="Опыт преподавания" value={draft.experience} onChange={(e) => patch({ experience: e.target.value })} options={[{ value: '', label: 'Выберите' }, ...EXPERIENCE]} error={errors.experience} />
               <TextArea label="Подход к занятиям" value={draft.approach} onChange={(e) => patch({ approach: e.target.value })} rows={4} error={errors.approach} hint="Необязательно" />
               <Education showErrors={Boolean(errors.education)} value={draft.education} onChange={(education) => patch({ education })} />
-            </>
+              </div>
+            </div>
           )}
           {step === 3 && (
             <>
@@ -300,7 +304,7 @@ function Wizard({ initial, weekQuery }: { initial: TutorProfileDraft; weekQuery:
                   ? <output className="muted sm">Загружаем расписание…</output>
                   : week && <>
                     {errors.week && weekIsEmpty(week) && <span role="alert" className="trk-error">{errors.week}</span>}
-                    <WeekEditor value={week} showError={Boolean(errors.week)} onChange={(value) => { revision.current++; setWeek(value); clearError('week'); }} />
+                    <div className="p-tutor-wizard-week"><WeekEditor value={week} showError={Boolean(errors.week)} onChange={(value) => { revision.current++; setWeek(value); clearError('week'); }} /></div>
                   </>}
             </>
           )}
@@ -366,7 +370,7 @@ function Education({ value, onChange, showErrors }: { showErrors: boolean; value
         const errors = showErrors ? achievementErrors(a) : undefined;
         return <div className="trk-edu" key={i}>
           <TextField label="Название" error={errors?.title} value={a.title} onChange={(e) => set(i, { title: e.target.value })} placeholder="Бакалавр, МГУ, 2022" />
-          <TextField label="Пояснение" error={errors?.text} value={a.text} onChange={(e) => set(i, { text: e.target.value })} />
+          <TextArea label="Пояснение" rows={2} error={errors?.text} value={a.text} onChange={(e) => set(i, { text: e.target.value })} />
           <IconButton icon="trash" label="Удалить достижение" onClick={() => onChange(value.filter((_, j) => j !== i))} />
         </div>;
       })}

@@ -22,9 +22,9 @@ function Review({id}:{id:string}){
     q.setData(await api.previewSupport!(id,{...approval,acknowledge:true}));setApproval(null);setReason('');
   });
   if(q.error)return q.status===404?
-    <Card><FormError error="Заказ не найден. Проверьте номер и попробуйте снова."/></Card>:
+    <Card><div className="trk-form"><FormError error="Заказ не найден. Проверьте номер и попробуйте снова."/><Button variant="line" onClick={q.reload}>Повторить загрузку</Button></div></Card>:
     <Card><FormError error="Не удалось загрузить заказ. Попробуйте ещё раз."/><Button variant="line" onClick={q.reload}>Повторить загрузку</Button></Card>;
-  if(!q.data)return <output>Загрузка заказа…</output>;
+  if(q.loading||!q.data)return <output>Загрузка заказа…</output>;
   const {order,until,canEdit,audit,revision}=q.data,n=Number(days);
   const valid=reason.trim().length>=4&&(action==='refund'||(Number.isInteger(n)&&n!==0&&Math.abs(n)<=30&&(action!=='bonus'||n>0)));
   return <Card><div className="trk-form"><h2 className="trk-cardtitle">{order.product==='plus'?'Plus':'Pro'} · {order.amount} ₽</h2>

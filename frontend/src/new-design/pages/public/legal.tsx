@@ -1,6 +1,6 @@
 import './public-reading.css';
 import './legal-reading.css';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect } from 'react';
 import { Link, useHref, useLocation, useParams } from 'react-router-dom';
 import { PublicLayout } from '../../layout/layouts';
 import { Icon, PageHeader } from '../../ui';
@@ -10,11 +10,9 @@ import { NotFoundBody } from './notfound';
 /** Документы: список и страница документа с оглавлением. Адреса прежние: /legal/ и /legal/:document/. */
 export default function LegalPage() {
   const { document: slug } = useParams();
-  const { hash, pathname, search } = useLocation();
+  const { hash } = useLocation();
   const doc = slug ? LEGAL_DOCUMENTS.find((d) => d.slug === slug) : undefined;
-  // Full route targets keep hash navigation inside the document even with a non-root app base.
-  const docHref = useHref(pathname + search);
-  const focusAnchor = useRef<string | null>(null);
+  const docHref = useHref(`/legal/${slug ?? ''}/`);
   function reveal(id: string, focus: boolean) {
     const current = document.getElementById(id);
     if (!current) return;
@@ -31,8 +29,7 @@ export default function LegalPage() {
     // The global scroll reset runs during the route commit, after native fragment
     // navigation may have tried to scroll. Wait for this lazy document to be laid out.
     const frame = requestAnimationFrame(() => {
-      reveal(section.id, focusAnchor.current === section.id);
-      focusAnchor.current = null;
+      reveal(section.id, true);
     });
     return () => cancelAnimationFrame(frame);
   }, [doc, hash]);
@@ -57,8 +54,13 @@ export default function LegalPage() {
           <strong>В этом документе</strong>
           <ol>{doc.sections.map((s) => <li key={s.id}><a href={`${docHref}#${s.id}`} aria-current={hash === `#${s.id}` ? 'location' : undefined} onClick={event => {
             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            if (hash === `#${s.id}`) { event.preventDefault(); reveal(s.id, true); }
-            else focusAnchor.current = s.id;
+            // The prerender uses a document-wide <base>. Keep a real full
+            // href for modifier clicks, but change only the actual document
+            // fragment for regular activation (including a slashless URL).
+            event.preventDefault();
+            if (window.location.hash === `#${s.id}`) reveal(s.id, true);
+            else window.location.hash = s.id;
+
           }}>{s.title}</a></li>)}</ol>
         </nav>
         <article className="p-legal-text" aria-label={doc.title}>

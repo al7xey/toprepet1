@@ -51,3 +51,25 @@ test('expanded guest topics stay below the composer in the document flow', async
   await expect(composer).toHaveValue(title);
   await expect(page.locator('.guest-message')).toHaveCount(0);
 });
+
+test('guest assistant preserves an unsent question when choosing a saved topic or example, and recovers topic loading', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('toprepet-guest-topic-labels-v1','invalid json'));
+  await page.goto('/assistant/');
+  const box=page.getByRole('textbox',{name:'Сообщение помощнику'});
+  await box.fill('Помоги разобраться с задачей');
+  await page.getByRole('button',{name:'Как найти процент от числа?'}).click();
+  await expect(box).toHaveValue('Помоги разобраться с задачей\nКак найти процент от числа?');
+  const topics=page.locator('.as-topics'), summary=topics.locator('summary');
+  await summary.click();
+  await expect(topics.getByRole('alert')).toContainText('Список тем недоступен');
+  await summary.click();
+  await page.evaluate(()=>localStorage.setItem('toprepet-guest-topic-labels-v1',JSON.stringify([{id:'synthetic-topic',title:'Формула Виета'}])));
+  await summary.click();
+  const saved=topics.getByRole('button',{name:'Формула Виета',exact:true});
+  await expect(saved).toBeVisible();
+  await expect(topics.getByRole('alert')).toHaveCount(0);
+  await saved.click();
+  await expect(box).toHaveValue('Помоги разобраться с задачей\nКак найти процент от числа?\nФормула Виета');
+  await expect(box).toBeFocused();
+  await expect(page.locator('.guest-message')).toHaveCount(0);
+});

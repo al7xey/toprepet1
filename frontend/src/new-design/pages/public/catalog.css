@@ -262,3 +262,45 @@
 }
 .tr .trh-filter-reset:disabled { opacity: .48; cursor: default; }
 .tr .trh-filter-reset:enabled:hover { background:var(--glass-action-face); }
+
+/* The quick-filter strip must not conceal the two useful shortcut actions.
+ * All six controls stay in the natural tab order; on compact touch screens
+ * the four small controls occupy one row, both long labels the second. */
+@media (max-width: 960px) {
+  .tr.tr.tr .wash .trh-tools .trh-chips {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    overflow: visible;
+  }
+}
+@media (max-width: 460px) {
+  .tr.tr.tr .wash .trh-tools .trh-chips { align-items: stretch; }
+  .tr.tr.tr .wash .trh-tools .trh-chips > .chipf:not(.ico, .trh-intro-chip, .trh-ready-chip) { flex: 1 1 auto; }
+  .tr.tr.tr .wash .trh-tools .trh-chips > .chipf:is(.trh-intro-chip, .trh-ready-chip) {
+    flex: 1 1 calc(50% - var(--s2));
+    min-inline-size: 0;
+    max-inline-size: calc(50% - var(--s1));
+    min-block-size: var(--target-min, 44px);
+    block-size: auto;
+    white-space: normal !important;
+    display: grid;
+    place-items: center;
+    overflow-wrap: normal;
+    padding: var(--s2) !important;
+    line-height: 1.3;
+    text-align: center;
+  }
+}
+
+
+/* Small desktop/landscape windows reserve the footer for two actions in
+ * one row. The filter body keeps its own scroll room and the CTA remains
+ * visible; ordinary tall and mobile sheets retain their previous layout. */
+@media (min-width: 761px) and (max-height: 620px) {
+  .tr.tr.tr dialog.trh-fpage[open][data-panel="all"] .trh-fpage-foot {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--s2);
+    align-items: center;
+  }
+}

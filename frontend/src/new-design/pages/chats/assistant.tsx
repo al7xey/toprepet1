@@ -94,6 +94,9 @@ function AssistantConversation() {
   const status = useQuery('assistant-status', () => api.assistantStatus());
   const [{ text, other }, setDraft] = useState({ text: homeQuery(state), other: '' });
   const setText = (value: string) => setDraft(current => ({ ...current, text: value }));
+  const insertText = (value: string) => setDraft(current => ({
+    ...current, text: current.text.trim() ? current.text + '\n' + value : value,
+  }));
   // Unsent questions stay in memory only, and never follow a student into another task.
   const drafts = useRef(new Map<string, { text: string; other: string }>());
   const needsFreshThread = useRef(false);
@@ -321,7 +324,9 @@ ${thread.lastText}`).includes(search);
       frame = requestAnimationFrame(() => {
         const mobile = window.matchMedia('(max-width: 760px), (pointer: coarse) and (hover: none)').matches;
         const active = document.activeElement;
-        const editing = active === composer.current?.querySelector('textarea') || active === filterInput.current?.querySelector('input');
+        const editing = active === composer.current?.querySelector('textarea') ||
+          active === composer.current?.querySelector('.as-topics input[type=text]') ||
+          active === filterInput.current?.querySelector('input');
         const inset = mobile && viewport.scale === 1 && editing
           ? Math.max(0, main.getBoundingClientRect().bottom - viewport.offsetTop - viewport.height)
           : 0;
@@ -630,7 +635,7 @@ ${thread.lastText}`).includes(search);
           )}
         </div>
         <form ref={composer} className="tg-compose as-compose" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-          <DifficultTopics guest={false} draft={value=>{setText(value);composer.current?.querySelector('textarea')?.focus();}}/>
+          <DifficultTopics guest={false} draft={value=>{insertText(value);composer.current?.querySelector('textarea')?.focus();}}/>
           {(send.error || fileError) && <FormError error={send.error || fileError} />}
           {send.errorCode === 'daily_answers' && <nav className="study-actions" aria-label="Пока ответы ИИ недоступны">
             <Button to="/learn" variant="line" size="s">К тестам</Button>

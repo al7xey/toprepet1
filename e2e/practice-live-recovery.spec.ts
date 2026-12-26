@@ -7,7 +7,7 @@ test('Вторая вкладка обновляет перенесенную т
   test.skip(!process.env.E2E_JOURNEY_TEST_DIR||!local.test(api??'')||!local.test(baseURL??''),'Изолированное локальное приложение');
   const signup=await page.request.post(api+'/auth/signup',{headers:{Origin:baseURL!},data:{email:randomUUID()+'@example.invalid',password:randomBytes(32).toString('base64url'),role:'student',name:'Ученик стенда',termsVersion:SIGNUP_TERMS_VERSION}});
   expect(signup.status()).toBe(201);
-  await page.goto('/me/account');await page.getByRole('link',{name:'Открыть мой план'}).click();
+  await page.goto('/me/account');const planLink=page.locator('a[href="/me/practice"]');await expect(planLink).toHaveCount(1);await page.getByRole('link',{name:'Моя подготовка',exact:true}).click();
   await page.getByRole('button',{name:'Попробовать Plus'}).click();
   await page.getByLabel('Что хотите освоить?').selectOption({index:1});
   await expect(page.getByRole('button',{name:'Пропустить',exact:true})).toBeVisible();

@@ -31,7 +31,7 @@ export function RouteFailure({onRetry}: {onRetry: () => void}) {
 }
 
 export function RouteLoading() {
-  const status = <main id="main" className="tr-route-result tr-route-screen" aria-busy="true">
+  const status = <main id="main" tabIndex={-1} className="tr-route-result tr-route-screen" aria-busy="true">
     <output aria-label="Загрузка страницы" className="tr-route-wait">Загрузка страницы…</output>
   </main>;
   return <div className="tr tr-route-shell">{status}</div>;

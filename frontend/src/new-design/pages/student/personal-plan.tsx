@@ -107,7 +107,6 @@ export function PersonalPlan({ student, timezone, full=false }: { student: strin
           save={(action,body)=>{if(!busy)void change.run(action,body??{});}}/>:<>
           {data.schedule.resumeOn&&<p>Следующее занятие · <time dateTime={data.schedule.resumeOn}>{civilDateLabel(data.schedule.resumeOn) ?? 'Дата уточняется'}</time></p>}
           {data.schedule.minutes&&active&&!data.schedule.resumeOn&&<p>На сегодня выделено {data.schedule.minutes} мин.</p>}
-          <Button variant="line" to="/me/practice">Открыть мой план</Button>
         </>}</div>}
         {!blocked && change.error && <FormError error={change.error} />}
         {!blocked && <details>

@@ -83,8 +83,23 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
   const bioPreview = bioCharacters.slice(0, 230).join('').replace(/\s+\S*$/u, '').trimEnd() || bioCharacters.slice(0, 230).join('');
   const [expanded, setExpanded] = useState(returningSlot);
   const schedulePanel = useRef<HTMLElement>(null);
+  const revealSchedule = useRef(false);
 
   const reviews = useRef<HTMLElement>(null);
+  // At 400% reflow, native scrolling can leave Shift+Tab on the rating
+  // or the sticky portrait controls far above the viewport. Repair only
+  // a keyboard-focused control which is actually occluded.
+  function revealProfileFocus(target: HTMLElement) {
+    if (!phone || !target.matches(':focus-visible') || !target.matches('.trh-pf-review-jump, .trh-pf-photo button')) return;
+    requestAnimationFrame(() => {
+      if (document.activeElement !== target) return;
+      const rect = target.getBoundingClientRect();
+      if (target.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))) return;
+      if (target.closest('.trh-pf-photo')) window.scrollTo({ top: 0, behavior: 'instant' });
+      else target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    });
+  }
+
   function showSection(section: HTMLElement | null) {
     section?.focus({ preventScroll: true });
     section?.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -102,17 +117,22 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
   const from = useMemo(() => new Date().toISOString(), []);
   const slots = useQuery(`profile-slots-${tutor.id}-${lessonMinutes}`, () => api.getTutorSlots(tutor.id, from, 14, lessonMinutes));
   useLayoutEffect(() => {
-    if (!expanded || !matchMedia('(max-height: 540px)').matches) return;
-    // Explicit opening on a short screen must reveal an actionable time, not
-    // leave the newly opened calendar below the fold or behind a sticky bar.
+    if (!expanded) return;
+    const short = matchMedia('(max-height: 540px)').matches;
+    if (!short && !revealSchedule.current) return;
     const panel = schedulePanel.current;
     const slot = panel?.querySelector<HTMLElement>('button.slot:not(:disabled)');
     if (!panel || !slot) return;
-    // Keep the heading and dates with the times when the whole calendar fits.
-    // In a tall calendar reveal just the first time, rather than its midpoint.
+    if (revealSchedule.current) panel.focus({ preventScroll: true });
+    revealSchedule.current = false;
+    // The picture can fill the phone's first screen. Opening the calendar
+    // must reveal an actionable date/time, not just change the toggle label.
+    // Avoid an unsolicited jump when the first time is already exposed.
+    const rect = slot.getBoundingClientRect();
+    if (!short && (!phone || (rect.top >= 0 && rect.bottom <= window.innerHeight))) return;
     const target = panel.getBoundingClientRect().height <= window.innerHeight * 0.7 ? panel : slot;
     target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
-  }, [expanded, slots.loading]);
+  }, [expanded, phone, slots.loading]);
   const selectedStart = start && Date.parse(start)>Date.now() ? slots.data?.find(slot=>slot.available && Date.parse(slot.start)===Date.parse(start))?.start ?? null : null;
   useLayoutEffect(() => {
     if (!selectedStart || !revealBooking.current) return;
@@ -248,7 +268,7 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
           : <BackLink to={returnPath ?? '/teachers'} state={returnState}>{backLabel}</BackLink>}
         <IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share-top" />
       </div>
-      <div className="trh-pf profile-contact-first">
+      <div className="trh-pf profile-contact-first" onFocusCapture={event => revealProfileFocus(event.target)}>
         <div className="trh-pf-main" data-review-layout-pending={profileLoading || slots.loading || introSlots.loading ? '' : undefined}>
           <section className="trh-pf-top" aria-labelledby="tutor-name">
             <div className="trh-pf-portrait-stage">
@@ -291,12 +311,12 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
               {noSlots && <output className="sm muted trh-pf-availability">
                 {knownEmpty && !hasShorterDuration ? <>Нет свободного времени на ближайшие 14 дней.{!isTutorAccount && ' Напишите преподавателю, чтобы договориться.'}</> : <>На урок длительностью {minutes(lessonMinutes)} нет времени в ближайшие 14 дней.</>}
               </output>}
-              {tutor.canContact !== false && !isTutorAccount && <Button onClick={write} size="lg" block>Написать</Button>}
+              {tutor.canContact !== false && !isTutorAccount && <Button className="trk-contact-action" onClick={write} size="lg" block>Написать</Button>}
               {hasShortIntro && <Button variant="line" block to={introHref} state={bookingState} onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство</Button>}
               {checkShortIntro && introSlots.error && <ErrorState text="Не удалось загрузить время для знакомства." onRetry={introSlots.reload}/>}
               {slots.error && <ErrorState text={slots.error} onRetry={slots.reload} />}
               {hasSlots && <Button variant="line" block aria-expanded={expanded} aria-controls="schedule"
-                onClick={() => setExpanded(value => !value)}>{expanded ? 'Скрыть расписание' : 'Расписание'}</Button>}
+                onClick={() => { revealSchedule.current = !expanded; setExpanded(!expanded); }}>{expanded ? 'Скрыть расписание' : 'Расписание'}</Button>}
               {hasSlots && expanded && <>
               <section ref={schedulePanel} className="trh-pf-calendar" id="schedule" aria-label="Расписание занятий" tabIndex={-1}>
                 <Section title="Свободное время">

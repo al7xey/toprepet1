@@ -1,7 +1,8 @@
-import { lazy } from 'react';
+import { lazy, Suspense } from 'react';
 import { Route } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { RequireRole, useSession } from '../api/session';
+import { RouteLoading } from '../ui/route-status';
 
 const FeedPage = lazy(() => import('../pages/requests/feed'));
 const NewRequestPage = lazy(() => import('../pages/requests/new'));
@@ -13,7 +14,11 @@ const student = (page: React.ReactNode) => <RequireRole role="student">{page}</R
 /** Гость заполняет заявку без входа, вошедшему нужна роль ученика. */
 function GuestOrStudent({ children }: { children: ReactNode }) {
   const { user, checking, error } = useSession();
-  return !user && !checking && !error ? <>{children}</> : <RequireRole role="student">{children}</RequireRole>;
+  // A guest also transitions from the session-check main to a lazy page.
+  // Mount its boundary afresh instead of suspending an already visible main.
+  return !user && !checking && !error
+    ? <Suspense fallback={<RouteLoading />}>{children}</Suspense>
+    : <RequireRole role="student">{children}</RequireRole>;
 }
 
 /** Заявки: общая лента, создание и отклики для ученика. */

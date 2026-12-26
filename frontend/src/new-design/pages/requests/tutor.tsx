@@ -1,6 +1,6 @@
 import {SavedSearchPanel} from './saved-searches';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { RequestResponse, StudyRequest } from '../../api/types';
@@ -23,9 +23,12 @@ export default function TutorRequestsPage() {
   const scope: Scope = params.get('view') === 'mine' ? 'mine' : 'feed';
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const heading = useRef<HTMLHeadingElement>(null);
   const rows = useRef<HTMLDivElement>(null);
-  const restore = useRef<string | null>(null);
+  // The route loading boundary may remount on a pathname change. Carry
+  // the desired focus in the history state rather than relying on a ref alone.
+  const restore = useRef<string | null>((location.state as { restoreRequest?: string } | null)?.restoreRequest ?? null);
   const [sent, setSent] = useState<'new'|'existing'|null>(null);
   const [responding, setResponding] = useState<StudyRequest | null>(null);
   const profile = useQuery('my-profile', () => api.getMyProfile());
@@ -103,6 +106,7 @@ export default function TutorRequestsPage() {
 
   useEffect(() => {
     if (id || restore.current === null) return;
+    if (restore.current && (feed.loading || mine.loading || profile.loading || placement.loading)) return;
     const frame = requestAnimationFrame(() => {
       const row = Array.from(rows.current?.children ?? []).find((item) => item.getAttribute('data-request-row') === restore.current);
       restore.current = null;
@@ -112,12 +116,12 @@ export default function TutorRequestsPage() {
       element?.scrollIntoView({ block: 'center', behavior: 'instant' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [id]);
+  }, [id, feed.loading, mine.loading, profile.loading, placement.loading]);
 
   const leaveLinkedRequest = (restoreId?: string) => {
     if (!id) return;
     restore.current = restoreId ?? null;
-    void navigate('/tutor/requests', { replace: true });
+    void navigate('/tutor/requests', { replace: true, state: restoreId === undefined ? undefined : { restoreRequest: restoreId } });
   };
   const beginResponse = (request: StudyRequest) => {
     if (!canRespond || feedRead.current || mineRead.current || awaitingDecision.current || responseOpen.current) return;
@@ -223,7 +227,7 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
     timeLabel.current?.focus({ preventScroll: true });
     mySlots.reload();
   };
-  type Delivery = 'sent'|'existing'|'not-sent'|'unknown';
+  type Delivery = 'sent'|'existing'|'not-sent'|'not-sent-retry'|'unknown';
   const [delivery,setDelivery] = useState<Delivery|null>(null);
   const checkDelivery = async ():Promise<Delivery> => {
     try {
@@ -239,9 +243,10 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
     } catch (error) {
       // Validation and access denials are definitive; a lost reply or an
       // already-existing proposal is reconciled with read-only own responses.
-      if(error instanceof ApiError && error.status < 500 && error.status !== 409) throw error;
+      if(error instanceof ApiError && error.status > 0 && error.status < 500 && error.status !== 409) throw error;
     }
-    return checkDelivery();
+    const checked = await checkDelivery();
+    return checked === 'not-sent' ? 'not-sent-retry' : checked;
   });
   const locked = send.pending || check.pending || delivery === 'unknown';
   const settle = (result:Delivery|undefined) => {
@@ -259,12 +264,12 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
     field?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [error]);
   useEffect(() => {
-    if (!send.error) return;
+    if (!send.error && delivery !== 'not-sent-retry' && delivery !== 'unknown') return;
     const active = document.activeElement;
     if (active && active !== document.body && !submitButton.current?.contains(active)) return;
     errorRegion.current?.focus({ preventScroll: true });
     submitButton.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
-  }, [send.error]);
+  }, [send.error, delivery]);
   const count = textLength(message);
   const submit = async () => {
     if (locked || durationUnavailable || (requiredDuration && durationMin !== requiredDuration)) return;
@@ -282,10 +287,12 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
   return (
     <Modal open className="p-tutor-response" dismissible={!send.pending && !check.pending} onClose={()=>onClose(delivery==='unknown')} width={640} title="Отклик на заявку" formActions={{
       primary: <div ref={submitButton} className="p-tutor-response-submit">
-        {send.error && <div className="p-tutor-response-error" ref={errorRegion} tabIndex={-1}><FormError error={send.error} /></div>}
-        {delivery === 'unknown' ? <><Note tone="bad">Не удалось подтвердить отправку. Сначала проверьте отклик.</Note><Button loading={check.pending} onClick={async()=>settle(await check.run())}>Проверить отправку</Button></> : <>
+        {(send.error || delivery === 'not-sent-retry' || delivery === 'unknown') && <div className="p-tutor-response-error" ref={errorRegion} tabIndex={-1}>
+          <FormError error={send.error || (delivery === 'not-sent-retry' ? 'Не удалось завершить отправку отклика. Отклик не найден, можно повторить отправку.' : delivery === 'unknown' ? 'Не удалось подтвердить отправку. Сначала проверьте отклик.' : undefined)} />
+        </div>}
+        {delivery === 'unknown' ? <Button loading={check.pending} onClick={async()=>settle(await check.run())}>Проверить отправку</Button> : <>
           {delivery === 'not-sent' && <output className="muted sm">Отклик не найден. Можно отправить снова.</output>}
-          <Button onClick={submit} disabled={durationUnavailable} loading={send.pending}>{send.error ? 'Повторить отправку' : 'Отправить'}</Button>
+          <Button onClick={submit} disabled={durationUnavailable} loading={send.pending}>{send.error || delivery === 'not-sent-retry' ? 'Повторить отправку' : 'Отправить'}</Button>
         </>}
       </div>,
       secondary: <Button variant="fill" disabled={send.pending || check.pending} onClick={()=>onClose(delivery==='unknown')}>Отмена</Button>,

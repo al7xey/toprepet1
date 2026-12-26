@@ -240,11 +240,11 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
           <div className="trk-account-photo-row">
             <div className="trk-settings-who">
               <Avatar name={user?.name ?? '•'} photo={photoUnknown ? undefined : user?.photo} size={64} />
+              <div className="trk-account-photo-text">
+                <h2 className="trk-cardtitle">Фото профиля</h2>
+                {!photoUnknown && <p className="sm muted">Сохраняется сразу после выбора</p>}
+              </div>
               <FilePick accept="image/*" round="edit" icon="pen" loading={photo.pending} disabled={!!photoUnknown} onPick={(file) => void changePhoto(file)}>Изменить фото</FilePick>
-            </div>
-            <div>
-              <h2 className="trk-cardtitle">Фото профиля</h2>
-              {!photoUnknown && <p className="sm muted">Сохраняется сразу после выбора</p>}
             </div>
           </div>
           <FormError error={photoUnknown ? 'Не удалось проверить сохранение фото.' : photo.error ?? photoNotice} />

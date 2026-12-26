@@ -13,6 +13,11 @@ test('узкий календарь: поздние даты открывают�
   const tablist = schedule.getByRole('tablist', { name: 'День' });
   const dates = tablist.getByRole('tab');
   const firstSlot = schedule.getByRole('tabpanel').getByRole('button').first();
+  // Check before tap(): Playwright would otherwise scroll an invisible slot
+  // automatically, concealing the mobile disclosure defect.
+  await expect(firstSlot).toBeInViewport({ ratio: 1 });
+  const point = await firstSlot.boundingBox();
+  expect(await firstSlot.evaluate((el, box) => el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)), point!)).toBe(true);
   await firstSlot.tap();
   await expect(firstSlot).toHaveAttribute('aria-pressed', 'true');
   await expect(dates.nth(5)).not.toBeInViewport();
