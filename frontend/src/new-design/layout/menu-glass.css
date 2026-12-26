@@ -197,7 +197,7 @@
 @media (max-width:960px) {
   .tr {
     --public-rail:var(--surface);
-    --public-control:var(--surface);
+    --public-control:var(--glass-panel-face);
     --public-menu:var(--surface);
     --public-selection:var(--lg-selection);
     --public-frost:none;
@@ -214,7 +214,7 @@
   .tr.tr.tr .trh-public-nav > .hdr.surf .trh-burger,
   .tr.tr.tr .trh-public-nav .trh-menu-frame .trh-menu-close {
     background:var(--public-control) !important;
-    border:1px solid var(--glass-control-edge);
+    border:1px solid var(--glass-panel-edge);
     border-radius:var(--r-pill);
     box-shadow:none !important;
   }
@@ -251,7 +251,7 @@
   @media (max-width:960px) {
     .tr {
       --public-rail:var(--glass-panel-face);
-      --public-control:var(--selection-glass);
+      --public-control:var(--glass-panel-face);
       /* Diffuse underlying lettering without painting a solid sheet over the page. */
       --public-menu:linear-gradient(145deg,rgb(245 248 252 / 85%),rgb(234 239 246 / 79%));
       --public-selection:var(--selection-glass);

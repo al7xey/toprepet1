@@ -65,7 +65,7 @@ test('На мобильной главной отступы держат иер�
     await expect(arrow).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(arrow).toHaveCSS('border-top-style', 'solid');
     await expect(arrow).toHaveCSS('border-top-width', '1px');
-    await expect(burger).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.28)');
+    await expect(burger).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(burger).toHaveCSS('box-shadow', 'none');
     await expect(arrow.locator('span')).toBeHidden();
     await expect(arrow.locator('svg')).toBeVisible();

@@ -1,3 +1,4 @@
+/* The circular catalog action shares the actual tutor-card face and edge. */
 .tr.tr .sec-h .sky-show-next {
   display: grid;
   place-items: center;
@@ -5,11 +6,12 @@
   inline-size: var(--target-min);
   block-size: var(--target-min);
   min-block-size: var(--target-min);
-  border: 1px solid var(--lg-rim);
+  border: 1px solid var(--glass-panel-edge);
   border-radius: 50%;
-  background: transparent;
+  background: var(--glass-panel-face);
+  box-shadow: none;
   color: var(--ink);
 }
-.tr.tr .sky-show-next > .i { display: block; width: 22px; height: 22px; }
+.tr.tr .sec-h .sky-show-next > .i { display: block; width: 22px; height: 22px; }
 
 @media (forced-colors:active) { .tr.tr .sec-h .sky-show-next { border-color:LinkText; } }
