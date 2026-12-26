@@ -239,7 +239,7 @@
   /* A search field is a primary input, not a secondary action. Keep its silhouette
      visible against either end of the page wash without adding another shadow. */
   .tr.tr.tr .wash :is(.search.trk-search, .sky-search) {
-    background:var(--glass-control-face) !important;
+    background:var(--glass-input-face) !important;
     border:1px solid var(--glass-action-edge);
     box-shadow:none !important;
   }

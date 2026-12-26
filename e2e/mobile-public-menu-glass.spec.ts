@@ -34,6 +34,16 @@ for (const { width, height } of layouts) {
     await expect(close).toBeFocused();
     await expect(close.boundingBox()).resolves.toEqual(toggleRect);
     await expect(close).toHaveCSS('background-image', material);
+    for (const layer of [dialog.locator('.trh-menu'), dialog.locator('.trh-menu-lens')]) {
+      await expect(layer).toBeVisible();
+      const stops = await layer.evaluate(el => [...getComputedStyle(el).backgroundImage
+        .matchAll(/rgba\([^)]*,\s*([0-9.]+)\)/g)].map(m => Number(m[1])));
+      expect(stops.length).toBeGreaterThanOrEqual(2);
+      expect(Math.max(...stops), 'no opaque matte center').toBeLessThan(.89);
+      expect(Math.min(...stops), 'enough light tint to separate the panel and lens').toBeGreaterThan(.58);
+      await expect(layer).toHaveCSS('backdrop-filter', /blur\(/);
+      await expect(layer).toHaveCSS('box-shadow', 'none');
+    }
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(open).toBeFocused();

@@ -96,7 +96,9 @@
 }
 @media (max-width: 760px) {
   .tr.tr.tr .trh-menu-frame .trh-menu-close {
-    top: calc((var(--tr-public-header-height) - var(--target-min)) / 2);
+    /* Match the burger inside the header's 1px material edge. */
+    top: calc((var(--tr-public-header-height) - var(--target-min)) / 2 + 1px);
+    right: calc(var(--tr-public-inset) + 1px);
   }
   .tr.tr .trk-app .trk-tabbar.tabbar { border-radius: var(--r-action); }
 
@@ -249,11 +251,12 @@
   @media (max-width:960px) {
     .tr {
       --public-rail:var(--glass-panel-face);
-      --public-control:var(--glass-control-face);
-      --public-menu:linear-gradient(180deg,rgb(240 241 244 / 90%),rgb(239 240 243 / 99%) 7%,rgb(227 228 232 / 99%) 93%,rgb(226 227 231 / 92%));
+      --public-control:var(--selection-glass);
+      /* Diffuse underlying lettering without painting a solid sheet over the page. */
+      --public-menu:linear-gradient(145deg,rgb(245 248 252 / 85%),rgb(234 239 246 / 79%));
       --public-selection:var(--selection-glass);
       --public-frost:blur(14px) saturate(135%);
-      --public-menu-frost:blur(26px) saturate(130%);
+      --public-menu-frost:blur(28px) saturate(125%);
     }
   }
 }
@@ -319,8 +322,8 @@
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   .tr {
-    --selection-rail:linear-gradient(118deg,rgb(194 197 205 / 65%),rgb(210 210 216 / 66%));
-    --selection-glass:linear-gradient(145deg,rgb(255 255 255 / 96%),rgb(254 254 255 / 85%) 58%,rgb(239 240 243 / 75%));
+    --selection-rail:linear-gradient(118deg,rgb(200 203 209 / 52%),rgb(216 217 222 / 36%));
+    --selection-glass:linear-gradient(145deg,rgb(255 255 255 / 84%),rgb(255 255 255 / 74%) 58%,rgb(250 251 252 / 62%));
     --selection-rail-frost:blur(12px) saturate(138%);
     --selection-frost:blur(1px) brightness(1.05) saturate(135%);
   }
@@ -333,15 +336,14 @@
   -webkit-backdrop-filter:var(--selection-rail-frost);
   backdrop-filter:var(--selection-rail-frost);
 }
-/* A fixed dock can sit directly over body text and photos. The center where
-   icons are read is denser than the outer lip; the page stays interactive. */
+/* Leave the wash visible through the dock, including directly under the icons. */
 .tr.tr.tr .wash.trk-app .trk-tabbar.tabbar {
   background:var(--glass-dock-face, var(--selection-rail)) !important;
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   .tr { --glass-dock-face:linear-gradient(to bottom,
-    rgb(234 235 239 / 89%),rgb(234 235 239 / 99%) 8%,
-    rgb(225 226 231 / 99%) 92%,rgb(224 225 230 / 89%)); }
+    rgb(255 255 255 / 84%),rgb(246 247 249 / 78%) 22%,
+    rgb(240 242 246 / 76%) 82%,rgb(249 250 252 / 82%)); }
 }
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
   .tr { --glass-dock-face:Canvas; }

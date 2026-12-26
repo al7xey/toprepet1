@@ -60,8 +60,9 @@ test('нижняя стеклянная навигация над списком
   if(surface.normal) {
     expect(surface.bg).toMatch(/linear-gradient.*rgba/);
     const alphas=[...surface.bg.matchAll(/rgba\([^)]*,\s*([0-9.]+)\)/g)].map(match=>Number(match[1]));
-    expect(Math.max(...alphas)).toBeGreaterThanOrEqual(.95); // dense icon row
-    expect(Math.min(...alphas)).toBeLessThan(.95); // translucent perimeter
+    expect(alphas.length).toBeGreaterThanOrEqual(2);
+    expect(Math.min(...alphas)).toBeGreaterThanOrEqual(.5); // keep icons legible over photos
+    expect(Math.max(...alphas)).toBeLessThan(.85); // even the center must transmit the page
   }
   await page.evaluate(()=>window.scrollBy(0,200));
   await dock.getByRole('link',{name:/Чаты/}).click();

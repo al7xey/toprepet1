@@ -46,6 +46,36 @@ test('регистрация: у поля один контур в покое, �
   expect(error.color).not.toBe(focus.color);
 });
 
+test('фон страницы виден через форму и поле вместе, без темного кольца', async ({ page }) => {
+  await page.goto('/signup');
+  const name = page.getByLabel('Имя', { exact: true });
+  await expect(name).toBeVisible();
+  const paint = await name.evaluate(el => {
+    const field = el.closest('.trk-input-box')!;
+    const card = field.closest('.trk-auth-card')!;
+    // Two individually translucent layers can still look opaque when stacked.
+    const transmission = (layer: Element) => {
+      const css = getComputedStyle(layer);
+      const alpha = (color: string) => {
+        const values = color.match(/[\d.]+/g)!.map(Number);
+        return values[3] ?? 1;
+      };
+      const stops = css.backgroundImage.match(/rgba?\([^)]*\)/g) ?? [];
+      if (stops.length < 2) return 0;
+      const avg = stops.reduce((sum, color) => sum + alpha(color), 0) / stops.length;
+      return (1 - alpha(css.backgroundColor)) * (1 - avg);
+    };
+    const rim = getComputedStyle(field, '::after').boxShadow.match(/rgba?\(([^)]*)\)/);
+    return {
+      transmission: transmission(card) * transmission(field),
+      rimOpacity: Number(rim?.[1].split(',')[3] ?? 1),
+    };
+  });
+  expect(paint.transmission, 'градиент страницы не должен исчезать под двумя слоями').toBeGreaterThan(.22);
+  expect(paint.rimOpacity).toBeGreaterThan(.12);
+  expect(paint.rimOpacity, 'обычный контур не выглядит как активный фокус').toBeLessThan(.36);
+});
+
 test('настройки: выпадающий часовой пояс не дублирует контур своего поля', async ({ page }) => {
   await login(page, 'tutor');
   await page.goto('/tutor/account/settings');

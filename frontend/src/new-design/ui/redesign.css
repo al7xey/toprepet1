@@ -1283,7 +1283,7 @@
    The password toggle retains its own focus target. */
 .tr.tr .field.trk-input-box {
   --field-rim-ink: var(--glass-input-edge);
-  background: var(--glass-control-face, var(--surface)) !important;
+  background: var(--glass-input-face) !important;
   --field-rim-width: 1px;
   position: relative; border: 0; outline: 0; box-shadow: none;
 }
