@@ -216,3 +216,14 @@
 @media (forced-colors:active) {
   .tr.tr .wash.trh-page:has(.guest-assistant) { background:Canvas; }
 }
+
+/* Keep the suggested question readable on a narrow phone, even when the
+   browser enlarges text. Wrapping remains available for longer suggestions. */
+@media (max-width: 380px) {
+  .tr.tr.tr .guest-assistant .p-guest-examples > .btn {
+    --control: var(--target-min);
+    padding-inline: var(--s2) !important;
+    letter-spacing: -.018em;
+    min-inline-size: 0;
+  }
+}

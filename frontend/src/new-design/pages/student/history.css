@@ -21,3 +21,16 @@
 .tr .lh-share-preview ul {list-style:none;padding:0;margin:0;}
 .tr .lh-share-preview li {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:var(--s1) var(--s2);padding-block:var(--s2);overflow-wrap:anywhere;}
 .tr .lh-share-preview li+li {border-block-start:1px solid var(--line);}
+
+/* These are read-only facts; only actual task links use a raised surface. */
+.tr.tr .lh-summary .lh-subjects { gap: 0; }
+.tr.tr .lh-summary .lh-subjects > li {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: var(--s2) 0;
+}
+.tr.tr .lh-summary .lh-subjects > li + li { border-block-start: 1px solid var(--line); }

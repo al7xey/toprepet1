@@ -352,7 +352,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
                   send(draft);
                 }
               }}
-              placeholder="Напишите вопрос" rows={1} aria-invalid={tooLong || undefined} aria-describedby={showCounter ? counterId : undefined} />
+              placeholder="Ваш вопрос" rows={1} aria-invalid={tooLong || undefined} aria-describedby={showCounter ? counterId : undefined} />
             <IconButton type="submit" className="tg-send" icon="send" label="Отправить сообщение"
               disabled={!loaded || !length || tooLong || Boolean(request) || Boolean(unanswered) || Boolean(cooldown)} />
           </div>

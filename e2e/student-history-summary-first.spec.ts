@@ -11,6 +11,10 @@ test('сводка показывает состоявшиеся уроки до
   const empty=page.getByText('Пока нет конспектов от репетиторов',{exact:true});
   await expect(summary).toBeVisible();
   await expect(summary.getByText('3',{exact:true})).toBeVisible();
+  const subject=summary.getByRole('listitem').filter({hasText:'Английский язык'});
+  await expect(subject).toBeVisible();
+  await expect(subject).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  await expect(subject).toHaveCSS('border-radius','0px');
   await expect(empty).toBeVisible();
   expect((await summary.boundingBox())!.y).toBeLessThan((await empty.boundingBox())!.y);
   await expectNoHorizontalScroll(page);
