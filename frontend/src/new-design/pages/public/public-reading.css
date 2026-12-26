@@ -213,3 +213,13 @@
   .tr.tr.tr .p-tutor-landing-heading .trk-pagehead-actions { width: 100%; }
   .tr.tr.tr .p-tutor-landing-heading .trk-pagehead-actions .btn { width: 100%; }
 }
+
+/* The compact page title is 22px; keep sections between it and the
+   18px card headings, including the promotional panels further down. */
+@media (max-width: 960px) {
+  .tr.tr.tr .wash :is(.p-help-contact, .p-help-faq, .p-tutors-steps, .p-tutors-showcase) > .sec-h > h2,
+  .tr.tr.tr .wash .p-tutors-detail .trh-panel-h {
+    font-size: 1.25rem;
+    line-height: 1.3;
+  }
+}

@@ -28,7 +28,7 @@ test('unsupported demo functions provide an honest explanation and direct escape
   await login(page,'student');
   await page.goto('/me/practice');
   await expect(page.getByText('План подготовки пока недоступен',{exact:true})).toBeVisible();
-  await page.getByRole('link',{name:'Открыть бесплатные тесты'}).click();
+  await page.getByRole('link',{name:'Открыть тесты',exact:true}).click();
   await expect(page).toHaveURL(/\/learn/);
   await logout(page);
   await login(page,'tutor');

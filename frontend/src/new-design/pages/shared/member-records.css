@@ -63,3 +63,15 @@
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
   .tr.tr :is(.mr-history-head,.mr-unavailable) .st-neutral { background:Canvas; color:CanvasText; border:1px solid currentColor; }
 }
+
+/* At 320px the longer history label needs more space than Materials.
+   Keep the complete names and allow normal wrapping if the user enlarges text. */
+@media (max-width: 360px) {
+  .tr.tr.tr .trk-student-tools.mr-tools {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  }
+  .tr.tr.tr .trk-student-tools.mr-tools .btn {
+    padding-inline: var(--s1) !important;
+    font-size: 1rem !important;
+  }
+}

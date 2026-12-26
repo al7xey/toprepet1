@@ -354,3 +354,23 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Keep the subject index in view at compact phone widths. Flex still
+   wraps at larger text scales rather than clipping the secondary action. */
+@media (max-width: 360px) {
+  .tr.tr.tr .wash .p-study-overview > .trk-pagehead .trk-pagehead-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s1);
+  }
+  .tr.tr.tr .wash .p-study-overview > .trk-pagehead .trk-pagehead-text,
+  .tr.tr.tr .wash .p-study-overview > .trk-pagehead .trk-pagehead-actions {
+    flex: 0 1 auto;
+    inline-size: auto;
+  }
+  .tr.tr.tr .wash .p-study-overview > .trk-pagehead .trk-pagehead-actions .btn {
+    padding-inline: var(--s2) !important;
+  }
+}

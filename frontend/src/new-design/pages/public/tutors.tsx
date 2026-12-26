@@ -19,13 +19,13 @@ export default function TutorsLandingPage() {
   return (
     <PublicLayout tight>
       <PageHeader className="p-tutor-landing-heading" title="Разместите анкету репетитора"
-        lead="Размещение бесплатно. Назначайте цену сами и получайте оплату от ученика напрямую, без комиссии."
+        lead="Размещение бесплатно. Ученики платят вам напрямую, без комиссии."
         actions={<Button to={entryHref}>{entryLabel}</Button>} />
 
       <Section title="Как начать" className="p-tutors-steps"><Steps items={TUTOR_STEPS} layout="cards" revealOnScroll={false} /></Section>
 
       {canReadRequests && (
-        <Panel>
+        <Panel className="p-tutors-detail">
           <div className="trk-split">
             <div className="trh-sec u-mw560">
               <h2 className="trh-panel-h">Заявки учеников</h2>
@@ -36,9 +36,9 @@ export default function TutorsLandingPage() {
         </Panel>
       )}
 
-      <Section reveal title="Анкеты в каталоге" action={<CatalogArrow />}><TutorShowcase query={tutors} /></Section>
+      <Section className="p-tutors-showcase" reveal title="Анкеты в каталоге" action={<CatalogArrow />}><TutorShowcase query={tutors} /></Section>
 
-      <Panel>
+      <Panel className="p-tutors-detail">
         <div className="trh-sec u-start">
           <h2 className="trh-panel-h u-mw620">Расскажите, как вы преподаёте</h2>
           <p className="muted u-mw560">Добавьте пример задачи и объясните, как вы её разбираете. Так ученику проще выбрать преподавателя.</p>
