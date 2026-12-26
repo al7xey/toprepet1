@@ -1,3 +1,4 @@
+import '../pages/admin/admin-workspace.css';
 import { lazy } from 'react';
 import { Navigate, Route } from 'react-router-dom';
 import { RequireRole } from '../api/session';

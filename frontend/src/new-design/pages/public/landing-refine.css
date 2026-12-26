@@ -1,0 +1,46 @@
+/* One material per decision group. Dividers show the steps without three
+ * panels inside another section. Do not change the normal FAQ disclosure. */
+.tr.tr .p-help-ways,
+.tr.tr .p-tutors-steps > .tl {
+  border-radius: var(--r-card);
+  background: var(--glass-panel-face);
+  border: 1px solid var(--glass-panel-edge);
+  box-shadow: none;
+  gap: 0;
+  padding: var(--s2) var(--s3);
+}
+.tr.tr.tr .p-help-ways > div,
+.tr.tr.tr .p-tutors-steps > .tl > li {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: var(--s3) var(--s2);
+}
+.tr.tr.tr .p-tutors-steps > .tl > li > i { flex: none; }
+@media (min-width: 961px) {
+  .tr.tr .p-help-ways { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tr.tr.tr .p-tutors-steps > .tl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tr.tr.tr .p-help-ways > div + div,
+  .tr.tr.tr .p-tutors-steps > .tl > li + li {
+    border-inline-start: 1px solid var(--glass-panel-edge);
+  }
+  .tr.tr .p-help-contact, .tr.tr .p-help-faq { max-inline-size: 980px; inline-size: 100%; }
+}
+@media (max-width: 960px) {
+  .tr.tr .p-help-ways, .tr.tr.tr .p-tutors-steps > .tl { grid-template-columns: minmax(0, 1fr); }
+  .tr.tr.tr .p-help-ways > div + div,
+  .tr.tr.tr .p-tutors-steps > .tl > li + li {
+    border-block-start: 1px solid var(--glass-panel-edge);
+  }
+}
+@media (max-width: 480px) {
+  .tr.tr.tr .p-help-ways > div { gap: var(--s2); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .tr.tr .p-help-ways, .tr.tr .p-tutors-steps > .tl {
+    background: Canvas;
+    border-color: CanvasText;
+  }
+  .tr.tr.tr .p-help-ways > div + div, .tr.tr.tr .p-tutors-steps > .tl > li + li { border-color: CanvasText; }
+}

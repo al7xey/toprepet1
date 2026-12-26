@@ -1,0 +1,56 @@
+/* The pupil's lesson is a receipt of their arrangement, not a stack of
+   similarly weighted buttons. Keep contact actions with the teacher, and
+   secondary scheduling actions distinct from the main conversation. */
+.tr.tr.tr .wash .p-student-lesson-summary.trk-card,
+.tr.tr.tr .wash .trk-lesson-problem.trk-card,
+.tr.tr.tr .wash .mr-roster .mr-member-card {
+  background:var(--glass-panel-face);
+  border:1px solid var(--glass-panel-edge);
+  box-shadow:none;
+  border-radius:var(--r-card);
+}
+.tr .p-student-lesson-summary .p-student-lesson-contact {
+  display:grid;
+  min-inline-size:0;
+  gap:var(--s2);
+}
+.tr .p-student-lesson-summary .p-student-lesson-contact p {margin:0;line-height:1.45}
+.tr.tr.tr .p-student-lesson-summary .p-student-lesson-contact .trk-actions,
+.tr.tr.tr .p-student-lesson-change {
+  display:flex;
+  align-items:stretch;
+  flex-wrap:wrap;
+  gap:var(--s2);
+}
+.tr.tr.tr .p-student-lesson-summary .p-student-lesson-contact .btn {
+  flex:1 1 max-content;
+  max-inline-size:100%;
+  inline-size:auto;
+  min-block-size:var(--target-min,44px);
+  white-space:normal;
+}
+.tr.tr.tr .p-student-lesson-change > .btn {
+  flex:1 1 max-content;
+  inline-size:auto;
+  max-inline-size:100%;
+  white-space:normal;
+}
+.tr .p-student-lesson-summary .trk-rows {
+  border-block-start:1px solid var(--glass-panel-edge);
+  padding-block-start:var(--s1);
+}
+.tr.tr .mr-roster .mr-member-card .mr-facts {margin:0}
+.tr.tr.tr .mr-roster .mr-member-card .mr-actions > .btn {
+  flex:1 1 max-content;
+  inline-size:auto;
+}
+.tr .trk-lesson-problem .trk-form {gap:var(--s3)}
+@media (max-width:760px) {
+  .tr.tr.tr .p-student-lesson-summary.trk-card {gap:var(--s3)}
+  .tr.tr.tr .mr-roster .mr-member-card {gap:var(--s3)}
+}
+@media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
+  .tr.tr.tr .wash .p-student-lesson-summary.trk-card,
+  .tr.tr.tr .wash .trk-lesson-problem.trk-card,
+  .tr.tr.tr .wash .mr-roster .mr-member-card {background:Canvas;border-color:CanvasText}
+}

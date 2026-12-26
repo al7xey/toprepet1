@@ -1,0 +1,26 @@
+/* A document is one reading column; the index is a separate navigation rail.
+ * Keep fragment targets and legal text unchanged. */
+.tr .p-legal-text { display: grid; gap: var(--s6); min-inline-size: 0; }
+.tr.tr .trk-legal .trk-legal-toc ol { list-style: decimal; gap: 0; }
+.tr.tr .trk-legal .trk-legal-toc li a { padding-block: 4px; }
+.tr.tr .trk-legal .trk-legal-toc { align-content: start; gap: var(--s2); }
+@media (min-width: 961px) {
+  .tr.tr .trk-legal {
+    inline-size: 100%;
+    max-inline-size: 1040px;
+    grid-template-columns: minmax(220px, .39fr) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 56px);
+    align-items: start;
+  }
+  .tr.tr .trk-legal-toc {
+    position: sticky;
+    top: calc(var(--tr-public-header-top, 16px) + var(--tr-public-header-height, 64px) + var(--s5));
+    max-block-size: calc(100dvh - 128px);
+    overflow: auto;
+  }
+  .tr.tr .p-legal-text { max-inline-size: 72ch; padding-block-start: var(--s3); }
+}
+@media (max-width: 760px) {
+  .tr.tr .p-legal-text { gap: var(--s5); }
+  .tr.tr .trk-legal .trk-legal-toc { padding: var(--s3); }
+}

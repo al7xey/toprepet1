@@ -205,7 +205,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
             {errors.subjects && <span role="alert" className="trk-error">{errors.subjects}</span>}
             <OptionChips options={subjectOptions} value={standardSubjects[0] ?? null} onChange={(v) => { setPicked(v ? [v] : []); clear('subjects'); }} />
             <div className="p-request-custom-subject">
-              <span className="muted sm">Один предмет. Срок заявки — 7 дней, можно продлить.</span>
+              <span className="muted sm">Один предмет · 7 дней с возможностью продлить.</span>
               <Button variant="line" size="s" className="p-request-custom-toggle" aria-pressed={hasOther} onClick={() => {
                 setPicked((current) => current.includes(OTHER) ? [] : [OTHER]);
                 clear('subjects', 'custom');
@@ -239,14 +239,14 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
             {hasOtherGoal && <TextField label="Своя цель" value={customGoal} onChange={(e) => { setCustomGoal(e.target.value); clear('customGoal', 'goal'); }} error={errors.customGoal} placeholder="Например, подготовка к олимпиаде" hint="До 200 символов вместе с остальными целями." />}
           </div>
         </Card>
-        <Card>
+        <Card className="p-request-optional">
           <div className="trk-form">
             <div className="p-request-field-title"><CardTitle>Удобное время</CardTitle><span className="muted sm">Необязательно</span></div>
             {errors.schedule && <span role="alert" className="trk-error">{errors.schedule}</span>}
             <OptionChips multiple options={SCHEDULE} value={schedule} onChange={(v) => { setSchedule(v); clear('schedule'); }} />
           </div>
         </Card>
-        <Card>
+        <Card className="p-request-optional">
           <div className="trk-form">
             <div className="p-request-field-title"><CardTitle>Бюджет за урок, ₽</CardTitle><span className="muted sm">Необязательно</span></div>
             <PriceRange openUpperEnd min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" errorId={errors.budget ? budgetErrorId : undefined} bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => { setBudget([lo, hi]); clear('budget', ...(!hi ? ['budgetDuration'] : [])); }} />

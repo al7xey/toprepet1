@@ -293,7 +293,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
         <header className="p-guest-chat-head">
           <div className="p-guest-chat-heading">
             <h2 className="trk-cardtitle" ref={titleRef} tabIndex={-1}>{active ? active.title : 'Разберите задание'}</h2>
-            {!active && <p>Напишите вопрос, чтобы разобрать решение по шагам.</p>}
+            {!active && <p>Решение по шагам.</p>}
           </div>
           <div className="p-guest-toolbar" aria-label="Управление чатами">
             <Button buttonRef={historyToggleRef} variant="line" size="s" className="p-guest-history-toggle" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => { setHistoryOpen(true); requestAnimationFrame(() => historyTitleRef.current?.focus({ preventScroll: true })); }}>

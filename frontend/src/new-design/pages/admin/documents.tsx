@@ -20,12 +20,12 @@ export default function DocumentsPage() {
     queue.reload();
   };
   if (queueAccessLost(queue.status)) return <AppLayout role="admin">
-    <PageHeader title="Проверка документов"/>
+    <PageHeader className="admin-workspace-heading" title="Проверка документов"/>
     <QueueAccessLost/>
   </AppLayout>;
   return (
     <AppLayout role="admin">
-      <PageHeader title="Проверка документов" titleRef={title} actions={<>
+      <PageHeader className="admin-workspace-heading" title="Проверка документов" titleRef={title} actions={<>
         {cursor && (
           <Button variant="line" onClick={() => setParams({})}>
             К началу очереди
@@ -54,8 +54,8 @@ export default function DocumentsPage() {
         {(page) => (
           <div className="wr-records">
             {page.items.map((doc) => (
-              <Card key={doc.id}>
-                <p className="muted wr-record-author">Репетитор: {doc.tutorName}</p>
+              <Card key={doc.id} className="admin-document-card">
+                <p className="muted wr-record-author"><span>Репетитор:</span> <b>{doc.tutorName}</b></p>
                 <Document
                   document={doc}
                   loadCurrent={async (id) => (await api.adminDocuments(cursor)).items.find((item) => item.id === id)}

@@ -1,0 +1,74 @@
+/* One compact administration workspace. Content only: navigation and kit stay shared. */
+.tr.tr main:has(> .admin-workspace-heading) {
+  --admin-rim: inset 0 1px 0 rgb(255 255 255 / 54%);
+  --admin-edge:rgb(70 72 84 / 16%);
+  --admin-glass: linear-gradient(130deg,rgb(255 255 255 / 72%),rgb(255 255 255 / 38%));
+}
+/* A queue with no work is a normal result, not a second hero. */
+.tr.tr.tr main:has(> .admin-workspace-heading) > .trk-empty {
+  align-items: flex-start;
+  justify-items: start;
+  text-align: start;
+  gap: var(--s2);
+  padding: var(--s4) var(--s5);
+  min-height: 0;
+  background: var(--admin-glass);
+  border-radius: var(--r-card);
+  box-shadow: var(--admin-rim);
+  border:1px solid var(--admin-edge);
+}
+.tr.tr.tr main:has(> .admin-workspace-heading) > .trk-empty > .i { display: none; }
+.tr.tr.tr main:has(> .admin-workspace-heading) > .trk-empty > b { font-size: 1rem; line-height: 1.45; }
+.tr.tr.tr main:has(> .admin-workspace-heading) > .trk-empty > span { font-size: .875rem; line-height: 1.5; text-align: start; }
+.tr.tr.tr main:has(> .admin-workspace-heading) > .trk-empty .trk-empty-actions { justify-content: flex-start; }
+.tr.tr .admin-report-privacy { margin: 0; grid-column: 1 / -1; color: var(--muted); line-height: 1.45; }
+/* Groups are read as one card rather than a heading separated from a floating strip. */
+.tr.tr .admin-metric-grid { display: grid; gap: var(--s4); min-width: 0; }
+.tr.tr .admin-metric-grid > .trh-sec {
+  margin: 0;
+  padding: var(--s4);
+  display: grid;
+  align-content: start;
+  gap: var(--s2);
+  min-width: 0;
+  border-radius: var(--r-card);
+  background: var(--admin-glass);
+  box-shadow: var(--admin-rim);
+  border:1px solid var(--admin-edge);
+}
+.tr.tr .admin-metric-grid > .trh-sec > .sec-h { margin: 0; }
+.tr.tr .admin-metric-grid > .trh-sec .trh-h2 { font-size: 1.125rem; line-height: 1.35; }
+.tr.tr .admin-metric-grid > .trh-sec > .cap { margin: 0; line-height: 1.45; }
+.tr.tr .admin-metric-grid .wr-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); padding: var(--s2) 0 0; background: none; box-shadow: none; border: 0; border-top: 1px solid rgb(70 72 84 / 13%); border-radius: 0; gap: var(--s3); }
+.tr.tr .admin-metric-grid .wr-metrics > div { padding: 0; }
+.tr.tr .admin-metric-grid .wr-metrics dd { font-size: 1.5rem; }
+.tr.tr .admin-metric-note { grid-column: 1/-1; margin:0; color:var(--muted); line-height:1.45; font-size:.875rem; }
+.tr.tr main:has(> .admin-workspace-heading) :is(.wr-records,.trk-list) > .trk-card,
+.tr.tr main:has(> .admin-workspace-heading) .ap-queue .trk-admin-row { background:var(--admin-glass); box-shadow:var(--admin-rim); border:1px solid var(--admin-edge); }
+.tr.tr main:has(> .admin-workspace-heading) .ap-queue .trk-admin-row:hover { background:var(--admin-glass); box-shadow:var(--admin-rim); border:1px solid var(--admin-edge); }
+.tr.tr .admin-document-card > .wr-record-author { display:flex; flex-wrap:wrap; gap:var(--s1) var(--s2); margin:0; }
+.tr.tr .admin-document-card > .wr-record-author b { color:var(--ink); font-weight:650; }
+.tr.tr .admin-document-card .wr-doc-review { border-top:1px solid rgb(70 72 84 / 13%); padding-top:var(--s3); }
+@media (min-width:1024px) {
+  .tr.tr .admin-metric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:760px) {
+  .tr.tr.tr .admin-workspace-heading { margin-block-end: 0; }
+  .tr.tr .admin-metric-grid > .trh-sec { padding: var(--s3); }
+  .tr.tr .admin-metric-grid .wr-metrics { gap: var(--s2) var(--s3); }
+  .tr.tr .admin-metric-grid .wr-metrics dd { font-size: 1.375rem; }
+  /* A row keeps the portrait/name, state, price and document count without a
+     repeated blank portrait column extending into the details. */
+  .tr.tr.tr .ap-queue .trk-admin-row {
+    grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:'avatar identity identity' 'price price files' 'status status status';
+    padding: var(--s3); gap: var(--s2);
+  }
+  .tr.tr.tr .ap-queue .trk-admin-row-price { font-size:.9375rem; }
+  .tr.tr.tr .ap-queue .trk-admin-row .st { justify-self:start; }
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .tr.tr main:has(> .admin-workspace-heading) { --admin-glass:Canvas; --admin-rim:none; --admin-edge:CanvasText; }
+  .tr.tr .admin-metric-grid > .trh-sec,
+  .tr.tr.tr main:has(> .admin-workspace-heading) > .trk-empty { color:CanvasText; }
+}

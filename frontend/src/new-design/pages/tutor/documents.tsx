@@ -1,3 +1,4 @@
+import './tutor-workspace.css';
 import { TUTOR_DOCUMENT_ACCEPT, TUTOR_DOCUMENT_FORMAT, TUTOR_DOCUMENT_VISIBILITY } from '../../lib/tutor-document-upload';
 import { attachmentUnavailable, ownerDocumentStatus } from '../../lib/document-status';
 import '../shared/workspace-records.css';
@@ -109,9 +110,10 @@ export default function DocumentsPage() {
           }
         }}>Добавить документ</Button>}
       />
+      <div className="p-tutor-documents-workspace">
       <QueryView query={docs} loading={<output className="muted">Загружаем документы…</output>}>
         {(items) => items.length ? (
-          <div className="wr-records">
+          <section className="wr-records p-tutor-document-list" aria-label="Загруженные документы">
             {[...items].sort((a,b) => Number(b.status === 'rejected') - Number(a.status === 'rejected')).map((doc) => (
               <Card key={doc.id}>
                 {/* название и статус слева, действия справа: так кнопки не теряются под текстом */}
@@ -147,7 +149,7 @@ export default function DocumentsPage() {
                 </div>}
               </Card>
             ))}
-          </div>
+          </section>
         ) : null}
       </QueryView>
       <Card className="wr-document-upload">
@@ -188,6 +190,7 @@ export default function DocumentsPage() {
           )}
         </div>
       </Card>
+      </div>
 
       <ConfirmDialog
         open={!!removing}

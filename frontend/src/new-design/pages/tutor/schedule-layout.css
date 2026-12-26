@@ -94,3 +94,16 @@
     background:ButtonFace; color:ButtonText; box-shadow:none; border:1px solid ButtonText;
   }
 }
+
+/* Two weeks, side-by-side on a wide work area. Each row remains the actual
+   dated record, and neither working hours nor links are removed. */
+@container (min-width:49rem) {
+  .tr.tr.tr .ms-book-card .trk-timetable {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(7,auto);
+    grid-auto-flow:column; gap:0 var(--s5);
+  }
+  .tr.tr.tr .ms-book-card .trk-tt-row {
+    grid-template-columns:minmax(5.5rem,27%) minmax(0,1fr); align-items:start;
+    gap:var(--s2); padding:var(--s2) 0; min-width:0;
+  }
+}

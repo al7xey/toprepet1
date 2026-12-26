@@ -1,3 +1,4 @@
+import './student-workspace.css';
 import './review-ui.css';
 import {LessonQueryView} from '../shared/lesson-query-view';
 import { useLayoutEffect, useRef, useState } from 'react';

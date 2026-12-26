@@ -75,13 +75,14 @@ export default function ChatReportsPage() {
   };
 
   if (queueAccessLost(reports.status)) return <AppLayout role="admin">
-    <PageHeader title="Жалобы на чаты" back={{to:'/admin/disputes', label:'Споры'}} />
+    <PageHeader className="admin-workspace-heading" title="Жалобы на чаты" back={{to:'/admin/disputes', label:'Споры'}} />
     <QueueAccessLost />
   </AppLayout>;
 
   return <AppLayout role="admin">
-    <PageHeader titleRef={title} title="Жалобы на чаты" back={{ to: '/admin/disputes', label: 'Споры' }} lead="Взять жалобу в работу и записать результат. Текст переписки не показывается." />
+    <PageHeader className="admin-workspace-heading" titleRef={title} title="Жалобы на чаты" back={{ to: '/admin/disputes', label: 'Споры' }} />
     <div className="trk-report-controls">
+      <p className="admin-report-privacy cap">Содержание переписки не показывается.</p>
       <div className="trk-report-toolbar">
         <form ref={searchForm} className="trk-report-search" onSubmit={search}>
           <TextField key={id} name="id" label="Номер обращения" defaultValue={id} maxLength={40} />

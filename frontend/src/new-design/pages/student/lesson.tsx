@@ -1,3 +1,4 @@
+import './student-workspace.css';
 import {LessonQueryView} from '../shared/lesson-query-view';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
@@ -57,7 +58,7 @@ function LessonTutorActions({ tutorId, planMeeting }: { tutorId: string; planMee
     }
   }, [tutors.loading]);
   return (
-    <div className="g12" ref={actions} tabIndex={-1}>
+    <div className="g12 p-student-lesson-contact" ref={actions} tabIndex={-1}>
       {tutors.loading ? <output className="muted sm">Проверяем доступность анкеты и чата…</output>
         : !tutor ? (
           <Note tone="plain" icon="info" action={<Button variant="line" size="s" onClick={() => { retryFocus.current = true; tutors.reload(); }}>Повторить</Button>}>
@@ -120,7 +121,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
   return (
     <>
       <PageHeader className="trk-lesson-heading" center title={lessonTitle(lesson)} back={history ?? (fromNotifications ? { to: '/me/notifications', label: 'К уведомлениям' } : { to: listPath, label: 'Мои уроки' })} lead={<><time dateTime={lesson.start} data-lesson-start>{lessonWhenLabel(lesson.start)}</time><span className="trk-lesson-state"><LessonStatus lesson={lesson} role="student" /></span></>} />
-      <Card className="trk-lesson-summary">
+      <Card className="trk-lesson-summary p-student-lesson-summary">
         <Person name={lesson.tutorName} photo={lesson.tutorPhoto} sub={lesson.kind === 'intro' ? lesson.subject : undefined} />
         <LessonTutorActions tutorId={lesson.tutorId} planMeeting={lesson.status === 'confirmed' && now < startMs + lesson.durationMin * 60_000} />
         <Rows rows={[
@@ -147,7 +148,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
       <FormError error={answer.error} />
 
       {active && (
-        <div className="trk-actions">
+        <div className="trk-actions p-student-lesson-change">
           {canMove && !lesson.moveProposal && <Button variant="line" size="lg" disabled={answer.pending} onClick={() => setMoveOpen(true)}>Перенести</Button>}
           <Button variant="danger" size="lg" disabled={answer.pending} onClick={() => setCancelOpen(true)}>Отменить урок</Button>
         </div>

@@ -33,17 +33,20 @@ test('Тарифы: бесплатный и платный вариант для
   }else{
     for(const region of [pupil, tutor]){
       const rail=region.getByRole('region',{name:'Сравнение планов'});
-      expect(await rail.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeGreaterThan(0);
-      await rail.evaluate(el => el.scrollTo({left: el.scrollWidth, behavior: 'instant'}));
+      expect(await rail.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
       const link = rail.getByRole('link', {name: /^Условия/});
+      const [free, paid] = await region.getByRole('article').all();
+      const bounds = await rail.boundingBox();
+      const a = await free.boundingBox(), b = await paid.boundingBox();
+      expect(b!.y).toBeGreaterThan(a!.y + a!.height);
+      for(const box of [a!, b!]){
+        expect(box.x).toBeGreaterThanOrEqual(bounds!.x - 1);
+        expect(box.x + box.width).toBeLessThanOrEqual(bounds!.x + bounds!.width + 1);
+      }
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toBeInViewport();
       await link.focus();
       await expect(link).toBeFocused();
-      await expect.poll(()=>rail.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
-      const paid = region.getByRole('article').last();
-      await expect.poll(async () => {
-        const [viewport, card] = await Promise.all([rail.boundingBox(), paid.boundingBox()]);
-        return card!.x >= viewport!.x - 1 && card!.x + card!.width <= viewport!.x + viewport!.width + 1;
-      }).toBe(true);
     }
   }
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);

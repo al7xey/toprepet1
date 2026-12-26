@@ -1,0 +1,21 @@
+/* One compact exit from the unavailable personal plan into free tests. */
+.tr.tr .practice-fallback {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) max-content;
+  align-items:center;
+  gap:var(--s3) var(--s5);
+  padding:var(--s5);
+  border-radius:var(--r-card);
+  background:var(--glass-panel-face,var(--panel));
+  border:1px solid var(--glass-panel-edge,var(--line));
+  box-shadow:none;
+}
+.tr .practice-fallback h2 {margin:0 0 var(--s1);font-size:1.125rem;line-height:1.4;}
+.tr .practice-fallback p {margin:0;color:var(--muted);line-height:1.5;}
+@media(max-width:760px) {
+  .tr.tr .practice-fallback {grid-template-columns:minmax(0,1fr);padding:var(--s4);}
+  .tr.tr .practice-fallback > .btn {width:100%;}
+}
+@media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
+  .tr.tr .practice-fallback {background:Canvas;border-color:CanvasText;}
+}

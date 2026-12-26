@@ -1,32 +1,35 @@
-/* Keep the plan tier legible in text and distinguish it with the glass tint. */
+/* The two plans form a real comparison, not a carousel with a hidden paid tier.
+ * Side by side at reading width; one continuous vertical flow on a phone. */
 .tr.tr.tr .wash .account-pricing-grid .card.account-pricing-card {
-  background: linear-gradient(145deg, rgb(232 245 255 / 80%), rgb(188 220 250 / 42%));
-  border: 1px solid var(--glass-panel-edge, rgb(47 50 58 / 18%));
+  background: var(--glass-panel-face);
+  border: 1px solid var(--glass-panel-edge);
   box-shadow: none;
+  padding: clamp(16px, 2.4vw, 28px);
+  gap: var(--s3);
 }
 .tr.tr.tr .wash .account-pricing-grid .card.account-pricing-paid {
-  background: linear-gradient(145deg, rgb(246 239 255 / 86%), rgb(207 190 249 / 52%));
-  border-color: var(--glass-action-edge, rgb(47 50 58 / 28%));
-}
-.tr .account-pricing-groups { gap: var(--s6); }
-.tr .account-pricing-grid .account-pricing-card { gap: var(--s3); padding: clamp(16px, 2.4vw, 28px); }
-.tr .account-pricing-grid:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: var(--r-card); }
-.tr .account-price-line > span:first-child {
-  padding: var(--s1) var(--s3);
-  border-radius: var(--r-pill);
   background: var(--glass-action-face);
-  border: 1px solid var(--glass-panel-edge);
+  border-color: var(--glass-action-edge);
 }
+.tr.tr .account-pricing-group { gap: var(--s3); }
+.tr .account-pricing-groups { gap: var(--s6); }
+.tr.tr .account-price-line {
+  align-items: baseline;
+  padding-block-end: var(--s3);
+  border-block-end: 1px solid var(--glass-panel-edge);
+  inline-size: 100%;
+}
+.tr .account-price-line > span:first-child { font-weight: 750; }
+.tr .account-price-amount { white-space: normal; }
+.tr .account-pricing-grid .account-pricing-card ul { gap: var(--s2); margin: 0; }
 @media (max-width: 760px) {
   .tr.tr.tr .wash .account-pricing-grid {
-    grid-template-columns: repeat(2, 88%);
+    grid-template-columns: minmax(0, 1fr);
     min-inline-size: 0;
     max-inline-size: 100%;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    padding-block-end: var(--s2);
+    overflow: visible;
   }
-  .tr .account-pricing-grid > .account-pricing-card { scroll-snap-align: start; }
+  .tr.tr .account-pricing-grid .account-pricing-card > .btn { inline-size: 100%; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .tr.tr.tr .wash .account-pricing-grid .card.account-pricing-card {

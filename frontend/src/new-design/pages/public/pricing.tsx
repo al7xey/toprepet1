@@ -61,9 +61,7 @@ export default function PricingPage() {
       const plan = group.paid;
       return <section key={group.role} aria-labelledby={'pricing-' + group.role} className="account-pricing-group">
         <h2 id={'pricing-' + group.role} className="trk-cardtitle">{group.audience}</h2>
-        {/* The scroll rail also needs a keyboard entry when a plan has no CTA. */}
-        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-        <section className="account-pricing-grid" aria-label="Сравнение планов" tabIndex={0}>
+        <section className="account-pricing-grid" aria-label="Сравнение планов">
           <Card as="article" className="account-pricing-card">
             <h3 className="account-price-line"><span>Free</span><span className="trk-sr"> · </span><span className="account-price-amount">0 ₽</span></h3>
             <ul>{group.free.map(benefit => <li key={benefit}>{benefit}</li>)}</ul>

@@ -77,16 +77,16 @@ export default function AdminDisputesPage() {
     focusTab();
   }, [list.data]);
   if (accessLost || queueAccessLost(list.status)) return <AppLayout role="admin">
-    <PageHeader title="Споры" />
+    <PageHeader className="admin-workspace-heading" title="Споры" />
     <QueueAccessLost />
   </AppLayout>;
   if (list.status === 404) return <AppLayout role="admin">
-    <PageHeader title="Споры" />
+    <PageHeader className="admin-workspace-heading" title="Споры" />
     <QueryView query={{ ...list, data: undefined }}>{() => null}</QueryView>
   </AppLayout>;
   return (
     <AppLayout role="admin">
-      <PageHeader title="Споры" actions={<Button to="/admin/chat-reports" variant="line" state={{ from: tab === 'resolved' ? '/admin/disputes?status=resolved' : '/admin/disputes' }}>Жалобы на чаты</Button>} />
+      <PageHeader className="admin-workspace-heading" title="Споры" actions={<Button to="/admin/chat-reports" variant="line" state={{ from: tab === 'resolved' ? '/admin/disputes?status=resolved' : '/admin/disputes' }}>Жалобы на чаты</Button>} />
       <div ref={tabs}>
         <Tabs items={[{ value: 'open', label: 'Открытые', count }, { value: 'resolved', label: 'Решённые' }]}
           value={tab} onChange={(value) => setParams(value === 'resolved' ? { status: value } : {})} />

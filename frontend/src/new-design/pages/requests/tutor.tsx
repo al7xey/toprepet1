@@ -319,7 +319,7 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
           <p className="muted sm">Ученик платит вам напрямую.</p>
         </div>
         <div className="p-tutor-response-message">
-          <TextArea label="Сообщение ученику" rows={4} value={message} onChange={(e) => { setMessage(e.target.value); setError((c) => ({ ...c, message: undefined })); send.reset(); }} error={error.message} hint="Как будете заниматься. Без телефонов и ссылок." />
+          <TextArea label="Сообщение ученику" rows={3} value={message} onChange={(e) => { setMessage(e.target.value); setError((c) => ({ ...c, message: undefined })); send.reset(); }} error={error.message} hint="Как будете заниматься. Без телефонов и ссылок." />
           <span className={`p-tutor-response-count sm ${count > RESPONSE_MESSAGE_LIMIT ? 'over' : 'muted'}`}>{count} из {RESPONSE_MESSAGE_LIMIT} символов</span>
         </div>
         <div className="p-tutor-response-calendar">

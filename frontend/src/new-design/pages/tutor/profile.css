@@ -73,3 +73,51 @@
     margin: 0;
   }
 }
+
+/* The owner console has one task rail, not a row of unrelated floating buttons.
+   On narrow screens the same document order becomes a single column. */
+.tr .p-owner-workspace { display:grid; gap:var(--s4); min-width:0; align-items:start; }
+.tr.tr .p-owner-visibility { border-radius:var(--r-card); gap:var(--s3); }
+.tr.tr .p-owner-visibility .p-owner-edit { width:100%; justify-self:stretch; }
+.tr.tr .p-owner-visibility .p-owner-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.tr .p-owner-preview > section + section { border-top:1px solid var(--line); padding-block-start:var(--s3); }
+.tr .p-owner-documents .p-owner-doclist { padding:var(--s2) var(--s3); }
+.tr .p-owner-workspace > :is(.p-owner-version,.trk-note) { min-width:0; }
+@media (min-width:1200px) {
+  .tr .p-owner-workspace { grid-template-columns:minmax(0,1fr) minmax(0,1.65fr); }
+  .tr .p-owner-preview { grid-column:2; grid-row:1 / span 4; }
+  .tr .p-owner-workspace > :not(.p-owner-preview) { grid-column:1; }
+  .tr .p-owner-workspace .p-owner-summary { grid-template-columns:clamp(104px,24%,144px) minmax(0,1fr); align-items:center; }
+  .tr .p-owner-visibility .trk-profile-status { display:grid; justify-items:start; gap:var(--s2); }
+  .tr .p-owner-doclist > li { grid-template-columns:minmax(0,1fr); gap:var(--s1); }
+}
+@media (max-width:760px) {
+  .tr .p-owner-workspace .p-owner-summary { grid-template-columns:84px minmax(0,1fr); }
+  .tr .p-owner-preview > section { margin-block:0; }
+  .tr.tr.tr .p-owner-actions > .btn { min-height:44px; }
+}
+@media (max-width:360px) {
+  /* Preserve a single-line action label without shrinking the type or tap target. */
+  .tr.tr.tr .p-owner-visibility { padding:var(--s2); }
+  .tr.tr .p-owner-visibility .p-owner-actions { gap:var(--s1); }
+}
+@media (max-width:360px) {
+  /* Desktop mouse emulation reserves an additional scrollbar at 320px.
+     Keep the longer destructive label in its own row rather than wrapping. */
+  .tr.tr.tr .p-owner-actions > .btn:last-child { grid-column:1/-1; }
+  .tr.tr.tr .p-owner-actions > .btn:nth-last-child(2) { grid-column:1/-1; }
+}
+
+/* The global pill rule has 22px horizontal padding at desktop sizes.
+   A two-column task rail needs the compact inset, and must fall back
+   to one column rather than breaking «Размещение» mid-word. */
+@media (min-width:1200px) {
+  .tr.tr.tr .p-owner-visibility .p-owner-actions {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));
+  }
+  .tr.tr.tr .wash .p-owner-workspace .p-owner-visibility .p-owner-actions > .btn {
+    padding:10px var(--s1) !important;
+    overflow-wrap:normal;
+    word-break:normal;
+  }
+}

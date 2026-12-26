@@ -246,3 +246,36 @@
   .tr.tr.tr .tg-pair .tg-thread .tg-day::before,
   .tr.tr.tr .tg-pair .tg-thread .tg-day::after { background:CanvasText }
 }
+
+/* Human chat: outgoing plain text has its own dark translucent material,
+   unmistakably different from the light incoming glass. Photos and embedded
+   lesson cards retain their own legible material, not an inverted theme. */
+@media (hover: none),(hover: hover) {
+  .tr.tr.tr.tr .wash .tg-pair .tg-thread .tg-msg.out:not(.has-photo):not(:has(.tg-card)) {
+    background:linear-gradient(145deg,rgb(49 51 59 / 92%),rgb(35 37 44 / 86%))!important;
+    color:#fff;
+    box-shadow:none!important;
+    border:1px solid rgb(40 43 50 / 38%);
+    border-radius:24px 24px 8px 24px;
+  }
+  .tr.tr.tr.tr .wash .tg-pair .tg-thread .tg-msg.out:not(.has-photo):not(:has(.tg-card)) .tg-text {color:#fff}
+  .tr.tr.tr.tr .wash .tg-pair .tg-thread .tg-msg.out:not(.has-photo):not(:has(.tg-card)) :is(small,small .i) {color:#f0f1f3;--icon-ink:#f0f1f3}
+  .tr.tr.tr.tr .wash .tg-pair .tg-thread .tg-msg.out:not(.has-photo):not(:has(.tg-card)) .tg-quote {
+    background:rgb(255 255 255 / 13%);
+    border-color:rgb(255 255 255 / 52%);
+  }
+  .tr.tr.tr.tr .wash .tg-pair .tg-thread .tg-msg.out:not(.has-photo):not(:has(.tg-card)) :is(.tg-quote-author,.tg-quote-text) {color:#fff}
+  .tr.tr.tr.tr .wash .tg-pair .tg-thread .tg-msg.in {
+    background:var(--glass-panel-face)!important;
+    border:1px solid var(--glass-panel-edge);
+    border-radius:24px 24px 24px 8px;
+    box-shadow:none!important;
+  }
+}
+
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .tr.tr.tr.tr .wash .tg-pair .tg-thread .tg-msg.out:not(.has-photo):not(:has(.tg-card)),
+  .tr.tr.tr.tr .wash .tg-pair .tg-thread .tg-msg.in {background:Canvas!important;color:CanvasText;border:1px solid CanvasText;box-shadow:none!important}
+  .tr.tr.tr.tr .wash .tg-pair .tg-thread .tg-msg.out:not(.has-photo):not(:has(.tg-card)) :is(.tg-text,small,small .i,.tg-quote-author,.tg-quote-text) {color:CanvasText;--icon-ink:CanvasText}
+  .tr.tr.tr.tr .wash .tg-pair .tg-thread .tg-msg.out:not(.has-photo):not(:has(.tg-card)) .tg-quote {background:Canvas;border-color:CanvasText}
+}

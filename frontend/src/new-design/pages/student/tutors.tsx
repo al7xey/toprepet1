@@ -1,3 +1,4 @@
+import './student-workspace.css';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api } from '../../api';

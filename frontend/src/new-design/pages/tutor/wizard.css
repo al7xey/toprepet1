@@ -55,3 +55,12 @@
 /* Programmatic focus announces the new step to assistive technology; the
    heading is not an actionable keyboard target and must not look like one. */
 .tr.tr.tr .p-tutor-wizard-heading h1[tabindex="-1"]:focus { outline:none; }
+
+/* Step footer has one clear forward action and does not float over fields. */
+.tr .p-tutor-wizard-actions { padding-block-start:var(--s3); border-top:1px solid var(--line); }
+.tr .p-tutor-wizard-actions > .btn:last-child { min-inline-size:min(100%,10rem); }
+@media (max-width:760px) {
+  .tr.tr .p-tutor-wizard-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--s2); }
+  .tr.tr .p-tutor-wizard-actions:has(> .btn:nth-child(2)) { grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); }
+  .tr.tr .p-tutor-wizard-actions > .btn { min-inline-size:0; width:100%; white-space:normal; }
+}

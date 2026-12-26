@@ -115,7 +115,6 @@ export function VerifyByTokenPage() {
       <PageHeader title={failed ? 'Не удалось подтвердить почту' : 'Подтверждаем почту'} titleRef={heading} />
       <AuthCard>
         {failed ? <div className="p-auth-link-state">
-          <span className="p-auth-reset-icon" aria-hidden="true"><Icon name="alert" size={24} /></span>
           <p role="alert">{result.error ?? 'Ссылка устарела или неполная.'}
             {!canRetry && !unverified && ' Войдите в свой аккаунт, чтобы запросить новый код.'}</p>
           {canRetry && <Button block onClick={result.reload}>Повторить проверку</Button>}

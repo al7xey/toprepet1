@@ -5,7 +5,7 @@ import { sanitizeHtml } from '../../../blog/sanitize-html.mjs';
 import { Link, useParams } from 'react-router-dom';
 import { articles, articlePath, categories, categoryById, categoryPath, formatDate, hasPublished, relatedArticles, type Article, type Category } from '../../../blog/data';
 import { PublicLayout } from '../../layout/layouts';
-import { Button, EmptyState, PageHeader, Section } from '../../ui';
+import { Button, PageHeader, Section } from '../../ui';
 import { NotFoundBody } from './notfound';
 
 type BlogView = 'home' | 'rubric' | 'article' | 'not-found';
@@ -66,7 +66,7 @@ function Home() {
           {articles.length > limit && <Button variant="line" onClick={() => setLimit((count) => count + 12)}>Показать ещё статьи</Button>}
         </Section>
       ) : (
-        <EmptyState icon="book" title="Статей пока нет" text="Разборы задач и короткие тесты уже доступны без входа." actions={<Button to="/learn" variant="line">Перейти к разборам</Button>} />
+        <section className="trk-blog-empty-card"><div><h2>Статей пока нет</h2><p>Разборы задач и тесты доступны без входа.</p></div><Button to="/learn">Перейти к разборам</Button></section>
       )}
     </>
   );

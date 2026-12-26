@@ -264,3 +264,51 @@
 @media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
   .tr.tr.tr .p-guest-chat .guest-message.user { background:Canvas; color:CanvasText; border-color:CanvasText; }
 }
+
+/* The first question is the primary task; history is utility, not a second
+   heading row. Keep the text-entry surface comfortably distinct from the card. */
+.tr.tr.tr .guest-assistant .p-guest-chat-head {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:start;
+  gap:var(--s2) var(--s3);
+}
+.tr.tr.tr .guest-assistant .p-guest-chat-heading { display:grid; gap:0; }
+.tr.tr.tr .guest-assistant .p-guest-chat-heading p {
+  margin-block-start:var(--s1);
+  line-height:1.45;
+}
+.tr.tr.tr .guest-assistant .p-guest-chat { border-radius:var(--r-card); }
+.tr.tr.tr .guest-assistant .guest-compose .tr-chat-entry {
+  border-radius:var(--r-pill);
+}
+.tr.tr.tr .guest-assistant .p-guest-history-toggle { white-space:nowrap; }
+.tr.tr.tr .guest-assistant .p-guest-chat:has(.p-guest-toolbar > .btn + .btn) .p-guest-chat-head {
+  grid-template-columns:minmax(0,1fr);
+}
+@media(min-width:761px) {
+  .tr.tr.tr .guest-assistant .p-guest-chat {
+    grid-template-columns:minmax(0,1fr);
+    gap:var(--s4);
+    padding:var(--s5);
+  }
+  .tr.tr.tr .guest-assistant .p-guest-chat:has(.p-guest-toolbar > .btn + .btn) .p-guest-chat-head {
+    grid-template-columns:minmax(0,1fr) auto;
+  }
+}
+@media(max-width:360px) {
+  .tr.tr.tr .guest-assistant .p-guest-chat-head {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+@media (hover:none),(hover:hover) {
+  .tr.tr.tr .guest-assistant .guest-message.user {
+    background:linear-gradient(145deg,rgb(53 55 65 / 94%),rgb(35 36 42 / 91%));
+    color:white;
+    border-color:rgb(255 255 255 / 24%);
+  }
+}
+
+@media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
+  .tr.tr.tr .guest-assistant .guest-message.user {background:Canvas;color:CanvasText;border-color:CanvasText;}
+}

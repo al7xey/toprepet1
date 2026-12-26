@@ -1,3 +1,4 @@
+import './tutor-workspace.css';
 import {DialogSummary} from './profile-stats';
 import { PreviewCheckout } from '../shared/preview-checkout';
 import {useState} from 'react';
@@ -15,9 +16,10 @@ export default function PlacementPage() {
   const placement = useQuery('placement', () => api.getPlacement());
 
   return (
-    <AppLayout role="tutor" narrow>
+    <AppLayout role="tutor">
       <PageHeader title="Размещение" />
-      <Card>
+      <div className="p-tutor-finance-workspace">
+      <Card className="p-tutor-placement">
         <div className="wr-placement-head">
           <h2 className="trk-cardtitle">Анкета в каталоге</h2>
           <QueryView query={placement}>
@@ -30,18 +32,19 @@ export default function PlacementPage() {
             )}
           </QueryView>
         </div>
-          <p className="wr-placement-copy">Сейчас размещение бесплатно для всех. Продлевать анкету и привязывать карту не нужно.</p>
+          <p className="wr-placement-copy">Размещение бесплатно. Продление и карта не нужны.</p>
           <Button variant="line" to="/tutor/profile">Моя анкета</Button>
         {!placement.error && placement.data?.pro && !placement.data.published && (
           <Button variant="line" to="/account/subscription?product=pro">Доступ и история заказов</Button>
         )}
       </Card>
       {!placement.error && placement.data?.pro && placement.data.published && <ProPanel pro={placement.data.pro} refreshing={placement.loading} reload={placement.reload} />}
-      <Card>
+      <Card className="p-tutor-payment">
         <h2 className="trk-cardtitle">Оплата занятий</h2>
         <p className="wr-placement-copy">Ученик платит вам напрямую. TopRepet не принимает оплату за уроки и не берёт комиссию.</p>
         <Button variant="line" to="/help">Помощь</Button>
       </Card>
+      </div>
     </AppLayout>
   );
 }

@@ -1,4 +1,5 @@
 import './public-reading.css';
+import './landing-refine.css';
 import { api, staticTutors } from '../../api';
 import { homeFor, useSession } from '../../api/session';
 import { useQuery } from '../../api/hooks';
@@ -14,8 +15,8 @@ export default function TutorsLandingPage() {
   const sampleHref = user?.role === 'tutor' ? '/tutor/materials' : entryHref;
   const sampleLabel = user?.role === 'tutor' ? 'Добавить материал' : entryLabel;
   const canReadRequests = user?.role === 'tutor';
-  const first = staticTutors().slice(0, 6);
-  const tutors = useQuery('tutors-landing', () => api.listTutors({ limit: 6 }).then((p) => p.items), first.length ? first : undefined);
+  const first = staticTutors().slice(0, 3);
+  const tutors = useQuery('tutors-landing', () => api.listTutors({ limit: 3 }).then((p) => p.items), first.length ? first : undefined);
   return (
     <PublicLayout tight>
       <PageHeader className="p-tutor-landing-heading" title="Разместите анкету репетитора"
@@ -36,8 +37,6 @@ export default function TutorsLandingPage() {
         </Panel>
       )}
 
-      <Section className="p-tutors-showcase" reveal title="Анкеты в каталоге" action={<CatalogArrow />}><TutorShowcase query={tutors} /></Section>
-
       <Panel className="p-tutors-detail">
         <div className="trh-sec u-start">
           <h2 className="trh-panel-h u-mw620">Расскажите, как вы преподаёте</h2>
@@ -45,6 +44,8 @@ export default function TutorsLandingPage() {
           <Button to={sampleHref} size="lg">{sampleLabel}</Button>
         </div>
       </Panel>
+
+      <Section className="p-tutors-showcase" reveal title="Анкеты в каталоге" action={<CatalogArrow />}><TutorShowcase query={tutors} /></Section>
 
       <Section title="Вопросы и ответы" className="p-help-faq"><Faq items={TUTOR_FAQ} /></Section>
     </PublicLayout>

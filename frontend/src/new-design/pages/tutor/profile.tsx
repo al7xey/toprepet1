@@ -56,7 +56,7 @@ export default function TutorProfilePage() {
   };
   const documents = useQuery('my-documents', () => api.listDocuments());
   return (
-    <AppLayout role="tutor" narrow>
+    <AppLayout role="tutor">
       <QueryView query={profile}>
         {(p) => {
           const isPublished = p.status === 'published';
@@ -70,7 +70,9 @@ export default function TutorProfilePage() {
               : placement.data.visible ? 'Видна ученикам' : 'Не видна ученикам';
           return <>
             <PageHeader title="Моя анкета" />
-            <div className="p-owner-visibility">
+            <div className="p-owner-workspace">
+            <Card className="p-owner-visibility" as="section">
+              <h2 className="trk-cardtitle">Показ анкеты</h2>
               <div className="trk-profile-status" ref={placementCheck}>
                 <Status tone={STATUS[p.status].tone}>{STATUS[p.status].text}</Status>
                 <output className="muted sm" tabIndex={-1} ref={placementLabel}>{listing}</output>
@@ -91,7 +93,7 @@ export default function TutorProfilePage() {
                 </Button>
               </div>}
               {!confirmPause && <FormError error={visibility.error} />}
-            </div>
+            </Card>
             {p.status === 'hidden' && p.moderationNote && <Note tone="bad" icon="alert" action={<Button size="s" to="/tutor/profile/edit">Исправить</Button>}>Анкета скрыта администратором: {p.moderationNote}</Note>}
             {isPublished && p.editingVersionState && <section className="p-owner-version" aria-label="Статус изменений">
               <Status tone={p.editingVersionState === 'pending' ? 'wait' : 'bad'}>{p.editingVersionState === 'pending' ? 'Изменения на проверке' : 'Изменения не одобрены'}</Status>
@@ -122,7 +124,7 @@ export default function TutorProfilePage() {
               {p.approach.trim() && <section><h3>Как проходят занятия</h3><p>{p.approach}</p></section>}
               <section>
                 <h3>Цены</h3>
-                <Rows boxed rows={[...(p.introMinutes ? [['Знакомство', `${minutes(p.introMinutes)}, бесплатно`] as [string, string]] : []), ['Занятие, 60 минут', p.price ? rub(studentPriceOf(p.price)) : 'Не указана']]} />
+                <Rows rows={[...(p.introMinutes ? [['Знакомство', `${minutes(p.introMinutes)}, бесплатно`] as [string, string]] : []), ['Занятие, 60 минут', p.price ? rub(studentPriceOf(p.price)) : 'Не указана']]} />
               </section>
             </Card>
             <ConfirmDialog open={confirmPause} onClose={() => setConfirmPause(false)} onConfirm={() => { void setPaused(true); }}
@@ -138,6 +140,7 @@ export default function TutorProfilePage() {
                 </ul>}
               </QueryView>
             </Section>
+            </div>
           </>;
         }}
       </QueryView>

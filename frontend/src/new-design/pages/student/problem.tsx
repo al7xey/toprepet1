@@ -1,3 +1,4 @@
+import './student-workspace.css';
 import {LessonQueryView} from '../shared/lesson-query-view';
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';

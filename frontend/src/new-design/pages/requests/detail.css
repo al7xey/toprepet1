@@ -79,3 +79,15 @@
     flex:1 1 max-content; min-inline-size:0; max-inline-size:100%;
   }
 }
+.tr.tr.tr .wash .p-request-detail .p-response-card {
+  background:var(--glass-panel-face);
+  border:1px solid var(--glass-panel-edge);
+  box-shadow:none;
+  border-radius:var(--r-card);
+}
+.tr .p-request-detail .p-response-card .p-response-price b {
+  font-size:clamp(16px,1.7vw,20px);
+}
+.tr .p-request-detail .p-response-card .p-response-actions {
+  gap:var(--s2);
+}

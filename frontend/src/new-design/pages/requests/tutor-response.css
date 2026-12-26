@@ -74,3 +74,20 @@
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
   .tr .p-tutor-response .p-tutor-response-context { background:Canvas; border-color:CanvasText; }
 }
+
+/* The actions share one row rather than consuming a second mobile viewport
+   strip. Longer delivery errors retain the full width and wrap normally. */
+@media (max-width:760px) {
+  .tr.tr.tr .p-tutor-response .trk-form-actions {
+    display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:var(--s2);
+  }
+  .tr.tr.tr .p-tutor-response .trk-form-actions > :is(.p-tutor-response-submit,.btn) {
+    min-width:0; width:100%;
+  }
+  .tr.tr.tr .p-tutor-response .trk-form-actions:has(.p-tutor-response-error,output,.trk-note) {
+    grid-template-columns:minmax(0,1fr);
+  }
+  .tr .p-tutor-response .p-tutor-response-context {
+    border-radius:var(--r-card-compact); padding:var(--s2) var(--s3);
+  }
+}

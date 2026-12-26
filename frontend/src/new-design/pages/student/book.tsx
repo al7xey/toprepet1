@@ -320,7 +320,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
               <span>{kind === 'intro' ? 'Стоимость' : 'Стоимость урока'}</span>
               <b className="tn trk-price-xl">{lessonFee(total)}</b>
             </div>
-            {kind === 'regular' && quoteReady && total > 0 && <p className="muted sm">Оплата напрямую репетитору. TopRepet не принимает оплату за урок.</p>}
+            {kind === 'regular' && quoteReady && total > 0 && <p className="muted sm">Оплата напрямую репетитору.</p>}
           </div>
           {!requestId && <p className="sm">Запись подтвердится сразу и появится в чате.</p>}
           <details className="p-student-book-rules sm">

@@ -1,0 +1,24 @@
+/* One coherent workspace: existing records and active editor coexist on a
+   wide view; the natural reading and tab order stays unchanged on phones. */
+.tr :is(.p-tutor-documents-workspace,.p-tutor-materials-workspace,.p-tutor-finance-workspace) {
+  display:grid; align-items:start; gap:var(--s4); min-inline-size:0;
+}
+.tr :is(.p-tutor-documents-workspace,.p-tutor-materials-workspace,.p-tutor-finance-workspace) > * { min-inline-size:0; }
+.tr .p-tutor-material-list > h2 { margin:var(--s1) 0 0; }
+.tr .p-tutor-material-empty { align-content:start; }
+.tr .p-tutor-material-empty p { margin:0; }
+.tr .p-tutor-document-list { gap:var(--s2); }
+.tr .p-tutor-documents-workspace .wr-document-upload .trk-form { max-width:none; }
+.tr .p-tutor-finance-workspace :is(.p-tutor-placement,.p-tutor-payment) { align-content:start; }
+.tr .p-tutor-finance-workspace :is(.p-tutor-placement,.p-tutor-payment) > .btn { justify-self:start; }
+@media (min-width:1200px) {
+  .tr .p-tutor-documents-workspace:has(.p-tutor-document-list) {grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+  .tr .p-tutor-materials-workspace:has(.p-tutor-material-list,.p-tutor-material-empty):has(> .wr-material-editor) {grid-template-columns:minmax(0,2fr) minmax(0,3fr);}
+  .tr .p-tutor-materials-workspace > :not(.wr-material-editor,.p-tutor-material-list,.p-tutor-material-empty) { grid-column:1/-1; }
+  .tr .p-tutor-finance-workspace {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .tr .p-tutor-finance-workspace > :not(.p-tutor-placement,.p-tutor-payment) {grid-column:1/-1;}
+}
+@media (max-width:760px) {
+  .tr .p-tutor-finance-workspace :is(.p-tutor-placement,.p-tutor-payment) > .btn { justify-self:stretch; }
+  .tr .p-tutor-materials-workspace .wr-material-editor .lr-form > .btn { width:100%; }
+}

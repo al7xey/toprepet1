@@ -100,12 +100,12 @@ export default function AdminProfilesPage() {
   }, [query, scope]);
   const open = items.find((i) => i.tutorId === openId) ?? null;
   if (queueAccessLost(queue.status)) return <AppLayout role="admin">
-    <PageHeader title="Анкеты репетиторов" />
+    <PageHeader className="admin-workspace-heading" title="Анкеты репетиторов" />
     <QueueAccessLost />
   </AppLayout>;
   return (
     <AppLayout role="admin">
-      <PageHeader className="ap-queue-head" title="Анкеты репетиторов" actions={<IconButton icon="repeat" label="Обновить список" onClick={queue.reload} />} />
+      <PageHeader className="admin-workspace-heading ap-queue-head" title="Анкеты репетиторов" actions={<IconButton icon="repeat" label="Обновить список" onClick={queue.reload} />} />
       <div className="trk-admin-tools-row ap-filters">
         <SearchField value={query} onChange={setQuery} label="Поиск анкеты" placeholder="Имя, почта или предмет" />
         <div className="trk-profile-filter">

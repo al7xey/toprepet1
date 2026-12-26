@@ -1,3 +1,4 @@
+import './tutor-workspace.css';
 import '../shared/workspace-records.css';
 import './material-editor-surface.css';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -154,6 +155,7 @@ export default function TutorMaterialsPage() {
   };
   const editor = (
     <Card className="wr-material-editor">
+        <h2 className="trk-cardtitle">Новый материал</h2>
         <form ref={editorForm} className="lr-form" onChange={() => { revision.current += 1; }} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <TextField required label="Название" value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <TextField label="Предмет (необязательно)" value={form.subject} maxLength={80} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
@@ -180,13 +182,15 @@ export default function TutorMaterialsPage() {
         }}>Добавить материал</Button>}
         {api.proMaterials && <Button variant="line" to="/tutor/pro-materials">Конструктор материалов Pro</Button>}
       </div>}
+      <div className="p-tutor-materials-workspace">
       {atLimit ? <>
         <Note tone="plain">Достигнут лимит в {TUTOR_MATERIAL_COUNT_LIMIT} материалов. Удалите один, чтобы добавить новый.</Note>
         {!pendingCreate && <details className="wr-material-draft"><summary>Черновик нового материала</summary>{editor}</details>}
       </> : null}
-      {denied ? <Note tone="plain">Нет доступа к материалам.</Note> : <QueryView query={list} empty={(items) => (items.length ? null : <p className="muted">Материалов пока нет</p>)}>
+      {denied ? <Note tone="plain">Нет доступа к материалам.</Note> : <QueryView query={list} empty={(items) => (items.length ? null : <Card className="p-tutor-material-empty"><h2 className="trk-cardtitle">Мои материалы</h2><p className="muted">Материалов пока нет</p><p className="muted sm">Добавленные материалы будут доступны в вашей анкете.</p></Card>)}>
         {(items) => (
-          <div ref={records} className="lh-list">
+          <div ref={records} className="lh-list p-tutor-material-list">
+            <h2 className="trk-cardtitle">Мои материалы</h2>
             {items.map((m) => (
               <Card key={m.id} pad="sm" className="lh-record wr-material-entry">
                 <h2 className="trk-cardtitle wr-record-name" data-material-title tabIndex={-1}>{m.publishedTopicUrl && /^\/learn\/[\w-]{1,50}\/[\w-]{1,50}\/?$/.test(m.publishedTopicUrl)
@@ -199,6 +203,7 @@ export default function TutorMaterialsPage() {
         )}
       </QueryView>}
       {!denied && (pendingCreate || (!atLimit && (list.data !== undefined || form.title || form.body || form.subject))) && editor}
+      </div>
       <ConfirmDialog open={removing !== null} onClose={() => {
         if (!remove.pending && !verifyRemove.pending) { setRemoving(null); if (remove.error && !checking) list.reload(); }
       }}

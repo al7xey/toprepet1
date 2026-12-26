@@ -15,6 +15,7 @@ import { BackLink, BrandMark, Button, FormError, Icon, IconButton, Modal, Search
 import { PhotoReview } from './assistant-photo';
 
 import './assistant-history.css';
+import './assistant-material.css';
 import './chat-entry.css';
 
 import { ASSISTANT_MESSAGE_LIMIT as MESSAGE_LIMIT, textLength } from '../../lib/request-limits';

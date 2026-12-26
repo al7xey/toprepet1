@@ -1,4 +1,5 @@
 import './public-reading.css';
+import './legal-reading.css';
 import { useLayoutEffect, useRef } from 'react';
 import { Link, useHref, useLocation, useParams } from 'react-router-dom';
 import { PublicLayout } from '../../layout/layouts';
@@ -9,10 +10,10 @@ import { NotFoundBody } from './notfound';
 /** Документы: список и страница документа с оглавлением. Адреса прежние: /legal/ и /legal/:document/. */
 export default function LegalPage() {
   const { document: slug } = useParams();
-  const { hash } = useLocation();
+  const { hash, pathname, search } = useLocation();
   const doc = slug ? LEGAL_DOCUMENTS.find((d) => d.slug === slug) : undefined;
   // Full route targets keep hash navigation inside the document even with a non-root app base.
-  const docHref = useHref(`/legal/${slug ?? ''}/`);
+  const docHref = useHref(pathname + search);
   const focusAnchor = useRef<string | null>(null);
   function reveal(id: string, focus: boolean) {
     const current = document.getElementById(id);
@@ -60,7 +61,9 @@ export default function LegalPage() {
             else focusAnchor.current = s.id;
           }}>{s.title}</a></li>)}</ol>
         </nav>
-        {doc.sections.map((s) => <section key={s.id} id={s.id} data-public-anchor=""><h2 className="h3" tabIndex={-1}>{s.title}</h2>{s.content}</section>)}
+        <article className="p-legal-text" aria-label={doc.title}>
+          {doc.sections.map((s) => <section key={s.id} id={s.id} data-public-anchor=""><h2 className="h3" tabIndex={-1}>{s.title}</h2>{s.content}</section>)}
+        </article>
       </div>
     </PublicLayout>
   );

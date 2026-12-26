@@ -27,8 +27,7 @@ export default function MetricsPage() {
   };
   return (
     <AppLayout role="admin">
-      <PageHeader title="Метрики" titleRef={title} />
-      {support.data&&!support.error&&<Button to="/admin/subscriptions" variant="line">Поддержка подписок</Button>}
+      <PageHeader className="admin-workspace-heading" title="Метрики" titleRef={title} actions={support.data&&!support.error&&<Button to="/admin/subscriptions" variant="line">Поддержка подписок</Button>} />
       {support.error && ![401, 403, 404].includes(support.status ?? 0) && (
         <Note tone="bad" action={<Button variant="line" size="s" onClick={support.reload}>Повторить</Button>}>
           Не удалось проверить доступ к поддержке подписок.
@@ -36,13 +35,13 @@ export default function MetricsPage() {
       )}
       <QueryView query={{ ...metrics, reload: retry }}>
         {(m) => (
-          <>
+          <div className="admin-metric-grid">
             <Section title="Люди" reveal={false}><MetricStrip entries={[[m.users.students, 'учеников'], [m.users.tutors, 'репетиторов'], [m.tutors.published, 'анкет опубликовано'], [m.tutors.readyNow, 'готовы помочь сейчас']]} /></Section>
             <Section title="Занятия" lead={<LessonPeriod period={m.lessonWindow} />} reveal={false}><MetricStrip entries={[[m.lessons.completed, 'завершено'], [m.lessons.confirmed, 'подтверждено'], [m.lessons.pending, 'ждут ответа'], [m.lessons.cancelled, 'отменено']]} /></Section>
             <Section title="Заявки и помощник" reveal={false}><MetricStrip entries={[[m.requests.open, 'открытых заявок'], [m.assistant.threads, 'разговоров с помощником'], [m.assistant.withMatches, 'с готовым подбором']]} /></Section>
             <Section title="Учебная история" reveal={false}><MetricStrip entries={[[m.learning.records, 'итогов занятий'], [m.learning.tasks.assigned + m.learning.tasks.revision, 'заданий ждут ответа'], [m.learning.tasks.checked, 'заданий проверено'], [m.learning.activeShares, 'открытых доступов']]} /></Section>
-            <Note tone="plain" icon="info">Это количество действий в сервисе. Оно не показывает, выросли ли знания учеников.</Note>
-          </>
+            <p className="admin-metric-note">Это количество действий в сервисе. Оно не показывает, выросли ли знания учеников.</p>
+          </div>
         )}
       </QueryView>
     </AppLayout>

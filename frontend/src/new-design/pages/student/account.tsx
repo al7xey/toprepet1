@@ -15,6 +15,7 @@ const STUDENT_SECTIONS = [
   { label: 'Мои занятия', to: '/me/lessons', icon: 'cal' },
   { label: 'Доступ и чеки', to: '/account/subscription', icon: 'wallet' },
   { label: 'История обучения', to: '/me/history', icon: 'chart' },
+  ...(!api.practice ? [{ label: 'Моя подготовка', to: '/me/practice', icon: 'book' }] : []),
   { label: 'Мои заявки', to: '/me/requests', icon: 'list' },
   { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' },
   { label: 'Уведомления', to: '/me/notifications', icon: 'bell' },

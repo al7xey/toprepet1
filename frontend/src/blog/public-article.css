@@ -8,3 +8,23 @@
   overflow-wrap: normal;
   word-break: normal;
 }
+
+/* The empty blog is an entry point, not an oversized placeholder. */
+.tr .trk-blog-empty-card {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:var(--s4,16px);
+  padding:clamp(20px,3vw,32px);
+  max-inline-size:760px;
+  border:1px solid var(--glass-panel-edge);
+  border-radius:var(--r-card);
+  background:var(--glass-panel-face);
+}
+.tr .trk-blog-empty-card h2 {margin:0 0 8px;font-size:var(--section-size,20px);}
+.tr .trk-blog-empty-card p {margin:0;color:var(--muted);}
+@media(max-width:550px) {
+  .tr .trk-blog-empty-card {display:grid;grid-template-columns:minmax(0,1fr);}
+  .tr .trk-blog-empty-card .btn {width:100%;}
+}

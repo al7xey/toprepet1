@@ -32,8 +32,19 @@ test('Мобильная переписка: фон кабинета виден 
   await expect(mine).toBeVisible();
   await expect(incoming).toBeVisible();
   const ownMaterial = await material(mine);
-  expect(ownMaterial.color).not.toBe('rgba(0, 0, 0, 0)');
-  expect(ownMaterial.color).not.toBe((await material(incoming)).color);
+  // The outgoing material is an alpha-gradient, not a solid fill. The
+  // transparent backgroundColor is intentional and is not the bubble's paint.
+  expect(ownMaterial.color).toBe('rgba(0, 0, 0, 0)');
+  expect(ownMaterial.image).toContain('linear-gradient');
+  const stops = [...ownMaterial.image.matchAll(/rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/g)];
+  expect(stops.length).toBeGreaterThanOrEqual(2);
+  for (const [, r, g, b, alpha] of stops) {
+    expect(Math.max(Number(r), Number(g), Number(b))).toBeLessThan(80);
+    expect(Number(alpha)).toBeGreaterThanOrEqual(0.75);
+    expect(Number(alpha)).toBeLessThan(1);
+  }
+  expect(ownMaterial.image).not.toBe((await material(incoming)).image);
+  await expect(mine.locator('.tg-text')).toHaveCSS('color', 'rgb(255, 255, 255)');
   const input = composer.locator('textarea');
   await input.tap();
   await expect(composer).toHaveCSS('outline-style','none');

@@ -21,7 +21,7 @@ export default function AdminCancellationsPage() {
   // The journal contains private names/reasons. A denied refresh must not keep
   // the previous successful snapshot visible like an ordinary network failure.
   if (queueAccessLost(list.status)) return <AppLayout role="admin">
-    <PageHeader title="Отмены" />
+    <PageHeader className="admin-workspace-heading" title="Отмены" />
     <Card><div className="trk-form">
       <h2 className="trk-cardtitle">Доступ к журналу закрыт</h2>
       <p role="alert">У вас больше нет доступа к этим данным.</p>
@@ -30,7 +30,7 @@ export default function AdminCancellationsPage() {
   </AppLayout>;
   return (
     <AppLayout role="admin">
-      <PageHeader title="Отмены" actions={!list.error && <Button variant="line" size="s" aria-disabled={list.loading}
+      <PageHeader className="admin-workspace-heading" title="Отмены" actions={!list.error && <Button variant="line" size="s" aria-disabled={list.loading}
         onClick={() => { if (!list.loading) list.reload(); }}>{list.loading ? 'Обновляем…' : 'Обновить'}</Button>} />
       <QueryView query={list} empty={(items) => items.length === 0 ? <EmptyState icon="x" title="Отмен пока нет" /> : null}>
         {(items) => (

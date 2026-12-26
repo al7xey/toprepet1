@@ -51,7 +51,7 @@ export default function SubscriptionsPage(){
   const granted=useQuery(api.previewSupportAccess?'support-access':null,()=>api.previewSupportAccess!());
   const [draft,setDraft]=useState(''),[ref,setRef]=useState('');
   const valid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(draft.trim());
-  return <AppLayout role="admin" narrow><PageHeader title="Поддержка подписок" back={{to:"/admin/metrics",label:"К метрикам"}}/>
+  return <AppLayout role="admin" narrow><PageHeader className="admin-workspace-heading" title="Поддержка подписок" back={{to:"/admin/metrics",label:"К метрикам"}}/>
     {granted.data&&!granted.error?<div className="trk-form trk-subscription-support">
       <form className="trk-form" onSubmit={e=>{e.preventDefault();if(valid)setRef(draft.trim());}}>
         <TextField label="Номер тестового заказа" value={draft} autoComplete="off" autoCapitalize="off" spellCheck={false}

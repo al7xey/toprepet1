@@ -257,7 +257,7 @@ function Wizard({ initial, weekQuery }: { initial: TutorProfileDraft; weekQuery:
                   </div>
                   <FilePick round={draft.photo ? 'edit' : 'add'} icon={draft.photo ? 'edit' : 'plus'} accept="image/*" loading={photo.pending} onPick={async (file) => { const done = await photo.run(file); if (done) patch({ photo: done.url }); }}>{draft.photo ? 'Заменить фото' : 'Загрузить фото'}</FilePick>
                 </div>
-                <span className="muted sm">Так фото увидят ученики. Лицо крупно, спокойный фон. Подойдёт фото любого размера: мы сами его уменьшим.</span>
+                <span className="muted sm">Лицо крупным планом, спокойный фон. Фото уменьшается автоматически.</span>
                 <FormError error={photo.error} />
                 {errors.photo && <span role="alert" className="trk-error">{errors.photo}</span>}
               </div>
@@ -308,7 +308,7 @@ function Wizard({ initial, weekQuery }: { initial: TutorProfileDraft; weekQuery:
           {(step === 1 || step === 5) && offlineDraft && <Note>{staticDraftNotice}</Note>}
           {step === 5 && <Finish draft={offlineDraft ? {...draft,publicationPolicy:'moderated'} : draft} week={scheduleUnavailable ? undefined : week} weekLoading={weekQuery.loading} />}
           {saveError && <div className="p-tutor-wizard-feedback" ref={feedback} tabIndex={-1}><FormError error={saveError} /></div>}
-          <div className="trk-actions">
+          <div className="trk-actions p-tutor-wizard-actions">
             {step > 1 && <Button variant="fill" onClick={() => setStep(step - 1)}>Назад</Button>}
             {step < STEPS.length
               ? step === 4 && scheduleUnavailable && moderated
