@@ -41,14 +41,14 @@ async function ring(control: import('@playwright/test').Locator) {
 test('Выбранные фильтры и длительность выделяются только нейтральной кромкой',async({page})=>{
  await seed(page,'reviews');await page.goto('/tutor/reviews');const review=page.getByRole('button',{name:'Без ответа',exact:true});
  const oldReview=await ring(review);await review.click();await review.blur();await expect(review).toHaveAttribute('aria-pressed','true');await shot(page,'selected-review');
- if(!before){const now=await ring(review);expect(now.shadow).toContain('2px');expect(now.shadow).not.toEqual(oldReview.shadow);}
+ if(!before){await expect.poll(async()=> (await ring(review)).shadow).toMatch(/0px 0px 0px 2px inset$/);expect((await ring(review)).shadow).not.toEqual(oldReview.shadow);}
  await page.goto('/tutor/schedule');const schedule=page.getByRole('button',{name:'Только с уроками'});
  await expect(schedule).toHaveAttribute('aria-pressed','false');const oldSchedule=await ring(schedule);await schedule.click();await schedule.blur();await shot(page,'selected-schedule');
- if(!before){const now=await ring(schedule);expect(now.shadow).toContain('2px');expect(now.shadow).not.toEqual(oldSchedule.shadow);}
+ if(!before){await expect.poll(async()=> (await ring(schedule)).shadow).toMatch(/0px 0px 0px 2px inset$/);expect((await ring(schedule)).shadow).not.toEqual(oldSchedule.shadow);}
  await seed(page,'requests');await page.goto('/tutor/requests');const feed=page.getByRole('button',{name:'Без отклика',exact:true});
  const oldFeed=await ring(feed);await feed.click();await feed.blur();await shot(page,'selected-feed');
- if(!before){const now=await ring(feed);expect(now.shadow).toContain('2px');expect(now.shadow).not.toEqual(oldFeed.shadow);}
+ if(!before){await expect.poll(async()=> (await ring(feed)).shadow).toMatch(/0px 0px 0px 2px inset$/);expect((await ring(feed)).shadow).not.toEqual(oldFeed.shadow);}
  await page.getByRole('button',{name:'Откликнуться',exact:true}).first().click();const duration=page.getByRole('button',{name:'90 мин',exact:true});await duration.click();await duration.blur();await shot(page,'selected-duration');
- if(!before){const now=await ring(duration);expect(now.shadow).toContain('2px');expect(now.background).not.toContain('rgb(48, 49, 57)');expect(await page.getByRole('button',{name:'45 мин',exact:true}).getAttribute('aria-pressed')).toBe('false');}
+ if(!before){await expect.poll(async()=> (await ring(duration)).shadow).toMatch(/0px 0px 0px 2px inset$/);const now=await ring(duration);expect(now.background).not.toContain('rgb(48, 49, 57)');expect(await page.getByRole('button',{name:'45 мин',exact:true}).getAttribute('aria-pressed')).toBe('false');}
  await expectNoHorizontalScroll(page);
 });
