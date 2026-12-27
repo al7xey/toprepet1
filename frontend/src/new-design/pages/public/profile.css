@@ -27,7 +27,7 @@
   .tr .trh-bare:has(.trh-pf) .trh-public-nav { display: none; }
   .tr .trh-pf-main {
     --profile-gap: 22px;
-    --profile-portrait-height: min(125vw, 60svh, 570px);
+    --profile-portrait-height: min(90vw, 39svh, 350px);
     --profile-overlap: 40px;
     --profile-sticky-travel: 72px;
     gap: var(--profile-gap);
@@ -430,7 +430,7 @@
 @media (min-width: 960px) {
   .tr.tr.tr .trh-pf.profile-contact-first .trh-pf-main {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(350px, 34%);
+    grid-template-columns: minmax(0, 1fr) minmax(284px, 33%);
     align-items: start;
     gap: 28px;
     width: 100%;
@@ -443,7 +443,7 @@
     position: sticky;
     top: 104px;
     align-self: start;
-    max-height: calc(100dvh - 124px);
+    max-height: calc(var(--dynamic-viewport-height, 100dvh) - 124px);
     overflow: auto;
     padding: 22px;
     border-radius: 32px;
@@ -452,8 +452,8 @@
     backdrop-filter: blur(22px) saturate(145%);
   }
   .tr.tr.tr .profile-contact-first .trh-pf-top .trh-pf-photo {
-    flex: 0 0 clamp(146px, 16vw, 228px);
-    width: clamp(146px, 16vw, 228px);
+    flex: 0 0 clamp(96px, 10vw, 150px);
+    width: clamp(96px, 10vw, 150px);
     height: auto;
     aspect-ratio: 4 / 5;
     border-radius: var(--r-card-lg);
@@ -476,7 +476,7 @@
   .tr .profile-contact-first .trh-pf-details > .trh-pf-bio { order: 0; }
 }
 @media (max-width: 760px) and (541px <= height <= 640px) {
-  .tr.tr.tr .profile-contact-first .trh-pf-main { --profile-portrait-height: min(125vw, 47svh); }
+  .tr.tr.tr .profile-contact-first .trh-pf-main { --profile-portrait-height: min(90vw, 39svh); }
 }
 
 /* Distinguish the sticky booking panel from the long profile column.
@@ -515,3 +515,17 @@
 .tr.tr .trh-pf .trk-profile-name-row[data-long-name] h1{flex-basis:100%;}
 .tr.tr .trh-pf .trk-profile-name-row[data-long-name]>.fav-heart{margin-inline-start:0;}
 .tr.tr .trh-pf .trk-profile-name-row[data-long-name] .trh-pf-review-jump{flex-direction:row;gap:8px;padding-inline:12px;}
+@media (min-width:761px) {
+  .tr.tr.tr .profile-contact-first .trh-pf-top {
+    display:grid;grid-template-columns:clamp(96px,10vw,150px) minmax(0,1fr);
+    align-items:start;gap:clamp(16px,2vw,24px);margin-block-end:0;
+  }
+  .tr.tr.tr .profile-contact-first .trh-pf-top .trh-pf-photo {
+    width:100%;aspect-ratio:1;border-radius:var(--r-card-compact);
+  }
+  .tr.tr.tr .profile-contact-first .trk-profile-name-row {flex-wrap:wrap;gap:6px}
+  .tr.tr.tr .profile-contact-first .trk-profile-name-row h1 {min-width:0;overflow-wrap:anywhere}
+}
+@media (max-width:760px) {
+  .tr.tr .profile-contact-first .trh-pf-photo img {object-position:50% 23%}
+}

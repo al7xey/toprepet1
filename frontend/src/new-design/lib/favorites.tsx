@@ -86,7 +86,8 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const owner = user?.role === 'student' ? user.id : null;
   const store = useMemo(() => owner ? new Shortlist() : null, [owner]);
   const section = /^\/me\/favorites\/?$/u.test(pathname) ? 'favorites' :
-    /^\/teachers(?:\/|$)/u.test(pathname) ? 'catalog' : null;
+    /^\/teachers(?:\/|$)/u.test(pathname) ? 'catalog' :
+    /^\/(?:ready\/?|for-repetitor\/?)?$/u.test(pathname) ? 'showcase' : null;
   useEffect(() => {
     if (!store || !section) return;
     store.reload();

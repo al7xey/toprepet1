@@ -335,3 +335,15 @@
  .tr.tr.tr.tr dialog.trh-fpage[open]{border-color:CanvasText!important;}
  .tr.tr.tr.tr dialog.trh-fpage[open]{background:Canvas!important;}
 }
+@media (forced-colors:none) and (prefers-contrast:no-preference) and (prefers-reduced-transparency:no-preference) {
+  .tr :is(.trh-tools,.trh-fpage) {
+    --choice-selected-ring:var(--glass-lens);
+    --choice-pressed-glass:linear-gradient(135deg,#d7ebffeb,#e2dffbc9);
+  }
+  .tr.tr.tr.tr.tr .wash .trh-tools .trh-chips > button.on:not(:disabled),
+  .tr.tr.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts > button[aria-pressed=true]:not(:disabled) {
+    background:var(--choice-pressed-glass)!important;
+  }
+  .tr .trh-tools .trh-chips {scroll-snap-type:x proximity;scroll-padding-inline:8px}
+  .tr .trh-tools .trh-chips > .chipf {scroll-snap-align:start}
+}

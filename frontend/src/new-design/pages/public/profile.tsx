@@ -279,7 +279,7 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
               <div className="trh-pf-photo">
                 {tutor.photo && portraitStage !== 'placeholder' ? (
                   <img key={portraitKey + portraitStage} ref={portraitImage} src={tutor.photo} srcSet={portraitSet}
-                    sizes="(min-width: 761px) 300px, 100vw" alt={`Фото: ${tutor.name}`} fetchPriority="high" decoding="async"
+                    sizes="(min-width: 761px) 160px, 100vw" alt={`Фото: ${tutor.name}`} fetchPriority="high" decoding="async"
                     onError={handlePortraitError} />
                 ) : <Icon name="user" size={40} />}
                 <IconButton icon="back" label={notifications ? 'К уведомлениям' : 'Назад'} onClick={close} className="trh-pf-back" />
@@ -290,7 +290,7 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
               <div className="trh-sec">
                 <div className="trk-profile-name-row" data-long-name={tutor.name.length > 26 || undefined}>
                   <h1 className="trh-h1" id="tutor-name">{tutor.name}</h1>
-                  <FavoriteButton tutor={tutor} />
+                  <FavoriteButton tutor={tutor} returnTo={location.pathname + location.search} />
                   {rating && <button type="button" className="trh-pf-review-jump" aria-label={`Отзывы: ${rating} из 5, ${reviewsLabel}`} aria-controls="profile-reviews" onClick={() => showSection(reviews.current)}>
                     <span>{rating} из 5</span>
                     <span className="trh-pf-review-count">{reviewsLabel}</span>

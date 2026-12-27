@@ -106,11 +106,9 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
   );
 
   if (!user || user.role === 'student') {
-    const login = '/login?next=' + encodeURIComponent(href);
     return <div className="fav-card-wrap">
       {card}
-      {user ? <FavoriteButton tutor={tutor} /> :
-        <Link className="fav-heart" to={login} aria-label={`Войти, чтобы добавить в избранное: ${tutor.name}`} title="Войти, чтобы добавить в избранное"><Icon name="heart" size={21} /></Link>}
+      <FavoriteButton tutor={tutor} returnTo={href} />
     </div>;
   }
   return card;
