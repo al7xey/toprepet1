@@ -71,7 +71,8 @@ test('диалоги: свободный список, точный счетчи
     const value=badge.locator('[aria-hidden=true]');
     const box=await badge.boundingBox(); const text=await value.boundingBox();
     const expected=(await value.innerText())==='99+'?24:18;
-    expect(box!.width).toBeCloseTo(expected,0);expect(box!.height).toBeCloseTo(expected,0);
+    await expect(badge).toHaveCSS('width',expected+'px');await expect(badge).toHaveCSS('height',expected+'px');
+    expect(Math.abs(box!.height-box!.width)).toBeLessThan(.5);
     expect(Math.abs((box!.x+box!.width/2)-(text!.x+text!.width/2))).toBeLessThanOrEqual(.5);
     expect(Math.abs((box!.y+box!.height/2)-(text!.y+text!.height/2))).toBeLessThanOrEqual(.5);
     await expect(badge).toHaveCSS('backdrop-filter','none');
