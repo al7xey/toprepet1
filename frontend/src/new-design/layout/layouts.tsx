@@ -578,12 +578,18 @@ function currentSection(items: NavItem[], path: string) {
 
 function useCounters(role: Role, notificationList?: Pick<Query<Notification[]>, 'data'|'reload'>, conversationList?: Pick<Query<Conversation[]>, 'data'|'reload'>) {
   const { user } = useSession();
+  const { pathname } = useLocation();
+  // The permanent frame can mount before the lazy notification screen registers
+  // its list. Do not start a competing GET there (it can consume a failed read
+  // before the screen can show its retry). Pause by route, not by registration,
+  // retaining the same user's last known count until the screen supplies data.
+  const ownsNotes = pathname.replace(/\/+$/, '') === (role === 'tutor' ? '/tutor/notifications' : '/me/notifications');
+  const background = useQuery(user ? `notes-${user.id}` : null, () => api.listNotifications(), undefined, !ownsNotes);
   // On the notifications page a late read must refresh the list and the bell together.
-  const background = useQuery(user ? `notes-${user.id}` : null, () => api.listNotifications());
   const notes = notificationList ?? background;
   const liveNotes=notificationList?.data, syncNotes=background.setData;
   useEffect(()=>{if(liveNotes)syncNotes(liveNotes)},[liveNotes,syncNotes]);
-  usePolling(()=>{if(!notificationList)background.reload()},60_000);
+  usePolling(()=>{if(!ownsNotes&&!notificationList)background.reload()},60_000);
   const reloadNotes = notes.reload;
   useEffect(() => {
     window.addEventListener('tr:notes', reloadNotes);

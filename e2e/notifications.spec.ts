@@ -27,6 +27,10 @@ for (const role of ['student', 'tutor'] as const) {
     const current = items.find(item => !item.read && item.link === target && item.text.includes(text));
     expect(current).toBeDefined();
 
+    // The persistent shell must not consume the screen's initial failed GET
+    // in a second background read. Count real browser requests, not fixture API calls.
+    let noticeGets = 0;
+    page.on('request', request => { if (request.method() === 'GET' && request.url() === notes) noticeGets++; });
     await page.route(notes, route => route.abort('failed'), { times: 1 });
     await page.goto(prefix + '/notifications');
     const title = page.getByRole('heading', { name: 'Уведомления', exact: true });
@@ -34,8 +38,12 @@ for (const role of ['student', 'tutor'] as const) {
     const dot = row.locator('.trk-note-dot');
     const badge = page.locator('.trk-app-hdr [aria-label="Уведомления"]');
     const all = page.getByRole('button', { name: 'Прочитать все', exact: true });
-    await page.getByRole('button', { name: 'Повторить', exact: true }).press('Enter');
+    const retry = page.getByRole('button', { name: 'Повторить', exact: true });
+    await expect(retry).toBeVisible();
+    expect(noticeGets).toBe(1);
+    await retry.press('Enter');
     await expect(dot).toHaveCount(1);
+    expect(noticeGets).toBe(2);
     await expect(title).toBeFocused();
     await expect(badge).toHaveAttribute('data-unread', String(before));
     await expectNoHorizontalScroll(page);
