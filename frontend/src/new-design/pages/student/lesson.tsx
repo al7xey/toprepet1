@@ -93,7 +93,8 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
   const startMs = new Date(lesson.start).getTime();
   const active = lesson.status === 'pending' || lesson.status === 'confirmed';
   // Прямая ссылка не содержит from. Возвращаемся в тот же раздел, что и /me/lessons по статусу и времени окончания.
-  const listPath = studentLessonListPath(lesson, now);
+  const listPath = state?.from === '/me/lessons?scope=past&result=completed' && lesson.status === 'completed'
+    ? state.from : studentLessonListPath(lesson, now);
   const canMove = active && now < startMs;
   const problemOpen = lessonProblemWindow(lesson, now) === 'available';
   const proposal = canMove && lesson.moveProposal && lesson.moveProposal.by !== 'student' ? lesson.moveProposal : null;
@@ -138,7 +139,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
       {lesson.status === 'declined' && <Note tone="bad">Репетитор отклонил запись{lesson.declineReason ? `: ${lesson.declineReason}` : ''}.</Note>}
       {lesson.status === 'expired' && <Note tone="plain" icon="clock">Репетитор не успел ответить, запись отменена.</Note>}
       {lesson.status === 'cancelled' && <Note tone="plain" icon="x">Урок отменён{lesson.cancelReason ? `: ${lesson.cancelReason}` : ''}.</Note>}
-      {lesson.kind === 'regular' && ['cancelled', 'declined', 'expired'].includes(lesson.status) && <p className="cap">Если вы уже договорились об оплате, обсудите отмену с репетитором напрямую.</p>}
+      {lesson.kind === 'regular' && lesson.price > 0 && ['cancelled', 'declined', 'expired'].includes(lesson.status) && <p className="cap">Если вы уже договорились об оплате, обсудите отмену с репетитором напрямую.</p>}
       {proposal && (
         <Note tone="info" icon="repeat" action={<span className="trk-actions"><Button size="s" onClick={() => reply(true)} loading={answer.pending} disabled={hasOverlap && !allowOverlap}>Принять</Button><Button size="s" variant="fill" disabled={answer.pending} onClick={() => reply(false)}>Отклонить</Button></span>}>
           Репетитор предлагает перенести урок на <b>{bookingWhenLabel(proposal.start)} МСК</b>.
@@ -190,7 +191,8 @@ function CancelModal({ lesson, onClose, onDone }: { lesson: Lesson; onClose: () 
   return (
     <Modal open dismissible={!cancel.pending} onClose={onClose} title="Отменить урок?" className="lesson-cancel-dialog" formActions={{ primary: <Button variant="danger" onClick={submit} disabled={!reason} loading={cancel.pending}>Отменить урок</Button>, secondary: <Button variant="fill" onClick={onClose} disabled={cancel.pending}>Не отменять</Button> }}>
       <p className="cap">{lesson.tutorName} · {lessonWhenLabel(lesson.start)}</p>
-      {lesson.kind === 'regular' && <Note tone="info">Если вы уже договорились об оплате, обсудите отмену с репетитором напрямую.</Note>}
+      {lesson.kind === 'regular' && lesson.price > 0 && <Note tone="info">Если вы уже договорились об оплате, обсудите отмену с репетитором напрямую.</Note>}
+      {!reason && <p className="muted sm">Для отмены выберите причину.</p>}
       <fieldset disabled={cancel.pending} className="trk-fieldset">
         <OptionChips options={REASONS} value={reason} onChange={(value) => { setReason(value); cancel.reset(); }} label="Причина" />
         {reason === 'Другое' && <TextArea label="Что случилось" value={other} onChange={(e) => { setOther(e.target.value); cancel.reset(); }} rows={3} />}
@@ -233,7 +235,11 @@ function MoveModal({ lesson, upcoming, onClose, onDone }: { lesson: Lesson; upco
   };
   return (
     <Modal open dismissible={!move.pending} onClose={onClose} width={640} title="Перенести урок" className="lesson-move-dialog" formActions={{ primary: <Button onClick={submit} disabled={!canSubmit} loading={move.pending}>Предложить это время</Button>, secondary: <Button variant="fill" onClick={onClose} disabled={move.pending}>Закрыть</Button> }}>
-      <p className="cap">Выберите новое время. Урок перенесётся, когда репетитор его подтвердит.</p>
+      <div className="p-move-context">
+        <p><span>Сейчас</span> <b>{lessonWhenLabel(lesson.start)}</b></p>
+        <p aria-live="polite"><span>Новое время</span> <b>{start ? lessonWhenLabel(start) : 'Не выбрано'}</b></p>
+      </div>
+      <p className="cap">До подтверждения репетитором сохраняется прежнее время.</p>
       {slots.error ? <ErrorState text="Не удалось загрузить свободное время."
         onRetry={slots.status === 401 || slots.status === 403 || slots.status === 404 ? undefined : slots.reload} />
         : slots.loading || slots.data?.some(slot => slot.available) ? (

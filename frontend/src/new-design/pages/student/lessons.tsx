@@ -6,7 +6,7 @@ import { useQuery } from '../../api/hooks';
 import type { Lesson } from '../../api/types';
 import { usePolling } from '../../lib/usePolling';
 import { AppLayout } from '../../layout/layouts';
-import { Button, EmptyState, LessonCard, LoadingList, PageHeader, QueryView, Tabs } from '../../ui';
+import { Button, EmptyState, LessonCard, LoadingList, PageHeader, QueryView, SelectField, Tabs } from '../../ui';
 
 type Scope = 'upcoming' | 'past';
 
@@ -15,8 +15,10 @@ export default function LessonsPage() {
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const scope: Scope = params.get('scope') === 'past' ? 'past' : 'upcoming';
+  const completedOnly = scope === 'past' && params.get('result') === 'completed';
   function setScope(next: Scope) {
     const query = new URLSearchParams(params);
+    query.delete('result');
     if (next === 'past') query.set('scope', 'past');
     else query.delete('scope');
     setParams(query, { replace: true, state: location.state });
@@ -45,16 +47,26 @@ export default function LessonsPage() {
     <AppLayout role="student">
       <PageHeader title="Мои уроки" />
       <Tabs<Scope> items={[{ value: 'upcoming', label: 'Предстоящие' }, { value: 'past', label: 'Прошедшие' }]} value={scope} onChange={setScope} />
+      {scope === 'past' && (completedOnly || (visibleLessons.data?.some(item => item.status !== 'completed') && visibleLessons.data?.some(item => item.status === 'completed'))) &&
+        <SelectField label="Показать занятия" value={completedOnly ? 'completed' : 'all'}
+          options={[{value:'all', label:'Все прошедшие'}, {value:'completed', label:'Только проведенные'}]}
+          onChange={event => {
+            const query = new URLSearchParams(params);
+            if(event.target.value === 'completed') query.set('result','completed'); else query.delete('result');
+            setParams(query, {replace:true, state:location.state});
+          }} />}
       <QueryView
         query={visibleLessons}
         loading={<LoadingList rows={3} height={132} />}
-        empty={(items) => (items.length ? null : (
+        empty={(items) => (completedOnly && !items.some(l => l.status === 'completed')
+          ? <EmptyState icon="cal" title="Проведенных занятий пока нет" text="Отмененные записи остаются в общем списке." actions={<Button variant="line" onClick={() => setScope('past')}>Все прошедшие</Button>} />
+          : items.length ? null : (
           scope === 'upcoming'
             ? <EmptyState icon="cal" title="Пока нет уроков" text="Выберите репетитора в каталоге и запишитесь на бесплатное знакомство или на урок." actions={<Button to="/teachers" size="lg">Найти репетитора</Button>} />
             : <EmptyState icon="cal" title="Прошедших уроков пока нет" text="Здесь появятся состоявшиеся и отменённые уроки." />
         ))}
       >
-        {(items) => <div className="trk-list ll-fit">{items.map((l) => <LessonCard key={l.id} lesson={l} role="student" from={scope === 'past' ? '/me/lessons?scope=past' : undefined} />)}</div>}
+        {(items) => <div className="trk-list ll-fit">{items.filter(l => !completedOnly || l.status === 'completed').map((l) => <LessonCard key={l.id} lesson={l} role="student" from={completedOnly ? '/me/lessons?scope=past&result=completed' : scope === 'past' ? '/me/lessons?scope=past' : undefined} />)}</div>}
       </QueryView>
     </AppLayout>
   );

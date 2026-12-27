@@ -54,3 +54,8 @@
   .tr.tr.tr .wash .trk-lesson-problem.trk-card,
   .tr.tr.tr .wash .mr-roster .mr-member-card {background:Canvas;border-color:CanvasText}
 }
+
+.tr .p-move-context {display:grid;gap:4px;padding:var(--s3);background:var(--glass-panel-face);border-radius:var(--r-card-compact)}
+.tr .p-move-context p {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:0}
+.tr .p-move-context p > span {color:var(--muted)}
+.tr .p-move-context p > b {font-variant-numeric:tabular-nums}

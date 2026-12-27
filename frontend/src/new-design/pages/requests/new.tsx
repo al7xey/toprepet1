@@ -29,15 +29,15 @@ const DRAFT_KEY = 'toprepet-request-draft';
 const GUEST_DRAFT_KEY = 'toprepet-guest-request-draft';
 interface Draft { budgetDurationMin?: number | null; strictBudget?: boolean; picked: string[]; custom: string; level: string | null; goals: string[]; customGoal: string; budget: [number | null, number | null]; schedule: string[]; description: string }
 function fromAssistant(input?: CreateRequestInput): Draft | null {
-  if (!input || !Array.isArray(input.subjects) || (!input.subjects.length && !input.description)) return null;
+  if (!input || !Array.isArray(input.subjects) || (!input.subjects.length && !input.customSubject && !input.description)) return null;
   const picked = input.subjects.filter((s) => SUBJECTS.includes(s));
-  const custom = input.subjects.filter((s) => !SUBJECTS.includes(s)).join(', ').slice(0, 120);
+  const custom = [...new Set([input.customSubject, ...input.subjects.filter((s) => !SUBJECTS.includes(s))].filter(Boolean))].join(', ');
   const grade = Number(/^(\d+) класс/.exec(input.level)?.[1]);
   const level = grade >= 1 && grade <= 4 ? LEVELS[1] : grade >= 5 && grade <= 9 ? LEVELS[2] : grade >= 10 && grade <= 11 ? LEVELS[3] : LEVELS.includes(input.level) ? input.level : null;
   return { budgetDurationMin: input.budgetDurationMin ?? null, strictBudget: input.strictBudget, picked: custom ? [...picked, OTHER] : picked, custom, level,
     goals: input.goal ? [GOALS.includes(input.goal) ? input.goal : OTHER_GOAL] : [],
-    customGoal: GOALS.includes(input.goal) ? '' : input.goal.slice(0, 120),
-    budget: [null, input.budgetMax ?? null], schedule: input.schedule.filter((s) => SCHEDULE.includes(s)), description: input.description };
+    customGoal: GOALS.includes(input.goal) ? '' : input.goal,
+    budget: [input.budgetMin ?? null, input.budgetMax ?? null], schedule: input.schedule.filter((s) => SCHEDULE.includes(s)), description: input.description };
 }
 const readDraft = (owner?: string, key = DRAFT_KEY): Draft | null => {
   try {
@@ -101,7 +101,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
 
   function firstStepErrors() {
     const found: Record<string, string> = {};
-    if (!picked.length) found.subjects = 'Выберите хотя бы один предмет';
+    if (!picked.length) found.subjects = 'Выберите один предмет';
     else if (picked.length > 1) found.subjects = 'Выберите один предмет';
     if (hasOther && !custom.trim()) found.custom = 'Напишите, какой предмет нужен';
     else if (hasOther && textLength(custom) > 120) found.custom = 'Название предмета должно быть не длиннее 120 символов';
@@ -264,7 +264,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
       </fieldset>
       {onSignIn && <Note tone="plain" icon="user">После входа вы сможете проверить и опубликовать черновик.</Note>}
       {draft && !prefill && !onSignIn && !published && !create.pending && <Note tone="plain" icon="check">Черновик сохранён. Заявка ещё не опубликована.</Note>}
-      {create.error && <div ref={submitError} tabIndex={-1} className="p-request-submit-error">
+      {create.error && <div ref={submitError} tabIndex={-1} className={create.errorCode === 'plus_required' ? 'p-request-submit-error plan-surface plan-surface--plus student-limit-offer' : 'p-request-submit-error'}>
         <FormError error={create.errorCode === 'plus_required' ? 'На Free доступна одна активная заявка. Закройте прежнюю или выберите Plus для нескольких предметов.' : create.error} />
         {create.errorCode === 'plus_required' && !!user && !embedded && !prefill && <nav className="p-request-limit-actions" aria-label="Варианты для заявки">
           <Button size="s" variant="line" to="/me/requests">Мои заявки</Button>

@@ -1,4 +1,4 @@
-import { Fragment, useSyncExternalStore } from 'react';
+import { Fragment, useState, useSyncExternalStore } from 'react';
 import { previewPrice } from '../../lib/product-terms';
 import { TutorAccessRow } from '../tutor/account-access';
 import { PersonalPlan } from './personal-plan';
@@ -14,13 +14,13 @@ import './account-glass.css';
 
 type AccountSection = {label:string; to:string; icon:string; description?: string};
 const STUDENT_SECTIONS: AccountSection[] = [
-  { label: 'Тестирование', to: '/learn', icon: 'book' },
   { label: 'Мои занятия', to: '/me/lessons', icon: 'cal' },
-  { label: 'Доступ и чеки', to: '/account/subscription', icon: 'wallet', description: `Plus · ${previewPrice.plus} ₽ за 30 дней` },
-  { label: 'История обучения', to: '/me/history', icon: 'chart' },
-  { label: 'Моя подготовка', to: '/me/practice', icon: 'book' },
-  { label: 'Мои заявки', to: '/me/requests', icon: 'list' },
   { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' },
+  { label: 'Доступ и чеки', to: '/account/subscription', icon: 'wallet', description: `Plus · ${previewPrice.plus} ₽ за 30 дней` },
+  { label: 'Мои заявки', to: '/me/requests', icon: 'list' },
+  { label: 'Моя подготовка', to: '/me/practice', icon: 'book' },
+  { label: 'Тестирование', to: '/learn', icon: 'book' },
+  { label: 'История обучения', to: '/me/history', icon: 'chart' },
   { label: 'Уведомления', to: '/me/notifications', icon: 'bell' },
 ];
 const TUTOR_SECTIONS: AccountSection[] = [
@@ -51,13 +51,18 @@ function ProfileStats({ role }: { role: 'student' | 'tutor' }) {
   ];
   return (
     <section className="trh-dk-only trk-profile-stats" aria-label="Статистика">
-      {items.map(([icon, value, label]) => (
-        <div key={label} className="trk-profile-stat">
+      {items.map(([icon, value, label], index) => {
+        const to = role === 'student' && value !== null
+          ? ['/me/lessons', '/me/lessons?scope=past&result=completed', '/me/tutors'][index] : undefined;
+        const contents = <>
           <span className="trk-profile-stat-ic" aria-hidden="true"><Icon name={icon} /></span>
           <b className="tn">{value === null ? '—' : value.toLocaleString('ru-RU')}</b>
           <span className="muted">{label}</span>
-        </div>
-      ))}
+        </>;
+        return to ? <Link className="trk-profile-stat student-stat-link" key={label} to={to} state={{ from:'/me/account' }}
+          aria-label={label + ': ' + value + '. Открыть список'}>{contents}</Link> :
+          <div className="trk-profile-stat" key={label}>{contents}</div>;
+      })}
       {failed.length > 0 && <div className="trk-stats-retry" aria-live="polite">
         Не вся статистика загрузилась.
         <Button size="s" variant="line" onClick={() => failed.forEach((query) => query.reload())}>Повторить</Button>
@@ -83,6 +88,7 @@ function VisibleProfileStats({ role }: { role: 'student' | 'tutor' }) {
 export function AccountView({ role }: { role: 'student' | 'tutor' }) {
   const { user, setUser, retry: retrySession } = useSession();
   const navigate = useNavigate();
+  const [access,setAccess] = useState<{owner:string;text:string} | null>(null);
   const switchRole = useMutation(async () => {
     if (!api.switchRole || !user) return;
     const target = role === 'tutor' ? 'student' : 'tutor';
@@ -145,8 +151,14 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
           </>}
         </nav>
         <nav className="trk-profile-sections" aria-label="Разделы кабинета">
-          {sections.map((section) => role === 'tutor' && section.to === '/account/subscription'
-            ? <TutorAccessRow key={section.to} owner={user?.id} />
+          {sections.map((section) => section.to === '/account/subscription'
+            ? role === 'tutor' ? <TutorAccessRow key={section.to} owner={user?.id} />
+              : <div key={section.to} className="student-access-row plan-surface plan-surface--plus">
+                  <NavigationRow icon="wallet" to="/account/subscription?product=plus"
+                    description={access && access.owner===user?.id ? access.text : api.practice ? 'Проверяем доступ Plus…' : `Plus · ${previewPrice.plus} ₽ за 30 дней · План и практика`}>
+                    Доступ и чеки
+                  </NavigationRow>
+                </div>
             : (
             <NavigationRow key={section.to} icon={section.icon} to={section.to} description={section.description}>
               {section.label}
@@ -154,7 +166,7 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
           ))}
         </nav>
         {role === 'student' && user && <Fragment key={user.id}>
-          {api.practice && <PersonalPlan student={user.id} timezone={user.timezone} />}
+          {api.practice && <PersonalPlan student={user.id} timezone={user.timezone} onAccess={setAccess} />}
           <QuizResults studentId={user.id} timezone={user.timezone} />
         </Fragment>}
       </div>

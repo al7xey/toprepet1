@@ -13,7 +13,7 @@ import { civilDateLabel, learnerDateTime } from '../../lib/format';
 
 const outcomes = { correct: 'Верно', wrong: 'Повторим завтра', skipped: 'Пропущено · повторим завтра' };
 
-export function PersonalPlan({ student, timezone, full=false }: { student: string; timezone: string; full?:boolean }) {
+export function PersonalPlan({ student, timezone, full=false, onAccess }: { student: string; timezone: string; full?:boolean; onAccess?:(summary:{owner:string; text:string})=>void }) {
   const plan = useQuery('practice-' + student, () => api.practice!());
   const [confirm, setConfirm] = useState(false);
   const data = plan.data;
@@ -54,6 +54,20 @@ export function PersonalPlan({ student, timezone, full=false }: { student: strin
     checked.current = refreshKey;
     reloadPlan();
   }, [refreshKey, reloading, loadError, change.pending, blocked, reloadPlan]);
+  useEffect(() => {
+    if (!onAccess) return;
+    let text = 'Проверяем доступ Plus…';
+    if (plan.error || blocked) text = 'Проверить доступ Plus и чеки';
+    else if (!plan.loading && data) {
+      const paid = data.paidEnd && Date.parse(data.paidEnd)>now;
+      const until = paid ? data.paidEnd : data.trialEnd;
+      const end = until ? learnerDateTime(until,timezone) : null;
+      text = data.active ? (end ? (paid ? 'Plus оплачен до ' : 'Пробный Plus до ') + end : 'Plus активен')
+        : data.salesOpen === false ? 'Новые подключения приостановлены'
+        : 'Free · Plus за ' + previewPrice.plus + ' ₽ / 30 дней';
+    }
+    onAccess({owner:student,text});
+  },[onAccess,student,timezone,data,blocked,plan.error,plan.loading,now]);
   // A stale local snapshot must never be shown once access is denied.
   const permanent = plan.status === 401 || plan.status === 403 || plan.status === 404;
   if (permanent || !data) return <section className="personal-plan" aria-label="Персональная подготовка"><Card><div className="trk-form">
@@ -75,7 +89,7 @@ export function PersonalPlan({ student, timezone, full=false }: { student: strin
     : trialEnd && Date.parse(trialEnd) > now ? {status:'Пробный Plus', end:trialEnd} : null;
   const selected = topics.find(t => t.key === data.topic);
   return <section className="personal-plan" aria-label="Персональная подготовка">
-    <Card>
+    <Card className={!active && !blocked ? 'plan-surface plan-surface--plus' : undefined}>
       <div className="trk-form">
         <h2 className="trk-cardtitle">{blocked ? 'Мой план подготовки' : active ? 'Продолжить подготовку' : `Plus · ${previewPrice.plus} ₽ за 30 дней`}</h2>
         {plan.loading && <output>Обновляем план подготовки…</output>}
@@ -119,7 +133,7 @@ export function PersonalPlan({ student, timezone, full=false }: { student: strin
             {trialEnd && <p>Окончание пробного периода · {date(trialEnd) ?? 'Дата уточняется'}</p>}
             <p>Тестовый стенд. Без списаний и автопродления.</p>
         <Button variant="line" to="/account/subscription">Доступ и история заказов</Button>
-            {api.previewOrder && <PreviewCheckout product="plus" price={previewPrice.plus} onConfirmed={plan.reload} salesOpen={data.salesOpen} />}
+            {api.previewOrder && <PreviewCheckout product="plus" price={previewPrice.plus} onConfirmed={plan.reload} salesOpen={data.salesOpen} eligibleForNewOrder={!active} />}
             {receipt && <output>Тестовый чек № {receipt.id} · {receipt.amount} ₽ · до {date(receipt.until) ?? 'Дата уточняется'}</output>}
             {data.topic && (confirm ? <>
               <p>Удалить результаты всех персональных тренировок? История обычных тестов сохранится.</p>
