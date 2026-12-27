@@ -21,6 +21,7 @@ export default function AdminCancellationsPage() {
   const list = useQuery('admin-cancellations', () => api.adminCancellations());
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState('');
+  const reset = () => { setScope('');setQuery(''); };
   // Participant names never enter the address or persistent storage.
   const needle = query.trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
   // The journal contains private names/reasons. A denied refresh must not keep
@@ -48,7 +49,8 @@ export default function AdminCancellationsPage() {
               <SearchField label="Поиск по участникам" placeholder="Ученик или репетитор" value={query} onChange={setQuery}/>
               <SelectField label="Время отмены" options={[{value:'',label:'Все отмены'},{value:'late',label:'Поздние'},{value:'early',label:'Заранее'},{value:'unknown',label:'Неизвестно'}]} value={scope} onChange={event=>setScope(event.target.value)} />
             </div>}
-            {(needle || scope) && <div className="trk-actions"><output>Найдено: {shown.length} из {items.length}</output><Button variant="line" size="s" onClick={()=>{setScope('');setQuery('')}}>Сбросить фильтры</Button></div>}
+            {(needle || scope) && <div className="trk-actions"><output>Найдено: {shown.length} из {items.length}</output>{shown.length>0 && scope && <Button variant="line" size="s" onClick={reset}>Сбросить фильтры</Button>}</div>}
+            {shown.length===0 && <EmptyState icon="search" title="Отмены не найдены" text="Измените участника или время отмены." actions={<Button variant="line" onClick={reset}>Сбросить фильтры</Button>}/>}
             {shown.sort((a, b) => {
               const first = cancellationTime(a.cancelledAt), second = cancellationTime(b.cancelledAt);
               return first === second ? 0 : first > second ? -1 : 1;

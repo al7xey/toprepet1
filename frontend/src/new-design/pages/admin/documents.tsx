@@ -48,7 +48,7 @@ export default function DocumentsPage() {
       </>} />
       {queue.data && queue.data.items.length>0&&<div className="admin-queue-tools admin-queue-tools--search">
         <SearchField label="Поиск на странице документов" placeholder="Репетитор или документ" value={query} onChange={setQuery}/>
-        <div className="admin-queue-summary"><output>{cursor?previous.length?`Страница ${previous.length+1}`:'Текущая страница':'Страница 1'} · Найдено: {queue.data.items.filter(d=>queueSearch(query,d.tutorName,d.title)).length} из {queue.data.items.length}</output>{query.trim()&&<Button size="s" variant="line" onClick={()=>setQuery('')}>Сбросить поиск</Button>}</div>
+        <div className="admin-queue-summary"><output>{cursor?previous.length?`Страница ${previous.length+1}`:'Текущая страница':'Страница 1'} · Найдено: {queue.data.items.filter(d=>queueSearch(query,d.tutorName,d.title)).length} из {queue.data.items.length}</output></div>
       </div>}
       <QueryView query={{ ...queue, reload: retry }} empty={()=>null}>
         {(page) => {

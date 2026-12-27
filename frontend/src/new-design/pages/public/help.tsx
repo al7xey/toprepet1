@@ -51,7 +51,7 @@ export default function HelpPage() {
         <button type="button" className="p-help-jump" onClick={()=>{const contact=contactRef.current;if(!contact)return;contact.focus({preventScroll:true});contact.scrollIntoView({block:"start",behavior:"instant"});}}><Icon name="chat" />Связаться с поддержкой<Icon name="right" /></button>
       </div>
       <Section title="Вопросы и ответы" className="p-help-faq" reveal={false}>
-        {query.trim()&&<div className="p-reading-results"><output>Найдено ответов: {visible.length} из {items.length}</output>{visible.length>0&&<Button variant="line" size="s" onClick={()=>setQuery('')}>Все вопросы</Button>}</div>}
+        {query.trim()&&<div className="p-reading-results"><output>Найдено ответов: {visible.length} из {items.length}</output></div>}
         {visible.length ? <div ref={faqRef}><Faq items={visible} /></div> : <EmptyState icon="search" title="Ответ не найден" text="Попробуйте другие слова или напишите в поддержку." actions={<Button variant="line" onClick={()=>setQuery('')}>Все вопросы</Button>}/>}
       </Section>
       <Section id="help-contact" ref={contactRef} tabIndex={-1} title="Связаться с поддержкой" className="p-help-contact" reveal={false}>

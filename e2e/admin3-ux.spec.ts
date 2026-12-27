@@ -68,7 +68,7 @@ test('Помощь сохраняет тему при смене роли; ед�
   await page.goto('/help/');const search=page.getByRole('searchbox',{name:'Поиск по вопросам'});await search.fill('оплата');
   await page.getByRole('tab',{name:'Репетитору'}).click();await expect(search).toHaveValue('оплата');await expect(page.getByText(/Найдено ответов:/)).toBeVisible();
   await search.fill('самозанятого');await expect(page.locator('.p-help-faq details')).toHaveCount(1);await expect(page.locator('.p-help-faq details')).toHaveAttribute('open','');
-  await page.getByRole('button',{name:'Все вопросы'}).click();await expect(search).toHaveValue('');await expectNoHorizontalScroll(page);
+  await expect(page.getByRole('button',{name:'Все вопросы'})).toHaveCount(0);await page.getByRole('button',{name:'Очистить',exact:true}).press('Enter');await expect(search).toHaveValue('');await expect(search).toBeFocused();await expectNoHorizontalScroll(page);
 });
 test('Правовые разделы находятся в другом порядке слов; возврат к содержанию убирает устаревший якорь',async({page})=>{
   await page.goto('/legal/');const search=page.getByRole('searchbox',{name:'Поиск по документам и разделам'});await search.fill('денег возврат');

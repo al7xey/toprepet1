@@ -84,7 +84,7 @@
   }
 }
 
-/* "Keep" is a compact decision, not a full-width call to action. */
+/* An inspected, already published profile has only the compact hide action. */
 .tr.tr.tr dialog.ap-review-keep .trk-modal-foot {
   display: flex;
   flex: none;
