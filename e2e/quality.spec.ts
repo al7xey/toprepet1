@@ -100,7 +100,7 @@ test.describe('качество: доступность и вёрстка', () =
     expect(iconStyles[0].color).not.toBe(white);
     await filter.click();
     const dialog = page.getByRole('dialog', { name: 'Фильтры' });
-    const all = dialog.getByRole('button', { name: 'Все', exact: true });
+    const all = dialog.getByRole('button', { name: 'Все предметы', exact: true });
     await expect(all).toBeVisible();
     await expect(all).not.toHaveCSS('text-decoration-line', 'underline');
     const subject = dialog.getByRole('button', { name: 'Английский язык', exact: true });

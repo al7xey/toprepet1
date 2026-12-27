@@ -341,7 +341,7 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
                 <ul className="ach">
                   {achievements.map((item) => (
                     <li key={item.title}>
-                      <span className="trh-pf-ach-icon"><Icon name={achievementIcon(item.title)} /></span>
+                      <span className="trh-pf-ach-icon"><Icon name={achievementIcon(item.title) === 'star' ? (/разработчик|python|программ|код/i.test(item.title) ? 'book' : 'check') : achievementIcon(item.title)} /></span>
                       <div>{item.title.trim() && <b>{item.title}</b>}{item.text.trim() && <span className="d">{item.text}</span>}</div>
                     </li>
                   ))}

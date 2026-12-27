@@ -32,7 +32,7 @@ test('выбранные предметы отличаются от доступ
   await page.goto('/teachers/');
   await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
   await page.getByRole('button', { name: 'Математика', exact: true }).click();
-  await page.getByRole('button', { name: 'Все', exact: true }).click();
+  await page.getByRole('button', { name: 'Все предметы', exact: true }).click();
   const row = page.locator('label.trh-subject-choice');
   const math = row.filter({ hasText: 'Математика' });
   await expect(math.getByRole('checkbox')).toBeChecked();

@@ -208,7 +208,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   const prices = useQuery(loadPrices ? 'catalog-price-bounds' : null, catalogPriceBounds);
   const bounds = prices.data ?? null;
   const inSubjectList = subjectDraft !== null;
-  const filtersActive = value.durationMin || value.lessonFormat || value.readyNow || value.priceMin !== null || value.priceMax !== null || value.hasIntro || value.subjects.length > 0;
+  const filtersActive = value.durationMin || value.lessonFormat || value.lessonBudgetMax != null || value.readyNow || value.priceMin !== null || value.priceMax !== null || value.hasIntro || value.subjects.length > 0;
   const section = SECTIONS.find(({ key }) => key === panel);
   const title = inSubjectList ? 'Предмет' : panel === 'sort' ? 'Сортировка' : section?.label ?? 'Фильтры';
   const sortLabel = SORTS.find(({ value }) => value === sort)?.label;
@@ -412,15 +412,22 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
             <Button buttonRef={allSubjectsButton} className="trh-all-subjects" variant="line" size="s" onClick={() => {
               filtersScroll.current = panelBody.current?.scrollTop ?? 0;
               setSubjectDraft(draft.subjects);
-            }}>Все</Button>
+            }}>Все предметы</Button>
           </div>
-          <p className="sm muted">Достаточно совпадения по одному из выбранных предметов.</p>
+          <p className="sm muted">{draft.subjects.length ? `Выбрано: ${draft.subjects.length}. Достаточно совпадения с одним предметом.` : "Достаточно совпадения с одним предметом."}</p>
           <div className="trh-fpage-opts trh-subject-preview">
             {shownSubjects.map((subject) => {
               const selected = draft.subjects.includes(subject);
               return <button type="button" className={selected ? 'opt on' : 'opt'} key={subject} aria-pressed={selected}
                 onClick={() => setSubjectChecked(subject, !selected)}>{subject}</button>;
             })}
+          </div>
+        </div>}
+        {panel === 'all' && !inSubjectList && (draft.durationMin || draft.lessonBudgetMax != null) && <div className="trh-fpage-group trh-origin-filters">
+          <b>Условия поиска по уроку</b>
+          <div className="trh-fpage-opts">
+            {draft.durationMin && <button type="button" className="opt on" onClick={() => setDraft(current => ({...current,durationMin:undefined,lessonBudgetMax:undefined}))} aria-label="Убрать длительность урока">{draft.durationMin} мин <Icon name="x" size={14}/></button>}
+            {draft.lessonBudgetMax != null && <button type="button" className="opt on" onClick={() => setDraft(current => ({...current,lessonBudgetMax:undefined}))} aria-label="Убрать бюджет урока">До {draft.lessonBudgetMax.toLocaleString('ru-RU')} ₽ <Icon name="x" size={14}/></button>}
           </div>
         </div>}
         {panel === 'all' && !inSubjectList && <div className="trh-fpage-group">
@@ -451,7 +458,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
       </div>
       <div className="trh-fpage-foot">
         {panel === 'all' && !inSubjectList && (
-          <button type="button" className="trh-filter-reset" disabled={!draft.durationMin && !draft.lessonFormat && !draft.subjects.length && draft.priceMin === null && draft.priceMax === null && !draft.readyNow && !draft.hasIntro} onClick={() => setDraft({ ...draft, durationMin:undefined,lessonFormat:undefined,lessonBudgetMax:undefined,subjects: [], priceMin: null, priceMax: null, readyNow: false, hasIntro: false })}>Сбросить</button>
+          <button type="button" className="trh-filter-reset" disabled={!draft.durationMin && !draft.lessonFormat && draft.lessonBudgetMax == null && !draft.subjects.length && draft.priceMin === null && draft.priceMax === null && !draft.readyNow && !draft.hasIntro} onClick={() => setDraft({ ...draft, durationMin:undefined,lessonFormat:undefined,lessonBudgetMax:undefined,subjects: [], priceMin: null, priceMax: null, readyNow: false, hasIntro: false })}>Сбросить</button>
         )}
         <Button buttonRef={sortApplyButton} size="lg" disabled={inSubjectList ? !changed : panel !== 'sort' && changed && Boolean(priceError)}
           onClick={applyPanel}>{panel === 'all' || inSubjectList || changed ? 'Применить' : 'Закрыть'}</Button>

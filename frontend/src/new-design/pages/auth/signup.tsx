@@ -102,7 +102,7 @@ export default function SignupPage() {
   };
 
   return (
-    <AuthLayout>
+    <AuthLayout hideSignIn>
       <PageHeader title="Регистрация" />
       <AuthCard>
         <form ref={form} className="trk-form p-auth-signup-form" method="post" onSubmit={submit} noValidate>

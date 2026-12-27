@@ -253,7 +253,7 @@ test('быстрые фильтры открывают свои разделы �
   expect(chipBoxes[1].top).toBe(chipBoxes[0].top);
   expect(chipBoxes[1].left - chipBoxes[0].right).toBe(8);
   await subjectDialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
-  await subjectDialog.getByRole('button', { name: 'Все', exact: true }).click();
+  await subjectDialog.getByRole('button', { name: 'Все предметы', exact: true }).click();
   await expect(subjectDialog.getByRole('checkbox', { name: 'Английский язык', exact: true })).toBeChecked();
   await subjectDialog.getByRole('button', { name: 'Назад к фильтрам' }).click();
   await subjectDialog.getByRole('button', { name: 'Применить', exact: true }).click();
@@ -323,7 +323,7 @@ test('популярные предметы выбираются чипами, �
   const trigger = page.getByRole('button', { name: 'Фильтры', exact: true });
   await trigger.click();
   const dialog = page.getByRole('dialog', { name: 'Фильтры', exact: true });
-  const all = dialog.getByRole('button', { name: 'Все', exact: true });
+  const all = dialog.getByRole('button', { name: 'Все предметы', exact: true });
   await expect(all).toHaveClass(/\bbtn-line\b/);
   await expect(all).toHaveCSS('text-decoration-line', 'none');
   await expect(dialog.getByRole('checkbox')).toHaveCount(0);
