@@ -60,6 +60,7 @@ export default function AdminDisputesPage() {
   const [query,setQuery]=useState('');
   const scope=(d:Dispute)=>tab==='open'?OPEN(d):!OPEN(d);
   const matches=(d:Item)=>queueSearch(query,d.lesson?.studentName,d.lesson?.tutorName,d.lesson?.subject,d.reason);
+  const visibleCount=list.data?.filter(d=>scope(d)&&matches(d)).length??0;
   const rank=(d:Item)=>d.status==='tutor_replied'?0:1;
   const order=(a:Item,b:Item)=>tab==='open'?rank(a)-rank(b)||a.createdAt.localeCompare(b.createdAt):b.createdAt.localeCompare(a.createdAt);
   const focusTab = () => tabs.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus();
@@ -99,7 +100,7 @@ export default function AdminDisputesPage() {
       </div>
       {list.data && list.data.length>0&&<div className="admin-queue-tools admin-queue-tools--search">
         <SearchField label="Поиск споров" placeholder="Участник, предмет или причина" value={query} onChange={setQuery}/>
-        <div className="admin-queue-summary"><output>Найдено: {list.data.filter(d=>scope(d)&&matches(d)).length} из {list.data.filter(scope).length}</output>{tab==='open'&&<span>Сначала споры с ответом</span>}{query.trim()&&<Button size="s" variant="line" onClick={()=>setQuery('')}>Сбросить поиск</Button>}</div>
+        <div className="admin-queue-summary"><output>Найдено: {visibleCount} из {list.data.filter(scope).length}</output>{tab==='open'&&visibleCount>1&&<span>Сначала споры с ответом</span>}</div>
       </div>}
       <QueryView query={{ ...list, reload: retry }} empty={() => null}>
         {(items) => {

@@ -14,7 +14,7 @@ export default function AdminReviewsPage() {
   const queue = useQuery('admin-reviews', () => api.adminReviewQueue());
   const [query,setQuery]=useState(''),[rating,setRating]=useState<'all'|'low'|'high'>('all');
   const matches=(r:Review & {tutorName?:string})=>queueSearch(query,r.authorName,r.tutorName,r.tutorId) && (rating==='all'||(rating==='low'?r.rating<=3:r.rating>=4));
-  const activeFilters=Boolean(query.trim()||rating!=='all');
+  const matchedCount = queue.data?.filter(matches).length ?? 0;
   const clear=()=>{setQuery('');setRating('all');};
   const title = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -47,7 +47,7 @@ export default function AdminReviewsPage() {
       {queue.data && queue.data.length>0 && <div className="admin-queue-tools">
         <SearchField label="Поиск отзывов" placeholder="Ученик или репетитор" value={query} onChange={setQuery}/>
         <SelectField label="Оценка отзыва" value={rating} onChange={e=>setRating(e.target.value as typeof rating)} options={[{value:'all',label:'Все оценки'},{value:'low',label:'1–3 звезды'},{value:'high',label:'4–5 звезд'}]}/>
-        <div className="admin-queue-summary"><output>Найдено: {queue.data.filter(matches).length} из {queue.data.length}</output>{activeFilters&&<Button variant="line" size="s" onClick={clear}>Сбросить фильтры</Button>}</div>
+        <div className="admin-queue-summary"><output>Найдено: {matchedCount} из {queue.data.length}</output>{rating!=='all' && matchedCount>0&&<Button variant="line" size="s" onClick={clear}>Сбросить фильтры</Button>}</div>
       </div>}
       <QueryView query={queue} empty={(items) => items.length === 0 ? <EmptyState icon="star" title="Очередь пуста" text="Здесь появятся отзывы учеников, ожидающие проверки." /> : null}>
         {(items) => (

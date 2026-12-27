@@ -36,7 +36,7 @@ test('отклик репетитора: прямая оплата, визуал
   const send = dialog.getByRole('button', { name: 'Отправить', exact: true });
   await price.fill('1400');
   await expect(price).toHaveValue('1400');
-  await expect(dialog.getByText('Ученик платит вам напрямую.', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Учебный отклик: только в этом браузере.', { exact: true })).toBeVisible();
   await expect(dialog.getByText('Вы получите', { exact: true })).toHaveCount(0);
   await send.click();
   await expect(message).toBeFocused();

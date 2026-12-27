@@ -40,7 +40,7 @@ test('Тарифы: отдельные стеклянные карточки н�
 test('Посещение условий из тарифов сохраняет путь к сравнению своего плана',async({page})=>{
   await login(page,'student');
   await page.goto('/pricing/#pricing-student');
-  await page.getByRole('link',{name:'Условия Plus',exact:true}).click();
+  await page.getByRole('link',{name:'Оформить Plus',exact:true}).click();
   const back=page.getByRole('link',{name:'К сравнению тарифов',exact:true});
   await expect(back).toHaveAttribute('href','/pricing/#pricing-student');
   await back.click();await expect(page).toHaveURL(/#pricing-student$/);

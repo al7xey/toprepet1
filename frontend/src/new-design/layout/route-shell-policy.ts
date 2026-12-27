@@ -10,6 +10,15 @@ export interface RouteShellPolicy extends PageLayoutOptions { kind: RouteShellKi
 export function routeShellPolicy(pathname: string, session: { user: Pick<User,'id'|'role'> | null; checking: boolean; error: string | null }): RouteShellPolicy | null {
   const path = pathname.replace(/\/+$/, '') || '/';
   const user = !session.checking && !session.error ? session.user : null;
+  // The first-message route has two distinct entry modes. A guest writes in
+  // the public shell; a verified student opens/resumes inside their existing
+  // cabinet. Never nest a cabinet main inside a public main while resolving
+  // the recipient or checking the session.
+  if (path === '/me/chats/new') {
+    if (session.checking || session.error) return null;
+    if (!user) return {kind:'public',narrow:true};
+    return user.role === 'student' ? {kind:'cabinet',role:'student',narrow:true} : null;
+  }
   const student = /^\/me\/(?:practice|history|favorites|tutors|lessons|account|notifications|chats|assistant|requests|payments)$/.test(path) ||
     /^\/me\/(?:lessons\/[^/]+(?:\/(?:review|problem))?|disputes\/[^/]+|account\/settings|chats\/(?!new$)[^/]+|requests\/[^/]+)$/.test(path) ||
     /^\/book\/[^/]+(?:\/done)?$/.test(path);
@@ -30,9 +39,9 @@ export function routeShellPolicy(pathname: string, session: { user: Pick<User,'i
   // Redirect aliases can briefly load, but must not introduce a second main.
   const auth = /^\/(?:login|signup|reset-password|verify-email|auth\/verify|onboarding)$/.test(path);
   const publicPage = path === '/' || cabinetPublic || auth ||
-    /^\/(?:pricing|for-repetitor|ready|assistant|blog(?:\/rubrics(?:\/.*)?|\/articles\/[^/]+)?|legal(?:\/[^/]+)?|me\/chats\/new)$/.test(path);
+    /^\/(?:pricing|for-repetitor|ready|assistant|blog(?:\/rubrics(?:\/.*)?|\/articles\/[^/]+)?|legal(?:\/[^/]+)?)$/.test(path);
   if (!publicPage) return null;
-  return { kind:'public', tight: path !== '/' && path !== '/me/chats/new', narrow: auth || path === '/me/chats/new',
+  return { kind:'public', tight: path !== '/', narrow: auth,
     hideSignIn: auth };
 }
 

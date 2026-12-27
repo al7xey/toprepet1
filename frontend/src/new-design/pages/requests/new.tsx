@@ -268,7 +268,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
         <FormError error={create.errorCode === 'plus_required' ? 'На Free доступна одна активная заявка. Закройте прежнюю или выберите Plus для нескольких предметов.' : create.error} />
         {create.errorCode === 'plus_required' && !!user && !embedded && !prefill && <nav className="p-request-limit-actions" aria-label="Варианты для заявки">
           <Button size="s" variant="line" to="/me/requests">Мои заявки</Button>
-          <Button size="s" variant="line" to="/account/subscription?product=plus">Условия Plus</Button>
+          <Button size="s" variant="line" to="/account/subscription?product=plus">Оформить Plus</Button>
         </nav>}
       </div>}
       <output className={create.pending ? 'p-request-pending sm muted' : 'trk-sr'}>{create.pending ? 'Публикуем заявку…' : ''}</output>

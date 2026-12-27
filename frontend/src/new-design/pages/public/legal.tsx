@@ -50,7 +50,7 @@ export default function LegalPage() {
       <PublicLayout tight>
         <PageHeader title="Документы" lead="Правила сервиса, оплата и защита данных." />
         <SearchField label="Поиск по документам и разделам" placeholder="Например, возврат" value={query} onChange={setQuery}/>
-        {terms.length>0&&<div className="p-reading-results"><output>Документов: {choices.length} · Разделов: {choices.reduce((count,entry)=>count+entry.sections.length,0)}</output>{choices.length>0&&<Button size="s" variant="line" onClick={()=>setQuery('')}>Сбросить поиск</Button>}</div>}
+        {terms.length>0&&<div className="p-reading-results"><output>Документов: {choices.length} · Разделов: {choices.reduce((count,entry)=>count+entry.sections.length,0)}</output></div>}
         {choices.length ? <nav className="trk-legal-list" aria-label="Документы">
           {choices.map(({d,sections}) => (
             <div className="legal-index-group" key={d.slug}>

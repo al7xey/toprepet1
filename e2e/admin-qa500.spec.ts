@@ -209,7 +209,8 @@ for (const [width, height] of sizes) test.describe('Администратор '
     const comment = dialog.getByLabel('Комментарий для репетитора');
     await comment.fill('Отменённое решение');
     await dialog.getByRole('button', { name: 'Назад' }).click();
-    await expect(dialog.getByRole('button', { name: 'Оставить в каталоге' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Оставить в каталоге' })).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: 'Закрыть', exact: true })).toBeVisible();
     await dialog.getByRole('button', { name: 'Скрыть', exact: true }).click();
     await expect(comment).toHaveValue('');
     await checkLayout(page);

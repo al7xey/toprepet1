@@ -22,11 +22,16 @@
   .tr.tr.tr.tr .trk-app .telegram-dock .tab .dock-count {
     display:grid;
     place-items:center;
-    min-inline-size:16px;
-    block-size:16px;
-    padding-inline:4px;
-    inset-block-start:1px;
-    inset-inline-end:2px;
+    inline-size:24px;
+    min-inline-size:24px;
+    max-inline-size:24px;
+    block-size:24px;
+    padding:0;
+    border-radius:50%;
+    z-index:2;
+    inset-block-start:-2px;
+    inset-inline-start:auto;
+    inset-inline-end:0;
     background:#303139!important;
     color:#fff!important;
     font-size:10px;

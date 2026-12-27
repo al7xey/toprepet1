@@ -437,12 +437,13 @@ export function SearchField({ value, onChange, onSubmit, placeholder, label, sub
         onInput={nativeDraft ? (event) => onChange(event.currentTarget.value) : undefined}
         onChange={!nativeDraft ? (event) => onChange(event.currentTarget.value) : undefined} />
       {value && <button type="button" className="trk-search-clear" disabled={disabled} aria-label="Очистить" onClick={(event) => {
-        if (nativeDraft) {
-          const field = event.currentTarget.form?.elements.namedItem('query');
-          if (field instanceof HTMLInputElement) field.value = '';
-        }
+        const field = event.currentTarget.form?.elements.namedItem('query');
+        if (nativeDraft && field instanceof HTMLInputElement) field.value = '';
         onChange('');
         onSubmit?.('');
+        // A keyboard-activated clear button is removed immediately. Restore the
+        // user's typing location; pointer/touch clearing must not summon a keyboard.
+        if (event.detail === 0 && field instanceof HTMLInputElement && field.isConnected) field.focus({ preventScroll: true });
       }}><Icon name="x" /></button>}
       {submitLabel && <Button type="submit" disabled={disabled||submitDisabled} size="s">{submitLabel}</Button>}
     </form>

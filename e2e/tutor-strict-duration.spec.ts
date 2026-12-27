@@ -36,7 +36,7 @@ for(const compatible of [true,false]){
     return;
   }
   await expect(dialog.getByRole('button',{name:'60 мин',exact:true})).toHaveCount(0);
-  await expect(dialog.getByText('Длительность урока:',{exact:false})).toContainText('45 мин');
+  await expect(dialog.locator('.p-tutor-response-price .trk-label-row .p-response-duration')).toHaveText('45 мин');
   await price.fill('1100');
   await dialog.getByLabel('Сообщение ученику').fill('Помогу разобраться с разговорной практикой.');
   await submit.click();

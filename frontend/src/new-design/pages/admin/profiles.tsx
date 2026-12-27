@@ -216,15 +216,20 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, o
   </Modal>;
   const canModerate = ['published', 'review', 'hidden'].includes(p.status);
   const extendedName = p.name.length > 72;
-  const keepPublished = p.status === 'published' && !rejecting && !stagedPending && !stagedRejected;
+  // A clean, already published profile is inspected via X. Posting an
+  // approval here unnecessarily notifies the tutor that the listing is published.
+  const cleanPublished = p.status === 'published' && !p.moderationPending && !stagedPending && !stagedRejected;
+  const keepPublished = cleanPublished && !rejecting;
+  const needsApproval = !stagedRejected && !cleanPublished;
+  const topics = p.studyTopicKeys ?? [];
+  const hasContent = Boolean(p.about?.trim() || p.approach?.trim() || p.education.length || topics.length);
   const rejectLabel = stagedPending ? 'Вернуть изменения' : stagedRejected ? 'Скрыть действующую анкету' : 'Скрыть';
   const confirmRejectLabel = stagedPending ? 'Вернуть на доработку' : stagedRejected ? 'Скрыть действующую анкету' : 'Скрыть анкету';
-  const approveLabel = stagedPending ? 'Одобрить изменения' : p.status === 'hidden' ? 'Восстановить' : p.status === 'review' ? 'Одобрить' : 'Оставить';
+  const approveLabel = stagedPending ? 'Одобрить изменения' : p.status === 'hidden' ? 'Восстановить' : 'Одобрить';
   return (
     <Modal open width={760} className={`trk-profile-review${keepPublished ? ' ap-review-keep' : ''}`} onClose={onClose} title={extendedName ? 'Проверка анкеты' : p.name} footer={canModerate ? (rejecting
       ? <><Button variant="fill" disabled={moderate.pending} onClick={() => { moderate.reset(); setNote(''); setRejecting(false); }}>Назад</Button><Button disabled={!note.trim()} onClick={() => void act(false)} loading={moderate.pending}>{confirmRejectLabel}</Button></>
-      : <>{p.status !== 'hidden' && <Button key="hide" className="trk-profile-hide" variant="line" disabled={moderate.pending} onClick={() => setRejecting(true)}>{rejectLabel}</Button>}{!stagedRejected && <Button size={keepPublished ? 's' : 'md'}
-          aria-label={keepPublished ? 'Оставить в каталоге' : undefined}
+      : <>{p.status !== 'hidden' && <Button key="hide" className="trk-profile-hide" variant="line" disabled={moderate.pending} onClick={() => setRejecting(true)}>{rejectLabel}</Button>}{needsApproval && <Button
           onClick={() => void act(true)} loading={moderate.pending}>{approveLabel}</Button>}</>) : undefined}>
       {extendedName && <p className="ap-full-name">{p.name}</p>}
       <div ref={heading} className="trk-admin-modal-head ap-review-head"><Avatar name={p.name} photo={p.photo} size={64} /><div><p className="muted">{p.headline || 'Без заголовка'}</p><Status tone={st.tone}>{st.label}</Status></div></div>
@@ -239,8 +244,8 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, o
         <>
           {(p.status === 'hidden' || stagedRejected) && p.moderationNote?.trim() && <p className="wr-review-text"><b>{stagedRejected ? 'Причина возврата:' : 'Причина скрытия:'}</b> {p.moderationNote}</p>}
           <section className="ap-content-overview" aria-label="Обзор содержания анкеты">
-            <p className="ap-review-preview">{p.about || p.approach || p.education[0]?.title || 'Описание и образование не заполнены.'}</p>
-          <details className="trk-admin-content ap-dialog-content">
+            <p className="ap-review-preview">{p.about?.trim() || p.approach?.trim() || p.education[0]?.title || (topics.length ? `Темы: ${topics.join(', ')}` : 'Описание и образование не заполнены.')}</p>
+          {hasContent && <details className="trk-admin-content ap-dialog-content">
             <summary onFocus={({ currentTarget }) => {
               if (currentTarget.matches(':focus-visible')) currentTarget.scrollIntoView({ block: 'nearest', behavior: 'instant' });
             }}>Содержание анкеты</summary>
@@ -248,10 +253,9 @@ function ProfileModal({ item, onClose, onDone, onDocumentChange, loadDocument, o
               {p.about && <p>{p.about}</p>}
               {p.approach && <p>{p.approach}</p>}
               {p.education.map((entry, index) => <div key={index}><b>{entry.title}</b><p>{entry.text}</p></div>)}
-              {Boolean(p.studyTopicKeys?.length) && <div><b>Темы</b><p>{p.studyTopicKeys?.join(', ')}</p></div>}
-              {!p.about && !p.approach && !p.education.length && <p className="muted">Описание и образование не заполнены.</p>}
+              {topics.length > 0 && <div><b>Темы</b><p>{topics.join(', ')}</p></div>}
             </div>
-          </details>
+          </details>}
           </section>
           <Rows boxed rows={[
             ['Почта', <span key="contact-email" className="ap-review-email">{item.email || '—'}</span>],

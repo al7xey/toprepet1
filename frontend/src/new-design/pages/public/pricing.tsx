@@ -4,6 +4,8 @@ import { allFree, plusBenefits, previewPrice, proBenefits, studentFreeBenefits, 
 import { PublicLayout } from '../../layout/layouts';
 import { api } from '../../api';
 import { useSession } from '../../api/session';
+import {useQuery} from '../../api/hooks';
+import {readSubscriptionTerms,subscriptionActive} from '../../lib/subscription-terms';
 import { Button, Card, Icon, PageHeader } from '../../ui';
 import {PlanHeadline} from '../shared/plan-headline';
 import '../../ux-account-surfaces.css';
@@ -21,7 +23,7 @@ const groups = [
         ...plusBenefits,
         allFree,
       ],
-      action: 'Условия Plus',
+      action: 'Оформить Plus',
       to: '/account/subscription?product=plus',
     },
   },
@@ -33,7 +35,7 @@ const groups = [
       name: 'Pro',
       price: previewPrice.pro,
       benefits: [...proBenefits,allFree],
-      action: 'Условия Pro',
+      action: 'Оформить Pro',
       to: '/account/subscription?product=pro',
     },
   },
@@ -41,6 +43,11 @@ const groups = [
 
 export default function PricingPage() {
   const { user } = useSession();
+  const ownProduct=user?.role==='tutor'?'pro':user?.role==='student'?'plus':null;
+  // Demo has no payment/trial API. In the server-backed build, read only the
+  // signed-in account's own plan before offering a new subscription.
+  const current=useQuery(user&&ownProduct&&api.mode!=='mock'?'pricing-plan-'+user.id+'-'+ownProduct:null,
+    ()=>readSubscriptionTerms(ownProduct!));
   const orderedGroups = user?.role==='tutor' ? [groups[1],groups[0]] : groups;
   const pricingHref = useHref('/pricing/');
   const [fragment,setFragment]=useState('');
@@ -69,7 +76,7 @@ export default function PricingPage() {
         aria-current={(!fragment&&group.role===orderedGroups[0].role) || fragment==='#pricing-'+group.role || fragment==='#plan-'+group.paid.name.toLowerCase()?'location':undefined}
         onClick={event=>jump(event,'pricing-'+group.role)}>{group.audience}</a>)}
     </nav>
-    <div className="account-pricing-note"><span className="plan-no-fee"><strong>0% комиссии за уроки</strong></span><div><p>30 пробных дней по желанию, без карты и автосписаний.</p> <p>Покупок пока нет.</p></div><details className="plan-payment-detail"><summary>Оплата напрямую <Icon name="down" size={14}/></summary><p>Оплата напрямую репетитору. Уроки не входят в подписку.</p></details></div>
+    <div className="account-pricing-note"><span className="plan-no-fee"><strong>0% комиссии за уроки</strong></span><div><p>30 пробных дней по желанию, без карты и автосписаний.</p> <p>{api.previewOrder?'Тестовое оформление без списаний.':'Подключение пока недоступно.'}</p></div><details className="plan-payment-detail"><summary>Оплата напрямую <Icon name="down" size={14}/></summary><p>Оплата напрямую репетитору. Уроки не входят в подписку.</p></details></div>
     <div className="account-pricing-groups">{orderedGroups.map(group => {
       const plan = group.paid, product=plan.name.toLowerCase();
       return <section key={group.role} aria-labelledby={'pricing-' + group.role} className="account-pricing-group">
@@ -88,7 +95,7 @@ export default function PricingPage() {
             <h3 data-public-anchor tabIndex={-1} id={'plan-'+product} className="account-price-line"><PlanHeadline product={group.role==='student'?'plus':'pro'} role={group.role} price={plan.price}/></h3>
             <ul className="plan-feature-list">{plan.benefits.map(benefit => <li key={benefit}><span className="plan-feature-check"><Icon name="check" size={15}/></span><span>{benefit}</span></li>)}</ul>
             <div className="plan-row-actions">{!user || group.role === user.role
-              ? <Button to={plan.to} state={{pricingOrigin:group.role}}>{plan.action}</Button>
+              ? <Button to={plan.to} state={{pricingOrigin:group.role}}>{user&&api.mode!=='mock'&&(current.loading||!!current.error||!current.data||subscriptionActive(current.data)||!current.data.sales||!current.data.permitted)?'Мой '+plan.name:plan.action}</Button>
               : <>
                 <p className="muted sm">Доступен в режиме {group.role === 'tutor' ? 'преподавателя' : 'ученика'}.</p>
                 {user.canSwitchRole && api.switchRole && <Button to={user.role === 'tutor' ? '/tutor/account' : '/me/account'} variant="line">Сменить режим в профиле</Button>}

@@ -23,13 +23,14 @@ for(const [role,product,plan,price] of [['student','plus','Plus',199],['tutor','
       await page.setViewportSize({width,height:width===320?640:width===390?844:900});
       await expect(page.getByRole('heading',{name:plan+' · '+price+' ₽ за 30 дней'})).toBeVisible();
       await expectNoHorizontalScroll(page);
-      for(const action of ['Попробовать 30 дней','Оформить доступ']){
+      for(const action of ['Попробовать 30 дней','Оформить '+plan]){
         const control=page.getByText(action,{exact:true});
         expect(await control.evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects().length})).toBe(1);
       }
       const details=page.locator('details').filter({hasText:'Что входит в '+plan});
+      await expect(details.getByRole('list').first()).toContainText(product==='plus'?'Личный план':'отклики на заявки');
       await details.locator('summary').click();
-      await expect(details.getByRole('list')).toContainText(product==='plus'?'Личный план':'Отклики на заявки');
+      await expect(details.getByRole('list').first()).toBeHidden();
       await details.locator('summary').click();
       if(process.env.SUBSCRIPTION_PROOF)await page.screenshot({path:process.env.SUBSCRIPTION_PROOF+'/'+product+'-'+width+'-'+process.env.SUBSCRIPTION_PHASE+'.png',fullPage:true});
     }
@@ -38,7 +39,7 @@ for(const [role,product,plan,price] of [['student','plus','Plus',199],['tutor','
     // A real local order is created exactly once; only the browser's copy of
     // the confirmation response is lost. The recovery button must not POST.
     await expect(trial).toBeVisible();
-    await page.getByRole('link',{name:'Оформить доступ'}).click();
+    await page.getByRole('link',{name:'Оформить '+plan}).click();
     await page.getByRole('button',{name:'Тестовая покупка · '+price+' ₽'}).click();
     let confirmations=0;
     await page.route(api+'/me/preview-orders/'+product,async route=>{
@@ -58,6 +59,8 @@ for(const [role,product,plan,price] of [['student','plus','Plus',199],['tutor','
     const orderUrl=page.url();
     await page.getByRole('link',{name:'Доступ и история заказов'}).click();
     await expect(trial).toHaveCount(0);
+    await expect(page.getByRole('link',{name:'Продлить '+plan,exact:true})).toBeVisible();
+    await expect(page.getByRole('link',{name:'Оформить '+plan,exact:true})).toHaveCount(0);
     const useAccess=page.getByRole('link',{name:product==='plus'?'Открыть план':'Открыть заявки',exact:true});
     await expect(useAccess).toHaveAttribute('href',product==='plus'?'/me/practice':'/tutor/requests');
     await expect(page.getByRole('region',{name:'История заказов'}).getByRole('link')).toHaveCount(1);

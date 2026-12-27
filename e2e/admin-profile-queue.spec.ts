@@ -132,7 +132,7 @@ test('После сброса пустой выдачи первую анкет�
   expect(new URL(page.url()).searchParams.has('status')).toBe(false);
 });
 
-test('После решения фокус остаётся на анкете или переходит на соседнюю в текущем фильтре', async ({ page }) => {
+test('После просмотра и решения фокус остаётся на анкете или переходит на соседнюю в текущем фильтре', async ({ page }) => {
   test.skip(!!api, 'Меняем только локальные демоданные');
   await selectStatus(page, 'published');
   const rows = page.locator('.trk-admin-row');
@@ -141,7 +141,7 @@ test('После решения фокус остаётся на анкете и
   const next = await rows.nth(2).locator('b').first().innerText();
   const dialog = page.getByRole('dialog');
   await current.press('Enter');
-  await dialog.getByRole('button', { name: 'Оставить в каталоге' }).press('Enter');
+  await dialog.getByRole('button', { name: 'Закрыть', exact: true }).press('Enter');
   await expect(dialog).toHaveCount(0);
   await reachable(current);
   await expect(current).toContainText(name);
@@ -158,19 +158,18 @@ test('После решения фокус остаётся на анкете и
   await expect(page.getByRole('button', { name: 'Открыть анкету: ' + name })).toBeVisible();
 });
 
-test('«Оставить» в опубликованной анкете занимает одну строку и не растягивается', async ({ page }) => {
+test('Опубликованная проверенная анкета содержит одно действие скрытия и отдельное закрытие', async ({ page }) => {
   await selectStatus(page, 'published');
   await page.locator('.trk-admin-row').first().press('Enter');
   const dialog = page.getByRole('dialog');
-  const keep = dialog.getByRole('button', { name: 'Оставить в каталоге', exact: true });
   const hide = dialog.getByRole('button', { name: 'Скрыть', exact: true });
-  await expect(keep).toHaveText('Оставить');
-  const [a, b, d] = await Promise.all([keep.boundingBox(), hide.boundingBox(), dialog.boundingBox()]);
-  expect(Math.abs(a!.y - b!.y)).toBeLessThanOrEqual(2);
-  expect(a!.width).toBeLessThan(d!.width / 2);
-  expect(a!.height).toBeGreaterThanOrEqual(44);
-  await keep.scrollIntoViewIfNeeded();
-  await expect(keep).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByRole('button', { name: 'Оставить в каталоге' })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Закрыть', exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(dialog.locator('.trk-modal-foot button')).toHaveCount(1);
+  const [button, sheet] = await Promise.all([hide.boundingBox(), dialog.boundingBox()]);
+  expect(button!.width).toBeLessThan(sheet!.width / 2);
+  expect(button!.height).toBeGreaterThanOrEqual(44);
+  await expect(hide).toBeInViewport({ ratio: 1 });
 });
 
 test('Пустая очередь проверки не маскируется списком опубликованных анкет', async ({ page }) => {

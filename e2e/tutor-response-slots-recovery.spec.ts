@@ -51,7 +51,7 @@ test('ошибка расписания отклика не заменяется
   const slot = dialog.getByRole('tabpanel').getByRole('button', { name: '18:00' });
   await expect(slot).toBeVisible();
   await expect(message).toHaveValue('Помогу разобраться с дробями.');
-  await expect(dialog.getByText(/^Время, на которое можно записаться/)).toBeFocused();
+  await expect(dialog.getByText(/^Свободное время/)).toBeFocused();
   expect(source.profileReads()).toBe(profileReadsBeforeRetry);
   expect(source.writes()).toBe(0);
   await expectNoHorizontalScroll(page);

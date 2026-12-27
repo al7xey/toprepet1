@@ -50,7 +50,7 @@ for(const role of ['student','tutor'] as const){
    const profile=compact
      ? page.locator('nav.trk-tabbar').getByRole('link',{name:'Профиль',exact:true})
      : page.getByRole('complementary',{name:'Кабинет'}).getByRole('link',{name:/^Профиль,/});
-   const access=page.getByRole('main').getByRole('link',{name:'Доступ и чеки',exact:true});
+   const access=page.getByRole('main').getByRole('link',{name:'Подписка',exact:true});
    await access.click();
    await expect(page).toHaveURL(/\/account\/subscription/);
    await expect(profile).toHaveAttribute('aria-current','page');
@@ -60,7 +60,7 @@ for(const role of ['student','tutor'] as const){
    await page.goto('/checkout?product='+product);
    await expect(page.getByRole('heading',{name:'Оформление доступа',exact:true})).toBeVisible();
    await expect(profile).toHaveAttribute('aria-current','page');
-   const back=page.getByRole('link',{name:'Доступ и чеки',exact:true});
+   const back=page.getByRole('link',{name:'К подписке',exact:true});
    await expect(back).toBeVisible();
    await back.click();
    await expect(page).toHaveURL('/account/subscription?product='+product);

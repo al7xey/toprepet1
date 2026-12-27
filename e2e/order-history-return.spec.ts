@@ -17,7 +17,7 @@ for (const [role,product,profile] of [['student','plus','/me/account'],['tutor',
       "import os;from uuid import uuid4;from django.conf import settings;from django.contrib.auth import get_user_model;from payments.preview_orders import new_order;from payments.models import PreviewSubscriptionOrder;email=os.environ['FIXTURE_EMAIL'];sku=os.environ['FIXTURE_PRODUCT'];assert settings.PRO_SANDBOX and settings.PLUS_PREVIEW and email.endswith('@example.invalid');u=get_user_model().objects.get(email=email);[(lambda o:(setattr(o,'status','cancelled'),o.save(update_fields=['status'])))(new_order(u,sku,uuid4())) for _ in range(16)];print(PreviewSubscriptionOrder.objects.filter(owner=u,product=sku).order_by('created_at','pk').first().pk)"],
       {cwd:dir,env:{PATH:process.env.PATH,HOME:process.env.HOME,DEBUG:'1',TOPREPET_LOCAL_AI_PREVIEW:'1',DATABASE_URL:'sqlite:///toprepet-local-preview.sqlite3',FIXTURE_EMAIL:email,FIXTURE_PRODUCT:product},encoding:'utf8'}).trim().split('\n').at(-1)!;
     await page.goto(profile);
-    await page.getByRole('link',{name:'Доступ и чеки',exact:true}).click();
+    await page.getByRole('link',{name:'Подписка',exact:true}).click();
     const history=page.getByRole('region',{name:'История заказов'});
     await expect(history.getByRole('link')).toHaveCount(15);
     await history.getByRole('button',{name:'Следующие заказы'}).click();
@@ -27,7 +27,7 @@ for (const [role,product,profile] of [['student','plus','/me/account'],['tutor',
     await expect(page).toHaveURL(/historyPage=2/);
     await page.reload();
     await expect(chosen).toHaveCount(1);
-    for(const exit of ['Доступ и чеки','Доступ и история заказов']){
+    for(const exit of ['К подписке','Доступ и история заказов']){
       await chosen.click();
       await expect(page.getByText('Тестовый заказ отменён. Доступ не изменился.')).toBeVisible();
       await expect(page).toHaveURL(new RegExp('/checkout/'+oldest+'\\?product='+product));
@@ -37,7 +37,7 @@ for (const [role,product,profile] of [['student','plus','/me/account'],['tutor',
       await expect(chosen).toHaveAttribute('href',new RegExp('/checkout/'+oldest+'\\?product='+product));
       await expect(chosen).toBeInViewport();
       await expectNoHorizontalScroll(page);
-      if(product==='plus'&&exit==='Доступ и чеки'&&info.project.name==='chromium'&&process.env.ORDER_RETURN_CAPTURE)await page.screenshot({path:process.env.ORDER_RETURN_CAPTURE,animations:'disabled'});
+      if(product==='plus'&&exit==='К подписке'&&info.project.name==='chromium'&&process.env.ORDER_RETURN_CAPTURE)await page.screenshot({path:process.env.ORDER_RETURN_CAPTURE,animations:'disabled'});
     }
     await history.getByRole('button',{name:'Предыдущие заказы'}).click();
     await expect(history.getByRole('link')).toHaveCount(15);
@@ -47,7 +47,7 @@ for (const [role,product,profile] of [['student','plus','/me/account'],['tutor',
     try {
       await direct.goto('/checkout/'+oldest+'?product='+product);
       await expect(direct.getByText('Тестовый заказ отменён. Доступ не изменился.')).toBeVisible();
-      await direct.getByRole('link',{name:'Доступ и чеки',exact:true}).click();
+      await direct.getByRole('link',{name:'К подписке',exact:true}).click();
       await expect(direct.getByRole('region',{name:'История заказов'}).getByRole('link')).toHaveCount(15);
       expect(direct.url()).not.toContain('historyPage=');
     } finally {await direct.close()}

@@ -30,7 +30,8 @@ test('обзор анкеты доступен перед документами
   await expect(summary).toBeVisible();
   expect(await content.evaluate(el=>Boolean(el.compareDocumentPosition(el.closest('.trk-modal-body')!.querySelector('.trk-rows')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   await expect(dialog.getByRole('button',{name:'Скрыть',exact:true})).toBeVisible();
-  await expect(dialog.getByRole('button',{name:'Оставить в каталоге'})).toBeVisible();
+  await expect(dialog.getByRole('button',{name:'Оставить в каталоге'})).toHaveCount(0);
+  await expect(dialog.getByRole('button',{name:'Закрыть',exact:true})).toBeVisible();
   if(process.env.ADMIN_QUEUE_PROOF) await page.screenshot({path:process.env.ADMIN_QUEUE_PROOF+'/admin-profile-review-after-'+info.project.name+'-'+browserName+'.png'});
   await summary.click();
   await expect(content).toHaveAttribute('open','');

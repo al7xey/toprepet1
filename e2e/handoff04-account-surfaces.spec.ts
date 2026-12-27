@@ -34,7 +34,7 @@ test('Тарифы: бесплатный и платный вариант для
     for(const region of [pupil, tutor]){
       const rail=region.getByRole('region',{name:'Сравнение планов'});
       expect(await rail.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
-      const link = rail.getByRole('link', {name: /^Условия/});
+      const link = rail.getByRole('link', {name: /^Оформить/});
       const [free, paid] = await region.getByRole('article').all();
       const bounds = await rail.boundingBox();
       const a = await free.boundingBox(), b = await paid.boundingBox();
@@ -58,13 +58,12 @@ test('В профиле разделы кабинета предшествуют
   await page.goto('/me/account');
   const nav=page.getByRole('main').getByRole('navigation',{name:'Разделы кабинета'});
   const plan=page.getByRole('region',{name:'Персональная подготовка'});
-  await expect(plan.getByRole('heading').first()).toBeVisible();
-  const link=nav.getByRole('link',{name:'Доступ и чеки'});
+  await expect(plan).toHaveCount(0);
+  const link=nav.getByRole('link',{name:'Подписка'});
   await expect(link).toBeVisible();
-  const [links,offer]=await Promise.all([nav.boundingBox(),plan.boundingBox()]);
-  expect(links!.y+links!.height).toBeLessThanOrEqual(offer!.y+1);
+  await expect(nav.getByRole('link',{name:'Подписка'})).not.toContainText(/₽|чек/i);
   await link.click();
-  await page.getByRole('link',{name:'Оформить доступ'}).click();
+  await page.getByRole('link',{name:'Оформить Plus'}).click();
   const toggle=page.getByRole('checkbox',{name:'Макет письма за три дня до окончания'});
   await expect(toggle).toBeEnabled();
   const row=toggle.locator('..');
@@ -88,7 +87,7 @@ test('Реквизиты тестового заказа не перекрыва
   const existing=await pending.isVisible();
   if(existing) await pending.click();
   else {
-    await page.getByRole('link',{name:'Оформить доступ'}).click();
+    await page.getByRole('link',{name:'Оформить Plus'}).click();
     await page.getByRole('button',{name:/^Тестовая покупка/}).click();
   }
   await expect(page).toHaveURL(/\/checkout\/[^/?]+/);
@@ -117,7 +116,7 @@ test('Профиль ученика: план и результаты остаю
   const plan = main.getByRole('region', { name: 'Персональная подготовка' });
   const results = main.getByRole('region', { name: 'Результаты тестов' });
   const checkSections = async () => {
-    await expect(plan.getByRole('heading').first()).toBeVisible();
+    await expect(plan).toHaveCount(0);
     await expect(results.getByRole('heading', { name: 'Результаты тестов' })).toBeVisible();
     await expect(plan).toHaveCount(1);
     await expect(results).toHaveCount(1);

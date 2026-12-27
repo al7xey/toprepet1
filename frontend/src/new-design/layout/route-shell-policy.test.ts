@@ -24,7 +24,11 @@ describe('persistent frame policy',()=>{
   expect(routeShellPolicy('/me/chats/assistant',session('student'))).toMatchObject({chat:'thread'});
   expect(routeShellPolicy('/tutor/chats/c-1',session('tutor'))).toMatchObject({chat:'thread'});
   expect(routeShellPolicy('/me/chats',session('student'))).toMatchObject({chat:'list'});
-  expect(routeShellPolicy('/me/chats/new',session('student'))).toMatchObject({kind:'public',narrow:true});
+  expect(routeShellPolicy('/me/chats/new',session('student'))).toEqual({kind:'cabinet',role:'student',narrow:true});
+  expect(routeShellPolicy('/me/chats/new',session(null))).toEqual({kind:'public',narrow:true});
+  expect(routeShellPolicy('/me/chats/new',session('student',true))).toBeNull();
+  expect(routeShellPolicy('/me/chats/new',session('tutor'))).toBeNull();
+  expect(routeShellPolicy('/me/chats/new',session('admin'))).toBeNull();
  });
  it('keeps guest public and protected entry conditions distinct',()=>{
   for(const path of ['/','/teachers','/teachers/anna','/help','/login','/blog','/me/requests/new'])
