@@ -1,4 +1,3 @@
-import { DesktopLens, movingLens } from '../../ui/desktop-lens';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { rememberEntry } from '../../lib/contact-entry';
 import { Link, useHref, useNavigate } from 'react-router-dom';
@@ -36,7 +35,6 @@ export default function HomePage() {
   return (
     <PublicLayout>
       <section className="sky-hero" aria-labelledby="hero-title">
-        <DesktopLens id="search-optics" target=".sky-search" />
         <h1 id="hero-title">Найдите своего <br/><em>репетитора</em></h1>
         <search className="hero-search"><form className="sky-search" action={catalogHref} method="get" onSubmit={(event) => {
           event.preventDefault();
@@ -49,8 +47,7 @@ export default function HomePage() {
           <button type="button" className="sky-search-clear" aria-label="Очистить поиск" hidden={!input} onClick={() => {setInput('');searchInput.current?.focus({preventScroll:true});}}><Icon name="x" size={18}/></button>
           <Button type="submit" disabled={!ready} size="s" aria-label="Найти репетитора">Найти</Button>
         </form></search>
-        <DesktopLens id="actions-optics" target=".sky-paths" />
-        <nav {...movingLens} className="sky-paths" aria-label="Помощь с учёбой">
+        <nav className="sky-paths" aria-label="Помощь с учёбой">
           {canRequest && <Link to="/me/requests/new" state={context}><Icon name="list" /><span>Создать заявку<small>Укажите цель и бюджет</small></span><Icon name="right" /></Link>}
           {canRequest && <Link to="/assistant" state={context}><Icon name="chat-round" /><span>Спросить ИИ<small>Разберите задачу по шагам</small></span><Icon name="right" /></Link>}
           {user?.role === 'tutor' && <>

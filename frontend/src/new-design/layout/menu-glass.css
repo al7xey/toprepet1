@@ -51,8 +51,8 @@
     border-radius: var(--r-pill);
     background: transparent;
     box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
     color: var(--ink);
     cursor: pointer;
   }
@@ -90,8 +90,8 @@
     opacity: 0;
     background: var(--segment-glass);
     box-shadow: inset 0 1px 1px rgb(255 255 255 / 70%);
-    backdrop-filter: var(--selection-frost);
-    -webkit-backdrop-filter: var(--selection-frost);
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
   }
   .tr :is(a.trk-sidebar-account, .trk-sidebar-toggle):is(:hover, :focus-visible)::before {
     opacity: 1;
@@ -168,7 +168,7 @@
     box-shadow: inset 0 1px 1px #fff, 0 6px 24px #32384610;
   }
   .tr.tr.tr .trk-sidebar-nav .trk-side-pill {
-    background: linear-gradient(140deg, #fff9, #dce5fa75);
+    background: #fff;
     box-shadow: inset 0 1px 2px #fff, 0 1px 4px #32384615;
   }
 }
@@ -248,14 +248,14 @@
   .tr :is(.trk-sidebar-account, .trk-sidebar-toggle)::before {
     background: Canvas;
     box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
   }
   .tr.tr.tr :is(.trh-menu-frame .trh-menu, .trk-app .trk-tabbar.tabbar, .trk-app > .trk-sidebar) {
     background: Canvas;
     border: 1px solid CanvasText;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
     box-shadow: none;
   }
   .tr.tr.tr :is(.trh-menu-list a, .trk-sidebar-link, .trk-tabbar .tab):is([aria-current="page"],[aria-current="location"]) {
@@ -329,7 +329,8 @@
 }
 
 .tr {
-  --glass-control-face:linear-gradient(130deg,rgb(255 255 255 / 90%),rgb(247 250 255 / 70%));
+  --glass-control-face:#fff;
+  --glass-dock-face:#fff;
   --glass-control-edge:var(--glass-panel-edge);
 }
 /* Public chrome and catalogue controls share one material. Unsupported media
@@ -349,8 +350,8 @@
     border:1px solid var(--glass-panel-edge);
     border-radius:var(--r-pill);
     box-shadow:none;
-    -webkit-backdrop-filter:var(--public-frost);
-    backdrop-filter:var(--public-frost);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
   }
   .tr.tr.tr .trh-public-nav > .hdr.surf .trh-burger,
   .tr.tr.tr .trh-public-nav .trh-menu-frame .trh-menu-close {
@@ -363,8 +364,8 @@
     background:var(--public-menu) !important;
     border:1px solid var(--glass-control-edge);
     box-shadow:none;
-    -webkit-backdrop-filter:var(--public-menu-frost);
-    backdrop-filter:var(--public-menu-frost);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
   }
   /* Only the floating panel samples the page. No viewport scrim or cutout. */
   .tr.tr.tr .trh-menu-frame { z-index:31; pointer-events:none; }
@@ -373,8 +374,8 @@
     background:var(--public-selection);
     border:1px solid var(--glass-control-edge);
     box-shadow:none;
-    -webkit-backdrop-filter:var(--selection-frost,none);
-    backdrop-filter:var(--selection-frost,none);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
   }
 }
 @media (max-width:760px) {
@@ -388,19 +389,7 @@
     pointer-events:none;
   }
 }
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  @media (max-width:960px) {
-    .tr {
-      --public-rail:var(--glass-panel-face);
-      --public-control:var(--glass-panel-face);
-      /* Diffuse underlying lettering without painting a solid sheet over the page. */
-      --public-menu:linear-gradient(145deg,rgb(245 248 252 / 69%),rgb(228 237 250 / 56%));
-      --public-selection:var(--selection-glass);
-      --public-frost:blur(14px) saturate(135%);
-      --public-menu-frost:blur(28px) saturate(125%);
-    }
-  }
-}
+
 @media (max-width:960px) and (prefers-reduced-transparency:reduce),
        (max-width:960px) and (prefers-contrast:more),
        (max-width:960px) and (forced-colors:active) {
@@ -455,39 +444,27 @@
    Floating navigation keeps its denser material for legibility over a page.
    Only the moving lens refracts; labels are painted above it. */
 .tr {
-  --selection-rail:var(--surface);
-  --selection-glass:var(--surface-emphasis);
-  --segment-glass:var(--surface-emphasis);
+  --selection-rail:#f4f4f4;
+  --selection-glass:#f4f4f4;
+  --segment-glass:#fff;
   --selection-rail-frost:none;
   --selection-frost:none;
 
 }
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  .tr {
-    --selection-rail:linear-gradient(118deg,rgb(255 255 255 / 24%),rgb(250 251 252 / 16%));
-    --segment-glass:linear-gradient(145deg,rgb(255 255 255 / 52%),rgb(250 251 252 / 41%));
-    --selection-glass:linear-gradient(145deg,rgb(255 255 255 / 84%),rgb(255 255 255 / 74%) 58%,rgb(250 251 252 / 62%));
-    --selection-rail-frost:blur(12px) saturate(138%);
-    --selection-frost:blur(1px) brightness(1.05) saturate(135%);
-  }
-}
+
 .tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg,
 .tr.tr.tr .wash.trk-app .trk-tabbar.tabbar {
   background:var(--selection-rail) !important;
   border:1px solid var(--glass-control-edge);
   box-shadow:none !important;
-  -webkit-backdrop-filter:var(--selection-rail-frost);
-  backdrop-filter:var(--selection-rail-frost);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
 }
 /* Leave the wash visible through the dock, including directly under the icons. */
 .tr.tr.tr .wash.trk-app .trk-tabbar.tabbar {
   background:var(--glass-dock-face, var(--selection-rail)) !important;
 }
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  .tr { --glass-dock-face:linear-gradient(to bottom,
-    rgb(255 255 255 / 84%),rgb(246 247 249 / 78%) 22%,
-    rgb(240 242 246 / 76%) 82%,rgb(249 250 252 / 82%)); }
-}
+
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
   .tr { --glass-dock-face:Canvas; }
 }
@@ -501,21 +478,7 @@
 .tr.tr.tr .wash .trk-tabbar .tabpill:not([hidden]) {
   background:var(--selection-glass) !important;
 }
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  .tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg.has-pill .trk-seg-pill,
-  .tr.tr.tr .wash .trk-tabbar .tabpill:not([hidden]),
-  .tr.tr.tr .trh-public-nav .trh-menu-list .trh-menu-lens {
-    -webkit-backdrop-filter:var(--selection-frost);
-    backdrop-filter:blur(1px) saturate(135%) var(--refraction, brightness(1.05));
-  }
-  /* Refractive SVG sampling is expensive while the surface moves on iOS.
-     Keep the tinted glass and lightweight frost, restore the static map when
-     the user releases the lens. Text and the underlying menu remain sharp. */
-  .tr.tr.tr .trh-public-nav .trh-menu-list[data-dragging] .trh-menu-lens {
-    -webkit-backdrop-filter:var(--selection-frost);
-    backdrop-filter:var(--selection-frost);
-  }
-}
+
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
   .tr { --glass-control-face:Canvas; --glass-control-edge:CanvasText; --selection-rail:Canvas; --selection-glass:Canvas; --segment-glass:Canvas; --selection-rail-frost:none; --selection-frost:none; }
   .tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg .trk-seg-pill,
@@ -528,13 +491,7 @@
 /* Only the scrolled header needs a deeper frosted glass layer: a headline
    underneath must not compete with the logo or links. The foreground and
    the moving lens stay sharp, and the ordinary glass is unchanged at rest. */
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  .tr.tr.tr.tr .trh-public-nav > .hdr.surf[data-scrolled]:not(.m) {
-    background:linear-gradient(125deg,rgb(255 255 255 / 72%),rgb(244 246 255 / 62%)) !important;
-    -webkit-backdrop-filter:blur(26px) saturate(125%);
-    backdrop-filter:blur(26px) saturate(125%) var(--refraction,brightness(1));
-  }
-}
+
 /* Engines without the transparency preference still use the glass. Respect
    explicitly reduced transparency, contrast, and forced colors where supported. */
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
@@ -574,11 +531,10 @@
 .tr .trh-drop-optic button[aria-pressed="true"] { font-weight: 720; touch-action: pinch-zoom; }
 .tr .trh-drop-optic button:not([aria-pressed="true"]) { touch-action: pan-y pinch-zoom; }
 
-/* Optical navigation: do not dim the canvas. Increase local diffusion only,
-   enough to remove the ghost of the search and CTA from behind menu labels. */
+/* Opaque matte navigation: the overlay never moves or dims the page. */
 @media (max-width:960px) and (prefers-contrast:no-preference) and (forced-colors:none) {
- .tr.tr.tr .trh-public-nav {--public-menu:linear-gradient(145deg,rgb(245 249 253 / 78%),rgb(232 237 250 / 73%));--public-menu-frost:blur(42px) saturate(115%);}
- .tr.tr.tr .trh-public-nav .trh-menu-list .trh-menu-lens {background:linear-gradient(135deg,rgb(255 255 255 / 63%),rgb(255 255 255 / 27%));border-color:rgb(255 255 255 / 70%);box-shadow:inset 0 1px 0 rgb(255 255 255 / 82%);}
+ .tr.tr.tr .trh-public-nav {--public-menu:#fff;--public-menu-frost:none;}
+ .tr.tr.tr .trh-public-nav .trh-menu-list .trh-menu-lens {background:#f4f4f4;border-color:#dedee2;box-shadow:none;}
 }
 @media (min-width:961px) and (prefers-contrast:no-preference) and (forced-colors:none) {
  .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) {box-shadow:inset 0 1px 0 rgb(255 255 255 / 75%),0 4px 12px rgb(45 53 73 / 6%) !important;}
@@ -595,22 +551,28 @@
 }
 
 @media(max-width:760px) {
-  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-    .tr.tr.tr .wash.trk-app > .trk-tabbar.tabbar {
-      background:linear-gradient(145deg,rgb(255 255 255 / 65%),rgb(240 245 250 / 40%))!important;
-      -webkit-backdrop-filter:blur(18px) saturate(135%);backdrop-filter:blur(18px) saturate(135%);
-    }
-    .tr.tr.tr .wash .trk-tabbar .tabpill:not([hidden]) {
-      background:linear-gradient(135deg,rgb(255 255 255 / 70%),rgb(245 248 252 / 32%))!important;
-      border:2px solid rgb(98 108 126 / 20%);
-    }
-    /* Use the fast material while translating; restore the static refractive map only on release. */
-    .tr.tr.tr .wash .trk-tabbar[data-dragging] .tabpill:not([hidden]) {
-      -webkit-backdrop-filter:var(--selection-frost);backdrop-filter:var(--selection-frost);
-    }
-  }
+
   @media(forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
     .tr.tr.tr .wash.trk-app > .trk-tabbar.tabbar {background:Canvas!important;backdrop-filter:none;-webkit-backdrop-filter:none}
     .tr.tr.tr .wash .trk-tabbar .tabpill:not([hidden]) {background:Canvas!important;border-color:CanvasText;backdrop-filter:none;-webkit-backdrop-filter:none}
   }
+}
+
+/* Public matte surfaces. Keep the existing overlay/selection geometry. */
+@media (forced-colors:none) {
+ .tr.tr.tr .wash.trh-page{background:#fff!important;}
+ .tr.tr.tr.tr .trh-public-nav>.hdr.surf:not(.m),
+ .tr.tr.tr.tr .trh-public-nav>.hdr.surf[data-scrolled]:not(.m){
+   background:#fff!important; border:1px solid #dedee2; box-shadow:0 2px 12px rgb(0 0 0 / 4%)!important;
+   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ .tr.tr.tr .trh-public-nav .trh-menu-frame .trh-menu{background:#fff!important;border:1px solid #dedee2;box-shadow:0 12px 28px rgb(0 0 0 / 8%);-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+ .tr.tr.tr .trh-public-nav :is(.trh-burger,.trh-menu-close){background:#fff!important;border:1px solid #dedee2;box-shadow:none!important;}
+ .tr.tr.tr .trh-public-nav .trh-menu-list .trh-menu-lens,
+ .tr.tr.tr .trh-public-nav .sky-links::before{background:#f4f4f4!important;border:1px solid #dedee2;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+ .tr.tr.tr .wash.trh-page footer.foot{background:#fff!important;border-color:#dedee2;box-shadow:none!important;}
+ .tr.tr.tr .wash .trh-drop>.trh-drop-optic{background:#fff!important;border:1px solid #dedee2;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+ .tr.tr.tr .wash .trh-drop-optic .trk-choice-optic{background:#f4f4f4!important;border:1px solid #dedee2;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+ .tr.tr.tr.tr .wash.trk-app>.trk-tabbar.tabbar{background:#fff!important;border-color:#dedee2;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+ .tr.tr.tr .trh-public-nav>.hdr .trh-actions>.btn-primary{background:#303139!important;box-shadow:none!important;}
 }

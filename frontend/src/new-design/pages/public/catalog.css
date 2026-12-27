@@ -212,14 +212,14 @@
 
 /* Applied criteria live in a separate row from the controls that add them. */
 .tr.tr.tr .wash .trh-tools .trh-applied-filters > .trh-applied-filter {
-  background: var(--glass-panel-face, linear-gradient(130deg, rgb(255 255 255 / 86%), rgb(246 247 249 / 78%)));
+  background: var(--glass-panel-face, #fff);
   border: 1px solid var(--glass-panel-edge, rgb(48 49 57 / 16%));
   box-shadow: none;
 }
 .tr.tr.tr .wash .trh-applied-filter .trh-applied-x { position: relative; }
 
 .tr.tr.tr dialog.trh-fpage .trh-subject-choice input:not(:checked) + .trh-subject-check {
-  background: var(--glass-action-face, linear-gradient(145deg, rgb(255 255 255 / 90%), rgb(251 251 252 / 68%)));
+  background: var(--glass-action-face, #fff);
   border-color: var(--glass-action-edge, rgb(48 49 57 / 24%));
 }
 .tr.tr.tr dialog.trh-fpage .trh-subject-choice:has(input:checked) > span:first-child { font-weight: 700; }
@@ -281,10 +281,10 @@
 
 /* The selected state keeps a single soft inner edge above a light face.
  * A stronger system/keyboard focus remains a separate accessibility state. */
-.tr.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-cancel{border:1px solid rgb(255 255 255 / 58%);background:rgb(255 255 255 / 29%) !important;}
+.tr.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-cancel{border:1px solid #dedee2;background:#fff!important;}
 .tr.tr.tr dialog.trh-fpage[open] .trh-origin-filters .opt{display:inline-flex;align-items:center;gap:6px;}
 .tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts > button{white-space:nowrap;overflow-wrap:normal;max-inline-size:100%;text-overflow:ellipsis;overflow:hidden;}
-.tr.tr.tr dialog.trh-fpage[open] .trh-filter-prices label{background:rgb(255 255 255 / 30%);border-color:var(--glass-panel-edge);}
+.tr.tr.tr dialog.trh-fpage[open] .trh-filter-prices label{background:#fff;border-color:var(--glass-panel-edge);}
 .tr.tr.tr dialog.trh-fpage[open] .trh-filter-prices input{font-size:16px;}
 .tr.tr.tr dialog.trh-fpage[open] .trh-filter-prices input::placeholder{font-size:14px;}
 .tr.tr.tr dialog.trh-fpage[open] .trh-all-subjects{white-space:nowrap;}
@@ -310,3 +310,26 @@
  .tr.tr.tr .trh-catalog-results>.trk-empty .trk-empty-actions{gap:8px;margin-block-start:4px;}
  .tr.tr.tr .trh-catalog-results>.trk-empty .trk-empty-actions>.btn{width:100%;min-block-size:44px;font-size:15px;white-space:nowrap;}
 }
+
+/* A solid white filter sheet against a simple neutral scrim. No optical blur. */
+@media(forced-colors:none){
+ .tr.tr.tr.tr dialog.trh-fpage[open]{
+  background:#fff!important;border:1px solid #dedee2;border-radius:var(--r-card-lg,32px);
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 12px 40px rgb(0 0 0 / 10%)!important;
+ }
+ .tr.tr.tr.tr dialog.trh-fpage[open]::backdrop{background:rgb(0 0 0 / 30%)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+ .tr.tr.tr.tr dialog.trh-fpage[open] :is(.trh-fpage-head,.trh-fpage-body,.trh-fpage-foot){background:#fff!important;}
+ .tr.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-foot>.btn-primary:not(:disabled){background:#303139!important;box-shadow:none!important;}
+ .tr.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-foot>.btn-primary:disabled{background:#f1f1f1!important;color:#737378!important;box-shadow:none!important;}
+ .tr.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-cancel{background:#fff!important;border:1px solid #dedee2;box-shadow:none!important;}
+ .tr.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts>button,
+ .tr.tr.tr.tr .wash .trh-tools .trh-chips>button,
+ .tr.tr.tr.tr .wash .trh-tools .trh-applied-filters>.trh-applied-filter{background:#fff!important;border:1px solid #dedee2!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+ .tr.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts>button[aria-pressed=true],
+ .tr.tr.tr.tr .wash .trh-tools .trh-chips>button.on[aria-pressed=true]{background:#f4f4f4!important;box-shadow:inset 0 0 0 1.75px #53535b!important;border-color:transparent!important;}
+ .tr.tr.tr.tr dialog.trh-fpage[open] :is(.trk-tabs.trk-seg,.trk-choice-optic){background:#f4f4f4!important;border:1px solid #dedee2;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+ .tr.tr.tr.tr dialog.trh-fpage[open] .trk-tabs.trk-seg .trk-seg-pill{background:#fff!important;border:1.75px solid #53535b!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+ .tr.tr.tr.tr .wash .trh-catalog-search .search.catalog-search-main{background:#fff!important;border:1px solid #b5b5bb!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+ .tr.tr.tr.tr .wash .tutor-card.tutor-card--sketch{background:#fff!important;border:1px solid #dedee2!important;box-shadow:0 2px 8px rgb(0 0 0 / 3%)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+}
+@media(max-width:760px) and (forced-colors:none){.tr.tr.tr.tr dialog.trh-fpage[open]{border-radius:32px 32px 0 0;border-inline:0;border-block-end:0;}}
