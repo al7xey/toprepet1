@@ -13,6 +13,11 @@ export default function LegalPage() {
   const { hash, state, pathname } = useLocation();
   const navigate=useNavigate();
   const [query, setQuery] = useState<string>(() => typeof state?.legalTopic === 'string' ? state.legalTopic : '');
+  function updateQuery(value:string){
+    setQuery(value);
+    // Keep the search on this history entry so browser Back restores the list.
+    void navigate({pathname,hash},{replace:true,state:{...state,legalTopic:value},preventScrollReset:true});
+  }
   const normalize=(value:string)=>value.toLocaleLowerCase('ru').replace(/ё/g,'е');
   const terms=normalize(query.trim()).split(/\s+/).filter(Boolean);
   const includesAll=(text:string)=>terms.every(word=>normalize(text).includes(word));
@@ -49,7 +54,7 @@ export default function LegalPage() {
     return (
       <PublicLayout tight>
         <PageHeader title="Документы" lead="Правила сервиса, оплата и защита данных." />
-        <SearchField label="Поиск по документам и разделам" placeholder="Например, возврат" value={query} onChange={setQuery}/>
+        <SearchField label="Поиск по документам и разделам" placeholder="Например, возврат" value={query} onChange={updateQuery}/>
         {terms.length>0&&<div className="p-reading-results"><output>Документов: {choices.length} · Разделов: {choices.reduce((count,entry)=>count+entry.sections.length,0)}</output></div>}
         {choices.length ? <nav className="trk-legal-list" aria-label="Документы">
           {choices.map(({d,sections}) => (
@@ -58,7 +63,7 @@ export default function LegalPage() {
               {sections.map(part=><Link className="legal-section-match" key={part.id} to={`/legal/${d.slug}/#${part.id}`} state={{legalTopic:query}}>{part.title}<Icon name="right"/></Link>)}
             </div>
           ))}
-        </nav> : <EmptyState icon="search" title="Раздел не найден" text="Попробуйте короткое слово: оплата, возврат, данные." actions={<Button variant="line" onClick={()=>setQuery('')}>Все документы</Button>}/>}
+        </nav> : <EmptyState icon="search" title="Раздел не найден" text="Попробуйте короткое слово: оплата, возврат, данные." actions={<Button variant="line" onClick={()=>updateQuery('')}>Все документы</Button>}/>}
       </PublicLayout>
     );
   }
@@ -75,7 +80,7 @@ export default function LegalPage() {
             // fragment for regular activation (including a slashless URL).
             event.preventDefault();
             if (window.location.hash === `#${s.id}`) reveal(s.id, true);
-            else window.location.hash = s.id;
+            else void navigate({pathname,hash:'#'+s.id},{state,preventScrollReset:true});
 
           }}>{s.title}</a></li>)}</ol>
         </nav>

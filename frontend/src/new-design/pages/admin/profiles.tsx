@@ -106,7 +106,7 @@ export default function AdminProfilesPage() {
   </AppLayout>;
   return (
     <AppLayout role="admin">
-      <PageHeader className="admin-workspace-heading ap-queue-head" title="Анкеты репетиторов" actions={<IconButton icon="repeat" label="Обновить список" onClick={queue.reload} />} />
+      <PageHeader className="admin-workspace-heading ap-queue-head" title="Анкеты репетиторов" actions={<IconButton icon="repeat" label="Обновить список" disabled={queue.loading} aria-busy={queue.loading} onClick={queue.reload} />} />
       <div className="trk-admin-tools-row ap-filters">
         <SearchField value={query} onChange={setQuery} label="Поиск анкеты" placeholder="Имя, почта или предмет" />
         <div className="trk-profile-filter">

@@ -16,6 +16,8 @@ export default function DocumentsPage() {
   const { state } = useLocation();
   const previous = Array.isArray(state?.documentPages) ? (state.documentPages as unknown[]).filter((entry): entry is string => typeof entry === 'string') : [];
   function turnPage(next: string, trail: string[]) {
+    // Search only applies to the current page; an old local query must not hide the next page.
+    setQuery('');
     setParams(next ? { cursor: next } : {}, {state:{documentPages: trail}});
     title.current?.focus({preventScroll:true});
     title.current?.scrollIntoView({block:'center',behavior:'instant'});

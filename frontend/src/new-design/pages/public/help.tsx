@@ -24,8 +24,9 @@ const faqSchema = (items: [string, string][]) => ({
 export default function HelpPage() {
   const { user } = useSession();
   const [params, setParams] = useSearchParams();
+  const admin = user?.role === 'admin';
   const tutor = user ? user.role === 'tutor' : params.get('role') === 'tutor';
-  const items = tutor ? TUTOR_FAQ : FAQ;
+  const items: [string,string][] = admin ? [['Где проверять спорные занятия?', 'Откройте раздел «Споры». Там доступны открытые и рассмотренные обращения.'], ['Где проверять жалобы на чаты?', 'В разделе «Споры» откройте «Жалобы на чаты». Используйте номер обращения.'], ['Где проверять анкеты и документы?', 'Используйте разделы «Анкеты репетиторов» и «Проверка документов» в кабинете администратора.']] : tutor ? TUTOR_FAQ : FAQ;
   const [query, setQuery] = useState('');
   const normalize = (text: string) => text.toLocaleLowerCase('ru').replace(/ё/g, 'е');
   const words = normalize(query.trim()).split(/\s+/).filter(Boolean).map(word=>word.length>4?word.replace(/[аеёиоуыэюя]$/,''):word);
@@ -57,9 +58,9 @@ export default function HelpPage() {
       <Section id="help-contact" ref={contactRef} tabIndex={-1} title="Связаться с поддержкой" className="p-help-contact" reveal={false}>
         <div className="p-help-ways">
           <div>
-            <h3 className="h3"><Icon name="cal" />Вопрос по занятию</h3>
-            <p>{tutor ? 'Откройте нужный урок, чтобы проверить запись и связаться с учеником.' : 'Откройте нужный урок и нажмите «Сообщить о проблеме».'}</p>
-            <Button to={tutor ? '/tutor/lessons' : '/me/lessons'} variant="line">Открыть мои уроки</Button>
+            <h3 className="h3"><Icon name="cal" />{admin?'Споры и жалобы':'Вопрос по занятию'}</h3>
+            <p>{admin?'Откройте очередь обращений, чтобы проверить спор или найти жалобу по номеру.':tutor ? 'Откройте нужный урок, чтобы проверить запись и связаться с учеником.' : 'Откройте нужный урок и нажмите «Сообщить о проблеме».'}</p>
+            <Button to={admin?'/admin/disputes':tutor ? '/tutor/lessons' : '/me/lessons'} variant="line">{admin?'Открыть споры':'Открыть мои уроки'}</Button>
           </div>
           <div>
             <h3 className="h3"><Icon name="chat" />Другой вопрос</h3>

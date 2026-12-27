@@ -7,6 +7,7 @@ import type { Role } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { archivedLessonWhenLabel } from '../../lib/format';
 import { queueAccessLost } from './queue-access';
+import {queueSearch} from './queue-search';
 import { Button, Card, EmptyState, PageHeader, QueryView, SearchField, SelectField, Status } from '../../ui';
 
 const actorLabels: Record<Role, string> = { student: 'Отменил ученик', tutor: 'Отменил репетитор', admin: 'Отменила поддержка' };
@@ -23,7 +24,7 @@ export default function AdminCancellationsPage() {
   const [scope, setScope] = useState('');
   const reset = () => { setScope('');setQuery(''); };
   // Participant names never enter the address or persistent storage.
-  const needle = query.trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
+  const needle = query.trim();
   // The journal contains private names/reasons. A denied refresh must not keep
   // the previous successful snapshot visible like an ordinary network failure.
   if (queueAccessLost(list.status)) return <AppLayout role="admin">
@@ -41,8 +42,7 @@ export default function AdminCancellationsPage() {
       <QueryView query={list} empty={(items) => items.length === 0 ? <EmptyState icon="x" title="Отмен пока нет" /> : null}>
         {(items) => {
           const shown = items.filter(c => {
-            const text = (c.studentName + ' ' + c.tutorName).toLocaleLowerCase('ru').replace(/ё/g, 'е');
-            return (!needle || text.includes(needle)) && (!scope || (scope === 'late' ? c.late === true : scope === 'early' ? c.late === false : c.late == null));
+            return queueSearch(query,c.studentName,c.tutorName) && (!scope || (scope === 'late' ? c.late === true : scope === 'early' ? c.late === false : c.late == null));
           });
           return <div className="wr-records">
             {(items.length > 1 || query || scope) && <div className="admin-cancel-filters">
@@ -68,7 +68,7 @@ export default function AdminCancellationsPage() {
                         <span><span className="muted wr-cancel-role">Ученик</span>{' '}{c.studentName}</span>
                         <span><span className="muted wr-cancel-role">Репетитор</span>{' '}{c.tutorName}</span>
                       </h2>
-                      {c.late === true ? <Status tone="wait">{lateLabel}</Status> : c.late === false ? <Status tone="neutral">За 4 часа или раньше</Status> : null}
+                      {c.late === true ? <Status tone="wait">{lateLabel}</Status> : c.late === false ? <Status tone="neutral">За 4 часа или раньше</Status> : <Status tone="neutral">{Number.isFinite(cancelled)?'Срок не определен':'Время не указано'}</Status>}
                   </div>
                   <div className="wr-cancel-facts">
                       <span className="muted">Урок: {archivedLessonWhenLabel(c.at)}</span>
