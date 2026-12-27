@@ -15,6 +15,8 @@ type Mode = 'account'|'checkout';
 const name = {plus:'Plus',pro:'Pro'};
 
 const statuses = {pending:'Ожидает подтверждения',confirmed:'Подтверждён',cancelled:'Отменён',refunded:'Возврат выполнен'};
+const receiptText=(order:{status:string;receiptStatus?:string})=>order.status==='confirmed'||order.status==='refunded'?
+  order.receiptStatus==='delivered'?'Чек доставлен':order.receiptStatus==='failed'?'Чек требует повтора':'Чек ожидает доставки':null;
 // The account's configured zone, not the browser/device zone, determines
 // the displayed instant in billing and history.
 function date(value:string,zone:string,withClock=true) {
@@ -59,9 +61,9 @@ function History({product,contextQuery,page,setPage}:{product:Product;contextQue
         </> : <div><p>Заказов пока нет.</p><p className="sm muted">Здесь появятся заказы {name[product]} и их чеки. Оплата уроков в эту историю не входит.</p></div> : <>
           <ul className="p-access-orders">{history.data.items.map(order=><li key={order.id}>
             <Button className="p-access-order" variant="line" to={orderPath(order.id,product,contextQuery+pageQuery(page))}
-              aria-label={date(order.createdAt,zone)+' · '+order.amount+' ₽ · '+statuses[order.status]}>
+              aria-label={[date(order.createdAt,zone),order.amount+' ₽',statuses[order.status],receiptText(order)].filter(Boolean).join(' · ')}>
               <span className="p-access-order-status">{statuses[order.status]}</span>
-              {(order.status==='confirmed'||order.status==='refunded')&&<span className="sm muted">{order.receiptStatus==='delivered'?'Чек доставлен':order.receiptStatus==='failed'?'Чек требует повтора':'Чек ожидает доставки'}</span>}
+              {receiptText(order)&&<span className="sm muted">{receiptText(order)}</span>}
               <span className="p-access-order-meta"><time dateTime={order.createdAt}>{date(order.createdAt,zone)}</time><strong>{order.amount} ₽</strong></span>
             </Button>
           </li>)}</ul>
@@ -112,7 +114,7 @@ function Panel({product, mode, id,contextQuery,historyPage,setHistoryPage}:{prod
     (product==='pro'?api.changePro:api.practice));
   const ordersAvailable=mode==='account'&&api.previewHistory&&!denied;
   const historyCard=ordersAvailable?<Card><History product={product} contextQuery={contextQuery} page={historyPage} setPage={setHistoryPage}/></Card>:null;
-  const pendingOrder=resume.data?.status==='pending'&&!resume.error&&!resume.loading?resume.data:null;
+  const pendingOrder=resume.data?.status==='pending'&&resume.data.product===product&&!resume.error&&!resume.loading?resume.data:null;
   const gotoHistory=()=>{
     const section=document.getElementById('order-history');
     if(!section)return;

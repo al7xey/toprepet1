@@ -18,9 +18,9 @@ for(const [role,product,label,price] of [['student','plus','Plus',199],['tutor',
     await page.getByRole('link',{name:'Оформить '+label}).click();
     await expect(page).toHaveURL(/\/login\?next=/);
     await page.locator('input[type=email]').fill(email);await page.locator('input[type=password]').fill(password);await page.locator('form button[type=submit]').click();
-    await expect(page).toHaveURL(new RegExp('/account/subscription\\?product='+product+'$'));
+    await expect(page).toHaveURL(new RegExp('/account/subscription\\?product='+product+'&from=pricing$'));
     await expect(page.getByText('Заказов пока нет.')).toBeVisible();
-    const buy=page.getByRole('button',{name:'Тестовая покупка · '+price+' ₽',exact:true});
+    const buy=page.getByRole('button',{name:'Создать заказ · '+price+' ₽',exact:true});
     await page.getByRole('link',{name:'Оформить '+label}).click();await buy.click();
     await expect(page).toHaveURL(new RegExp('/checkout/[a-f0-9-]+\\?product='+product));
     const previous=page.url();

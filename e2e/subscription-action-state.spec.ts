@@ -34,7 +34,7 @@ for(const [role,product,plan,price] of [['student','plus','Plus',199],['tutor','
     await expect(main.getByRole('button',{name:'Попробовать 30 дней',exact:true})).toBeVisible();
     // Opening the offer or checkout must not create even a test order.
     await main.getByRole('link',{name:'Оформить '+plan,exact:true}).click();
-    await expect(main.getByRole('button',{name:'Тестовая покупка · '+price+' ₽'})).toBeVisible();
+    await expect(main.getByRole('button',{name:'Создать заказ · '+price+' ₽'})).toBeVisible();
     await page.getByRole('link',{name:'К подписке',exact:true}).click();
     await expect(main.getByRole('heading',{name:'Подписка',level:1})).toBeVisible();
     await expect(main.getByRole('region',{name:'История заказов'}).getByRole('link')).toHaveCount(1);

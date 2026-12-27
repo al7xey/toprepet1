@@ -40,7 +40,7 @@ for(const [role,product,plan,price] of [['student','plus','Plus',199],['tutor','
     // the confirmation response is lost. The recovery button must not POST.
     await expect(trial).toBeVisible();
     await page.getByRole('link',{name:'Оформить '+plan}).click();
-    await page.getByRole('button',{name:'Тестовая покупка · '+price+' ₽'}).click();
+    await page.getByRole('button',{name:'Создать заказ · '+price+' ₽'}).click();
     let confirmations=0;
     await page.route(api+'/me/preview-orders/'+product,async route=>{
       const req=route.request();

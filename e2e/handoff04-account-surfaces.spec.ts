@@ -18,7 +18,7 @@ test('Тарифы: бесплатный и платный вариант для
   await expect(tutor.getByText('Просмотр заявок учеников без отправки новых откликов')).toBeVisible();
   await expect(tutor.getByText('Только с Pro: отклики на заявки учеников со своей ценой и сообщением')).toBeVisible();
   for (const [i,product] of [[1,'plus'],[3,'pro']] as const) {
-    await expect(cards.nth(i).getByRole('link')).toHaveAttribute('href','/account/subscription?product='+product);
+    await expect(cards.nth(i).getByRole('link')).toHaveAttribute('href','/account/subscription?product='+product+'&from=pricing');
     await expect(cards.nth(i).getByRole('listitem').last()).toHaveText('Все из Free');
   }
   const boxes = await cards.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(); return {top:r.top,left:r.left,right:r.right,bottom:r.bottom};}));
@@ -88,7 +88,7 @@ test('Реквизиты тестового заказа не перекрыва
   if(existing) await pending.click();
   else {
     await page.getByRole('link',{name:'Оформить Plus'}).click();
-    await page.getByRole('button',{name:/^Тестовая покупка/}).click();
+    await page.getByRole('button',{name:/^Создать заказ/}).click();
   }
   await expect(page).toHaveURL(/\/checkout\/[^/?]+/);
   const id=new URL(page.url()).pathname.split('/').pop()!;

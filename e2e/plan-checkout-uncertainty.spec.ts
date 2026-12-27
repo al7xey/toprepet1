@@ -36,7 +36,7 @@ test('После неясного ответа при создании зака�
     reads++;return route.fulfill({status:200,json:null});
   });
   await login(page,'student');await page.goto('/checkout?product=plus');
-  const buy=page.getByRole('button',{name:'Тестовая покупка · 199 ₽'});
+  const buy=page.getByRole('button',{name:'Создать заказ · 199 ₽'});
   await expect(buy).toBeEnabled();await buy.click();
   const check=page.getByRole('button',{name:'Проверить статус заказа'});
   await expect(check).toBeVisible();await expect(buy).toBeDisabled();const prev=reads;

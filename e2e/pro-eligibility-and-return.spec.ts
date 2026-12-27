@@ -16,7 +16,7 @@ for(const published of [false,true]) test('Pro: '+(published?'одобренна
   await page.goto('/checkout?product=pro&from=requests&view=mine&digest=latest');
   const checkout=page.getByRole('region',{name:'Заказ на тестовом стенде'});
   await expect(checkout).toBeVisible();
-  const buy=checkout.getByRole('button',{name:'Тестовая покупка · 499 ₽'});
+  const buy=checkout.getByRole('button',{name:'Создать заказ · 499 ₽'});
   if(!published||paused) await expect(buy).toHaveCount(0); else await expect(buy).toBeVisible();
   const pausedNotice=checkout.getByText('Новые покупки приостановлены. Выданный доступ сохраняется.');
   if(paused) await expect(pausedNotice).toBeVisible(); else await expect(pausedNotice).toHaveCount(0);

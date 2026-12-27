@@ -16,10 +16,10 @@ export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, e
   // a pending order by its exact URL, including after a lost open response.
   const resume=useRef<string|null>(null);
   useEffect(()=>{
-    if(!canonical||order.loading||order.error||order.data?.status!=='pending'||resume.current===order.data.id)return;
+    if(!canonical||order.loading||order.error||order.data?.status!=='pending'||order.data.product!==product||resume.current===order.data.id)return;
     resume.current=order.data.id;
     onOpened?.(order.data.id);
-  },[canonical,order.loading,order.error,order.data,onOpened]);
+  },[canonical,order.loading,order.error,order.data,onOpened,product]);
 
   const key = useRef<string | null>(null);
   const change = useMutation(async (action: string) => {
@@ -37,7 +37,7 @@ export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, e
   if ([401,403,404].includes(order.status??0)) return <output>{orderId?'Этот заказ недоступен. Проверьте ссылку или откройте свою историю заказов.':'Тестовое оформление пока недоступно.'}</output>;
   if (order.error) return <div className="trk-form"><p role="alert">Не удалось загрузить тестовый заказ.</p><Button variant="line" onClick={order.reload}>Повторить загрузку заказа</Button></div>;
   if (order.loading && !order.data) return <output>Загружаем тестовый заказ…</output>;
-  if(orderId&&!order.loading&&(!order.data||order.data.id!==orderId||order.data.product!==product))return <output>Этот заказ недоступен. Проверьте ссылку или откройте свою историю заказов.</output>;
+  if(!order.loading&&(order.data&&order.data.product!==product||orderId&&(!order.data||order.data.id!==orderId)))return <output>Этот заказ недоступен. Проверьте ссылку или откройте свою историю заказов.</output>;
   if(canonical&&order.data?.status==='pending')return <output>Открываем незавершенный заказ…</output>;
   const current: PreviewOrder | null | undefined = canonical?null:order.data;
   const act = (action: string) => () => void change.run(action);
@@ -60,12 +60,12 @@ export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, e
     {current?.status==='confirmed'&&hasAccess&&<Button to={product==='plus'?'/me/practice':'/tutor/requests'}>{product==='plus'?'Перейти к практике':'Перейти к заявкам'}</Button>}
     {(current?.status === 'confirmed' || current?.status === 'refunded') && <>
       {current.status==='confirmed'&&current.until&&<p>При оформлении срок был указан до <time dateTime={current.until}>{formatOrderDate(current.until,zone)}</time>.</p>}
-      <div className="p-access-receipt-group" aria-label="Чек заказа">
+      <section className="p-access-receipt-group" aria-label="Чек заказа">
       {current.receiptStatus === 'failed' && <p>Тестовый чек не доставлен. Повтор не продлевает срок и не создаёт покупку.</p>}
       {current.receiptStatus === 'delivered' ? <output className="p-access-receipt">Тестовый чек доставлен <span>№ {current.receipt}</span></output> :
         <div className="trk-actions"><Button variant="line" disabled={locked} onClick={act('receipt-retry')}>{current.receiptStatus === 'failed' ? 'Повторить доставку чека' : 'Доставить тестовый чек'}</Button>
           {current.receiptStatus === 'pending' && <Button variant="line" disabled={locked} onClick={act('receipt-failure')}>Проверить сбой доставки</Button>}</div>}
-      </div>
+      </section>
     </>}
     {current?.status === 'confirmed' && !readOnly && (reviewRefund ? <>
       <p>Отозвать оставшийся срок только этого тестового заказа? Уроки и переписка не изменятся. Деньги не переводятся.</p>
