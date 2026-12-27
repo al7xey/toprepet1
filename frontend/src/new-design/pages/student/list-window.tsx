@@ -30,8 +30,8 @@ export function StudentWindow<T>({items,scope,selector,children}:{items:T[];scop
     <div ref={itemsRef} className="student-window-items">{children(items.slice(0,shown))}</div>
     {items.length>chunk && <div className="student-window-controls">
       <output className="muted sm">Показано {shown} из {items.length}</output>
-      {shown<items.length && <Button variant="line" onClick={event=>{
-        pendingFocus.current={index:shown,focus:document.activeElement===event.currentTarget};
+      {shown<items.length && <Button variant="line" onClick={()=>{
+        pendingFocus.current={index:shown,focus:!!document.activeElement?.closest('.student-window-controls')};
         const next=shown+chunk;setWindow({key:storageKey,limit:next});
         try{sessionStorage.setItem(storageKey,String(next))}catch{/* optional restore */}
       }}>Показать еще {Math.min(chunk,items.length-shown)}</Button>}

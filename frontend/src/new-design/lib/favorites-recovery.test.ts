@@ -42,6 +42,14 @@ describe('Saved tutors recovery',()=>{
     expect(list).toHaveBeenCalledTimes(2);expect(store.snapshot().list?.map(x=>x.id)).toEqual(['b','a']);
     expect(store.snapshot().busy.size).toBe(0);
   });
+  it('invalidates an in-flight read before a write so its stale error cannot hide the successful operation',async()=>{
+    const store=await seeded([a]);let reject!:()=>void;
+    list.mockImplementationOnce(()=>new Promise((_,fail)=>{reject=()=>fail(new Error('stale read'))}));
+    store.reload();let finish!:()=>void;write.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve}));
+    list.mockResolvedValueOnce([b,a]);const pending=store.set(b,true);
+    reject();await flushed();expect(store.snapshot().error).toBeNull();
+    finish();await pending;await flushed();expect(store.snapshot().list?.map(x=>x.id)).toEqual(['b','a']);
+  });
   it('a stale response from a superseded navigation cannot replace the current list',async()=>{
     const store=new Shortlist();let finish!:(value:Tutor[])=>void;
     list.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve}));

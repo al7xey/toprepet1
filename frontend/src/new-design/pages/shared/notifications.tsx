@@ -91,7 +91,7 @@ export default function NotificationsPage() {
   };
   return (
     <AppLayout role={role} notificationList={list}>
-      <PageHeader title="Уведомления" titleRef={title} lead={role === 'student' && !list.error && unread ? 'Непрочитанных: ' + unreadCount : undefined} actions={unread ? <IconButton icon="checks" label="Прочитать все" disabled={localReadBusy} onClick={() => void markAll()} /> : undefined} />
+      <PageHeader title="Уведомления" titleRef={title} lead={role === 'student' && !list.error && unread ? 'Непрочитанных: ' + unreadCount : undefined} actions={(unread||acknowledged!==null) ? <IconButton icon="checks" label="Прочитать все" disabled={localReadBusy} onClick={() => void markAll()} /> : undefined} />
       <FormError error={readAll.error} />
       {failedRecheck && <Card><div className="trk-form">
         <div role="alert"><h2 className="trk-cardtitle">Отметка сохранена.</h2><p>Не удалось обновить список.</p></div>
@@ -122,7 +122,7 @@ export default function NotificationsPage() {
                       ? <Link className="mr-note-row" to={n.link} state={{ from: pathname }} onClick={() => open(n)}>{body}</Link>
                       : <>
                         <div className="mr-note-row">{body}</div>
-                        {!knownRead && <div className="mr-note-extras">
+                        {!n.read && <div className="mr-note-extras">
                           <Button variant="line" size="s" aria-label={`Прочитать: ${n.title}`} aria-disabled={localReadBusy} onClick={() => void markUnlinked(n.id)}>Отметить прочитанным</Button>
                           {lastRead === n.id && <FormError error={readOne.error} />}
                         </div>}

@@ -52,7 +52,8 @@ test('Свои репетиторы находятся по имени при д
 });
 test('Непрочитанные отделены от старых, состояние фильтра сохраняется при перезагрузке',async({page})=>{
   await fixture(page);await page.goto('/me/notifications');const items=page.locator('.mr-notice-list > li');await expect(items).toHaveCount(12);
-  await page.getByRole('tab',{name:'Непрочитанные'}).click();await expect(items.first().getByLabel('Непрочитанное')).toBeVisible();
+  await page.getByRole('tab',{name:'Непрочитанные'}).click();await expect(items.first().locator('.trk-note-dot')).toBeVisible();
+  await expect.poll(async()=>await items.locator('.trk-note-dot').count()===await items.count()).toBe(true);
   await page.reload();await expect(page.getByRole('tab',{name:'Непрочитанные'})).toHaveAttribute('aria-selected','true');await expectNoHorizontalScroll(page);
 });
 test('Длинная причина отмены сохраняется, но не отправляется за пределами серверного лимита',async({page})=>{
@@ -61,4 +62,18 @@ test('Длинная причина отмены сохраняется, но н
   await modal.getByRole('button',{name:'Другое'}).click();const input=modal.getByLabel('Что случилось');const submit=modal.getByRole('button',{name:'Отменить урок'});
   await input.fill('Я'.repeat(1001));await expect(input).toHaveValue('Я'.repeat(1001));await expect(modal.getByText('Сократите причину до 1000 символов')).toBeVisible();await expect(submit).toBeDisabled();
   await input.fill('Я'.repeat(1000));await expect(submit).toBeEnabled();await modal.getByRole('button',{name:'Не отменять'}).click();await expect(modal).toBeHidden();
+});
+
+
+test('После удаления последней сохраненной анкеты старый фильтр не скрывает следующую',async({page})=>{
+  await login(page,'student');
+  await page.evaluate(()=>{
+    const key='toprepet-mock-v5',s=JSON.parse(localStorage.getItem(key)!);
+    s.favoriteTutorIds={[s.sessionUserId]:[s.tutors[0].id]};
+    localStorage.setItem(key,JSON.stringify(s));sessionStorage.setItem('toprepet-favorites-query:'+s.sessionUserId,s.tutors[0].name);
+  });
+  await page.goto('/me/favorites');const heart=page.locator('.fav-heart').first();await expect(heart).toBeEnabled();
+  await page.locator('.fav-heart').first().click();await expect(page.getByText('Пока никого не сохранили')).toBeVisible();
+  await page.goto('/teachers');await page.locator('.fav-heart').nth(1).click();await expect(page.locator('.fav-heart').nth(1)).toHaveAttribute('aria-pressed','true');
+  await page.goto('/me/favorites');await expect(page.locator('.fav-card-wrap')).toHaveCount(1);
 });

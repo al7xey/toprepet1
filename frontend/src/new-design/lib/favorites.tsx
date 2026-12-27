@@ -35,6 +35,7 @@ export class Shortlist {
   };
   set = async (tutor: Tutor, saved: boolean) => {
     if (this.state.busy.has(tutor.id)) return;
+    if(this.state.loading){this.refreshAfterWrite=true;this.invalidate();}
     this.patch({busy: new Set([...this.state.busy, tutor.id])});
     const apply = (value: Tutor | undefined) => {
       this.invalidate();
