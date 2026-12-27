@@ -18,7 +18,7 @@ test('Неопределенное сохранение напоминания �
   await page.goto('/checkout?product=plus');
   const box=page.getByRole('checkbox',{name:'Макет письма за три дня до окончания'});
   await expect(box).toBeEnabled();await expect(box).not.toBeChecked();
-  await box.click();
+  await box.locator('..').click();
   const reconcile=page.getByRole('button',{name:'Проверить настройку',exact:true});
   await expect(reconcile).toBeVisible();await expect(box).toBeDisabled();
   const previous=reads;await reconcile.click();
