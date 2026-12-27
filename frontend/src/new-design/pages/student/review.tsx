@@ -50,10 +50,10 @@ function ReviewEditor({ lesson, existing }: { lesson: Lesson; existing?: Review 
   const toast = useToast();
   const drafts = useReviewDrafts();
   const key = JSON.stringify([lesson.id, existing?.id, existing?.revision]);
-  const [restoredDraft] = useState(()=>Boolean(drafts?.get(key)));
   const [{ rating, text }, setDraft] = useState(() => drafts?.get(key) ?? {
     rating: existing?.rating ?? 0, text: existing?.text ?? '',
   });
+  const hasDraft=existing?rating!==existing.rating||text.trim()!==existing.text.trim():Boolean(rating||text.trim());
   const update = (next: { rating: number; text: string }) => {
     drafts?.set(key, next);
     setDraft(next);
@@ -100,7 +100,7 @@ function ReviewEditor({ lesson, existing }: { lesson: Lesson; existing?: Review 
   };
   return <Card>
     {existing && <Note tone="info" icon="edit"><b>Модератор вернул отзыв на доработку.</b> {existing.rejectionNote ?? 'Отредактируйте текст и отправьте его повторно.'}</Note>}
-    {restoredDraft&&<Note tone="plain" icon="check">Черновик отзыва восстановлен. Он еще не отправлен.</Note>}
+    {hasDraft&&<Note tone="plain" icon="check">Черновик отзыва еще не отправлен.</Note>}
     <Person name={lesson.tutorName} photo={lesson.tutorPhoto} sub={lesson.subject} />
     <form ref={form} className="trk-form p-lesson-review" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
       <fieldset className="p-review-editable" aria-label="Оценка и текст отзыва" disabled={send.pending}>

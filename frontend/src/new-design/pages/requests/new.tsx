@@ -179,6 +179,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
     setBudget([null,null]); setBudgetDuration(null); setStrict(false); setSchedule([]); setDescription('');
     setErrors({}); create.reset(); setRestoredDraft(false); setDiscardDraft(false);
     dropDraft(user ? DRAFT_KEY : GUEST_DRAFT_KEY);
+    if(!user&&readDraft())dropDraft(DRAFT_KEY);
     heading.current?.focus({preventScroll:true});
     heading.current?.scrollIntoView({block:'start',behavior:'instant'});
   };
@@ -216,7 +217,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
               <Button variant="line" size="s" className="p-request-subject-toggle" aria-expanded={allSubjects} onClick={() => setAllSubjects((v) => !v)}>{allSubjects ? 'Свернуть' : 'Все'}</Button>
             </div>
             {errors.subjects && <span role="alert" className="trk-error">{errors.subjects}</span>}
-            {conflictingSubjects && <p className="muted sm">В черновике несколько предметов: {picked.join(', ')}. Выберите один для этой заявки.</p>}
+            {conflictingSubjects && <p className="muted sm">В черновике несколько предметов: {picked.map(value=>value===OTHER&&custom.trim()?custom.trim():value).join(', ')}. Выберите один для этой заявки.</p>}
             <OptionChips options={subjectOptions} value={conflictingSubjects?null:standardSubjects[0] ?? null} onChange={(v) => { setPicked(v ? [v] : []); clear('subjects'); }} />
             <div className="p-request-custom-subject">
               <span className="muted sm">Один предмет · 7 дней с возможностью продлить.</span>

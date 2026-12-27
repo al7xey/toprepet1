@@ -238,9 +238,8 @@ function MoveModal({ lesson, upcoming, onClose, onDone }: { lesson: Lesson; upco
   const [serverOverlapStart, setServerOverlapStart] = useState<string | null>(null);
   const hasOverlap = !!start && (serverOverlapStart === start || studentLessonOverlap(upcoming, start, lesson.durationMin, lesson.id));
   const allowOverlap = !!start && acceptedOverlapStart === start;
-  const filteredSlots = slots.data?.map(slot=>Date.parse(slot.start)===Date.parse(lesson.start)?{...slot,available:false}:slot);
-  const canSubmit = start !== null && Date.parse(start)!==Date.parse(lesson.start) && !slots.loading && !slots.error
-    && filteredSlots?.some(s => s.available && s.start === start) && (!hasOverlap || allowOverlap);
+  const canSubmit = start !== null && !slots.loading && !slots.error
+    && slots.data?.some(s => s.available && s.start === start) && (!hasOverlap || allowOverlap);
   const move = useMutation(async (value: string) => {
     try {
       return await api.proposeMove(lesson.id, value, allowOverlap);
@@ -269,12 +268,12 @@ function MoveModal({ lesson, upcoming, onClose, onDone }: { lesson: Lesson; upco
         <p aria-live="polite"><span>Новое время</span> <b>{start ? lessonWhenLabel(start) : 'Не выбрано'}</b></p>
         {start && <LessonLocalTime start={start} />}
       </div>
-      <p className="cap">Выберите другое свободное время. До подтверждения репетитором сохраняется прежнее.</p>
+      <p className="cap">До подтверждения репетитором сохраняется прежнее время.</p>
       {slots.error ? <ErrorState text="Не удалось загрузить свободное время."
         onRetry={slots.status === 401 || slots.status === 403 || slots.status === 404 ? undefined : slots.reload} />
-        : slots.loading || filteredSlots?.some(slot => slot.available) ? (
+        : slots.loading || slots.data?.some(slot => slot.available) ? (
           <fieldset disabled={move.pending} className="trk-fieldset">
-            <SlotPicker slots={filteredSlots ?? []} value={start} onChange={(value) => { setStart(value); move.reset(); }}
+            <SlotPicker slots={slots.data ?? []} value={start} onChange={(value) => { setStart(value); move.reset(); }}
               onDayChange={() => { setStart(null); move.reset(); }} days={14} loading={slots.loading} />
             {hasOverlap && <OverlapWarning checked={allowOverlap} onChange={(checked) => setAcceptedOverlapStart(checked ? start : null)} />}
           </fieldset>
