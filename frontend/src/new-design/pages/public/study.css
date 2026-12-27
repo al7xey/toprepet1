@@ -74,7 +74,6 @@
 .tr.tr.tr .p-study-practice .trk-choice.on:has(input:checked:enabled):not(:has(input:focus-visible)) {
   background: var(--choice-pressed-glass, var(--surface));
   box-shadow: var(--choice-selected-ring);
-  outline: none;
 }
 .tr.tr.tr .p-study-practice .trk-choice:has(input:focus-visible),
 .tr.tr.tr .p-study-practice [data-study-keyboard=true] .trk-choice:focus-within {
@@ -83,10 +82,10 @@
   box-shadow: none;
 }
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
-  .tr.tr.tr .p-study-practice .trk-choice.on:not(:has(input:focus-visible)) {
+  .tr.tr.tr .p-study-practice .trk-choice.on:has(input:checked:enabled):not(:has(input:focus-visible)) {
     outline: 2px solid CanvasText;
     outline-offset: -2px;
-    box-shadow: none;
+    box-shadow: none!important;
   }
 }
 /* Сужаем рабочую колонку на ПК, не меняя шапку и сам текст разбора. */

@@ -529,7 +529,8 @@
   .tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg .trk-seg-pill,
   .tr.tr.tr .trh-public-nav .trh-menu-list .trh-menu-lens { display:none; }
   .tr.tr.tr .wash .trk-tabbar .tabpill { backdrop-filter:none; -webkit-backdrop-filter:none; }
-  .tr.tr.tr .trk-tabs.trk-seg button[aria-selected="true"]:not(:disabled,[aria-disabled=true]) { outline:2px solid CanvasText; outline-offset:-3px;box-shadow:none!important; }
+  .tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg button[aria-selected="true"]:not(:disabled,[aria-disabled=true],:focus-visible,[data-roving-focus]:focus),
+  .tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg[data-pointer-focus] button[aria-selected="true"]:not(:disabled,[aria-disabled=true],[data-roving-focus]:focus) { outline:2px solid CanvasText; outline-offset:-3px;box-shadow:none!important; }
   .tr.tr.tr .trk-tabs.trk-seg button:is(:focus-visible,[data-roving-focus]:focus) { outline:3px solid Highlight; outline-offset:-3px; }
 }
 

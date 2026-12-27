@@ -60,7 +60,7 @@
   .tr.tr .trk-choice,.tr.tr .trk-choice:is(:hover,.on,:active) {
     padding:24px;border:0;border-radius:26px;background:var(--water);box-shadow:var(--rim);gap:16px;
   }
-  .tr.tr .trk-choice.on:has(input:checked:enabled) {box-shadow:var(--choice-selected-ring)}
+  .tr.tr .trk-choice.on:has(input:checked:enabled):not(:has(input:focus-visible)) {box-shadow:var(--choice-selected-ring)}
   .tr.tr .trk-choice .ic-sq,.tr.tr .trk-choice:hover .ic-sq {background:#fff8;box-shadow:var(--rim);border:0;border-radius:50%}
   .tr.tr .trk-choice .trk-choice-text {padding-right:0}
   .tr.tr .trk-choice-text b {font-size:20px}
