@@ -1,7 +1,4 @@
-import { Fragment, useState, useSyncExternalStore } from 'react';
-import { previewPrice } from '../../lib/product-terms';
-import { TutorAccessRow } from '../tutor/account-access';
-import { PersonalPlan } from './personal-plan';
+import { useSyncExternalStore } from 'react';
 import { QuizResults } from './quiz-results';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../../api';
@@ -12,28 +9,42 @@ import { Avatar, Button, FormError, Icon, IconButton, NavigationRow, PageHeader 
 
 import './account-glass.css';
 
-type AccountSection = {label:string; to:string; icon:string; description?: string};
-const STUDENT_SECTIONS: AccountSection[] = [
-  { label: 'Мои занятия', to: '/me/lessons', icon: 'cal' },
-  { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' },
-  { label: 'Доступ и чеки', to: '/account/subscription', icon: 'wallet', description: `Plus · ${previewPrice.plus} ₽ за 30 дней` },
-  { label: 'Мои заявки', to: '/me/requests', icon: 'list' },
-  { label: 'Моя подготовка', to: '/me/practice', icon: 'target' },
-  { label: 'Тестирование', to: '/learn', icon: 'doc' },
-  { label: 'История обучения', to: '/me/history', icon: 'chart' },
-  { label: 'Уведомления', to: '/me/notifications', icon: 'bell' },
+type AccountSection = {label:string; to:string; icon:string};
+type AccountGroup = {title:string; sections:AccountSection[]};
+const STUDENT_GROUPS: AccountGroup[] = [
+  { title: 'Занятия', sections: [
+    { label: 'Мои занятия', to: '/me/lessons', icon: 'cal' },
+    { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' },
+    { label: 'Мои заявки', to: '/me/requests', icon: 'list' },
+  ] },
+  { title: 'Учеба', sections: [
+    { label: 'Моя подготовка', to: '/me/practice', icon: 'target' },
+    { label: 'Тестирование', to: '/learn', icon: 'doc' },
+    { label: 'История обучения', to: '/me/history', icon: 'chart' },
+  ] },
+  { title: 'Аккаунт', sections: [
+    { label: 'Подписка', to: '/account/subscription?product=plus', icon: 'wallet' },
+    { label: 'Уведомления', to: '/me/notifications', icon: 'bell' },
+  ] },
 ];
-const TUTOR_SECTIONS: AccountSection[] = [
-  { label: 'Моя анкета', to: '/tutor/profile', icon: 'user' },
-  { label: 'Расписание', to: '/tutor/schedule', icon: 'cal' },
-  { label: 'Ученики', to: '/tutor/students', icon: 'person-plus' },
-  { label: 'Доступ и чеки', to: '/account/subscription', icon: 'wallet' },
-  { label: 'Уведомления', to: '/tutor/notifications', icon: 'bell' },
-  { label: 'Материалы', to: '/tutor/materials', icon: 'doc' },
-  { label: 'Размещение', to: '/tutor/finance', icon: 'wallet' },
-  { label: 'Документы', to: '/tutor/documents', icon: 'doc' },
-  { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' },
-  { label: 'Тестирование', to: '/learn', icon: 'book' },
+const TUTOR_GROUPS: AccountGroup[] = [
+  { title: 'Работа', sections: [
+    { label: 'Моя анкета', to: '/tutor/profile', icon: 'user' },
+    { label: 'Ученики', to: '/tutor/students', icon: 'person-plus' },
+    { label: 'Расписание', to: '/tutor/schedule', icon: 'cal' },
+    { label: 'Материалы', to: '/tutor/materials', icon: 'doc' },
+  ] },
+  { title: 'Анкета и обучение', sections: [
+    { label: 'Статистика анкеты', to: '/tutor/profile/stats', icon: 'chart' },
+    { label: 'Размещение', to: '/tutor/finance', icon: 'wallet' },
+    { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' },
+    { label: 'Тестирование', to: '/learn', icon: 'book' },
+  ] },
+  { title: 'Аккаунт', sections: [
+    { label: 'Подписка', to: '/account/subscription?product=pro', icon: 'wallet' },
+    { label: 'Документы', to: '/tutor/documents', icon: 'doc' },
+    { label: 'Уведомления', to: '/tutor/notifications', icon: 'bell' },
+  ] },
 ];
 
 /** Короткая статистика профиля на компьютере: разделы кабинета там уже есть в левом меню. */
@@ -89,7 +100,6 @@ function VisibleProfileStats({ role }: { role: 'student' | 'tutor' }) {
 export function AccountView({ role }: { role: 'student' | 'tutor' }) {
   const { user, setUser, retry: retrySession } = useSession();
   const navigate = useNavigate();
-  const [access,setAccess] = useState<{owner:string;text:string} | null>(null);
   const switchRole = useMutation(async () => {
     if (!api.switchRole || !user) return;
     const target = role === 'tutor' ? 'student' : 'tutor';
@@ -119,7 +129,7 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
   const { pathname } = useLocation();
   const settings = role === 'tutor' ? '/tutor/account/settings' : '/me/account/settings';
   const edit = settings + '?section=data';
-  const sections = role === 'tutor' ? TUTOR_SECTIONS : STUDENT_SECTIONS;
+  const groups = role === 'tutor' ? TUTOR_GROUPS : STUDENT_GROUPS;
   return (
     <AppLayout role={role}>
       <PageHeader title="Профиль" actions={<IconButton icon="settings" label="Настройки" to={settings} />} />
@@ -136,38 +146,29 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
             <span className="trk-profile-pencil" aria-hidden="true"><Icon name="pen" /></span>
           </Link>
         </section>
-        {user?.canSwitchRole && api.switchRole && <div className="personal-plan trk-form">
+        <VisibleProfileStats role={role} />
+        <nav className="pearl-shortcuts account-shortcuts" aria-label="Быстрые действия">
+          <Link to={role === 'student' ? '/me/requests/new' : '/tutor/requests'}>
+            <Icon name={role === 'student' ? 'plus' : 'search'} />
+            {role === 'student' ? 'Создать заявку' : 'Найти учеников'}
+          </Link>
+        </nav>
+        <nav className="account-groups" aria-label="Разделы кабинета">
+          {groups.map((group,index) => <section key={group.title} className="account-group" aria-labelledby={'account-group-'+index}>
+            <h2 id={'account-group-'+index}>{group.title}</h2>
+            <div className="trk-profile-sections">
+              {group.sections.map(section => <NavigationRow key={section.to} icon={section.icon} to={section.to}>{section.label}</NavigationRow>)}
+            </div>
+          </section>)}
+        </nav>
+        {/* Preparation belongs on its own route, not a second subscription offer in the profile. */}
+        {role === 'student' && user && <QuizResults key={user.id} studentId={user.id} timezone={user.timezone} />}
+        {user?.canSwitchRole && api.switchRole && <section className="account-role-switch" aria-label="Смена режима">
           <Button variant="line" loading={switchRole.pending} onClick={() => void switchRole.run()}>
             {role === 'tutor' ? 'Перейти в режим ученика' : 'Перейти в режим преподавателя'}
           </Button>
           {switchRole.error && <FormError error={switchRole.error} />}
-        </div>}
-        <VisibleProfileStats role={role} />
-        <nav className="pearl-shortcuts" aria-label="Быстрые действия">
-          {role === 'student' ? <>
-            <Link to="/me/requests/new">Создать заявку</Link>
-          </> : <>
-            <Link to="/tutor/requests">Найти учеников</Link>
-            <Link to="/tutor/schedule?view=week">Настроить расписание</Link>
-          </>}
-        </nav>
-        <nav className="trk-profile-sections" aria-label="Разделы кабинета">
-          {sections.map((section) => section.to === '/account/subscription'
-            ? role === 'tutor' ? <TutorAccessRow key={section.to} owner={user?.id} />
-              : <NavigationRow key={section.to} icon="wallet" to="/account/subscription?product=plus"
-                    description={access && access.owner===user?.id ? access.text : api.practice ? 'Проверяем доступ Plus…' : `Plus · ${previewPrice.plus} ₽ за 30 дней`}>
-                    Доступ и чеки
-                  </NavigationRow>
-            : (
-            <NavigationRow key={section.to} icon={section.icon} to={section.to} description={section.description}>
-              {section.label}
-            </NavigationRow>
-          ))}
-        </nav>
-        {role === 'student' && user && <Fragment key={user.id}>
-          {api.practice && <PersonalPlan student={user.id} timezone={user.timezone} onAccess={setAccess} />}
-          <QuizResults studentId={user.id} timezone={user.timezone} />
-        </Fragment>}
+        </section>}
       </div>
     </AppLayout>
   );
