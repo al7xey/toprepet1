@@ -297,11 +297,11 @@ function SessionActions({ block, onClick }: { block?: boolean; onClick?: () => v
   return <Button size={block ? 'lg' : 's'} block={block} to="/login" onClick={onClick}>Войти</Button>;
 }
 
-/** Публичные страницы: стеклянная шапка с мобильной панелью меню, контент и подвал. */
+/** Публичные страницы: белая матовая шапка с мобильной панелью меню, контент и подвал. */
 export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }: { children: ReactNode; tight?: boolean; bareMobile?: boolean; narrow?: boolean; hideSignIn?: boolean }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { user, checking, error } = useSession();
+  const { user } = useSession();
   // меню закрывается само при переходе: открытым оно считается только на той странице, где его открыли
   const [menuAt, setMenuAt] = useState<string | null>(null);
   const [pointerFocus, setPointerFocus] = useState(false);
@@ -601,7 +601,7 @@ const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
 };
 
 
-/** Native Tab scrolling does not know that the public glass header covers
+/** Native Tab scrolling does not know that the public header covers
  * part of the viewport. Only compensate an actual geometric collision. */
 function revealBelowHeader({ target, currentTarget }: FocusEvent<HTMLElement>, header: HTMLElement | null) {
   if (!header || !currentTarget.contains(target) || !target.matches(':focus-visible') || target.closest('dialog')) return;
@@ -633,7 +633,7 @@ function revealAboveTabBar({ currentTarget, target }: FocusEvent<HTMLElement>) {
 
 /**
  * Кабинет ученика, репетитора или администратора.
- * Компьютер: сворачиваемая стеклянная боковая панель. Телефон: нижняя панель вкладок.
+ * Компьютер: сворачиваемая боковая панель. Телефон: нижняя панель вкладок.
  */
 export function AppLayout({ role, children, narrow, chat, notificationList, conversationList }: { role: Role; children: ReactNode; narrow?: boolean; chat?: 'list' | 'thread'; notificationList?: Query<Notification[]>; conversationList?: Query<Conversation[]> }) {
   const { user, logout } = useSession();
