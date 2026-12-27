@@ -11,3 +11,5 @@ export * from './success';
 
 export * from './brand-mark';
 export * from './quiz-score';
+
+export * from './glass-select';

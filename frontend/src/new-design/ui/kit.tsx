@@ -1,3 +1,4 @@
+import {GlassSelect} from './glass-select';
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { Query } from '../api/hooks';
@@ -537,10 +538,10 @@ export function SelectField({ label, hint, error, options, id, ...select }: Fiel
   return (
     <FieldWrap id={fid} label={label} hint={hint} error={error}>
       <div className="field ink trk-input-box trk-select">
-        <select id={fid} className="trk-input" aria-invalid={error ? true : undefined}
+        <GlassSelect id={fid} className="trk-input" aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${fid}-err` : hint ? `${fid}-hint` : undefined} {...select}>
           {options.map((o) => (typeof o === 'string' ? <option key={o} value={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>))}
-        </select>
+        </GlassSelect>
         <Icon name="down" />
       </div>
     </FieldWrap>
