@@ -55,7 +55,7 @@
 .tr .p-plan-audience {font-size:.9rem;color:var(--muted);font-weight:500;}
 .tr .p-access-offer .plan-price,.tr .p-plan-live .plan-price {letter-spacing:-.035em;}
 .tr .p-access-offer .plan-label-row {gap:.55rem;}
-.tr .p-access-offer-actions {border-top:1px solid var(--glass-panel-edge);padding-block-start:var(--s3);}
+.tr .p-access-offer-actions {padding-block-start:var(--s1);}
 
 .tr .p-plan-live {display:grid;gap:var(--s3);}
 .tr .p-plan-live :is(p,h2) {margin:0;}

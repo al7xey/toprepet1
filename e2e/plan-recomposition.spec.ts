@@ -108,6 +108,8 @@ test('В кабинете показывается предложение име
     await page.goto('/');
     const block=page.getByRole('region',{name:'Тарифы',exact:true});
     await expect(block).toContainText(price);await expect(block.getByRole('tab')).toHaveCount(0);
+    await page.goto('/pricing/');
+    await expect(page.locator('.account-pricing-group').first()).toContainText(role==='tutor'?'Репетитору':'Ученику');
     await page.goto('/account/subscription?product='+product);
     const offer=page.locator('.p-access-offer');
     await expect(offer.locator('.plan-price')).toContainText(price);

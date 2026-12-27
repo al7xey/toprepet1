@@ -94,3 +94,16 @@
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
  .tr.tr.tr .wash .account-pricing-grid {backdrop-filter:none;-webkit-backdrop-filter:none}
 }
+
+@media(max-width:760px){
+ .tr .plan-page .account-pricing-note {
+   display:grid;grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"fee payment" "trial trial";
+   align-items:center;gap:0 .35rem;padding:.45rem .8rem;
+ }
+ .tr .plan-no-fee {grid-area:fee;flex:none;min-inline-size:0;line-height:1.35;font-size:.84rem;}
+ .tr .account-pricing-note>div {grid-area:trial;}
+ .tr .plan-payment-detail {grid-area:payment;}
+ .tr .plan-payment-detail summary {font-size:.8rem;min-height:44px;}
+ .tr .plan-page .account-pricing-note:has(.plan-payment-detail[open]) {grid-template-areas:"fee fee" "trial trial" "payment payment";gap:.2rem;}
+ .tr .plan-page .account-pricing-note:has(.plan-payment-detail[open]) .plan-no-fee {padding-block-start:.35rem;}
+}
