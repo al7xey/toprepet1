@@ -258,3 +258,27 @@
     scroll-margin-block-start: 0;
   }
 }
+
+/* Icon-only mobile navigation. The same five/four equal touch cells sit over
+   one optical surface; pressing doesn't resize the rail or shift hit geometry. */
+@media(max-width:760px) {
+  .tr.tr.tr .wash.trk-app > .trk-tabbar.tabbar {
+    inset-block-end:calc(8px + env(safe-area-inset-bottom,0px));
+    padding:4px;gap:0;min-block-size:54px;border-radius:999px;
+    transition:none;scale:1;
+    touch-action:pan-y;
+  }
+  .tr.tr.tr .wash.trk-app > .trk-tabbar.tabbar.press,
+  .tr.tr.tr .wash.trk-app > .trk-tabbar.tabbar:has(.tab:active) {scale:1;box-shadow:none!important}
+  .tr.tr.tr .trk-app .trk-tabbar .tab {display:grid;place-items:center;min-block-size:44px;min-inline-size:0;gap:0;padding:0;border-radius:999px}
+  .tr.tr.tr .trk-app .trk-tabbar .tab > svg {inline-size:26px;block-size:26px}
+  .tr.tr.tr .trk-app .trk-tabbar .tab > .avatar {inline-size:27px!important;block-size:27px!important;font-size:15px!important}
+  .tr.tr.tr .trk-app .trk-tabbar .tab .dot {inset-block-start:9px;inset-inline-start:calc(50% + 10px)}
+  .tr.tr.tr .trk-app .trk-tabbar .tabpill {inset-block:4px;border-radius:999px}
+  .tr.tr.tr .wash.trk-app:not(.trk-chat-thread):not(.trk-task-viewport) {padding-block-end:calc(82px + env(safe-area-inset-bottom,0px))}
+  .tr.tr.tr .wash.trk-app.trk-task-viewport {padding-block-end:calc(8px + env(safe-area-inset-bottom,0px))}
+  .tr.tr.tr .wash.trk-app.trk-task-viewport > .trk-tabbar.tabbar {inset:auto}
+}
+@media(max-width:760px) {
+  .tr.tr.tr .trk-app .trk-tabbar .tab[aria-current="page"] > .avatar {outline:none!important;box-shadow:none}
+}

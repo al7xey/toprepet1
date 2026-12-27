@@ -37,7 +37,7 @@ function releaseDirect(direct:DirectMotion|undefined) {
 /** A closing overlay can disappear before a touch-generated click arrives.
  * Consume just this release, not the next independent tap or keyboard click.
  * The short-lived document capture survives removal of the optical rail. */
-function guardReleaseClick(doc:Document) {
+export function guardReleaseClick(doc:Document) {
   const view=doc.defaultView;
   if(!view)return;
   const clear=()=>{

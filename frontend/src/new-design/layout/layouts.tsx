@@ -6,16 +6,16 @@ import { api } from '../api';
 import { useMutation, useQuery, type Query } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
 import type { Conversation, Notification, Role } from '../api/types';
-import { Avatar, BrandMark, Button, FormError, Icon, IconButton, SearchField, ShellHeaderActions, ShellMenuEntry, useSlidingIndicator, rubberPillFrames, useDropdownRef } from '../ui';
+import { Avatar, BrandMark, Button, FormError, Icon, IconButton, SearchField, ShellHeaderActions, ShellMenuEntry, useSlidingIndicator, useDropdownRef } from '../ui';
 import PublicHeaderGlass from './public-header-glass';
 import { CompactMenuLinks } from './compact-menu-links';
-import { useLensDrag } from '../ui/lens-drag';
+import { guardReleaseClick,useLensDrag } from '../ui/lens-drag';
 import './private.css';
 import './menu-glass.css';
 
 const cx = (...p: (string | false | undefined)[]) => p.filter(Boolean).join(' ');
 
-const DRAG_PX = 6; // на сколько сдвинуть палец, чтобы нажатие стало перетаскиванием
+const DRAG_PX = 7;
 const MOVE_MS = 440;
 
 // Keep the indicator position across route layouts that remount the tab bar.
@@ -40,9 +40,10 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
   const navigate = useNavigate();
   const bar = useRef<HTMLElement>(null);
   const pill = useRef<HTMLSpanElement>(null);
-  const gesture = useRef<{ id: number; x: number; offset: number; moved: boolean; bounds: DOMRect; cells: ReturnType<typeof cellsOf> } | null>(null);
+  const gesture = useRef<{ id: number; x: number; y:number; offset: number; moved: boolean; bounds: DOMRect; scale:number; cells: ReturnType<typeof cellsOf>; next:number; frame:number } | null>(null);
   const motion = useRef<{ animation: Animation; dest: number; width: number } | null>(null);
   const swallowClick = useRef(false);
+  const clickGuard = useRef<ReturnType<typeof setTimeout>|null>(null);
   const placed = useRef(false);
   const [width, setWidth] = useState(0);
   const [dragIndex, setDragIndex] = useState<number | null>(null); // пункт под пальцем: подсвечивает значок
@@ -51,12 +52,9 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
   const shown = dragIndex ?? target;
 
   // палец в долях пункта: 0 — первый пункт, n−1 — последний
-  const posAt = (clientX: number, { bounds, cells }: NonNullable<typeof gesture.current>) => {
+  const posAt = (clientX: number, { bounds, cells, scale }: NonNullable<typeof gesture.current>) => {
     if (cells.length < 2) return 0;
-    const host = bar.current;
-    const liveBounds = host?.getBoundingClientRect() ?? bounds;
-    const scale = host ? liveBounds.width / host.offsetWidth : 1;
-    const x = (clientX - liveBounds.left) / scale;
+    const x = (clientX - bounds.left) / scale - (bar.current?.clientLeft??0);
     const step = cells[1].left - cells[0].left;
     return Math.min(Math.max((x - cells[0].left - cells[0].width / 2) / step, 0), cells.length - 1);
   };
@@ -69,7 +67,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
     if (motion.current?.dest === dest && motion.current.width === w) return;
     const bounds = placed.current && Math.abs(parseFloat(el.style.width) - w) < .1 ? el.getBoundingClientRect() : null;
     const previous = !placed.current && lastPill?.tabs === tabSet && Math.abs(lastPill.cellWidth - w) < .1 ? lastPill : null;
-    const live = bounds ? (bounds.left - host.getBoundingClientRect().left) / (host.getBoundingClientRect().width / host.offsetWidth) : previous?.left ?? dest;
+    const live = bounds ? (bounds.left - host.getBoundingClientRect().left) / (host.getBoundingClientRect().width / host.offsetWidth) - host.clientLeft : previous?.left ?? dest;
     const at = (left: number) => ({ transform: `translateX(${left}px)` });
     motion.current?.animation.cancel();
     motion.current = null;
@@ -80,42 +78,24 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
     if (Math.abs(live - dest) < 1 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const dist = Math.abs(dest - live);
     const duration = Math.round(Math.min(MOVE_MS, 300 + dist * .6));
-    const anim = el.animate(
-      rubberPillFrames(dest - live, dist).map((frame) => ({
-        ...frame,
-        ...at(live + (dest - live) * (frame.offset ?? 0)),
-      })),
-      { duration, easing: 'cubic-bezier(.22,.65,.25,1)', fill: 'both' },
-    );
-    anim.pause();
-    anim.currentTime = 0;
-    motion.current = { animation: anim, dest, width: w };
-    lastPill = { left: live, cellWidth: w, tabs: tabSet };
-    let elapsed = 0;
-    let previousFrame: number | undefined;
-    // Cap each step so a slow route render cannot skip most of the glide in one frame.
-    const frame = (now: number) => {
-      if (!el.isConnected || motion.current?.animation !== anim) return;
-      elapsed = Math.min(duration, elapsed + Math.min(now - (previousFrame ?? now), 36));
-      previousFrame = now;
-      if (elapsed >= duration) {
-        anim.cancel();
-        motion.current = null;
-        lastPill = { left: dest, cellWidth: w, tabs: tabSet };
-        return;
-      }
-      anim.currentTime = elapsed;
-      const progress = anim.effect?.getComputedTiming().progress ?? 0;
-      lastPill = { left: live + (dest - live) * progress, cellWidth: w, tabs: tabSet };
-      requestAnimationFrame(frame);
+    const anim = el.animate([at(live),at(dest)],{duration:Math.min(duration,360),easing:'cubic-bezier(.22,.65,.25,1)',fill:'both'});
+    motion.current={animation:anim,dest,width:w};
+    lastPill={left:live,cellWidth:w,tabs:tabSet};
+    anim.onfinish=()=>{
+      if(motion.current?.animation!==anim)return;
+      motion.current=null;anim.cancel();lastPill={left:dest,cellWidth:w,tabs:tabSet};
     };
-    requestAnimationFrame(frame);
   }, [tabSet]);
 
   useLayoutEffect(() => () => {
     // A route can replay layout effects before its replacement paints.
     // After cancelling WAAPI the inline transform is the destination, not the
     // last visible position. Resume from lastPill on the replacement mount.
+    const el=pill.current,host=bar.current;
+    if(el?.isConnected&&host?.isConnected&&placed.current){
+      const rect=host.getBoundingClientRect(),width=parseFloat(el.style.width);
+      if(rect.width&&width)lastPill={left:(el.getBoundingClientRect().left-rect.left)/(rect.width/host.offsetWidth)-host.clientLeft,cellWidth:width,tabs:tabSet};
+    }
     motion.current?.animation.cancel();
     motion.current = null;
     placed.current = false;
@@ -127,54 +107,73 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
     motion.current?.animation.cancel();
     motion.current = null;
     const left = leftOf(cells, pos);
-    el.style.width = `${cells[0].width}px`;
-    el.style.transform = `translateX(${left}px)`;
+    const width=`${cells[0].width}px`;
+    if(el.style.width!==width)el.style.width=width;
+    el.style.transform = `translate3d(${left}px,0,0)`;
     placed.current = true;
     lastPill = { left, cellWidth: cells[0].width, tabs: tabSet };
   };
 
-  const finish = () => { gesture.current = null; setDragIndex(null); };
-
+  const finish = () => {
+    if(gesture.current?.frame)cancelAnimationFrame(gesture.current.frame);
+    gesture.current=null;bar.current?.removeAttribute('data-dragging');setDragIndex(null);
+  };
+  const consumeRelease = () => {
+    swallowClick.current=true;
+    if(bar.current)guardReleaseClick(bar.current.ownerDocument);
+    if(clickGuard.current)clearTimeout(clickGuard.current);
+    clickGuard.current=setTimeout(()=>{swallowClick.current=false},500);
+  };
   const onPointerDown = (e: PointerEvent) => {
     if (!e.isPrimary || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if(clickGuard.current)clearTimeout(clickGuard.current);
+    swallowClick.current=false;
     const host = bar.current;
     if (!host) return;
     const cells = cellsOf(host);
     if (!cells.length) return;
-    const active = { id: e.pointerId, x: e.clientX, offset: 0, moved: false, bounds: host.getBoundingClientRect(), cells };
-    gesture.current = active;
-    try { host.setPointerCapture(e.pointerId); } catch { /* указатель уже отпущен */ }
-    const index = Math.round(posAt(e.clientX, active));
-    active.offset = e.clientX - active.bounds.left - (cells[index].left + cells[index].width / 2) * (active.bounds.width / host.offsetWidth);
-    setDragIndex(index);
+    const bounds=host.getBoundingClientRect(),scale=bounds.width/(host.offsetWidth||1)||1;
+    const active = {id:e.pointerId,x:e.clientX,y:e.clientY,offset:0,moved:false,bounds,scale,cells,next:e.clientX,frame:0};
+    gesture.current=active;
+    const index=Math.round(posAt(e.clientX,active));
+    active.offset=e.clientX-bounds.left-(cells[index].left+cells[index].width/2+host.clientLeft)*scale;
+    setDragIndex(target>=0?target:index);
   };
   const onPointerMove = (e: PointerEvent) => {
-    const g = gesture.current;
-    if (g?.id !== e.pointerId) return;
-    if (!g.moved && Math.abs(e.clientX - g.x) > DRAG_PX) g.moved = true;
-    if (!g.moved) return;
-    const pos = posAt(e.clientX - g.offset, g);
-    follow(pos, g.cells);
-    const index = Math.round(pos);
-    setDragIndex((prev) => (prev === index ? prev : index));
+    const g=gesture.current;
+    if(g?.id!==e.pointerId)return;
+    const dx=Math.abs(e.clientX-g.x),dy=Math.abs(e.clientY-g.y);
+    if(!g.moved){
+      if(dy>DRAG_PX&&dy>dx){finish();consumeRelease();return}
+      if(dx<=DRAG_PX)return;
+      try{bar.current?.setPointerCapture(e.pointerId)}catch{finish();return}
+      g.moved=true;bar.current?.setAttribute('data-dragging','');
+    }
+    g.next=e.clientX;
+    if(g.frame)return;
+    g.frame=requestAnimationFrame(()=>{
+      if(gesture.current!==g)return;
+      g.frame=0;const pos=posAt(g.next-g.offset,g);
+      follow(pos,g.cells);
+      setDragIndex(previous=>previous===Math.round(pos)?previous:Math.round(pos));
+    });
   };
   const onPointerUp = (e: PointerEvent) => {
-    const g = gesture.current;
-    if (g?.id !== e.pointerId) return;
-    if (e.clientX < g.bounds.left || e.clientX > g.bounds.right || e.clientY < g.bounds.top - 20 || e.clientY > g.bounds.bottom + 20) { onCancel(e); return; }
-    const index = Math.round(posAt(e.clientX - (g.moved ? g.offset : 0), g));
-    const to = tabs[index];
-    finish();
-    // и нажатие, и перетаскивание открывают раздел здесь; обычный клик по ссылке после этого не нужен
-    swallowClick.current = true;
-    window.setTimeout(() => { swallowClick.current = false; }, 0);
-    const cells = bar.current ? cellsOf(bar.current) : [];
-    if (cells[index]) glide(cells[index].left, cells[index].width);
-    if (to && pathname !== to.to) void navigate(to.entry ?? to.to);
+    const g=gesture.current;
+    if(g?.id!==e.pointerId)return;
+    if(!g.moved){finish();return} // native click, including keyboard/assistive entry
+    const inside=e.clientX>=g.bounds.left&&e.clientX<=g.bounds.right&&e.clientY>=g.bounds.top&&e.clientY<=g.bounds.bottom;
+    const pos=posAt(e.clientX-g.offset,g),index=Math.round(pos);
+    if(inside)follow(pos,g.cells);
+    finish();consumeRelease();e.preventDefault();
+    const cells=bar.current?cellsOf(bar.current):[];
+    const next=inside?index:target;
+    if(cells[next])glide(cells[next].left,cells[next].width);
+    if(inside&&tabs[index]&&pathname!==tabs[index].to)void navigate(tabs[index].entry??tabs[index].to);
   };
-
   const onCancel = (e: PointerEvent) => {
     if (gesture.current?.id !== e.pointerId) return;
+    if(gesture.current.moved)consumeRelease();
     finish();
     const cells = bar.current ? cellsOf(bar.current) : [];
     if (cells[target]) glide(cells[target].left, cells[target].width);
@@ -184,12 +183,18 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
     const el = bar.current;
     if (!el) return undefined;
     const onContext = (e: Event) => e.preventDefault();
-    const onClick = (e: Event) => { if (swallowClick.current) e.preventDefault(); };
+    const onClick = (e: Event) => { if (swallowClick.current && (e as MouseEvent).detail!==0) {e.preventDefault();e.stopImmediatePropagation();swallowClick.current=false;} };
     el.addEventListener('pointerdown', onPointerDown);
     el.addEventListener('pointermove', onPointerMove);
     el.addEventListener('pointerup', onPointerUp);
+    // Touch starts with implicit capture on a link. Transferring it to the
+    // dock emits a bubbled lostpointercapture from that link; only loss of
+    // the dock's own capture ends the drag.
+    const onLostCapture=(event:PointerEvent)=>{if(event.target===el)onCancel(event)};
+    const onLeave=(event:PointerEvent)=>{if(!gesture.current?.moved)onCancel(event)};
     el.addEventListener('pointercancel', onCancel);
-    el.addEventListener('lostpointercapture', onCancel);
+    el.addEventListener('lostpointercapture', onLostCapture);
+    el.addEventListener('pointerleave', onLeave);
     el.addEventListener('contextmenu', onContext);
     el.addEventListener('click', onClick, true);
     return () => {
@@ -197,7 +202,8 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
       el.removeEventListener('pointermove', onPointerMove);
       el.removeEventListener('pointerup', onPointerUp);
       el.removeEventListener('pointercancel', onCancel);
-      el.removeEventListener('lostpointercapture', onCancel);
+      el.removeEventListener('lostpointercapture', onLostCapture);
+      el.removeEventListener('pointerleave', onLeave);
       el.removeEventListener('contextmenu', onContext);
       el.removeEventListener('click', onClick, true);
     };
@@ -224,10 +230,9 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
       <DesktopLens id="compact-dock-optics" compact elementRef={pill} />
       <span ref={pill} className="tabpill" hidden={shown < 0} aria-hidden="true" />
       {tabs.map((t, i) => (
-        <Link key={t.to} to={t.entry ?? t.to} draggable={false} aria-current={i === target ? 'page' : undefined} className={cx('tab', i === shown && 'cur')}>
+        <Link key={t.to} to={t.entry ?? t.to} draggable={false} aria-current={i === target ? 'page' : undefined} aria-label={t.label+(t.badge?', непрочитанных: '+t.badge:'')} title={t.label} className={cx('tab', i === shown && 'cur')}>
           {t.icon === 'user' && user ? <Avatar name={user.name} photo={user.photo} size={28} /> : <Icon name={t.icon} />}
           {!!t.badge && <span className="dot" aria-hidden="true" />}
-          {tabs.length === 5 && <span className="fav-dock-caption" aria-hidden="true">{t.to === '/me/assistant' ? 'ИИ' : t.label}</span>}
           <span className="trk-sr">{t.label}{t.badge ? `, непрочитанных: ${t.badge}` : ''}</span>
         </Link>
       ))}
