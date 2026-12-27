@@ -1,16 +1,21 @@
-import { useSyncExternalStore } from 'react';
+import { useContext, useSyncExternalStore } from 'react';
 import { QuizResults } from './quiz-results';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { homeFor, useSession } from '../../api/session';
-import { AppLayout } from '../../layout/layouts';
+import { AppLayout, ShellUnreadNotifications } from '../../layout/layouts';
 import { Avatar, Button, FormError, Icon, IconButton, NavigationRow, PageHeader } from '../../ui';
 
 import './account-glass.css';
 
 type AccountSection = {label:string; to:string; icon:string};
 type AccountGroup = {title:string; sections:AccountSection[]};
+
+function AccountSectionRow({ section }: { section: AccountSection }) {
+  const count=useContext(ShellUnreadNotifications);
+  return <NavigationRow icon={section.icon} to={section.to} unread={section.icon==='bell'?count:undefined}>{section.label}</NavigationRow>;
+}
 const STUDENT_GROUPS: AccountGroup[] = [
   { title: 'Занятия', sections: [
     { label: 'Мои занятия', to: '/me/lessons', icon: 'cal' },
@@ -157,7 +162,7 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
           {groups.map((group,index) => <section key={group.title} className="account-group" aria-labelledby={'account-group-'+index}>
             <h2 id={'account-group-'+index}>{group.title}</h2>
             <div className="trk-profile-sections">
-              {group.sections.map(section => <NavigationRow key={section.to} icon={section.icon} to={section.to}>{section.label}</NavigationRow>)}
+              {group.sections.map(section => <AccountSectionRow key={section.to} section={section} />)}
             </div>
           </section>)}
         </nav>

@@ -194,3 +194,8 @@
   .tr.tr.tr.tr .wash .trk-profile-layout .trk-profile-stats {background:Canvas;border:1px solid CanvasText;box-shadow:none;backdrop-filter:none}
   .tr.tr.tr.tr .wash .trk-profile-layout .account-group .trk-navrow:nth-child(n+2),.tr.tr.tr.tr .wash .trk-profile-layout .trk-profile-stat + .trk-profile-stat {border-color:CanvasText}
 }
+
+/* The notification count belongs directly before the navigation chevron. */
+.tr.tr.tr.tr .wash .trk-profile-layout .account-group .trk-navrow-with-count {
+  grid-template-columns:22px minmax(0,1fr) auto 16px;
+}

@@ -62,11 +62,12 @@ for(const role of ['student','tutor'] as const){
   });
 }
 
-test('Кружок непрочитанного: 0 скрыт, 1/10/99+ одинаковы, реальные уведомления и чат отдельно',async({page,browserName},info)=>{
-  test.skip((page.viewportSize()?.width??1440)>760,'Mobile dock only');
+test('Компактный счетчик непрочитанного: 0 скрыт, постоянная высота, точный реальный счет на всех входах',async({page,browserName},info)=>{
+  test.setTimeout(120_000);
   await login(page,'student');
+  const mobile=(page.viewportSize()?.width??1440)<=760;
   const sizes:number[][]=[];
-  for(const count of [1,10,137,0]){
+  for(const count of [1,9,10,137,0]){
     await page.evaluate(count=>{
       const key='toprepet-mock-v5',s=JSON.parse(localStorage.getItem(key)!);
       const own=new Set(s.conversations.filter((c:{studentId:string})=>c.studentId===s.sessionUserId).map((c:{id:string})=>c.id));
@@ -81,19 +82,52 @@ test('Кружок непрочитанного: 0 скрыт, 1/10/99+ один
       localStorage.setItem(key,JSON.stringify(s));
     },count);
     await page.goto('/me/account');
-    const dock=page.locator('.trk-tabbar'),chat=dock.getByRole('link',{name:/^Чаты/}),profile=dock.getByRole('link',{name:'Профиль',exact:true});
-    await expect(dock).toBeVisible();
-    if(count===0){await expect(dock.locator('.dock-count')).toHaveCount(0);continue;}
-    for(const el of [chat,profile]){
-      const badge=el.locator('.dock-count');await expect(badge).toHaveText(count>99?'99+':String(count));
-      const geom=await badge.evaluate(el=>{const r=el.getBoundingClientRect(),c=getComputedStyle(el),t=document.createRange();t.selectNodeContents(el);const b=t.getBoundingClientRect();return {w:r.width,h:r.height,dx:(b.left+b.right-r.left-r.right)/2,dy:(b.top+b.bottom-r.top-r.bottom)/2,display:c.display,radius:c.borderRadius,bg:c.backgroundColor,pad:c.padding}});
-      sizes.push([geom.w,geom.h]);
-      if(!before){expect(geom.w).toBeCloseTo(24,1);expect(geom.h).toBeCloseTo(24,1);expect(Math.abs(geom.dx)).toBeLessThan(1.5);expect(Math.abs(geom.dy)).toBeLessThan(1.5);expect(geom.radius).toBe('50%');expect(geom.bg).toBe('rgb(48, 49, 57)');expect(geom.pad).toBe('0px');}
+    const dock=page.locator('.trk-tabbar');
+    const sidebar=page.locator('.trk-sidebar');
+    const chat=mobile?dock.getByRole('link',{name:/^Чаты/}):sidebar.getByRole('link',{name:/^Сообщения/});
+    const profile=mobile?dock.getByRole('link',{name:'Профиль',exact:true}):sidebar.locator('.trk-sidebar-account');
+    const notice=page.getByRole('main').getByRole('link',{name:'Уведомления',exact:true});
+    const header=page.locator('.trk-app-hdr [aria-label="Уведомления"]');
+    await expect(header).toHaveAttribute('data-unread',String(count));
+    await expect(mobile?dock:sidebar).toBeVisible();
+    if(before){if(proof)await (mobile?dock:sidebar).screenshot({path:`${proof}/${browserName}-${info.project.name}-badge-${count}.png`,animations:'disabled'});continue;}
+    const entries=[chat,profile,notice];
+    if(count===0){
+      for(const entry of [...entries,header])await expect(entry.locator('.trk-unread-count')).toHaveCount(0);
+      continue;
     }
-    await expect(chat).toHaveAccessibleName('Чаты, непрочитанных: '+count);
-    await expect(profile).toHaveAccessibleDescription(new RegExp(String(count)));
-    if(proof)await dock.screenshot({path:`${proof}/${browserName}-${info.project.name}-badge-${count}.png`,animations:'disabled'});
+    const label=count>99?'99+':String(count);
+    await expect(header.locator('.trk-unread-count')).toHaveText(label);
+    await expect(header).toHaveAccessibleDescription('Непрочитанных: '+count);
+    const dimensions:number[][]=[];
+    for(const entry of entries){
+      const badge=entry.locator('.trk-unread-count');
+      await expect(badge).toHaveText(label);
+      const geom=await badge.evaluate(el=>{const r=el.getBoundingClientRect(),c=getComputedStyle(el),b=el.querySelector('[aria-hidden=true]')!.getBoundingClientRect();return {w:parseFloat(c.width),h:parseFloat(c.height),dx:(b.left+b.right-r.left-r.right)/2,dy:(b.top+b.bottom-r.top-r.bottom)/2,display:c.display,radius:c.borderRadius,bg:c.backgroundColor,pad:c.padding,font:c.fontSize,weight:c.fontWeight,textWidth:b.width,boxWidth:r.width,boxHeight:r.height}});
+      expect(Math.abs(geom.h-18)).toBeLessThan(.05);
+      expect(geom.w).toBeGreaterThanOrEqual(17.95);expect(geom.w).toBeLessThan(28);
+      expect(Math.abs(geom.dx)).toBeLessThanOrEqual(.5);expect(Math.abs(geom.dy)).toBeLessThanOrEqual(.5);
+      expect(geom.radius).toBe('999px');expect(geom.bg).toBe('rgb(48, 49, 57)');expect(geom.pad).toBe('0px 4px');expect(geom.font).toBe('10px');expect(geom.weight).toBe('700');
+      expect(geom.textWidth).toBeLessThan(geom.boxWidth-2);
+      dimensions.push([geom.w,geom.h]);
+      if(mobile&&entry!==notice){
+        const [cell,chip]=await Promise.all([entry.boundingBox(),badge.boundingBox()]);
+        expect(chip!.x+chip!.width).toBeLessThanOrEqual(cell!.x+cell!.width+.5);
+      }
+    }
+    const widths=dimensions.map(size=>size[0]);expect(Math.max(...widths)-Math.min(...widths)).toBeLessThan(.1);
+    sizes.push(dimensions[0]);
+    await expect(chat).toHaveAccessibleName((mobile?'Чаты':'Сообщения')+', непрочитанных: '+count);
+    await expect(profile).toHaveAccessibleDescription('Непрочитанных уведомлений: '+count);
+    await expect(notice).toHaveAccessibleDescription('Непрочитанных уведомлений: '+count);
+    if(proof)await (mobile?dock:sidebar).screenshot({path:`${proof}/${browserName}-${info.project.name}-badge-${count}.png`,animations:'disabled'});
+    await expectNoHorizontalScroll(page);
   }
-  if(!before)expect(new Set(sizes.map(s=>s.join('x'))).size).toBe(1);
+  if(!before){
+    expect(Math.abs(sizes[0][0]-sizes[1][0])).toBeLessThan(.05);
+    expect(sizes[2][0]).toBeGreaterThan(sizes[1][0]);
+    expect(sizes[3][0]).toBeGreaterThan(sizes[2][0]);
+    expect(sizes[3][0]-sizes[0][0]).toBeLessThan(10);
+  }
   console.log('badge geometry:',sizes);
 });

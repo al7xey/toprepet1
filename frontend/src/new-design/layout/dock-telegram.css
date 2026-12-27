@@ -20,24 +20,11 @@
   .tr.tr.tr.tr .trk-app .telegram-dock .tab > .avatar {inline-size:28px!important;block-size:28px!important}
   .tr.tr.tr.tr .trk-app .telegram-dock .tabpill {inset-block:4px}
   .tr.tr.tr.tr .trk-app .telegram-dock .tab .dock-count {
-    display:grid;
-    place-items:center;
-    inline-size:24px;
-    min-inline-size:24px;
-    max-inline-size:24px;
-    block-size:24px;
-    padding:0;
-    border-radius:50%;
+    position:absolute;
     z-index:2;
-    inset-block-start:-2px;
+    inset-block-start:-4px;
     inset-inline-start:auto;
     inset-inline-end:0;
-    background:#303139!important;
-    color:#fff!important;
-    font-size:10px;
-    font-weight:700;
-    line-height:1;
-    font-variant-numeric:tabular-nums;
     box-shadow:0 0 0 1px rgb(255 255 255 / 88%)!important;
   }
 }

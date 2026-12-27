@@ -1,12 +1,12 @@
 import { documentScale } from '@/shared/ui/document-scale';
 import { DesktopLens } from '../ui/desktop-lens';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
+import { createContext, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useMutation, useQuery, type Query } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
 import type { Conversation, Notification, Role } from '../api/types';
-import { Avatar, BrandMark, Button, FormError, Icon, IconButton, SearchField, ShellHeaderActions, ShellMenuEntry, useSlidingIndicator, useDropdownRef } from '../ui';
+import { Avatar, BrandMark, Button, FormError, Icon, IconButton, UnreadBadge, SearchField, ShellHeaderActions, ShellMenuEntry, useSlidingIndicator, useDropdownRef } from '../ui';
 import PublicHeaderGlass from './public-header-glass';
 import { CompactMenuLinks } from './compact-menu-links';
 import { guardReleaseClick,useLensDrag } from '../ui/lens-drag';
@@ -15,6 +15,8 @@ import './menu-glass.css';
 import './dock-telegram.css';
 import {useRouteShell, type PageLayoutOptions} from './route-shell-context';
 import {usePolling} from '../lib/usePolling';
+
+export const ShellUnreadNotifications = createContext(0);
 
 const cx = (...p: (string | false | undefined)[]) => p.filter(Boolean).join(' ');
 
@@ -243,7 +245,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
       {tabs.map((t, i) => (
         <Link key={t.to} to={t.entry ?? t.to} draggable={false} aria-current={i === target ? 'page' : undefined} aria-label={t.label+(t.badge&&t.icon!=='user'?', непрочитанных: '+t.badge:'')} aria-description={t.icon==='user'&&t.badge ? 'Непрочитанных уведомлений: '+t.badge : undefined} title={t.label} className={cx('tab', i === shown && 'cur')}>
           {t.icon === 'user' && user ? <Avatar name={user.name} photo={user.photo} size={28} /> : <Icon name={t.icon} />}
-          {!!t.badge && <span className="dot dock-count" aria-hidden="true">{t.badge > 99 ? '99+' : t.badge}</span>}
+          <UnreadBadge count={t.badge ?? 0} className="dot dock-count" />
           <span className="trk-sr">{t.label}{t.badge&&t.icon!=='user' ? `, непрочитанных: ${t.badge}` : ''}</span>
         </Link>
       ))}
@@ -778,14 +780,14 @@ export function AppFrame({ role, children, narrow, chat, notificationList, conve
                 onFocus={(event) => { if (event.currentTarget.matches(':focus-visible')) setSidePreview(item.to); }}
                 onBlur={(event) => { if (!event.currentTarget.closest('nav')?.matches(':hover')) setSidePreview(null); }}
                 className={cx('trk-sidebar-link', active && 'cur')}>
-                <Icon name={item.icon} /><span className="trk-sidebar-label">{item.label}</span>
+                <Icon name={item.icon} /><span className="trk-sidebar-label">{item.label}</span><UnreadBadge count={unread} className="trk-sidebar-count" />
               </Link>
             );
           })}
         </nav>
         <div className="trk-sidebar-footer">
           {user && (accountItem
-            ? <Link className="trk-sidebar-account" to={accountItem.to} aria-label={`Профиль, ${user.name}`} title={user.name} aria-current={activeSection === accountItem ? 'page' : undefined}>{identity}</Link>
+            ? <Link className="trk-sidebar-account" to={accountItem.to} aria-label={`Профиль, ${user.name}`} aria-description={counters.notifications ? `Непрочитанных уведомлений: ${counters.notifications}` : undefined} title={user.name} aria-current={activeSection === accountItem ? 'page' : undefined}>{identity}<UnreadBadge count={counters.notifications} className="trk-sidebar-count" /></Link>
             : <div className="trk-sidebar-account" title={user.name}>{identity}</div>)}
         </div>
       </aside>
@@ -801,7 +803,7 @@ export function AppFrame({ role, children, narrow, chat, notificationList, conve
         <main id="main" tabIndex={-1} className={cx('trh-main', narrow && 'trk-narrow')} onFocusCapture={revealAboveTabBar}>
           <FormError error={exit.error} />
           <ShellMenuEntry.Provider value={menuEntry}>
-            <ShellHeaderActions.Provider value={adminActions}>{children}</ShellHeaderActions.Provider>
+            <ShellHeaderActions.Provider value={adminActions}><ShellUnreadNotifications.Provider value={counters.notifications}>{children}</ShellUnreadNotifications.Provider></ShellHeaderActions.Provider>
           </ShellMenuEntry.Provider>
         </main>
       </div>
