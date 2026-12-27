@@ -6,9 +6,9 @@
     --workspace-pad:24px;
     --workspace-radius:30px;
     --field-radius:28px;
-    --panel:linear-gradient(128deg,#ffffffdb,#ffffffb8);
-    --field:linear-gradient(125deg,#ffffffc9,#ffffff85);
-    --track:linear-gradient(125deg,#ffffff70,#ffffff38);
+    --panel:var(--surface);
+    --field:var(--surface);
+    --track:var(--surface-emphasis);
     --r-card-lg:32px;
     --r-action:999px;
     --hover-bg:transparent;
@@ -26,10 +26,10 @@
     .trk-lesson,.trk-request,.trk-preview,.trk-empty,.p-study-subject,.trh-pf-main,.trh-pf-scheduling),
   .tr.tr :is(.as-match,.as-draft,.lh-stats>div,.lh-subjects li,.lh-open a) {
     background:var(--panel);border:0;border-radius:var(--workspace-radius);
-    box-shadow:var(--depth);backdrop-filter:blur(12px);color:var(--ink);
+    box-shadow:var(--depth);backdrop-filter:none;color:var(--ink);
   }
   .tr.tr .trh-main :is(.card.trk-card,.trk-lesson,.trk-request,.trk-preview,.trk-empty) {padding:var(--workspace-pad)}
-  .tr.tr .trk-card .trk-card,.tr.tr .trk-card .panel {background:#ffffff80;box-shadow:none;border-radius:22px}
+  .tr.tr .trk-card .trk-card,.tr.tr .trk-card .panel {background:var(--surface);box-shadow:none;border-radius:22px}
   .tr.tr .trk-profile-stats {gap:16px}
   .tr.tr .trk-profile-stat {padding:24px}
   .tr.tr :is(.trk-profile-sections,.trk-admin-list,.lh-list) {gap:12px}
@@ -38,7 +38,7 @@
   }
   .tr.tr :is(.trk-admin-row,.trk-profile-section,.trk-notification,.trk-doc) {padding:18px 22px}
   .tr.tr .trk-admin-row:hover {background:var(--panel);box-shadow:var(--depth)}
-  .tr.tr :is(.trk-admin-content,.trk-drop-menu,.trh-drop-menu,.tg-menu) {border:0;border-radius:22px;background:#fffffff0;box-shadow:var(--rim);backdrop-filter:blur(18px)}
+  .tr.tr :is(.trk-admin-content,.trk-drop-menu,.trh-drop-menu,.tg-menu) {border:0;border-radius:22px;background:var(--surface);box-shadow:var(--rim);backdrop-filter:none}
   .tr.tr .trk-admin-list {box-shadow:none;overflow:visible}
   .tr.tr .trk-admin-list li + li .trk-admin-row::before {content:none}
   .tr.tr .trk-admin-tools-row {gap:16px}
@@ -61,11 +61,11 @@
     padding:24px;border:0;border-radius:26px;background:var(--water);box-shadow:var(--rim);gap:16px;
   }
   .tr.tr .trk-choice.on {outline:none;box-shadow:var(--rim)}
-  .tr.tr .trk-choice .ic-sq,.tr.tr .trk-choice:hover .ic-sq {background:#fff8;box-shadow:var(--rim);border:0;border-radius:50%}
+  .tr.tr .trk-choice .ic-sq,.tr.tr .trk-choice:hover .ic-sq {background:var(--surface);box-shadow:var(--rim);border:0;border-radius:50%}
   .tr.tr .trk-choice .trk-choice-text {padding-right:0}
   .tr.tr .trk-choice-text b {font-size:20px}
   .tr.tr .trk-choice-text span {font-size:16px}
-  .tr.tr .chk>i {border-color:#454650;border-radius:8px;background:#fffc}
+  .tr.tr .chk>i {border-color:#454650;border-radius:8px;background:var(--surface)}
   .tr.tr .chk.on>i {background:#fff;border-color:#454650;color:var(--ink)}
   .tr.tr .trk-switch-row .switch {border:0;box-shadow:inset 0 2px 4px #45465028}
   .tr.tr .trk-switch-row input:not(:checked) + .switch {background:var(--track)}
@@ -82,18 +82,18 @@
   .tr.tr .trk-weekday {padding:18px 0;border-color:#45465026}
   .tr.tr .trk-timetable {padding:0}
   .tr.tr .trk-tt-row {padding:18px 16px;border-color:#45465026}
-  .tr.tr .trk-tt-row.today {background:#ffffff70;border-radius:18px}
+  .tr.tr .trk-tt-row.today {background:var(--surface);border-radius:18px}
   .tr.tr .trk-tt-item {border:0;border-radius:18px;background:var(--water);box-shadow:var(--rim);color:var(--ink)}
-  .tr.tr .trk-month-day {border-radius:16px;background:#ffffff65;color:var(--ink)}
-  .tr.tr .trk-month-day:hover,.tr.tr .trk-month-day.on {background:#ffffff65;color:var(--ink)}
+  .tr.tr .trk-month-day {border-radius:16px;background:var(--surface);color:var(--ink)}
+  .tr.tr .trk-month-day:hover,.tr.tr .trk-month-day.on {background:var(--surface);color:var(--ink)}
   .tr.tr .trk-month-day.on {outline:2px solid #454650;outline-offset:-3px}
 
   /* Messenger shell and composer use the same material as navigation. */
   .tr.tr.tr .trk-app .tg {background:var(--water);border:0!important;border-radius:30px;box-shadow:var(--rim);overflow:hidden}
-  .tr.tr.tr .trk-app .tg-list {background:#ffffff26;padding:16px;border-right:1px solid #45465020!important}
+  .tr.tr.tr .trk-app .tg-list {background:var(--surface);padding:16px;border-right:1px solid #45465020!important}
   .tr.tr.tr .trk-app .tg-main,.tr.tr.tr .trk-app .tg-thread,
   .tr.tr.tr .trk-app .tg-thread.as-thread {background:transparent}
-  .tr.tr .tg-head {padding:14px 20px;min-height:72px;background:var(--water);border:0;box-shadow:0 1px 0 #45465020;backdrop-filter:blur(16px)}
+  .tr.tr .tg-head {padding:14px 20px;min-height:72px;background:var(--water);border:0;box-shadow:0 1px 0 #45465020;backdrop-filter:none}
   .tr.tr .tg-title {font-size:24px;padding:4px 8px 16px}
   .tr.tr .tg-pad {padding:8px}
   .tr.tr.tr .trk-app .tg .tg-row {padding:14px!important;border-radius:22px;gap:12px;min-height:80px;background:transparent}
@@ -101,11 +101,11 @@
   .tr.tr .tg-row-text b {font-size:17px}
   .tr.tr .tg-row-text span {font-size:14px}
   .tr.tr .tg-thread {padding:24px;scroll-padding-top:20px}
-  .tr.tr .tg-msg.in {background:#ffffffdf;box-shadow:var(--depth);border-radius:22px 22px 22px 8px}
-  .tr.tr .tg-msg.out {background:linear-gradient(125deg,#eef1fbeb,#f8fbffe3);box-shadow:var(--depth);border-radius:22px 22px 8px 22px;color:var(--ink)}
+  .tr.tr .tg-msg.in {background:var(--surface);box-shadow:var(--depth);border-radius:22px 22px 22px 8px}
+  .tr.tr .tg-msg.out {background:var(--surface);box-shadow:var(--depth);border-radius:22px 22px 8px 22px;color:var(--ink)}
   .tr.tr .tg-msg {padding:12px 16px;font-size:16px}
   .tr.tr .tg-msg :is(.tg-text,.tg-message-body) {filter:none}
-  .tr.tr .tg-day span,.tr.tr .tg-sys {padding:6px 12px;border-radius:20px;background:#ffffff8c}
+  .tr.tr .tg-day span,.tr.tr .tg-sys {padding:6px 12px;border-radius:20px;background:var(--surface)}
   .tr.tr .tg-compose {padding:12px 20px 18px;background:transparent}
   .tr.tr .as-avatar {background:var(--tint);box-shadow:var(--dome);color:white;--icon-ink:white}
   .tr.tr.tr .tg-head.as-head {grid-template-columns:48px minmax(0,1fr) 48px}
@@ -118,12 +118,12 @@
   .tr.tr .as-history-list .btn {justify-content:flex-start;white-space:normal}
 
   /* Portals deliberately inherit the same tokens without painting a second page backdrop. */
-  .tr.tr .trk-scrim {background:#45465032;backdrop-filter:blur(8px)}
-  .tr.tr.tr .trk-modal {background:var(--glass-sheet,linear-gradient(125deg,#fffffff5,#ffffffed));border:0;border-radius:var(--r-card);padding:var(--s5);gap:var(--s5);box-shadow:var(--rim),0 24px 80px #45465025;backdrop-filter:blur(22px)}
+  .tr.tr .trk-scrim {background:rgb(24 24 28 / 30%);backdrop-filter:none}
+  .tr.tr.tr .trk-modal {background:var(--glass-sheet,var(--surface));border:0;border-radius:var(--r-card);padding:var(--s5);gap:var(--s5);box-shadow:var(--rim),0 24px 80px #45465025;backdrop-filter:none}
   .tr.tr .trk-modal-head,.tr.tr .trk-modal-body {gap:20px}
   .tr.tr .trk-modal-foot {padding-top:8px}
   .tr.tr .trk-modal .trk-input-box {background:#fff}
-  .tr.tr .trk-toast {background:#ffffffee;border:0;border-radius:24px;box-shadow:var(--rim)}
+  .tr.tr .trk-toast {background:var(--surface);border:0;border-radius:24px;box-shadow:var(--rim)}
   .tr.tr .trk-loading {color:transparent!important;text-shadow:none}
   .tr.tr :is(.trk-iconbtn,.btn-icon,.trk-search-submit,.trk-search-clear) {width:48px;min-width:48px;height:48px;min-height:48px;border-radius:50%;background:var(--water);border:0;box-shadow:var(--rim);color:var(--ink)}
   .tr.tr .tg-compose .tg-send:disabled {box-shadow:none}
@@ -136,10 +136,10 @@
   .tr.tr .trk-scrim {backdrop-filter:none}
 }
 /* Shared control geometry, including the native-dialog filter portal. */
-.tr ::selection {background:#eef1fb;color:#242428}
+.tr ::selection {background:#f4f4f4;color:#242428}
 .tr input {accent-color:#303139}
-.tr.tr .trh-fpage {--brand-graphite:#303139;--accent:#49494f;--accent-press:#49494f;--focus-ring:#303139;--line:#dedee1;--fill:#eef1fb;--ink:#242428}
-.tr.tr .trh-fpage .btn-primary:not(:disabled,[aria-disabled=true]) {background:linear-gradient(175deg,#dce5fa,#303139 48%,#303139)!important;color:white!important}
+.tr.tr .trh-fpage {--brand-graphite:#303139;--accent:var(--brand-graphite);--accent-press:#49494f;--focus-ring:#303139;--line:#dedee2;--fill:#f4f4f4;--ink:#242428}
+.tr.tr .trh-fpage .btn-primary:not(:disabled,[aria-disabled=true]) {background:var(--action-graphite) !important;color:white!important}
 .tr.tr .trh-fpage .opt {background:transparent!important;color:var(--ink)!important}
 .tr.tr .trh-fpage .opt.on {outline:none;box-shadow:var(--rim)!important;font-weight:710}
 .tr.tr .trh-hero:has(.trh-hero-text):not(:has(.trk-calc-wrap)) {grid-template-columns:1fr}
@@ -160,10 +160,10 @@
   .tr.tr dialog.trh-fpage[open] {
     position:fixed;inset:0!important;margin:auto!important;width:min(680px,calc(var(--viewport-width) - 64px))!important;
     height:fit-content;max-height:calc(var(--dynamic-viewport-height) - 64px);border:0;border-radius:var(--r-card-lg);
-    background:var(--glass-sheet,linear-gradient(125deg,#fffffff5,#ffffffed));box-shadow:var(--rim),0 24px 80px #45465025;
-    backdrop-filter:blur(20px);animation:none!important;transform:none!important;translate:none!important;
+    background:var(--glass-sheet,var(--surface));box-shadow:var(--rim),0 24px 80px #45465025;
+    backdrop-filter:none;animation:none!important;transform:none!important;translate:none!important;
   }
-  .tr.tr dialog.trh-fpage::backdrop {background:#45465032;backdrop-filter:blur(8px)}
+  .tr.tr dialog.trh-fpage::backdrop {background:rgb(24 24 28 / 30%);backdrop-filter:none}
   .tr.tr .trh-fpage :is(.trh-fpage-head,.trh-fpage-foot) {padding:24px!important;border:0;background:transparent}
   .tr.tr .trh-fpage .trh-fpage-body {padding:0 24px 24px!important}
   .tr.tr .trh-fpage .trh-fpage-group {animation:none!important}
@@ -176,23 +176,23 @@
 
 /* Clear lenses preserve the page color while indicating hover and selection. */
 .tr.tr {--field-radius:999px}
-.tr.tr .trk-tabs.trk-seg {background:transparent!important;box-shadow:var(--rim);border-radius:999px}
+.tr.tr .trk-tabs.trk-seg {background:var(--surface-emphasis)!important;box-shadow:var(--rim);border-radius:999px}
 .tr.tr .trk-tabs.trk-seg button {background:transparent!important;padding-inline:16px}
 .tr.tr .trk-tabs.trk-seg:not([data-pointer-focus]) button:focus-visible,
 .tr.tr .trk-tabs.trk-seg button[data-roving-focus]:focus {outline:3px solid currentColor;outline-offset:-3px}
 .tr.tr .trk-tabs.trk-seg[data-pointer-focus] button:where(:focus:not([data-roving-focus])) {outline:none}
 .tr.tr .trk-tabs.trk-seg button.on {box-shadow:none;font-weight:710!important}
-.tr.tr .trk-tabs.trk-seg .trk-seg-pill {background:transparent!important;box-shadow:var(--rim);border:0}
+.tr.tr .trk-tabs.trk-seg .trk-seg-pill {background:var(--surface)!important;box-shadow:inset 0 0 0 1px var(--selection-edge);border:0}
 /* Compact layouts do not load the desktop --rim token. Keep selection visible
    even when the browser cannot blur the background. */
 @media (max-width:960px) {
   .tr.tr .trk-tabs.trk-seg {
     --rim:inset 0 0 0 1px var(--line);
-    background:var(--water)!important;
+    background:var(--surface-emphasis)!important;
   }
   .tr.tr .trk-tabs.trk-seg .trk-seg-pill {
-    background:var(--sky-glass)!important;
-    box-shadow:var(--sky-shadow),inset 0 -1px 1px #30313925;
+    background:var(--surface)!important;
+    box-shadow:inset 0 0 0 1px var(--selection-edge);
   }
   .tr.tr .trk-tabs.trk-seg button:not(.on) {font-weight:550}
 }
@@ -206,7 +206,7 @@
   }
 }
 .tr.tr .trk-tabs.trk-seg button:hover {scale:1!important;transform:none!important}
-.tr.tr .trk-input-box {border-radius:999px;background:var(--field,linear-gradient(125deg,#ffffffc9,#ffffff85))}
+.tr.tr .trk-input-box {border-radius:999px;background:var(--field,var(--surface))}
 .tr.tr.tr .trk-input-box.area {
   --field-radius:var(--r-card-compact);
   border-radius:var(--field-radius);
@@ -224,7 +224,7 @@
 .tr.tr .trh-fpage .opt:is(.on,[aria-pressed=true]) {outline:none!important;box-shadow:var(--rim)!important;background:transparent!important;font-weight:710!important}
 .tr.tr .trh-fpage .trk-iconbtn {background:transparent;box-shadow:var(--rim)}
 @media(max-width:960px) {
-  .tr.tr .wash.trh-page {background:radial-gradient(ellipse at 108% 6%,#eef1fb66,transparent 60%),#fff}
+  .tr.tr .wash.trh-page {background:var(--surface)}
   .tr.tr .trk-input-box {min-height:56px;height:56px;padding:8px 18px;align-items:center}
   .tr.tr .trk-input-box:has(textarea) {height:auto;min-height:120px}
   .tr.tr .trk-input-box .trk-input {min-height:0;height:100%;padding:0}
@@ -245,7 +245,7 @@
     width:var(--iw,0px);
     height:var(--ih,0px);
     transform:translate(var(--ix,0px),var(--iy,0px));
-    backdrop-filter:blur(2px) brightness(1.025);
+    backdrop-filter:none;
   }
 }
 @media (min-width:961px) and (prefers-reduced-transparency:reduce),
@@ -258,7 +258,7 @@
 
 /* White page and transparent controls: owner review, desktop first. */
 .tr.tr:not(.trk-modal-root),.tr.tr .wash,.tr.tr .wash.trh-page {background:#fff!important}
-.tr.tr::before {background:#fff!important}
+.tr.tr::before {content:none}
 .tr.tr .trh-fpage .trh-filter-prices label {background:transparent}
 .tr.tr.tr .wash .trk-tabs.trk-seg button.on {font-weight:710!important}
 .tr.tr .trh-public-nav>.hdr>.sky-links a[aria-current] {font-weight:650;text-shadow:none}
@@ -335,7 +335,7 @@
   .tr.tr .trk-app .trk-sidebar-nav .trk-side-pill {
     left:0;top:0;width:var(--iw,0px);height:var(--ih,0px);opacity:1;
     transform:translate(var(--ix,0px),var(--iy,0px));background:transparent;
-    box-shadow:var(--rim);backdrop-filter:blur(4px);border-radius:26px;z-index:-1;
+    box-shadow:var(--rim);backdrop-filter:none;border-radius:26px;z-index:-1;
   }
   .tr.tr .trk-app .trk-sidebar-link {position:relative;min-height:44px;font-size:15px;padding:10px 10px;gap:9px;white-space:nowrap}
   .tr.tr .trk-app .trk-sidebar-link.cur {font-weight:710;text-shadow:none;background:transparent}
@@ -344,7 +344,7 @@
 .tr.tr .trk-progress {width:100%;gap:12px}
 .tr.tr .trk-progress .prog {display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;height:6px;min-height:6px;overflow:hidden;border-radius:999px}
 .tr.tr .trk-progress .prog i {height:6px;min-height:6px;border-radius:999px;background:#ededee;animation:none}
-.tr.tr .trk-progress .prog i.on {background:#dce5fa}
+.tr.tr .trk-progress .prog i.on {background:#e7e7e9}
 .tr.tr .trk-progress .mini {font-size:13px;color:var(--muted)}
 .tr.tr .trk-onboarding-form .trk-tabs {margin-bottom:8px}
 .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) :is(.opt,.trk-slots .date,.trk-slots .slot,.trk-month-day) {
@@ -371,31 +371,25 @@
 .tr.tr.tr :is(dialog.trh-fpage[open] .trh-fpage-opts,.trk-option-chips) .opt:is(.on,[aria-pressed=true]):focus-visible {
   outline-width:3px!important;outline-offset:-3px;
 }
-/* Graphite and cool glass palette, latest owner direction. */
-.tr.tr {--glass-sheet:linear-gradient(125deg,#f9fbfff6,#eeeffaed);--brand-graphite:#303139;--action-graphite:#303139;--accent:#303139;--accent-press:#24252c;--focus-ring:#66718f;--selection-edge:rgb(47 50 58 / 30%);--choice-selected-ring:inset 0 0 0 1px var(--selection-edge);--choice-pressed-glass:linear-gradient(145deg,rgb(255 255 255 / 90%),rgb(255 255 255 / 58%));--lg-selection:#dce5fa;--tint:linear-gradient(175deg,#484952,#24252c);--panel:linear-gradient(125deg,#ffffff80,#ffffff40);--water:linear-gradient(125deg,#ffffff70,#ffffff28);--field:linear-gradient(125deg,#ffffff90,#ffffff50)}
-.tr.tr:not(.trk-modal-root) {background:linear-gradient(125deg,#b8d9ff,#e7eafb 48%,#cabcf6)!important;background-attachment:fixed!important}
-.tr.tr .wash,.tr.tr .wash.trh-page {background:transparent!important}
-.tr.tr::before {background:radial-gradient(ellipse at 10% 10%,#a6d3ff,transparent 65%),radial-gradient(ellipse at 95% 0%,#b49aef99,transparent 65%),linear-gradient(130deg,#edf4ff,#f7f7ff)!important}
-.tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .btn-primary:is(:not(:disabled,[aria-disabled=true]),.trk-loading) {background:linear-gradient(175deg,#484952,#24252c)!important;box-shadow:inset 0 1px 1px #ffffff40,0 4px 10px #24252c25!important}
+/* Matte monochrome palette. */
+.tr.tr {--glass-sheet:var(--surface);--brand-graphite:#303139;--action-graphite:#303139;--accent:var(--brand-graphite);--accent-press:#24252c;--focus-ring:#303139;--selection-edge:#53535b;--choice-selected-ring:inset 0 0 0 2px var(--selection-edge);--choice-pressed-glass:var(--surface-emphasis);--lg-selection:#e9e9eb;--tint:var(--action-graphite);--panel:var(--surface);--water:var(--surface);--field:var(--surface)}
+.tr.tr:not(.trk-modal-root) {background:var(--surface) !important;background-attachment:scroll!important}
+.tr.tr .wash,.tr.tr .wash.trh-page {background:#fff!important}
+.tr.tr::before {content:none}
+.tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .btn-primary:is(:not(:disabled,[aria-disabled=true]),.trk-loading) {background:var(--action-graphite) !important;box-shadow:none!important}
 .tr.tr .logo .logo-mark {background-color:#303139!important}
-.tr.tr.tr .tcg .tc.tutor-card--sketch,.tr.tr.tr .trh-main :is(.card.trk-card,.panel,.trk-empty) {background:var(--panel);backdrop-filter:blur(18px)}
-.tr.tr ::selection {background:#dce5fa;color:#24252c}
+.tr.tr.tr .tcg .tc.tutor-card--sketch,.tr.tr.tr .trh-main :is(.card.trk-card,.panel,.trk-empty) {background:var(--panel);backdrop-filter:none}
+.tr.tr ::selection {background:#e7e7e9;color:#24252c}
 
-/* Predominantly white optical surfaces. */
-.tr.tr:not(.trk-modal-root) {background:linear-gradient(135deg,#d9ebff,#f8fbff 45%,#e9e3fa)!important}
-.tr.tr::before {background:
-  radial-gradient(ellipse 52% 58% at 0% 8%,#bbdcffcc,transparent 85%),
-  radial-gradient(ellipse 50% 50% at 95% 5%,#d1c5f599,transparent 90%),
-  radial-gradient(ellipse 45% 45% at 38% 38%,#ffffffed,transparent 90%),
-  radial-gradient(ellipse 48% 48% at 100% 65%,#ffffffed,transparent 90%),
-  radial-gradient(ellipse 58% 50% at 10% 100%,#cfe7ff99,transparent 90%),
-  linear-gradient(135deg,#e6f1ff,#f9fbff 50%,#eeeafa)!important}
+/* White canvas, no decorative backdrop. */
+.tr.tr:not(.trk-modal-root) {background:var(--surface) !important}
+.tr.tr::before {content:none}
 .tr.tr.tr .tcg .tc.tutor-card--sketch:hover {border-color:transparent!important;box-shadow:var(--depth)!important}
 .tr.tr.tr .tcg .tc.tutor-card--sketch:focus-visible {outline:2px solid var(--focus-ring)!important;outline-offset:3px}
 @media(min-width:961px) {
 .tr.tr.tr .trk-app .trh-main .tcg {grid-template-columns:repeat(2,minmax(0,1fr))!important}
 .tr.tr .trk-app .trk-sidebar-link:is(.cur,:hover,:active) {background:transparent!important;box-shadow:none!important}
-.tr.tr .trk-app .trk-sidebar-nav .trk-side-pill {background:transparent!important;backdrop-filter:blur(2px) var(--refraction, brightness(1.025));-webkit-backdrop-filter:blur(2px) brightness(1.025);box-shadow:inset 0 1px 1px #fff,inset 1px 0 1px #ffffffcc,inset -1px 0 1px #ffffffaa,0 2px 8px #32384610!important}
+.tr.tr .trk-app .trk-sidebar-nav .trk-side-pill {background:transparent!important;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:inset 0 1px 1px #fff,inset 1px 0 1px #ffffffcc,inset -1px 0 1px #ffffffaa,0 2px 8px #32384610!important}
 .tr.tr.tr .assistant-workspace {display:block!important;position:relative}
 .tr.tr .assistant-workspace>.tg-main {height:100%;width:100%}
 .tr.tr .assistant-workspace .as-head {padding:20px 28px}
@@ -408,10 +402,10 @@
 .tr.tr .trk-choice-optic {
   position:absolute;inset:0 auto auto 0;width:var(--iw,0px);height:var(--ih,0px);
   transform:translate(var(--ix,0px),var(--iy,0px));border-radius:var(--choice-radius,var(--r-control));pointer-events:none;
-  background:linear-gradient(130deg,#ffffff54,#ffffff12);
+  background:var(--surface-emphasis);
   box-shadow:none;
-  -webkit-backdrop-filter:blur(3px) brightness(1.05);
-  backdrop-filter:blur(3px) var(--refraction, brightness(1.05));
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
 }
 .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-optic-choices button[data-choice] {position:relative;background:transparent!important}
 .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-optic-choices button[data-choice]:focus-visible {
@@ -513,8 +507,8 @@
 .tr.tr .trk-admin-tools summary::-webkit-details-marker { display:none; }
 .tr.tr.tr .trk-admin-tools .trh-drop-menu.right {
   background:var(--glass-sheet, var(--lg-dense));
-  backdrop-filter:blur(28px) saturate(140%);
-  -webkit-backdrop-filter:blur(28px) saturate(140%);
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
 }
 @media (max-width: 760px) {
   .tr.tr.tr .trk-pagehead:not(.center) .trk-pagehead-row:has(.trk-admin-tools) {
@@ -557,7 +551,7 @@
     border-radius: var(--glass-radius);
     background: var(--panel);
     box-shadow: var(--rim);
-    backdrop-filter: blur(16px) saturate(130%);
+    backdrop-filter:none;
   }
   .tr.tr.tr .wash :is(.btn,.trk-iconbtn,.chipf) { border-radius: 999px; }
 }

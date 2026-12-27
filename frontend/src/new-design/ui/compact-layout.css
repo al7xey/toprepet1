@@ -1,14 +1,14 @@
 /* A single material for controls across the public and account shells. */
 .tr {
-  --compact-glass: linear-gradient(135deg, rgb(255 255 255 / 54%), rgb(245 249 255 / 26%));
-  --compact-edge: inset 0 1px 1px #fff, inset 0 0 0 1px #fff8, 0 4px 16px #3038540e;
-  --compact-line: rgb(51 61 85 / 24%);
+  --compact-glass:var(--surface);
+  --compact-edge:inset 0 0 0 1px var(--line);
+  --compact-line:var(--line);
 }
 @media (prefers-contrast: no-preference) and (forced-colors: none) {
   .tr.tr.tr .wash :is(.trk-iconbtn, .trh-burger, .tg-attach, .tg-send):not(.trk-addbtn),
   .tr.tr.tr .trh-menu-frame .trh-menu-close,
   .tr.tr.tr .wash .tg-head .trk-iconbtn {
-    background: linear-gradient(140deg, rgb(255 255 255 / 26%), rgb(255 255 255 / 8%)) !important;
+    background:var(--surface) !important;
     border-radius: 50%;
     box-shadow: inset 0 0 0 1px var(--compact-line) !important;
     border: 0;
@@ -33,13 +33,13 @@
   @media (max-width: 960px) {
     .tr.tr.tr .wash :is(.trk-tabbar, .tg-head, .as-head, .tr-chat-entry),
     .tr.tr.tr dialog.trh-fpage[open] {
-      background: linear-gradient(125deg, #f8fbffb8, #e6ecff99) !important;
+      background:var(--surface-emphasis) !important;
       box-shadow: var(--compact-edge), 0 8px 26px #30385412;
-      backdrop-filter: blur(22px) saturate(135%);
-      -webkit-backdrop-filter: blur(22px) saturate(135%);
+      backdrop-filter:none;
+      -webkit-backdrop-filter:none;
       border: 0;
     }
-    .tr.tr.tr dialog.trh-fpage::backdrop { background: #39456733; backdrop-filter: blur(12px); }
+    .tr.tr.tr dialog.trh-fpage::backdrop { background: rgb(24 24 28 / 30%); backdrop-filter:none; }
     .tr.tr.tr dialog.trh-fpage :is(.trh-fpage-head, .trh-fpage-body, .trh-fpage-foot),
     .tr.tr.tr .wash .tg.open > .tg-main { background: transparent !important; }
     .tr.tr.tr .wash :is(.trk-profile-identity, .trk-profile-sections, .p-study-subject, .trk-lesson, .trk-request, .trk-auth-card, .trk-empty, .trk-card) {
@@ -217,7 +217,7 @@
   .tr.tr.tr .wash .trh-main:has(.trh-pf) { padding-block-start: 16px; }
 }
 
-.tr.tr.tr .trh-fpage-group-title > .btn-line { background: rgb(235 239 246 / 65%) !important; color: var(--ink); }
+.tr.tr.tr .trh-fpage-group-title > .btn-line { background:var(--surface) !important; color: var(--ink); }
 
 
 /* Shared secondary actions are clear even in engines that omit a preference
@@ -279,8 +279,8 @@
   background: var(--glass-sheet-face) !important;
   border: 1px solid var(--glass-panel-edge);
   box-shadow: none;
-  -webkit-backdrop-filter: blur(22px) saturate(115%);
-  backdrop-filter: blur(22px) saturate(115%);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
 }
 .tr.tr.tr dialog.trh-fpage :is(.trh-fpage-head, .trh-fpage-body, .trh-fpage-foot) {
   background: transparent !important;
@@ -301,23 +301,21 @@
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .tr.tr.tr :is(dialog.trh-fpage[open], dialog.trk-modal[open]) {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
   }
   .tr.tr.tr dialog.trh-fpage .trh-fpage-head .trh-fpage-cancel,
   .tr.tr.tr dialog.trk-modal .trk-modal-head .trk-modal-x { border: 1px solid ButtonText; }
 }
-/* Some WebKit compositors report a backdrop filter on the native dialog
-   but still draw the text behind it sharply. Frost the inert page, not the
-   sheet or its descendants. Ordinary public menus stay sharp and scrollable. */
+/* Only the modal overlay dims; the inert page stays sharp. */
 .tr:has(> dialog.trh-fpage[open]) > .wash,
 body:has(> .trk-modal-root) > #root > .tr > .wash {
-  filter: blur(5px);
+  filter:none;
 }
 .tr.tr.tr dialog.trh-fpage::backdrop,
 .tr.tr.trk-modal-root > .trk-scrim {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
 }
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
   .tr:has(> dialog.trh-fpage[open]) > .wash,

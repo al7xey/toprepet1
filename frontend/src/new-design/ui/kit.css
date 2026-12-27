@@ -35,9 +35,9 @@
   .tr .btn.trk-loading::after { animation:trk-spin .8s linear infinite; }
 }
 @keyframes trk-spin{to{rotate:1turn}}
-.tr .trk-iconbtn{position:relative;width:var(--target-min);height:var(--target-min);border-radius:50%;display:grid;place-items:center;flex-shrink:0;color:var(--ink);border:0;background:rgb(32 40 56 / 6%);cursor:pointer;transition:transform .3s var(--spring),background .2s}
-.tr .trk-iconbtn:hover{background:rgb(32 40 56 / 10%)}
-.tr .trk-iconbtn.surf{background:rgb(255 255 255 / 72%)}
+.tr .trk-iconbtn{position:relative;width:var(--target-min);height:var(--target-min);border-radius:50%;display:grid;place-items:center;flex-shrink:0;color:var(--ink);border:0;background:var(--surface-emphasis);cursor:pointer;transition:transform .3s var(--spring),background .2s}
+.tr .trk-iconbtn:hover{background:var(--surface-emphasis)}
+.tr .trk-iconbtn.surf{background:var(--surface)}
 .tr .trk-iconbtn .i{width:21px;height:21px}
 .tr .trk-badge{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
 .tr .trk-badge:empty{min-width:10px;width:10px;height:10px;padding:0;top:2px;right:2px}
@@ -121,7 +121,7 @@
 .tr .trk-modal .chk.trk-check { position:relative; }
 .tr .trk-modal .chk.trk-check > input.trk-sr { inset-inline-start:0; inline-size:24px; block-size:24px; margin:0; clip:auto; opacity:0; z-index:1; cursor:inherit; }
 
-.tr .trk-check a{color:var(--accent-press);border-bottom:1px solid #eef1fb}
+.tr .trk-check a{color:var(--accent-press);border-bottom:1px solid #f4f4f4}
 .tr .trk-switch-row{display:flex;justify-content:space-between;align-items:center;gap:16px;cursor:pointer}
 .tr .trk-switch-text{display:grid;gap:2px}
 .tr .trk-switch-text b{font-weight:650}
@@ -196,7 +196,7 @@
 .tr .trk-date-arrows .trk-iconbtn{inline-size:var(--target-min,44px);block-size:var(--target-min,44px);flex:none}
 .tr .trk-date-arrows .trk-iconbtn[aria-disabled=true]{opacity:.48;cursor:default}
 .tr .trk-slots .date{min-height:64px;cursor:pointer;font:inherit;color:inherit;padding:0}
-.tr .trk-slots .date.trk-off{background:#eef1fb;color:var(--muted)}
+.tr .trk-slots .date.trk-off{background:#f4f4f4;color:var(--muted)}
 .tr .trk-slots .slot{cursor:pointer;font:inherit;font-weight:650;color:inherit}
 .tr .trk-slots .slot.off{cursor:not-allowed}
 .tr .trk-tz{display:flex;gap:8px;align-items:center}
@@ -221,7 +221,7 @@
 .tr .trk-app .trk-tabbar{display:none}
 .tr .trk-app-hdr .icons{gap:8px}
 .tr .trk-ava-link{display:block;border-radius:50%}
-.tr .trk-app .trk-hdr-ic{background:rgb(32 40 56 / 6%)}
+.tr .trk-app .trk-hdr-ic{background:var(--surface-emphasis)}
 .tr .tab{text-decoration:none;color:inherit}
 
 /* Сетки страниц */
@@ -256,7 +256,7 @@
 .tr .trk-range{width:100%;accent-color:var(--accent);height:28px;cursor:pointer}
 .tr .trk-calc-bar{display:flex;gap:4px}
 .tr .trk-calc-bar i{display:block;height:14px;background:var(--accent);border-radius:14px 4px 4px 14px}
-.tr .trk-calc-bar i+i{background:#eef1fb;border-radius:4px 14px 14px 4px}
+.tr .trk-calc-bar i+i{background:#f4f4f4;border-radius:4px 14px 14px 4px}
 .tr .trk-calc-total{border-top:1px solid var(--line);padding-top:14px}
 .tr .trk-calc-total b{font-size:24px}
 .tr .trk-price{align-items:center;gap:48px}
@@ -601,7 +601,7 @@
 .tr main .btn.btn-primary{font-size:var(--tr-button-label);font-weight:800}
 
 /* ---- v10: детальный просмотр репетитора ---- */
-.tr .trh-pf-intro-tag{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;background:#eef1fb;color:var(--ink);font-size:14px;font-weight:700}
+.tr .trh-pf-intro-tag{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;background:#f4f4f4;color:var(--ink);font-size:14px;font-weight:700}
 .tr .trh-pf-intro-tag .i{width:16px;height:16px}
 .tr .trk-iconbtn.trh-pf-share{display:none}
 @media(max-width:760px){
@@ -771,7 +771,7 @@ html{overflow-y:scroll}
 .tr .trk-month-day{position:relative;min-width:0;min-height:var(--target-min);padding:0 0 4px;border:0;border-radius:var(--s3);background:transparent;color:var(--ink);font:inherit;font-size:16px;font-weight:600;display:grid;place-items:center;cursor:pointer}
 .tr .trk-month-day:disabled{color:#a5adba;cursor:default}
 .tr .trk-month-day.today{box-shadow:inset 0 0 0 1.5px var(--line)}
-.tr .trk-month-day.on{background:#eef1fb;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.tr .trk-month-day.on{background:#f4f4f4;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .tr .trk-month-day::after,.tr .trk-month-key{border-radius:50%;clip-path:var(--month-marker-shape,none);background:var(--month-marker-color,transparent)}
 .tr .trk-month-day::after{content:"";position:absolute;bottom:4px;left:50%;width:8px;height:8px;margin-left:-4px}
 .tr .trk-month :is(.trk-month-day,.trk-month-key).m-regular{--month-marker-color:#1f7a4d}
@@ -837,7 +837,7 @@ html{overflow-y:scroll}
   .tr .tg-list-title .tg-title{min-height:0;margin:0}
 }
 .tr .trk-student{display:flex;align-items:center;gap:14px;min-width:0}
-.tr .trk-student-photo{flex:none;display:grid;place-items:center;width:72px;height:72px;border-radius:18px;overflow:hidden;background:#eef1fb;color:var(--accent)}
+.tr .trk-student-photo{flex:none;display:grid;place-items:center;width:72px;height:72px;border-radius:18px;overflow:hidden;background:#f4f4f4;color:var(--accent)}
 .tr .trk-student-photo img{width:100%;height:100%;object-fit:cover;display:block}
 .tr .trk-student-photo .i{width:32px;height:32px}
 .tr .trk-student-text{display:grid;gap:2px;min-width:0}
@@ -954,7 +954,7 @@ html{overflow-y:scroll}
 .tr .chk > i .i{display:none;width:16px;height:16px}
 .tr .chk.on > i .i{display:block}
 .tr .trk-eye .i{width:22px;height:22px}
-.tr .btn-icon:hover,.tr .hdr nav a:hover,.tr .trh-drop-menu button:hover,.tr .trk-iconbtn:hover{background:#eef1fb}
+.tr .btn-icon:hover,.tr .hdr nav a:hover,.tr .trh-drop-menu button:hover,.tr .trk-iconbtn:hover{background:#f4f4f4}
 .tr .trk-iconbtn.trk-back:hover,.tr .trk-iconbtn.trk-round:hover{background:#fff}
 .tr .trk-iconbtn.trk-addbtn:hover{background:var(--accent)}
 .tr .trk-choice .ic-sq .i{width:24px;height:24px}
@@ -996,7 +996,7 @@ html{overflow-y:scroll}
 /* v46: карточки «Хочу учиться / Хочу преподавать» не серятся ни при наведении, ни при нажатии, ни при выборе */
 .tr,.tr * { -webkit-tap-highlight-color: transparent; }
 .tr .trk-choice,.tr .trk-choice:hover,.tr .trk-choice:active,.tr .trk-choice:focus,.tr .trk-choice:focus-within,.tr .trk-choice.on{background:#fff;transition:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.tr .trk-choice .ic-sq,.tr .trk-choice:hover .ic-sq,.tr .trk-choice:active .ic-sq{background:#eef1fb;transition:none}
+.tr .trk-choice .ic-sq,.tr .trk-choice:hover .ic-sq,.tr .trk-choice:active .ic-sq{background:#f4f4f4;transition:none}
 .tr .trk-choice,.tr .trk-choice *{filter:none;opacity:1}
 .tr .trk-choice:hover{box-shadow:inset 0 0 0 1px var(--line)}
 .tr .trk-choice.on:hover,.tr .trk-choice.on:active{box-shadow:inset 0 0 0 2px var(--line)}

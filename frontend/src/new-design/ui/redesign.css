@@ -5,8 +5,8 @@
 
 /* ---------- Общее: цветовые роли, ссылки меню, фокус, текст в кнопках ---------- */
 .tr {
-  --accent: var(--action-graphite);
-  --accent-soft: var(--surface-emphasis);
+  --accent:var(--brand-graphite);
+  --accent-soft:#f4f4f4;
   --bad: var(--error-ink);
   --bad-soft: var(--error-surface);
 }
@@ -244,7 +244,7 @@
 }
 .tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill,
 .tr.tr .trh-fpage .trk-seg.vertical:not(.has-pill) button.on {
-  background: #eef1fb;
+  background: #f4f4f4;
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill {
@@ -366,7 +366,7 @@
   .tr .trh-pf-share-top { display: none; }
   /* Тонкая ручка на панели анкеты: текст поднимается поверх неподвижной фотографии. */
   .tr .trh-pf-top .trh-pf-sheet { position: relative; z-index: 2; box-shadow: 0 -4px 18px rgb(32 40 56 / 6%); }
-  .tr .trh-pf-top .trh-pf-sheet::before { content: ''; position: absolute; top: 9px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: rgb(32 40 56 / 16%); }
+  .tr .trh-pf-top .trh-pf-sheet::before { content: ''; position: absolute; top: 9px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background:#d6d6d9; }
 }
 @media (min-width: 1081px) {
   .tr .trh-pf-main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; column-gap: 48px; row-gap: 0; align-items: start; }
@@ -439,7 +439,7 @@
   .tr .tg-msg:hover .tg-msg-more:not(:focus) { opacity: 0; }
   .tr .tg-msg-more:not(:focus) { pointer-events: none; }
 }
-.tr .tg-quote { display: block; margin: 2px 0 6px; padding: 4px 10px; border-left: 3px solid var(--line); border-radius: 4px 12px 12px 4px; background: rgb(255 255 255 / 60%); font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr .tg-quote { display: block; margin: 2px 0 6px; padding: 4px 10px; border-left: 3px solid var(--line); border-radius: 4px 12px 12px 4px; background:var(--surface); font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tr .tg-compose { position: relative; flex-shrink: 0; z-index: 5; padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)) !important; }
 .tr.tr .tg-compose-row { grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: end; background: #fff; box-shadow: none; border-radius: 28px; padding: 6px; }
 .tr.tr .tg-compose-row .trk-iconbtn.trk-round:not(.trk-addbtn) { width: 40px; min-width: 40px; height: 40px; min-height: 40px; border-radius: 50%; }
@@ -466,7 +466,7 @@
   .tr .tg-msg.dust { animation: rd-dust 560ms ease-in both !important; pointer-events: none; }
 }
 .tr .tg-msg.dust { opacity: .3; }
-@keyframes rd-dust { 30% { filter: blur(0); transform: translateX(0); } 100% { opacity: 0; filter: blur(6px); transform: translateX(16px) translateY(-10px) scale(.92); letter-spacing: .1em; } }
+@keyframes rd-dust { 30% { filter:none; transform: translateX(0); } 100% { opacity: 0; filter:none; transform: translateX(16px) translateY(-10px) scale(.92); letter-spacing: .1em; } }
 @media (min-width: 761px) {
   .tr .tg.open { height: calc(var(--dynamic-viewport-height) - 112px); min-height: 0; border-radius: var(--r-card-lg); box-shadow: inset 0 0 0 1.5px var(--line); }
 }
@@ -771,7 +771,7 @@
 .tr .trk-settings-switches { display: grid; }
 .tr .trk-settings-switches .trk-switch-row { padding-block: 12px; gap: 16px; }
 .tr .trk-settings-switches .trk-switch-row + .trk-switch-row { border-top: 1px solid var(--line); }
-.tr .trk-switch-row .switch { background: #eef1fb; }
+.tr .trk-switch-row .switch { background: #f4f4f4; }
 .tr .trk-switch-row .switch.on { background: var(--accent); }
 .tr .trk-switch-row .switch::after { background: #fff; box-shadow: none; }
 
@@ -818,7 +818,7 @@
   border-radius: 32px;
 }
 .tr .tc.s.tutor-card {
-  --portrait-tint: #dce5fa;
+  --portrait-tint: #e7e7e9;
   --card-tint: color-mix(in srgb, white 79%, var(--portrait-tint));
   --card-inset-radius: 22px;
   display: grid;
@@ -829,7 +829,7 @@
   gap: 10px 12px;
   padding: clamp(12px, 2vw, 18px);
   border: 1px solid var(--line);
-  background: linear-gradient(145deg, var(--card-tint), #fff 76%);
+  background:var(--surface);
   box-shadow: 0 3px 12px rgb(32 40 56 / 6%);
   color: var(--ink);
   text-decoration: none;
@@ -974,7 +974,7 @@
 /* Full-width segmented tracks with a compact height. */
 .tr .trk-tabs.trk-seg, .tr .trk-tabs.trk-seg.wide { width: 100%; padding: 4px; }
 .tr.tr .trh-pf-photo .trk-iconbtn,
-.tr.tr .trh-pf-backwrap .trk-iconbtn { background: #fff; opacity: 1; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.tr.tr .trh-pf-backwrap .trk-iconbtn { background: #fff; opacity: 1; backdrop-filter:none; -webkit-backdrop-filter:none; }
 .tr .trh-pf-actions .btn { opacity: 1; }
 .tr .trh-pf-actions .btn:disabled { background: var(--surface-emphasis); color: var(--muted); }
 
@@ -1153,14 +1153,14 @@
 
 .tr.tr .trh-tools .trh-chips .chipf { border-radius: var(--r-pill); transform: none; }
 .tr.tr .trh-tools .trh-chips .trh-filters.on {
-  background: #eef1fb;
+  background: #f4f4f4;
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .tr.tr .trh-chips [data-pointer-return]:focus-visible { outline: none; }
 .tr.tr .trh-fpage .trh-fpage-opts .opt:not(.on),
 .tr.tr .trh-fpage .trh-fpage-opts .opt:not(.on):hover { color: var(--ink); background: #fff; box-shadow: inset 0 0 0 1px var(--line); transform: none; }
 .tr.tr .trh-fpage .trh-fpage-opts .opt.on,
-.tr.tr .trh-fpage .trh-fpage-opts .opt.on:hover { color: var(--ink); background: #eef1fb; box-shadow: inset 0 0 0 1px var(--line); transform: none; }
+.tr.tr .trh-fpage .trh-fpage-opts .opt.on:hover { color: var(--ink); background: #f4f4f4; box-shadow: inset 0 0 0 1px var(--line); transform: none; }
 
 /* Search scrolls together with the catalogue. */
 .tr .trh-catalog-search {
@@ -1278,7 +1278,7 @@
 }
 
 /* Neutral boundaries shared with filter controls. */
-.tr { --line: #e3e5e8; --lg-rim: var(--glass-panel-edge); }
+.tr { --line:#dedee2; --lg-rim: var(--glass-panel-edge); }
 /* The same inset edge stays above the browser autofill surface.
    The password toggle retains its own focus target. */
 .tr.tr .field.trk-input-box {
@@ -1409,7 +1409,7 @@
 .tr.tr .tg-compose.replying .tg-compose-row { border: 0; padding: 0; }
 .tr.tr .tg-reply { background: #f3f4f6; border: 1px solid var(--line); box-shadow: none; padding: 8px 8px 8px 12px; border-radius: 20px; animation: none; }
 .tr .tg-reply > span { border-inline-start: 2px solid var(--accent); padding-inline-start: 10px; }
-.tr.tr .tg-quote { border: 1px solid var(--line); border-inline-start: 3px solid var(--accent); border-radius: 12px; background: rgb(255 255 255 / 65%); padding: 6px 10px; white-space: normal; }
+.tr.tr .tg-quote { border: 1px solid var(--line); border-inline-start: 3px solid var(--accent); border-radius: 12px; background:var(--surface); padding: 6px 10px; white-space: normal; }
 .tr .tg-forwarded { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
 .tr .tg-forwarded .i, .tr .tg-last-message .i { width: 16px; height: 16px; flex-shrink: 0; }
 .tr .tg-last-message { display: flex; align-items: center; gap: 5px; }
