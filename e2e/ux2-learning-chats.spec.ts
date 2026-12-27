@@ -76,19 +76,20 @@ test('диалоги: свободный список, точный счетчи
   await expect(inbox.locator('a[href$="badge-fixture-0"] .tg-unread')).toHaveCount(0);
   for(const badge of await inbox.locator('.tg-unread').all()){
     await expect(badge).toHaveCSS('background-color','rgb(48, 49, 57)');await expect(badge).toHaveCSS('color','rgb(255, 255, 255)');
-    await expect(badge).toHaveCSS('border-radius','50%');
+    await expect(badge).toHaveCSS('border-radius','999px');
     const value=badge.locator('[aria-hidden=true]');
     const box=await badge.boundingBox(); const text=await value.boundingBox();
-    const expected=24;
     const size=await badge.evaluate(el=>{const style=getComputedStyle(el);return [parseFloat(style.width),parseFloat(style.height)]});
-    expect(Math.abs(size[0]-expected)).toBeLessThan(.05);expect(Math.abs(size[1]-expected)).toBeLessThan(.05);
-    expect(Math.abs(box!.height-box!.width)).toBeLessThan(.5);
+    expect(Math.abs(size[1]-18)).toBeLessThan(.05);
+    expect(size[0]).toBeGreaterThanOrEqual(17.95);expect(size[0]).toBeLessThan(28);
+    if((await value.innerText()).length===1)expect(Math.abs(size[0]-18)).toBeLessThan(.05);
+    else expect(size[0]).toBeGreaterThan(18);
     expect(Math.abs((box!.x+box!.width/2)-(text!.x+text!.width/2))).toBeLessThanOrEqual(.5);
     expect(Math.abs((box!.y+box!.height/2)-(text!.y+text!.height/2))).toBeLessThanOrEqual(.5);
     await expect(badge).toHaveCSS('backdrop-filter','none');
     const font=await badge.evaluate(el=>({size:parseFloat(getComputedStyle(el).fontSize),weight:getComputedStyle(el).fontWeight}));
     expect(Math.abs(font.size-10)).toBeLessThan(.05);expect(font.weight).toBe('700');
-    // Keep the entire 99+ text inside a real circle at desktop document zoom as well.
+    // Keep the full label inside its compact oval at desktop document zoom.
     expect(text!.width).toBeLessThan(box!.width-2);expect(text!.height).toBeLessThan(box!.height-2);
   }
   await expect(inbox).toHaveCSS('background-color','rgba(0, 0, 0, 0)');

@@ -71,10 +71,9 @@
 }
 /* Match the neutral selected glass and one thin inner edge. A focus marker
    belongs to keyboard selection, not the pointer forwarding focus to a radio. */
-.tr.tr.tr .p-study-practice .trk-choice.on {
+.tr.tr.tr .p-study-practice .trk-choice.on:has(input:checked:enabled):not(:has(input:focus-visible)) {
   background: var(--choice-pressed-glass, var(--surface));
   box-shadow: var(--choice-selected-ring);
-  outline: none;
 }
 .tr.tr.tr .p-study-practice .trk-choice:has(input:focus-visible),
 .tr.tr.tr .p-study-practice [data-study-keyboard=true] .trk-choice:focus-within {
@@ -83,10 +82,10 @@
   box-shadow: none;
 }
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
-  .tr.tr.tr .p-study-practice .trk-choice.on:not(:has(input:focus-visible)) {
+  .tr.tr.tr .p-study-practice .trk-choice.on:has(input:checked:enabled):not(:has(input:focus-visible)) {
     outline: 2px solid CanvasText;
     outline-offset: -2px;
-    box-shadow: none;
+    box-shadow: none!important;
   }
 }
 /* Сужаем рабочую колонку на ПК, не меняя шапку и сам текст разбора. */
@@ -293,16 +292,17 @@
 }
 .tr .p-study-question .trk-choices-glass > .trk-choice-optic {
   background: var(--choice-pressed-glass, var(--selection-glass));
-  box-shadow: var(--choice-selected-ring);
+  box-shadow: none;
 }
 .tr.tr.tr .p-study-question .trk-choices-glass > .trk-choice {
   position: relative;
   background: transparent;
   transform: none;
 }
-.tr.tr.tr .p-study-question .trk-choices-glass > .trk-choice.on {
-  box-shadow: none;
+.tr.tr.tr .p-study-question .trk-choices-glass > .trk-choice.on:has(input:checked:enabled):not(:has(input:focus-visible)) {
+  box-shadow:var(--choice-selected-ring);
 }
+.tr.tr.tr [data-study-keyboard=true] .trk-choice:focus-within {box-shadow:none!important;}
 .tr .p-study-question legend {
   margin-block-end: var(--s3);
   max-inline-size: 100%;

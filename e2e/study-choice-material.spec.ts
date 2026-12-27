@@ -30,9 +30,9 @@ for(const width of [390,1440]){
         return {outline:css.outlineStyle,width:css.outlineWidth,shadow:css.boxShadow,background:css.backgroundImage,expected};
       });
       expect(material.outline).toBe('none');
-      expect(material.shadow).toMatch(/rgba?\(\s*105,\s*105,\s*111(?:,\s*1)?\)/);
-      expect(material.shadow).toMatch(/\b1px inset\b/);
-      expect((material.shadow.match(/inset/g)??[]).length).toBe(1);
+      expect(material.shadow).toBe('none');
+      await expect(card).toHaveCSS('box-shadow',/rgb\(48, 49, 57\).*2px inset/);
+      await expect(second.locator('..')).not.toHaveCSS('box-shadow',/rgb\(48, 49, 57\).*2px inset/);
       expect(material.background).toBe(material.expected);expect(material.background).not.toBe('none');
       const colors=[...material.background.matchAll(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/g)];
       expect(colors.length).toBeGreaterThanOrEqual(2);expect(colors.every(([,r,g,b])=>r===g&&g===b)).toBe(true);

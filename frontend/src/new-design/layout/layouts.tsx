@@ -1,12 +1,12 @@
 import { documentScale } from '@/shared/ui/document-scale';
 import { DesktopLens } from '../ui/desktop-lens';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
+import { createContext, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useMutation, useQuery, type Query } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
 import type { Conversation, Notification, Role } from '../api/types';
-import { Avatar, BrandMark, Button, FormError, Icon, IconButton, SearchField, ShellHeaderActions, ShellMenuEntry, useSlidingIndicator, useDropdownRef } from '../ui';
+import { Avatar, BrandMark, Button, FormError, Icon, IconButton, UnreadBadge, SearchField, ShellHeaderActions, ShellMenuEntry, useSlidingIndicator, useDropdownRef } from '../ui';
 import PublicHeaderGlass from './public-header-glass';
 import { CompactMenuLinks } from './compact-menu-links';
 import { guardReleaseClick,useLensDrag } from '../ui/lens-drag';
@@ -15,6 +15,8 @@ import './menu-glass.css';
 import './dock-telegram.css';
 import {useRouteShell, type PageLayoutOptions} from './route-shell-context';
 import {usePolling} from '../lib/usePolling';
+
+export const ShellUnreadNotifications = createContext(0);
 
 const cx = (...p: (string | false | undefined)[]) => p.filter(Boolean).join(' ');
 
@@ -243,7 +245,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
       {tabs.map((t, i) => (
         <Link key={t.to} to={t.entry ?? t.to} draggable={false} aria-current={i === target ? 'page' : undefined} aria-label={t.label+(t.badge&&t.icon!=='user'?', непрочитанных: '+t.badge:'')} aria-description={t.icon==='user'&&t.badge ? 'Непрочитанных уведомлений: '+t.badge : undefined} title={t.label} className={cx('tab', i === shown && 'cur')}>
           {t.icon === 'user' && user ? <Avatar name={user.name} photo={user.photo} size={28} /> : <Icon name={t.icon} />}
-          {!!t.badge && <span className="dot dock-count" aria-hidden="true">{t.badge > 99 ? '99+' : t.badge}</span>}
+          <UnreadBadge count={t.badge ?? 0} className="dot dock-count" />
           <span className="trk-sr">{t.label}{t.badge&&t.icon!=='user' ? `, непрочитанных: ${t.badge}` : ''}</span>
         </Link>
       ))}
@@ -578,12 +580,18 @@ function currentSection(items: NavItem[], path: string) {
 
 function useCounters(role: Role, notificationList?: Pick<Query<Notification[]>, 'data'|'reload'>, conversationList?: Pick<Query<Conversation[]>, 'data'|'reload'>) {
   const { user } = useSession();
+  const { pathname } = useLocation();
+  // The permanent frame can mount before the lazy notification screen registers
+  // its list. Do not start a competing GET there (it can consume a failed read
+  // before the screen can show its retry). Pause by route, not by registration,
+  // retaining the same user's last known count until the screen supplies data.
+  const ownsNotes = pathname.replace(/\/+$/, '') === (role === 'tutor' ? '/tutor/notifications' : '/me/notifications');
+  const background = useQuery(user ? `notes-${user.id}` : null, () => api.listNotifications(), undefined, !ownsNotes);
   // On the notifications page a late read must refresh the list and the bell together.
-  const background = useQuery(user ? `notes-${user.id}` : null, () => api.listNotifications());
   const notes = notificationList ?? background;
   const liveNotes=notificationList?.data, syncNotes=background.setData;
   useEffect(()=>{if(liveNotes)syncNotes(liveNotes)},[liveNotes,syncNotes]);
-  usePolling(()=>{if(!notificationList)background.reload()},60_000);
+  usePolling(()=>{if(!ownsNotes&&!notificationList)background.reload()},60_000);
   const reloadNotes = notes.reload;
   useEffect(() => {
     window.addEventListener('tr:notes', reloadNotes);
@@ -591,11 +599,18 @@ function useCounters(role: Role, notificationList?: Pick<Query<Notification[]>, 
   }, [reloadNotes]);
   // In the messenger the live list already refreshes after reading an incoming
   // message. Reuse its counter rather than a second, stale request.
-  const backgroundChats = useQuery(user ? `chats-${user.id}` : null, () => api.listConversations());
+  const path = pathname.replace(/\/+$/, '');
+  // Messenger owns its first list read before its lazy body registers the
+  // live query. A competing background GET can consume a failed read and
+  // hide Retry, just as on notifications. AI and first-contact routes do
+  // not own the ordinary conversation list and keep the fallback counter.
+  const ownsChats = role === 'student' ? /^\/me\/chats(?:\/(?!new$|assistant$)[^/]+)?$/.test(path)
+    : role === 'tutor' && /^\/tutor\/chats(?:\/[^/]+)?$/.test(path);
+  const backgroundChats = useQuery(user ? `chats-${user.id}` : null, () => api.listConversations(), undefined, !ownsChats);
   const chats = conversationList ?? backgroundChats;
   const liveChats=conversationList?.data,syncChats=backgroundChats.setData;
   useEffect(()=>{if(liveChats)syncChats(liveChats)},[liveChats,syncChats]);
-  usePolling(()=>{if(!conversationList)backgroundChats.reload()},30_000);
+  usePolling(()=>{if(!ownsChats&&!conversationList)backgroundChats.reload()},30_000);
   const prefix = role === 'tutor' ? '/tutor' : '/me';
   return {
     notifications: (notes.data??background.data)?.filter((n) => !n.read).length ?? 0,
@@ -778,14 +793,14 @@ export function AppFrame({ role, children, narrow, chat, notificationList, conve
                 onFocus={(event) => { if (event.currentTarget.matches(':focus-visible')) setSidePreview(item.to); }}
                 onBlur={(event) => { if (!event.currentTarget.closest('nav')?.matches(':hover')) setSidePreview(null); }}
                 className={cx('trk-sidebar-link', active && 'cur')}>
-                <Icon name={item.icon} /><span className="trk-sidebar-label">{item.label}</span>
+                <Icon name={item.icon} /><span className="trk-sidebar-label">{item.label}</span><UnreadBadge count={unread} className="trk-sidebar-count" />
               </Link>
             );
           })}
         </nav>
         <div className="trk-sidebar-footer">
           {user && (accountItem
-            ? <Link className="trk-sidebar-account" to={accountItem.to} aria-label={`Профиль, ${user.name}`} title={user.name} aria-current={activeSection === accountItem ? 'page' : undefined}>{identity}</Link>
+            ? <Link className="trk-sidebar-account" to={accountItem.to} aria-label={`Профиль, ${user.name}`} aria-description={counters.notifications ? `Непрочитанных уведомлений: ${counters.notifications}` : undefined} title={user.name} aria-current={activeSection === accountItem ? 'page' : undefined}>{identity}<UnreadBadge count={counters.notifications} className="trk-sidebar-count" /></Link>
             : <div className="trk-sidebar-account" title={user.name}>{identity}</div>)}
         </div>
       </aside>
@@ -801,7 +816,7 @@ export function AppFrame({ role, children, narrow, chat, notificationList, conve
         <main id="main" tabIndex={-1} className={cx('trh-main', narrow && 'trk-narrow')} onFocusCapture={revealAboveTabBar}>
           <FormError error={exit.error} />
           <ShellMenuEntry.Provider value={menuEntry}>
-            <ShellHeaderActions.Provider value={adminActions}>{children}</ShellHeaderActions.Provider>
+            <ShellHeaderActions.Provider value={adminActions}><ShellUnreadNotifications.Provider value={counters.notifications}>{children}</ShellUnreadNotifications.Provider></ShellHeaderActions.Provider>
           </ShellMenuEntry.Provider>
         </main>
       </div>

@@ -503,7 +503,6 @@
  .tr.tr.tr .wash .trh-pf .trh-pf-intro-tag{background:rgb(255 255 255 / 38%);border:1px solid var(--glass-panel-edge);}
  .tr.tr.tr .wash .trh-pf .trh-pf-ach-icon{border-radius:50%;border:1px solid var(--glass-panel-edge);background:rgb(255 255 255 / 30%);box-shadow:none!important;}
  .tr.tr.tr .wash .trh-pf .trh-pf-ach-icon .i{width:20px;height:20px;}
- .tr.tr.tr .wash .trh-pf-calendar .trk-slots :is(.date,.slot).sel{background:linear-gradient(130deg,rgb(255 255 255 / 72%),rgb(230 234 249 / 44%))!important;border-color:rgb(63 72 92 / 30%)!important;}
  @media(max-width:760px){.tr.tr.tr .trh-pf-main::before{background:linear-gradient(160deg,rgb(235 246 255 / 73%),rgb(244 237 252 / 69%));}}
 }
 @media(min-width:960px){

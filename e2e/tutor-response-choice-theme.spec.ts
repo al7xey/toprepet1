@@ -108,7 +108,7 @@ test('отклик репетитора: выбранные день и врем
     }
     expect(style.color).not.toBe('rgb(255, 255, 255)');
     expect((style.edge.match(/inset/g) ?? []).length).toBe(1);
-    expect(style.edge).toMatch(/0px 0px 0px 2px inset$/);
+    expect(style.edge).toBe('rgb(48, 49, 57) 0px 0px 0px 2px inset');
   }
   for (const style of [focusedDay, focusedTime, ...forced, forcedDay]) {
     expect(style).toMatchObject({ outline: 'solid', edge: 'none', border: 0 });

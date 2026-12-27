@@ -15,7 +15,7 @@ import { useChatDraft } from './drafts';
 import { CHAT_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 import { plural } from '../../lib/format';
 import { chatClock,chatDayKey,chatDayTitle,chatFullTime,chatRowTime } from '../../lib/chat-date';
-import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, FormError, Icon, IconButton, Modal, Note, PageHeader, Rows, Skeleton, SearchField, useToast } from '../../ui';
+import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, FormError, Icon, IconButton, Modal, Note, PageHeader, Rows, Skeleton, SearchField, UnreadBadge, useToast } from '../../ui';
 
 import './messenger-glass.css';
 import './chat-entry.css';
@@ -128,7 +128,7 @@ export function Messenger({ role }: { role: Side }) {
                   </span>
                   <span className="tg-row-meta">
                     {c.updatedAt && <time className="tg-row-time" dateTime={c.updatedAt} title={chatFullTime(c.updatedAt,user?.timezone)}>{chatRowTime(c.updatedAt,user?.timezone)}</time>}
-                    {c.unread > 0 && <span className="tg-unread"><span className="trk-sr">Непрочитанных: {c.unread}</span><span aria-hidden="true">{c.unread > 99 ? '99+' : c.unread}</span></span>}
+                    <UnreadBadge count={c.unread} className="tg-unread" announce />
                   </span>
                 </span>
               </NavLink>

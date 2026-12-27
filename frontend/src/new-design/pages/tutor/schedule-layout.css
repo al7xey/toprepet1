@@ -38,7 +38,7 @@
 .tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice] {
   border-radius: var(--choice-radius);
 }
-.tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice][aria-pressed=true] {
+.tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice][aria-pressed=true]:not(:disabled) {
   outline: none !important;
   box-shadow: var(--choice-selected-ring) !important;
 }
@@ -47,12 +47,12 @@
   outline-offset: -2px;
   box-shadow: none !important;
 }
-.tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice][aria-pressed=true]:is(:focus-visible,[data-roving-focus]:focus) {
+.tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice][aria-pressed=true]:not(:disabled):is(:focus-visible,[data-roving-focus]:focus) {
   outline-width: 3px !important;
   outline-offset: -3px;
 }
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
-  .tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice][aria-pressed=true]:not(:focus-visible,[data-roving-focus]:focus) {
+  .tr.tr.tr .ms-month-card .trk-month-grid .trk-month-day[data-choice][aria-pressed=true]:not(:disabled,:focus-visible,[data-roving-focus]:focus) {
     outline: 2px solid CanvasText !important;
     outline-offset: -2px;
     box-shadow: none !important;
@@ -115,14 +115,13 @@
 .tr.tr .ms-book-card .trk-tt-row.is-empty {padding-block:var(--s2)}
 .tr .ms-book-card .trk-tt-day :is(b,span) {font-variant-numeric:tabular-nums}
 
-.tr.tr.tr .ms-month-card .trk-month-grid { --choice-selected-ring:inset 0 0 0 2px rgb(47 50 58 / 42%); }
-.tr.tr.tr .ms-book-card .p-schedule-filter .btn[aria-pressed=true]:not(:focus-visible) {
+.tr.tr.tr .ms-book-card .p-schedule-filter .btn[aria-pressed=true]:not(:focus-visible,:disabled,[aria-disabled=true]) {
   background:linear-gradient(140deg,rgb(255 255 255 / 72%),rgb(255 255 255 / 36%)) !important;
-  color:var(--ink) !important;box-shadow:inset 0 0 0 2px rgb(47 50 58 / 42%) !important;
+  color:var(--ink) !important;box-shadow:var(--choice-selected-ring) !important;
   font-weight:710;
 }
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
-  .tr.tr.tr .ms-book-card .p-schedule-filter .btn[aria-pressed=true]:not(:focus-visible) {
+  .tr.tr.tr .ms-book-card .p-schedule-filter .btn[aria-pressed=true]:not(:focus-visible,:disabled,[aria-disabled=true]) {
     background:Canvas !important;color:CanvasText !important;
     outline:2px solid CanvasText;outline-offset:-2px;box-shadow:none !important;
   }

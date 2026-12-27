@@ -4,19 +4,29 @@ import type { Query } from '../api/hooks';
 import { initial } from '../lib/format';
 import { publicAvatarCors } from '../lib/avatar-cors';
 import { Icon } from './icon';
+import './unread-badge.css';
 import { DesktopLens } from './desktop-lens';
 import { lensViewportRect, useLensDrag } from './lens-drag';
 import { reducedMotion, rubberPillFrames, useSlidingIndicator } from './motion';
 
 export { Icon };
 
+/** A visual 99+ never replaces the exact accessible count. */
+export function UnreadBadge({ count, className = '', announce = false }: { count: number; className?: string; announce?: boolean }) {
+  if (!Number.isFinite(count) || count <= 0) return null;
+  return <span className={`trk-unread-count ${className}`.trim()} aria-hidden={announce ? undefined : true}>
+    {announce && <span className="trk-sr">Непрочитанных: {count}</span>}
+    <span aria-hidden="true">{count > 99 ? '99+' : count}</span>
+  </span>;
+}
+
 /** Единая строка перехода или действия в настройках и личном кабинете. */
-export function NavigationRow({ icon, children, description, to, onClick }: { icon: string; children: ReactNode; description?: string; to?: string; onClick?: () => void }) {
+export function NavigationRow({ icon, children, description, to, onClick, unread }: { icon: string; children: ReactNode; description?: string; to?: string; onClick?: () => void; unread?: number }) {
   const location = useLocation();
   const id = useId();
-  const className = description ? 'trk-navrow trk-navrow-described' : 'trk-navrow';
-  const accessible = description ? { 'aria-labelledby': id, 'aria-describedby': id + '-detail' } : {};
-  const content = <><Icon name={icon} /><span>{description ? <><span id={id}>{children}</span><small id={id + '-detail'}>{description}</small></> : children}</span><Icon name="right" /></>;
+  const className = cx('trk-navrow', !!description && 'trk-navrow-described', !!unread && 'trk-navrow-with-count');
+  const accessible = { ...(description ? { 'aria-labelledby': id, 'aria-describedby': id + '-detail' } : {}), 'aria-description': unread ? 'Непрочитанных уведомлений: ' + unread : undefined };
+  const content = <><Icon name={icon} /><span>{description ? <><span id={id}>{children}</span><small id={id + '-detail'}>{description}</small></> : children}</span><UnreadBadge count={unread ?? 0} /><Icon name="right" /></>;
   return to
     ? <Link className={className} {...accessible} to={to} state={{ from: location.pathname + location.search }}>{content}</Link>
     : <button type="button" className={className} {...accessible} onClick={onClick}>{content}</button>;
@@ -68,10 +78,12 @@ export function Button({ children, variant = 'primary', size = 'md', block, to, 
 /** Круглая кнопка со значком (уведомления, назад, закрыть). */
 export function IconButton({ icon, label, to, onClick, surf, badge, className, type = 'button', disabled, state }: { icon: string; label: string; to?: string; onClick?: () => void; surf?: boolean; badge?: number | boolean; className?: string; type?: 'button' | 'submit'; disabled?: boolean; state?: unknown }) {
   const cls = cx('trk-iconbtn', surf && 'surf', !className?.includes('trk-addbtn') && 'trk-round', className);
-  // непрочитанное показываем точкой, без числа: так принято в современных приложениях
-  const dot = badge ? <span className="trk-badge" aria-hidden="true" /> : null;
-  if (to && !disabled) return <Link className={cls} to={to} state={state} aria-label={label} data-unread={typeof badge === 'number' ? badge : undefined}><Icon name={icon} />{dot}</Link>;
-  return <button type={type} className={cls} onClick={onClick} aria-label={label} disabled={disabled}><Icon name={icon} />{dot}</button>;
+  const count = typeof badge === 'number' ? badge : undefined;
+  const marker = count !== undefined ? <UnreadBadge className="trk-badge" count={count} />
+    : badge ? <span className="trk-badge" aria-hidden="true" /> : null;
+  const countDescription = count && count > 0 ? 'Непрочитанных: ' + count : undefined;
+  if (to && !disabled) return <Link className={cls} to={to} state={state} aria-label={label} aria-description={countDescription} data-unread={count}><Icon name={icon} />{marker}</Link>;
+  return <button type={type} className={cls} onClick={onClick} aria-label={countDescription ? label + ', ' + countDescription.toLowerCase() : label} disabled={disabled}><Icon name={icon} />{marker}</button>;
 }
 
 /** Круглая стрелка «назад»: одна на всех страницах. Подпись остаётся для скринридеров. */

@@ -17,7 +17,7 @@ async function screenshot(item: Locator, name: string) {
   await item.page().evaluate(() => document.fonts.ready);
   await item.page().screenshot({path: `${dir}/${name}.png`,animations:'disabled'});
 }
-const graphite=/rgba?\(\s*105,\s*105,\s*111(?:,\s*1)?\)/;
+const graphite=/rgba?\(\s*48,\s*49,\s*57(?:,\s*1)?\)/;
 // The existing 200ms optical edge-color transition is allowed to settle;
 // geometry and actual selection are checked separately without a sleep.
 async function selectedPaint(item:Locator) {
@@ -32,7 +32,7 @@ function expectSelectedMaterial(active: Awaited<ReturnType<typeof paint>>, neigh
   expect(colors.every(([,r,g,b])=>r===g&&g===b)).toBe(true);
   expect(active.outline).toBe('none');
   expect(active.shadow).toMatch(graphite);
-  expect(active.shadow).toMatch(/\b1px inset\b/);
+  expect(active.shadow).toMatch(/\b2px inset\b/);
   expect((active.shadow.match(/inset/g)??[]).length).toBe(1);
   expect(neighbor.shadow).not.toMatch(graphite);
 }
@@ -41,7 +41,7 @@ function expectSelected(active: Awaited<ReturnType<typeof paint>>, neighbor: Awa
   expect(active.weight).toBeGreaterThanOrEqual(700);
 }
 for (const size of sizes) {
-  test(`Выбранный предмет ${size.width}: один нейтральный внутренний край`, async ({page, browserName, isMobile}) => {
+  test(`Выбранный предмет ${size.width}: один графитовый внутренний край`, async ({page, browserName, isMobile}) => {
     await page.setViewportSize(size);
     await page.goto('/me/requests/new');
     const group = page.locator('.trk-option-chips').first();

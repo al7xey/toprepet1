@@ -29,10 +29,11 @@ interface Result<T> {
  * key — строка зависимостей: при её смене запрос повторяется; null — не загружать.
  * initial — данные для первой отрисовки (например, для пререндера).
  * Пока идёт новый запрос, прежние данные остаются на экране.
+ * enabled=false приостанавливает запрос без смены ключа и потери последних данных.
  */
-export function useQuery<T>(key: string | null, fetcher: () => Promise<T>, initial?: T): Query<T> {
+export function useQuery<T>(key: string | null, fetcher: () => Promise<T>, initial?: T, enabled = true): Query<T> {
   const [tick, setTick] = useState(0);
-  const id = key === null ? null : `${key}#${tick}`;
+  const id = key === null || !enabled ? null : `${key}#${tick}`;
   const [result, setResult] = useState<Result<T>>({ key, id: initial !== undefined && key !== null ? `${key}#0` : '', data: initial, error: null });
   // Заглушка для первой отрисовки не должна оставаться на экране после ошибки: это не ответ сервера.
   const [firstInitial] = useState(() => ({ current: initial }));

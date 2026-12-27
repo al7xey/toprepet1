@@ -12,10 +12,10 @@
 }
 
 /* Shared selection material and actual choice state are set in workspace.css. */
-.tr.tr.tr :is(.opt, .chipf).on,
-.tr.tr.tr :is(.opt, .chipf).on:hover,
-.tr.tr.tr .trh-fpage .trh-fpage-opts .opt.on,
-.tr.tr.tr .trh-fpage .trh-fpage-opts .opt.on:hover {
+.tr.tr.tr :is(.opt, .chipf).on:not(:disabled,[aria-disabled=true]),
+.tr.tr.tr :is(.opt, .chipf).on:not(:disabled,[aria-disabled=true]):hover,
+.tr.tr.tr .trh-fpage .trh-fpage-opts .opt.on:not(:disabled,[aria-disabled=true]),
+.tr.tr.tr .trh-fpage .trh-fpage-opts .opt.on:not(:disabled,[aria-disabled=true]):hover {
   color: var(--ink) !important;
   background: var(--choice-pressed-glass) !important;
   box-shadow: var(--choice-selected-ring) !important;
@@ -266,9 +266,7 @@
   .tr.tr .trh-fpage .trh-fpage-body { flex: 1 1 auto; }
 }
 
-/* ---------- Переключатели: выбранный вариант в сортировке — графитовая обводка ---------- */
-.tr.tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill,
-.tr.tr.tr .trh-fpage .trk-seg.vertical:not(.has-pill) button.on { background: #fff; box-shadow: inset 0 0 0 2px var(--accent); }
+/* Selection edge belongs to the confirmed tab in menu-glass.css, not the moving lens. */
 
 /* Нет задержки двойного касания на кнопках и ссылках; жесты переключателей остаются на своих правилах. */
 .tr :is(.btn, .chipf, .opt, .trk-iconbtn, a.tc) { touch-action: manipulation; }
