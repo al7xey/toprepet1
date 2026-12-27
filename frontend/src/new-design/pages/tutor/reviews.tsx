@@ -1,7 +1,7 @@
 import "./tutor-workspace.css";
 import {useTutorViewState} from "./tutor-view-state";
 import { ReviewByline } from '../shared/workspace-records';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { Review } from '../../api/types';
@@ -16,6 +16,13 @@ export default function TutorReviewsPage() {
   const unanswered=view==='yes';
   const setUnanswered=(v:boolean)=>setView(v?'yes':'');
   const reviews = useQuery('my-reviews', () => api.listMyReviews());
+  const listRef=useRef<HTMLDivElement>(null),filterRef=useRef<HTMLDivElement>(null),focusNext=useRef(false);
+  useLayoutEffect(()=>{
+    if(!focusNext.current)return;
+    focusNext.current=false;
+    const target=listRef.current?.querySelector<HTMLButtonElement>('button[data-review-reply]')??filterRef.current?.querySelector<HTMLButtonElement>('button');
+    target?.focus({preventScroll:true});target?.scrollIntoView({block:'nearest',behavior:'instant'});
+  },[reviews.data]);
   return (
     <AppLayout role="tutor" narrow>
       <PageHeader title="Отзывы" />
@@ -24,12 +31,12 @@ export default function TutorReviewsPage() {
           const published=items.filter(r=>r.status==='published').sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
           const pending=published.filter(r=>!r.reply);
           return <>
-            {(published.length>1 || unanswered) && <div className="p-tutor-list-tools">
+            {(published.length>1 || unanswered) && <div ref={filterRef} className="p-tutor-list-tools">
               <output className="muted sm">Без ответа: {pending.length} из {published.length}</output>
               <Button size="s" variant="line" aria-pressed={unanswered} onClick={()=>setUnanswered(!unanswered)}>Без ответа</Button>
             </div>}
             {unanswered&&!pending.length && <Note tone="plain" action={<Button variant="line" size="s" onClick={()=>setUnanswered(false)}>Все отзывы</Button>}>На все опубликованные отзывы вы уже ответили.</Note>}
-            <div className="trk-list">{(unanswered?pending:published).map(r=><ReviewItem key={r.id} review={r} onChange={next=>{if(next.reply)setUnanswered(false);reviews.setData(prev=>(prev??[]).map(x=>x.id===next.id?next:x));}}/>)}</div>
+            <div ref={listRef} className="trk-list">{(unanswered?pending:published).map(r=><ReviewItem key={r.id} review={r} onChange={(next,focus)=>{if(next.reply&&unanswered&&focus)focusNext.current=true;reviews.setData(prev=>(prev??[]).map(x=>x.id===next.id?next:x));}}/>)}</div>
           </>;
         }}
       </QueryView>
@@ -37,7 +44,7 @@ export default function TutorReviewsPage() {
   );
 }
 
-function ReviewItem({ review, onChange }: { review: Review; onChange: (r: Review) => void }) {
+function ReviewItem({ review, onChange }: { review: Review; onChange: (r: Review, focus:boolean) => void }) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
@@ -90,7 +97,7 @@ function ReviewItem({ review, onChange }: { review: Review; onChange: (r: Review
     }
     restoreFocus.current = Boolean(stillHere);
     setUncertain(false);
-    onChange(done);
+    onChange(done,Boolean(stillHere));
     if (!done.reply) {
       toast('Ответ не опубликован. Можно попробовать еще раз.', 'info');
       if (!uncertain && stillHere) editor.current?.querySelector('textarea')?.focus();
@@ -124,10 +131,10 @@ function ReviewItem({ review, onChange }: { review: Review; onChange: (r: Review
             <div className="trk-actions"><Button size="s" loading={check.pending} onClick={() => void recheck()}>Проверить публикацию</Button></div>
           </> : <>
             <FormError error={reply.error} />
-            <div className="trk-actions"><Button type="submit" size="s" loading={reply.pending} disabled={!canSend}>Опубликовать ответ</Button><Button size="s" variant="fill" disabled={reply.pending} onClick={toggle}>Отмена</Button></div>
+            <div className="trk-actions"><Button type="submit" size="s" loading={reply.pending} disabled={!canSend}>Опубликовать ответ</Button><Button size="s" variant="fill" disabled={reply.pending} onClick={toggle}>{text.trim()?'Свернуть':'Отмена'}</Button></div>
           </>}
         </form>
-      ) : <div ref={actions} className="trk-actions"><Button size="s" variant="line" onClick={toggle}>Ответить</Button></div>}
+      ) : <div ref={actions} className="trk-actions"><Button data-review-reply size="s" variant="line" onClick={toggle}>{text.trim()?'Продолжить ответ':'Ответить'}</Button>{text.trim()&&<span className="muted sm">Черновик не опубликован</span>}</div>}
     </Card>
   );
 }

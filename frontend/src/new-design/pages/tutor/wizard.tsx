@@ -12,7 +12,7 @@ import { attachmentUnavailable, ownerDocumentStatus } from '../../lib/document-s
 import { textLength } from '../../lib/request-limits';
 import { safeNext } from '../../lib/safeNext';
 import { useStep } from '../../lib/use-step';
-import { Button, Card, CardTitle, FilePick, FormError, IconButton, Note, OptionChips, PageHeader, QueryView, SelectField, Status, SubjectPicker, SuccessOverlay, Switch, TextArea, TextField, WeekEditor, WizardProgress, weekIsEmpty, weekProblem, useToast } from '../../ui';
+import { Button, Card, CardTitle, ConfirmDialog, FilePick, FormError, IconButton, Note, OptionChips, PageHeader, QueryView, SelectField, Status, SubjectPicker, SuccessOverlay, Switch, TextArea, TextField, WeekEditor, WizardProgress, weekIsEmpty, weekProblem, useToast } from '../../ui';
 
 import { PreviewContactCheck } from './preview-contact-check';
 import './wizard.css';
@@ -74,6 +74,10 @@ function Wizard({ initial, weekQuery }: { initial: TutorProfileDraft; weekQuery:
   // Поздний ответ не должен отменять «Назад» или уводить с ещё не сохранённой правки.
   const currentRoute = useRef<string | null>(location.key);
   const revision = useRef(0);
+  const [dirtySteps,setDirtySteps]=useState<Set<number>>(()=>new Set());
+  const [confirmExit,setConfirmExit]=useState(false);
+  const markDirty=()=>{revision.current++;setDirtySteps(previous=>new Set(previous).add(step));};
+  const clearDirty=(savedStep:number)=>setDirtySteps(previous=>{const next=new Set(previous);next.delete(savedStep);return next;});
   useLayoutEffect(() => {
     currentRoute.current = location.key;
     return () => { currentRoute.current = null; };
@@ -108,7 +112,7 @@ function Wizard({ initial, weekQuery }: { initial: TutorProfileDraft; weekQuery:
     pendingError.current = '';
     const target = form.current?.querySelector<HTMLElement>(
       field === 'week' && week && weekIsEmpty(week) ? '.trk-week button'
-        : field === 'subjects' || field === 'levels' ? `[data-group="${field}"] button`
+        : field === 'subjects' || field === 'levels' || field === 'durations' ? `[data-group="${field}"] button`
         : '[aria-invalid="true"]',
     );
     target?.focus({ preventScroll: true });
@@ -118,13 +122,13 @@ function Wizard({ initial, weekQuery }: { initial: TutorProfileDraft; weekQuery:
     setErrors((current) => current[key] ? { ...current, [key]: '' } : current);
   };
   const changeIntro = (value: string | null) => {
-    revision.current++;
+    markDirty();
     setIntroInput(value);
     clearError('introMinutes');
   };
   // ошибка поля исчезает, как только его начали исправлять
   const patch = (value: Partial<TutorProfileDraft>) => {
-    revision.current++;
+    markDirty();
     setDraft((d) => ({ ...d, ...value }));
     setErrors((current) => (Object.keys(value).some((key) => current[key]) ? Object.fromEntries(Object.entries(current).filter(([key]) => !(key in value))) : current));
   };
@@ -142,7 +146,7 @@ function Wizard({ initial, weekQuery }: { initial: TutorProfileDraft; weekQuery:
     feedback.current?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
   }, [saveError, attempt]);
   const photo = useMutation((file: File) => api.uploadPhoto(file));
-  const busy = saveProfile.pending || saveWeek.pending;
+  const busy = saveProfile.pending || saveWeek.pending || photo.pending;
 
   const offlineDraft = api.mode === 'mock' && draft.status === 'draft';
   const moderated = offlineDraft || draft.publicationPolicy === 'moderated';
@@ -167,6 +171,7 @@ function Wizard({ initial, weekQuery }: { initial: TutorProfileDraft; weekQuery:
     }
     if (step === 3) {
       if (moderated && !draft.lessonFormat) found.lessonFormat = 'Выберите формат занятий';
+      if (moderated && !draft.durations.length) found.durations = 'Выберите хотя бы одну длительность';
       if (!validPrice) found.price = priceRange;
       if (introInput !== null && (!Number.isInteger(introMinutes) || introMinutes < 5 || introMinutes > 60)) found.introMinutes = 'От 5 до 60 минут';
     }
@@ -180,6 +185,9 @@ function Wizard({ initial, weekQuery }: { initial: TutorProfileDraft; weekQuery:
 
   const next = async () => {
     if (busy || (step === 4 && scheduleUnavailable)) return;
+    if(step===2&&draft.studyTopicKeys!==savedTopicKeys&&(topics.loading||topics.error||!topics.data)){
+      toast('Не удалось проверить измененные темы. Обновите список, чтобы сохранить их.', 'info');return;
+    }
     const submittedRevision = revision.current;
     const found = validate();
     setErrors(found);
@@ -218,12 +226,15 @@ function Wizard({ initial, weekQuery }: { initial: TutorProfileDraft; weekQuery:
       toast('Чтобы сохранить новые правки, нажмите „Дальше“ ещё раз.', 'info');
       return;
     }
-    setStep(step + 1);
+    clearDirty(step);setStep(step + 1);
   };
 
   const [finished, setFinished] = useState<string | null>(null);
   const submit = async () => {
     if (publish.pending || (!moderated && scheduleUnavailable)) return;
+    if(dirtySteps.size){
+      toast('Сначала сохраните незавершенные изменения.', 'info');setStep(Math.min(...dirtySteps));return;
+    }
     setAttempt({ route: location.key, kind: 'publish', trigger: document.activeElement });
     const done = await publish.run();
     if (done?.editingVersionState === 'rejected') {
@@ -237,7 +248,12 @@ function Wizard({ initial, weekQuery }: { initial: TutorProfileDraft; weekQuery:
     <>
       {finished && <SuccessOverlay title={finished} onDone={() => { void navigate('/tutor/profile', { replace: true }); }} />}
       <WizardProgress step={step} total={STEPS.length} label={`Шаг ${step} из ${STEPS.length}`} />
-      <PageHeader className="p-tutor-wizard-heading" titleRef={title} title={STEPS[step - 1]} close={{ to: returnTo, label: "Выйти из редактирования" }} />
+      <div onClickCapture={event=>{
+        if((dirtySteps.size||busy)&&event.target instanceof Element&&event.target.closest('a[aria-label="Выйти из редактирования"]')){
+          event.preventDefault();event.stopPropagation();setConfirmExit(true);
+        }
+      }}><PageHeader className="p-tutor-wizard-heading" titleRef={title} title={STEPS[step - 1]} close={{ to: returnTo, label: "Выйти из редактирования" }} /></div>
+      <ConfirmDialog open={confirmExit} title="Выйти из редактирования?" text="Несохраненные изменения будут потеряны. Сохраненные шаги останутся." confirmLabel="Выйти без сохранения" onClose={()=>setConfirmExit(false)} onConfirm={()=>void navigate(returnTo)}/>
       {(draft.status === 'hidden' || draft.editingVersionState === 'rejected') && draft.moderationNote?.trim() && (
         <Card as="aside" pad="sm" className="p-tutor-review-note">
           <details open={textLength(draft.moderationNote) <= 180}>
@@ -286,10 +302,15 @@ function Wizard({ initial, weekQuery }: { initial: TutorProfileDraft; weekQuery:
           )}
           {step === 3 && (
             <>
-              <TextField label={moderated ? "Цена за 60 минут, ₽" : "Цена за урок, ₽"} type="number" inputMode="numeric" min={300} max={15000} step={1} value={priceInput} onChange={(e) => { revision.current++; setPriceInput(e.target.value); clearError('price'); }} error={errors.price} hint={validPrice ? `Ученики увидят ${rub(studentPriceOf(price))}. Оплата напрямую вам` : priceInput ? priceRange : 'Урок длится 60 минут'} />
+              <TextField label={moderated ? "Цена за 60 минут, ₽" : "Цена за урок, ₽"} type="number" inputMode="numeric" min={300} max={15000} step={1} value={priceInput} onChange={(e) => { markDirty(); setPriceInput(e.target.value); clearError('price'); }} error={errors.price} hint={validPrice ? `Ученики увидят ${rub(studentPriceOf(price))}. Оплата напрямую вам` : priceInput ? priceRange : 'Урок длится 60 минут'} />
               {moderated && <>
                 <SelectField label="Формат занятий" value={draft.lessonFormat ?? ''} onChange={e => patch({lessonFormat:e.target.value as TutorProfileDraft['lessonFormat']})} options={[{value:'',label:'Выберите'},{value:'online',label:'Онлайн'},{value:'in_person',label:'Очно'},{value:'both',label:'Онлайн или очно'}]} error={errors.lessonFormat} />
-                <SelectField label="Длительность урока" value={String(draft.durations[0] ?? 60)} onChange={e => patch({durations:[Number(e.target.value)]})} options={[...new Set([30,45,60,90,...draft.durations])].sort((a,b) => a-b).map(n => ({value:String(n),label:n+' мин'}))} />
+                <div data-group="durations">
+                  <OptionChips multiple label="Длительность урока" value={draft.durations.map(String)} options={[...new Set([30,45,60,90,120,...draft.durations])].sort((a,b)=>a-b).map(n=>({value:String(n),label:n+' мин'}))} onChange={values=>patch({durations:values.map(Number).sort((a,b)=>a-b)})} isDisabled={value=>draft.durations.length>=6&&!draft.durations.includes(Number(value))}/>
+                  {errors.durations&&<span role="alert" className="trk-error">{errors.durations}</span>}
+                  <p className="muted sm">{draft.durations.length?'Можно выбрать несколько вариантов (до 6).':'Выберите хотя бы одну длительность.'}</p>
+                  {validPrice&&draft.durations.length>0&&<p className="cap">{draft.durations.map(min=>min+' мин — '+rub(Math.round(studentPriceOf(price)*min/60))).join(' · ')}</p>}
+                </div>
               </>}
               <Switch checked={introInput !== null} onChange={(on) => changeIntro(on ? '20' : null)} title="Бесплатное знакомство" text="Один раз на ученика, без оплаты." />
               {introInput !== null && <TextField label="Длительность знакомства, минут" type="number" inputMode="numeric" min={5} max={60} step={1} value={introInput} onChange={(e) => changeIntro(e.target.value)} error={errors.introMinutes} hint="От 5 до 60 минут" />}
@@ -304,7 +325,7 @@ function Wizard({ initial, weekQuery }: { initial: TutorProfileDraft; weekQuery:
                   ? <output className="muted sm">Загружаем расписание…</output>
                   : week && <>
                     {errors.week && weekIsEmpty(week) && <span role="alert" className="trk-error">{errors.week}</span>}
-                    <div className="p-tutor-wizard-week"><WeekEditor value={week} showError={Boolean(errors.week)} onChange={(value) => { revision.current++; setWeek(value); clearError('week'); }} /></div>
+                    <div className="p-tutor-wizard-week"><WeekEditor value={week} showError={Boolean(errors.week)} onChange={(value) => { markDirty(); setWeek(value); clearError('week'); }} /></div>
                   </>}
             </>
           )}
@@ -313,12 +334,12 @@ function Wizard({ initial, weekQuery }: { initial: TutorProfileDraft; weekQuery:
           {step === 5 && <Finish draft={offlineDraft ? {...draft,publicationPolicy:'moderated'} : draft} week={scheduleUnavailable ? undefined : week} weekLoading={weekQuery.loading} />}
           {saveError && <div className="p-tutor-wizard-feedback" ref={feedback} tabIndex={-1}><FormError error={saveError} /></div>}
           <div className="trk-actions p-tutor-wizard-actions">
-            {step > 1 && <Button variant="fill" onClick={() => setStep(step - 1)}>Назад</Button>}
+            {step > 1 && <Button variant="fill" disabled={busy} onClick={() => setStep(step - 1)}>Назад</Button>}
             {step < STEPS.length
               ? step === 4 && scheduleUnavailable && moderated
                 ? <Button onClick={() => setStep(5)}>Пропустить расписание</Button>
                 : <Button onClick={next} disabled={step === 4 && scheduleUnavailable} loading={busy}>Дальше</Button>
-              : offlineDraft ? <Button to="/tutor/profile">К моей анкете</Button>
+              : offlineDraft ? <Button onClick={()=>dirtySteps.size?setConfirmExit(true):void navigate('/tutor/profile')}>К моей анкете</Button>
               : <Button onClick={submit} disabled={!moderated && scheduleUnavailable} loading={publish.pending}>{draft.status === 'hidden' || draft.status === 'review' || (moderated && draft.status === 'draft') ? 'Отправить на проверку' : moderated ? 'Сохранить анкету' : 'Опубликовать анкету'}</Button>}
           </div>
         </div>
@@ -374,7 +395,7 @@ function Education({ value, onChange, showErrors }: { showErrors: boolean; value
           <IconButton icon="trash" label="Удалить достижение" onClick={() => onChange(value.filter((_, j) => j !== i))} />
         </div>;
       })}
-      {value.length < 5 && <IconButton icon="plus" label="Добавить достижение" onClick={() => onChange([...value, { title: '', text: '' }])} className="trk-addbtn" />}
+      {value.length < 5 ? <Button variant="line" size="s" onClick={() => onChange([...value,{title:'',text:''}])}>Добавить достижение</Button> : <p className="muted sm">Добавлено 5 из 5 достижений.</p>}
     </div>
   );
 }
@@ -393,6 +414,7 @@ function Finish({ draft, week, weekLoading }: { draft: TutorProfileDraft; week?:
     (docs.error ? section?.querySelector('button') : section)?.focus({ preventScroll: true });
   }, [docs.loading, docs.error]);
   const upload = useMutation((file: File) => api.uploadDocument(file.name.replace(/\.[^.]+$/, ''), file));
+  const atLimit=!docs.loading&&!docs.error&&(docs.data?.length??0)>=20;
   // фото и подробное описание сервер не требует, поэтому не называем их обязательными
   const checks: [string, boolean, string?][] = [
     draft.publicationPolicy === 'moderated' ? ['Фото', Boolean(draft.photo)] : ['Фото и описание', Boolean(draft.photo) && textLength(draft.about) >= 40, 'Лучше добавить'],
@@ -414,7 +436,7 @@ function Finish({ draft, week, weekLoading }: { draft: TutorProfileDraft; week?:
             Не удалось загрузить список документов.
           </Note>
         )}
-        {(docs.data ?? []).length > 0 && (
+        {!docs.error&&!docs.loading&&(docs.data ?? []).length > 0 && (
           <ul className="trk-docrows">
             {(docs.data ?? []).map((d) => {
               const status = ownerDocumentStatus(d);
@@ -423,8 +445,9 @@ function Finish({ draft, week, weekLoading }: { draft: TutorProfileDraft; week?:
           </ul>
         )}
         <FormError error={upload.error} />
+        {atLimit&&<Note tone="plain" action={<Button variant="line" size="s" to="/tutor/documents">К документам</Button>}>Достигнут лимит в 20 документов. Загрузка необязательна для публикации.</Note>}
         <div className="trk-docs-upload">
-          <FilePick accept={TUTOR_DOCUMENT_ACCEPT} loading={upload.pending} onPick={async (file) => { const result = await upload.run(file);
+          <FilePick accept={TUTOR_DOCUMENT_ACCEPT} loading={upload.pending} disabled={docs.loading||!!docs.error||!docs.data||atLimit} onPick={async (file) => { const result = await upload.run(file);
             if (result) {
               const missing = attachmentUnavailable(result);
               toast(missing ? 'Файл недоступен для проверки' : 'Документ отправлен на проверку', missing ? 'info' : 'ok');

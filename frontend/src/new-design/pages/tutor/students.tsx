@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
@@ -14,6 +14,7 @@ import { STUDENT_TOOL_ORIGIN, rememberStudentTool, type StudentTool } from './st
 /** Ученики: с кем были уроки и когда следующий. */
 export default function TutorStudentsPage() {
   const [query,setQuery] = useTutorViewState('students-query');
+  const [visible,setVisible]=useState(12);
   const normalize = (value:string) => value.toLocaleLowerCase('ru').replaceAll('ё','е').trim();
   const { state } = useLocation();
   const tools = useRef<HTMLElement>(null);
@@ -47,15 +48,15 @@ export default function TutorStudentsPage() {
           const matches=(searchable && needle ? items.filter(s=>normalize(s.name).includes(needle) || normalize(s.note ?? '').includes(needle)) : [...items])
             .sort((a,b)=>(a.nextLesson ? Date.parse(a.nextLesson):Infinity)-(b.nextLesson ? Date.parse(b.nextLesson):Infinity) || a.name.localeCompare(b.name,'ru'));
           return (<>
-            {searchable && <SearchField value={query} onChange={setQuery} label="Поиск учеников" placeholder="Имя или предмет" />}
+            {searchable && <SearchField value={query} onChange={value=>{setQuery(value);setVisible(12);}} label="Поиск учеников" placeholder="Имя или предмет" />}
             {searchable && query.trim() && <output className="muted">{matches.length ? 'Найдено: '+matches.length : 'Ученики не найдены'}</output>}
-            {searchable && query.trim() && !matches.length && <Button variant="line" size="s" onClick={()=>setQuery('')}>Все ученики</Button>}
+            {searchable && query.trim() && !matches.length && <Button variant="line" size="s" onClick={()=>{setQuery('');setVisible(12);}}>Все ученики</Button>}
             {chats.loading && <output className="muted sm">Проверяем переписки…</output>}
             {chats.error && <Note tone="bad" action={denied ? undefined : <Button size="s" variant="line" onClick={chats.reload}>Повторить</Button>}>
               {denied ? 'Нет доступа к перепискам.' : 'Не удалось загрузить переписки.'}
             </Note>}
             <div className="mr-list mr-roster">
-            {matches.map((s) => {
+            {matches.slice(0,visible).map((s) => {
               const chat = conversations.get(s.id);
               return (
               <Card key={s.id} as="article" className="mr-member-card">
@@ -65,6 +66,7 @@ export default function TutorStudentsPage() {
                 {chat && <div className="mr-actions"><Button to={`/tutor/chats/${encodeURIComponent(chat)}`} state={{ from: '/tutor/students' }}>Открыть переписку</Button></div>}
               </Card>
             );})}
+            {matches.length>visible&&<Button variant="line" onClick={()=>setVisible(v=>v+12)}>Показать еще ({matches.length-visible})</Button>}
           </div>
         </>);}}
       </QueryView>

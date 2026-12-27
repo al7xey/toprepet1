@@ -3,8 +3,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useSession } from '../../api/session';
 import { api, ApiError } from '../../api';
-import { useMutation, useQuery } from '../../api/hooks';
-import type { Lesson } from '../../api/types';
+import { useMutation, useQuery, type Query } from '../../api/hooks';
+import type { Lesson, Conversation } from '../../api/types';
 import { LessonDispute } from '../shared/lesson-dispute';
 import { AppLayout } from '../../layout/layouts';
 import { minutes, lessonFee, bookingWhenLabel, lessonWhenLabel, archivedLessonWhenLabel } from '../../lib/format';
@@ -14,7 +14,7 @@ import { DeclineModal } from './lessons';
 import { TutorRecordCard } from '../shared/lesson-record';
 
 function lessonBack(from: unknown, fallback: string) {
-  if(from==='/tutor/lessons?scope=past&result=completed') return {to:from,label:'Уроки'};
+  if(from==='/tutor/lessons?scope=past&result=completed'||from==='/tutor/lessons?scope=past') return {to:from,label:'Уроки'};
   if (from === '/tutor/schedule' || from === '/tutor/schedule?booked=1') return {to: from, label: 'К расписанию'};
   if (from === '/tutor/notifications') return {to: '/tutor/notifications', label: 'К уведомлениям'};
   return {to: fallback, label: 'Уроки'};
@@ -32,13 +32,13 @@ export default function TutorLessonPage() {
   return (
     <AppLayout role="tutor" narrow conversationList={chats}>
       <LessonQueryView query={lesson} role="tutor" pendingHeader={<PageHeader className="trk-lesson-heading" title="Урок" back={lessonBack(from, '/tutor/lessons')} />}>
-        {(l) => <View lesson={l} onChange={lesson.setData} conversationId={chats.data?.find(c => c.studentId === l.studentId)?.id} />}
+        {(l) => <View lesson={l} onChange={lesson.setData} conversationId={!chats.loading&&!chats.error?chats.data?.find(c => c.studentId === l.studentId)?.id:undefined} chatLookup={chats} />}
       </LessonQueryView>
     </AppLayout>
   );
 }
 
-function View({ lesson, onChange, conversationId }: { lesson: Lesson; conversationId?: string; onChange: (l: Lesson) => void }) {
+function View({ lesson, onChange, conversationId, chatLookup }: { lesson: Lesson; conversationId?: string; onChange: (l: Lesson) => void; chatLookup: Query<Conversation[]> }) {
   const toast = useToast();
   const from = useLocation().state?.from;
   const now = useNow();
@@ -80,6 +80,8 @@ function View({ lesson, onChange, conversationId }: { lesson: Lesson; conversati
       <Card>
         <StudentCard name={lesson.studentName} photo={lesson.studentPhoto} sub={lesson.kind === 'intro' ? lesson.subject : undefined} />
         {conversationId && <Button to={`/tutor/chats/${encodeURIComponent(conversationId)}`} state={{ from: `/tutor/lessons/${encodeURIComponent(lesson.id)}` }}>Открыть переписку</Button>}
+        {chatLookup.loading&&<output className="muted sm">Проверяем переписку…</output>}
+        {chatLookup.error&&<Note tone="bad" action={[401,403].includes(chatLookup.status??0)?undefined:<Button variant="line" size="s" onClick={chatLookup.reload}>Повторить</Button>}>{[401,403].includes(chatLookup.status??0)?'Нет доступа к переписке.':'Не удалось проверить переписку.'}</Note>}
         <Rows rows={[
           ...(lesson.topic ? [['Тема', lesson.topic] as [string, string]] : []),
           ...(lesson.agreedFormat ? [['Формат', lesson.agreedFormat==='online'?'Онлайн':'Очно'] as [string,string]] : []),
@@ -108,7 +110,7 @@ function View({ lesson, onChange, conversationId }: { lesson: Lesson; conversati
       {lesson.disputeId && <LessonDispute id={lesson.disputeId} role="tutor" />}
       <FormError error={confirm.error ?? mark.error ?? answer.error} />
       <div className="trk-actions">
-        {lesson.status === 'pending' && <><Button size="lg" onClick={() => run(confirm.run(), 'Запись подтверждена')} loading={confirm.pending} disabled={confirmExpired}>Подтвердить</Button><Button size="lg" variant="fill" disabled={confirm.pending} onClick={() => setDeclineOpen(true)}>Отклонить</Button></>}
+        {lesson.status === 'pending' && <><Button size="lg" onClick={() => run(confirm.run(), 'Запись подтверждена')} loading={confirm.pending} disabled={confirmExpired}>Подтвердить</Button><Button size="lg" variant="fill" disabled={confirm.pending || confirmExpired} onClick={() => setDeclineOpen(true)}>Отклонить</Button></>}
         {ended && <><Button size="lg" onClick={() => run(mark.run('happened'), 'Урок отмечен как состоявшийся')} loading={mark.pending}>Урок состоялся</Button><Button size="lg" variant="fill" disabled={mark.pending} onClick={() => run(mark.run('no_show_student'), 'Отметили: ученик не пришёл')}>Ученик не пришёл</Button></>}
         {lesson.status === 'confirmed' && !ended && <>{canMove && <Button size="lg" variant="line" disabled={answer.pending} onClick={() => setMoveOpen(true)}>Предложить перенос</Button>}<Button size="lg" variant="danger" disabled={answer.pending} onClick={() => setCancelOpen(true)}>Отменить урок</Button></>}
       </div>
@@ -158,11 +160,14 @@ function CancelModal({ lesson, onClose, onDone }: { lesson: Lesson; onClose: () 
 
 function MoveModal({ lesson, onClose, onDone }: { lesson: Lesson; onClose: () => void; onDone: (l: Lesson) => void }) {
   const [start, setStart] = useState<string | null>(null);
+  const now=useNow();
   const from = useState(() => new Date().toISOString())[0];
   const slots = useQuery(`slots-${lesson.id}-move-${lesson.durationMin}`, () => api.getTutorSlots(lesson.tutorId, from, 14, lesson.durationMin, {lessonId:lesson.id}));
   const guidance = useRef<HTMLParagraphElement>(null);
-  const canSubmit = start !== null && !slots.loading && !slots.error
-    && slots.data?.some((slot) => slot.available && slot.start === start);
+  const futureSlots=slots.data?.filter(slot=>Date.parse(slot.start)>now)??[];
+  const expired=!!start && Date.parse(start)<=now;
+  const canSubmit = start !== null && !expired && !slots.loading && !slots.error
+    && futureSlots.some((slot) => slot.available && slot.start === start);
   const move = useMutation(async (value: string) => {
     try {
       return await api.proposeMove(lesson.id, value);
@@ -175,7 +180,7 @@ function MoveModal({ lesson, onClose, onDone }: { lesson: Lesson; onClose: () =>
     }
   });
   const submit = async () => {
-    if (!canSubmit || start === null || move.pending) return;
+    if (!canSubmit || start === null || Date.parse(start)<=Date.now() || move.pending) return;
     const updated = await move.run(start);
     if (updated) onDone(updated);
   };
@@ -184,12 +189,13 @@ function MoveModal({ lesson, onClose, onDone }: { lesson: Lesson; onClose: () =>
     <Modal open dismissible={!move.pending} onClose={onClose} width={640} title="Предложить перенос"
       className="lesson-move-dialog" formActions={{ primary: <Button onClick={submit} disabled={!canSubmit} loading={move.pending}>Предложить это время</Button> }}>
       <p className="cap" ref={guidance} tabIndex={-1}>Выберите свободное время из своего расписания. Урок перенесётся, когда ученик согласится.</p>
+      {expired&&<Note tone="plain">Выбранное время уже прошло. Выберите другое.</Note>}
       {slots.error ? <ErrorState text="Не удалось загрузить свободное время." onRetry={() => {
         guidance.current?.focus({ preventScroll: true });
         slots.reload();
-      }} /> : slots.loading || slots.data?.some((slot) => slot.available) ? (
+      }} /> : slots.loading || futureSlots.some((slot) => slot.available) ? (
         <fieldset disabled={move.pending} className="trk-fieldset">
-          <SlotPicker slots={slots.data ?? []} value={start} onChange={choose} onDayChange={() => choose(null)} days={14} loading={slots.loading} />
+          <SlotPicker slots={futureSlots} value={expired?null:start} onChange={choose} onDayChange={() => choose(null)} days={14} loading={slots.loading} />
         </fieldset>
       ) : <Note tone="plain" icon="clock" action={<Button to="/tutor/schedule?view=dates" state={{fromLesson:lesson.id}} variant="line" size="s">Настроить часы</Button>}>В вашем расписании нет свободного времени на ближайшие 14 дней.</Note>}
       <FormError error={move.error} />

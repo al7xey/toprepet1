@@ -3,7 +3,6 @@ import {previewPrice} from '../../lib/product-terms';
 import {bookingDayKey,moscowDateTime} from '../../lib/format';
 import './tutor-workspace.css';
 import {DialogSummary} from './profile-stats';
-import { PreviewCheckout } from '../shared/preview-checkout';
 import {useState} from 'react';
 import {useNow} from '../../lib/useNow';
 import {usePolling} from '../../lib/usePolling';
@@ -144,8 +143,7 @@ function ProPanel({ pro, refreshing, reload }: { pro: ProState; refreshing: bool
         {!expired&&!refreshing&&pro.salesOpen !== false && !pro.trialUntil && pro.tier === 'free' && <><p>Первые 30 дней по желанию, без карты и автосписаний.</p><Button disabled={locked} onClick={() => void change.run('trial')}>Попробовать Pro</Button></>}
         <p className="wr-placement-copy sm">Тестовый стенд. Деньги не списываются. Остаток пробного периода сохраняется.</p>
         <Button variant="line" to="/account/subscription?product=pro">Доступ и история заказов</Button>
-        {api.previewOrder && <PreviewCheckout product="pro" eligibleForNewOrder={!locked&&!expired&&pro.tier!=='paid'} price={pro.price} onConfirmed={reload} salesOpen={pro.salesOpen} />}
-        {pro.receipt && <output>Тестовый чек № {pro.receipt.id} · {pro.receipt.amount} ₽ · Pro до {date(pro.receipt.endsAt)}</output>}
+        <p className="muted sm">Оформление и чеки доступны в разделе подписки.</p>
       </div>
     </Card>
   </>;

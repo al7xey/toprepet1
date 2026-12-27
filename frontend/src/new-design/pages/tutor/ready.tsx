@@ -50,7 +50,7 @@ export function ReadyCard({ canEnable }: { canEnable: boolean }) {
     return () => { window.clearTimeout(timeout); document.removeEventListener('visibilitychange', resume); };
   }, [deadline, reload]);
   const apply = async (action: ReadyAction) => {
-    if (change.pending || (needsCheck && action !== 'check')) return;
+    if (change.pending || (needsCheck && action !== 'check') || (typeof action==='number'&&!canEnable)) return;
     setSubmitted(action);
     setWarning(null);
     try {
@@ -94,7 +94,7 @@ export function ReadyCard({ canEnable }: { canEnable: boolean }) {
           <div className={`mr-ready-actions ${until ? 'mr-ready-active' : ''}`}>
             {until
               ? <Button variant="line" loading={change.pending} onClick={() => void apply(null)}>Выключить</Button>
-              : OPTIONS.map((m) => <Button key={m} variant="line" loading={change.pending && submitted === m} disabled={change.pending || status.data === undefined} onClick={() => void apply(m)} aria-label={m === 120 ? '2 часа' : `${m} минут`}>{m === 120 ? '2 часа' : `${m} мин`}</Button>)}
+              : OPTIONS.map((m) => <Button key={m} variant="line" loading={change.pending && submitted === m} disabled={!canEnable || change.pending || status.data === undefined || status.loading} onClick={() => void apply(m)} aria-label={m === 120 ? '2 часа' : `${m} минут`}>{m === 120 ? '2 часа' : `${m} мин`}</Button>)}
           </div>
         </>
       )}

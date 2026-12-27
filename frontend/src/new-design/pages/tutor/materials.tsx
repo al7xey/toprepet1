@@ -144,7 +144,11 @@ export default function TutorMaterialsPage() {
       return;
     }
     setForm({ title: '', subject: '', body: '' });
-    toast('Материал добавлен в анкету');
+    const normalize=(text:string)=>text.toLocaleLowerCase('ru').replaceAll('ё','е').trim();
+    if(normalize(materialQuery)&&!normalize(result.material.title+' '+result.material.subject).includes(normalize(materialQuery))){
+      setMaterialQuery('');
+      toast('Материал добавлен. Фильтр сброшен, чтобы показать новый.', 'info');
+    }else toast('Материал добавлен в анкету');
   };
   const submit = async (retry?: CreationAttempt) => {
     if (add.pending || verifyCreation.pending || (!retry && (pendingCreate || atLimit || !canWrite))) return;

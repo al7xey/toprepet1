@@ -123,7 +123,7 @@ export default function TutorProfilePage() {
               {p.subjects.length > 0 && <section><h3>Предметы</h3><Tags items={p.subjects} /></section>}
               <section>
                 <h3>Цены</h3>
-                <Rows rows={[...(p.introMinutes ? [['Знакомство', `${minutes(p.introMinutes)}, бесплатно`] as [string, string]] : []), ['Занятие, 60 минут', p.price ? rub(studentPriceOf(p.price)) : 'Не указана']]} />
+                <Rows rows={[...(p.introMinutes ? [['Знакомство', `${minutes(p.introMinutes)}, бесплатно`] as [string, string]] : []), ...(p.durations.length?p.durations:[60]).map(duration=>['Занятие, '+minutes(duration),p.price?rub(Math.round(studentPriceOf(p.price)*duration/60)):'Не указана'] as [string,string])]} />
               </section>
               {p.about.trim() && <section><h3>О себе</h3><p>{p.about}</p></section>}
               {p.education.some((e) => e.title.trim() || e.text.trim()) && (

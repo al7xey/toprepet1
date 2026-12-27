@@ -1,6 +1,7 @@
 import '../shared/lesson-list-layout.css';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { ReadyCard } from './ready';
+import {useTutorViewState} from './tutor-view-state';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -9,7 +10,7 @@ import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
 import { usePolling } from '../../lib/usePolling';
-import { Button, EmptyState, FormError, IconButton, LessonCard, LoadingList, Modal, Note, OptionChips, PageHeader, QueryView, Section, SelectField, Tabs, TextArea, useToast } from '../../ui';
+import { Button, EmptyState, FormError, IconButton, LessonCard, LoadingList, Modal, Note, OptionChips, PageHeader, QueryView, Section, SelectField, SearchField, Tabs, TextArea, useToast } from '../../ui';
 
 type Scope = 'upcoming' | 'past';
 const DECLINE_REASONS = ['Это время занято', 'Не веду этот предмет', 'Не подходит уровень ученика', 'Другое'];
@@ -46,6 +47,7 @@ export default function TutorLessonsPage() {
   const [params, setParams] = useSearchParams();
   const scope: Scope = params.get('scope') === 'past' ? 'past' : 'upcoming';
   const completedOnly=scope==='past'&&params.get('result')==='completed';
+  const [pastQuery,setPastQuery]=useTutorViewState('lessons-past-query');
   function setScope(next: Scope) {
     if (operation.current) return;
     const query = new URLSearchParams(params);
@@ -155,24 +157,35 @@ export default function TutorLessonsPage() {
           // pending lessons on failure or briefly put one lesson in both lists.
           const needsAnswer = scope === 'upcoming' ? items.filter(l => l.status === 'pending').sort((a,b) => Date.parse(a.confirmBy ?? a.start) - Date.parse(b.confirmBy ?? b.start)) : [];
           const others = scope === 'upcoming' ? items.filter(l => l.status !== 'pending') : completedOnly?items.filter(l=>l.status==='completed'):items;
-          const schedule = others.length > 0 && <div className="trk-list ll-fit">
-            {others.map((l) => (
-              <LessonCard key={l.id} lesson={l} role="tutor" from={completedOnly?'/tutor/lessons?scope=past&result=completed':scope === 'past' ? '/tutor/lessons?scope=past' : undefined} actions={ended(l) ? <>
-                <Button size="s" onClick={() => mark(l, 'happened')} disabled={actionsDisabled} loading={busy === l.id}>Урок состоялся</Button>
-                <Button size="s" variant="fill" onClick={() => mark(l, 'no_show_student')} disabled={actionsDisabled}>Ученик не пришёл</Button>
-              </> : undefined} />
+          const normalize=(text:string)=>text.toLocaleLowerCase('ru').replaceAll('ё','е').trim();
+          const query=normalize(pastQuery);
+          const shown=scope==='past'&&query?others.filter(l=>normalize(l.studentName+' '+l.subject+' '+(l.topic??'')).includes(query)):others;
+          const results=scope==='upcoming'?shown.filter(ended):[];
+          const entries=scope==='upcoming'?shown.filter(l=>!ended(l)):shown;
+          const schedule = entries.length > 0 && <div className="trk-list ll-fit">
+            {entries.map((l) => (
+              <LessonCard key={l.id} lesson={l} role="tutor" archiveDate={scope==='past'} from={completedOnly?'/tutor/lessons?scope=past&result=completed':scope === 'past' ? '/tutor/lessons?scope=past' : undefined} />
             ))}
           </div>;
           return <>
+            {scope==='past'&&(others.length>3||!!query)&&<SearchField label="Поиск прошедших уроков" placeholder="Ученик, предмет или тема" value={pastQuery} onChange={setPastQuery}/>}
+            {scope==='past'&&query&&<output className="muted sm">{shown.length?'Найдено: '+shown.length:'Уроки не найдены'}</output>}
+            {scope==='past'&&query&&!shown.length&&<Button variant="line" size="s" onClick={()=>setPastQuery('')}>Все уроки</Button>}
             {needsAnswer.length > 0 && <Section title="Ждут подтверждения">
               <div className="trk-list ll-fit">{needsAnswer.map((l) => (
                 <LessonCard key={l.id} lesson={l} role="tutor" actions={<>
                   <Button size="s" onClick={() => answer(l)} disabled={actionsDisabled || (!!l.confirmBy && Date.parse(l.confirmBy)<=now)} loading={busy === l.id}>{l.confirmBy && Date.parse(l.confirmBy)<=now ? 'Срок истек' : 'Подтвердить запись'}</Button>
-                  <Button size="s" variant="fill" onClick={() => beginDecline(l)} disabled={actionsDisabled}>Отклонить</Button>
+                  <Button size="s" variant="fill" onClick={() => beginDecline(l)} disabled={actionsDisabled || (!!l.confirmBy && Date.parse(l.confirmBy)<=now)}>Отклонить</Button>
                 </>} />
               ))}</div>
             </Section>}
-            {needsAnswer.length > 0 && schedule ? <Section title="В расписании">{schedule}</Section> : schedule}
+            {results.length>0&&<Section title="Нужно отметить результат"><div className="trk-list ll-fit">
+              {results.map(l=><LessonCard key={l.id} lesson={l} role="tutor" archiveDate actions={<>
+                <Button size="s" onClick={() => mark(l, 'happened')} disabled={actionsDisabled} loading={busy === l.id}>Урок состоялся</Button>
+                <Button size="s" variant="fill" onClick={() => mark(l, 'no_show_student')} disabled={actionsDisabled}>Ученик не пришёл</Button>
+              </>}/>)}
+            </div></Section>}
+            {(needsAnswer.length>0||results.length>0) && schedule ? <Section title="В расписании">{schedule}</Section> : schedule}
           </>;
         }}
       </QueryView>
