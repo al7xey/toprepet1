@@ -78,12 +78,13 @@ export default function PricingPage() {
     }
   };
   return <PublicLayout tight><div className="plan-page"><div className="plan-page-intro"><PageHeader title="Сравнение тарифов" /><p>Начните бесплатно или выберите дополнительные возможности.</p></div>
-    <div className="account-pricing-note"><span className="plan-no-fee"><strong>0% комиссии за уроки</strong></span><div><p>Оплата напрямую репетитору.</p><p>30 пробных дней по желанию, без карты и автосписаний. Покупок пока нет.</p></div></div>
+
     <nav className="account-pricing-jumps" aria-label="Тарифы по роли">
       {groups.map(group=><a key={group.role} href={pricingHref+'#pricing-'+group.role}
         aria-current={fragment==='#pricing-'+group.role || fragment==='#plan-'+group.paid.name.toLowerCase()?'location':undefined}
         onClick={event=>jump(event,'pricing-'+group.role)}>{group.audience}</a>)}
     </nav>
+    <div className="account-pricing-note"><span className="plan-no-fee"><strong>0% комиссии за уроки</strong></span><div><p>30 пробных дней по желанию, без карты и автосписаний.</p> <p>Покупок пока нет.</p></div><details className="plan-payment-detail"><summary>Оплата уроков <Icon name="down" size={14}/></summary><p>Оплата напрямую репетитору. Уроки не входят в подписку.</p></details></div>
     <div className="account-pricing-groups">{groups.map(group => {
       const plan = group.paid, product=plan.name.toLowerCase();
       return <section key={group.role} aria-labelledby={'pricing-' + group.role} className="account-pricing-group">
