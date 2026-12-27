@@ -9,6 +9,7 @@ import { bookingAuthContinuation } from '../lib/catalog-return';
 import { ApiError } from './contract';
 import { ErrorState, LoadingList, PageHeader } from '../ui/kit';
 import { RouteLoading } from '../ui/route-status';
+import {useRouteShell} from '../layout/route-shell-context';
 import type { Role, User } from './types';
 
 type UserSettingsPatch = Partial<Pick<User, 'name' | 'timezone' | 'photo'>>;
@@ -69,6 +70,7 @@ export const homeFor = (role: Role) => (role === 'tutor' ? '/tutor/account' : ro
 export function RequireRole({ role, children }: { role: Role | Role[]; children: ReactNode }) {
   const { user, checking, error, retry } = useSession();
   const location = useLocation();
+  const shell=useRouteShell();
   if (checking || error) return <main id="main" tabIndex={-1} className="trh-main trk-session-state"><PageHeader title={checking ? 'Проверяем вход…' : 'Вход в кабинет'} />{checking ? <LoadingList rows={2} /> : <ErrorState text={error!} onRetry={retry} />}</main>;
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`}
     state={bookingAuthContinuation(location.pathname, location.search, location.state)} replace />;
@@ -77,5 +79,5 @@ export function RequireRole({ role, children }: { role: Role | Role[]; children:
   // The role check owns its own landmark. Mount a fresh boundary only once
   // the role is known: otherwise React hides the old session-check main
   // while the outer fallback mounts a second main with the same id.
-  return <Suspense key={location.pathname} fallback={<RouteLoading />}>{children}</Suspense>;
+  return shell ? <>{children}</> : <Suspense key={location.pathname} fallback={<RouteLoading />}>{children}</Suspense>;
 }

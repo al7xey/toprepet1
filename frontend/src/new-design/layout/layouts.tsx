@@ -12,6 +12,9 @@ import { CompactMenuLinks } from './compact-menu-links';
 import { guardReleaseClick,useLensDrag } from '../ui/lens-drag';
 import './private.css';
 import './menu-glass.css';
+import './dock-telegram.css';
+import {useRouteShell, type PageLayoutOptions} from './route-shell-context';
+import {usePolling} from '../lib/usePolling';
 
 const cx = (...p: (string | false | undefined)[]) => p.filter(Boolean).join(' ');
 
@@ -50,6 +53,14 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
   const tabSet = tabs.map((tab) => tab.to).join('|');
   const target = currentSection(tabs, pathname);
   const shown = dragIndex ?? target;
+  useLayoutEffect(()=>{
+    const active=gesture.current;
+    if(!active)return;
+    if(active.frame)cancelAnimationFrame(active.frame);
+    gesture.current=null;
+    bar.current?.removeAttribute('data-dragging');
+    setDragIndex(null);
+  },[pathname]);
 
   // палец в долях пункта: 0 — первый пункт, n−1 — последний
   const posAt = (clientX: number, { bounds, cells, scale }: NonNullable<typeof gesture.current>) => {
@@ -226,14 +237,14 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
   }, [target, width, glide]);
 
   return (
-    <nav ref={bar} className={cx('tabbar trk-tabbar', tabs.length === 5 && 'five', dragIndex !== null && 'press')} aria-label="Разделы" style={{ '--n': tabs.length } as CSSProperties}>
+    <nav ref={bar} className={cx('tabbar trk-tabbar telegram-dock', tabs.length === 5 && 'five', dragIndex !== null && 'press')} aria-label="Разделы" style={{ '--n': tabs.length } as CSSProperties}>
       <DesktopLens id="compact-dock-optics" compact elementRef={pill} />
       <span ref={pill} className="tabpill" hidden={shown < 0} aria-hidden="true" />
       {tabs.map((t, i) => (
-        <Link key={t.to} to={t.entry ?? t.to} draggable={false} aria-current={i === target ? 'page' : undefined} aria-label={t.label+(t.badge?', непрочитанных: '+t.badge:'')} title={t.label} className={cx('tab', i === shown && 'cur')}>
+        <Link key={t.to} to={t.entry ?? t.to} draggable={false} aria-current={i === target ? 'page' : undefined} aria-label={t.label+(t.badge&&t.icon!=='user'?', непрочитанных: '+t.badge:'')} aria-description={t.icon==='user'&&t.badge ? 'Непрочитанных уведомлений: '+t.badge : undefined} title={t.label} className={cx('tab', i === shown && 'cur')}>
           {t.icon === 'user' && user ? <Avatar name={user.name} photo={user.photo} size={28} /> : <Icon name={t.icon} />}
           {!!t.badge && <span className="dot dock-count" aria-hidden="true">{t.badge > 99 ? '99+' : t.badge}</span>}
-          <span className="trk-sr">{t.label}{t.badge ? `, непрочитанных: ${t.badge}` : ''}</span>
+          <span className="trk-sr">{t.label}{t.badge&&t.icon!=='user' ? `, непрочитанных: ${t.badge}` : ''}</span>
         </Link>
       ))}
     </nav>
@@ -301,7 +312,7 @@ function SessionActions({ block, onClick }: { block?: boolean; onClick?: () => v
 }
 
 /** Публичные страницы: стеклянная шапка с мобильной панелью меню, контент и подвал. */
-export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }: { children: ReactNode; tight?: boolean; bareMobile?: boolean; narrow?: boolean; hideSignIn?: boolean }) {
+export function PublicFrame({ children, tight, bareMobile, narrow, hideSignIn }: { children: ReactNode; tight?: boolean; bareMobile?: boolean; narrow?: boolean; hideSignIn?: boolean }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, checking, error } = useSession();
@@ -431,8 +442,6 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
       dialog.close();
     };
   }, [menu, closeMenu]);
-  // Разделы, доступные из дока и сайдбара, остаются в кабинете после входа.
-  if (user && user.role !== 'admin' && /^\/(teachers|help|requests|learn)(\/|$)/.test(pathname)) return <AppLayout role={user.role}>{children}</AppLayout>;
   return (
     <>
       <div className={cx('wash trh-page', tight && 'trh-tight', bareMobile && 'trh-bare')}
@@ -518,6 +527,31 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
   );
 }
 
+/** A route may declare its existing layout settings without mounting another
+ * main or another navigation. Registration owns only current path metadata;
+ * stable provider identity stays outside the lazy route boundary. */
+function ShellPage({children,narrow,tight,bareMobile,hideSignIn,chat,notificationList,conversationList}:PageLayoutOptions&{children:ReactNode}) {
+  const shell=useRouteShell();
+  const path=shell?.pathname, publish=shell?.publish;
+  const noteData=notificationList?.data, noteReload=notificationList?.reload;
+  const chatData=conversationList?.data, chatReload=conversationList?.reload;
+  useLayoutEffect(()=>{
+    if(path&&publish)publish(path,{narrow,tight,bareMobile,hideSignIn,chat,notificationList:noteReload?{data:noteData,reload:noteReload}:undefined,conversationList:chatReload?{data:chatData,reload:chatReload}:undefined});
+  },[path,publish,narrow,tight,bareMobile,hideSignIn,chat,noteData,noteReload,chatData,chatReload]);
+  return <>{children}</>;
+}
+
+export function PublicLayout(props:PageLayoutOptions&{children:ReactNode}){
+  const shell=useRouteShell();
+  const {pathname}=useLocation();
+  const {user}=useSession();
+  if(user&&user.role!=='admin'&&/^\/(teachers|help|requests|learn)(\/|$)/.test(pathname))
+    return <AppLayout role={user.role}>{props.children}</AppLayout>;
+  return shell?.kind==='public'
+    ? <ShellPage {...props}/>
+    : <PublicFrame {...props}/>;
+}
+
 /** Вход, регистрация, восстановление: публичная шапка и узкая колонка по центру. */
 export function AuthLayout({ children, hideSignIn }: { children: ReactNode; hideSignIn?: boolean }) {
   return <PublicLayout tight narrow hideSignIn={hideSignIn}>{children}</PublicLayout>;
@@ -540,11 +574,14 @@ function currentSection(items: NavItem[], path: string) {
   return index;
 }
 
-function useCounters(role: Role, notificationList?: Query<Notification[]>, conversationList?: Query<Conversation[]>) {
+function useCounters(role: Role, notificationList?: Pick<Query<Notification[]>, 'data'|'reload'>, conversationList?: Pick<Query<Conversation[]>, 'data'|'reload'>) {
   const { user } = useSession();
   // On the notifications page a late read must refresh the list and the bell together.
-  const background = useQuery(user && !notificationList ? `notes-${user.id}` : null, () => api.listNotifications());
+  const background = useQuery(user ? `notes-${user.id}` : null, () => api.listNotifications());
   const notes = notificationList ?? background;
+  const liveNotes=notificationList?.data, syncNotes=background.setData;
+  useEffect(()=>{if(liveNotes)syncNotes(liveNotes)},[liveNotes,syncNotes]);
+  usePolling(()=>{if(!notificationList)background.reload()},60_000);
   const reloadNotes = notes.reload;
   useEffect(() => {
     window.addEventListener('tr:notes', reloadNotes);
@@ -552,12 +589,15 @@ function useCounters(role: Role, notificationList?: Query<Notification[]>, conve
   }, [reloadNotes]);
   // In the messenger the live list already refreshes after reading an incoming
   // message. Reuse its counter rather than a second, stale request.
-  const backgroundChats = useQuery(user && !conversationList ? `chats-${user.id}` : null, () => api.listConversations());
+  const backgroundChats = useQuery(user ? `chats-${user.id}` : null, () => api.listConversations());
   const chats = conversationList ?? backgroundChats;
+  const liveChats=conversationList?.data,syncChats=backgroundChats.setData;
+  useEffect(()=>{if(liveChats)syncChats(liveChats)},[liveChats,syncChats]);
+  usePolling(()=>{if(!conversationList)backgroundChats.reload()},30_000);
   const prefix = role === 'tutor' ? '/tutor' : '/me';
   return {
-    notifications: notes.data?.filter((n) => !n.read).length ?? 0,
-    chats: chats.data?.reduce((a, c) => a + c.unread, 0) ?? 0,
+    notifications: (notes.data??background.data)?.filter((n) => !n.read).length ?? 0,
+    chats: (chats.data??backgroundChats.data)?.reduce((a, c) => a + c.unread, 0) ?? 0,
     prefix,
   };
 }
@@ -641,14 +681,14 @@ function revealAboveTabBar({ currentTarget, target }: FocusEvent<HTMLElement>) {
  * Кабинет ученика, репетитора или администратора.
  * Компьютер: сворачиваемая стеклянная боковая панель. Телефон: нижняя панель вкладок.
  */
-export function AppLayout({ role, children, narrow, chat, notificationList, conversationList }: { role: Role; children: ReactNode; narrow?: boolean; chat?: 'list' | 'thread'; notificationList?: Query<Notification[]>; conversationList?: Query<Conversation[]> }) {
+export function AppFrame({ role, children, narrow, chat, notificationList, conversationList }: PageLayoutOptions&{ role:Role;children:ReactNode }) {
   const { user, logout } = useSession();
   const exit = useMutation(() => logout());
   const counters = useCounters(role, notificationList, conversationList);
   const nav = NAV[role];
   const top = nav.top.filter((item) => ready(item.to));
   const accountItem = top.find((item) => item.to === `${counters.prefix}/account`);
-  const tabs = nav.tabs.filter((t) => ready(t.to)).map((t) => (t.icon === 'chat-bubble' ? { ...t, badge: counters.chats } : t));
+  const tabs = nav.tabs.filter((t) => ready(t.to)).map((t) => t.icon === 'chat-bubble' ? { ...t, badge: counters.chats } : t.icon==='user' ? {...t,badge:counters.notifications} : t);
   const { pathname } = useLocation();
   // Exact visible destinations are menu entries; “also” and nested routes
   // only highlight a parent section and never lose their contextual return.
@@ -764,4 +804,13 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
       <TabBar tabs={tabs} />
     </div>
   );
+}
+
+/** Keep the existing layout entry point for standalone tests and route bodies.
+ * Normal authenticated routes put only their changing content in the frame. */
+export function AppLayout(props:PageLayoutOptions&{role:Role;children:ReactNode}) {
+  const shell=useRouteShell();
+  return shell?.kind==='cabinet'&&shell.role===props.role
+    ? <ShellPage {...props}/>
+    : <AppFrame {...props}/>;
 }
