@@ -28,7 +28,7 @@ export default function HelpPage() {
   const items = tutor ? TUTOR_FAQ : FAQ;
   const [query, setQuery] = useState('');
   const normalize = (text: string) => text.toLocaleLowerCase('ru').replace(/ё/g, 'е');
-  const words = normalize(query.trim()).split(/\s+/).filter(Boolean);
+  const words = normalize(query.trim()).split(/\s+/).filter(Boolean).map(word=>word.length>4?word.replace(/[аеёиоуыэюя]$/,''):word);
   const visible = items.filter(([question, answer]) => words.every(word => normalize(question + ' ' + answer).includes(word)));
   const setAudience = (role: 'student' | 'tutor') => {
     setQuery('');
@@ -52,7 +52,7 @@ export default function HelpPage() {
       <Section title="Связаться с поддержкой" className="p-help-contact" reveal={false}>
         <div className="p-help-ways">
           <div>
-            <h3 className="h3"><Icon name="calendar" />Вопрос по занятию</h3>
+            <h3 className="h3"><Icon name="cal" />Вопрос по занятию</h3>
             <p>{tutor ? 'Откройте нужный урок, чтобы проверить запись и связаться с учеником.' : 'Откройте нужный урок и нажмите «Сообщить о проблеме».'}</p>
             <Button to={tutor ? '/tutor/lessons' : '/me/lessons'} variant="line">Открыть мои уроки</Button>
           </div>
