@@ -78,3 +78,17 @@ test('Отдельное предложение Plus содержит ту же 
   await expect(surface.getByRole('link',{name:'Найти репетитора'})).toBeVisible();
   await expectNoHorizontalScroll(page);
 });
+
+test('Якорь сравнения сохраняет фокус без черной рамки после касания, а клавиатура видит фокус',async({page})=>{
+  await page.goto('/pricing/');
+  const jumps=page.getByRole('navigation',{name:'Тарифы по роли'}), tutor=jumps.getByRole('link',{name:'Репетитору',exact:true});
+  await tutor.click();
+  const heading=page.getByRole('heading',{name:'Репетитору',exact:true});
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveAttribute('data-plan-pointer-focus','');
+  expect(await heading.evaluate(el=>getComputedStyle(el).outlineStyle)).toBe('none');
+  await page.goto('/pricing/');
+  await tutor.focus();await tutor.press('Enter');
+  await expect(heading).toBeFocused();await expect(heading).not.toHaveAttribute('data-plan-pointer-focus','');
+  await expect(heading).toBeInViewport();
+});

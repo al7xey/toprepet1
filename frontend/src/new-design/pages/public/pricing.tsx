@@ -69,7 +69,13 @@ export default function PricingPage() {
     event.preventDefault();
     if(window.location.hash!=='#'+id) window.location.hash=id;
     const target=document.getElementById(id);
-    target?.focus({preventScroll:true}); target?.scrollIntoView({block:'start'});
+    // WebKit can paint a keyboard outline on a programmatically focused heading
+    // after a tap. Preserve focus and keyboard affordance, but not a pointer ring.
+    if(target){
+      target.toggleAttribute('data-plan-pointer-focus',event.detail>0);
+      if(event.detail>0)target.addEventListener('blur',()=>target.removeAttribute('data-plan-pointer-focus'),{once:true});
+      target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
+    }
   };
   return <PublicLayout tight><div className="plan-page"><div className="plan-page-intro"><PageHeader title="Сравнение тарифов" /><p>Выберите возможности для учебы или преподавания.</p></div>
     <div className="account-pricing-note"><span className="plan-no-fee"><Icon name="shield" size={22}/><strong>0% комиссии за уроки</strong></span><div><p>Оплата напрямую репетитору.</p><p>30 пробных дней по желанию, без карты и автосписаний. Покупок пока нет.</p></div></div>
