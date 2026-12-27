@@ -18,9 +18,9 @@
   gap:var(--s4,16px);
   padding:clamp(20px,3vw,32px);
   max-inline-size:760px;
-  border:1px solid var(--glass-panel-edge);
+  border:1px solid var(--line,#dedee2);
   border-radius:var(--r-card);
-  background:var(--glass-panel-face);
+  background:var(--surface,#fff);
 }
 .tr .trk-blog-empty-card h2 {margin:0 0 8px;font-size:var(--section-size,20px);}
 .tr .trk-blog-empty-card p {margin:0;color:var(--muted);}

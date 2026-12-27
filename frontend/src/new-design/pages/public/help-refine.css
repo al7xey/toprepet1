@@ -1,12 +1,14 @@
 
 /* FAQ first; support is one quick action, not two oversized obstacles. */
 .tr.tr .p-help-index {display:grid;gap:var(--s2);min-width:0;max-inline-size:980px;width:100%;}
-.tr.tr .p-help-jump {display:flex;align-items:center;min-height:44px;gap:12px;padding:8px 14px;border:1px solid var(--glass-panel-edge);background:var(--glass-panel-face);border-radius:999px;color:var(--ink);text-decoration:none;font:inherit;font-size:.9375rem;white-space:nowrap;cursor:pointer;}
+.tr.tr .p-help-jump {display:flex;align-items:center;min-height:44px;gap:12px;padding:8px 14px;border:1px solid var(--line,#dedee2);background:var(--surface,#fff);border-radius:999px;color:var(--ink);text-decoration:none;font:inherit;font-size:.9375rem;white-space:nowrap;cursor:pointer;}
 .tr.tr .p-help-jump > .i:last-child {margin-inline-start:auto;}
 .tr.tr #help-contact {scroll-margin-block-start:calc(100px + env(safe-area-inset-top));width:100%;}
 .tr.tr .p-help-ways h3 {display:flex;align-items:center;gap:8px;}
 .tr.tr .p-help-ways h3 > .i {flex:none;}
 .tr.tr.tr .p-help-ways .btn {white-space:nowrap;font-size:.9375rem;}
-.tr.tr.tr .p-help-faq .faq details[open] {background:rgb(255 255 255 / 27%);}
+.tr.tr.tr .p-help-faq .faq details[open] {background:var(--surface,#fff);}
 .tr.tr.tr .p-help-faq details[open] > summary > .i {transform:rotate(45deg);}
 @media(min-width:961px){.tr.tr .p-help-index {grid-template-columns:minmax(0,1fr) max-content;align-items:center;}}
+
+.tr.tr.tr .p-help-faq .faq details[open] > summary {font-weight:650;}
