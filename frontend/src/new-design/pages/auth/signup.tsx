@@ -80,7 +80,7 @@ export default function SignupPage() {
     const nameLength = Array.from(name.trim()).length;
     const found = {
       name: !nameLength ? 'Введите имя' : nameLength < 2 ? 'В имени нужно хотя бы два символа' : nameLength > 120 ? 'Имя должно быть не длиннее 120 символов' : undefined,
-      email: emailValid(email) ? undefined : 'Введите почту, например name@mail.ru',
+      email: emailValid(email) ? undefined : 'Введите корректную почту',
       password: newPasswordError(password),
       repeat: repeat === password ? undefined : !repeat ? 'Повторите пароль' : 'Пароли не совпадают',
       agree: agree ? undefined : 'Нужно согласие, чтобы создать аккаунт',

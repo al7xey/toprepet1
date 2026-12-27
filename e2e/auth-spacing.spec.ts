@@ -30,7 +30,7 @@ test('Вход с главной: короткое окно, проверка п
   await inPlace(submit);
   await submit.click();
   await expect(email).toBeFocused();
-  await expect(form(page).getByText('Введите почту, например name@mail.ru', { exact: true })).toBeInViewport();
+  await expect(form(page).getByText('Введите корректную почту', { exact: true })).toBeInViewport();
   await email.fill('unknown-local-auth@example.invalid');
   await password.fill('Synthetic-wrong-password-71!');
   await submit.click();

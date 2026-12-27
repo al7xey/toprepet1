@@ -40,3 +40,11 @@
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .tr.tr .ready-list > li { background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
 }
+
+.tr.tr.tr .trh-main:has(>.ready-content) .trk-pagehead .trk-back{background:var(--glass-panel-face)!important;border:1px solid var(--glass-panel-edge);box-shadow:none!important;}
+@media(max-width:420px){
+ .tr.tr.tr .ready-content>.trk-empty{padding:20px 16px;gap:8px;border:1px solid var(--glass-panel-edge);background:var(--glass-panel-face);}
+ .tr.tr.tr .ready-content>.trk-empty>b{font-size:18px;line-height:1.35;}
+ .tr.tr.tr .ready-content>.trk-empty .trk-empty-actions{inline-size:100%;margin-block-start:4px;}
+ .tr.tr.tr .ready-content>.trk-empty .trk-empty-actions .btn{inline-size:100%;white-space:nowrap;}
+}

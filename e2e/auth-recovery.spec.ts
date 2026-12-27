@@ -13,7 +13,7 @@ test.beforeEach(async ({ baseURL, context }) => {
 });
 
 const next = '/me/lessons/l-1?kind=regular#schedule';
-const emailError = 'Введите почту, например name@mail.ru';
+const emailError = 'Введите корректную почту';
 const returnHref = '/login?next=' + encodeURIComponent(next);
 const resetHref = '/reset-password?next=' + encodeURIComponent(next);
 

@@ -314,3 +314,17 @@
 .tr.tr.tr dialog.trh-fpage[open] .trh-filter-prices input::placeholder{font-size:14px;}
 .tr.tr.tr dialog.trh-fpage[open] .trh-all-subjects{white-space:nowrap;}
 @media(max-width:360px){.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts{gap:6px;}.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts > button{padding-inline:10px;font-size:13px;}}
+
+/* Short price panels remain stationary when an input becomes invalid. */
+.tr.tr.tr dialog.trh-fpage[open][data-panel="price"]{min-block-size:min(27rem,calc(var(--dynamic-viewport-height) - 16px));}
+.tr.tr.tr dialog.trh-fpage[open] .trh-range-track[data-invalid]::after{opacity:0;}
+.tr.tr.tr dialog.trh-fpage[open] .trh-range-track[data-invalid] input{opacity:.52;}
+.tr.tr.tr dialog.trh-fpage[open] .trh-price-heading > .btn{font-size:.875rem;white-space:nowrap;}
+.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-head:has(.trh-subject-count){grid-template-columns:44px minmax(0,1fr) 44px;}
+.tr.tr.tr dialog.trh-fpage[open] .trh-subject-count{justify-self:end;align-self:center;display:grid;place-items:center;inline-size:32px;block-size:32px;border-radius:50%;background:var(--glass-panel-face);border:1px solid var(--glass-panel-edge);font-weight:650;font-variant-numeric:tabular-nums;}
+.tr.tr.tr dialog.trh-fpage[open]:has(.trh-subject-choices) .trh-fpage-foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px;align-items:center;}
+@media(max-width:420px){
+ .tr.tr.tr .trh-catalog-results>.trk-empty{padding:18px 16px;gap:8px;}
+ .tr.tr.tr .trh-catalog-results>.trk-empty .trk-empty-actions{gap:8px;margin-block-start:4px;}
+ .tr.tr.tr .trh-catalog-results>.trk-empty .trk-empty-actions>.btn{width:100%;min-block-size:44px;font-size:15px;white-space:nowrap;}
+}

@@ -48,7 +48,7 @@ export default function LoginPage() {
   const submit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!ready || login.pending) return;
-    const found = { email: emailValid(email) ? undefined : 'Введите почту, например name@mail.ru', password: !password ? 'Введите пароль' : passwordTooLong(password) ? passwordLengthMessage : undefined };
+    const found = { email: emailValid(email) ? undefined : 'Введите корректную почту', password: !password ? 'Введите пароль' : passwordTooLong(password) ? passwordLengthMessage : undefined };
     if (found.email || found.password) {
       flushSync(() => setErrors(found));
       focusFirstAuthError(e.currentTarget, found);

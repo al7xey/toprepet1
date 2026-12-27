@@ -587,3 +587,9 @@
  .tr.tr.tr .trh-public-nav {--public-menu:Canvas;--public-menu-frost:none;}
  .tr.tr.tr .trh-public-nav .trh-menu-list .trh-menu-lens{background:Canvas;border-color:CanvasText;box-shadow:none;}
 }
+
+@media(min-width:961px) and (prefers-contrast:no-preference) and (forced-colors:none){
+ .tr.tr.tr .wash.trh-page footer.foot{background:var(--glass-panel-face)!important;border:1px solid var(--glass-panel-edge);box-shadow:none;padding:var(--s5) var(--s6);color:var(--ink);}
+ .tr.tr.tr .wash.trh-page footer.foot :is(.logo,a){color:var(--ink)!important;font-weight:650;}
+ .tr.tr.tr .wash.trh-page footer.foot .muted{color:var(--muted)!important;}
+}

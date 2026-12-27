@@ -212,7 +212,7 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
   const rating = tutor.reviewsCount > 0 && tutor.rating != null
     ? tutor.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
     : null;
-  const reviewsLabel = `${tutor.reviewsCount} ${plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}`;
+  const reviewsLabel = `${tutor.reviewsCount.toLocaleString('ru-RU')} ${plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}`;
   const listedSubjects = Array.from(new Set(tutor.subjects.length ? tutor.subjects : tutor.cardSubjects.split(' / ').filter(Boolean)));
   const achievements = tutor.achievements.filter((item) => item.title.trim() || item.text.trim());
   const helpTopics = tutor.helpTopics.filter((topic) => topic.trim());
@@ -288,7 +288,7 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
             </div>
             <div className="trh-pf-sheet">
               <div className="trh-sec">
-                <div className="trk-profile-name-row">
+                <div className="trk-profile-name-row" data-long-name={tutor.name.length > 26 || undefined}>
                   <h1 className="trh-h1" id="tutor-name">{tutor.name}</h1>
                   <FavoriteButton tutor={tutor} />
                   {rating && <button type="button" className="trh-pf-review-jump" aria-label={`Отзывы: ${rating} из 5, ${reviewsLabel}`} aria-controls="profile-reviews" onClick={() => showSection(reviews.current)}>
@@ -314,7 +314,7 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
                 value={String(lessonMinutes)} onChange={event => chooseDuration(Number(event.target.value))}
                 options={durations.map(value => ({value:String(value),label:minutes(value)}))}/>}
               {noSlots && <output className="sm muted trh-pf-availability">
-                {knownEmpty && !hasShorterDuration ? <>Нет свободного времени на ближайшие 14 дней.{!isTutorAccount && ' Напишите преподавателю, чтобы договориться.'}</> : <>На урок длительностью {minutes(lessonMinutes)} нет времени в ближайшие 14 дней.</>}
+                {knownEmpty && !hasShorterDuration ? <>Нет свободного времени на ближайшие 14 дней.{!isTutorAccount && ' Напишите преподавателю, чтобы договориться.'}</> : <>На урок длительностью {minutes(lessonMinutes)} нет времени в ближайшие 14 дней.{hasShorterDuration && ' Попробуйте меньшую длительность.'}</>}
               </output>}
               {tutor.canContact !== false && !isTutorAccount && <Button className="trk-contact-action" onClick={write} size="lg" block>Написать</Button>}
               {hasShortIntro && <Button variant="line" block to={introHref} state={bookingState} onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство</Button>}

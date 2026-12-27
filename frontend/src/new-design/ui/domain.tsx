@@ -64,7 +64,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
   const cardSubjects = [...new Set(subjects.length ? subjects : tutor.cardSubjects.split(' / ').filter(Boolean))];
   // Keep the searched subject visible even in a listing with many subjects.
   const sortedSubjects = [...new Set([...matches, ...cardSubjects].map(canonicalSubject))];
-  const visibleSubjects = sortedSubjects.slice(0, 5);
+  const visibleSubjects = sortedSubjects.slice(0, 2);
   const extraSubjects = sortedSubjects.length - visibleSubjects.length;
   const description = tutorCardDescription(tutor);
   // Сравнение всегда за час. При другом стандартном уроке показываем и его реальную цену.
@@ -78,7 +78,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
         {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={activeSrcSet} sizes="(min-width: 961px) 82px, (min-width: 561px) 144px, (min-width: 360px) 96px, 84px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
       </span>
       <span className="tutor-card-content">
-        <span className="tutor-card-subject">{visibleSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}{extraSubjects > 0 && <span className="tutor-card-subject-overflow" title={sortedSubjects.slice(5).join(', ')}>Ещё {extraSubjects}</span>}</span>
+        <span className="tutor-card-subject">{visibleSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}{extraSubjects > 0 && <span className="tutor-card-subject-overflow" title={sortedSubjects.slice(2).join(', ')}>Еще {extraSubjects}<span className="trk-sr">: {sortedSubjects.slice(2).join(', ')}</span></span>}</span>
         <span className="tutor-card-heading">
           <span className="tutor-card-title">
             <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
