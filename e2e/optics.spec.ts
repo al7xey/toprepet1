@@ -21,3 +21,17 @@ test('topic lens survives nested pointer entries and tracks real rows', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(lens).toHaveCSS('transition-duration', '0s');
 });
+
+test('предметы в одну строку, стрелки прокручивают список в обе стороны', async ({page}) => {
+  await page.goto('/learn');
+  const bar = page.getByRole('toolbar', { name: 'Фильтры по предметам' });
+  await expect(bar.getByRole('button', {name:'Математика'})).toBeVisible();
+  expect(await bar.evaluate(el => new Set(Array.from(el.children).filter(e=>e.tagName==='BUTTON').map(e=>Math.round(e.getBoundingClientRect().y+e.getBoundingClientRect().height/2))).size)).toBe(1);
+  if (await bar.evaluate(el=>el.scrollWidth>el.clientWidth)) {
+    await page.getByRole('button',{name:'Следующие предметы'}).click();
+    await expect.poll(()=>bar.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
+    await page.getByRole('button',{name:'Предыдущие предметы'}).click();
+    await expect.poll(()=>bar.evaluate(el=>el.scrollLeft)).toBe(0);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
+});

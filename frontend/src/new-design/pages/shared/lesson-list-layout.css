@@ -13,6 +13,16 @@
 .tr .ll-fit .lesson-when :is(b,span) { line-height:1.4; white-space:normal; overflow-wrap:anywhere; }
 .tr .ll-fit .trk-lesson .st { max-inline-size:100%; white-space:normal; overflow-wrap:anywhere; line-height:1.35; }
 .tr .ll-fit .trk-lesson-actions > .btn { min-height:44px; max-inline-size:100%; white-space:normal; text-align:center; }
+@container (min-width:42.01rem) {
+  .tr.tr.tr .ll-fit > .trk-lesson,
+  .tr.tr.tr .ll-fit > .trk-lesson:not(:has(.trk-lesson-actions)) {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:'when person' 'state person';
+    row-gap:6px;
+  }
+  .tr.tr.tr .ll-fit > .trk-lesson:has(.trk-lesson-actions) {grid-template-areas:'when person' 'state person' 'actions actions'}
+  .tr.tr.tr .ll-fit .trk-lesson-status .st {font-size:14px}
+}
 @container (max-width:42rem) {
   .tr.tr.tr .ll-fit > .trk-lesson { grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); grid-template-areas:'when person' 'state state' 'actions actions'; }
   .tr.tr.tr .ll-fit > .trk-lesson:not(:has(.trk-lesson-actions)) { grid-template-areas:'when person' 'state state'; }

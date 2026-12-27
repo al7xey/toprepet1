@@ -128,6 +128,10 @@ function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[
   const groups = [...new Set(shown.map(t => t.subject))];
   const [modalOpen, setModalOpen] = useState(false);
   const filtersLens = useLiquidLens<HTMLDivElement>('button');
+  function scrollSubjects(direction: number) {
+    const rail = filtersLens.hostProps.ref.current;
+    if (rail) rail.scrollBy({ left: direction * Math.max(100, rail.clientWidth - 60) });
+  }
   const [draftSubjects, setDraftSubjects] = useState<string[]>([]);
   const dialogRef = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -201,6 +205,8 @@ function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[
         <div className="p-study-search trh-catalog-search">
           <SearchField className="catalog-search-main" label="Поиск по темам" placeholder="Поиск по темам, например: проценты, Python, Present Simple" value={query} onChange={(v) => filter('q', v)} />
         </div>
+        <div className="study-rail">
+          <button type="button" className="trk-iconbtn trk-round" aria-label="Предыдущие предметы" onClick={() => scrollSubjects(-1)}><Icon name="left" /></button>
         <div {...filtersLens.hostProps} className="trh-chips p-study-chips lg-glide-host" role="toolbar" aria-label="Фильтры по предметам">
           {filtersLens.lens}
           <button type="button" className={`chipf${selectedList.length > 0 ? ' on' : ''}`} aria-haspopup="dialog" aria-expanded={modalOpen}
@@ -219,6 +225,8 @@ function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[
               </button>
             );
           })}
+        </div>
+          <button type="button" className="trk-iconbtn trk-round" aria-label="Следующие предметы" onClick={() => scrollSubjects(1)}><Icon name="right" /></button>
         </div>
       </div>
       {studyDialog}

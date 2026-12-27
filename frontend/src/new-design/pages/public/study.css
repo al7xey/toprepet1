@@ -601,3 +601,22 @@
 @media(max-width:560px){.tr.tr .study-question-map {grid-template-columns:repeat(auto-fit,minmax(44px,1fr));}}
 .tr .p-study-saving {font-size:.875rem;color:var(--muted);}
 .tr.tr .p-study-review > .trk-disclosure-summary {display:flex;align-items:center;}
+
+.tr .study-rail {
+  display:grid;
+  min-width:0;
+  grid-template-columns:44px minmax(0,1fr) 44px;
+  align-items:center;
+  gap:6px;
+}
+.tr.tr.tr .wash .p-study-filters .study-rail .p-study-chips {
+  flex-wrap:nowrap;
+  overflow-x:auto;
+  padding:6px 4px;
+  scroll-padding-inline:8px;
+  scrollbar-width:none;
+  mask-image:linear-gradient(to right,transparent,#000 6px,#000 calc(100% - 12px),transparent);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .tr .study-rail .p-study-chips {scroll-behavior:smooth}
+}

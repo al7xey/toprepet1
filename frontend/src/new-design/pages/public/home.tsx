@@ -40,9 +40,6 @@ export default function HomePage() {
   const navigate = useNavigate();
   const catalogHref = useHref('/teachers/');
   const { user } = useSession();
-  const goalsLens = useLiquidLens<HTMLDivElement>('a', { refraction: 'adaptive' });
-  const popularLens = useLiquidLens<HTMLElement>('a');
-  const subjectsLens = useLiquidLens<HTMLDivElement>('a');
   const pathsLens = useLiquidLens<HTMLElement>('a', { refraction: true });
   useEffect(() => rememberEntry(), []);
   const canRequest = !user || user.role === 'student';
@@ -70,8 +67,7 @@ export default function HomePage() {
           <button type="button" className="sky-search-clear" aria-label="Очистить поиск" hidden={!input} onClick={() => {setInput('');searchInput.current?.focus({preventScroll:true});}}><Icon name="x" size={18}/></button>
           <Button type="submit" disabled={!ready} size="s" aria-label="Найти репетитора">Найти</Button>
         </form></search>
-        <nav {...popularLens.hostProps} className="sky-quick-subjects lg-glide-host" aria-label="Популярные предметы">
-          {popularLens.lens}
+        <nav className="sky-quick-subjects" aria-label="Популярные предметы">
           {POPULAR_SUBJECTS.map((subject) => (
             <Link key={subject} to={`/teachers?subject=${encodeURIComponent(subject)}`} onClick={() => enter('search')}>{subject}</Link>
           ))}
@@ -101,9 +97,8 @@ export default function HomePage() {
         <TutorShowcase query={tutors} />
       </section>
 
-      <Section title="Выберите цель занятий" className="home-goals">
-        <div {...goalsLens.hostProps} className="home-goals-grid lg-glide-host">
-          {goalsLens.lens}
+      <Section title="Для чего нужен репетитор?" className="home-goals">
+        <div className="home-goals-grid">
           {GOAL_FORMATS.map((item) => (
             <Link key={item.title} to={item.to} className="home-goal-card" onClick={() => enter('search')}>
               <span className="home-goal-ic" aria-hidden="true"><Icon name={item.icon} size={22} /></span>
@@ -119,7 +114,7 @@ export default function HomePage() {
             <div className="home-bento-copy">
               <span className="home-bento-tag"><Icon name="assistant" size={15} />ИИ-помощник</span>
               <h3>Разберите задачу по шагам</h3>
-              <p>Пришлите условие или своё решение. Помощник объяснит ход решения и поможет найти ошибку.</p>
+              <p>Введите условие задачи или своё решение. С подпиской Plus можно также приложить фото задания, когда разбор по фото доступен.</p>
               <Button to="/assistant" variant="line" size="s">Открыть ИИ-помощник</Button>
             </div>
             <div className="home-bento-preview">
@@ -131,8 +126,7 @@ export default function HomePage() {
             <span className="home-bento-tag"><Icon name="book" size={15} />Тестирование</span>
             <h3>Выберите предмет для теста</h3>
             <p>Ответьте на вопросы и узнайте, какие темы стоит повторить.</p>
-            <div {...subjectsLens.hostProps} className="home-bento-pills lg-glide-host">
-              {subjectsLens.lens}
+            <div className="home-bento-pills">
               {STUDY_QUICK_LINKS.map((subject) => (
                 <Link key={subject} to={`/learn?subject=${encodeURIComponent(subject)}`} onClick={() => enter('learn')}>{subject}</Link>
               ))}

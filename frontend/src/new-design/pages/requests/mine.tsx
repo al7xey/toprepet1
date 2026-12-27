@@ -90,7 +90,7 @@ export default function MyRequestsPage() {
         </Card>
       )}
       <div className="trk-tabs-row">
-        <Tabs<Scope> items={[{ value: 'active', label: 'Текущие' }, { value: 'closed', label: 'Закрытые' }]} value={scope} onChange={(value) => setParams(value === 'closed' ? { status: value } : {}, { replace: true })} />
+        <Tabs<Scope> reserveLabelWidth items={[{ value: 'active', label: 'Текущие' }, { value: 'closed', label: 'Закрытые' }]} value={scope} onChange={(value) => setParams(value === 'closed' ? { status: value } : {}, { replace: true })} />
         {!showEmptyAction && <Button to="/me/requests/new" className="trh-dk-only">Новая заявка</Button>}
       </div>
       {scope==='closed'&&(result!=='all'||requestResults.filter(option=>option.value!=='all'&&listData?.some(r=>fitsRequest(option.value,r.status))).length>1)&&
@@ -107,7 +107,7 @@ export default function MyRequestsPage() {
         }}
       >
         {(all) => (
-          <StudentWindow scope={'requests-'+scope+'-'+result} items={all.filter(r=>scope==='active'?isCurrent(r.status):fitsRequest(result,r.status))} selector=".trk-request">{visible=><div className="trk-list">
+          <StudentWindow scope={'requests-'+scope+'-'+result} items={all.filter(r=>scope==='active'?isCurrent(r.status):fitsRequest(result,r.status))} selector=".trk-request">{visible=><div className="trk-list request-list-wide">
             {visible.map((r) => (
               <RequestCard key={r.id} request={r} own actions={<Button size="s" to={`/me/requests/${r.id}`} state={{from:scope==='active'?'/me/requests':requestArchivePath(result)}}>{r.responsesCount > 0 ? 'Отклики' : 'Открыть заявку'}</Button>} />
             ))}

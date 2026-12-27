@@ -1,3 +1,4 @@
+import { useLiquidLens } from '../../ui/liquid-lens';
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type FocusEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { subjects } from '../../../entities/lesson';
@@ -30,6 +31,7 @@ import {useListingImpressions} from '../../lib/listing-observation';
 
 const SUBJECTS = subjects.filter((s) => s !== 'Другой предмет');
 export default function CatalogPage() {
+  const filtersLens = useLiquidLens<HTMLElement>('button.chipf');
   const { user } = useSession();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
@@ -191,7 +193,8 @@ export default function CatalogPage() {
         }} />
       </search>
       <section ref={tools} className="trh-sec trh-tools">
-        <section onFocusCapture={revealCatalogControl} className="trh-chips" aria-label="Фильтры каталога">
+        <section {...filtersLens.hostProps} onFocusCapture={revealCatalogControl} className="trh-chips lg-glide-host" aria-label="Фильтры каталога">
+          {filtersLens.lens}
           <FilterMenu
             sort={filter.sort ?? 'recommended'}
             onSort={(sort) => set({ sort })}

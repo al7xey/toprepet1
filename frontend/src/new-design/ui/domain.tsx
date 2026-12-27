@@ -84,7 +84,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
         </span>
         <span className="tutor-card-header-main">
           {primarySubject && (
-            <span className="tutor-card-subject" title={sortedSubjects.join(', ')}>
+            <span className="tutor-card-subject" data-multiple={secondarySubjects.length > 0 || undefined} title={sortedSubjects.join(', ')}>
               <span className="tutor-card-subject-tag tutor-card-subject-primary" data-matched={matchedKeys.has(primarySubject.toLocaleLowerCase('ru-RU')) ? 'true' : undefined}>{primarySubject}</span>
               {secondarySubjects.map((subject) => (
                 <span className="tutor-card-subject-tag tutor-card-subject-secondary" data-matched={matchedKeys.has(subject.toLocaleLowerCase('ru-RU')) ? 'true' : undefined} key={subject}>{subject}</span>
@@ -186,7 +186,7 @@ const STATUS: Record<Lesson['status'], { tone: Tone; icon: string; student: stri
   pending: { headline: 'Ждём подтверждения', tone: 'wait', icon: 'clock', student: 'Ждёт подтверждения', tutor: 'Нужно подтвердить' },
   confirmed: { headline: 'Запись подтверждена', tone: 'ok', icon: 'circle-check', student: 'Подтверждён', tutor: 'Подтверждён' },
   declined: { headline: 'Репетитор отклонил запись', tone: 'neutral', icon: 'x', student: 'Отклонён', tutor: 'Вы отклонили' },
-  expired: { headline: 'Запись не подтвердили вовремя', tone: 'neutral', icon: 'clock', student: 'Не подтверждён вовремя', tutor: 'Время на ответ вышло' },
+  expired: { headline: 'Запись не подтвердили вовремя', tone: 'neutral', icon: 'clock', student: 'Не подтверждён', tutor: 'Время на ответ вышло' },
   cancelled: { headline: 'Запись отменена', tone: 'neutral', icon: 'x', student: 'Отменён', tutor: 'Отменён' },
   completed: { headline: 'Занятие состоялось', tone: 'ok', icon: 'check', student: 'Состоялся', tutor: 'Состоялся' },
   no_show_student: { headline: 'Неявка ученика', tone: 'neutral', icon: 'alert', student: 'Неявка ученика', tutor: 'Ученик не пришёл' },
