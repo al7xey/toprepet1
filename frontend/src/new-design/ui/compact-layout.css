@@ -70,7 +70,6 @@
 .tr .trh-tools .trh-chips::-webkit-scrollbar { display: none; }
 @media (min-width: 961px) {
   .tr.tr.tr .wash .sky-hero h1 { font-size: clamp(34px, 3vw, 44px); }
-  .tr.tr.tr .tcg .tc.tutor-card--sketch .tutor-card-footer { min-height: 64px; align-items: end; }
   .tr.tr.tr .wash .sky-hero .sky-search { margin-block-start: var(--s6); }
   .tr.tr.tr .wash .trk-pagehead .trh-h1 { font-size: 28px; }
 }
@@ -131,43 +130,7 @@
   .tr.tr.tr dialog.trh-fpage .trh-fpage-foot { padding: var(--s4) var(--s4) max(var(--s4), env(safe-area-inset-bottom)); }
 }
 
-.tr.tr.tr .tcg .tc.tutor-card--sketch .tutor-card-subject { align-self: end; }
-.tr.tr.tr .tcg .tc.tutor-card--sketch .tutor-card-heading { align-self: start; }
-.tr.tr.tr .tcg .tc.tutor-card--sketch .tutor-card-subject-tag {
-  font-size: clamp(18px, 1.4vw, 21px);
-  font-weight: 760;
-  line-height: 1.25;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.tr.tr.tr .tcg .tc.tutor-card--sketch .trh-tutor-name {
-  font-size: 16px;
-  font-weight: 580;
-  color: var(--muted);
-  letter-spacing: normal;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.tr.tr.tr .tcg .tc.tutor-card--sketch .tutor-card-description {
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 520;
-}
-.tr .tutor-card-summary {
-  display: grid;
-  gap: var(--s1);
-  min-width: 0;
-  justify-items: start;
-}
-.tr.tr.tr .tcg .tutor-card-summary .trh-card-reviews { display: inline-flex; gap: 6px; }
-.tr.tr.tr .tcg .tutor-card-summary .tutor-card-review-label { display: inline; }
-.tr.tr.tr .tutor-card .trh-card-reviews .rt .i {
-  --icon-ink: var(--muted) !important;
-  color: var(--muted) !important;
-}
-@media (forced-colors: active) {
-  .tr.tr.tr .tutor-card .trh-card-reviews .rt .i { --icon-ink: CanvasText !important; color: CanvasText !important; }
-}
+/* Card typography and star ratings are now managed cleanly in tutor-card-sketch.css. */
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .tr.tr.tr .tc.s.tutor-card--compact,
@@ -217,7 +180,7 @@
   .tr.tr.tr .wash .trh-main:has(.trh-pf) { padding-block-start: 16px; }
 }
 
-.tr.tr.tr .trh-fpage-group-title > .btn-line { background: rgb(235 239 246 / 65%) !important; color: var(--ink); }
+/* Filter group utility links are styled as plain text in catalog.css. */
 
 
 /* Shared secondary actions are clear even in engines that omit a preference
@@ -297,11 +260,11 @@
 .tr.tr.tr dialog.trh-fpage[data-panel="all"] .trh-fpage-foot {
   border-block-start: 1px solid var(--glass-panel-edge);
 }
-.tr.tr.tr dialog.trh-fpage .trh-fpage-head .trh-fpage-cancel,
-.tr.tr.tr dialog.trk-modal .trk-modal-head .trk-modal-x {
-  background: var(--glass-action-face) !important;
-  border: 0;
-  box-shadow: none !important;
+.tr.tr.tr.tr dialog.trh-fpage .trh-fpage-head :is(.trh-fpage-cancel, .trh-fpage-back),
+.tr.tr.tr.tr dialog.trk-modal .trk-modal-head .trk-modal-x {
+  background: var(--lg-droplet-bg) !important;
+  border: 1px solid rgb(48 56 82 / 14%) !important;
+  box-shadow: var(--lg-droplet-shadow) !important;
 }
 /* showModal() can report focus-visible even after a real touch on WebKit.
    The existing pointer marker clears on the first keyboard interaction. */
@@ -313,20 +276,16 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  .tr.tr.tr dialog.trh-fpage .trh-fpage-head .trh-fpage-cancel,
-  .tr.tr.tr dialog.trk-modal .trk-modal-head .trk-modal-x { border: 1px solid ButtonText; }
+  .tr.tr.tr.tr dialog.trh-fpage .trh-fpage-head :is(.trh-fpage-cancel, .trh-fpage-back),
+  .tr.tr.tr.tr dialog.trk-modal .trk-modal-head .trk-modal-x { border: 1px solid ButtonText !important; box-shadow: none !important; }
 }
-/* Some WebKit compositors report a backdrop filter on the native dialog
-   but still draw the text behind it sharply. Frost the inert page, not the
-   sheet or its descendants. Ordinary public menus stay sharp and scrollable. */
-.tr:has(> dialog.trh-fpage[open]) > .wash,
-body:has(> .trk-modal-root) > #root > .tr > .wash {
-  filter: blur(5px);
-}
+/* Blur via the native modal backdrop/scrim instead of filtering .wash, so fixed headers
+   never detach and the page canvas never feathers into a white strip at the top. */
 .tr.tr.tr dialog.trh-fpage::backdrop,
 .tr.tr.trk-modal-root > .trk-scrim {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  background: rgb(28 36 60 / 16%);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
   .tr:has(> dialog.trh-fpage[open]) > .wash,

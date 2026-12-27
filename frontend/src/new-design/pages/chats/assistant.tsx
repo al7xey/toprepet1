@@ -667,12 +667,12 @@ ${thread.lastText}`).includes(word));
           </div>}
           {!compact && allowUnstarted && !threadId && !open.pending && !open.error && <div className="tg-fragment as-item in"><div className="tg-msg in"><div className="tg-message-body"><span className="tg-text">{matchedExample ? 'Помогу подобрать репетитора по предмету. Разбор заданий сейчас недоступен.' : 'С чего начнем? Задайте вопрос по заданию или найдите репетитора.'}</span></div></div></div>}
           {(!compact || messages.length > 1) && messages.map((m) => <Bubble key={m.id} zone={zone} message={matchedExample && messages.length === 1 && m.role === 'assistant' ? {...m,text:'Помогу подобрать репетитора по предмету. Разбор заданий сейчас недоступен.'} : m} />)}
-          {!compact && !matchedExample && messages.length > 1 && messages.at(-1)?.role === 'assistant' && !text && !locked &&
+          {!compact && !matchedExample && messages.length > 1 && messages.at(-1)?.completedExplanation === true && !text && !locked &&
             <StudyActions draft={value => {
               setText(value);
               composer.current?.querySelector('textarea')?.focus();
             }} />}
-          {threadId && api.chooseStudyHelp && !locked && messages.filter(m=>m.completedExplanation).length>=2 &&
+          {threadId && api.chooseStudyHelp && !locked && messages.at(-1)?.completedExplanation && messages.filter(m=>m.completedExplanation).length>=2 &&
             <HumanStudyHelp key={threadId} status={help[threadId]??'idle'} catalog={[...messages].reverse().find(m=>m.subjectCatalogUrl)?.subjectCatalogUrl}
               change={async action=>{const id=threadId;const next=await api.chooseStudyHelp!(id,action);setHelp(old=>({...old,[id]:next.status}));}}/>}
           {!compact && (threadId ? messages.length === 1 : allowUnstarted && !open.error) && !text && !locked && (

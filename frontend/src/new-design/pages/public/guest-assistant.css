@@ -218,9 +218,9 @@
   .tr.tr .guest-assistant .guest-conversation { max-block-size:min(42svh, 15rem); }
 }
 
-/* Keep the guest helper neutral, without changing the existing main page. */
+/* Keep the full atmospheric blue-lavender Liquid Glass wash behind the assistant workspace. */
 .tr.tr .wash.trh-page:has(.guest-assistant) {
-  background:radial-gradient(ellipse at 14% 0%, #e8edf9, transparent 62%), #f7f8fb;
+  background: transparent;
 }
 @media (forced-colors:active) {
   .tr.tr .wash.trh-page:has(.guest-assistant) { background:Canvas; }
@@ -250,9 +250,162 @@
   }
 }
 .tr.tr.tr .guest-assistant :is(.p-guest-chat, .p-guest-history) {
-  background:var(--learning-panel);
-  border:1px solid var(--learning-edge);
-  box-shadow:none;
+  background: var(--glass-panel-face, linear-gradient(135deg, rgb(255 255 255 / 62%), rgb(246 248 255 / 40%)));
+  border: 1px solid rgb(255 255 255 / 66%);
+  box-shadow: inset 0 1.5px 1px rgb(255 255 255 / 92%), 0 12px 36px rgb(34 46 78 / 7%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  backdrop-filter: blur(18px) saturate(120%);
+}
+.tr .p-guest-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgb(255 255 255 / 52%), rgb(255 255 255 / 24%));
+  border: 1px solid rgb(255 255 255 / 74%);
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+  justify-self: start;
+}
+.tr .p-guest-sparkle {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #3c3e48, #24252c);
+  color: #ffffff;
+  --icon-ink: #ffffff;
+}
+.tr .p-guest-welcome {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: clamp(14px, 3vw, 28px) 12px 6px;
+}
+.tr .p-guest-welcome-orb {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, rgb(255 255 255 / 78%), rgb(242 246 255 / 44%));
+  border: 1px solid rgb(255 255 255 / 88%);
+  box-shadow: inset 0 1.5px 1px #ffffff, 0 8px 24px rgb(36 48 84 / 10%);
+  color: var(--ink);
+  --icon-ink: var(--ink);
+}
+.tr .p-guest-welcome-title {
+  margin: 0;
+  font-size: clamp(24px, 2.8vw, 34px);
+  font-weight: 760;
+  letter-spacing: -.035em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+.tr .p-guest-welcome-lead {
+  margin: 0;
+  max-width: 54ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-wrap: balance;
+}
+.tr.tr.tr .guest-assistant .p-guest-examples {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+@media (max-width: 680px) {
+  .tr.tr.tr .guest-assistant .p-guest-examples {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.tr .p-guest-prompt-card {
+  appearance: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 76px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  border: 1px solid rgb(48 56 82 / 9%);
+  background: linear-gradient(135deg, rgb(255 255 255 / 60%), rgb(255 255 255 / 32%));
+  box-shadow: inset 0 1.5px 1px rgb(255 255 255 / 90%), 0 4px 14px rgb(34 46 78 / 5%);
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 240ms cubic-bezier(.22, 1.12, .32, 1), box-shadow 220ms ease, background-color 180ms ease;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tr .p-guest-prompt-card:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background: linear-gradient(135deg, rgb(255 255 255 / 84%), rgb(255 255 255 / 54%));
+    box-shadow: inset 0 1.5px 1px #ffffff, 0 10px 24px rgb(34 46 78 / 10%), 0 0 0 1px rgb(48 56 82 / 14%);
+  }
+}
+.tr .p-guest-prompt-card:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.tr .p-guest-prompt-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 72%);
+  border: 1px solid rgb(48 56 82 / 8%);
+  color: var(--ink);
+  --icon-ink: var(--ink);
+}
+.tr .p-guest-prompt-body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.tr .p-guest-prompt-body b {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.tr .p-guest-prompt-body small {
+  font-size: 13.5px;
+  line-height: 1.38;
+  color: var(--muted);
+}
+.tr .p-guest-footer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.tr.tr.tr.tr .guest-assistant .p-guest-footer-bar .p-guest-photo-btn {
+  min-block-size: 40px;
+  inline-size: fit-content !important;
+  padding: 6px 14px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  border-radius: 999px !important;
+}
+.tr.tr.tr .guest-assistant .guest-compose .tr-chat-entry {
+  background: linear-gradient(135deg, rgb(255 255 255 / 80%), rgb(255 255 255 / 54%)) !important;
+  border: 1px solid rgb(48 56 82 / 12%) !important;
+  box-shadow: inset 0 1.5px 1px #ffffff, 0 6px 20px rgb(34 46 78 / 6%) !important;
+  padding: 6px 6px 6px 18px;
+}
+.tr.tr.tr .guest-assistant .guest-compose .tr-chat-entry:focus-within {
+  border-color: rgb(48 56 82 / 26%) !important;
+  box-shadow: inset 0 1.5px 1px #ffffff, 0 10px 26px rgb(34 46 78 / 10%) !important;
 }
 
 .tr.tr.tr .p-guest-chat .guest-message.user {

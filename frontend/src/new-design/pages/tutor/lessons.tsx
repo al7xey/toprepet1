@@ -1,3 +1,4 @@
+import { lessonTiming } from '../../lib/lesson-timing';
 import '../shared/lesson-list-layout.css';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { ReadyCard } from './ready';
@@ -153,8 +154,8 @@ export default function TutorLessonsPage() {
         {(items) => {
           // Use one result for the whole tab: a second request could hide
           // pending lessons on failure or briefly put one lesson in both lists.
-          const needsAnswer = scope === 'upcoming' ? items.filter(l => l.status === 'pending').sort((a,b) => Date.parse(a.confirmBy ?? a.start) - Date.parse(b.confirmBy ?? b.start)) : [];
-          const others = scope === 'upcoming' ? items.filter(l => l.status !== 'pending') : completedOnly?items.filter(l=>l.status==='completed'):items;
+          const needsAnswer = scope === 'upcoming' ? items.filter(l => l.status === 'pending' && !lessonTiming(l, now).overdue).sort((a,b) => Date.parse(a.confirmBy ?? a.start) - Date.parse(b.confirmBy ?? b.start)) : [];
+          const others = scope === 'upcoming' ? items.filter(l => l.status !== 'pending' || lessonTiming(l, now).overdue) : completedOnly?items.filter(l=>l.status==='completed'):items;
           const schedule = others.length > 0 && <div className="trk-list ll-fit">
             {others.map((l) => (
               <LessonCard key={l.id} lesson={l} role="tutor" from={completedOnly?'/tutor/lessons?scope=past&result=completed':scope === 'past' ? '/tutor/lessons?scope=past' : undefined} actions={ended(l) ? <>

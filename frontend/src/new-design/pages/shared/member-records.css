@@ -43,8 +43,8 @@
 .tr.tr .mr-note-copy { display:grid; gap:var(--s1); min-width:0; overflow-wrap:anywhere; }
 .tr.tr .mr-note-copy p { margin:0; color:var(--muted); line-height:1.5; max-inline-size:65ch; white-space:pre-wrap; }
 .tr.tr .mr-note-copy time { font-size:.8125rem; color:var(--muted); font-variant-numeric:tabular-nums; }
-.tr.tr .mr-note-title { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 var(--s2); }
-.tr.tr .mr-note-title .trk-note-dot { margin:0; align-self:center; }
+.tr.tr .mr-note-title { display:flex; flex-wrap:nowrap; align-items:baseline; gap:0 var(--s2); }
+.tr.tr .mr-note-title .trk-note-dot { margin:0; flex:none; align-self:start; margin-block-start:.42em; }
 .tr.tr .mr-note-extras { display:grid; justify-items:start; min-width:0; gap:var(--s2); padding:0 var(--s4) var(--s4) calc(44px + var(--s4) + var(--s3)); }
 .tr.tr .mr-note-extras .btn { max-inline-size:100%; min-height:44px; white-space:normal; overflow-wrap:anywhere; }
 .tr.tr a.mr-note-row:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-3px; }
@@ -84,4 +84,9 @@
     display:grid; grid-row:span 2; grid-template-rows:subgrid; row-gap:inherit;
   }
   .tr .mr-member-card .mr-facts dt { margin-block-end:0; }
+}
+@media (max-width:480px) {
+  .tr.tr .mr-note-row {grid-template-columns:32px minmax(0,1fr);gap:10px;padding:14px}
+  .tr.tr .mr-note-row .trk-note-ic {width:32px;height:32px}
+  .tr.tr .mr-note-extras {padding:0 14px 14px;justify-items:stretch}
 }

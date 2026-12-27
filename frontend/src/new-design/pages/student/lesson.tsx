@@ -1,3 +1,4 @@
+import { lessonTiming } from '../../lib/lesson-timing';
 import {LessonLocalTime} from './lesson-local-time';
 import './student-workspace.css';
 import {LessonQueryView} from '../shared/lesson-query-view';
@@ -111,7 +112,8 @@ function LessonView({ lesson, onChange,refreshing }: { lesson: Lesson; onChange:
   const [cancelOpen, setCancelOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
   const startMs = new Date(lesson.start).getTime();
-  const active = lesson.status === 'pending' || lesson.status === 'confirmed';
+  const { ended, overdue } = lessonTiming(lesson, now);
+  const active = !ended && !overdue && (lesson.status === 'pending' || lesson.status === 'confirmed');
   // Прямая ссылка не содержит from. Возвращаемся в тот же раздел, что и /me/lessons по статусу и времени окончания.
   const canonicalPath=studentLessonListPath(lesson,now);
   const from=typeof state?.from==='string'&&/^\/me\/lessons\?scope=past(?:&result=(completed|cancelled|missed|disputed))?$/.test(state.from)?state.from:null;
@@ -162,7 +164,7 @@ function LessonView({ lesson, onChange,refreshing }: { lesson: Lesson; onChange:
         ]} />
       </Card>
 
-      {lesson.status === 'pending' && <Note tone="plain" icon="clock">Запись ещё не подтверждена{lesson.confirmBy ? <>, ответ ожидается до <b>{bookingWhenLabel(lesson.confirmBy)} МСК</b></> : null}. Если ответа не будет, запись отменится.</Note>}
+      {lesson.status === 'pending' && !overdue && <Note tone="plain" icon="clock">Запись ещё не подтверждена{lesson.confirmBy ? <>, ответ ожидается до <b>{bookingWhenLabel(lesson.confirmBy)} МСК</b></> : null}. Если ответа не будет, запись отменится.</Note>}
       {lesson.status === 'declined' && <Note tone="bad">Репетитор отклонил запись{lesson.declineReason ? `: ${lesson.declineReason}` : ''}.</Note>}
       {lesson.status === 'expired' && <Note tone="plain" icon="clock">Репетитор не успел ответить, запись отменена.</Note>}
       {lesson.status === 'cancelled' && <Note tone="plain" icon="x">Урок отменён{lesson.cancelReason ? `: ${lesson.cancelReason}` : ''}.</Note>}

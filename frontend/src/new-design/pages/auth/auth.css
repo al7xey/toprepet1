@@ -284,38 +284,25 @@
  * whenever labels fit; never present sample access as the main submit. */
 .tr.tr .p-auth-demo {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s2);
-  padding-block-start: var(--s2);
+  padding-block-start: var(--s3);
   border-block-start: 1px solid var(--glass-panel-edge);
 }
-.tr.tr .p-auth-demo > legend { margin-block-end: 0; font-size: .875rem; padding-inline: var(--s1); color: var(--muted); }
+.tr.tr .p-auth-demo > legend { margin-block-end: var(--s1); font-size: .875rem; padding-inline: var(--s1); color: var(--muted); }
 .tr.tr.tr .trk-auth-card .p-auth-demo > .btn {
   min-inline-size: 0;
   inline-size: 100%;
-  white-space: normal;
-  padding-inline: var(--s2);
+  white-space: nowrap;
+  padding-inline: var(--s3);
   min-block-size: var(--target-min,44px);
-}
-@media (max-width: 360px) {
-  .tr.tr .p-auth-demo { grid-template-columns: 1fr; }
-}
-
-/* The role label and demo account choices stay on one line without shrinking hit targets. */
-.tr.tr.tr .p-auth-role-switch .trk-tabs button { white-space: nowrap; padding-inline: var(--s1); }
-.tr.tr.tr .trk-auth-card .p-auth-demo > .btn { white-space: nowrap; }
-@media (max-width: 430px) {
-  .tr.tr.tr .p-auth-role-switch .trk-tabs button { font-size: .875rem; }
-  .tr.tr.tr .p-auth-demo { grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); }
 }
 
 /* Keep the signup form as one material: distinct frosted input surfaces,
    not a nearly white card nested around four white pills. */
 @media(prefers-contrast:no-preference) and (forced-colors:none){
- .tr.tr.tr .wash .trk-auth-card.card{background:linear-gradient(145deg,rgb(255 255 255 / 52%),rgb(245 244 252 / 32%)) !important;border-color:rgb(255 255 255 / 64%);box-shadow:inset 0 1px 0 rgb(255 255 255 / 56%);}
- .tr.tr.tr .wash .trk-auth-card .trk-input-box{background:var(--glass-input-face) !important;border-color:var(--glass-input-edge);}
- .tr.tr.tr .p-auth-role-switch .trk-tabs.trk-seg{background:var(--glass-track) !important;border-color:rgb(77 86 110 / 11%);}
- .tr.tr.tr .p-auth-role-switch .trk-tabs.trk-seg .trk-seg-pill{background:var(--glass-segment) !important;}
+ .tr.tr.tr .wash .trk-auth-card.card{background:linear-gradient(145deg,rgb(255 255 255 / 58%),rgb(245 244 252 / 38%)) !important;border:1px solid rgb(255 255 255 / 72%);box-shadow:inset 0 1.5px 1px rgb(255 255 255 / 85%), 0 12px 36px rgb(38 50 86 / 8%);}
+ .tr.tr.tr .wash .trk-auth-card .trk-input-box{background:rgb(255 255 255 / 76%) !important;border:1px solid rgb(48 60 94 / 16%) !important;box-shadow:inset 0 1px 2px rgb(36 48 82 / 5%);}
 }
 @media(max-width:460px){
  .tr.tr.tr .trk-auth-card:has(.p-auth-signup-form){padding:16px;}

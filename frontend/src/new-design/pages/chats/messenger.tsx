@@ -16,6 +16,7 @@ import { CHAT_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 import { plural } from '../../lib/format';
 import { chatClock,chatDayKey,chatDayTitle,chatFullTime,chatRowTime } from '../../lib/chat-date';
 import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, FormError, Icon, IconButton, Modal, Note, PageHeader, Rows, Skeleton, SearchField, UnreadBadge, useToast } from '../../ui';
+import { useLiquidLens } from '../../ui/liquid-lens';
 
 import './messenger-glass.css';
 import './chat-entry.css';
@@ -86,6 +87,10 @@ export function Messenger({ role }: { role: Side }) {
     return () => { root.classList.remove('trk-conversation-open'); };
   }, [id]);
   const list = all.filter(c => !q || q.split(/\s+/).every(word => normalize(c.peerName + ' ' + (c.lastMessage ?? '')).includes(word)));
+  const rowsLens = useLiquidLens<HTMLElement>('a.tg-row', {
+    activeSelector: 'a.tg-row.on',
+    activeKey: `${id ?? ''}|${list.length}`,
+  });
   return (
     <AppLayout role={role} chat={id ? 'thread' : 'list'} conversationList={chats}>
       <div className={`tg tg-inbox${id ? ' open' : ''}${id ? ' tg-pair' : ''}`}>
@@ -115,7 +120,8 @@ export function Messenger({ role }: { role: Side }) {
                 actions={role === 'student' ? <Button to="/teachers">Найти репетитора</Button> : undefined} />
             </div>
           )}
-          <nav className="tg-rows" aria-label="Список переписок">
+          <nav {...rowsLens.hostProps} className="tg-rows lg-glide-host" aria-label="Список переписок">
+            {rowsLens.lens}
             {list.map((c) => (
               <NavLink key={c.id} className={`tg-row${c.id === id ? ' on' : ''}`} to={`${base}/${c.id}`} state={listState}>
                 <span className="tg-row-avatar" aria-hidden="true">

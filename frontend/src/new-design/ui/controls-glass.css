@@ -39,22 +39,33 @@
   -webkit-user-select: none;
   user-select: none;
   cursor: pointer;
+  transition: background-color 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
 }
 .tr.tr.tr .trk-switch-row > input:not(:checked) + .switch {
-  background: linear-gradient(145deg, #eef2fa, #d2dbe9);
-  box-shadow: inset 0 1px 3px #253c5c37, inset 0 -1px 1px #fff;
+  background: var(--lg-droplet-bg);
+  box-shadow: var(--lg-droplet-shadow);
 }
 .tr.tr.tr .trk-switch-row > input:checked + .switch {
-  background: var(--tint);
-  box-shadow: inset 0 1px 1px #fff6;
+  background: linear-gradient(145deg, rgb(44 47 56 / 84%), rgb(28 30 38 / 76%));
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 26%),
+    inset 0 -1px 1px rgb(16 18 24 / 24%),
+    0 2px 8px rgb(34 46 78 / 12%);
 }
-.tr.tr.tr .trk-switch-row .switch::after {
-  inset: var(--switch-inset) auto auto var(--switch-inset);
+.tr.tr.tr .trk-switch-row .switch::after,
+.tr.tr.tr .trk-switch-row .switch.on::after {
+  inset: var(--switch-inset) auto auto var(--switch-inset) !important;
+  left: var(--switch-inset) !important;
   inline-size: var(--switch-knob);
   block-size: var(--switch-knob);
   border: 0;
-  background: linear-gradient(145deg, #fff, #e6ecf7 77%);
-  box-shadow: inset 0 1px 1px white, 0 1px 3px #20283846;
+  background: linear-gradient(145deg, rgb(255 255 255 / 92%), rgb(244 248 255 / 72%));
+  box-shadow:
+    inset 0 1.5px 1px #ffffff,
+    inset 0 -1px 1px rgb(48 56 82 / 10%),
+    0 2px 6px rgb(32 42 70 / 16%);
+  transform: translateX(0);
+  transition: transform 260ms cubic-bezier(.22, 1.04, .32, 1), box-shadow 200ms ease, background 200ms ease;
 }
 .tr.tr.tr .trk-switch-row > input:checked + .switch::after {
   transform: translateX(calc(var(--switch-track) - var(--switch-knob) - 2 * var(--switch-inset)));
@@ -64,25 +75,50 @@
   transform: translateX(calc((var(--switch-track) - var(--switch-knob) - 2 * var(--switch-inset)) * var(--switch-progress)));
 }
 .tr.tr.tr .trk-switch-row > input:disabled + .switch { cursor: not-allowed; }
-/* Use translucent tracks and one moving thumb at all widths, without relying
-   on support for optional preference queries. State also changes position. */
+/* Unified transparent Liquid Glass track & thumb with smooth, zero-jump hover. */
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   .tr.tr.tr .trk-switch-row > input + .switch {
-    -webkit-backdrop-filter:blur(8px) saturate(130%);
-    backdrop-filter:blur(8px) saturate(130%);
-    box-shadow:none;
+    -webkit-backdrop-filter: var(--lg-droplet-blur);
+    backdrop-filter: var(--lg-droplet-blur);
   }
   .tr.tr.tr .trk-switch-row > input:not(:checked) + .switch {
-    background:linear-gradient(145deg,rgb(175 179 186 / 65%),rgb(145 149 156 / 48%));
-    box-shadow:inset 0 0 0 1px var(--glass-action-edge);
+    background: var(--lg-droplet-bg);
+    box-shadow: var(--lg-droplet-shadow);
   }
   .tr.tr.tr .trk-switch-row > input:checked + .switch {
-    background:linear-gradient(145deg,rgb(65 66 73 / 85%),rgb(39 40 45 / 78%));
-    box-shadow:none;
+    background: linear-gradient(145deg, rgb(44 47 56 / 84%), rgb(28 30 38 / 76%));
+    box-shadow:
+      inset 0 1px 1px rgb(255 255 255 / 26%),
+      inset 0 -1px 1px rgb(16 18 24 / 24%),
+      0 2px 8px rgb(34 46 78 / 12%);
   }
   .tr.tr.tr .trk-switch-row .switch::after {
-    background:linear-gradient(145deg,rgb(255 255 255 / 87%),rgb(248 249 250 / 66%));
-    box-shadow:inset 0 0 0 1px var(--glass-panel-edge);
+    background: linear-gradient(145deg, rgb(255 255 255 / 92%), rgb(244 248 255 / 72%));
+    box-shadow:
+      inset 0 1.5px 1px #ffffff,
+      inset 0 -1px 1px rgb(48 56 82 / 10%),
+      0 2px 6px rgb(32 42 70 / 16%);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .tr.tr.tr .trk-switch-row:hover > input:not(:disabled):not(:checked) + .switch {
+    background: linear-gradient(135deg, rgb(255 255 255 / 44%), rgb(255 255 255 / 18%) 54%, rgb(255 255 255 / 32%));
+    box-shadow:
+      inset 0 1.5px 1px #ffffff,
+      inset 0 -1px 1.5px rgb(48 56 82 / 13%),
+      0 3px 12px rgb(34 46 78 / 13%),
+      0 0 0 1px rgb(48 56 82 / 15%);
+  }
+  .tr.tr.tr .trk-switch-row:hover > input:not(:disabled):checked + .switch {
+    background: linear-gradient(145deg, rgb(54 57 68 / 88%), rgb(34 36 45 / 80%));
+    box-shadow:
+      inset 0 1px 1px rgb(255 255 255 / 34%),
+      0 3px 12px rgb(34 46 78 / 16%);
+  }
+  .tr.tr.tr .trk-switch-row:hover > input:not(:disabled) + .switch::after {
+    box-shadow:
+      inset 0 1.5px 1px #ffffff,
+      0 3px 9px rgb(32 42 70 / 22%);
   }
 }
 .tr.tr .trk-switch-row:has(> input:disabled) { cursor: not-allowed; }
@@ -170,25 +206,53 @@
 
 .tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.ico) {white-space:nowrap;height:auto!important}
 
-@media(forced-colors:none) and (prefers-contrast:no-preference) {
- .tr.tr.tr .wash :is(.trk-tabs,.seg,.trk-switch-row > input + .switch),
- .tr.tr.tr .wash :is(.trk-tabs button,.seg > a,.seg > button,.trk-switch-row .switch::after) { border-color:transparent!important; }
- .tr.tr.tr .wash :is(.trk-tabs,.seg) { box-shadow:none; }
- .tr.tr.tr .wash :is(.trk-tabs button,.seg > a,.seg > button):not(:focus-visible) { outline:none; }
+/* Unified transparent Liquid Glass segmented switch track and optical sliding lens (no gray or opaque white blocks). */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  .tr.tr.tr.tr :is(.wash, .trk-modal, .trh-fpage) .trk-tabs.trk-seg:not(.vertical) {
+    background: linear-gradient(135deg, rgb(255 255 255 / 24%), rgb(255 255 255 / 10%)) !important;
+    border: 1px solid rgb(48 56 82 / 11%) !important;
+    box-shadow:
+      inset 0 1px 1.5px rgb(36 46 78 / 5%),
+      inset 0 1px 0 rgb(255 255 255 / 78%) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(112%) !important;
+    backdrop-filter: blur(8px) saturate(112%) !important;
+    padding: 4px !important;
+    border-radius: 999px !important;
+  }
+  .tr.tr.tr.tr :is(.wash, .trk-modal, .trh-fpage) .trk-tabs.trk-seg:not(.vertical) button {
+    position: relative;
+    z-index: 1;
+    color: #5a6070 !important;
+    font-weight: 580 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    transition: color 180ms ease !important;
+  }
+  .tr.tr.tr.tr :is(.wash, .trk-modal, .trh-fpage) .trk-tabs.trk-seg:not(.vertical) button:is(:hover, .on, [aria-selected="true"]) {
+    color: #1c1e26 !important;
+  }
+  .tr.tr.tr.tr :is(.wash, .trk-modal, .trh-fpage) .trk-tabs.trk-seg:not(.vertical) button:is(.on, [aria-selected="true"]) {
+    font-weight: 720 !important;
+  }
+  .tr.tr.tr.tr :is(.wash, .trk-modal, .trh-fpage) .trk-tabs.trk-seg.has-pill:not(.vertical) .trk-seg-pill {
+    display: block !important;
+    border-radius: 999px !important;
+    background: var(--lg-droplet-bg) !important;
+    border: 0 !important;
+    box-shadow: var(--lg-droplet-shadow) !important;
+    -webkit-backdrop-filter: var(--lg-droplet-blur) !important;
+    backdrop-filter: var(--lg-droplet-blur) var(--refraction, brightness(1.02)) !important;
+  }
+  .tr.tr.tr.tr :is(.wash, .trk-modal, .trh-fpage) .trk-tabs.trk-seg:not(.has-pill, .vertical) button[aria-selected="true"] {
+    background: var(--lg-droplet-bg) !important;
+    box-shadow: var(--lg-droplet-shadow) !important;
+  }
 }
-
-@media (forced-colors:none) and (prefers-contrast:no-preference) {
-  .tr :is(.trk-tabs,.seg,.p-recruiting-switch) {
-    --choice-selected-ring:var(--glass-lens);
-  }
-  .tr.tr .wash .trk-tabs.trk-seg:not(.vertical) {
-    background:var(--glass-track)!important;
-  }
-  .tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-tabs.trk-seg.has-pill:not(.vertical) {
-    --choice-selected-ring:none;
-  }
-  .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-tabs.trk-seg.has-pill:not(.vertical) .trk-seg-pill {
-    box-shadow:none!important;
-    border-radius:999px;
+@media (prefers-reduced-motion: no-preference) {
+  .tr.tr.tr.tr :is(.wash, .trk-modal, .trh-fpage) .trk-tabs.trk-seg:not(.is-dragging) .trk-seg-pill {
+    transition:
+      transform 340ms cubic-bezier(.22, 1.06, .32, 1),
+      width 280ms cubic-bezier(.22, 1.04, .32, 1) !important;
   }
 }

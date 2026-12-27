@@ -25,7 +25,7 @@ export default function NotificationsPage() {
   const [filter,setFilter]=useState<{key:string;value:'all'|'unread'}>(()=>{
     try{return {key:filterKey,value:sessionStorage.getItem(filterKey)==='unread'?'unread':'all'}}catch{return {key:filterKey,value:'all'}}
   });
-  const selected=role==='student'&&filter.key===filterKey?filter.value:'all';
+  const selected=filter.key===filterKey?filter.value:'all';
   const chooseFilter=(value:'all'|'unread')=>{setFilter({key:filterKey,value});try{sessionStorage.setItem(filterKey,value)}catch{/* optional */}}
   const [deniedSnapshot,setDeniedSnapshot]=useState<Notification[]|undefined>();
   if([401,403,404].includes(list.status??0)&&list.data&&deniedSnapshot!==list.data)setDeniedSnapshot(list.data);
@@ -91,13 +91,13 @@ export default function NotificationsPage() {
   };
   return (
     <AppLayout role={role} notificationList={list}>
-      <PageHeader title="Уведомления" titleRef={title} lead={role === 'student' && !list.error && unread ? 'Непрочитанных: ' + unreadCount : undefined} actions={(unread||acknowledged!==null) ? <IconButton icon="checks" label="Прочитать все" disabled={localReadBusy} onClick={() => void markAll()} /> : undefined} />
+      <PageHeader title="Уведомления" titleRef={title} lead={!list.error && unread ? 'Непрочитанных: ' + unreadCount : undefined} actions={(unread||acknowledged!==null) ? <IconButton icon="checks" label="Прочитать все" disabled={localReadBusy} onClick={() => void markAll()} /> : undefined} />
       <FormError error={readAll.error} />
       {failedRecheck && <Card><div className="trk-form">
         <div role="alert"><h2 className="trk-cardtitle">Отметка сохранена.</h2><p>Не удалось обновить список.</p></div>
         <Button onClick={retry}>Повторить</Button>
       </div></Card>}
-      {role==='student'&&!!visibleData?.length&&(selected==='unread'||visibleData.some(n=>n.read)||visibleData.length>6)&&
+      {!!visibleData?.length&&(selected==='unread'||visibleData.some(n=>n.read)||visibleData.length>6)&&
         <Tabs<'all'|'unread'> items={[{value:'all',label:'Все'},{value:'unread',label:'Непрочитанные'}]} value={selected} onChange={chooseFilter}/>}
       <QueryView query={{ ...list, data:visibleData,error: failedRecheck ? null : list.error, reload: retry }} empty={(items) => items.length === 0 ? <EmptyState icon="bell" title="Пока тихо" text="Здесь появятся ответы на заявки, подтверждения уроков и сообщения." /> : null}>
         {(items) => {
@@ -110,8 +110,8 @@ export default function NotificationsPage() {
                 <>
                   <span className="trk-note-ic"><Icon name={ICON[n.kind]} /></span>
                   <div className="mr-note-copy">
-                    <h2 className="mr-title mr-note-title">{n.title}{!knownRead && <UnreadDot label="Непрочитанное" />}</h2>
-                    <p>{n.text}</p><time dateTime={n.at}>{ago(n.at)}</time>
+                    <h2 className="mr-title mr-note-title"><span>{n.title}</span>{!knownRead && <UnreadDot label="Непрочитанное" />}</h2>
+                    {n.text.trim() && n.text.trim() !== n.title.trim() && <p>{n.text}</p>}<time dateTime={n.at}>{ago(n.at)}</time>
                   </div>
                 </>
               );

@@ -15,6 +15,8 @@ from lessons.models import Lesson
 from lessons.notification_text import confirmed_notice
 from notifications.models import Notification
 from payments.models import Card, PaymentRecord, PlacementOrder
+from reviews.models import Review
+from reviews.services import recalc_rating
 from tutors.placement import start_trial
 from requests_board.models import RequestResponse, StudyRequest
 from tutors.models import Tutor, TutorDocument
@@ -49,7 +51,7 @@ class Command(BaseCommand):
             if not opts['reset']:
                 self.stdout.write('Демо-данные уже есть (используйте --reset, чтобы пересоздать).')
                 return
-            for model in (Message, Conversation, PlacementOrder, PaymentRecord, Card, Notification, RequestResponse, StudyRequest, Lesson, TutorDocument, Tutor, User):
+            for model in (Review, Message, Conversation, PlacementOrder, PaymentRecord, Card, Notification, RequestResponse, StudyRequest, Lesson, TutorDocument, Tutor, User):
                 model.objects.all().delete()
         now = timezone.now()
         student = User.objects.create_user('olga@mail.ru', 'demo', id='u-student', name='Ольга', role='student', email_verified=True, onboarded=True)
@@ -145,4 +147,132 @@ class Command(BaseCommand):
         ):
             Notification.objects.create(id=pk, user=user, kind=kind, title=title, text=text, link=link, read=read)
             set_time(Notification, pk, at=now - ago)
+
+        if not settings.TESTING:
+            seed_demo_reviews(tutors, now)
+
         self.stdout.write(self.style.SUCCESS('Демо-данные созданы: olga@mail.ru (ученик), ekaterina@toprepet.ru и ещё 9 репетиторов <имя>@toprepet.ru, admin@toprepet.ru (пароль demo).'))
+
+
+DEMO_REVIEWS = {
+    'anna-sokolova': [
+        ('Марина', 'ЕГЭ по математике', 5, 'Анна объясняет параметры и стереометрию так, что дочка наконец перестала их бояться. За три месяца пробник вырос с 64 до 84 баллов.', 'Спасибо, Марина! Очень рада прогрессу и целеустремлённости на каждом занятии.'),
+        ('Алексей', '11 класс', 5, 'Спокойный темп, чёткий план на каждый месяц и понятный разбор домашних заданий. Никакой воды.'),
+        ('Светлана', 'Профильный ЕГЭ', 5, 'Начали с диагностики и сразу закрыли пробелы по тригонометрии. Сын ждёт уроки с интересом.'),
+        ('Егор', '10 класс', 5, 'Отличный преподаватель: разбираем задачи разными способами, чтобы точно понимать логику.'),
+        ('Наталья', 'Подготовка к ЕГЭ', 5, 'Занимаемся полгода, оценка по алгебре и геометрии стабильно 5.'),
+    ],
+    'dmitry-volkov': [
+        ('Кирилл', 'ЕГЭ по информатике', 5, 'Дмитрий научил писать чистый код на Python и спокойно решать 24–27 задания. За месяц разобрали больше, чем за год в школе.', 'Кирилл, отличная работа! Уверенно идём к 90+ баллам.'),
+        ('Татьяна', 'Python с нуля', 5, 'Сын начал программировать с нуля, теперь сам пишет небольшие проекты и решает олимпиадные задачи.'),
+        ('Максим', 'ЕГЭ, Python', 5, 'Очень структурные занятия, всегда даёт практические задачи с реальных вариантов.'),
+        ('Иван', 'Алгоритмы', 4, 'Понятно объясняет сложные алгоритмы и рекурсию, задаёт много полезной практики.'),
+    ],
+    'ekaterina-morozova': [
+        ('Алина', 'Разговорный английский', 5, 'Через месяц занятий пропал страх говорить на созвонах на работе. Екатерина мягко поправляет и даёт живые выражения.', 'Алина, спасибо за доверие! Ваш прогресс в разговорной речи заметен каждую неделю.'),
+        ('Денис', 'ОГЭ по английскому', 5, 'Подтянули аудирование и письмо, сдал пробный ОГЭ на максимальный балл.'),
+        ('Юлия', 'Грамматика', 5, 'Наконец разобралась со всеми временами. Всё на понятных примерах, без скучной зубрёжки.'),
+        ('Полина', 'Разговорная практика', 5, 'Очень комфортная атмосфера на уроках, время пролетает незаметно.'),
+    ],
+    'alexander-kuznetsov': [
+        ('Роман', 'ЕГЭ по физике', 5, 'Александр объясняет физический смысл каждого закона на примерах из жизни — формулы запоминаются сами.', 'Спасибо, Роман! Главное — видеть физику за формулами.'),
+        ('Елена', 'Олимпиады, 10 класс', 5, 'Сын стал призёром регионального этапа. Огромное спасибо за системную подготовку!'),
+        ('Артём', 'ЕГЭ по физике', 5, 'Научился решать задачи второй части по механике и электродинамике без подсказок.'),
+        ('Дарья', '9–11 класс', 5, 'Очень сильный и терпеливый преподаватель, всегда отвечает на все вопросы.'),
+        ('Никита', 'Решение задач', 4, 'Хороший темп и качественные подборки задач на дом.'),
+    ],
+    'maria-lebedeva': [
+        ('Виктория', 'ЕГЭ по русскому языку', 5, 'Мария научила писать сочинение строго по критериям. На пробнике получила 21 из 21 за сочинение!', 'Виктория, вы большая молодец! Так держать.'),
+        ('Анна', 'ОГЭ, 9 класс', 5, 'Пунктуация и орфография стали понятными за пару месяцев, оценки в школе заметно выросли.'),
+        ('Сергей', 'Сочинение', 5, 'Подробная письменная обратная связь по каждому тексту, сразу видно, что улучшить.'),
+    ],
+    'mikhail-orlov': [
+        ('Ксения', 'ЕГЭ по химии', 5, 'Раньше просто зубрила реакции, а с Михаилом начала понимать логику. 34-ю задачу теперь решаю уверенно.'),
+        ('Павел', '10 класс', 5, 'Отлично объясняет органику и расчётные задачи, очень интересные занятия.'),
+        ('Валерия', '8–11 класс', 4, 'Понятно и структурно, помог закрыть долги по неорганической химии.'),
+    ],
+    'viktoria-pavlova': [
+        ('Анастасия', 'Поступление в медвуз', 5, 'Схемы и конспекты Виктории — настоящее спасение. Генетика и анатомия разложились по полочкам.', 'Анастасия, спасибо! Успешного поступления!'),
+        ('Олег', 'ЕГЭ по биологии', 5, 'Регулярные мини-тесты не дают забывать пройденное, результат на пробнике 88 баллов.'),
+        ('Мария', 'ЕГЭ по биологии', 5, 'Очень внимательный преподаватель, разбираем самые каверзные вопросы второй части.'),
+        ('Софья', '11 класс', 5, 'Материал подаётся наглядно и системно, заниматься одно удовольствие.'),
+    ],
+    'artem-nikitin': [
+        ('Диана', 'ЕГЭ по обществознанию', 5, 'Артём привязывает каждую тему к реальным примерам, поэтому планы и аргументы пишутся легко.'),
+        ('Глеб', 'ОГЭ по обществознанию', 5, 'Разобрали структуру экзамена и ловушки в тестах, уверенно сдал пробник на 5.'),
+    ],
+    'olga-vasilyeva': [
+        ('Екатерина', '3 класс', 5, 'Ребёнок сам садится за уроки и ждёт занятий с Ольгой. Подтянули чтение, письмо и математику.', 'Спасибо, Екатерина! Очень приятно заниматься с вашим сыном.'),
+        ('Андрей', '2 класс', 5, 'Очень добрая и терпеливая учительница, умеет увлечь ребёнка без давления.'),
+        ('Людмила', '4 класс', 5, 'Спокойно подготовились к ВПР, ребёнок стал намного увереннее на уроках в школе.'),
+        ('Оксана', '1 класс', 5, 'Помогла мягко адаптироваться к школе и полюбить чтение.'),
+        ('Вера', 'Начальные классы', 5, 'Прекрасный педагог с огромным опытом, рекомендую всем родителям.'),
+    ],
+    'sofia-alekseeva': [
+        ('Алиса', 'ЕГЭ по истории', 5, 'Хронологическая лента и разбор карт помогли запомнить все периоды без путаницы.'),
+        ('Даниил', 'ОГЭ по истории', 4, 'Очень понятный разбор причинно-следственных связей и работы с источниками.'),
+    ],
+}
+
+
+def seed_demo_reviews(tutors, now):
+    """Создаёт реалистичные опубликованные отзывы для демо-репетиторов (не затрагивает u-student)."""
+    reviewer_pool = []
+    for idx in range(1, 6):
+        email = f'reviewer{idx}.demo@mail.ru'
+        user, _ = User.objects.get_or_create(
+            email=email,
+            defaults={
+                'id': f'u-rev-{idx}',
+                'name': f'Ученик {idx}',
+                'role': 'student',
+                'email_verified': True,
+                'onboarded': True,
+            },
+        )
+        reviewer_pool.append(user)
+
+    tutor_map = {t.id: t for t in tutors}
+    for tutor_id, entries in DEMO_REVIEWS.items():
+        tutor = tutor_map.get(tutor_id)
+        if not tutor:
+            continue
+        for idx, entry in enumerate(entries):
+            author_name, author_note, rating, text = entry[:4]
+            reply = entry[4] if len(entry) > 4 else ''
+            reviewer = reviewer_pool[idx % len(reviewer_pool)]
+            lesson_pk = f'l-rv-{tutor_id[:8]}-{idx + 1}'
+            review_pk = f'rv-demo-{tutor_id[:8]}-{idx + 1}'
+            if Review.objects.filter(pk=review_pk).exists():
+                continue
+            start = now - timedelta(days=10 + idx * 9)
+            lesson, _ = Lesson.objects.get_or_create(
+                id=lesson_pk,
+                defaults={
+                    'kind': 'regular',
+                    'tutor': tutor,
+                    'student': reviewer,
+                    'subject': tutor.subjects[0] if tutor.subjects else 'Занятие',
+                    'start': start,
+                    'duration_min': 60,
+                    'status': 'completed',
+                    'price': tutor.student_price,
+                    'tutor_price': tutor.price,
+                    'payment': 'paid_out',
+                    'paid_out_at': start + 2 * DAY,
+                    'meeting_url': '',
+                },
+            )
+            Review.objects.create(
+                id=review_pk,
+                lesson=lesson,
+                tutor=tutor,
+                author_name=author_name,
+                author_note=author_note,
+                rating=rating,
+                text=text,
+                status='published',
+                reply=reply,
+            )
+            set_time(Review, review_pk, created_at=start + DAY)
+        recalc_rating(tutor)

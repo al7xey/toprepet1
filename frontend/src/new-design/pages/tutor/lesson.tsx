@@ -1,3 +1,4 @@
+import { lessonTiming } from '../../lib/lesson-timing';
 import {LessonQueryView} from '../shared/lesson-query-view';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
@@ -57,8 +58,8 @@ function View({ lesson, onChange, conversationId }: { lesson: Lesson; conversati
   const endMs = startMs + lesson.durationMin * 60_000;
   const active = lesson.status === 'pending' || lesson.status === 'confirmed';
   const listPath = active && endMs > now ? '/tutor/lessons' : '/tutor/lessons?scope=past';
-  const confirmExpired = Boolean(lesson.confirmBy && Date.parse(lesson.confirmBy) <= now);
-  const canMove = active && now < startMs;
+  const confirmExpired = lessonTiming(lesson, now).overdue;
+  const canMove = active && !confirmExpired && now < startMs;
   const ended = lesson.status === 'confirmed' && now >= endMs;
   const confirm = useMutation(() => api.confirmLesson(lesson.id));
   const mark = useMutation((value: 'happened' | 'no_show_student') => api.markLessonResult(lesson.id, value));
@@ -108,12 +109,12 @@ function View({ lesson, onChange, conversationId }: { lesson: Lesson; conversati
       {lesson.disputeId && <LessonDispute id={lesson.disputeId} role="tutor" />}
       <FormError error={confirm.error ?? mark.error ?? answer.error} />
       <div className="trk-actions">
-        {lesson.status === 'pending' && <><Button size="lg" onClick={() => run(confirm.run(), 'Запись подтверждена')} loading={confirm.pending} disabled={confirmExpired}>Подтвердить</Button><Button size="lg" variant="fill" disabled={confirm.pending} onClick={() => setDeclineOpen(true)}>Отклонить</Button></>}
+        {lesson.status === 'pending' && !confirmExpired && <><Button size="lg" onClick={() => run(confirm.run(), 'Запись подтверждена')} loading={confirm.pending}>Подтвердить</Button><Button size="lg" variant="fill" disabled={confirm.pending} onClick={() => setDeclineOpen(true)}>Отклонить</Button></>}
         {ended && <><Button size="lg" onClick={() => run(mark.run('happened'), 'Урок отмечен как состоявшийся')} loading={mark.pending}>Урок состоялся</Button><Button size="lg" variant="fill" disabled={mark.pending} onClick={() => run(mark.run('no_show_student'), 'Отметили: ученик не пришёл')}>Ученик не пришёл</Button></>}
         {lesson.status === 'confirmed' && !ended && <>{canMove && <Button size="lg" variant="line" disabled={answer.pending} onClick={() => setMoveOpen(true)}>Предложить перенос</Button>}<Button size="lg" variant="danger" disabled={answer.pending} onClick={() => setCancelOpen(true)}>Отменить урок</Button></>}
       </div>
       {lesson.kind === 'regular' && <TutorRecordCard lesson={lesson} />}
-      {declineOpen && <DeclineModal lesson={lesson} open onClose={() => setDeclineOpen(false)} onDone={(l) => { onChange(l); setDeclineOpen(false); toast('Запись отклонена'); }} />}
+      {declineOpen && !confirmExpired && <DeclineModal lesson={lesson} open onClose={() => setDeclineOpen(false)} onDone={(l) => { onChange(l); setDeclineOpen(false); toast('Запись отклонена'); }} />}
       {cancelOpen && <CancelModal lesson={lesson} onClose={() => setCancelOpen(false)} onDone={(l) => {
         focusCancelled.current = true;
         onChange(l);

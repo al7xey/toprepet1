@@ -8,7 +8,15 @@
   border: 0;
   border-radius: 50%;
   color: inherit;
-  background: transparent;
+  opacity: .64;
+  background: transparent !important;
+  box-shadow: none !important;
   cursor: pointer;
+  transition: opacity 160ms ease, color 160ms ease;
 }
-.tr.tr .trh-applied-x:hover { background: var(--fill); }
+.tr.tr .trh-applied-x:hover {
+  background: transparent !important;
+  box-shadow: none !important;
+  opacity: 1;
+  color: var(--ink);
+}

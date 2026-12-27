@@ -416,7 +416,7 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical,
         <button key={item.value} data-tab-index={tabIndex} data-preview={preview === item.value ? "" : undefined} onPointerEnter={(event) => { if (event.pointerType !== "touch" && !drag.dragging) setPreview(item.value); }} type="button" role="tab" aria-selected={item.value === value} tabIndex={item.value === value || (index < 0 && item.value === items[0]?.value) ? 0 : -1} className={item.value === value ? 'on' : undefined} onKeyDown={(event) => {
             const next = onChoiceTabKey(event);
             if (next) markKeyboardFocus(next);
-          }} onClick={() => onChange(item.value)}>
+          }} onClick={() => { setPreview(null); onChange(item.value); }}>
           {item.icon && <Icon name={item.icon} />}
           {reserveLabelWidth ? (
             <span className="trk-tab-copy">

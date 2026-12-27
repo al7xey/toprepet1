@@ -139,17 +139,27 @@
   }
   .tr.tr.tr .tg-pair .tg-main.keyboard-open .tg-latest {display:none}
 }
-.tr.tr.tr .trk-app .tg .tg-rows .tg-row {
-  border-radius:var(--r-card-compact); box-shadow:none;
+.tr.tr.tr.tr .trk-app .tg .tg-list .tg-rows {
+  --lens-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px 14px !important;
+  box-sizing: border-box;
 }
-.tr.tr.tr .trk-app .tg .tg-rows .tg-row:is(.on,:hover) { box-shadow:none }
-.tr.tr.tr .trk-app .tg .tg-rows .tg-row.on { background:var(--field,var(--fill)) }
-.tr.tr.tr .trk-app .tg .tg-rows .tg-row:focus-visible {outline:2px solid var(--focus-ring);outline-offset:-2px}
-@media (hover: hover) {
-  .tr.tr.tr .trk-app .tg .tg-list .tg-rows .tg-row:hover {
-    background: var(--glass-action-face);
-    box-shadow: inset 0 0 0 1px var(--glass-panel-edge);
-  }
+.tr.tr.tr.tr .trk-app .tg .tg-list .tg-rows .tg-row {
+  padding: 12px 14px !important;
+  border-radius: 22px !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.tr.tr.tr.tr .trk-app .tg .tg-list .tg-rows .tg-row:is(.on,:hover) {
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.tr.tr.tr.tr .trk-app .tg .tg-list .tg-rows .tg-row:focus-visible {outline:2px solid var(--focus-ring);outline-offset:-2px}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .tr.tr.tr.tr .trk-app .tg .tg-list .tg-rows .tg-row.on { outline: 2px solid CanvasText; outline-offset: -2px; }
 }
 
 @media (max-width:760px) and (prefers-reduced-transparency:reduce), (max-width:760px) and (prefers-contrast:more) {
@@ -223,13 +233,14 @@
   content:"";
   display:block;
   position:absolute;
-  inset-block-start:0;
+  inset-block-start:-2px;
+  inset-inline:78px 14px;
   block-size:1px;
-  background:rgb(47 50 58 / 12%);
+  background:rgb(47 50 58 / 8%);
   pointer-events:none;
 }
 .tr.tr.tr.tr .trk-app .tg.tg-inbox .tg-list .tg-rows .tg-row.on {
-  background:var(--glass-action-face);
+  background:transparent;
   box-shadow:none;
 }
 .tr.tr.tr.tr .trk-app .tg.tg-inbox .tg-list .tg-rows .tg-row:focus-visible {
@@ -238,7 +249,7 @@
 }
 @media (hover:hover) {
   .tr.tr.tr.tr .trk-app .tg.tg-inbox .tg-list .tg-rows .tg-row:hover {
-    background:var(--glass-action-face);
+    background:transparent;
     box-shadow:none;
   }
 }

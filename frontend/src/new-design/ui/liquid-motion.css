@@ -92,7 +92,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tr :is(.btn, .trk-iconbtn, .chipf, .opt, .trk-slots .date, .trk-slots .slot, .trk-month-nav, .trk-month-day, .seg a, .trk-tabs button, .trk-modal, .trk-scrim, .trh-drop-menu, .trh-fpage, .trh-menu, .trh-menu-list a, .trk-toast, .tg-msg, .trh-pf-sheet, .trk-error, .trk-skel, .trk-rating-star .i, .trk-filepick .i, .trk-filepick-round .i),
+  .tr :is(.btn, .trk-iconbtn, .chipf, .opt, .trk-slots .date, .trk-slots .slot, .trk-month-nav, .trk-month-day, .seg a, .trk-tabs button, .trk-modal, .trk-scrim, .trh-drop-menu, .trh-fpage, .trh-menu, .trh-menu-list a, .trk-toast, .tg-msg, .trh-pf-sheet, .trk-error, .trk-skel, .trk-rating-star .i, .trk-filepick .i, .trk-filepick-round .i, .lg-glide-lens),
   .tr :is(.btn, .trk-iconbtn, .opt, .chipf, .trk-navrow, .hdr .trh-nav a, .trk-input-box, .search, .switch)::before,
   .tr :is(.btn, .trk-iconbtn, .opt, .chipf, .trk-navrow, .hdr .trh-nav a, .trk-input-box, .search, .switch)::after,
   .tr .faq details[open] > p, .tr .chk.on > i .i, .tr .trk-progress .prog i.on,
@@ -100,4 +100,49 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Shared optical Liquid Glass gliding lens for action rails, filter bars, topic lists and dialogs. */
+.tr .lg-glide-host {
+  position: relative;
+  isolation: isolate;
+}
+.tr .lg-glide-lens {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 0;
+  pointer-events: none;
+  inline-size: var(--lw, 0px);
+  block-size: var(--lh, 0px);
+  border-radius: var(--lens-radius, var(--r-pill));
+  opacity: 0;
+  transform: translate3d(var(--lx, 0px), var(--ly, 0px), 0) scale(.96);
+  background: var(--lg-droplet-bg);
+  box-shadow: var(--lg-droplet-shadow);
+  -webkit-backdrop-filter: var(--lg-droplet-blur);
+  backdrop-filter: var(--lg-droplet-blur) var(--refraction, brightness(1.02));
+  will-change: transform, width, height, opacity;
+}
+.tr .lg-glide-host[data-lens-visible] > .lg-glide-lens {
+  opacity: 1;
+  transform: translate3d(var(--lx, 0px), var(--ly, 0px), 0) scale(1);
+}
+.tr .lg-glide-host > :not(.lg-glide-lens):not(svg) {
+  position: relative;
+  z-index: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tr .lg-glide-lens {
+    transition:
+      transform 360ms cubic-bezier(.22, 1.12, .32, 1),
+      width 300ms cubic-bezier(.22, 1.05, .32, 1),
+      height 280ms cubic-bezier(.22, 1.05, .32, 1),
+      opacity 170ms ease;
+  }
+  .tr .lg-glide-host[data-lens-snap] > .lg-glide-lens {
+    transition: opacity 150ms ease;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .tr .lg-glide-lens { display: none !important; }
 }

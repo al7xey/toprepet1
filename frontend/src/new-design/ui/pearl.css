@@ -131,29 +131,6 @@
   .tr.tr .sky-paths small {margin-top:3px;font-size:14px;line-height:1.35;color:#4b4b50}
   .tr.tr .sky-show .sec-h h2,.tr.tr .home-guide h2 {font-size:30px;letter-spacing:-.04em}
   .tr.tr .sky-show .sec-h a {font-size:17px;color:var(--accent)}
-  .tr.tr .trh-main .tcg:is(.trh-teachers,.trh-grid) {grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-  .tr.tr .tcg .tc.s.tutor-card--sketch {
-    --portrait:78px;
-    grid-template-columns:var(--portrait) minmax(0,1fr);
-    grid-template-areas:'photo subject' 'photo heading' 'specialty specialty' 'preview preview' 'footer footer';
-    grid-template-rows:auto auto auto 1fr auto;align-items:center;
-    padding:24px;gap:6px 16px;border:0;background:linear-gradient(128deg,#ffffffdf,#f8fbffba);
-    box-shadow:var(--depth);backdrop-filter:blur(10px);
-    transition:scale .28s var(--spring),backdrop-filter .3s ease,box-shadow .3s ease;
-  }
-  .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-photo {width:var(--portrait);height:var(--portrait);border-radius:50%;background:var(--fill)}
-  .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-photo img {object-position:center 20%;transform:none;scale:none;transition:none}
-  .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-heading {align-self:end}
-  .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-heading>.tutor-card-review-label {display:none}
-  .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-subject {align-self:start}
-  .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-subject-tag {color:var(--accent);font-weight:680;font-size:16px}
-  .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-description {margin:10px 0 0;font-weight:690;color:var(--ink);font-size:16px;line-height:1.4}
-  .tr.tr .tcg .tc.tutor-card--sketch .tutor-preview {
-    display:-webkit-box;grid-area:preview;align-self:start;overflow:hidden;-webkit-box-orient:vertical;
-    -webkit-line-clamp:2;color:var(--muted);font-size:15px;line-height:1.5;margin:0 0 12px;
-  }
-  .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-footer {border-top:1px solid var(--line);padding-top:16px;margin:0}
-  .tr.tr .tcg .tc.tutor-card--sketch .trh-price {font-size:20px;letter-spacing:-.03em}
   .tr.tr .home-guide ol {grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
   .tr.tr .home-guide {background:none;box-shadow:none;padding:0;gap:22px}
   .tr.tr .home-guide li {background:var(--water);box-shadow:var(--rim);border-radius:28px;padding:24px;backdrop-filter:var(--lens)}
@@ -183,7 +160,7 @@
   .tr.tr .p-study-library > :not(.p-study-subject) {grid-column:1/-1}
   .tr.tr .p-study-library .p-study-index {display:grid;grid-template-columns:1fr}
   .tr.tr .p-study-library .p-study-index a {border-radius:18px;padding:16px;background:var(--fill);border:none}
-  .tr.tr .trk-app .trk-sidebar {padding:16px}
+  .tr.tr .trk-app:not(.trk-sidebar-collapsed) .trk-sidebar {padding:12px 10px}
   .tr.tr .trk-app .trk-sidebar-link {min-height:48px;background:transparent;transform:none}
   .tr.tr .trk-app .tg-thread.as-thread {background:linear-gradient(135deg,#efeff0,#fff)}
   .tr.tr .trk-app .tg-thread.as-thread:has(.sky-prompts) {justify-content:center;align-items:center;gap:18px}

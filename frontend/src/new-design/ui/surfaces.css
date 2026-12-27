@@ -30,6 +30,16 @@
   --lg-control-blur: 8px;
   --lg-surface-blur: 12px;
   --lg-control-highlight: none;
+  /* Unified transparent Liquid Glass droplet material shared by every lens & hover control. */
+  --lg-droplet-bg: linear-gradient(135deg, rgb(255 255 255 / 32%), rgb(255 255 255 / 11%) 54%, rgb(255 255 255 / 22%));
+  --lg-droplet-shadow:
+    inset 0 1.5px 1px rgb(255 255 255 / 94%),
+    inset 0 -1px 1.5px rgb(48 56 82 / 11%),
+    inset 1px 0 1px rgb(255 255 255 / 72%),
+    inset -1px 0 1px rgb(255 255 255 / 68%),
+    0 2px 10px rgb(34 46 78 / 9%),
+    0 0 0 1px rgb(48 56 82 / 10%);
+  --lg-droplet-blur: blur(3px) saturate(112%);
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

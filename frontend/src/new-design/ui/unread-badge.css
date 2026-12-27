@@ -1,62 +1,86 @@
-/* One compact notification material across rows, dock, header and cabinet.
-   Height/typography stay fixed; only the text's natural inline size can grow.
-   A single digit uses the same 18px diameter at every entry point. */
+/* One crisp minimalist notification badge across rows, dock, header and cabinet — no extra white halo ring. */
 .tr.tr.tr.tr .trk-unread-count {
-  position:relative;
-  display:inline-grid;
-  place-items:center;
-  box-sizing:border-box;
-  flex:none;
-  inline-size:max-content;
-  min-inline-size:18px;
-  min-block-size:18px;
-  block-size:18px;
-  max-inline-size:none;
-  padding:0 4px;
-  border:0;
-  border-radius:999px;
-  background:#303139!important;
-  color:#fff!important;
-  font-size:10px;
-  font-weight:700;
-  font-variant-numeric:tabular-nums;
-  line-height:1;
-  white-space:nowrap;
-  box-shadow:none!important;
-  backdrop-filter:none;
-  -webkit-backdrop-filter:none;
-  pointer-events:none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex: none;
+  inline-size: max-content;
+  min-inline-size: 18px;
+  min-block-size: 18px;
+  block-size: 18px;
+  max-inline-size: none;
+  padding: 0 5px;
+  border: 0 !important;
+  border-radius: 999px;
+  background: #303139 !important;
+  color: #fff !important;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  box-shadow: none !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  pointer-events: none;
 }
 .tr.tr.tr.tr .trk-unread-count > [aria-hidden=true] {
-  display:block;
-  line-height:1;
-  text-align:center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  text-align: center;
+}
+.tr.tr.tr.tr .trk-badge {
+  box-shadow: none !important;
+  border: 0 !important;
 }
 .tr.tr.tr.tr .trk-iconbtn > .trk-unread-count {
-  position:absolute;
-  inset-block-start:-3px;
-  inset-inline-end:-3px;
-  inset-inline-start:auto;
-  z-index:2;
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-end: 3px;
+  inset-inline-start: auto;
+  min-inline-size: 16px;
+  min-block-size: 16px;
+  block-size: 16px;
+  padding: 0 4px;
+  font-size: 9.5px;
+  z-index: 2;
 }
-/* Expanded sidebar counters follow the label. Collapsed counters use the top
-   outer corner, not the glyph's center; they remain within the link region. */
-.tr.tr.tr.tr .trk-sidebar :is(.trk-sidebar-link,.trk-sidebar-account) > .trk-unread-count {
-  margin-inline-start:auto;
-  overflow:visible;
-  font-size:10px;
-  line-height:1;
-  white-space:nowrap;
+/* Expanded sidebar counters align cleanly at the right edge of the row. */
+.tr.tr.tr.tr .trk-sidebar :is(.trk-sidebar-link, .trk-sidebar-account) > .trk-unread-count {
+  margin-inline-start: auto;
+  overflow: visible;
+  white-space: nowrap;
 }
-.tr.tr.tr.tr .trk-sidebar .trk-sidebar-collapsed :is(.trk-sidebar-link,.trk-sidebar-account) > .trk-unread-count,
-.tr.tr.tr.tr .trk-sidebar-collapsed :is(.trk-sidebar-link,.trk-sidebar-account) > .trk-unread-count {
-  position:absolute;
-  inset-block-start:-3px;
-  inset-inline-end:-7px;
-  margin:0;
-  z-index:2;
+/* Collapsed sidebar counters sit squarely inside the 44x44 icon button with zero clipping. */
+.tr.tr.tr.tr .trk-sidebar .trk-sidebar-collapsed :is(.trk-sidebar-link, .trk-sidebar-account) > .trk-unread-count,
+.tr.tr.tr.tr .trk-sidebar-collapsed :is(.trk-sidebar-link, .trk-sidebar-account) > .trk-unread-count {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  min-inline-size: 16px;
+  min-block-size: 16px;
+  block-size: 16px;
+  padding: 0 4px;
+  font-size: 9.5px;
+  margin: 0;
+  z-index: 2;
 }
-.tr.tr.tr.tr .trk-navrow > .trk-unread-count {flex:none;}
-@media (forced-colors:active),(prefers-contrast:more) {
-  .tr.tr.tr.tr .trk-unread-count {background:CanvasText!important;color:Canvas!important;box-shadow:none!important;}
+.tr.tr.tr.tr .trk-sidebar-collapsed .trk-sidebar-account > .trk-unread-count {
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+}
+.tr.tr.tr.tr .trk-navrow > .trk-unread-count {
+  flex: none;
+}
+@media (forced-colors: active), (prefers-contrast: more) {
+  .tr.tr.tr.tr .trk-unread-count {
+    background: CanvasText !important;
+    color: Canvas !important;
+    box-shadow: none !important;
+  }
 }

@@ -2,6 +2,7 @@ import {StartGuestSave,ConfirmGuestSave} from './guest-result';
 import {ShareStudyTest,TestRecommendationResult} from '../../ui/test-recommendation';
 import { homeQuery } from '../../lib/home-query';
 import { type MouseEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import { StudyTopicMetadata } from '../../seo/study-metadata';
 import { subjects } from '../../../entities/lesson';
@@ -30,9 +31,10 @@ import {
   SearchField,
   QuizScore,
 } from '../../ui';
-import { Dropdown } from '../../ui/filters';
 import { DisclosureSummary } from '../../ui/disclosure';
+import { useLiquidLens } from '../../ui/liquid-lens';
 import { NotFoundBody } from './notfound';
+import './catalog.css';
 import './study.css';
 
 // Запоминаем ссылку в конкретной записи истории, а не позицию в изменяемом списке.
@@ -65,6 +67,23 @@ function useStudyReturn(subject: string, path: string) {
   };
 }
 
+function SubjectTopicCard({ subject, items, selection, query }: { subject: string; items: TopicSummary[]; selection: string; query: string }) {
+  const listLens = useLiquidLens<HTMLDivElement>('a');
+  return (
+    <section className="trh-sec p-study-subject" aria-label={subject}>
+      <h2 className="trk-cardtitle">{subject}</h2>
+      <div {...listLens.hostProps} className="p-study-links p-study-index lg-glide-host" onClickCapture={rememberTopic}>
+        {listLens.lens}
+        {items.map((t) => (
+          <Link to={practicePath(t)} data-study-path={topicPath(t)} key={topicPath(t)} state={{ studyIndexSubject: selection, studyIndexSearch: query }}>
+            <span className="study-topic-link-title">{t.title}</span><Icon name="right" size={17} />
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[]; incomplete: boolean; loading: boolean; reload: () => void }) {
   const { key, state } = useLocation();
   const navigation = useNavigationType();
@@ -84,26 +103,50 @@ function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[
   }, [key, navigation, state]);
   const [params, setParams] = useSearchParams();
   const available = [...new Set(topics.map((t) => t.subject))];
-  const current = params.get('subject') ?? '';
+  const selectedList = params.getAll('subject').filter(Boolean);
+  const current = selectedList[0] ?? '';
   // During a temporary outage the current subject might exist only on the server.
   // Keep the user's filter instead of silently showing unrelated bundled topics.
-  if (incomplete && current && !available.includes(current)) available.push(current);
+  for (const item of selectedList) {
+    if (!available.includes(item)) available.push(item);
+  }
   const selection = current;
-  const unknownSubject = !!current && !available.includes(current);
-  if (unknownSubject) available.push(current);
+  const unknownSubject = selectedList.length > 0 && selectedList.every((item) => !topics.some((t) => t.subject === item));
   const entry = homeQuery(state);
   const query = params.get('q') ?? entry;
   useLayoutEffect(() => {
-    // The topic entered on the home page is a real search filter. Preserve it
-    // in the same URL state as ordinary searches so changing the subject,
-    // reloading, and returning from a test cannot silently clear it.
     if (!entry || params.has('q')) return;
     const next = new URLSearchParams(params);
     next.set('q', entry);
     setParams(next, { replace: true, preventScrollReset: true });
   }, [entry, params, setParams]);
-  const shown = searchStudy(topics, selection, query);
+  const shown = selectedList.length > 1
+    ? searchStudy(topics, '', query).filter((t) => selectedList.includes(t.subject))
+    : searchStudy(topics, selection, query);
   const groups = [...new Set(shown.map(t => t.subject))];
+  const [modalOpen, setModalOpen] = useState(false);
+  const [draftSubjects, setDraftSubjects] = useState<string[]>([]);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const el = dialogRef.current;
+    if (!modalOpen || !el) return;
+    el.showModal();
+    return () => el.close();
+  }, [modalOpen]);
+
+  function setSubjects(nextSubjects: string[]) {
+    const next = new URLSearchParams(params);
+    next.delete('subject');
+    const unique = [...new Set(nextSubjects.filter(Boolean))];
+    if (unique.length < available.length) {
+      for (const item of unique) next.append('subject', item);
+    }
+    setParams(next, { replace: false, preventScrollReset: true });
+  }
+  function toggleQuickSubject(subject: string) {
+    const exists = selectedList.includes(subject);
+    setSubjects(exists ? selectedList.filter((item) => item !== subject) : [...selectedList, subject]);
+  }
   function resetFilters() {
     const next = new URLSearchParams(params);
     next.delete('subject'); next.delete('q');
@@ -114,42 +157,89 @@ function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[
     if (value) next.set(key, value); else next.delete(key);
     setParams(next, { replace: key === 'q', preventScrollReset: true });
   }
-  return (
-    <>
-      <div className="p-study-filters">
-        <div className="p-study-search">
-          <span className="label" aria-hidden="true">Поиск по темам</span>
-          <SearchField label="Поиск по темам" placeholder="Например, проценты" value={query} onChange={(v) => filter('q', v)} />
-        </div>
-        <div className="p-study-subject-filter">
-          <span className="label" aria-hidden="true">Предмет</span>
-          <Dropdown label="Предмет" placeholder="Все предметы" allLabel="Все предметы" value={selection || null}
-            options={available.map(subject => ({ value: subject, label: subject }))}
-            onChange={(subject) => filter('subject', subject ?? '')} />
+  const allDraftSelected = available.length > 0 && available.every((s) => draftSubjects.includes(s));
+  const studyDialog = modalOpen && createPortal(
+    <dialog ref={dialogRef} className="trh-fpage" data-panel="subject" aria-modal="true" aria-label="Предметы" onCancel={(e) => { e.preventDefault(); setModalOpen(false); }}>
+      <div className="trh-fpage-head">
+        <h2>Предметы</h2>
+        <button type="button" className="trk-iconbtn trk-round trh-fpage-cancel" aria-label="Закрыть" onClick={() => setModalOpen(false)}><Icon name="x" /></button>
+      </div>
+      <div className="trh-fpage-body">
+        <div className="trh-fpage-group">
+          <div className="trh-fpage-group-title">
+            <b>Выберите предметы</b>
+            <button type="button" className="trh-text-action trh-select-all" onClick={() => setDraftSubjects(allDraftSelected ? [] : [...available])}>
+              {allDraftSelected ? 'Снять все' : 'Выбрать все'}
+            </button>
+          </div>
+          <div className="trh-fpage-opts">
+            {available.map((subject) => {
+              const on = draftSubjects.includes(subject);
+              return (
+                <button type="button" key={subject} className={on ? 'opt on' : 'opt'} aria-pressed={on}
+                  onClick={() => setDraftSubjects((prev) => on ? prev.filter((item) => item !== subject) : [...prev, subject])}>
+                  {on && <Icon name="check" size={14} />}
+                  <span>{subject}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
+      <div className="trh-fpage-foot">
+        <Button size="lg" onClick={() => { setSubjects(draftSubjects); setModalOpen(false); }}>Применить</Button>
+      </div>
+    </dialog>,
+    document.querySelector('.tr') ?? document.body,
+  );
+  return (
+    <>
+      <div className="p-study-filters trh-tools">
+        <div className="p-study-search trh-catalog-search">
+          <SearchField className="catalog-search-main" label="Поиск по темам" placeholder="Поиск по темам, например: проценты, Python, Present Simple" value={query} onChange={(v) => filter('q', v)} />
+        </div>
+        <div className="trh-chips p-study-chips" role="toolbar" aria-label="Фильтры по предметам">
+          <button type="button" className={`chipf${selectedList.length > 0 ? ' on' : ''}`} aria-haspopup="dialog" aria-expanded={modalOpen}
+            onClick={() => { setDraftSubjects(selectedList); setModalOpen(true); }}>
+            <Icon name="filter" size={16} />
+            <span>Предмет</span>
+          </button>
+          <button type="button" className={`trh-text-action p-study-all-text${selectedList.length === 0 ? ' is-current' : ''}`} aria-pressed={selectedList.length === 0}
+            onClick={() => setSubjects([])}>Все предметы</button>
+          {available.map((subject) => {
+            const on = selectedList.includes(subject);
+            return (
+              <button key={subject} type="button" className={`chipf${on ? ' on' : ''}`} aria-pressed={on}
+                onClick={() => toggleQuickSubject(subject)}>
+                {subject}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {studyDialog}
       {incomplete && <Note tone="plain" action={<Button variant="line" size="s" disabled={loading} onClick={reload}>Повторить</Button>}>
         <output>{loading ? 'Проверяем доступность тем…' : 'Доступны только встроенные темы. Остальные временно недоступны.'}</output>
       </Note>}
-      {(query || selection) && <output className="p-study-result-count">{incomplete ? 'Найдено встроенных тем' : 'Найдено тем'}: {shown.length}</output>}
-      {!groups.length && (!incomplete || !!query || !!selection) && <EmptyState icon="search" title={incomplete ? 'Среди доступных тем совпадений нет' : 'Темы не найдены'}
+      {(query || selectedList.length > 0) && (
+        <div className="trh-catalog-summary p-study-summary-bar">
+          <output className="p-study-result-count">{incomplete ? 'Найдено встроенных тем' : 'Найдено тем'}: {shown.length}</output>
+          <button type="button" className="trh-text-action trh-summary-reset" onClick={resetFilters}>Сбросить фильтры</button>
+        </div>
+      )}
+      {!groups.length && (!incomplete || !!query || selectedList.length > 0) && <EmptyState icon="search" title={incomplete ? 'Среди доступных тем совпадений нет' : 'Темы не найдены'}
         text={unknownSubject ? 'Для этого предмета пока нет опубликованных тестов.' : undefined}
         actions={<>{unknownSubject || !query
-          ? <Button variant="line" onClick={() => filter('subject', '')}>Все предметы</Button>
-          : <Button variant="line" onClick={() => filter('q', '')}>Сбросить поиск</Button>}{query && selection && <Button variant="line" onClick={resetFilters}>Сбросить фильтры</Button>}</>} />}
+          ? <Button variant="line" onClick={() => setSubjects([])}>Все предметы</Button>
+          : <Button variant="line" onClick={() => filter('q', '')}>Сбросить поиск</Button>}{query && selectedList.length > 0 && <Button variant="line" onClick={resetFilters}>Сбросить фильтры</Button>}</>} />}
       {groups.map((subject) => (
-        <section key={subject} className="trh-sec p-study-subject" aria-label={subject}>
-          <h2 className="trk-cardtitle" aria-label={subject}><span>{subject}</span> <small className="study-group-count" aria-label={'Тем: ' + shown.filter(t => t.subject === subject).length}>{shown.filter(t => t.subject === subject).length}</small></h2>
-          <div className="p-study-links p-study-index" onClickCapture={rememberTopic}>
-            {shown
-              .filter((t) => t.subject === subject)
-              .map((t) => (
-                <Link to={practicePath(t)} data-study-path={topicPath(t)} key={topicPath(t)} state={{ studyIndexSubject: selection, studyIndexSearch: query }}>
-                  <span className="study-topic-link-title">{t.title}</span><Icon name="right" size={17} />
-                </Link>
-              ))}
-          </div>
-        </section>
+        <SubjectTopicCard
+          key={subject}
+          subject={subject}
+          items={shown.filter((t) => t.subject === subject)}
+          selection={selection}
+          query={query}
+        />
       ))}
     </>
   );

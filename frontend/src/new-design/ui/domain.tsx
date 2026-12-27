@@ -1,3 +1,4 @@
+import { lessonTiming } from '../lib/lesson-timing';
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LESSON_MINUTES, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
@@ -63,9 +64,14 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
   const subjects = tutor.subjects.filter((subject) => subject.trim()).map((subject) => subject.trim());
   const cardSubjects = [...new Set(subjects.length ? subjects : tutor.cardSubjects.split(' / ').filter(Boolean))];
   // Keep the searched subject visible even in a listing with many subjects.
+  const matchedKeys = new Set(matches.map((name) => canonicalSubject(name).toLocaleLowerCase('ru-RU')));
   const sortedSubjects = [...new Set([...matches, ...cardSubjects].map(canonicalSubject))];
-  const visibleSubjects = sortedSubjects.slice(0, 2);
+  const maxVisibleSubjects = 3;
+  const visibleSubjects = sortedSubjects.slice(0, maxVisibleSubjects);
+  const primarySubject = visibleSubjects[0];
+  const secondarySubjects = visibleSubjects.slice(1);
   const extraSubjects = sortedSubjects.length - visibleSubjects.length;
+  const formatLabel = tutor.lessonFormat === 'both' ? 'Онлайн и очно' : tutor.lessonFormat === 'in_person' ? 'Очно' : 'Онлайн';
   const description = tutorCardDescription(tutor);
   // Сравнение всегда за час. При другом стандартном уроке показываем и его реальную цену.
   const lessonLength = selectedMinutes ?? (tutor.durations?.includes(LESSON_MINUTES) ? LESSON_MINUTES : tutor.durations?.[0] ?? LESSON_MINUTES);
@@ -74,32 +80,56 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
   if (!compact) {
   const card = (
     <Link state={pathname === '/me/favorites' ? { back: pathname } : back ? { back } : readyOrigin ? { back: '/ready', readyCatalogBack: state?.catalogBack } : showcaseBack ? {back:showcaseBack} : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className="tc s tutor-card tutor-card--sketch" to={href} draggable={false}>
-      <span className="tutor-card-photo" aria-hidden="true">
-        {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={activeSrcSet} sizes="(min-width: 961px) 82px, (min-width: 561px) 144px, (min-width: 360px) 96px, 84px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
-      </span>
-      <span className="tutor-card-content">
-        <span className="tutor-card-subject">{visibleSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{subject}</span>)}{extraSubjects > 0 && <span className="tutor-card-subject-overflow" title={sortedSubjects.slice(2).join(', ')}>Еще {extraSubjects}<span className="trk-sr">: {sortedSubjects.slice(2).join(', ')}</span></span>}</span>
-        <span className="tutor-card-heading">
-          <span className="tutor-card-title">
-            <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
-          </span>
+      <span className="tutor-card-top">
+        <span className="tutor-card-photo" aria-hidden="true">
+          {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={activeSrcSet} sizes="(min-width: 961px) 72px, 60px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={30} />}
         </span>
-        {description && <span className="tutor-card-description">{description}</span>}
-        {tutor.intro && tutor.intro.trim() !== description && <span className="tutor-preview">{tutor.intro}</span>}
-        <span className="tutor-card-footer">
-          <span className="tutor-card-summary">
+        <span className="tutor-card-header-main">
+          {primarySubject && (
+            <span className="tutor-card-subject">
+              <span className="tutor-card-subject-tag tutor-card-subject-primary" data-matched={matchedKeys.has(primarySubject.toLocaleLowerCase('ru-RU')) ? 'true' : undefined}>{primarySubject}</span>
+              {secondarySubjects.map((subject) => (
+                <span className="tutor-card-subject-tag tutor-card-subject-secondary" data-matched={matchedKeys.has(subject.toLocaleLowerCase('ru-RU')) ? 'true' : undefined} key={subject}>{subject}</span>
+              ))}
+              {extraSubjects > 0 && (
+                <span className="tutor-card-subject-overflow" title={sortedSubjects.slice(maxVisibleSubjects).join(', ')}>
+                  +{extraSubjects}<span className="trk-sr">: {sortedSubjects.slice(maxVisibleSubjects).join(', ')}</span>
+                </span>
+              )}
+            </span>
+          )}
+          <span className="tutor-card-heading">
+            <span className="tutor-card-title">
+              <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
+            </span>
+          </span>
+          <span className="tutor-card-meta">
             {tutor.reviewsCount > 0 ? (
               <span className="trh-card-reviews">
+                {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}>{rating}<Icon name="star-on" size={14} /></span>}
                 <span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span>
-                {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={19} />{rating}</span>}
               </span>
             ) : <span className="trh-card-reviews"><span className="tutor-card-review-label">Пока нет отзывов</span></span>}
-            {tutor.documentsVerified === true && <span className="tutor-card-verification"><Icon name="shield" size={15} />Документы проверены</span>}
-            {tutor.experience.trim() && <span className="tutor-card-facts">
-              <span className="tutor-card-experience">Опыт {tutor.experience.trim().toLocaleLowerCase('ru-RU')}</span>
-            </span>}
           </span>
-          <span className="trh-price">{lessonFee(Math.round(tutor.studentPrice * lessonLength / 60))}<small> за {minutes(lessonLength)}</small>{lessonLength !== LESSON_MINUTES && tutor.studentPrice > 0 && <small> · {rub(tutor.studentPrice)}/ч</small>}</span>
+        </span>
+      </span>
+
+      <span className="tutor-card-body">
+        {(tutor.intro?.trim() || description) && <span className="tutor-preview">{tutor.intro?.trim() || description}</span>}
+      </span>
+
+      <span className="tutor-card-footer">
+        <span className="tutor-card-summary">
+          {tutor.experience.trim() ? (
+            <span className="tutor-card-experience">Опыт {tutor.experience.trim().toLocaleLowerCase('ru-RU')}</span>
+          ) : (
+            <span className="tutor-card-experience">{formatLabel}</span>
+          )}
+        </span>
+        <span className="trh-price">
+          <b>{lessonFee(Math.round(tutor.studentPrice * lessonLength / 60))}</b>
+          <small>за {minutes(lessonLength)}</small>
+          {lessonLength !== LESSON_MINUTES && tutor.studentPrice > 0 && <small className="tutor-card-hourly">· {rub(tutor.studentPrice)}/ч</small>}
         </span>
       </span>
     </Link>
@@ -177,8 +207,9 @@ export const lessonOutcomeTitle = (status: Lesson['status']) => STATUS[status].h
 export function LessonStatus({ lesson, role }: { lesson: Lesson; role: Role }) {
   const s = STATUS[lesson.status];
   const now = useNow();
-  const start = new Date(lesson.start).getTime();
-  const live = lesson.status === 'confirmed' && now >= start && now < start + lesson.durationMin * 60_000;
+  const { live, overdue, ended } = lessonTiming(lesson, now);
+  if (overdue) return <Status tone="neutral" icon="clock">Срок подтверждения истёк</Status>;
+  if (ended && lesson.status === 'confirmed') return <Status tone="neutral" icon="clock">{role === 'tutor' ? 'Укажите итог' : 'Итог не указан'}</Status>;
   if (live) return <Status tone="info" icon="video">Идёт сейчас</Status>;
   return <Status tone={s.tone} icon={s.icon}>{role === 'tutor' ? s.tutor : s.student}</Status>;
 }
@@ -194,13 +225,14 @@ export const lessonHref = (l: Lesson, role: Role) => (role === 'tutor' ? `/tutor
 
 /** Карточка урока в списках ученика и репетитора. */
 export function LessonCard({ lesson, role, actions, from, archiveDate = false }: { lesson: Lesson; role: Role; actions?: ReactNode; from?: string; archiveDate?: boolean }) {
+  const now = useNow();
   const when = archiveDate ? archivedLessonWhenLabel(lesson.start) : lessonWhenLabel(lesson.start);
   const who = role === 'tutor' ? { name: lesson.studentName, photo: lesson.studentPhoto } : { name: lesson.tutorName, photo: lesson.tutorPhoto };
   return (
     <article className="lesson trk-lesson">
       <Link className="trk-lesson-link" to={lessonHref(lesson, role)} state={from ? { from } : undefined} aria-label={`${lessonTitle(lesson)}, ${when}`} />
       <div className="lesson-when"><b className="tn"><time dateTime={lesson.start}>{when}</time></b><span>{lesson.subject} · {minutes(lesson.durationMin)}{lesson.kind === 'intro' && ' · Бесплатное знакомство'}</span></div>
-      <Person name={who.name} photo={who.photo} sub={lesson.status === 'pending' && lesson.confirmBy && role === 'tutor' ? <>Ответьте до <time dateTime={lesson.confirmBy}>{lessonWhenLabel(lesson.confirmBy)}</time></> : lesson.kind === 'intro' ? undefined : lessonFee(role === 'tutor' ? lesson.tutorPrice : lesson.price)} />
+      <Person name={who.name} photo={who.photo} sub={lesson.status === 'pending' && lesson.confirmBy && role === 'tutor' && !lessonTiming(lesson, now).overdue ? <>Ответьте до <time dateTime={lesson.confirmBy}>{lessonWhenLabel(lesson.confirmBy)}</time></> : lesson.kind === 'intro' ? undefined : lessonFee(role === 'tutor' ? lesson.tutorPrice : lesson.price)} />
       <div className="trk-lesson-status"><LessonStatus lesson={lesson} role={role} /></div>
       {actions && <div className="trk-lesson-actions">{actions}</div>}
     </article>

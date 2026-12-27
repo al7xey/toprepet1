@@ -1,16 +1,40 @@
 /* Navigation carries the material; the label and focus ring stay sharp. */
 @media (min-width: 761px) {
-  .tr.tr.tr .wash.trk-app {
-    grid-template-columns: 196px minmax(0, 1fr);
+  /* Anchor the left sidebar cleanly to the left edge on wide monitors instead of centering the whole app grid. */
+  .tr.tr.tr.tr .wash.trh-page.trk-app {
+    grid-template-columns: 204px minmax(0, 1fr);
+    padding: 16px 24px 48px 16px;
+    column-gap: 24px;
   }
-  .tr.tr.tr .wash.trk-app.trk-sidebar-collapsed {
-    grid-template-columns: 74px minmax(0, 1fr);
+  .tr.tr.tr.tr .wash.trh-page.trk-app.trk-sidebar-collapsed {
+    grid-template-columns: 60px minmax(0, 1fr) !important;
   }
-  .tr.tr.tr .trk-app > .trk-sidebar {
+  .tr.tr.tr.tr .wash.trh-page.trk-app > .trk-app-content {
+    min-inline-size: 0;
+    width: 100%;
+  }
+  .tr.tr.tr.tr .wash.trh-page.trk-app > .trk-app-content > .trh-main {
+    width: 100%;
+    max-width: 1240px;
+    margin-inline: auto;
+  }
+  .tr.tr.tr.tr .wash.trh-page.trk-app > .trk-app-content > .trh-main:has(> .tg) {
+    max-width: 1360px;
+  }
+  .tr.tr.tr.tr .wash.trh-page.trk-app > .trk-sidebar {
     gap: var(--s4);
-    block-size: calc(var(--dynamic-viewport-height) - 40px);
-    padding: var(--s3) var(--s2);
+    block-size: calc(var(--dynamic-viewport-height) - 32px);
+    padding: 12px 10px;
     overflow: hidden;
+  }
+  .tr.tr.tr.tr .wash.trh-page.trk-app.trk-sidebar-collapsed > .trk-sidebar {
+    box-sizing: border-box !important;
+    inline-size: 60px !important;
+    min-inline-size: 60px !important;
+    max-inline-size: 60px !important;
+    gap: 8px;
+    padding: 8px 2px !important;
+    align-items: center;
   }
   .tr .trk-sidebar-top {
     display: flex;
@@ -88,18 +112,19 @@
     border-radius: inherit;
     pointer-events: none;
     opacity: 0;
-    background: var(--segment-glass);
-    box-shadow: inset 0 1px 1px rgb(255 255 255 / 70%);
-    backdrop-filter: var(--selection-frost);
-    -webkit-backdrop-filter: var(--selection-frost);
+    transform: scale(.94);
+    background: var(--lg-droplet-bg);
+    box-shadow: var(--lg-droplet-shadow);
+    backdrop-filter: var(--lg-droplet-blur);
+    -webkit-backdrop-filter: var(--lg-droplet-blur);
   }
   .tr :is(a.trk-sidebar-account, .trk-sidebar-toggle):is(:hover, :focus-visible)::before {
     opacity: 1;
+    transform: scale(1);
   }
   .tr a.trk-sidebar-account:hover {
     text-decoration: none;
-    outline: 1px solid var(--glass-control-edge, var(--line));
-    outline-offset: -1px;
+    outline: none;
   }
   .tr :is(.trk-sidebar-toggle, .trk-sidebar-account, .trk-sidebar-top > .logo):focus-visible {
     outline: 2px solid var(--focus-ring);
@@ -133,12 +158,27 @@
     opacity: 1;
   }
   .tr .trk-sidebar-collapsed :is(.trk-sidebar-label, .trk-sidebar-account-text) { display: none; }
-  .tr.tr.tr .trk-sidebar-collapsed :is(.trk-sidebar-top, .trk-sidebar-link, .trk-sidebar-account) {
+  /* 2px sidebar padding + 6px inner padding = 8px exact visual inset around 44px buttons,
+     while giving the circular Liquid Glass pill 6px of unclipped rim/shadow breathing room! */
+  .tr.tr.tr.tr .wash.trk-app.trk-sidebar-collapsed :is(.trk-sidebar-top, .trk-sidebar-nav, .trk-sidebar-footer) {
+    box-sizing: border-box;
+    width: 56px;
+    padding: 0 6px;
+    justify-content: center;
+  }
+  .tr.tr.tr.tr .wash.trk-app.trk-sidebar-collapsed .trk-sidebar-nav {
+    padding-block: 4px;
+    overflow-x: visible;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .tr.tr.tr.tr .wash.trk-app.trk-sidebar-collapsed .trk-sidebar-nav::-webkit-scrollbar { display: none; }
+  .tr.tr.tr.tr .wash.trk-app.trk-sidebar-collapsed :is(.trk-sidebar-link, .trk-sidebar-account) {
     justify-content: center;
     padding-inline: 0;
+    gap: 0;
   }
-  .tr .trk-sidebar-collapsed .trk-sidebar-footer { justify-content: center; }
-  .tr.tr.tr .trk-sidebar-collapsed :is(.trk-sidebar-link, .trk-sidebar-account, .trk-sidebar-top > .logo) {
+  .tr.tr.tr.tr .wash.trk-app.trk-sidebar-collapsed :is(.trk-sidebar-link, .trk-sidebar-account, .trk-sidebar-top > .logo) {
     flex: none;
     justify-self: center;
     justify-content: center;
@@ -147,17 +187,27 @@
     padding: 0;
     border-radius: 50%;
   }
+  .tr.tr.tr.tr .wash.trk-app.trk-sidebar-collapsed .trk-sidebar-nav .trk-side-pill {
+    border-radius: 50%;
+  }
 }
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
-  .tr :is(.trk-sidebar-account, .trk-sidebar-toggle)::before { transition: opacity 180ms ease; }
+  .tr.tr.tr.tr .wash.trh-page.trk-app {
+    transition: grid-template-columns 300ms var(--lg-spring);
+  }
+  .tr :is(.trk-sidebar-account, .trk-sidebar-toggle)::before {
+    transition: opacity 180ms ease, transform 240ms cubic-bezier(.22, 1.15, .32, 1);
+  }
   .tr.tr.tr .trk-sidebar-nav:not([data-dragging]) .trk-side-pill {
-    transition: transform 320ms var(--lg-spring), width 220ms var(--motion-soft), height 220ms var(--motion-soft);
+    transition: transform 360ms cubic-bezier(.22, 1.12, .32, 1), width 260ms var(--motion-soft), height 260ms var(--motion-soft), border-radius 240ms ease;
   }
   .tr.tr.tr .trk-sidebar-nav[data-dragging] .trk-side-pill { transition: none; }
 }
 @media (min-width: 1100px) {
-  .tr.tr.tr .wash.trk-app:not(.trk-sidebar-collapsed) {
-    grid-template-columns: 214px minmax(0, 1fr);
+  .tr.tr.tr.tr .wash.trh-page.trk-app:not(.trk-sidebar-collapsed) {
+    grid-template-columns: 220px minmax(0, 1fr);
+    padding: 16px 32px 48px 16px;
+    column-gap: 28px;
   }
 }
 @media (min-width: 761px) and (max-width: 960px) {
@@ -498,13 +548,12 @@
   border:1px solid var(--glass-control-edge);
   box-shadow:none !important;
 }
-/* The optical pill moves independently; the graphite edge identifies only
-   the actual confirmed choice, not a pointer/drag preview. No change to nav. */
+/* The elevated Liquid Glass .trk-seg-pill identifies the selected segment cleanly; no black wireframe ring on the button. */
 .tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg .trk-seg-pill {border-color:transparent;}
-.tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg button[aria-selected="true"]:not(:disabled,[aria-disabled=true],:focus-visible,[data-roving-focus]:focus),
-.tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg[data-pointer-focus] button[aria-selected="true"]:not(:disabled,[aria-disabled=true],[data-roving-focus]:focus) {
+.tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg.has-pill button[aria-selected="true"]:not(:disabled,[aria-disabled=true],:focus-visible,[data-roving-focus]:focus),
+.tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg.has-pill[data-pointer-focus] button[aria-selected="true"]:not(:disabled,[aria-disabled=true],[data-roving-focus]:focus) {
   border-color:transparent;
-  box-shadow:var(--choice-selected-ring)!important;
+  box-shadow:none!important;
 }
 .tr.tr.tr .wash .trk-tabbar .tabpill:not([hidden]) {
   background:var(--selection-glass) !important;
@@ -534,21 +583,41 @@
   .tr.tr.tr .trk-tabs.trk-seg button:is(:focus-visible,[data-roving-focus]:focus) { outline:3px solid Highlight; outline-offset:-3px; }
 }
 
-/* Only the scrolled header needs a deeper frosted glass layer: a headline
-   underneath must not compete with the logo or links. The foreground and
-   the moving lens stay sharp, and the ordinary glass is unchanged at rest. */
+/* True Apple Liquid Glass top header: neutral crystal-clear optical glass (no green/cyan over-saturation, no opaque white fill). */
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .tr.tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) {
+    background: linear-gradient(135deg, rgb(255 255 255 / 26%), rgb(255 255 255 / 12%) 52%, rgb(255 255 255 / 22%)) !important;
+    border: 1px solid rgb(255 255 255 / 66%) !important;
+    box-shadow:
+      inset 0 1.5px 1px rgb(255 255 255 / 94%),
+      inset 0 -1px 1.5px rgb(48 56 82 / 9%),
+      inset 1px 0 1px rgb(255 255 255 / 70%),
+      inset -1px 0 1px rgb(255 255 255 / 70%),
+      0 8px 26px rgb(34 46 78 / 8%) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(112%) !important;
+    backdrop-filter: blur(8px) saturate(112%) var(--refraction, brightness(1)) !important;
+  }
   .tr.tr.tr.tr .trh-public-nav > .hdr.surf[data-scrolled]:not(.m) {
-    background:linear-gradient(125deg,rgb(255 255 255 / 72%),rgb(244 246 255 / 62%)) !important;
-    -webkit-backdrop-filter:blur(26px) saturate(125%);
-    backdrop-filter:blur(26px) saturate(125%) var(--refraction,brightness(1));
+    background: linear-gradient(135deg, rgb(255 255 255 / 32%), rgb(255 255 255 / 16%) 52%, rgb(255 255 255 / 26%)) !important;
+    border: 1px solid rgb(255 255 255 / 72%) !important;
+    box-shadow:
+      inset 0 1.5px 1px rgb(255 255 255 / 96%),
+      inset 0 -1px 1.5px rgb(48 56 82 / 11%),
+      inset 1px 0 1px rgb(255 255 255 / 74%),
+      inset -1px 0 1px rgb(255 255 255 / 74%),
+      0 10px 30px rgb(34 46 78 / 10%) !important;
+    -webkit-backdrop-filter: blur(10px) saturate(112%) !important;
+    backdrop-filter: blur(10px) saturate(112%) var(--refraction, brightness(1)) !important;
   }
 }
 /* Engines without the transparency preference still use the glass. Respect
    explicitly reduced transparency, contrast, and forced colors where supported. */
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
+  .tr.tr.tr.tr .trh-public-nav > .hdr.surf:not(.m),
   .tr.tr.tr.tr .trh-public-nav > .hdr.surf[data-scrolled]:not(.m) {
-    background:var(--surface)!important;
+    background:Canvas!important;
+    border-color:CanvasText!important;
+    box-shadow:none!important;
     -webkit-backdrop-filter:none;
     backdrop-filter:none;
   }
@@ -559,8 +628,52 @@
 .tr.tr .trh-fpage[data-panel="sort"] .trk-seg.wide.vertical { touch-action:pan-y pinch-zoom; }
 .tr .trk-tabs.trk-seg.vertical button[aria-selected="true"],
 .tr .trk-sidebar-link[aria-current] { touch-action:pinch-zoom; }
-.tr.tr.tr .trh-public-nav .sky-links::before { transition:opacity 120ms ease; }
-.tr.tr.tr .trh-public-nav .sky-links[data-dragging]::before { transition:none; }
+
+/* Public top navigation: transparent optical Liquid Glass gliding droplet with spring physics. */
+.tr.tr.tr .trh-public-nav .sky-links.has-nav-pill::before { display: none !important; }
+.tr.tr.tr .trh-public-nav .sky-links .sky-nav-pill {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: -1;
+  pointer-events: none;
+  inline-size: var(--iw, 0px);
+  block-size: var(--ih, 0px);
+  border-radius: var(--r-pill);
+  opacity: 0;
+  transform: translate3d(var(--ix, 0px), var(--iy, 0px), 0) scale(.94);
+  background: var(--lg-droplet-bg);
+  box-shadow: var(--lg-droplet-shadow);
+  -webkit-backdrop-filter: var(--lg-droplet-blur);
+  backdrop-filter: var(--lg-droplet-blur) var(--refraction, brightness(1.02));
+  will-change: transform, width, opacity;
+}
+.tr.tr.tr .trh-public-nav .sky-links[data-pill-visible] .sky-nav-pill {
+  opacity: 1;
+  transform: translate3d(var(--ix, 0px), var(--iy, 0px), 0) scale(1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tr.tr.tr .trh-public-nav .sky-links .sky-nav-pill {
+    transition:
+      transform 380ms cubic-bezier(.22, 1.14, .32, 1),
+      width 320ms cubic-bezier(.22, 1.06, .32, 1),
+      height 260ms ease,
+      opacity 180ms ease;
+  }
+  .tr.tr.tr .trh-public-nav .sky-links[data-pill-snap] .sky-nav-pill {
+    transition: opacity 160ms ease;
+  }
+}
+.tr.tr.tr .trh-public-nav .sky-links[data-dragging] .sky-nav-pill {
+  transition: none !important;
+  -webkit-backdrop-filter: blur(3px) saturate(140%) brightness(1.04);
+  backdrop-filter: blur(3px) saturate(140%) brightness(1.04);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tr.tr.tr .trh-public-nav .sky-links .sky-nav-pill { transition: none !important; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .tr.tr.tr .trh-public-nav .sky-links .sky-nav-pill { display: none !important; }
+}
 
 .tr.tr.tr .wash .trh-drop > .trh-drop-optic {
   isolation: isolate;

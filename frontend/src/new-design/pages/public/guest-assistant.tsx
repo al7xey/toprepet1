@@ -25,7 +25,12 @@ import {
 import { cooldownMessage, readCooldown, startCooldown, type GuestCooldown } from './guest-assistant-limit';
 
 const loginHref = '/login?next=%2Fme%2Fchats%2Fassistant';
-const example = 'Как найти процент от числа?';
+const EXAMPLES = [
+  { icon: 'target', label: 'Проценты от числа', text: 'Как найти процент от числа?' },
+  { icon: 'globe', label: 'Английский', text: 'Объясни разницу между Present Simple и Present Continuous на примерах' },
+  { icon: 'book', label: 'Информатика', text: 'Объясни цикл for в Python на простом примере' },
+  { icon: 'school', label: 'Подготовка к ОГЭ', text: 'С чего начать подготовку к ОГЭ по математике?' },
+] as const;
 const newId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
 type RequestState = { threadId: string; turnId: string };
@@ -313,20 +318,38 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
         {!localAvailable && <output className="p-guest-small">Браузер не сохраняет историю.</output>}
       </aside>
 
-      <div className="p-guest-chat" hidden={historyOpen}>
+      <div className={`p-guest-chat${active ? ' has-thread' : ' is-welcome'}`} hidden={historyOpen}>
         <header className="p-guest-chat-head">
           <div className="p-guest-chat-heading">
-            <h2 className="trk-cardtitle" ref={titleRef} tabIndex={-1}>{active ? active.title : 'Разберите задание'}</h2>
+            {active ? (
+              <h2 className="trk-cardtitle" ref={titleRef} tabIndex={-1}>{active.title}</h2>
+            ) : (
+              <div className="p-guest-brand-pill">
+                <span className="p-guest-sparkle" aria-hidden="true"><Icon name="assistant" size={18} /></span>
+                <span>ИИ-помощник TopRepet</span>
+              </div>
+            )}
           </div>
           <div className="p-guest-toolbar" aria-label="Управление чатами">
             <Button buttonRef={historyToggleRef} variant="line" size="s" className="p-guest-history-toggle" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => { setHistoryOpen(true); requestAnimationFrame(() => historyTitleRef.current?.focus({ preventScroll: true })); }}>
-              История
+              <Icon name="clock" size={16} />
+              <span>История{history.threads.length > 0 ? ` (${history.threads.length})` : ''}</span>
             </Button>
             {active && <Button buttonRef={newRef} variant="line" size="s" onClick={() => showThread(null)} disabled={!loaded}>
-              Новый чат
+              <Icon name="plus" size={16} />
+              <span>Новый чат</span>
             </Button>}
           </div>
         </header>
+
+        {!active && (
+          <div className="p-guest-welcome">
+            <span className="p-guest-welcome-orb" aria-hidden="true"><Icon name="assistant" size={28} /></span>
+            <h2 className="p-guest-welcome-title" ref={titleRef} tabIndex={-1}>Чем помочь с учёбой?</h2>
+            <p className="p-guest-welcome-lead">Объясню сложную тему простыми словами, разберу задачу по шагам или помогу подобрать репетитора</p>
+          </div>
+        )}
+
         {/* Scrollable transcript needs a keyboard entry point in browsers that do not focus scroll containers. */}
         {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
         <div className="guest-conversation" id={logId} ref={logRef} role="log" aria-label="Диалог с помощником" aria-live="polite" tabIndex={active ? 0 : undefined} data-empty={!active}>
@@ -361,10 +384,6 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
         {active && active.turns.filter(t=>t.answer).length>=2 && <HumanStudyHelp key={active.id} status={active.humanHelp??'idle'}
           catalog={[...active.turns].reverse().find(t=>t.answer?.subjectCatalogUrl)?.answer?.subjectCatalogUrl}
           change={action=>{const id=active.id;update(h=>({...h,threads:h.threads.map(t=>t.id===id?{...t,humanHelp:action==='decline'?'declined':'offered'}:t)}));}}/>}
-        {!active && <div className="p-guest-examples">
-          <Button variant="line" size="s" disabled={!loaded || Boolean(request) || Boolean(cooldown)} onClick={() => {insertDraft(draftKey,example);formRef.current?.querySelector('textarea')?.focus();}}>{example}</Button>
-          {api.mode !== 'mock' && <p className="p-guest-small">Вопрос и последние сообщения передаются ИИ. Не вводите личные данные.</p>}
-        </div>}
         {(recoveredDrafts[draftKey]?.length??0)>0 && <div className="p-guest-draft-switch"><Button variant="line" size="s" disabled={Boolean(request)} onClick={()=>{const [next,...rest] = recoveredDrafts[draftKey];setDraft(draftKey,next);setRecoveredDrafts(previous=>({...previous,[draftKey]:draft.trim()?[...rest,draft]:rest}));formRef.current?.querySelector('textarea')?.focus();}}>Другой черновик</Button></div>}
         <form className="guest-compose" ref={formRef} onSubmit={submit} aria-controls={logId}>
           <div className={`tg-compose-row tr-chat-entry tr-chat-entry--text${draft.trim() ? ' has-draft' : ''}`}>
@@ -376,13 +395,33 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
                   send(draft);
                 }
               }}
-              placeholder="Ваш вопрос" rows={1} onPointerDown={(e) => { e.currentTarget.dataset.pointerEntry = "true"; }} onBlur={(e) => { delete e.currentTarget.dataset.pointerEntry; }} aria-invalid={tooLong || undefined} aria-describedby={showCounter ? counterId : undefined} />
+              placeholder="Задайте вопрос по любой школьной теме или задаче…" rows={1} onPointerDown={(e) => { e.currentTarget.dataset.pointerEntry = "true"; }} onBlur={(e) => { delete e.currentTarget.dataset.pointerEntry; }} aria-invalid={tooLong || undefined} aria-describedby={showCounter ? counterId : undefined} />
             <IconButton type="submit" className="tg-send" icon="send-up" label="Отправить сообщение"
               disabled={!loaded || !length || tooLong || Boolean(request) || Boolean(unanswered) || Boolean(cooldown)} />
           </div>
           {showCounter && <div id={counterId} className="cap">{tooLong && <strong role="alert">Сократите вопрос. </strong>}{length} / {GUEST_MAX_LENGTH}</div>}
         </form>
-        <div className="p-guest-photo-path"><Button to={loginHref} variant="line" size="s" aria-label="Войти, чтобы прикрепить фото">Фото после входа</Button></div>
+        {!active && (
+          <div className="p-guest-examples" aria-label="Примеры вопросов">
+            {EXAMPLES.map((item) => (
+              <button key={item.label} type="button" className="p-guest-prompt-card" disabled={!loaded || Boolean(request) || Boolean(cooldown)}
+                onClick={() => { insertDraft(draftKey, item.text); formRef.current?.querySelector('textarea')?.focus(); }}>
+                <span className="p-guest-prompt-ic" aria-hidden="true"><Icon name={item.icon} size={18} /></span>
+                <span className="p-guest-prompt-body">
+                  <b>{item.label}</b>
+                  <small>{item.text}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="p-guest-footer-bar">
+          <Button to={loginHref} variant="line" size="s" className="p-guest-photo-btn" aria-label="Войти, чтобы прикрепить фото">
+            <Icon name="image-plus" size={16} />
+            <span>Прикрепить фото после входа</span>
+          </Button>
+          {api.mode !== 'mock' && <p className="p-guest-small">Не вводите личные данные — сообщения обрабатывает ИИ.</p>}
+        </div>
         <DifficultTopics guest draft={value=>{insertDraft(draftKey,value);formRef.current?.querySelector('textarea')?.focus();}}/>
       </div>
       <Modal open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Конфиденциальность чата">

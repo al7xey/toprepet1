@@ -58,8 +58,9 @@ export default function LoginPage() {
     submittedFrom.current = document.activeElement;
     finish(await login.run(email.trim(), password));
   };
+  const showDemo = api.mode === 'mock' || import.meta.env.DEV;
   const enterDemo = async (account: string) => {
-    if (api.mode !== 'mock' || !ready || login.pending) return;
+    if (!showDemo || !ready || login.pending) return;
     setErrors({});
     submittedFrom.current = document.activeElement;
     finish(await login.run(account, 'demo'));
@@ -82,10 +83,11 @@ export default function LoginPage() {
           <Button className="trk-contact-action" type="submit" size="lg" block disabled={!ready} loading={login.pending}>Войти</Button>
         </form>
         <p className="muted trk-auth-foot">Нет аккаунта? <Link className="p-auth-inline-link" to={authPath('/signup', next)} state={{ ...recovery.state, signupRole: location.state?.signupRole === 'tutor' ? 'tutor' : undefined }}>Зарегистрироваться</Link></p>
-        {api.mode === 'mock' && <fieldset className="p-auth-demo">
-          <legend>Демо-вход</legend>
-          <Button size="s" variant="line" disabled={!ready || login.pending} onClick={() => { void enterDemo('olga@mail.ru'); }}>Как ученик</Button>
-          <Button size="s" variant="line" disabled={!ready || login.pending} onClick={() => { void enterDemo('ekaterina@toprepet.ru'); }}>Как репетитор</Button>
+        {showDemo && <fieldset className="p-auth-demo">
+          <legend>Быстрый демо-вход</legend>
+          <Button size="s" variant="line" disabled={!ready || login.pending} onClick={() => { void enterDemo('olga@mail.ru'); }}>Войти как ученик</Button>
+          <Button size="s" variant="line" disabled={!ready || login.pending} onClick={() => { void enterDemo('ekaterina@toprepet.ru'); }}>Войти как репетитор</Button>
+          <Button size="s" variant="line" disabled={!ready || login.pending} onClick={() => { void enterDemo('admin@toprepet.ru'); }}>Войти как админ</Button>
         </fieldset>}
       </AuthCard>
     </AuthLayout>

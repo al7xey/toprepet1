@@ -352,14 +352,18 @@ export function useSlidingIndicator(host: RefObject<HTMLElement | null>, active:
       const cur = el.querySelector<HTMLElement>(active);
       if (!cur) { setBox(null); return; }
       const next=rectBased?lensLayoutBox(el,cur):{x:cur.offsetLeft,y:cur.offsetTop,w:cur.offsetWidth,h:cur.offsetHeight};
+      if (!next.w || !next.h) return;
       setBox(previous=>previous&&previous.x===next.x&&previous.y===next.y&&previous.w===next.w&&previous.h===next.h?previous:next);
     };
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
+    const raf = requestAnimationFrame(measure);
+    if (typeof ResizeObserver === 'undefined') return () => cancelAnimationFrame(raf);
     const ro = new ResizeObserver(measure);
     ro.observe(el);
+    const cur = el.querySelector<HTMLElement>(active);
+    if (cur) ro.observe(cur);
     if(rectBased){for(const row of el.querySelectorAll<HTMLElement>('a[data-menu-index]'))ro.observe(row);}
-    return () => ro.disconnect();
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   return box ? ({ '--ix': `${box.x}px`, '--iy': `${box.y}px`, '--iw': `${box.w}px`, '--ih': `${box.h}px` } as CSSProperties) : undefined;

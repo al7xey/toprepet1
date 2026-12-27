@@ -337,6 +337,8 @@ export function PublicFrame({ children, tight, bareMobile, narrow, hideSignIn }:
   const publicSections = PUBLIC_NAV.filter(section => !('assistant' in section) || user?.role !== 'tutor');
   const headerSections = publicSections.filter(({to}) => to !== '/');
   const publicNav = useRef<HTMLElement>(null);
+  const publicPill = useRef<HTMLSpanElement>(null);
+  const hadPublicPill = useRef(false);
   const [publicPreview, setPublicPreview] = useState<string | null>(null);
   const [publicRoute,setPublicRoute]=useState(pathname);
   if(publicRoute!==pathname){setPublicRoute(pathname);setPublicPreview(null);setMenuAt(null);}
@@ -350,6 +352,30 @@ export function PublicFrame({ children, tight, bareMobile, narrow, hideSignIn }:
     onStart: () => setPublicPreview(null),
     onSelect: element => element.click(),
   });
+  const publicPillStyle = publicDrag.style ?? publicIndicator;
+  useLayoutEffect(() => {
+    const nav = publicNav.current;
+    if (!nav) return;
+    if (!publicPillStyle) {
+      nav.removeAttribute('data-pill-visible');
+      hadPublicPill.current = false;
+      return;
+    }
+    const entering = !hadPublicPill.current;
+    if (entering) nav.setAttribute('data-pill-snap', '');
+    for (const key of ['--ix', '--iy', '--iw', '--ih'] as const) {
+      const value = (publicPillStyle as Record<string, string | undefined>)[key];
+      if (value) nav.style.setProperty(key, value);
+    }
+    nav.setAttribute('data-pill-visible', '');
+    hadPublicPill.current = true;
+    if (!entering) return;
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => nav.removeAttribute('data-pill-snap'));
+    });
+    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
+  }, [publicPillStyle]);
   const glassHome = pathname === '/' && !checking && error === null && !user && !menu;
   const closeMenu = useCallback((restoreFocus = true) => {
     menuDialog.current?.close();
@@ -372,26 +398,6 @@ export function PublicFrame({ children, tight, bareMobile, narrow, hideSignIn }:
     window.addEventListener('scroll', update, {passive:true});
     return () => window.removeEventListener('scroll', update);
   }, [pathname,user?.role]);
-  const [showJump, setShowJump] = useState(false);
-  useLayoutEffect(() => {
-    const bar = header.current;
-    if (!catalog || !bar) return;
-    // Keep the header slot stable; a focused shortcut must survive manual scrolling.
-    const update = () => {
-      const field = document.querySelector('main .trh-catalog-search');
-      setShowJump(!!field && field.getBoundingClientRect().top < bar.getBoundingClientRect().bottom);
-    };
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    const observer = new ResizeObserver(update);
-    observer.observe(document.body);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-    };
-  }, [catalog, user?.role]);
   const headerSlot = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = header.current;
@@ -459,25 +465,26 @@ export function PublicFrame({ children, tight, bareMobile, narrow, hideSignIn }:
               {!catalog && pathname !== '/' && <HeaderSearch />}
               <nav
                 ref={publicNav}
-                style={publicDrag.style ?? publicIndicator}
                 data-dragging={publicDrag.dragging ? '' : undefined}
                 {...publicDrag.handlers}
-                className={cx('sky-links', pathname !== '/' && 'pearl-nav', pathname === '/' && 'home-nav')}
+                className={cx('sky-links has-nav-pill', pathname !== '/' && 'pearl-nav', pathname === '/' && 'home-nav')}
                 aria-label="Разделы сайта"
                 onPointerDown={(event) => {
-                  if (event.target instanceof Element && event.target.closest('[data-drag-handle]')) {
+                  if (event.target instanceof Element && event.target.closest('a[data-label]')) {
                     publicDrag.handlers.onPointerDown(event);
                   }
                 }}
                 onPointerLeave={() => { setPublicPreview(null); publicDrag.handlers.onPointerLeave(); }}
               >
-                {headerSections.map(({label, to}, index) => (
+                <DesktopLens id="public-nav-pill-optics" elementRef={publicPill} />
+                <span ref={publicPill} className="sky-nav-pill" aria-hidden="true" />
+                {headerSections.map(({label, to}) => (
                   <Link
                     key={to}
                     to={to}
                     draggable={false}
                     data-label={label}
-                    data-drag-handle={index === 0 || index === headerSections.length - 1 ? '' : undefined}
+                    data-drag-handle=""
                     data-preview={publicPreview === to ? '' : undefined}
                     aria-current={publicMenuCurrent(pathname, to)}
                     onPointerEnter={event => {
@@ -493,7 +500,6 @@ export function PublicFrame({ children, tight, bareMobile, narrow, hideSignIn }:
                 ))}
               </nav>
               {!hideSignIn && <span className="fr trh-actions">
-                  {catalog && <IconButton icon="search" label="К поиску" className={cx('trh-catalog-jump', !showJump && 'trh-jump-idle')} onClick={focusCatalogSearch} />}
                   <SessionActions />
                 </span>}
               <button ref={menuButton} type="button" className="btn btn-icon trh-burger" aria-label="Открыть меню" aria-haspopup="dialog" aria-expanded={menu} aria-controls={menu ? 'public-menu' : undefined} onClick={event => { setPointerFocus(event.detail > 0); setMenu(true); }}><Icon name="menu" /></button>
@@ -738,6 +744,7 @@ export function AppFrame({ role, children, narrow, chat, notificationList, conve
     </span>
   </>;
   const sideNav = useRef<HTMLElement>(null);
+  const sidePill = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const list = sideNav.current;
     const link = list?.querySelector<HTMLElement>('[aria-current="page"]');
@@ -751,7 +758,7 @@ export function AppFrame({ role, children, narrow, chat, notificationList, conve
   const [sidePreview, setSidePreview] = useState<string | null>(null);
   const [sideRoute,setSideRoute]=useState(pathname);
   if(sideRoute!==pathname){setSideRoute(pathname);setSidePreview(null);}
-  const sideIndicator = useSlidingIndicator(sideNav, sidePreview === null ? 'a[aria-current="page"]' : 'a[data-preview]', [pathname, sidePreview]);
+  const sideIndicator = useSlidingIndicator(sideNav, sidePreview === null ? 'a[aria-current="page"]' : 'a[data-preview]', [pathname, sidePreview, sidebarCollapsed]);
   const sideDrag = useLensDrag({
     selector: 'a.trk-sidebar-link', active: '[aria-current="page"]', vertical: true,
     onStart: () => setSidePreview(null),
@@ -773,7 +780,7 @@ export function AppFrame({ role, children, narrow, chat, notificationList, conve
 
   return (
     <div className={cx('wash trh-page trh-tight trk-app', `tabs-${tabs.length}`, sidebarCollapsed && 'trk-sidebar-collapsed', boundedTask && 'trk-task-viewport', chat && `trk-chat-${chat}`)} style={{ '--n': tabs.length } as CSSProperties}>
-      <DesktopLens id="sidebar-optics" target=".trk-sidebar-nav .trk-side-pill" />
+      <DesktopLens id="sidebar-optics" elementRef={sidePill} />
       <aside className="trk-sidebar" aria-label="Кабинет">
         <div className="trk-sidebar-top">
           {!sidebarCollapsed && <Logo />}
@@ -782,7 +789,7 @@ export function AppFrame({ role, children, narrow, chat, notificationList, conve
           </button>
         </div>
         <nav id="trk-sidebar-navigation" ref={sideNav} style={sideDrag.style ?? sideIndicator} data-dragging={sideDrag.dragging ? '' : undefined} {...sideDrag.handlers} className="trk-sidebar-nav has-pill" aria-label="Разделы кабинета" onPointerLeave={() => { setSidePreview(null); sideDrag.handlers.onPointerLeave(); }}>
-          <span className="trk-side-pill" aria-hidden="true" />
+          <span ref={sidePill} className="trk-side-pill" aria-hidden="true" />
           {top.filter((item) => item !== accountItem).map((item) => {
             const active = item === activeSection;
             const unread = item.icon === 'chat-bubble' ? counters.chats : item.icon === 'bell' ? counters.notifications : 0;

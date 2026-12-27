@@ -1,20 +1,14 @@
-import { Link } from 'react-router-dom';
 import { useSession } from '../api/session';
 import type { Tutor } from '../api/types';
 import { useFavorites } from '../lib/favorites';
 import { Icon } from './icon';
 import { useToast } from './overlay';
 
-export function FavoriteButton({ tutor, returnTo }: { tutor: Tutor; returnTo?: string }) {
+export function FavoriteButton({ tutor }: { tutor: Tutor; returnTo?: string }) {
   const { user } = useSession();
   const favorites = useFavorites();
   const notify = useToast();
-  if (!user && returnTo) {
-    const label = 'Войти, чтобы добавить в избранное';
-    return <Link className="fav-heart" to={'/login?next=' + encodeURIComponent(returnTo)}
-      aria-label={label + ': ' + tutor.name} title={label}><Icon name="heart" size={21} /></Link>;
-  }
-  if (user?.role !== 'student' || !favorites || tutor.id === user.tutorId) return null;
+  if ((user && user.role !== 'student') || !favorites || tutor.id === user?.tutorId) return null;
   const saved = !!favorites.list?.some(t => t.id === tutor.id);
   const label = favorites.error ? 'Повторить загрузку избранного' : (saved ? 'Убрать из избранного' : 'Добавить в избранное');
   return <button type="button" className="fav-heart" aria-label={label + ': ' + tutor.name} title={label}

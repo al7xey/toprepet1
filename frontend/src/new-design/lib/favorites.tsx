@@ -71,7 +71,48 @@ export class Shortlist {
     }
   };
 }
-const Context = createContext<Shortlist | null>(null);
+const GUEST_KEY = 'toprepet.guest-favorites';
+
+function readGuestFavorites(): Tutor[] {
+  try {
+    const raw = window.localStorage.getItem(GUEST_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((item): item is Tutor => Boolean(item && typeof item.id === 'string')) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeGuestFavorites(items: Tutor[]) {
+  try { window.localStorage.setItem(GUEST_KEY, JSON.stringify(items)); }
+  catch { /* ignore storage quota / private mode */ }
+}
+
+class GuestShortlist {
+  private state: State;
+  private listeners = new Set<() => void>();
+  constructor() {
+    this.state = { list: typeof window !== 'undefined' ? readGuestFavorites() : [], error: null, loading: false, busy: new Set(), announcement: '' };
+  }
+  snapshot = () => this.state;
+  subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
+  invalidate = () => {};
+  reload = () => {
+    this.state = { ...this.state, list: readGuestFavorites(), error: null, loading: false };
+    this.listeners.forEach(fn => fn());
+  };
+  set = async (tutor: Tutor, saved: boolean) => {
+    const others = (this.state.list ?? []).filter(t => t.id !== tutor.id);
+    const next = saved ? [tutor, ...others] : others;
+    writeGuestFavorites(next);
+    this.state = { ...this.state, list: next, announcement: saved ? 'Репетитор в избранном' : 'Репетитор убран из избранного' };
+    this.listeners.forEach(fn => fn());
+  };
+}
+
+type ShortlistLike = Pick<Shortlist, 'snapshot' | 'subscribe' | 'reload' | 'set' | 'invalidate'>;
+const Context = createContext<ShortlistLike | null>(null);
 export function useFavorites() {
   const store = useContext(Context);
   const state = useSyncExternalStore(store?.subscribe ?? noopSubscribe, store?.snapshot ?? emptyState, emptyState);
@@ -83,8 +124,11 @@ const emptyState = () => empty;
 export function FavoritesProvider({ children }: { children: ReactNode }) {
   const { user } = useSession();
   const { pathname } = useLocation();
-  const owner = user?.role === 'student' ? user.id : null;
-  const store = useMemo(() => owner ? new Shortlist() : null, [owner]);
+  const owner = user ? (user.role === 'student' ? user.id : null) : 'guest';
+  const store = useMemo<ShortlistLike | null>(() => {
+    if (owner === 'guest') return new GuestShortlist();
+    return owner ? new Shortlist() : null;
+  }, [owner]);
   const section = /^\/me\/favorites\/?$/u.test(pathname) ? 'favorites' :
     /^\/teachers(?:\/|$)/u.test(pathname) ? 'catalog' :
     /^\/(?:ready\/?|for-repetitor\/?)?$/u.test(pathname) ? 'showcase' : null;

@@ -228,6 +228,12 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   const orderedSubjects = [...new Set([...EXAM_SUBJECTS, ...options])].filter((subject) => options.includes(subject));
   const shownSubjects = orderedSubjects.filter((subject, index) => index < SUBJECT_PREVIEW_COUNT || draft.subjects.includes(subject));
   const selectedSubjects = subjectDraft ?? draft.subjects;
+  const allSubjectsSelected = orderedSubjects.length > 0 && orderedSubjects.every((subject) => selectedSubjects.includes(subject));
+  const toggleAllSubjects = () => {
+    const next = allSubjectsSelected ? [] : [...orderedSubjects];
+    if (inSubjectList) setSubjectDraft(next);
+    else setDraft((current) => ({ ...current, subjects: next }));
+  };
   const setSubjectChecked = (option: string, checked: boolean) => {
     const subjects = checked ? [...selectedSubjects, option] : selectedSubjects.filter((subject) => subject !== option);
     if (inSubjectList) setSubjectDraft(subjects);
@@ -336,26 +342,17 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
     const previous = trigger.current;
     const overflowBefore = document.documentElement.style.overflow;
     const bodyOverflowBefore = document.body.style.overflow;
-    const canvasBefore = document.documentElement.style.backgroundColor;
-    const bodyBackgroundBefore = document.body.style.backgroundColor;
-    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    const themeBefore = themeColor?.content;
     // Native modal semantics keep focus inside and make the page underneath inert.
+    // Do NOT paint html/body solid #fff — keep the continuous sky wash intact behind the backdrop.
     element.toggleAttribute('data-pointer-open', pointerReturn.current);
     document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
-    document.documentElement.style.backgroundColor = '#fff';
-    document.body.style.backgroundColor = '#fff';
-    if (themeColor) themeColor.content = '#ffffff';
     element.showModal();
     return () => {
       swipe.current = null;
       element.close();
       document.documentElement.style.overflow = overflowBefore;
       document.body.style.overflow = bodyOverflowBefore;
-      document.documentElement.style.backgroundColor = canvasBefore;
-      document.body.style.backgroundColor = bodyBackgroundBefore;
-      if (themeColor && themeBefore !== undefined) themeColor.content = themeBefore;
       if (previous?.isConnected) {
         previous.toggleAttribute('data-pointer-return', pointerReturn.current);
         previous.focus({ preventScroll: true });
@@ -421,7 +418,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         onLostPointerCapture={(event) => { if (event.target === event.currentTarget) endSwipe(); }}
       >
         {inSubjectList && <IconButton icon="back" label="Назад к фильтрам" className="trh-fpage-back" onClick={dismissPanel} />}
-        <h2>{title}{inSubjectList && <output className="trh-subject-count" aria-label="Выбрано предметов">{selectedSubjects.length}</output>}</h2>
+        <h2>{title}</h2>
         <button type="button" className="trk-iconbtn trk-round trh-fpage-cancel" aria-label="Закрыть фильтры" aria-describedby={resetDescriptionId} title="Сбросить и закрыть" onClick={resetAndClose}><Icon name="x" /></button>
         <span className="trk-sr" id={resetDescriptionId}>Сбросить текущий фильтр и закрыть</span>
       </div>
@@ -450,18 +447,23 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         </div>}
         {(panel === 'all' || panel === 'subject') && !inSubjectList && <div className="trh-fpage-group">
           <div className="trh-fpage-group-title">
-            <b>{panel === 'all' ? 'Предмет' : 'Популярные предметы'}</b>
-            <Button buttonRef={allSubjectsButton} className="trh-all-subjects" variant="line" size="s" onClick={() => {
-              filtersScroll.current = panelBody.current?.scrollTop ?? 0;
-              setSubjectDraft(draft.subjects);
-            }}>Все предметы</Button>
+            <b>{panel === 'all' ? 'Предмет' : 'Предметы'}</b>
+            {orderedSubjects.length > SUBJECT_PREVIEW_COUNT && (
+              <button ref={allSubjectsButton} type="button" className="trh-text-action trh-all-subjects" onClick={() => {
+                filtersScroll.current = panelBody.current?.scrollTop ?? 0;
+                setSubjectDraft(draft.subjects);
+              }}>Все предметы</button>
+            )}
           </div>
-          <p className="sm muted">{draft.subjects.length ? `Выбрано: ${draft.subjects.length}. Достаточно совпадения с одним предметом.` : "Достаточно совпадения с одним предметом."}</p>
+          <p className="sm muted">Достаточно совпадения с одним предметом.</p>
           <div className="trh-fpage-opts trh-subject-preview">
             {shownSubjects.map((subject) => {
               const selected = draft.subjects.includes(subject);
               return <button type="button" className={selected ? 'opt on' : 'opt'} key={subject} aria-pressed={selected}
-                onClick={() => setSubjectChecked(subject, !selected)}>{subject}</button>;
+                onClick={() => setSubjectChecked(subject, !selected)}>
+                {selected && <Icon name="check" size={14} />}
+                <span>{subject}</span>
+              </button>;
             })}
           </div>
         </div>}
@@ -485,16 +487,23 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
           </div>
         </div>}
         {inSubjectList && <div className="trh-fpage-group">
-          <p className="sm muted">Можно выбрать несколько. Покажем тех, кто ведёт хотя бы один из этих предметов.</p>
-          <div className="trh-subject-choices">
-            {orderedSubjects.map((option) => (
-              <label key={option} className="trh-subject-choice">
-                <span>{option}</span>
-                <input type="checkbox" checked={selectedSubjects.includes(option)}
-                  onChange={(event) => setSubjectChecked(option, event.currentTarget.checked)} />
-                <span className="trh-subject-check" aria-hidden="true"><Icon name="check" size={13} /></span>
-              </label>
-            ))}
+          <div className="trh-fpage-group-title">
+            <p className="sm muted">Можно выбрать несколько предметов.</p>
+            <button type="button" className="trh-text-action trh-select-all" onClick={toggleAllSubjects}>
+              {allSubjectsSelected ? 'Снять все' : 'Выбрать все'}
+            </button>
+          </div>
+          <div className="trh-fpage-opts trh-subject-choices">
+            {orderedSubjects.map((option) => {
+              const selected = selectedSubjects.includes(option);
+              return (
+                <button type="button" key={option} className={selected ? 'opt on' : 'opt'} aria-pressed={selected}
+                  onClick={() => setSubjectChecked(option, !selected)}>
+                  {selected && <Icon name="check" size={14} />}
+                  <span>{option}</span>
+                </button>
+              );
+            })}
           </div>
         </div>}
       </div>

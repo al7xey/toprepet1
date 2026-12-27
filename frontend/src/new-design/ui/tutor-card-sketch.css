@@ -1,136 +1,395 @@
-/* Сравнение анкет: предмет и специализация, затем человек и отзывы.
-   Высоту задаёт содержимое: имя и цена не делят ширину с фиксированным фото. */
-.tr.tr .tc.s.tutor-card--sketch {
-  --portrait: 144px;
-  --card-pad: var(--s4, 16px);
-  --tutor-card-radius: var(--r-card, 32px);
+/* Keep all 6 showcase cards visible on desktop even for tutors (bare .tc without fav wrapper). */
+.tr.tr.tr.tr .wash .tcg.trh-teachers > .tc:nth-child(n+5) { display: flex; }
+
+/* Scalable marketplace tutor card: 2 balanced, compact columns on desktop, 1 on narrow screens. */
+.tr.tr.tr.tr .wash .tcg:is(.trh-teachers, .trh-grid) {
   display: grid;
-  grid-template-columns: var(--portrait) minmax(0, 1fr);
-  grid-template-areas: 'photo content';
-  grid-template-rows: auto;
-  align-items: start;
-  gap: 12px 20px;
-  min-height: 0;
-  height: auto;
-  aspect-ratio: auto;
-  padding: var(--card-pad);
-  border: 1px solid var(--line);
-  border-radius: var(--tutor-card-radius);
-  background: #fff;
-  box-shadow: none;
-  color: var(--ink);
-  text-decoration: none;
-  transition: border-color .2s;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+@media (max-width: 820px) {
+  .tr.tr.tr.tr .wash .tcg:is(.trh-teachers, .trh-grid) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .tr.tr.tr.tr .wash .tcg.trh-teachers > .fav-card-wrap,
+  .tr.tr.tr.tr .wash .tcg.trh-teachers > .tc {
+    flex: none;
+    width: 100%;
+    aspect-ratio: auto;
+  }
+}
+@media (max-width: 1040px) {
+  .tr.tr.tr.tr .wash.trk-app:not(.trk-sidebar-collapsed) .tcg:is(.trh-teachers, .trh-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-.tr.tr .tc.tutor-card--sketch .tutor-card-photo {
-  grid-area: photo;
-  width: var(--portrait);
-  height: auto;
+.tr.tr.tr.tr .wash .tcg .tc.s.tutor-card--sketch {
+  --portrait: 56px;
+  --card-pad: 18px 20px;
+  --tutor-card-radius: var(--glass-radius, 28px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  gap: 10px;
+  min-width: 0;
   min-height: 0;
-  aspect-ratio: 3 / 4;
-  border-radius: calc(var(--tutor-card-radius) - var(--card-pad));
-  background: var(--fill);
-  overflow: hidden;
-}
-.tr.tr .tutor-card--sketch .tutor-card-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; transform: none; }
-.tr .tutor-card--sketch .tutor-card-content { grid-area: content; display: flex; flex-direction: column; gap: 8px; min-width: 0; align-self: stretch; }
-.tr.tr .tc.tutor-card--sketch .tutor-card-subject { display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0; color: var(--ink); }
-.tr.tr .tc.tutor-card--sketch .tutor-card-subject-tag {
-  display: block;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: 20px;
-  font-weight: 800;
-  line-height: 1.25;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-/* Длину анонса ограничивает tutorCardDescription. Не режем вторично
-   по строкам: при крупном тексте пропадали фамилия и конец специализации. */
-.tr.tr .tc.tutor-card--sketch .tutor-card-description {
-  display: block;
-  padding: 0;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 15px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.tr .tutor-card--sketch .tutor-card-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-width: 0; }
-.tr .tutor-card--sketch .tutor-card-title { min-width: 0; }
-.tr.tr .tc.tutor-card--sketch .trh-tutor-name {
-  display: block;
-  font-size: 16px;
-  line-height: 1.3;
-  font-weight: 650;
+  height: 100%;
+  aspect-ratio: auto;
+  padding: var(--card-pad);
+  border-radius: var(--tutor-card-radius);
+  background: var(--glass-panel-face, linear-gradient(134deg, rgb(255 255 255 / 72%), rgb(246 248 255 / 52%))) !important;
+  border: 1px solid var(--glass-panel-edge, rgb(48 54 74 / 11%)) !important;
+  box-shadow:
+    inset 0 1.5px 1px rgb(255 255 255 / 92%),
+    0 4px 18px rgb(38 50 86 / 6%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(118%);
+  backdrop-filter: blur(16px) saturate(118%);
   color: var(--ink);
-  white-space: normal;
-  overflow-wrap: anywhere;
+  text-decoration: none;
+  container-type: inline-size;
 }
-.tr.tr .tc.tutor-card--sketch .trh-card-reviews { display: inline-flex; flex-direction: row-reverse; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; padding: 0; border: 0; background: none; }
-.tr.tr .tc.tutor-card--sketch .tutor-card-review-label { font-size: 14px; line-height: 1.35; color: var(--muted); font-weight: 500; white-space: normal; }
-.tr.tr .tc.tutor-card--sketch .rt { display: inline-flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 700; color: var(--ink); }
-.tr.tr .tc.tutor-card--sketch .rt .i { width: 18px; height: 18px; --icon-ink: var(--accent); color: var(--accent); }
-.tr.tr .tc.tutor-card--sketch .tutor-card-footer {
+
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-photo {
+  position: relative;
+  flex: 0 0 var(--portrait);
+  width: var(--portrait);
+  height: var(--portrait);
+  min-height: var(--portrait);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: var(--fill);
+  overflow: visible;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 90%), 0 4px 12px rgb(36 46 78 / 12%);
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 20%;
+  transform: none;
+  scale: none;
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-photo > .i {
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  color: var(--muted);
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-verified-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #1d6f42;
+  --icon-ink: #1d6f42;
+  box-shadow: 0 2px 6px rgb(28 40 70 / 16%), 0 0 0 1.5px #ffffff;
+}
+
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-header-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 3px;
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline-end: 34px;
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-title { min-width: 0; }
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .trh-tutor-name {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -.01em;
+  color: var(--muted);
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  align-self: stretch;
-  width: 100%;
-  margin-top: auto;
-  padding: 12px 0 0;
-  border-top: 1px solid var(--line);
+  justify-content: flex-start;
+  gap: 2px 10px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--muted);
 }
-.tr.tr .tc.tutor-card--sketch .tutor-card-experience { font-size: 14px; line-height: 1.35; color: var(--muted); }
-.tr.tr .tc.tutor-card--sketch .trh-price {
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .trh-card-reviews {
   display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .rt {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13.5px;
+  font-weight: 740;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .rt .i {
+  width: 14px;
+  height: 14px;
+  color: #e69500 !important;
+  --icon-ink: #e69500 !important;
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-review-label {
+  display: inline;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-experience {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13.5px;
+  font-weight: 520;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Subject-first marketplace header: large bold primary subject + scalable glass tags for additional subjects. */
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-subject {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  align-self: flex-start;
+  gap: 4px 8px;
+  min-width: 0;
+  width: 100%;
+  padding-inline-end: 0;
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-subject-tag.tutor-card-subject-primary {
+  display: inline;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 19.5px;
+  font-weight: 760;
+  line-height: 1.18;
+  letter-spacing: -.026em;
+  color: var(--ink);
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-subject-tag.tutor-card-subject-secondary {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgb(48 56 82 / 11%);
+  background: linear-gradient(135deg, rgb(255 255 255 / 55%), rgb(255 255 255 / 26%)) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 90%);
+  font-size: 14px;
+  font-weight: 620;
+  line-height: 1.25;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-subject-tag[data-matched="true"].tutor-card-subject-secondary {
+  background: linear-gradient(145deg, rgb(255 255 255 / 92%), rgb(255 255 255 / 62%)) !important;
+  border-color: rgb(48 56 82 / 34%);
+  font-weight: 700;
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-subject-overflow {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px dashed rgb(48 56 82 / 20%);
+  background: rgb(255 255 255 / 42%);
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 660;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* Specialization & bio body: clean compact typography, NEVER a legacy white box! */
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 620;
+  line-height: 1.38;
+  overflow-wrap: break-word;
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-preview {
+  display: block;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 1.46;
+  overflow-wrap: break-word;
+}
+
+/* Compact single-line footer: badges on the left, inline price on the right without vertical stretching. */
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-footer {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  width: 100%;
+  min-height: 0;
+  margin-top: auto;
+  padding: 10px 0 0;
+  border-top: 1px solid rgb(48 56 82 / 8%);
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-summary {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-pill,
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-verification {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-pill--intro {
+  background: rgb(16 185 129 / 11%);
+  color: #0f6b4b;
+  --icon-ink: #0f6b4b;
+  border: 1px solid rgb(16 185 129 / 18%);
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-verification {
+  background: rgb(59 130 246 / 9%);
+  color: #244a88;
+  --icon-ink: #244a88;
+  border: 1px solid rgb(59 130 246 / 16%);
+}
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-pill--format {
+  background: rgb(48 56 82 / 6%);
+  color: var(--muted);
+}
+
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .trh-price {
+  display: inline-flex;
+  flex-direction: row;
   align-items: baseline;
   gap: 4px;
+  flex: 0 0 auto;
   margin: 0 0 0 auto;
   padding: 0;
   border: 0;
-  border-radius: 22px;
   background: none;
   color: var(--ink);
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.3;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
-.tr.tr .tc.tutor-card--sketch .trh-price small { font-size: 14px; font-weight: 500; color: var(--muted); }
-
-@media (hover: hover) {
-  .tr.tr .tc.s.tutor-card--sketch:hover { border-color: var(--muted); box-shadow: none; translate: none; }
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .trh-price b {
+  font-size: 18px;
+  font-weight: 780;
+  line-height: 1.15;
+  letter-spacing: -.03em;
+  color: var(--ink);
 }
-
-/* На телефоне нижняя строка занимает всю ширину, а фото уступает место тексту. */
-@media (max-width: 560px) {
-  .tr.tr .tc.s.tutor-card--sketch {
-    --portrait: 96px;
-    --card-pad: var(--s3, 12px);
-    --tutor-card-radius: var(--r-card-compact, 28px);
-    grid-template-areas: 'photo subject' 'photo specialty' 'photo heading' 'footer footer';
-    grid-template-rows: auto auto 1fr auto;
-    gap: 6px 12px;
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .trh-price small {
+  font-size: 12px;
+  font-weight: 520;
+  line-height: 1.2;
+  color: var(--muted);
+}
+@container (max-width: 445px) {
+  .tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-footer {
+    flex-wrap: wrap;
+    row-gap: 6px;
   }
-  .tr .tutor-card--sketch .tutor-card-content { display: contents; }
-  .tr.tr .tc.tutor-card--sketch .tutor-card-subject { grid-area: subject; }
-  .tr.tr .tc.tutor-card--sketch .tutor-card-subject-tag { font-size: 17px; }
-  .tr.tr .tc.tutor-card--sketch .tutor-card-description { grid-area: specialty; font-size: 14px; }
-  .tr .tutor-card--sketch .tutor-card-heading { grid-area: heading; flex-direction: column; align-items: flex-start; }
-  .tr.tr .tc.tutor-card--sketch .trh-tutor-name { font-size: 15px; }
-  .tr.tr .tc.tutor-card--sketch .tutor-card-footer { grid-area: footer; padding-top: 10px; margin-top: 6px; }
-  .tr.tr .tc.tutor-card--sketch .trh-price { font-size: 16px; }
+  .tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-summary {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
 }
-@media (max-width: 359px) {
-  .tr.tr .tc.s.tutor-card--sketch { --portrait: 84px; }
+
+@media (max-width: 560px) {
+  .tr.tr.tr.tr .wash .tcg .tc.s.tutor-card--sketch {
+    --portrait: 50px;
+    --card-pad: 15px 16px;
+    --tutor-card-radius: var(--r-card-compact, 24px);
+    gap: 9px;
+  }
+  .tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-subject-tag.tutor-card-subject-primary { font-size: 18px; }
+  .tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .trh-tutor-name { font-size: 14.5px; }
+  .tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .trh-price b { font-size: 17px; }
 }
 
 .tr .tutor-card--sketch .tutor-card-lesson {
@@ -142,48 +401,64 @@
   font-variant-numeric: tabular-nums;
 }
 
-.tr .tutor-card-subject-overflow { align-self: center; color: var(--muted); font-size: .875rem; white-space: nowrap; }
-
-
-/* The tablet catalogue has two lines of review information just like the desktop.
-   Match the amount and its unit to that reading order, without changing phone cards. */
-@media (min-width:600px) and (max-width:960px) {
-  .tr.tr .trh-catalog-results .tc.tutor-card--sketch .trh-price {
-    flex-direction:column;
-    align-items:flex-end;
-    gap:4px;
-    max-inline-size:100%;
+/* Smooth Liquid Glass hover lift & glow everywhere — lift .fav-card-wrap as one unit so the heart zooms WITH the card! */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .tr.tr.tr.tr .wash .tcg .fav-card-wrap {
+    transition: transform 280ms cubic-bezier(.22, 1.1, .32, 1);
+    will-change: transform;
+  }
+  .tr.tr.tr.tr .wash .tcg .fav-card-wrap:is(:hover, :focus-within) {
+    transform: translateY(-3px) scale(1.012);
+  }
+  .tr.tr.tr.tr .wash .tcg .tc.s.tutor-card--sketch {
+    transition:
+      transform 280ms cubic-bezier(.22, 1.1, .32, 1),
+      box-shadow 260ms ease,
+      border-color 220ms ease,
+      background-color 220ms ease !important;
+  }
+  .tr.tr.tr.tr .wash .tcg .fav-card-wrap:is(:hover, :focus-within) > .tc.s.tutor-card--sketch {
+    transform: none !important;
+    border-color: rgb(96 122 190 / 28%) !important;
+    box-shadow:
+      inset 0 1.5px 1px rgb(255 255 255 / 98%),
+      0 12px 32px rgb(40 58 108 / 11%),
+      0 2px 8px rgb(40 58 108 / 6%) !important;
+  }
+  .tr.tr.tr.tr .wash .tcg > .tc.s.tutor-card--sketch:is(:hover, :focus-visible) {
+    transform: translateY(-3px) scale(1.012) !important;
+    border-color: rgb(96 122 190 / 28%) !important;
+    box-shadow:
+      inset 0 1.5px 1px rgb(255 255 255 / 98%),
+      0 12px 32px rgb(40 58 108 / 11%),
+      0 2px 8px rgb(40 58 108 / 6%) !important;
   }
 }
 
-/* Wide comparison cards already reserve a two-line footer for reviews and
-   experience. Amount and duration use the same vertical reading order. */
-@media (min-width:961px) {
-  .tr.tr .tc.tutor-card--sketch .trh-price {
-    flex-direction:column;
-    align-items:flex-end;
-    gap:4px;
-    max-inline-size:100%;
-  }
-  .tr.tr .tc.tutor-card--sketch .trh-price small { letter-spacing:normal; }
+.tr.tr.tr.tr .wash .tcg .tc.s.tutor-card--sketch:focus-visible {
+  outline: 2px solid var(--focus-ring) !important;
+  outline-offset: 3px;
 }
 
-/* A white-on-white rim disappears against the centre of the page wash.
-   Use the same quiet edge at rest and when touch WebKit emulates hover. */
-.tr.tr.tr .wash .tcg .tc.s.tutor-card--sketch {
-  background: var(--glass-panel-face, linear-gradient(130deg, rgb(255 255 255 / 86%), rgb(246 247 249 / 78%))) !important;
-  border: 1px solid var(--glass-panel-edge, rgb(48 49 57 / 16%)) !important;
-  box-shadow: var(--glass-rest) !important;
-}
-@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine) {
-  .tr.tr.tr .wash .tcg .tc.s.tutor-card--sketch {
-    transition:scale 200ms cubic-bezier(.2,.75,.25,1) !important;
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .tr.tr.tr.tr .wash .tcg .tc.s.tutor-card--sketch {
+    background: Canvas !important;
+    border: 1px solid CanvasText !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
-  .tr.tr.tr .wash .tcg .tc.s.tutor-card--sketch:is(:hover,:focus-visible),
-  .tr.tr.tr .wash .tcg .fav-card-wrap:has(.fav-heart:hover) > .tc {
-    scale:1.012; transform:none; translate:none;
+  .tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-subject-tag,
+  .tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-subject-overflow,
+  .tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-pill,
+  .tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-verification {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+    box-shadow: none;
   }
-}
-@media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
-  .tr.tr.tr .wash .tcg .tc.s.tutor-card--sketch { --glass-rest:none; --glass-panel-face:Canvas; --glass-panel-edge:CanvasText; --glass-action-edge:CanvasText; backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .rt .i {
+    color: CanvasText !important;
+    --icon-ink: CanvasText !important;
+  }
 }

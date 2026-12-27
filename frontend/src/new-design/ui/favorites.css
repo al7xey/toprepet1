@@ -1,40 +1,68 @@
 /* A separate hit area, never a button inside a profile link. */
 .tr .fav-card-wrap { position: relative; min-width: 0; display: grid; }
-.tr .fav-card-wrap > .fav-heart { position: absolute; top: 10px; right: 10px; }
-.tr .fav-card-wrap .tutor-card-subject,
-.tr .fav-card-wrap .tutor-card-heading { padding-inline-end: 40px; }
+.tr .fav-card-wrap > .fav-heart { position: absolute; top: 14px; right: 14px; }
+.tr .fav-card-wrap .tutor-card-header-main { padding-inline-end: 42px; }
 .tr .fav-heart {
-  appearance: none; display: inline-grid; place-items: center; flex: 0 0 44px;
-  min-height: 44px; width: 44px; padding: 0; color: #c62846;
-  border: 0; border-radius: 50%;
-  background: transparent; box-shadow:none;
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  min-height: 44px;
+  width: 44px;
+  padding: 0;
+  color: #e11d48;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
   cursor: pointer;
+  transition: background-color 180ms ease, box-shadow 200ms ease, color 180ms ease;
 }
-.tr .fav-heart svg {color:inherit;--icon-ink:currentColor;fill:none;transition:scale 160ms ease-out;}
-.tr .fav-heart[aria-pressed="true"] svg {fill:currentColor;animation:fav-heart-pop 280ms cubic-bezier(.22,.75,.32,1) both;}
-@keyframes fav-heart-pop {0%{scale:.86;}55%{scale:1.16;}100%{scale:1;}}
+.tr .fav-heart svg {
+  color: inherit;
+  --icon-ink: currentColor;
+  fill: none;
+  transition: transform 240ms cubic-bezier(.22, 1.28, .36, 1), fill 180ms ease;
+}
+.tr .fav-heart[aria-pressed="true"] {
+  color: #e11d48;
+  background: transparent;
+}
+.tr .fav-heart[aria-pressed="true"] svg {
+  fill: currentColor;
+  animation: fav-heart-pop 340ms cubic-bezier(.22, 1.35, .36, 1) both;
+}
+@keyframes fav-heart-pop {
+  0% { transform: scale(.78); }
+  45% { transform: scale(1.24); }
+  72% { transform: scale(.94); }
+  100% { transform: scale(1); }
+}
 @media(prefers-reduced-motion:reduce){.tr .fav-heart svg{animation:none!important;transition:none;}}
 
-.tr .fav-heart:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.tr .fav-heart:focus-visible { outline: 2px solid var(--focus-ring, currentColor); outline-offset: 2px; }
 .tr .trk-profile-name-row > .fav-heart { margin-inline-start: auto; }
 .tr.tr .trk-tabbar.five .tab { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1px; min-width: 0; }
 .tr.tr .trk-tabbar.five .tab > svg { width: 21px; height: 21px; }
 .tr.tr .trk-tabbar.five .tab > :is(.avatar, .ava) { width: 21px !important; height: 21px !important; font-size: 13px !important; }
 .tr .fav-dock-caption { font-size: .65rem; line-height: 1.15; font-weight: 600; white-space: nowrap; }
-@media (forced-colors: active) { .tr .fav-heart {color:ButtonText;}.tr .fav-heart[aria-pressed="true"]{color:Highlight;} }
-/* On a narrow card the heart sits at the portrait's bottom corner, clear of the face.
-   The subject and the tutor's name keep their entire column. */
+@media (forced-colors: active) { .tr .fav-heart {color:ButtonText;}.tr .fav-heart[aria-pressed="true"]{color:Highlight;background:Canvas;} }
 @media (max-width: 359px) {
-  .tr .fav-card-wrap > .fav-heart { top: 57px; left: 60px; right: auto; background: transparent; }
-  .tr .fav-card-wrap .tutor-card-subject, .tr .fav-card-wrap .tutor-card-heading { padding-inline-end: 0; }
+  .tr .fav-card-wrap > .fav-heart { top: 10px; right: 10px; }
 }
 
 .tr .tcg .fav-card-wrap > .fav-heart { z-index:2; }
 @media (forced-colors:none) {
-  .tr .fav-heart:not([aria-pressed=true]) { color:var(--ink); }
+  .tr .fav-heart:not([aria-pressed=true]) { color: var(--muted, #59595e); }
   .tr .trk-profile-name-row > .fav-heart {background:var(--glass-action-face);box-shadow:var(--glass-rest)}
 }
 .tr .tcg .fav-card-wrap .tc.tutor-card--sketch .tutor-card-summary { min-width:0; }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  .tr .tcg .fav-heart:hover svg { scale:1.14; }
+  .tr .fav-heart:hover {
+    color: #e11d48;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .tr .fav-heart:hover svg { transform: scale(1.12); }
+  .tr .fav-heart:active svg { transform: scale(.9); }
 }

@@ -84,9 +84,9 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
   const bioCharacters = Array.from(bio);
   const longBio = bioCharacters.length > 420;
   const bioPreview = bioCharacters.slice(0, 230).join('').replace(/\s+\S*$/u, '').trimEnd() || bioCharacters.slice(0, 230).join('');
-  const [expanded, setExpanded] = useState(returningSlot);
+  const [expanded, setExpanded] = useState(true);
   const schedulePanel = useRef<HTMLElement>(null);
-  const revealSchedule = useRef(false);
+  const revealSchedule = useRef(returningSlot);
 
   const reviews = useRef<HTMLElement>(null);
   // At 400% reflow, native scrolling can leave Shift+Tab on the rating
@@ -120,19 +120,14 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
   const from = useMemo(() => new Date().toISOString(), []);
   const slots = useQuery(tutor.canContact === false ? null : `profile-slots-${tutor.id}-${lessonMinutes}`, () => api.getTutorSlots(tutor.id, from, 14, lessonMinutes));
   useLayoutEffect(() => {
-    if (!expanded) return;
-    const short = matchMedia('(max-height: 540px)').matches;
-    if (!short && !revealSchedule.current) return;
+    if (!expanded || !revealSchedule.current) return;
     const panel = schedulePanel.current;
     const slot = panel?.querySelector<HTMLElement>('button.slot:not(:disabled)');
     if (!panel || !slot) return;
-    if (revealSchedule.current) panel.focus({ preventScroll: true });
+    panel.focus({ preventScroll: true });
     revealSchedule.current = false;
-    // The picture can fill the phone's first screen. Opening the calendar
-    // must reveal an actionable date/time, not just change the toggle label.
-    // Avoid an unsolicited jump when the first time is already exposed.
     const rect = slot.getBoundingClientRect();
-    if (!short && (!phone || (rect.top >= 0 && rect.bottom <= window.innerHeight))) return;
+    if (!phone || (rect.top >= 0 && rect.bottom <= window.innerHeight)) return;
     const target = panel.getBoundingClientRect().height <= window.innerHeight * 0.7 ? panel : slot;
     target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
   }, [expanded, phone, slots.loading]);

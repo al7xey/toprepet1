@@ -47,7 +47,7 @@
 .tr.tr.tr .wash .trh-tools :is(.trh-chips, .trh-applied-filters) {
   inline-size:100%;
   margin-inline:0;
-  padding-inline:0;
+  padding: 4px 2px;
 }
 /* Keep keyboard focus entirely inside the rail even at its start and end. */
 .tr.tr.tr .wash .trh-tools :is(.trh-chips, .trh-applied-filters) :is(.chipf, .trh-applied-x):focus-visible {
@@ -61,9 +61,10 @@
 .tr .trh-catalog-summary {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px 16px;
+  inline-size: 100%;
   min-height: var(--target-min, 44px);
   font-size: 15px;
   font-weight: 700;
@@ -281,7 +282,12 @@
 
 /* The selected state keeps a single soft inner edge above a light face.
  * A stronger system/keyboard focus remains a separate accessibility state. */
-.tr.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-cancel{border:1px solid rgb(255 255 255 / 58%);background:rgb(255 255 255 / 29%) !important;}
+.tr.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-cancel,
+.tr.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-back {
+  border: 1px solid rgb(48 56 82 / 14%) !important;
+  background: var(--lg-droplet-bg) !important;
+  box-shadow: var(--lg-droplet-shadow) !important;
+}
 .tr.tr.tr dialog.trh-fpage[open] .trh-origin-filters .opt{display:inline-flex;align-items:center;gap:6px;}
 .tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts > button{white-space:nowrap;overflow-wrap:normal;max-inline-size:100%;text-overflow:ellipsis;overflow:hidden;}
 .tr.tr.tr dialog.trh-fpage[open] .trh-filter-prices label{background:rgb(255 255 255 / 30%);border-color:var(--glass-panel-edge);}
@@ -298,8 +304,6 @@
 @media(min-width:761px) and (max-width:960px){.tr.tr.tr dialog.trh-fpage[open][data-panel="price"]{block-size:min(21rem,calc(var(--dynamic-viewport-height) - 24px));}}
 .tr.tr.tr dialog.trh-fpage[open] .trh-range-track[data-invalid]::after{opacity:0;}
 .tr.tr.tr dialog.trh-fpage[open] .trh-range-track[data-invalid] input{opacity:.52;}
-.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-head:has(.trh-subject-count) h2{display:flex;align-items:center;justify-content:center;gap:8px;}
-.tr.tr.tr dialog.trh-fpage[open] .trh-subject-count{display:grid;place-items:center;inline-size:28px;block-size:28px;border-radius:50%;background:var(--glass-panel-face);border:1px solid var(--glass-panel-edge);font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;}
 .tr.tr.tr dialog.trh-fpage .trh-subject-choice input:checked:enabled + .trh-subject-check{border:2px solid var(--selection-edge);}
 .tr.tr.tr .wash .trh-tools .trh-applied-filters,
 .tr.tr.tr dialog.trh-fpage[open] .trh-fpage-body{scrollbar-width:none;}
@@ -335,15 +339,72 @@
  .tr.tr.tr.tr dialog.trh-fpage[open]{border-color:CanvasText!important;}
  .tr.tr.tr.tr dialog.trh-fpage[open]{background:Canvas!important;}
 }
-@media (forced-colors:none) and (prefers-contrast:no-preference) and (prefers-reduced-transparency:no-preference) {
-  .tr :is(.trh-tools,.trh-fpage) {
-    --choice-selected-ring:var(--glass-lens);
-    --choice-pressed-glass:linear-gradient(135deg,#d7ebffeb,#e2dffbc9);
+/* Plain-text filter utility links ("Все предметы", "Выбрать все") — never heavy grey pills. */
+.tr .trh-fpage-group-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.tr.tr.tr.tr .trh-text-action {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 36px;
+  padding: 4px 2px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--muted) !important;
+  font: inherit;
+  font-size: 14.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 160ms ease;
+}
+.tr.tr.tr.tr .trh-text-action:hover {
+  color: var(--ink) !important;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.tr.tr.tr.tr .trh-text-action:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Unified neutral Liquid Glass selected state (NO blue tint on chips, options, or subjects). */
+@media (forced-colors: none) and (prefers-contrast: no-preference) and (prefers-reduced-transparency: no-preference) {
+  .tr :is(.trh-tools, .trh-fpage) {
+    --choice-selected-ring: inset 0 0 0 1.5px var(--ink), inset 0 1px 1px #ffffff;
+    --choice-pressed-glass: linear-gradient(145deg, rgb(255 255 255 / 92%), rgb(255 255 255 / 62%));
   }
   .tr.tr.tr.tr.tr .wash .trh-tools .trh-chips > button.on:not(:disabled),
   .tr.tr.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts > button[aria-pressed=true]:not(:disabled) {
-    background:var(--choice-pressed-glass)!important;
+    background: var(--choice-pressed-glass) !important;
+    border-color: transparent !important;
+    color: var(--ink) !important;
+    box-shadow: var(--choice-selected-ring) !important;
   }
-  .tr .trh-tools .trh-chips {scroll-snap-type:x proximity;scroll-padding-inline:8px}
-  .tr .trh-tools .trh-chips > .chipf {scroll-snap-align:start}
+  .tr.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tr.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .tr.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-foot > .btn {
+    flex: 1 1 0;
+    inline-size: auto;
+  }
+  .tr.tr.tr.tr .wash .trh-catalog-summary .trh-summary-reset {
+    margin-inline-start: auto;
+  }
+  .tr .trh-tools .trh-chips { scroll-snap-type: x proximity; scroll-padding-inline: 8px; }
+  .tr .trh-tools .trh-chips > .chipf { scroll-snap-align: start; }
 }

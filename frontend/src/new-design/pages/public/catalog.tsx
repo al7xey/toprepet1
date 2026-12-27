@@ -215,7 +215,7 @@ export default function CatalogPage() {
           {!fresh ? 'Ищем репетиторов…' : total != null ? count(total, 'репетитор', 'репетитора', 'репетиторов') : null}
           {sortDescription && total != null && fresh && <>{' '}<span className="trh-catalog-order muted">{sortDescription}</span></>}
         </output>
-        {filterCount > 0 && total !== 0 && <Button variant="line" size="s" aria-label="Сбросить фильтры" onClick={clearFilters}>Сбросить</Button>}
+        {filterCount > 0 && total !== 0 && <button type="button" className="trh-text-action trh-summary-reset" aria-label="Сбросить фильтры" onClick={clearFilters}>Сбросить фильтры</button>}
       </div>
       <section ref={resultsRef} className="trh-sec trh-catalog-results" aria-label="Преподаватели" aria-busy={loading}>
         {error && !cursor ? <ErrorState text={error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
