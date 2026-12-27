@@ -79,7 +79,7 @@ test('Пробный Plus виден в кабинете и в личном пл
     await expect(status).toBeVisible(); await expect(status.locator('time')).toHaveAttribute('datetime', state.trialEnd);
     await expect(plan.getByRole('button',{name:'Попробовать Plus',exact:true})).toHaveCount(0);
     if(path==='/me/account') await expect(page.locator('.student-access-row a')).toHaveAccessibleDescription(/^Пробный Plus до /);
-    await plan.locator('summary').first().click();
+    await plan.locator('summary').filter({hasText:'Условия Plus и настройки'}).click();
     await expect(plan.getByText('Тестовый стенд. Без списаний и автопродления.')).toBeVisible();
     await expect(plan.getByText('Загружаем тестовый заказ…')).toHaveCount(0);
     await expect(plan.getByRole('button',{name:/Тестовая покупка · 199 ₽/})).toHaveCount(0);
