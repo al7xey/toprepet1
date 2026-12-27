@@ -1,4 +1,4 @@
-import {plusBenefits,previewPrice,proBenefits} from '../../lib/product-terms';
+import {allFree,plusBenefits,previewPrice,proBenefits,studentFreeBenefits,tutorFreeBenefits} from '../../lib/product-terms';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { RequireRole, useSession } from '../../api/session';
@@ -28,9 +28,12 @@ function PlanIdentity({product,price}:{product:Product;price:number}) {
   return <div className="p-plan-identity"><PlanHeadline product={product} role={product==='plus'?'student':'tutor'} price={price}><span className="p-plan-audience">{product==='plus'?'Ученику':'Репетитору'}</span></PlanHeadline></div>;
 }
 function Benefits({product}:{product:Product}) {
-  return <ul className="p-access-benefits plan-feature-list" aria-label={'Возможности '+name[product]}>
-    {[...(product==='plus'?plusBenefits:proBenefits),'Все из Free'].map(b=><li key={b}><span className="plan-feature-check"><Icon name="check" size={14}/></span><span>{b}</span></li>)}
-  </ul>;
+  const paid=product==='plus'?plusBenefits:proBenefits;
+  const free=product==='plus'?studentFreeBenefits:tutorFreeBenefits;
+  const list=(items:readonly string[],label:string)=><ul className="p-access-benefits plan-feature-list" aria-label={label}>{items.map(b=><li key={b}><span className="plan-feature-check"><Icon name="check" size={14}/></span><span>{b}</span></li>)}</ul>;
+  return <div className="p-access-feature-groups">{list([...paid,allFree],'Возможности '+name[product])}
+    <section aria-label="Включенные бесплатные возможности"><h3>Включено также</h3>{list(free,'Возможности Free')}</section>
+  </div>;
 }
 async function terms(product:Product):Promise<Details|null> {
   if(product==='pro'){
@@ -90,18 +93,18 @@ function Panel({product, mode, id,contextQuery,historyPage,setHistoryPage}:{prod
     <p>На этой версии сервиса история заказов недоступна. Статус оплаты по ссылке подтвердить нельзя.</p>
     <Button variant="line" to={accountPath(product,contextQuery,historyPage)}>Доступ и история заказов</Button>
   </Card>;
-  if(!data || state.status===404)return <Card className={'p-access-offer plan-surface plan-surface--'+product}>
+  if(!data || state.status===404)return <Card className={'p-access-offer plan-surface plan-surface--paid-dark plan-surface--'+product}>
     <PlanIdentity product={product} price={previewPrice[product]}/>
     <h2 className="trk-cardtitle">Платный доступ пока не запущен</h2>
     <p>Подключить {name[product]} здесь пока нельзя. Бесплатные возможности остаются доступны. Карта не нужна, списаний нет.</p>
-    <details className="p-access-details"><summary><span>Что входит в {name[product]}</span><Icon name="down" size={18}/></summary>
+    <details className="p-access-details" open><summary><span>Что входит в {name[product]}</span><Icon name="down" size={18}/></summary>
       <Benefits product={product}/>
     </details>
     <div className="p-access-offer-actions"><Button to={product==='plus'?'/teachers':'/tutor/requests'}>{product==='plus'?'Найти репетитора':'Посмотреть заявки'}</Button>
     <Button variant="line" to={'/pricing/#pricing-'+(product==='plus'?'student':'tutor')}>Бесплатные возможности</Button></div>
   </Card>;
   const now=Date.now(), paid=data.paid&&Date.parse(data.paid)>now, trialActive=data.trial&&Date.parse(data.trial)>now;
-  return <div className="trk-form p-access-panel"><Card className={mode==='account'?'p-plan-live plan-surface plan-surface--'+product:'p-plan-live'}><h2 className="trk-cardtitle">{mode==='account'?<PlanHeadline product={product} role={product==='plus'?'student':'tutor'} price={data.price}/>:id ? 'Тестовый заказ '+name[product] : name[product]+' · '+data.price+' ₽ за 30 дней'}</h2>
+  return <div className="trk-form p-access-panel"><Card className={mode==='account'?'p-plan-live plan-surface plan-surface--paid-dark plan-surface--'+product:'p-plan-live'}><h2 className="trk-cardtitle">{mode==='account'?<PlanHeadline product={product} role={product==='plus'?'student':'tutor'} price={data.price}/>:id ? 'Тестовый заказ '+name[product] : name[product]+' · '+data.price+' ₽ за 30 дней'}</h2>
     {mode==='account'&&<p className="p-access-lead">{product==='plus'?'Личный план подготовки и тренировки по темам.':'Откликайтесь на заявки учеников со своей ценой.'}</p>}
     {!id&&paid && <p>Оплаченный доступ до {date(data.paid!)}</p>}
     {!id&&trialActive && <p>{paid?'Пробный доступ возобновится после оплаченного периода, до ':'Пробный доступ до '}{date(data.trial!)}</p>}
@@ -114,7 +117,7 @@ function Panel({product, mode, id,contextQuery,historyPage,setHistoryPage}:{prod
     </>}
     {mode==='account'&&<>
       <p className="sm muted">Тестовый доступ без списаний, карты и автопродления. За уроки платят преподавателю напрямую.</p>
-      <details className="p-access-details"><summary><span>Что входит в {name[product]}</span><Icon name="down" size={18}/></summary><Benefits product={product}/></details>
+      <details className="p-access-details" open><summary><span>Что входит в {name[product]}</span><Icon name="down" size={18}/></summary><Benefits product={product}/></details>
       {data.permitted&&data.sales&&!paid&&!data.trial&&<Button disabled={trial.pending||state.loading} onClick={()=>void trial.run()}>Попробовать 30 дней</Button>}
       {trial.error&&<><FormError error={trial.error}/><Button variant="line" onClick={()=>{trial.reset();state.reload();}}>Проверить статус</Button></>}
       {data.sales&&data.permitted?<Button variant={paid||trialActive||!data.trial?'line':'primary'} to={'/checkout?product='+product+contextQuery}>Оформить доступ</Button>:!data.sales&&<p>Новые покупки приостановлены.</p>}

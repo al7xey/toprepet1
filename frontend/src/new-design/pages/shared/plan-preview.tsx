@@ -1,14 +1,14 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useSession} from '../../api/session';
-import {previewPrice} from '../../lib/product-terms';
+import {previewPrice,planPreviewBenefits} from '../../lib/product-terms';
 import {Icon,Tabs} from '../../ui';
 import {PlanHeadline} from './plan-headline';
 import './plan-preview.css';
 
 const roles={
-  student:{audience:'Ученику',product:'Plus',cost:previewPrice.plus,free:['Поиск и запись к репетитору','Тесты и 10 ответов ИИ в день'],paid:['Личный план и практика','Больше ответов ИИ, задачи по фото']},
-  tutor:{audience:'Репетитору',product:'Pro',cost:previewPrice.pro,free:['Анкета в каталоге','Переписка и запись'],paid:['Отклики со своей ценой','Статистика и помощник']},
+  student:{audience:'Ученику',product:'Plus',cost:previewPrice.plus,...planPreviewBenefits.student},
+  tutor:{audience:'Репетитору',product:'Pro',cost:previewPrice.pro,...planPreviewBenefits.tutor},
 } as const;
 type Audience=keyof typeof roles;
 
@@ -28,7 +28,7 @@ export function HomePlanPreview(){
       <div className="plan-surface plan-row-inline plan-surface--free"><PlanHeadline product="free" role={role}/>
         <ul className="plan-feature-list">{entry.free.map(benefit=><li key={benefit}><span className="plan-feature-check"><Icon name="check" size={14}/></span><span>{benefit}</span></li>)}</ul>
       </div>
-      <div className={'plan-surface plan-row-inline plan-surface--'+entry.product.toLowerCase()}><PlanHeadline product={role==='student'?'plus':'pro'} role={role} price={entry.cost}/>
+      <div className={'plan-surface plan-row-inline plan-surface--paid-dark plan-surface--'+entry.product.toLowerCase()}><PlanHeadline product={role==='student'?'plus':'pro'} role={role} price={entry.cost}/>
         <ul className="plan-feature-list">{entry.paid.map(benefit=><li key={benefit}><span className="plan-feature-check"><Icon name="check" size={14}/></span><span>{benefit}</span></li>)}</ul>
       </div>
     </div>

@@ -11,7 +11,7 @@
 }
 .tr.tr.tr.tr .wash .home-plan-grid>div.plan-surface {
   display:grid;align-content:start;grid-template-columns:minmax(0,1fr);gap:.65rem;min-inline-size:0;
-  padding:clamp(.9rem,2vw,1.2rem) clamp(1rem,2vw,1.5rem);background:var(--plan-face,var(--glass-panel-face));border:1px solid var(--plan-edge,var(--glass-panel-edge));box-shadow:inset 0 1px 0 rgb(255 255 255 / 76%);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:var(--r-card);
+  padding:clamp(.9rem,2vw,1.2rem) clamp(1rem,2vw,1.5rem);background:var(--plan-face,var(--glass-panel-face));border:1px solid var(--plan-edge,var(--glass-panel-edge));box-shadow:var(--plan-lip,inset 0 1px 0 rgb(255 255 255 / 76%));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:var(--r-card);
 }
 .tr .home-plan-grid .plan-price {font-size:clamp(1.43rem,2.2vw,1.8rem);}
 .tr .home-plan-grid .plan-price small {font-size:.86rem;}
