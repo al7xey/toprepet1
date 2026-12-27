@@ -326,7 +326,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
             </div>
           ))}
         </div>
-        <output className="p-guest-status" aria-live="polite">{replyStatus}</output>
+        <output className="p-guest-status" aria-live="polite" data-empty={!replyStatus}>{replyStatus}</output>
         {unanswered && !pendingHere && (
           <div className="p-guest-failure">
             <Note tone="bad">{cooldown ? cooldownMessage(cooldown) + ' Вопрос сохранён.' : failureText}</Note>
@@ -337,7 +337,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
           </div>
         )}
         {cooldown && !unanswered && <Note tone="bad">{cooldownMessage(cooldown)}</Note>}
-        {active?.turns.at(-1)?.answer && !draft && !request && !cooldown &&
+        {api.mode !== 'mock' && active?.turns.at(-1)?.answer && !draft && !request && !cooldown &&
           <StudyActions draft={value => {
             setDraft(draftKey, value);
             formRef.current?.querySelector('textarea')?.focus();
@@ -345,9 +345,12 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
         {active && active.turns.filter(t=>t.answer).length>=2 && <HumanStudyHelp key={active.id} status={active.humanHelp??'idle'}
           catalog={[...active.turns].reverse().find(t=>t.answer?.subjectCatalogUrl)?.answer?.subjectCatalogUrl}
           change={action=>{const id=active.id;update(h=>({...h,threads:h.threads.map(t=>t.id===id?{...t,humanHelp:action==='decline'?'declined':'offered'}:t)}));}}/>}
+        {!active && <div className="p-guest-examples">
+          <Button variant="line" size="s" disabled={!loaded || Boolean(request) || Boolean(cooldown)} onClick={() => {insertDraft(draftKey,example);formRef.current?.querySelector('textarea')?.focus();}}>{example}</Button>
+          {api.mode !== 'mock' && <p className="p-guest-small">Вопрос и последние сообщения передаются ИИ. Не вводите личные данные.</p>}
+        </div>}
         <form className="guest-compose" ref={formRef} onSubmit={submit} aria-controls={logId}>
-          <div className={`tg-compose-row tr-chat-entry${draft.trim() ? ' has-draft' : ''}`}>
-            <IconButton to={loginHref} className="tg-attach" icon="plus" label="Войти, чтобы прикрепить фото" />
+          <div className={`tg-compose-row tr-chat-entry tr-chat-entry--text${draft.trim() ? ' has-draft' : ''}`}>
             <textarea className="tg-input" aria-label="Сообщение помощнику" value={draft}
               onChange={event => setDraft(draftKey, event.target.value)}
               onKeyDown={event => {
@@ -362,10 +365,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
           </div>
           {showCounter && <div id={counterId} className="cap">{tooLong && <strong role="alert">Сократите вопрос. </strong>}{length} / {GUEST_MAX_LENGTH}</div>}
         </form>
-        {!active && <div className="p-guest-examples">
-          <Button variant="line" size="s" disabled={!loaded || Boolean(request) || Boolean(cooldown)} onClick={() => {insertDraft(draftKey,example);formRef.current?.querySelector('textarea')?.focus();}}>{example}</Button>
-          {api.mode !== 'mock' && <p className="p-guest-small">Вопрос и последние сообщения передаются ИИ. Не вводите личные данные.</p>}
-        </div>}
+        <div className="p-guest-photo-path"><Button to={loginHref} variant="line" size="s" aria-label="Войти, чтобы прикрепить фото">Фото: вход в аккаунт</Button></div>
         <DifficultTopics guest draft={value=>{insertDraft(draftKey,value);formRef.current?.querySelector('textarea')?.focus();}}/>
       </div>
       <Modal open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Конфиденциальность чата">

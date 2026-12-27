@@ -487,3 +487,21 @@
 .tr .study-review-count {margin-inline:.5em;}
 .tr #study-quiz {scroll-margin-block-start:5.5rem;}
 .tr .p-study-retake-confirm output {display:block;margin-block:0 .5rem;}
+
+/* A small question index gives control back to the reader when revisiting a
+   test; it stays closed by default, so the task is still the primary UI. */
+.tr .study-question-jump { min-inline-size:0; }
+.tr .study-question-jump summary { min-block-size:44px; cursor:pointer; padding-block:10px; font-size:.875rem; font-weight:700; color:var(--ink); }
+.tr .study-question-map {
+ display:flex; flex-wrap:nowrap; min-inline-size:0; overflow-x:auto;
+ gap:6px; padding:4px 1px 9px; scrollbar-width:thin;
+}
+.tr .study-question-map button {
+ flex:0 0 44px; inline-size:44px; block-size:44px; color:var(--ink);
+ border:1px solid var(--glass-action-edge); border-radius:50%;
+ background:var(--glass-action-face); box-shadow:none; font:inherit; font-size:.875rem; cursor:pointer; font-variant-numeric:tabular-nums;
+}
+.tr .study-question-map button[data-answered=true] { font-weight:800; text-decoration:underline; text-underline-offset:3px; }
+.tr .study-question-map button[aria-current=step] { background:var(--ink); color:#fff; font-weight:800; text-decoration:none; }
+.tr .study-question-map button:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
+.tr.tr .p-study-topic .study-topic-link-title { min-inline-size:0; }

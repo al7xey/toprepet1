@@ -32,3 +32,18 @@
   justify-content:flex-start;
   text-align:start;
 }
+
+/* Saved names are list items, not oversized multi-line pill buttons. The
+   full title is retained while the row and its delete target stay separate. */
+.tr .as-topics li .as-topic-pick {
+  display:flex; align-items:center; justify-content:space-between; gap:var(--s2);
+  flex:1; min-inline-size:0; min-block-size:44px; text-align:start;
+  font:inherit; font-size:.9rem; color:var(--ink); padding:var(--s2) 0;
+  background:transparent; border:0; border-radius:var(--r-control); cursor:pointer;
+}
+.tr .as-topics li .as-topic-pick span { min-inline-size:0; overflow-wrap:anywhere; }
+.tr .as-topics li .as-topic-pick > .i { flex:none; color:var(--muted); }
+.tr .as-topics ul { margin-block:var(--s2) 0; }
+.tr .as-topics li { margin:0; }
+.tr .as-topics li + li { border-block-start:1px solid var(--glass-panel-edge); }
+.tr .as-topics li .as-topic-pick:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }

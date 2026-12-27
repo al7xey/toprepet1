@@ -103,7 +103,7 @@ export function Messenger({ role }: { role: Side }) {
               <SearchField value={query} onChange={changeQuery} label="Поиск диалогов по имени или последнему сообщению" placeholder="Поиск диалогов" />
             </div>
           </div>
-          {(unreadDialogs > 0 || unreadOnly) && <div className="tg-inbox-filters"><Button size="s" variant="line" aria-pressed={unreadOnly} onClick={() => setUnreadOnly(v=>!v)}>Непрочитанные · {unreadDialogs}</Button></div>}
+          {(unreadDialogs > 0 || unreadOnly || q) && <div className="tg-inbox-filters">{(unreadDialogs > 0 || unreadOnly) && <Button size="s" variant="line" aria-pressed={unreadOnly} onClick={() => setUnreadOnly(v=>!v)}>Непрочитанные · {unreadDialogs}</Button>}{(q || unreadOnly) && <output aria-live="polite" className="tg-filter-count">Найдено: {list.length}</output>}</div>}
           {chats.error && <div className="tg-pad tg-list-error"><Note tone="bad" action={<Button size="s" variant="line" onClick={reloadChats}>Повторить</Button>}>{chats.error}</Note></div>}
           {chats.loading && !chats.data && <div className="tg-list-loading" aria-busy="true">
             <output className="trk-sr">Загружаем диалоги</output>
@@ -128,7 +128,7 @@ export function Messenger({ role }: { role: Side }) {
                 <span className="tg-row-avatar" aria-hidden="true">
                   <Avatar name={c.peerName} photo={c.peerPhoto} size={52} />
                 </span>
-                <span className="tg-row-link tg-person-row">
+                <span className={`tg-row-link tg-person-row${c.unread ? ' is-unread' : ''}`}>
                   <b className="tg-person-name" title={c.peerName}>{c.peerName}</b>
                   <span className="tg-row-text">
                     <span className="tg-last-message"><MessagePreview text={c.lastMessage || ''} /></span>

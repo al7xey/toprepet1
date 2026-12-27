@@ -38,3 +38,10 @@
 
 .tr.tr.tr .as-compact-window > .tg-main {height:100%; min-height:0; display:block;}
 .tr.tr.tr .as-compact-window .as-example-note {color:var(--muted); line-height:1.45; font-size:.875rem; max-width:42ch;}
+
+/* The expand link is discoverable in the compact shell without a second
+   unlabelled control. A quiet header separator clarifies the scroll region. */
+.tr.tr.tr .as-compact-window .as-conversation .tg-head.as-head { padding:8px 12px 6px 16px; border-block-end:1px solid rgb(255 255 255 / 54%); }
+.tr.tr.tr .as-compact-window .as-head .as-expand { min-block-size:44px; inline-size:auto; white-space:nowrap; padding-inline:var(--s3)!important; font-size:.875rem; }
+.tr.tr.tr .as-compact-window .as-conversation .as-compose { padding-inline:12px!important; }
+.tr.tr.tr .as-compact-window .as-conversation .as-thread { scrollbar-gutter:auto; }

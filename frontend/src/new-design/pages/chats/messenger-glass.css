@@ -457,3 +457,11 @@
 .tr .tg-inbox-filters {display:flex;gap:8px;align-items:center;padding:0 12px 8px;min-width:0;}
 .tr.tr.tr .tg-inbox-filters .btn {inline-size:auto;white-space:nowrap;min-block-size:44px;}
 .tr .tg-inbox-filters .btn[aria-pressed=true] {background:var(--glass-panel-face);color:var(--ink);font-weight:750;}
+
+/* Keep the list free of containers. Distinguish unread content using weight
+   rather than a dark filled badge, and preserve the search result context. */
+.tr .tg-inbox-filters { flex-wrap:wrap; gap:4px 10px; }
+.tr .tg-filter-count { white-space:nowrap; font-size:.875rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+.tr.tr.tr .tg-inbox .tg-person-row.is-unread .tg-person-name { font-weight:800; }
+.tr.tr.tr .tg-inbox .tg-person-row.is-unread .tg-last-message { color:var(--ink); font-weight:650; }
+.tr.tr.tr .tg-inbox .tg-person-row .tg-unread { background:var(--glass-panel-face); color:var(--ink); border:1px solid rgb(255 255 255 / 78%); box-shadow:none; }

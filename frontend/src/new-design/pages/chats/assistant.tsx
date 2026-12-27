@@ -629,7 +629,7 @@ ${thread.lastText}`).includes(search);
             </div>
           </div>
           <div className="as-head-actions">
-            {compact ? <IconButton icon="expand" label="Развернуть чат" className="as-expand" to="/me/chats/assistant" state={{ resumeAssistant: true }} disabled={open.pending || send.pending || photo.pending || remove.pending} /> : <>
+            {compact ? <Button variant="line" size="s" aria-label="Развернуть чат" className="as-expand" to="/me/chats/assistant" state={{ resumeAssistant: true }} disabled={open.pending || send.pending || photo.pending || remove.pending}>Развернуть</Button> : <>
             {messages.some(m => m.role === 'user') && <IconButton icon="plus" label="Начать новый разговор" disabled={locked} onClick={() => void chooseThread('new')} />}
             <div className="as-history-trigger" ref={historyTrigger}>
               <button type="button" className="trk-iconbtn trk-round" aria-label="История разговоров с ИИ-помощником"
@@ -648,14 +648,14 @@ ${thread.lastText}`).includes(search);
             </div>
           )}
           {open.pending && messages.length === 0 && <p className="muted tg-note">Открываем разговор…</p>}
-          {compact && !open.pending && !open.error && messages.length <= 1 && <div className="as-compact-welcome">
+          {compact && !open.pending && !open.error && messages.length <= 1 && !text.trim() && <div className="as-compact-welcome">
             {matchedExample
               ? <span className="as-example-note">Разбор задач недоступен. Можно найти репетитора.</span>
               : <p>С чего начнем?</p>}
             <button type="button" className="as-example" onClick={() => { insertText(example); composer.current?.querySelector('textarea')?.focus(); }}>{matchedExample ? 'Найти по математике' : example}</button>
           </div>}
           {(!compact || messages.length > 1) && messages.map((m) => <Bubble key={m.id} message={m} />)}
-          {!compact && messages.length > 1 && messages.at(-1)?.role === 'assistant' && !text && !locked &&
+          {!compact && !matchedExample && messages.length > 1 && messages.at(-1)?.role === 'assistant' && !text && !locked &&
             <StudyActions draft={value => {
               setText(value);
               composer.current?.querySelector('textarea')?.focus();
