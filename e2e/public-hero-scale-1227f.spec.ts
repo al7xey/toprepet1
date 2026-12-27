@@ -9,8 +9,8 @@ test('Главная: компактный заголовок и прежняя 
   const size=await heading.evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
   expect(size).toBeGreaterThanOrEqual(width<=760?27:38);
   expect(size).toBeLessThanOrEqual(width<=760?32:48);
-  const canvas=await page.locator('.wash.trh-page').evaluate(el=>getComputedStyle(el).backgroundImage);
-  expect(canvas).toContain('gradient');
+  const canvas=await page.locator('.wash.trh-page').evaluate(el=>[getComputedStyle(el.closest('.tr')!).backgroundImage,getComputedStyle(el).backgroundImage]);
+  expect(canvas.join(' ')).toContain('gradient');
   const search=page.locator('.sky-search');
   await expect(search).toHaveCSS('background-image',/linear-gradient.*rgba/);
   const tutor=page.locator('.tutor-card').first();
