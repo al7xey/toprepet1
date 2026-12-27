@@ -156,7 +156,9 @@
     transform: translate3d(var(--ix,0px),var(--iy,0px),0);
     border-radius: var(--r-pill);
     opacity: 1;
+    transition: none;
   }
+  .tr.tr.tr .trk-sidebar-nav .trk-side-pill[hidden] {display:none!important}
   .tr .trk-sidebar-collapsed :is(.trk-sidebar-label, .trk-sidebar-account-text) { display: none; }
   /* 2px sidebar padding + 6px inner padding = 8px exact visual inset around 44px buttons,
      while giving the circular Liquid Glass pill 6px of unclipped rim/shadow breathing room! */
@@ -198,7 +200,7 @@
   .tr :is(.trk-sidebar-account, .trk-sidebar-toggle)::before {
     transition: opacity 180ms ease, transform 240ms cubic-bezier(.22, 1.15, .32, 1);
   }
-  .tr.tr.tr .trk-sidebar-nav:not([data-dragging]) .trk-side-pill {
+  .tr.tr.tr .trk-sidebar-nav[data-gliding]:not([data-dragging]) .trk-side-pill {
     transition: transform 360ms cubic-bezier(.22, 1.12, .32, 1), width 260ms var(--motion-soft), height 260ms var(--motion-soft), border-radius 240ms ease;
   }
   .tr.tr.tr .trk-sidebar-nav[data-dragging] .trk-side-pill { transition: none; }
@@ -218,7 +220,7 @@
     box-shadow: inset 0 1px 1px #fff, 0 6px 24px #32384610;
   }
   .tr.tr.tr .trk-sidebar-nav .trk-side-pill {
-    background: linear-gradient(140deg, #fff9, #dce5fa75);
+    background: var(--lg-droplet-bg);
     box-shadow: inset 0 1px 2px #fff, 0 1px 4px #32384615;
   }
 }

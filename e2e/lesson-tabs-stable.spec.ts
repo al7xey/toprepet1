@@ -29,3 +29,24 @@ for (const role of ['student', 'tutor'] as const) {
     await expectNoHorizontalScroll(page);
   });
 }
+
+test('боковая линза не летит вверх при выходе из меню', async ({page}, info) => {
+  test.skip(info.project.name !== 'desktop', 'Боковое меню только на десктопе');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await login(page, 'student');
+  await page.goto('/me/account');
+  const pill = page.locator('.trk-side-pill');
+  const last = page.locator('.trk-sidebar-link').last();
+  await last.hover();
+  await expect(pill).toBeVisible();
+  await page.locator('main h1').hover();
+  expect(await pill.isVisible()).toBe(false);
+  await page.goto('/me/lessons');
+  const active = page.locator('.trk-sidebar-link[aria-current="page"]');
+  await expect(active).toBeVisible();
+  await page.locator('.trk-sidebar-link').first().hover();
+  await expect(page.locator('.trk-sidebar-nav')).toHaveAttribute('data-gliding','');
+  await page.locator('main h1').hover();
+  await expect(pill).toBeVisible();
+  expect(Math.abs((await pill.boundingBox())!.y - (await active.boundingBox())!.y)).toBeLessThan(2);
+});

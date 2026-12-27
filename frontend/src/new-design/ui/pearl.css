@@ -81,7 +81,7 @@
   .tr.tr .trh-public-nav>.hdr>.sky-links {width:max-content;max-width:none;justify-self:center;gap:0;position:relative;isolation:isolate}
   .tr.tr .trh-public-nav>.hdr>.sky-links a {background:none;padding:0 clamp(10px,1vw,18px);font-size:17px;font-weight:590;letter-spacing:-.02em}
   .tr.tr .trh-public-nav>.hdr>.sky-links a[aria-current],.tr.tr .trk-app .trk-sidebar-link.cur {font-weight:590;text-shadow:0 0 .45px currentColor;color:var(--ink);background:none}
-  .tr.tr .sky-links::before,.tr.tr .sky-paths::before,.tr.tr .trk-app .trk-sidebar-nav .trk-side-pill {
+  .tr.tr .sky-links::before,.tr.tr .sky-paths::before {
     content:'';position:absolute;pointer-events:none;top:0;left:0;opacity:0;
     width:var(--lens-width,0px);height:var(--lens-height,0px);border-radius:40px;
     transform:translate(var(--lens-left,0),var(--lens-top,0));background:transparent;box-shadow:var(--rim);
@@ -89,8 +89,7 @@
   }
   .tr.tr :is(.sky-links,.sky-paths)::before {z-index:-1}
   @media(hover:hover) {
-    .tr.tr :is(.sky-links,.sky-paths):has(a:hover)::before,
-    .tr.tr .trk-app .trk-sidebar-nav:has(.trk-sidebar-link:hover) .trk-side-pill {opacity:1}
+    .tr.tr :is(.sky-links,.sky-paths):has(a:hover)::before {opacity:1}
   }
   .tr.tr .trh-main:has(>.sky-hero) {row-gap:58px}
   .tr.tr .sky-hero {--tr-home-rail:clamp(910px,calc(25vw + 580px),1060px);padding:clamp(36px,4vw,70px) 0 4px;justify-items:center;text-align:center}

@@ -759,6 +759,19 @@ export function AppFrame({ role, children, narrow, chat, notificationList, conve
   const [sideRoute,setSideRoute]=useState(pathname);
   if(sideRoute!==pathname){setSideRoute(pathname);setSidePreview(null);}
   const sideIndicator = useSlidingIndicator(sideNav, sidePreview === null ? 'a[aria-current="page"]' : 'a[data-preview]', [pathname, sidePreview, sidebarCollapsed]);
+  // Arm travel only after the first hovered row has painted at its own position.
+  const previewing = sidePreview !== null;
+  useLayoutEffect(() => {
+    const nav = sideNav.current;
+    if (!nav || !previewing) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => nav.setAttribute('data-gliding', ''));
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      nav.removeAttribute('data-gliding');
+    };
+  }, [previewing]);
   const sideDrag = useLensDrag({
     selector: 'a.trk-sidebar-link', active: '[aria-current="page"]', vertical: true,
     onStart: () => setSidePreview(null),
@@ -789,7 +802,7 @@ export function AppFrame({ role, children, narrow, chat, notificationList, conve
           </button>
         </div>
         <nav id="trk-sidebar-navigation" ref={sideNav} style={sideDrag.style ?? sideIndicator} data-dragging={sideDrag.dragging ? '' : undefined} {...sideDrag.handlers} className="trk-sidebar-nav has-pill" aria-label="Разделы кабинета" onPointerLeave={() => { setSidePreview(null); sideDrag.handlers.onPointerLeave(); }}>
-          <span ref={sidePill} className="trk-side-pill" aria-hidden="true" />
+          <span ref={sidePill} hidden={!sideIndicator && !sideDrag.style} className="trk-side-pill" aria-hidden="true" />
           {top.filter((item) => item !== accountItem).map((item) => {
             const active = item === activeSection;
             const unread = item.icon === 'chat-bubble' ? counters.chats : item.icon === 'bell' ? counters.notifications : 0;
