@@ -14,7 +14,7 @@ for(const [role,product,plan,price,pathname,label] of [
     await expect(offer.getByRole('heading',{name:'Платный доступ пока не запущен'})).toBeVisible();
     await expect(offer.getByRole('button',{name:/пробные|купить|покупка/})).toHaveCount(0);
     const summary=offer.locator('summary').filter({hasText:'Что входит в '+plan});
-    await expect(offer.locator('.p-plan-identity')).toContainText(price+' ₽ / 30 дней');
+    await expect(offer.locator('.p-plan-identity')).toContainText(price+' ₽ за 30 дней');
     await expect(summary.locator('..')).not.toHaveAttribute('open','');
     await summary.click();
     await expect(offer.getByRole('list',{name:'Возможности '+plan})).toBeVisible();
