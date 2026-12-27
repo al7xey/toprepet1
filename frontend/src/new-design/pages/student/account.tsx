@@ -1,4 +1,6 @@
 import { Fragment, useSyncExternalStore } from 'react';
+import { previewPrice } from '../../lib/product-terms';
+import { TutorAccessRow } from '../tutor/account-access';
 import { PersonalPlan } from './personal-plan';
 import { QuizResults } from './quiz-results';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -10,27 +12,28 @@ import { Avatar, Button, FormError, Icon, IconButton, NavigationRow, PageHeader 
 
 import './account-glass.css';
 
-const STUDENT_SECTIONS = [
+type AccountSection = {label:string; to:string; icon:string; description?: string};
+const STUDENT_SECTIONS: AccountSection[] = [
   { label: 'Тестирование', to: '/learn', icon: 'book' },
   { label: 'Мои занятия', to: '/me/lessons', icon: 'cal' },
-  { label: 'Доступ и чеки', to: '/account/subscription', icon: 'wallet' },
+  { label: 'Доступ и чеки', to: '/account/subscription', icon: 'wallet', description: `Plus · ${previewPrice.plus} ₽ за 30 дней` },
   { label: 'История обучения', to: '/me/history', icon: 'chart' },
   { label: 'Моя подготовка', to: '/me/practice', icon: 'book' },
   { label: 'Мои заявки', to: '/me/requests', icon: 'list' },
   { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' },
   { label: 'Уведомления', to: '/me/notifications', icon: 'bell' },
 ];
-const TUTOR_SECTIONS = [
-  { label: 'Тестирование', to: '/learn', icon: 'book' },
-  { label: 'Материалы', to: '/tutor/materials', icon: 'doc' },
-  { label: 'Доступ и чеки', to: '/account/subscription', icon: 'wallet' },
+const TUTOR_SECTIONS: AccountSection[] = [
   { label: 'Моя анкета', to: '/tutor/profile', icon: 'user' },
   { label: 'Расписание', to: '/tutor/schedule', icon: 'cal' },
   { label: 'Ученики', to: '/tutor/students', icon: 'person-plus' },
+  { label: 'Доступ и чеки', to: '/account/subscription', icon: 'wallet' },
   { label: 'Уведомления', to: '/tutor/notifications', icon: 'bell' },
+  { label: 'Материалы', to: '/tutor/materials', icon: 'doc' },
   { label: 'Размещение', to: '/tutor/finance', icon: 'wallet' },
   { label: 'Документы', to: '/tutor/documents', icon: 'doc' },
   { label: 'Отзывы', to: '/tutor/reviews', icon: 'star' },
+  { label: 'Тестирование', to: '/learn', icon: 'book' },
 ];
 
 /** Короткая статистика профиля на компьютере: разделы кабинета там уже есть в левом меню. */
@@ -137,13 +140,15 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
           {role === 'student' ? <>
             <Link to="/me/requests/new">Создать заявку</Link>
           </> : <>
-            <Link to="/requests">Найти учеников</Link>
+            <Link to="/tutor/requests">Найти учеников</Link>
             <Link to="/tutor/schedule?view=week">Настроить расписание</Link>
           </>}
         </nav>
         <nav className="trk-profile-sections" aria-label="Разделы кабинета">
-          {sections.map((section) => (
-            <NavigationRow key={section.to} icon={section.icon} to={section.to}>
+          {sections.map((section) => role === 'tutor' && section.to === '/account/subscription'
+            ? <TutorAccessRow key={section.to} owner={user?.id} />
+            : (
+            <NavigationRow key={section.to} icon={section.icon} to={section.to} description={section.description}>
               {section.label}
             </NavigationRow>
           ))}

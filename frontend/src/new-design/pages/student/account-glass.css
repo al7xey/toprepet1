@@ -100,3 +100,7 @@
     background:Canvas; color:CanvasText; border:1px solid CanvasText; box-shadow:none;
   }
 }
+
+/* Keep access discoverable inside the existing cabinet navigation; no second sales card. */
+.tr .trk-navrow-described > span { display:grid; gap:2px; min-width:0; }
+.tr .trk-navrow-described small { font-size:var(--fs-small, .8125rem); font-weight:400; line-height:1.35; color:var(--muted); }

@@ -110,7 +110,7 @@ function BookingsPanel({ week, exceptions, lessons, timeZone, weekUnconfirmed, u
                   <div className="trk-tt-day"><b>{label}</b>{i < 2 && <span>{d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</span>}</div>
                   <div className="trk-tt-items">
                     {items.map((l) => (
-                      <Link key={l.id} className={`trk-tt-item ${l.status}`} to={`/tutor/lessons/${l.id}`}>
+                      <Link key={l.id} className={`trk-tt-item ${l.status}`} to={`/tutor/lessons/${encodeURIComponent(l.id)}`} state={{from:"/tutor/schedule"}}>
                         <b>{scheduleStamp(new Date(l.start), timeZone).time} · {l.studentName}</b>
                         <span>{l.kind === 'intro' ? 'Знакомство' : l.subject}{l.status === 'pending' ? ' · ждёт ответа' : ''}</span>
                       </Link>

@@ -179,7 +179,7 @@ test('заявка ученика → отклик репетитора → пр
       await expect(page.getByRole('article').filter({hasText:description}).getByRole('button',{name:'Откликнуться',exact:true})).toBeDisabled();
       await page.getByRole('link',{name:'Перейти к Pro'}).click();
       await expect(page).toHaveURL(/\/account\/subscription\?product=pro&from=requests$/);
-      const trial=page.getByRole('button',{name:'Включить пробные 30 дней'});
+      const trial=page.getByRole('button',{name:'Попробовать 30 дней'});
       await expect(trial.or(page.getByText(/Пробный доступ до/))).toBeVisible();
       if(await trial.isVisible())await trial.click();
       await expect.poll(async()=> (await localGet(page,api,'/tutor/placement')).pro.tier).not.toBe('free');

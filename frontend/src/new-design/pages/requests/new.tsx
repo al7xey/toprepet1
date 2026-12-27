@@ -264,7 +264,13 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
       </fieldset>
       {onSignIn && <Note tone="plain" icon="user">После входа вы сможете проверить и опубликовать черновик.</Note>}
       {draft && !prefill && !onSignIn && !published && !create.pending && <Note tone="plain" icon="check">Черновик сохранён. Заявка ещё не опубликована.</Note>}
-      {create.error && <div ref={submitError} tabIndex={-1} className="p-request-submit-error"><FormError error={create.error} /></div>}
+      {create.error && <div ref={submitError} tabIndex={-1} className="p-request-submit-error">
+        <FormError error={create.errorCode === 'plus_required' ? 'На Free доступна одна активная заявка. Закройте прежнюю или выберите Plus для нескольких предметов.' : create.error} />
+        {create.errorCode === 'plus_required' && !!user && !embedded && !prefill && <nav className="p-request-limit-actions" aria-label="Варианты для заявки">
+          <Button size="s" variant="line" to="/me/requests">Мои заявки</Button>
+          <Button size="s" variant="line" to="/account/subscription?product=plus">Условия Plus</Button>
+        </nav>}
+      </div>}
       <output className={create.pending ? 'p-request-pending sm muted' : 'trk-sr'}>{create.pending ? 'Публикуем заявку…' : ''}</output>
       <div ref={submitAction} className="trk-actions trk-wizard-actions">
         <Button size="lg" onClick={next} loading={create.pending}>{onSignIn ? 'Войти' : create.pending ? 'Публикуем заявку…' : 'Опубликовать'}</Button>

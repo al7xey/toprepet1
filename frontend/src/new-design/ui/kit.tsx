@@ -11,12 +11,15 @@ import { reducedMotion, rubberPillFrames, useSlidingIndicator } from './motion';
 export { Icon };
 
 /** Единая строка перехода или действия в настройках и личном кабинете. */
-export function NavigationRow({ icon, children, to, onClick }: { icon: string; children: ReactNode; to?: string; onClick?: () => void }) {
+export function NavigationRow({ icon, children, description, to, onClick }: { icon: string; children: ReactNode; description?: string; to?: string; onClick?: () => void }) {
   const location = useLocation();
-  const content = <><Icon name={icon} /><span>{children}</span><Icon name="right" /></>;
+  const id = useId();
+  const className = description ? 'trk-navrow trk-navrow-described' : 'trk-navrow';
+  const accessible = description ? { 'aria-labelledby': id, 'aria-describedby': id + '-detail' } : {};
+  const content = <><Icon name={icon} /><span>{description ? <><span id={id}>{children}</span><small id={id + '-detail'}>{description}</small></> : children}</span><Icon name="right" /></>;
   return to
-    ? <Link className="trk-navrow" to={to} state={{ from: location.pathname + location.search }}>{content}</Link>
-    : <button type="button" className="trk-navrow" onClick={onClick}>{content}</button>;
+    ? <Link className={className} {...accessible} to={to} state={{ from: location.pathname + location.search }}>{content}</Link>
+    : <button type="button" className={className} {...accessible} onClick={onClick}>{content}</button>;
 }
 
 const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ');

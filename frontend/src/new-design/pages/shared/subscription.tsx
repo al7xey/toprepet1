@@ -1,4 +1,4 @@
-import {previewPrice,proBenefits} from '../../lib/product-terms';
+import {plusBenefits,previewPrice,proBenefits} from '../../lib/product-terms';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { RequireRole, useSession } from '../../api/session';
@@ -23,6 +23,11 @@ const readPage = (value:string|null) => {
 };
 type Details = {price:number;sales:boolean; permitted:boolean; revision:number; paid:string|null; trial:string|null};
 
+function Benefits({product}:{product:Product}) {
+  return <ul className="p-access-benefits" aria-label={'Возможности '+name[product]}>
+    {(product==='plus'?plusBenefits:proBenefits).map(b=><li key={b}>{b}</li>)}
+  </ul>;
+}
 async function terms(product:Product):Promise<Details|null> {
   if(product==='pro'){
     const {pro,published}=await api.getPlacement();
@@ -76,22 +81,33 @@ function Panel({product, mode, id,contextQuery,historyPage,setHistoryPage}:{prod
   }
   if(state.loading&&!state.data)return <Card><output>Загружаем условия…</output></Card>;
   const data=state.data;
-  if(!data || state.status===404)return <Card><h2 className="trk-cardtitle">Платный доступ пока не запущен</h2><p>Карта не нужна, списаний нет.</p><Button variant="line" to="/pricing">Бесплатные возможности</Button></Card>;
+  if(!data || state.status===404)return <Card className="p-access-offer">
+    <h2 className="trk-cardtitle">Платный доступ пока не запущен</h2>
+    <p>Подключить {name[product]} здесь пока нельзя. Карта не нужна, списаний нет.</p>
+    <details className="p-access-details"><summary>Что входит в {name[product]}</summary>
+      <p>{previewPrice[product]} ₽ за 30 дней по условиям тарифа.</p><Benefits product={product}/>
+    </details>
+    <Button to={product==='plus'?'/teachers':'/tutor/requests'}>{product==='plus'?'Найти репетитора':'Посмотреть заявки'}</Button>
+    <Button variant="line" to="/pricing">Бесплатные возможности</Button>
+  </Card>;
   const now=Date.now(), paid=data.paid&&Date.parse(data.paid)>now, trialActive=data.trial&&Date.parse(data.trial)>now;
   return <div className="trk-form p-access-panel"><Card><h2 className="trk-cardtitle">{id ? 'Тестовый заказ '+name[product] : name[product]+' · '+data.price+' ₽ за 30 дней'}</h2>
-    {mode==='account'&&product==='pro'&&<ul className="p-access-benefits">{proBenefits.map(b=><li key={b}>{b}</li>)}</ul>}
-    {mode==='account'&&<p>Тестовый доступ без списаний, привязки карты и автопродления. Уроки оплачиваются преподавателю напрямую.</p>}
-    {paid && <p>Оплаченный доступ до {date(data.paid!)}</p>}
-    {trialActive && <p>{paid?'Пробный доступ возобновится после оплаченного периода, до ':'Пробный доступ до '}{date(data.trial!)}</p>}
+    {mode==='account'&&<p className="p-access-lead">{product==='plus'?'Личный план подготовки и тренировки по темам.':'Откликайтесь на заявки учеников со своей ценой.'}</p>}
+    {!id&&paid && <p>Оплаченный доступ до {date(data.paid!)}</p>}
+    {!id&&trialActive && <p>{paid?'Пробный доступ возобновится после оплаченного периода, до ':'Пробный доступ до '}{date(data.trial!)}</p>}
     {mode==='account'&&!paid&&!trialActive&&<p>Сейчас действует бесплатный уровень.</p>}
+    {mode==='account'&&!paid&&!trialActive&&data.trial&&<p>Пробный период закончился {date(data.trial)}. Автоматического списания нет.</p>}
+    {mode==='account'&&(paid||trialActive)&&<Button to={product==='plus'?'/me/practice':'/tutor/requests'}>{product==='plus'?'Открыть план':'Открыть заявки'}</Button>}
     {!data.permitted&&!id&&<>
       <p>Для нового заказа Pro нужна одобренная анкета.</p>
       <Button variant="line" to="/tutor/profile">Моя анкета</Button>
     </>}
     {mode==='account'&&<>
-      {data.permitted&&data.sales&&!data.trial&&<Button variant="line" disabled={trial.pending} onClick={()=>void trial.run()}>Включить пробные 30 дней</Button>}
-      {trial.error&&<FormError error={trial.error}/>}
-      {data.sales&&data.permitted?<Button to={'/checkout?product='+product+contextQuery}>Оформить тестовый доступ</Button>:!data.sales&&<p>Новые покупки приостановлены.</p>}
+      <p className="sm muted">Тестовый доступ без списаний, карты и автопродления. За уроки платят преподавателю напрямую.</p>
+      <details className="p-access-details"><summary>Что входит в {name[product]}</summary><Benefits product={product}/></details>
+      {data.permitted&&data.sales&&!paid&&!data.trial&&<Button disabled={trial.pending||state.loading} onClick={()=>void trial.run()}>Попробовать 30 дней</Button>}
+      {trial.error&&<><FormError error={trial.error}/><Button variant="line" onClick={()=>{trial.reset();state.reload();}}>Проверить статус</Button></>}
+      {data.sales&&data.permitted?<Button variant={paid||trialActive||!data.trial?'line':'primary'} to={'/checkout?product='+product+contextQuery}>Оформить доступ</Button>:!data.sales&&<p>Новые покупки приостановлены.</p>}
     </>}
     {mode==='checkout'&&api.previewOrder&&<PreviewCheckout primaryAction key={id??product} product={product} price={data.price} orderId={id} onOpened={ref=>void nav(orderPath(ref,product,contextQuery),{replace:true})} salesOpen={data.sales} eligibleForNewOrder={data.permitted} onConfirmed={state.reload}/>}
   </Card>{mode==='account'&&api.previewHistory&&<Card><History product={product} contextQuery={contextQuery} page={historyPage} setPage={setHistoryPage}/></Card>}
@@ -122,6 +138,7 @@ function PrivatePage({mode}:{mode:Mode}){
     ? {to:accountPath(product,contextQuery,id?historyPage:1),label:'Доступ и чеки'}
     : fromNotifications ? {to:notifications,label:'К уведомлениям'} : returnToRequests ? {to:'/tutor/requests'+(requestQuery?'?'+requestQuery:''),label:'К заявкам'} : {to:role==='tutor'?'/tutor/account':'/me/account',label:'Назад в профиль'}}/>
     {requested!==product?<Card><p>{requested==='pro'?'Pro доступен в режиме преподавателя.':requested==='plus'?'Plus доступен в режиме ученика.':'Такого тарифа нет.'}</p>
+      <Button variant="line" to={'/account/subscription?product='+product}>Мой тариф {name[product]}</Button>
       <Button variant="line" to={role==='tutor'?'/tutor/account':'/me/account'}>В свой профиль</Button></Card>:
       <Panel key={user?.id+product} product={product} mode={mode} id={id} contextQuery={contextQuery} historyPage={historyPage} setHistoryPage={setHistoryPage}/>}
   </AppLayout>;

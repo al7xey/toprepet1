@@ -71,6 +71,8 @@ export function PersonalPlan({ student, timezone, full=false }: { student: strin
   const subjects = [...new Set(topics.map(t => t.subject))];
   const q = practice?.question;
   const nextRepeat = practice?.nextRepeat ? date(practice.nextRepeat) : null;
+  const period = paidEnd && Date.parse(paidEnd) > now ? {status:'Plus оплачен', end:paidEnd}
+    : trialEnd && Date.parse(trialEnd) > now ? {status:'Пробный Plus', end:trialEnd} : null;
   const selected = topics.find(t => t.key === data.topic);
   return <section className="personal-plan" aria-label="Персональная подготовка">
     <Card>
@@ -84,6 +86,7 @@ export function PersonalPlan({ student, timezone, full=false }: { student: strin
           {data.salesOpen !== false && !trialEnd && <div className="p-subscription-trial"><p className="muted sm">30 дней бесплатно, без карты и автосписаний.</p><Button className="p-subscription-cta" disabled={busy} onClick={() => void change.run('trial')}>Попробовать Plus</Button></div>}
         </>}
         {!blocked && active && <>
+          {period && !busy && <p className="muted sm">{period.status} до <time dateTime={period.end}>{date(period.end)}</time>. Без автопродления.</p>}
           <SelectField label="Что хотите освоить?" value={data.topic} disabled={busy}
             options={[{ value: '', label: 'Выберите тему' }, ...topics.map(t => ({ value: t.key, label: t.subject + ' · ' + t.title }))]}
             onChange={event => { if (event.target.value) void change.run('choose', { topic: event.target.value }); }} />

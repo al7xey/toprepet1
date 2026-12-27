@@ -45,7 +45,7 @@ for (const [product,role,prefix,entry,price] of [
     await expect(page.getByRole('link',{name:'К уведомлениям'})).toHaveAttribute('href',prefix+'/notifications');
     if(product==='pro'){
       await expect(page.getByText('Для нового заказа Pro нужна одобренная анкета.')).toBeVisible();
-      await expect(page.getByRole('link',{name:'Оформить тестовый доступ'})).toHaveCount(0);
+      await expect(page.getByRole('link',{name:'Оформить доступ'})).toHaveCount(0);
     }
     await expectNoHorizontalScroll(page);
     const history=page.getByRole('region',{name:'История заказов'});
@@ -61,7 +61,7 @@ for (const [product,role,prefix,entry,price] of [
     if(product==='pro'){
       await page.getByRole('link',{name:'Доступ и история заказов'}).click();
       await expect(page.getByText(/^Оплаченный доступ до /)).toBeVisible();
-      await expect(page.getByRole('link',{name:'Оформить тестовый доступ'})).toHaveCount(0);
+      await expect(page.getByRole('link',{name:'Оформить доступ'})).toHaveCount(0);
     }
   });
 }

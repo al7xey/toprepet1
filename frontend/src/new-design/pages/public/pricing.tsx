@@ -1,5 +1,5 @@
 import { useHref } from 'react-router-dom';
-import { previewPrice } from '../../lib/product-terms';
+import { plusBenefits, previewPrice } from '../../lib/product-terms';
 import { PublicLayout } from '../../layout/layouts';
 import { api } from '../../api';
 import { useSession } from '../../api/session';
@@ -21,9 +21,7 @@ const groups = [
       name: 'Plus',
       price: previewPrice.plus,
       benefits: [
-        'Личный план, тренировки и прогресс',
-        'Расширенный доступ к ИИ и разбор задач по фото',
-        'Несколько активных заявок на поиск репетиторов',
+        ...plusBenefits,
         'Все возможности Free',
       ],
       action: 'Условия Plus',

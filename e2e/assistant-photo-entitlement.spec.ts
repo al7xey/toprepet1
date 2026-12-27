@@ -57,7 +57,7 @@ test('Фото задания: Free не может отправить сним�
   await page.goto('/account/subscription?product=plus');
   await expect(page.getByText('Сейчас действует бесплатный уровень.')).toBeVisible();
   const trial = page.waitForResponse(r => r.url() === api + '/me/practice' && r.request().method() === 'POST');
-  await page.getByRole('button', { name: 'Включить пробные 30 дней', exact: true }).click();
+  await page.getByRole('button', { name: 'Попробовать 30 дней', exact: true }).click();
   const activated = await trial;
   expect(activated.status()).toBe(200);
   expect(await activated.json()).toMatchObject({ active: true, trialEnd: expect.any(String), paidEnd: null });

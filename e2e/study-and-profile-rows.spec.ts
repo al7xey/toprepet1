@@ -39,7 +39,7 @@ test('student profile uses one surface, retains every destination, and no duplic
   const sections = page.getByRole('main').getByRole('navigation', { name: 'Разделы кабинета', exact: true });
   const links = [
     ['Тестирование','/learn'], ['Мои занятия','/me/lessons'], ['Доступ и чеки','/account/subscription'],
-    ['История обучения','/me/history'], ['Мои заявки','/me/requests'], ['Мои репетиторы','/me/tutors'],
+    ['История обучения','/me/history'], ['Моя подготовка','/me/practice'], ['Мои заявки','/me/requests'], ['Мои репетиторы','/me/tutors'],
     ['Уведомления','/me/notifications'],
   ] as const;
   await expect(sections.getByRole('link')).toHaveCount(links.length);
@@ -50,7 +50,8 @@ test('student profile uses one surface, retains every destination, and no duplic
     });
     expect(geometry.shadows.every(s => s === 'none')).toBe(true);
     expect(geometry.transparent).toBe(true);
-    expect(geometry.lastWidth).toBeGreaterThan(geometry.firstWidth*1.8);
+    // Eight routes fill four pairs; only an unpaired final route should span both columns.
+    expect(Math.abs(geometry.lastWidth - geometry.firstWidth)).toBeLessThan(2);
     await expect(page.getByRole('navigation', { name: 'Быстрые действия' }).getByRole('link', { name: 'Создать заявку' })).toBeVisible();
     await expect(page.getByRole('complementary', { name:'Кабинет' }).getByRole('link', { name:'ИИ-помощник' })).toBeVisible();
   } else {

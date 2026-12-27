@@ -82,8 +82,8 @@ export default function MyTutorsPage() {
             <EmptyState
               icon="book"
               title="Репетиторов пока нет"
-              text="Здесь появятся репетиторы, к которым вы записались."
-              actions={<Button to="/teachers">Найти репетитора</Button>}
+              text="Здесь появятся репетиторы, к которым вы записались. Сохраненные анкеты находятся в избранном."
+              actions={<><Button to="/teachers">Найти репетитора</Button><Button variant="line" to="/me/favorites">Избранное</Button></>}
             />
           )
         }

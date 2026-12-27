@@ -33,29 +33,32 @@ export function PreviewCheckout({ product, price, onConfirmed, salesOpen=true, e
     {current?.status === 'pending' && <>
       <output className="p-access-status"><strong>Заказ ожидает подтверждения.</strong> Доступ пока не изменился.</output>
       <p className="p-access-price">Стоимость заказа: <strong>{current.amount} ₽</strong></p>
-      <div className="trk-actions"><Button disabled={change.pending} onClick={act('confirm')}>Подтвердить тестовую покупку</Button>
-        <Button variant="line" disabled={change.pending} onClick={act('cancel')}>Отменить заказ</Button></div>
+      <div className="trk-actions"><Button disabled={change.pending||order.loading} onClick={act('confirm')}>Подтвердить тестовую покупку</Button>
+        <Button variant="line" disabled={change.pending||order.loading} onClick={act('cancel')}>Отменить заказ</Button></div>
     </>}
     {current?.status === 'refunded' && <output>Тестовый возврат выполнен. Неиспользованный срок этого заказа снят.</output>}
     {current?.status === 'confirmed' && <output className="p-access-status"><strong>Тестовый заказ подтверждён</strong> <span className="p-access-price-value">{current.amount} ₽</span></output>}
     {(current?.status === 'confirmed' || current?.status === 'refunded') && <>
+      {current.status==='confirmed'&&current.until&&<p>При оформлении срок был указан до <time dateTime={current.until}>{new Date(current.until).toLocaleDateString('ru-RU',{dateStyle:'long'})}</time>.</p>}
       {current.receiptStatus === 'failed' && <p>Тестовый чек не доставлен. Повтор не продлевает срок и не создаёт покупку.</p>}
       {current.receiptStatus === 'delivered' ? <output className="p-access-receipt">Тестовый чек доставлен <span>№ {current.receipt}</span></output> :
-        <div className="trk-actions"><Button variant="line" disabled={change.pending} onClick={act('receipt-retry')}>{current.receiptStatus === 'failed' ? 'Повторить доставку чека' : 'Доставить тестовый чек'}</Button>
-          {current.receiptStatus === 'pending' && <Button variant="line" disabled={change.pending} onClick={act('receipt-failure')}>Проверить сбой доставки</Button>}</div>}
+        <div className="trk-actions"><Button variant="line" disabled={change.pending||order.loading} onClick={act('receipt-retry')}>{current.receiptStatus === 'failed' ? 'Повторить доставку чека' : 'Доставить тестовый чек'}</Button>
+          {current.receiptStatus === 'pending' && <Button variant="line" disabled={change.pending||order.loading} onClick={act('receipt-failure')}>Проверить сбой доставки</Button>}</div>}
     </>}
     {current?.status === 'confirmed' && (reviewRefund ? <>
       <p>Отозвать оставшийся срок только этого тестового заказа? Уроки и переписка не изменятся. Деньги не переводятся.</p>
-      <div className="trk-actions"><Button variant="danger" disabled={change.pending} onClick={act('refund')}>Подтвердить тестовый возврат</Button>
-        <Button variant="line" disabled={change.pending} onClick={()=>setReviewRefund(false)}>Оставить доступ</Button></div>
-    </> : <Button variant="line" disabled={change.pending} onClick={()=>setReviewRefund(true)}>Проверить тестовый возврат</Button>)}
+      <div className="trk-actions"><Button variant="danger" disabled={change.pending||order.loading} onClick={act('refund')}>Подтвердить тестовый возврат</Button>
+        <Button variant="line" disabled={change.pending||order.loading} onClick={()=>setReviewRefund(false)}>Оставить доступ</Button></div>
+    </> : <Button variant="line" disabled={change.pending||order.loading} onClick={()=>setReviewRefund(true)}>Проверить тестовый возврат</Button>)}
     {current?.status === 'cancelled' && <output>Тестовый заказ отменён. Доступ не изменился.</output>}
     {!salesOpen && <p>Новые покупки приостановлены. Выданный доступ сохраняется.</p>}
     {salesOpen && eligibleForNewOrder && (!orderId || !current) && current?.status !== 'pending' && (!current || current.status !== 'confirmed' || current.receiptStatus === 'delivered' || !!onOpened) &&
-      <Button variant={primaryAction ? undefined : 'line'} disabled={change.pending} onClick={act('open')}>Тестовая покупка · {price} ₽</Button>}
+      <Button variant={primaryAction ? undefined : 'line'} disabled={change.pending||order.loading} onClick={act('open')}>Тестовая покупка · {price} ₽</Button>}
     {orderId&&current&&<details className="account-order-reference"><DisclosureSummary>Номер тестового заказа</DisclosureSummary><code>{current.id}</code></details>}
     {api.previewNoticePreference && <PeriodNoticePreference product={product} />}
-    {change.error && <FormError error={change.error} />}
+    {change.error && <div className="trk-form"><FormError error={change.error} />
+      <Button variant="line" onClick={()=>{change.reset();order.reload();onConfirmed();}}>Проверить статус заказа</Button>
+    </div>}
   </section>;
 }
 

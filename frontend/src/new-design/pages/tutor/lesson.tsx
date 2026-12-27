@@ -13,17 +13,24 @@ import { Button, Card, ErrorState, FormError, LessonStatus, Modal, Note, OptionC
 import { DeclineModal } from './lessons';
 import { TutorRecordCard } from '../shared/lesson-record';
 
+function lessonBack(from: unknown, fallback: string) {
+  if (from === '/tutor/schedule') return {to: '/tutor/schedule', label: 'К расписанию'};
+  if (from === '/tutor/notifications') return {to: '/tutor/notifications', label: 'К уведомлениям'};
+  return {to: fallback, label: 'Уроки'};
+}
+
 const CANCEL_REASONS = ['Не получается в это время', 'Заболел(а)', 'Другая причина'];
 
 /** Карточка урока репетитора: ответить на запись, перенести, отменить, отметить результат. */
 export default function TutorLessonPage() {
   const { id = '' } = useParams();
+  const from = useLocation().state?.from;
   const lesson = useQuery(`lesson-${id}`, () => api.getLesson(id));
   const { user } = useSession();
   const chats = useQuery(user ? `chats-${user.id}` : null, () => api.listConversations());
   return (
     <AppLayout role="tutor" narrow conversationList={chats}>
-      <LessonQueryView query={lesson} role="tutor" pendingHeader={<PageHeader className="trk-lesson-heading" title="Урок" back={{ to: '/tutor/lessons', label: 'Уроки' }} />}>
+      <LessonQueryView query={lesson} role="tutor" pendingHeader={<PageHeader className="trk-lesson-heading" title="Урок" back={lessonBack(from, '/tutor/lessons')} />}>
         {(l) => <View lesson={l} onChange={lesson.setData} conversationId={chats.data?.find(c => c.studentId === l.studentId)?.id} />}
       </LessonQueryView>
     </AppLayout>
@@ -32,7 +39,7 @@ export default function TutorLessonPage() {
 
 function View({ lesson, onChange, conversationId }: { lesson: Lesson; conversationId?: string; onChange: (l: Lesson) => void }) {
   const toast = useToast();
-  const fromNotifications = useLocation().state?.from === '/tutor/notifications';
+  const from = useLocation().state?.from;
   const now = useNow();
   const [declineOpen, setDeclineOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -67,7 +74,7 @@ function View({ lesson, onChange, conversationId }: { lesson: Lesson; conversati
 
   return (
     <>
-      <PageHeader className="trk-lesson-heading" titleRef={title} title={lessonTitle(lesson)} back={fromNotifications ? { to: '/tutor/notifications', label: 'К уведомлениям' } : { to: listPath, label: 'Уроки' }} lead={<><time dateTime={lesson.start} data-lesson-start>{lessonWhenLabel(lesson.start)}</time><span className="trk-lesson-state"><LessonStatus lesson={lesson} role="tutor" /></span></>} />
+      <PageHeader className="trk-lesson-heading" titleRef={title} title={lessonTitle(lesson)} back={lessonBack(from, listPath)} lead={<><time dateTime={lesson.start} data-lesson-start>{lessonWhenLabel(lesson.start)}</time><span className="trk-lesson-state"><LessonStatus lesson={lesson} role="tutor" /></span></>} />
       <Card>
         <StudentCard name={lesson.studentName} photo={lesson.studentPhoto} sub={lesson.kind === 'intro' ? lesson.subject : undefined} />
         {conversationId && <Button to={`/tutor/chats/${encodeURIComponent(conversationId)}`} state={{ from: `/tutor/lessons/${encodeURIComponent(lesson.id)}` }}>Открыть переписку</Button>}

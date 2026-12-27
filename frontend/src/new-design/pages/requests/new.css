@@ -260,3 +260,6 @@
   .tr.tr.tr .wash .p-request-wizard .p-request-step {background:Canvas;border-color:CanvasText}
   .tr.tr.tr .wash .p-request-wizard .p-request-step > .trk-card:not(:first-child) {border-block-start:1px solid CanvasText}
 }
+
+.tr .p-request-limit-actions {display:flex;gap:var(--s2);flex-wrap:wrap;align-items:center;margin-block-start:var(--s2);}
+.tr.tr .p-request-limit-actions > .btn {white-space:nowrap;inline-size:auto;max-inline-size:100%;}

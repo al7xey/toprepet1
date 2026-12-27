@@ -28,3 +28,18 @@
 .tr.tr .p-access-checkout .account-order-reference > summary { inline-size:100%; }
 .tr .p-access-checkout .account-order-reference[open] { padding-block-end:var(--s3); }
 .tr .p-access-checkout .account-order-reference code { display:block; font-size:.875rem; }
+
+.tr .p-access-offer { display:grid; gap:var(--s3); }
+.tr .p-access-offer :is(p,h2) { margin:0; }
+.tr .p-access-details { border-block:1px solid var(--glass-panel-edge,rgb(47 50 58 / 12%)); }
+.tr .p-access-details > summary { cursor:pointer; padding-block:var(--s3); min-block-size:var(--target-min); font-weight:650; }
+.tr .p-access-details[open] { padding-block-end:var(--s3); }
+.tr .p-access-details > .p-access-benefits { margin-block-start:var(--s2); }
+
+.tr .p-access-lead { color:var(--ink); }
+@media (max-width:380px) {
+  .tr.tr.tr .p-access-panel .btn:not(.p-access-order),
+  .tr.tr.tr .p-access-offer .btn {
+    padding-inline:var(--s2); font-size:.875rem; white-space:nowrap; min-inline-size:0;
+  }
+}

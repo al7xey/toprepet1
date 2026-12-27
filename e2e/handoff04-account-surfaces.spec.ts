@@ -64,7 +64,7 @@ test('В профиле разделы кабинета предшествуют
   const [links,offer]=await Promise.all([nav.boundingBox(),plan.boundingBox()]);
   expect(links!.y+links!.height).toBeLessThanOrEqual(offer!.y+1);
   await link.click();
-  await page.getByRole('link',{name:'Оформить тестовый доступ'}).click();
+  await page.getByRole('link',{name:'Оформить доступ'}).click();
   const toggle=page.getByRole('checkbox',{name:'Макет письма за три дня до окончания'});
   await expect(toggle).toBeEnabled();
   const row=toggle.locator('..');
@@ -88,7 +88,7 @@ test('Реквизиты тестового заказа не перекрыва
   const existing=await pending.isVisible();
   if(existing) await pending.click();
   else {
-    await page.getByRole('link',{name:'Оформить тестовый доступ'}).click();
+    await page.getByRole('link',{name:'Оформить доступ'}).click();
     await page.getByRole('button',{name:/^Тестовая покупка/}).click();
   }
   await expect(page).toHaveURL(/\/checkout\/[^/?]+/);

@@ -21,11 +21,11 @@ for(const [role,product,label,price] of [['student','plus','Plus',199],['tutor',
     await expect(page).toHaveURL(new RegExp('/account/subscription\\?product='+product+'$'));
     await expect(page.getByText('Заказов пока нет.')).toBeVisible();
     const buy=page.getByRole('button',{name:'Тестовая покупка · '+price+' ₽',exact:true});
-    await page.getByRole('link',{name:'Оформить тестовый доступ'}).click();await buy.click();
+    await page.getByRole('link',{name:'Оформить доступ'}).click();await buy.click();
     await expect(page).toHaveURL(new RegExp('/checkout/[a-f0-9-]+\\?product='+product));
     const previous=page.url();
     await page.getByRole('button',{name:'Отменить заказ',exact:true}).click();await expect(page.getByText('Тестовый заказ отменён.',{exact:false})).toBeVisible();
-    await page.getByRole('link',{name:'Доступ и история заказов'}).click();await page.getByRole('link',{name:'Оформить тестовый доступ'}).click();await buy.click();
+    await page.getByRole('link',{name:'Доступ и история заказов'}).click();await page.getByRole('link',{name:'Оформить доступ'}).click();await buy.click();
     await expect.poll(()=>page.url()!==previous&&/\/checkout\/[a-f0-9-]+\?/.test(page.url())).toBeTruthy();
     const current=page.url();await page.reload();
     await page.getByRole('button',{name:'Подтвердить тестовую покупку'}).click();
