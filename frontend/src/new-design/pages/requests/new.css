@@ -270,12 +270,12 @@
 .tr.tr.tr .p-request-wizard .request-budget-mode {display:flex;flex-wrap:wrap;gap:var(--s2);align-items:stretch}
 .tr.tr.tr .p-request-wizard .request-budget-mode > .btn {min-inline-size:0;white-space:normal;max-inline-size:100%;flex:1 1 max-content}
 .tr.tr.tr .wash .p-request-wizard .request-budget-mode > .btn[aria-pressed=true]:not(:disabled,[aria-disabled=true]) {
- background:var(--choice-pressed-glass);border:1px solid transparent;box-shadow:var(--choice-selected-ring);font-weight:750;color:var(--ink)
+ background:var(--choice-pressed-glass)!important;border:1px solid transparent!important;box-shadow:var(--choice-selected-ring)!important;font-weight:750;color:var(--ink)
 }
 @media not (forced-colors:active) {
- .tr.tr.tr .wash .p-request-wizard .request-budget-mode > .btn[aria-pressed=true]:focus-visible {box-shadow:none;outline:2px solid var(--focus-ring);outline-offset:2px}
+ .tr.tr.tr .wash .p-request-wizard .request-budget-mode > .btn[aria-pressed=true]:focus-visible {box-shadow:none!important;outline:2px solid var(--focus-ring)!important;outline-offset:2px}
  .tr.tr.tr .wash .p-request-wizard .request-budget-mode > .btn[aria-pressed=false] {background:transparent}
 }
 @media(forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce){
- .tr.tr.tr .wash .p-request-wizard .request-budget-mode > .btn[aria-pressed=true] {background:Highlight;color:HighlightText;border-color:Highlight}
+ .tr.tr.tr .wash .p-request-wizard .request-budget-mode > .btn[aria-pressed=true]:not(:disabled,[aria-disabled=true]) {background:Canvas!important;color:CanvasText;border-color:transparent!important;outline:2px solid CanvasText;outline-offset:-2px;box-shadow:none!important}
 }
