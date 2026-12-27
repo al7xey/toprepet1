@@ -33,8 +33,8 @@ export function PlanEmblem({product,role}:{product:PlanProduct;role:PlanRole}) {
 /** Shared price language across the showcase, homepage and account offer. */
 export function PlanHeadline({product,role,price,children}:{product:PlanProduct;role:PlanRole;price?:number;children?:ReactNode}) {
   return <span className="plan-headline">
-    <span className="plan-headline-copy"><span className="plan-chip">{titles[product]}</span><span className="trk-sr"> · </span>
-      <span className="plan-price">{product==='free'?'Бесплатно':<>{price} ₽ <small>за 30 дней</small></>}</span>{children}
+    <span className="plan-headline-copy"><span className="plan-label-row"><span className="plan-chip">{titles[product]}</span>{children}</span><span className="trk-sr"> · </span>
+      <span className="plan-price">{product==='free'?'Бесплатно':<>{price} ₽ <small>за 30 дней</small></>}</span>
     </span><PlanEmblem product={product} role={role}/>
   </span>;
 }

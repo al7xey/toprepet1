@@ -25,7 +25,7 @@ const readPage = (value:string|null) => {
 type Details = {price:number;sales:boolean; permitted:boolean; revision:number; paid:string|null; trial:string|null};
 
 function PlanIdentity({product,price}:{product:Product;price:number}) {
-  return <div className="p-plan-identity"><PlanHeadline product={product} role={product==='plus'?'student':'tutor'} price={price}/><span className="p-plan-audience">{product==='plus'?'Ученику':'Репетитору'}</span></div>;
+  return <div className="p-plan-identity"><PlanHeadline product={product} role={product==='plus'?'student':'tutor'} price={price}><span className="p-plan-audience">{product==='plus'?'Ученику':'Репетитору'}</span></PlanHeadline></div>;
 }
 function Benefits({product}:{product:Product}) {
   return <ul className="p-access-benefits plan-feature-list" aria-label={'Возможности '+name[product]}>

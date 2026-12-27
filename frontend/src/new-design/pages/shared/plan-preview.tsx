@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useSession} from '../../api/session';
 import {previewPrice} from '../../lib/product-terms';
-import {Icon} from '../../ui';
+import {Icon,Tabs} from '../../ui';
 import {PlanHeadline} from './plan-headline';
 import './plan-preview.css';
 
@@ -19,9 +19,9 @@ export function HomePlanPreview(){
   const role=user?.role==='tutor'||user?.role==='student'?user.role:picked;
   const entry=roles[role];
   return <section className="home-plan-peek" aria-labelledby="home-plan-title">
-    <div className="home-plan-head"><div><h2 id="home-plan-title">Тарифы</h2><p>Бесплатный старт, больше возможностей по желанию.</p></div>
-      {!user ? <fieldset className="home-plan-pick" aria-label="Для кого тариф">
-        {(Object.keys(roles) as Audience[]).map(key=><button type="button" key={key} aria-pressed={key===role} onClick={()=>setPicked(key)}>{roles[key].audience}</button>)}
+    <div className="home-plan-head"><div><h2 id="home-plan-title">Тарифы</h2><p>Начните бесплатно.</p></div>
+      {!user ? <fieldset className="home-plan-pick"><legend className="trk-sr">Для кого тариф</legend>
+        <Tabs<Audience> value={role} onChange={setPicked} items={(Object.keys(roles) as Audience[]).map(value=>({value,label:roles[value].audience}))} wide reserveLabelWidth/>
       </fieldset> : <span className="home-plan-audience">{entry.audience}</span>}
     </div>
     <div className="home-plan-grid">
