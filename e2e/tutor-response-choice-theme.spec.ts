@@ -94,8 +94,19 @@ test('отклик репетитора: выбранные день и врем
 
   // Compare exact paint once all steps, including cancellation, were exercised.
   for (const style of [...selected, pointerReturn]) {
-    expect(style).toMatchObject({ bg: 'rgba(0, 0, 0, 0)', image: 'none', outline: 'none', border: 0 });
+    expect(style).toMatchObject({ bg: 'rgba(0, 0, 0, 0)', outline: 'none', border: 0 });
+    // The chosen cell carries the same neutral translucent material as other
+    // selections, beneath the separate moving optic. Reject a blue/opaque fill.
+    expect(style.image).toMatch(/^linear-gradient\(/);
+    const stops = [...style.image.matchAll(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/g)];
+    expect(stops.length).toBeGreaterThanOrEqual(2);
+    for (const [,r,g,b,a] of stops) {
+      expect(Math.max(+r,+g,+b)-Math.min(+r,+g,+b)).toBeLessThanOrEqual(4);
+      expect(+a).toBeGreaterThan(0);
+      expect(+a).toBeLessThan(1);
+    }
     expect(style.color).not.toBe('rgb(255, 255, 255)');
+    expect((style.edge.match(/inset/g) ?? []).length).toBe(1);
     expect(style.edge).toMatch(/0px 0px 0px 2px inset$/);
   }
   for (const style of [focusedDay, focusedTime, ...forced, forcedDay]) {

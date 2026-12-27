@@ -15,7 +15,7 @@ test('месячные даты сохраняют семь столбцов, о
     await shortcut.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await shortcut.tap();
   } else {
-    await page.locator('.trk-sidebar a[href$="/tutor/schedule"]').click();
+    await page.getByRole('main').getByRole('link', { name: 'Расписание', exact: true }).click();
   }
   await expect(page).toHaveURL(/\/tutor\/schedule/);
 
@@ -49,6 +49,7 @@ test('месячные даты сохраняют семь столбцов, о
   await expect(day).toHaveAttribute('aria-pressed', 'true');
   await expect(day).toHaveCSS('outline-style', 'none');
   await expect.poll(() => day.evaluate(el => (getComputedStyle(el).boxShadow.match(/inset/g) ?? []).length)).toBe(1);
+  await expect.poll(() => day.evaluate(el => getComputedStyle(el).boxShadow)).toMatch(/0px 0px 0px 2px inset$/);
 
   await page.keyboard.press('Tab');
   await page.keyboard.press('Shift+Tab');
