@@ -45,7 +45,15 @@ test('кабинет: вертикальный индикатор, тестир�
     await page.goto('/teachers?query=НесуществующийПредмет444');
     await expect(page.locator('.trk-pagehead h1')).toHaveCSS('font-size', '28px');
     const scale = await desktopScale(page);
-    expect((await page.locator('.catalog-search-main').boundingBox())!.height).toBeCloseTo(64 * scale, 1);
+    const search=page.locator('.catalog-search-main');
+    const aperture=await search.evaluate(e=>{
+      const css=getComputedStyle(e);
+      return {height:e.getBoundingClientRect().height,edges:parseFloat(css.borderTopWidth)+parseFloat(css.borderBottomWidth)};
+    });
+    // The matte search adds one real border around the original 64px control.
+    // Preserve the inner control height rather than counting its edge as content.
+    expect(aperture.edges).toBeGreaterThan(1.5);
+    expect(aperture.height-aperture.edges*scale).toBeCloseTo(64 * scale, 1);
     const empty = page.locator('.trk-empty').filter({ hasText: 'Репетиторы не найдены' });
     await expect(empty).toBeVisible();
     expect((await empty.boundingBox())!.width).toBeLessThanOrEqual(540 * scale + 0.1);
