@@ -21,18 +21,6 @@
   .tr.tr .p-request-wizard:not(.embedded) { max-inline-size:none; }
 }
 .tr:not(:has(.trk-app)) .p-request-wizard:not(.embedded) { margin-inline: auto }
-.tr.tr.tr .p-request-wizard .trk-pagehead.center .trk-pagehead-row {
-  display: grid;
-  inline-size: 100%;
-  grid-template-columns: var(--target-min,44px) minmax(0,1fr) var(--target-min,44px);
-  align-items: center;
-  gap: var(--s2);
-}
-.tr.tr.tr .p-request-wizard .trk-pagehead-row > .trk-back { grid-area: 1 / 1; justify-self: start }
-.tr.tr.tr .p-request-wizard .trk-pagehead-text { grid-area: 1 / 2; justify-items: center; text-align: center }
-.tr.tr.tr .p-request-wizard .trh-h1 { justify-content: center; overflow-wrap: anywhere }
-.tr.tr.tr .p-request-wizard .trk-pagehead-actions { grid-area: 1 / 3; justify-self: end }
-
 .tr.tr .p-request-progress {
   --inset: var(--s1,4px);
   display: grid;

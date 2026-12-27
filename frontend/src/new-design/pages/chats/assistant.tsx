@@ -640,8 +640,8 @@ ${thread.lastText}`).includes(word));
             </div>
           </div>
           <div className="as-head-actions">
-            {compact ? <Button variant="line" size="s" aria-label="Развернуть чат" className="as-expand" to="/me/chats/assistant" state={{ resumeAssistant: true }} disabled={open.pending || send.pending || photo.pending || remove.pending}>Развернуть</Button> : <>
             {messages.some(m => m.role === 'user') && <IconButton icon="plus" label="Начать новый разговор" disabled={locked} onClick={() => void chooseThread('new')} />}
+            {compact ? <Button variant="line" size="s" aria-label="Развернуть чат" className="as-expand" to="/me/chats/assistant" state={{ resumeAssistant: true }} disabled={open.pending || send.pending || photo.pending || remove.pending}>Развернуть</Button> : <>
             <div className="as-history-trigger" ref={historyTrigger}>
               <button type="button" className="trk-iconbtn trk-round" aria-label="История разговоров с ИИ-помощником"
                 aria-expanded={historyOpen} aria-controls={historyOpen ? panelId : undefined}

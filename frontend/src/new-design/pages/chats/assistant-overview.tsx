@@ -13,10 +13,10 @@ const conversation = '/me/chats/assistant';
 export default function AssistantOverview() {
   const { user } = useSession();
   const history = useQuery(user ? 'assistant-overview-history-' + user.id : null, () => api.listAssistantHistory());
-  const recent = (history.data?.items ?? []).filter(thread => thread.title.trim() && thread.title !== 'Новый подбор').slice(0, 3);
+  const recent = (history.data?.items ?? []).filter(thread => thread.title.trim() && thread.title !== 'Новый подбор').slice(0, 6);
   return <AppLayout role="student">
     <div className="p-assistant-overview">
-      <PageHeader title="ИИ-помощник" lead={api.mode === 'mock' ? 'Подберите репетитора по предмету. Для длинного разговора разверните чат.' : 'Задайте вопрос по заданию или найдите репетитора. Для длинного разговора разверните чат.'} />
+      <PageHeader title="ИИ-помощник" lead={api.mode === 'mock' ? 'Подберите репетитора по предмету.' : 'Задайте вопрос или попросите подобрать репетитора.'} />
       <section className="assistant-workspace as-compact-window" aria-label="Компактный чат">
         <div className="tg-main">
           {history.loading && !history.data ? <Skeleton height={160} /> :

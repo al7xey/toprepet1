@@ -102,6 +102,8 @@ export default function TutorRequestsPage() {
   const accessUntil=pro?.tier==='paid'?pro.paidUntil:pro?.tier==='trial'?pro.trialUntil:undefined;
   const accessExpired=pro?.tier!==undefined&&pro.tier!=='free'&&(!accessUntil||!Number.isFinite(Date.parse(accessUntil))||Date.parse(accessUntil)<=now);
   const accepting = pro ? pro.visibility !== 'closed' : placement.data?.visible;
+  const proHref = '/account/subscription?product=pro&from=requests' + (params.get('digest') === 'latest' ? '&digest=latest' : '');
+  const showPro = published && !placement.loading && !placement.error && accepting && pro?.tier === 'free';
   const canRespond = published && !refreshRequired && feedData !== undefined && !feed.loading && !feed.error && !placement.loading && !placement.error && !!accepting && pro?.tier !== 'free' && mineData !== undefined && !mine.loading && !mine.error;
   const target = id && !feed.loading && !feed.error ? feed.data?.find((r) => r.id === id) : undefined;
   const available=(r:StudyRequest)=>r.status==='open'&&Date.parse(r.expiresAt)>now;
@@ -171,9 +173,9 @@ export default function TutorRequestsPage() {
       </Note>}
       {currentScope === 'feed' && profileConfirmed && !published && <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Заполнить анкету</Button>}>Откликаться можно после публикации анкеты.</Note>}
       {currentScope === 'feed' && published && placement.data && !accepting && <Note tone="info" icon="info" action={<Button size="s" to="/tutor/finance">Размещение</Button>}>Откройте набор, чтобы отправлять отклики.</Note>}
-      {currentScope === 'feed' && published && !placement.loading && !placement.error && accepting && pro?.tier === 'free' && <aside className="p-tutor-plan-context plan-surface plan-surface--pro" aria-label="Отклики с Pro">
-        <div><h2 className="trk-cardtitle">Отклики с Pro</h2><p>Просмотр заявок бесплатный. С Pro можно предложить ученику свою цену.</p></div>
-        {pro.salesOpen===false ? <p>Новые подключения приостановлены.</p> : <Button size="s" variant="line" to={'/account/subscription?product=pro&from=requests'+(params.get('digest')==='latest'?'&digest=latest':'')}>Перейти к Pro</Button>}
+      {currentScope === 'feed' && showPro && <aside className="p-tutor-plan-context plan-surface plan-surface--pro" aria-label="Отклики с Pro">
+        <div><h2 className="trk-cardtitle">Отклики с Pro</h2><p>С Pro вы можете предложить ученику свою цену и время занятия.</p></div>
+        {pro.salesOpen===false ? <p>Новые подключения приостановлены.</p> : <Button size="s" variant="line" to={proHref}>Перейти к Pro</Button>}
       </aside>}
       {currentScope==='feed'&&published&&accessExpired&&!placement.loading&&!placement.error&&<Note tone="plain" action={<Button variant="line" size="s" onClick={placement.reload}>Проверить доступ</Button>}>Период Pro закончился. Проверьте текущий доступ, прежде чем отправлять отклик.</Note>}
       {currentScope === 'feed' && published && placement.error && <Note tone="info" icon="info" action={<Button size="s" onClick={placement.reload}>Повторить</Button>}>Не удалось проверить видимость анкеты.</Note>}
@@ -200,6 +202,8 @@ export default function TutorRequestsPage() {
                   <div key={r.id} data-request-row={r.id} tabIndex={id===r.id ? -1 : undefined}>
                     <RequestCard request={r} forTutor showStatus={false} actions={r.respondedByMe || answered.has(r.id)
                       ? <Status tone="ok" icon="check">Вы откликнулись</Status>
+                      : showPro && available(r) && pro.salesOpen !== false
+                      ? <Button size="s" variant="line" to={proHref}>Условия Pro для отклика</Button>
                       : <Button size="s" onClick={() => beginResponse(r)} disabled={!canRespond||accessExpired||!available(r)}>{available(r)?'Откликнуться':'Срок истек'}</Button>} />
                   </div>
                 ))}

@@ -193,7 +193,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
 
   return (
     <div ref={wrap} className={`trk-wizard p-request-wizard${embedded ? ' embedded' : ''}`}>
-      {!embedded && <PageHeader center title="Создать заявку" titleRef={heading} back={onSignIn ? { to: '/', label: 'На главную' } : { to: '/me/requests', label: 'Мои заявки' }} />}
+      {!embedded && <PageHeader title="Создать заявку" titleRef={heading} back={onSignIn ? { to: '/', label: 'На главную' } : { to: '/me/requests', label: 'Мои заявки' }} />}
       {prefill && <Note tone="plain" icon="check">Проверьте черновик помощника. Можно изменить любое поле. Заявка появится только после нажатия «Опубликовать».</Note>}
       <fieldset className="trk-account trk-request-fields p-request-step" aria-label="Данные заявки" disabled={create.pending}>
         <Card className="p-request-wide">
