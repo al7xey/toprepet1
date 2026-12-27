@@ -44,7 +44,7 @@
 .tr .p-plan-identity {display:grid;gap:.65rem;}
 .tr .p-plan-audience {color:var(--ink);font-size:1rem;font-weight:650;}
 .tr .p-access-offer .trk-cardtitle {font-size:clamp(1.05rem,2vw,1.3rem);line-height:1.35;}
-.tr .p-access-details {border-color:rgb(255 255 255 / 78%);}
+.tr .p-access-details {border-color:var(--glass-panel-edge);}
 .tr .p-access-details>summary {display:flex;align-items:center;justify-content:space-between;gap:var(--s2);padding-block:var(--s3);color:var(--ink);list-style:none;}
 .tr .p-access-details>summary::-webkit-details-marker {display:none;}
 .tr .p-access-details[open]>summary>.i {transform:rotate(180deg);}
@@ -52,7 +52,10 @@
 .tr .p-access-offer-actions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:var(--s2);}
 .tr .p-access-offer-actions .btn {inline-size:100%;min-inline-size:0;white-space:nowrap;}
 .tr .p-access-offer .plan-price,.tr .p-plan-live .plan-price {font-size:clamp(1.6rem,3vw,2.1rem);}
-.tr .p-access-offer .plan-emblem,.tr .p-plan-live .plan-emblem {inline-size:clamp(3.35rem,6vw,4.35rem);}
+.tr .p-plan-audience {font-size:.9rem;color:var(--muted);font-weight:500;}
+.tr .p-access-offer .plan-price,.tr .p-plan-live .plan-price {letter-spacing:-.035em;}
+.tr .p-access-offer .plan-label-row {gap:.55rem;}
+.tr .p-access-offer-actions {border-top:1px solid var(--glass-panel-edge);padding-block-start:var(--s3);}
 
 .tr .p-plan-live {display:grid;gap:var(--s3);}
 .tr .p-plan-live :is(p,h2) {margin:0;}

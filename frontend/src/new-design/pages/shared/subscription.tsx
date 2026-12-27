@@ -29,7 +29,7 @@ function PlanIdentity({product,price}:{product:Product;price:number}) {
 }
 function Benefits({product}:{product:Product}) {
   return <ul className="p-access-benefits plan-feature-list" aria-label={'Возможности '+name[product]}>
-    {(product==='plus'?plusBenefits:proBenefits).map(b=><li key={b}><span className="plan-feature-check"><Icon name="check" size={14}/></span><span>{b}</span></li>)}
+    {[...(product==='plus'?plusBenefits:proBenefits),'Все из Free'].map(b=><li key={b}><span className="plan-feature-check"><Icon name="check" size={14}/></span><span>{b}</span></li>)}
   </ul>;
 }
 async function terms(product:Product):Promise<Details|null> {
