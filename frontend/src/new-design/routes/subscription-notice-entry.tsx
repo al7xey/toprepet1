@@ -9,6 +9,6 @@ export function SubscriptionNoticeEntry({ product, children }: { product: 'plus'
   const notificationPath = product === 'pro' ? '/tutor/notifications' : '/me/notifications';
   if (new URLSearchParams(location.search).get('section') !== 'subscription') return children;
   const from = (location.state as { from?: string } | null)?.from;
-  return <Navigate to={'/account/subscription?product=' + product} replace
+  return <Navigate to={'/account/subscription?product=' + product+(from===notificationPath?'&from=notifications':'')} replace
     state={from === notificationPath ? { from } : undefined} />;
 }

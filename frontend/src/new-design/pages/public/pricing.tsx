@@ -24,7 +24,7 @@ const groups = [
         allFree,
       ],
       action: 'Оформить Plus',
-      to: '/account/subscription?product=plus',
+      to: '/account/subscription?product=plus&from=pricing',
     },
   },
   {
@@ -36,7 +36,7 @@ const groups = [
       price: previewPrice.pro,
       benefits: [...proBenefits,allFree],
       action: 'Оформить Pro',
-      to: '/account/subscription?product=pro',
+      to: '/account/subscription?product=pro&from=pricing',
     },
   },
 ] as const;
@@ -76,7 +76,7 @@ export default function PricingPage() {
         aria-current={(!fragment&&group.role===orderedGroups[0].role) || fragment==='#pricing-'+group.role || fragment==='#plan-'+group.paid.name.toLowerCase()?'location':undefined}
         onClick={event=>jump(event,'pricing-'+group.role)}>{group.audience}</a>)}
     </nav>
-    <div className="account-pricing-note"><span className="plan-no-fee"><strong>0% комиссии за уроки</strong></span><div><p>30 пробных дней по желанию, без карты и автосписаний.</p> <p>{api.previewOrder?'Тестовое оформление без списаний.':'Подключение пока недоступно.'}</p></div><details className="plan-payment-detail"><summary>Оплата напрямую <Icon name="down" size={14}/></summary><p>Оплата напрямую репетитору. Уроки не входят в подписку.</p></details></div>
+    <div className="account-pricing-note"><span className="plan-no-fee"><strong>0% комиссии за уроки</strong></span><div><p>30 пробных дней по желанию, без карты и автосписаний.</p> <p>{api.previewOrder?'Условия подключения проверяются после входа. На тестовом стенде без списаний.':'Подключение пока недоступно.'}</p></div><details className="plan-payment-detail"><summary>Оплата напрямую <Icon name="down" size={14}/></summary><p>Оплата напрямую репетитору. Уроки не входят в подписку.</p></details></div>
     <div className="account-pricing-groups">{orderedGroups.map(group => {
       const plan = group.paid, product=plan.name.toLowerCase();
       return <section key={group.role} aria-labelledby={'pricing-' + group.role} className="account-pricing-group">

@@ -65,3 +65,11 @@
 .tr .p-access-feature-groups{display:grid;gap:12px;min-inline-size:0;}
 .tr .p-access-feature-groups>section{display:grid;gap:10px;padding-block-start:12px;border-block-start:1px solid var(--line);}
 .tr .p-access-feature-groups h3{margin:0;font-size:1rem;font-weight:650;}
+
+.tr .p-access-history{scroll-margin-block-start:var(--s4);}
+.tr .p-access-history h2:focus:not(:focus-visible){outline:none;}
+.tr .p-access-pending-order{display:grid;gap:var(--s2);padding:var(--s3);border:1px solid rgb(255 255 255 / 24%);border-radius:var(--r-card-compact);background:rgb(255 255 255 / 7%);}
+.tr .p-history-paging{display:flex;flex-wrap:wrap;gap:var(--s2);}
+.tr .p-access-receipt-group{display:grid;gap:var(--s2);padding-block-start:var(--s3);border-block-start:1px solid var(--glass-panel-edge);}
+.tr .p-access-receipt-group .p-access-receipt{padding:0;border:0;}
+.tr .p-access-checkout .account-order-reference code{white-space:normal;overflow-wrap:anywhere;word-break:normal;}

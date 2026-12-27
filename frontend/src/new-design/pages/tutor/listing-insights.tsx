@@ -78,7 +78,7 @@ export function ListingInsightsPanel(){
   const error=q.error??(q.loading?failed?.error:undefined);
   if(!api.listingInsights||status===404) return null;
   if(status===403 && code==='pro_required') return <Card className="plan-surface plan-surface--pro"><h2 className="trk-cardtitle">Подробная статистика в Pro</h2><p>Показы, переходы в анкету и новые диалоги по дням.</p>
-    <Button to="/account/subscription?product=pro" variant="line">Оформить Pro</Button></Card>;
+    <Button to="/account/subscription?product=pro&from=insights" variant="line">Оформить Pro</Button></Card>;
   if(status===401 || status===403) return <Card><p role="alert">Нет доступа к подробной статистике этой анкеты.</p><Button variant="line" onClick={refresh} loading={q.loading}>Повторить</Button></Card>;
   if(error) return <Card><p role="alert">Не удалось загрузить подробную статистику.</p><Button variant="line" loading={q.loading} onClick={refresh}>Повторить</Button></Card>;
   return q.data?<><Activity mode={q.loading?'hidden':'visible'}><InsightsBody stats={q.data}/></Activity>{q.loading&&<output>Проверяем доступ к подробной статистике…</output>}</>:<output>Загружаем подробную статистику…</output>;
