@@ -6,6 +6,7 @@ export interface Query<T> {
   error: string | null;
   loading: boolean;
   status?: number;
+  errorCode?: string;
   reload: () => void;
   setData: (update: T | ((prev: T | undefined) => T)) => void;
 }
@@ -18,6 +19,7 @@ interface Result<T> {
   id: string;
   key: string | null;
   status?: number;
+  errorCode?: string;
   data: T | undefined;
   error: string | null;
 }
@@ -42,7 +44,7 @@ export function useQuery<T>(key: string | null, fetcher: () => Promise<T>, initi
     let alive = true;
     fetcherRef.current().then(
       (value) => { if (alive) setResult({ key, id, data: value, error: null }); },
-      (reason) => { if (alive) setResult((prev) => ({ key, id, data: prev.key === key && prev.data !== firstInitial.current ? prev.data : undefined, status: reason instanceof ApiError ? reason.status : undefined, error: errorText(reason) })); },
+      (reason) => { if (alive) setResult((prev) => ({ key, id, data: prev.key === key && prev.data !== firstInitial.current ? prev.data : undefined, status: reason instanceof ApiError ? reason.status : undefined, errorCode: reason instanceof ApiError ? reason.code : undefined, error: errorText(reason) })); },
     );
     return () => { alive = false; };
   }, [id, key, firstInitial]);
@@ -52,7 +54,7 @@ export function useQuery<T>(key: string | null, fetcher: () => Promise<T>, initi
     setResult((prev) => ({ ...prev, data: typeof update === 'function' ? (update as (p: T | undefined) => T)(prev.data) : update }));
   }, []);
   const current = id !== null && result.id === id;
-  return { data: result.key === key ? result.data : initial, status: current ? result.status : undefined, error: current ? result.error : null, loading: id !== null && !current, reload, setData };
+  return { data: result.key === key ? result.data : initial, status: current ? result.status : undefined, errorCode: current ? result.errorCode : undefined, error: current ? result.error : null, loading: id !== null && !current, reload, setData };
 }
 
 export interface Mutation<A extends unknown[], R> {

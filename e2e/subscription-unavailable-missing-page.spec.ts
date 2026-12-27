@@ -23,7 +23,7 @@ for(const width of [390,1440]){
     await expect.poll(()=>reads).toBeGreaterThan(0);
     await expect(page.getByRole('heading',{name:'Платный доступ пока не запущен',exact:true})).toBeVisible();
     if(process.env.SUB_STATES_CAPTURE)await page.screenshot({path:process.env.SUB_STATES_CAPTURE+'-disabled-'+width+'.png'});
-    await expect(page.getByRole('link',{name:'Бесплатные возможности'})).toHaveAttribute('href','/pricing');
+    await expect(page.getByRole('link',{name:'Бесплатные возможности'})).toHaveAttribute('href','/pricing/#pricing-student');
     const cta=page.getByRole('link',{name:'Бесплатные возможности'});
     expect(await cta.evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects().length})).toBe(1);
     await expect(page.getByRole('button',{name:'Загрузить условия ещё раз'})).toHaveCount(0);
@@ -90,5 +90,5 @@ test('Обычный сервер без включённого Plus честн�
   expect(result.status()).toBe(200);
   expect(result.headers()['content-length']).toBe('0');
   await expect(page.getByRole('heading',{name:'Платный доступ пока не запущен',exact:true})).toBeVisible();
-  await expect(page.getByRole('link',{name:'Бесплатные возможности'})).toHaveAttribute('href','/pricing');
+  await expect(page.getByRole('link',{name:'Бесплатные возможности'})).toHaveAttribute('href','/pricing/#pricing-student');
 });

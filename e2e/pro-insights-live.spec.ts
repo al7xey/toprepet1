@@ -140,3 +140,21 @@ test('fresh direct reload after expiry does not restore detailed statistics',asy
  await expect(free(page)).toBeVisible();await expect(pro(page)).toHaveCount(0);await expect(basic(page)).toBeVisible();
  await expectNoHorizontalScroll(page);
 });
+
+test('A generic permission denial does not advertise Pro or expose detailed stats', async({page,baseURL})=>{
+ const {api}=await setup(page,baseURL);
+ await page.route(api+endpoint,route=>route.fulfill({status:403,json:{code:'forbidden',message:'Нет доступа'}}));
+ await page.goto('/tutor/profile/stats');
+ await expect(page.getByRole('alert')).toContainText('Нет доступа к подробной статистике');
+ await expect(free(page)).toHaveCount(0);await expect(pro(page)).toHaveCount(0);
+ await expect(basic(page)).toBeVisible();
+});
+test('Free tutor compares response access on the feed, not in sent offers',async({page,baseURL})=>{
+ await setup(page,baseURL);
+ await page.goto('/tutor/requests');
+ const offer=page.getByRole('complementary',{name:'Отклики с Pro'});
+ await expect(offer).toContainText('предложить ученику свою цену');
+ await expect(offer.getByRole('link')).toHaveAttribute('href','/account/subscription?product=pro&from=requests');
+ await page.getByText('Мои отклики',{exact:false}).first().click();
+ await expect(offer).toHaveCount(0);await expect(page.getByText('Откликов пока нет')).toBeVisible();
+});

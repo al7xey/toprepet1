@@ -8,6 +8,7 @@ import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
 import { Button, Faq, Icon, Section } from '../../ui';
 import { CatalogArrow, TutorShowcase } from '../../ui/tutor-showcase';
+import { HomePlanPreview } from '../shared/plan-preview';
 import { HOW_STEPS, STUDENT_FAQ } from './content';
 import './sky-home.css';
 import '../../ux-public-paths.css';
@@ -47,6 +48,10 @@ export default function HomePage() {
         <nav {...movingLens} className="sky-paths" aria-label="Помощь с учёбой">
           {canRequest && <Link to="/me/requests/new" state={context}><Icon name="list" /><span>Создать заявку<small>Укажите цель и бюджет</small></span><Icon name="right" /></Link>}
           {canRequest && <Link to="/assistant" state={context}><Icon name="chat-round" /><span>Спросить ИИ<small>Разберите задачу по шагам</small></span><Icon name="right" /></Link>}
+          {user?.role === 'tutor' && <>
+            <Link to="/requests"><Icon name="list" /><span>Заявки учеников<small>Выберите предмет и бюджет</small></span><Icon name="right" /></Link>
+            <Link to="/tutor/profile"><Icon name="user" /><span>Моя анкета<small>Предметы, цена и расписание</small></span><Icon name="right" /></Link>
+          </>}
           <Link to="/learn" state={context} onClick={() => enter('learn')}><Icon name="book" /><span>Тестирование<small>Проверьте свои знания</small></span><Icon name="right" /></Link>
         </nav>
       </section>
@@ -73,11 +78,13 @@ export default function HomePage() {
         </ol>
       </Section>
 
+      <HomePlanPreview />
+
       <Section title="Вопросы и ответы" className="home-faq">
         <Faq items={STUDENT_FAQ} />
       </Section>
 
-      {!user || user.role === 'student' ? <Section title="Вы преподаёте?" className="trh-recruit">
+      {!user || (user.role === 'student' && user.canSwitchRole && api.switchRole) ? <Section title="Вы преподаёте?" className="trh-recruit">
         <Button to="/for-repetitor/" variant="line">Стать репетитором</Button>
       </Section> : null}
     </PublicLayout>

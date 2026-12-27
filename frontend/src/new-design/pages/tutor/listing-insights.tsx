@@ -1,3 +1,4 @@
+import '../../ui/plan-material.css';
 import {useLayoutEffect,useRef,useState} from 'react';
 import {api} from '../../api';
 import {useQuery} from '../../api/hooks';
@@ -47,6 +48,7 @@ export function InsightsBody({stats}:{stats:ListingInsights}){
     </Card>
     {c.coverage==='observed'&&((c.impressions??0)>=10&&c.viewsAfterImpression===0||(c.views??0)>=10&&c.contactsAfterView===0)&&<Card>
       <h2 className="trk-cardtitle">Что можно проверить</h2><p>{(c.impressions??0)>=10&&c.viewsAfterImpression===0?'Были показы, но не зафиксировано переходов из каталога. Посмотрите, видны ли в карточке предмет и стоимость.':'Были просмотры, но не зафиксировано новых диалогов в тех же визитах. Проверьте расписание и понятность условий.'} Это подсказка, а не установленная причина.</p>
+      {(c.impressions??0)>=10&&c.viewsAfterImpression===0 ? <Button variant="line" size="s" to="/tutor/profile">Проверить анкету</Button> : <Button variant="line" size="s" to="/tutor/schedule">Проверить расписание</Button>}
     </Card>}
   </section>;
 }
@@ -68,14 +70,16 @@ export function ListingInsightsPanel(){
   // useQuery retains successful data during subsequent reads. Preserve a
   // confirmed access denial or read failure until a successful fresh result,
   // rather than flashing outdated detailed statistics while checking access.
-  const [failed,setFailed]=useState<{status?:number;error:string}|null>(null);
-  if(q.error&&(failed?.status!==q.status||failed?.error!==q.error))setFailed({status:q.status,error:q.error});
+  const [failed,setFailed]=useState<{status?:number;code?:string;error:string}|null>(null);
+  if(q.error&&(failed?.status!==q.status||failed?.code!==q.errorCode||failed?.error!==q.error))setFailed({status:q.status,code:q.errorCode,error:q.error});
   if(!q.loading&&!q.error&&failed!==null)setFailed(null);
   const status=q.status??(q.loading?failed?.status:undefined);
+  const code=q.errorCode??(q.loading?failed?.code:undefined);
   const error=q.error??(q.loading?failed?.error:undefined);
   if(!api.listingInsights||status===404) return null;
-  if(status===403) return <Card><h2 className="trk-cardtitle">Подробная статистика в Pro</h2><p>Показы, переходы в анкету и новые диалоги по дням.</p>
+  if(status===403 && code==='pro_required') return <Card className="plan-surface plan-surface--pro"><h2 className="trk-cardtitle">Подробная статистика в Pro</h2><p>Показы, переходы в анкету и новые диалоги по дням.</p>
     <Button to="/account/subscription?product=pro" variant="line">Условия Pro</Button></Card>;
+  if(status===401 || status===403) return <Card><p role="alert">Нет доступа к подробной статистике этой анкеты.</p><Button variant="line" onClick={refresh} loading={q.loading}>Повторить</Button></Card>;
   if(error) return <Card><p role="alert">Не удалось загрузить подробную статистику.</p><Button variant="line" loading={q.loading} onClick={refresh}>Повторить</Button></Card>;
   return q.data?<InsightsBody stats={q.data}/>:<output>Загружаем подробную статистику…</output>;
 }

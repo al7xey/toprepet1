@@ -1,4 +1,5 @@
-import { useSearchParams } from 'react-router-dom';
+import {LessonLocalTime} from './lesson-local-time';
+import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import type { Lesson } from '../../api/types';
@@ -10,6 +11,7 @@ import './booking-glass.css';
 
 /** Результат отвечает на три вопроса: что случилось, когда урок, куда идти дальше. */
 export default function BookDonePage() {
+  const {id: routeTutor} = useParams();
   const [params] = useSearchParams();
   const lessonId = params.get('lesson')?.trim() ?? '';
   const lesson = useQuery(lessonId ? `lesson-${lessonId}` : null, () => api.getLesson(lessonId));
@@ -19,7 +21,9 @@ export default function BookDonePage() {
       {!unavailable && !lesson.data && <PageHeader title="Результат записи" />}
       {unavailable ? (
         <MissingRecord title="Запись не найдена" to="/me/lessons" action="К моим урокам" text="Актуальные записи доступны в списке уроков." />
-      ) : <QueryView query={lesson}>{(item) => <BookingResult lesson={item} />}</QueryView>}
+      ) : <QueryView query={lesson}>{(item) => item.tutorId !== routeTutor
+            ? <Navigate replace to={'/book/'+encodeURIComponent(item.tutorId)+'/done?lesson='+encodeURIComponent(item.id)} />
+            : <BookingResult lesson={item} />}</QueryView>}
     </AppLayout>
   );
 }
@@ -34,7 +38,7 @@ function BookingResult({ lesson }: { lesson: Lesson }) {
       <Card className="p-book-outcome-card">
         <h2>{lesson.tutorName}</h2>
         <p className="p-book-outcome-when">
-          <time dateTime={lesson.start}>{bookingWhenLabel(lesson.start)}</time> <span>МСК</span>
+          <time dateTime={lesson.start}>{bookingWhenLabel(lesson.start)}</time> <span>МСК</span> <LessonLocalTime start={lesson.start} />
         </p>
         <p className="muted p-book-outcome-facts">
           {lesson.subject} · {minutes(lesson.durationMin)} · {introduction ? 'бесплатное знакомство' : lessonFee(lesson.price)}

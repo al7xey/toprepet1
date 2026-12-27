@@ -479,3 +479,11 @@
 }
 .tr .p-study-review-filter input { inline-size:1.1rem; block-size:1.1rem; accent-color:var(--ink); }
 .tr .p-study-review-number { display:block; margin-block-end:var(--s1); color:var(--muted); font-size:.875rem; }
+
+.tr .study-article-entry {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.875rem;color:var(--muted);}
+.tr.tr.tr .study-article-entry > .btn {inline-size:auto;min-inline-size:0;flex:0 0 auto;min-block-size:44px;white-space:nowrap;}
+.tr .study-group-count,.tr .study-review-count {color:var(--muted);font-size:.875rem;font-weight:550;font-variant-numeric:tabular-nums;}
+.tr .study-group-count {margin-inline-start:.35em;}
+.tr .study-review-count {margin-inline:.5em;}
+.tr #study-quiz {scroll-margin-block-start:5.5rem;}
+.tr .p-study-retake-confirm output {display:block;margin-block:0 .5rem;}

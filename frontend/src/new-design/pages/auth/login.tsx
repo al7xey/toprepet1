@@ -10,7 +10,7 @@ import { AuthLayout } from '../../layout/layouts';
 import { resumeBookingState } from '../../lib/catalog-return';
 import { safeNext } from '../../lib/safeNext';
 import { Button, Icon, PageHeader, PasswordField, TextField } from '../../ui';
-import { authPath, needsEmailVerification, recoveryLinks } from './navigation';
+import { authIntent, authPath, needsEmailVerification, recoveryLinks } from './navigation';
 import { AuthCard, AuthSubmissionError, emailValid, focusFirstAuthError } from './shared';
 
 /** Вход: почта и пароль. После входа возвращает туда, откуда пришли (?next=). */
@@ -37,7 +37,7 @@ export default function LoginPage() {
     const destination = safeNext(next, homeFor(user.role));
     const verify = needsEmailVerification(user);
     return <Navigate to={verify ? authPath('/verify-email', next) : destination}
-      state={!verify && user.role === 'student' ? resumeBookingState(location.state, destination) : undefined} replace />;
+      state={user.role === 'student' ? (verify ? recovery.state : resumeBookingState(location.state, destination)) : undefined} replace />;
   }
 
   const finish = (u: Awaited<ReturnType<typeof api.login>> | undefined) => {
@@ -67,7 +67,7 @@ export default function LoginPage() {
 
   return (
     <AuthLayout hideSignIn>
-      <PageHeader title="Вход" />
+      <PageHeader title="Вход" lead={authIntent(next)} />
       <AuthCard>
         {completedReset && (
           <output className="note plain trk-note p-auth-login-notice" ref={notice} tabIndex={-1}>
@@ -81,7 +81,7 @@ export default function LoginPage() {
           <AuthSubmissionError error={login.error} submittedFrom={submittedFrom} />
           <Button className="trk-contact-action" type="submit" size="lg" block disabled={!ready} loading={login.pending}>Войти</Button>
         </form>
-        <p className="muted trk-auth-foot">Нет аккаунта? <Link className="p-auth-inline-link" to={authPath('/signup', next)}>Зарегистрироваться</Link></p>
+        <p className="muted trk-auth-foot">Нет аккаунта? <Link className="p-auth-inline-link" to={authPath('/signup', next)} state={{ ...recovery.state, signupRole: location.state?.signupRole === 'tutor' ? 'tutor' : undefined }}>Зарегистрироваться</Link></p>
         {api.mode === 'mock' && <fieldset className="p-auth-demo">
           <legend>Демо-вход</legend>
           <Button size="s" variant="line" disabled={!ready || login.pending} onClick={() => { void enterDemo('olga@mail.ru'); }}>Как ученик</Button>

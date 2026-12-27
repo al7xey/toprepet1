@@ -211,3 +211,20 @@
 @media (max-width:550px) {.blog-root.blog-admin .blog-list-filters {grid-template-columns:minmax(0,1fr);gap:8px;}}
 .blog-root.blog-admin .blog-unpublish-confirm {display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1;}
 .blog-root.blog-admin .blog-unpublish-confirm p {flex-basis:100%;margin:0;}
+
+/* Navigation and controls on the editorial overview share the CMS glass material. */
+.blog-root.blog-admin .blog-stats > a {display:flex;align-items:center;gap:8px;min-height:44px;padding:12px 16px;color:var(--ink);text-decoration:none;background:var(--cms-glass);border:1px solid var(--cms-edge);border-radius:var(--r-card,28px);}
+.blog-root.blog-admin .blog-stats > a strong {display:inline;margin-inline-start:auto;}
+.blog-root.blog-admin .blog-stats > a svg {flex:none;color:var(--muted);}
+.blog-root.blog-admin .blog-filter-summary,.blog-root .blog-rubric-tools > div {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.blog-root.blog-admin :is(.blog-filter-summary,.blog-rubric-tools,.blog-editor-status) {font-size:.875rem;}
+.blog-root.blog-admin :is(.blog-filter-summary button,.blog-rubric-tools button,.blog-rubric-tools a,.blog-editor-settings section > button) {display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;color:var(--ink);background:var(--cms-field);border:1px solid var(--cms-edge);border-radius:999px;font:inherit;text-decoration:none;white-space:nowrap;}
+.blog-root.blog-admin .blog-category-browser {display:grid;align-content:start;gap:12px;min-inline-size:0;}
+.blog-root.blog-admin .blog-category-browser h2,.blog-root .blog-rubric-tools p {margin:0;}
+.blog-root.blog-admin .blog-category-browser label {display:grid;gap:4px;}
+.blog-root.blog-admin .blog-category-browser input {min-height:44px;width:100%;padding:8px 14px;color:var(--ink);background:var(--cms-field);border:1px solid var(--cms-edge);border-radius:999px;font:inherit;}
+.blog-root.blog-admin .blog-editor-status {width:fit-content;margin:0 0 12px;color:var(--muted);}
+.blog-root.blog-admin .blog-rubric-tools {grid-column:1/-1;}
+.blog-root.blog-admin .blog-rubric-tools summary {min-height:44px;padding:10px 0;cursor:pointer;font-weight:600;}
+.blog-root.blog-admin .blog-rubric-tools[open] > :is(p,div,output) {margin-block-end:8px;}
+.blog-root.blog-admin .blog-editor-settings .blog-actions button {white-space:nowrap;}

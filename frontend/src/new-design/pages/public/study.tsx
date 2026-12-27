@@ -103,6 +103,11 @@ function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[
   }, [entry, params, setParams]);
   const shown = searchStudy(topics, selection, query);
   const groups = [...new Set(shown.map(t => t.subject))];
+  function resetFilters() {
+    const next = new URLSearchParams(params);
+    next.delete('subject'); next.delete('q');
+    setParams(next, { replace: true, preventScrollReset: true });
+  }
   function filter(key: string, value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value); else next.delete(key);
@@ -128,12 +133,12 @@ function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[
       {(query || selection) && <output className="p-study-result-count">{incomplete ? 'Найдено встроенных тем' : 'Найдено тем'}: {shown.length}</output>}
       {!groups.length && (!incomplete || !!query || !!selection) && <EmptyState icon="search" title={incomplete ? 'Среди доступных тем совпадений нет' : 'Темы не найдены'}
         text={unknownSubject ? 'Для этого предмета пока нет опубликованных тестов.' : undefined}
-        actions={unknownSubject || !query
+        actions={<>{unknownSubject || !query
           ? <Button variant="line" onClick={() => filter('subject', '')}>Все предметы</Button>
-          : <Button variant="line" onClick={() => filter('q', '')}>Сбросить поиск</Button>} />}
+          : <Button variant="line" onClick={() => filter('q', '')}>Сбросить поиск</Button>}{query && selection && <Button variant="line" onClick={resetFilters}>Сбросить фильтры</Button>}</>} />}
       {groups.map((subject) => (
         <section key={subject} className="trh-sec p-study-subject" aria-label={subject}>
-          <h2 className="trk-cardtitle">{subject}</h2>
+          <h2 className="trk-cardtitle" aria-label={subject}><span>{subject}</span> <small className="study-group-count" aria-label={'Тем: ' + shown.filter(t => t.subject === subject).length}>{shown.filter(t => t.subject === subject).length}</small></h2>
           <div className="p-study-links p-study-index" onClickCapture={rememberTopic}>
             {shown
               .filter((t) => t.subject === subject)
@@ -247,6 +252,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
   }, [checked, step]);
 
   const [mistakesOnly, setMistakesOnly] = useState(false);
+  const [confirmRetake, setConfirmRetake] = useState(false);
   const mistakeCount = quiz.filter((item, i) => answers[i] !== String(item.correct)).length;
   const question = quiz[step];
   if (!question) return null;
@@ -266,7 +272,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
 
   return (
     <Section title="Проверьте себя" reveal={false}>
-      <div className="p-study-block p-study-practice">
+      <div id="study-quiz" tabIndex={-1} className="p-study-block p-study-practice">
         {personal&&<ConfirmGuestSave topic={topic} pending={writeResult.pending} save={(answers,attemptId)=>capture({answers,attemptId,checked:true,step:quiz.length-1})}/>}
         {personal&&!checked&&writeResult.error&&<p role="alert">{writeResult.error}</p>}
         {!checked ? (
@@ -308,7 +314,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
               <div className="p-study-navigation-help">
                 <span>Осталось ответить: {total - answered} из {total}</span>
                 {firstSkipped < step && (
-                  <Button onClick={() => moveTo(firstSkipped)}>К пропущенному вопросу</Button>
+                  <Button aria-label="К пропущенному вопросу" onClick={() => moveTo(firstSkipped)}>К вопросу {firstSkipped + 1}</Button>
                 )}
               </div>
             )}
@@ -326,10 +332,13 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
               <TestRecommendationResult topic={topic}/>
               {!owner&&api.studyAttempts&&<StartGuestSave topic={topic} choices={quiz.map((_,i)=>Number(answers[i]))} attemptId={draft.attemptId??crypto.randomUUID()}/>}
               <Button variant="line" disabled={writeResult.pending} onClick={() => {
+                if (personal && !recorded && !confirmRetake) { setConfirmRetake(true); return; }
                 writeResult.reset();
+                setConfirmRetake(false);
                 setMistakesOnly(false);
                 update(emptyAttempt, true);
-              }}>Пройти ещё раз</Button>
+              }}>{confirmRetake && !recorded ? 'Начать заново' : 'Пройти ещё раз'}</Button>
+              {confirmRetake && !recorded && <div className="p-study-retake-confirm"><output>Результат еще не сохранен. Новая попытка заменит эти ответы.</output><Button variant="line" size="s" onClick={() => setConfirmRetake(false)}>Остаться</Button></div>}
               {personal && recorded && <Link to="/me/account#study-results">Результаты в профиле</Link>}
               {personal && writeResult.error && <span role="alert">Результат не сохранён. {writeResult.error}</span>}
               {personal && !recorded && !writeResult.pending && (
@@ -337,7 +346,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
               )}
             </Card>
             <details className="p-study-review">
-              <summary>Разбор ответов</summary>
+              <summary><span>Разбор ответов</span> <small className="study-review-count">{mistakeCount ? 'Ошибок: ' + mistakeCount : 'Без ошибок'}</small></summary>
               {mistakeCount > 0 && mistakeCount < total && <label className="p-study-review-filter">
                 <input type="checkbox" checked={mistakesOnly} onChange={event => setMistakesOnly(event.target.checked)} />
                 Только ошибки ({mistakeCount})
@@ -360,6 +369,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
                   );
                 })}
               </ol>
+              <Button variant="line" size="s" onClick={() => { result.current?.focus({preventScroll:true}); result.current?.scrollIntoView({block:'center'}); }}>К результату</Button>
             </details>
           </>
         )}
@@ -388,6 +398,7 @@ function Article({ data }: { data: StudyTopic }) {
         center
       />
       <Card as="article" className="p-study-block">
+        {data.quiz.length > 0 && <div className="study-article-entry"><span>Вопросов в тесте: {data.quiz.length}</span><Button variant="line" size="s" onClick={() => {const target=document.getElementById('study-quiz');target?.focus({preventScroll:true});target?.scrollIntoView({block:'start'});}}>К вопросам</Button></div>}
         {data.author && <strong>Автор: {data.author}</strong>}
         <p className="p-study-text">{data.body}</p>
       </Card>

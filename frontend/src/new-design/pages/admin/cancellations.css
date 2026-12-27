@@ -7,3 +7,8 @@
   }
   .tr .wr-cancel-facts > span { min-inline-size:0; overflow-wrap:anywhere; }
 }
+
+.tr .admin-cancel-filters {display:grid;align-items:end;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:var(--s3);}
+.tr .admin-cancel-filters + .trk-actions {align-items:center;}
+.tr .admin-cancel-filters :is(input,select) {min-width:0;}
+@media(max-width:600px){.tr .admin-cancel-filters {grid-template-columns:minmax(0,1fr);}}

@@ -44,16 +44,18 @@ export function QuizShare({item,studentId,close}:{item:StudyHistoryItem;studentI
         onChange={value=>{setSearch(value);setQuery('');setRecipient(null);}}
         onSubmit={next=>{if(next.length<2||catalog.loading)return;if(next===query)catalog.reload();else setQuery(next);}}
         submitLabel="Найти" submitDisabled={search.trim().length<2||catalog.loading}/>
+      {search.trim().length===1 && <p className="muted sm">Для поиска введите хотя бы два символа.</p>}
       {query&&<><FormError error={catalog.error}/>{catalog.loading?<output className="muted">Ищем преподавателей…</output>:!catalog.error&&(
         catalog.data?.items.length?<OptionChips options={catalog.data.items.map(t=>({value:t.id,label:t.name}))}
           value={recipient?.id??null} onChange={id=>{
             const tutor=catalog.data?.items.find(t=>t.id===id);
             if(tutor)setRecipient({id:tutor.id,name:tutor.name});
-          }}/>:<p>Никого не найдено.</p>
+          }}/>:<p>Никого не найдено. Проверьте имя или выберите преподавателя из переписок.</p>
       )}</>}
       {recipient&&<p>Получатель: {recipient.name}</p>}
       <Checkbox checked={score} onChange={setScore}>Оценка</Checkbox>
       {item.wrongPositions!==null&&<Checkbox checked={errors} onChange={setErrors}>Номера вопросов с ошибками</Checkbox>}
+      {!score&&!errors&&<output className="muted sm">Выберите, чем поделиться: оценкой или номерами вопросов.</output>}
       <Button block disabled={!recipient||(!score&&!errors)} onClick={()=>setConfirm(true)}>Проверить сообщение</Button>
     </>}
   </Modal>;

@@ -7,7 +7,7 @@ export function AuthCard({ children }: { children: ReactNode }) {
   return <Card className="trk-auth-card" pad="lg">{children}</Card>;
 }
 
-export const emailValid = (value: string) => /^\S+@\S+\.\S+$/.test(value.trim());
+export const emailValid = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
 /** После рендера ошибок фокусируем поле, а прокручиваем всю группу с подписью и ошибкой. */
 export function focusFirstAuthError(form: HTMLFormElement, errors: Record<string, string | undefined>) {

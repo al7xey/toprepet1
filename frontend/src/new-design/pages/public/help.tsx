@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import './public-reading.css';
 import './landing-refine.css';
 import { useSession } from '../../api/session';
@@ -21,13 +21,19 @@ const faqSchema = (items: [string, string][]) => ({
 /** Помощь: ответы на частые вопросы про запись, оплату, отмену и переносы. */
 export default function HelpPage() {
   const { user } = useSession();
-  const tutor = user?.role === 'tutor';
-  const [audience, setAudience] = useState<'student' | 'tutor'>('student');
-  const items = (user ? tutor : audience === 'tutor') ? TUTOR_FAQ : FAQ;
+  const [params, setParams] = useSearchParams();
+  const tutor = user ? user.role === 'tutor' : params.get('role') === 'tutor';
+  const items = tutor ? TUTOR_FAQ : FAQ;
+  const setAudience = (role: 'student' | 'tutor') => {
+    const next = new URLSearchParams(params);
+    if (role === 'tutor') next.set('role', role); else next.delete('role');
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
   return (
     <PublicLayout tight>
       <PageHeader title="Помощь" />
       <script type="application/ld+json">{JSON.stringify(faqSchema(items)).replace(/</g, '\\u003c')}</script>
+      {!user && <Tabs value={tutor ? 'tutor' : 'student'} onChange={setAudience} items={[{value:'student',label:'Ученику'},{value:'tutor',label:'Репетитору'}]} />}
       <Section title="Связаться с поддержкой" className="p-help-contact" reveal={false}>
         <div className="p-help-ways">
           <div>
@@ -43,7 +49,6 @@ export default function HelpPage() {
         </div>
       </Section>
       <Section title="Вопросы и ответы" className="p-help-faq">
-        {!user && <Tabs value={audience} onChange={setAudience} items={[{value:'student',label:'Ученику'},{value:'tutor',label:'Репетитору'}]} />}
         <Faq items={items} />
       </Section>
     </PublicLayout>

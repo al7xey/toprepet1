@@ -222,7 +222,7 @@ export default function CatalogPage() {
         {!loading && total === 0 ? (
           <EmptyState icon="search" title="Репетиторы не найдены" text={suggestion ? `Возможно, вы искали «${suggestion}».` : emptyHint}
             actions={<>{suggestion ? <Button onClick={() => recover('search', () => set({ query: suggestion }))}>Исправить поиск</Button> : null}{filterCount > 0 ? <Button variant={emptyResetVariant} onClick={clearFilters}>Сбросить фильтры</Button> : filter.query ? <Button variant={emptyResetVariant} onClick={() => recover('search', () => set({ query: undefined }))}>Очистить поиск</Button> : null}
-              {(!user || user.role === 'student') && <Button to="/me/requests/new" variant="line">Создать заявку</Button>}</>} />
+              {(!user || user.role === 'student') && <Button to="/me/requests/new" state={{ homeQuery: filter.query || selectedSubjects.join(', ') }} variant="line">Создать заявку</Button>}</>} />
         ) : (
           <TutorGrid tutors={visibleItems} onOpen={(tutorId) => {
             if (fresh && !location.hash) return markCatalogReturn(catalogKey, { search: location.search, scrollY: window.scrollY, tutorId, list });

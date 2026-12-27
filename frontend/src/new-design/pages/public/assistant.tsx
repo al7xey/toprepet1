@@ -10,7 +10,7 @@ export default function AssistantEntryPage() {
   const { user, checking, error, retry } = useSession();
   const { state } = useLocation();
   const assistant = '/me/chats/assistant';
-  if (!checking && !error && user?.role === 'student') return <Navigate to={assistant} state={{ homeQuery: homeQuery(state), studySearch: state?.studySearch }} replace />;
+  if (!checking && !error && user?.role === 'student') return <Navigate to={homeQuery(state) || typeof state?.studySearch === 'string' ? assistant : '/me/assistant'} state={{ homeQuery: homeQuery(state), studySearch: state?.studySearch }} replace />;
   return (
     <PublicLayout tight>
       <PageHeader title="ИИ-помощник" />
@@ -20,9 +20,9 @@ export default function AssistantEntryPage() {
       {!checking && !error && user && (
         <EmptyState icon="chat-round" title="ИИ-помощник доступен ученикам"
           text={user.role === 'tutor'
-            ? 'Составить план занятия с ИИ-помощником можно в карточке завершённого урока.'
+            ? 'Для подготовки уроков, упражнений и домашних заданий есть конструктор материалов Pro.'
             : 'Вы вошли как администратор. Для разбора задания нужен аккаунт ученика.'}
-          actions={<Button to={homeFor(user.role)}>{user.role === 'tutor' ? 'В профиль' : 'К спорам'}</Button>} />
+          actions={<Button to={user.role === 'tutor' ? '/tutor/pro-materials' : homeFor(user.role)}>{user.role === 'tutor' ? 'К материалам Pro' : 'К спорам'}</Button>} />
       )}
     </PublicLayout>
   );

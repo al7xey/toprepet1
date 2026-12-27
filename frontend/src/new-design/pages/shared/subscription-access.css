@@ -43,3 +43,10 @@
     padding-inline:var(--s2); font-size:.875rem; white-space:nowrap; min-inline-size:0;
   }
 }
+
+.tr .p-plan-identity {display:flex;align-items:center;gap:.45rem .7rem;flex-wrap:wrap;font-size:.925rem;color:var(--muted);}
+.tr .p-plan-identity strong {margin-inline-start:auto;font-size:1.15rem;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap;}
+.tr .p-plan-identity small {font-size:.77em;font-weight:550;color:var(--muted);}
+.tr .p-plan-live {display:grid;gap:var(--s3);}
+.tr .p-plan-live :is(p,h2) {margin:0;}
+.tr .p-checkout-terms {font-size:.94rem;line-height:1.5;}

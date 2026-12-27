@@ -38,13 +38,15 @@ export default function TutorStudentsPage() {
         <Button to="/tutor/history" state={STUDENT_TOOL_ORIGIN} onClick={() => rememberStudentTool('/tutor/history')} variant="line" size="s">Истории учеников</Button>
         <Button to="/tutor/materials" state={STUDENT_TOOL_ORIGIN} onClick={() => rememberStudentTool('/tutor/materials')} variant="line" size="s">Материалы</Button>
       </nav>
-      <QueryView query={students} empty={(items) => (items.length ? null : <EmptyState icon="person-plus" title="Учеников пока нет" text="Когда кто-то запишется на урок или знакомство, он появится здесь." />)}>
+      <QueryView query={students} empty={(items) => (items.length ? null : <EmptyState icon="person-plus" title="Учеников пока нет" text="Когда кто-то запишется на урок или знакомство, он появится здесь." actions={<Button to="/tutor/schedule?view=week" variant="line">Настроить расписание</Button>} />)}>
         {(items) => {
           const searchable=items.length>3;
-          const matches=searchable && query.trim() ? items.filter(s=>normalize(s.name).includes(normalize(query))) : items;
+          const needle=normalize(query);
+          const matches=(searchable && needle ? items.filter(s=>normalize(s.name).includes(needle) || normalize(s.note ?? '').includes(needle)) : [...items])
+            .sort((a,b)=>(a.nextLesson ? Date.parse(a.nextLesson):Infinity)-(b.nextLesson ? Date.parse(b.nextLesson):Infinity) || a.name.localeCompare(b.name,'ru'));
           return (<>
-            {searchable && <SearchField value={query} onChange={setQuery} label="Поиск учеников" placeholder="Имя ученика" />}
-            {searchable && query.trim() && <output className="muted">{matches.length ? 'Найдено: '+matches.length : 'Учеников с таким именем нет'}</output>}
+            {searchable && <SearchField value={query} onChange={setQuery} label="Поиск учеников" placeholder="Имя или предмет" />}
+            {searchable && query.trim() && <output className="muted">{matches.length ? 'Найдено: '+matches.length : 'Ученики не найдены'}</output>}
             {chats.error && <Note tone="bad" action={denied ? undefined : <Button size="s" variant="line" onClick={chats.reload}>Повторить</Button>}>
               {denied ? 'Нет доступа к перепискам.' : 'Не удалось загрузить переписки.'}
             </Note>}

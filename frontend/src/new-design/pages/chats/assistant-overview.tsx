@@ -15,7 +15,7 @@ export default function AssistantOverview() {
   const recent = (history.data?.items ?? []).filter(thread => thread.title.trim() && thread.title !== 'Новый подбор').slice(0, 3);
   return <AppLayout role="student">
     <div className="p-assistant-overview">
-      <PageHeader title="ИИ-помощник" lead="Здесь можно задать вопрос по заданию или найти репетитора. Для длинного разговора разверните чат." />
+      <PageHeader title="ИИ-помощник" lead={api.mode === 'mock' ? 'Подберите репетитора по предмету. Для длинного разговора разверните чат.' : 'Задайте вопрос по заданию или найдите репетитора. Для длинного разговора разверните чат.'} />
       <section className="assistant-workspace as-compact-window" aria-label="Компактный чат">
         <div className="tg-main">
           {history.loading && !history.data ? <Skeleton height={160} /> :

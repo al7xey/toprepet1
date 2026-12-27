@@ -37,6 +37,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
   const navigate = useNavigate();
   const { user } = useSession();
   const readyOrigin = /^\/ready\/?$/.test(pathname);
+  const showcaseBack = pathname === '/' ? '/#sky-tutors' : /^\/for-repetitor\/?$/u.test(pathname) ? '/for-repetitor/#tutor-examples' : undefined;
   const back = /^\/teachers\/?$/.test(pathname) ? pathname + search : undefined;
   const filters = back ? new URLSearchParams(search).getAll('subject') : [];
   const matches = tutor.subjects.filter((name) =>
@@ -72,7 +73,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
 
   if (!compact) {
   const card = (
-    <Link state={pathname === '/me/favorites' ? { back: pathname } : back ? { back } : readyOrigin ? { back: '/ready', readyCatalogBack: state?.catalogBack } : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className="tc s tutor-card tutor-card--sketch" to={href} draggable={false}>
+    <Link state={pathname === '/me/favorites' ? { back: pathname } : back ? { back } : readyOrigin ? { back: '/ready', readyCatalogBack: state?.catalogBack } : showcaseBack ? {back:showcaseBack} : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className="tc s tutor-card tutor-card--sketch" to={href} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
         {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={activeSrcSet} sizes="(min-width: 961px) 82px, (min-width: 561px) 144px, (min-width: 360px) 96px, 84px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
       </span>

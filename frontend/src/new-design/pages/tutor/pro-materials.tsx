@@ -1,3 +1,4 @@
+import '../../ui/plan-material.css';
 import '../shared/subscription-cta.css';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import './pro-materials-layout.css';
@@ -133,9 +134,9 @@ export default function ProMaterialsPage(){
           {!q.data.canCreate&&q.data.available&&<Button to="/account/subscription?product=pro" className="p-subscription-cta">Перейти к Pro</Button>}
           {q.data.drafts.length>=50&&<p>Достигнут лимит в 50 черновиков.</p>}
         </form>
-      </Card>:<Card>
-        <h2 className="trk-cardtitle">Новые материалы с Pro</h2>
-        <p>{!q.data.available?'Помощник пока недоступен.':q.data.drafts.length?'Сохранённые черновики доступны для чтения. Для создания и редактирования нужен Pro.':'Создавайте и редактируйте планы, задания, объяснения и другие учебные черновики с Pro.'}</p>
+      </Card>:<Card className={q.data.available ? 'plan-surface plan-surface--pro' : undefined}>
+        <h2 className="trk-cardtitle">{q.data.available ? 'Новые материалы с Pro' : 'Помощник недоступен'}</h2>
+        <p>{!q.data.available?'Бесплатные материалы в анкете остаются доступны.':q.data.drafts.length?'Сохранённые черновики доступны для чтения. Для создания и редактирования нужен Pro.':'Создавайте и редактируйте планы, задания, объяснения и другие учебные черновики с Pro.'}</p>
         {q.data.available&&<Button to="/account/subscription?product=pro" className="p-subscription-cta">Перейти к Pro</Button>}
       </Card>}
       <h2 ref={shelfTitle} tabIndex={-1} className="trk-cardtitle" style={{marginTop:'1.5rem'}}>Мои черновики</h2>

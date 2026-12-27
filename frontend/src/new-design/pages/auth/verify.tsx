@@ -8,7 +8,8 @@ import type { User } from '../../api/types';
 import { AuthLayout } from '../../layout/layouts';
 import { Button, ErrorState, Icon, LoadingList, PageHeader, TextField, useToast } from '../../ui';
 import { AuthCard, AuthSubmissionError } from './shared';
-import { afterEmailCheck, afterSignup, authPath, needsEmailVerification } from './navigation';
+import { resumeBookingState } from '../../lib/catalog-return';
+import { afterEmailCheck, recoveryLinks, afterSignup, authPath, needsEmailVerification } from './navigation';
 
 const RESEND_SECONDS = 60;
 
@@ -22,8 +23,11 @@ export default function VerifyEmailPage() {
     <PageHeader title="Подтверждение почты" />
     <AuthCard>{checking ? <LoadingList rows={2} /> : <ErrorState text={error!} onRetry={retry} />}</AuthCard>
   </AuthLayout>;
-  if (!user) return <Navigate to={authPath('/login', next)} replace />;
-  if (!needsEmailVerification(user)) return <Navigate {...afterEmailCheck(user, next)} replace />;
+  if (!user) return <Navigate to={authPath('/login', next)} state={recoveryLinks(next, state).state} replace />;
+  if (!needsEmailVerification(user)) {
+    const { to } = afterEmailCheck(user, next);
+    return <Navigate to={to} state={user.role === 'student' ? resumeBookingState(state, to) : undefined} replace />;
+  }
 
   const justSent = state?.userId === user.id && typeof state.sentAt === 'number' ? state.sentAt : 0;
   return <VerificationForm key={user.id} user={user} sentAt={justSent} />;

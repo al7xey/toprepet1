@@ -23,6 +23,10 @@ const readPage = (value:string|null) => {
 };
 type Details = {price:number;sales:boolean; permitted:boolean; revision:number; paid:string|null; trial:string|null};
 
+function PlanIdentity({product,price}:{product:Product;price:number}) {
+  return <div className="p-plan-identity"><span className="plan-chip">{name[product]}</span>
+    <span>{product==='plus'?'Ученику':'Репетитору'}</span><strong>{price} ₽ <small>/ 30 дней</small></strong></div>;
+}
 function Benefits({product}:{product:Product}) {
   return <ul className="p-access-benefits" aria-label={'Возможности '+name[product]}>
     {(product==='plus'?plusBenefits:proBenefits).map(b=><li key={b}>{b}</li>)}
@@ -46,7 +50,7 @@ function History({product,contextQuery,page,setPage}:{product:Product;contextQue
         {!history.data.items.length ? page>1 ? <>
           <p>На этой странице заказов нет.</p>
           <Button variant="line" onClick={()=>setPage(1)}>К началу истории</Button>
-        </> : <p>Заказов пока нет.</p> : <>
+        </> : <div><p>Заказов пока нет.</p><p className="sm muted">Здесь появятся заказы {name[product]} и их чеки. Оплата уроков в эту историю не входит.</p></div> : <>
           <ul className="p-access-orders">{history.data.items.map(order=><li key={order.id}>
             <Button className="p-access-order" variant="line" to={orderPath(order.id,product,contextQuery+pageQuery(page))}
               aria-label={date(order.createdAt)+' · '+order.amount+' ₽ · '+statuses[order.status]}>
@@ -81,17 +85,23 @@ function Panel({product, mode, id,contextQuery,historyPage,setHistoryPage}:{prod
   }
   if(state.loading&&!state.data)return <Card><output>Загружаем условия…</output></Card>;
   const data=state.data;
-  if(!data || state.status===404)return <Card className="p-access-offer">
+  if((!data||state.status===404)&&id&&mode==='checkout')return <Card>
+    <h2 className="trk-cardtitle">Не удалось открыть этот заказ</h2>
+    <p>На этой версии сервиса история заказов недоступна. Статус оплаты по ссылке подтвердить нельзя.</p>
+    <Button variant="line" to={accountPath(product,contextQuery,historyPage)}>Доступ и история заказов</Button>
+  </Card>;
+  if(!data || state.status===404)return <Card className={'p-access-offer plan-surface plan-surface--'+product}>
+    <PlanIdentity product={product} price={previewPrice[product]}/>
     <h2 className="trk-cardtitle">Платный доступ пока не запущен</h2>
-    <p>Подключить {name[product]} здесь пока нельзя. Карта не нужна, списаний нет.</p>
+    <p>Подключить {name[product]} здесь пока нельзя. Бесплатные возможности остаются доступны. Карта не нужна, списаний нет.</p>
     <details className="p-access-details"><summary>Что входит в {name[product]}</summary>
-      <p>{previewPrice[product]} ₽ за 30 дней по условиям тарифа.</p><Benefits product={product}/>
+      <Benefits product={product}/>
     </details>
     <Button to={product==='plus'?'/teachers':'/tutor/requests'}>{product==='plus'?'Найти репетитора':'Посмотреть заявки'}</Button>
-    <Button variant="line" to="/pricing">Бесплатные возможности</Button>
+    <Button variant="line" to={'/pricing/#pricing-'+(product==='plus'?'student':'tutor')}>Бесплатные возможности</Button>
   </Card>;
   const now=Date.now(), paid=data.paid&&Date.parse(data.paid)>now, trialActive=data.trial&&Date.parse(data.trial)>now;
-  return <div className="trk-form p-access-panel"><Card><h2 className="trk-cardtitle">{id ? 'Тестовый заказ '+name[product] : name[product]+' · '+data.price+' ₽ за 30 дней'}</h2>
+  return <div className="trk-form p-access-panel"><Card className={'p-plan-live plan-surface plan-surface--'+product}><h2 className="trk-cardtitle">{id ? 'Тестовый заказ '+name[product] : name[product]+' · '+data.price+' ₽ за 30 дней'}</h2>
     {mode==='account'&&<p className="p-access-lead">{product==='plus'?'Личный план подготовки и тренировки по темам.':'Откликайтесь на заявки учеников со своей ценой.'}</p>}
     {!id&&paid && <p>Оплаченный доступ до {date(data.paid!)}</p>}
     {!id&&trialActive && <p>{paid?'Пробный доступ возобновится после оплаченного периода, до ':'Пробный доступ до '}{date(data.trial!)}</p>}
@@ -109,7 +119,7 @@ function Panel({product, mode, id,contextQuery,historyPage,setHistoryPage}:{prod
       {trial.error&&<><FormError error={trial.error}/><Button variant="line" onClick={()=>{trial.reset();state.reload();}}>Проверить статус</Button></>}
       {data.sales&&data.permitted?<Button variant={paid||trialActive||!data.trial?'line':'primary'} to={'/checkout?product='+product+contextQuery}>Оформить доступ</Button>:!data.sales&&<p>Новые покупки приостановлены.</p>}
     </>}
-    {mode==='checkout'&&api.previewOrder&&<PreviewCheckout primaryAction key={id??product} product={product} price={data.price} orderId={id} onOpened={ref=>void nav(orderPath(ref,product,contextQuery),{replace:true})} salesOpen={data.sales} eligibleForNewOrder={data.permitted} onConfirmed={state.reload}/>}
+    {mode==='checkout'&&api.previewOrder&&<PreviewCheckout primaryAction key={id??product} product={product} price={data.price} orderId={id} onOpened={ref=>void nav(orderPath(ref,product,contextQuery),{replace:true})} salesOpen={data.sales} eligibleForNewOrder={data.permitted} hasAccess={!!(paid||trialActive)} onConfirmed={state.reload}/>}
   </Card>{mode==='account'&&api.previewHistory&&<Card><History product={product} contextQuery={contextQuery} page={historyPage} setPage={setHistoryPage}/></Card>}
     {mode==='checkout'&&<Button variant="line" to={accountPath(product,contextQuery,id?historyPage:1)}>Доступ и история заказов</Button>}
   </div>;
@@ -133,10 +143,11 @@ function PrivatePage({mode}:{mode:Mode}){
   if(returnToRequests&&params.get('view')==='mine') requestParams.set('view','mine');
   if(returnToRequests&&params.get('digest')==='latest') requestParams.set('digest','latest');
   const requestQuery=requestParams.toString();
-  const contextQuery=returnToRequests?'&from=requests'+(requestQuery?'&'+requestQuery:''):'';
+  const fromPricing=(location.state as {pricingOrigin?:string}|null)?.pricingOrigin===role||params.get('from')==='pricing';
+  const contextQuery=returnToRequests?'&from=requests'+(requestQuery?'&'+requestQuery:''):fromPricing?'&from=pricing':'';
   return <AppLayout role={role} narrow><PageHeader title={mode==='checkout'?'Оформление доступа':'Доступ и чеки'} back={mode==='checkout'
     ? {to:accountPath(product,contextQuery,id?historyPage:1),label:'Доступ и чеки'}
-    : fromNotifications ? {to:notifications,label:'К уведомлениям'} : returnToRequests ? {to:'/tutor/requests'+(requestQuery?'?'+requestQuery:''),label:'К заявкам'} : {to:role==='tutor'?'/tutor/account':'/me/account',label:'Назад в профиль'}}/>
+    : fromPricing ? {to:'/pricing/#pricing-'+role,label:'К сравнению тарифов'} : fromNotifications ? {to:notifications,label:'К уведомлениям'} : returnToRequests ? {to:'/tutor/requests'+(requestQuery?'?'+requestQuery:''),label:'К заявкам'} : {to:role==='tutor'?'/tutor/account':'/me/account',label:'Назад в профиль'}}/>
     {requested!==product?<Card><p>{requested==='pro'?'Pro доступен в режиме преподавателя.':requested==='plus'?'Plus доступен в режиме ученика.':'Такого тарифа нет.'}</p>
       <Button variant="line" to={'/account/subscription?product='+product}>Мой тариф {name[product]}</Button>
       <Button variant="line" to={role==='tutor'?'/tutor/account':'/me/account'}>В свой профиль</Button></Card>:

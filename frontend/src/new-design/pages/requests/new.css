@@ -263,3 +263,5 @@
 
 .tr .p-request-limit-actions {display:flex;gap:var(--s2);flex-wrap:wrap;align-items:center;margin-block-start:var(--s2);}
 .tr.tr .p-request-limit-actions > .btn {white-space:nowrap;inline-size:auto;max-inline-size:100%;}
+
+.tr .student-limit-offer {border-radius:var(--r-card-compact);padding:var(--s4)}

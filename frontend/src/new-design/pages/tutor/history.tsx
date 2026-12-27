@@ -3,7 +3,7 @@ import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
-import { lessonWhenLabel } from '../../lib/format';
+import { archivedLessonWhenLabel } from '../../lib/format';
 import { Card, EmptyState, ErrorState, PageHeader, QueryView, Section, Status } from '../../ui';
 import { TASK_LABEL } from '../shared/lesson-record';
 import '../shared/member-records.css';
@@ -56,11 +56,12 @@ export default function TutorSharedHistoryPage() {
         {(items) => items.map((s) => (
           <Section key={s.shareId} title={s.studentName} reveal={false}>
             <div className="mr-list">
+              {!s.records.length && <p className="muted">Доступ открыт, но записей об уроках пока нет.</p>}
               {s.records.map((r) => (
                 <Card key={r.id} as="article" className="mr-history-record">
                   <header className="mr-history-head">
                     <div><h3 className="mr-title">{r.subject}, {r.tutorName}</h3>
-                      <time dateTime={r.lessonStart}>{lessonWhenLabel(r.lessonStart)}</time>
+                      <time dateTime={r.lessonStart}>{archivedLessonWhenLabel(r.lessonStart)}</time>
                     </div>
                     {r.nextTask && <Status tone="neutral">{TASK_LABEL[r.taskStatus]}</Status>}
                   </header>

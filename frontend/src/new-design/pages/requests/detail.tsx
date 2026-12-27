@@ -1,14 +1,21 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
-import type { StudyRequest } from '../../api/types';
+import type { LessonStatus, StudyRequest } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { Button, EmptyState, FormError, LoadingList, MissingRecord, Modal, Note, PageHeader, QueryView, Section, useToast } from '../../ui';
 import { RequestCard, ResponseCard } from './parts';
 
 import './detail.css';
 
+const bookingNotices: Record<LessonStatus, string> = {
+  pending:'Репетитор ещё не подтвердил запись по этой заявке.',
+  confirmed:'Вы записались по этой заявке.', completed:'Занятие по этой заявке состоялось.',
+  cancelled:'Занятие по этой заявке отменено.', declined:'Репетитор отклонил запись по этой заявке.',
+  expired:'Срок подтверждения записи истек.', disputed:'По занятию открыто обращение.',
+  no_show_student:'В записи отмечен пропуск занятия учеником.', no_show_tutor:'В записи отмечен пропуск занятия репетитором.',
+};
 /** Ученик сам решает, с кем из откликнувшихся начать общение. */
 export default function RequestDetailPage() {
   const { id = '' } = useParams();
@@ -50,7 +57,19 @@ function Detail({ request, requestVerified, responses, onChange, onRefresh, titl
   const refreshedFailure = requestVerified && !responses.loading && !responses.error ? failedResponse : null;
   const restore = useRef(false);
   const closeError = useRef<HTMLDivElement>(null);
-  const renew = useMutation(() => api.renewRequest(request.id));
+  const renew = useMutation(async () => {
+    try { return await api.renewRequest(request.id); }
+    catch (error) {
+      // A failure after the write is not a reason to extend again. Confirm the
+      // new deadline of this exact request, not just another open entry.
+      const uncertain = !(error instanceof ApiError) || error.status===408 || error.status>=500 || error.code==='not_expired';
+      if (!uncertain) throw error;
+      const current = await api.getRequest(request.id).catch(() => null);
+      if (current?.id!==request.id || current.status!=='open' ||
+          !(Date.parse(current.expiresAt)>Math.max(Date.now(),Date.parse(request.expiresAt)))) throw error;
+      return current;
+    }
+  });
   const close = useMutation(async () => {
     try {
       return await api.closeRequest(request.id);
@@ -89,7 +108,7 @@ function Detail({ request, requestVerified, responses, onChange, onRefresh, titl
   }, [open, title]);
   return (
     <>
-      {request.linkedLesson && <Note tone={request.linkedLesson.status === 'pending' ? 'plain' : 'ok'} action={<Button size="s" to={`/me/lessons/${request.linkedLesson.id}`}>Открыть запись</Button>}>{request.linkedLesson.status === 'pending' ? 'Репетитор ещё не подтвердил запись по этой заявке.' : 'Вы записались по этой заявке.'}</Note>}
+      {request.linkedLesson && <Note tone={['confirmed','completed'].includes(request.linkedLesson.status) ? 'ok' : 'plain'} action={<Button size="s" to={`/me/lessons/${request.linkedLesson.id}`}>Открыть запись</Button>}>{bookingNotices[request.linkedLesson.status]}</Note>}
       {!request.linkedLesson && request.status === 'booked' && <Note tone="ok" action={<Button size="s" to="/me/lessons">Мои уроки</Button>}>Вы записались по этой заявке.</Note>}
       {request.status === 'paused' && <Note tone="plain" action={<Button size="s" to="/me/requests">Выбрать заявку</Button>}>Заявка приостановлена. Отклики сохранены.</Note>}
       {request.status === 'expired' && <Note tone="plain" icon="clock" action={<Button size="s" loading={renew.pending} onClick={async () => {

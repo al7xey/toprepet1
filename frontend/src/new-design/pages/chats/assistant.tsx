@@ -109,7 +109,7 @@ function AssistantConversation({ owner, compact = false, latest, onChangeHistory
   // Unsent questions stay in memory only, and never follow a student into another task.
   const drafts = useRef(new Map<string, { text: string; other: string }>(resume?.drafts));
   const needsFreshThread = useRef(false);
-  const matchedExample = status.data?.ai === false && status.data.matching;
+  const matchedExample = status.data ? !status.data.ai && status.data.matching : api.mode === 'mock';
   const example = matchedExample ? 'Ищу репетитора по математике' : 'Как найти процент от числа?';
   const length = textLength(text.trim());
   const tooLong = length > MESSAGE_LIMIT;
@@ -623,7 +623,7 @@ ${thread.lastText}`).includes(search);
       <div className="as-conversation" hidden={historyOpen && !wideHistory}>
         <header className="tg-head as-head">
           <div className="tg-peer">
-            {compact ? null : studyBack ? <BackLink to={studyBack}>К разборам заданий</BackLink> : <IconButton icon="back" to="/me/assistant" label="Назад" className="trk-back" disabled={open.pending || (!threadId && !open.error) || send.pending || photo.pending || remove.pending} />}
+            {compact ? null : studyBack ? <BackLink to={studyBack}>К разборам заданий</BackLink> : <IconButton icon="back" to="/me/assistant" label="Назад" className="trk-back" disabled={send.pending || photo.pending || remove.pending} />}
             <div className="tg-head-text">
               {compact ? <h2>Учебный чат</h2> : <h1 ref={chatHeading} tabIndex={-1}>ИИ-помощник</h1>}
             </div>
@@ -669,7 +669,7 @@ ${thread.lastText}`).includes(search);
                 { label: 'Разобрать задачу', prompt: 'Объясни по шагам, как ' },
                 { label: 'Проверить решение', prompt: 'Проверь моё решение: ' },
                 { label: 'Найти репетитора', prompt: 'Подбери репетитора по ' },
-              ].map(({ label, prompt }) => (
+              ].filter(item => !matchedExample || item.label === 'Найти репетитора').map(({ label, prompt }) => (
                 <button key={prompt} type="button" onClick={() => {
                   setText(prompt);
                   composer.current?.querySelector('textarea')?.focus();
@@ -678,7 +678,7 @@ ${thread.lastText}`).includes(search);
             </fieldset>
           )}
           {messages.at(-1)?.needsSubject && !locked && <div className="as-subject-pick">
-            <SelectField key={messages.at(-1)?.id} label="Предмет для подбора" options={SUBJECT_OPTIONS} defaultValue="" onChange={(e) => { if (e.target.value) setText(e.target.value); }} />
+            <SelectField key={messages.at(-1)?.id} label="Предмет для подбора" options={SUBJECT_OPTIONS} defaultValue="" onChange={(e) => { if (e.target.value) { insertText(e.target.value); composer.current?.querySelector('textarea')?.focus(); } }} />
           </div>}
           {send.pending && <output className="as-typing">Готовим ответ…</output>}
           {photoBusy && !pollError && <output className="as-typing">{photo.pending ? 'Загружаем фото…' : 'Разбираем задание…'}</output>}
@@ -695,6 +695,7 @@ ${thread.lastText}`).includes(search);
           {send.errorCode === 'daily_answers' && <nav className="study-actions" aria-label="Пока ответы ИИ недоступны">
             <Button to="/learn" variant="line" size="s">К тестам</Button>
             <Button to="/me/chats" variant="line" size="s">К перепискам</Button>
+            <Button to="/pricing/#pricing-student" variant="line" size="s">Условия Plus</Button>
           </nav>}
           {other && <Button type="button" variant="line" disabled={open.pending || remove.pending} onClick={() => {
             setDraft({ text: other, other: text });

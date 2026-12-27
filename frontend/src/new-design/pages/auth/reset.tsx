@@ -1,5 +1,5 @@
 import { useCredentialFormReady } from '../../../shared/lib/use-credential-form';
-import { newPasswordError } from '../../lib/password';
+import { newPasswordError, newPasswordHint } from '../../lib/password';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -84,7 +84,7 @@ function NewPasswordPage({ token, links }: { token: string; links: RecoveryLinks
       <PageHeader title="Новый пароль" />
       <AuthCard>
         <form ref={form} className="trk-form" method="post" onSubmit={submit} noValidate>
-          <PasswordField readOnly={!ready || confirm.pending} noStrength label="Новый пароль" name="new-password" autoComplete="new-password"
+          <PasswordField readOnly={!ready || confirm.pending} noStrength label="Новый пароль" hint={newPasswordHint} name="new-password" autoComplete="new-password"
             value={password} onChange={(e) => { setPassword(e.target.value); setError(undefined); confirm.reset(); }} error={error} />
           <AuthSubmissionError error={confirm.error} submittedFrom={submittedFrom} />
           <Button type="submit" size="lg" block disabled={!ready} loading={confirm.pending}>Сохранить пароль</Button>
@@ -133,7 +133,7 @@ function RequestPage({ links }: { links: RecoveryLinks }) {
 
   return (
     <AuthLayout hideSignIn>
-      <PageHeader title="Сброс пароля" />
+      <PageHeader title="Сброс пароля" lead={sentEmail ? undefined : 'Укажите почту аккаунта, и мы отправим ссылку для смены пароля.'} />
       <AuthCard>
         {sentEmail ? (
           <section className="p-auth-reset-result" aria-labelledby={titleId}>

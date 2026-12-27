@@ -33,11 +33,14 @@ export default function ReadyTutorsPage() {
     }, Math.max(0, next - Date.now()));
     return () => clearTimeout(timer);
   }, [data, now, reload]);
+  const alternatives = new URL(catalog, 'https://toprepet.invalid');
+  alternatives.searchParams.delete('ready');
+  const widerCatalog = alternatives.pathname + alternatives.search;
   const active = { ...list, data: data?.filter(({ until }) => new Date(until).getTime() > now) };
   return (
     <PublicLayout tight>
       <PageHeader title="Готовы помочь сейчас" back={{ to: catalog, label: 'Все репетиторы' }} />
-      <QueryView query={active} empty={(items) => (items.length ? null : <EmptyState icon="clock" title="Сейчас нет свободных репетиторов" actions={<Button to={catalog}>К каталогу</Button>} />)}>
+      <QueryView query={active} empty={(items) => (items.length ? null : <EmptyState icon="clock" title="Сейчас нет свободных репетиторов" text="В каталоге можно выбрать преподавателя и договориться о другом времени." actions={<Button to={widerCatalog}>К каталогу</Button>} />)}>
         {(items) => (
           <ul className="ready-list" aria-label="Репетиторы онлайн">
             {items.map(({ tutor, until }) => (

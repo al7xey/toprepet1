@@ -300,3 +300,11 @@
 @media (max-width: 360px) {
   .tr.tr .p-auth-demo { grid-template-columns: 1fr; }
 }
+
+/* The role label and demo account choices stay on one line without shrinking hit targets. */
+.tr.tr.tr .p-auth-role-switch .trk-tabs button { white-space: nowrap; padding-inline: var(--s1); }
+.tr.tr.tr .trk-auth-card .p-auth-demo > .btn { white-space: nowrap; }
+@media (max-width: 430px) {
+  .tr.tr.tr .p-auth-role-switch .trk-tabs button { font-size: .875rem; }
+  .tr.tr.tr .p-auth-demo { grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); }
+}

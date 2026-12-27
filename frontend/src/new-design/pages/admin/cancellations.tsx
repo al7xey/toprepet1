@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import '../shared/workspace-records.css';
 import './cancellations.css';
 import { api } from '../../api';
@@ -6,7 +7,7 @@ import type { Role } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { archivedLessonWhenLabel } from '../../lib/format';
 import { queueAccessLost } from './queue-access';
-import { Button, Card, EmptyState, PageHeader, QueryView, Status } from '../../ui';
+import { Button, Card, EmptyState, PageHeader, QueryView, SearchField, SelectField, Status } from '../../ui';
 
 const actorLabels: Record<Role, string> = { student: 'Отменил ученик', tutor: 'Отменил репетитор', admin: 'Отменила поддержка' };
 
@@ -18,6 +19,10 @@ const cancellationTime = (value?: string | null) => {
 /** Отмены уроков: кто отменил, почему и была ли отмена поздней (меньше 4 часов до начала). */
 export default function AdminCancellationsPage() {
   const list = useQuery('admin-cancellations', () => api.adminCancellations());
+  const [query, setQuery] = useState('');
+  const [scope, setScope] = useState('');
+  // Participant names never enter the address or persistent storage.
+  const needle = query.trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
   // The journal contains private names/reasons. A denied refresh must not keep
   // the previous successful snapshot visible like an ordinary network failure.
   if (queueAccessLost(list.status)) return <AppLayout role="admin">
@@ -33,9 +38,18 @@ export default function AdminCancellationsPage() {
       <PageHeader className="admin-workspace-heading" title="Отмены" actions={!list.error && <Button variant="line" size="s" aria-disabled={list.loading}
         onClick={() => { if (!list.loading) list.reload(); }}>{list.loading ? 'Обновляем…' : 'Обновить'}</Button>} />
       <QueryView query={list} empty={(items) => items.length === 0 ? <EmptyState icon="x" title="Отмен пока нет" /> : null}>
-        {(items) => (
-          <div className="wr-records">
-            {[...items].sort((a, b) => {
+        {(items) => {
+          const shown = items.filter(c => {
+            const text = (c.studentName + ' ' + c.tutorName).toLocaleLowerCase('ru').replace(/ё/g, 'е');
+            return (!needle || text.includes(needle)) && (!scope || (scope === 'late' ? c.late === true : scope === 'early' ? c.late === false : c.late == null));
+          });
+          return <div className="wr-records">
+            {(items.length > 1 || query || scope) && <div className="admin-cancel-filters">
+              <SearchField label="Поиск по участникам" placeholder="Ученик или репетитор" value={query} onChange={setQuery}/>
+              <SelectField label="Время отмены" options={[{value:'',label:'Все отмены'},{value:'late',label:'Поздние'},{value:'early',label:'Заранее'},{value:'unknown',label:'Неизвестно'}]} value={scope} onChange={event=>setScope(event.target.value)} />
+            </div>}
+            {(needle || scope) && <div className="trk-actions"><output>Найдено: {shown.length} из {items.length}</output><Button variant="line" size="s" onClick={()=>{setScope('');setQuery('')}}>Сбросить фильтры</Button></div>}
+            {shown.sort((a, b) => {
               const first = cancellationTime(a.cancelledAt), second = cancellationTime(b.cancelledAt);
               return first === second ? 0 : first > second ? -1 : 1;
             }).map((c) => {
@@ -63,8 +77,8 @@ export default function AdminCancellationsPage() {
                 </Card>
               );
             })}
-          </div>
-        )}
+          </div>;
+        }}
       </QueryView>
     </AppLayout>
   );
