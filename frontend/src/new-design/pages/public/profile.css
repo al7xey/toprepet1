@@ -516,3 +516,16 @@
 .tr.tr .trh-pf .trk-profile-name-row[data-long-name] h1{flex-basis:100%;}
 .tr.tr .trh-pf .trk-profile-name-row[data-long-name]>.fav-heart{margin-inline-start:0;}
 .tr.tr .trh-pf .trk-profile-name-row[data-long-name] .trh-pf-review-jump{flex-direction:row;gap:8px;padding-inline:12px;}
+
+/* A continuous white reading sheet preserves the requested backdrop. The
+ * portrait actions, booking panel, date controls and cards remain glass. */
+@media (min-width:761px) and (forced-colors:none){
+ .tr.tr.tr.tr .wash .trh-pf-main{background:#fff!important;border:1px solid rgb(48 49 57 / 14%);}
+}
+@media (max-width:760px) and (forced-colors:none){
+ .tr.tr.tr.tr .wash .trh-pf-main{background:transparent!important;border:0!important;}
+ .tr.tr.tr.tr .trh-pf-main::before{background:#fff!important;border:0;border-radius:32px 32px 0 0;box-shadow:0 -1px 0 rgb(48 49 57 / 12%);}
+ .tr.tr.tr .trh-pf-top .trh-pf-photo{mask-image:none;-webkit-mask-image:none;}
+ .tr.tr.tr .trh-pf-top .trh-pf-sheet,.tr.tr.tr .trh-pf-details{background:transparent;}
+ .tr.tr.tr .wash:has(.trh-pf) footer.foot{background:#fff!important;}
+}

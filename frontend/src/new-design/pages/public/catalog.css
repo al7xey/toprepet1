@@ -310,3 +310,11 @@
  .tr.tr.tr .trh-catalog-results>.trk-empty .trk-empty-actions{gap:8px;margin-block-start:4px;}
  .tr.tr.tr .trh-catalog-results>.trk-empty .trk-empty-actions>.btn{width:100%;min-block-size:44px;font-size:15px;white-space:nowrap;}
 }
+
+/* The sheet itself is white; controls above it continue to use the project's
+ * optical glass material, so their selected state stays clear and draggable. */
+@media (forced-colors:none) {
+ .tr.tr.tr.tr dialog.trh-fpage[open]{background:#fff!important;border:1px solid rgb(48 49 57 / 14%);border-radius:var(--r-card-lg,32px);}
+ .tr.tr.tr.tr dialog.trh-fpage[open] :is(.trh-fpage-head,.trh-fpage-body,.trh-fpage-foot){background:transparent!important;}
+}
+@media (max-width:760px) and (forced-colors:none){.tr.tr.tr.tr dialog.trh-fpage[open]{border-radius:32px 32px 0 0;border-inline:0;border-block-end:0;}}
