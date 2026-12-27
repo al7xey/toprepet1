@@ -282,3 +282,26 @@
 @media(max-width:760px) {
   .tr.tr.tr .trk-app .trk-tabbar .tab[aria-current="page"] > .avatar {outline:none!important;box-shadow:none}
 }
+
+/* A compact known unread count remains legible over either the moving glass
+   lens or its translucent rail. The full value lives in the link name. */
+@media(max-width:760px) {
+  .tr.tr.tr.tr .trk-app .trk-tabbar .tab .dock-count {
+    z-index:2;
+    inset-block-start:1px;
+    inset-inline-start:auto;
+    inset-inline-end:3px;
+    min-inline-size:16px;
+    inline-size:auto;
+    block-size:16px;
+    padding-inline:4px;
+    border-radius:999px;
+    background:#202020!important;
+    color:#fff!important;
+    box-shadow:0 0 0 1px #fff!important;
+    font-size:10px;
+    font-weight:700;
+    line-height:1;
+    font-variant-numeric:tabular-nums;
+  }
+}

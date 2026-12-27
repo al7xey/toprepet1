@@ -11,6 +11,9 @@ test('Пять и четыре равные иконки без видимых �
     const dock=page.locator('.trk-tabbar');await expect(dock).toBeVisible();
     const links=dock.getByRole('link');await expect(links).toHaveCount(role==='student'?5:4);
     await expect(dock.locator('.fav-dock-caption')).toHaveCount(0);
+    await expect(dock.locator('.tabpill')).toHaveCSS('background-image',/linear-gradient.*rgba/);
+    await expect(dock).toHaveCSS('background-image',/linear-gradient.*rgba/);
+    await expect(dock).not.toHaveCSS('backdrop-filter','none');
     for(const link of await links.all()){await expect(link).toHaveAttribute('aria-label',/\S/);await expect(link).toHaveAttribute('title',/\S/);}
     if(role==='student')await expect(links.nth(2)).toHaveAttribute('href','/me/assistant');
     const geometry=await dock.evaluate(el=>{
@@ -67,4 +70,28 @@ test('Последнее действие настроек видно над п�
   await last.scrollIntoViewIfNeeded();
   const action=await last.boundingBox(),dock=await page.locator('.trk-tabbar').boundingBox();
   expect(action!.y+action!.height).toBeLessThanOrEqual(dock!.y+1);
+});
+test('В чате точное число непрочитанных доступно, визуальное значение компактно',async({page})=>{
+  test.skip((page.viewportSize()?.width??1440)>760,'Phone only');
+  await login(page,'student');
+  await page.evaluate(()=>{
+    const key='toprepet-mock-v5',state=JSON.parse(localStorage.getItem(key)!);
+    const own = new Set(state.conversations.filter((c:{studentId:string})=>c.studentId===state.sessionUserId).map((c:{id:string})=>c.id));
+    const incoming = state.messages.filter((m:{conversationId:string;authorId:string|null})=>own.has(m.conversationId)&&m.authorId&&m.authorId!==state.sessionUserId);
+    if(!incoming.length)throw Error('Local demo incoming fixture missing');
+    for(const message of incoming)message.read=true;
+    const template=incoming[0];
+    for(let i=0;i<137;i++)state.messages.push({...template,id:'dock-unread-fixture-'+i,read:false});
+    localStorage.setItem(key,JSON.stringify(state));
+  });
+  await page.goto('/me/account');
+  const chat=page.locator('.trk-tabbar').getByRole('link',{name:'Чаты, непрочитанных: 137',exact:true});
+  await expect(chat).toBeVisible();
+  const badge=chat.locator('.dock-count');
+  await expect(badge).toHaveText('99+');
+  await expect(badge).toHaveCSS('background-color','rgb(32, 32, 32)');
+  await expect(badge).toHaveCSS('color','rgb(255, 255, 255)');
+  const [cell,chip]=await Promise.all([chat.boundingBox(),badge.boundingBox()]);
+  expect(chip!.x+chip!.width).toBeLessThanOrEqual(cell!.x+cell!.width);
+  await expectNoHorizontalScroll(page);
 });
