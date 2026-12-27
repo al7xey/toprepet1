@@ -305,3 +305,12 @@
     font-variant-numeric:tabular-nums;
   }
 }
+
+/* A missing portrait is a neutral letter on the same translucent material,
+   not a blue accent. Keep actual photos, contrast modes and status colors. */
+@media (forced-colors:none) {
+  .tr.tr .trk-app .avatar.trk-avatar-letter {
+    background:rgb(36 36 40 / 7%);
+    color:var(--ink);
+  }
+}

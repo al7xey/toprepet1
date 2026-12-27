@@ -18,7 +18,10 @@ test('Пять и четыре равные иконки без видимых �
     await expect(dock.locator('#compact-dock-optics')).toHaveCount(1);
     await expect.poll(()=>dock.locator('.tabpill').evaluate(el=>getComputedStyle(el).getPropertyValue('--refraction').trim())).toContain('compact-dock-optics');
     for(const link of await links.all()){await expect(link).toHaveAttribute('aria-label',/\S/);await expect(link).toHaveAttribute('title',/\S/);}
-    if(role==='student')await expect(links.nth(2)).toHaveAttribute('href','/me/assistant');
+    if(role==='student'){
+      await expect(links.nth(2)).toHaveAttribute('href','/me/assistant');
+      await expect(links.last().locator('.avatar.trk-avatar-letter')).toHaveCSS('background-color','rgba(36, 36, 40, 0.07)');
+    }
     const geometry=await dock.evaluate(el=>{
       const rect=el.getBoundingClientRect(),pill=el.querySelector('.tabpill')!.getBoundingClientRect(),cells=[...el.querySelectorAll('a.tab')].map(a=>a.getBoundingClientRect());
       return {widths:cells.map(r=>r.width),heights:cells.map(r=>r.height),bottom:innerHeight-rect.bottom,top:pill.top-rect.top,base:rect.bottom-pill.bottom}
