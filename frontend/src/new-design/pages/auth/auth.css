@@ -327,8 +327,8 @@
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){.tr.tr.tr .wash .trk-auth-card.card,.tr.tr.tr .wash .trk-auth-card .trk-input-box{background:Canvas!important;border-color:CanvasText!important;box-shadow:none;}}
 
 /* Error remains signaled by the inline text, not an oversized red double rim. */
-.tr.tr.tr .trk-auth-card .trk-input-box:has(.trk-input[aria-invalid=true]){border:1px solid var(--error-ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--error-ink) 35%,transparent)!important;}
-.tr.tr.tr .trk-auth-card .trk-input-box:has(.trk-input[aria-invalid=true]:focus-visible){outline:2px solid var(--focus-ring);outline-offset:2px;}
+.tr.tr.tr .trk-auth-card .trk-input-box:has(.trk-input[aria-invalid=true]){--field-rim-width:1.5px;--field-rim-ink:color-mix(in srgb,var(--error-ink) 76%,transparent);}
+.tr.tr.tr .trk-auth-card .trk-input-box:has(.trk-input[aria-invalid=true]:focus-visible){--field-rim-width:2px;--field-rim-ink:var(--error-ink);}
 .tr.tr .trk-auth-card .p-auth-reset-result .p-auth-email{background:none;box-shadow:none;border:0;padding:4px 0;overflow-wrap:anywhere;}
 
 @media(max-width:389px){.tr.tr .trk-auth-card .p-auth-reset-actions{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;width:100%;gap:8px;}}

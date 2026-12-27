@@ -389,7 +389,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
       <div className="trh-fpage-body" ref={panelBody}>
         {panel === 'sort' && <Tabs items={SORT_TABS} value={draftSort} onChange={setDraftSort} vertical wide />}
         {!inSubjectList && (panel === 'all' || panel === 'price') && <div className="trh-fpage-group">
-          <div className="trh-fpage-group-title trh-price-heading"><b>Цена за 60 минут</b><Button variant="line" size="s" disabled={draft.priceMin === null && draft.priceMax === null} onClick={() => setDraft(current => ({...current,priceMin:null,priceMax:null}))}>Очистить цену</Button></div>
+          <div className="trh-fpage-group-title trh-price-heading"><b>Цена за 60 минут</b><Button variant="line" size="s" aria-label="Очистить цену" disabled={draft.priceMin === null && draft.priceMax === null} onClick={() => setDraft(current => ({...current,priceMin:null,priceMax:null}))}>Сбросить</Button></div>
           <PriceRange min={draft.priceMin} max={draft.priceMax} bounds={bounds} errorId={priceError ? priceErrorId : undefined} errorMessage={priceError}
             onChange={(priceMin, priceMax) => setDraft((current) => ({ ...current, priceMin, priceMax }))} />
           {outsideInventory && <output className="trh-price-status">Пока нет анкет с такой ценой. Можно проверить каталог с этим условием.</output>}

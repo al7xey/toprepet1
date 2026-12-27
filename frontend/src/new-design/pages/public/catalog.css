@@ -316,7 +316,9 @@
 @media(max-width:360px){.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts{gap:6px;}.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts > button{padding-inline:10px;font-size:13px;}}
 
 /* Short price panels remain stationary when an input becomes invalid. */
-.tr.tr.tr dialog.trh-fpage[open][data-panel="price"]{min-block-size:min(27rem,calc(var(--dynamic-viewport-height) - 16px));}
+.tr.tr.tr dialog.trh-fpage[open][data-panel="price"]{block-size:min(24rem,calc(var(--dynamic-viewport-height) - 24px));min-block-size:0;}
+@media(max-width:360px){.tr.tr.tr dialog.trh-fpage[open][data-panel="price"]{block-size:min(27rem,calc(var(--dynamic-viewport-height) - 16px));}}
+@media(min-width:761px) and (max-width:960px){.tr.tr.tr dialog.trh-fpage[open][data-panel="price"]{block-size:min(23rem,calc(var(--dynamic-viewport-height) - 24px));}}
 .tr.tr.tr dialog.trh-fpage[open] .trh-range-track[data-invalid]::after{opacity:0;}
 .tr.tr.tr dialog.trh-fpage[open] .trh-range-track[data-invalid] input{opacity:.52;}
 .tr.tr.tr dialog.trh-fpage[open] .trh-price-heading > .btn{font-size:.875rem;white-space:nowrap;}
