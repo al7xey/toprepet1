@@ -22,6 +22,11 @@ test('Контакт из каталога сохраняет ту же обол
   await login(page,'student');
   await page.goto('/teachers/dmitry-volkov/');
   await expect(page.getByRole('button',{name:'Написать',exact:true})).toBeVisible();
+  // Public SSR can paint a profile before api.me verifies the student. The
+  // persistent shell starts only after role verification, not at public HTML.
+  await expect(page.locator('.wash.trk-app')).toBeVisible();
+  await expect(page.locator('.trh-public-nav')).toHaveCount(0);
+  await expect(page.locator('main')).toHaveCount(1);
   await page.evaluate(()=>{
     const frame=document.querySelector('.wash.trk-app');
     const identity={frame,duplicate:false,replaced:false};
