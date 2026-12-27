@@ -1,6 +1,6 @@
 import { DesktopLens } from '../../ui/desktop-lens';
 import { useLiquidLens } from '../../ui/liquid-lens';
-import { ChatPreview, Marquee, StatCard } from '../../ui/motion';
+import { ChatPreview, StatCard } from '../../ui/motion';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { rememberEntry } from '../../lib/contact-entry';
 import { Link, useHref, useNavigate } from 'react-router-dom';
@@ -18,14 +18,6 @@ import '../../ux-public-paths.css';
 
 const noSubscription = () => () => {};
 const POPULAR_SUBJECTS = ['Математика', 'Английский язык', 'Информатика', 'Русский язык', 'Физика', 'Химия'] as const;
-const TRUST_MARQUEE = [
-  { icon: 'shield', text: 'Проверенные дипломы' },
-  { icon: 'gift', text: 'Бесплатное знакомство' },
-  { icon: 'cal', text: 'Открытое расписание на 14 дней' },
-  { icon: 'assistant', text: 'ИИ-помощник 24/7' },
-  { icon: 'book', text: 'Бесплатные тесты ОГЭ и ЕГЭ' },
-  { icon: 'wallet', text: '0% комиссия за уроки' },
-];
 const GOAL_FORMATS = [
   { icon: 'target', level: '10–11 класс', title: 'Подготовка к ЕГЭ', text: 'Профильная и базовая математика, русский, информатика, физика и химия по актуальным КИМам.', to: '/teachers?query=%D0%95%D0%93%D0%AD' },
   { icon: 'school', level: '8–9 класс', title: 'Подготовка к ОГЭ', text: 'Системный разбор второй части, пробники и закрытие пробелов без лишнего стресса.', to: '/teachers?query=%D0%9E%D0%93%D0%AD' },
@@ -104,8 +96,6 @@ export default function HomePage() {
         </div>
         <TutorShowcase query={tutors} />
       </section>
-
-      <Marquee items={TRUST_MARQUEE} label="Преимущества TopRepet" />
 
       <Section title="Выберите цель занятий" className="home-goals">
         <div className="home-goals-grid">
