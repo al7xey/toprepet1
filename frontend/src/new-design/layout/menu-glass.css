@@ -498,6 +498,14 @@
   border:1px solid var(--glass-control-edge);
   box-shadow:none !important;
 }
+/* The optical pill moves independently; the graphite edge identifies only
+   the actual confirmed choice, not a pointer/drag preview. No change to nav. */
+.tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg .trk-seg-pill {border-color:transparent;}
+.tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg button[aria-selected="true"]:not(:disabled,[aria-disabled=true],:focus-visible,[data-roving-focus]:focus),
+.tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg[data-pointer-focus] button[aria-selected="true"]:not(:disabled,[aria-disabled=true],[data-roving-focus]:focus) {
+  border-color:transparent;
+  box-shadow:var(--choice-selected-ring)!important;
+}
 .tr.tr.tr .wash .trk-tabbar .tabpill:not([hidden]) {
   background:var(--selection-glass) !important;
 }
@@ -521,7 +529,7 @@
   .tr.tr.tr :is(.wash,.trh-fpage,.trk-modal) .trk-tabs.trk-seg .trk-seg-pill,
   .tr.tr.tr .trh-public-nav .trh-menu-list .trh-menu-lens { display:none; }
   .tr.tr.tr .wash .trk-tabbar .tabpill { backdrop-filter:none; -webkit-backdrop-filter:none; }
-  .tr.tr.tr .trk-tabs.trk-seg button[aria-selected="true"] { outline:2px solid CanvasText; outline-offset:-3px; }
+  .tr.tr.tr .trk-tabs.trk-seg button[aria-selected="true"]:not(:disabled,[aria-disabled=true]) { outline:2px solid CanvasText; outline-offset:-3px;box-shadow:none!important; }
   .tr.tr.tr .trk-tabs.trk-seg button:is(:focus-visible,[data-roving-focus]:focus) { outline:3px solid Highlight; outline-offset:-3px; }
 }
 
@@ -569,6 +577,7 @@
   background: transparent !important;
   box-shadow: none !important;
 }
+.tr.tr.tr .wash .trh-drop > .trh-drop-optic > button[aria-pressed="true"]:not(:disabled,[aria-disabled=true],:focus-visible,[data-roving-focus]:focus) {box-shadow:var(--choice-selected-ring)!important;}
 .tr .trh-drop-optic .trk-choice-optic { background: var(--selection-glass); }
 .tr .trh-drop-optic[data-dragging] .trk-choice-optic { transition: none; }
 .tr .trh-drop-optic button[aria-pressed="true"] { font-weight: 720; touch-action: pinch-zoom; }

@@ -33,7 +33,7 @@ test('Публичная шапка и фильтры: светлая кромк
   const subject=modal.getByRole('button',{name:'Математика',exact:true});
   await subject.click();
   await expect(subject).toHaveAttribute('aria-pressed','true');
-  await expect(subject).toHaveCSS('box-shadow',/1.75px/);
+  await expect(subject).toHaveCSS('box-shadow',/rgb\(48, 49, 57\).*2px inset/);
   await expect(subject).toHaveCSS('box-shadow',/inset/);
   await expect(modal.locator('.trh-fpage-foot button')).toHaveCount(1);
   await modal.getByRole('button',{name:'Применить',exact:true}).click();

@@ -131,13 +131,13 @@
   border: 1px solid var(--glass-action-edge, rgb(47 50 58 / 28%)) !important;
   box-shadow: none !important;
 }
-.tr.tr.tr .wash .p-request-wizard .optrow .opt.on {
+.tr.tr.tr .wash .p-request-wizard .optrow .opt.on:not(:disabled,[aria-disabled=true]) {
   color: var(--ink);
   background: var(--choice-pressed-glass) !important;
   border: 1px solid transparent !important;
   box-shadow: var(--choice-selected-ring) !important;
 }
-.tr.tr .p-request-wizard .optrow .opt:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px }
+.tr.tr .p-request-wizard .optrow .opt:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px;box-shadow:none!important }
 /* Free-form entry belongs below the standard subject choices. */
 .tr .p-request-wizard .p-request-custom-subject {
   display:grid;
@@ -158,7 +158,7 @@
   border:1px solid var(--glass-action-edge, rgb(47 50 58 / 28%));
   box-shadow:none!important;
 }
-.tr.tr.tr .p-request-wizard .p-request-custom-subject .btn.p-request-custom-toggle[aria-pressed="true"] {
+.tr.tr.tr .p-request-wizard .p-request-custom-subject .btn.p-request-custom-toggle[aria-pressed="true"]:not(:disabled,[aria-disabled=true]) {
   background:var(--choice-pressed-glass)!important;
   border-color:transparent!important;
   box-shadow:var(--choice-selected-ring)!important;
@@ -207,7 +207,7 @@
 }
 
 @media (forced-colors:active) {
-  .tr.tr.tr .p-request-wizard .p-request-custom-subject .btn.p-request-custom-toggle[aria-pressed="true"] {
+  .tr.tr.tr .p-request-wizard .p-request-custom-subject .btn.p-request-custom-toggle[aria-pressed="true"]:not(:disabled,[aria-disabled=true]) {
     background:Highlight!important; color:HighlightText!important; border:1px solid Highlight!important;
   }
 }
@@ -269,11 +269,11 @@
 /* A selection is not a submit action: keep both budget states on one glass track. */
 .tr.tr.tr .p-request-wizard .request-budget-mode {display:flex;flex-wrap:wrap;gap:var(--s2);align-items:stretch}
 .tr.tr.tr .p-request-wizard .request-budget-mode > .btn {min-inline-size:0;white-space:normal;max-inline-size:100%;flex:1 1 max-content}
-.tr.tr.tr .wash .p-request-wizard .request-budget-mode > .btn[aria-pressed=true] {
- background:var(--glass-action-face);border:1px solid var(--glass-action-edge);box-shadow:inset 0 1px 0 rgb(255 255 255 / 70%);font-weight:750;color:var(--ink)
+.tr.tr.tr .wash .p-request-wizard .request-budget-mode > .btn[aria-pressed=true]:not(:disabled,[aria-disabled=true]) {
+ background:var(--choice-pressed-glass);border:1px solid transparent;box-shadow:var(--choice-selected-ring);font-weight:750;color:var(--ink)
 }
 @media not (forced-colors:active) {
- .tr.tr.tr .wash .p-request-wizard .request-budget-mode > .btn[aria-pressed=true] {border-color:rgb(47 50 58 / 20%)}
+ .tr.tr.tr .wash .p-request-wizard .request-budget-mode > .btn[aria-pressed=true]:focus-visible {box-shadow:none;outline:2px solid var(--focus-ring);outline-offset:2px}
  .tr.tr.tr .wash .p-request-wizard .request-budget-mode > .btn[aria-pressed=false] {background:transparent}
 }
 @media(forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce){

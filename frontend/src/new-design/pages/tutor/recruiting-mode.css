@@ -22,11 +22,8 @@
   line-height:1.15;font-weight:550;white-space:nowrap;cursor:pointer;
 }
 .tr .p-recruiting-switch > button[aria-pressed=true] {font-weight:700;}
-.tr.tr.tr .wash .p-recruiting-switch > button[data-choice][aria-pressed=true] {box-shadow:none!important;}
+.tr.tr.tr .wash .p-recruiting-switch > button[data-choice][aria-pressed=true]:not(:disabled,[aria-disabled=true],:focus-visible,[data-roving-focus]:focus) {box-shadow:var(--choice-selected-ring)!important;}
 .tr .p-recruiting-switch > button:disabled {cursor:wait;}
-@media (prefers-reduced-transparency:reduce), (forced-colors:active) {
-  .tr.tr.tr .wash .p-recruiting-switch > button[data-choice][aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--selection-edge)!important;}
-}
 
 .tr.tr .p-recruiting-switch .trk-choice-optic {
   background:var(--segment-glass);
@@ -36,8 +33,8 @@
 }
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
   .tr.tr .p-recruiting-switch .trk-choice-optic { display:none; }
-  .tr.tr.tr .wash .p-recruiting-switch > button[data-choice][aria-pressed=true] {
-    outline:2px solid CanvasText; outline-offset:-2px;
+  .tr.tr.tr .wash .p-recruiting-switch > button[data-choice][aria-pressed=true]:not(:disabled,[aria-disabled=true],:focus-visible,[data-roving-focus]:focus) {
+    outline:2px solid CanvasText; outline-offset:-2px;box-shadow:none!important;
   }
 }
 @media (max-width:360px) {

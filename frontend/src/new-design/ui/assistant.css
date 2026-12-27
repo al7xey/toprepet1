@@ -198,9 +198,7 @@
 
 /* Выбранная карточка («Для себя», роль, причина) — с графитовой обводкой, как выбранные кнопки-предметы;
    раньше она отличалась от остальных только оттенком серого */
-.tr.tr .trk-choice.on,
-.tr.tr .trk-choice.on:hover,
-.tr.tr .trk-choice.on:active { box-shadow: inset 0 0 0 2px var(--accent); }
+.tr.tr .trk-choice.on:has(input:checked:enabled):not(:has(input:focus-visible)) { box-shadow: var(--choice-selected-ring); }
 
 /* Карточка урока на компьютере: строка «предмет · длительность · формат» помещается в одну линию */
 @media (min-width: 761px) {

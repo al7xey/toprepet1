@@ -32,7 +32,7 @@ for(const width of [320,390])test(`Поделиться результатом $
   await expect(dialog.locator('.trk-option-chips .opt[aria-pressed=true]')).toHaveCount(1);
   await expect(dialog.getByText('Получатель: Анна Соколова',{exact:true})).toBeVisible();
   // Wait for the existing edge transition, then assert the exact neutral state.
-  await expect.poll(async()=> (await material(selected)).shadow).toMatch(/rgba?\(\s*105,\s*105,\s*111(?:,\s*1)?\)/);
+  await expect.poll(async()=> (await material(selected)).shadow).toMatch(/rgba?\(\s*48,\s*49,\s*57(?:,\s*1)?\)/);
   const active=await material(selected);
   console.log(width,browserName,'initial',initial,'selected',active);
   if(process.env.QUIZ_RECIPIENT_PROOF){
@@ -43,12 +43,12 @@ for(const width of [320,390])test(`Поделиться результатом $
   expect(active.image).toMatch(/linear-gradient.*rgba\(/);
   expect(active.image).not.toBe(initial.image);
   expect(active.outline).toBe('none');
-  const graphite=/rgba?\(\s*105,\s*105,\s*111(?:,\s*1)?\)/;
+  const graphite=/rgba?\(\s*48,\s*49,\s*57(?:,\s*1)?\)/;
   const colors=[...active.image.matchAll(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/g)];
   expect(colors.length).toBeGreaterThanOrEqual(2);
   expect(colors.every(([,r,g,b])=>r===g&&g===b)).toBe(true);
   expect(active.shadow).toMatch(graphite);
-  expect(active.shadow).toMatch(/\b1px inset\b/);
+  expect(active.shadow).toMatch(/\b2px inset\b/);
   expect((active.shadow.match(/inset/g)??[]).length).toBe(1);
   expect(initial.shadow).not.toMatch(graphite);
   expect(active.width).toBe(initial.width);

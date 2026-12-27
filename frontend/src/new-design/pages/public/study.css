@@ -71,7 +71,7 @@
 }
 /* Match the neutral selected glass and one thin inner edge. A focus marker
    belongs to keyboard selection, not the pointer forwarding focus to a radio. */
-.tr.tr.tr .p-study-practice .trk-choice.on {
+.tr.tr.tr .p-study-practice .trk-choice.on:has(input:checked:enabled):not(:has(input:focus-visible)) {
   background: var(--choice-pressed-glass, var(--surface));
   box-shadow: var(--choice-selected-ring);
   outline: none;
@@ -293,16 +293,17 @@
 }
 .tr .p-study-question .trk-choices-glass > .trk-choice-optic {
   background: var(--choice-pressed-glass, var(--selection-glass));
-  box-shadow: var(--choice-selected-ring);
+  box-shadow: none;
 }
 .tr.tr.tr .p-study-question .trk-choices-glass > .trk-choice {
   position: relative;
   background: transparent;
   transform: none;
 }
-.tr.tr.tr .p-study-question .trk-choices-glass > .trk-choice.on {
-  box-shadow: none;
+.tr.tr.tr .p-study-question .trk-choices-glass > .trk-choice.on:has(input:checked:enabled):not(:has(input:focus-visible)) {
+  box-shadow:var(--choice-selected-ring);
 }
+.tr.tr.tr [data-study-keyboard=true] .trk-choice:focus-within {box-shadow:none!important;}
 .tr .p-study-question legend {
   margin-block-end: var(--s3);
   max-inline-size: 100%;

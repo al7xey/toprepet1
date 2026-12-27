@@ -144,9 +144,9 @@
 .tr.tr.tr .wash .trh-tools .trh-chips .chipf.ico {padding:var(--s2)!important;width:var(--target-min);min-width:var(--target-min);height:var(--target-min)}
 /* Only actual selected filters/options have the neutral inner edge.
    A pointer return never adds a second outline. */
-.tr.tr.tr .wash .trh-tools .trh-chips .chipf.on,
-.tr.tr.tr .trh-fpage .opt.on,
-.tr.tr.tr .wash .trh-drop .trh-drop-menu > button.on {position:relative;background:var(--choice-pressed-glass)!important;outline:none!important;box-shadow:var(--choice-selected-ring)!important}
+.tr.tr.tr .wash .trh-tools .trh-chips .chipf.on:not(:disabled,[aria-disabled=true]),
+.tr.tr.tr .trh-fpage .opt.on:not(:disabled,[aria-disabled=true]),
+.tr.tr.tr .wash .trh-drop .trh-drop-menu > button.on:not(:disabled,[aria-disabled=true]) {position:relative;background:var(--choice-pressed-glass)!important;outline:none!important;box-shadow:var(--choice-selected-ring)!important}
 .tr.tr.tr .wash .trh-tools .trh-chips .chipf.on:focus-visible:not([data-pointer-return]),
 .tr.tr.tr .trh-fpage .opt.on:focus-visible,
 .tr.tr.tr .wash .trh-drop .trh-drop-menu > button.on:focus-visible {outline:2px solid var(--focus-ring)!important;outline-offset:-2px;box-shadow:none!important}
@@ -157,7 +157,7 @@
 }
 .tr.tr.tr .trh-filters[data-active]::after {content:"";position:absolute;inset:0 1px auto auto;width:8px;height:8px;border-radius:50%;background:#343e5a;border:2px solid white}
 .tr.tr.tr .trh-fpage .trk-seg.vertical {border-radius:24px;padding:5px}
-.tr.tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill {background:var(--water)!important;backdrop-filter:blur(10px);box-shadow:var(--rim)!important}
+.tr.tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill {background:var(--water)!important;backdrop-filter:blur(10px);box-shadow:none!important}
 .tr.tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill {border-radius:24px}
 .tr.tr.tr .wash .tg .tg-list-head,.tr.tr.tr .tg-list-head .trk-search {background:transparent!important}
 .tr.tr.tr .wash .tg .tg-msg.out {background:var(--surface)!important;border-radius:24px;box-shadow:var(--depth)}
