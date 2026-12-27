@@ -7,7 +7,6 @@ import { PreviewCheckout } from '../shared/preview-checkout';
 import {useState} from 'react';
 import {useNow} from '../../lib/useNow';
 import {usePolling} from '../../lib/usePolling';
-import {useChoiceLens} from '../../ui/choice-lens';
 import './recruiting-mode.css';
 import '../shared/workspace-records.css';
 import { api, ApiError } from '../../api';
@@ -78,7 +77,6 @@ function ProPanel({ pro, refreshing, reload }: { pro: ProState; refreshing: bool
   const expired=pro.tier!=='free' && (!currentEnd || !Number.isFinite(Date.parse(currentEnd)) || Date.parse(currentEnd)<=now);
   const invalidDate=Boolean(returnOn && returnOn<tomorrow && returnOn!==pro.returnOn);
   const setReturnOn = (value:string)=>setReturnDraft({revision:pro.revision,value});
-  const lens = useChoiceLens(pro.visibility,true,'adaptive');
   const change = useMutation(async (action: ProAction, selected?:string|null) => {
     if (!api.changePro) return;
     try {
@@ -106,8 +104,7 @@ function ProPanel({ pro, refreshing, reload }: { pro: ProState; refreshing: bool
       <div className="trk-form">
         <h2 className="trk-cardtitle">Набор учеников</h2>
         <fieldset className="p-recruiting-fieldset" aria-label="Режим набора учеников" aria-busy={locked}>
-          <div className="p-recruiting-switch trk-optic-choices" {...lens.host}>
-            {lens.indicator}
+          <div className="p-recruiting-switch">
             {modes.map(([key, label, accessible]) => <button key={key} type="button" data-choice={key}
               aria-label={accessible} aria-pressed={key === pro.visibility} disabled={locked}
               onClick={() => {if(key!==pro.visibility && !locked) void change.run(key);}}>{label}</button>)}

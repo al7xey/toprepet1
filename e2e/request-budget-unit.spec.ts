@@ -29,7 +29,7 @@ test('в карточке заявки и отклике ясно, что бюд
   await expect(dialog.getByRole('spinbutton',{name:'Ваша цена за урок, ₽'})).toBeVisible();
   if(proof) await modal.screenshot({path:`${proof}-${info.project.name}-reply.png`,animations:'disabled'});
   const modalText=await modal.innerText();
-  await dialog.getByRole('button',{name:'Отмена',exact:true}).press('Enter');
+  await dialog.getByRole('button',{name:'Закрыть',exact:true}).press('Enter');
   await expect(dialog).toHaveCount(0);
   await expectNoHorizontalScroll(page);
   expect([ownText,feedText,modalText].every(text=>/Бюджет(?: ученика)? за урок/i.test(text))).toBe(true);

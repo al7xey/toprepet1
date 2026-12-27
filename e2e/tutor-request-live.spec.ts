@@ -89,7 +89,9 @@ test('новые заявки и выбор отклика загружаютс�
     expect([feedReads,mineReads]).toEqual(modalReads);
     await expect(message).toHaveValue(draft);await expect(modal.getByRole('button',{name:'Отправить',exact:true})).toBeEnabled();
     expect(writes).toEqual([]);
-    await modal.getByRole('button',{name:'Отмена',exact:true}).click();
+    await modal.getByRole('button',{name:'Закрыть',exact:true}).click();
+    await expect(page.getByRole('dialog',{name:'Закрыть отклик?'})).toBeVisible();
+    await page.getByRole('dialog',{name:'Закрыть отклик?'}).getByRole('button',{name:'Закрыть без сохранения',exact:true}).click();
     await expect(modal).toHaveCount(0);
     await page.clock.fastForward(60_000);
     await expect(row(third)).toBeVisible();

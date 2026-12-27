@@ -1,45 +1,23 @@
-/* The mode is one persistent setting, not three independent actions. */
+/* One persistent mode selection. The selected cell is a matte graphite pill. */
 .tr .p-recruiting-fieldset {padding:0;margin:0;border:0;min-inline-size:0;}
-.tr .p-recruiting-switch {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  align-items:stretch;
-  padding:var(--s1);
-  box-sizing:border-box;
-  border:1px solid var(--glass-panel-edge);
-  border-radius:var(--r-action);
-  background:var(--selection-rail);
-  box-shadow:none;
-  -webkit-backdrop-filter:var(--selection-rail-frost);
-  backdrop-filter:var(--selection-rail-frost);
-  --choice-radius:var(--r-action);
+.tr.tr.tr .p-recruiting-switch {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;
+  padding:var(--s1);box-sizing:border-box;border:1px solid var(--line,#dedee2);
+  border-radius:var(--r-action);background:var(--surface,#fff);box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
 }
-.tr .p-recruiting-switch > button {
-  min-width:0; min-height:44px;
-  padding:var(--s1); border:0; border-radius:var(--r-action);
-  color:var(--ink);font:inherit;
-  font-size:var(--label,1rem);
-  line-height:1.15;font-weight:550;white-space:nowrap;cursor:pointer;
+.tr.tr .p-recruiting-switch > button {
+  min-width:0;min-height:44px;padding:var(--s1);border:0;border-radius:var(--r-action);
+  background:var(--surface,#fff);color:var(--ink);font:inherit;
+  font-size:var(--label,1rem);line-height:1.15;font-weight:550;white-space:nowrap;cursor:pointer;
 }
-.tr .p-recruiting-switch > button[aria-pressed=true] {font-weight:700;}
-.tr.tr.tr .wash .p-recruiting-switch > button[data-choice][aria-pressed=true] {box-shadow:none!important;}
+.tr.tr.tr .p-recruiting-switch > button[aria-pressed=true] {background:var(--accent,#303139);color:#fff;font-weight:700;}
 .tr .p-recruiting-switch > button:disabled {cursor:wait;}
-@media (prefers-reduced-transparency:reduce), (forced-colors:active) {
-  .tr.tr.tr .wash .p-recruiting-switch > button[data-choice][aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--selection-edge)!important;}
-}
-
-.tr.tr .p-recruiting-switch .trk-choice-optic {
-  background:var(--segment-glass);
-  box-shadow:none;
-  -webkit-backdrop-filter:var(--selection-frost);
-  backdrop-filter:blur(1px) saturate(135%) var(--refraction, brightness(1.05));
-}
-@media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
-  .tr.tr .p-recruiting-switch .trk-choice-optic { display:none; }
-  .tr.tr.tr .wash .p-recruiting-switch > button[data-choice][aria-pressed=true] {
-    outline:2px solid CanvasText; outline-offset:-2px;
-  }
+.tr .p-recruiting-switch > button:focus-visible {outline:2px solid var(--selection-edge,#53535b);outline-offset:2px;}
+@media (forced-colors:active) {
+  .tr.tr .p-recruiting-switch,.tr.tr .p-recruiting-switch > button {background:Canvas;color:CanvasText;border:1px solid CanvasText;}
+  .tr.tr.tr .p-recruiting-switch > button[aria-pressed=true] {background:Highlight;color:HighlightText;}
 }
 @media (max-width:360px) {
-  .tr .p-recruiting-switch > button { padding-inline:2px; }
+  .tr .p-recruiting-switch > button {padding-inline:2px;}
 }
