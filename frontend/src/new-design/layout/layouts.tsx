@@ -336,6 +336,8 @@ export function PublicFrame({ children, tight, bareMobile, narrow, hideSignIn }:
   const headerSections = publicSections.filter(({to}) => to !== '/');
   const publicNav = useRef<HTMLElement>(null);
   const [publicPreview, setPublicPreview] = useState<string | null>(null);
+  const [publicRoute,setPublicRoute]=useState(pathname);
+  if(publicRoute!==pathname){setPublicRoute(pathname);setPublicPreview(null);setMenuAt(null);}
   const publicIndicator = useSlidingIndicator(
     publicNav,
     publicPreview === null ? 'a[aria-current]' : 'a[data-preview]',
@@ -732,6 +734,8 @@ export function AppFrame({ role, children, narrow, chat, notificationList, conve
     else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
   }, [path, activeSection]);
   const [sidePreview, setSidePreview] = useState<string | null>(null);
+  const [sideRoute,setSideRoute]=useState(pathname);
+  if(sideRoute!==pathname){setSideRoute(pathname);setSidePreview(null);}
   const sideIndicator = useSlidingIndicator(sideNav, sidePreview === null ? 'a[aria-current="page"]' : 'a[data-preview]', [pathname, sidePreview]);
   const sideDrag = useLensDrag({
     selector: 'a.trk-sidebar-link', active: '[aria-current="page"]', vertical: true,

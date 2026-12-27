@@ -26,8 +26,9 @@ test('Пять и четыре равные иконки без видимых �
     }
     const geometry=await dock.evaluate(el=>{
       const rect=el.getBoundingClientRect(),pill=el.querySelector('.tabpill')!.getBoundingClientRect(),cells=[...el.querySelectorAll('a.tab')].map(a=>a.getBoundingClientRect());
-      return {widths:cells.map(r=>r.width),heights:cells.map(r=>r.height),bottom:innerHeight-rect.bottom,top:pill.top-rect.top,base:rect.bottom-pill.bottom}
+      return {rail:rect.width,widths:cells.map(r=>r.width),heights:cells.map(r=>r.height),bottom:innerHeight-rect.bottom,top:pill.top-rect.top,base:rect.bottom-pill.bottom}
     });
+    expect(geometry.rail).toBeLessThanOrEqual(344.1);
     expect(Math.max(...geometry.widths)-Math.min(...geometry.widths)).toBeLessThan(1);
     expect(Math.min(...geometry.heights)).toBeGreaterThanOrEqual(44);
     expect(geometry.bottom).toBeLessThanOrEqual(10);
@@ -124,6 +125,13 @@ test('Профиль показывает только реальные непр
   await expect(profile.locator('.dock-count')).toHaveText('1');
   await expect(profile).toHaveAccessibleDescription('Непрочитанных уведомлений: 1');
   await expect(profile.locator('.dock-count')).toHaveCSS('background-color','rgb(48, 49, 57)');
+  await page.getByRole('main').getByRole('link',{name:'Уведомления',exact:true}).click();
+  await expect(page.getByRole('main').getByRole('heading',{name:'Уведомления'})).toBeVisible();
+  await page.getByRole('button',{name:'Прочитать все',exact:true}).click();
+  await expect(profile.locator('.dock-count')).toHaveCount(0);
+  await profile.click();
+  await expect(page.getByRole('main').getByRole('heading',{name:'Профиль'})).toBeVisible();
+  await expect(profile.locator('.dock-count')).toHaveCount(0);
   await page.evaluate(()=>{
     const key='toprepet-mock-v5',state=JSON.parse(localStorage.getItem(key)!);
     for(const n of state.notifications.filter((n:{userId:string})=>n.userId===state.sessionUserId)) n.read=true;

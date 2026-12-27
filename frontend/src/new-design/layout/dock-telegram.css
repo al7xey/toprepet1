@@ -3,7 +3,7 @@
    through the rail; no black frame or fixed strip below the page. */
 @media (max-width:760px) {
   .tr.tr.tr.tr .wash.trk-app > .telegram-dock.tabbar {
-    width:min(360px,calc(100% - 24px));
+    width:min(344px,calc(100% - 24px));
     min-block-size:56px;
     padding:4px 5px;
     gap:4px;
