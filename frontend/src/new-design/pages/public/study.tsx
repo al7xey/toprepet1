@@ -70,7 +70,7 @@ function useStudyReturn(subject: string, path: string) {
 }
 
 function SubjectTopicCard({ subject, items, selection, query }: { subject: string; items: TopicSummary[]; selection: string[]; query: string }) {
-  const listLens = useLiquidLens<HTMLDivElement>('a', { refraction: true });
+  const listLens = useLiquidLens<HTMLDivElement>('a', { refraction: "adaptive" });
   return (
     <section className="trh-sec p-study-subject" aria-label={subject}>
       <h2 className="trk-cardtitle">{subject}</h2>

@@ -46,14 +46,16 @@
   .tr {
     /* Let the page wash show through nested controls; sheets need a denser
        veil than static cards because moving content sits behind them. */
+    --lg-button: rgb(255 255 255 / 24%);
     --glass-panel-face: linear-gradient(132deg, rgb(255 255 255 / 44%), rgb(245 249 255 / 18%));
     --glass-sheet-face: linear-gradient(148deg, rgb(255 255 255 / 79%), rgb(249 250 252 / 65%));
-    --glass-action-face: linear-gradient(145deg, rgb(255 255 255 / 64%), rgb(245 250 255 / 30%));
-    --glass-input-face: linear-gradient(130deg, rgb(255 255 255 / 74%), rgb(252 253 255 / 51%));
+    --glass-action-face: linear-gradient(145deg, rgb(255 255 255 / 42%), rgb(245 250 255 / 19%));
+    --glass-input-face: linear-gradient(130deg, rgb(255 255 255 / 43%), rgb(239 246 255 / 21%));
   }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .tr {
+    --lg-button: Canvas;
     --glass-panel-face: Canvas;
     --glass-sheet-face: Canvas;
     --glass-action-face: Canvas;
@@ -167,7 +169,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
   .tr.tr :is(.btn:is(.btn-line, .btn-fill, .btn-warm, .btn-soft, .btn-icon),
     .trk-iconbtn:not(.trk-addbtn), .hdr.surf .trh-burger, .chipf, .opt,
     .trk-slots :is(.date, .slot), .trk-month-nav, .trh-drop-menu button):where(:hover:not(:disabled)) {
-    --lg-control-fill: #fff;
+    --lg-control-fill: rgb(255 255 255 / 36%);
     --lg-control-rim: rgb(41 58 81 / 21%);
   }
 }
@@ -180,7 +182,7 @@ html:has(.tr) { scrollbar-gutter: stable; }
 }
 .tr.tr .trk-slots :is(.date, .slot) {
   border-radius: var(--r-action);
-  background: white;
+  background: var(--glass-action-face);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .tr.tr .trk-slots :is(.date, .slot).sel,

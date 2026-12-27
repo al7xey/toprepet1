@@ -1,6 +1,12 @@
 /* Keep all 6 showcase cards visible on desktop even for tutors (bare .tc without fav wrapper). */
 .tr.tr.tr.tr .wash .tcg.trh-teachers > .tc:nth-child(n+5) { display: flex; }
 
+@media (min-width: 1280px) {
+  .tr.tr.tr.tr .wash:not(.trk-app) .sky-show .tcg.trh-teachers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* Scalable marketplace tutor card: 2 balanced, compact columns on desktop, 1 on narrow screens. */
 .tr.tr.tr.tr .wash .tcg:is(.trh-teachers, .trh-grid) {
   display: grid;
@@ -201,7 +207,7 @@
   padding-inline-end: 0;
 }
 .tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-subject-tag.tutor-card-subject-primary {
-  display: inline;
+  flex-basis: 100%;
   padding: 0 !important;
   border: 0 !important;
   border-radius: 0 !important;
@@ -216,39 +222,25 @@
   overflow-wrap: break-word;
 }
 .tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-subject-tag.tutor-card-subject-secondary {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  padding: 4px 11px;
-  border-radius: 999px;
-  border: 1px solid rgb(48 56 82 / 11%);
-  background: linear-gradient(135deg, rgb(255 255 255 / 55%), rgb(255 255 255 / 26%)) !important;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 90%);
-  font-size: 14px;
-  font-weight: 620;
-  line-height: 1.25;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 600;
   color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
-.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-subject-tag[data-matched="true"].tutor-card-subject-secondary {
-  background: linear-gradient(145deg, rgb(255 255 255 / 92%), rgb(255 255 255 / 62%)) !important;
-  border-color: rgb(48 56 82 / 34%);
-  font-weight: 700;
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-subject-secondary[data-matched] {
+  font-weight: 740;
 }
-.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-subject-overflow {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px dashed rgb(48 56 82 / 20%);
-  background: rgb(255 255 255 / 42%);
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-subject-secondary + .tutor-card-subject-secondary::before {
+  content: "·";
+  margin-inline-end: 8px;
   color: var(--muted);
-  font-size: 13.5px;
-  font-weight: 660;
-  line-height: 1.25;
-  white-space: nowrap;
 }
 
 /* Specialization & bio body: clean compact typography, NEVER a legacy white box! */
@@ -414,12 +406,13 @@
     transition:
       transform 280ms cubic-bezier(.22, 1.1, .32, 1),
       box-shadow 260ms ease,
-      border-color 220ms ease,
+      backdrop-filter 280ms ease,
       background-color 220ms ease !important;
   }
   .tr.tr.tr.tr .wash .tcg .fav-card-wrap:is(:hover, :focus-within) > .tc.s.tutor-card--sketch {
     transform: none !important;
-    border-color: rgb(96 122 190 / 28%) !important;
+    backdrop-filter: blur(23px) saturate(132%);
+    -webkit-backdrop-filter: blur(23px) saturate(132%);
     box-shadow:
       inset 0 1.5px 1px rgb(255 255 255 / 98%),
       0 12px 32px rgb(40 58 108 / 11%),
@@ -427,7 +420,8 @@
   }
   .tr.tr.tr.tr .wash .tcg > .tc.s.tutor-card--sketch:is(:hover, :focus-visible) {
     transform: translateY(-3px) scale(1.012) !important;
-    border-color: rgb(96 122 190 / 28%) !important;
+    backdrop-filter: blur(23px) saturate(132%);
+    -webkit-backdrop-filter: blur(23px) saturate(132%);
     box-shadow:
       inset 0 1.5px 1px rgb(255 255 255 / 98%),
       0 12px 32px rgb(40 58 108 / 11%),
@@ -449,7 +443,6 @@
     -webkit-backdrop-filter: none !important;
   }
   .tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-subject-tag,
-  .tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-subject-overflow,
   .tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-pill,
   .tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-verification {
     background: Canvas;

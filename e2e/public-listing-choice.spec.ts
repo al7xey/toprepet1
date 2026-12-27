@@ -99,8 +99,9 @@ test('Карточка сравнения сохраняет портрет, п�
   await expect(card.locator('.tutor-card-subject-tag').first()).toHaveText(
     subject,
   );
-  await expect(card.locator('.tutor-card-subject-overflow')).toContainText('Еще 5');
-  await expect(card.locator('.tutor-card-subject-overflow')).toHaveAttribute('title', /Английский язык/);
+  await expect(card.locator('.tutor-card-subject-tag')).toHaveText([subject, 'Математика', 'История']);
+  await expect(card.locator('.tutor-card-subject-overflow')).toHaveCount(0);
+  await expect(card.locator('.tutor-card-subject')).toHaveAttribute('title', /Английский язык/);
   await snap(page, info, 'list');
   await card.click();
   await expect(page.locator('#tutor-name')).toBeVisible();

@@ -251,78 +251,42 @@
 /* ===== Complete Flagship Homepage Showcase (Liquid Glass Bento, Goals, Stats & Steps) ===== */
 .tr .home-goals-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-@media (max-width: 1080px) {
-  .tr .home-goals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 560px) {
-  .tr .home-goals-grid { grid-template-columns: minmax(0, 1fr); }
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 8px;
+  gap: 6px;
+  --lens-radius: var(--glass-radius);
+  border-radius: calc(var(--glass-radius) + 8px);
+  background: var(--glass-panel-face);
+  box-shadow: var(--rim);
 }
 .tr .home-goal-card {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 22px;
-  border-radius: var(--glass-radius, 28px);
-  border: 1px solid rgb(255 255 255 / 66%);
-  background: var(--glass-panel-face, linear-gradient(135deg, rgb(255 255 255 / 62%), rgb(255 255 255 / 34%)));
-  box-shadow: inset 0 1.5px 1px rgb(255 255 255 / 92%), 0 6px 22px rgb(34 46 78 / 6%);
-  -webkit-backdrop-filter: blur(14px) saturate(118%);
-  backdrop-filter: blur(14px) saturate(118%);
-  color: var(--ink);
-  text-decoration: none;
-  transition: transform 260ms cubic-bezier(.22, 1.12, .32, 1), box-shadow 240ms ease, border-color 200ms ease;
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .tr .home-goal-card:hover {
-    transform: translateY(-3px);
-    border-color: rgb(48 56 82 / 18%);
-    box-shadow: inset 0 1.5px 1px #ffffff, 0 12px 30px rgb(34 46 78 / 10%);
-    text-decoration: none;
-  }
-}
-.tr .home-goal-head {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: var(--s4);
+  padding: 18px;
+  border-radius: var(--glass-radius);
+  color: var(--ink);
+  text-align: left;
 }
+.tr .home-goal-card:hover { text-decoration: none; }
 .tr .home-goal-ic {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  flex: none;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
-  background: var(--lg-droplet-bg);
-  box-shadow: var(--lg-droplet-shadow);
-  color: var(--ink);
-  --icon-ink: var(--ink);
+  background: linear-gradient(130deg, #c0e0ff88, #e0deff55);
+  box-shadow: inset 0 1px 1px #fff;
 }
-.tr .home-goal-lv {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 46%);
-  border: 1px solid rgb(48 56 82 / 9%);
-  font-size: 12px;
-  font-weight: 650;
-  color: var(--muted);
+.tr .home-goal-card:nth-of-type(even) .home-goal-ic { background: linear-gradient(130deg, #e2d7ff99, #c9dfff66); }
+.tr .home-goal-card h3 { font-size: 17px; font-weight: 720; line-height: 1.3; }
+.tr .home-goal-card p { color: var(--muted); font-size: 14px; margin-top: 4px; }
+@media (max-width:760px) {
+  .tr .home-goals-grid { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .tr .home-goal-card { padding: 12px; gap: 12px; }
+  .tr .home-goal-card h3 { font-size: 16px; }
 }
-.tr .home-goal-card h3 {
-  margin: 4px 0 0;
-  font-size: 18px;
-  font-weight: 740;
-  letter-spacing: -.02em;
-  line-height: 1.25;
-}
-.tr .home-goal-card p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.48;
-  color: var(--muted);
-}
-
 .tr .home-bento {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -364,11 +328,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: var(--lg-droplet-bg);
-  box-shadow: var(--lg-droplet-shadow);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 660;
   color: var(--ink);
 }
@@ -467,7 +427,7 @@
   min-width: 0;
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  .tr .home-goal-card, .tr .home-bento-card, .tr .home-metrics .mo-stat {
+  .tr .home-goals-grid, .tr .home-goal-card .home-goal-ic, .tr .home-bento-card, .tr .home-metrics .mo-stat {
     background: Canvas;
     border-color: CanvasText;
     box-shadow: none;

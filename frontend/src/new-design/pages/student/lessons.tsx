@@ -50,7 +50,7 @@ export default function LessonsPage() {
   return (
     <AppLayout role="student">
       <PageHeader title="Мои уроки" />
-      <Tabs<Scope> items={[{ value: 'upcoming', label: 'Предстоящие' }, { value: 'past', label: 'Прошедшие' }]} value={scope} onChange={setScope} />
+      <Tabs<Scope> reserveLabelWidth items={[{ value: 'upcoming', label: 'Предстоящие' }, { value: 'past', label: 'Прошедшие' }]} value={scope} onChange={setScope} />
       {scope==='past' && (result!=='all'||lessonResults.filter(option=>option.value!=='all'&&verifiedItems?.some(l=>fitsLesson(option.value,l.status))).length>1)&&
         <SelectField label="Показать занятия" value={result}
           options={lessonResults.filter(option=>option.value==='all'||option.value===result||verifiedItems?.some(l=>fitsLesson(option.value,l.status)))}

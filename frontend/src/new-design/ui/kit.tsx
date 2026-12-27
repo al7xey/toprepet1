@@ -22,6 +22,16 @@ export function UnreadBadge({ count, className = '', announce = false }: { count
 }
 
 /** Единая строка перехода или действия в настройках и личном кабинете. */
+export function NavigationGroup({ children }: { children: ReactNode }) {
+  const rows = useLiquidLens<HTMLDivElement>('.trk-navrow', { refraction: 'adaptive' });
+  return (
+    <div {...rows.hostProps} className="trk-profile-sections lg-glide-host">
+      {children}
+      {rows.lens}
+    </div>
+  );
+}
+
 export function NavigationRow({ icon, children, description, to, onClick, unread }: { icon: string; children: ReactNode; description?: string; to?: string; onClick?: () => void; unread?: number }) {
   const location = useLocation();
   const id = useId();

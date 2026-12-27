@@ -88,7 +88,7 @@ export function Messenger({ role }: { role: Side }) {
   }, [id]);
   const list = all.filter(c => !q || q.split(/\s+/).every(word => normalize(c.peerName + ' ' + (c.lastMessage ?? '')).includes(word)));
   const rowsLens = useLiquidLens<HTMLElement>('a.tg-row', {
-    refraction: true,
+    refraction: "adaptive",
     activeSelector: 'a.tg-row.on',
     activeKey: `${id ?? ''}|${list.length}`,
   });

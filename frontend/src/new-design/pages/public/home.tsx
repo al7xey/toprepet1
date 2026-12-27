@@ -19,10 +19,10 @@ import '../../ux-public-paths.css';
 const noSubscription = () => () => {};
 const POPULAR_SUBJECTS = ['Математика', 'Английский язык', 'Информатика', 'Русский язык', 'Физика', 'Химия'] as const;
 const GOAL_FORMATS = [
-  { icon: 'target', level: '10–11 класс', title: 'Подготовка к ЕГЭ', text: 'Профильная и базовая математика, русский, информатика, физика и химия по актуальным КИМам.', to: '/teachers?query=%D0%95%D0%93%D0%AD' },
-  { icon: 'school', level: '8–9 класс', title: 'Подготовка к ОГЭ', text: 'Системный разбор второй части, пробники и закрытие пробелов без лишнего стресса.', to: '/teachers?query=%D0%9E%D0%93%D0%AD' },
-  { icon: 'book', level: '1–11 класс', title: 'Школьная программа', text: 'Помощь с домашними заданиями, контрольными и уверенное понимание сложных тем.', to: '/teachers' },
-  { icon: 'globe', level: 'Навыки', title: 'Языки и Python', text: 'Разговорный английский, программирование с нуля и олимпиадные задачи.', to: '/teachers?subject=%D0%90%D0%BD%D0%B3%D0%BB%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D0%B9%20%D1%8F%D0%B7%D1%8B%D0%BA' },
+  { icon: 'target', title: 'Подготовиться к ЕГЭ', text: '10–11 класс', to: '/teachers?query=ЕГЭ' },
+  { icon: 'school', title: 'Подготовиться к ОГЭ', text: '8–9 класс', to: '/teachers?query=ОГЭ' },
+  { icon: 'book', title: 'Подтянуть школьный предмет', text: '1–11 класс', to: '/teachers' },
+  { icon: 'globe', title: 'Разговорный английский', text: 'Практика языка', to: '/teachers?subject=Английский+язык' },
 ] as const;
 const AI_DEMO_MESSAGES = [
   { mine: true, text: 'Как быстро найти 15% от 240?', time: '18:04' },
@@ -40,6 +40,7 @@ export default function HomePage() {
   const navigate = useNavigate();
   const catalogHref = useHref('/teachers/');
   const { user } = useSession();
+  const goalsLens = useLiquidLens<HTMLDivElement>('a', { refraction: 'adaptive' });
   const popularLens = useLiquidLens<HTMLElement>('a');
   const subjectsLens = useLiquidLens<HTMLDivElement>('a');
   const pathsLens = useLiquidLens<HTMLElement>('a', { refraction: true });
@@ -57,7 +58,7 @@ export default function HomePage() {
       <section className="sky-hero" aria-labelledby="hero-title">
         <DesktopLens id="search-optics" target=".sky-search" />
         <h1 id="hero-title">Найдите своего <br/><em>репетитора</em></h1>
-        <p className="hero-copy">Поиск по каталогу, заявка по вашим условиям, разбор задач с ИИ и быстрые тесты — всё в одном месте</p>
+        <p className="hero-copy">Сравните цены и свободное время. Напишите преподавателю или запишитесь на урок.</p>
         <search className="hero-search"><form className="sky-search" action={catalogHref} method="get" onSubmit={(event) => {
           event.preventDefault();
           const query = String(new FormData(event.currentTarget).get('query') ?? '').trim();
@@ -101,15 +102,12 @@ export default function HomePage() {
       </section>
 
       <Section title="Выберите цель занятий" className="home-goals">
-        <div className="home-goals-grid">
+        <div {...goalsLens.hostProps} className="home-goals-grid lg-glide-host">
+          {goalsLens.lens}
           {GOAL_FORMATS.map((item) => (
             <Link key={item.title} to={item.to} className="home-goal-card" onClick={() => enter('search')}>
-              <span className="home-goal-head">
-                <span className="home-goal-ic" aria-hidden="true"><Icon name={item.icon} size={20} /></span>
-                <span className="home-goal-lv">{item.level}</span>
-              </span>
-              <h3>{item.title}</h3>
-              <p>{item.text}</p>
+              <span className="home-goal-ic" aria-hidden="true"><Icon name={item.icon} size={22} /></span>
+              <div><h3>{item.title}</h3><p>{item.text}</p></div>
             </Link>
           ))}
         </div>
@@ -119,9 +117,9 @@ export default function HomePage() {
         <div className="home-bento">
           <article className="home-bento-card home-bento-ai">
             <div className="home-bento-copy">
-              <span className="home-bento-tag"><Icon name="assistant" size={15} />ИИ-помощник 24/7</span>
-              <h3>Разберите задачу по шагам за минуту</h3>
-              <p>Помощник объяснит сложную тему, проверит решение и подскажет, когда лучше подключить преподавателя.</p>
+              <span className="home-bento-tag"><Icon name="assistant" size={15} />ИИ-помощник</span>
+              <h3>Разберите задачу по шагам</h3>
+              <p>Пришлите условие или своё решение. Помощник объяснит ход решения и поможет найти ошибку.</p>
               <Button to="/assistant" variant="line" size="s">Открыть ИИ-помощник</Button>
             </div>
             <div className="home-bento-preview">
@@ -131,8 +129,8 @@ export default function HomePage() {
 
           <article className="home-bento-card">
             <span className="home-bento-tag"><Icon name="book" size={15} />Тестирование</span>
-            <h3>Проверьте знания бесплатно</h3>
-            <p>Короткие тематические тесты по школьным предметам с мгновенным разбором ошибок и рекомендациями.</p>
+            <h3>Выберите предмет для теста</h3>
+            <p>Ответьте на вопросы и узнайте, какие темы стоит повторить.</p>
             <div {...subjectsLens.hostProps} className="home-bento-pills lg-glide-host">
               {subjectsLens.lens}
               {STUDY_QUICK_LINKS.map((subject) => (
@@ -144,8 +142,8 @@ export default function HomePage() {
 
           <article className="home-bento-card">
             <span className="home-bento-tag"><Icon name="list" size={15} />Заявка</span>
-            <h3>Репетиторы откликнутся сами</h3>
-            <p>Укажите предмет, цель и комфортный бюджет — получите отклики со свободным временем и выберите лучшего.</p>
+            <h3>Получите предложения</h3>
+            <p>Укажите цель, расписание и бюджет. Сравните отклики и выберите преподавателя.</p>
             <Button to={canRequest ? '/me/requests/new' : '/requests'} state={context} variant="line" size="s">
               {canRequest ? 'Создать заявку' : 'Смотреть заявки'}
             </Button>

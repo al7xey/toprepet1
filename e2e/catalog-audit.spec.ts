@@ -73,9 +73,9 @@ test('длинные данные анкеты не создают горизо�
     expect(Array.from(await description.innerText())).toHaveLength(120);
     await expect(card.locator('.trh-card-reviews .rt')).toHaveText('4,9');
     await expect(name).toHaveAttribute('title', 'А'.repeat(100));
-    await expect(card.locator('.tutor-card-subject-tag')).toHaveText(['Английский язык', 'История']);
-    await expect(card.locator('.tutor-card-subject-overflow')).toContainText('Еще 3');
-    await expect(card.locator('.tutor-card-subject-overflow')).toHaveAttribute('title', /Информатика/);
+    await expect(card.locator('.tutor-card-subject-tag')).toHaveText(['Английский язык', 'История', 'Основы сравнительно-исторического языкознания']);
+    await expect(card.locator('.tutor-card-subject-overflow')).toHaveCount(0);
+    await expect(card.locator('.tutor-card-subject')).toHaveAttribute('title', /Информатика/);
     // Анонс ограничен по символам, а не по высоте. Имя и анонс должны переноситься без обрезания.
     const layout = await card.evaluate((element) => {
       const name = element.querySelector<HTMLElement>('.trh-tutor-name')!;

@@ -66,11 +66,9 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
   // Keep the searched subject visible even in a listing with many subjects.
   const matchedKeys = new Set(matches.map((name) => canonicalSubject(name).toLocaleLowerCase('ru-RU')));
   const sortedSubjects = [...new Set([...matches, ...cardSubjects].map(canonicalSubject))];
-  const maxVisibleSubjects = 3;
-  const visibleSubjects = sortedSubjects.slice(0, maxVisibleSubjects);
+  const visibleSubjects = sortedSubjects.slice(0, 3);
   const primarySubject = visibleSubjects[0];
   const secondarySubjects = visibleSubjects.slice(1);
-  const extraSubjects = sortedSubjects.length - visibleSubjects.length;
   const formatLabel = tutor.lessonFormat === 'both' ? 'Онлайн и очно' : tutor.lessonFormat === 'in_person' ? 'Очно' : 'Онлайн';
   const description = tutorCardDescription(tutor);
   // Сравнение всегда за час. При другом стандартном уроке показываем и его реальную цену.
@@ -86,16 +84,11 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
         </span>
         <span className="tutor-card-header-main">
           {primarySubject && (
-            <span className="tutor-card-subject">
+            <span className="tutor-card-subject" title={sortedSubjects.join(', ')}>
               <span className="tutor-card-subject-tag tutor-card-subject-primary" data-matched={matchedKeys.has(primarySubject.toLocaleLowerCase('ru-RU')) ? 'true' : undefined}>{primarySubject}</span>
               {secondarySubjects.map((subject) => (
                 <span className="tutor-card-subject-tag tutor-card-subject-secondary" data-matched={matchedKeys.has(subject.toLocaleLowerCase('ru-RU')) ? 'true' : undefined} key={subject}>{subject}</span>
               ))}
-              {extraSubjects > 0 && (
-                <span className="tutor-card-subject-overflow" title={sortedSubjects.slice(maxVisibleSubjects).join(', ')}>
-                  +{extraSubjects}<span className="trk-sr">: {sortedSubjects.slice(maxVisibleSubjects).join(', ')}</span>
-                </span>
-              )}
             </span>
           )}
           <span className="tutor-card-heading">
@@ -153,7 +146,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
         ) : <Icon name="user" size={28} />}
       </span>
       <span className="tutor-card-main">
-        {cardSubjects.length > 0 && <span className="tutor-card-subject">{cardSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{canonicalSubject(subject)}</span>)}</span>}
+        {cardSubjects.length > 0 && <span className="tutor-card-subject">{visibleSubjects.map((subject) => <span className="tutor-card-subject-tag" key={subject}>{canonicalSubject(subject)}</span>)}</span>}
         <span className="tutor-card-head">
           <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
           <span className="trh-card-reviews">

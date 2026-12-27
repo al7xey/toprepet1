@@ -7,7 +7,7 @@ import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
-import { Avatar, Button, Card, ConfirmDialog, FilePick, FormError, NavigationRow, PageHeader, PasswordField, SelectField, TextField, useToast } from '../../ui';
+import { Avatar, Button, Card, ConfirmDialog, FilePick, FormError, NavigationGroup, NavigationRow, PageHeader, PasswordField, SelectField, TextField, useToast } from '../../ui';
 
 const accountNameLimit = 120; // MePatchIn.name
 const longAccountName = (name: string) => Array.from(name.trim()).length > accountNameLimit
@@ -294,11 +294,11 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
       <PageHeader title="Настройки" back={{ to: profileTo, label: 'Профиль' }} />
       <section className="trk-settings-group" aria-labelledby="account-settings-title">
         <h2 className="trk-cardtitle" id="account-settings-title">Аккаунт</h2>
-        <div className="trk-profile-sections">
+        <NavigationGroup>
           <NavigationRow icon="pen" onClick={openData}>Личные данные</NavigationRow>
           <NavigationRow icon="lock" onClick={openPassword}>Сменить пароль</NavigationRow>
           <NavigationRow icon="shield" onClick={() => setView('privacy')}>Управление данными</NavigationRow>
-        </div>
+        </NavigationGroup>
       </section>
       <Button variant="line" onClick={() => { exit.reset(); setConfirmExit(true); }}>Выйти</Button>
       <ConfirmDialog open={confirmExit} onClose={() => setConfirmExit(false)} onConfirm={() => { void exit.run(); }} title="Выйти из аккаунта?" text="Чтобы войти снова, понадобятся почта и пароль." confirmLabel="Выйти" pending={exit.pending} error={exit.error} />

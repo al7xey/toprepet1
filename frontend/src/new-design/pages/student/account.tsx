@@ -5,7 +5,7 @@ import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { homeFor, useSession } from '../../api/session';
 import { AppLayout, ShellUnreadNotifications } from '../../layout/layouts';
-import { Avatar, Button, FormError, Icon, IconButton, NavigationRow, PageHeader } from '../../ui';
+import { Avatar, Button, FormError, Icon, IconButton, NavigationGroup, NavigationRow, PageHeader } from '../../ui';
 
 import './account-glass.css';
 
@@ -35,6 +35,7 @@ const STUDENT_GROUPS: AccountGroup[] = [
 const TUTOR_GROUPS: AccountGroup[] = [
   { title: 'Работа', sections: [
     { label: 'Моя анкета', to: '/tutor/profile', icon: 'user' },
+    { label: 'Найти учеников', to: '/tutor/requests', icon: 'search' },
     { label: 'Ученики', to: '/tutor/students', icon: 'person-plus' },
     { label: 'Расписание', to: '/tutor/schedule', icon: 'cal' },
     { label: 'Материалы', to: '/tutor/materials', icon: 'doc' },
@@ -152,18 +153,12 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
           </Link>
         </section>
         <VisibleProfileStats role={role} />
-        <nav className="pearl-shortcuts account-shortcuts" aria-label="Быстрые действия">
-          <Link to={role === 'student' ? '/me/requests/new' : '/tutor/requests'}>
-            <Icon name={role === 'student' ? 'plus' : 'search'} />
-            {role === 'student' ? 'Создать заявку' : 'Найти учеников'}
-          </Link>
-        </nav>
         <nav className="account-groups" aria-label="Разделы кабинета">
           {groups.map((group,index) => <section key={group.title} className="account-group" aria-labelledby={'account-group-'+index}>
             <h2 id={'account-group-'+index}>{group.title}</h2>
-            <div className="trk-profile-sections">
+            <NavigationGroup>
               {group.sections.map(section => <AccountSectionRow key={section.to} section={section} />)}
-            </div>
+            </NavigationGroup>
           </section>)}
         </nav>
         {/* Preparation belongs on its own route, not a second subscription offer in the profile. */}

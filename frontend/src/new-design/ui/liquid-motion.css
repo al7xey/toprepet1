@@ -116,17 +116,16 @@
   block-size: var(--lh, 0px);
   border-radius: var(--lens-radius, var(--r-pill));
   opacity: 0;
-  translate: var(--lx, 0px) var(--ly, 0px);
-  transform: scale(.96);
+  transform: translate3d(var(--lx, 0px), var(--ly, 0px), 0) scale(.96);
   background: var(--lg-droplet-bg);
   box-shadow: var(--lg-droplet-shadow);
   -webkit-backdrop-filter: var(--lg-droplet-blur);
   backdrop-filter: var(--lg-droplet-blur) var(--refraction, brightness(1.02));
-  background-image: radial-gradient(ellipse at 18% 0%, rgb(255 255 255 / 54%), transparent 58%), var(--lg-droplet-bg);
+
 }
 .tr .lg-glide-host[data-lens-visible] > .lg-glide-lens {
   opacity: 1;
-  transform: scale(1);
+  transform: translate3d(var(--lx, 0px), var(--ly, 0px), 0) scale(1);
 }
 .tr .lg-glide-host > :not(.lg-glide-lens):not(svg) {
   position: relative;
@@ -135,8 +134,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .tr .lg-glide-lens {
     transition:
-      translate 360ms cubic-bezier(.22, 1.06, .32, 1),
-      transform 160ms ease,
+      transform 360ms cubic-bezier(.22, 1.12, .32, 1),
       width 300ms cubic-bezier(.22, 1.05, .32, 1),
       height 280ms cubic-bezier(.22, 1.05, .32, 1),
       opacity 170ms ease;
@@ -149,15 +147,6 @@
   .tr .lg-glide-lens { display: none !important; }
 }
 
-/* Only the optical layer stretches. Alternate names restart the pulse on rapid moves. */
-@keyframes lens-travel-a { 34% { scale: var(--travel-scale); } }
-@keyframes lens-travel-b { 34% { scale: var(--travel-scale); } }
-@media (prefers-reduced-motion: no-preference) {
-  .tr [data-lens-axis="x"] > .lg-glide-lens { --travel-scale: 1.035 .97; }
-  .tr [data-lens-axis="y"] > .lg-glide-lens { --travel-scale: .994 1.12; }
-  .tr [data-lens-axis] > .lg-glide-lens { animation: lens-travel-a 340ms ease-out; }
-  .tr [data-lens-axis][data-lens-step] > .lg-glide-lens { animation-name: lens-travel-b; }
-}
 .tr .faq.lg-glide-host { --lens-radius: var(--r-card); }
 .tr .trh-main .faq.lg-glide-host summary { padding-inline: var(--s4); }
 .tr .trh-main .faq.lg-glide-host details p { padding-inline: var(--s4); padding-block-start: var(--s3); }

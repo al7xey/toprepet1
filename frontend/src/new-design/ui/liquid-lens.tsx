@@ -9,7 +9,7 @@ import { DesktopLens } from './desktop-lens';
  */
 export function useLiquidLens<T extends HTMLElement = HTMLElement>(
   selector: string,
-  options?: { activeSelector?: string; activeKey?: unknown; refraction?: boolean },
+  options?: { activeSelector?: string; activeKey?: unknown; refraction?: boolean | "adaptive" },
 ) {
   const hostRef = useRef<T>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
@@ -26,7 +26,6 @@ export function useLiquidLens<T extends HTMLElement = HTMLElement>(
       cancelAnimationFrame(snapFrames.current[0]);
       cancelAnimationFrame(snapFrames.current[1]);
       host.removeAttribute('data-lens-snap');
-      host.removeAttribute('data-lens-axis');
       current.current = null;
       host.removeAttribute('data-lens-visible');
       visible.current = false;
@@ -43,12 +42,6 @@ export function useLiquidLens<T extends HTMLElement = HTMLElement>(
     const h = itemRect.height / scaleY;
     const entering = !visible.current;
     if (entering) host.setAttribute('data-lens-snap', '');
-    else if (current.current !== item && !host.hasAttribute('data-lens-snap')) {
-      const dx = x - parseFloat(host.style.getPropertyValue('--lx'));
-      const dy = y - parseFloat(host.style.getPropertyValue('--ly'));
-      host.dataset.lensAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-      host.toggleAttribute('data-lens-step');
-    }
     current.current = item;
     host.style.setProperty('--lx', `${x}px`);
     host.style.setProperty('--ly', `${y}px`);
@@ -126,7 +119,7 @@ export function useLiquidLens<T extends HTMLElement = HTMLElement>(
     },
     lens: (
       <>
-        {options?.refraction && <DesktopLens id={opticsId} elementRef={pillRef} compact="adaptive" />}
+        {options?.refraction && <DesktopLens id={opticsId} elementRef={pillRef} compact={options?.refraction === "adaptive" ? "adaptive" : false} />}
         <span ref={pillRef} className="lg-glide-lens" aria-hidden="true" />
       </>
     ),
