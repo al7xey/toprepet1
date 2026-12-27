@@ -29,3 +29,29 @@
     text-align: start;
   }
 }
+
+.tr.tr.tr .wash .sky-hero .sky-paths,
+.tr.tr.tr .wash .sky-hero .sky-paths > a,
+.tr.tr.tr .wash .sky-hero .sky-paths::before { border-radius:999px; }
+.tr.tr.tr .wash .home-actions-sticky { position:sticky; top:96px; z-index:12; padding:0; margin:0; min-width:0; }
+.tr.tr.tr .wash .home-actions-sticky .sky-paths { margin-block-start:0; }
+.tr.tr.tr .wash .trh-main:has(> .home-actions-sticky) { row-gap:28px; }
+@media(min-width:761px) {
+ .tr.tr.tr .wash .sky-hero .sky-paths { display:flex; padding:8px; gap:0; background:var(--water); box-shadow:var(--rim)!important; backdrop-filter:blur(12px) saturate(135%) var(--refraction,brightness(1)); }
+ .tr.tr.tr .wash .sky-hero .sky-paths > a { flex:1 1 0; max-width:none; min-width:0; padding:12px 16px; border:0; background:transparent; box-shadow:none; backdrop-filter:none; gap:10px; }
+ .tr.tr.tr .wash .sky-hero .sky-paths > a > .i:last-child { display:none; }
+ .tr.tr.tr .wash .sky-hero .sky-paths::before { display:block; }
+}
+@media(min-width:761px) and (max-width:1100px) {
+ .tr.tr.tr .wash .sky-hero h1 { font-size:clamp(32px,4.5vw,46px); line-height:1.12; }
+ .tr.tr.tr .wash .sky-hero h1 br { display:none; }
+ .tr.tr.tr .wash .sky-hero .sky-paths > a { font-size:15px; padding-inline:12px; }
+ .tr.tr.tr .wash .sky-hero .sky-paths small { font-size:12px; line-height:1.35; }
+ .tr.tr.tr .wash .sky-hero .sky-paths a > .i:first-child { width:32px; height:32px; padding:5px; flex:0 0 32px; }
+}
+@media(max-width:760px) {
+ .tr.tr.tr .wash .home-actions-sticky { top:78px; }
+ .tr.tr.tr .wash .home-actions-sticky .sky-paths { background:none; box-shadow:none!important; padding:0; }
+ .tr.tr.tr .wash .home-actions-sticky .sky-paths > a { border:0; padding-inline:20px; }
+}
+@media(max-height:600px) { .tr.tr.tr .wash .home-actions-sticky { position:relative; top:auto; } }

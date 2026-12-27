@@ -169,3 +169,10 @@
 }
 
 .tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.ico) {white-space:nowrap;height:auto!important}
+
+@media(forced-colors:none) and (prefers-contrast:no-preference) {
+ .tr.tr.tr .wash :is(.trk-tabs,.seg,.trk-switch-row > input + .switch),
+ .tr.tr.tr .wash :is(.trk-tabs button,.seg > a,.seg > button,.trk-switch-row .switch::after) { border-color:transparent!important; }
+ .tr.tr.tr .wash :is(.trk-tabs,.seg) { box-shadow:none; }
+ .tr.tr.tr .wash :is(.trk-tabs button,.seg > a,.seg > button):not(:focus-visible) { outline:none; }
+}
