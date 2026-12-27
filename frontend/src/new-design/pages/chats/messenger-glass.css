@@ -483,3 +483,5 @@
 @media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
   .tr.tr.tr.tr .trk-app .tg.tg-inbox .tg-thread .tg-msg.in:not(.selected) {background:Canvas!important; color:CanvasText; border:1px solid CanvasText;box-shadow:none!important;}
 }
+.tr .tg-draft-label {color:var(--ink);font-weight:750;}
+.tr.tr .tg-photo-preview > span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}

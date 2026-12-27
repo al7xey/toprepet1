@@ -1,3 +1,4 @@
+import {CHAT_MESSAGE_LIMIT,textLength} from './request-limits';
 const key='toprepet:first-contact-draft:v1';
 type Draft={token:string;tutor:string;text:string;until:number;owner:string|null;sendId:string};
 export function clearFirstMessageDraft(){try{sessionStorage.removeItem(key);}catch{/* disabled storage */}}
@@ -11,7 +12,7 @@ export function readFirstMessageDraft(token:string|null,tutor:string,owner:strin
     const d=JSON.parse(sessionStorage.getItem(key)??'null') as Draft|null;
     if(!d)return null;
     if(!Number.isFinite(d.until)||d.until<=Date.now()){clearFirstMessageDraft();return null;}
-    if(d.token!==token||d.tutor!==tutor||typeof d.text!=='string'||(!d.text.trim()&&!d.owner)||d.text.length>2000||d.owner&&owner!==d.owner)return null;
+    if(d.token!==token||d.tutor!==tutor||typeof d.text!=='string'||(!d.text.trim()&&!d.owner)||textLength(d.text.trim())>CHAT_MESSAGE_LIMIT||d.owner&&owner!==d.owner)return null;
     return d;
   }catch{return null;}
 }

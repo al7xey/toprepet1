@@ -63,7 +63,8 @@ export function limitGuestHistory(data: GuestHistory): GuestHistory {
 
 export function guestTitle(question: string) {
   const text = question.replace(/\s+/gu, ' ').trim();
-  return text.length > 66 ? text.slice(0, 63).trimEnd() + '…' : text;
+  const chars=Array.from(text);
+  return chars.length > 66 ? chars.slice(0,63).join('').trimEnd() + '…' : text;
 }
 
 export function guestContext(turns: GuestTurn[], includeDemo = false) {

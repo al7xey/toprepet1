@@ -21,3 +21,8 @@ it('removes expired drafts; rejects oversize payloads and fails safely without b
  const fresh=newFirstMessageDraft('t','x'.repeat(2001));storeFirstMessageDraft(fresh);expect(readFirstMessageDraft(fresh.token,'t',null)).toBeNull();
  vi.stubGlobal('sessionStorage',undefined);expect(storeFirstMessageDraft(d)).toBe(false);expect(readFirstMessageDraft(d.token,d.tutor,null)).toBeNull();
 });
+it('accepts 2000 Unicode code points, not just 2000 UTF-16 units',()=>{
+ const draft=newFirstMessageDraft('t','🙂'.repeat(2000));storeFirstMessageDraft(draft);
+ expect(readFirstMessageDraft(draft.token,'t',null)?.text).toBe(draft.text);
+ storeFirstMessageDraft({...draft,text:draft.text+'🙂'});expect(readFirstMessageDraft(draft.token,'t',null)).toBeNull();
+});

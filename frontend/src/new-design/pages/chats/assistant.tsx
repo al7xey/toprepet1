@@ -11,7 +11,7 @@ import { ApiError } from '../../api/contract';
 import { useMutation, useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import type { AssistantMessage, AssistantSource, AssistantThread, AssistantThreadDetail } from '../../api/types';
-import { timeLabel } from '../../lib/format';
+import { chatClock,chatDate,chatFullTime } from '../../lib/chat-date';
 import { BackLink, BrandMark, Button, FormError, Icon, IconButton, Modal, SearchField, SelectField, Skeleton, TutorCard } from '../../ui';
 import { PhotoReview } from './assistant-photo';
 
@@ -26,17 +26,12 @@ const SOURCE_LABEL: Record<AssistantSource, string> = {
   template: 'Шаблон без нейросети',
 };
 const SUBJECT_OPTIONS = [{ value: '', label: 'Выберите предмет' }, ...subjects.filter((s) => s !== 'Другой предмет')];
-const historyDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
-const historyFullDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
 const historyQueryKey = (text: string) => text.normalize('NFKC').toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
 const historyTitle = (thread: AssistantThread) => !thread.title.trim() || thread.title === 'Новый подбор' ? 'Разговор без вопроса' : thread.title;
-function HistoryDate({ value }: { value: string }) {
-  const time = new Date(value);
-  if (Number.isNaN(time.getTime())) return null;
-  const date = time.getFullYear() === new Date().getFullYear() ? historyDate : historyFullDate;
-  return <time dateTime={value} title={historyFullDate.format(time)}>{date.format(time)}</time>;
+function HistoryDate({ value, zone }: { value:string;zone?:string }) {
+  if(!Number.isFinite(new Date(value).getTime()))return null;
+  return <time dateTime={value} title={chatFullTime(value,zone)}>{chatDate(value,zone)}</time>;
 }
-
 
 /** Подпись под черновиком плана занятия: показываем, составил ли его ИИ или это шаблон. */
 export function SourceNote({ source }: { source: AssistantSource | null }) {
@@ -48,7 +43,7 @@ export function AiAvatar({ size = 40 }: { size?: number }) {
   return <BrandMark size={size} className="as-avatar" />;
 }
 
-function Bubble({ message }: { message: AssistantMessage }) {
+function Bubble({ message, zone }: { message: AssistantMessage;zone?:string }) {
   const mine = message.role === 'user';
   return (
     <div className={`tg-fragment as-item ${mine ? 'out' : 'in'}`}>
@@ -56,7 +51,7 @@ function Bubble({ message }: { message: AssistantMessage }) {
         <div className="tg-message-body">
           <span className="trk-sr">{mine ? 'Вы: ' : 'ИИ-помощник: '}</span>
           <span className="tg-text">{mine ? message.text : message.text.replace(/^Привет! Я Ai-репет\./, 'Привет! Я ИИ-помощник.')}</span>
-          <small>{timeLabel(message.at)}</small>
+          <small><time dateTime={message.at} title={chatFullTime(message.at,zone)}>{chatClock(message.at,zone)}</time></small>
         </div>
       </div>
 
@@ -82,10 +77,10 @@ function Bubble({ message }: { message: AssistantMessage }) {
 type PanelMode = { compact?: boolean; latest?: string; onChangeHistory?: () => void };
 export function AssistantPanel(props: PanelMode = {}) {
   const { user } = useSession();
-  return <AssistantConversation key={user?.id ?? 'assistant-unavailable'} owner={user?.id ?? ''} {...props} />;
+  return <AssistantConversation key={user?.id ?? 'assistant-unavailable'} owner={user?.id ?? ''} zone={user?.timezone} {...props} />;
 }
 
-function AssistantConversation({ owner, compact = false, latest, onChangeHistory }: { owner: string } & PanelMode) {
+function AssistantConversation({ owner, zone, compact = false, latest, onChangeHistory }: { owner: string;zone?:string } & PanelMode) {
   const { state } = useLocation();
   // Only a deliberate opening from the overview resumes a stored draft;
   // deep links and imported study/guest questions keep their own context.
@@ -577,7 +572,7 @@ ${thread.lastText}`).includes(word));
           return <li key={thread.id} data-thread-id={thread.id} aria-current={active ? 'true' : undefined}>
             <button type="button" className="as-history-select" aria-label={title} aria-busy={openingSelection === thread.id || undefined} disabled={locked}
               onClick={() => { if (!active || open.error) void chooseThread(undefined, thread.id); else if (!wideHistory) dismissHistory(); }}>
-              <span className="as-history-row-top"><b title={title}>{title}</b><HistoryDate value={thread.updatedAt} /></span>
+              <span className="as-history-row-top"><b title={title}>{title}</b><HistoryDate value={thread.updatedAt} zone={zone} /></span>
               <span className="as-history-row-bottom">
                 {preview && preview !== title && <span className="as-history-preview">{preview}</span>}
                 {openingSelection === thread.id && <span className="as-history-current">Открываем…</span>}
@@ -655,7 +650,7 @@ ${thread.lastText}`).includes(word));
               : <p>С чего начнем?</p>}
             <button type="button" className="as-example" onClick={() => { insertText(example); composer.current?.querySelector('textarea')?.focus(); }}>{matchedExample ? 'Найти по математике' : example}</button>
           </div>}
-          {(!compact || messages.length > 1) && messages.map((m) => <Bubble key={m.id} message={matchedExample && messages.length === 1 && m.role === 'assistant' ? {...m,text:'Помогу подобрать репетитора по предмету. Разбор заданий сейчас недоступен.'} : m} />)}
+          {(!compact || messages.length > 1) && messages.map((m) => <Bubble key={m.id} zone={zone} message={matchedExample && messages.length === 1 && m.role === 'assistant' ? {...m,text:'Помогу подобрать репетитора по предмету. Разбор заданий сейчас недоступен.'} : m} />)}
           {!compact && !matchedExample && messages.length > 1 && messages.at(-1)?.role === 'assistant' && !text && !locked &&
             <StudyActions draft={value => {
               setText(value);

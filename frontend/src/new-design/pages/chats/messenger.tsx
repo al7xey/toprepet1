@@ -13,7 +13,8 @@ import { AppLayout } from '../../layout/layouts';
 import { ChatReportDialog } from './report';
 import { useChatDraft } from './drafts';
 import { CHAT_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
-import { plural, timeLabel } from '../../lib/format';
+import { plural } from '../../lib/format';
+import { chatClock,chatDayKey,chatDayTitle,chatFullTime,chatRowTime } from '../../lib/chat-date';
 import { Avatar, BackLink, Button, ConfirmDialog, EmptyState, FormError, Icon, IconButton, Modal, Note, PageHeader, Rows, Skeleton, SearchField, useToast } from '../../ui';
 
 import './messenger-glass.css';
@@ -24,14 +25,6 @@ type Side = Extract<Role, 'student' | 'tutor'>;
 const LIST_POLL_MS = 10_000;
 const THREAD_POLL_MS = 5_000;
 
-const rowTime = (iso: string) => {
-  const d = new Date(iso);
-  const now = new Date();
-  if (d.toDateString() === now.toDateString()) return timeLabel(iso);
-  return d.getFullYear() === now.getFullYear()
-    ? d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '')
-    : d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit' });
-};
 function presenceLabel(c: Conversation) {
   return c.peerOnline === true ? 'онлайн' : c.peerOnline === false ? 'не в сети' : null;
 }
@@ -64,14 +57,6 @@ function InboxPreview({ id, text }: { id: string; text: string }) {
   }
   return <MessagePreview text={text} />;
 }
-const dayKey = (iso: string) => new Date(iso).toDateString();
-function dayLabel(iso: string) {
-  const d = new Date(iso);
-  const today = new Date();
-  if (d.toDateString() === today.toDateString()) return 'Сегодня';
-  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
-}
-
 /** Сообщения как в мессенджере: слева список диалогов, справа переписка. На телефоне — два экрана с кнопкой «назад». */
 export function Messenger({ role }: { role: Side }) {
   const { id } = useParams();
@@ -142,7 +127,7 @@ export function Messenger({ role }: { role: Side }) {
                     <span className="tg-last-message"><InboxPreview id={c.id} text={c.lastMessage || ''} /></span>
                   </span>
                   <span className="tg-row-meta">
-                    {c.updatedAt && <time className="tg-row-time" dateTime={c.updatedAt}>{rowTime(c.updatedAt)}</time>}
+                    {c.updatedAt && <time className="tg-row-time" dateTime={c.updatedAt} title={chatFullTime(c.updatedAt,user?.timezone)}>{chatRowTime(c.updatedAt,user?.timezone)}</time>}
                     {c.unread > 0 && <span className="tg-unread"><span className="trk-sr">Непрочитанных: {c.unread}</span><span aria-hidden="true">{c.unread > 99 ? '99+' : c.unread}</span></span>}
                   </span>
                 </span>
@@ -418,11 +403,11 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
   const [viewPhotoId, setViewPhotoId] = useState<string | null>(null);
   const viewedPhoto = viewPhotoId ? list.find(message => message.id === viewPhotoId && message.imageUrl) : undefined;
   const [photoError, setPhotoError] = useState('');
-  const [photoUrl, setPhotoUrl] = useState('');
+  const [photoPreview, setPhotoPreview] = useState<{file:File;url:string}|null>(null);
   useEffect(() => {
-    if (!attachedFile) { setPhotoUrl(''); return; }
+    if (!attachedFile) { setPhotoPreview(null); return; }
     const url = URL.createObjectURL(attachedFile);
-    setPhotoUrl(url);
+    setPhotoPreview({file:attachedFile,url});
     return () => URL.revokeObjectURL(url);
   }, [attachedFile]);
   const preservingScroll = useRef(false);
@@ -607,12 +592,12 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
         </p>}
         {list.map((m, i) => {
           const prev = list[i - 1];
-          const newDay = !prev || dayKey(prev.at) !== dayKey(m.at);
+          const newDay = !prev || chatDayKey(prev.at,user?.timezone) !== chatDayKey(m.at,user?.timezone);
           const mine = m.authorId === user?.id;
           const joined = !newDay && m.kind !== 'event' && prev?.kind !== 'event' && prev?.authorId === m.authorId;
           return (
             <div key={m.id} className="tg-fragment">
-              {newDay && <div className="tg-day"><span>{dayLabel(m.at)}</span></div>}
+              {newDay && <div className="tg-day"><span>{chatDayTitle(m.at,user?.timezone)}</span></div>}
               {m.kind === 'event'
                 ? <div className="tg-sys">{m.text}</div>
                 : (
@@ -628,7 +613,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
                           <Rows boxed rows={m.card.rows.map(([k, v]) => (k === 'Сообщение' || v.includes('\n') ? [k, v, 'block'] as [string, string, 'block'] : [k, v] as [string, string]))} />
                         </div>
                       ) : m.text && (() => { const { quote, body } = splitReply(m.text); return <span className="tg-text">{quote && <QuoteBlock text={quote} />}{body}</span>; })()}
-                      <small>{timeLabel(m.at)}{mine && <span className="tg-receipt" title={m.read ? 'Прочитано' : 'Отправлено'}><Icon name={m.read ? 'ticks' : 'tick'} /><span className="trk-sr">{m.read ? 'Прочитано' : 'Отправлено'}</span></span>}</small>
+                      <small><time dateTime={m.at} title={chatFullTime(m.at,user?.timezone)}>{chatClock(m.at,user?.timezone)}</time>{mine && <span className="tg-receipt" title={m.read ? 'Прочитано' : 'Отправлено'}><Icon name={m.read ? 'ticks' : 'tick'} /><span className="trk-sr">{m.read ? 'Прочитано' : 'Отправлено'}</span></span>}</small>
                     </div>
                     {canAct(m) && <button type="button" className="tg-msg-more" aria-label="Действия с сообщением" aria-haspopup="true" aria-expanded={menu?.m.id === m.id} onKeyDown={(event) => {
                       if (event.key === 'Delete' && mine) {
@@ -704,7 +689,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
             </div>
           )}
           {attachedFile && <div className="tg-photo-preview">
-            {photoUrl && <img src={photoUrl} alt="Фото перед отправкой" onError={() => {setPhotoError('Не удалось открыть выбранное фото. Выберите другое.');setPhoto(null);}} />}
+            {photoPreview?.file===attachedFile && <img src={photoPreview.url} alt="Фото перед отправкой" onError={() => {setPhotoError('Не удалось открыть выбранное фото. Выберите другое.');setPhoto(null);}} />}
             <span>{attachedFile.name}</span>
             <IconButton icon="x" label="Убрать фото" onClick={() => { setPhoto(null); setPhotoError(''); input.current?.focus({ preventScroll: true }); }} />
           </div>}
