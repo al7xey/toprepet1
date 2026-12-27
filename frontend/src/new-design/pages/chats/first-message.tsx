@@ -3,7 +3,7 @@ import {useLocation,useNavigate,useSearchParams} from 'react-router-dom';
 import {api} from '../../api';
 import {useMutation,useQuery} from '../../api/hooks';
 import {RequireRole,useSession} from '../../api/session';
-import {PublicLayout} from '../../layout/layouts';
+import {AppLayout,PublicLayout} from '../../layout/layouts';
 import {Avatar,Button,Card,ErrorState,FormError,MissingRecord,PageHeader,TextArea} from '../../ui';
 import {authPath} from '../auth/navigation';
 import {CHAT_MESSAGE_LIMIT,textLength} from '../../lib/request-limits';
@@ -53,7 +53,7 @@ function FirstMessage({tutor,token,owner}:{tutor:string;token:string|null;owner:
     if(!storeFirstMessageDraft(d)){setStorageError('Браузер не разрешил сохранить черновик. Скопируйте текст перед входом.');return;}
     void nav(authPath('/login',href+'&draft='+d.token));
   };
-  return <PublicLayout narrow><div className="trk-stack first-message-page"><PageHeader center title="Сообщение" back={back} />
+  const content=<div className="trk-stack first-message-page"><PageHeader center title="Сообщение" back={back} />
     {query.loading?<output>Открываем анкету…</output>:query.status===403||query.status===404||query.data?.canContact===false?<MissingRecord title="Переписка недоступна" to="/teachers" action="К каталогу"/>:query.error?<ErrorState text={query.error} onRetry={query.reload}/>:token&&!draft?<Card><p>Черновик недоступен в этой вкладке или его срок истёк.</p><Button to={'/teachers/'+encodeURIComponent(tutor)+'/'}>К анкете</Button></Card>:<Card>
       <form className="first-message-form" onSubmit={async e=>{e.preventDefault();if(owner){const id=await send.run();if(id){clearFirstMessageDraft();void nav('/me/chats/'+id,{replace:true});}}else resume();}}>
         <div className="first-message-recipient"><Avatar size={40} name={query.data?.name??''} photo={query.data?.photo}/><div><span className="muted sm">Кому</span><h2 className="first-message-name">{query.data?.name}</h2></div></div>
@@ -61,5 +61,6 @@ function FirstMessage({tutor,token,owner}:{tutor:string;token:string|null;owner:
         <FormError error={storageError||send.error}/><Button type="submit" disabled={!length||tooLong||send.pending}>{owner?'Отправить сообщение':'Войти и продолжить'}</Button>
         {owner&&draft&&<Button variant="line" disabled={send.pending} onClick={()=>{clearFirstMessageDraft();void nav('/teachers/'+encodeURIComponent(tutor)+'/',{replace:true});}}>Не отправлять</Button>}
       </form>
-    </Card>}</div></PublicLayout>;
+    </Card>}</div>;
+  return owner ? <AppLayout role="student" narrow>{content}</AppLayout> : <PublicLayout narrow>{content}</PublicLayout>;
 }
