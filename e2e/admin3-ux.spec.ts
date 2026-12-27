@@ -71,8 +71,8 @@ test('Помощь сохраняет тему при смене роли; ед�
   await page.getByRole('button',{name:'Все вопросы'}).click();await expect(search).toHaveValue('');await expectNoHorizontalScroll(page);
 });
 test('Правовые разделы находятся в другом порядке слов; возврат к содержанию убирает устаревший якорь',async({page})=>{
-  await page.goto('/legal/');const search=page.getByRole('searchbox',{name:'Поиск по документам и разделам'});await search.fill('деньги возврат');
+  await page.goto('/legal/');const search=page.getByRole('searchbox',{name:'Поиск по документам и разделам'});await search.fill('денег возврат');
   await expect(page.getByText(/Документов:.*Разделов:/)).toBeVisible();await page.getByRole('link',{name:'Возврат денег',exact:true}).click();
   await expect(page).toHaveURL(/#refund$/);await page.getByRole('button',{name:'К содержанию'}).click();await expect(page).toHaveURL(/\/legal\/payment-refund\/$/);await expect(page.getByRole('navigation',{name:'Содержание документа'})).toBeInViewport();
-  await page.getByRole('link',{name:'Все документы'}).click();await expect(search).toHaveValue('деньги возврат');await expectNoHorizontalScroll(page);
+  await page.getByRole('link',{name:'Все документы'}).click();await expect(search).toHaveValue('денег возврат');await expectNoHorizontalScroll(page);
 });

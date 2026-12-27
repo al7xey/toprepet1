@@ -78,7 +78,7 @@ async function installCms(page: Page) {
       default: return reject();
     }
   });
-  return { calls, blocked, state, categories, articles };
+  return { calls, blocked, state, categories, articles, setRecommendations:(value:typeof savedRecommendations)=>{savedRecommendations=value} };
 }
 
 async function signIn(page: Page) {
@@ -684,6 +684,7 @@ for (const width of [390,1440]) test.describe('Редакторский марш
     await page.getByRole('button',{name:'Убрать обложку'}).click();
     await expect(page.getByAltText('Схема')).toHaveCount(0);
     await page.getByRole('link',{name:'Рубрики',exact:true}).click();
+    await page.getByRole('button',{name:'Уйти без сохранения'}).click();
     await page.getByRole('searchbox',{name:'Найти рубрику'}).fill('алгеб');
     await expect(page.locator('.blog-admin-list')).not.toContainText('Геометрия');
     await page.getByRole('searchbox',{name:'Найти рубрику'}).fill('нет совпадений');
@@ -693,5 +694,80 @@ for (const width of [390,1440]) test.describe('Редакторский марш
     await expect(page.getByText('Создана рубрика: Новая рубрика')).toBeVisible();
     expect(cms.calls.filter(x=>x.startsWith('PATCH ')||x==='POST /rest/v1/articles'||x.includes('/storage/'))).toHaveLength(0);
     expect(cms.blocked).toEqual([]);
+  });
+});
+
+for(const width of [320,390,1440]) test.describe('CMS новый аудит '+width,()=>{
+  test.use({viewport:{width,height:width===320?568:width===390?844:900},hasTouch:width<500,isMobile:width<500});
+  const isBefore=process.env.CMS_ADMIN3_BEFORE==='1';
+  async function shot(page:Page,key:string){
+    await page.evaluate(()=>document.fonts.ready);
+    await expectNoHorizontalScroll(page);
+    if(process.env.CMS_PROOF) await page.screenshot({path:process.env.CMS_PROOF+'/'+test.info().project.name+'-'+width+'-'+key+'.png'});
+  }
+  const fixture=(id:string,title:string,category_id:string)=>({id,title,slug:id,status:'draft',updated_at:now,category_id,excerpt:body,content_json:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:body}]}]},cover_image_url:'',cover_image_alt:'',seo_title:'',seo_description:''});
+  test('рубрика, длинный список и возврат к расширенной выдаче',async({page})=>{
+    const cms=await installCms(page);cms.state.allowed=true;
+    cms.categories.push({id:'algebra',name:'Алгебра',slug:'algebra',parent_id:'math',sort_order:1});
+    cms.articles.push(fixture('local-draft','Первый учебный черновик','algebra'),...Array.from({length:28},(_,i)=>fixture('article-'+i,'Материал '+(i+1),'algebra')),fixture('other','Геометрия','math'));
+    await page.goto('/blog/admin/login/');await signIn(page);
+    await page.getByRole('link',{name:'Статьи',exact:true}).click();
+    await expect(page.getByRole('link',{name:/Первый учебный черновик/})).toBeVisible();
+    if(isBefore){await expect(page.locator('.blog-edit-entry')).toHaveCount(30);await shot(page,'cms-long-list');return}
+    await expect(page.locator('.blog-edit-entry')).toHaveCount(24);await page.getByLabel('Рубрика статьи').selectOption('algebra');
+    await expect(page.getByText('Найдено: 29 из 30 · Показано: 24')).toBeVisible();
+    await shot(page,'cms-long-list');await page.getByRole('button',{name:'Показать еще 5'}).click();
+    await expect(page.locator('.blog-edit-entry')).toHaveCount(29);
+    await page.getByRole('link',{name:/Первый учебный черновик/}).click();
+    await expect(page.getByLabel('Заголовок',{exact:true})).toHaveValue('Первый учебный черновик');
+    await page.getByRole('link',{name:'Все статьи',exact:true}).click();
+    await expect(page.getByLabel('Рубрика статьи')).toHaveValue('algebra');await expect(page.locator('.blog-edit-entry')).toHaveCount(29);
+    expect(cms.blocked).toEqual([]);
+  });
+  test('явное предупреждение при уходе из редактора и адрес статьи',async({page})=>{
+    const cms=await installCms(page);cms.state.allowed=true;
+    await page.goto('/blog/admin/login/');await signIn(page);await page.getByRole('link',{name:'Новая статья'}).click();
+    await page.getByLabel('Заголовок',{exact:true}).fill('Новая учебная заметка');await page.getByLabel('Адрес статьи').fill('Local Notes');
+    await page.getByRole('combobox',{name:'Рубрика',exact:true}).selectOption('math');
+    await page.locator('.ProseMirror[contenteditable=true]').fill(body);
+    if(!isBefore){await expect(page.getByText('Есть несохраненные изменения')).toBeVisible();await expect(page.getByText('Адрес: /blog/articles/local-notes/')).toBeVisible()}
+    await page.getByLabel('Заголовок',{exact:true}).scrollIntoViewIfNeeded();await shot(page,'cms-editor');
+    await page.getByRole('link',{name:'Все статьи',exact:true}).click();
+    if(isBefore){await expect(page.getByRole('heading',{name:'Статьи',exact:true})).toBeVisible();await shot(page,'cms-leave');return}
+    await expect(page.getByRole('dialog')).toBeVisible();await shot(page,'cms-leave');
+    await page.getByRole('button',{name:'Продолжить редактирование'}).click();
+    await expect(page.getByLabel('Заголовок',{exact:true})).toHaveValue('Новая учебная заметка');
+    await expect(page.locator('.ProseMirror')).toHaveText(body);
+    await page.getByRole('link',{name:'Все статьи',exact:true}).click();await page.getByRole('button',{name:'Уйти без сохранения'}).click();
+    await expect(page.getByRole('heading',{name:'Статьи',exact:true})).toBeVisible();
+    expect(cms.calls.filter(x=>x.startsWith('PATCH ')||x==='POST /rest/v1/articles')).toHaveLength(0);
+  });
+  test('недоступная рекомендация явно требует замены',async({page})=>{
+    const cms=await installCms(page);cms.state.allowed=true;cms.articles.push(fixture('local-draft',title,'math'));
+    cms.setRecommendations([{recommended_article_id:'missing',sort_order:0}]);
+    await page.goto('/blog/admin/login/');await signIn(page);await page.getByRole('link',{name:'Статьи',exact:true}).click();
+    await page.getByRole('link',{name:new RegExp(title)}).click();
+    const choice=page.getByRole('combobox',{name:'Статья 1',exact:true});
+    await expect(choice).toBeVisible();await choice.scrollIntoViewIfNeeded();await shot(page,'cms-recommendation');
+    if(isBefore){await expect(choice).toHaveValue('');return}
+    await expect(choice).toHaveValue('missing');await expect(choice.locator('option:checked')).toHaveText('Недоступная статья — замените');
+    await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+    await expect(page.getByRole('alert')).toContainText('недоступ');
+    expect(cms.calls.filter(x=>x.startsWith('PATCH '))).toHaveLength(0);
+    await choice.selectOption('');await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+    await expect(page.getByText('Черновик сохранён.',{exact:true})).toBeVisible();
+  });
+  test('поиск публикации и возврат к прежнему запросу блога',async({page})=>{
+    await page.route('**/*',route=>new URL(route.request().url()).origin===origin&&route.request().method()==='GET'?route.continue():route.abort());
+    await page.goto('/blog/');await expect(page.getByRole('heading',{name:'Сравниваем большие числа'})).toBeVisible();
+    await page.getByRole('heading',{name:'Свежее'}).scrollIntoViewIfNeeded();await shot(page,'blog-search');
+    if(isBefore)return;
+    const search=page.getByRole('searchbox',{name:'Поиск статей'});
+    await search.fill('неизвестный');await expect(page.getByText('Статьи не найдены',{exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'Сбросить поиск'}).click();
+    await search.fill('числа большие');await expect(page.getByText('Показано статей: 1 из 1')).toBeVisible();
+    await page.getByRole('heading',{name:'Сравниваем большие числа'}).getByRole('link').click();
+    await page.getByRole('link',{name:'К статьям'}).click();await expect(search).toHaveValue('числа большие');
+    expect(new URL(page.url()).search).toBe('');await shot(page,'blog-return');
   });
 });
