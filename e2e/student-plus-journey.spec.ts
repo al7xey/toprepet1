@@ -14,10 +14,10 @@ test('Из профиля видны цена Plus и вход в подписк
   await page.goto('/me/account');
   const access=page.getByRole('main').getByRole('link',{name:'Доступ и чеки',exact:true});
   await access.scrollIntoViewIfNeeded();
-  await expect(access).toHaveAccessibleDescription('Plus · 199 ₽ за 30 дней');
+  await expect(access).toHaveAccessibleDescription(/Plus · 199 ₽ за 30 дней/);
   await expectNoHorizontalScroll(page);
   if(proof) await page.screenshot({path:proof+'/account-'+info.project.name+'.png',animations:'disabled'});
-  await access.click(); await expect(page).toHaveURL(/\/account\/subscription/);
+  await access.click(); await expect(page).toHaveURL(/\/account\/subscription\?product=plus/);
   await page.goto('/me/practice');
   const free=page.getByRole('link',{name:'Открыть тесты',exact:true});
   const compare=page.getByRole('link',{name:'Сравнить тарифы',exact:true});
@@ -78,5 +78,10 @@ test('Пробный Plus виден в кабинете и в личном пл
     const status=plan.getByText(/^Пробный Plus до /);
     await expect(status).toBeVisible(); await expect(status.locator('time')).toHaveAttribute('datetime', state.trialEnd);
     await expect(plan.getByRole('button',{name:'Попробовать Plus',exact:true})).toHaveCount(0);
+    if(path==='/me/account') await expect(page.locator('.student-access-row a')).toHaveAccessibleDescription(/^Пробный Plus до /);
+    await plan.locator('summary').filter({hasText:'Условия Plus и настройки'}).click();
+    await expect(plan.getByText('Тестовый стенд. Без списаний и автопродления.')).toBeVisible();
+    await expect(plan.getByText('Загружаем тестовый заказ…')).toHaveCount(0);
+    await expect(plan.getByRole('button',{name:/Тестовая покупка · 199 ₽/})).toHaveCount(0);
   }
 });

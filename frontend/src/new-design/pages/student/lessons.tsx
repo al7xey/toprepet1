@@ -39,15 +39,16 @@ export default function LessonsPage() {
   if (!lessons.loading && !lessons.error && unconfirmed !== undefined) setUnconfirmed(undefined);
   // Keep the settled list during a normal background refresh. After a denied
   // or failed GET, never render its old statuses as current during Retry.
+  const verifiedItems = lessons.error || (unconfirmed !== undefined && lessons.data === unconfirmed) ? undefined : lessons.data;
   const visibleLessons = {
     ...lessons, reload: refresh,
-    data: lessons.error || (unconfirmed !== undefined && lessons.data === unconfirmed) ? undefined : lessons.data,
+    data: verifiedItems,
   };
   return (
     <AppLayout role="student">
       <PageHeader title="Мои уроки" />
       <Tabs<Scope> items={[{ value: 'upcoming', label: 'Предстоящие' }, { value: 'past', label: 'Прошедшие' }]} value={scope} onChange={setScope} />
-      {scope === 'past' && (completedOnly || (visibleLessons.data?.some(item => item.status !== 'completed') && visibleLessons.data?.some(item => item.status === 'completed'))) &&
+      {scope === 'past' && (completedOnly || (verifiedItems?.some(item => item.status !== 'completed') && verifiedItems?.some(item => item.status === 'completed'))) &&
         <SelectField label="Показать занятия" value={completedOnly ? 'completed' : 'all'}
           options={[{value:'all', label:'Все прошедшие'}, {value:'completed', label:'Только проведенные'}]}
           onChange={event => {

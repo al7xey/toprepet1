@@ -27,7 +27,7 @@ export default function FavoritesPage() {
       !list ? <LoadingList rows={2} /> : list.length ? <>
         {(list.length > 3 || query) && <SearchField value={query} onChange={setQuery}
           label="Поиск в избранном" placeholder="Имя или предмет" />}
-        <p className="muted sm" role="status">{normalized ? `Найдено: ${matches?.length ?? 0} из ${list.length}` : count(list.length,'сохраненная анкета','сохраненные анкеты','сохраненных анкет')}</p>
+        <output className="muted sm">{normalized ? `Найдено: ${matches?.length ?? 0} из ${list.length}` : count(list.length,'сохраненная анкета','сохраненные анкеты','сохраненных анкет')}</output>
         {matches?.length ? <div ref={grid} onFocusCapture={event => {
           const button=event.target.closest('.fav-heart');
           if (!button) {last.current=null;return;}
