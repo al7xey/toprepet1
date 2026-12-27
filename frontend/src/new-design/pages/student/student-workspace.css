@@ -4,8 +4,8 @@
 .tr.tr.tr .wash .p-student-lesson-summary.trk-card,
 .tr.tr.tr .wash .trk-lesson-problem.trk-card,
 .tr.tr.tr .wash .mr-roster .mr-member-card {
-  background:var(--glass-panel-face);
-  border:1px solid var(--glass-panel-edge);
+  background:var(--surface,#fff);
+  border:1px solid var(--line,#dedee2);
   box-shadow:none;
   border-radius:var(--r-card);
 }
@@ -36,7 +36,7 @@
   white-space:normal;
 }
 .tr .p-student-lesson-summary .trk-rows {
-  border-block-start:1px solid var(--glass-panel-edge);
+  border-block-start:1px solid var(--line,#dedee2);
   padding-block-start:var(--s1);
 }
 .tr.tr .mr-roster .mr-member-card .mr-facts {margin:0}
@@ -55,7 +55,7 @@
   .tr.tr.tr .wash .mr-roster .mr-member-card {background:Canvas;border-color:CanvasText}
 }
 
-.tr .p-move-context {display:grid;gap:4px;padding:var(--s3);background:var(--glass-panel-face);border-radius:var(--r-card-compact)}
+.tr .p-move-context {display:grid;gap:4px;padding:var(--s3);background:var(--surface,#fff);border:1px solid var(--line,#dedee2);border-radius:var(--r-card-compact)}
 .tr .p-move-context p {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:0}
 .tr .p-move-context p > span {color:var(--muted)}
 .tr .p-move-context p > b {font-variant-numeric:tabular-nums}
@@ -66,7 +66,7 @@
 .tr.tr.tr .student-lesson-list > .trk-lesson {position:relative;padding-inline-end:calc(var(--s4) + 18px)}
 .tr .student-lesson-list > .trk-lesson::after {content:"";position:absolute;inset-inline-end:var(--s4);inset-block-start:50%;inline-size:8px;block-size:8px;border-block-start:1.75px solid currentColor;border-inline-end:1.75px solid currentColor;transform:translateY(-50%) rotate(45deg);opacity:.66;pointer-events:none}
 .tr.tr.tr .p-student-lesson-summary .trk-rows .rowline:not(.block) {display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
-.tr.tr.tr .p-student-lesson-change .student-cancel-entry {color:var(--bad);background:var(--glass-action-face);border:1px solid var(--glass-panel-edge);box-shadow:none}
+.tr.tr.tr .p-student-lesson-change .student-cancel-entry {color:var(--bad);background:var(--surface,#fff);border:1px solid var(--line,#dedee2);box-shadow:none}
 .tr.tr.tr .student-roster .mr-facts {grid-template-columns:minmax(0,1fr) minmax(60px,.3fr)}
 .tr.tr.tr .student-roster .mr-member-card .mr-facts dt {white-space:normal}
 @media(min-width:761px){

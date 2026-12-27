@@ -260,7 +260,7 @@
 }
 
 /* Icon-only mobile navigation. The same five/four equal touch cells sit over
-   one optical surface; pressing doesn't resize the rail or shift hit geometry. */
+   one matte surface; pressing doesn't resize the rail or shift hit geometry. */
 @media(max-width:760px) {
   .tr.tr.tr .wash.trk-app > .trk-tabbar.tabbar {
     inset-block-end:calc(8px + env(safe-area-inset-bottom,0px));
@@ -281,4 +281,55 @@
 }
 @media(max-width:760px) {
   .tr.tr.tr .trk-app .trk-tabbar .tab[aria-current="page"] > .avatar {outline:none!important;box-shadow:none}
+}
+
+/* The floating dock is an opaque white control, not a glass overlay.
+   Geometry and the pointer-driven indicator remain unchanged. */
+@media(max-width:760px) and (forced-colors:none) {
+  .tr.tr.tr.tr .wash.trk-app > .trk-tabbar.tabbar {
+    isolation:isolate;
+    background:#fff!important;
+    background-image:none!important;
+    border:1px solid var(--line,#dedee2);
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+    box-shadow:0 2px 6px rgb(0 0 0 / 5%)!important;
+  }
+  .tr.tr.tr.tr .wash.trk-app > .trk-tabbar.tabbar:is(.press,[data-dragging],:has(.tab:active)) {
+    box-shadow:0 2px 6px rgb(0 0 0 / 5%)!important;
+  }
+  .tr.tr.tr.tr .wash .trk-tabbar .tabpill:not([hidden]) {
+    background:var(--accent,#303139)!important;
+    background-image:none!important;
+    border:0;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+  .tr.tr.tr.tr .trk-app .trk-tabbar .tab,
+  .tr.tr.tr.tr .trk-app .trk-tabbar .tab.cur {background:transparent!important;box-shadow:none!important}
+  /* Invert the monochrome icon against the actual moving fill instead of
+     switching its colour before the indicator arrives. Photos and dots retain
+     their natural appearance. No optical map or blur is involved. */
+  .tr.tr.tr.tr .trk-app .trk-tabbar .tab:has(> .i) {
+    z-index:auto;
+    color:#fff;
+  }
+  .tr.tr.tr.tr .trk-app .trk-tabbar .tab > .i {
+    position:relative;
+    z-index:1;
+    --icon-ink:#fff;
+    color:#fff;
+    mix-blend-mode:difference;
+  }
+  .tr.tr.tr.tr .trk-app .trk-tabbar .tab:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+  .tr.tr.tr.tr .trk-app .trk-tabbar .tab:not(.cur):focus-visible {outline-color:var(--accent,#303139)}
+  .tr.tr.tr.tr .trk-app .trk-tabbar .tab .dot {z-index:2}
+  .tr.tr.tr.tr .trk-app .trk-tabbar .tab.cur > .avatar {outline:none!important;box-shadow:none!important}
+}
+@media(max-width:760px) and (prefers-contrast:more) {
+  .tr.tr.tr.tr .wash .trk-tabbar .tabpill:not([hidden]) {display:none;background:none!important}
+  .tr.tr.tr.tr .trk-app .trk-tabbar .tab:has(> .i) {color:CanvasText}
+  .tr.tr.tr.tr .trk-app .trk-tabbar .tab > .i {mix-blend-mode:normal;--icon-ink:CanvasText;color:CanvasText}
+  .tr.tr.tr.tr .trk-app .trk-tabbar .tab[aria-current="page"] {outline:2px solid CanvasText;outline-offset:-2px}
 }

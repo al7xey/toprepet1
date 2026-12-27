@@ -1,5 +1,4 @@
 import { documentScale } from '@/shared/ui/document-scale';
-import { DesktopLens } from '../ui/desktop-lens';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
@@ -7,7 +6,6 @@ import { useMutation, useQuery, type Query } from '../api/hooks';
 import { homeFor, useSession } from '../api/session';
 import type { Conversation, Notification, Role } from '../api/types';
 import { Avatar, BrandMark, Button, FormError, Icon, IconButton, SearchField, ShellHeaderActions, ShellMenuEntry, useSlidingIndicator, useDropdownRef } from '../ui';
-import PublicHeaderGlass from './public-header-glass';
 import { CompactMenuLinks } from './compact-menu-links';
 import { guardReleaseClick,useLensDrag } from '../ui/lens-drag';
 import './private.css';
@@ -227,7 +225,6 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
 
   return (
     <nav ref={bar} className={cx('tabbar trk-tabbar', tabs.length === 5 && 'five', dragIndex !== null && 'press')} aria-label="Разделы" style={{ '--n': tabs.length } as CSSProperties}>
-      <DesktopLens id="compact-dock-optics" compact elementRef={pill} />
       <span ref={pill} className="tabpill" hidden={shown < 0} aria-hidden="true" />
       {tabs.map((t, i) => (
         <Link key={t.to} to={t.entry ?? t.to} draggable={false} aria-current={i === target ? 'page' : undefined} aria-label={t.label+(t.badge?', непрочитанных: '+t.badge:'')} title={t.label} className={cx('tab', i === shown && 'cur')}>
@@ -335,7 +332,6 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
     onStart: () => setPublicPreview(null),
     onSelect: element => element.click(),
   });
-  const glassHome = pathname === '/' && !checking && error === null && !user && !menu;
   const closeMenu = useCallback((restoreFocus = true) => {
     menuDialog.current?.close();
     setMenuAt(null);
@@ -438,10 +434,8 @@ export function PublicLayout({ children, tight, bareMobile, narrow, hideSignIn }
       <div className={cx('wash trh-page', tight && 'trh-tight', bareMobile && 'trh-bare')}
         data-pointer-focus={pointerFocus ? '' : undefined} onPointerDownCapture={() => setPointerFocus(true)}>
         <div ref={headerSlot} className="trh-public-nav-slot">
-          <DesktopLens id="nav-optics" target=".trh-public-nav > .hdr" />
           <div className="trh-public-nav">
-            <header ref={header} className={cx('hdr surf trh-hdr', glassHome && 'trh-glass-home')}>
-              {glassHome && <PublicHeaderGlass />}
+            <header ref={header} className="hdr surf trh-hdr">
               <Logo />
               {!catalog && pathname !== '/' && <HeaderSearch />}
               <nav
@@ -714,7 +708,6 @@ export function AppLayout({ role, children, narrow, chat, notificationList, conv
 
   return (
     <div className={cx('wash trh-page trh-tight trk-app', `tabs-${tabs.length}`, sidebarCollapsed && 'trk-sidebar-collapsed', boundedTask && 'trk-task-viewport', chat && `trk-chat-${chat}`)} style={{ '--n': tabs.length } as CSSProperties}>
-      <DesktopLens id="sidebar-optics" target=".trk-sidebar-nav .trk-side-pill" />
       <aside className="trk-sidebar" aria-label="Кабинет">
         <div className="trk-sidebar-top">
           {!sidebarCollapsed && <Logo />}

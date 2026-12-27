@@ -42,12 +42,12 @@
 .tr .trk-book-flow .p-book-options .trk-field { min-width:0 }
 .tr .trk-book-flow .p-book-inline-warning {
   display:flex; align-items:start; gap:var(--s2); color:var(--muted);
-  padding:var(--s2); background:var(--water,var(--fill)); border-radius:var(--r-control);
+  padding:var(--s2); background:var(--surface,#fff); border-radius:var(--r-control);
 }
 .tr .trk-book-flow .p-book-inline-warning > .i { flex:none }
 .tr .trk-book-flow .p-student-book-consent,.tr .trk-book-flow .p-book-overlap-choice {
   display:grid; gap:var(--s1); align-items:center;
-  border-radius:var(--r-control); padding:var(--s1) var(--s2); background:var(--water,var(--fill));
+  border-radius:var(--r-control); padding:var(--s1) var(--s2); background:var(--surface,#fff);
 }
 .tr .trk-book-flow :is(.p-student-book-consent,.p-book-overlap-choice) > .trk-check { min-block-size:var(--target-min,44px); padding:0 }
 .tr .trk-book-flow .p-student-book-consent { gap:var(--s2) }
@@ -68,13 +68,13 @@
 /* The shared secondary button supplies the same visible edge in all engines.
    Keep the booking receipt legible against either side of the light wash. */
 .tr.tr.tr .wash .trh-main :is(.p-book-outcome-card.trk-card, .p-book-review .trk-summary.trk-card, .p-book-calendar.trk-card, .p-book-options.trk-card) {
-  background: var(--glass-panel-face, linear-gradient(132deg, rgb(255 255 255 / 84%), rgb(246 246 248 / 67%)));
-  border: 1px solid var(--glass-panel-edge, rgb(47 50 58 / 18%));
+  background: var(--surface,#fff);
+  border: 1px solid var(--line,#dedee2);
   box-shadow: none;
 }
 .tr .trk-book-flow .p-student-book-consent {
-  background: var(--glass-action-face, rgb(246 246 247));
-  border: 1px solid var(--glass-panel-edge, rgb(47 50 58 / 18%));
+  background: var(--surface,#fff);
+  border: 1px solid var(--line,#dedee2);
 }
 .tr .trk-book-flow .p-student-book-consent.invalid {
   border-color: var(--bad);
