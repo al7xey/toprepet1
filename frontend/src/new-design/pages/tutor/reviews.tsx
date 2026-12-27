@@ -1,3 +1,4 @@
+import "./tutor-workspace.css";
 import { ReviewByline } from '../shared/workspace-records';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../api';
@@ -6,20 +7,28 @@ import type { Review } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { ago } from '../../lib/format';
 import { REVIEW_REPLY_LIMIT, textLength } from '../../lib/request-limits';
-import { Button, Card, EmptyState, FormError, PageHeader, QueryView, TextArea, useToast } from '../../ui';
+import { Button, Card, EmptyState, FormError, Note, PageHeader, QueryView, TextArea, useToast } from '../../ui';
 
 /** Отзывы о репетиторе: можно ответить один раз. Видны только опубликованные. */
 export default function TutorReviewsPage() {
+  const [unanswered,setUnanswered] = useState(false);
   const reviews = useQuery('my-reviews', () => api.listMyReviews());
   return (
     <AppLayout role="tutor" narrow>
       <PageHeader title="Отзывы" />
       <QueryView query={reviews} empty={(items) => items.every((r) => r.status !== 'published') ? <EmptyState icon="star" title="Отзывов пока нет" text="Ученики могут оставить отзыв после урока или двусторонней переписки. Отзывы публикуются после проверки." /> : null}>
-        {(items) => (
-          <div className="trk-list">
-            {items.filter((r) => r.status === 'published').sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((r) => <ReviewItem key={r.id} review={r} onChange={(next) => reviews.setData((prev) => (prev ?? []).map((x) => (x.id === next.id ? next : x)))} />)}
-          </div>
-        )}
+        {(items) => {
+          const published=items.filter(r=>r.status==='published').sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+          const pending=published.filter(r=>!r.reply);
+          return <>
+            {(published.length>1 || unanswered) && <div className="p-tutor-list-tools">
+              <output className="muted sm">Без ответа: {pending.length} из {published.length}</output>
+              <Button size="s" variant="line" aria-pressed={unanswered} onClick={()=>setUnanswered(!unanswered)}>Без ответа</Button>
+            </div>}
+            {unanswered&&!pending.length && <Note tone="plain" action={<Button variant="line" size="s" onClick={()=>setUnanswered(false)}>Все отзывы</Button>}>На все опубликованные отзывы вы уже ответили.</Note>}
+            <div className="trk-list">{(unanswered?pending:published).map(r=><ReviewItem key={r.id} review={r} onChange={next=>{if(next.reply)setUnanswered(false);reviews.setData(prev=>(prev??[]).map(x=>x.id===next.id?next:x));}}/>)}</div>
+          </>;
+        }}
       </QueryView>
     </AppLayout>
   );

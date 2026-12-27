@@ -312,3 +312,23 @@
 @media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
   .tr.tr.tr .guest-assistant .guest-message.user {background:Canvas;color:CanvasText;border-color:CanvasText;}
 }
+
+/* A guest cannot upload: the sign-in path is a separate, named secondary
+   action, rather than a plus sign masquerading as an attachment control. */
+.tr .p-guest-status[data-empty=true] { min-block-size:0; margin:0; padding:0; position:absolute; }
+.tr .p-guest-photo-path { display:flex; justify-content:flex-start; margin-block-start:calc(-1 * var(--s2)); }
+.tr.tr .p-guest-photo-path > .btn { min-height:44px; white-space:nowrap; padding-inline:var(--s3)!important; }
+.tr.tr .guest-assistant .guest-compose .tr-chat-entry--text {
+  grid-template-columns:minmax(0,1fr) var(--chat-target);
+  padding-inline-start:var(--s3);
+}
+.tr.tr.tr .guest-assistant .p-guest-examples { gap:var(--s1); }
+.tr.tr.tr .guest-assistant .p-guest-examples > .btn { max-inline-size:100%; min-height:44px; white-space:nowrap; }
+
+.tr.tr.tr.tr .guest-assistant .p-guest-photo-path .btn {
+  min-block-size:44px; inline-size:fit-content!important; height:auto;
+  padding:0 12px!important; font-size:.875rem; font-weight:650;
+  border:0!important; background:transparent!important; box-shadow:none!important;
+}
+.tr.tr.tr.tr .guest-assistant .p-guest-photo-path {margin-block-start:-4px; justify-content:flex-start;}
+.tr.tr.tr.tr .guest-assistant .p-guest-photo-path .btn:focus-visible {outline:2px solid var(--focus-ring); outline-offset:2px;}

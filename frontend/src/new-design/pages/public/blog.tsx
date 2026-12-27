@@ -66,7 +66,7 @@ function Home() {
           {articles.length > limit && <Button variant="line" onClick={() => setLimit((count) => count + 12)}>Показать ещё статьи</Button>}
         </Section>
       ) : (
-        <section className="trk-blog-empty-card"><div><h2>Статей пока нет</h2><p>Разборы задач и тесты доступны без входа.</p></div><Button to="/learn">Перейти к разборам</Button></section>
+        <section className="trk-blog-empty-card"><div><h2>Статей пока нет</h2><p>Продолжайте подготовку: проверьте знания в тестах или разберите задачу с ИИ-помощником.</p></div><div className="trk-blog-empty-actions"><Button to="/learn">Перейти к разборам</Button><Button to="/assistant" variant="line">Спросить ИИ</Button></div></section>
       )}
     </>
   );

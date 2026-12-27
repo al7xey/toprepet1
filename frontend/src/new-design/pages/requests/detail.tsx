@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { LessonStatus, StudyRequest } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { Button, EmptyState, FormError, LoadingList, MissingRecord, Modal, Note, PageHeader, QueryView, Section, useToast } from '../../ui';
-import { RequestCard, ResponseCard } from './parts';
+import { RequestCard, ResponseCard, budgetText } from './parts';
 
 import './detail.css';
 
@@ -38,7 +38,7 @@ export default function RequestDetailPage() {
         <MissingRecord title="Заявка недоступна" to={back.to} action={back.label === 'Уведомления' ? 'К уведомлениям' : 'К моим заявкам'} />
       ) : (
         <>
-          <PageHeader title="Заявка" titleRef={title} back={back} lead={!request.loading && !request.error ? request.data?.subject : undefined} />
+          <PageHeader title="Заявка" titleRef={title} back={back} lead={!request.loading && !request.error && request.data ? <span className="p-request-header-facts"><span>{request.data.subject}</span>{budgetText(request.data) && <span>Бюджет: {budgetText(request.data)}</span>}</span> : undefined} />
           <QueryView query={{ ...request, reload }} empty={() => null}>
             {(r) => <Detail key={r.id} request={r} requestVerified={!request.loading && !request.error} responses={responses} onChange={request.setData} onRefresh={refresh} title={title} />}
           </QueryView>
@@ -118,7 +118,7 @@ function Detail({ request, requestVerified, responses, onChange, onRefresh, titl
       {renew.error && <FormError error={renew.error} />}
       {request.status === 'closed' && <Note tone="plain" icon="check">Заявка снята с публикации. Полученные отклики остаются здесь.</Note>}
       <div className="p-request-detail">
-        <Section title="Отклики" className="p-request-replies">
+        <Section title="Отклики" className="p-request-replies" lead={!responses.loading && !responses.error && responses.data?.length ? <span className="p-replies-count">Получено: {responses.data.length}</span> : undefined}>
           {refreshedFailure && responses.data && !responses.data.some(r => r.id === refreshedFailure) &&
             <Note tone="bad">Этот отклик больше недоступен.</Note>}
           {responses.error ? (responses.status === 401 || responses.status === 403 || responses.status === 404

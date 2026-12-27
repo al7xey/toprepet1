@@ -75,7 +75,7 @@ export default function CatalogPage() {
   const error = fresh ? list.error : null;
   // The build snapshot is valid only for the unfiltered catalogue. Never let a
   // quick click on stale results open an unrelated tutor while filters load.
-  const initialUnfiltered = items.length > 0 && list.key === '' && !filter.durationMin && !filter.lessonFormat && !filter.query && !filter.subject && !filter.subjects?.length && filter.priceMin == null && filter.priceMax == null && !filter.readyNow && !filter.hasIntro && filter.sort === 'recommended';
+  const initialUnfiltered = items.length > 0 && list.key === '' && !filter.durationMin && !filter.lessonFormat && filter.lessonBudgetMax == null && !filter.query && !filter.subject && !filter.subjects?.length && filter.priceMin == null && filter.priceMax == null && !filter.readyNow && !filter.hasIntro && filter.sort === 'recommended';
   const resultsRef=useRef<HTMLElement>(null);
   useListingImpressions(resultsRef, fresh && !error ? items : undefined);
   const visibleItems = fresh || initialUnfiltered ? items : [];
@@ -161,7 +161,7 @@ export default function CatalogPage() {
   const appliedFilters = [
     ...(filter.durationMin ? [{label:filter.durationMin+' мин',remove:()=>set({durationMin:undefined,lessonBudgetMax:undefined})}]:[]),
     ...(filter.lessonFormat ? [{label:filter.lessonFormat==='online'?'Онлайн':'Очно',remove:()=>set({lessonFormat:undefined})}]:[]),
-    ...(filter.lessonBudgetMax!=null ? [{label:'До '+rub(filter.lessonBudgetMax)+' за '+filter.durationMin+' мин',remove:()=>set({lessonBudgetMax:undefined})}]:[]),
+    ...(filter.lessonBudgetMax!=null ? [{label:'До '+rub(filter.lessonBudgetMax)+(filter.durationMin?' за '+filter.durationMin+' мин':' за урок'),remove:()=>set({lessonBudgetMax:undefined})}]:[]),
     ...selectedSubjects.map((subject) => ({
       label: subject,
       remove: () => set({ subject: undefined, subjects: selectedSubjects.filter((value) => value !== subject) }),

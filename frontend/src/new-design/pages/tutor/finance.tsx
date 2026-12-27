@@ -24,8 +24,9 @@ export default function PlacementPage() {
       <div className="p-tutor-finance-workspace">
       <Card className="p-tutor-placement plan-surface plan-surface--free">
         <div className="wr-placement-head">
+          <span className="plan-chip">Free</span>
           <h2 className="trk-cardtitle">Анкета в каталоге</h2>
-          <QueryView query={placement}>
+          <QueryView query={placement} loading={<output className="muted sm">Проверяем видимость…</output>}>
             {(current) => (
               <div>
                 <Status tone={current.visible ? 'ok' : 'neutral'}>
@@ -35,15 +36,15 @@ export default function PlacementPage() {
             )}
           </QueryView>
         </div>
-          <p className="wr-placement-copy">Сейчас размещение бесплатно для всех. Продление и карта не нужны.</p>
+          <p className="wr-placement-copy">Бесплатное размещение · без карты и продления.</p>
           <Button variant="line" to="/tutor/profile">Моя анкета</Button>
         {!placement.error && placement.data?.pro && !placement.data.published && (
           <Button variant="line" to="/account/subscription?product=pro">Доступ и история заказов</Button>
         )}
       </Card>
-      {api.mode==='mock' && !placement.loading && !placement.error && placement.data && !placement.data.pro && <Card className="plan-surface plan-surface--pro">
-        <h2 className="trk-cardtitle">Возможности Pro</h2>
-        <p className="wr-placement-copy">Отклики со своей ценой и подробная статистика. {previewPrice.pro} ₽ за 30 дней. Размещать анкету можно бесплатно.</p>
+      {api.mode==='mock' && !placement.loading && !placement.error && placement.data && !placement.data.pro && <Card className="p-tutor-plan-preview plan-surface plan-surface--pro">
+        <div className="wr-placement-head"><span className="plan-chip">Pro</span><h2 className="trk-cardtitle">{previewPrice.pro} ₽ / 30 дней</h2></div>
+        <p className="wr-placement-copy">Отклики на заявки со своей ценой, материалы и подробная статистика.</p>
         <Button size="s" variant="line" to="/pricing/#pricing-tutor">Сравнить тарифы</Button>
       </Card>}
       {!placement.error && placement.data?.pro && placement.data.published && <ProPanel pro={placement.data.pro} refreshing={placement.loading} reload={placement.reload} />}
@@ -119,14 +120,14 @@ function ProPanel({ pro, refreshing, reload }: { pro: ProState; refreshing: bool
       </div>
     </Card>
     {pro.conversations30d&&<DialogSummary stats={{conversations30d:pro.conversations30d,profileHistory:pro.profileHistory}}/>}
-    <Card className="plan-surface plan-surface--pro">
+    <Card className="p-tutor-plan-active plan-surface plan-surface--pro">
       <div className="trk-form">
-        <h2 className="trk-cardtitle">Pro · {pro.price} ₽ за 30 дней</h2>
+        <div className="wr-placement-head"><span className="plan-chip">Pro</span><h2 className="trk-cardtitle">{pro.tier==='free' ? `${pro.price} ₽ за 30 дней` : 'Ваш доступ'}</h2></div>
         <p className="wr-placement-copy">Приоритет в каталоге, отклики на заявки, подробная статистика и помощник преподавателя. На стенде материалы готовятся по локальным шаблонам. Без автопродления и гарантии обращений.</p>
-        {pro.tier === 'paid' && pro.paidUntil && <strong>Оплаченный приоритет до {date(pro.paidUntil)}</strong>}
+        {pro.tier === 'paid' && pro.paidUntil && <strong>Pro оплачен до {date(pro.paidUntil)}</strong>}
         {pro.trialUntil && new Date(pro.trialUntil) > new Date() && <p>Пробный доступ {pro.tier === 'paid' ? 'возобновится после оплаченного срока и продлится ' : ''}до {date(pro.trialUntil)}</p>}
         {pro.salesOpen !== false && !pro.trialUntil && pro.tier === 'free' && <><p>Первые 30 дней по желанию, без карты и автосписаний.</p><Button disabled={locked} onClick={() => void change.run('trial')}>Попробовать Pro</Button></>}
-        <p className="wr-placement-copy">Тестовый стенд. Деньги не списываются. Остаток пробного периода сохраняется.</p>
+        <p className="wr-placement-copy sm">Тестовый стенд. Деньги не списываются. Остаток пробного периода сохраняется.</p>
         <Button variant="line" to="/account/subscription?product=pro">Доступ и история заказов</Button>
         {api.previewOrder && <PreviewCheckout product="pro" eligibleForNewOrder={pro.tier!=='paid'} price={pro.price} onConfirmed={reload} salesOpen={pro.salesOpen} />}
         {pro.receipt && <output>Тестовый чек № {pro.receipt.id} · {pro.receipt.amount} ₽ · Pro до {date(pro.receipt.endsAt)}</output>}

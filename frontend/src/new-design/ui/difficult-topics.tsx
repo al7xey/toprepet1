@@ -1,6 +1,6 @@
 import {useState,useRef} from 'react';
 import {api} from '../api';
-import {Button,IconButton,TextField} from './index';
+import {Button,Icon,IconButton,TextField} from './index';
 import {DisclosureSummary} from './disclosure';
 import './difficult-topics.css';
 type Topic={id:string;title:string};
@@ -32,10 +32,10 @@ export function DifficultTopics({guest,draft}:{guest:boolean;draft:(s:string)=>v
     <DisclosureSummary>Сложные темы</DisclosureSummary>
     <TextField label="Название темы" type="text" value={title} onChange={e=>setTitle(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();if(title.trim()&&!pending)void run(add);}}} placeholder="Например, формула Виета" />
     <Button type="button" variant="line" size="s" disabled={!title.trim()||pending} onClick={()=>void run(add)}>Сохранить тему</Button>
-    <p className="muted as-topic-hint">Сохраняется только название {guest?'на этом устройстве':'в вашем профиле'}.</p>
+    <p className="muted as-topic-hint">{guest?'Только на этом устройстве.':'Названия тем сохраняются в профиле.'}</p>
     {error&&<p role="alert">{error}</p>}{notice&&<output>{notice}</output>}
     {topics.length>0&&<ul>{topics.map(t=><li key={t.id}>
-      <Button type="button" size="s" variant="line" onClick={()=>draft(t.title)}>{t.title}</Button>
+      <button className="as-topic-pick" type="button" onClick={()=>draft(t.title)}><span>{t.title}</span><Icon name="right" size={16} /></button>
       <IconButton icon="trash" label={'Удалить тему: '+t.title} disabled={pending} onClick={()=>void run(()=>remove(t.id))} />
     </li>)}</ul>}
   </details>;

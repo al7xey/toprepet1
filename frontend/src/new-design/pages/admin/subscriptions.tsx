@@ -61,7 +61,7 @@ export default function SubscriptionsPage(){
       </form>{ref&&<Review key={ref} id={ref}/>}
     </div>:granted.loading?<output>Проверяем доступ…</output>:granted.status===403?
       <EmptyState icon="lock" title="Управление подписками недоступно." text="У вашей учетной записи нет права поддержки подписок."/>:
-      !api.previewSupportAccess?<EmptyState icon="info" title="В демоверсии нельзя проверить заказ."/>:
+      !api.previewSupportAccess?<EmptyState icon="info" title="Поддержка доступна на сервере" text="В демоверсии нет тестовых заказов. Просмотр и изменение сроков подписки здесь недоступны."/>:
       granted.status===404?<EmptyState icon="info" title="На этом сервере поддержка подписок не подключена."/>:
       <ErrorState text="Не удалось проверить доступ к заказам. Попробуйте еще раз." onRetry={granted.reload}/>}
   </AppLayout>;

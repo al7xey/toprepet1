@@ -1,17 +1,30 @@
-.tr .plan-surface--free { --plan-tint:122 179 245; --plan-ink:#315885; }
-.tr :is(.plan-surface--plus,.plan-surface--pro) { --plan-tint:165 119 231; --plan-ink:#62428e; }
-/* Target the actual workspace card as well as a plain contextual surface. */
+/* Pricing glass is a family of materials, not a tint on ordinary navigation. */
+.tr .plan-surface--free { --plan-tint:112 171 237; --plan-ink:#305c90; --plan-depth:77 114 170; }
+.tr :is(.plan-surface--plus,.plan-surface--pro) { --plan-tint:170 131 231; --plan-ink:#694296; --plan-depth:107 76 157; }
 .tr.tr.tr .wash :is(.plan-surface[class],.trh-main .card.plan-surface[class]) {
-  background:linear-gradient(132deg,rgb(255 255 255 / 62%),rgb(var(--plan-tint) / 21%) 60%,rgb(var(--plan-tint) / 38%));
-  border:1px solid rgb(var(--plan-tint) / 42%);border-radius:var(--r-card,26px);
-  box-shadow:inset 0 1px 0 rgb(255 255 255 / 72%);
+  background:radial-gradient(ellipse at 9% 0%,rgb(255 255 255 / 55%) 0%,rgb(255 255 255 / 0%) 67%),linear-gradient(142deg,rgb(var(--plan-tint) / 33%),rgb(var(--plan-tint) / 15%) 45%,rgb(var(--plan-tint) / 35%));
+  border:1px solid rgb(255 255 255 / 85%);border-radius:var(--r-card,26px);
+  box-shadow:inset 0 0 0 1px rgb(var(--plan-tint) / 12%),0 8px 26px rgb(var(--plan-depth) / 9%);
+  color:var(--ink);
 }
-.tr .plan-chip {display:inline-flex;align-items:center;justify-content:center;justify-self:start;padding:.25em .82em;border-radius:var(--r-pill);color:var(--plan-ink);background:rgb(var(--plan-tint) / 24%);border:1px solid rgb(255 255 255 / 75%);font-size:.875rem;line-height:1.35;font-weight:750;}
-.tr .plan-glyph {display:grid;place-items:center;flex:none;inline-size:2.65rem;block-size:2.65rem;background:linear-gradient(145deg,rgb(255 255 255 / 65%),rgb(var(--plan-tint) / 28%));border:1px solid rgb(255 255 255 / 65%);border-radius:1rem;--icon-ink:var(--plan-ink);}
+.tr .plan-chip {display:inline-flex;align-items:center;justify-content:center;justify-self:start;align-self:start;inline-size:fit-content;padding:.28rem .95rem;border-radius:var(--r-pill);color:var(--plan-ink);background:linear-gradient(145deg,rgb(255 255 255 / 70%),rgb(var(--plan-tint) / 24%));border:1px solid rgb(255 255 255 / 88%);font-size:clamp(.95rem,1.3vw,1.12rem);line-height:1.35;font-weight:780;}
+.tr .plan-headline {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:clamp(.45rem,2vw,1.15rem);inline-size:100%;min-inline-size:0;}
+.tr .plan-headline-copy {display:grid;align-content:start;justify-items:start;gap:.55rem;min-inline-size:0;}
+.tr .plan-label-row {display:flex;align-items:center;flex-wrap:wrap;gap:.45rem .7rem;}
+.tr .plan-price {display:flex;align-items:baseline;flex-wrap:wrap;gap:.1em .3em;font-size:clamp(1.65rem,3vw,2.4rem);font-weight:780;letter-spacing:-.04em;line-height:1.12;color:var(--ink);font-variant-numeric:tabular-nums;}
+.tr .plan-price small {color:var(--ink);font-size:clamp(.92rem,1.35vw,1.08rem);font-weight:600;letter-spacing:0;white-space:nowrap;}
+.tr .plan-emblem {display:grid;place-items:center;inline-size:clamp(3.7rem,6.8vw,5.25rem);aspect-ratio:1;border-radius:30%;color:var(--plan-ink);background:radial-gradient(ellipse at 20% 12%,rgb(255 255 255 / 90%),rgb(255 255 255 / 16%) 77%),linear-gradient(145deg,rgb(var(--plan-tint) / 14%),rgb(var(--plan-tint) / 28%));border:1px solid rgb(255 255 255 / 83%);box-shadow:inset 0 0 0 1px rgb(var(--plan-tint) / 10%);}
+.tr .plan-emblem svg {display:block;inline-size:82%;block-size:auto;filter:drop-shadow(0 2px 2px rgb(var(--plan-depth) / 12%));}
+.tr .plan-glyph {display:grid;place-items:center;inline-size:2.65rem;block-size:2.65rem;border-radius:1rem;background:linear-gradient(145deg,rgb(255 255 255 / 70%),rgb(var(--plan-tint) / 22%));border:1px solid rgb(255 255 255 / 76%);--icon-ink:var(--plan-ink);}
 .tr.tr .plan-glyph .i {inline-size:1.45rem;block-size:1.45rem;}
+.tr .plan-feature-list {display:grid;align-content:start;list-style:none;padding:0;margin:0;gap:.7rem;}
+.tr .plan-feature-list li {display:grid;grid-template-columns:1.45rem minmax(0,1fr);align-items:start;gap:.55rem;list-style:none;font-size:clamp(.98rem,1.35vw,1.1rem);line-height:1.45;font-weight:550;}
+.tr .plan-feature-check {display:grid;place-items:center;inline-size:1.45rem;block-size:1.45rem;border-radius:50%;background:rgb(255 255 255 / 64%);color:var(--plan-ink);--icon-ink:var(--plan-ink);margin-block-start:.03em;}
+.tr .plan-feature-list .i {inline-size:.95rem;block-size:.95rem;}
 @supports (backdrop-filter:blur(8px)) or (-webkit-backdrop-filter:blur(8px)){
-  .tr.tr.tr .wash :is(.plan-surface[class],.trh-main .card.plan-surface[class]) {backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
+  .tr.tr.tr .wash :is(.plan-surface[class],.trh-main .card.plan-surface[class]) {backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
 }
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
-  .tr.tr.tr .wash :is(.plan-surface[class],.trh-main .card.plan-surface[class]),.tr .plan-chip,.tr .plan-glyph {background:Canvas;color:CanvasText;--plan-ink:CanvasText;border-color:CanvasText;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
+  .tr.tr.tr .wash :is(.plan-surface[class],.trh-main .card.plan-surface[class]),.tr :is(.plan-chip,.plan-glyph,.plan-emblem,.plan-feature-check) {background:Canvas;color:CanvasText;--plan-ink:CanvasText;border:1px solid CanvasText;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
+  .tr .plan-emblem svg {filter:none;}
 }

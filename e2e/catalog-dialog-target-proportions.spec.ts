@@ -20,7 +20,7 @@ test('кнопка всех предметов не крупнее заголо�
   await page.goto('/teachers/');
   await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Фильтры' });
-  const all = dialog.getByRole('button', { name: 'Все', exact: true });
+  const all = dialog.getByRole('button', { name: 'Все предметы', exact: true });
   const metrics = await all.evaluate(node => ({
     height: (node as HTMLElement).offsetHeight,
     text: parseFloat(getComputedStyle(node).fontSize),

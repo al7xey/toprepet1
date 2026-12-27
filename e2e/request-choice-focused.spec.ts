@@ -48,7 +48,7 @@ test('Plus: a future preferred request is retained across a real reload',async({
 
 test('After Plus: paused request opens the active-request workspace and swaps the actual active choice',async({page,baseURL})=>{
   const {api,first,second}=await setup(page,baseURL,true);
-  await page.goto('/me/requests?status=closed');
+  await page.goto('/me/requests');
   const paused=card(page,'Английский язык');
   await expect(paused.getByText('Приостановлена',{exact:true})).toBeVisible();
   await paused.getByRole('link',{name:'Открыть заявку'}).click();
@@ -62,9 +62,10 @@ test('After Plus: paused request opens the active-request workspace and swaps th
   await expect.poll(async()=> (await (await page.request.get(api+'/requests/'+second)).json()).status).toBe('open');
   await expect.poll(async()=> (await (await page.request.get(api+'/requests/'+first)).json()).status).toBe('paused');
   await page.reload();await expect(field).toHaveValue(second);await expect(card(page,'Английский язык')).toBeVisible();
-  await page.getByRole('tab',{name:'Закрытые'}).click();
   await expect(card(page,'Математика').getByText('Приостановлена',{exact:true})).toBeVisible();
-  await page.getByRole('tab',{name:'Активные'}).click();await expect(card(page,'Английский язык')).toBeVisible();
+  await page.getByRole('tab',{name:'Закрытые'}).click();
+  await expect(field).toHaveCount(0);
+  await page.getByRole('tab',{name:'Текущие'}).click();await expect(card(page,'Английский язык')).toBeVisible();
   await expectNoHorizontalScroll(page);
 });
 

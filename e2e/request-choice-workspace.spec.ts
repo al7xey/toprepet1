@@ -23,7 +23,7 @@ test('Активная заявка после окончания Plus выби�
   const paidSelector=page.getByLabel('Какую заявку оставить после окончания Plus?');
   await expect(paidSelector).toHaveValue(first);
   execFileSync(process.env.E2E_JOURNEY_PYTHON??path.resolve('.venv/bin/python'),[path.resolve('backend/manage.py'),'shell','-v0','-c',"import os;from django.conf import settings;from django.utils import timezone;from learning.models import PracticePlan;assert settings._LOCAL_AI_PREVIEW and os.environ['FIXTURE_EMAIL'].endswith('@example.invalid');assert PracticePlan.objects.filter(student__email=os.environ['FIXTURE_EMAIL']).update(trial_end=timezone.now())==1"],{cwd:stage,env:{PATH:process.env.PATH,HOME:process.env.HOME,DEBUG:'1',TOPREPET_LOCAL_AI_PREVIEW:'1',DATABASE_URL:'sqlite:///toprepet-local-preview.sqlite3',FIXTURE_EMAIL:email}});
-  await page.reload();await page.getByRole('tab',{name:'Закрытые'}).click();
+  await page.reload();
   const paused=page.getByRole('article').filter({has:page.getByRole('heading',{name:'Английский язык'})});
   await expect(paused.getByText('Приостановлена',{exact:true})).toBeVisible();
   await paused.getByRole('link',{name:'Открыть заявку'}).click();
@@ -32,7 +32,7 @@ test('Активная заявка после окончания Plus выби�
   await expect(page).toHaveURL(/\/me\/requests(?:[?#]|$)/);
   await expect(field).toHaveValue(first);
   await expect(field).toBeInViewport();
-  await expect(page.getByRole('tab',{name:'Активные'})).toHaveAttribute('aria-selected','true');
+  await expect(page.getByRole('tab',{name:'Текущие'})).toHaveAttribute('aria-selected','true');
   await expect(page.getByRole('article').filter({has:page.getByRole('heading',{name:'Математика'})})).toBeVisible();
   if(info.project.name==='chromium'&&process.env.REQUEST_CHOICE_CAPTURE){
     await expect.poll(async()=>page.getByRole('tablist').evaluate(host=>{
@@ -63,9 +63,10 @@ test('Активная заявка после окончания Plus выби�
   await expect.poll(async()=> (await (await page.request.get(api+'/requests/'+second)).json()).status).toBe('open');
   await expect.poll(async()=> (await (await page.request.get(api+'/requests/'+first)).json()).status).toBe('paused');
   await expect(page.getByRole('article').filter({has:page.getByRole('heading',{name:'Английский язык'})})).toBeVisible();
-  await page.getByRole('tab',{name:'Закрытые'}).click();
   await expect(page.getByRole('article').filter({has:page.getByRole('heading',{name:'Математика'})}).getByText('Приостановлена',{exact:true})).toBeVisible();
-  await page.getByRole('tab',{name:'Активные'}).click();
+  await page.getByRole('tab',{name:'Закрытые'}).click();
+  await expect(page.getByLabel('Активная заявка',{exact:true})).toHaveCount(0);
+  await page.getByRole('tab',{name:'Текущие'}).click();
   await expect(page.getByRole('article').filter({has:page.getByRole('heading',{name:'Английский язык'})})).toBeVisible();
   expect(attempts).toBe(2);
   // The write and its retry have been verified. Remove the fault injector so

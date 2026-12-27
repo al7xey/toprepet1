@@ -10,10 +10,7 @@
 .tr .p-access-order-status { font-weight:650; }
 .tr .p-access-order-meta { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s1) var(--s3); justify-content:space-between; inline-size:100%; color:var(--muted); font-size:.875rem; font-weight:500; line-height:1.4; }
 .tr .p-access-order-meta strong { color:var(--ink); font-variant-numeric:tabular-nums; white-space:nowrap; }
-.tr .p-access-benefits { display:grid; gap:var(--s2); margin:0; padding-inline-start:1.2em; list-style:disc; }
-.tr .p-access-benefits > li { list-style:disc; line-height:1.45; }
-.tr .p-access-benefits > li:first-child { font-weight:700; }
-.tr .p-access-benefits > li::marker { color:var(--muted); }
+.tr .p-access-benefits {margin:0;padding:0;gap:var(--s2);}
 .tr .p-access-status { line-height:1.5; }
 .tr .p-access-status > strong { display:block; font-weight:650; }
 .tr .p-access-price { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:var(--s1) var(--s3); margin:0; }
@@ -44,9 +41,19 @@
   }
 }
 
-.tr .p-plan-identity {display:flex;align-items:center;gap:.45rem .7rem;flex-wrap:wrap;font-size:.925rem;color:var(--muted);}
-.tr .p-plan-identity strong {margin-inline-start:auto;font-size:1.15rem;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap;}
-.tr .p-plan-identity small {font-size:.77em;font-weight:550;color:var(--muted);}
+.tr .p-plan-identity {display:grid;gap:.65rem;}
+.tr .p-plan-audience {color:var(--ink);font-size:1rem;font-weight:650;}
+.tr .p-access-offer .trk-cardtitle {font-size:clamp(1.05rem,2vw,1.3rem);line-height:1.35;}
+.tr .p-access-details {border-color:rgb(255 255 255 / 78%);}
+.tr .p-access-details>summary {display:flex;align-items:center;justify-content:space-between;gap:var(--s2);padding-block:var(--s3);color:var(--ink);list-style:none;}
+.tr .p-access-details>summary::-webkit-details-marker {display:none;}
+.tr .p-access-details[open]>summary>.i {transform:rotate(180deg);}
+.tr .p-access-offer>p {max-inline-size:68ch;}
+.tr .p-access-offer-actions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:var(--s2);}
+.tr .p-access-offer-actions .btn {inline-size:100%;min-inline-size:0;white-space:nowrap;}
+.tr .p-access-offer .plan-price,.tr .p-plan-live .plan-price {font-size:clamp(1.6rem,3vw,2.1rem);}
+.tr .p-access-offer .plan-emblem,.tr .p-plan-live .plan-emblem {inline-size:clamp(3.35rem,6vw,4.35rem);}
+
 .tr .p-plan-live {display:grid;gap:var(--s3);}
 .tr .p-plan-live :is(p,h2) {margin:0;}
 .tr .p-checkout-terms {font-size:.94rem;line-height:1.5;}

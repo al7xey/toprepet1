@@ -1,4 +1,5 @@
 import {useLayoutEffect, useRef, useState} from 'react';
+import {useSession} from '../../api/session';
 import {useFavorites} from '../../lib/favorites';
 import {count} from '../../lib/format';
 import {AppLayout} from '../../layout/layouts';
@@ -6,12 +7,35 @@ import {Button, EmptyState, ErrorState, LoadingList, PageHeader, SearchField, Tu
 
 export default function FavoritesPage() {
   const favorites = useFavorites();
-  const [query, setQuery] = useState('');
+  const {user}=useSession();
+  const storageKey=user ? 'toprepet-favorites-query:'+user.id : null;
+  const [savedQuery, saveQuery] = useState<{owner:string|null; query:string}>(() => {
+    try {return {owner:storageKey,query:storageKey ? sessionStorage.getItem(storageKey) ?? '' : ''}}
+    catch {return {owner:storageKey,query:''}}
+  });
+  const query=savedQuery.owner===storageKey ? savedQuery.query : '';
+  const setQuery=(value:string)=>{
+    saveQuery({owner:storageKey,query:value});
+    try {if(storageKey) {if(value) sessionStorage.setItem(storageKey,value);else sessionStorage.removeItem(storageKey)}} catch { /* local search still works */ }
+  };
   const grid = useRef<HTMLDivElement>(null), heading = useRef<HTMLHeadingElement>(null);
+  const restored = useRef(false);
   const last = useRef<{id:string; index:number} | null>(null);
   const list = favorites?.list;
   const normalized = query.trim().toLocaleLowerCase('ru-RU');
   const matches = list?.filter(t => !normalized || [t.name,...t.subjects].some(value => value.toLocaleLowerCase('ru-RU').includes(normalized)));
+  useLayoutEffect(() => {
+    if(!list || restored.current || !storageKey) return;
+    restored.current=true;
+    try {
+      const key=storageKey+':last-opened';
+      const id=sessionStorage.getItem(key);
+      sessionStorage.removeItem(key);
+      if(!id || document.activeElement!==document.body) return;
+      const link=[...grid.current?.querySelectorAll<HTMLAnchorElement>('[data-tutor-id]') ?? []].find(item=>item.dataset.tutorId===id);
+      if(link){link.focus({preventScroll:true});link.scrollIntoView({block:'center',behavior:'instant'})}
+    } catch { /* navigating back is always available without storage */ }
+  },[list,storageKey]);
   useLayoutEffect(() => {
     const target = last.current;
     if (!target || !list || list.some(item => item.id === target.id)) return;
@@ -28,7 +52,10 @@ export default function FavoritesPage() {
         {(list.length > 3 || query) && <SearchField value={query} onChange={setQuery}
           label="Поиск в избранном" placeholder="Имя или предмет" />}
         <output className="muted sm">{normalized ? `Найдено: ${matches?.length ?? 0} из ${list.length}` : count(list.length,'сохраненная анкета','сохраненные анкеты','сохраненных анкет')}</output>
-        {matches?.length ? <div ref={grid} onFocusCapture={event => {
+        {matches?.length ? <div ref={grid} onClickCapture={event=>{
+          const link=(event.target as Element).closest<HTMLElement>('[data-tutor-id]');
+          if(link?.dataset.tutorId && storageKey)try{sessionStorage.setItem(storageKey+':last-opened',link.dataset.tutorId)}catch{/* optional restore */}
+        }} onFocusCapture={event => {
           const button=event.target.closest('.fav-heart');
           if (!button) {last.current=null;return;}
           const hearts = Array.from(event.currentTarget.querySelectorAll('.fav-heart'));

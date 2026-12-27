@@ -28,3 +28,8 @@
   .tr .trk-blog-empty-card {display:grid;grid-template-columns:minmax(0,1fr);}
   .tr .trk-blog-empty-card .btn {width:100%;}
 }
+
+.tr.tr .trk-blog-empty-card {gap:var(--s4);align-items:center;}
+.tr.tr .trk-blog-empty-actions {display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:flex-end;min-width:0;}
+.tr.tr .trk-blog-empty-actions .btn {white-space:nowrap;min-block-size:44px;}
+@media(max-width:760px){.tr.tr .trk-blog-empty-actions {display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;}}

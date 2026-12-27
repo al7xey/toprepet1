@@ -32,3 +32,8 @@
     gap:var(--s3);
   }
 }
+
+.tr.tr .trk-report-controls {gap:var(--s3);}
+.tr.tr .trk-report-toolbar {max-width:none;}
+.tr.tr .trk-report-search .trk-field {margin:0;}
+@media (min-width:1200px) {.tr.tr .trk-report-controls:has(> .trk-tabs) {grid-template-columns:minmax(0,1fr) minmax(0,.75fr);}}

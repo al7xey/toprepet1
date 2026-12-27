@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type M
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LESSON_MINUTES, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
 import type { Lesson, Role, Slot, Tutor } from '../api/types';
-import { bookingDayKey, bookingDayLabel, bookingDayParts, bookingTimeLabel, minutes, plural, rub, lessonFee, timeLabel, lessonWhenLabel } from '../lib/format';
+import { bookingDayKey, bookingDayLabel, bookingDayParts, bookingTimeLabel, minutes, plural, rub, lessonFee, timeLabel, lessonWhenLabel, archivedLessonWhenLabel } from '../lib/format';
 import { useNow } from '../lib/useNow';
 import { useSession } from '../api/session';
 import { FavoriteButton } from './favorite-button';
@@ -188,8 +188,8 @@ export function studentLessonListPath(lesson: Pick<Lesson, 'status' | 'start' | 
 export const lessonHref = (l: Lesson, role: Role) => (role === 'tutor' ? `/tutor/lessons/${l.id}` : `/me/lessons/${l.id}`);
 
 /** Карточка урока в списках ученика и репетитора. */
-export function LessonCard({ lesson, role, actions, from }: { lesson: Lesson; role: Role; actions?: ReactNode; from?: string }) {
-  const when = lessonWhenLabel(lesson.start);
+export function LessonCard({ lesson, role, actions, from, archiveDate = false }: { lesson: Lesson; role: Role; actions?: ReactNode; from?: string; archiveDate?: boolean }) {
+  const when = archiveDate ? archivedLessonWhenLabel(lesson.start) : lessonWhenLabel(lesson.start);
   const who = role === 'tutor' ? { name: lesson.studentName, photo: lesson.studentPhoto } : { name: lesson.tutorName, photo: lesson.tutorPhoto };
   return (
     <article className="lesson trk-lesson">

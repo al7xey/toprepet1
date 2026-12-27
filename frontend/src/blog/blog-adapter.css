@@ -228,3 +228,27 @@
 .blog-root.blog-admin .blog-rubric-tools summary {min-height:44px;padding:10px 0;cursor:pointer;font-weight:600;}
 .blog-root.blog-admin .blog-rubric-tools[open] > :is(p,div,output) {margin-block-end:8px;}
 .blog-root.blog-admin .blog-editor-settings .blog-actions button {white-space:nowrap;}
+
+/* Reading the editorial queue: scan titles/status, then open from the visible row. */
+.blog-root.blog-admin .blog-admin-list .blog-edit-entry {display:grid;grid-template-columns:minmax(0,1fr) 20px;align-items:center;gap:8px;line-height:1.35;}
+.blog-root.blog-admin .blog-edit-entry > strong {font-weight:650;}
+.blog-root.blog-admin .blog-edit-entry > .blog-edit-arrow {grid-column:2;grid-row:1/3;align-self:center;}
+.blog-root.blog-admin .blog-edit-entry > small {grid-column:1;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0;}
+.blog-root.blog-admin .blog-list-status {padding:4px 10px;border-radius:999px;background:rgb(255 255 255 / 54%);border:1px solid var(--cms-edge);font-size:.8125rem;font-weight:650;color:var(--ink);}
+.blog-root.blog-admin .blog-list-status[data-published=true] {background:rgb(209 236 218 / 60%);color:#205337;}
+.blog-root.blog-admin .blog-edit-entry:hover {text-decoration:none;}
+.blog-root.blog-admin .blog-edit-entry:hover > strong {text-decoration:underline;text-underline-offset:3px;}
+.blog-root.blog-admin .blog-rubric-tools summary {display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;padding-inline:12px;border-radius:999px;}
+.blog-root.blog-admin .blog-rubric-tools summary::-webkit-details-marker {display:none;}
+.blog-root.blog-admin .blog-rubric-tools summary > .i {flex:none;}
+.blog-root.blog-admin .blog-rubric-tools[open] summary > .i {transform:rotate(180deg);}
+@media (max-width:700px) {
+ .blog-root.blog-admin .blog-admin-header nav {overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;justify-content:flex-start;overscroll-behavior-inline:contain;gap:2px;}
+ .blog-root.blog-admin .blog-admin-header nav::-webkit-scrollbar {display:none;}
+ .blog-root.blog-admin .blog-admin-header nav :is(a,button) {flex:none;white-space:nowrap;min-block-size:44px;padding-inline:10px;}
+ .blog-root.blog-admin .blog-admin-header nav a[aria-current="page"] {background:linear-gradient(140deg,rgb(255 255 255 / 68%),rgb(255 255 255 / 32%));box-shadow:inset 0 0 0 1px var(--cms-edge);font-weight:750;}
+}
+@media (prefers-contrast:more),(forced-colors:active),(prefers-reduced-transparency:reduce) {
+ .blog-root.blog-admin .blog-list-status {background:Canvas;color:CanvasText;border:1px solid CanvasText;}
+ .blog-root.blog-admin .blog-admin-header nav a[aria-current="page"] {background:Canvas;color:CanvasText;box-shadow:inset 0 0 0 1px CanvasText;}
+}

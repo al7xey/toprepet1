@@ -9,7 +9,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { TutorMaterial, TutorMaterialCreation } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { TUTOR_MATERIAL_COUNT_LIMIT } from '../../lib/request-limits';
-import { Button, Card, ConfirmDialog, FormError, Note, PageHeader, QueryView, TextArea, TextField, useToast } from '../../ui';
+import { Button, Card, ConfirmDialog, FormError, Note, PageHeader, QueryView, SearchField, TextArea, TextField, useToast } from '../../ui';
 import { useStudentsBack } from './student-tools-navigation';
 
 type MaterialDraft = Pick<TutorMaterial,'title'|'subject'|'body'>;
@@ -27,6 +27,7 @@ export default function TutorMaterialsPage() {
   const checking = !!removing && checks.has(removing.id);
   const denied = list.status === 401 || list.status === 403 || list.status === 404;
   const canWrite = list.data !== undefined && !list.loading && !list.error;
+  const [materialQuery,setMaterialQuery] = useState('');
   const [form, setForm] = useState<MaterialDraft>({ title: '', subject: '', body: '' });
   const revision = useRef(0);
   const [pendingCreate, setPendingCreate] = useState<PendingCreation | null>(null);
@@ -68,6 +69,7 @@ export default function TutorMaterialsPage() {
   });
   const finishRemove = (material: TutorMaterial, actual?: TutorMaterial[]) => {
     focusIndex.current = list.data?.findIndex((item) => item.id === material.id) ?? -1;
+    setMaterialQuery('');
     list.setData((items) => actual ?? (items ?? []).filter((item) => item.id !== material.id));
     if (!actual) list.reload();
     setCheck(material.id, false);
@@ -189,10 +191,14 @@ export default function TutorMaterialsPage() {
         {!pendingCreate && <details className="wr-material-draft"><summary>Черновик нового материала</summary>{editor}</details>}
       </> : null}
       {denied ? <Note tone="plain">Нет доступа к материалам.</Note> : <QueryView query={list} empty={(items) => (items.length ? null : <Card className="p-tutor-material-empty"><h2 className="trk-cardtitle">Мои материалы</h2><p className="muted">Материалов пока нет</p><p className="muted sm">Добавленные материалы будут доступны в вашей анкете.</p></Card>)}>
-        {(items) => (
-          <div ref={records} className="lh-list p-tutor-material-list">
-            <h2 className="trk-cardtitle">Мои материалы</h2>
-            {items.map((m) => (
+        {(items) => {
+          const needle=materialQuery.trim().toLocaleLowerCase('ru').replaceAll('ё','е');
+          const matches=needle?items.filter(m=>[m.title,m.subject].join(' ').toLocaleLowerCase('ru').replaceAll('ё','е').includes(needle)):items;
+          return <div ref={records} className="lh-list p-tutor-material-list">
+            <div className="p-tutor-list-tools"><h2 className="trk-cardtitle">Мои материалы</h2><span className="muted sm">{items.length} из {TUTOR_MATERIAL_COUNT_LIMIT}</span></div>
+            {(items.length>4||!!needle) && <SearchField label="Поиск материалов" placeholder="Название или предмет" value={materialQuery} onChange={setMaterialQuery}/>}
+            {!matches.length && <Note tone="plain" action={<Button variant="line" size="s" onClick={()=>setMaterialQuery('')}>Все материалы</Button>}>Материалы не найдены.</Note>}
+            {matches.map((m) => (
               <Card key={m.id} pad="sm" className="lh-record wr-material-entry">
                 <h2 className="trk-cardtitle wr-record-name" data-material-title tabIndex={-1}>{m.publishedTopicUrl && /^\/learn\/[\w-]{1,50}\/[\w-]{1,50}\/?$/.test(m.publishedTopicUrl)
                   ? <Link className="wr-published-topic" to={m.publishedTopicUrl}>{m.title}</Link> : m.title}</h2>{m.subject && <small className="muted">{m.subject}</small>}
@@ -202,8 +208,8 @@ export default function TutorMaterialsPage() {
                 <Button variant="line" size="s" aria-label={`${checks.has(m.id) ? 'Проверить удаление материала' : 'Удалить материал'} «${m.title}»`} onClick={() => { remove.reset(); verifyRemove.reset(); setRemoving(m); }}>{checks.has(m.id) ? 'Проверить удаление' : 'Удалить'}</Button>
               </Card>
             ))}
-          </div>
-        )}
+          </div>;
+        }}
       </QueryView>}
       {!denied && (pendingCreate || (!atLimit && (list.data !== undefined || form.title || form.body || form.subject))) && editor}
       </div>

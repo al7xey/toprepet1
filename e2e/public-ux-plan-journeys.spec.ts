@@ -27,7 +27,7 @@ test('Выбранная роль регистрации не меняется �
 test('Сравнение с главной не начинает покупку и ведет к нужной роли', async ({page}) => {
   await page.goto('/');
   const plans=page.locator('.home-plan-peek');
-  await plans.getByRole('button',{name:'Репетитору'}).click();
+  await plans.getByRole('tab',{name:'Репетитору'}).click();
   await expect(plans).toContainText('499');
   await plans.getByRole('link',{name:/Сравнить тарифы/}).click();
   await expect(page).toHaveURL(/\/pricing\/?(?:\?[^#]*)?#pricing-tutor$/);

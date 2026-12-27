@@ -20,7 +20,7 @@ export function DialogSummary({stats}:{stats:ProfileStats}){
 export default function ProfileStatsPage(){
   const q=useQuery(api.profileStats?'owner-profile-stats':null,()=>api.profileStats!());
   return <AppLayout role="tutor"><PageHeader title="Результаты размещения" back={{to:'/tutor/profile',label:'В анкету'}}/>
-    {!api.profileStats?<EmptyState icon="chart" title="Статистика пока недоступна" actions={<Button to="/tutor/profile">К анкете</Button>} />:q.error?<ErrorState text={q.error} onRetry={q.reload} />:
+    {!api.profileStats?<EmptyState icon="chart" title="Статистика пока недоступна" text="Здесь появятся данные о диалогах и посещениях анкеты." actions={<><Button to="/tutor/profile">К анкете</Button>{api.mode==='mock'&&<Button variant="line" to="/pricing/#pricing-tutor">Тарифы репетитора</Button>}</>} />:q.error?<ErrorState text={q.error} onRetry={q.reload} />:
       q.data?<DialogSummary stats={q.data}/>:<output>Загружаем статистику…</output>}
     <ListingInsightsPanel/>
   </AppLayout>;

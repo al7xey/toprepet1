@@ -298,3 +298,19 @@
     align-items: center;
   }
 }
+
+/* The two footer actions are peers: two compact targets in one row reserve
+   the scrollable filter body for actual criteria (also in 320px windows). */
+.tr.tr.tr.tr dialog.trh-fpage[open][data-panel="all"]:not(:has(.trh-subject-choices)) .trh-fpage-foot{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:8px;
+}
+.tr.tr.tr.tr dialog.trh-fpage[open] .trh-filter-reset{justify-self:stretch;border:1px solid var(--glass-panel-edge);background:var(--glass-panel-face);font-weight:600;white-space:nowrap;}
+.tr.tr.tr.tr dialog.trh-fpage[open] .trh-filter-reset:disabled{opacity:.62;}
+.tr.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-cancel{border:1px solid rgb(255 255 255 / 58%);background:rgb(255 255 255 / 29%) !important;}
+.tr.tr.tr dialog.trh-fpage[open] .trh-origin-filters .opt{display:inline-flex;align-items:center;gap:6px;}
+.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts > button{white-space:nowrap;overflow-wrap:normal;max-inline-size:100%;text-overflow:ellipsis;overflow:hidden;}
+.tr.tr.tr dialog.trh-fpage[open] .trh-filter-prices label{background:rgb(255 255 255 / 30%);border-color:var(--glass-panel-edge);}
+.tr.tr.tr dialog.trh-fpage[open] .trh-filter-prices input{font-size:16px;}
+.tr.tr.tr dialog.trh-fpage[open] .trh-filter-prices input::placeholder{font-size:14px;}
+.tr.tr.tr dialog.trh-fpage[open] .trh-all-subjects{white-space:nowrap;}
+@media(max-width:360px){.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts{gap:6px;}.tr.tr.tr dialog.trh-fpage[open] .trh-fpage-opts > button{padding-inline:10px;font-size:13px;}}

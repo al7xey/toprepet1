@@ -37,7 +37,7 @@ for(const width of [1440,768,390])test('Публичные короткие фи
   expect(g.bodyFits&&g.rowsSeparate).toBe(true);
   if(name==='Фильтры'){
    fullHeight=g.height;
-   await panel.getByRole('button',{name:'Все',exact:true}).click();
+   await panel.getByRole('button',{name:'Все предметы',exact:true}).click();
    const allSubjects=page.getByRole('dialog',{name:'Предмет',exact:true});
    await expect(allSubjects.locator('.trh-subject-choices')).toBeVisible();
    await expect(allSubjects.getByRole('button',{name:'Назад к фильтрам'})).toBeInViewport({ratio:1});

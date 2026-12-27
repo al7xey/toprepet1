@@ -90,3 +90,6 @@
 }
 
 .tr .p-book-outcome .student-local-time {display:block;font-size:var(--fs-small);font-weight:500;color:var(--muted);margin-top:4px}
+
+.tr .p-book-receipt-name {display:flex;align-items:center;gap:var(--s3);min-inline-size:0;overflow-wrap:anywhere}
+.tr .p-book-receipt-name > .avatar {flex:none}

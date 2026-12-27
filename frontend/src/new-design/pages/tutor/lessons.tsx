@@ -9,7 +9,7 @@ import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
 import { usePolling } from '../../lib/usePolling';
-import { Button, EmptyState, FormError, IconButton, LessonCard, LoadingList, Modal, Note, OptionChips, PageHeader, QueryView, Section, Tabs, TextArea, useToast } from '../../ui';
+import { Button, EmptyState, FormError, IconButton, LessonCard, LoadingList, Modal, Note, OptionChips, PageHeader, QueryView, Section, SelectField, Tabs, TextArea, useToast } from '../../ui';
 
 type Scope = 'upcoming' | 'past';
 const DECLINE_REASONS = ['Это время занято', 'Не веду этот предмет', 'Не подходит уровень ученика', 'Другое'];
@@ -45,9 +45,11 @@ export default function TutorLessonsPage() {
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const scope: Scope = params.get('scope') === 'past' ? 'past' : 'upcoming';
+  const completedOnly=scope==='past'&&params.get('result')==='completed';
   function setScope(next: Scope) {
     if (operation.current) return;
     const query = new URLSearchParams(params);
+    query.delete('result');
     if (next === 'past') query.set('scope', 'past');
     else query.delete('scope');
     setParams(query, { replace: true, state: location.state });
@@ -132,6 +134,9 @@ export default function TutorLessonsPage() {
     <AppLayout role="tutor">
       <PageHeader title="Уроки" actions={<IconButton icon="clock" label="Расписание" to="/tutor/schedule" />} />
       <Tabs<Scope> reserveLabelWidth items={[{ value: 'upcoming', label: 'Предстоящие' }, { value: 'past', label: 'Прошедшие' }]} value={scope} onChange={setScope} />
+      {scope==='past'&&(completedOnly || (visibleData?.some(l=>l.status==='completed') && visibleData.some(l=>l.status!=='completed'))) &&
+        <SelectField label="Показать занятия" value={completedOnly?'completed':'all'} options={[{value:'all',label:'Все прошедшие'},{value:'completed',label:'Только проведенные'}]}
+          onChange={event=>{const query=new URLSearchParams(params);if(event.target.value==='completed')query.set('result','completed');else query.delete('result');setParams(query,{replace:true,state:location.state});}}/>}
       {profile.data?.status === 'draft' && (
         <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Заполнить анкету</Button>}>Анкета ещё не опубликована: ученики вас не видят. Это займёт около трёх минут.</Note>
       )}
@@ -139,7 +144,7 @@ export default function TutorLessonsPage() {
       <QueryView
         query={visibleLessons}
         loading={<LoadingList rows={3} height={132} />}
-        empty={(items) => (items.length ? null : (
+        empty={(items) => (completedOnly&&!items.some(l=>l.status==='completed')?<EmptyState icon="cal" title="Проведенных занятий пока нет" actions={<Button variant="line" onClick={()=>setScope('past')}>Все прошедшие</Button>}/>:items.length ? null : (
           scope === 'upcoming'
             ? <EmptyState icon="cal" title="Пока нет записей" text="Когда ученик запишется, урок появится здесь. Проверьте, что в расписании открыто время." actions={<Button to="/tutor/schedule">Открыть расписание</Button>} />
             : <EmptyState icon="cal" title="Прошедших уроков пока нет" text="Здесь появятся состоявшиеся и отменённые уроки." />
@@ -149,10 +154,10 @@ export default function TutorLessonsPage() {
           // Use one result for the whole tab: a second request could hide
           // pending lessons on failure or briefly put one lesson in both lists.
           const needsAnswer = scope === 'upcoming' ? items.filter(l => l.status === 'pending').sort((a,b) => Date.parse(a.confirmBy ?? a.start) - Date.parse(b.confirmBy ?? b.start)) : [];
-          const others = scope === 'upcoming' ? items.filter(l => l.status !== 'pending') : items;
+          const others = scope === 'upcoming' ? items.filter(l => l.status !== 'pending') : completedOnly?items.filter(l=>l.status==='completed'):items;
           const schedule = others.length > 0 && <div className="trk-list ll-fit">
             {others.map((l) => (
-              <LessonCard key={l.id} lesson={l} role="tutor" from={scope === 'past' ? '/tutor/lessons?scope=past' : undefined} actions={ended(l) ? <>
+              <LessonCard key={l.id} lesson={l} role="tutor" from={completedOnly?'/tutor/lessons?scope=past&result=completed':scope === 'past' ? '/tutor/lessons?scope=past' : undefined} actions={ended(l) ? <>
                 <Button size="s" onClick={() => mark(l, 'happened')} disabled={actionsDisabled} loading={busy === l.id}>Урок состоялся</Button>
                 <Button size="s" variant="fill" onClick={() => mark(l, 'no_show_student')} disabled={actionsDisabled}>Ученик не пришёл</Button>
               </> : undefined} />

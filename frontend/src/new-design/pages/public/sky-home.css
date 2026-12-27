@@ -226,3 +226,17 @@
   .tr.tr.tr .home-guide-flow > li { padding: var(--s2) var(--s4); }
   .tr .home-guide-flow > li + li { border-block-start: 0; border-inline-start: 1px solid var(--glass-panel-edge); }
 }
+
+/* At the smallest width keep the search recognizable and reduce the empty
+   first screen, without shrinking the 44px action targets. */
+@media (max-width:360px) {
+  .tr.tr.tr .sky-hero .sky-search {padding-inline-start:10px;gap:6px;}
+  .tr.tr.tr .sky-hero .sky-search > .i {display:block;flex:none;width:18px;height:18px;}
+  .tr.tr.tr .sky-hero .sky-search > input {font-size:14px;}
+  .tr.tr.tr .sky-hero {padding-block-start:var(--s4);}
+  .tr.tr.tr .sky-hero .sky-search {margin-block-start:var(--s4);}
+}
+@media (min-width:761px) {
+ .tr.tr.tr .wash .sky-hero .sky-paths {box-shadow:inset 0 1px 0 rgb(255 255 255 / 62%) !important;}
+ .tr.tr.tr .wash .sky-hero .sky-paths a > .i:first-child {box-shadow:none !important;background:rgb(255 255 255 / 32%);}
+}

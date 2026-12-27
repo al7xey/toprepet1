@@ -91,3 +91,11 @@
 .tr .p-request-detail .p-response-card .p-response-actions {
   gap:var(--s2);
 }
+
+.tr .p-request-header-facts {display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.tr .p-request-header-facts > span + span {font-weight:600;color:var(--ink)}
+.tr .p-replies-count {font-size:var(--fs-small);color:var(--muted)}
+.tr .p-request-detail .p-response-card .p-response-time {font-size:var(--fs-small);line-height:1.35;color:var(--ink)}
+@media(max-width:440px) {
+ .tr.tr .p-request-detail .p-response-card .p-response-actions .btn {flex:1 1 max-content;min-inline-size:0;white-space:normal;max-inline-size:100%}
+}

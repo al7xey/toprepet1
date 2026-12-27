@@ -18,8 +18,8 @@ const STUDENT_SECTIONS: AccountSection[] = [
   { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' },
   { label: 'Доступ и чеки', to: '/account/subscription', icon: 'wallet', description: `Plus · ${previewPrice.plus} ₽ за 30 дней` },
   { label: 'Мои заявки', to: '/me/requests', icon: 'list' },
-  { label: 'Моя подготовка', to: '/me/practice', icon: 'book' },
-  { label: 'Тестирование', to: '/learn', icon: 'book' },
+  { label: 'Моя подготовка', to: '/me/practice', icon: 'target' },
+  { label: 'Тестирование', to: '/learn', icon: 'doc' },
   { label: 'История обучения', to: '/me/history', icon: 'chart' },
   { label: 'Уведомления', to: '/me/notifications', icon: 'bell' },
 ];
@@ -52,14 +52,15 @@ function ProfileStats({ role }: { role: 'student' | 'tutor' }) {
   return (
     <section className="trh-dk-only trk-profile-stats" aria-label="Статистика">
       {items.map(([icon, value, label], index) => {
-        const to = role === 'student' && value !== null
-          ? ['/me/lessons', '/me/lessons?scope=past&result=completed', '/me/tutors'][index] : undefined;
+        const to = value === null ? undefined : role === 'student'
+          ? ['/me/lessons', '/me/lessons?scope=past&result=completed', '/me/tutors'][index]
+          : ![upcoming,past,people][index]?.error ? ['/tutor/lessons', '/tutor/lessons?scope=past&result=completed', '/tutor/students'][index] : undefined;
         const contents = <>
           <span className="trk-profile-stat-ic" aria-hidden="true"><Icon name={icon} /></span>
           <b className="tn">{value === null ? '—' : value.toLocaleString('ru-RU')}</b>
           <span className="muted">{label}</span>
         </>;
-        return to ? <Link className="trk-profile-stat student-stat-link" key={label} to={to} state={{ from:'/me/account' }}
+        return to ? <Link className="trk-profile-stat student-stat-link" key={label} to={to} state={{ from:role==='tutor'?'/tutor/account':'/me/account' }}
           aria-label={label + ': ' + value + '. Открыть список'}>{contents}</Link> :
           <div className="trk-profile-stat" key={label}>{contents}</div>;
       })}
@@ -153,12 +154,10 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
         <nav className="trk-profile-sections" aria-label="Разделы кабинета">
           {sections.map((section) => section.to === '/account/subscription'
             ? role === 'tutor' ? <TutorAccessRow key={section.to} owner={user?.id} />
-              : <div key={section.to} className="student-access-row plan-surface plan-surface--plus">
-                  <NavigationRow icon="wallet" to="/account/subscription?product=plus"
-                    description={access && access.owner===user?.id ? access.text : api.practice ? 'Проверяем доступ Plus…' : `Plus · ${previewPrice.plus} ₽ за 30 дней · План и практика`}>
+              : <NavigationRow key={section.to} icon="wallet" to="/account/subscription?product=plus"
+                    description={access && access.owner===user?.id ? access.text : api.practice ? 'Проверяем доступ Plus…' : `Plus · ${previewPrice.plus} ₽ за 30 дней`}>
                     Доступ и чеки
                   </NavigationRow>
-                </div>
             : (
             <NavigationRow key={section.to} icon={section.icon} to={section.to} description={section.description}>
               {section.label}

@@ -19,7 +19,7 @@ test('Тарифы: бесплатный и платный вариант для
   await expect(tutor.getByText('Только с Pro: отклики на заявки учеников со своей ценой и сообщением')).toBeVisible();
   for (const [i,product] of [[1,'plus'],[3,'pro']] as const) {
     await expect(cards.nth(i).getByRole('link')).toHaveAttribute('href','/account/subscription?product='+product);
-    await expect(cards.nth(i).getByRole('listitem').last()).toHaveText('Все возможности Free');
+    await expect(cards.nth(i).getByRole('listitem').last()).toHaveText('Все из Free');
   }
   const boxes = await cards.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(); return {top:r.top,left:r.left,right:r.right,bottom:r.bottom};}));
   const width = await page.evaluate(()=>document.documentElement.clientWidth);

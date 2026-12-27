@@ -8,7 +8,7 @@ test('В «Моих заявках» одна светлая стеклянна�
   await page.getByRole('navigation', {name:'Разделы', exact:true}).getByRole('link', {name:'Профиль', exact:true}).tap();
   await page.getByRole('main').getByRole('link', {name:'Мои заявки', exact:true}).tap();
   const tabs = page.getByRole('main').getByRole('tablist');
-  const active = tabs.getByRole('tab', {name:'Активные', exact:true});
+  const active = tabs.getByRole('tab', {name:'Текущие', exact:true});
   const closed = tabs.getByRole('tab', {name:'Закрытые', exact:true});
   const lens = tabs.locator('.trk-seg-pill');
   const dock = page.getByRole('navigation', {name:'Разделы', exact:true});

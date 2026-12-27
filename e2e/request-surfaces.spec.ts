@@ -134,7 +134,7 @@ test('пустые активные заявки оставляют один в�
     localStorage.setItem(key, JSON.stringify(store));
   });
   await page.reload();
-  await expect(page.getByText('Активных заявок нет')).toBeVisible();
+  await expect(page.getByText('Текущих заявок нет')).toBeVisible();
   await expect(create).toHaveCount(1);
   await expect(create).toHaveAccessibleName('Создать заявку');
   await page.getByRole('tab', { name: 'Закрытые' }).click();

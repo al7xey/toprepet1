@@ -111,6 +111,11 @@ export default function TutorProfilePage() {
                   {p.introMinutes > 0 && <Status tone="neutral" icon="gift">Бесплатное знакомство</Status>}
                 </div>
               </header>
+              {p.subjects.length > 0 && <section><h3>Предметы</h3><Tags items={p.subjects} /></section>}
+              <section>
+                <h3>Цены</h3>
+                <Rows rows={[...(p.introMinutes ? [['Знакомство', `${minutes(p.introMinutes)}, бесплатно`] as [string, string]] : []), ['Занятие, 60 минут', p.price ? rub(studentPriceOf(p.price)) : 'Не указана']]} />
+              </section>
               {p.about.trim() && <section><h3>О себе</h3><p>{p.about}</p></section>}
               {p.education.some((e) => e.title.trim() || e.text.trim()) && (
                 <section><h3>Образование и достижения</h3>
@@ -121,13 +126,8 @@ export default function TutorProfilePage() {
                   </ul>
                 </section>
               )}
-              {p.subjects.length > 0 && <section><h3>Предметы</h3><Tags items={p.subjects} /></section>}
               {p.experience && <section><h3>Опыт</h3><Tags items={[p.experience]} /></section>}
               {p.approach.trim() && <section><h3>Как проходят занятия</h3><p>{p.approach}</p></section>}
-              <section>
-                <h3>Цены</h3>
-                <Rows rows={[...(p.introMinutes ? [['Знакомство', `${minutes(p.introMinutes)}, бесплатно`] as [string, string]] : []), ['Занятие, 60 минут', p.price ? rub(studentPriceOf(p.price)) : 'Не указана']]} />
-              </section>
             </Card>
             <ConfirmDialog open={confirmPause} onClose={() => setConfirmPause(false)} onConfirm={() => { void setPaused(true); }}
               title="Скрыть анкету?" text="Новые ученики не увидят анкету. Существующие чаты и уроки сохранятся."

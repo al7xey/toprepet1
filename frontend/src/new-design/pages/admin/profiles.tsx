@@ -9,7 +9,7 @@ import { rub } from '../../lib/format';
 import '../shared/workspace-records.css';
 import './profile-queue.css';
 import { QueueAccessLost, queueAccessLost } from './queue-access';
-import { Avatar, Button, EmptyState, FormError, IconButton, Modal, PageHeader, QueryView, Rows, SearchField, SelectField, Status, Tabs, Tags, TextArea, useToast } from '../../ui';
+import { Avatar, Button, EmptyState, FormError, Icon, IconButton, Modal, PageHeader, QueryView, Rows, SearchField, SelectField, Status, Tabs, Tags, TextArea, useToast } from '../../ui';
 
 type Scope = 'all' | 'review' | 'published' | 'hidden';
 const STATUS: Record<string, { tone: 'ok' | 'wait' | 'bad' | 'neutral'; label: string }> = {
@@ -129,7 +129,7 @@ export default function AdminProfilesPage() {
                     <span className="trk-admin-row-main"><b>{p.name}</b><span>{p.subjects.join(', ') || 'Предметы не указаны'}</span></span>
                     <span className="trk-admin-row-price tn">{rub(p.price)} / ч</span>
                     <Status tone={st.tone}>{st.label}</Status>
-                    <span className="trk-admin-row-docs">{item.documents?.length ? `Документы: ${item.documents.length}` : 'Без документов'}</span>
+                    <span className="trk-admin-row-docs">{item.documents?.length ? `Документы: ${item.documents.length}` : 'Без документов'}</span><Icon name="right" className="ap-row-arrow"/>
                   </button>
                 </li>
               );
