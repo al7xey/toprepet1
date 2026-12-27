@@ -5,8 +5,9 @@ test('guest assistant uses the shared topic disclosure and field after direct na
   await page.goto('/assistant/');
   const panel=page.locator('.p-guest-chat');
   await expect(panel).toBeVisible();
-  await expect(panel).toHaveCSS('background-image',/linear-gradient/);
-  await expect(panel).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  await expect(panel).toHaveCSS('background-image','none');
+  await expect(panel).toHaveCSS('background-color','rgb(255, 255, 255)');
+  await expect(panel).toHaveCSS('backdrop-filter','none');
   const disclosure=page.locator('.as-topics');
   const summary=disclosure.locator('summary');
   await expect(summary).toHaveCSS('list-style-type','none');

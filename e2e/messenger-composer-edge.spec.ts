@@ -24,7 +24,10 @@ for (const { width, height, project } of layouts) {
       const back = page.getByRole('link', { name: 'Назад к списку', exact: true });
       const send = page.getByRole('button', { name: 'Отправить', exact: true });
       await expect(row).toHaveCSS('box-shadow', 'none');
-      await expect(row).toHaveCSS('border-top-color', 'rgb(130, 139, 153)');
+      await expect(row).toHaveCSS('background-color','rgb(255, 255, 255)');
+      await expect(row).toHaveCSS('background-image','none');
+      await expect(row).toHaveCSS('backdrop-filter','none');
+      await expect(row).toHaveCSS('border-top-color', 'rgb(164, 164, 171)');
       await expect(send).toBeHidden();
       const attachment = page.getByRole('button', { name: 'Прикрепить фото', exact: true });
       await expect(attachment).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');

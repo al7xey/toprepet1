@@ -4,7 +4,7 @@ import {desktopScale,expectNoHorizontalScroll} from './helpers';
 for(const width of [390,1440]){
   test.describe(`Ответ в тесте · ${width}px`,()=>{
     test.use({viewport:{width,height:width===390?844:900},hasTouch:width===390,isMobile:width===390});
-    test('Тап выбирает нейтральное стекло с одним краем, клавиатура сохраняет фокус',async({page})=>{
+    test('Тап выбирает матовый ответ с одним графитовым краем, клавиатура сохраняет фокус',async({page})=>{
       await page.goto('/learn/math/percent?practice=library');
       const group=quizGroup(page,percentages.quiz[0]);
       const first=group.getByRole('radio',{name:percentages.quiz[0].options[0],exact:true});
@@ -25,17 +25,14 @@ for(const width of [390,1440]){
       await align(card);
       const material=await lens.evaluate(el=>{
         const css=getComputedStyle(el);
-        const probe=document.createElement('span');probe.style.background='var(--choice-pressed-glass)';el.append(probe);
-        const expected=getComputedStyle(probe).backgroundImage;probe.remove();
-        return {outline:css.outlineStyle,width:css.outlineWidth,shadow:css.boxShadow,background:css.backgroundImage,expected};
+        return {outline:css.outlineStyle,shadow:css.boxShadow,image:css.backgroundImage,background:css.backgroundColor,lens:css.backdropFilter};
       });
       expect(material.outline).toBe('none');
-      expect(material.shadow).toMatch(/rgba?\(\s*105,\s*105,\s*111(?:,\s*1)?\)/);
-      expect(material.shadow).toMatch(/\b1px inset\b/);
+      expect(material.shadow).toMatch(/rgba?\(\s*83,\s*83,\s*91(?:,\s*1)?\)/);
+      expect(material.shadow).toMatch(/\b2px inset\b/);
       expect((material.shadow.match(/inset/g)??[]).length).toBe(1);
-      expect(material.background).toBe(material.expected);expect(material.background).not.toBe('none');
-      const colors=[...material.background.matchAll(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/g)];
-      expect(colors.length).toBeGreaterThanOrEqual(2);expect(colors.every(([,r,g,b])=>r===g&&g===b)).toBe(true);
+      expect(material.image).toBe('none');expect(material.background).toBe('rgb(244, 244, 244)');
+      expect(material.lens).toBe('none');
       await expect(second).not.toBeChecked();
       await first.press('ArrowDown');await expect(second).toBeChecked();await expect(second).toBeFocused();
       await align(second.locator('..'));

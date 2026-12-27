@@ -32,6 +32,9 @@ for(const [kind,path] of [['ordinary','/me/chats/c-1'],['assistant','/me/chats/a
     await expect(field).toHaveValue('  \n ');
     await field.fill('');
     await expect(box).toHaveCSS('box-shadow','none');
+    await expect(box).toHaveCSS('background-color','rgb(255, 255, 255)');
+    await expect(box).toHaveCSS('background-image','none');
+    await expect(box).toHaveCSS('backdrop-filter','none');
     const before=await box.boundingBox();
     expect(before!.height).toBeGreaterThanOrEqual(44);
     // Allow existing 112% desktop zoom, but not a second row of controls.

@@ -15,9 +15,12 @@ test('Входящие и исходящие различимы; даты не �
   const incoming = log.locator('.tg-msg.in').first();
   await expect(outgoing).toBeVisible();
   await expect(incoming).toBeVisible();
-  const material = await outgoing.evaluate(e=>getComputedStyle(e).backgroundImage);
-  expect(material).toContain('gradient');
-  await expect(incoming).not.toHaveCSS('background-image',material);
+  await expect(outgoing).toHaveCSS('background-color','rgb(36, 36, 40)');
+  await expect(incoming).toHaveCSS('background-color','rgb(244, 244, 244)');
+  for(const bubble of [outgoing,incoming]){
+    await expect(bubble).toHaveCSS('background-image','none');
+    await expect(bubble).toHaveCSS('backdrop-filter','none');
+  }
   await expect.poll(()=>log.locator('.tg-day').first().evaluate(e=>parseFloat(getComputedStyle(e,'::before').height))).toBeGreaterThan(.8);
   await expectNoHorizontalScroll(page);
 });

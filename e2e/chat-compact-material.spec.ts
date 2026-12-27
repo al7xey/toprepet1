@@ -3,10 +3,10 @@ import { expectNoHorizontalScroll, login } from './helpers';
 
 const material = (element: Locator) => element.evaluate(node => {
   const s = getComputedStyle(node);
-  return { color: s.backgroundColor, image: s.backgroundImage, lens: s.backdropFilter };
+  return { color: s.backgroundColor, image: s.backgroundImage, lens: s.backdropFilter || s.getPropertyValue('-webkit-backdrop-filter') };
 });
 
-test('Мобильная переписка: фон кабинета виден сквозь обе оболочки, ввод остаётся доступен', async ({ page }, info) => {
+test('Мобильная переписка: белый матовый холст без оптических слоев, ввод остаётся доступен', async ({ page }, info) => {
   test.skip(info.project.name === 'desktop' || !!process.env.E2E_API_URL, 'Локальные компактные окна');
   await login(page, 'student');
   await page.goto('/me/chats');
@@ -19,33 +19,29 @@ test('Мобильная переписка: фон кабинета виден 
   const open = page.locator('.trk-chat-thread .tg.open');
   const log = page.getByRole('log');
   await expect(log).toBeVisible();
-  for (const layer of [open, open.locator(':scope > .tg-main')])
-    await expect.poll(() => material(layer)).toMatchObject({ color:'rgba(0, 0, 0, 0)', image:'none' });
+  for (const layer of [open, open.locator(':scope > .tg-main')]) {
+    await expect.poll(() => material(layer)).toMatchObject({image:'none',lens:'none'});
+    // Free rows need not paint another white card: verify the actual opaque
+    // canvas behind the transparent layout layers.
+    expect(await layer.evaluate(el=>{for(let node:Element|null=el;node;node=node.parentElement){const s=getComputedStyle(node);if(s.backgroundImage!=='none'||s.backdropFilter!=='none')return 'optics';if(s.backgroundColor!=='rgba(0, 0, 0, 0)')return s.backgroundColor;}return 'no canvas';})).toBe('rgb(255, 255, 255)');
+  }
   expect(await open.evaluate(e => Math.abs(e.getBoundingClientRect().right - innerWidth))).toBeLessThanOrEqual(1);
   const head = open.locator('.tg-head');
   const composer = open.locator('.tr-chat-entry');
   for (const surface of [head, composer]) {
-    expect((await material(surface)).lens).toContain('blur');
+    expect(await material(surface)).toMatchObject({image:'none',lens:'none'});
     const r = await surface.boundingBox();
     expect(r!.height).toBeGreaterThanOrEqual(44);
   }
+  expect((await material(head)).color).toBe('rgb(244, 244, 244)');
+  expect((await material(composer)).color).toBe('rgb(255, 255, 255)');
   const mine = log.locator('.tg-msg.out').last();
   const incoming = log.locator('.tg-msg.in').last();
   await expect(mine).toBeVisible();
   await expect(incoming).toBeVisible();
   const ownMaterial = await material(mine);
-  // The outgoing material is an alpha-gradient, not a solid fill. The
-  // transparent backgroundColor is intentional and is not the bubble's paint.
-  expect(ownMaterial.color).toBe('rgba(0, 0, 0, 0)');
-  expect(ownMaterial.image).toContain('linear-gradient');
-  const stops = [...ownMaterial.image.matchAll(/rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/g)];
-  expect(stops.length).toBeGreaterThanOrEqual(2);
-  for (const [, r, g, b, alpha] of stops) {
-    expect(Math.max(Number(r), Number(g), Number(b))).toBeLessThan(80);
-    expect(Number(alpha)).toBeGreaterThanOrEqual(0.75);
-    expect(Number(alpha)).toBeLessThan(1);
-  }
-  expect(ownMaterial.image).not.toBe((await material(incoming)).image);
+  expect(ownMaterial).toEqual({color:'rgb(36, 36, 40)',image:'none',lens:'none'});
+  expect(await material(incoming)).toEqual({color:'rgb(244, 244, 244)',image:'none',lens:'none'});
   await expect(mine.locator('.tg-text')).toHaveCSS('color', 'rgb(255, 255, 255)');
   const input = composer.locator('textarea');
   await input.tap();
@@ -67,11 +63,12 @@ test('Мобильный ИИ-чат: история и разговор исп�
   const root = page.locator('.assistant-workspace > .tg-main');
   const input = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' });
   await expect(input).toBeVisible();
-  expect(await material(root)).toMatchObject({color:'rgba(0, 0, 0, 0)', image:'none'});
+  expect(await material(root)).toMatchObject({image:'none',lens:'none'});
+  expect(await root.evaluate(el=>{for(let node:Element|null=el;node;node=node.parentElement){const s=getComputedStyle(node);if(s.backgroundImage!=='none'||s.backdropFilter!=='none')return 'optics';if(s.backgroundColor!=='rgba(0, 0, 0, 0)')return s.backgroundColor;}return 'no canvas';})).toBe('rgb(255, 255, 255)');
   await page.getByRole('button', { name:'История разговоров с ИИ-помощником' }).click();
   const history = page.locator('.as-history-pane');
   await expect(history).toBeVisible();
-  expect((await material(history)).lens).toContain('blur');
+  expect(await material(history)).toMatchObject({color:'rgb(255, 255, 255)',image:'none',lens:'none'});
   await expect(input).toBeHidden();
   await history.getByRole('button', { name:'Закрыть историю' }).click();
   await input.fill('Сколько будет восемь плюс два?');

@@ -34,9 +34,10 @@ test('Чат: действия рядом, исходящие выделены, 
   const data=await (await page.request.get(api+'/me/conversations')).json();
   const id=(Array.isArray(data)?data:data.items)[0].id;
   await page.goto('/me/chats/'+id);
-  if(await page.evaluate(()=>matchMedia('(max-width:960px)').matches && !matchMedia('(forced-colors: active), (prefers-reduced-transparency: reduce), (prefers-contrast: more)').matches && (CSS.supports('backdrop-filter','blur(1px)') || CSS.supports('-webkit-backdrop-filter','blur(1px)')))){
-    await expect(page.locator('.tg.open > .tg-main')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
-  }
+  const pane=page.locator('.tg.open > .tg-main');
+  await expect(pane).toHaveCSS('background-image','none');
+  await expect(pane).toHaveCSS('backdrop-filter','none');
+  expect(await pane.evaluate(el=>{for(let node:Element|null=el;node;node=node.parentElement){const s=getComputedStyle(node);if(s.backgroundImage!=='none'||s.backdropFilter!=='none')return 'optics';if(s.backgroundColor!=='rgba(0, 0, 0, 0)')return s.backgroundColor;}return 'no canvas';})).toBe('rgb(255, 255, 255)');
   const row=page.locator('.tg-context-actions');
   const buttons=row.getByRole('button');
   await expect(buttons).toHaveCount(2);
@@ -44,17 +45,13 @@ test('Чат: действия рядом, исходящие выделены, 
   expect(Math.abs(a!.y-b!.y)).toBeLessThanOrEqual(2);
   const out=page.locator('.tg-msg.out').first();
   await expect(out).toBeVisible();
-  const outgoing=await out.evaluate(e=>({color:getComputedStyle(e).backgroundColor,image:getComputedStyle(e).backgroundImage}));
-  expect(outgoing.color).toBe('rgba(0, 0, 0, 0)');
-  expect(outgoing.image).toContain('linear-gradient');
-  const stops=[...outgoing.image.matchAll(/rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/g)];
-  expect(stops.length).toBeGreaterThanOrEqual(2);
-  for(const [,r,g,b,alpha] of stops){
-    expect(Math.max(Number(r),Number(g),Number(b))).toBeLessThan(80);
-    expect(Number(alpha)).toBeGreaterThanOrEqual(.75);
-    expect(Number(alpha)).toBeLessThan(1);
-  }
-  expect(outgoing.image).not.toBe(await page.locator('.tg-msg.in').first().evaluate(e=>getComputedStyle(e).backgroundImage));
+  await expect(out).toHaveCSS('background-color','rgb(36, 36, 40)');
+  await expect(out).toHaveCSS('background-image','none');
+  await expect(out).toHaveCSS('backdrop-filter','none');
+  const incoming=page.locator('.tg-msg.in').first();
+  await expect(incoming).toHaveCSS('background-color','rgb(244, 244, 244)');
+  await expect(incoming).toHaveCSS('background-image','none');
+  await expect(incoming).toHaveCSS('backdrop-filter','none');
   await expect(out.locator('.tg-text')).toHaveCSS('color','rgb(255, 255, 255)');
   await row.getByRole('button',{name:'Оставить отзыв о преподавателе'}).click();
   await expect(page.getByRole('dialog')).toBeVisible();

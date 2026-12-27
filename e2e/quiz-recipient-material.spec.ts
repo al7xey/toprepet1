@@ -3,7 +3,7 @@ import {login,expectNoHorizontalScroll} from './helpers';
 
 const material=(button:Locator)=>button.evaluate(el=>{
   const css=getComputedStyle(el);
-  return {image:css.backgroundImage,outline:css.outlineStyle,shadow:css.boxShadow,width:(el as HTMLElement).offsetWidth,height:(el as HTMLElement).offsetHeight};
+  return {image:css.backgroundImage,background:css.backgroundColor,lens:css.backdropFilter,outline:css.outlineStyle,shadow:css.boxShadow,width:(el as HTMLElement).offsetWidth,height:(el as HTMLElement).offsetHeight};
 });
 for(const width of [320,390])test(`Поделиться результатом ${width}: выбранный адресат заметен и доступен для проверки до отправки`,async({page,baseURL,browserName})=>{
   const api=process.env.E2E_API_URL, local=/^http:\/\/127\.0\.0\.1:\d+$/;
@@ -32,7 +32,7 @@ for(const width of [320,390])test(`Поделиться результатом $
   await expect(dialog.locator('.trk-option-chips .opt[aria-pressed=true]')).toHaveCount(1);
   await expect(dialog.getByText('Получатель: Анна Соколова',{exact:true})).toBeVisible();
   // Wait for the existing edge transition, then assert the exact neutral state.
-  await expect.poll(async()=> (await material(selected)).shadow).toMatch(/rgba?\(\s*105,\s*105,\s*111(?:,\s*1)?\)/);
+  await expect.poll(async()=> (await material(selected)).shadow).toMatch(/rgba?\(\s*83,\s*83,\s*91(?:,\s*1)?\)/);
   const active=await material(selected);
   console.log(width,browserName,'initial',initial,'selected',active);
   if(process.env.QUIZ_RECIPIENT_PROOF){
@@ -40,15 +40,14 @@ for(const width of [320,390])test(`Поделиться результатом $
     await selected.scrollIntoViewIfNeeded();
     await page.screenshot({path:`${process.env.QUIZ_RECIPIENT_PROOF}/quiz-recipient-${width}-${browserName}.png`,animations:'disabled'});
   }
-  expect(active.image).toMatch(/linear-gradient.*rgba\(/);
-  expect(active.image).not.toBe(initial.image);
+  expect(initial.image).toBe('none');expect(active.image).toBe('none');
+  expect(active.background).toBe('rgb(244, 244, 244)');
+  expect(active.background).not.toBe(initial.background);
+  expect(active.lens).toBe('none');
   expect(active.outline).toBe('none');
-  const graphite=/rgba?\(\s*105,\s*105,\s*111(?:,\s*1)?\)/;
-  const colors=[...active.image.matchAll(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/g)];
-  expect(colors.length).toBeGreaterThanOrEqual(2);
-  expect(colors.every(([,r,g,b])=>r===g&&g===b)).toBe(true);
+  const graphite=/rgba?\(\s*83,\s*83,\s*91(?:,\s*1)?\)/;
   expect(active.shadow).toMatch(graphite);
-  expect(active.shadow).toMatch(/\b1px inset\b/);
+  expect(active.shadow).toMatch(/\b2px inset\b/);
   expect((active.shadow.match(/inset/g)??[]).length).toBe(1);
   expect(initial.shadow).not.toMatch(graphite);
   expect(active.width).toBe(initial.width);

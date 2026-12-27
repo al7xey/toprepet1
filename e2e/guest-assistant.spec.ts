@@ -193,10 +193,15 @@ test('Поле и отправка выровнены, история не сж�
   const outgoing = page.locator('.guest-message.user').last();
   await expect(outgoing).toHaveText('Объясни по шагам\n2');
   await expect(outgoing).toHaveCSS('justify-self', 'end');
-  await expect(outgoing).toHaveCSS('background-image', /linear-gradient/);
-  await expect(outgoing).toHaveCSS('color', 'rgb(36, 36, 40)');
+  await expect(outgoing).toHaveCSS('background-image', 'none');
+  await expect(outgoing).toHaveCSS('backdrop-filter', 'none');
+  await expect(outgoing).toHaveCSS('background-color','rgb(36, 36, 40)');
+  await expect(outgoing).toHaveCSS('color', 'rgb(255, 255, 255)');
   const incoming=page.locator('.guest-message.assistant').last();
   await expect(incoming).toHaveCSS('justify-self', 'start');
+  await expect(incoming).toHaveCSS('background-image','none');
+  await expect(incoming).toHaveCSS('backdrop-filter','none');
+  await expect(incoming).toHaveCSS('background-color','rgb(244, 244, 244)');
   const incomingFace=await incoming.evaluate(el=>getComputedStyle(el).backgroundColor);
   await expect(outgoing).not.toHaveCSS('background-color', incomingFace);
   await expect(page.locator('.guest-message.assistant img')).toHaveAttribute('src', /toprepet-mark\.svg$/);
@@ -210,7 +215,9 @@ test('На узком экране шапка использует фирмен�
   const brand = header.locator('.logo-mark');
   await expect(brand).toHaveAttribute('src', /toprepet-mark\.svg$/);
   await expect(brand).toHaveCSS('border-radius', '50%');
-  await expect.poll(() => header.evaluate(node => getComputedStyle(node).backdropFilter)).toContain('blur');
+  await expect(header).toHaveCSS('backdrop-filter','none');
+  await expect(header).toHaveCSS('background-image','none');
+  await expect(header).toHaveCSS('background-color','rgb(255, 255, 255)');
   await header.getByRole('button', { name: 'Открыть меню' }).click();
   const menu = page.getByRole('dialog', { name: 'Меню сайта' });
   await expect(menu.getByRole('link', { name: 'ИИ-помощник' })).toHaveAttribute('aria-current', 'page');
