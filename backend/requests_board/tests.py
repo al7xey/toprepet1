@@ -72,6 +72,27 @@ def test_tutor_responds_once_and_student_sees_price_with_fee(world):
     assert mine[0]['request']['id'] == 'r-3'
 
 
+
+@pytest.mark.parametrize('pro_enabled',[False,True])
+def test_published_but_paused_tutor_cannot_submit_response(world,settings,pro_enabled):
+    from requests_board.models import RequestResponse
+    from tutors.models import Tutor
+
+    settings.PRO_SANDBOX=pro_enabled
+    api=world['tutor']
+    if pro_enabled:
+        assert api.post_ok('/tutor/pro',{'action':'trial','revision':0})['tier']=='trial'
+    tutor=Tutor.objects.get(user__email='ekaterina@toprepet.ru')
+    tutor.owner_paused=True
+    tutor.save(update_fields=['owner_paused'])
+    assert tutor.status=='published'
+    assert api.get_ok('/tutor/placement')['visible'] is False
+    before=RequestResponse.objects.filter(tutor=tutor).count()
+    response=api.call('post','/requests/r-3/responses',{'price':1600,'message':'Помогу с темой','slots':[]},400)
+    assert response.json()['message']=='Для отклика нужна видимая анкета'
+    assert RequestResponse.objects.filter(tutor=tutor).count()==before
+
+
 def test_expired_and_closed_requests_do_not_accept_responses(world):
     olga, tutor = world['olga'], world['tutor']
     body = {'price': 1600, 'message': 'Готова заниматься по вечерам, начнём с диагностики уровня.', 'slots': []}
