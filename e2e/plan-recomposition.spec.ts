@@ -57,6 +57,8 @@ test('Главная: сравнение без оформления и един
   const block=page.getByRole('region',{name:'Тарифы',exact:true});
   await expect(block.locator('.plan-surface')).toHaveCount(2);
   await expect(block.locator('.plan-feature-list')).toHaveCount(2);
+  await expect(block.locator('.plan-feature-list').first().locator('li')).toHaveCount(5);
+  await expect(block.locator('.plan-feature-list').last().locator('li')).toHaveCount(6);
   await expect(block.locator('.plan-emblem')).toHaveCount(0);
   for (const row of await block.locator('.plan-row-inline').all()) {
     expect(await row.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('gradient');
@@ -89,8 +91,11 @@ test('Отдельное предложение Plus содержит ту же 
   await expect(surface.locator('.plan-price')).toHaveText('199 ₽ за 30 дней');
   await expect(surface.locator('.plan-emblem')).toHaveCount(0);
   const disclosure=surface.locator('summary');await expect(disclosure.locator('.i')).toBeVisible();
-  await disclosure.click();await expect(surface.getByRole('list',{name:'Возможности Plus'})).toBeVisible();
+  await expect(surface.getByRole('list',{name:'Возможности Plus'})).toBeVisible();
+  await expect(surface.getByRole('list',{name:'Возможности Plus'}).locator('li')).toHaveCount(7);
+  await expect(surface.getByRole('list',{name:'Возможности Free'}).locator('li')).toHaveCount(6);
   await disclosure.click();await expect(surface.getByRole('list',{name:'Возможности Plus'})).not.toBeVisible();
+  await disclosure.click();await expect(surface.getByRole('list',{name:'Возможности Plus'})).toBeVisible();
   await expect(surface.getByRole('button',{name:/купить|оформить/i})).toHaveCount(0);
   await expect(surface.getByRole('link',{name:'Найти репетитора'})).toBeVisible();
   await expectNoHorizontalScroll(page);

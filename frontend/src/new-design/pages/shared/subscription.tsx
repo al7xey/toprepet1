@@ -97,11 +97,11 @@ function Panel({product, mode, id,contextQuery,historyPage,setHistoryPage}:{prod
     <PlanIdentity product={product} price={previewPrice[product]}/>
     <h2 className="trk-cardtitle">Платный доступ пока не запущен</h2>
     <p>Подключить {name[product]} здесь пока нельзя. Бесплатные возможности остаются доступны. Карта не нужна, списаний нет.</p>
+    <div className="p-access-offer-actions"><Button to={product==='plus'?'/teachers':'/tutor/requests'}>{product==='plus'?'Найти репетитора':'Посмотреть заявки'}</Button>
+    <Button variant="line" to={'/pricing/#pricing-'+(product==='plus'?'student':'tutor')}>Бесплатные возможности</Button></div>
     <details className="p-access-details" open><summary><span>Что входит в {name[product]}</span><Icon name="down" size={18}/></summary>
       <Benefits product={product}/>
     </details>
-    <div className="p-access-offer-actions"><Button to={product==='plus'?'/teachers':'/tutor/requests'}>{product==='plus'?'Найти репетитора':'Посмотреть заявки'}</Button>
-    <Button variant="line" to={'/pricing/#pricing-'+(product==='plus'?'student':'tutor')}>Бесплатные возможности</Button></div>
   </Card>;
   const now=Date.now(), paid=data.paid&&Date.parse(data.paid)>now, trialActive=data.trial&&Date.parse(data.trial)>now;
   return <div className="trk-form p-access-panel"><Card className={mode==='account'?'p-plan-live plan-surface plan-surface--paid-dark plan-surface--'+product:'p-plan-live'}><h2 className="trk-cardtitle">{mode==='account'?<PlanHeadline product={product} role={product==='plus'?'student':'tutor'} price={data.price}/>:id ? 'Тестовый заказ '+name[product] : name[product]+' · '+data.price+' ₽ за 30 дней'}</h2>

@@ -13,6 +13,17 @@ test('Тарифы: отдельные стеклянные карточки н�
     expect(material.image).toContain('gradient');
     expect(material.blur).toContain('blur');
   }
+  await expect(free.locator('.plan-feature-list li')).toHaveCount(6);
+  await expect(plus.locator('.plan-feature-list li')).toHaveCount(7);
+  await expect(plus.locator('.plan-feature-list li').last()).toHaveText('Все из Free');
+  const tutor=page.getByRole('region',{name:'Репетитору',exact:true});
+  await expect(tutor.getByRole('article').first().locator('.plan-feature-list li')).toHaveCount(6);
+  await expect(tutor.getByRole('article').last().locator('.plan-feature-list li')).toHaveCount(8);
+  await expect(tutor.getByRole('article').last().locator('.plan-feature-list li').last()).toHaveText('Все из Free');
+  const palette=await plus.evaluate(el=>({bg:getComputedStyle(el).backgroundImage,ink:getComputedStyle(el.querySelector('.plan-price')!).color,cta:getComputedStyle(el.querySelector('.btn')!).color}));
+  expect(palette.bg).toContain('rgba(83, 85, 94, 0.88)');
+  expect(palette.ink).toBe('rgb(248, 248, 251)');
+  expect(palette.cta).toBe('rgb(36, 36, 40)');
   expect(await plus.locator('.plan-chip').evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(await free.locator('.plan-chip').evaluate(el=>getComputedStyle(el).backgroundColor));
   expect(await plus.evaluate(el=>getComputedStyle(el).borderColor)).not.toBe(await free.evaluate(el=>getComputedStyle(el).borderColor));
   expect(await page.locator('.tr').first().evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('linear-gradient');
