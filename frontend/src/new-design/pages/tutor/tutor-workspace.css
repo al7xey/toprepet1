@@ -37,3 +37,7 @@
   .tr .p-tutor-finance-workspace > .p-tutor-payment {grid-column:1/-1}
 }
 @media(max-width:760px){.tr .p-tutor-finance-workspace .p-tutor-plan-preview .btn {justify-self:stretch}}
+
+.tr .p-tutor-doc-recovery {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border-top:1px solid var(--line);padding-block-start:12px}
+.tr .p-tutor-doc-recovery p {margin:0;flex:1 1 12rem}
+.tr .p-tutor-doc-recovery .btn {min-height:44px;white-space:nowrap}

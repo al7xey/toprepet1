@@ -11,3 +11,16 @@
 .pro-insights :is(th,td) { text-align:end; padding:.45rem .15rem; }
 .pro-insights th:first-child { text-align:start; }
 @media(max-width:480px) { .pro-stat-grid { grid-template-columns:1fr; gap:.5rem; } .pro-stat-grid div { display:flex; align-items:baseline; justify-content:space-between; gap:.5rem; } }
+
+/* Keep daily values aligned with their heading and separate each date in the long table. */
+.tr .pro-stat-grid {margin-block:12px}
+.tr .pro-stat-grid > div {display:grid;min-width:0;gap:5px;border-top:1px solid var(--line);padding-block:10px}
+.tr .pro-stat-grid dd,.tr .pro-stat-lines dd {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tr .pro-insights tbody tr {border-block-start:1px solid var(--line)}
+.tr .pro-insights thead th {font-weight:550;color:var(--muted)}
+.tr .pro-insights tbody th {font-weight:500;white-space:nowrap}
+@media(max-width:480px){
+  .tr .pro-stat-grid > div {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);gap:8px;align-items:baseline}
+  .tr .pro-stat-grid dd {max-inline-size:11ch;text-align:end;margin:0}
+  .tr .pro-stat-lines dt {min-width:0}
+}

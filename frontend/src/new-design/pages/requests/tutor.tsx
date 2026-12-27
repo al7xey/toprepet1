@@ -9,7 +9,7 @@ import { AppLayout } from '../../layout/layouts';
 import { bookingWhenLabel, rub } from '../../lib/format';
 import { RESPONSE_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 import { usePolling } from '../../lib/usePolling';
-import { Button, EmptyState, FormError, LoadingList, Modal, Note, PageHeader, Icon, QueryView, SlotPicker, Status, SuccessOverlay, Tabs, TextArea, TextField } from '../../ui';
+import { Button, EmptyState, FormError, LoadingList, Modal, Note, PageHeader, Icon, QueryView, SearchField, SlotPicker, Status, SuccessOverlay, Tabs, TextArea, TextField } from '../../ui';
 import { budgetText, offerDuration, RequestCard } from './parts';
 
 import { RemovableChoice } from '../../ui/removable-choice';
@@ -21,6 +21,8 @@ type Scope = 'feed' | 'mine';
 /** Заявки учеников и мои отклики для репетитора. */
 export default function TutorRequestsPage() {
   const [params, setParams] = useSearchParams();
+  const [requestQuery,setRequestQuery]=useState('');
+  const [unansweredOnly,setUnansweredOnly]=useState(false);
   const scope: Scope = params.get('view') === 'mine' ? 'mine' : 'feed';
   const { id } = useParams();
   const navigate = useNavigate();
@@ -167,9 +169,19 @@ export default function TutorRequestsPage() {
       {currentScope === 'feed' ? (
         <>
           <QueryView query={feedView} loading={<LoadingList rows={3} height={200} />} empty={(list) => (list.length ? null : <EmptyState icon="list" title="Новых заявок нет" text="Здесь появляются заявки по вашим предметам и заявки с другим предметом. Загляните позже." />)}>
-            {(list) => (
-              <div className="trk-list" ref={rows}>
-                {list.map((r) => (
+            {(list) => {
+              const needAnswer=(r:StudyRequest)=>!(r.respondedByMe || answered.has(r.id));
+              const query=requestQuery.trim().toLocaleLowerCase('ru').replaceAll('ё','е');
+              const matches=id ? list : list.filter(r=>(!unansweredOnly||needAnswer(r)) && (!query || [r.subject,r.goal,r.level,r.description].join(' ').toLocaleLowerCase('ru').replaceAll('ё','е').includes(query)));
+              const showSearch=!id&&(list.length>4 || !!query || unansweredOnly);
+              return <>
+                {showSearch && <div className="p-tutor-request-tools">
+                  <SearchField value={requestQuery} onChange={setRequestQuery} label="Поиск заявок" placeholder="Предмет или цель" />
+                  <div className="p-tutor-request-summary"><output className="muted sm">Найдено: {matches.length} из {list.length}</output><Button size="s" variant="line" aria-pressed={unansweredOnly} onClick={()=>setUnansweredOnly(!unansweredOnly)}>Без отклика</Button></div>
+                </div>}
+                {showSearch && !matches.length && <EmptyState icon="search" title="Заявки не найдены" text="Попробуйте изменить поиск или показать все заявки." actions={<Button variant="line" onClick={()=>{setRequestQuery('');setUnansweredOnly(false);}}>Ко всем заявкам</Button>}/>}
+                <div className="trk-list p-tutor-request-feed" ref={rows}>
+                {matches.map((r) => (
                   <div key={r.id} data-request-row={r.id} tabIndex={id===r.id ? -1 : undefined}>
                     <RequestCard request={r} forTutor showStatus={false} actions={r.respondedByMe || answered.has(r.id)
                       ? <Status tone="ok" icon="check">Вы откликнулись</Status>
@@ -177,7 +189,8 @@ export default function TutorRequestsPage() {
                   </div>
                 ))}
               </div>
-            )}
+              </>;
+            }}
           </QueryView>
         </>
       ) : (

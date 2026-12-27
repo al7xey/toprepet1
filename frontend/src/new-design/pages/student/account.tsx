@@ -52,14 +52,15 @@ function ProfileStats({ role }: { role: 'student' | 'tutor' }) {
   return (
     <section className="trh-dk-only trk-profile-stats" aria-label="Статистика">
       {items.map(([icon, value, label], index) => {
-        const to = role === 'student' && value !== null
-          ? ['/me/lessons', '/me/lessons?scope=past&result=completed', '/me/tutors'][index] : undefined;
+        const to = value === null ? undefined : role === 'student'
+          ? ['/me/lessons', '/me/lessons?scope=past&result=completed', '/me/tutors'][index]
+          : ![upcoming,past,people][index]?.error ? ['/tutor/lessons', '/tutor/lessons?scope=past&result=completed', '/tutor/students'][index] : undefined;
         const contents = <>
           <span className="trk-profile-stat-ic" aria-hidden="true"><Icon name={icon} /></span>
           <b className="tn">{value === null ? '—' : value.toLocaleString('ru-RU')}</b>
           <span className="muted">{label}</span>
         </>;
-        return to ? <Link className="trk-profile-stat student-stat-link" key={label} to={to} state={{ from:'/me/account' }}
+        return to ? <Link className="trk-profile-stat student-stat-link" key={label} to={to} state={{ from:role==='tutor'?'/tutor/account':'/me/account' }}
           aria-label={label + ': ' + value + '. Открыть список'}>{contents}</Link> :
           <div className="trk-profile-stat" key={label}>{contents}</div>;
       })}

@@ -21,7 +21,7 @@ export default function TutorReviewsPage() {
           const published=items.filter(r=>r.status==='published').sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
           const pending=published.filter(r=>!r.reply);
           return <>
-            {published.length>1 && <div className="p-tutor-list-tools">
+            {(published.length>1 || unanswered) && <div className="p-tutor-list-tools">
               <output className="muted sm">Без ответа: {pending.length} из {published.length}</output>
               <Button size="s" variant="line" aria-pressed={unanswered} onClick={()=>setUnanswered(!unanswered)}>Без ответа</Button>
             </div>}

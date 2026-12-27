@@ -4,6 +4,7 @@ import {api} from '../../api';
 import {useQuery} from '../../api/hooks';
 import type {Placement} from '../../api/types';
 import {Icon} from '../../ui';
+import {previewPrice} from '../../lib/product-terms';
 import './account-access.css';
 
 export function tutorAccessSummary(placement:Placement|undefined) {
@@ -22,7 +23,7 @@ export function tutorAccessSummary(placement:Placement|undefined) {
 export function TutorAccessRow({owner}:{owner?:string}) {
   const title=useId(), description=useId();
   const placement=useQuery(owner&&api.changePro?'cabinet-plan-'+owner:null,()=>api.getPlacement());
-  const hint=placement.loading?'Проверяем доступ Pro…':placement.error?'Проверить статус Pro и заказы':tutorAccessSummary(placement.data);
+  const hint=placement.loading?'Проверяем доступ Pro…':placement.error?'Проверить статус Pro и заказы':api.mode==='mock'&&!api.changePro ? `Free и Pro · ${previewPrice.pro} ₽ / 30 дней` : tutorAccessSummary(placement.data);
   return <Link className="trk-navrow tutor-access-row" to="/account/subscription?product=pro"
     state={{from:'/tutor/account'}} aria-labelledby={title} aria-describedby={description}>
     <Icon name="wallet"/><span><span id={title}>Доступ и чеки</span><small id={description}>{hint}</small></span><Icon name="right"/>

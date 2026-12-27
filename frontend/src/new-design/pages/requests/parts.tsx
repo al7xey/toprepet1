@@ -32,7 +32,7 @@ export function budgetText(request: Pick<StudyRequest, 'budgetMin' | 'budgetMax'
  * Карточка заявки: круглый аватар и имя того, кто её создал, а под ним таблица из ячеек с тем, чего хочет ученик,
  * включая написанный им текст. Статус показываем только когда заявка уже не опубликована: про «Ищем репетитора» и так понятно.
  */
-export function RequestCard({ request, actions, showStatus = true, own = false }: { own?: boolean; request: StudyRequest; actions?: ReactNode; showStatus?: boolean; forTutor?: boolean }) {
+export function RequestCard({ request, actions, showStatus = true, own = false, forTutor = false }: { own?: boolean; request: StudyRequest; actions?: ReactNode; showStatus?: boolean; forTutor?: boolean }) {
   const s = REQUEST_STATUS[request.status];
   const budget = budgetText(request);
   const activity = `${ago(request.createdAt)} · ${count(request.responsesCount, 'отклик', 'отклика', 'откликов')}`;
@@ -45,6 +45,7 @@ export function RequestCard({ request, actions, showStatus = true, own = false }
       {own && <p className="muted sm">{activity}</p>}
       {request.description && <p className="trk-request-text">{request.description}</p>}
       {request.schedule.length > 0 && <div className="trk-request-time"><span>Удобное время</span><strong>{request.schedule.join(', ')}</strong></div>}
+      {forTutor && request.status==='open' && Number.isFinite(Date.parse(request.expiresAt)) && <p className="p-request-deadline muted sm">Отклики до <time dateTime={request.expiresAt}>{bookingWhenLabel(request.expiresAt)} МСК</time></p>}
       {!own && <StudentCard name={request.studentName} photo={request.studentPhoto} sub={activity} />}
       {showStatus && request.status !== 'open' && <div><Status tone={s.tone} icon={s.icon}>{s.text}</Status></div>}
       {actions && <div className="trk-actions">{actions}</div>}

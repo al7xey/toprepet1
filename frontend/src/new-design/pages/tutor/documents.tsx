@@ -97,18 +97,17 @@ export default function DocumentsPage() {
     uploadError.current.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [upload.error]);
   const documentBusy = upload.pending || replace.pending || remove.pending;
+  const atLimit = !docs.loading && !docs.error && (docs.data?.length??0)>=20;
+  const openUpload=()=>{
+    const field=uploadEditor.current?.querySelector('input:not([type=file])');
+    if(field instanceof HTMLElement){field.focus({preventScroll:true});field.scrollIntoView({block:'center',behavior:'instant'});}
+  };
   return (
     <AppLayout role="tutor">
       <PageHeader
         title="Документы"
         back={{ to: '/tutor/profile', label: 'Анкета' }}
-        actions={!!docs.data?.length && <Button variant="line" onClick={()=>{
-          const field = uploadEditor.current?.querySelector('input:not([type=file])');
-          if (field instanceof HTMLElement) {
-            field.focus({ preventScroll: true });
-            field.scrollIntoView({ block: 'center', behavior: 'instant' });
-          }
-        }}>Добавить документ</Button>}
+        actions={!!docs.data?.length && !atLimit && <Button variant="line" onClick={openUpload}>Добавить документ</Button>}
       />
       <div className="p-tutor-documents-workspace">
       {loaded && /^#replace-[a-zA-Z0-9_-]+$/.test(hash) && !docs.loading && !docs.error && docs.data && !docs.data.some(d=>d.id===hash.slice(9)) && <output>Документа из уведомления уже нет в вашем списке.</output>}
@@ -129,6 +128,7 @@ export default function DocumentsPage() {
                     <IconButton icon="trash" label="Удалить документ" disabled={documentBusy} onClick={() => { remove.reset(); setRemoving(doc); }} />
                   </div>
                 </div>
+                {attachmentUnavailable(doc) && <div className="p-tutor-doc-recovery"><p className="muted sm">{atLimit ? 'Файл недоступен. Удалите недоступный документ, чтобы освободить место для нового.' : 'Файл недоступен. Добавьте новый документ, затем удалите этот.'}</p>{!atLimit&&<Button variant="line" size="s" disabled={documentBusy} onClick={openUpload}>Добавить заново</Button>}</div>}
                 {doc.status === 'rejected' && <div className="g8">
                   <p className="cap">{doc.rejectionReason ? rejectionReason[doc.rejectionReason].instruction : 'Загрузите исправленный документ.'}</p>
                   {doc.rejectionComment && <p className="cap">Комментарий: {doc.rejectionComment}</p>}
@@ -160,12 +160,13 @@ export default function DocumentsPage() {
             <p>{TUTOR_DOCUMENT_VISIBILITY}</p>
             <span className="muted">{TUTOR_DOCUMENT_FORMAT}</span>
           </div>
+          {atLimit && <p className="muted sm">Достигнут лимит в 20 документов. Освободите место, прежде чем добавлять новый.</p>}
           <TextField
             label="Название документа (необязательно)"
             name="documentTitle"
             autoComplete="off"
             value={title}
-            disabled={documentBusy}
+            disabled={documentBusy || atLimit}
             onChange={(event) => setTitle(event.target.value)}
             maxLength={200}
             placeholder="Например, диплом…"
@@ -173,7 +174,7 @@ export default function DocumentsPage() {
           <FilePick
             accept={TUTOR_DOCUMENT_ACCEPT}
             loading={upload.pending}
-            disabled={documentBusy}
+            disabled={documentBusy || atLimit || docs.loading || !!docs.error}
             onPick={async (file) => {
               const result = await upload.run(file);
               if (result) {
