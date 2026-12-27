@@ -1,12 +1,15 @@
 import {test, expect} from '@playwright/test';
 import {login,expectNoHorizontalScroll} from './helpers';
 
-test('Тарифы: разные материалы и прямой переход к цене без обхода Free',async({page})=>{
+test('Тарифы: единое нейтральное стекло и прямой переход к цене',async({page})=>{
   await page.goto('/pricing/');
   const student=page.getByRole('region',{name:'Ученику',exact:true});
   const free=student.getByRole('article').first(),plus=student.getByRole('article').last();
   await expect(free).toBeVisible();
-  expect(await plus.evaluate(el=>getComputedStyle(el).backgroundImage)).not.toBe(await free.evaluate(el=>getComputedStyle(el).backgroundImage));
+  const surface=student.getByRole('region',{name:'Сравнение планов'});
+  expect(await surface.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('gradient');
+  expect(await plus.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(await free.evaluate(el=>getComputedStyle(el).backgroundColor));
+  expect(await free.evaluate(el=>getComputedStyle(el).boxShadow)).toBe('none');
   await expect(plus.getByRole('heading',{name:/Plus.*199 ₽.*30 дней/})).toBeVisible();
   if(await page.evaluate(()=>matchMedia('(max-width:760px)').matches)) {
     await student.getByRole('link',{name:'К Plus за 199 ₽',exact:true}).click();

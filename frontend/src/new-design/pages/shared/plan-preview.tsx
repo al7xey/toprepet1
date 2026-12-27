@@ -25,10 +25,10 @@ export function HomePlanPreview(){
       </fieldset> : <span className="home-plan-audience">{entry.audience}</span>}
     </div>
     <div className="home-plan-grid">
-      <div className="plan-surface plan-surface--free"><PlanHeadline product="free" role={role}/>
+      <div className="plan-surface plan-row-inline plan-surface--free"><PlanHeadline product="free" role={role}/>
         <ul className="plan-feature-list">{entry.free.map(benefit=><li key={benefit}><span className="plan-feature-check"><Icon name="check" size={14}/></span><span>{benefit}</span></li>)}</ul>
       </div>
-      <div className={'plan-surface plan-surface--'+entry.product.toLowerCase()}><PlanHeadline product={role==='student'?'plus':'pro'} role={role} price={entry.cost}/>
+      <div className={'plan-surface plan-row-inline plan-surface--'+entry.product.toLowerCase()}><PlanHeadline product={role==='student'?'plus':'pro'} role={role} price={entry.cost}/>
         <ul className="plan-feature-list">{entry.paid.map(benefit=><li key={benefit}><span className="plan-feature-check"><Icon name="check" size={14}/></span><span>{benefit}</span></li>)}</ul>
       </div>
     </div>

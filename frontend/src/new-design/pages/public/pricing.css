@@ -107,3 +107,14 @@
  .tr .plan-page .account-pricing-note:has(.plan-payment-detail[open]) {grid-template-areas:"fee fee" "trial trial" "payment payment";gap:.2rem;}
  .tr .plan-page .account-pricing-note:has(.plan-payment-detail[open]) .plan-no-fee {padding-block-start:.35rem;}
 }
+
+@media(min-width:1000px){
+  .tr .plan-page {margin-block-start:-1.6rem;gap:.4rem 1.25rem;}
+  .tr .plan-page .account-pricing-note {padding:.05rem 1rem;}
+  .tr.tr .account-pricing-group {gap:.4rem;}
+}
+@media(max-width:760px){
+ .tr .account-pricing-note>div {font-size:.84rem;line-height:1.35;}
+ .tr .account-pricing-note p {line-height:inherit;}
+ .tr .plan-page .account-pricing-note {padding:.4rem .8rem;}
+}

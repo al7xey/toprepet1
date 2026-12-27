@@ -53,6 +53,7 @@ test('Главная: сравнение без оформления и един
   await expect(block.locator('.plan-surface')).toHaveCount(2);
   await expect(block.locator('.plan-feature-list')).toHaveCount(2);
   await expect(block.locator('.plan-emblem')).toHaveCount(0);
+  for(const row of await block.locator('.plan-row-inline').all()) expect(await row.evaluate(el=>getComputedStyle(el).boxShadow)).toBe('none');
   const student=block.getByRole('tab',{name:'Ученику'}),tutor=block.getByRole('tab',{name:'Репетитору'});
   await student.scrollIntoViewIfNeeded();
   if(await page.evaluate(()=>matchMedia('(pointer:fine)').matches)){

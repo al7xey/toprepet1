@@ -93,14 +93,14 @@ export default function PricingPage() {
           <a className="plan-quick-link" aria-label={'К '+plan.name+' за '+plan.price+' ₽'} href={pricingHref+'#plan-'+product} onClick={event=>jump(event,'plan-'+product)}>{plan.name} · {plan.price} ₽ <Icon name="down" size={14}/></a>
         </div>
         <section className="account-pricing-grid" aria-label="Сравнение планов">
-          <Card as="article" className="account-pricing-card plan-surface plan-surface--free">
+          <Card as="article" className="account-pricing-card plan-surface plan-row-inline plan-surface--free">
             <h3 className="account-price-line"><PlanHeadline product="free" role={group.role}/></h3>
             <ul className="plan-feature-list">{group.free.map(benefit => <li key={benefit}><span className="plan-feature-check"><Icon name="check" size={15}/></span><span>{benefit}</span></li>)}</ul>
             <div className="plan-row-actions">{group.role === 'student'
               ? <Button to="/teachers" variant="line">Найти репетитора</Button>
               : <Button to={user?.role === 'tutor' ? '/tutor/profile' : '/for-repetitor'} variant="line">{user?.role === 'tutor' ? 'Моя анкета' : 'Как стать репетитором'}</Button>}</div>
           </Card>
-          <Card as="article" className={'account-pricing-card account-pricing-paid plan-surface plan-surface--'+product}>
+          <Card as="article" className={'account-pricing-card account-pricing-paid plan-surface plan-row-inline plan-surface--'+product}>
             <h3 data-public-anchor tabIndex={-1} id={'plan-'+product} className="account-price-line"><PlanHeadline product={group.role==='student'?'plus':'pro'} role={group.role} price={plan.price}/></h3>
             <ul className="plan-feature-list">{plan.benefits.map(benefit => <li key={benefit}><span className="plan-feature-check"><Icon name="check" size={15}/></span><span>{benefit}</span></li>)}</ul>
             <div className="plan-row-actions">{!user || group.role === user.role
