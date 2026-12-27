@@ -254,9 +254,9 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
             {(!!budgetMin || !!budgetMax) && <SelectField label="Длительность урока для бюджета" error={errors.budgetDuration} value={String(budgetDuration ?? '')}
               onChange={(e) => {setBudgetDuration(e.target.value ? Number(e.target.value) : null);clear('budgetDuration');}}
               options={[{value:'',label:'Не указана'},...[30,45,60,90,120].map(n=>({value:String(n),label:n+' мин'}))]} />}
-            {!!budgetMax && <div className="trk-actions">
-              <Button size="s" variant={strict ? undefined : 'line'} aria-pressed={strict} onClick={() => setStrict(true)}>Строго до {rub(budgetMax)}</Button>
-              <Button size="s" variant={strict ? 'line' : undefined} aria-pressed={!strict} onClick={() => { setStrict(false); clear('budgetDuration'); }}>Готов обсудить</Button>
+            {!!budgetMax && <div className="trk-actions request-budget-mode">
+              <Button size="s" variant="line" aria-pressed={strict} onClick={() => setStrict(true)}>Строго до {rub(budgetMax)}</Button>
+              <Button size="s" variant="line" aria-pressed={!strict} onClick={() => { setStrict(false); clear('budgetDuration'); }}>Готов обсудить</Button>
             </div>}
             {errors.budget && <span id={budgetErrorId} className="trk-error">{errors.budget}</span>}
           </div>

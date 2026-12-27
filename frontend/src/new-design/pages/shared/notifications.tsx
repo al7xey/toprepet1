@@ -79,7 +79,7 @@ export default function NotificationsPage() {
   };
   return (
     <AppLayout role={role} notificationList={list}>
-      <PageHeader title="Уведомления" titleRef={title} actions={unread ? <IconButton icon="checks" label="Прочитать все" disabled={localReadBusy} onClick={() => void markAll()} /> : undefined} />
+      <PageHeader title="Уведомления" titleRef={title} lead={role === 'student' && !list.loading && !list.error && unread ? 'Непрочитанных: ' + (list.data?.filter(n=>!n.read).length ?? 0) : undefined} actions={unread ? <IconButton icon="checks" label="Прочитать все" disabled={localReadBusy} onClick={() => void markAll()} /> : undefined} />
       <FormError error={readAll.error} />
       {failedRecheck && <Card><div className="trk-form">
         <div role="alert"><h2 className="trk-cardtitle">Отметка сохранена.</h2><p>Не удалось обновить список.</p></div>

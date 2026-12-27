@@ -1,3 +1,4 @@
+import './student-workspace.css';
 import '../shared/lesson-list-layout.css';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
@@ -67,7 +68,7 @@ export default function LessonsPage() {
             : <EmptyState icon="cal" title="Прошедших уроков пока нет" text="Здесь появятся состоявшиеся и отменённые уроки." />
         ))}
       >
-        {(items) => <div className="trk-list ll-fit student-lesson-list">{items.filter(l => !completedOnly || l.status === 'completed').map((l) => <LessonCard key={l.id} lesson={l} role="student" from={completedOnly ? '/me/lessons?scope=past&result=completed' : scope === 'past' ? '/me/lessons?scope=past' : undefined} />)}</div>}
+        {(items) => <div className="trk-list ll-fit student-lesson-list">{items.filter(l => !completedOnly || l.status === 'completed').map((l) => <LessonCard key={l.id} lesson={l} role="student" archiveDate={scope === 'past'} from={completedOnly ? '/me/lessons?scope=past&result=completed' : scope === 'past' ? '/me/lessons?scope=past' : undefined} />)}</div>}
       </QueryView>
     </AppLayout>
   );

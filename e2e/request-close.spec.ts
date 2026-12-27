@@ -124,12 +124,12 @@ test('Снятие заявки: не теряем отклик, подтвер�
   await expect(archive).toHaveAttribute('aria-selected', 'true');
   await expect(link).toBeVisible();
   await archive.press('ArrowLeft');
-  await expect(page.getByRole('tab', { name: 'Активные' })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'Текущие' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
   await expect(link).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Активные' }).press('ArrowRight');
+  await page.getByRole('tab', { name: 'Текущие' }).press('ArrowRight');
   await expect(link).toBeVisible();
   await expect(page).toHaveURL(/\/me\/requests\?status=closed$/);
   // A second reload after pushState/replaceState crashes WebKit 2215 even on

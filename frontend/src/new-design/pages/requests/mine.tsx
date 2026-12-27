@@ -63,7 +63,7 @@ export default function MyRequestsPage() {
   return (
     <AppLayout role="student">
       <PageHeader title="Мои заявки" actions={!showEmptyAction && <span className="trh-mb-only"><IconButton icon="plus" label="Новая заявка" to="/me/requests/new" className="trk-addbtn" /></span>} />
-      {multiple && (preference.loading || preference.error || change.error || (plan && plan.requests.length > 1)) && (
+      {scope === 'active' && multiple && (preference.loading || preference.error || change.error || (plan && plan.requests.length > 1)) && (
         <Card pad="sm" as="section" aria-label="Выбор активной заявки">
           <div className="trk-form">
             {preference.loading &&

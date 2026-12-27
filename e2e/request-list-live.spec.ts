@@ -108,7 +108,7 @@ for channel,recipient in [('email',email_recipient(t)),('phone',digest('phone','
   await page.getByRole('tab',{name:'Закрытые'}).click();
   await expect(math.getByText('Приостановлена',{exact:true})).toBeVisible();
   if(process.env.REQUEST_LIVE_PROOF)await page.screenshot({path:`${process.env.REQUEST_LIVE_PROOF}/request-paused-${width}-${browserName}.png`,animations:'disabled'});
-  await page.getByRole('tab',{name:'Активные'}).click();
+  await page.getByRole('tab',{name:'Текущие'}).click();
   const after:PersonalPractice=await(await student.get(api+'/me/practice')).json();
   expect(after.preferred).toBe(first);expect(after.revision).toBe(prior.revision);expect(writes).toBe(0);
   expect(requests).toBe(2);expect(plans).toBe(2);
