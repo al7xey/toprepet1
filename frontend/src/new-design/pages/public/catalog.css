@@ -310,3 +310,24 @@
  .tr.tr.tr .trh-catalog-results>.trk-empty .trk-empty-actions{gap:8px;margin-block-start:4px;}
  .tr.tr.tr .trh-catalog-results>.trk-empty .trk-empty-actions>.btn{width:100%;min-block-size:44px;font-size:15px;white-space:nowrap;}
 }
+
+/* Lightly separate idle glass controls; only the selected ring needs the
+ * stronger graphite edge. The native modal is a white veil, not gray paint. */
+@media(prefers-contrast:no-preference) and (forced-colors:none){
+ .tr.tr.tr.tr .wash .trh-catalog-search .search.catalog-search-main:not(:focus-within),
+ .tr.tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.on),
+ .tr.tr.tr.tr .wash .trh-tools .trh-applied-filters>.trh-applied-filter{
+  border-color:rgb(47 50 58 / 8%);
+ }
+ .tr.tr.tr.tr dialog.trh-fpage[open]{
+  background:linear-gradient(145deg,rgb(255 255 255 / 96%),rgb(255 255 255 / 88%))!important;
+  border-color:rgb(255 255 255 / 68%);
+ }
+}
+@media(prefers-reduced-transparency:reduce){
+ .tr.tr.tr.tr .wash .trh-catalog-search .search.catalog-search-main,
+ .tr.tr.tr.tr .wash .trh-tools .trh-chips .chipf:not(.on),
+ .tr.tr.tr.tr .wash .trh-tools .trh-applied-filters>.trh-applied-filter,
+ .tr.tr.tr.tr dialog.trh-fpage[open]{border-color:CanvasText;}
+ .tr.tr.tr.tr dialog.trh-fpage[open]{background:Canvas!important;}
+}
