@@ -324,7 +324,24 @@
   }
   .tr.tr.tr.tr .trk-app .trk-tabbar .tab:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
   .tr.tr.tr.tr .trk-app .trk-tabbar .tab:not(.cur):focus-visible {outline-color:var(--accent,#303139)}
-  .tr.tr.tr.tr .trk-app .trk-tabbar .tab .dot {z-index:2}
+  .tr.tr.tr.tr .trk-app .trk-tabbar .tab .dock-count {
+    z-index:2;
+    inset-block-start:1px;
+    inset-inline-start:auto;
+    inset-inline-end:3px;
+    min-inline-size:16px;
+    inline-size:auto;
+    block-size:16px;
+    padding-inline:4px;
+    border-radius:999px;
+    background:#202020!important;
+    color:#fff!important;
+    box-shadow:0 0 0 1px #fff!important;
+    font-size:10px;
+    font-weight:700;
+    line-height:1;
+    font-variant-numeric:tabular-nums;
+  }
   .tr.tr.tr.tr .trk-app .trk-tabbar .tab.cur > .avatar {outline:none!important;box-shadow:none!important}
 }
 @media(max-width:760px) and (prefers-contrast:more) {
