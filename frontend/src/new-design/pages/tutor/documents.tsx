@@ -115,6 +115,7 @@ export default function DocumentsPage() {
       <QueryView query={docs} loading={<output className="muted">Загружаем документы…</output>}>
         {(items) => items.length ? (
           <section className="wr-records p-tutor-document-list" aria-label="Загруженные документы">
+            <div className="p-tutor-list-tools"><h2 className="trk-cardtitle">Документы · {items.length}</h2>{items.some(d=>d.status==='rejected') && <span className="muted sm">Требуют замены: {items.filter(d=>d.status==='rejected').length}</span>}</div>
             {[...items].sort((a,b) => Number(b.status === 'rejected') - Number(a.status === 'rejected')).map((doc) => (
               <Card key={doc.id}>
                 {/* название и статус слева, действия справа: так кнопки не теряются под текстом */}
@@ -164,7 +165,7 @@ export default function DocumentsPage() {
             name="documentTitle"
             autoComplete="off"
             value={title}
-            disabled={upload.pending}
+            disabled={documentBusy}
             onChange={(event) => setTitle(event.target.value)}
             maxLength={200}
             placeholder="Например, диплом…"

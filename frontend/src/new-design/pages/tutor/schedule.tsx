@@ -103,7 +103,8 @@ function BookingsPanel({ week, exceptions, lessons, timeZone, weekUnconfirmed, u
       <QueryView query={lessons} loading={<LoadingList rows={4} height={64} />}>
         {() => (
           <div className="trk-timetable" aria-label="Записи на ближайшие две недели">
-            {(hasBookings || bookedOnly) && <div><Button variant="line" size="s" aria-pressed={bookedOnly} onClick={()=>setBookedOnly(!bookedOnly)}>Только с уроками</Button></div>}
+            <div className="p-schedule-overview"><b>Ближайшие 14 дней</b><span className="muted sm">Записей: {active.filter(l=>days.some(d=>d.toISOString().slice(0,10)===scheduleStamp(new Date(l.start),timeZone).date)).length}</span></div>
+            {(hasBookings || bookedOnly) && <div className="p-schedule-filter"><Button variant="line" size="s" aria-pressed={bookedOnly} onClick={()=>setBookedOnly(!bookedOnly)}>Только с уроками</Button></div>}
             {bookedOnly && !hasBookings && <p className="muted">На эти две недели уроков нет.</p>}
             {days.map((d, i) => {
               const key = d.toISOString().slice(0, 10);
@@ -113,7 +114,7 @@ function BookingsPanel({ week, exceptions, lessons, timeZone, weekUnconfirmed, u
               const hours = hoursKnown && !unconfirmedDates.includes(key) && week.data ? hoursOn(week.data, key, exception) : undefined;
               const label = i === 0 ? 'Сегодня' : i === 1 ? 'Завтра' : d.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
               return (
-                <div className={`trk-tt-row${i === 0 ? ' today' : ''}`} key={key} aria-current={i === 0 ? 'date' : undefined}>
+                <div className={`trk-tt-row${i === 0 ? ' today' : ''}${items.length===0?' is-empty':''}`} key={key} aria-current={i === 0 ? 'date' : undefined}>
                   <div className="trk-tt-day"><b>{label}</b>{i < 2 && <span>{d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</span>}</div>
                   <div className="trk-tt-items">
                     {items.map((l) => (

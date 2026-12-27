@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import { Button, Card, FormError, Status, useToast } from '../../ui';
-import { bookingTimeLabel } from '../../lib/format';
+import { bookingTimeLabel, bookingDayKey, bookingWhenLabel } from '../../lib/format';
 import './ready-panel.css';
 
 const OPTIONS: (30 | 60 | 120)[] = [30, 60, 120];
@@ -88,7 +88,7 @@ export function ReadyCard({ canEnable }: { canEnable: boolean }) {
         <>
           <div className="mr-ready-copy" aria-live="polite">
             {status.data === undefined ? 'Проверяем видимость отметки…' : until
-              ? <>Включено до <time dateTime={until}>{bookingTimeLabel(until)} МСК</time>. {canEnable ? 'Вас видно в списке готовых помочь.' : 'Показ зависит от видимости вашей анкеты.'}</>
+              ? <>Включено до <time dateTime={until}>{bookingDayKey(until)===bookingDayKey(new Date()) ? bookingTimeLabel(until) : bookingWhenLabel(until)} МСК</time>. {canEnable ? 'Вас видно в списке готовых помочь.' : 'Показ зависит от видимости вашей анкеты.'}</>
               : 'Ученики увидят вас в списке и смогут написать. Отметка выключится сама.'}
           </div>
           <div className={`mr-ready-actions ${until ? 'mr-ready-active' : ''}`}>
