@@ -38,7 +38,7 @@
 .tr .personal-feedback { background: var(--water); padding: 18px; border-radius: 24px; }
 
 
-/* Both account roles use one glass surface and flat navigation rows.
+/* Both account roles use one matte surface and flat navigation rows.
    An odd final row spans both columns rather than leaving an empty cell. */
 @media (min-width: 761px) {
   .tr.tr.tr .trk-profile-layout:is(.trk-profile-layout--student,.trk-profile-layout--tutor) .trk-profile-sections {
@@ -72,8 +72,8 @@
 /* The identity is editable. Group the account owner and the pencil in one
    recognisable surface, separate from the navigation list below it. */
 .tr.tr.tr .wash .trh-main .trk-profile-layout .trk-profile-identity {
-  background:var(--glass-panel-face,linear-gradient(130deg,#ffffffcf,#ffffff91));
-  box-shadow:inset 0 0 0 1px var(--glass-panel-edge,rgb(47 50 58 / 18%));
+  background:var(--surface,#fff);
+  box-shadow:inset 0 0 0 1px var(--line,#dedee2);
   padding: clamp(14px, 2vw, 22px);
   border-radius: var(--r-card);
 }
@@ -87,12 +87,12 @@
 }
 .tr .trk-profile-edit-identity:hover { text-decoration: none; }
 .tr .trk-profile-edit-identity:is(:hover, :focus-visible) .trk-profile-pencil {
-  background: var(--glass-action-face);
-  box-shadow: inset 0 0 0 1px var(--glass-panel-edge);
+  background: var(--surface,#fff);
+  box-shadow: inset 0 0 0 1px var(--line,#dedee2);
 }
 .tr.tr.tr .trk-profile-layout nav.pearl-shortcuts > a {
-  background:var(--glass-action-face,linear-gradient(140deg,#ffffffed,#ffffffab));
-  box-shadow:inset 0 0 0 1px var(--glass-action-edge,rgb(47 50 58 / 28%));
+  background:var(--surface,#fff);
+  box-shadow:inset 0 0 0 1px var(--field-edge,#a4a4ab);
 }
 @media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
   .tr.tr.tr .wash .trh-main .trk-profile-layout .trk-profile-identity,
@@ -128,8 +128,8 @@
 @media(min-width:761px) {
  .tr.tr.tr .wash .trk-profile-layout--student .trk-profile-stat {
    display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-areas:'icon value' 'icon label';
-   align-items:center;gap:4px 12px;padding:var(--s4);background:var(--glass-panel-face);
-   box-shadow:inset 0 0 0 1px var(--glass-panel-edge);
+   align-items:center;gap:4px 12px;padding:var(--s4);background:var(--surface,#fff);
+   box-shadow:inset 0 0 0 1px var(--line,#dedee2);
  }
  .tr.tr.tr .trk-profile-layout--student .trk-profile-stat-ic {grid-area:icon;margin:0;background:transparent}
  .tr.tr.tr .trk-profile-layout--student .trk-profile-stat > b {grid-area:value;font-size:26px}

@@ -8,11 +8,11 @@
   overflow-wrap: anywhere;
 }
 
-/* These are not warnings: preserve the blue/graphite workspace palette. */
-.tr .lh-summary .note.plain { background:var(--water,#f3f4f7); color:var(--ink); }
+/* Read-only information uses the neutral workspace palette. */
+.tr .lh-summary .note.plain { background:var(--surface,#fff); color:var(--ink); border:1px solid var(--line,#dedee2); }
 .tr .lh-bar {
   border-radius:var(--r-card); background:var(--panel,#fff);
-  box-shadow:var(--rim); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--line,#dedee2); box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
 }
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
   .tr .lh-bar, .tr .lh-summary .note.plain { color:CanvasText; background:Canvas; border:1px solid currentColor; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }

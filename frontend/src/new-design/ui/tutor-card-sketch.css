@@ -171,7 +171,7 @@
 /* A white-on-white rim disappears against the centre of the page wash.
    Use the same quiet edge at rest and when touch WebKit emulates hover. */
 .tr.tr.tr .wash .tcg .tc.s.tutor-card--sketch {
-  background: var(--glass-panel-face, linear-gradient(130deg, rgb(255 255 255 / 86%), rgb(246 247 249 / 78%))) !important;
+  background:var(--glass-panel-face,var(--surface)) !important;
   border: 1px solid var(--glass-panel-edge, rgb(48 49 57 / 16%)) !important;
   box-shadow: none !important;
 }

@@ -1,40 +1,40 @@
-/* Sky — one canvas, with stronger opacity on reading surfaces. */
+/* White matte canvas and neutral reading surfaces. */
 .tr.tr {
-  --rubber-pillow: #eef1fb;
+  --rubber-pillow: #f4f4f4;
   --action-graphite: #303139;
   --brand-graphite: #303139;
-  --accent: #303139;
+  --accent:var(--brand-graphite);
   --accent-press: #49494f;
-  --accent-soft: #eef1fb;
-  --accent-tint: #f8fbff;
-  --ink: #242428;
-  --muted: #59595e;
-  --line: #dedee1;
-  --fill: #eef1fb;
-  --fill-strong: #eef1fb;
-  --lg-selection: #eef1fb;
+  --accent-soft:#f4f4f4;
+  --accent-tint:#fff;
+  --ink:#242428;
+  --muted:#626268;
+  --line:#dedee2;
+  --fill:#f4f4f4;
+  --fill-strong:#e9e9eb;
+  --lg-selection:#e9e9eb;
   --icon-ink: currentColor;
-  --sky-shadow: inset 0 1px 1px white, 0 8px 32px #45465010, 0 1px 4px #4546500a;
-  --sky-glass: linear-gradient(130deg,#ffffffda,#ffffff96);
+  --sky-shadow:0 2px 8px rgb(24 24 28 / 5%), inset 0 0 0 1px var(--line);
+  --sky-glass:var(--surface);
   --sky-image:none;
-  background: #f8fbff;
+  background: #ffffff;
 }
 .tr.tr .wash.trh-page {
-  background: linear-gradient(#f8fbffc9, #f8fbff 740px),var(--sky-image) center top / 100% 740px no-repeat, #f8fbff;
+  background:var(--surface);
 }
 .tr.tr .trh-page:has(.sky-hero) {
-  background: linear-gradient(#ffffff45, #ffffff15 300px, #f8fbff 740px),var(--sky-image) center top / 100% 740px no-repeat, #f8fbff;
+  background:var(--surface);
 }
 .tr.tr .trh-public-nav > .hdr.surf:not(.m),
 .tr.tr .trk-app .trk-sidebar,
 .tr.tr .trk-tabbar.tabbar {
   background: var(--sky-glass);
-  backdrop-filter: blur(18px) saturate(135%);
+  backdrop-filter:none;
   border: 1px solid #ffffffcf;
   box-shadow: var(--sky-shadow);
   border-radius: var(--r-card);
 }
-.tr.tr .trh-public-nav > .hdr.surf.trh-glass-home:not(.m) { background: #ffffff65; }
+.tr.tr .trh-public-nav > .hdr.surf.trh-glass-home:not(.m) { background:var(--surface); }
 .tr.tr .trk-brand-mark.logo-mark {
   display:block;
   flex:none;
@@ -43,7 +43,7 @@
   background:var(--brand-graphite);
 }
 .tr.tr .btn.btn-primary:not(:disabled) {
-  background: linear-gradient(#dce5fa,#303139);
+  background:var(--action-graphite);
   color:white;
   box-shadow:inset 0 1px 2px #ffffff87,0 4px 12px #45465026;
   --icon-ink: white;
@@ -52,14 +52,14 @@
 .tr.tr .card.trk-card,.tr.tr .panel,.tr.tr .tc.s.tutor-card--sketch {
   border:1px solid #ffffffed;
   border-radius:var(--r-card);
-  background:linear-gradient(135deg,#fffffff7,#ffffffd9);
+  background:var(--surface);
   box-shadow:var(--sky-shadow);
 }
 .tr.tr .trh-main .trk-card .trk-card {background:var(--accent-tint);box-shadow:none;border-radius:20px}
 .tr.tr .trk-sidebar-link.cur {color:var(--accent-press)}
 .tr.tr .trh-hdr .sky-links {display:flex;justify-content:center;align-items:center;gap:4px}
 .tr.tr .sky-links a {color:var(--ink);font-weight:650;display:grid;place-items:center;min-height:var(--target-min)}
-.tr .sky-links a:hover {background:#fff9}
+.tr .sky-links a:hover {background:var(--surface)}
 .tr.tr .trh-main .tcg.trh-teachers,.tr.tr .tcg.trh-grid {
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));
@@ -79,7 +79,7 @@
   transition: box-shadow .22s,transform .22s;
 }
 .tr.tr .tcg .tutor-card--sketch .tutor-card-content {display:contents}
-.tr.tr .tcg .tutor-card--sketch .tutor-card-photo {aspect-ratio:1;border-radius:24px;background:#eef1fb}
+.tr.tr .tcg .tutor-card--sketch .tutor-card-photo {aspect-ratio:1;border-radius:24px;background:#f4f4f4}
 .tr.tr .tcg .tutor-card--sketch .tutor-card-heading {grid-area:heading;flex-direction:column;align-items:start}
 .tr.tr .tcg .tutor-card--sketch .trh-tutor-name {font-size:20px;font-weight:780;letter-spacing:-.03em}
 .tr.tr .tcg .tutor-card--sketch .tutor-card-subject {grid-area:subject;gap:4px 10px}
@@ -87,7 +87,7 @@
 .tr.tr .tcg .tutor-card--sketch .tutor-card-description {grid-area:specialty;margin:8px 0}
 .tr.tr .tcg .tutor-card--sketch .tutor-card-footer {grid-area:footer}
 @media (hover:hover) {
-  .tr.tr .tcg .tc.s.tutor-card--sketch:hover {box-shadow:0 12px 32px #45465020,inset 0 0 0 1px #eef1fb; transform:translateY(-3px)}
+  .tr.tr .tcg .tc.s.tutor-card--sketch:hover {box-shadow:0 12px 32px #45465020,inset 0 0 0 1px #f4f4f4; transform:translateY(-3px)}
 }
 @media(max-width:850px) {
   .tr.tr .trh-hdr .sky-links {display:none}
@@ -108,7 +108,7 @@
 }
 
 .tr.tr .trh-catalog-search {background:transparent}
-.tr.tr .trh-catalog-search .trk-search {background:#ffffffdf;box-shadow:var(--sky-shadow);border-color:white}
+.tr.tr .trh-catalog-search .trk-search {background:var(--surface);box-shadow:var(--sky-shadow);border-color:white}
 .tr.tr .trh-public-nav > .hdr.surf:not(.m) {border-radius:999px}
 .tr.tr .p-study-assistant.trh-sec {display:flex;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:16px;background:var(--sky-glass);box-shadow:var(--sky-shadow);border:1px solid white;padding:24px;border-radius:var(--r-card)}
 .tr.tr .p-study-assistant-action {display:flex;align-items:center;gap:16px;flex-wrap:wrap}
@@ -116,7 +116,7 @@
 .tr.tr .trh-hero .trk-calc {width:100%}
 .tr.tr .trh-main :focus-visible:not(input,textarea) {outline:3px solid #303139;outline-offset:3px}
 
-.tr.tr .tg-thread.as-thread {background:linear-gradient(#f8fbff,#fff)}
+.tr.tr .tg-thread.as-thread {background:var(--surface)}
 .tr .sky-prompts {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .tr .sky-prompts button {
   min-height:44px;

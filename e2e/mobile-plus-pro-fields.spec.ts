@@ -49,9 +49,9 @@ for (const width of [320,390]) {
       {cwd:dir,env:{PATH:process.env.PATH,HOME:process.env.HOME,DEBUG:'1',TOPREPET_LOCAL_AI_PREVIEW:'1',DATABASE_URL:'sqlite:///toprepet-local-preview.sqlite3',FIXTURE_EMAIL:email}});
     await page.goto('/tutor/finance');
     const control=page.locator('.p-recruiting-switch');
-    await expect(control).toHaveCSS('background-image',/linear-gradient/);
-    await expect(control).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
-    await expect(control).toHaveCSS('backdrop-filter',/blur/);
+    await expect(control).toHaveCSS('background-image','none');
+    await expect(control).toHaveCSS('background-color','rgb(255, 255, 255)');
+    await expect(control).toHaveCSS('backdrop-filter','none');
     const buttons=control.locator('button[data-choice]');
     await expect(buttons).toHaveCount(3);
     const geometry=await buttons.evaluateAll(els=>els.map(e=>{

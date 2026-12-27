@@ -11,8 +11,8 @@
 .tr .p-assistant-overview .lead { max-width:43ch; line-height:1.55; }
 .tr.tr.tr .as-compact-window {
   height:clamp(245px,39dvh,370px); min-width:0; overflow:hidden;
-  border:1px solid var(--glass-panel-edge); border-radius:var(--r-card-lg,32px);
-  background:var(--glass-panel-face); box-shadow:none;
+  border:1px solid #dedee2; border-radius:var(--r-card-lg,32px);
+  background:#fff; box-shadow:none;
 }
 .tr.tr.tr .as-compact-window .as-conversation .tg-head.as-head {
   position:static; display:flex; justify-content:space-between; align-items:center;
@@ -21,7 +21,7 @@
 .tr .as-compact-window .as-head h2 {margin:0; font-size:1.04rem; line-height:1.3;}
 .tr .as-compact-window .as-compact-welcome {margin:auto 0; display:grid; justify-items:start; gap:8px;}
 .tr .as-compact-welcome p {margin:0; font-weight:650;}
-.tr .as-compact-welcome .as-example {display:block; text-align:start; background:var(--glass-action-face); color:var(--ink); font:inherit; font-size:.9rem; min-height:44px; padding:8px 14px; border-radius:var(--r-pill); border:1px solid var(--glass-action-edge); cursor:pointer;}
+.tr .as-compact-welcome .as-example {display:block; text-align:start; background:#fff; color:var(--ink); font:inherit; font-size:.9rem; min-height:44px; padding:8px 14px; border-radius:var(--r-pill); border:1px solid #a4a4ab; cursor:pointer;}
 .tr.tr.tr .as-compact-window .as-conversation .as-thread {position:static; min-height:0; overflow:auto; padding:8px 16px!important; overscroll-behavior:contain;}
 .tr.tr.tr .as-compact-window .as-conversation .as-compose {position:static; margin:0; width:100%; padding:0 10px 10px!important;}
 .tr .as-compact-window .as-conversation {row-gap:2px;}
@@ -41,7 +41,7 @@
 
 /* The expand link is discoverable in the compact shell without a second
    unlabelled control. A quiet header separator clarifies the scroll region. */
-.tr.tr.tr .as-compact-window .as-conversation .tg-head.as-head { padding:8px 12px 6px 16px; border-block-end:1px solid rgb(255 255 255 / 54%); }
+.tr.tr.tr .as-compact-window .as-conversation .tg-head.as-head { padding:8px 12px 6px 16px; border-block-end:1px solid #dedee2; }
 .tr.tr.tr .as-compact-window .as-head .as-expand { min-block-size:44px; inline-size:auto; white-space:nowrap; padding-inline:var(--s3)!important; font-size:.875rem; }
 .tr.tr.tr .as-compact-window .as-conversation .as-compose { padding-inline:12px!important; }
 .tr.tr.tr .as-compact-window .as-conversation .as-thread { scrollbar-gutter:auto; }

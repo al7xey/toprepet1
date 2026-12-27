@@ -56,14 +56,7 @@
     max-height: none;
     border-radius: 0;
   }
-  /* The portrait fades only under the handle, keeping the picture and icons
-     untouched above it. This removes a straight photo edge through the name. */
-  @supports ((mask-image:linear-gradient(black,transparent)) or (-webkit-mask-image:linear-gradient(black,transparent))) {
-    .tr .trh-pf-top .trh-pf-photo {
-      -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--profile-overlap)), transparent);
-      mask-image: linear-gradient(to bottom, #000 calc(100% - var(--profile-overlap)), transparent);
-    }
-  }
+  /* The opaque sheet covers the lower edge without a faded portrait. */
   /* При возврате клавиатурой к фото браузер должен прокрутить анкету,
      а не оставить фокус под непрозрачным листом с описанием. */
   .tr .trh-pf-top .trh-pf-photo:has(:focus-visible) { position: relative; }
@@ -97,19 +90,13 @@
     pointer-events: none;
   }
   .tr.tr.tr .trh-pf-top .trh-pf-sheet { box-shadow: none; }
-  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-    .tr.tr.tr .trh-pf-main::before {
-      background: linear-gradient(160deg, rgb(245 249 253 / 84%), rgb(247 246 252 / 80%));
-      -webkit-backdrop-filter: blur(28px) saturate(115%);
-      backdrop-filter: blur(28px) saturate(115%);
-    }
-  }
+
   @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
     .tr.tr.tr .trh-pf-main::before {
       background: Canvas;
       border-color: CanvasText;
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
+      -webkit-backdrop-filter:none;
+      backdrop-filter:none;
     }
   }
 }
@@ -205,7 +192,7 @@
   padding: 3px 8px;
   border: 1px solid var(--glass-action-edge, rgb(48 49 57 / 24%));
   border-radius: var(--r-pill);
-  background: var(--glass-action-face, linear-gradient(145deg, rgb(255 255 255 / 90%), rgb(251 251 252 / 68%)));
+  background: var(--glass-action-face, #fff);
   color: var(--ink);
   font: inherit;
   font-weight: 700;
@@ -221,7 +208,7 @@
   line-height: 1.2;
 }
 @media (hover: hover) {
-  .tr .trh-pf .trh-pf-review-jump:hover { background: var(--water); backdrop-filter: var(--lens); }
+  .tr .trh-pf .trh-pf-review-jump:hover { background: var(--water); backdrop-filter:none; }
 }
 .tr .trh-pf .trh-pf-reviews {
   scroll-margin-block-start: calc(var(--tr-public-header-top) + var(--tr-public-header-height) + 12px);
@@ -243,12 +230,12 @@
 /* These controls lie over user-supplied photographs. A stable light lens keeps
    the graphite icon legible over both black and white parts of the portrait. */
 .tr.tr.tr .trh-pf .trh-pf-photo :is(.trh-pf-back,.trh-pf-share) {
-  background:linear-gradient(145deg,rgb(255 255 255 / 74%),rgb(247 249 252 / 62%))!important;
+  background:#fff!important;
   color:#24252c;
   border:1px solid rgb(255 255 255 / 45%);
   box-shadow:none!important;
-  -webkit-backdrop-filter:blur(8px);
-  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
 }
 .tr.tr.tr .trh-pf .trh-pf-photo :is(.trh-pf-back,.trh-pf-share):focus-visible {
   outline:2px solid #fff;
@@ -361,7 +348,7 @@
 /* Base tokens provide an opaque fallback and the user's high-contrast mode.
    WebKit need not recognize the transparency media feature for the normal panel. */
 .tr .trh-pf :is(.pf-review-entry, .pf-review-empty, .pf-material) {
-  background: var(--glass-panel-face, linear-gradient(132deg, rgb(255 255 255 / 84%), rgb(246 246 248 / 67%)));
+  background: var(--glass-panel-face, #fff);
   border-color: var(--glass-panel-edge, rgb(47 50 58 / 18%));
   box-shadow: none;
 }
@@ -448,8 +435,8 @@
     padding: 22px;
     border-radius: 32px;
     background: var(--panel);
-    box-shadow: inset 0 1px 2px white, 0 14px 46px #283b7310;
-    backdrop-filter: blur(22px) saturate(145%);
+    box-shadow: inset 0 1px 2px white, 0 14px 46px #0000000b;
+    backdrop-filter:none;
   }
   .tr.tr.tr .profile-contact-first .trh-pf-top .trh-pf-photo {
     flex: 0 0 clamp(146px, 16vw, 228px);
@@ -470,7 +457,7 @@
     padding: var(--s3) 16px var(--s4);
     border-radius: 0;
     background: transparent;
-    backdrop-filter: none;
+    backdrop-filter:none;
     box-shadow: none;
   }
   .tr .profile-contact-first .trh-pf-details > .trh-pf-bio { order: 0; }
@@ -483,7 +470,7 @@
    On phones the panel intentionally remains a continuous reading sheet over the photo. */
 @media (min-width: 960px) {
   .tr.tr.tr .wash .trh-main .profile-contact-first .trh-pf-main > .trh-pf-scheduling {
-    background: var(--glass-panel-face, linear-gradient(130deg, rgb(255 255 255 / 86%), rgb(246 247 249 / 78%)));
+    background: var(--glass-panel-face, #fff);
     border: 1px solid var(--glass-panel-edge, rgb(48 49 57 / 16%));
     box-shadow: none;
   }
@@ -492,19 +479,19 @@
   .tr.tr.tr .wash .profile-contact-first {
     --glass-panel-face: Canvas; --glass-panel-edge: CanvasText; --glass-action-face: Canvas; --glass-action-edge: CanvasText;
   }
-  .tr.tr.tr .wash .trh-main .profile-contact-first .trh-pf-main > .trh-pf-scheduling { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .tr.tr.tr .wash .trh-main .profile-contact-first .trh-pf-main > .trh-pf-scheduling { backdrop-filter:none; -webkit-backdrop-filter:none; }
 }
 
 /* Use the portrait controls' material on the desktop controls too. The
    back/share row shouldn't look like two dark rings on bare background. */
 @media(prefers-contrast:no-preference) and (forced-colors:none){
  .tr.tr.tr .wash .trh-pf-backwrap :is(.trk-back,.trh-pf-share-top){background:var(--glass-panel-face)!important;border:1px solid var(--glass-panel-edge);box-shadow:none!important;}
- .tr.tr.tr .wash .trh-pf-photo :is(.trh-pf-back,.trh-pf-share){background:rgb(255 255 255 / 39%)!important;border:1px solid rgb(255 255 255 / 64%);backdrop-filter:blur(18px);box-shadow:none!important;}
- .tr.tr.tr .wash .trh-pf .trh-pf-intro-tag{background:rgb(255 255 255 / 38%);border:1px solid var(--glass-panel-edge);}
- .tr.tr.tr .wash .trh-pf .trh-pf-ach-icon{border-radius:50%;border:1px solid var(--glass-panel-edge);background:rgb(255 255 255 / 30%);box-shadow:none!important;}
+ .tr.tr.tr .wash .trh-pf-photo :is(.trh-pf-back,.trh-pf-share){background:#fff!important;border:1px solid #dedee2;backdrop-filter:none;box-shadow:none!important;}
+ .tr.tr.tr .wash .trh-pf .trh-pf-intro-tag{background:#f4f4f4;border:1px solid var(--glass-panel-edge);}
+ .tr.tr.tr .wash .trh-pf .trh-pf-ach-icon{border-radius:50%;border:1px solid var(--glass-panel-edge);background:#f4f4f4;box-shadow:none!important;}
  .tr.tr.tr .wash .trh-pf .trh-pf-ach-icon .i{width:20px;height:20px;}
- .tr.tr.tr .wash .trh-pf-calendar .trk-slots :is(.date,.slot).sel{background:linear-gradient(130deg,rgb(255 255 255 / 72%),rgb(230 234 249 / 44%))!important;border-color:rgb(63 72 92 / 30%)!important;}
- @media(max-width:760px){.tr.tr.tr .trh-pf-main::before{background:linear-gradient(160deg,rgb(235 246 255 / 73%),rgb(244 237 252 / 69%));}}
+ .tr.tr.tr .wash .trh-pf-calendar .trk-slots :is(.date,.slot).sel{background:#fff!important;border-color:#53535b!important;}
+ @media(max-width:760px){.tr.tr.tr .trh-pf-main::before{background:#fff;}}
 }
 @media(min-width:960px){
  .tr.tr.tr .profile-contact-first .trh-pf-details > .rule{margin-block:var(--s3);}
@@ -516,3 +503,28 @@
 .tr.tr .trh-pf .trk-profile-name-row[data-long-name] h1{flex-basis:100%;}
 .tr.tr .trh-pf .trk-profile-name-row[data-long-name]>.fav-heart{margin-inline-start:0;}
 .tr.tr .trh-pf .trk-profile-name-row[data-long-name] .trh-pf-review-jump{flex-direction:row;gap:8px;padding-inline:12px;}
+
+/* One continuous white detail sheet on mobile; neutral matte cards on desktop. */
+@media(forced-colors:none){
+ .tr.tr.tr.tr .wash .trh-pf-main{background:#fff!important;box-shadow:none!important;border-color:#dedee2!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+ .tr.tr.tr.tr .wash .trh-pf .trh-pf-backwrap :is(.trk-back,.trh-pf-share-top),
+ .tr.tr.tr.tr .wash .trh-pf-photo :is(.trh-pf-back,.trh-pf-share){background:#fff!important;border:1px solid #dedee2!important;box-shadow:0 2px 6px rgb(0 0 0 / 7%)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+ .tr.tr.tr .wash .trh-pf :is(.pf-review-entry,.pf-review-empty,.pf-material,.trh-pf-review-jump){background:#fff!important;border-color:#dedee2;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+ .tr.tr.tr .wash .trh-pf .trh-pf-intro-tag,.tr.tr.tr .wash .trh-pf .trh-pf-ach-icon{background:#f4f4f4!important;border-color:#dedee2;}
+ .tr.tr.tr .wash .trh-pf-calendar .trk-slots :is(.date,.slot){background:#fff;border:1px solid #dedee2;box-shadow:none!important;}
+ .tr.tr.tr.tr .wash .trh-pf-calendar .trk-slots :is(.date,.slot).sel{background:#f4f4f4!important;border:2px solid #53535b!important;color:#242428!important;}
+ .tr.tr.tr .wash .trh-pf-scheduling .btn-primary{background:#303139!important;box-shadow:none!important;}
+ .tr.tr.tr .wash .trh-pf-scheduling .btn-line{background:#fff!important;border:1px solid #b5b5bb;box-shadow:none!important;}
+}
+@media(min-width:761px) and (forced-colors:none){
+ .tr.tr.tr.tr .wash .trh-pf-main{border:1px solid #dedee2;}
+ .tr.tr.tr.tr .wash .profile-contact-first .trh-pf-main>.trh-pf-scheduling{background:#fff!important;border:1px solid #dedee2;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+}
+@media(max-width:760px) and (forced-colors:none){
+ .tr.tr.tr.tr .wash .trh-pf-main{background:transparent!important;border:0!important;}
+ .tr.tr.tr.tr .trh-pf-main::before{background:#fff!important;border:0;border-radius:32px 32px 0 0;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 -1px 0 #dedee2;}
+ .tr.tr.tr .trh-pf-top .trh-pf-photo{mask-image:none;-webkit-mask-image:none;}
+ .tr.tr.tr .trh-pf-top .trh-pf-sheet,.tr.tr.tr .trh-pf-details{background:#fff;}
+ .tr.tr.tr .wash .trh-main .profile-contact-first .trh-pf-main>.trh-pf-scheduling{background:#fff!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+ .tr.tr.tr .wash:has(.trh-pf) footer.foot{background:#fff!important;}
+}

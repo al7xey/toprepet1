@@ -1,18 +1,19 @@
 /* Local assistant work surface; ordinary person-to-person chats are unchanged. */
 @media (hover:none),(hover:hover) {
   .tr.tr.tr.tr .assistant-workspace .as-thread .as-item.out .tg-msg {
-    background:linear-gradient(145deg,rgb(53 55 65 / 94%),rgb(35 36 42 / 91%))!important;
+    background:#242428!important;
     color:white;
-    border:1px solid rgb(255 255 255 / 24%);
+    border:1px solid #242428;
     box-shadow:none!important;
   }
   .tr.tr.tr.tr .assistant-workspace .as-thread .as-item.out .tg-msg .tg-text {color:white;}
-  .tr.tr.tr.tr .assistant-workspace .as-thread .as-item.out .tg-msg small {color:rgb(255 255 255 / 82%);}
-  .tr.tr.tr.tr .assistant-workspace .as-thread .as-item.in .tg-msg,
+  .tr.tr.tr.tr .assistant-workspace .as-thread .as-item.out .tg-msg small {color:#e4e4e4;}
+  .tr.tr.tr.tr .assistant-workspace .as-thread .as-item.in .tg-msg {background:#f4f4f4!important;border:1px solid #dedee2;box-shadow:none!important;}
+
   .tr.tr.tr .assistant-workspace .as-match,
   .tr.tr.tr .assistant-workspace .as-draft {
-    background:var(--glass-panel-face,var(--panel))!important;
-    border:1px solid var(--glass-panel-edge,var(--line));
+    background:#fff!important;
+    border:1px solid #dedee2;
     box-shadow:none!important;
   }
 }

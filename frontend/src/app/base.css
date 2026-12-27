@@ -13,19 +13,19 @@
   --viewport-height: calc(100vh / var(--interface-scale));
   --dynamic-viewport-height: calc(100dvh / var(--interface-scale));
   --small-viewport-height: calc(100svh / var(--interface-scale));
-  --ink: #202838;
-  --muted: #626977;
+  --ink:#242428;
+  --muted:#626268;
   /* Shared graphite tokens; use semantic accent roles rather than literal colours. */
   --brand-graphite: #303139;
   --action-graphite: var(--brand-graphite);
-  --accent: var(--action-graphite);
+  --accent:var(--brand-graphite);
   --surface: #fff;
-  --surface-emphasis: #f5f5f5;
+  --surface-emphasis:#f4f4f4;
   --on-accent: #fff;
   --accent-text: var(--ink);
   --error-ink: #b42318;
   --error-surface: #fdebe8;
-  --focus-ring: var(--ink);
+  --focus-ring:#303139;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px;
   --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
   --r-control: 28px;
@@ -39,9 +39,9 @@
   --action-min-height: var(--s7);
   --action-font: 700 17px/1.2 'Manrope Variable', Arial, sans-serif;
   --action-padding: var(--s2) 14px;
-  --line: #e3e5e8;
+  --line:#dedee2;
   /* Field edges identify an editable region; passive cards need only a hairline. */
-  --field-edge: #828b99;
+  --field-edge:#a4a4ab;
   --page-size: 1.75rem;
   --section-size: 1.625rem;
   --card-title-size: 1.125rem;
@@ -73,7 +73,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
   outline-offset: 4px;
 }
 main:focus { outline: 0; }
-::selection { background: #dce5fa; color: #24252c; }
+::selection { background: #e7e7e9; color: #24252c; }
 .skip-link { position: fixed; top: -100px; clip-path: inset(50%); left: 15px; z-index: 1100; background: #fff; padding: 12px; }
 .skip-link:focus { top: 10px; clip-path: none; }
 @media (prefers-reduced-motion: reduce) {

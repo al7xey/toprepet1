@@ -41,19 +41,19 @@
   cursor: pointer;
 }
 .tr.tr.tr .trk-switch-row > input:not(:checked) + .switch {
-  background: linear-gradient(145deg, #eef2fa, #d2dbe9);
+  background:var(--surface-emphasis);
   box-shadow: inset 0 1px 3px #253c5c37, inset 0 -1px 1px #fff;
 }
 .tr.tr.tr .trk-switch-row > input:checked + .switch {
   background: var(--tint);
-  box-shadow: inset 0 1px 1px #fff6;
+  box-shadow:none;
 }
 .tr.tr.tr .trk-switch-row .switch::after {
   inset: var(--switch-inset) auto auto var(--switch-inset);
   inline-size: var(--switch-knob);
   block-size: var(--switch-knob);
   border: 0;
-  background: linear-gradient(145deg, #fff, #e6ecf7 77%);
+  background:var(--surface);
   box-shadow: inset 0 1px 1px white, 0 1px 3px #20283846;
 }
 .tr.tr.tr .trk-switch-row > input:checked + .switch::after {
@@ -64,24 +64,23 @@
   transform: translateX(calc((var(--switch-track) - var(--switch-knob) - 2 * var(--switch-inset)) * var(--switch-progress)));
 }
 .tr.tr.tr .trk-switch-row > input:disabled + .switch { cursor: not-allowed; }
-/* Use translucent tracks and one moving thumb at all widths, without relying
-   on support for optional preference queries. State also changes position. */
+/* A solid neutral track and one white moving thumb; state also changes position. */
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   .tr.tr.tr .trk-switch-row > input + .switch {
-    -webkit-backdrop-filter:blur(8px) saturate(130%);
-    backdrop-filter:blur(8px) saturate(130%);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
     box-shadow:none;
   }
   .tr.tr.tr .trk-switch-row > input:not(:checked) + .switch {
-    background:linear-gradient(145deg,rgb(175 179 186 / 65%),rgb(145 149 156 / 48%));
+    background:var(--surface-emphasis);
     box-shadow:inset 0 0 0 1px var(--glass-action-edge);
   }
   .tr.tr.tr .trk-switch-row > input:checked + .switch {
-    background:linear-gradient(145deg,rgb(65 66 73 / 85%),rgb(39 40 45 / 78%));
+    background:var(--action-graphite);
     box-shadow:none;
   }
   .tr.tr.tr .trk-switch-row .switch::after {
-    background:linear-gradient(145deg,rgb(255 255 255 / 87%),rgb(248 249 250 / 66%));
+    background:var(--surface);
     box-shadow:inset 0 0 0 1px var(--glass-panel-edge);
   }
 }
@@ -90,7 +89,7 @@
 
 .tr.tr .trk-loading-list > .trk-skel {
   border-radius: var(--r-card);
-  background: linear-gradient(132deg, #ffffffad, #dde5f1a8);
+  background:var(--surface-emphasis);
   box-shadow: inset 0 1px 1px #fff, inset 0 -1px 1px #8190ac29;
 }
 .tr.tr .trk-empty-error > .i {
@@ -121,12 +120,12 @@
 /* Account controls share the same clear surface and inset spacing. */
 .tr.tr.tr .wash .trk-sidebar-nav .trk-sidebar-link {padding-inline:10px;gap:9px;white-space:nowrap;min-height:44px}
 .tr.tr.tr .wash .trk-sidebar-link>span {white-space:nowrap;font-size:15px}
-.tr.tr.tr .wash .trh-main .p-study-assistant.trh-sec {display:flex;flex-direction:column;align-items:stretch;gap:16px;background:var(--water);box-shadow:var(--rim);backdrop-filter:blur(16px)}
+.tr.tr.tr .wash .trh-main .p-study-assistant.trh-sec {display:flex;flex-direction:column;align-items:stretch;gap:16px;background:var(--water);box-shadow:var(--rim);backdrop-filter:none}
 .tr.tr.tr .p-study-assistant .p-study-assistant-action {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
 .tr.tr.tr .wash .trk-profile-sections {
   background:var(--panel);
   box-shadow:var(--rim,var(--sky-shadow));
-  backdrop-filter:blur(16px);
+  backdrop-filter:none;
   border-radius:var(--r-card);
   padding:var(--s1) var(--s4);
   gap:0;
@@ -157,11 +156,11 @@
 }
 .tr.tr.tr .trh-filters[data-active]::after {content:"";position:absolute;inset:0 1px auto auto;width:8px;height:8px;border-radius:50%;background:#343e5a;border:2px solid white}
 .tr.tr.tr .trh-fpage .trk-seg.vertical {border-radius:24px;padding:5px}
-.tr.tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill {background:var(--water)!important;backdrop-filter:blur(10px);box-shadow:var(--rim)!important}
+.tr.tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill {background:var(--water)!important;backdrop-filter:none;box-shadow:var(--rim)!important}
 .tr.tr.tr .trh-fpage .trk-seg.vertical .trk-seg-pill {border-radius:24px}
 .tr.tr.tr .wash .tg .tg-list-head,.tr.tr.tr .tg-list-head .trk-search {background:transparent!important}
 .tr.tr.tr .wash .tg .tg-msg.out {background:var(--surface)!important;border-radius:24px;box-shadow:var(--depth)}
-.tr.tr.tr .wash .assistant-workspace .as-item.in .tg-msg {background:#ffffff94!important;border:1px solid #ffffffb0;box-shadow:var(--depth)!important;padding:16px 20px;border-radius:24px;line-height:1.55}
+.tr.tr.tr .wash .assistant-workspace .as-item.in .tg-msg {background:var(--surface) !important;border:1px solid #ffffffb0;box-shadow:var(--depth)!important;padding:16px 20px;border-radius:24px;line-height:1.55}
 .tr.tr.tr .tg-compose .trk-iconbtn .i {margin:0;transform:none;display:block}
 /* The schedule moves to column two at 1081px (redesign.css). */
 @media(min-width:1081px) {

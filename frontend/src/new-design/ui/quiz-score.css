@@ -1,4 +1,4 @@
-/* The scale stays legible without the decorative glass or progress arc. */
+/* A solid SVG progress arc, plus the exact readable result. */
 .tr .trk-quiz-score {
   --quiz-ring-size: 4.875rem;
   display: inline-flex;
@@ -19,18 +19,10 @@
   aspect-ratio: 1;
   flex: none;
   border-radius: 50%;
-  background: conic-gradient(var(--accent, #454759) var(--tr-quiz-score), var(--surface-emphasis, #e5e8f1) 0);
+  background:var(--surface);
   font-variant-numeric: tabular-nums;
 }
-.tr .trk-quiz-score-ring::before {
-  content: '';
-  position: absolute;
-  inset: max(3px, calc(var(--quiz-ring-size) * .063));
-  z-index: -1;
-  border-radius: inherit;
-  background: var(--surface, #fff);
-  box-shadow: var(--rim);
-}
+.tr .trk-quiz-score-arc {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;}
 .tr .trk-quiz-score-ring b { font-size: 1.375rem; }
 .tr .trk-quiz-score.is-compact .trk-quiz-score-ring b { font-size: .9375rem; }
 .tr .trk-quiz-score-count { color: var(--muted); font-size: .875rem; white-space: nowrap; }
@@ -39,5 +31,5 @@
 }
 @media (forced-colors: active) {
   .tr .trk-quiz-score-ring { background: Canvas; border: 1px solid CanvasText; }
-  .tr .trk-quiz-score-ring::before { display: none; }
+  .tr .trk-quiz-score-arc { display:none; }
 }

@@ -9,7 +9,7 @@ function paint(button: Locator) {
     return {
       bg: s.backgroundColor, image: s.backgroundImage, color: s.color, edge: s.boxShadow,
       outline: s.outlineStyle, outlineWidth: parseFloat(s.outlineWidth), offset: parseFloat(s.outlineOffset),
-      border: parseFloat(s.borderTopWidth), focus: element.matches(':focus-visible, [data-roving-focus]:focus'),
+      border: parseFloat(s.borderTopWidth), blur: s.backdropFilter || s.getPropertyValue('-webkit-backdrop-filter'), focus: element.matches(':focus-visible, [data-roving-focus]:focus'),
       nativeFocus: element.matches(':focus-visible'), rovingFocus: element.matches('[data-roving-focus]:focus'),
     };
   });
@@ -88,23 +88,15 @@ test('отклик репетитора: выбранные день и врем
   await expect(chosenDate).not.toHaveAttribute('data-roving-focus');
   await captureState('pointer-after-keyboard');
   const pointerReturn = await paint(chosenDate);
-  await modal.getByRole('button', { name: 'Отмена', exact: true }).press('Enter');
+  await modal.getByRole('button', { name: 'Закрыть', exact: true }).press('Enter');
+  await page.getByRole('dialog',{name:'Закрыть отклик?'}).getByRole('button',{name:'Закрыть без сохранения',exact:true}).click();
   await expect(modal).toBeHidden();
   await expectNoHorizontalScroll(page);
 
   // Compare exact paint once all steps, including cancellation, were exercised.
   for (const style of [...selected, pointerReturn]) {
-    expect(style).toMatchObject({ bg: 'rgba(0, 0, 0, 0)', outline: 'none', border: 0 });
-    // The chosen cell carries the same neutral translucent material as other
-    // selections, beneath the separate moving optic. Reject a blue/opaque fill.
-    expect(style.image).toMatch(/^linear-gradient\(/);
-    const stops = [...style.image.matchAll(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/g)];
-    expect(stops.length).toBeGreaterThanOrEqual(2);
-    for (const [,r,g,b,a] of stops) {
-      expect(Math.max(+r,+g,+b)-Math.min(+r,+g,+b)).toBeLessThanOrEqual(4);
-      expect(+a).toBeGreaterThan(0);
-      expect(+a).toBeLessThan(1);
-    }
+    expect(style).toMatchObject({ image: 'none', outline: 'none', border: 0, blur: 'none' });
+    expect(['rgb(255, 255, 255)','rgb(244, 244, 244)']).toContain(style.bg);
     expect(style.color).not.toBe('rgb(255, 255, 255)');
     expect((style.edge.match(/inset/g) ?? []).length).toBe(1);
     expect(style.edge).toMatch(/0px 0px 0px 2px inset$/);

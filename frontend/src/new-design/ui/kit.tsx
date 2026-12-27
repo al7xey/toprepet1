@@ -1,12 +1,11 @@
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { Query } from '../api/hooks';
 import { initial } from '../lib/format';
 import { publicAvatarCors } from '../lib/avatar-cors';
 import { Icon } from './icon';
-import { DesktopLens } from './desktop-lens';
 import { lensViewportRect, useLensDrag } from './lens-drag';
-import { reducedMotion, rubberPillFrames, useSlidingIndicator } from './motion';
+import { useSlidingIndicator } from './motion';
 
 export { Icon };
 
@@ -359,21 +358,7 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical,
   }, [pointerFocus]);
   const [preview, setPreview] = useState<T | null>(null);
   const indicator = useSlidingIndicator(host, preview === null ? 'button[aria-selected="true"]' : 'button[data-preview]', [value, preview, items.length]);
-  const pill = useRef<HTMLSpanElement>(null);
-  const lensId = 'choice-glass-' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const previousIndex = useRef(items.findIndex((item) => item.value === value));
   const index = items.findIndex((item) => item.value === value);
-  useLayoutEffect(() => {
-    const previous = previousIndex.current;
-    previousIndex.current = index;
-    const element = pill.current;
-    if (!element || previous < 0 || index < 0 || previous === index || vertical || reducedMotion()) return;
-    const distance = Math.abs(index - previous) * element.offsetWidth;
-    const animation = element.animate(rubberPillFrames(index - previous, distance), {
-      duration: 420, easing: 'cubic-bezier(.22,.65,.25,1)',
-    });
-    return () => animation.cancel();
-  }, [index, vertical]);
   const drag = useLensDrag({
     selector: 'button[role="tab"]', active: '[aria-selected="true"]', vertical,
     onStart: () => setPreview(null),
@@ -398,8 +383,7 @@ export function Tabs<T extends string>({ items, value, onChange, wide, vertical,
       onKeyDownCapture={() => { setPointerFocus(false); setPreview(null); }}
       onPointerLeave={() => { setPreview(null); drag.handlers.onPointerLeave(); }}
     >
-      <DesktopLens id={lensId} compact="adaptive" elementRef={pill} />
-      <span ref={pill} className="trk-seg-pill" aria-hidden="true" />
+      <span className="trk-seg-pill" aria-hidden="true" />
       {items.map((item, tabIndex) => (
         <button key={item.value} data-tab-index={tabIndex} data-preview={preview === item.value ? "" : undefined} onPointerEnter={(event) => { if (event.pointerType !== "touch" && !drag.dragging) setPreview(item.value); }} type="button" role="tab" aria-selected={item.value === value} tabIndex={item.value === value || (index < 0 && item.value === items[0]?.value) ? 0 : -1} className={item.value === value ? 'on' : undefined} onKeyDown={(event) => {
             const next = onChoiceTabKey(event);
@@ -661,8 +645,6 @@ export interface ChoiceOption<T extends string> { value: T; title: string; text?
 export function ChoiceCards<T extends string>({ options, value, onChange, columns = 2, label, legendRef, disabled = false, glass = false }: { options: ChoiceOption<T>[]; disabled?: boolean; value: T | null; onChange: (v: T) => void; columns?: 1 | 2 | 3; label?: string; legendRef?: Ref<HTMLLegendElement>; glass?: boolean }) {
   const name = useId();
   const rows = useRef<HTMLDivElement>(null);
-  const lens = useRef<HTMLSpanElement>(null);
-  const optics = `radio-optics-${name.replace(/[^a-z0-9_-]/gi, '')}`;
   const indicator = useSlidingIndicator(rows, '.trk-choice.on', [value, glass, options.length]);
   const choices = options.map((o) => (
     <label key={o.value} className={cx('trk-choice', value === o.value && 'on')}>
@@ -675,8 +657,7 @@ export function ChoiceCards<T extends string>({ options, value, onChange, column
     <fieldset disabled={disabled} className={cx('trk-choices trk-fieldset', `c${columns}`)}>
       {label && <legend ref={legendRef} className={legendRef ? "trk-cardtitle" : "trk-sr"} tabIndex={legendRef ? -1 : undefined}>{label}</legend>}
       {glass ? <div ref={rows} className="trk-choices-glass" style={indicator}>
-        <span className="trk-choice-optic" ref={lens} aria-hidden="true" />
-        <DesktopLens id={optics} elementRef={lens} compact="adaptive" />
+        <span className="trk-choice-optic" aria-hidden="true" />
         {choices}
       </div> : choices}
     </fieldset>

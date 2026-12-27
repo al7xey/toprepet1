@@ -7,9 +7,9 @@
   max-block-size: calc(var(--dynamic-viewport-height, 100dvh) - 24px);
   overflow: hidden;
   gap: var(--s2);
-  background: linear-gradient(130deg, rgb(244 250 255 / .87), rgb(244 241 255 / .83));
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: var(--surface,#fff);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 .tr.tr .p-tutor-response > .trk-grab { display: none }
 .tr.tr .p-tutor-response > .trk-modal-head,.tr.tr .p-tutor-response > .trk-modal-foot { margin: 0 }

@@ -74,7 +74,7 @@
   color: var(--ink);
   background: var(--water, var(--fill));
   box-shadow: var(--rim);
-  backdrop-filter: var(--lens);
+  backdrop-filter:none;
 }
 .tr .p-auth-reset-actions {
   display:flex;
@@ -312,10 +312,10 @@
 /* Keep the signup form as one material: distinct frosted input surfaces,
    not a nearly white card nested around four white pills. */
 @media(prefers-contrast:no-preference) and (forced-colors:none){
- .tr.tr.tr .wash .trk-auth-card.card{background:linear-gradient(145deg,rgb(255 255 255 / 52%),rgb(245 244 252 / 32%)) !important;border-color:rgb(255 255 255 / 64%);box-shadow:inset 0 1px 0 rgb(255 255 255 / 56%);}
- .tr.tr.tr .wash .trk-auth-card .trk-input-box{background:rgb(255 255 255 / 38%) !important;border-color:rgb(70 76 90 / 15%);}
- .tr.tr.tr .p-auth-role-switch .trk-tabs.trk-seg{background:rgb(230 236 248 / 44%) !important;border-color:rgb(77 86 110 / 11%);}
- .tr.tr.tr .p-auth-role-switch .trk-tabs.trk-seg .trk-seg-pill{background:linear-gradient(135deg,rgb(255 255 255 / 70%),rgb(255 255 255 / 27%)) !important;}
+ .tr.tr.tr .wash .trk-auth-card.card{background:#fff !important;border-color:#dedee2;box-shadow:none;}
+ .tr.tr.tr .wash .trk-auth-card .trk-input-box{background:#fff!important;border-color:#b5b5bb;}
+ .tr.tr.tr .p-auth-role-switch .trk-tabs.trk-seg{background:#f4f4f4!important;border-color:#dedee2;}
+ .tr.tr.tr .p-auth-role-switch .trk-tabs.trk-seg .trk-seg-pill{background:#fff !important;}
 }
 @media(max-width:460px){
  .tr.tr.tr .trk-auth-card:has(.p-auth-signup-form){padding:16px;}
@@ -337,4 +337,24 @@
  .tr.tr.tr .trk-auth-card .p-auth-reset-result .p-auth-email{line-height:1.35;}
  .tr.tr.tr .trk-auth-card .p-auth-reset-actions{gap:6px;}
  .tr.tr.tr .trk-auth-card .p-auth-reset-actions>.btn{min-inline-size:0;white-space:nowrap;}
+}
+
+@media(forced-colors:none){
+ .tr.tr.tr.tr .wash .trk-auth-card.card{background:#fff!important;border:1px solid #dedee2;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+ .tr.tr.tr.tr .wash .trk-auth-card .trk-input-box{background:#fff!important;--field-rim-ink:#a4a4ab;}
+ .tr.tr.tr.tr .wash .trk-auth-card .trk-input-box:has(.trk-input:focus-visible){--field-rim-ink:var(--focus-ring);}
+ .tr.tr.tr.tr .wash .trk-auth-card .trk-input-box:has(.trk-input[aria-invalid=true]){--field-rim-ink:var(--error-ink);}
+ .tr.tr.tr.tr .wash .trk-auth-card .p-auth-role-switch .trk-tabs.trk-seg{background:#f4f4f4!important;border:1px solid #dedee2;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+ .tr.tr.tr.tr .wash .trk-auth-card .p-auth-role-switch .trk-tabs.trk-seg .trk-seg-pill{background:#fff!important;border:1px solid #b5b5bb;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+ .tr.tr.tr .wash .trk-auth-card .btn-primary:not(:disabled){background:#303139!important;box-shadow:none!important;}
+}
+
+/* A regular 900px desktop should show consent and the primary signup action
+   without relying on fractional browser scroll rounding. Keep full-size targets. */
+@media(min-width:961px) and (max-height:1000px){
+ .tr.tr.tr .trh-main:has(.p-auth-signup-form){--auth-rhythm:12px;--auth-field-rhythm:12px;padding-block-start:var(--s3);}
+ .tr.tr.tr .trk-auth-card:has(.p-auth-signup-form){padding-block:18px;}
+ .tr.tr.tr .trk-auth-card .p-auth-signup-fields{gap:12px;}
+ .tr.tr.tr .trk-auth-card .p-auth-signup-fields .trk-field{margin-block:0;gap:5px;}
+ .tr.tr.tr .trk-auth-card .p-auth-signup-fields .trk-input-box{min-block-size:48px;}
 }

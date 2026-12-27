@@ -44,7 +44,7 @@ for (const width of [1024, 1440]) {
     await action.click();
     const dialog = page.getByRole('dialog', { name: 'Отклик на заявку' });
     await expect(dialog.getByText('6 класс', { exact: true })).toBeVisible();
-    await dialog.getByRole('button', { name: 'Отмена', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(action).toBeFocused();
   });
