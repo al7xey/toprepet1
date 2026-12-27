@@ -223,7 +223,6 @@ function Dialog({ id, role, base, listState, initial, onRead }: { id: string; ro
   const presence = presenceLabel(c);
   const peerDetails = <span className="tg-head-text">
     <b>{c.peerName}</b>
-    {c.updatedAt && <time className="tg-row-time" dateTime={c.updatedAt}>{rowTime(c.updatedAt)}</time>}
     {presence && <small>{presence}</small>}
   </span>;
   return (

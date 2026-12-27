@@ -45,3 +45,8 @@
 .tr.tr.tr .as-compact-window .as-head .as-expand { min-block-size:44px; inline-size:auto; white-space:nowrap; padding-inline:var(--s3)!important; font-size:.875rem; }
 .tr.tr.tr .as-compact-window .as-conversation .as-compose { padding-inline:12px!important; }
 .tr.tr.tr .as-compact-window .as-conversation .as-thread { scrollbar-gutter:auto; }
+
+@media(min-width:1000px) {
+  .tr .p-assistant-overview > .trk-pagehead {align-self:start;padding-block-start:18px;}
+  .tr.tr.tr .as-compact-window {height:clamp(280px,34dvh,330px);}
+}

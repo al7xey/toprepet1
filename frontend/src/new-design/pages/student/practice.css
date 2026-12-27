@@ -31,3 +31,8 @@
 .tr .practice-progress dl {display:flex;flex-wrap:wrap;gap:12px 24px;}
 .tr .practice-progress dt {font-size:.85rem;color:var(--muted);}
 .tr .practice-progress dd {font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums;}
+
+.tr .practice-fallback-stack { display:grid; gap:var(--s3); min-inline-size:0; }
+.tr.tr .practice-fallback-stack > .practice-fallback:first-child { background:var(--glass-panel-face); }
+.tr.tr .practice-fallback-stack .practice-fallback-actions > .btn {width:auto;min-block-size:48px;}
+@media (max-width:760px) {.tr.tr .practice-fallback-stack .practice-fallback-actions > .btn {width:100%;}}

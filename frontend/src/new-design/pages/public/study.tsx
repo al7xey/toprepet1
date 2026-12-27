@@ -303,9 +303,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
                 onChange={choose}
               />
             </div>
-            <details className="study-question-jump"><summary>Номера вопросов</summary><nav className="study-question-map" aria-label="Номера вопросов">
-              {quiz.map((_, index) => <button key={index} type="button" aria-label={`Вопрос ${index + 1}${answers[index] !== undefined ? ', есть ответ' : ''}`} aria-current={index === step ? 'step' : undefined} data-answered={answers[index] !== undefined || undefined} onClick={() => moveTo(index)}>{index + 1}</button>)}
-            </nav></details>
+
             <div ref={navigation} className={'p-study-navigation' + (complete && !last ? ' p-study-ready-navigation' : '')}>
               <Button variant="line" disabled={step === 0} onClick={() => moveTo(step - 1)}>Назад</Button>
               {!last && (
@@ -321,6 +319,9 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
                 )}
               </div>
             )}
+            <details className="study-question-jump"><summary>Номера вопросов</summary><nav className="study-question-map" aria-label="Номера вопросов">
+              {quiz.map((_, index) => <button key={index} type="button" aria-label={`Вопрос ${index + 1}${answers[index] !== undefined ? ', есть ответ' : ''}`} aria-current={index === step ? 'step' : undefined} data-answered={answers[index] !== undefined || undefined} onClick={() => moveTo(index)}>{index + 1}</button>)}
+            </nav></details>
           </Card>
         ) : (
           <>

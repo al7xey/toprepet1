@@ -505,3 +505,38 @@
 .tr .study-question-map button[aria-current=step] { background:var(--ink); color:#fff; font-weight:800; text-decoration:none; }
 .tr .study-question-map button:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
 .tr.tr .p-study-topic .study-topic-link-title { min-inline-size:0; }
+
+/* Search and subject are a single family of controls. Previously the select
+   was solid white on phones and shorter/shadowed on desktop. */
+.tr.tr.tr.tr .p-study-filters :is(.trk-search,.trh-drop > summary) {
+  min-block-size:3.5rem!important;
+  background:var(--glass-control-face,var(--glass-panel-face));
+  border:1px solid var(--glass-control-edge,var(--glass-panel-edge));
+  box-shadow:none!important;
+  border-radius:var(--r-pill);
+}
+.tr.tr.tr.tr .p-study-filters .trh-drop > summary { font-size:1rem;font-weight:650; }
+.tr.tr.tr.tr .wash .p-study-library .p-study-subject {
+ background:var(--glass-panel-face);
+ border:1px solid var(--glass-panel-edge);
+ box-shadow:none!important;
+}
+.tr.tr.tr .wash .p-study-topic > article.p-study-block {
+ border:1px solid var(--glass-panel-edge);
+ background:var(--glass-panel-face);box-shadow:none;
+}
+/* At the smallest phones the inherited control padding split “Пропустить”
+   into two awkward lines. The action stays full-size, one line. */
+@media(max-width:560px) {
+ .tr.tr.tr.tr .p-study-topic .p-study-navigation > .btn {
+  padding-inline:8px!important; min-inline-size:0; inline-size:100%;
+  white-space:nowrap; font-size:.9375rem; min-block-size:48px; line-height:1.2;
+ }
+ .tr.tr.tr .study-article-entry { gap:8px; }
+ .tr.tr.tr .study-article-entry .btn {padding-inline:10px!important;}
+}
+@media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
+ .tr.tr.tr.tr .p-study-filters :is(.trk-search,.trh-drop > summary),.tr.tr.tr.tr .wash .p-study-library .p-study-subject,.tr.tr.tr .wash .p-study-topic > article.p-study-block {background:Canvas;color:CanvasText;border:1px solid CanvasText;}
+ .tr .study-question-map button {background:ButtonFace;color:ButtonText;border-color:ButtonText;}
+ .tr .study-question-map button[aria-current=step] {background:Highlight;color:HighlightText;}
+}
