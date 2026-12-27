@@ -28,3 +28,13 @@
   .tr .fav-card-wrap > .fav-heart { top: 57px; left: 60px; right: auto; background: transparent; }
   .tr .fav-card-wrap .tutor-card-subject, .tr .fav-card-wrap .tutor-card-heading { padding-inline-end: 0; }
 }
+
+.tr .tcg .fav-card-wrap > .fav-heart { z-index:2; }
+.tr .tcg .fav-heart:not([aria-pressed=true]) { color:var(--ink); }
+.tr .tcg .fav-card-wrap .tc.tutor-card--sketch .tutor-card-summary { min-width:0; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .tr.tr .tcg .tc.tutor-card--sketch { transition:scale 200ms ease-out!important; }
+  .tr.tr .tcg .tc.tutor-card--sketch:is(:hover,:focus-visible),
+  .tr.tr .tcg .fav-card-wrap:has(.fav-heart:hover) > .tc { scale:1.015; }
+  .tr .tcg .fav-heart:hover svg { scale:1.14; }
+}

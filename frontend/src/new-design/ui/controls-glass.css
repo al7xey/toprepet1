@@ -176,3 +176,13 @@
  .tr.tr.tr .wash :is(.trk-tabs,.seg) { box-shadow:none; }
  .tr.tr.tr .wash :is(.trk-tabs button,.seg > a,.seg > button):not(:focus-visible) { outline:none; }
 }
+
+@media (forced-colors:none) and (prefers-contrast:no-preference) {
+  .tr :is(.trk-tabs,.seg,.p-recruiting-switch) {
+    --choice-selected-ring:0 3px 10px rgb(43 58 94 / 10%);
+  }
+  .tr.tr .wash .trk-tabs.trk-seg .trk-seg-pill {
+    background:linear-gradient(135deg,#fff, #ffffffa8)!important;
+    border-radius:999px;
+  }
+}

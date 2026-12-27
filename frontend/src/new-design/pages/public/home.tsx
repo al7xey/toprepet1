@@ -50,7 +50,7 @@ export default function HomePage() {
           <Button type="submit" disabled={!ready} size="s" aria-label="Найти репетитора">Найти</Button>
         </form></search>
       </section>
-      <section className="sky-hero home-actions-sticky" aria-label="Быстрые действия">
+      <section className="sky-hero home-actions" aria-label="Быстрые действия">
         <DesktopLens id="actions-optics" target=".sky-paths" />
         <nav {...movingLens} className="sky-paths" aria-label="Помощь с учёбой">
           {canRequest && <Link to="/me/requests/new" state={context}><Icon name="list" /><span>Создать заявку<small>Укажите цель и бюджет</small></span><Icon name="right" /></Link>}

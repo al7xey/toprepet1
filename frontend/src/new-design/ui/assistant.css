@@ -190,7 +190,7 @@
 
 /* Поиск в шапке стоит ровно по центру окна: боковые колонки равной ширины, иначе широкая кнопка
    справа («Кабинет») или узкая («Войти») сдвигала поле */
-@media (min-width: 761px) {
+@media (min-width: 961px) {
   .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) { grid-template-columns: minmax(max-content, 1fr) minmax(0, 400px) minmax(max-content, 1fr); }
   .tr.tr.tr .trh-public-nav > .hdr > .logo { justify-self: start; }
   .tr.tr.tr .trh-public-nav > .hdr > .trh-actions { justify-self: end; }

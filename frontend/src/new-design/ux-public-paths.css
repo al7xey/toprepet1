@@ -33,9 +33,9 @@
 .tr.tr.tr .wash .sky-hero .sky-paths,
 .tr.tr.tr .wash .sky-hero .sky-paths > a,
 .tr.tr.tr .wash .sky-hero .sky-paths::before { border-radius:999px; }
-.tr.tr.tr .wash .home-actions-sticky { position:sticky; top:96px; z-index:12; padding:0; margin:0; min-width:0; }
-.tr.tr.tr .wash .home-actions-sticky .sky-paths { margin-block-start:0; }
-.tr.tr.tr .wash .trh-main:has(> .home-actions-sticky) { row-gap:28px; }
+.tr.tr.tr .wash .home-actions { padding:0; margin:0; min-width:0; }
+.tr.tr.tr .wash .home-actions .sky-paths { margin-block-start:0; }
+.tr.tr.tr .wash .trh-main:has(> .home-actions) { row-gap:28px; }
 @media(min-width:761px) {
  .tr.tr.tr .wash .sky-hero .sky-paths { display:flex; padding:8px; gap:0; background:var(--water); box-shadow:var(--rim)!important; backdrop-filter:blur(12px) saturate(135%) var(--refraction,brightness(1)); }
  .tr.tr.tr .wash .sky-hero .sky-paths > a { flex:1 1 0; max-width:none; min-width:0; padding:12px 16px; border:0; background:transparent; box-shadow:none; backdrop-filter:none; gap:10px; }
@@ -50,8 +50,10 @@
  .tr.tr.tr .wash .sky-hero .sky-paths a > .i:first-child { width:32px; height:32px; padding:5px; flex:0 0 32px; }
 }
 @media(max-width:760px) {
- .tr.tr.tr .wash .home-actions-sticky { top:78px; }
- .tr.tr.tr .wash .home-actions-sticky .sky-paths { background:none; box-shadow:none!important; padding:0; }
- .tr.tr.tr .wash .home-actions-sticky .sky-paths > a { border:0; padding-inline:20px; }
+ .tr.tr.tr .wash .home-actions .sky-paths { background:none; box-shadow:none!important; padding:0; }
+ .tr.tr.tr .wash .home-actions .sky-paths > a { border:0; padding-inline:20px; }
 }
-@media(max-height:600px) { .tr.tr.tr .wash .home-actions-sticky { position:relative; top:auto; } }
+
+@media (min-width:961px) {
+  .tr.tr.tr .wash .trh-main .tcg.trh-teachers { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
