@@ -145,8 +145,8 @@
 .tr.tr.tr .wash .trh-main .trk-profile-layout .trk-profile-identity {padding:16px 18px;gap:12px;border-radius:26px}
 .tr.tr.tr .trk-profile-layout .trk-profile-edit-identity {display:grid;grid-template-columns:52px minmax(0,1fr) 32px;gap:12px;align-items:center}
 .tr.tr.tr .trk-profile-layout .trk-profile-edit-identity > .avatar {inline-size:52px!important;block-size:52px!important;grid-column:1;grid-row:auto;align-self:center}
-.tr.tr.tr .trk-profile-layout .trk-profile-contact {display:grid;grid-column:2;grid-row:auto;gap:3px;min-width:0}
-.tr.tr.tr .trk-profile-layout .trk-profile-contact > * {grid-column:auto;grid-row:auto;margin:0;min-width:0}
+.tr.tr.tr .trk-profile-layout .trk-profile-contact {display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:row;grid-column:2;grid-row:auto;gap:3px;min-width:0}
+.tr.tr.tr.tr .trk-profile-layout .trk-profile-contact > :is(h2,.trk-profile-role,.muted) {grid-column:1;grid-row:auto;margin:0;min-width:0;justify-self:start}
 .tr.tr.tr .trk-profile-layout .trk-profile-contact h2 {font-size:clamp(17px,2.4vw,21px);line-height:1.15;overflow-wrap:anywhere;letter-spacing:-.02em}
 .tr.tr.tr .trk-profile-layout .trk-profile-contact .muted {font-size:13px;overflow-wrap:anywhere}
 .tr.tr.tr .trk-profile-layout .trk-profile-pencil {inline-size:32px;block-size:32px;grid-column:3;grid-row:auto}

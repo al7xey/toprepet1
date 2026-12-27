@@ -26,6 +26,9 @@ export function QuizResults({ studentId, timezone }: { studentId: string; timezo
   useEffect(() => {
     if (hash === '#study-results') title.current?.focus();
   }, [hash]);
+  // An ordinary profile with a confirmed empty list needs no second CTA to /learn.
+  // Keep data/error/loading states, direct result links, and the server attempt ledger.
+  if (!query.loading && !query.error && query.data?.length === 0 && !api.studyAttempts && hash !== '#study-results') return null;
   return (
     <section className="trk-profile-quiz" aria-labelledby="study-results">
       <Card>
