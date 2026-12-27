@@ -1,0 +1,8 @@
+/* At ordinary phone sizes the longer history action must stay one line. */
+@media(max-width:480px){
+.tr.tr.tr .trk-student-tools.mr-tools {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.tr.tr.tr .trk-student-tools.mr-tools .btn {white-space:nowrap;padding-inline:8px}
+}
+@media(max-width:360px){
+.tr.tr.tr .trk-student-tools.mr-tools {grid-template-columns:minmax(0,1fr)}
+}

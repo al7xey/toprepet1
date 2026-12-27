@@ -2,6 +2,7 @@ import { Activity, useId, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
+import {useNow} from '../../lib/useNow';
 import type { Lesson, ScheduleException, WeekSchedule } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { DEFAULT_SCHEDULE_TIME_ZONE, effectiveHours, hoursOn, lessonFits, scheduleStamp, weekdayOf } from '../../lib/schedule-window';
@@ -89,7 +90,8 @@ function BookingsPanel({ week, exceptions, lessons, timeZone, weekUnconfirmed, u
   const failedHours = [week, exceptions].filter(query => query.error);
   const retryable = failedHours.filter(query => query.status !== 401 && query.status !== 403);
   const retryHours = () => retryable.forEach(query => query.reload());
-  const today = Date.parse(`${scheduleStamp(new Date(), timeZone).date}T12:00:00Z`);
+  const now=useNow();
+  const today = Date.parse(`${scheduleStamp(new Date(now), timeZone).date}T12:00:00Z`);
   const days = Array.from({ length: 14 }, (_, i) => new Date(today + i * 86_400_000));
   const active = (lessons.data ?? []).filter((l) => ['pending', 'confirmed'].includes(l.status));
   const scheduledDays = new Set(active.map(l=>scheduleStamp(new Date(l.start),timeZone).date));
@@ -248,6 +250,7 @@ const scheduleAccessDenied = (error: unknown) => error instanceof ApiError && [4
 const scheduleError = (error: unknown) => error instanceof ApiError ? error.message : 'Не удалось сохранить рабочие часы.';
 
 function DatesPanel({ week, exceptions, upcoming, timeZone, onChanged, onPendingDate }: { week: WeekSchedule; exceptions: ScheduleException[]; upcoming: Lesson[]; timeZone: string; onChanged: (date: string, items: ScheduleException[]) => void; onPendingDate:(date:string,pending:boolean)=>void }) {
+  const now=useNow();
   const toast=useToast();
   const [date, setDate] = useState<string | null>(null);
   // Data belongs to the date, not to the visible editor. Switching dates,
@@ -304,7 +307,7 @@ function DatesPanel({ week, exceptions, upcoming, timeZone, onChanged, onPending
   return (
     <div className="trk-account ms-dates-layout">
       <Card className="ms-month-card">
-        <MonthCalendar todayKey={scheduleStamp(new Date(), timeZone).date} value={date} onChange={setDate} markOf={markOf} draftOf={hasDraft} hasDrafts={hasDrafts} />
+        <MonthCalendar todayKey={scheduleStamp(new Date(now), timeZone).date} value={date} onChange={setDate} markOf={markOf} draftOf={hasDraft} hasDrafts={hasDrafts} />
       </Card>
       <Card className="ms-day-panel">
         {date && draft ? <DayPanel key={date} date={date} week={week} exception={byDate.get(date)} upcoming={upcoming} timeZone={timeZone}

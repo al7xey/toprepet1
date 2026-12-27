@@ -206,7 +206,7 @@ export default function TutorMaterialsPage() {
                 {m.body.length > 360 || m.body.split('\n').length > 5
                   ? <details className="p-tutor-long-material"><DisclosureSummary>Текст материала</DisclosureSummary><p>{m.body}</p></details>
                   : <p>{m.body}</p>}
-                <Button variant="line" size="s" aria-label={`${checks.has(m.id) ? 'Проверить удаление материала' : 'Удалить материал'} «${m.title}»`} onClick={() => { remove.reset(); verifyRemove.reset(); setRemoving(m); }}>{checks.has(m.id) ? 'Проверить удаление' : 'Удалить'}</Button>
+                <Button variant="line" size="s" disabled={!canWrite} aria-label={`${checks.has(m.id) ? 'Проверить удаление материала' : 'Удалить материал'} «${m.title}»`} onClick={() => { remove.reset(); verifyRemove.reset(); setRemoving(m); }}>{checks.has(m.id) ? 'Проверить удаление' : 'Удалить'}</Button>
               </Card>
             ))}
           </div>;

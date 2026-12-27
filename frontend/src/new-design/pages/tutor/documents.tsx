@@ -85,18 +85,22 @@ export default function DocumentsPage() {
     info?.focus({ preventScroll: true });
     info?.scrollIntoView({ block: 'center' });
   }, [docs.data]);
-  const upload = useMutation((file: File) =>
-    api.uploadDocument(
-      title.trim() || file.name.replace(/\.[^.]+$/, '') || 'Документ',
-      file,
-    ),
-  );
+  const upload = useMutation(async(file: File) => {
+    try{return await api.uploadDocument(title.trim() || file.name.replace(/\.[^.]+$/, '') || 'Документ',file);}
+    catch(error){
+      if(!(error instanceof ApiError)||error.status===0||error.status===408||error.status>=500){
+        docs.reload();
+        throw new ApiError('Не удалось подтвердить загрузку. Проверьте список документов перед повторной отправкой.',0);
+      }
+      throw error;
+    }
+  });
   useEffect(() => {
     if (!upload.error || !uploadError.current) return;
     uploadError.current.focus({ preventScroll: true });
     uploadError.current.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [upload.error]);
-  const documentBusy = upload.pending || replace.pending || remove.pending;
+  const documentBusy = upload.pending || replace.pending || remove.pending || docs.loading || !!docs.error;
   const atLimit = !docs.loading && !docs.error && (docs.data?.length??0)>=20;
   const openUpload=()=>{
     const field=uploadEditor.current?.querySelector('input:not([type=file])');
@@ -111,7 +115,7 @@ export default function DocumentsPage() {
       />
       <div className="p-tutor-documents-workspace">
       {loaded && /^#replace-[a-zA-Z0-9_-]+$/.test(hash) && !docs.loading && !docs.error && docs.data && !docs.data.some(d=>d.id===hash.slice(9)) && <output>Документа из уведомления уже нет в вашем списке.</output>}
-      <QueryView query={docs} loading={<output className="muted">Загружаем документы…</output>}>
+      <QueryView query={{...docs,data:docs.error?undefined:docs.data}} loading={<output className="muted">Загружаем документы…</output>}>
         {(items) => items.length ? (
           <section className="wr-records p-tutor-document-list" aria-label="Загруженные документы">
             <div className="p-tutor-list-tools"><span className="muted sm">Загружено: {items.length}</span>{items.some(d=>d.status==='rejected') && <span className="muted sm">Требуют замены: {items.filter(d=>d.status==='rejected').length}</span>}</div>

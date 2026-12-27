@@ -46,3 +46,7 @@
 .tr .p-tutor-finance-workspace:has(.p-tutor-plan-preview) > :is(.p-tutor-placement,.p-tutor-plan-preview) {display:flex;flex-direction:column;align-items:flex-start}
 .tr .p-tutor-finance-workspace:has(.p-tutor-plan-preview) > :is(.p-tutor-placement,.p-tutor-plan-preview) > .btn:last-child {margin-block-start:auto}
 }
+
+.tr .p-return-reconcile {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border-top:1px solid var(--line);padding-block-start:12px}
+.tr .p-return-reconcile p {flex:1 1 100%;margin:0}
+.tr .p-return-reconcile .btn {min-height:44px;white-space:nowrap;max-width:100%}

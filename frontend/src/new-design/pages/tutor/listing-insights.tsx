@@ -1,5 +1,5 @@
 import '../../ui/plan-material.css';
-import {useLayoutEffect,useRef,useState} from 'react';
+import {Activity,useLayoutEffect,useRef,useState} from 'react';
 import {api} from '../../api';
 import {useQuery} from '../../api/hooks';
 import {usePolling} from '../../lib/usePolling';
@@ -81,5 +81,5 @@ export function ListingInsightsPanel(){
     <Button to="/account/subscription?product=pro" variant="line">Условия Pro</Button></Card>;
   if(status===401 || status===403) return <Card><p role="alert">Нет доступа к подробной статистике этой анкеты.</p><Button variant="line" onClick={refresh} loading={q.loading}>Повторить</Button></Card>;
   if(error) return <Card><p role="alert">Не удалось загрузить подробную статистику.</p><Button variant="line" loading={q.loading} onClick={refresh}>Повторить</Button></Card>;
-  return q.data?<InsightsBody stats={q.data}/>:<output>Загружаем подробную статистику…</output>;
+  return q.data?<><Activity mode={q.loading?'hidden':'visible'}><InsightsBody stats={q.data}/></Activity>{q.loading&&<output>Проверяем доступ к подробной статистике…</output>}</>:<output>Загружаем подробную статистику…</output>;
 }

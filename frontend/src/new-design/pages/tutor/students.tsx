@@ -6,6 +6,7 @@ import { useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
 import { lessonWhenLabel } from '../../lib/format';
 import { Button, Card, EmptyState, PageHeader, QueryView, Note, SearchField } from '../../ui';
+import "./tutor-students-layout.css";
 import { MemberFacts, MemberIdentity } from '../shared/member-records';
 import {useTutorViewState} from './tutor-view-state';
 import { STUDENT_TOOL_ORIGIN, rememberStudentTool, type StudentTool } from './student-tools-navigation';
@@ -39,7 +40,7 @@ export default function TutorStudentsPage() {
         <Button to="/tutor/history" state={STUDENT_TOOL_ORIGIN} onClick={() => rememberStudentTool('/tutor/history')} variant="line" size="s">Истории учеников</Button>
         <Button to="/tutor/materials" state={STUDENT_TOOL_ORIGIN} onClick={() => rememberStudentTool('/tutor/materials')} variant="line" size="s">Материалы</Button>
       </nav>
-      <QueryView query={students} empty={(items) => (items.length ? null : <EmptyState icon="person-plus" title="Учеников пока нет" text="Когда кто-то запишется на урок или знакомство, он появится здесь." actions={<Button to="/tutor/schedule?view=week" variant="line">Настроить расписание</Button>} />)}>
+      <QueryView query={{...students,data:students.error?undefined:students.data}} empty={(items) => (items.length ? null : <EmptyState icon="person-plus" title="Учеников пока нет" text="Когда кто-то запишется на урок или знакомство, он появится здесь." actions={<Button to="/tutor/schedule?view=week" variant="line">Настроить расписание</Button>} />)}>
         {(items) => {
           const searchable=items.length>3 || !!query;
           const needle=normalize(query);

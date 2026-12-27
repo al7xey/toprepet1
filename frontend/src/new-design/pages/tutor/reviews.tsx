@@ -19,7 +19,7 @@ export default function TutorReviewsPage() {
   return (
     <AppLayout role="tutor" narrow>
       <PageHeader title="Отзывы" />
-      <QueryView query={reviews} empty={(items) => items.every((r) => r.status !== 'published') ? <EmptyState icon="star" title="Отзывов пока нет" text="Ученики могут оставить отзыв после урока или двусторонней переписки. Отзывы публикуются после проверки." /> : null}>
+      <QueryView query={{...reviews,data:reviews.error?undefined:reviews.data}} empty={(items) => items.every((r) => r.status !== 'published') ? <EmptyState icon="star" title="Отзывов пока нет" text="Ученики могут оставить отзыв после урока или двусторонней переписки. Отзывы публикуются после проверки." /> : null}>
         {(items) => {
           const published=items.filter(r=>r.status==='published').sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
           const pending=published.filter(r=>!r.reply);
