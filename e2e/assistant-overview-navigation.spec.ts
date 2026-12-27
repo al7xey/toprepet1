@@ -130,9 +130,13 @@ test('рабочий мини-чат: один вопрос, изменение 
   expect(await inventory(page)).toEqual(before);
   await page.getByRole('link',{name:'Развернуть чат'}).click();
   await expect(field).toHaveValue('Ищу репетитора по математике');
+  await expect(field).toBeEditable();
+  expect(await inventory(page)).toEqual(before);
   await page.getByRole('link',{name:'Назад',exact:true}).click();
   await expect(window).toBeVisible();
   await expect(field).toHaveValue('Ищу репетитора по математике');
+  await expect(field).toBeEditable();
+  expect(await inventory(page)).toEqual(before);
   // A restored draft is visible while the thread GET is still pending.
   // Wait for the same enabled send control as a real user.
   await expect(window.getByRole('button',{name:'Отправить',exact:true})).toBeEnabled();
