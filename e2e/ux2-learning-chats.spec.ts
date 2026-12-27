@@ -55,28 +55,40 @@ test('диалоги: свободный список, точный счетчи
     const key='toprepet-mock-v5',s=JSON.parse(localStorage.getItem(key)!);
     const rows=s.conversations.filter((c:{studentId:string})=>c.studentId===s.sessionUserId);
     for(let i=0;i<120;i++)s.messages.push({id:'synthetic-unread-'+i,conversationId:rows[1].id,authorId:rows[1].tutorId,kind:'text',text:'Синтетическое',at:rows[1].updatedAt,read:false});
+    // Actual mock message-derived counts, never real message submissions.
+    const extra=s.tutors.filter((t:{id:string})=>!rows.some((c:{tutorId:string})=>c.tutorId===t.id)).slice(0,3);
+    [9,10,0].forEach((count,index)=>{
+      const tutor=extra[index],id='badge-fixture-'+count,at=new Date(Date.parse(rows[1].updatedAt)-(index+1)*86400000).toISOString();
+      s.conversations.push({...rows[1],id,tutorId:tutor.id,peerName:tutor.name,peerPhoto:tutor.photo,lastMessage:'Тестовый диалог',updatedAt:at,unread:count});
+      for(let i=0;i<count;i++)s.messages.push({id:id+'-'+i,conversationId:id,authorId:tutor.id,kind:'text',text:'Синтетическое',at,read:false});
+    });
     localStorage.setItem(key,JSON.stringify(s));
     // Legacy persisted navigation state must not hide read conversations.
     history.replaceState({...history.state,usr:{chatList:{owner:s.sessionUserId,query:'',unreadOnly:true}}},'');
   });
-  await page.reload();await expect(links).toHaveCount(2);
+  await page.reload();await expect(links).toHaveCount(5);
   await expect(page.getByRole('button',{name:/Непрочитанные/})).toHaveCount(0);
   await expect(page.locator('.tg-filter-count')).toHaveCount(0);
-  await expect(inbox.locator('.tg-unread')).toHaveCount(2);
-  await expect(inbox.locator('.tg-unread').first()).toContainText('Непрочитанных: 1');
-  await expect(inbox.locator('.tg-unread').last().locator('[aria-hidden=true]')).toHaveText('99+');
+  await expect(inbox.locator('.tg-unread')).toHaveCount(4);
+  await expect(inbox.locator('.tg-unread .trk-sr')).toHaveText(['Непрочитанных: 1','Непрочитанных: 120','Непрочитанных: 9','Непрочитанных: 10']);
+  await expect(inbox.locator('.tg-unread [aria-hidden=true]')).toHaveText(['1','99+','9','10']);
+  await expect(inbox.locator('a[href$="badge-fixture-0"] .tg-unread')).toHaveCount(0);
   for(const badge of await inbox.locator('.tg-unread').all()){
     await expect(badge).toHaveCSS('background-color','rgb(48, 49, 57)');await expect(badge).toHaveCSS('color','rgb(255, 255, 255)');
     await expect(badge).toHaveCSS('border-radius','50%');
     const value=badge.locator('[aria-hidden=true]');
     const box=await badge.boundingBox(); const text=await value.boundingBox();
-    const expected=(await value.innerText())==='99+'?24:18;
+    const expected=24;
     const size=await badge.evaluate(el=>{const style=getComputedStyle(el);return [parseFloat(style.width),parseFloat(style.height)]});
     expect(Math.abs(size[0]-expected)).toBeLessThan(.05);expect(Math.abs(size[1]-expected)).toBeLessThan(.05);
     expect(Math.abs(box!.height-box!.width)).toBeLessThan(.5);
     expect(Math.abs((box!.x+box!.width/2)-(text!.x+text!.width/2))).toBeLessThanOrEqual(.5);
     expect(Math.abs((box!.y+box!.height/2)-(text!.y+text!.height/2))).toBeLessThanOrEqual(.5);
     await expect(badge).toHaveCSS('backdrop-filter','none');
+    const font=await badge.evaluate(el=>({size:parseFloat(getComputedStyle(el).fontSize),weight:getComputedStyle(el).fontWeight}));
+    expect(Math.abs(font.size-10)).toBeLessThan(.05);expect(font.weight).toBe('700');
+    // Keep the entire 99+ text inside a real circle at desktop document zoom as well.
+    expect(text!.width).toBeLessThan(box!.width-2);expect(text!.height).toBeLessThan(box!.height-2);
   }
   await expect(inbox).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
   const name=await links.first().locator('.tg-person-name').innerText();

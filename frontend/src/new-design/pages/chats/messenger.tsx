@@ -128,7 +128,7 @@ export function Messenger({ role }: { role: Side }) {
                   </span>
                   <span className="tg-row-meta">
                     {c.updatedAt && <time className="tg-row-time" dateTime={c.updatedAt} title={chatFullTime(c.updatedAt,user?.timezone)}>{chatRowTime(c.updatedAt,user?.timezone)}</time>}
-                    {c.unread > 0 && <span className="tg-unread" data-overflow={c.unread > 99 || undefined}><span className="trk-sr">Непрочитанных: {c.unread}</span><span aria-hidden="true">{c.unread > 99 ? '99+' : c.unread}</span></span>}
+                    {c.unread > 0 && <span className="tg-unread"><span className="trk-sr">Непрочитанных: {c.unread}</span><span aria-hidden="true">{c.unread > 99 ? '99+' : c.unread}</span></span>}
                   </span>
                 </span>
               </NavLink>
