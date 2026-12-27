@@ -23,6 +23,7 @@ const DAY_KINDS: { value: DayKind; label: string }[] = [
 export default function SchedulePage() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
+  const fromLesson = location.state?.fromLesson;
   const view = params.get('view');
   const mode: Mode = view === 'week' || view === 'dates' ? view : 'bookings';
   function setMode(next: Mode) {
@@ -46,7 +47,7 @@ export default function SchedulePage() {
   const timeZone = week.data?.timeZone ?? DEFAULT_SCHEDULE_TIME_ZONE;
   return (
     <AppLayout role="tutor">
-      <PageHeader title="Расписание" lead={<span className="sm trk-tz"><Icon name="globe" />{timeZone === DEFAULT_SCHEDULE_TIME_ZONE ? 'Время по МСК' : timeZone}</span>} />
+      <PageHeader title="Расписание" back={typeof fromLesson === 'string' && /^[a-zA-Z0-9_-]+$/.test(fromLesson) ? {to:'/tutor/lessons/'+encodeURIComponent(fromLesson),label:'К уроку'} : undefined} lead={<span className="sm trk-tz"><Icon name="globe" />{timeZone === DEFAULT_SCHEDULE_TIME_ZONE ? 'Время по МСК' : timeZone}</span>} />
       <Tabs<Mode> items={[{ value: 'bookings', label: 'Записи' }, { value: 'week', label: 'Неделя' }, { value: 'dates', label: 'Даты' }]} value={mode} onChange={setMode} />
       {mode === 'bookings' && <BookingsPanel week={week} exceptions={exceptions} lessons={lessons} timeZone={timeZone} weekUnconfirmed={editor.save.pending || editor.verify.pending || !!editor.checkAttempt} unconfirmedDates={unconfirmedDates} />}
       {/* Working-hours editors need all three sources. The independent list of
@@ -89,6 +90,9 @@ function BookingsPanel({ week, exceptions, lessons, timeZone, weekUnconfirmed, u
   const today = Date.parse(`${scheduleStamp(new Date(), timeZone).date}T12:00:00Z`);
   const days = Array.from({ length: 14 }, (_, i) => new Date(today + i * 86_400_000));
   const active = (lessons.data ?? []).filter((l) => ['pending', 'confirmed'].includes(l.status));
+  const [bookedOnly,setBookedOnly] = useState(false);
+  const scheduledDays = new Set(active.map(l=>scheduleStamp(new Date(l.start),timeZone).date));
+  const hasBookings = days.some(d=>scheduledDays.has(d.toISOString().slice(0,10)));
   const dateUnconfirmed=days.some(day=>unconfirmedDates.includes(day.toISOString().slice(0,10)));
   return (
     <div className="trk-form">
@@ -99,8 +103,11 @@ function BookingsPanel({ week, exceptions, lessons, timeZone, weekUnconfirmed, u
       <QueryView query={lessons} loading={<LoadingList rows={4} height={64} />}>
         {() => (
           <div className="trk-timetable" aria-label="Записи на ближайшие две недели">
+            {(hasBookings || bookedOnly) && <div><Button variant="line" size="s" aria-pressed={bookedOnly} onClick={()=>setBookedOnly(!bookedOnly)}>Только с уроками</Button></div>}
+            {bookedOnly && !hasBookings && <p className="muted">На эти две недели уроков нет.</p>}
             {days.map((d, i) => {
               const key = d.toISOString().slice(0, 10);
+              if (bookedOnly && !scheduledDays.has(key)) return null;
               const items = active.filter((l) => scheduleStamp(new Date(l.start), timeZone).date === key).sort((a, b) => a.start.localeCompare(b.start));
               const exception = exceptions.data?.find((x) => x.date === key);
               const hours = hoursKnown && !unconfirmedDates.includes(key) && week.data ? hoursOn(week.data, key, exception) : undefined;

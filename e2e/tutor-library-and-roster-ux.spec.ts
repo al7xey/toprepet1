@@ -51,7 +51,7 @@ test('Ученики и материалы: найти человека и от�
   if(!previous){
     const search=page.getByRole('searchbox',{name:'Поиск учеников'});
     await search.fill('алена');await expect(page.getByRole('article')).toHaveCount(1);await expect(page.getByRole('heading',{name:'Алёна'})).toBeVisible();
-    await search.fill('нет имени');await expect(page.getByText('Учеников с таким именем нет')).toBeVisible();
+    await search.fill('нет имени');await expect(page.getByText('Ученики не найдены')).toBeVisible();
     await page.getByRole('button',{name:'Очистить'}).click();await expect(page.getByRole('article')).toHaveCount(6);
   }
   await page.getByRole('link',{name:'Материалы',exact:true}).first().click();

@@ -100,6 +100,8 @@ export default function TutorProfilePage() {
               <p className="muted sm">Публичная версия пока не изменилась.</p>
               {p.editingVersionState === 'rejected' && p.moderationNote?.trim() && <p className="p-owner-version-note">{p.moderationNote}</p>}
             </section>}
+            {p.status === 'review' && <Note tone="info" icon="clock">Мы проверяем анкету, обычно это занимает до одного рабочего дня. Когда она будет опубликована, придёт уведомление.</Note>}
+            {p.status === 'draft' && !p.moderationNote && <Note tone="info" icon="edit">Анкета ещё не опубликована. Заполните её, и ученики смогут записываться.</Note>}
             <Card as="article" className="trk-preview p-owner-preview">
               <header className="p-owner-summary">
                 <ProfilePortrait key={p.photo ?? ''} photo={p.photo} name={p.name} />
@@ -130,11 +132,9 @@ export default function TutorProfilePage() {
             <ConfirmDialog open={confirmPause} onClose={() => setConfirmPause(false)} onConfirm={() => { void setPaused(true); }}
               title="Скрыть анкету?" text="Новые ученики не увидят анкету. Существующие чаты и уроки сохранятся."
               confirmLabel="Скрыть анкету" pending={visibility.pending} error={visibility.error} />
-            {p.status === 'review' && <Note tone="info" icon="clock">Мы проверяем анкету, обычно это занимает до одного рабочего дня. Когда она будет опубликована, придёт уведомление.</Note>}
-            {p.status === 'draft' && !p.moderationNote && <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Продолжить</Button>}>Анкета ещё не опубликована. Заполните её, и ученики смогут записываться.</Note>}
             <Section title="Документы" className="p-owner-documents">
-              <Button to="/tutor/documents" variant="line" state={{ from: "/tutor/profile" }}>Все документы</Button>
-              <QueryView query={documents} loading={<span className="muted">Загружаем…</span>} empty={(items) => (items.length ? null : <p className="muted">Документов пока нет. Диплом и сертификаты можно добавить в мастере анкеты.</p>)}>
+              <Button to="/tutor/documents" variant="line" state={{ from: "/tutor/profile" }}>{documents.data?.length === 0 ? 'Добавить документ' : 'Все документы'}</Button>
+              <QueryView query={documents} loading={<span className="muted">Загружаем…</span>} empty={(items) => (items.length ? null : <p className="muted">Документов пока нет. Добавьте диплом или сертификат в разделе документов.</p>)}>
                 {(items) => <ul className="p-owner-doclist">
                   {items.map((d) => <li key={d.id}><span>{d.title}</span><Status tone={ownerDocumentStatus(d).tone}>{ownerDocumentStatus(d).text}</Status></li>)}
                 </ul>}

@@ -106,7 +106,7 @@ export default function TutorLessonsPage() {
     refreshAfterDecision();
   };
   const answer = async (l: Lesson) => {
-    if (!canAct()) return;
+    if (!canAct() || (l.confirmBy && Date.parse(l.confirmBy) <= Date.now())) return;
     operation.current = 'action';
     setBusy(l.id);
     const done = await confirm.run(l.id);
@@ -125,7 +125,7 @@ export default function TutorLessonsPage() {
     if (done) toast(value === 'happened' ? 'Урок отмечен как состоявшийся' : 'Отметили: ученик не пришёл');
     refreshAfterDecision();
   };
-  const ended = (l: Lesson) => l.status === 'confirmed' && new Date(l.start).getTime() + l.durationMin * 60_000 < now;
+  const ended = (l: Lesson) => l.status === 'confirmed' && new Date(l.start).getTime() + l.durationMin * 60_000 <= now;
 
   const canEnableReady = placement.data?.visible === true && !placement.error;
   return (
@@ -135,7 +135,6 @@ export default function TutorLessonsPage() {
       {profile.data?.status === 'draft' && (
         <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Заполнить анкету</Button>}>Анкета ещё не опубликована: ученики вас не видят. Это займёт около трёх минут.</Note>
       )}
-      {scope === 'upcoming' && <ReadyCard canEnable={canEnableReady} />}
       <FormError error={confirm.error ?? result.error} />
       <QueryView
         query={visibleLessons}
@@ -149,7 +148,7 @@ export default function TutorLessonsPage() {
         {(items) => {
           // Use one result for the whole tab: a second request could hide
           // pending lessons on failure or briefly put one lesson in both lists.
-          const needsAnswer = scope === 'upcoming' ? items.filter(l => l.status === 'pending') : [];
+          const needsAnswer = scope === 'upcoming' ? items.filter(l => l.status === 'pending').sort((a,b) => Date.parse(a.confirmBy ?? a.start) - Date.parse(b.confirmBy ?? b.start)) : [];
           const others = scope === 'upcoming' ? items.filter(l => l.status !== 'pending') : items;
           const schedule = others.length > 0 && <div className="trk-list ll-fit">
             {others.map((l) => (
@@ -163,7 +162,7 @@ export default function TutorLessonsPage() {
             {needsAnswer.length > 0 && <Section title="Ждут подтверждения">
               <div className="trk-list ll-fit">{needsAnswer.map((l) => (
                 <LessonCard key={l.id} lesson={l} role="tutor" actions={<>
-                  <Button size="s" onClick={() => answer(l)} disabled={actionsDisabled} loading={busy === l.id}>Подтвердить запись</Button>
+                  <Button size="s" onClick={() => answer(l)} disabled={actionsDisabled || (!!l.confirmBy && Date.parse(l.confirmBy)<=now)} loading={busy === l.id}>{l.confirmBy && Date.parse(l.confirmBy)<=now ? 'Срок истек' : 'Подтвердить запись'}</Button>
                   <Button size="s" variant="fill" onClick={() => beginDecline(l)} disabled={actionsDisabled}>Отклонить</Button>
                 </>} />
               ))}</div>
@@ -172,6 +171,7 @@ export default function TutorLessonsPage() {
           </>;
         }}
       </QueryView>
+      {scope === 'upcoming' && <ReadyCard canEnable={canEnableReady} />}
       {declining && <DeclineModal lesson={declining} open onClose={endDecline} onDone={() => { toast('Запись отклонена'); endDecline(); }} />}
     </AppLayout>
   );

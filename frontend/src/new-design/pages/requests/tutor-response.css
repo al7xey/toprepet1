@@ -91,3 +91,5 @@
     border-radius:var(--r-card-compact); padding:var(--s2) var(--s3);
   }
 }
+
+.p-tutor-plan-context{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:clamp(16px,3vw,24px);border-radius:26px}.p-tutor-plan-context>div{flex:1 1 17rem;min-width:0}.p-tutor-plan-context p{margin:4px 0 0}.p-tutor-plan-context a{min-height:44px;white-space:nowrap}

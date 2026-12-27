@@ -111,6 +111,7 @@ export default function DocumentsPage() {
         }}>Добавить документ</Button>}
       />
       <div className="p-tutor-documents-workspace">
+      {loaded && /^#replace-[a-zA-Z0-9_-]+$/.test(hash) && !docs.loading && !docs.error && docs.data && !docs.data.some(d=>d.id===hash.slice(9)) && <output>Документа из уведомления уже нет в вашем списке.</output>}
       <QueryView query={docs} loading={<output className="muted">Загружаем документы…</output>}>
         {(items) => items.length ? (
           <section className="wr-records p-tutor-document-list" aria-label="Загруженные документы">
@@ -199,8 +200,8 @@ export default function DocumentsPage() {
         title="Удалить документ?"
         text={
           removing?.status === 'approved'
-            ? 'Файл будет удалён. Если это единственный проверенный документ, отметка о проверке исчезнет из анкеты.'
-            : 'Файл будет удалён. При необходимости вы сможете загрузить исправленный документ.'
+            ? `Документ «${removing.title}» будет удален. Если это единственный проверенный документ, отметка о проверке исчезнет из анкеты.`
+            : `Документ «${removing?.title ?? ""}» будет удален. При необходимости вы сможете загрузить исправленный документ.`
         }
         confirmLabel="Удалить"
         variant="danger"

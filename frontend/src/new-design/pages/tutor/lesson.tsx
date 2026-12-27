@@ -7,7 +7,7 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { Lesson } from '../../api/types';
 import { LessonDispute } from '../shared/lesson-dispute';
 import { AppLayout } from '../../layout/layouts';
-import { minutes, lessonFee, bookingWhenLabel, lessonWhenLabel } from '../../lib/format';
+import { minutes, lessonFee, bookingWhenLabel, lessonWhenLabel, archivedLessonWhenLabel } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
 import { Button, Card, ErrorState, FormError, LessonStatus, Modal, Note, OptionChips, PageHeader, Rows, SlotPicker, StudentCard, lessonTitle, useToast } from '../../ui';
 import { DeclineModal } from './lessons';
@@ -56,6 +56,7 @@ function View({ lesson, onChange, conversationId }: { lesson: Lesson; conversati
   const endMs = startMs + lesson.durationMin * 60_000;
   const active = lesson.status === 'pending' || lesson.status === 'confirmed';
   const listPath = active && endMs > now ? '/tutor/lessons' : '/tutor/lessons?scope=past';
+  const confirmExpired = Boolean(lesson.confirmBy && Date.parse(lesson.confirmBy) <= now);
   const canMove = active && now < startMs;
   const ended = lesson.status === 'confirmed' && now >= endMs;
   const confirm = useMutation(() => api.confirmLesson(lesson.id));
@@ -74,7 +75,7 @@ function View({ lesson, onChange, conversationId }: { lesson: Lesson; conversati
 
   return (
     <>
-      <PageHeader className="trk-lesson-heading" titleRef={title} title={lessonTitle(lesson)} back={lessonBack(from, listPath)} lead={<><time dateTime={lesson.start} data-lesson-start>{lessonWhenLabel(lesson.start)}</time><span className="trk-lesson-state"><LessonStatus lesson={lesson} role="tutor" /></span></>} />
+      <PageHeader className="trk-lesson-heading" titleRef={title} title={lessonTitle(lesson)} back={lessonBack(from, listPath)} lead={<><time dateTime={lesson.start} data-lesson-start>{archivedLessonWhenLabel(lesson.start)}</time><span className="trk-lesson-state"><LessonStatus lesson={lesson} role="tutor" /></span></>} />
       <Card>
         <StudentCard name={lesson.studentName} photo={lesson.studentPhoto} sub={lesson.kind === 'intro' ? lesson.subject : undefined} />
         {conversationId && <Button to={`/tutor/chats/${encodeURIComponent(conversationId)}`} state={{ from: `/tutor/lessons/${encodeURIComponent(lesson.id)}` }}>Открыть переписку</Button>}
@@ -86,7 +87,8 @@ function View({ lesson, onChange, conversationId }: { lesson: Lesson; conversati
           ...(lesson.kind === 'regular' && lesson.price > 0 ? [['Оплата', 'Напрямую от ученика'] as [string, string]] : []),
         ]} />
       </Card>
-      {lesson.status === 'pending' && <Note tone="info" icon="clock">Ответьте {lesson.confirmBy ? <b>до <time dateTime={lesson.confirmBy}>{lessonWhenLabel(lesson.confirmBy)}</time></b> : 'как можно скорее'}: если не ответить вовремя, запись отменится.</Note>}
+      {lesson.status === 'pending' && confirmExpired && <Note tone="info" icon="clock">Срок подтверждения истек. Подтвердить эту запись уже нельзя.</Note>}
+      {lesson.status === 'pending' && !confirmExpired && <Note tone="info" icon="clock">Ответьте {lesson.confirmBy ? <b>до <time dateTime={lesson.confirmBy}>{lessonWhenLabel(lesson.confirmBy)}</time></b> : 'как можно скорее'}: если не ответить вовремя, запись отменится.</Note>}
 
       {lesson.status === 'expired' && <Note tone="plain" icon="clock">Срок ответа истёк, запись отменена.</Note>}
       {lesson.status === 'declined' && <Note tone="plain" icon="x">Вы отклонили запись{lesson.declineReason ? `: ${lesson.declineReason}` : ''}.</Note>}
@@ -105,7 +107,7 @@ function View({ lesson, onChange, conversationId }: { lesson: Lesson; conversati
       {lesson.disputeId && <LessonDispute id={lesson.disputeId} role="tutor" />}
       <FormError error={confirm.error ?? mark.error ?? answer.error} />
       <div className="trk-actions">
-        {lesson.status === 'pending' && <><Button size="lg" onClick={() => run(confirm.run(), 'Запись подтверждена')} loading={confirm.pending}>Подтвердить</Button><Button size="lg" variant="fill" disabled={confirm.pending} onClick={() => setDeclineOpen(true)}>Отклонить</Button></>}
+        {lesson.status === 'pending' && <><Button size="lg" onClick={() => run(confirm.run(), 'Запись подтверждена')} loading={confirm.pending} disabled={confirmExpired}>Подтвердить</Button><Button size="lg" variant="fill" disabled={confirm.pending} onClick={() => setDeclineOpen(true)}>Отклонить</Button></>}
         {ended && <><Button size="lg" onClick={() => run(mark.run('happened'), 'Урок отмечен как состоявшийся')} loading={mark.pending}>Урок состоялся</Button><Button size="lg" variant="fill" disabled={mark.pending} onClick={() => run(mark.run('no_show_student'), 'Отметили: ученик не пришёл')}>Ученик не пришёл</Button></>}
         {lesson.status === 'confirmed' && !ended && <>{canMove && <Button size="lg" variant="line" disabled={answer.pending} onClick={() => setMoveOpen(true)}>Предложить перенос</Button>}<Button size="lg" variant="danger" disabled={answer.pending} onClick={() => setCancelOpen(true)}>Отменить урок</Button></>}
       </div>
@@ -188,7 +190,7 @@ function MoveModal({ lesson, onClose, onDone }: { lesson: Lesson; onClose: () =>
         <fieldset disabled={move.pending} className="trk-fieldset">
           <SlotPicker slots={slots.data ?? []} value={start} onChange={choose} onDayChange={() => choose(null)} days={14} loading={slots.loading} />
         </fieldset>
-      ) : <Note tone="plain" icon="clock">В вашем расписании нет свободного времени на ближайшие 14 дней.</Note>}
+      ) : <Note tone="plain" icon="clock" action={<Button to="/tutor/schedule?view=dates" state={{fromLesson:lesson.id}} variant="line" size="s">Настроить часы</Button>}>В вашем расписании нет свободного времени на ближайшие 14 дней.</Note>}
       <FormError error={move.error} />
     </Modal>
   );

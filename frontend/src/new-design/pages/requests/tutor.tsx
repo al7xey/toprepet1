@@ -1,3 +1,4 @@
+import '../../ui/plan-material.css';
 import {SavedSearchPanel} from './saved-searches';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -95,6 +96,16 @@ export default function TutorRequestsPage() {
   const unavailable = Boolean(id && feed.data && !feed.loading && !feed.error && !target);
   const targetAnswered = Boolean(target && (target.respondedByMe || answered.has(target.id)));
   const selected = responding ?? (target && canRespond && !targetAnswered ? target : null);
+  const linkedCard = useRef<string|null>(null);
+  useEffect(()=>{
+    if(!id){ linkedCard.current=null; return; }
+    if(!target || selected || linkedCard.current===id || feed.loading || mine.loading || placement.loading || profile.loading) return;
+    const frame=requestAnimationFrame(()=>{
+      const row=Array.from(rows.current?.children ?? []).find(el=>el.getAttribute('data-request-row')===id);
+      if(row instanceof HTMLElement){linkedCard.current=id;row.focus({preventScroll:true});row.scrollIntoView({block:'center',behavior:'instant'});}
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[id,target,selected,feed.loading,mine.loading,placement.loading,profile.loading]);
   const currentScope = id ? 'feed' : scope;
   const setScope = (next: Scope) => {
     const query = new URLSearchParams(params);
@@ -137,26 +148,29 @@ export default function TutorRequestsPage() {
   return (
     <AppLayout role="tutor">
       <PageHeader title="Заявки" titleRef={heading} />
+      <Tabs<Scope> items={[{ value: 'feed', label: 'Новые заявки' }, { value: 'mine', label: 'Мои отклики', count: mineData?.length }]} value={currentScope} onChange={setScope} />
       {currentScope === 'feed' && (profile.error || (retryingProfile && profile.loading)) && <Note tone={profile.error ? 'bad' : 'info'}
         action={<Button size="s" variant="line" loading={profile.loading} onClick={() => { setRetryingProfile(true); profile.reload(); }}>Повторить</Button>}>
         {profile.loading ? 'Проверяем анкету…' : 'Не удалось проверить анкету. Отклики недоступны.'}
       </Note>}
-      {profileConfirmed && !published && <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Заполнить анкету</Button>}>Откликаться можно после публикации анкеты.</Note>}
-      {published && placement.data && !accepting && <Note tone="info" icon="info" action={<Button size="s" to="/tutor/finance">Размещение</Button>}>Откройте набор, чтобы отправлять отклики.</Note>}
-      {published && accepting && pro?.tier === 'free' && <Note tone="info" action={<Button size="s" to={'/account/subscription?product=pro&from=requests'+(currentScope==='mine'?'&view=mine':'')+(params.get('digest')==='latest'?'&digest=latest':'')}>Перейти к Pro</Button>}>Просмотр заявок бесплатный. Для отклика нужен Pro.</Note>}
-      {published && placement.error && <Note tone="info" icon="info" action={<Button size="s" onClick={placement.reload}>Повторить</Button>}>Не удалось проверить видимость анкеты.</Note>}
+      {currentScope === 'feed' && profileConfirmed && !published && <Note tone="info" icon="edit" action={<Button size="s" to="/tutor/profile/edit">Заполнить анкету</Button>}>Откликаться можно после публикации анкеты.</Note>}
+      {currentScope === 'feed' && published && placement.data && !accepting && <Note tone="info" icon="info" action={<Button size="s" to="/tutor/finance">Размещение</Button>}>Откройте набор, чтобы отправлять отклики.</Note>}
+      {currentScope === 'feed' && published && !placement.loading && !placement.error && accepting && pro?.tier === 'free' && <aside className="p-tutor-plan-context plan-surface plan-surface--pro" aria-label="Отклики с Pro">
+        <div><h2 className="trk-cardtitle">Отклики с Pro</h2><p>Просмотр заявок бесплатный. С Pro можно предложить ученику свою цену.</p></div>
+        {pro.salesOpen===false ? <p>Новые подключения приостановлены.</p> : <Button size="s" variant="line" to={'/account/subscription?product=pro&from=requests'+(params.get('digest')==='latest'?'&digest=latest':'')}>Перейти к Pro</Button>}
+      </aside>}
+      {currentScope === 'feed' && published && placement.error && <Note tone="info" icon="info" action={<Button size="s" onClick={placement.reload}>Повторить</Button>}>Не удалось проверить видимость анкеты.</Note>}
       {published && mine.error && currentScope === 'feed' && <Note tone="info" action={<Button size="s" onClick={reloadMine}>Повторить</Button>}>Не удалось проверить ваши отклики.</Note>}
       {unavailable && <Note tone="info" action={<Button size="s" onClick={() => leaveLinkedRequest('')}>К новым заявкам</Button>}>Эта заявка больше не доступна для отклика.</Note>}
       {targetAnswered && <Note tone="plain" icon="check">На эту заявку вы уже откликнулись.</Note>}
       {pro && api.savedRequestSearches && !id && currentScope==='feed' && <SavedSearchPanel fromDigest={params.get('digest')==='latest'} onOpenChange={savedSearchChanged} />}
-      <Tabs<Scope> items={[{ value: 'feed', label: 'Новые заявки' }, { value: 'mine', label: 'Мои отклики', count: mineData?.length }]} value={currentScope} onChange={setScope} />
       {currentScope === 'feed' ? (
         <>
           <QueryView query={feedView} loading={<LoadingList rows={3} height={200} />} empty={(list) => (list.length ? null : <EmptyState icon="list" title="Новых заявок нет" text="Здесь появляются заявки по вашим предметам и заявки с другим предметом. Загляните позже." />)}>
             {(list) => (
               <div className="trk-list" ref={rows}>
                 {list.map((r) => (
-                  <div key={r.id} data-request-row={r.id}>
+                  <div key={r.id} data-request-row={r.id} tabIndex={id===r.id ? -1 : undefined}>
                     <RequestCard request={r} forTutor showStatus={false} actions={r.respondedByMe || answered.has(r.id)
                       ? <Status tone="ok" icon="check">Вы откликнулись</Status>
                       : <Button size="s" onClick={() => beginResponse(r)} disabled={!canRespond}>Откликнуться</Button>} />
@@ -323,7 +337,7 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
               setError({});
             }}>{value} мин</Button>)}</fieldset>}
           <TextField label="Ваша цена за урок, ₽" type="number" inputMode="numeric" min={300} step={50} value={price || ''} onChange={(e) => { setPrice(Number(e.target.value)); setError((c) => ({ ...c, price: undefined })); send.reset(); }} error={error.price} />
-          <p className="muted sm">Ученик платит вам напрямую.</p>
+          <p className="muted sm">{api.mode==='mock' ? 'Учебный отклик останется в этом браузере. Настоящему ученику ничего не отправится.' : 'Ученик платит вам напрямую.'}</p>
         </div>
         <div className="p-tutor-response-message">
           <TextArea label="Сообщение ученику" rows={3} value={message} onChange={(e) => { setMessage(e.target.value); setError((c) => ({ ...c, message: undefined })); send.reset(); }} error={error.message} hint="Как будете заниматься. Без телефонов и ссылок." />
