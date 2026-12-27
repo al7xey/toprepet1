@@ -85,7 +85,7 @@ export default function ChatReportsPage() {
       <p className="admin-report-privacy cap">Содержание переписки не показывается.</p>
       <div className="trk-report-toolbar">
         <form ref={searchForm} className="trk-report-search" onSubmit={search}>
-          <TextField key={id} name="id" label="Номер обращения" defaultValue={id} maxLength={40} />
+          <TextField key={id} name="id" label="Номер обращения" placeholder="Из сообщения о жалобе" defaultValue={id} maxLength={40} />
           <div className="trk-actions"><Button type="submit">Найти</Button>{id && <Button variant="line" onClick={resetSearch}>{listCursor ? 'Вернуться к результатам' : 'Сбросить поиск'}</Button>}</div>
         </form>
       </div>

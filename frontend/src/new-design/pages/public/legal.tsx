@@ -46,7 +46,7 @@ export default function LegalPage() {
     });
     return (
       <PublicLayout tight>
-        <PageHeader title="Документы" />
+        <PageHeader title="Документы" lead="Правила сервиса, оплата и защита данных." />
         <SearchField label="Поиск по документам и разделам" placeholder="Например, возврат" value={query} onChange={setQuery}/>
         {choices.length ? <nav className="trk-legal-list" aria-label="Документы">
           {choices.map(({d,sections}) => (
@@ -63,7 +63,7 @@ export default function LegalPage() {
     <PublicLayout tight>
       <PageHeader title={doc.title} lead={doc.description} back={{ to: '/legal/', label: 'Все документы', state:{legalTopic:state?.legalTopic} }} />
       <div className="trk-legal">
-        <nav className="trk-legal-toc" aria-label="Содержание документа">
+        <nav className="trk-legal-toc" id="legal-contents" aria-label="Содержание документа">
           <strong>В этом документе</strong>
           <ol>{doc.sections.map((s) => <li key={s.id}><a href={`${docHref}#${s.id}`} aria-current={hash === `#${s.id}` ? 'location' : undefined} onClick={event => {
             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -78,6 +78,10 @@ export default function LegalPage() {
         </nav>
         <article className="p-legal-text" aria-label={doc.title}>
           {doc.sections.map((s) => <section key={s.id} id={s.id} data-public-anchor=""><h2 className="h3" tabIndex={-1}>{s.title}</h2>{s.content}</section>)}
+          <button type="button" className="p-legal-return" onClick={()=>{
+            const toc = document.getElementById('legal-contents');
+            if(toc){ toc.scrollIntoView({block:'start',behavior:'instant'}); toc.querySelector('a')?.focus({preventScroll:true}); }
+          }}><Icon name="arrow-up"/>К содержанию</button>
         </article>
       </div>
     </PublicLayout>

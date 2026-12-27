@@ -72,3 +72,26 @@
   .tr.tr .admin-metric-grid > .trh-sec,
   .tr.tr.tr main:has(> .admin-workspace-heading) > .trk-empty { color:CanvasText; }
 }
+
+/* Keep empty queues, cards and metric groups perceptible against the wash. */
+@media not (prefers-contrast: more) {
+ .tr.tr main:has(> .admin-workspace-heading) {
+   --admin-rim:inset 0 1px 0 rgb(255 255 255 / 75%);
+   --admin-edge:rgb(88 90 106 / 12%);
+   --admin-glass:linear-gradient(145deg,rgb(255 255 255 / 64%),rgb(255 255 255 / 34%));
+ }
+ .tr.tr.tr main:has(> .admin-workspace-heading) > .trk-empty {
+   background:var(--admin-glass); border-color:var(--admin-edge);box-shadow:var(--admin-rim);
+ }
+ .tr.tr:has(.admin-workspace-heading) .trk-report-search .trk-input-box, 
+ .tr.tr main:has(> .admin-workspace-heading) .ap-filters :is(.trk-search,.trk-profile-filter select) {
+   background:linear-gradient(145deg,rgb(255 255 255 / 70%),rgb(255 255 255 / 38%));
+   border:1px solid rgb(80 83 99 / 14%);
+   box-shadow:inset 0 1px 0 rgb(255 255 255 / 72%);
+ }
+}
+.tr.tr .admin-metric-grid > .trh-sec {padding:var(--s4);gap:var(--s3);}
+.tr.tr .admin-metric-grid .wr-metrics {row-gap:var(--s4);}
+.tr.tr .admin-metric-grid .wr-metrics dd {font-size:clamp(1.45rem,2.4vw,1.875rem);font-weight:700;}
+.tr.tr .admin-metric-grid .wr-metrics dt {font-size:.875rem;line-height:1.35;}
+.tr.tr .admin-metric-grid .wr-metrics > div {gap:4px;}
