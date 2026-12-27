@@ -21,6 +21,9 @@ test('Преподаватель выбирает дату, проверяет �
   await page.getByRole('button',{name:'Набор закрыт'}).click();
   const date=page.getByLabel('Напомнить о наборе (МСК)');
   await expect(date).toBeVisible();
+  await date.fill('2000-01-01');
+  await expect(page.getByText('Выберите будущую дату по Москве.')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Сохранить дату'})).toBeDisabled();
   const future=new Date(Date.now()+7*86400_000).toISOString().slice(0,10);
   await date.fill(future);
   await page.getByRole('button',{name:'Сохранить дату'}).click();

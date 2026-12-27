@@ -22,7 +22,7 @@ async function fixture(page:Page){
     const reply=(json:unknown,status=200)=>r.fulfill({status,headers,json});
     if(method==='OPTIONS')return r.fulfill({status:204,headers});
     if(p==='/auth/me')return reply({id:'t-user',tutorId:'t-example',name:'Учебный преподаватель',role:'tutor',email:'teacher@example.invalid',emailVerified:true,onboarded:true,timezone:'Europe/Moscow'});
-    if(p==='/tutor/students')return reply(['Ирина','Василий','Алёна','Борис','Нина','Диана'].map((name,i)=>({id:'student-'+i,name,lessonsCount:i,nextLesson:null})));
+    if(p==='/tutor/students')return reply(['Ирина','Василий','Алёна','Борис','Нина','Диана'].map((name,i)=>({id:'student-'+i,name,note:i===2?'Физика':'Математика',lessonsCount:i,nextLesson:i===2?'2030-01-21T12:00:00Z':null})));
     if(p==='/tutor/materials')return reply([{id:'long-local',title:'Памятка перед уроком',subject:'Математика',body:materialBody,createdAt:date},{id:'short-local',title:'План следующего урока',subject:'Математика',body:'Повторить правило',createdAt:date}]);
     if(p==='/tutor/pro-materials'&&method==='GET'){
       if(failRead){failRead=false;return reply({message:'Нет связи'},503);}
@@ -50,6 +50,8 @@ test('Ученики и материалы: найти человека и от�
   await shot('roster');
   if(!previous){
     const search=page.getByRole('searchbox',{name:'Поиск учеников'});
+    await expect(page.getByRole('article').first()).toContainText('Алёна');
+    await search.fill('физика');await expect(page.getByRole('article')).toHaveCount(1);await expect(page.getByRole('article')).toContainText('Алёна');
     await search.fill('алена');await expect(page.getByRole('article')).toHaveCount(1);await expect(page.getByRole('heading',{name:'Алёна'})).toBeVisible();
     await search.fill('нет имени');await expect(page.getByText('Ученики не найдены')).toBeVisible();
     await page.getByRole('button',{name:'Очистить'}).click();await expect(page.getByRole('article')).toHaveCount(6);
