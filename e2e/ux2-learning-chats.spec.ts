@@ -47,12 +47,35 @@ test('учебный компактный чат остается частью �
   await expectNoHorizontalScroll(page);
 });
 
-test('диалоги: результаты фильтра видны, список свободный, активный фильтр сохраняется',async({page})=>{
+test('диалоги: свободный список, точный счетчик без отдельного фильтра; поиск сохраняется',async({page})=>{
   await login(page,'student');await page.goto('/me/chats');
-  const inbox=page.locator('.tg-rows'),read=page.getByRole('button',{name:/Непрочитанные/});await read.click();
-  await expect(page.locator('.tg-filter-count')).toHaveText('Найдено: 1');await expect(inbox).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
-  await inbox.getByRole('link').first().click();await expect(page.locator('.tg-compose textarea')).toBeVisible();
+  const inbox=page.locator('.tg-rows'),links=inbox.getByRole('link');
+  await expect(links).toHaveCount(2);
+  await page.evaluate(()=>{
+    const key='toprepet-mock-v5',s=JSON.parse(localStorage.getItem(key)!);
+    const rows=s.conversations.filter((c:{studentId:string})=>c.studentId===s.sessionUserId);
+    for(let i=0;i<120;i++)s.messages.push({id:'synthetic-unread-'+i,conversationId:rows[1].id,authorId:rows[1].tutorId,kind:'text',text:'Синтетическое',at:rows[1].updatedAt,read:false});
+    localStorage.setItem(key,JSON.stringify(s));
+    // Legacy persisted navigation state must not hide read conversations.
+    history.replaceState({...history.state,usr:{chatList:{owner:s.sessionUserId,query:'',unreadOnly:true}}},'');
+  });
+  await page.reload();await expect(links).toHaveCount(2);
+  await expect(page.getByRole('button',{name:/Непрочитанные/})).toHaveCount(0);
+  await expect(page.locator('.tg-filter-count')).toHaveCount(0);
+  await expect(inbox.locator('.tg-unread')).toHaveCount(2);
+  await expect(inbox.locator('.tg-unread').first()).toContainText('Непрочитанных: 1');
+  await expect(inbox.locator('.tg-unread').last().locator('[aria-hidden=true]')).toHaveText('99+');
+  for(const badge of await inbox.locator('.tg-unread').all()){
+    await expect(badge).toHaveCSS('background-color','rgb(36, 36, 40)');await expect(badge).toHaveCSS('color','rgb(255, 255, 255)');
+    await expect(badge).toHaveCSS('border-radius','50%');
+    const box=await badge.boundingBox();expect(Math.abs(box!.height-box!.width)).toBeLessThan(1.25);
+  }
+  await expect(inbox).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  const name=await links.first().locator('.tg-person-name').innerText();
+  const query=page.getByRole('searchbox',{name:'Поиск диалогов по имени или последнему сообщению'});
+  await query.fill(name.split(' ')[0]);await expect(page.locator('.tg-filter-count')).toHaveText('Найдено: 1');
+  await links.first().click();await expect(page.locator('.tg-compose textarea')).toBeVisible();
   await expect(page.locator('.tg-head .tg-row-time')).toHaveCount(0);
-  if(await page.locator('.tg-back').isVisible()){await page.locator('.tg-back').click();await expect(read).toHaveAttribute('aria-pressed','true');}
+  if(await page.locator('.tg-back').isVisible()){await page.locator('.tg-back').click();await expect(query).toHaveValue(name.split(' ')[0]);await expect(links).toHaveCount(1);}
   await expectNoHorizontalScroll(page);
 });

@@ -32,16 +32,6 @@
   border: 1px solid var(--line);
   background: var(--surface);
 }
-/* Keep the guest workspace as glass, matching the signed-in chat surface.
-   Feature detection also keeps the material on mobile WebKit. */
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  .tr.tr .guest-assistant :is(.p-guest-chat,.p-guest-history) {
-    background:var(--compact-glass);
-    border-color:rgb(255 255 255 / 28%);
-    -webkit-backdrop-filter:blur(16px) saturate(130%);
-    backdrop-filter:blur(16px) saturate(130%);
-  }
-}
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
   .tr.tr .guest-assistant :is(.p-guest-chat,.p-guest-history) {
     background:Canvas;
@@ -182,12 +172,6 @@
 @media (max-width:760px) and (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) {
   .tr.tr.tr .p-guest-history > .p-guest-privacy-action.btn { background:var(--water); }
 }
-@supports (backdrop-filter: blur(1px)) {
-  @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
-    .tr .p-guest-history, .tr .p-guest-chat { background: var(--panel, var(--surface)); box-shadow: var(--rim); }
-    .tr .p-guest-history-link[aria-current] { background: var(--guest-tint, var(--surface)); }
-  }
-}
 @media (hover: hover) {
   .tr .p-guest-history-link:hover { background: var(--guest-tint, var(--surface)); }
   .tr .p-guest-remove:hover { color: var(--ink); }
@@ -220,7 +204,7 @@
 
 /* Keep the guest helper neutral, without changing the existing main page. */
 .tr.tr .wash.trh-page:has(.guest-assistant) {
-  background:radial-gradient(ellipse at 14% 0%, #e8edf9, transparent 62%), #f7f8fb;
+  background:#fff;
 }
 @media (forced-colors:active) {
   .tr.tr .wash.trh-page:has(.guest-assistant) { background:Canvas; }
@@ -240,8 +224,8 @@
 /* Separate the conversation from the page wash and clearly distinguish its authors.
    Controls and the composer use the shared action/field materials. */
 .tr.tr.tr .guest-assistant {
-  --learning-panel:var(--glass-panel-face,linear-gradient(125deg,rgb(255 255 255 / 84%),rgb(248 248 251 / 68%)));
-  --learning-edge:var(--glass-panel-edge,rgb(43 43 52 / 16%));
+  --learning-panel:#fff;
+  --learning-edge:#dedee2;
 }
 @media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
   .tr.tr.tr .guest-assistant {
@@ -256,9 +240,9 @@
 }
 
 .tr.tr.tr .p-guest-chat .guest-message.user {
-  background:var(--glass-panel-face, var(--surface));
+  background:#f4f4f4;
   color:var(--ink);
-  border-color:var(--glass-panel-edge);
+  border-color:#dedee2;
 }
 
 @media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
@@ -303,9 +287,9 @@
 }
 @media (hover:none),(hover:hover) {
   .tr.tr.tr .guest-assistant .guest-message.user {
-    background:linear-gradient(145deg,rgb(53 55 65 / 94%),rgb(35 36 42 / 91%));
+    background:#242428;
     color:white;
-    border-color:rgb(255 255 255 / 24%);
+    border-color:#242428;
   }
 }
 

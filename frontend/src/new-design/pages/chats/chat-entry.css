@@ -1,32 +1,26 @@
-/* One shallow floating material for the messenger and both AI chats.
+/* One flat white composer for the messenger and both AI chats.
    The 44px targets stay larger than their visible 34px send circle. */
 .tr.tr.tr.tr .tg-compose-row.tr-chat-entry {
   --chat-target: max(44px, var(--target-min, 44px));
   --chat-send-mark: 34px;
-  --chat-entry-face: var(--glass-control-face, var(--surface));
+  --chat-entry-face: #fff;
   display:grid;
   grid-template-columns:var(--chat-target) minmax(0,1fr) var(--chat-target);
   align-items:end;
   gap:0;
   min-inline-size:0;
   padding:1px;
-  border:1px solid var(--glass-control-edge, var(--glass-panel-edge));
+  border:1px solid #a4a4ab;
   border-radius:calc(var(--chat-target) / 2 + 3px);
-  /* The generic compact header material has an important mobile rule;
-     preserve the composer-specific neutral glass instead. */
+  /* The composer keeps its own neutral solid field material. */
   background:var(--chat-entry-face)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
   box-shadow:none!important;
 }
 .tr.tr.tr.tr .tg-compose-row.tr-chat-entry--text {
   grid-template-columns:minmax(0,1fr) var(--chat-target);
   padding-inline-start:var(--s3);
-}
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  .tr.tr.tr.tr .tg-compose-row.tr-chat-entry {
-    --chat-entry-face:linear-gradient(132deg,rgb(255 255 255 / 69%),rgb(250 251 252 / 42%));
-    -webkit-backdrop-filter:blur(12px) saturate(115%);
-    backdrop-filter:blur(12px) saturate(115%);
-  }
 }
 .tr.tr.tr.tr .tr-chat-entry .tg-input {
   width:100%;
@@ -138,28 +132,21 @@
   color:var(--ink);
 }
 
-/* The compact workspace uses the app's blue/lilac canvas, not two white
-   full-screen sheets. Only small stationary controls sample the backdrop:
-   never blur the transcript, its text, or every message during scrolling. */
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  /* Unsupported preference queries are unknown, not a request for opaque white.
-     Explicit accessibility preferences restore solid colors below. */
-  @media (max-width:960px) {
-    .tr.tr.tr .trk-app.trk-chat-thread .tg.open,
-    .tr.tr.tr .trk-app.trk-chat-thread .tg.open > .tg-main {
-      background:transparent;
-    }
-    .tr.tr.tr .trk-chat-thread .tg.open :is(.tg-head.tg-head-reports,.as-head,.as-history-pane) {
-      background:var(--water);
-      -webkit-backdrop-filter:var(--lens,blur(8px) saturate(125%));
-      backdrop-filter:var(--lens,blur(8px) saturate(125%));
-    }
-    .tr.tr.tr .trk-chat-thread .tg-pair .tg-msg.in {
-      background:var(--field)!important;
-      box-shadow:inset 0 0 0 1px var(--line)!important;
-      border-radius:var(--r-card-compact) var(--r-card-compact) var(--r-card-compact) var(--r-control);
-    }
-
+/* White canvas, opaque header and no optical layer on the transcript. */
+@media (max-width:960px) {
+  .tr.tr.tr .trk-app.trk-chat-thread .tg.open,
+  .tr.tr.tr .trk-app.trk-chat-thread .tg.open > .tg-main {
+    background:#fff;
+  }
+  .tr.tr.tr .trk-chat-thread .tg.open :is(.tg-head.tg-head-reports,.as-head,.as-history-pane) {
+    background:#fff;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+  .tr.tr.tr .trk-chat-thread .tg-pair .tg-msg.in {
+    background:#f4f4f4!important;
+    box-shadow:none!important;
+    border-radius:var(--r-card-compact) var(--r-card-compact) var(--r-card-compact) var(--r-control);
   }
 }
 
@@ -182,15 +169,15 @@
 }
 
 .tr.tr.tr .trk-chat-thread .tg-pair .tg-thread .tg-msg.out:not(.selected) {
-  background:var(--glass-action-face) !important;
-  box-shadow:inset 0 0 0 1px var(--glass-panel-edge,rgb(47 50 58 / 18%));
+  background:#fff !important;
+  box-shadow:inset 0 0 0 1px #dedee2;
   color:var(--ink);
   border-radius:var(--r-card-compact) var(--r-card-compact) var(--r-control) var(--r-card-compact);
 }
 .tr.tr.tr .trk-chat-thread .tg-pair .tg-thread .tg-msg.out .tg-text { color: var(--ink); }
 .tr.tr.tr .trk-chat-thread .tg-pair .tg-thread .tg-msg.in:not(.selected) {
-  background:var(--glass-panel-face,linear-gradient(130deg,#ffffffcf,#ffffff91)) !important;
-  box-shadow:inset 0 0 0 1px var(--glass-panel-edge,rgb(47 50 58 / 18%)) !important;
+  background:#f4f4f4 !important;
+  box-shadow:none !important;
 }
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
   .tr.tr.tr .trk-chat-thread .tg-pair .tg-thread .tg-msg:is(.in,.out):not(.selected) {

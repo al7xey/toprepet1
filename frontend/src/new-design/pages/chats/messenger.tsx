@@ -69,9 +69,9 @@ export function Messenger({ role }: { role: Side }) {
   const location = useLocation();
   const saved = location.state?.chatList;
   const [query, setQuery] = useState<string>(() => user && saved?.owner === user.id && typeof saved.query === 'string' ? saved.query : '');
-  const [unreadOnly, setUnreadOnly] = useState(() => Boolean(user && saved?.owner === user.id && saved.unreadOnly === true));
-  const unreadDialogs = all.filter(c => c.unread > 0).length;
-  const listState = (query || unreadOnly) && user ? { chatList: { owner: user.id, query, unreadOnly } } : undefined;
+  // Older navigation entries may contain unreadOnly. Never let a retired
+  // filter silently hide conversations; preserve only the typed search.
+  const listState = query && user ? { chatList: { owner: user.id, query } } : undefined;
   const searchTools = useRef<HTMLDivElement>(null);
   const changeQuery = (value: string) => {
     setQuery(value);
@@ -85,7 +85,7 @@ export function Messenger({ role }: { role: Side }) {
     root.classList.add('trk-conversation-open');
     return () => { root.classList.remove('trk-conversation-open'); };
   }, [id]);
-  const list = all.filter(c => (!unreadOnly || c.unread > 0) && (!q || q.split(/\s+/).every(word => normalize(c.peerName + ' ' + (c.lastMessage ?? '')).includes(word))));
+  const list = all.filter(c => !q || q.split(/\s+/).every(word => normalize(c.peerName + ' ' + (c.lastMessage ?? '')).includes(word)));
   return (
     <AppLayout role={role} chat={id ? 'thread' : 'list'} conversationList={chats}>
       <div className={`tg tg-inbox${id ? ' open' : ''}${id ? ' tg-pair' : ''}`}>
@@ -96,19 +96,19 @@ export function Messenger({ role }: { role: Side }) {
               <SearchField value={query} onChange={changeQuery} label="Поиск диалогов по имени или последнему сообщению" placeholder="Поиск диалогов" />
             </div>
           </div>
-          {(unreadDialogs > 0 || unreadOnly || q) && <div className="tg-inbox-filters">{(unreadDialogs > 0 || unreadOnly) && <Button size="s" variant="line" aria-pressed={unreadOnly} onClick={() => setUnreadOnly(v=>!v)}>Непрочитанные · {unreadDialogs}</Button>}{(q || unreadOnly) && <output aria-live="polite" className="tg-filter-count">Найдено: {list.length}</output>}</div>}
+          {q && <output aria-live="polite" className="tg-filter-count">Найдено: {list.length}</output>}
           {chats.error && <div className="tg-pad tg-list-error"><Note tone="bad" action={<Button size="s" variant="line" onClick={reloadChats}>Повторить</Button>}>{chats.error}</Note></div>}
           {chats.loading && !chats.data && <div className="tg-list-loading" aria-busy="true">
             <output className="trk-sr">Загружаем диалоги</output>
             {[0, 1, 2].map((row) => <div key={row} aria-hidden="true"><Skeleton width={44} height={44} radius={22} /><Skeleton width="100%" height={26} radius={13} /></div>)}
           </div>}
-          {chats.data && (q || unreadOnly) && list.length === 0 && <div className="tg-search-empty">
+          {chats.data && q && list.length === 0 && <div className="tg-search-empty">
             <span className="tg-state-icon" aria-hidden="true"><Icon name="search" /></span>
-            <output>{unreadOnly && !unreadDialogs ? 'Все сообщения прочитаны.' : 'Диалоги не найдены.'}</output>
+            <output>Диалоги не найдены.</output>
             {q && <span className="muted sm">Ищем по имени собеседника и последнему сообщению.</span>}
-            <Button size="s" variant="line" onClick={() => { setUnreadOnly(false); changeQuery(''); }}>Показать все диалоги</Button>
+            <Button size="s" variant="line" onClick={() => changeQuery('')}>Показать все диалоги</Button>
           </div>}
-          {chats.data && !q && !unreadOnly && all.length === 0 && (
+          {chats.data && !q && all.length === 0 && (
             <div className="tg-pad">
               <EmptyState icon="chat" title="Сообщений пока нет"
                 text={role === 'student' ? 'Напишите репетитору из его анкеты.' : 'Ученик пишет первым: когда это случится, диалог появится здесь.'}
@@ -121,14 +121,14 @@ export function Messenger({ role }: { role: Side }) {
                 <span className="tg-row-avatar" aria-hidden="true">
                   <Avatar name={c.peerName} photo={c.peerPhoto} size={52} />
                 </span>
-                <span className={`tg-row-link tg-person-row${c.unread ? ' is-unread' : ''}`}>
+                <span className="tg-row-link tg-person-row">
                   <b className="tg-person-name" title={c.peerName}>{c.peerName}</b>
                   <span className="tg-row-text">
                     <span className="tg-last-message"><InboxPreview id={c.id} text={c.lastMessage || ''} /></span>
                   </span>
                   <span className="tg-row-meta">
                     {c.updatedAt && <time className="tg-row-time" dateTime={c.updatedAt} title={chatFullTime(c.updatedAt,user?.timezone)}>{chatRowTime(c.updatedAt,user?.timezone)}</time>}
-                    {c.unread > 0 && <span className="tg-unread"><span className="trk-sr">Непрочитанных: {c.unread}</span><span aria-hidden="true">{c.unread > 99 ? '99+' : c.unread}</span></span>}
+                    {c.unread > 0 && <span className="tg-unread" data-overflow={c.unread > 99 || undefined}><span className="trk-sr">Непрочитанных: {c.unread}</span><span aria-hidden="true">{c.unread > 99 ? '99+' : c.unread}</span></span>}
                   </span>
                 </span>
               </NavLink>
