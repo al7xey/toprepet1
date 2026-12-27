@@ -12,7 +12,9 @@
   padding:1px;
   border:1px solid var(--glass-control-edge, var(--glass-panel-edge));
   border-radius:calc(var(--chat-target) / 2 + 3px);
-  background:var(--chat-entry-face);
+  /* The generic compact header material has an important mobile rule;
+     preserve the composer-specific neutral glass instead. */
+  background:var(--chat-entry-face)!important;
   box-shadow:none!important;
 }
 .tr.tr.tr.tr .tg-compose-row.tr-chat-entry--text {
