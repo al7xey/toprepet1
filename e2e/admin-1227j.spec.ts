@@ -56,3 +56,16 @@ test('J-AD-05 документы сохраняют введенный запр�
  if(!before)await expect(search).toHaveValue('возврат');
  await shot(page,'J-AD-05',search);
 });
+
+test('J-AD-06 обновление списка анкет показывает занятое состояние и блокирует повтор',async({page})=>{
+ await login(page,'admin');await page.goto('/admin/profiles');
+ const refresh=page.getByRole('button',{name:'Обновить список',exact:true});await expect(refresh).toBeEnabled();
+ // Pause the synthetic request timer while the visible refresh action is active.
+ await page.clock.install();await page.clock.pauseAt(new Date(Date.now()+2000));
+ await refresh.evaluate(e=>(e as HTMLButtonElement).click());
+ await page.waitForTimeout(50);
+ if(before)await expect(refresh).toBeEnabled();else await expect(refresh).toBeDisabled();
+ await shot(page,'J-AD-06',refresh);
+ await page.clock.resume();
+ await expect(refresh).toBeEnabled();
+});

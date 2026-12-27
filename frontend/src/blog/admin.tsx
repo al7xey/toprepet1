@@ -5,8 +5,9 @@ import './blog-adapter.css'
 import { Link, NavLink, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { transliterate } from 'transliteration'
 import { Icon } from '../new-design/ui/icon'
+import { GlassSelect } from '../new-design/ui/glass-select'
 import { blogDb } from './client'
-import { articlePlainText, renderContent, suggestedExcerpt } from './content'
+import { articlePlainText, imageMetadata, renderContent, suggestedExcerpt } from './content'
 import { compressImage } from './compress-image'
 import { articlePath, formatDate, type Article, type Category } from './data'
 
@@ -157,9 +158,9 @@ function ArticleList() {
     </div> : items === null ? <output>Загружаем статьи…</output> : items.length ? <>
       <div className="blog-list-filters">
         <label>Найти статью<input type="search" value={search} onChange={event=>filter('q',event.target.value)} placeholder="Название или адрес" /></label>
-        <label>Статус статьи<select value={status} onChange={event=>filter('status',event.target.value)}><option value="">Все статьи</option><option value="draft">Черновики</option><option value="published">Опубликованные</option></select></label>
+        <label htmlFor="cms-status-filter">Статус статьи<GlassSelect id="cms-status-filter" value={status} onChange={event=>filter('status',event.target.value)}><option value="">Все статьи</option><option value="draft">Черновики</option><option value="published">Опубликованные</option></GlassSelect></label>
       </div>
-      {(rubrics||rubricError)&&<div className="blog-category-filter">{rubrics&&<label>Рубрика статьи<select value={category} onChange={event=>filter('category',event.target.value)}><option value="">Все рубрики</option>{category&&!rubrics.some(item=>item.id===category)&&<option value={category}>Рубрика недоступна</option>}{rubrics.map(item=><option key={item.id} value={item.id}>{categoryTrail(rubrics,item)}</option>)}</select></label>}{rubricError&&<div><span>Не удалось загрузить рубрики.</span><button type="button" onClick={()=>setRubricAttempt(n=>n+1)}>Повторить рубрики</button></div>}</div>}
+      {(rubrics||rubricError)&&<div className="blog-category-filter">{rubrics&&<label htmlFor="cms-category-filter">Рубрика статьи<GlassSelect id="cms-category-filter" value={category} onChange={event=>filter('category',event.target.value)}><option value="">Все рубрики</option>{category&&!rubrics.some(item=>item.id===category)&&<option value={category}>Рубрика недоступна</option>}{rubrics.map(item=><option key={item.id} value={item.id}>{categoryTrail(rubrics,item)}</option>)}</GlassSelect></label>}{rubricError&&<div><span>Не удалось загрузить рубрики.</span><button type="button" onClick={()=>setRubricAttempt(n=>n+1)}>Повторить рубрики</button></div>}</div>}
       {visible.length>0&&<div className="blog-filter-summary"><output>{search||status||category?`Найдено: ${visible.length} из ${items.length}`:`Статей: ${items.length}`}{visible.length>limit?` · Показано: ${limit}`:''}</output>{(search||status||category)&&<button type="button" onClick={()=>setParams({}, {replace:true,preventScrollReset:true})}>Сбросить фильтры</button>}</div>}
       {visible.length ? <div className="blog-admin-list">{visible.slice(0,limit).map(item =>
       <Link to={`/blog/admin/articles/edit/?id=${item.id}`} state={listState} key={item.id} className="blog-edit-entry"><strong>{item.title}</strong><Icon name="right" className="blog-edit-arrow"/><small><span className="blog-list-status" data-published={item.status === 'published'}>{item.status === 'published' ? 'Опубликована' : 'Черновик'}</span><time dateTime={item.updated_at}>{formatDate(item.updated_at)}</time>{rubrics&&rubrics.find(c=>c.id===item.category_id)&&<span className="blog-list-category">{categoryTrail(rubrics,rubrics.find(c=>c.id===item.category_id)!)}</span>}</small></Link>)}</div> : <div className="blog-dashboard-state"><output>Статьи не найдены</output><button className="blog-button" onClick={()=>setParams({}, {replace:true,preventScrollReset:true})}>Сбросить фильтры</button></div>}{visible.length>limit&&<button type="button" className="blog-show-more" onClick={revealMore}>Показать еще {Math.min(24,visible.length-limit)}</button>}</> : <p>Статей пока нет.</p>}
@@ -202,8 +203,9 @@ function Categories() {
   const canCreate = items !== null && valid && !duplicate && !busy;
   const [query, setQuery] = useState('');
   const [created, setCreated] = useState('');
-  const term = query.trim().toLocaleLowerCase('ru');
-  const matched = items?.filter(item => (categoryTrail(items,item) + ' ' + item.slug).toLocaleLowerCase('ru').includes(term)) ?? [];
+  const normalize=(text:string)=>text.toLocaleLowerCase('ru').replace(/ё/g,'е');
+  const terms=normalize(query.trim()).split(/\s+/).filter(Boolean);
+  const matched = items?.filter(item => terms.every(term=>normalize(categoryTrail(items,item)+' '+item.slug).includes(term))) ?? [];
   async function create(event:SyntheticEvent) {
     event.preventDefault();
     if (!canCreate || saving.current) return;
@@ -234,7 +236,7 @@ function Categories() {
         <label>Название<input required value={name} disabled={busy} onChange={e=>{setName(e.target.value);setSaveError('');}} /></label>
         {duplicate && <output className="blog-error">Рубрика с таким адресом уже есть.</output>}
         {name && !valid && <p className="blog-error">Введите название буквами или цифрами.</p>}
-        <label>Родительская рубрика<select value={parent} disabled={items===null || busy} onChange={e=>setParent(e.target.value)}><option value="">Нет</option>{items?.map(item=><option key={item.id} value={item.id}>{categoryTrail(items || [],item)}</option>)}</select></label>
+        <label htmlFor="cms-category-parent">Родительская рубрика<GlassSelect id="cms-category-parent" value={parent} disabled={items===null || busy} onChange={e=>setParent(e.target.value)}><option value="">Нет</option>{items?.map(item=><option key={item.id} value={item.id}>{categoryTrail(items || [],item)}</option>)}</GlassSelect></label>
         {saveError && <p className="blog-error" role="alert">{saveError}</p>}
         <button className="blog-button" disabled={!canCreate}>{busy?'Создаём рубрику…':'Создать рубрику'}</button>
       </form>
@@ -340,13 +342,23 @@ function ArticleEditor({onDirty}:{onDirty:(value:boolean)=>void}) {
     return () => { stale = true }
   }, [editing, id, loadAttempt])
   type SaveMode = 'draft' | 'published'
+  const [richBusy,setRichBusy]=useState(false)
+  const saving=useRef(false)
+  const unavailableCategory=Boolean(categoryId&&!categories.some(item=>item.id===categoryId))
+  const contentError=()=>{
+    if(imageMetadata(json).some(image=>!image.alt))return 'Добавьте описание изображения в тексте статьи.'
+    try{renderContent(json);return null}catch{return 'Не удалось подготовить текст статьи. Проверьте содержимое редактора.'}
+  }
   const [feedback, setFeedback] = useState<{ failed: boolean; text: string; validation?: SaveMode } | null>(null)
   function validation(mode: SaveMode) {
     if (!title.trim() && !categoryId) return 'Укажите заголовок и рубрику'
     if (!title.trim()) return 'Укажите заголовок статьи.'
     if (!slugify(slug || title.trim())) return 'Укажите адрес статьи буквами или цифрами.'
     if (!categoryId) return 'Выберите рубрику.'
+    if(unavailableCategory)return 'Выберите доступную рубрику.'
     if (mode === 'published' && !articlePlainText(json)) return 'Добавьте текст статьи'
+    if(mode==='published'&&coverUrl&&!coverAlt.trim())return 'Добавьте описание обложки.'
+    const invalidContent=contentError();if(invalidContent)return invalidContent
     const selected = recommendations.filter(Boolean)
     if (new Set(selected).size !== selected.length || (id && selected.includes(id))) return 'Рекомендации не должны повторяться'
     if(selected.some(value=>!published.some(item=>item.id===value)))return 'Замените недоступную рекомендацию или выберите «Автоматически».'
@@ -363,7 +375,7 @@ function ArticleEditor({onDirty}:{onDirty:(value:boolean)=>void}) {
   }, [feedback, id, loadedId])
 
   async function save(nextStatus: 'draft'|'published') {
-    if (busy) return
+    if (busy||richBusy||saving.current) return
     setError('')
     setNotice('')
     const cleanTitle = title.trim()
@@ -375,6 +387,7 @@ function ArticleEditor({onDirty}:{onDirty:(value:boolean)=>void}) {
       setFeedback({ failed: true, text: invalid, validation: nextStatus })
       return
     }
+    saving.current=true
     setBusy(true)
     setFeedback(null)
     let savedId: string | null = null
@@ -400,7 +413,7 @@ function ArticleEditor({onDirty}:{onDirty:(value:boolean)=>void}) {
       setBaseline(editorStamp(title,cleanSlug,excerpt,categoryId,json,nextStatus,coverUrl,coverAlt,seoTitle,seoDescription,recommendations))
       setFeedback({ failed: false, text: nextStatus === 'published' ? 'Опубликовано. Статья появится на сайте после обновления GitHub Pages.' : 'Черновик сохранён.' })
       if (!id || /\/new\/?$/.test(pathname)) void navigate(`/blog/admin/articles/edit/?id=${articleId}`,{replace:true,state:originState})
-    } catch {
+    } catch(cause) {
       if (savedId) {
         if (!id) {
           justCreated.current = savedId
@@ -413,13 +426,14 @@ function ArticleEditor({onDirty}:{onDirty:(value:boolean)=>void}) {
         const action = nextStatus === 'published' ? 'Обновить' : 'Сохранить'
         return fail(`${saved} Не удалось сохранить рекомендации. Нажмите «${action}».`)
       }
+      const problem=cause as {code?:string;message?:string}|null
+      if(problem?.code==='23505'&&/slug|адрес/i.test(problem.message||'')){fail('Такой адрес статьи уже используется. Укажите другой адрес.');return}
       fail(nextStatus === 'published'
         ? 'Публикация не подтверждена. Перед повтором проверьте список статей.'
         : 'Сохранение не подтверждено. Перед повтором проверьте список статей.')
-    } finally { setBusy(false) }
+    } finally { saving.current=false;setBusy(false) }
   }
   async function upload(file:File,alt:string,caption:string,cover=false){if(!alt.trim())throw new Error('Опишите изображение');const optimized=await compressImage(file,cover);const articleId=id||crypto.randomUUID();const path=`articles/${articleId}/${crypto.randomUUID()}.webp`;const {error:uploadError}=await blogDb.storage.from('article-images').upload(path,optimized.file,{contentType:'image/webp'});if(uploadError)throw uploadError;const url=blogDb.storage.from('article-images').getPublicUrl(path).data.publicUrl;const {data,error}=await blogDb.from('media').insert({article_id:id||null,storage_path:path,public_url:url,alt:alt.trim(),caption:caption||null,width:optimized.width,height:optimized.height,file_size:optimized.file.size,mime_type:'image/webp',status:'attached'}).select('id').single();if(error)throw error;setNotice(`Изображение сжато до ${Math.round(optimized.file.size/1024)} КБ`);return {id:data.id,url,width:optimized.width,height:optimized.height}}
-  async function deleteImage(mediaId:string){const {data}=await blogDb.from('media').select('storage_path').eq('id',mediaId).maybeSingle();if(data){await blogDb.storage.from('article-images').remove([data.storage_path]);await blogDb.from('media').delete().eq('id',mediaId)}}
   if (editing && !id) return <main className="blog-container blog-admin-main">
     <section className="blog-editor-recovery"><h1>Статья не выбрана</h1><p>Откройте нужную статью из списка.</p><Link className="blog-button" to={backToList}>Все статьи</Link></section>
   </main>
@@ -432,23 +446,26 @@ function ArticleEditor({onDirty}:{onDirty:(value:boolean)=>void}) {
     </> : <output>Загружаем редактор…</output>}
     </section>
   </main>
+  const openPreview=()=>{const invalid=contentError();if(invalid){setFeedback({failed:true,text:invalid});return}setFeedback(null);setPreview(true)}
   const previewHtml=preview?renderContent(json).html:''
+  const previewLead=excerpt.trim()||suggestedExcerpt(json)
   const actions = <>
     {feedback && visibleText && <div ref={resultRef} tabIndex={-1} role={feedback.failed ? 'alert' : 'status'}
       className={feedback.failed ? 'blog-save-error blog-error' : 'blog-notice'}>{visibleText}</div>}
-    <div className={preview ? 'blog-preview-actions' : 'blog-actions'} aria-busy={busy}>
-      {preview && <button disabled={busy} onClick={() => setPreview(false)}><Icon name="back" size={18} /> Редактировать</button>}
+    {richBusy&&<output className="blog-notice">Изображение загружается. Дождитесь окончания загрузки.</output>}
+    <div className={preview ? 'blog-preview-actions' : 'blog-actions'} aria-busy={busy||richBusy}>
+      {preview && <button disabled={busy||richBusy} onClick={() => setPreview(false)}><Icon name="back" size={18} /> Редактировать</button>}
       {unpublish && status === 'published' ? <div className="blog-unpublish-confirm">
         <p>Перевести статью в черновики?</p>
-        <button disabled={busy} onClick={()=>setUnpublish(false)}>Отмена</button>
-        <button disabled={busy} onClick={()=>void save('draft')}>В черновики</button>
-      </div> : <button disabled={busy} onClick={() => status==='published'?setUnpublish(true):void save('draft')}>{status==='published'?'Снять с публикации':'Сохранить'}</button>}
-      {!preview && <button ref={previewButton} disabled={busy} onClick={() => setPreview(true)}>Предпросмотр</button>}
-      <button className="blog-button" disabled={busy} onClick={() => void save('published')}>{status === 'published' ? 'Обновить' : 'Опубликовать'}</button>
+        <button disabled={busy||richBusy} onClick={()=>setUnpublish(false)}>Отмена</button>
+        <button disabled={busy||richBusy} onClick={()=>void save('draft')}>В черновики</button>
+      </div> : <button disabled={busy||richBusy} onClick={() => status==='published'?setUnpublish(true):void save('draft')}>{status==='published'?'Снять с публикации':'Сохранить'}</button>}
+      {!preview && <button ref={previewButton} disabled={busy||richBusy} onClick={openPreview}>Предпросмотр</button>}
+      <button className="blog-button" disabled={busy||richBusy} onClick={() => void save('published')}>{status === 'published' ? 'Обновить' : 'Опубликовать'}</button>
       {!preview && status === 'published' && <Link to={articlePath({slug:savedSlug})}>Открыть статью</Link>}
     </div>
   </>
-  return <main className="blog-container blog-admin-main"><div className="blog-admin-title"><h1>{id?'Редактировать статью':'Новая статья'}</h1><Link to={backToList}>Все статьи</Link></div><p className="blog-editor-status">{id ? (status === 'published' ? 'Опубликованная статья' : 'Черновик') : 'Новый черновик · еще не сохранен'}</p>{dirty&&<output className="blog-editor-dirty">Есть несохраненные изменения</output>}{error&&<p role="alert" className="blog-error">{error}</p>}{notice&&<output className="blog-notice">{notice}</output>}{preview?<>{actions}<article className="blog-article"><h1 ref={previewHead} tabIndex={-1}>{title.trim() || 'Статья без заголовка'}</h1><p className="blog-lead">{excerpt.trim() || suggestedExcerpt(json)}</p>{coverUrl && <img className="blog-cover-preview" src={coverUrl} alt={coverAlt} />}<div className="article-body" dangerouslySetInnerHTML={{__html:previewHtml}} /></article></>:<div className="blog-admin-form blog-editor-layout"><div className="blog-editor-writing"><section className="blog-editor-main"><h2>Основное</h2><label>Заголовок<input value={title} onChange={e=>setTitle(e.target.value)} /></label><label>Адрес статьи<input value={slug} onChange={e=>setSlug(e.target.value)} placeholder={slugify(title)} />{slugify(slug||title)&&<small className="blog-slug-preview">Адрес: /blog/articles/{slugify(slug||title)}/</small>}</label><label>Рубрика<select value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">Выберите рубрику</option>{categories.map(item=><option key={item.id} value={item.id}>{categoryTrail(categories,item)}</option>)}</select></label><label>Краткое описание<textarea value={excerpt} onChange={e=>setExcerpt(e.target.value)} /></label><details className="blog-rubric-tools"><summary>Управление рубриками<Icon name="down"/></summary><p>Создайте рубрику в другой вкладке, затем обновите список. Статья останется здесь.</p><div><Link to="/blog/admin/categories/" target="_blank" rel="noopener noreferrer">Создать рубрику</Link><button type="button" disabled={categoryRefresh} onClick={()=>void refreshCategories()}>{categoryRefresh?'Обновляем…':'Обновить рубрики'}</button></div>{categoryNote && <output>{categoryNote}</output>}</details></section><section><h2>Текст статьи</h2><Suspense fallback={<p>Загрузка редактора…</p>}><RichEditor initial={json} onChange={setJson} onUpload={upload} onDeleteImage={deleteImage} /></Suspense></section></div><div className="blog-editor-settings"><section><h2>Обложка</h2><label>Описание изображения<input value={coverAlt} onChange={e=>setCoverAlt(e.target.value)} /></label><label>Выбрать изображение<input type="file" disabled={busy} accept="image/jpeg,image/png,image/webp,image/avif" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;e.currentTarget.value='';setCoverError('');setNotice('');setBusy(true);try{const media=await upload(file,coverAlt,'',true);setCoverUrl(media.url)}catch(cause){setCoverError(message(cause))}finally{setBusy(false)}}} /></label>{coverError&&<p role="alert" className="blog-error">{coverError}</p>}{coverUrl&&<><img className="blog-cover-preview" src={coverUrl} alt={coverAlt} /><button type="button" disabled={busy} onClick={()=>{setCoverUrl('');setCoverError('');setCoverAlt('');setNotice('Обложка убрана из формы. Сохраните изменения.')}}>Убрать обложку</button></>}</section><section><h2>Рекомендованные статьи</h2>{recommendations.map((value,index)=><label key={index}>Статья {index+1}<select value={value} onChange={e=>setRecommendations(current=>current.map((item,i)=>i===index?e.target.value:item))}><option value="">Автоматически</option>{value&&!published.some(item=>item.id===value)&&<option value={value}>Недоступная статья — замените</option>}{published.filter(item=>item.id!==id&&!recommendations.some((selected,i)=>i!==index&&selected===item.id)).map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label>)}</section><section><h2>SEO</h2><label>Заголовок для поиска<input value={seoTitle} onChange={e=>setSeoTitle(e.target.value)} /></label><label>Описание для поиска<textarea value={seoDescription} onChange={e=>setSeoDescription(e.target.value)} /></label></section>{actions}</div></div>}</main> }
+  return <main className="blog-container blog-admin-main"><div className="blog-admin-title"><h1>{id?'Редактировать статью':'Новая статья'}</h1><Link to={backToList}>Все статьи</Link></div><p className="blog-editor-status">{id ? (status === 'published' ? 'Опубликованная статья' : 'Черновик') : 'Новый черновик · еще не сохранен'}</p>{dirty&&<output className="blog-editor-dirty">Есть несохраненные изменения</output>}{error&&<p role="alert" className="blog-error">{error}</p>}{notice&&<output className="blog-notice">{notice}</output>}{preview?<>{actions}<article className="blog-article"><h1 ref={previewHead} tabIndex={-1}>{title.trim() || 'Статья без заголовка'}</h1>{previewLead&&previewLead!==title.trim()&&<p className="blog-lead">{previewLead}</p>}{coverUrl && <img className="blog-cover-preview" src={coverUrl} alt={coverAlt} />}<div className="article-body" dangerouslySetInnerHTML={{__html:previewHtml}} /></article></>:<fieldset disabled={busy} className="blog-admin-form blog-editor-layout"><legend className="blog-sr">Редактирование статьи</legend><div className="blog-editor-writing"><section className="blog-editor-main"><h2>Основное</h2><label>Заголовок<input value={title} onChange={e=>setTitle(e.target.value)} /></label><label>Адрес статьи<input value={slug} onChange={e=>setSlug(e.target.value)} placeholder={slugify(title)} />{slugify(slug||title)&&<small className="blog-slug-preview">Адрес: /blog/articles/{slugify(slug||title)}/</small>}</label><label htmlFor="cms-editor-category">Рубрика<GlassSelect id="cms-editor-category" value={categoryId} onChange={e=>setCategoryId(e.target.value)}><option value="">Выберите рубрику</option>{unavailableCategory&&<option value={categoryId}>Рубрика недоступна</option>}{categories.map(item=><option key={item.id} value={item.id}>{categoryTrail(categories,item)}</option>)}</GlassSelect>{unavailableCategory&&<small className="blog-error">Выбранная рубрика недоступна. Выберите другую.</small>}</label><label>Краткое описание<textarea value={excerpt} onChange={e=>setExcerpt(e.target.value)} /></label><details className="blog-rubric-tools"><summary>Управление рубриками<Icon name="down"/></summary><p>Создайте рубрику в другой вкладке, затем обновите список. Статья останется здесь.</p><div><Link to="/blog/admin/categories/" target="_blank" rel="noopener noreferrer">Создать рубрику</Link><button type="button" disabled={categoryRefresh} onClick={()=>void refreshCategories()}>{categoryRefresh?'Обновляем…':'Обновить рубрики'}</button></div>{categoryNote && <output>{categoryNote}</output>}</details></section><section><h2>Текст статьи</h2><Suspense fallback={<p>Загрузка редактора…</p>}><RichEditor initial={json} onChange={setJson} onUpload={upload} disabled={busy} onBusyChange={setRichBusy} /></Suspense></section></div><div className="blog-editor-settings"><section><h2>Обложка</h2><label>Описание изображения<input value={coverAlt} onChange={e=>setCoverAlt(e.target.value)} /></label><label>Выбрать изображение<input type="file" disabled={busy} accept="image/jpeg,image/png,image/webp,image/avif" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;e.currentTarget.value='';setCoverError('');setNotice('');setBusy(true);try{const media=await upload(file,coverAlt,'',true);setCoverUrl(media.url)}catch(cause){setCoverError(message(cause))}finally{setBusy(false)}}} /></label>{coverError&&<p role="alert" className="blog-error">{coverError}</p>}{coverUrl&&<><img className="blog-cover-preview" src={coverUrl} alt={coverAlt} /><button type="button" disabled={busy} onClick={()=>{setCoverUrl('');setCoverError('');setCoverAlt('');setNotice('Обложка убрана из формы. Сохраните изменения.')}}>Убрать обложку</button></>}</section><section><h2>Рекомендованные статьи</h2>{recommendations.map((value,index)=><label htmlFor={'cms-recommendation-'+index} key={index}>Статья {index+1}<GlassSelect id={'cms-recommendation-'+index} value={value} onChange={e=>setRecommendations(current=>current.map((item,i)=>i===index?e.target.value:item))}><option value="">Автоматически</option>{value&&!published.some(item=>item.id===value)&&<option value={value}>Недоступная статья — замените</option>}{published.filter(item=>item.id!==id&&!recommendations.some((selected,i)=>i!==index&&selected===item.id)).map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</GlassSelect></label>)}</section><section><h2>SEO</h2><label>Заголовок для поиска<input value={seoTitle} onChange={e=>setSeoTitle(e.target.value)} /></label><label>Описание для поиска<textarea value={seoDescription} onChange={e=>setSeoDescription(e.target.value)} /></label></section>{actions}</div></fieldset>}</main> }
 
 function UnsavedDialog({onStay,onLeave}:{onStay:()=>void,onLeave:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null)
@@ -459,15 +476,43 @@ function UnsavedDialog({onStay,onLeave}:{onStay:()=>void,onLeave:()=>void}){
   </dialog>
 }
 export function AdminBlog({ page }: { page: 'login'|'dashboard'|'articles'|'new'|'edit'|'categories' }) {
-  const [authorized,setAuthorized]=useState<boolean|null>(null)
+  const [accessAttempt,setAccessAttempt]=useState(0)
+  const [access,setAccess]=useState<{page:string;attempt:number;status:'allowed'|'denied'|'error'}|null>(null)
+  const accessState=access?.page===page&&access.attempt===accessAttempt?access.status:null
+  const [exitError,setExitError]=useState(false)
+  const [exiting,setExiting]=useState(false)
   const [dirty,setDirty]=useState(false)
   const [leave,setLeave]=useState<{to:string|null}|null>(null)
   const navigate=useNavigate()
-  async function exit(){await blogDb.auth.signOut();void navigate('/blog/admin/login/')}
-  useEffect(()=>{if(page==='login')return;void (async()=>{const {data:{user}}=await blogDb.auth.getUser();if(!user){setAuthorized(false);return}const {data,error}=await blogDb.rpc('is_blog_admin');setAuthorized(!error&&data===true)})()},[page])
+  async function exit(){
+    if(exiting)return
+    setExitError(false);setExiting(true)
+    try{const result=await blogDb.auth.signOut();if(result.error)throw result.error;void navigate('/blog/admin/login/')}
+    catch{setExitError(true)}
+    finally{setExiting(false)}
+  }
+  useEffect(()=>{
+    if(page==='login')return
+    let current=true
+    const finish=(status:'allowed'|'denied'|'error')=>{if(current)setAccess({page,attempt:accessAttempt,status})}
+    void (async()=>{
+      try{
+        const {data:{user},error:userError}=await blogDb.auth.getUser()
+        if(!current)return
+        if(userError&&((userError.status??0)>=500||userError.name==='AuthRetryableFetchError'))throw userError
+        if(!user){finish('denied');return}
+        const {data,error}=await blogDb.rpc('is_blog_admin')
+        if(!current)return
+        if(error)throw error
+        finish(data===true?'allowed':'denied')
+      }catch{finish('error')}
+    })()
+    return()=>{current=false}
+  },[page,accessAttempt])
   if(page==='login')return <Login />
-  if(authorized===null)return <div className="blog-root blog-admin ym-hide-content ym-disable-keys"><p className="blog-container">Проверяем доступ…</p></div>
-  if(!authorized)return <Navigate to="/blog/admin/login/" replace />
+  if(accessState==='error')return <div className="blog-root blog-admin ym-hide-content ym-disable-keys"><main className="blog-container blog-admin-main"><section className="blog-editor-recovery"><h1>Проверка доступа</h1><p role="alert" className="blog-error">Не удалось проверить доступ. Попробуйте еще раз.</p><button className="blog-button" onClick={()=>setAccessAttempt(n=>n+1)}>Повторить проверку</button><Link to="/blog/">В блог</Link></section></main></div>
+  if(accessState===null)return <div className="blog-root blog-admin ym-hide-content ym-disable-keys"><p className="blog-container">Проверяем доступ…</p></div>
+  if(accessState==='denied')return <Navigate to="/blog/admin/login/" replace />
   function guard(event:MouseEvent<HTMLDivElement>){
     if(!dirty||event.defaultPrevented||event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return
     const anchor=(event.target instanceof Element?event.target.closest('a[href]'):null) as HTMLAnchorElement|null
@@ -477,7 +522,7 @@ export function AdminBlog({ page }: { page: 'login'|'dashboard'|'articles'|'new'
     event.preventDefault();setLeave({to:target+anchor.search+anchor.hash})
   }
   return <div className="blog-root blog-admin ym-hide-content ym-disable-keys" onClickCapture={guard}>
-    <AdminNav onExit={()=>{if(dirty)setLeave({to:null});else void exit()}}/>{page==='dashboard'?<Dashboard />:page==='articles'?<ArticleList />:page==='categories'?<Categories />:<ArticleEditor onDirty={setDirty}/>}
-    {leave&&<UnsavedDialog onStay={()=>setLeave(null)} onLeave={()=>{const to=leave.to;setLeave(null);setDirty(false);if(to)void navigate(to);else void exit()}}/>}
+    <AdminNav onExit={()=>{if(exiting)return;if(dirty)setLeave({to:null});else void exit()}}/>{exitError&&<p role="alert" className="blog-error blog-container">Не удалось выйти. Попробуйте еще раз.</p>}{page==='dashboard'?<Dashboard />:page==='articles'?<ArticleList />:page==='categories'?<Categories />:<ArticleEditor onDirty={setDirty}/>}
+    {leave&&<UnsavedDialog onStay={()=>setLeave(null)} onLeave={()=>{const to=leave.to;setLeave(null);if(to){setDirty(false);void navigate(to)}else void exit()}}/>}
   </div>
 }

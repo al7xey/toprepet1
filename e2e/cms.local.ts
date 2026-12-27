@@ -16,7 +16,7 @@ async function installCms(page: Page) {
   const categories: {id:string;name:string;slug:string;parent_id:string|null;sort_order:number}[] = [{ id: 'math', name: 'Математика', slug: 'math', parent_id: null, sort_order: 0 }];
   const articles: Record<string, unknown>[] = [];
   let savedRecommendations: { recommended_article_id: string; sort_order: number }[] = [];
-  const state = { failReadRecommendations: false, failCategories: false, pendingCategoryCreate: null as Promise<void> | null, allowed: false, failLoad: false, failSave: false, failRecommendations: false, failInsert: false, pendingLoad: null as Promise<void> | null, pendingSave: null as Promise<void> | null };
+  const state = { pendingMedia:null as Promise<void>|null, failAuthProbe:false, failLogout:false, conflictSave:false, failReadRecommendations: false, failCategories: false, pendingCategoryCreate: null as Promise<void> | null, allowed: false, failLoad: false, failSave: false, failRecommendations: false, failInsert: false, pendingLoad: null as Promise<void> | null, pendingSave: null as Promise<void> | null };
   await page.context().route('**/*', async route => {
     const req = route.request();
     const url = new URL(req.url());
@@ -39,9 +39,12 @@ async function installCms(page: Page) {
     }
     if (req.headers().authorization !== 'Bearer fixture-session') return send({ message: 'No fixture session' }, 401);
     if (key === 'GET /auth/v1/user') return send(admin);
-    if (key === 'POST /auth/v1/logout') return route.fulfill({ status: 204 });
-    if (key === 'POST /rest/v1/rpc/is_blog_admin') return send(state.allowed);
+    if (key === 'POST /auth/v1/logout') return state.failLogout?send({message:'Временная ошибка'},503):route.fulfill({ status: 204 });
+    if (key === 'POST /rest/v1/rpc/is_blog_admin') return state.failAuthProbe?send({message:'Проверка временно недоступна'},503):send(state.allowed);
     if (!state.allowed) return reject();
+    if(key.startsWith('POST /storage/v1/object/article-images/')){if(state.pendingMedia)await state.pendingMedia;return send({Key:'article-images/fixture.webp'},200)}
+    if(key==='POST /rest/v1/media')return send({id:'00000000-0000-4000-8000-000000000022'},201)
+    if(key.startsWith('GET /storage/v1/object/public/article-images/'))return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0i0AAAAASUVORK5CYII=','base64')});
     switch (key) {
       case 'GET /rest/v1/categories': return state.failCategories ? send({ message: 'Временно недоступны рубрики' }, 400) : send(categories);
       case 'POST /rest/v1/categories':
@@ -53,7 +56,11 @@ async function installCms(page: Page) {
         if (state.failLoad) return send({ message: 'Список временно недоступен' }, 400);
         if (url.searchParams.get('id') === 'eq.local-draft') return send(articles.find(a => a.id === 'local-draft'));
         return send(url.searchParams.get('status') === 'eq.published' ? articles.filter(a => a.status === 'published') : articles);
+      case 'GET /rest/v1/media': return send({storage_path:'articles/fixture/old.webp'});
+      case 'DELETE /storage/v1/object/article-images':
+      case 'DELETE /rest/v1/media': return send([]);
       case 'POST /rest/v1/articles':
+        if (state.conflictSave) return send({code:'23505',message:'duplicate key value violates unique constraint articles_slug_key'},409);
         if (state.failSave) return send({ message: 'Публикация временно недоступна' }, 400);
         if (state.pendingSave) await state.pendingSave;
         articles.push({ ...req.postDataJSON(), id: 'local-draft', updated_at: now });
@@ -769,5 +776,151 @@ for(const width of [320,390,1440]) test.describe('CMS новый аудит '+wi
     await page.getByRole('heading',{name:'Сравниваем большие числа'}).getByRole('link').click();
     await page.getByRole('link',{name:'К статьям'}).click();await expect(search).toHaveValue('числа большие');
     expect(new URL(page.url()).search).toBe('');await shot(page,'blog-return');
+  });
+});
+
+for(const width of (process.env.J_WIDTH?[Number(process.env.J_WIDTH)]:[320,390,1440])) test.describe('CMS J '+width,()=>{
+  test.use({viewport:{width,height:width===320?568:width===390?844:900},isMobile:width<500,hasTouch:width<500});
+  const before=process.env.J_BEFORE==='1',capture=process.env.J_CAPTURE;
+  const textDoc=(text=body)=>({type:'doc',content:[{type:'paragraph',content:[{type:'text',text}]}]});
+  const imgDoc=()=>({type:'doc',content:[{type:'paragraph',content:[{type:'text',text:body}]},{type:'image',attrs:{src:origin+'/__cms/storage/v1/object/public/article-images/old.webp',alt:'Схема урока',mediaId:'00000000-0000-4000-8000-000000000022',width:320,height:200,displaySize:'content',alignment:'center'}}]});
+  const Article=(extra:Record<string,unknown>={})=>({id:'local-draft',title,slug:'proportions',status:'published',updated_at:now,category_id:'math',excerpt:body,content_json:textDoc(),cover_image_url:'',cover_image_alt:'',...extra});
+  async function shot(page:Page,key:string,target?:ReturnType<Page['locator']>){
+    if(target)await target.scrollIntoViewIfNeeded();
+    await page.evaluate(()=>document.fonts.ready);
+    if(capture)await page.screenshot({path:capture+'/'+test.info().project.name+'-'+width+'-'+key+'.png',animations:'disabled'});
+  }
+  async function loginCms(page:Page){
+    const cms=await installCms(page);cms.state.allowed=true;
+    await page.goto('/blog/admin/login/');await signIn(page);await expect(page.getByRole('heading',{name:'Обзор'})).toBeVisible();
+    return cms;
+  }
+  async function createArticle(page:Page){
+    const cms=await loginCms(page);await page.getByRole('link',{name:'Новая статья'}).click();
+    await page.getByLabel('Заголовок',{exact:true}).fill(title);
+    await page.getByRole('combobox',{name:'Рубрика',exact:true}).selectOption('math');
+    const editor=page.locator('.ProseMirror[contenteditable=true]');await editor.fill(body);
+    return {cms,editor};
+  }
+  async function editArticle(page:Page,extra:Record<string,unknown>={}){
+    const cms=await loginCms(page);cms.articles.push(Article(extra));
+    await page.goto('/blog/admin/articles/edit/?id=local-draft');
+    await expect(page.getByLabel('Заголовок',{exact:true})).toHaveValue(title);
+    await expect(page.getByRole('textbox',{name:'Текст статьи'})).toBeVisible();
+    return cms;
+  }
+  test('J-AD-07 рубрика находится по словам независимо от порядка и ё',async({page})=>{
+    const cms=await loginCms(page);
+    cms.categories.push({id:'complex',name:'Алгебра и расчёты',slug:'calculation',parent_id:'math',sort_order:1});
+    await page.getByRole('link',{name:'Рубрики',exact:true}).click();
+    const search=page.getByRole('searchbox',{name:'Найти рубрику'});await search.fill('расчеты алгебра');
+    await expect(page.getByText(before?'Рубрики не найдены':'Математика / Алгебра и расчёты',{exact:true})).toBeVisible();
+    await shot(page,'J-AD-07',search);
+  });
+  test('J-AD-08 исчезнувшая рубрика: черновик не публикуется без нового выбора',async({page})=>{
+    const {cms}=await createArticle(page);
+    cms.categories.splice(0,1);
+    await page.getByText('Управление рубриками',{exact:true}).click();await page.getByRole('button',{name:'Обновить рубрики'}).click();
+    await expect(page.getByText('Список рубрик обновлен.')).toBeVisible();
+    const rub=page.getByRole('combobox',{name:'Рубрика',exact:true});
+    await shot(page,'J-AD-08',rub);
+    if(!before){await expect(page.getByText('Выбранная рубрика недоступна. Выберите другую.',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Опубликовать',exact:true}).click();await expect(page.getByRole('alert')).toContainText('рубрик');expect(cms.calls.filter(c=>c==='POST /rest/v1/articles')).toHaveLength(0)}
+  });
+  test('J-AD-09 сохранение блокирует редактирование до подтверждения',async({page})=>{
+    const {cms}=await createArticle(page);let release!:()=>void;
+    cms.state.pendingSave=new Promise<void>(r=>{release=r});
+    await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+    await expect.poll(()=>cms.calls.filter(c=>c==='POST /rest/v1/articles').length).toBe(1);
+    const input=page.getByLabel('Заголовок',{exact:true});
+    if(before)await expect(input).toBeEditable();else await expect(input).toBeDisabled();
+    await shot(page,'J-AD-09',input);release();
+    await expect(page.getByRole('heading',{name:'Редактировать статью'})).toBeVisible();
+    expect(cms.articles[0].title).toBe(title);
+  });
+  test('J-AD-10 пустое описание обложки не допускается при публикации',async({page})=>{
+    const cms=await editArticle(page,{cover_image_url:'/images/sky.webp',cover_image_alt:'Схема'});
+    await page.getByLabel('Описание изображения',{exact:true}).fill('');
+    await page.getByRole('button',{name:'Обновить',exact:true}).click();
+    if(before){await expect(page.getByText('Опубликовано. Статья появится на сайте после обновления GitHub Pages.',{exact:true})).toBeVisible();}
+    else{await expect(page.getByRole('alert')).toContainText('обложк');expect(cms.calls.filter(c=>c==='PATCH /rest/v1/articles')).toHaveLength(0)}
+    await shot(page,'J-AD-10',before?page.getByRole('status').last():page.getByRole('alert').last());
+  });
+  test('J-AD-11 обычный адрес домена становится безопасной https-ссылкой',async({page})=>{
+    const {editor}=await createArticle(page);await editor.focus();await page.keyboard.press('ControlOrMeta+a');
+    await page.getByRole('button',{name:'Ссылка',exact:true}).click();
+    const field=page.getByLabel('Адрес ссылки',{exact:true});await field.fill('example.invalid');
+    await page.getByRole('button',{name:'Применить',exact:true}).click();
+    if(before){await expect(field).toBeVisible();expect(await field.evaluate(e=>(e as HTMLInputElement).validity.typeMismatch)).toBe(true)}
+    else{await expect(field).toHaveCount(0);await expect(editor.locator('a')).toHaveAttribute('href','https://example.invalid')}
+    await shot(page,'J-AD-11',before?field:editor);
+  });
+  test('J-AD-12 предпросмотр не дублирует краткое описание, совпадающее с названием',async({page})=>{
+    await editArticle(page,{excerpt:title});
+    await page.getByRole('button',{name:'Предпросмотр'}).click();await expect(page.locator('.blog-article h1')).toHaveText(title);
+    if(before)await expect(page.locator('.blog-lead')).toHaveText(title);else await expect(page.locator('.blog-lead')).toHaveCount(0);
+    await shot(page,'J-AD-12',page.locator('.blog-article'));
+  });
+  test('J-AD-13 конфликт адреса статьи сообщает о занятом адресе, не о неопределенном сохранении',async({page})=>{
+    const {cms}=await createArticle(page);cms.state.conflictSave=true;
+    await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+    await expect(page.getByRole('alert')).toContainText(before?'Сохранение не подтверждено':'Такой адрес статьи уже используется');
+    await shot(page,'J-AD-13',page.getByRole('alert').last());
+    await expect(page.getByLabel('Заголовок',{exact:true})).toHaveValue(title);
+    expect(cms.articles).toHaveLength(0);
+  });
+  test('J-AD-14 временная ошибка проверки доступа допускает повтор, а не ложный выход',async({page})=>{
+    const cms=await loginCms(page);cms.state.failAuthProbe=true;
+    await page.reload();
+    if(before)await expect(page.getByRole('heading',{name:'Вход в админку'})).toBeVisible();
+    else{await expect(page.getByRole('alert')).toContainText('Не удалось проверить доступ');}
+    await shot(page,'J-AD-14');
+    if(!before){cms.state.failAuthProbe=false;await page.getByRole('button',{name:'Повторить проверку'}).click();await expect(page.getByRole('heading',{name:'Обзор'})).toBeVisible()}
+  });
+  test('J-AD-15 удаление картинки из черновика не удаляет файл опубликованной статьи',async({page})=>{
+    const cms=await editArticle(page,{content_json:imgDoc()});
+    const editor=page.locator('.ProseMirror');await editor.locator('img').click();
+    const del=page.getByRole('button',{name:'Удалить изображение'});await expect(del).toBeVisible();await del.click();
+    await expect(editor.locator('img')).toHaveCount(0);
+    const reads=cms.calls.filter(c=>c==='GET /rest/v1/media').length;
+    if(before)expect(reads).toBe(1);else{expect(reads).toBe(0);await expect(page.getByText('Изображение убрано из текущей версии. Сохраните статью.',{exact:true})).toBeVisible()}
+    await shot(page,'J-AD-15',editor);
+  });
+  test('J-AD-16 неверное описание изображения в исходной статье не роняет предпросмотр',async({page})=>{
+    const cms=await editArticle(page,{content_json:imgDoc()});
+    const editor=page.locator('.ProseMirror');await editor.locator('img').click();await page.getByLabel('Описание изображения',{exact:true}).last().fill('');
+    await page.getByRole('button',{name:'Предпросмотр'}).click();
+    if(before){await page.waitForTimeout(500);await shot(page,'J-AD-16');}
+    else{await expect(page.getByRole('alert')).toContainText('описание изображения');await shot(page,'J-AD-16',page.getByRole('alert').last());await expect(editor).toBeVisible()}
+    expect(cms.calls.filter(c=>c==='PATCH /rest/v1/articles')).toHaveLength(0);
+  });
+
+  test('J-AD-17 временный сбой выхода не сообщает об успешном выходе',async({page})=>{
+    const cms=await loginCms(page);cms.state.failLogout=true;
+    await page.getByRole('button',{name:'Выйти',exact:true}).click();
+    if(before)await expect(page.getByRole('heading',{name:'Вход в админку'})).toBeVisible();
+    else await expect(page.getByRole('alert')).toContainText('Не удалось выйти');
+    await shot(page,'J-AD-17');
+    if(!before){cms.state.failLogout=false;await page.getByRole('button',{name:'Выйти',exact:true}).click();await expect(page.getByRole('heading',{name:'Вход в админку'})).toBeVisible()}
+  });
+  test('J-AD-18 опубликованный блог не дублирует очистку поискового поля',async({page})=>{
+    await page.context().route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+    await page.goto('/blog/');const search=page.getByRole('searchbox',{name:'Поиск статей'});
+    await search.fill('числа');await expect(page.getByRole('link',{name:'Сравниваем большие числа',exact:true})).toBeVisible();
+    if(before)await expect(page.getByRole('button',{name:'Сбросить поиск',exact:true})).toBeVisible();else await expect(page.getByRole('button',{name:'Сбросить поиск',exact:true})).toHaveCount(0);
+    await shot(page,'J-AD-18',search);
+  });
+  test('J-AD-19 загрузка иллюстрации блокирует публикацию до получения файла',async({page})=>{
+    const {cms}=await createArticle(page);
+    let release!:()=>void;cms.state.pendingMedia=new Promise<void>(r=>{release=r});
+    await page.getByRole('button',{name:'Добавить изображение',exact:true}).click();
+    const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGNcsO8OAymAiSTVoxpGNQwpDQABaQJa8vODqAAAAABJRU5ErkJggg==','base64');
+    await page.locator('#editor-image-file').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:png});
+    await page.locator('#editor-image-alt').fill('Схема урока');
+    await page.getByRole('button',{name:'Добавить',exact:true}).click();
+    await expect.poll(()=>cms.calls.some(c=>c.startsWith('POST /storage/v1/object/article-images/'))).toBe(true);
+    const publish=page.getByRole('button',{name:'Опубликовать',exact:true});
+    if(before)await expect(publish).toBeEnabled();else await expect(publish).toBeDisabled();
+    await shot(page,'J-AD-19',publish);release();
+    if(!before)await expect(publish).toBeEnabled();
   });
 });

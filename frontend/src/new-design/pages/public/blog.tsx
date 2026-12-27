@@ -51,7 +51,7 @@ function ArticleBrowse({items,title}:{items:Article[];title:string}){
   const origin={pathname,query,limit};
   return <Section title={title} reveal={false}>
     <SearchField label="Поиск статей" placeholder="Название или тема" value={query} onChange={q=>update(q,12)}/>
-    <div className="p-reading-results"><output>Показано статей: {Math.min(limit,matched.length)} из {matched.length}</output>{query.trim()&&<Button size="s" variant="line" onClick={()=>update('',12)}>Сбросить поиск</Button>}</div>
+    <div className="p-reading-results"><output>Показано статей: {Math.min(limit,matched.length)} из {matched.length}</output></div>
     {matched.length?<ArticleGrid items={matched.slice(0,limit)} origin={origin}/>:<EmptyState icon="search" title="Статьи не найдены" text="Попробуйте другие слова или выберите раздел." actions={<Button variant="line" onClick={()=>update('',12)}>Все статьи</Button>}/>}
     {matched.length>limit&&<Button variant="line" onClick={()=>update(query,limit+12)}>Показать еще {Math.min(12,matched.length-limit)}</Button>}
   </Section>;

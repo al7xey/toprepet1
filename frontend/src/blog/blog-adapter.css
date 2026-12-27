@@ -281,3 +281,7 @@
 @media (max-width:380px){.blog-root.blog-admin .blog-unsaved-dialog {padding:16px;}.blog-root.blog-admin .blog-unsaved-dialog button {font-size:.875rem;padding-inline:8px;}}
 
 @media (prefers-contrast:more),(forced-colors:active),(prefers-reduced-transparency:reduce){.blog-root.blog-admin .blog-unsaved-dialog{background:Canvas;color:CanvasText;border-color:CanvasText;backdrop-filter:none;}}
+
+/* Fieldset provides native edit locking while the writing surface remains visually stable. */
+.blog-root.blog-admin fieldset.blog-editor-layout {min-inline-size:0;margin:0;border:0;padding:0;}
+.blog-root.blog-admin .blog-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}

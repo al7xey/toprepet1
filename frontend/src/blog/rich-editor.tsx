@@ -5,6 +5,7 @@ import StarterKit from '@tiptap/starter-kit'
 import TiptapImage from '@tiptap/extension-image'
 import { TableKit } from '@tiptap/extension-table'
 import { Icon } from '../new-design/ui/icon'
+import { GlassSelect } from '../new-design/ui/glass-select'
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent, type ReactNode } from 'react'
 
 const ArticleImage = TiptapImage.extend({
@@ -27,10 +28,11 @@ type Props = {
   articleId?: string
   onChange: (json: Record<string, unknown>) => void
   onUpload: (file: File, alt: string, caption: string) => Promise<Uploaded>
-  onDeleteImage: (id: string) => Promise<void>
+  disabled?: boolean
+  onBusyChange?: (busy:boolean)=>void
 }
 
-export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props) {
+export function RichEditor({ initial, onChange, onUpload, disabled=false, onBusyChange }: Props) {
   const [panel, setPanel] = useState<'image' | 'link' | 'table' | null>(null)
   const [file, setFile] = useState<File | null>(null)
   const [alt, setAlt] = useState('')
@@ -38,6 +40,7 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
   const [link, setLink] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [notice,setNotice]=useState('')
   const linkRange = useRef<{ from: number; to: number } | null>(null)
 
   const panelElement = useRef<HTMLDivElement | null>(null)
@@ -108,6 +111,8 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
     onUpdate: ({ editor: current }) => onChange(current.getJSON() as Record<string, unknown>),
   })
 
+  useEffect(()=>{editor?.setEditable(!disabled&&!busy)},[editor,disabled,busy])
+  useEffect(()=>{onBusyChange?.(busy);return()=>onBusyChange?.(false)},[busy,onBusyChange])
   if (!editor) return <div className="paper simple-editor-loading">Подготавливаем редактор…</div>
 
   const selectedImage = editor.isActive('image') ? editor.getAttributes('image') : null
@@ -120,7 +125,7 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
     label: string,
     run: () => void,
     active = false,
-    disabled = false,
+    unavailable = false,
     icon?: ReactNode,
     opens?: typeof panel,
   ) => (
@@ -132,7 +137,7 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
       aria-expanded={opens ? opens === panel : undefined}
       title={label}
       data-active={active}
-      disabled={disabled || busy}
+      disabled={disabled || unavailable || busy}
       onClick={run}
     >
       {icon || label}
@@ -163,6 +168,7 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
       setPanel(null)
       return
     }
+    if(/^[a-z][a-z0-9+.-]*:/i.test(href)&&!/^https?:\/\//i.test(href)){setError('Введите корректный адрес сайта (http или https).');return}
     if (!/^https?:\/\//i.test(href)) href = `https://${href}`
     try {
       const url = new URL(href)
@@ -182,6 +188,7 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
 
   async function uploadImage(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault()
+    if(busy||disabled)return
     if (!file) {
       setError('Выберите изображение.')
       return
@@ -221,10 +228,10 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
   return (
     <div className="paper simple-editor">
       <div ref={toolbar} className="simple-editor-toolbar" role="toolbar" aria-label="Форматирование статьи">
-        <select
+        <GlassSelect
           aria-label="Стиль текста"
           value={block}
-          disabled={busy}
+          disabled={busy||disabled}
           onChange={(event) => {
             const level = Number(event.target.value.slice(1))
             if (level >= 1 && level <= 6) editor.chain().focus().setHeading({ level: level as 1 | 2 | 3 | 4 | 5 | 6 }).run()
@@ -238,7 +245,7 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
           <option value="h4">Заголовок H4</option>
           <option value="h5">Заголовок H5</option>
           <option value="h6">Заголовок H6</option>
-        </select>
+        </GlassSelect>
         <div className="simple-editor-toolbar-group">
           {command('Жирный', () => editor.chain().focus().toggleBold().run(), editor.isActive('bold'), false, <Icon name="bold" size={18} />)}
           {command('Курсив', () => editor.chain().focus().toggleItalic().run(), editor.isActive('italic'), false, <Icon name="italic" size={18} />)}
@@ -251,7 +258,7 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
             aria-expanded={panel === 'link'}
             title="Ссылка"
             data-active={editor.isActive('link') || panel === 'link'}
-            disabled={busy}
+            disabled={busy||disabled}
             onClick={() => panel === 'link' ? dismissPanel() : openLinkPanel()}
           >
             <Icon name="link" size={18} />
@@ -279,7 +286,7 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
             <input
               id="editor-link"
               className="field"
-              type="url"
+              type="text"
               inputMode="url"
               
               value={link}
@@ -314,8 +321,8 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
             <input id="editor-image-caption" className="field" value={caption} maxLength={400} onChange={(event) => setCaption(event.target.value)} />
           </div>
           <div className="simple-editor-image-actions">
-            <button type="submit" className="button-primary" disabled={busy}>{busy ? 'Подготавливаем и сжимаем…' : 'Добавить'}</button>
-            <button type="button" className="button-outline" disabled={busy} onClick={dismissPanel}>Отмена</button>
+            <button type="submit" className="button-primary" disabled={busy||disabled}>{busy ? 'Подготавливаем и сжимаем…' : 'Добавить'}</button>
+            <button type="button" className="button-outline" disabled={busy||disabled} onClick={dismissPanel}>Отмена</button>
           </div>
         </form>
       )}
@@ -343,6 +350,7 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
       </div>}
 
       {error && <p role="alert" className="simple-editor-error">{error}</p>}
+      {notice&&<output className="blog-notice">{notice}</output>}
       {block === 'h1' && <p className="editor-hint">H1 обычно используется для названия статьи. Для разделов лучше использовать H2–H6.</p>}
 
       <div className="simple-editor-area">
@@ -363,15 +371,15 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
           </div>
           <div>
             <label className="label" htmlFor="editor-selected-size">Размер</label>
-            <select id="editor-selected-size" className="field" value={selectedImage.displaySize || 'content'} onChange={(event) => editor.commands.updateAttributes('image', { displaySize: event.target.value })}>
+            <GlassSelect id="editor-selected-size" className="field" value={selectedImage.displaySize || 'content'} onChange={(event) => editor.commands.updateAttributes('image', { displaySize: event.target.value })}>
               <option value="small">Маленькое</option><option value="medium">Среднее</option><option value="large">Большое</option><option value="content">На ширину текста</option><option value="wide">Широкое</option>
-            </select>
+            </GlassSelect>
           </div>
           <div>
             <label className="label" htmlFor="editor-selected-alignment">Расположение</label>
-            <select id="editor-selected-alignment" className="field" value={selectedImage.alignment || 'center'} onChange={(event) => editor.commands.updateAttributes('image', { alignment: event.target.value })}>
+            <GlassSelect id="editor-selected-alignment" className="field" value={selectedImage.alignment || 'center'} onChange={(event) => editor.commands.updateAttributes('image', { alignment: event.target.value })}>
               <option value="left">Слева</option><option value="center">По центру</option><option value="right">Справа</option>
-            </select>
+            </GlassSelect>
           </div>
           <div>
             <label className="label" htmlFor="editor-selected-caption">Подпись</label>
@@ -380,9 +388,11 @@ export function RichEditor({ initial, onChange, onUpload, onDeleteImage }: Props
           <button
             type="button"
             className="button-outline text-red-700"
-            onClick={async () => {
-              if (selectedImage.mediaId) await onDeleteImage(selectedImage.mediaId)
+            disabled={busy||disabled}
+            onClick={() => {
+              // Removing an image from the editable version never deletes the live file.
               editor.chain().focus().deleteSelection().run()
+              setNotice('Изображение убрано из текущей версии. Сохраните статью.')
             }}
           >
             <Icon name="trash" size={17} />
