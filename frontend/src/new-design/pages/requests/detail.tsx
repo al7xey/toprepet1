@@ -25,7 +25,7 @@ export default function RequestDetailPage() {
   const title = useRef<HTMLHeadingElement>(null);
   const back = typeof state?.from === 'string' && /^\/me\/notifications\/?$/.test(state.from)
     ? { to: '/me/notifications', label: 'Уведомления' }
-    : { to: request.data && request.data.status !== 'open' ? '/me/requests?status=closed' : '/me/requests', label: 'Мои заявки' };
+    : { to: request.data && !['open','paused'].includes(request.data.status) ? '/me/requests?status=closed' : '/me/requests', label: 'Мои заявки' };
   const unavailable = request.status === 401 || request.status === 403 || request.status === 404;
   const refresh = () => { request.reload(); responses.reload(); };
   const reload = () => {

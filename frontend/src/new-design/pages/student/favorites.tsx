@@ -1,4 +1,4 @@
-import {useLayoutEffect, useRef, useState} from 'react';
+import {useEffect,useLayoutEffect, useRef, useState} from 'react';
 import {useSession} from '../../api/session';
 import {useFavorites} from '../../lib/favorites';
 import {count} from '../../lib/format';
@@ -23,6 +23,10 @@ export default function FavoritesPage() {
   const last = useRef<{id:string; index:number} | null>(null);
   const list = favorites?.list;
   const normalized = query.trim().toLocaleLowerCase('ru-RU');
+  useEffect(()=>{
+    // When the whole shortlist is removed, an old filter must not hide a newly saved tutor.
+    if(list?.length===0 && query && storageKey)try{sessionStorage.removeItem(storageKey)}catch{/* optional */}
+  },[list?.length,query,storageKey]);
   const matches = list?.filter(t => !normalized || [t.name,...t.subjects].some(value => value.toLocaleLowerCase('ru-RU').includes(normalized)));
   useLayoutEffect(() => {
     if(!list || restored.current || !storageKey) return;
