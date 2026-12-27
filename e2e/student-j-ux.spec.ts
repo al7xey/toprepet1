@@ -21,8 +21,9 @@ test.beforeEach(async({page})=>{test.skip(Boolean(process.env.E2E_API_URL),'Isol
 
 test('J-ST-01 quick request returns to original profile',async({page},info)=>{
   await page.goto('/me/account');await page.getByRole('navigation',{name:'Быстрые действия'}).getByRole('link',{name:'Создать заявку'}).click();
-  await expect(page.getByRole('heading',{name:'Создать заявку'})).toBeVisible();await shot(page,info,'01');
-  if(before)return;await page.getByRole('link',{name:'Назад в профиль'}).click();await expect(page).toHaveURL('/me/account');
+  await expect(page.getByRole('heading',{name:'Создать заявку'})).toBeVisible();
+  await page.getByRole('link',{name:before?'Мои заявки':'Назад в профиль',exact:true}).click();await expect(page).toHaveURL(before?'/me/requests':'/me/account');
+  await expect(page.getByRole('heading',{name:before?'Мои заявки':'Профиль',exact:true})).toBeVisible();await shot(page,info,'01');
 });
 test('J-ST-02 saved draft can be cleared deliberately',async({page},info)=>{
   await page.evaluate(()=>sessionStorage.setItem('toprepet-request-draft',JSON.stringify({owner:'u-student',picked:['Математика'],custom:'',level:'5–9 класс',goals:[],customGoal:'',budget:[null,null],schedule:[],description:'Сохранившийся черновик задачи'})));
@@ -58,13 +59,17 @@ test('J-ST-08 accepted offer can choose other time',async({page},info)=>{
   if(before)return;await expect(card.getByRole('link',{name:'Выбрать другое время'})).toBeVisible();await expect(card.getByRole('link',{name:'Выбрать другое время'})).toHaveAttribute('href',/request=r-1/);
 });
 test('J-ST-09 request tutor profile retains desktop return context',async({page},info)=>{
-  await page.setViewportSize({width:1440,height:900});await page.goto('/me/requests/r-1');await page.locator('.p-response-card').first().getByRole('link',{name:'Анкета'}).click();await expect(page.locator('.trh-pf-main')).toBeVisible();await shot(page,info,'09',page.locator('.trh-pf-backwrap'));
-  if(before)return;await page.getByRole('link',{name:'К заявке',exact:true}).click();await expect(page).toHaveURL('/me/requests/r-1');
+  await page.setViewportSize({width:1440,height:900});await page.goto('/me/requests/r-1');await page.locator('.p-response-card').first().getByRole('link',{name:'Анкета'}).click();await expect(page.locator('.trh-pf-main')).toBeVisible();
+  await page.getByRole('link',{name:before?'Все преподаватели':'К заявке',exact:true}).click();await expect(page).toHaveURL(before?/\/teachers\/?$/:/\/me\/requests\/r-1$/);
+  await expect(page.getByRole('heading',{name:before?'Репетиторы':'Заявка',level:1,exact:true})).toBeVisible();await shot(page,info,'09');
 });
 test('J-ST-10 booking linked to request returns to that request',async({page},info)=>{
   const tutor=await page.evaluate(()=>{const key='toprepet-mock-v5',s=JSON.parse(localStorage.getItem(key)!);s.responses[0].status='accepted';localStorage.setItem(key,JSON.stringify(s));return s.responses[0].tutorId as string;});
-  await page.goto(`/book/${tutor}?kind=regular&request=r-1`);await expect(page.getByRole('heading',{name:'Когда',exact:true})).toBeVisible();await shot(page,info,'10');
-  if(before)return;await page.getByRole('link',{name:'К заявке',exact:true}).click();await expect(page).toHaveURL('/me/requests/r-1');
+  await page.goto(`/book/${tutor}?kind=regular&request=r-1`);await expect(page.getByRole('heading',{name:'Когда',exact:true})).toBeVisible();
+  await page.getByRole('link',{name:before?'К анкете':'К заявке',exact:true}).click();
+  if(before){await expect(page).toHaveURL(/\/teachers\//);await expect(page.locator('.trh-pf-main')).toBeVisible();}
+  else{await expect(page).toHaveURL('/me/requests/r-1');await expect(page.getByRole('heading',{name:'Заявка',exact:true})).toBeVisible();}
+  await shot(page,info,'10');
 });
 test('J-ST-11 unavailable preselected booking time explained at calendar',async({page},info)=>{
   await page.goto('/book/ekaterina-morozova?kind=regular&start=2000-01-01T10%3A00%3A00.000Z');await expect(page.getByText('Время недоступно',{exact:true})).toBeVisible();await shot(page,info,'11',page.locator('.p-book-calendar'));
@@ -105,8 +110,9 @@ test('J-ST-20 recipient search can recover from empty results',async({page},info
   if(before)return;await modal.getByRole('button',{name:'Все репетиторы'}).click();await expect(modal.getByLabel('Репетитор')).toBeVisible();
 });
 test('J-ST-21 reopened genuine review draft is identified as unsent',async({page},info)=>{
-  await page.goto('/me/lessons/l-4/review');const text=page.getByRole('textbox',{name:'Ваш отзыв'});await text.fill('Черновик: этот отзыв пока не отправлен.');await page.getByRole('link',{name:'Позже'}).click();await page.goBack();await expect(text).toHaveValue('Черновик: этот отзыв пока не отправлен.');await shot(page,info,'21');
-  if(before)return;await expect(page.getByText('Черновик отзыва еще не отправлен.')).toBeVisible();
+  await page.goto('/me/lessons/l-4/review');const text=page.getByRole('textbox',{name:'Ваш отзыв'});await text.fill('Черновик: этот отзыв пока не отправлен.');await page.getByRole('link',{name:'Позже'}).click();await page.goBack();await expect(text).toHaveValue('Черновик: этот отзыв пока не отправлен.');
+  if(!before)await expect(page.getByText('Черновик отзыва еще не отправлен.')).toBeVisible();
+  await shot(page,info,'21',before?page.getByRole('heading',{name:'Отзыв об уроке'}):page.getByText('Черновик отзыва еще не отправлен.'));
 });
 test('J-ST-22 corrected privacy password clears obsolete error',async({page},info)=>{
   await page.goto('/me/account/settings?section=privacy');const password=page.getByLabel('Текущий пароль',{exact:true});await password.fill('wrong');await page.getByRole('button',{name:'Скачать основные данные'}).click();await expect(page.getByRole('alert')).toBeVisible();await password.fill('demo');await shot(page,info,'22',page.getByRole('button',{name:'Скачать основные данные'}));
