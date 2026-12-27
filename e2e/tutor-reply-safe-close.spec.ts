@@ -11,6 +11,8 @@ test('Отклик: одна полноширинная отправка и за
  const old=await responses();
  await button.click();
  const modal=page.getByRole('dialog',{name:'Отклик на заявку'});
+ await expect(modal).toHaveCSS('background-color','rgb(255, 255, 255)');
+ await expect(modal).toHaveCSS('background-image','none');
  const footer=modal.locator('.trk-form-actions'), send=footer.getByRole('button',{name:'Отправить',exact:true});
  const close=modal.getByRole('button',{name:'Закрыть',exact:true});
  await expect(footer.getByRole('button')).toHaveCount(1);
@@ -23,6 +25,8 @@ test('Отклик: одна полноширинная отправка и за
  await close.click();
  const confirm=page.getByRole('dialog',{name:'Закрыть отклик?'});
  await expect(confirm).toBeVisible();
+ await expect(confirm).toHaveCSS('background-color','rgb(255, 255, 255)');
+ await expect(confirm).toHaveCSS('background-image','none');
  await confirm.getByRole('button',{name:'Не сейчас',exact:true}).click();
  await expect(confirm).toHaveCount(0);await expect(message).toHaveValue(draft);
  await page.keyboard.press('Escape');
@@ -37,4 +41,17 @@ test('Отклик: одна полноширинная отправка и за
  await expect(modal).toHaveCount(0);
  await expect(confirm).toHaveCount(0);
  await expectNoHorizontalScroll(page);
+});
+
+test('Ученик: подтверждение снятия заявки на белом листе, X не снимает заявку',async({page})=>{
+ await login(page,'student');await page.goto('/me/requests/r-1');
+ const open=page.getByRole('button',{name:'Снять с публикации',exact:true});
+ await open.click();
+ const modal=page.getByRole('dialog',{name:'Снять заявку с публикации?'});
+ await expect(modal).toHaveCSS('background-color','rgb(255, 255, 255)');
+ await expect(modal).toHaveCSS('background-image','none');
+ await expect(modal.getByRole('button',{name:'Снять',exact:true})).toBeEnabled();
+ await modal.getByRole('button',{name:'Закрыть',exact:true}).click();
+ await expect(modal).toHaveCount(0);await expect(open).toBeFocused();
+ await expect(open).toBeEnabled();await expectNoHorizontalScroll(page);
 });
