@@ -5,7 +5,7 @@ for (const width of [768, 1024]) for (const role of ['student', 'tutor', 'admin'
   test(`меню ${role}: ${width}px без наложения`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await login(page, role);
-    const sidebar = page.getByRole('navigation', { name: 'Разделы кабинета', exact: true });
+    const sidebar = page.getByRole('complementary', { name: 'Кабинет' }).getByRole('navigation', { name: 'Разделы кабинета', exact: true });
     const main = page.locator('#main');
     await expect(sidebar).toBeVisible();
     await expect(main).toBeVisible();

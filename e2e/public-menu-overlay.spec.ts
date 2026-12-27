@@ -90,10 +90,10 @@ for(const [width,height] of [[320,568],[390,844],[768,1024],[844,390],[1440,900]
     await expect(menu).toHaveCount(0);
     await expect(trigger).toBeFocused();
     const scrolled=await stableScroll(page);
-    await trigger.tap();
+    if(info.project.use.hasTouch) await trigger.tap(); else await trigger.click();
     await expect(menu).toBeVisible();
     expect(await stableScroll(page)).toBe(scrolled);
-    await close.tap();
+    if(info.project.use.hasTouch) await close.tap(); else await close.click();
     await expect(menu).toHaveCount(0);
     expect(await stableScroll(page)).toBe(scrolled);
     await expectNoHorizontalScroll(page);

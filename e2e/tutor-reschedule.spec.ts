@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalScroll, login, logout } from './helpers';
+import { expectNoHorizontalScroll, login, logout, openProfileSchedule } from './helpers';
 
 test('репетитор: запись, чат, перенос до и после согласия, адресная отмена', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));
   await login(page, 'student');
   await page.goto('/teachers/ekaterina-morozova/');
+  await openProfileSchedule(page);
   await page.locator('.trh-pf-calendar .slot:enabled').first().click();
   await page.getByRole('link', { name: 'Записаться на урок', exact: true }).click();
   await page.getByText('Согласен(на) с правилами').click();
@@ -73,7 +74,10 @@ test('репетитор: запись, чат, перенос до и посл�
   await page.reload();
   await expect(cancelled).toBeVisible();
   await page.goto('/tutor/lessons/l-1');
-  await expect(page.getByText(/Запись подтверждена\. Видеозвонка/)).toBeVisible();
+  await expect(page.getByText('Подтверждён',{exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:'Открыть переписку'})).toHaveAttribute('href','/tutor/chats/c-1');
+  await expect(page.getByRole('link',{name:'Войти в урок'})).toHaveCount(0);
+  await expect(cancelled).toHaveCount(0);
   await logout(page);
   await login(page, 'student');
   await page.goto(record);

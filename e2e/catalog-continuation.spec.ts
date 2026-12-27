@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ACCOUNTS, login, logout } from './helpers';
+import { ACCOUNTS, login, logout, openProfileSchedule } from './helpers';
 
 test.describe('catalog and study entry continuity', () => {
   test.skip(
@@ -43,21 +43,26 @@ test.describe('catalog and study entry continuity', () => {
     await page
       .getByRole('link', { name: 'Написать в чат', exact: true })
       .click();
-    await expect
-      .poll(() => new URL(page.url()).searchParams.get('next'))
-      .toBe('/me/chats/new?tutor=ekaterina-morozova');
+    const draft = 'Хочу уточнить время занятия.';
+    await page.getByLabel('Ваше сообщение').fill(draft);
+    await expect(page.getByRole('heading', {name:'Екатерина Морозова'})).toBeVisible();
+    await page.getByRole('button',{name:'Войти и продолжить'}).click();
+    await expect.poll(() => {
+      const next=new URL(page.url()).searchParams.get('next');
+      return next&&new URL(next,page.url()).searchParams.get('tutor');
+    }).toBe('ekaterina-morozova');
     await page.locator('input[type=email]').fill(ACCOUNTS.student);
     await page.locator('input[type=password]').fill('demo');
     await page.locator('main button[type=submit]').click();
-    await expect(
-      page.getByRole('link', { name: 'Анкета: Екатерина Морозова' }),
-    ).toBeVisible({ timeout: 15_000 });
-    await expect(
-      page.getByRole('textbox', { name: 'Сообщение', exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', {name:'Екатерина Морозова'})).toBeVisible({timeout:15_000});
+    await expect(page.getByLabel('Ваше сообщение')).toHaveValue(draft);
+    await expect(page.getByRole('button',{name:'Отправить сообщение'})).toBeVisible();
+    // Entering an account does not send the draft. Only the explicit action does.
+    const count=()=>page.evaluate(text=>JSON.stringify(JSON.parse(localStorage.getItem('toprepet-mock-v5')!).messages).includes(text),draft);
+    expect(await count()).toBe(false);
   });
 
-  test('TR-010: the AI photo entry survives signup and onboarding', async ({
+  test('TR-010: the AI photo entry survives direct signup without mandatory onboarding', async ({
     page,
   }) => {
     await page.goto('/learn');
@@ -86,10 +91,6 @@ test.describe('catalog and study entry continuity', () => {
     await page.getByText('Принимаю правила регистрации', { exact: true }).click();
     await expect(page.getByRole('checkbox')).toBeChecked();
     await page.locator('main button[type=submit]').click();
-    await expect(page).toHaveURL(/\/onboarding\?/);
-    await page.getByRole('button', { name: 'Дальше', exact: true }).click();
-    await page.getByRole('button', { name: 'Дальше', exact: true }).click();
-    await page.getByRole('button', { name: 'Готово', exact: true }).click();
     await expect(page).toHaveURL(/\/me\/chats\/assistant$/);
     await expect(
       page.locator('main .as-head').getByText('ИИ-помощник', { exact: true }),
@@ -157,18 +158,19 @@ test.describe('catalog and study entry continuity', () => {
     });
     await page.goto('/teachers?subject=Физика&priceMax=1200');
     const card = page.locator('a.tc[href*="ekaterina-morozova"]');
-    await expect(card).toContainText(/1\s200\s₽ *\/ час/u);
+    await expect(card).toContainText(/1\s800\s₽ за 1,5 часа · 1\s200\s₽\/ч/u);
     await card.click();
+    await openProfileSchedule(page);
     await expect(
       page.locator('.trh-pf-booking').getByLabel('Предмет'),
     ).toHaveValue('Физика');
     await expect(page.locator('.trh-pf-subjects')).toHaveText('Математика · Физика');
-    await expect(page.locator('.trh-pf-lesson-rate > span')).toHaveText('за 1,5 часа');
-    await expect(page.locator('.trh-pf-lesson-rate > b')).toHaveText('1 800 ₽');
+    await expect(page.locator('.profile-fee > span')).toHaveText('за 1,5 часа');
+    await expect(page.locator('.profile-fee > b')).toHaveText('1 800 ₽');
     await expect(
       page.getByText('Для сравнения в каталоге:', { exact: false }),
     ).toContainText('1 200 ₽ за 60 минут');
-    await expect(page.getByText('5,0 из 5', { exact: true })).toBeVisible();
+    await expect(page.getByRole('region',{name:'Отзывы',exact:true}).getByText('5,0 из 5', { exact: true })).toBeVisible();
     await expect(
       page.getByText(/После занятий стало легче говорить/),
     ).toBeVisible();
@@ -229,6 +231,7 @@ test.describe('catalog and study entry continuity', () => {
     page,
   }) => {
     await page.goto('/teachers/ekaterina-morozova');
+    await openProfileSchedule(page);
     const calendar = page.locator('.trh-pf-calendar');
     const tabs = calendar.getByRole('tab');
     await expect(tabs.nth(1)).toBeVisible();

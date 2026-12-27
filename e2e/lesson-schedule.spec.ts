@@ -13,6 +13,10 @@ test('выходной показывает конфликт до сохране
   await expect(link).toHaveAttribute('href', '/tutor/lessons/l-1');
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
   await expect(page.getByRole('button', { name: '16 января, выходной', exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole('tab', {name:'Даты',exact:true}).click();
+  await page.getByRole('button',{name:'16 января, выходной',exact:true}).click();
+  await expect(link).toBeVisible();
   await link.click();
   await expect(page.getByText('Подтверждён', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Открыть переписку', exact: true })).toHaveAttribute('href', '/tutor/chats/c-1');

@@ -3,7 +3,7 @@ import { expectNoHorizontalScroll, login } from './helpers';
 
 const tutorId = 'ekaterina-morozova';
 
-test('анкета без свободного времени сохраняет вход в запись и честный переход в чат', async ({ page, baseURL }, info) => {
+test('анкета без свободного времени предлагает только честный переход в чат', async ({ page, baseURL }, info) => {
   test.skip(Boolean(process.env.E2E_API_URL) || !/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL ?? ''), 'Используется управляемое локальное расписание');
   await page.route(url => /^https?:$/.test(url.protocol) && url.origin !== new URL(baseURL!).origin, route => route.abort());
   await login(page, 'student', 'demo', 25_000);
@@ -19,27 +19,24 @@ test('анкета без свободного времени сохраняет
     localStorage.setItem(key, JSON.stringify(state));
   }, tutorId);
   await page.goto('/teachers/' + tutorId, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('На ближайшие 14 дней нет свободного времени для урока такой длительности.')).toBeVisible();
-  const proof = process.env.TOPREPET_CONTROLS_PROOF;
-  if (proof) await page.locator('.trh-pf-scheduling').screenshot({ path: `${proof}/${info.project.name}-profile.png` });
-
-  const booking = page.getByRole('link', { name: 'Записаться на урок', exact: true });
-  const intro = page.getByRole('link', { name: 'Бесплатное знакомство', exact: true });
-  await expect(booking).toBeVisible({ timeout: 5000 });
-  for (const action of [booking, intro]) {
-    expect(await action.locator('svg').count()).toBe(0);
-    expect(await action.evaluate(el => Math.abs(el.getBoundingClientRect().width - el.parentElement!.getBoundingClientRect().width))).toBeLessThan(2);
-  }
-  for (const property of ['fontSize', 'fontWeight', 'lineHeight', 'paddingInlineStart', 'minHeight', 'borderTopLeftRadius'] as const) {
-    expect(await booking.evaluate((element, key) => getComputedStyle(element)[key], property)).toBe(await intro.evaluate((element, key) => getComputedStyle(element)[key], property));
-  }
-  await booking.click();
-  await expect(page.getByRole('heading', { name: 'Запись на урок', exact: true })).toBeVisible();
-  const chat = page.getByRole('link', { name: 'Написать репетитору', exact: true });
-  await expect(chat).toHaveAttribute('href', '/me/chats/new?tutor=' + tutorId);
+  await expect(page.getByText(/Нет свободного времени на ближайшие 14 дней/)).toBeVisible();
+  const proof=process.env.TOPREPET_CONTROLS_PROOF;
+  if(proof) await page.locator('.trh-pf-scheduling').screenshot({path:`${proof}/${info.project.name}-profile.png`});
+  await expect(page.getByRole('button',{name:'Расписание',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('link',{name:'Записаться на урок',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('link',{name:'Бесплатное знакомство',exact:true})).toHaveCount(0);
+  const write=page.getByRole('button',{name:'Написать',exact:true});
+  await expect(write).toBeVisible();
+  await write.click();
+  await expect(page.getByRole('link',{name:'Анкета: Екатерина Морозова'}).or(page.getByRole('heading',{name:'Екатерина Морозова'}))).toBeVisible();
+  // Direct route with a stale booking link still explains why a slot cannot be booked.
+  await page.goto('/book/'+tutorId+'?kind=regular&subject='+encodeURIComponent('Английский язык'));
+  await expect(page.getByRole('heading',{name:'Запись на урок',exact:true})).toBeVisible();
+  const chat=page.getByRole('link',{name:'Написать репетитору',exact:true});
+  await expect(chat).toHaveAttribute('href','/me/chats/new?tutor='+tutorId);
   await expect(chat.locator('svg')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Записаться', exact: true })).toHaveCount(0);
-  if (proof) await page.screenshot({ path: `${proof}/${info.project.name}-booking.png` });
+  await expect(page.getByRole('button',{name:'Записаться',exact:true})).toHaveCount(0);
+  if(proof)await page.screenshot({path:`${proof}/${info.project.name}-booking.png`});
 });
 
 test('фильтры и выбранные условия идут одной строкой, прокручиваются и по-прежнему снимаются', async ({ page, viewport, baseURL }, info) => {

@@ -419,3 +419,37 @@
 .tr .tg-open-photo:focus-visible {outline:2px solid var(--focus-ring);outline-offset:-3px}
 .tr .tg-photo-viewer .trk-modal-body img {display:block;margin-inline:auto;max-inline-size:100%;max-block-size:66dvh;object-fit:contain}
 .tr .tg-photo-viewer p {margin-block:.65rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Names and times must not compete for the narrow header's same line.
+   Keep the full name legible, with a second line for its metadata. */
+@media(max-width:360px) {
+  .tr.tr.tr .tg-pair .tg-head.tg-head-reports { padding-block:4px; }
+  .tr.tr.tr .tg-pair .tg-head .tg-identity .tg-head-text {
+    grid-template-columns:minmax(0,1fr);
+  }
+  .tr.tr.tr .tg-pair .tg-head .tg-identity .tg-head-text > .tg-row-time {
+    grid-column:1; grid-row:auto; justify-self:start;
+  }
+  .tr.tr.tr .tg-pair .tg-head .tg-identity .tg-head-text b { line-height:1.2; }
+}
+
+@media(min-width:1160px) {
+  /* The inbox next to the conversation is narrower than the standalone list.
+     Names span that column; put the time beside the preview and unread count. */
+  .tr.tr.tr.tr .trk-app .tg.tg-inbox.open .tg-list .tg-row {
+    grid-template-columns:44px minmax(0,1fr);
+    gap:10px;
+  }
+  .tr.tr.tr.tr .trk-app .tg.tg-inbox.open .tg-list .tg-row-avatar .avatar {
+    inline-size:44px!important;block-size:44px!important;
+  }
+  .tr.tr.tr.tr .trk-app .tg.tg-inbox.open .tg-list .tg-person-row {
+    grid-template-columns:minmax(0,1fr) auto auto;
+    column-gap:6px;
+  }
+  .tr.tr.tr.tr .trk-app .tg.tg-inbox.open .tg-list .tg-person-name {
+    grid-column:1/-1; font-size:15px;
+  }
+  .tr.tr.tr.tr .trk-app .tg.tg-inbox.open .tg-list .tg-row-time {grid-column:2;grid-row:2;align-self:center}
+  .tr.tr.tr.tr .trk-app .tg.tg-inbox.open .tg-list .tg-unread {grid-column:3;grid-row:2}
+}

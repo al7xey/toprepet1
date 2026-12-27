@@ -79,8 +79,16 @@ test('Django: вход → мгновенная запись и сообщени
   await page.getByText(/Согласен/).first().click();
   const sent = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/bookings');
   await page.getByRole('button', { name: 'Записаться', exact: true }).click();
-  expect((await sent).postDataJSON()).not.toHaveProperty('cardId');
-  expect((await sent).postDataJSON()).toHaveProperty('expectedPrice');
+  const booking = (await sent).postDataJSON();
+  expect(booking).not.toHaveProperty('cardId');
+  expect(booking).toHaveProperty('expectedPrice');
+  const start = new Date(booking.start);
+  const eventTime = new Intl.DateTimeFormat('ru-RU', {
+    day:'2-digit', month:'2-digit', year:'numeric',
+    hour:'2-digit', minute:'2-digit', hourCycle:'h23', timeZone:'Europe/Moscow',
+  });
+  const parts = Object.fromEntries(eventTime.formatToParts(start).map(({type,value})=>[type,value]));
+  const message = `Запись подтверждена: урок, ${parts.day}.${parts.month}.${parts.year} в ${parts.hour}:${parts.minute} МСК.`;
   await expect(page).toHaveURL(/\/done/);
   await expect(page.getByRole('heading', { level: 1, name: 'Запись подтверждена' })).toBeVisible();
   expect(cardReads).toEqual([]);
@@ -89,7 +97,7 @@ test('Django: вход → мгновенная запись и сообщени
   await page.getByRole('link', { name: 'Открыть чат' }).click();
   await expect(page).toHaveURL(/\/me\/chats\/c-[^/]+$/);
   const chatId = new URL(page.url()).pathname.split('/').at(-1);
-  const event = page.locator('.tg-sys').filter({ hasText: 'Запись подтверждена: урок' });
+  const event = page.locator('.tg-sys').and(page.getByText(message,{exact:true}));
   await expect(event).toHaveCount(1);
 
   await context.clearCookies();
@@ -155,7 +163,8 @@ test('Django: приватное фото чата загружается с coo
   });
   await page.locator('input[type=file]').setInputFiles({ name: 'private.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
   await expect(page.getByAltText('Фото перед отправкой')).toBeVisible();
-  await page.getByRole('button',{name:'Отправить',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Отправить',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Отправить фото',exact:true}).click();
   const photo = page.getByAltText('Фото в сообщении').last();
   await expect(photo).toBeVisible();
   await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);

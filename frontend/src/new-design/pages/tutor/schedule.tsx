@@ -326,7 +326,8 @@ function DayPanel({ date, week, exception, upcoming, timeZone, draft, busy, chec
   const pendingHours = effectiveHours(usual, exceptionFor(date,draft) ?? undefined);
   const savedHours=effectiveHours(usual,exception);
   const conflicts = upcoming.filter((lesson) =>
-    scheduleStamp(new Date(lesson.start), timeZone).date === date && lessonFits(lesson,timeZone,savedHours) && !lessonFits(lesson, timeZone, pendingHours));
+    scheduleStamp(new Date(lesson.start), timeZone).date === date && !lessonFits(lesson, timeZone, pendingHours));
+  const newlyOutside=conflicts.filter(lesson=>lessonFits(lesson,timeZone,savedHours));
   const title = new Date(`${date}T12:00:00Z`).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   const usualText = usual.length ? usual.map((i) => `${i.from}–${i.to}`).join(', ') : 'нет времени';
 
@@ -355,8 +356,8 @@ function DayPanel({ date, week, exception, upcoming, timeZone, draft, busy, chec
       </fieldset>
       {changed && !issue && <>
         <p className="cap"><b>После изменения:</b> {pendingHours.length ? pendingHours.map((i) => `${i.from}–${i.to}`).join(', ') : 'выходной'}.</p>
-        <ScheduleConflicts lessons={conflicts} timeZone={timeZone} />
       </>}
+      {!issue && <ScheduleConflicts lessons={changed ? newlyOutside : conflicts} timeZone={timeZone} saved={!changed} />}
       {checking ? <Note tone="bad">{error ?? 'Не удалось подтвердить сохранение этой даты.'}</Note> : <FormError error={error} />}
       <div className="ms-day-actions">
         <Button size="lg" block onClick={onSave} disabled={!checking && (!changed || Boolean(issue))} loading={busy}>{checking?'Проверить сохранение':'Сохранить'}</Button>
@@ -367,12 +368,12 @@ function DayPanel({ date, week, exception, upcoming, timeZone, draft, busy, chec
 }
 
 
-function ScheduleConflicts({ lessons, timeZone }: { lessons: Lesson[]; timeZone: string }) {
+function ScheduleConflicts({ lessons, timeZone, saved=false }: { lessons: Lesson[]; timeZone: string; saved?:boolean }) {
   if (!lessons.length) return null;
   return (
     <div className="trk-form ms-conflicts" aria-live="polite">
       <b>Записи вне новых рабочих часов</b>
-      <p className="cap">Сохранение часов не отменяет эти занятия. Откройте запись, чтобы предложить перенос.</p>
+      <p className="cap">{saved?'Эти занятия остаются действующими вне рабочих часов.':'Сохранение часов не отменяет эти занятия.'} Откройте запись, чтобы предложить перенос.</p>
       <ul>{lessons.map((lesson) => {
         const { date, time } = scheduleStamp(new Date(lesson.start), timeZone);
         return <li key={lesson.id}><Link to={`/tutor/lessons/${lesson.id}`}>{new Date(`${date}T12:00:00Z`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })}, {time}: {lesson.studentName}</Link></li>;

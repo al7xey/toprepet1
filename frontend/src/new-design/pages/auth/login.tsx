@@ -66,7 +66,7 @@ export default function LoginPage() {
   };
 
   return (
-    <AuthLayout>
+    <AuthLayout hideSignIn>
       <PageHeader title="Вход" />
       <AuthCard>
         {completedReset && (

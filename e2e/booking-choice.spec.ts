@@ -11,19 +11,23 @@ test('урок и знакомство сохраняют выбранный п�
     const sheet = page.locator('.trh-pf-sheet');
     const portrait = page.locator('.trh-pf-photo');
     await expect(sheet).toBeVisible();
+    await expect(portrait).toHaveCSS('position','sticky');
+    // The image sticks only while the sheet begins to overlap it; later it must
+    // leave the viewport so it cannot cover lesson details or reviews.
+    await portrait.evaluate(el=>window.scrollBy(0,el.getBoundingClientRect().top+24));
+    await expect.poll(async () => Math.abs((await portrait.boundingBox())!.y)).toBeLessThanOrEqual(1);
     await sheet.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top + 8));
     await expect.poll(async () => (await sheet.boundingBox())!.y).toBeLessThanOrEqual(0);
-    await expect.poll(async () => Math.abs((await portrait.boundingBox())!.y)).toBeLessThanOrEqual(1);
+    await expect.poll(async () => (await portrait.boundingBox())!.y).toBeLessThan(-100);
   } else {
     await expect(page.locator('.trh-pf-photo')).toHaveCSS('position', 'relative');
   }
   await openProfileSchedule(page);
   const booking = page.locator('.trh-pf-booking');
-  // Один неизменяемый предмет виден в шапке; на телефоне повторять его под слотами не нужно.
+  // Один неизменяемый предмет виден в шапке и не дублируется под слотами.
   await expect(page.locator('.trh-pf-subjects')).toHaveText('Английский язык');
   const fixedSubject = booking.getByText('Английский язык', { exact: true });
-  if (await page.evaluate(() => matchMedia('(max-width: 760px)').matches)) await expect(fixedSubject).toBeHidden();
-  else await expect(fixedSubject).toBeVisible();
+  await expect(fixedSubject).toBeHidden();
   const rate=page.getByRole('complementary',{name:'Связь с преподавателем'}).locator('.profile-fee');
   await expect(rate).toBeVisible();
   await expect(rate).toContainText(/1\s?200\s?₽/);
@@ -46,6 +50,7 @@ test('урок и знакомство сохраняют выбранный п�
   await expect(selected).toHaveText(time);
 
   await page.getByRole('link', { name: 'К анкете' }).click();
+  if(await page.getByRole('button',{name:'Расписание',exact:true}).isVisible())await openProfileSchedule(page);
   await booking.getByRole('link', { name: /Бесплатное знакомство/ }).click();
   const introHeading = page.getByRole('heading', { name: 'Запись на знакомство' });
   await expect(introHeading).toBeVisible();

@@ -77,6 +77,16 @@ for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { 
         return name.bottom <= date.top + 1 && name.right >= date.right - 1;
       });
       expect(nameAndDate).toBe(true);
+      const surnameLineCount = await row.locator('.tg-person-name').evaluate(el => {
+        const text = el.firstChild!;
+        const surname = 'Константинопольская';
+        const index = text.textContent!.indexOf(surname);
+        const range = document.createRange();
+        range.setStart(text,index);
+        range.setEnd(text,index+surname.length);
+        return range.getClientRects().length;
+      });
+      expect(surnameLineCount).toBe(1);
     }
     if (process.env.E2E_HEADER_EVIDENCE && [320, 1440].includes(size.width)) {
       await page.screenshot({ path: `${process.env.E2E_HEADER_EVIDENCE}/${size.width === 320 ? 'chat-header-after-320' : 'chat-list-after-1440'}.png` });

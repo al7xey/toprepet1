@@ -153,6 +153,8 @@ test('Изменение размера во время перетаскиван
   expect(Math.abs(g.lx-g.rx)).toBeLessThan(2);
 });
 
+test.describe('Нативные касания меню',()=>{
+  test.use({hasTouch:true});
 test('Текущий пункт Репетиторы: тап возвращает к запросу без сброса фильтров, drag не прокручивает страницу',async({page,context,browserName})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto('/teachers/?sort=price_desc');
@@ -231,4 +233,6 @@ test('Свайп за край меню не открывает карточку
   await expect(nav).toHaveCount(0);
   await expect(page).toHaveURL(url);
   await expect(page.getByRole('searchbox')).toBeFocused();
+});
+
 });
