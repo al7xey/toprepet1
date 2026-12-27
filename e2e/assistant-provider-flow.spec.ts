@@ -3,6 +3,7 @@ import {SIGNUP_TERMS_VERSION} from '../frontend/src/new-design/lib/signup-terms'
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { expandAssistantOverview } from './assistant-entry-helper';
 
 const api = process.env.E2E_API_URL;
 const loopback = /^http:\/\/127\.0\.0\.1:\d+$/;
@@ -53,7 +54,7 @@ async function login(page:Page,slot:string){
   await card.getByRole('button', { name: 'Войти', exact: true }).click();
   await expect(page).not.toHaveURL(/\/login/);
   await page.goto('/assistant/');
-  await expect(page).toHaveURL(/\/me\/chats\/assistant\/?$/);
+  await expandAssistantOverview(page);
 }
 
 test('Гость: ошибка настоящего Django → повтор → локальная история без повторной отправки', async ({ page }) => {

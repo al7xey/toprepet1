@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
+import { expandAssistantOverview } from './assistant-entry-helper';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
@@ -57,7 +58,7 @@ test('Сбой проверки входа не превращает личны�
   await expect(retry).toBeVisible();
   await expect(guest).toHaveCount(0);
   await retry.click();
-  await expect(page).toHaveURL(/\/me\/chats\/assistant\/?$/);
+  await expandAssistantOverview(page);
   await expect(page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' })).toBeVisible();
   expect(guestMessages).toBe(0);
 });
@@ -65,6 +66,7 @@ test('Сбой проверки входа не превращает личны�
 test('Фото в ИИ-помощнике: решение, нечитаемое фото и сбой', async ({ page }) => {
   await login(page, 'student');
   await page.goto('/assistant');
+  await expandAssistantOverview(page);
   await expect(page.getByRole('button', { name: 'Прикрепить фото задания' })).toBeEnabled();
   // Viewports share a seeded user on the PostgreSQL lane, not a conversation.
   await openFreshConversation(page);
