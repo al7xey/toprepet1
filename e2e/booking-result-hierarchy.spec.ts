@@ -43,13 +43,14 @@ for (const [state,title] of [['confirmed','Запись подтверждена
     const secondaryActions=state==='cancelled'?[allLessons]:[chat,allLessons];
     if(state==='cancelled') await expect(chat).toHaveCount(0);
     else await expect(chat).toHaveAttribute('href','/me/chats/new?tutor=ekaterina-morozova');
-    const compactGlass = await page.evaluate(() => matchMedia(
-      '(max-width: 760px) and (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none)'
-    ).matches);
+
     for(const action of secondaryActions){
       await expect(action).toHaveClass(/\bbtn-line\b/);
       await expect(action).toHaveCSS('text-decoration-line','none');
-      if (compactGlass) await expect(action).toHaveCSS('background-image', /linear-gradient/);
+      await expect(action).toHaveCSS('background-image','none');
+      await expect(action).toHaveCSS('background-color','rgb(255, 255, 255)');
+      await expect(action).toHaveCSS('backdrop-filter','none');
+      await expect(action).toHaveCSS('border-top-style','solid');
       await expect(action).toBeInViewport({ratio:.99});
       expect(await action.evaluate(link => link.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     }

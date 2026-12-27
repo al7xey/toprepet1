@@ -49,21 +49,21 @@ test('форма регистрации и вторичные действия: 
   expect(await lessons.evaluate(n=>getComputedStyle(n).borderTopColor)).not.toMatch(/transparent|rgba\(0, 0, 0, 0\)/);
 });
 
-test('нижняя стеклянная навигация над списком: читаемые значки и пять переходов', async ({ page }) => {
+test('нижняя матовая навигация над списком: читаемые значки и пять переходов', async ({ page }) => {
   await page.setViewportSize({width:320,height:844});
   await login(page,'student');
   await page.goto('/me/tutors');
   const dock = page.locator('.trk-tabbar.tabbar');
   await expect(dock).toBeVisible();
   await expect(dock.getByRole('link')).toHaveCount(5);
-  const surface=await dock.evaluate(el=>({bg:getComputedStyle(el).backgroundImage,normal:!matchMedia('(prefers-contrast:more), (forced-colors:active), (prefers-reduced-transparency:reduce)').matches}));
-  if(surface.normal) {
-    expect(surface.bg).toMatch(/linear-gradient.*rgba/);
-    const alphas=[...surface.bg.matchAll(/rgba\([^)]*,\s*([0-9.]+)\)/g)].map(match=>Number(match[1]));
-    expect(alphas.length).toBeGreaterThanOrEqual(2);
-    expect(Math.min(...alphas)).toBeGreaterThanOrEqual(.5); // keep icons legible over photos
-    expect(Math.max(...alphas)).toBeLessThan(.85); // even the center must transmit the page
-  }
+  await expect(dock).toHaveCSS('background-color','rgb(255, 255, 255)');
+  await expect(dock).toHaveCSS('background-image','none');
+  await expect(dock).toHaveCSS('backdrop-filter','none');
+  await expect(dock.locator('.tabpill')).toHaveCSS('background-color','rgb(48, 49, 57)');
+  await expect(dock.locator('.tabpill')).toHaveCSS('background-image','none');
+  await expect(dock.locator('.tabpill')).toHaveCSS('backdrop-filter','none');
+  await expect(dock.locator('#compact-dock-optics')).toHaveCount(0);
+  await expect(dock.locator('.fav-dock-caption')).toHaveCount(0);
   await page.evaluate(()=>window.scrollBy(0,200));
   await dock.getByRole('link',{name:/Чаты/}).click();
   await expect(page).toHaveURL(/\/me\/chats/);

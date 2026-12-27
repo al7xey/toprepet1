@@ -5,7 +5,7 @@ const alignmentError = (lens: Locator, selected: Locator) => Promise.all([lens.b
   !a || !b ? Infinity : Math.max(Math.abs(a.x-b.x), Math.abs(a.width-b.width)));
 
 for (const role of ['student', 'tutor'] as const) {
-  test(`Стеклянная линза видна и следует выбранному разделу: ${role}`, async ({ page, viewport, baseURL }, info) => {
+  test(`Матовый индикатор виден и следует выбранному разделу: ${role}`, async ({ page, viewport, baseURL }, info) => {
     test.skip(!viewport || viewport.width > 760 || !/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL ?? '') || !!process.env.E2E_API_URL, 'Мобильный локальный демостенд');
     const origin = new URL(baseURL!).origin;
     await page.route(url => /^https?:$/.test(url.protocol) && url.origin !== origin, route => route.abort());
@@ -22,9 +22,15 @@ for (const role of ['student', 'tutor'] as const) {
     const materials = await page.locator('main [role=tablist], main .trk-seg-pill, .trk-tabbar, .trk-tabbar .tabpill').evaluateAll(nodes =>
       nodes.map(node => {
         const s=getComputedStyle(node);
-        return s.backgroundImage !== 'none' && s.boxShadow !== 'none' && s.backdropFilter !== 'none';
+        return [s.backgroundColor,s.backgroundImage,s.backdropFilter || s.getPropertyValue('-webkit-backdrop-filter')];
       }));
-    expect(materials).toEqual([true,true,true,true]);
+    expect(materials).toEqual([
+      ['rgb(244, 244, 244)','none','none'],
+      ['rgb(255, 255, 255)','none','none'],
+      ['rgb(255, 255, 255)','none','none'],
+      ['rgb(48, 49, 57)','none','none'],
+    ]);
+    await expect(dock.locator('#compact-dock-optics')).toHaveCount(0);
     await expect.poll(() => alignmentError(lens,upcoming)).toBeLessThan(2);
     const shot = async (label:string) => {
       if (process.env.TOPREPET_GLASS_PROOF) await page.screenshot({path:`${process.env.TOPREPET_GLASS_PROOF}/after-${role}-${info.project.name}-${label}.png`});
@@ -54,9 +60,12 @@ test('Переключатель знакомства показывает со�
   const wasChecked = await input.isChecked();
   const origin = await track.boundingBox();
   const before = await track.evaluate(el=>getComputedStyle(el,'::after').transform);
-  await expect(track).not.toHaveCSS('backdrop-filter','none');
+  await expect(track).toHaveCSS('backdrop-filter','none');
+  await expect(track).toHaveCSS('background-image','none');
+  const oldColor=await track.evaluate(el=>getComputedStyle(el).backgroundColor);
   await track.tap();
   await expect(input).toHaveAttribute('aria-checked',String(!wasChecked));
   await expect.poll(()=>track.evaluate(el=>getComputedStyle(el,'::after').transform)).not.toBe(before);
+  await expect(track).not.toHaveCSS('background-color',oldColor);
   expect(await track.boundingBox()).toEqual(origin);
 });

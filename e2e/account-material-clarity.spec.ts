@@ -54,7 +54,11 @@ test('Ответ автора, сводка и карточка урока не 
 test('Сводка истории отделена от списка событий', async ({page}) => {
   await login(page,'student');
   await page.goto('/me/history');
-  await expect(page.locator('.lh-summary .wr-metrics')).toHaveCSS('box-shadow',/inset/);
+  const summary=page.locator('.lh-summary .wr-metrics');
+  await expect(summary).toHaveCSS('background-color','rgb(255, 255, 255)');
+  await expect(summary).toHaveCSS('background-image','none');
+  await expect(summary).toHaveCSS('backdrop-filter','none');
+  await expect(summary).toHaveCSS('box-shadow',/inset/);
   await expectNoHorizontalScroll(page);
 });
 

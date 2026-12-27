@@ -31,16 +31,16 @@ test('онбординг: компактный переключатель, ви�
   await expectNoHorizontalScroll(page);
 });
 
-test('кабинет: вертикальная линза, разборы и компактный каталог', async ({ page, isMobile }) => {
+test('кабинет: вертикальный индикатор, тестирование и компактный каталог', async ({ page, isMobile }) => {
   await login(page, 'student');
   await page.goto('/teachers');
   if (!isMobile) {
     const nav = page.getByRole('navigation', { name: 'Разделы кабинета', exact: true });
-    const lessons = nav.getByRole('link', { name: 'Мои уроки', exact: true });
+    const lessons = nav.getByRole('link', { name: 'Занятия', exact: true });
     const start = await nav.locator('.trk-side-pill').evaluate(e => e.getBoundingClientRect().y);
     await lessons.hover();
     await expect.poll(() => nav.locator('.trk-side-pill').evaluate(e => e.getBoundingClientRect().y)).toBeGreaterThan(start);
-    await nav.getByRole('link', { name: 'Разборы заданий', exact: true }).click();
+    await nav.getByRole('link', { name: 'Тестирование', exact: true }).click();
     await expect(page).toHaveURL(/\/learn\/?$/);
     await page.goto('/teachers?query=НесуществующийПредмет444');
     await expect(page.locator('.trk-pagehead h1')).toHaveCSS('font-size', '28px');
@@ -51,7 +51,8 @@ test('кабинет: вертикальная линза, разборы и к�
     expect((await empty.boundingBox())!.width).toBeLessThanOrEqual(540 * scale + 0.1);
   }
   if (isMobile) {
-    await page.getByRole('navigation', { name: 'Разделы', exact: true }).getByRole('link', { name: 'Разборы', exact: true }).click();
+    await page.getByRole('navigation', { name: 'Разделы', exact: true }).getByRole('link', { name: 'Профиль', exact: true }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Тестирование', exact: true }).click();
     await expect(page).toHaveURL(/\/learn\/?$/);
   }
   await expectNoHorizontalScroll(page);

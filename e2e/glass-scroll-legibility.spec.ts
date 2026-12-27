@@ -63,7 +63,7 @@ for (const viewport of [{width:320,height:640},{width:390,height:844},{width:667
   });
 }
 
-test('compact dock and lesson switcher are translucent, with a solid high contrast fallback', async ({ page }, info) => {
+test('compact dock and lesson switcher are opaque matte, with a visible high contrast fallback', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'размер задан сценарием');
   await page.setViewportSize({ width:390, height:844 });
   await login(page, 'student');
@@ -71,14 +71,14 @@ test('compact dock and lesson switcher are translucent, with a solid high contra
   const dock = page.locator('.trk-tabbar');
   const segment = page.locator('.trk-tabs.trk-seg').first();
   await expect(segment).toBeVisible();
-  for (const rail of [dock, segment]) {
-    await expect.poll(() => rail.evaluate(el => getComputedStyle(el).backgroundImage)).toContain('rgba');
-    await expect.poll(() => rail.evaluate(el => getComputedStyle(el).backdropFilter)).toContain('blur(14px)');
+  const dockPill=dock.locator('.tabpill'), segmentPill=segment.locator('.trk-seg-pill');
+  for(const [surface,fill] of [[dock,'rgb(255, 255, 255)'],[segment,'rgb(244, 244, 244)'],[dockPill,'rgb(48, 49, 57)'],[segmentPill,'rgb(255, 255, 255)']] as const){
+    await expect(surface).toBeVisible();
+    await expect(surface).toHaveCSS('background-color',fill);
+    await expect(surface).toHaveCSS('background-image','none');
+    await expect(surface).toHaveCSS('backdrop-filter','none');
   }
-  for (const lens of [dock.locator('.tabpill'), segment.locator('.trk-seg-pill')]) {
-    await expect(lens).toBeVisible();
-    await expect.poll(() => lens.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('rgba');
-  }
+  await expect(dock.locator('#compact-dock-optics')).toHaveCount(0);
   const tabs=dock.getByRole('link');
   await expect(tabs).toHaveCount(5);
   expect(await tabs.evaluateAll(els=>els.every(el=>{const box=el.getBoundingClientRect();return box.width>=43.9&&box.height>=43.9;}))).toBe(true);
@@ -89,4 +89,5 @@ test('compact dock and lesson switcher are translucent, with a solid high contra
   await page.emulateMedia({contrast:'more'});
   await expect.poll(() => dock.evaluate(el => getComputedStyle(el).backgroundImage)).toBe('none');
   await expect.poll(() => dock.evaluate(el => getComputedStyle(el).backdropFilter)).toBe('none');
+  await expect(dock.locator('a[aria-current=page]')).toHaveCSS('outline-style','solid');
 });
