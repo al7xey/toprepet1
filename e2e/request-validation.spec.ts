@@ -8,7 +8,7 @@ test('первая ошибка ведёт к предмету, затем к е
   await button('Студент').click();
   await button('Домашние задания').click();
   await button('Опубликовать').click();
-  const error = page.getByText('Выберите хотя бы один предмет');
+  const error = page.getByText('Выберите один предмет');
   await expect(error).toBeInViewport();
   await expect(button('Математика')).toBeFocused();
   await page.keyboard.press('Space');

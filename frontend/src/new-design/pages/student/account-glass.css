@@ -105,8 +105,6 @@
 .tr .trk-navrow-described > span { display:grid; gap:2px; min-width:0; }
 .tr .trk-navrow-described small { font-size:var(--fs-small, .8125rem); font-weight:400; line-height:1.35; color:var(--muted); }
 
-.tr .student-access-row {min-width:0;border-radius:var(--r-control);align-self:center}
-.tr .student-access-row .trk-navrow {min-height:var(--target-min)}
 .tr .trk-profile-stats .student-stat-link {color:inherit;text-decoration:none}
 .tr .trk-profile-stats .student-stat-link:is(:hover,:focus-visible) .muted {text-decoration:underline;text-underline-offset:.2em}
 @media (max-width:480px) {
@@ -120,11 +118,23 @@
 }
 
 /* Plain navigation is not a promo card. Align it with neighboring rows on both layouts. */
-.tr.tr.tr .trk-profile-layout--student .student-access-row {display:contents}
-.tr.tr.tr .trk-profile-layout--student .student-access-row > .trk-navrow {min-height:var(--target-min,44px)}
 @media (max-width:480px) {
   .tr.tr.tr .trk-profile-layout--student .trk-profile-edit-identity {grid-template-columns:48px minmax(0,1fr) 24px;row-gap:2px}
   .tr.tr.tr .trk-profile-layout--student .trk-profile-edit-identity>.avatar {grid-row:1/4;align-self:start;inline-size:48px!important;block-size:48px!important}
   .tr.tr.tr .trk-profile-layout--student .trk-profile-contact .muted {grid-column:2;grid-row:3;overflow-wrap:anywhere;margin-top:3px}
   .tr.tr.tr .trk-profile-layout--student .trk-profile-pencil {grid-row:1/4}
+}
+
+@media(min-width:761px) {
+ .tr.tr.tr .wash .trk-profile-layout--student .trk-profile-stat {
+   display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-areas:'icon value' 'icon label';
+   align-items:center;gap:4px 12px;padding:var(--s4);background:var(--glass-panel-face);
+   box-shadow:inset 0 0 0 1px var(--glass-panel-edge);
+ }
+ .tr.tr.tr .trk-profile-layout--student .trk-profile-stat-ic {grid-area:icon;margin:0;background:transparent}
+ .tr.tr.tr .trk-profile-layout--student .trk-profile-stat > b {grid-area:value;font-size:26px}
+ .tr.tr.tr .trk-profile-layout--student .trk-profile-stat > .muted {grid-area:label;line-height:1.35}
+}
+@media(forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce){
+ .tr.tr.tr .wash .trk-profile-layout--student .trk-profile-stat {background:Canvas;border:1px solid CanvasText;box-shadow:none}
 }

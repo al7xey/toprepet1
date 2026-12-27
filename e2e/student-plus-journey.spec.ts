@@ -78,7 +78,7 @@ test('Пробный Plus виден в кабинете и в личном пл
     const status=plan.getByText(/^Пробный Plus до /);
     await expect(status).toBeVisible(); await expect(status.locator('time')).toHaveAttribute('datetime', state.trialEnd);
     await expect(plan.getByRole('button',{name:'Попробовать Plus',exact:true})).toHaveCount(0);
-    if(path==='/me/account') await expect(page.locator('.student-access-row a')).toHaveAccessibleDescription(/^Пробный Plus до /);
+    if(path==='/me/account') await expect(page.getByRole('main').getByRole('link',{name:'Доступ и чеки',exact:true})).toHaveAccessibleDescription(/^Пробный Plus до /);
     await plan.locator('summary').filter({hasText:'Условия Plus и настройки'}).click();
     await expect(plan.getByText('Тестовый стенд. Без списаний и автопродления.')).toBeVisible();
     await expect(plan.getByText('Загружаем тестовый заказ…')).toHaveCount(0);

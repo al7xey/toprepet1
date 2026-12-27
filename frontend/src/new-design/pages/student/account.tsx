@@ -153,12 +153,10 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
         <nav className="trk-profile-sections" aria-label="Разделы кабинета">
           {sections.map((section) => section.to === '/account/subscription'
             ? role === 'tutor' ? <TutorAccessRow key={section.to} owner={user?.id} />
-              : <div key={section.to} className="student-access-row">
-                  <NavigationRow icon="wallet" to="/account/subscription?product=plus"
+              : <NavigationRow key={section.to} icon="wallet" to="/account/subscription?product=plus"
                     description={access && access.owner===user?.id ? access.text : api.practice ? 'Проверяем доступ Plus…' : `Plus · ${previewPrice.plus} ₽ за 30 дней`}>
                     Доступ и чеки
                   </NavigationRow>
-                </div>
             : (
             <NavigationRow key={section.to} icon={section.icon} to={section.to} description={section.description}>
               {section.label}
