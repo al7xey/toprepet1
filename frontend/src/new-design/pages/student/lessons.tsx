@@ -19,7 +19,8 @@ export default function LessonsPage() {
   const [params, setParams] = useSearchParams();
   const scope: Scope = params.get('scope') === 'past' ? 'past' : 'upcoming';
   const result=scope==='past'?lessonResult(params.get('result')):'all';
-  function setScope(next: Scope) {
+  function setScope(next: Scope, reset = false) {
+    if (next === scope && !reset) return;
     const query = new URLSearchParams(params);
     query.delete('result');
     if (next === 'past') query.set('scope', 'past');
@@ -36,7 +37,7 @@ export default function LessonsPage() {
   };
   // A tutor can cancel or move a lesson while this read-only list is open.
   // Refresh only in a visible tab, and immediately when the student returns.
-  usePolling(refresh, 60_000);
+  usePolling(() => { if (!lessons.error) refresh(); }, 60_000);
   const [unconfirmed, setUnconfirmed] = useState<Lesson[] | undefined>();
   if (lessons.error && lessons.data !== undefined && lessons.data !== unconfirmed) setUnconfirmed(lessons.data);
   if (!lessons.loading && !lessons.error && unconfirmed !== undefined) setUnconfirmed(undefined);
@@ -63,7 +64,7 @@ export default function LessonsPage() {
         query={visibleLessons}
         loading={<LoadingList rows={3} height={132} />}
         empty={(items) => (result!=='all'&&!items.some(l=>fitsLesson(result,l.status))
-          ? <EmptyState icon="cal" title={result==='completed'?'Проведенных занятий пока нет':'Нет занятий с этим статусом'} text="Остальные записи остаются в общем списке." actions={<Button variant="line" onClick={() => setScope('past')}>Все прошедшие</Button>} />
+          ? <EmptyState icon="cal" title={result==='completed'?'Проведенных занятий пока нет':'Нет занятий с этим статусом'} text="Остальные записи остаются в общем списке." actions={<Button variant="line" onClick={() => setScope('past', true)}>Все прошедшие</Button>} />
           : items.length ? null : (
           scope === 'upcoming'
             ? <EmptyState icon="cal" title="Пока нет уроков" text="Выберите репетитора в каталоге и запишитесь на бесплатное знакомство или на урок." actions={<Button to="/teachers" size="lg">Найти репетитора</Button>} />

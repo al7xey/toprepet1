@@ -50,6 +50,7 @@ function ReviewEditor({ lesson, existing }: { lesson: Lesson; existing?: Review 
   const toast = useToast();
   const drafts = useReviewDrafts();
   const key = JSON.stringify([lesson.id, existing?.id, existing?.revision]);
+  const [restoredDraft] = useState(()=>Boolean(drafts?.get(key)));
   const [{ rating, text }, setDraft] = useState(() => drafts?.get(key) ?? {
     rating: existing?.rating ?? 0, text: existing?.text ?? '',
   });
@@ -73,7 +74,7 @@ function ReviewEditor({ lesson, existing }: { lesson: Lesson; existing?: Review 
         : await api.createReview(lesson.id, stars, content);
     } catch (error) {
       // После потери ответа сверяем именно отправленную редакцию. Запись не повторяем.
-      if (error instanceof ApiError && error.status < 500 && error.status !== 409) throw error;
+      if (error instanceof ApiError && error.status < 500 && error.status !== 409 && error.status !== 408) throw error;
       const id = existing?.id ?? (await api.getLesson(lesson.id).catch(() => null))?.reviewId;
       if (!id) throw error;
       const saved = await api.getReview(id).catch(() => null);
@@ -99,6 +100,7 @@ function ReviewEditor({ lesson, existing }: { lesson: Lesson; existing?: Review 
   };
   return <Card>
     {existing && <Note tone="info" icon="edit"><b>Модератор вернул отзыв на доработку.</b> {existing.rejectionNote ?? 'Отредактируйте текст и отправьте его повторно.'}</Note>}
+    {restoredDraft&&<Note tone="plain" icon="check">Черновик отзыва восстановлен. Он еще не отправлен.</Note>}
     <Person name={lesson.tutorName} photo={lesson.tutorPhoto} sub={lesson.subject} />
     <form ref={form} className="trk-form p-lesson-review" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
       <fieldset className="p-review-editable" aria-label="Оценка и текст отзыва" disabled={send.pending}>

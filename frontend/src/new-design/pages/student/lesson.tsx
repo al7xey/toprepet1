@@ -93,7 +93,7 @@ function LessonTutorActions({ tutorId, planMeeting, format }: { tutorId: string;
                 {tutor.conversationId
                   ? <Button to={`/me/chats/${encodeURIComponent(tutor.conversationId)}`} state={{ from }} size="s">Открыть переписку</Button>
                   : <Button to={`/me/chats/new?tutor=${encodeURIComponent(tutorId)}`} state={{ from }} size="s">Написать</Button>}
-                {tutor.profileVisible && <Button to={`/teachers/${encodeURIComponent(tutorId)}/`} variant="line" size="s">Анкета</Button>}
+                {tutor.profileVisible && <Button to={`/teachers/${encodeURIComponent(tutorId)}/`} state={{back:from}} variant="line" size="s">Анкета</Button>}
               </div>
             )}
           </>
@@ -238,8 +238,9 @@ function MoveModal({ lesson, upcoming, onClose, onDone }: { lesson: Lesson; upco
   const [serverOverlapStart, setServerOverlapStart] = useState<string | null>(null);
   const hasOverlap = !!start && (serverOverlapStart === start || studentLessonOverlap(upcoming, start, lesson.durationMin, lesson.id));
   const allowOverlap = !!start && acceptedOverlapStart === start;
-  const canSubmit = start !== null && !slots.loading && !slots.error
-    && slots.data?.some(s => s.available && s.start === start) && (!hasOverlap || allowOverlap);
+  const filteredSlots = slots.data?.map(slot=>Date.parse(slot.start)===Date.parse(lesson.start)?{...slot,available:false}:slot);
+  const canSubmit = start !== null && Date.parse(start)!==Date.parse(lesson.start) && !slots.loading && !slots.error
+    && filteredSlots?.some(s => s.available && s.start === start) && (!hasOverlap || allowOverlap);
   const move = useMutation(async (value: string) => {
     try {
       return await api.proposeMove(lesson.id, value, allowOverlap);
@@ -268,12 +269,12 @@ function MoveModal({ lesson, upcoming, onClose, onDone }: { lesson: Lesson; upco
         <p aria-live="polite"><span>Новое время</span> <b>{start ? lessonWhenLabel(start) : 'Не выбрано'}</b></p>
         {start && <LessonLocalTime start={start} />}
       </div>
-      <p className="cap">До подтверждения репетитором сохраняется прежнее время.</p>
+      <p className="cap">Выберите другое свободное время. До подтверждения репетитором сохраняется прежнее.</p>
       {slots.error ? <ErrorState text="Не удалось загрузить свободное время."
         onRetry={slots.status === 401 || slots.status === 403 || slots.status === 404 ? undefined : slots.reload} />
-        : slots.loading || slots.data?.some(slot => slot.available) ? (
+        : slots.loading || filteredSlots?.some(slot => slot.available) ? (
           <fieldset disabled={move.pending} className="trk-fieldset">
-            <SlotPicker slots={slots.data ?? []} value={start} onChange={(value) => { setStart(value); move.reset(); }}
+            <SlotPicker slots={filteredSlots ?? []} value={start} onChange={(value) => { setStart(value); move.reset(); }}
               onDayChange={() => { setStart(null); move.reset(); }} days={14} loading={slots.loading} />
             {hasOverlap && <OverlapWarning checked={allowOverlap} onChange={(checked) => setAcceptedOverlapStart(checked ? start : null)} />}
           </fieldset>

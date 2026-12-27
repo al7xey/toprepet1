@@ -39,7 +39,8 @@ export default function MyTutorsPage() {
   const [savedQuery,saveQuery]=useState(()=>{let value='';try{value=sessionStorage.getItem(searchKey)??''}catch{/* optional */}return {owner:searchKey,value}});
   const query=savedQuery.owner===searchKey?savedQuery.value:'';
   const setQuery=(value:string)=>{saveQuery({owner:searchKey,value});try{if(value)sessionStorage.setItem(searchKey,value);else sessionStorage.removeItem(searchKey)}catch{/* optional */}};
-  const term=query.trim().toLocaleLowerCase('ru-RU');
+  const normalize=(text:string)=>text.trim().toLocaleLowerCase('ru-RU').replaceAll('ё','е');
+  const term=normalize(query);
   const tutors = useQuery('my-tutors', () => api.listMyTutors());
   const reading = useRef(tutors.loading);
   const lastRefreshAt = useRef(-Infinity);
@@ -65,6 +66,9 @@ export default function MyTutorsPage() {
   // a denied read must not restore private data on a subsequent failed Retry.
   const visibleData = deniedNow || (uncertain && unconfirmed?.denied) ? undefined : tutors.data;
   const roster = { ...tutors, data: visibleData, reload: refresh };
+  const settledEmpty=!tutors.loading&&!tutors.error&&visibleData?.length===0;
+  if(settledEmpty&&query)saveQuery({owner:searchKey,value:''});
+  useEffect(()=>{if(settledEmpty)try{sessionStorage.removeItem(searchKey)}catch{/* optional */}},[settledEmpty,searchKey]);
   const restored = useRef<string | null>(null);
   useEffect(() => {
     if (!returnId || !visibleData) return;
@@ -98,7 +102,7 @@ export default function MyTutorsPage() {
         }
       >
         {(items) => {
-          const filtered=items.filter(t=>!term||[t.name,t.subject,...t.subjects??[]].some(value=>value?.toLocaleLowerCase('ru-RU').includes(term)));
+          const filtered=items.filter(t=>!term||[t.name,t.subject,...t.subjects??[]].some(value=>value&&normalize(value).includes(term)));
           return <>
           {(items.length>5||query)&&<SearchField label="Поиск моих репетиторов" placeholder="Имя или предмет" value={query} onChange={setQuery}/>}
           {!filtered.length?<EmptyState icon="search" title="Репетиторы не найдены" text="Попробуйте другое имя или предмет." actions={<Button variant="line" onClick={()=>setQuery('')}>Сбросить поиск</Button>}/>:<StudentWindow items={filtered} scope="tutors" selector=".mr-member-card">{visible=><div className="mr-list mr-roster student-roster">

@@ -37,7 +37,7 @@ export default function ProblemPage() {
       return await api.reportProblem({ lessonId, reason: submittedReason, text: submittedText });
     } catch (error) {
       // If the write may already have reached the server, reconcile read-only.
-      if (error instanceof ApiError && error.status > 0 && error.status < 500 && error.code !== 'dispute_exists') throw error;
+      if (error instanceof ApiError && error.status > 0 && error.status < 500 && error.status !== 408 && error.code !== 'dispute_exists') throw error;
       const latest = await api.getLesson(lessonId).catch(() => null);
       if (latest?.id !== lessonId || !latest.disputeId) throw error;
       const existing = await api.getDispute(latest.disputeId).catch(() => null);

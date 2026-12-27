@@ -10,7 +10,7 @@ import { AppLayout, PublicLayout } from '../../layout/layouts';
 import { useSession } from '../../api/session';
 import { rub } from '../../lib/format';
 import { REQUEST_DESCRIPTION_LIMIT, textLength } from '../../lib/request-limits';
-import { Button, Card, CardTitle, FormError, Note, OptionChips, PageHeader, PriceRange, SelectField, SuccessOverlay, TextArea, TextField } from '../../ui';
+import { Button, Card, CardTitle, ConfirmDialog, FormError, Note, OptionChips, PageHeader, PriceRange, SelectField, SuccessOverlay, TextArea, TextField } from '../../ui';
 
 import './new.css';
 
@@ -65,6 +65,8 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   const [goals, setGoals] = useState<string[]>(draft?.goals ?? []);
   const [customGoal, setCustomGoal] = useState(draft?.customGoal ?? '');
   const [published, setPublished] = useState<string | null>(null);
+  const [discardDraft, setDiscardDraft] = useState(false);
+  const [restoredDraft, setRestoredDraft] = useState(Boolean(draft && !prefill));
   const [budgetDuration, setBudgetDuration] = useState<number | null>(draft?.budgetDurationMin ?? null);
   const [strict, setStrict] = useState(draft?.strictBudget ?? false);
   const [[budgetMin, budgetMax], setBudget] = useState<[number | null, number | null]>(draft?.budget ?? [null, null]);
@@ -96,6 +98,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
   const hasOtherGoal = goals.includes(OTHER_GOAL);
   const popular = POPULAR.filter((subject) => (SUBJECTS as readonly string[]).includes(subject));
   const standardSubjects = picked.filter((s) => s !== OTHER);
+  const conflictingSubjects = picked.length > 1;
   const subjectOptions = allSubjects ? SUBJECTS : [...new Set([...popular, ...standardSubjects])];
   const goalText = [...goals.filter((g) => g !== OTHER_GOAL), ...(hasOtherGoal && customGoal.trim() ? [customGoal.trim()] : [])].join(', ');
 
@@ -171,6 +174,14 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
     return Object.keys(found).length === 0;
   };
 
+  const resetDraft = () => {
+    setPicked([]); setCustom(''); setAllSubjects(false); setLevel(null); setGoals([]); setCustomGoal('');
+    setBudget([null,null]); setBudgetDuration(null); setStrict(false); setSchedule([]); setDescription('');
+    setErrors({}); create.reset(); setRestoredDraft(false); setDiscardDraft(false);
+    dropDraft(user ? DRAFT_KEY : GUEST_DRAFT_KEY);
+    heading.current?.focus({preventScroll:true});
+    heading.current?.scrollIntoView({block:'start',behavior:'instant'});
+  };
   const next = async () => {
     if (publishing.current || !check()) return;
     if (onSignIn) {
@@ -195,6 +206,8 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
     <div ref={wrap} className={`trk-wizard p-request-wizard${embedded ? ' embedded' : ''}`}>
       {!embedded && <PageHeader center title="Создать заявку" titleRef={heading} back={onSignIn ? { to: '/', label: 'На главную' } : { to: '/me/requests', label: 'Мои заявки' }} />}
       {prefill && <Note tone="plain" icon="check">Проверьте черновик помощника. Можно изменить любое поле. Заявка появится только после нажатия «Опубликовать».</Note>}
+      {restoredDraft && !published && !embedded && !create.pending && <Note tone="plain" icon="check" action={<Button variant="line" size="s" onClick={()=>setDiscardDraft(true)}>Очистить черновик</Button>}>Черновик сохранен. Заявка еще не опубликована.</Note>}
+      <ConfirmDialog open={discardDraft} title="Очистить черновик заявки?" text="Введенные данные будут удалены только из этого черновика." confirmLabel="Очистить" onClose={()=>setDiscardDraft(false)} onConfirm={resetDraft} />
       <fieldset className="trk-account trk-request-fields p-request-step" aria-label="Данные заявки" disabled={create.pending}>
         <Card className="p-request-wide">
           <div className="trk-form">
@@ -203,14 +216,15 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
               <Button variant="line" size="s" className="p-request-subject-toggle" aria-expanded={allSubjects} onClick={() => setAllSubjects((v) => !v)}>{allSubjects ? 'Свернуть' : 'Все'}</Button>
             </div>
             {errors.subjects && <span role="alert" className="trk-error">{errors.subjects}</span>}
-            <OptionChips options={subjectOptions} value={standardSubjects[0] ?? null} onChange={(v) => { setPicked(v ? [v] : []); clear('subjects'); }} />
+            {conflictingSubjects && <p className="muted sm">В черновике несколько предметов: {picked.join(', ')}. Выберите один для этой заявки.</p>}
+            <OptionChips options={subjectOptions} value={conflictingSubjects?null:standardSubjects[0] ?? null} onChange={(v) => { setPicked(v ? [v] : []); clear('subjects'); }} />
             <div className="p-request-custom-subject">
               <span className="muted sm">Один предмет · 7 дней с возможностью продлить.</span>
-              <Button variant="line" size="s" className="p-request-custom-toggle" aria-pressed={hasOther} onClick={() => {
-                setPicked((current) => current.includes(OTHER) ? [] : [OTHER]);
+              <Button variant="line" size="s" className="p-request-custom-toggle" aria-pressed={hasOther && !conflictingSubjects} onClick={() => {
+                setPicked((current) => current.includes(OTHER) && current.length===1 ? [] : [OTHER]);
                 clear('subjects', 'custom');
               }}>{OTHER}</Button>
-              {hasOther && <TextField label="Какой предмет" value={custom} onChange={(e) => { setCustom(e.target.value); clear('custom'); }} error={errors.custom} placeholder="Например, шахматы" hint="До 120 символов. Заявку со своим предметом увидят все репетиторы." />}
+              {hasOther && !conflictingSubjects && <TextField label="Какой предмет" value={custom} onChange={(e) => { setCustom(e.target.value); clear('custom'); }} error={errors.custom} placeholder="Например, шахматы" hint="До 120 символов. Заявку со своим предметом увидят все репетиторы." />}
             </div>
           </div>
         </Card>
@@ -249,7 +263,7 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
         <Card className="p-request-optional">
           <div className="trk-form">
             <div className="p-request-field-title"><CardTitle>Бюджет за урок, ₽</CardTitle><span className="muted sm">Необязательно</span></div>
-            <PriceRange openUpperEnd min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" errorId={errors.budget ? budgetErrorId : undefined} bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => { setBudget([lo, hi]); clear('budget', ...(!hi ? ['budgetDuration'] : [])); }} />
+            <PriceRange openUpperEnd min={budgetMin} max={budgetMax} limit={BUDGET_LIMIT} ceiling={BUDGET_LIMIT} label="Бюджет" errorId={errors.budget ? budgetErrorId : undefined} bounds={{ min: 0, max: BUDGET_LIMIT }} onChange={(lo, hi) => { setBudget([lo, hi]); if(!hi)setStrict(false); if(!lo&&!hi)setBudgetDuration(null); clear('budget', ...(!hi ? ['budgetDuration'] : [])); }} />
             <span className="muted sm">Правый край — без лимита. Точный предел — в поле.</span>
             {(!!budgetMin || !!budgetMax) && <SelectField label="Длительность урока для бюджета" error={errors.budgetDuration} value={String(budgetDuration ?? '')}
               onChange={(e) => {setBudgetDuration(e.target.value ? Number(e.target.value) : null);clear('budgetDuration');}}
@@ -263,12 +277,11 @@ export function RequestWizard({ onDone, embedded, onSignIn, assistantDraft }: { 
         </Card>
       </fieldset>
       {onSignIn && <Note tone="plain" icon="user">После входа вы сможете проверить и опубликовать черновик.</Note>}
-      {draft && !prefill && !onSignIn && !published && !create.pending && <Note tone="plain" icon="check">Черновик сохранён. Заявка ещё не опубликована.</Note>}
       {create.error && <div ref={submitError} tabIndex={-1} className={create.errorCode === 'plus_required' ? 'p-request-submit-error plan-surface plan-surface--plus student-limit-offer' : 'p-request-submit-error'}>
         <FormError error={create.errorCode === 'plus_required' ? 'На Free доступна одна активная заявка. Закройте прежнюю или выберите Plus для нескольких предметов.' : create.error} />
         {create.errorCode === 'plus_required' && !!user && !embedded && !prefill && <nav className="p-request-limit-actions" aria-label="Варианты для заявки">
           <Button size="s" variant="line" to="/me/requests">Мои заявки</Button>
-          <Button size="s" variant="line" to="/account/subscription?product=plus">Оформить Plus</Button>
+          <Button size="s" variant="line" to="/account/subscription?product=plus&from=new-request">Оформить Plus</Button>
         </nav>}
       </div>}
       <output className={create.pending ? 'p-request-pending sm muted' : 'trk-sr'}>{create.pending ? 'Публикуем заявку…' : ''}</output>

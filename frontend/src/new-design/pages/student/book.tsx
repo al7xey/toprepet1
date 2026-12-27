@@ -140,6 +140,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
   const slots = useQuery(quoteReady ? `slots-${tutor.id}-${kind}-${duration}` : null, () => api.getTutorSlots(tutor.id, from, 14, duration, { kind }));
   const noSlots = !slots.loading && !slots.error && slots.data?.every((slot) => !slot.available) === true;
   const selectedStart = start && Date.parse(start) > Date.now() ? slots.data?.find((slot) => slot.available && Date.parse(slot.start) === Date.parse(start))?.start : null;
+  const stalePrefill = !!start && !slots.loading && !slots.error && !!slots.data && !selectedStart;
   const when = !start ? 'Время не выбрано'
     : slots.loading ? 'Проверяем выбранное время…'
     : slots.error ? 'Не удалось проверить время'
@@ -256,7 +257,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
   }
   return (
     <div className="trk-book-flow">
-      <PageHeader title={kind === 'intro' ? 'Запись на знакомство' : 'Запись на урок'} back={{ ...profileLink, label: 'К анкете' }} />
+      <PageHeader title={kind === 'intro' ? 'Запись на знакомство' : 'Запись на урок'} back={requestId?{to:`/me/requests/${encodeURIComponent(requestId)}`,label:'К заявке'}:{ ...profileLink, label: 'К анкете' }} />
       <div className="p-book-choices">
         <TutorCard tutor={tutor} compact profileLink={profileLink} />
         {(allowedSubjects.length > 1 || (kind === 'regular' && durations.length > 1)) && <Card className="p-book-options">
@@ -269,6 +270,7 @@ function BookForm({ tutor, refreshTutor, tutorRefreshing, profileState }: { tuto
         </Card>}
         <Section title="Когда">
           <Card className="p-book-calendar">
+            {stalePrefill&&!slotConflict&&!noSlots&&<Note tone="plain" icon="clock">Выбранное ранее время больше недоступно. Выберите другое свободное время.</Note>}
             {slotConflict && <div ref={conflictNotice} tabIndex={-1}>
               <Note tone="bad">{noSlots ? 'Выбранное время уже недоступно.' : slotConflict.message}</Note>
             </div>}

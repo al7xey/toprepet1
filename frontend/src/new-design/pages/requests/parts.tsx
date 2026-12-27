@@ -45,7 +45,7 @@ export function RequestCard({ request, actions, showStatus = true, own = false, 
       {own && <p className="muted sm">{activity}</p>}
       {request.description && <p className="trk-request-text">{request.description}</p>}
       {request.schedule.length > 0 && <div className="trk-request-time"><span>Удобное время</span><strong>{request.schedule.join(', ')}</strong></div>}
-      {forTutor && request.status==='open' && Number.isFinite(Date.parse(request.expiresAt)) && <p className="p-request-deadline muted sm">Отклики до <time dateTime={request.expiresAt}>{bookingWhenLabel(request.expiresAt)} МСК</time></p>}
+      {(forTutor || own) && request.status==='open' && Number.isFinite(Date.parse(request.expiresAt)) && <p className="p-request-deadline muted sm">Отклики до <time dateTime={request.expiresAt}>{bookingWhenLabel(request.expiresAt)} МСК</time></p>}
       {!own && <StudentCard name={request.studentName} photo={request.studentPhoto} sub={activity} />}
       {showStatus && request.status !== 'open' && <div><Status tone={s.tone} icon={s.icon}>{s.text}</Status></div>}
       {actions && <div className="trk-actions">{actions}</div>}
@@ -147,6 +147,8 @@ export function ResponseCard({ response, requestStatus, canBook = true, onRespon
         right={<span className="p-response-price"><b className="tn trk-request-price">{rub(response.price)}</b><span>{offerDuration(response.price, response.durationMin)}</span></span>} />
       <p className="trk-request-text">{response.message}</p>
       {accepted && <Status tone="ok" icon="check">Отклик принят</Status>}
+      {response.status==='declined' && <Status tone="neutral" icon="x">Отклик отклонен</Status>}
+      {response.status==='closed' && <Status tone="neutral" icon="x">Отклик закрыт</Status>}
       {response.slots.length > 0 && open && (
         <div className="p-response-schedule">
           <span className="muted sm">{allExpired ? 'Предложенное время прошло (МСК):' : 'Предложенное время (МСК, без брони):'}</span>
@@ -164,8 +166,8 @@ export function ResponseCard({ response, requestStatus, canBook = true, onRespon
         {!needsCheck&&(accepted || (canAccept && response.status === 'sent')) && (
           <Button size="s" loading={chat.pending} onClick={openChat}>{accepted ? 'Открыть чат' : 'Принять и написать'}</Button>
         )}
-        {open && accepted && canBook && !needsCheck && (allExpired || !response.slots.length) && <Button size="s" variant="line" to={`/book/${encodeURIComponent(response.tutorId)}?kind=regular&request=${encodeURIComponent(response.requestId)}`}>{allExpired ? 'Выбрать другое время' : 'Выбрать время'}</Button>}
-        <Button size="s" variant="line" to={`/teachers/${response.tutorId}/`}>Анкета</Button>
+        {open && accepted && canBook && !needsCheck && <Button size="s" variant="line" to={`/book/${encodeURIComponent(response.tutorId)}?kind=regular&request=${encodeURIComponent(response.requestId)}`}>{response.slots.length ? 'Выбрать другое время' : 'Выбрать время'}</Button>}
+        <Button size="s" variant="line" to={`/teachers/${response.tutorId}/`} state={{back:`/me/requests/${encodeURIComponent(response.requestId)}`}}>Анкета</Button>
       </div>
     </Card>
   );

@@ -140,7 +140,7 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
       <PageHeader title="Профиль" actions={<IconButton icon="settings" label="Настройки" to={settings} />} />
       <div className={`trk-profile-layout trk-profile-layout--${role}`}>
         <section className="trk-profile-identity" aria-label="Личные данные">
-          <Link className="trk-profile-edit-identity" to={edit} state={{ from: pathname }}>
+          <Link className="trk-profile-edit-identity" to={edit} state={{ editFrom: pathname }}>
             <span className="trk-sr">Редактировать профиль </span>
             <Avatar name={user?.name ?? '•'} photo={user?.photo} size={64} />
             <div className="trk-profile-contact">
@@ -153,7 +153,7 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
         </section>
         <VisibleProfileStats role={role} />
         <nav className="pearl-shortcuts account-shortcuts" aria-label="Быстрые действия">
-          <Link to={role === 'student' ? '/me/requests/new' : '/tutor/requests'}>
+          <Link to={role === 'student' ? '/me/requests/new' : '/tutor/requests'} state={{from:pathname}}>
             <Icon name={role === 'student' ? 'plus' : 'search'} />
             {role === 'student' ? 'Создать заявку' : 'Найти учеников'}
           </Link>

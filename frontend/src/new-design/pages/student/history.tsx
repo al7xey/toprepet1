@@ -10,6 +10,7 @@ import { Button, Card, EmptyState, FormError, Modal, OptionChips, PageHeader, Qu
 import { TASK_LABEL } from '../shared/lesson-record';
 import { MetricStrip } from '../shared/workspace-records';
 import './history.css';
+import {StudentWindow} from './list-window';
 
 const ALL = 'Все предметы';
 type LessonEntry = { fromLearningHistory: true; historySubject: string; historyFromProfile: boolean };
@@ -122,7 +123,7 @@ function ShareModal({ selected, onClose, onDone, onAccessRead }: {
           {({ items: options }) => options.length > 0
             ? <SelectField label="Репетитор" value={tutorId} disabled={locked || editingQuery || tutors.loading} onChange={(e) => setTutorId(e.target.value)}
                 options={[{ value: '', label: 'Выберите репетитора' }, ...options.map((t) => ({ value: t.id, label: `${t.name}, ${t.cardSubjects}` }))]} />
-            : <p className="muted">{query ? "Никого не найдено. Попробуйте другое имя или предмет." : "Нет репетиторов, которым сейчас можно передать записи."}</p>}
+            : <div className="trk-form"><p className="muted">{query ? "Никого не найдено. Попробуйте другое имя или предмет." : "Нет репетиторов, которым сейчас можно передать записи."}</p>{query&&<Button variant="line" size="s" disabled={locked} onClick={()=>{setSearch('');findTutors('');}}>Все репетиторы</Button>}</div>}
         </QueryView>
         {(cursors.length > 1 || tutors.data?.nextCursor) && <nav aria-label="Страницы списка репетиторов" className="mr-actions">
           {cursors.length > 1 && <Button variant="line" size="s" disabled={locked || tutors.loading || editingQuery} onClick={() => { setTutorId(''); setCursors(prev => prev.slice(0, -1)); }}>Предыдущие репетиторы</Button>}
@@ -201,13 +202,13 @@ export default function LearningHistoryPage() {
       <PageHeader title="История обучения" />
       {emptyHistory && summaryPanel}
       {subjects.length > 1 && <OptionChips options={[ALL, ...subjects]} value={subject} onChange={changeSubject} label="Предмет" />}
-      <QueryView query={history} empty={(data) => (data.items.length || subject !== ALL ? null : (
+      <QueryView query={history} empty={(data) => (data.items.length ? null : subject!==ALL?<EmptyState icon="book" title="По этому предмету пока нет записей" text="Откройте общий список занятий." actions={<Button variant="line" onClick={()=>changeSubject(ALL)}>Все предметы</Button>}/>: (
         <EmptyState icon="book" title="Пока нет конспектов от репетиторов" text="Здесь появятся итоги занятий и задания, которые преподаватели добавят после уроков." actions={<Button to="/me/lessons">К урокам</Button>} />
       ))}>
         {(data) => (
           <>
-            <div className="lh-list">
-              {data.items.map((r: LessonRecord) => (
+            <StudentWindow scope={"learning-history-"+subject} items={data.items} selector=".lh-record">{visible=><div className="lh-list">
+              {visible.map((r: LessonRecord) => (
                 <Card key={r.id} pad="sm" className="lh-record">
                   <h2 className="trk-cardtitle wr-record-name">{r.subject}, {r.tutorName}</h2>
                   <small className="muted">{archivedLessonWhenLabel(r.lessonStart)}</small>
@@ -219,11 +220,11 @@ export default function LearningHistoryPage() {
                   <Button to={`/me/lessons/${r.lessonId}`} state={lessonEntry} variant="line" size="s">Открыть занятие</Button>
                 </Card>
               ))}
-            </div>
-            {picked.length > 0 && <div className="lh-bar"><span>Выбрано: {picked.length}</span><Button disabled={shares.loading || Boolean(shares.error) || revokeBusy} onClick={() => { setShareDeliveryUnknown(false); setOpen(true); }}>Передать другому репетитору</Button></div>}
+            </div>}</StudentWindow>
           </>
         )}
       </QueryView>
+      {picked.length > 0 && <div className="lh-bar"><span>Выбрано: {picked.length}</span><Button variant="line" size="s" onClick={()=>setPicked([])}>Снять выбор</Button><Button disabled={history.loading||Boolean(history.error)||shares.loading || Boolean(shares.error) || revokeBusy} onClick={() => { setShareDeliveryUnknown(false); setOpen(true); }}>Передать другому репетитору</Button></div>}
       {(Boolean(unknownRevocation) || Boolean(shares.error) || Boolean(shares.data?.length) || (checkingAccess && shares.loading)) && (
         <Section title="Кто видит ваши записи" reveal={false}>
           {unknownRevocation ? <div className="trk-form">

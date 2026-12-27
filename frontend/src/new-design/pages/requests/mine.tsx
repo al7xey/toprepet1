@@ -90,7 +90,7 @@ export default function MyRequestsPage() {
         </Card>
       )}
       <div className="trk-tabs-row">
-        <Tabs<Scope> items={[{ value: 'active', label: 'Текущие' }, { value: 'closed', label: 'Закрытые' }]} value={scope} onChange={(value) => setParams(value === 'closed' ? { status: value } : {}, { replace: true })} />
+        <Tabs<Scope> items={[{ value: 'active', label: 'Текущие' }, { value: 'closed', label: 'Закрытые' }]} value={scope} onChange={(value) => {if(value!==scope) setParams(value === 'closed' ? { status: value } : {}, { replace: true });}} />
         {!showEmptyAction && <Button to="/me/requests/new" className="trh-dk-only">Новая заявка</Button>}
       </div>
       {scope==='closed'&&(result!=='all'||requestResults.filter(option=>option.value!=='all'&&listData?.some(r=>fitsRequest(option.value,r.status))).length>1)&&

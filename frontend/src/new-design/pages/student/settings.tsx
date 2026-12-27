@@ -63,7 +63,8 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const from = (location.state as { from?: string } | null)?.from;
+  const editState=location.state as {from?:string;editFrom?:string}|null;
+  const from = editState?.editFrom ?? editState?.from;
   const editReturn = from?.startsWith('/') && !from.startsWith('//') ? from : location.pathname;
   const section = params.get('section');
   const view: View = section === 'data' || section === 'password' || section === 'privacy' ? section : 'menu';
@@ -75,8 +76,10 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
     return () => { activeLocation.current = null; };
   }, [location.key]);
   const [confirmExit, setConfirmExit] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [name, setName] = useState(user?.name ?? '');
   const [timezone, setTimezone] = useState(user?.timezone ?? 'Europe/Moscow');
+  const dataDirty = name.trim()!==(user?.name??'').trim() || timezone!==(user?.timezone??'Europe/Moscow');
   const [entryTimezone, setEntryTimezone] = useState(user?.timezone ?? 'Europe/Moscow');
   const zoneOptions = useMemo(() => accountTimeZones(user?.timezone, timezone, entryTimezone), [user?.timezone, timezone, entryTimezone]);
   const [nameError, setNameError] = useState<string | undefined>();
@@ -168,6 +171,7 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   };
   const submitData = async (form: HTMLFormElement) => {
     if (dataUnknown) { await finishData(dataUnknown, true); return; }
+    if (!dataDirty) return;
     const problem = !name.trim() ? 'Введите имя' : longAccountName(name);
     if (problem) {
       setNameError(problem);
@@ -236,7 +240,8 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
   if (view === 'data') {
     return (
       <AppLayout role={role} narrow>
-        <PageHeader title="Личные данные" back={{ onClick: closeEdit, label: 'Назад' }} />
+        <PageHeader title="Личные данные" back={{ onClick: ()=>{if(dataDirty&&!save.pending&&!dataUnknown&&!photo.pending)setConfirmDiscard(true);else closeEdit();}, label: editReturn===profileTo?'Назад в профиль':'Назад' }} />
+        <ConfirmDialog open={confirmDiscard} title="Выйти без сохранения?" text="Изменения имени и часового пояса не будут сохранены. Уже загруженное фото останется." confirmLabel="Выйти" onClose={()=>setConfirmDiscard(false)} onConfirm={()=>{setConfirmDiscard(false);closeEdit();}} />
         <Card as="section" pad="sm">
           <div className="trk-account-photo-row">
             <div className="trk-settings-who">
@@ -262,7 +267,7 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
             <SelectField id="account-timezone" aria-describedby="account-timezone-hint" label="Часовой пояс" value={timezone} onChange={(e) => { setTimezone(e.target.value); touchData(); }} options={zoneOptions} hint={role==='student'?'Выбирайте окошки по Москве (МСК); в деталях урока также покажем ваше местное время.':'Время уроков указано по Москве (МСК).'} />
             {role==='student'&&!ZONES.some(zone=>zone.value===timezone)&&<p className="sm muted student-timezone-selected">Выбрано: {zoneOptions.find(zone=>zone.value===timezone)?.label??timezone}</p>}
             <FormError error={dataUnknown ? 'Не удалось проверить сохранение.' : save.error ?? dataNotice} />
-            <Button type="submit" size="lg" block loading={save.pending}>{dataUnknown ? 'Проверить сохранение' : 'Сохранить'}</Button>
+            <Button type="submit" size="lg" block disabled={!dataUnknown&&!dataDirty} loading={save.pending}>{dataUnknown ? 'Проверить сохранение' : 'Сохранить'}</Button>
           </form>
         </Card>
       </AppLayout>
@@ -358,7 +363,7 @@ function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () 
       <div className="trk-form">
         <PasswordField label="Текущий пароль" autoComplete="current-password" noStrength value={password}
           error={passwordTooLong(password) ? passwordLengthMessage : undefined}
-          onChange={(e) => setPassword(e.target.value)} />
+          onChange={(e) => {setPassword(e.target.value);download.reset();deletion.reset();}} />
         {api.mode === 'mock' && <p className="sm muted">Демо: обращения остаются в этом браузере.</p>}
       </div>
       <Card as="section" pad="sm">
