@@ -380,7 +380,13 @@ html:has(.tr) { scrollbar-gutter: stable; }
 .tr.tr .trk-admin-tools { display: flex; justify-content: flex-end; }
 .tr.tr .trk-admin-tools .trh-drop-menu { min-width: 160px; }
 .tr.tr .trh-pf-rating { display: inline-flex; gap: 6px; align-items: center; color: var(--ink); font-size: 14px; }
-.tr.tr .trh-pf-rating .i { color: var(--accent); width: 16px; height: 16px; }
+.tr.tr .trh-pf-rating .i,
+.tr.tr .i-star-on { color: #e69500; --icon-ink: #e69500; }
+.tr.tr .trh-pf-rating .i { width: 16px; height: 16px; }
+@media (forced-colors: active), (prefers-contrast: more) {
+  .tr.tr .trh-pf-rating .i,
+  .tr.tr .i-star-on { color: CanvasText; --icon-ink: CanvasText; }
+}
 .tr.tr .trk-week-day { min-width: 0; }
 
 .tr.tr .trk-fieldset .opt.on { color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent); }

@@ -145,6 +145,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 8px 10px 14px !important;
+  overflow-x: hidden;
   box-sizing: border-box;
 }
 .tr.tr.tr.tr .trk-app .tg .tg-list .tg-rows .tg-row {

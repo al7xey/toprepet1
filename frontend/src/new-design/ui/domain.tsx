@@ -157,7 +157,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
         <span className="tutor-card-head">
           <span className="trh-tutor-name" title={tutor.name}>{tutor.name}</span>
           <span className="trh-card-reviews">
-            {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}><Icon name="star-on" size={14} />{rating}</span>}
+            {rating && <span className="rt" aria-label={`Оценка ${rating} из 5`}>{rating}<Icon name="star-on" size={14} /></span>}
             {tutor.reviewsCount > 0 ? <span className="tutor-card-review-label">{tutor.reviewsCount.toLocaleString('ru-RU')} {plural(tutor.reviewsCount, 'отзыв', 'отзыва', 'отзывов')}</span> : <span className="tutor-card-review-label">Пока нет отзывов</span>}
           </span>
           {tutor.documentsVerified === true && <span className="tutor-card-verification"><Icon name="shield" size={15} />Документы проверены</span>}
