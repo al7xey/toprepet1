@@ -457,14 +457,19 @@
 /* One unread indicator per conversation. No separate unread-filter pill. */
 .tr .tg-filter-count { display:block; padding:0 12px 8px; white-space:nowrap; font-size:.875rem; color:var(--muted); font-variant-numeric:tabular-nums; }
 .tr.tr.tr.tr .tg-inbox .tg-person-row .tg-unread {
-  display:inline-grid; place-items:center; box-sizing:border-box;
-  inline-size:24px; block-size:24px; min-inline-size:24px; min-block-size:24px;
+  position:relative; display:inline-grid; place-items:center; box-sizing:border-box;
+  inline-size:18px; block-size:18px; min-inline-size:18px; min-block-size:18px;
   padding:0; border:0; border-radius:50%;
-  background:#242428!important; color:#fff!important; box-shadow:none!important;
-  font-size:12px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums;
+  background:#303139!important; color:#fff!important; box-shadow:none!important;
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+  font-size:11px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums;
 }
 .tr.tr.tr.tr .tg-inbox .tg-person-row .tg-unread[data-overflow=true] {
-  inline-size:30px; block-size:30px; min-inline-size:30px; min-block-size:30px;
+  inline-size:24px; block-size:24px; min-inline-size:24px; min-block-size:24px;
+  font-size:10px;
+}
+.tr.tr.tr.tr .tg-inbox .tg-person-row .tg-unread > [aria-hidden=true] {
+  display:block; line-height:1; text-align:center;
 }
 @media (forced-colors:active),(prefers-contrast:more) {
   .tr.tr.tr.tr .tg-inbox .tg-person-row .tg-unread {background:CanvasText!important;color:Canvas!important;}

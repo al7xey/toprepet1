@@ -27,7 +27,7 @@ test('непрочитанные отмечены одним кругом, пр�
   const rows=page.locator('nav.tg-rows a');await expect(rows).toHaveCount(2);
   await expect(page.getByRole('button',{name:/Непрочитанные/})).toHaveCount(0);
   await expect(rows.first().locator('.tg-unread [aria-hidden=true]')).toHaveText('1');
-  await expect(rows.first().locator('.tg-unread')).toHaveCSS('background-color','rgb(36, 36, 40)');
+  await expect(rows.first().locator('.tg-unread')).toHaveCSS('background-color','rgb(48, 49, 57)');
   await expect(rows.first().locator('.tg-unread')).toHaveCSS('color','rgb(255, 255, 255)');
   await expect(rows.last().locator('.tg-unread')).toHaveCount(0);
   const search=page.getByRole('searchbox',{name:'Поиск диалогов по имени или последнему сообщению'});

@@ -132,7 +132,7 @@ test('Ученик: восстановление после сбоя, серве
   await expect(page.locator('.as-thread')).toContainText(answer);
   await context.clearCookies();
   await login(page, 'actor-1');
-  await expect(page.locator('.as-thread')).toContainText('С чего начнем?');
+  await expect(page.locator('.as-thread')).toContainText(/С чего начн[её]м\?/u);
   const fresh = await (await page.request.get(api + '/assistant/threads')).json();
   expect(fresh).toEqual([]);
   await expect(page.locator('.as-thread')).not.toContainText(question);
