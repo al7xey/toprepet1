@@ -86,12 +86,13 @@ function AssistantConversation({ owner, zone, compact = false, latest, onChangeH
   const navigate = useNavigate();
   // Only a deliberate opening from the overview resumes a stored draft;
   // deep links and imported study/guest questions keep their own context.
-  const [resume] = useState(() => (compact || state?.resumeAssistant === true) && !homeQuery(state) && owner ? readAssistantResume(owner) : undefined);
-  const [initialThread] = useState(() => state?.resumeAssistant === true && typeof state?.assistantThreadId === 'string' && (!state.assistantOwner || state.assistantOwner === owner) ? state.assistantThreadId : resume?.threadId || latest);
+  const importedQuestion = homeQuery(state);
+  const [resume] = useState(() => (compact || state?.resumeAssistant === true) && owner ? readAssistantResume(owner) : undefined);
+  const [initialThread] = useState(() => importedQuestion ? undefined : state?.resumeAssistant === true && typeof state?.assistantThreadId === 'string' && (!state.assistantOwner || state.assistantOwner === owner) ? state.assistantThreadId : resume?.threadId || latest);
   // Expanding a never-sent compact chat must not create an empty server thread.
   const allowUnstarted = compact || (state?.resumeAssistant === true && !initialThread && !homeQuery(state));
-  const initialDraft = resume?.drafts.get(initialThread ?? '') ?? (!initialThread ? resume?.drafts.get('') : undefined);
-  const initialPhoto = (initialThread ?? '') === resume?.threadId ? resume : undefined;
+  const initialDraft = importedQuestion ? {text:importedQuestion, other:resume?.drafts.get('')?.text ?? ''} : resume?.drafts.get(initialThread ?? '') ?? (!initialThread ? resume?.drafts.get('') : undefined);
+  const initialPhoto = !importedQuestion && (initialThread ?? '') === resume?.threadId ? resume : undefined;
   // Only the study index is a valid return target for the study entry.
   const studySearch: unknown = state?.studySearch;
   const studyBack = typeof studySearch === 'string' && (studySearch === '' || studySearch.startsWith('?')) ? '/learn' + studySearch : null;
@@ -591,7 +592,7 @@ ${thread.lastText}`).includes(word));
               <span className="as-history-row-bottom">
                 {preview && preview !== title && <span className="as-history-preview">{preview}</span>}
                 {openingSelection === thread.id && <span className="as-history-current">Открываем…</span>}
-                {active && <span aria-hidden="true" className="as-history-current">Текущий</span>}
+                {active && <span aria-hidden="true" className="as-history-current as-history-active-label">Текущий</span>}
               </span>
             </button>
             <IconButton icon="trash" className="as-history-remove" label={active ? 'Удалить текущий разговор' : `Удалить: ${title}`} disabled={locked} onClick={() => { remove.reset(); setDeleteId(thread.id); }} />

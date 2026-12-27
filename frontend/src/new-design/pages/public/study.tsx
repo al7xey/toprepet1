@@ -21,6 +21,7 @@ import {
   Card,
   CardTitle,
   ChoiceCards,
+  Checkbox,
   EmptyState,
   Icon,
   Note,
@@ -134,9 +135,9 @@ function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[
       {(query || selection) && <output className="p-study-result-count">{incomplete ? 'Найдено встроенных тем' : 'Найдено тем'}: {shown.length}</output>}
       {!groups.length && (!incomplete || !!query || !!selection) && <EmptyState icon="search" title={incomplete ? 'Среди доступных тем совпадений нет' : 'Темы не найдены'}
         text={unknownSubject ? 'Для этого предмета пока нет опубликованных тестов.' : undefined}
-        actions={<>{unknownSubject || !query
+        actions={query.trim() && selection ? <Button variant="line" onClick={resetFilters}>Сбросить фильтры</Button> : unknownSubject || !query.trim()
           ? <Button variant="line" onClick={() => filter('subject', '')}>Все предметы</Button>
-          : <Button variant="line" onClick={() => filter('q', '')}>Сбросить поиск</Button>}{query && selection && <Button variant="line" onClick={resetFilters}>Сбросить фильтры</Button>}</>} />}
+          : <Button variant="line" onClick={() => filter('q', '')}>Сбросить поиск</Button>} />}
       {groups.map((subject) => (
         <section key={subject} className="trh-sec p-study-subject" aria-label={subject}>
           <h2 className="trk-cardtitle" aria-label={subject}><span>{subject}</span> <small className="study-group-count" aria-label={'Тем: ' + shown.filter(t => t.subject === subject).length}>{shown.filter(t => t.subject === subject).length}</small></h2>
@@ -356,10 +357,9 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
             </Card>
             <details className="p-study-review">
               <DisclosureSummary><span>Разбор ответов</span> <small className="study-review-count">{mistakeCount ? 'Ошибок: ' + mistakeCount : 'Без ошибок'}</small></DisclosureSummary>
-              {mistakeCount > 0 && mistakeCount < total && <label className="p-study-review-filter">
-                <input type="checkbox" checked={mistakesOnly} onChange={event => setMistakesOnly(event.target.checked)} />
-                Только ошибки ({mistakeCount})
-              </label>}
+              {mistakeCount > 0 && mistakeCount < total && <div className="p-study-review-filter">
+                <Checkbox checked={mistakesOnly} onChange={setMistakesOnly}>Только ошибки ({mistakeCount})</Checkbox>
+              </div>}
               <ol className="p-study-review-list">
                 {quiz.map((item, i) => {
                   const picked = Number(answers[i]);

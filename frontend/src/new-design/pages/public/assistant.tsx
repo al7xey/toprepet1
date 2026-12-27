@@ -10,7 +10,7 @@ export default function AssistantEntryPage() {
   const { user, checking, error, retry } = useSession();
   const { state } = useLocation();
   const assistant = '/me/chats/assistant';
-  if (!checking && !error && user?.role === 'student') return <Navigate to={homeQuery(state) || typeof state?.studySearch === 'string' ? assistant : '/me/assistant'} state={{ homeQuery: homeQuery(state), studySearch: state?.studySearch }} replace />;
+  if (!checking && !error && user?.role === 'student') return <Navigate to={typeof state?.studySearch === 'string' ? assistant : '/me/assistant'} state={{ homeQuery: homeQuery(state), studySearch: state?.studySearch }} replace />;
   return (
     <PublicLayout tight>
       <PageHeader title="ИИ-помощник" />

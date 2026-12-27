@@ -362,8 +362,8 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
         {active && active.turns.filter(t=>t.answer).length>=2 && <HumanStudyHelp key={active.id} status={active.humanHelp??'idle'}
           catalog={[...active.turns].reverse().find(t=>t.answer?.subjectCatalogUrl)?.answer?.subjectCatalogUrl}
           change={action=>{const id=active.id;update(h=>({...h,threads:h.threads.map(t=>t.id===id?{...t,humanHelp:action==='decline'?'declined':'offered'}:t)}));}}/>}
-        {!active && <div className="p-guest-examples">
-          <Button variant="line" size="s" disabled={!loaded || Boolean(request) || Boolean(cooldown)} onClick={() => {insertDraft(draftKey,example);formRef.current?.querySelector('textarea')?.focus();}}>{example}</Button>
+        {!active && (!draft.trim() || api.mode !== 'mock') && <div className="p-guest-examples">
+          {!draft.trim() && <Button variant="line" size="s" disabled={!loaded || Boolean(request) || Boolean(cooldown)} onClick={() => {insertDraft(draftKey,example);formRef.current?.querySelector('textarea')?.focus();}}>{example}</Button>}
           {api.mode !== 'mock' && <p className="p-guest-small">Вопрос и последние сообщения передаются ИИ. Не вводите личные данные.</p>}
         </div>}
         {(recoveredDrafts[draftKey]?.length??0)>0 && <div className="p-guest-draft-switch"><Button variant="line" size="s" disabled={Boolean(request)} onClick={()=>{const [next,...rest] = recoveredDrafts[draftKey];setDraft(draftKey,next);setRecoveredDrafts(previous=>({...previous,[draftKey]:draft.trim()?[...rest,draft]:rest}));formRef.current?.querySelector('textarea')?.focus();}}>Другой черновик</Button></div>}

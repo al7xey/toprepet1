@@ -31,7 +31,7 @@ export function TestRecommendationResult({topic}:{topic:LibraryTopic}){
   const [params]=useSearchParams();const ref=params.get('recommendation')||'';
   const valid=/^qr-[a-f0-9]{32}$/.test(ref);
   const q=useQuery(valid&&api.testRecommendedBy?'test-ref:'+topic.subjectKey+':'+topic.slug+':'+!!topic.included+':'+ref:null,()=>api.testRecommendedBy!(topic.subjectKey,topic.slug,ref,!!topic.included));
-  if(!ref)return null;
+  if(!valid || !api.testRecommendedBy || (!q.loading&&!q.data))return null;
   return <div className="p-study-links">
     {q.data&&<><p>Рекомендовал преподаватель: <strong>{q.data.name}</strong></p>
       <Button to={'/teachers/'+encodeURIComponent(q.data.id)} size="s" variant="line">Анкета преподавателя</Button></>}

@@ -338,3 +338,13 @@
 .tr .p-guest-no-history p {margin:0;color:var(--muted);}
 .tr.tr .p-guest-draft-switch {display:flex;justify-content:flex-start;}
 .tr.tr.tr .p-guest-draft-switch .btn {width:auto;min-block-size:44px;white-space:nowrap;}
+
+/* Current history row uses the same clear selection edge as the rest of the app. */
+.tr.tr.tr .guest-assistant .p-guest-history-link[aria-current] {
+  background:var(--selection-glass,var(--glass-action-face));
+  border-color:transparent;
+  box-shadow:var(--choice-selected-ring);
+}
+@media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
+  .tr.tr.tr .guest-assistant .p-guest-history-link[aria-current] {background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none;}
+}

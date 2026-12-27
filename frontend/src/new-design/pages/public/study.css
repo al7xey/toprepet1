@@ -566,3 +566,13 @@
 @media(max-width:560px){.tr.tr .study-question-map {grid-template-columns:repeat(auto-fit,minmax(44px,1fr));}}
 .tr .p-study-saving {font-size:.875rem;color:var(--muted);}
 .tr.tr .p-study-review > .trk-disclosure-summary {display:flex;align-items:center;}
+
+/* The number navigation is another selection control, not a row of primary actions. */
+.tr.tr.tr .study-question-map button[aria-current=step] {
+  background:var(--selection-glass,var(--glass-action-face));color:var(--ink);
+  box-shadow:var(--choice-selected-ring);
+}
+@media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
+  .tr.tr.tr .study-question-map button[aria-current=step] {background:Highlight;color:HighlightText;box-shadow:none;}
+}
+.tr .p-study-review-filter .trk-check {min-block-size:44px;}

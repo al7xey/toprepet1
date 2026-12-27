@@ -475,3 +475,25 @@
 }
 .tr .tg-draft-label {color:var(--ink);font-weight:750;}
 .tr.tr .tg-photo-preview > span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* Message actions are a glass popover, not a flat white/gray dropdown. */
+.tr.tr.tr .tg-menu:not(.tg-menu-sheet) {
+  border:1px solid var(--glass-panel-edge);
+  background:linear-gradient(145deg,rgb(255 255 255 / 90%),rgb(248 249 252 / 82%));
+  backdrop-filter:blur(24px) saturate(115%);
+  -webkit-backdrop-filter:blur(24px) saturate(115%);
+  box-shadow:0 10px 24px rgb(42 46 58 / 12%),inset 0 1px 0 rgb(255 255 255 / 88%);
+}
+.tr.tr.tr .tg-menu:not(.tg-menu-sheet) button:is(:hover,:focus-visible,:active) {background:var(--glass-action-face);}
+.tr.tr.tr dialog.tg-actions-modal[open] {
+  border:1px solid var(--glass-panel-edge);
+  background:linear-gradient(145deg,rgb(255 255 255 / 92%),rgb(248 249 252 / 84%));
+  backdrop-filter:blur(24px) saturate(115%);
+  -webkit-backdrop-filter:blur(24px) saturate(115%);
+}
+.tr .tg-photo-unavailable {display:grid;justify-items:center;gap:12px;padding:24px 12px;text-align:center;}
+.tr .tg-photo-unavailable > .i {width:32px;height:32px;color:var(--muted);}
+.tr .tg-photo-unavailable p {margin:0;}
+@media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
+  .tr.tr.tr .tg-menu:not(.tg-menu-sheet),.tr.tr.tr dialog.tg-actions-modal[open] {background:Canvas;color:CanvasText;backdrop-filter:none;border:1px solid CanvasText;box-shadow:none;}
+}

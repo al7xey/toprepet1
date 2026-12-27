@@ -9,3 +9,5 @@
   width: 100%; display: grid; grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr); align-items: center;
 }
 .tr.tr .first-message-page .trk-pagehead-row > .trk-back { justify-self: start; }
+
+.tr .first-message-notice {margin:0;font-size:.875rem;line-height:1.45;color:var(--muted);}

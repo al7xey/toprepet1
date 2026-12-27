@@ -58,7 +58,7 @@ function FirstMessage({tutor,token,owner}:{tutor:string;token:string|null;owner:
       <form className="first-message-form" onSubmit={async e=>{e.preventDefault();if(owner){const id=await send.run();if(id){clearFirstMessageDraft();void nav('/me/chats/'+id,{replace:true});}}else resume();}}>
         <div className="first-message-recipient"><Avatar size={40} name={query.data?.name??''} photo={query.data?.photo}/><div><span className="muted sm">Кому</span><h2 className="first-message-name">{query.data?.name}</h2></div></div>
         <TextArea label="Ваше сообщение" rows={4} value={value} disabled={send.pending} hint={length>=CHAT_MESSAGE_LIMIT-100?`${length} из ${CHAT_MESSAGE_LIMIT} символов`:undefined} error={tooLong?'Сократите сообщение перед отправкой.':undefined} onChange={e=>edit(e.target.value)}/>
-        <FormError error={storageError||send.error}/><Button type="submit" disabled={!length||tooLong||send.pending}>{owner?'Отправить сообщение':'Войти и продолжить'}</Button>
+        <FormError error={storageError||send.error}/>{!owner&&<p className="first-message-notice">После входа черновик останется здесь. Вы сами подтвердите отправку.</p>}<Button type="submit" disabled={!length||tooLong||send.pending}>{owner?'Отправить сообщение':'Войти и продолжить'}</Button>
         {owner&&draft&&<Button variant="line" disabled={send.pending} onClick={()=>{clearFirstMessageDraft();void nav('/teachers/'+encodeURIComponent(tutor)+'/',{replace:true});}}>Не отправлять</Button>}
       </form>
     </Card>}</div>;

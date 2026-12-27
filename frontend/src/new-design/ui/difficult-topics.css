@@ -47,3 +47,8 @@
 .tr .as-topics li { margin:0; }
 .tr .as-topics li + li { border-block-start:1px solid var(--glass-panel-edge); }
 .tr .as-topics li .as-topic-pick:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
+
+.tr .as-topic-recovery {display:grid;gap:8px;justify-items:start;}
+.tr .as-topic-recovery p {margin:0;}
+.tr .as-topics > .as-topic-list-long {max-block-size:clamp(150px,28dvh,230px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-inline-end:4px;}
+.tr .as-topics > .trk-search {margin-block-start:12px;}

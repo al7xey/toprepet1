@@ -205,3 +205,13 @@
   border:1px solid var(--learning-edge);
   box-shadow:none;
 }
+
+/* A clear, neutral active row; the textual status remains secondary and legible. */
+.tr.tr.tr .as-history-list li[aria-current=true] {
+  background:var(--selection-glass,var(--glass-action-face));
+  box-shadow:var(--choice-selected-ring);
+}
+.tr.tr .as-history-current.as-history-active-label {background:transparent;color:var(--ink);padding-inline:0;}
+@media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
+  .tr.tr.tr .as-history-list li[aria-current=true] {background:Canvas;color:CanvasText;box-shadow:none;outline:1px solid CanvasText;}
+}
