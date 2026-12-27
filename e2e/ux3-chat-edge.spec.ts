@@ -65,7 +65,7 @@ test('карта теста показывает все номера без го
  const map=page.locator('.study-question-map');await page.locator('.study-question-jump summary').click();await expect(map.getByRole('button')).toHaveCount(10);
  expect(await map.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
  await map.getByRole('button',{name:'Вопрос 5',exact:true}).click();await expect(page.getByText('Вопрос 5 из 10')).toBeVisible();
- await page.locator('.p-study-question input[type=radio]').first().check();await expect(map.getByRole('button',{name:'Вопрос 5, есть ответ'})).toHaveAttribute('aria-current','step');
+ await page.locator('.p-study-question label.trk-choice').first().click();await expect(map.getByRole('button',{name:'Вопрос 5, есть ответ'})).toHaveAttribute('aria-current','step');
  await map.getByRole('button',{name:'Вопрос 1',exact:true}).click();await expect(page.getByText('Вопрос 1 из 10')).toBeVisible();
  await map.getByRole('button',{name:'Вопрос 5, есть ответ'}).click();await expect(page.locator('.p-study-question input[type=radio]').first()).toBeChecked();
  await expectNoHorizontalScroll(page);
