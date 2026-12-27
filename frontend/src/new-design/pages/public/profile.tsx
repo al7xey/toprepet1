@@ -8,6 +8,7 @@ import { TutorMetadata } from '../../seo/tutor-metadata';
 import type { TutorBookingState, TutorProfileOrigin } from '../../lib/catalog-return';
 import { guestProfileContactState } from '../../lib/guest-contact-return';
 import { useQuery } from '../../api/hooks';
+import { FavoriteButton } from '../../ui/favorite-button';
 import { useSession } from '../../api/session';
 import { PublicLayout } from '../../layout/layouts';
 import { lessonWhenLabel, minutes, plural, rub, lessonFee } from '../../lib/format';
@@ -48,6 +49,7 @@ export default function ProfilePage() {
   // successful profile. Keep the existing catalogue search and bookmark.
   const notifications = notificationOrigin(location.state);
   const profileBack = notifications ? { label: 'К уведомлениям', to: notifications } : backToMyTutors ? { label: 'К моим репетиторам', onClick: backToMyTutors } :
+    back === '/me/favorites' ? { label: 'К избранному', to: back } :
     back === '/ready' ? { label: 'К готовым помочь сейчас', to: '/ready', state: { catalogBack: origin.readyCatalogBack } } :
     back && /^\/teachers\/?(?:\?|$)/u.test(back) ? { label: back.includes('?') ? 'К результатам поиска' : 'К репетиторам', to: back, state: origin.catalogAnchor ? { catalogAnchor: origin.catalogAnchor } : undefined } :
     back === '/tutor/profile' ? { label: 'К моей анкете', to: back } :
@@ -148,7 +150,7 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
   const bookingState: TutorBookingState | undefined = returnPath ? { profileOrigin: { back: returnPath, catalogAnchor, readyCatalogBack } } : undefined;
   const returnState = returnPath === '/ready' ? { catalogBack: readyCatalogBack } : catalogAnchor ? { catalogAnchor } : undefined;
   const notifications = notificationOrigin(location.state);
-  const backLabel = notifications ? 'К уведомлениям' : returnPath === '/ready' ? 'К готовым помочь сейчас' : returnPath === '/tutor/profile' ? 'К моей анкете'
+  const backLabel = notifications ? 'К уведомлениям' : returnPath === '/me/favorites' ? 'К избранному' : returnPath === '/ready' ? 'К готовым помочь сейчас' : returnPath === '/tutor/profile' ? 'К моей анкете'
     : returnPath && /^\/(me|tutor)\/chats/.test(returnPath) ? 'К сообщениям' : 'Все преподаватели';
   const close = () => {
     if (backToMyTutors) return backToMyTutors();
@@ -287,6 +289,7 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
               <div className="trh-sec">
                 <div className="trk-profile-name-row">
                   <h1 className="trh-h1" id="tutor-name">{tutor.name}</h1>
+                  <FavoriteButton tutor={tutor} />
                   {rating && <button type="button" className="trh-pf-review-jump" aria-label={`Отзывы: ${rating} из 5, ${reviewsLabel}`} aria-controls="profile-reviews" onClick={() => showSection(reviews.current)}>
                     <span>{rating} из 5</span>
                     <span className="trh-pf-review-count">{reviewsLabel}</span>

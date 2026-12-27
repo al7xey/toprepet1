@@ -4,11 +4,11 @@ import {login,expectNoHorizontalScroll} from './helpers';
 if(process.env.E2E_NEW_BROWSER==='webkit')test.use({browserName:'webkit'});
 const local=/^http:\/\/127\.0\.0\.1:\d+$/;
 const desktop={
- student:[['Поиск','/teachers','Репетиторы'],['Заявки','/me/requests','Мои заявки'],['ИИ-помощник','/me/assistant','ИИ-помощник'],['Тестирование','/learn','Тестирование'],['Сообщения','/me/chats','Сообщения'],['Занятия','/me/lessons','Мои уроки'],['Профиль','/me/account','Профиль']],
+ student:[['Поиск','/teachers','Репетиторы'],['Избранное','/me/favorites','Избранное'],['Заявки','/me/requests','Мои заявки'],['ИИ-помощник','/me/assistant','ИИ-помощник'],['Тестирование','/learn','Тестирование'],['Сообщения','/me/chats','Сообщения'],['Занятия','/me/lessons','Мои уроки'],['Профиль','/me/account','Профиль']],
  tutor:[['Заявки','/tutor/requests','Заявки'],['Тестирование','/learn','Тестирование'],['Сообщения','/tutor/chats','Сообщения'],['Занятия','/tutor/lessons','Уроки'],['Моя анкета','/tutor/profile','Моя анкета'],['Профиль','/tutor/account','Профиль']],
 } as const;
 const mobile={
- student:[['Поиск','/teachers','Репетиторы'],['ИИ-помощник','/me/assistant','ИИ-помощник'],['Чаты','/me/chats','Сообщения'],['Профиль','/me/account','Профиль']],
+ student:[['Поиск','/teachers','Репетиторы'],['Избранное','/me/favorites','Избранное'],['ИИ-помощник','/me/assistant','ИИ-помощник'],['Чаты','/me/chats','Сообщения'],['Профиль','/me/account','Профиль']],
  tutor:[['Заявки','/tutor/requests','Заявки'],['Занятия','/tutor/lessons','Уроки'],['Чаты','/tutor/chats','Сообщения'],['Профиль','/tutor/account','Профиль']],
 } as const;
 for(const role of ['student','tutor'] as const){

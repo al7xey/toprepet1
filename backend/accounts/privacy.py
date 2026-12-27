@@ -47,6 +47,8 @@ class AccountDataView(APIView):
             if not user.is_active or not user.check_password(parsed.validated_data['password']):
                 raise ApiError('Текущий пароль указан неверно')
             if action == 'export':
+                from tutors.models import SavedTutor
+
                 receipt = SecurityEvent.objects.filter(actor=user, action='account.signup_terms').first()
                 payload = {
                     'schemaVersion': 1,
@@ -56,6 +58,7 @@ class AccountDataView(APIView):
                         'registeredAt': user.date_joined.isoformat(), 'onboarded': user.onboarded,
                     },
                     'onboarding': {key: user.onboarding[key] for key in ('forWhom', 'subjects', 'goal') if key in user.onboarding},
+                    'favoriteTutorIds': list(SavedTutor.objects.filter(student=user).order_by('-created_at', 'pk').values_list('tutor_id', flat=True)),
                     'signupTerms': ({'version': receipt.outcome, 'acceptedAt': receipt.at.isoformat()} if receipt else None),
                 }
                 record(user, 'account.export_basics', user.pk)

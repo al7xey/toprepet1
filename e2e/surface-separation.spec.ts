@@ -49,13 +49,13 @@ test('форма регистрации и вторичные действия: 
   expect(await lessons.evaluate(n=>getComputedStyle(n).borderTopColor)).not.toMatch(/transparent|rgba\(0, 0, 0, 0\)/);
 });
 
-test('нижняя стеклянная навигация над списком: читаемые значки и четыре перехода', async ({ page }) => {
+test('нижняя стеклянная навигация над списком: читаемые значки и пять переходов', async ({ page }) => {
   await page.setViewportSize({width:320,height:844});
   await login(page,'student');
   await page.goto('/me/tutors');
   const dock = page.locator('.trk-tabbar.tabbar');
   await expect(dock).toBeVisible();
-  await expect(dock.getByRole('link')).toHaveCount(4);
+  await expect(dock.getByRole('link')).toHaveCount(5);
   const surface=await dock.evaluate(el=>({bg:getComputedStyle(el).backgroundImage,normal:!matchMedia('(prefers-contrast:more), (forced-colors:active), (prefers-reduced-transparency:reduce)').matches}));
   if(surface.normal) {
     expect(surface.bg).toMatch(/linear-gradient.*rgba/);

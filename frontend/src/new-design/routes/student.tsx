@@ -4,6 +4,7 @@ import { RequireRole } from '../api/session';
 import { SubscriptionNoticeEntry } from './subscription-notice-entry';
 
 const PracticePage = lazy(() => import('../pages/student/practice'));
+const FavoritesPage = lazy(() => import('../pages/student/favorites'));
 const MyTutorsPage = lazy(() => import('../pages/student/tutors'));
 const BookPage = lazy(() => import('../pages/student/book'));
 const BookDonePage = lazy(() => import('../pages/student/done'));
@@ -29,6 +30,7 @@ export const studentRoutes = (
   <>
     <Route path="/me/practice" element={student(<PracticePage />)} />
     <Route path="/me/history" element={student(<HistoryPage />)} />
+    <Route path="/me/favorites" element={student(<FavoritesPage />)} />
     <Route path="/me/tutors" element={student(<MyTutorsPage />)} />
     <Route path="/book/:id" element={student(<BookPage />)} />
     <Route path="/book/:id/done" element={student(<BookDonePage />)} />

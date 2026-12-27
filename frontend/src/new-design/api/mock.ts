@@ -133,6 +133,7 @@ interface State {
   profiles: Record<Id, TutorProfileDraft>;
   payouts: Record<Id, PayoutSettings>;
   seq: number;
+  favoriteTutorIds?: Record<Id, Id[]>;
   /** Учебная история, избранное, «готов сейчас» и материалы. */
   learning?: { records: (LessonRecord & { studentId: Id })[]; shares: (HistoryShare & { studentId: Id; revoked?: boolean })[]; ready: Record<Id, string>; materials: Record<Id, TutorMaterial[]> };
   /** Разговоры с помощником: у каждого ученика свои. */
@@ -622,6 +623,7 @@ export function createMockApi(): Api {
         schemaVersion: 1,
         account: { name, email, role, timezone, emailVerified, onboarded, registeredAt: receipt?.registeredAt ?? null },
         onboarding: s.onboardingAnswers?.[u.id] ?? {},
+        favoriteTutorIds: [...(s.favoriteTutorIds?.[u.id] ?? [])],
         signupTerms: receipt ? { version: receipt.version, acceptedAt: receipt.acceptedAt } : null,
       });
     },
@@ -1465,6 +1467,24 @@ export function createMockApi(): Api {
       if (!input.subject.trim() || !input.topic.trim()) fail('Укажите предмет и тему занятия');
       const minutes = input.minutes ?? 60;
       return delay({ source: 'template' as const, text: `Тема: ${input.topic}\n1. Повторить исходные знания ученика (${Math.max(5, Math.floor(minutes / 6))} мин).\n2. Разобрать тему на примерах (${Math.floor(minutes / 3)} мин).\n3. Ученик решает задачи сам, преподаватель разбирает ошибки (${Math.floor(minutes / 3)} мин).\n4. Подвести итог и дать задание на дом.` });
+    },
+    async listFavorites() {
+      const user = me();
+      if (user.role !== 'student') fail('Раздел для учеников', 403);
+      const s = load();
+      return delay((s.favoriteTutorIds?.[user.id] ?? []).flatMap(id => s.tutors.filter(t => t.id === id && visibleInDemo(t))));
+    },
+    async setFavorite(tutorId, saved) {
+      const user = me();
+      if (user.role !== 'student') fail('Раздел для учеников', 403);
+      const s = load();
+      if (saved && !s.tutors.some(t => t.id === tutorId && t.id !== user.tutorId && visibleInDemo(t))) fail('Анкета недоступна', 404);
+      const byOwner = s.favoriteTutorIds ??= {};
+      const current = byOwner[user.id] ?? [];
+      if (current.includes(tutorId) !== saved) {
+        byOwner[user.id] = saved ? [tutorId, ...current] : current.filter(id => id !== tutorId);
+        save();
+      }
     },
     async listMyTutors() {
       const u = me(); const s = load(); const byTutor = new Map<string, Lesson[]>();

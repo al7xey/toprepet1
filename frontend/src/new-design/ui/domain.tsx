@@ -4,6 +4,8 @@ import { LESSON_MINUTES, TUTOR_HEADLINE_MAX_LENGTH } from '../api';
 import type { Lesson, Role, Slot, Tutor } from '../api/types';
 import { bookingDayKey, bookingDayLabel, bookingDayParts, bookingTimeLabel, minutes, plural, rub, lessonFee, timeLabel, lessonWhenLabel } from '../lib/format';
 import { useNow } from '../lib/useNow';
+import { useSession } from '../api/session';
+import { FavoriteButton } from './favorite-button';
 import { Icon } from './icon';
 import { onChoiceTabKey, Person, Status, useRovingTabFocus, type Tone } from './kit';
 import type { CatalogAnchor } from '../lib/catalog-return';
@@ -33,6 +35,7 @@ const canonicalSubject = (name: string) => SUBJECT_NAMES.find((full) => full.toL
 export function TutorCard({ tutor, priority, compact = false, onOpen, profileLink }: { priority?: boolean; compact?: boolean; tutor: Tutor; onOpen?: (id: string) => CatalogAnchor | undefined; profileLink?: { to: string; state?: unknown } }) {
   const { pathname, search, state } = useLocation();
   const navigate = useNavigate();
+  const { user } = useSession();
   const readyOrigin = /^\/ready\/?$/.test(pathname);
   const back = /^\/teachers\/?$/.test(pathname) ? pathname + search : undefined;
   const filters = back ? new URLSearchParams(search).getAll('subject') : [];
@@ -67,8 +70,9 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
   const lessonLength = selectedMinutes ?? (tutor.durations?.includes(LESSON_MINUTES) ? LESSON_MINUTES : tutor.durations?.[0] ?? LESSON_MINUTES);
   const { imageRef, failed, activeSrcSet, style } = useTutorPortrait(tutor.photo, tutor.photoSrcSet);
 
-  if (!compact) return (
-    <Link state={back ? { back } : readyOrigin ? { back: '/ready', readyCatalogBack: state?.catalogBack } : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className="tc s tutor-card tutor-card--sketch" to={href} draggable={false}>
+  if (!compact) {
+  const card = (
+    <Link state={pathname === '/me/favorites' ? { back: pathname } : back ? { back } : readyOrigin ? { back: '/ready', readyCatalogBack: state?.catalogBack } : undefined} onClick={handleOpen} data-tutor-id={tutor.id} className="tc s tutor-card tutor-card--sketch" to={href} draggable={false}>
       <span className="tutor-card-photo" aria-hidden="true">
         {tutor.photo && !failed ? <img ref={imageRef} src={tutor.photo} srcSet={activeSrcSet} sizes="(min-width: 961px) 82px, (min-width: 561px) 144px, (min-width: 360px) 96px, 84px" alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} /> : <Icon name="user" size={36} />}
       </span>
@@ -99,6 +103,10 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
       </span>
     </Link>
   );
+
+  if (user?.role === 'student' && /^\/(teachers|me\/favorites)\/?$/u.test(pathname)) return <div className="fav-card-wrap">{card}<FavoriteButton tutor={tutor} /></div>;
+  return card;
+  }
 
   // Компактная карточка (списки в кабинете): фото, имя, отзывы, предметы.
   return (

@@ -177,3 +177,13 @@ class TutorListingVisit(models.Model):
 
 # Register the private Pro draft; it is not a public tutor material.
 from .pro_material_model import ProMaterialDraft  # noqa: E402,F401
+
+
+class SavedTutor(models.Model):
+    """Private shortlist, independent of lessons, messaging and placement."""
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    tutor = models.ForeignKey(Tutor, on_delete=models.CASCADE, related_name='bookmarks')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=('student', 'tutor'), name='unique_student_saved_tutor')]

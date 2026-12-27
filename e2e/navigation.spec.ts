@@ -41,21 +41,21 @@ test('нижняя панель ученика: ИИ отдельно от пе�
   await page.goto('/me/account');
   const dock = page.getByRole('navigation', { name: 'Разделы', exact: true });
   const tabs = dock.getByRole('link');
-  await expect(tabs).toHaveCount(4);
-  await expect(tabs.nth(1)).toHaveAccessibleName('ИИ-помощник');
-  await expect(tabs.nth(1).locator('.i-assistant')).toBeVisible();
-  await tabs.nth(1).click();
+  await expect(tabs).toHaveCount(5);
+  await expect(tabs.nth(2)).toHaveAccessibleName('ИИ-помощник');
+  await expect(tabs.nth(2).locator('.i-assistant')).toBeVisible();
+  await tabs.nth(2).click();
   await expect(page).toHaveURL(/\/me\/assistant$/);
   await expect(page.getByRole('heading', { name: 'ИИ-помощник' })).toBeVisible();
   await expect(dock).toBeVisible();
-  await expect(tabs).toHaveCount(4);
+  await expect(tabs).toHaveCount(5);
   await page.getByRole('link', { name: 'Развернуть чат', exact: true }).click();
   await expect(page).toHaveURL(/\/me\/chats\/assistant$/);
   await expect(dock).toBeHidden();
   await page.getByRole('link', { name: 'Назад', exact: true }).click();
   await expect(page).toHaveURL(/\/me\/assistant$/);
   await expect(dock).toBeVisible();
-  await expect(tabs).toHaveCount(4);
+  await expect(tabs).toHaveCount(5);
   await tabs.last().click();
   await expect(page).toHaveURL(/\/me\/account$/);
   await expect(tabs.last()).toHaveAttribute('aria-current', 'page');
@@ -63,9 +63,9 @@ test('нижняя панель ученика: ИИ отдельно от пе�
   await page.getByRole('link', { name: 'Мои занятия' }).click();
   await expect(page).toHaveURL(/\/me\/lessons/);
   await expect(tabs.last()).toHaveAttribute('aria-current', 'page');
-  await tabs.nth(2).click();
+  await tabs.nth(3).click();
   await expect(page).toHaveURL(/\/me\/chats$/);
-  await expect(tabs.nth(2)).toHaveAttribute('aria-current', 'page');
+  await expect(tabs.nth(3)).toHaveAttribute('aria-current', 'page');
   await page.goto('/me/requests');
   await expect(tabs.last()).toHaveAttribute('aria-current', 'page');
 });
@@ -84,7 +84,7 @@ test('нижняя панель: пилюлю можно тянуть, откр�
   const restingIndicator = await indicator();
   expect(restingIndicator).toMatchObject({ lens: 'none' });
   const restingBar = await barSize();
-  const from = await tabs.nth(2).boundingBox();
+  const from = await tabs.nth(3).boundingBox();
   const to = await tabs.last().boundingBox();
   if (!from || !to) throw new Error('нет размеров пунктов панели');
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -96,7 +96,7 @@ test('нижняя панель: пилюлю можно тянуть, откр�
   await page.mouse.move(to.x + to.width / 2, from.y + from.height / 2, { steps: 12 });
   await expect(page).toHaveURL(/\/me\/chats/);
   await expect(tabs.last()).toHaveClass(/cur/);
-  await expect(tabs.nth(2)).toHaveAttribute('aria-current', 'page');
+  await expect(tabs.nth(3)).toHaveAttribute('aria-current', 'page');
   expect(await indicator()).toEqual(restingIndicator);
   await page.mouse.up();
   await expect(page).toHaveURL(/\/me\/account/);
@@ -105,7 +105,7 @@ test('нижняя панель: пилюлю можно тянуть, откр�
   expect(await indicator()).toEqual(restingIndicator);
 
   const profile = await tabs.last().boundingBox();
-  const lessons = await tabs.nth(2).boundingBox();
+  const lessons = await tabs.nth(3).boundingBox();
   if (!profile || !lessons) throw new Error('нет размеров пунктов панели');
   await page.mouse.move(profile.x + profile.width / 2, profile.y + profile.height / 2);
   await page.mouse.down();

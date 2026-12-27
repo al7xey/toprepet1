@@ -16,7 +16,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
         const account = role === 'tutor' ? '/tutor/account' : '/me/account';
         await page.goto(account);
         const dock = page.getByRole('navigation', { name: 'Разделы', exact: true });
-        await expect(dock.getByRole('link')).toHaveCount(4);
+        await expect(dock.getByRole('link')).toHaveCount(role === 'student' ? 5 : 4);
         const profile = dock.getByRole('link', { name: 'Профиль', exact: true });
         const study = page.getByRole('main').getByRole('navigation', { name: 'Разделы кабинета', exact: true })
           .getByRole('link', { name: 'Тестирование', exact: true });

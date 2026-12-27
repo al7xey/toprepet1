@@ -5,9 +5,12 @@ from .pro_stats import ObserveTutorStatsView, ProProfileStatsView
 from .profile_stats import ProfileStatsView
 from .contact_preview import ContactPreviewView
 from . import views
+from .favorites import FavoriteTutorView, FavoriteTutorsView
 from .visibility import MyTutorVisibilityView
 
 urlpatterns = [
+    path("me/favorites", FavoriteTutorsView.as_view()),
+    path("me/favorites/<str:tutor_id>", FavoriteTutorView.as_view()),
     path("documents/<str:document_id>/file", views.DocumentFileView.as_view()),
     path('tutors', views.TutorListView.as_view()),
     path('tutors/<str:tutor_id>', views.TutorDetailView.as_view()),

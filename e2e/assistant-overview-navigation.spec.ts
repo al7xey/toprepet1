@@ -23,7 +23,7 @@ test('компактный чат не создает разговор авто�
   await expect(page).toHaveURL(overview);
   await expect(page.getByRole('heading', { name: 'ИИ-помощник', level: 1, exact: true })).toBeVisible();
   await expect(nav).toBeVisible();
-  if (mobile) await expect(nav.getByRole('link')).toHaveCount(4);
+  if (mobile) await expect(nav.getByRole('link')).toHaveCount(5);
   await expect(ai).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('region', { name: 'Рабочее пространство ИИ-помощника' })).toHaveCount(0);
   const compact = page.getByRole('region', { name: 'Компактный чат' });
@@ -43,7 +43,7 @@ test('компактный чат не создает разговор авто�
   await page.getByRole('link', { name: 'Назад', exact: true }).click();
   await expect(page).toHaveURL(overview);
   await expect(nav).toBeVisible();
-  if (mobile) await expect(nav.getByRole('link')).toHaveCount(4);
+  if (mobile) await expect(nav.getByRole('link')).toHaveCount(5);
   await nav.getByRole('link', { name: mobile ? 'Профиль' : 'Поиск', exact: true }).click();
   await ai.click();
   await expect(page).toHaveURL(overview);
@@ -197,7 +197,7 @@ test('320 px: поле и отправка над клавиатурой, пос
     Reflect.deleteProperty(v,'height'); v.dispatchEvent(new Event('resize'));
   });
   await expect(win.locator('.tg-main')).not.toHaveClass(/as-keyboard-open/);
-  await expect(dock.getByRole('link')).toHaveCount(4);
+  await expect(dock.getByRole('link')).toHaveCount(5);
   const profile=dock.getByRole('link',{name:'Профиль',exact:true});
   await profile.click();await expect(page).toHaveURL('/me/account');
   await dock.getByRole('link',{name:'ИИ-помощник',exact:true}).click();

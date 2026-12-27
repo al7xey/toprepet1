@@ -80,7 +80,7 @@ test('compact dock and lesson switcher are translucent, with a solid high contra
     await expect.poll(() => lens.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('rgba');
   }
   const tabs=dock.getByRole('link');
-  await expect(tabs).toHaveCount(4);
+  await expect(tabs).toHaveCount(5);
   expect(await tabs.evaluateAll(els=>els.every(el=>{const box=el.getBoundingClientRect();return box.width>=43.9&&box.height>=43.9;}))).toBe(true);
   await expect(dock.locator('a[aria-current="page"]')).toHaveCount(1);
   await dock.getByRole('link', {name:/Чаты/}).click();

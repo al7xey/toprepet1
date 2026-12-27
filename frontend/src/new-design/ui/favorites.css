@@ -1,0 +1,26 @@
+/* A separate hit area, never a button inside a profile link. */
+.tr .fav-card-wrap { position: relative; min-width: 0; display: grid; }
+.tr .fav-card-wrap > .fav-heart { position: absolute; top: 10px; right: 10px; }
+.tr .fav-card-wrap .tutor-card-subject,
+.tr .fav-card-wrap .tutor-card-heading { padding-inline-end: 40px; }
+.tr .fav-heart {
+  appearance: none; display: inline-grid; place-items: center; flex: 0 0 44px;
+  min-height: 44px; width: 44px; padding: 0; color: var(--ink);
+  border: 1px solid rgb(40 43 56 / 12%); border-radius: 50%;
+  background: linear-gradient(140deg, rgb(255 255 255 / 54%), rgb(255 255 255 / 17%));
+  cursor: pointer;
+}
+.tr .fav-heart[aria-pressed="true"] svg { fill: currentColor; }
+.tr .fav-heart:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.tr .trk-profile-name-row > .fav-heart { margin-inline-start: auto; }
+.tr.tr .trk-tabbar.five .tab { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1px; min-width: 0; }
+.tr.tr .trk-tabbar.five .tab > svg { width: 21px; height: 21px; }
+.tr.tr .trk-tabbar.five .tab > :is(.avatar, .ava) { width: 21px !important; height: 21px !important; font-size: 13px !important; }
+.tr .fav-dock-caption { font-size: .65rem; line-height: 1.15; font-weight: 600; white-space: nowrap; }
+@media (forced-colors: active) { .tr .fav-heart { border-color: ButtonText; } }
+/* On a narrow card the heart sits at the portrait's bottom corner, clear of the face.
+   The subject and the tutor's name keep their entire column. */
+@media (max-width: 359px) {
+  .tr .fav-card-wrap > .fav-heart { top: 57px; left: 60px; right: auto; background: linear-gradient(140deg, rgb(255 255 255 / 90%), rgb(247 249 253 / 78%)); }
+  .tr .fav-card-wrap .tutor-card-subject, .tr .fav-card-wrap .tutor-card-heading { padding-inline-end: 0; }
+}

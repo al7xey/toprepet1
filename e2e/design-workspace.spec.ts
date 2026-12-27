@@ -4,13 +4,13 @@ import { expectNoHorizontalScroll, login } from './helpers';
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
 const dockCases = [
-  { role: 'student', start: '/me/account', next: '/me/assistant', names: ['Поиск', 'ИИ-помощник', 'Чаты', 'Профиль'] },
+  { role: 'student', start: '/me/account', next: '/me/assistant', names: ['Поиск', 'Избранное', 'ИИ-помощник', 'Чаты', 'Профиль'] },
   { role: 'tutor', start: '/tutor/account', next: '/tutor/lessons', names: ['Заявки', 'Занятия', 'Чаты', 'Профиль'] },
   { role: 'admin', start: '/admin/profiles', next: '/admin/cancellations', names: ['Споры', 'Отмены', 'Отзывы', 'Анкеты'] },
 ];
 
 for (const { role, start, next, names } of dockCases) {
-  test(`TRD-205: ${role}, только значки внизу, названия доступны без мыши`, async ({ page }) => {
+  test(`TRD-205: ${role}, значки внизу, названия доступны без мыши`, async ({ page }) => {
     await login(page, role);
     await page.goto(start);
     const dock = page.locator('nav.trk-tabbar');
@@ -28,17 +28,18 @@ for (const { role, start, next, names } of dockCases) {
       const bounds = await tab.evaluate((node) => {
         const rect = node.getBoundingClientRect();
         const icon = node.querySelector('.i, .avatar')!.getBoundingClientRect();
+        const caption = node.querySelector('.fav-dock-caption')?.getBoundingClientRect();
         const x = rect.left + rect.width / 2;
         const y = rect.top + rect.height / 2;
         return {
-          centered: Math.abs(icon.left + icon.width / 2 - x) <= 1 && Math.abs(icon.top + icon.height / 2 - y) <= 1,
+          centered: Math.abs(icon.left + icon.width / 2 - x) <= 1 && (caption ? caption.left >= rect.left-1 && caption.right <= rect.right+1 && icon.bottom <= caption.top+1 : Math.abs(icon.top + icon.height / 2 - y) <= 1),
           reachable: node.contains(document.elementFromPoint(x, y)) && rect.width >= 44 && rect.height >= 44,
         };
       });
       expect(bounds, section).toEqual({ centered: true, reachable: true });
       await expect(tab.locator('.trk-sr')).toHaveCSS('width', '1px');
     }
-    await tabs.nth(1).focus();
+    await tabs.nth(role === 'student' ? 2 : 1).focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(next);
     await expect(dock.locator('a[aria-current="page"]')).toHaveAttribute('href', next);

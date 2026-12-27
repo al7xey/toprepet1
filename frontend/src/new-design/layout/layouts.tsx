@@ -227,6 +227,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
         <Link key={t.to} to={t.entry ?? t.to} draggable={false} aria-current={i === target ? 'page' : undefined} className={cx('tab', i === shown && 'cur')}>
           {t.icon === 'user' && user ? <Avatar name={user.name} photo={user.photo} size={28} /> : <Icon name={t.icon} />}
           {!!t.badge && <span className="dot" aria-hidden="true" />}
+          {tabs.length === 5 && <span className="fav-dock-caption" aria-hidden="true">{t.to === '/me/assistant' ? 'ИИ' : t.label}</span>}
           <span className="trk-sr">{t.label}{t.badge ? `, непрочитанных: ${t.badge}` : ''}</span>
         </Link>
       ))}
@@ -560,18 +561,20 @@ function useCounters(role: Role, notificationList?: Query<Notification[]>, conve
  * Разделы кабинета, у которых уже есть страницы. Остальных в меню нет, чтобы ни одна кнопка не вела на 404.
  * По мере сборки страниц сюда добавляются адреса (заявки, чаты, платежи, уведомления, админка).
  */
-const READY = ['/learn', '/me/tutors', '/admin/metrics', '/me/history', '/tutor/history', '/tutor/materials', '/tutor/documents', '/teachers', '/me/lessons', '/me/account', '/me/requests', '/me/assistant', '/me/chats', '/tutor/requests', '/tutor/chats', '/tutor/lessons', '/tutor/schedule', '/tutor/finance', '/tutor/profile', '/tutor/students', '/tutor/account', '/me/notifications', '/tutor/notifications', '/tutor/reviews', '/admin'];
+const READY = ['/me/favorites', '/learn', '/me/tutors', '/admin/metrics', '/me/history', '/tutor/history', '/tutor/materials', '/tutor/documents', '/teachers', '/me/lessons', '/me/account', '/me/requests', '/me/assistant', '/me/chats', '/tutor/requests', '/tutor/chats', '/tutor/lessons', '/tutor/schedule', '/tutor/finance', '/tutor/profile', '/tutor/students', '/tutor/account', '/me/notifications', '/tutor/notifications', '/tutor/reviews', '/admin'];
 const ready = (to: string) => READY.some((p) => to === p || to.startsWith(`${p}/`));
 
 // The tutor’s shared feed and response editor are one task in both navigation surfaces.
 const tutorRequestSection = { to: '/tutor/requests', also: ['/requests'] } satisfies Pick<NavItem, 'to' | 'also'>;
 
+const SAVED_TUTORS = { label: 'Избранное', to: '/me/favorites', icon: 'heart' };
 const STUDENT_AI = { label: 'ИИ-помощник', to: '/me/assistant', also: ['/me/chats/assistant'], icon: 'assistant' };
 
 const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
   student: {
     top: [
       { label: 'Поиск', to: '/teachers', icon: 'search' },
+      SAVED_TUTORS,
       { label: 'Заявки', to: '/me/requests', icon: 'list' },
       STUDENT_AI,
       { label: 'Тестирование', to: '/learn', icon: 'book' },
@@ -579,7 +582,7 @@ const NAV: Record<Role, { top: NavItem[]; tabs: NavItem[] }> = {
       { label: 'Занятия', to: '/me/lessons', icon: 'cal', also: ['/book', '/me/disputes'] },
       { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/me/history', '/me/tutors', '/me/notifications', '/account/subscription', '/checkout'] },
     ],
-    tabs: [{ label: 'Поиск', to: '/teachers', icon: 'search' }, STUDENT_AI, { label: 'Чаты', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/learn', '/me/lessons', '/book', '/me/disputes', '/me/history', '/me/tutors', '/me/requests', '/me/notifications', '/account/subscription', '/checkout'] }],
+    tabs: [{ label: 'Поиск', to: '/teachers', icon: 'search' }, SAVED_TUTORS, STUDENT_AI, { label: 'Чаты', to: '/me/chats', icon: 'chat-bubble' }, { label: 'Профиль', to: '/me/account', icon: 'user', also: ['/learn', '/me/lessons', '/book', '/me/disputes', '/me/history', '/me/tutors', '/me/requests', '/me/notifications', '/account/subscription', '/checkout'] }],
   },
   tutor: {
     top: [

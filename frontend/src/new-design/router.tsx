@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { Route, Routes, useHref, useLocation } from 'react-router-dom';
+import { FavoritesProvider } from './lib/favorites';
+import './ui/favorites.css';
 import { JourneyObserver } from './lib/journey-observer';
 import { SessionProvider } from './api/session';
 import { ChatDraftsProvider } from './pages/chats/drafts';
@@ -85,7 +87,7 @@ export function NewApp() {
               not an offscreen main with another loading main. Search/hash
               changes keep the current route mounted. */}
           <SkipToMain />
-          <ChatDraftsProvider>
+          <FavoritesProvider><ChatDraftsProvider>
             <ReviewDraftsProvider>
               <Suspense key={pathname} fallback={<RouteLoading />}>
                 <ScrollToTop />
@@ -101,7 +103,7 @@ export function NewApp() {
                 </Routes>
               </Suspense>
             </ReviewDraftsProvider>
-          </ChatDraftsProvider>
+          </ChatDraftsProvider></FavoritesProvider>
         </ToastProvider>
       </div>
     </SessionProvider>

@@ -97,6 +97,8 @@ export function createHttpApi(base: string, fetchImpl: typeof fetch = (...args) 
       for (const subject of subjects ?? []) search.append('subjects', subject);
       return get(search.size ? `/tutors?${search}` : '/tutors');
     },
+    listFavorites: () => get('/me/favorites'),
+    setFavorite: (id, saved) => request(saved ? 'PUT' : 'DELETE', `/me/favorites/${encodeURIComponent(id)}`),
     getTutor: (id) => get(`/tutors/${id}`),
     getTutorSlots: (id, from, days, durationMin, purpose) => get(`/tutors/${id}/slots${q({ from, days, durationMin, ...purpose })}`),
     getTutorReviews: (id) => get(`/tutors/${id}/reviews`),

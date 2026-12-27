@@ -217,6 +217,22 @@ export function defineScenarios(title: string, make: () => ScenarioContext) {
       await api.logout();
     });
 
+    it('избранное в выгрузке аккаунта принадлежит только владельцу и не дублируется', async () => {
+      await api.login('olga@mail.ru', 'demo');
+      await api.setFavorite(tutor.id, true);
+      await api.setFavorite(tutor.id, true);
+      expect((await api.exportBasicAccount('demo')).favoriteTutorIds).toEqual([tutor.id]);
+      await api.logout();
+      await api.login('ekaterina@toprepet.ru', 'demo');
+      expect((await api.exportBasicAccount('demo')).favoriteTutorIds).toEqual([]);
+      await expect(api.listFavorites()).rejects.toBeInstanceOf(ApiError);
+      await api.logout();
+      await api.login('olga@mail.ru', 'demo');
+      await api.setFavorite(tutor.id, false);
+      expect((await api.exportBasicAccount('demo')).favoriteTutorIds).toEqual([]);
+      await api.logout();
+    });
+
     it('номер запроса на удаление восстанавливается только у владельца после повторного входа', async () => {
       const email = 'account-receipt@example.invalid';
       const password = 'Strong-local-receipt-42!';
