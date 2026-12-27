@@ -179,10 +179,16 @@
 
 @media (forced-colors:none) and (prefers-contrast:no-preference) {
   .tr :is(.trk-tabs,.seg,.p-recruiting-switch) {
-    --choice-selected-ring:0 3px 10px rgb(43 58 94 / 10%);
+    --choice-selected-ring:var(--glass-lens);
   }
-  .tr.tr .wash .trk-tabs.trk-seg .trk-seg-pill {
-    background:linear-gradient(135deg,#fff, #ffffffa8)!important;
+  .tr.tr .wash .trk-tabs.trk-seg:not(.vertical) {
+    background:var(--glass-track)!important;
+  }
+  .tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-tabs.trk-seg.has-pill:not(.vertical) {
+    --choice-selected-ring:none;
+  }
+  .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .trk-tabs.trk-seg.has-pill:not(.vertical) .trk-seg-pill {
+    box-shadow:none!important;
     border-radius:999px;
   }
 }

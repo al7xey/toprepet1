@@ -13,9 +13,22 @@
 .tr .account-pricing-note>div {flex:1 1 36ch;min-inline-size:0;}
 .tr .account-pricing-note p {display:inline;margin:0;color:var(--muted);font-size:.88rem;line-height:1.5;}
 .tr .account-pricing-note p+p {margin-inline-start:.3em;}
-.tr .account-pricing-jumps {display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin:0;}
-.tr .account-pricing-jumps a {display:inline-flex;align-items:center;justify-content:center;min-block-size:var(--target-min);padding:0 var(--s3);border:1px solid var(--glass-panel-edge);background:var(--glass-panel-face);border-radius:var(--r-pill);text-decoration:none;font-weight:650;color:var(--ink);white-space:nowrap;}
-.tr .account-pricing-jumps a[aria-current] {font-weight:750;border-color:transparent;background:var(--glass-action-face);box-shadow:var(--choice-selected-ring);}
+.tr .account-pricing-jumps {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;
+  position:relative;isolation:isolate;justify-self:end;width:min(100%,19rem);
+  margin:0;padding:4px;border-radius:var(--r-pill);background:var(--glass-track);}
+.tr .account-pricing-jumps a {display:inline-flex;align-items:center;justify-content:center;min-block-size:var(--target-min);justify-self:stretch;padding:0 .55rem;border:0;background:transparent;border-radius:var(--r-pill);text-decoration:none;font-weight:550;color:var(--ink);overflow-wrap:anywhere;}
+.tr .account-pricing-jumps a[aria-current] {font-weight:730;}
+@media (forced-colors:none) and (prefers-contrast:no-preference) and (prefers-reduced-transparency:no-preference) {
+  .tr .account-pricing-jumps:has([aria-current])::before {
+    content:"";position:absolute;inset:4px auto 4px 4px;width:calc(50% - 4px);
+    z-index:-1;pointer-events:none;border-radius:inherit;
+    background:var(--glass-segment);
+  }
+  .tr .account-pricing-jumps:has(a:last-child[aria-current])::before {transform:translateX(100%);}
+  @media (prefers-reduced-motion:no-preference) {
+    .tr .account-pricing-jumps::before {transition:transform 250ms cubic-bezier(.2,.8,.22,1);}
+  }
+}
 .tr .account-pricing-jumps a[aria-current]:focus-visible {box-shadow:none;outline:2px solid var(--focus-ring);outline-offset:2px;}
 .tr .account-pricing-groups {gap:clamp(1.3rem,2.5vw,2.1rem);}
 .tr.tr .account-pricing-group {gap:var(--s2);}
@@ -50,7 +63,7 @@
 @media(min-width:1000px){
   .tr .plan-page {grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"intro jumps" "note note" "groups groups";align-items:center;gap:.55rem 1.25rem;margin-block-start:-1rem;}
   .tr .plan-page-intro {grid-area:intro;}
-  .tr .account-pricing-jumps {grid-area:jumps;justify-content:flex-end;}
+  .tr .account-pricing-jumps {grid-area:jumps;width:18rem;}
   .tr .plan-page .account-pricing-note {grid-area:note;gap:.35rem 1rem;padding:.52rem 1rem;}
   .tr .account-pricing-groups {grid-area:groups;min-inline-size:0;}
   .tr .plan-group-head {min-block-size:2rem;}
@@ -62,7 +75,7 @@
   .tr.tr.tr .wash .account-pricing-grid {grid-template-columns:minmax(0,1fr);gap:10px;}
   .tr .plan-quick-link {display:inline-flex;align-items:center;gap:.22rem;min-block-size:var(--target-min);color:var(--ink);font-size:.88rem;font-weight:650;text-decoration:none;white-space:nowrap;}
   .tr .account-pricing-note>div {flex-basis:100%;}
-  .tr .account-pricing-jumps a {flex:1;}
+  .tr .account-pricing-jumps {width:100%;}
   .tr.tr .plan-page .plan-headline-copy {display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;}
   .tr.tr .plan-page .plan-price {justify-content:flex-end;font-size:1.55rem;gap:.15em .25em;}
   .tr.tr .plan-page .plan-price small {font-size:.82rem;}

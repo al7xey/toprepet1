@@ -4,7 +4,7 @@
   .tr.tr {
     --workspace-gap:24px;
     --workspace-pad:24px;
-    --workspace-radius:30px;
+    --workspace-radius:var(--glass-radius);
     --field-radius:28px;
     --panel:linear-gradient(128deg,#ffffffdb,#ffffffb8);
     --field:linear-gradient(125deg,#ffffffc9,#ffffff85);
@@ -29,7 +29,7 @@
     box-shadow:var(--depth);backdrop-filter:blur(12px);color:var(--ink);
   }
   .tr.tr .trh-main :is(.card.trk-card,.trk-lesson,.trk-request,.trk-preview,.trk-empty) {padding:var(--workspace-pad)}
-  .tr.tr .trk-card .trk-card,.tr.tr .trk-card .panel {background:#ffffff80;box-shadow:none;border-radius:22px}
+  .tr.tr .trk-card .trk-card,.tr.tr .trk-card .panel {background:transparent;box-shadow:none;border-radius:var(--r-card-compact)}
   .tr.tr .trk-profile-stats {gap:16px}
   .tr.tr .trk-profile-stat {padding:24px}
   .tr.tr :is(.trk-profile-sections,.trk-admin-list,.lh-list) {gap:12px}
@@ -372,7 +372,7 @@
   outline-width:3px!important;outline-offset:-3px;
 }
 /* Graphite and cool glass palette, latest owner direction. */
-.tr.tr {--glass-sheet:linear-gradient(125deg,#f9fbfff6,#eeeffaed);--brand-graphite:#303139;--action-graphite:#303139;--accent:#303139;--accent-press:#24252c;--focus-ring:#66718f;--selection-edge:#303139;--choice-selected-ring:inset 0 0 0 2px var(--selection-edge);--choice-pressed-glass:linear-gradient(145deg,rgb(255 255 255 / 90%),rgb(255 255 255 / 58%));--lg-selection:#dce5fa;--tint:linear-gradient(175deg,#484952,#24252c);--panel:linear-gradient(125deg,#ffffff80,#ffffff40);--water:linear-gradient(125deg,#ffffff70,#ffffff28);--field:linear-gradient(125deg,#ffffff90,#ffffff50)}
+.tr.tr {--glass-sheet:linear-gradient(125deg,#f9fbfff6,#eeeffaed);--brand-graphite:#303139;--action-graphite:#303139;--accent:#303139;--accent-press:#24252c;--focus-ring:#66718f;--selection-edge:#303139;--choice-selected-ring:inset 0 0 0 2px var(--selection-edge);--choice-pressed-glass:linear-gradient(145deg,rgb(255 255 255 / 90%),rgb(255 255 255 / 58%));--lg-selection:#dce5fa;--tint:linear-gradient(175deg,#484952,#24252c);--panel:var(--glass-panel-face);--water:linear-gradient(125deg,#ffffff61,#ffffff1a);--field:var(--glass-input-face)}
 .tr.tr:not(.trk-modal-root) {background:linear-gradient(125deg,#b8d9ff,#e7eafb 48%,#cabcf6)!important;background-attachment:fixed!important}
 .tr.tr .wash,.tr.tr .wash.trh-page {background:transparent!important}
 .tr.tr::before {background:radial-gradient(ellipse at 10% 10%,#a6d3ff,transparent 65%),radial-gradient(ellipse at 95% 0%,#b49aef99,transparent 65%),linear-gradient(130deg,#edf4ff,#f7f7ff)!important}
@@ -549,6 +549,7 @@
 /* Shared surface geometry for the public site and both workspaces. */
 .tr.tr {
   --glass-radius: clamp(28px, 3vw, 40px);
+  --r-card-compact: clamp(20px, 2vw, 28px);
   --r-card: var(--glass-radius);
 }
 @media (forced-colors: none) and (prefers-contrast: no-preference) {
@@ -556,8 +557,8 @@
   .tr.tr.tr .wash :is(.trk-auth-card,.trk-sidebar,.tc.s.tutor-card--sketch) {
     border-radius: var(--glass-radius);
     background: var(--panel);
-    box-shadow: var(--rim);
-    backdrop-filter: blur(16px) saturate(130%);
+    box-shadow: var(--glass-rest);
+    backdrop-filter: blur(10px) saturate(115%);
   }
   .tr.tr.tr .wash :is(.btn,.trk-iconbtn,.chipf) { border-radius: 999px; }
 }

@@ -70,16 +70,3 @@ export function DesktopLens({ id, target, elementRef, compact = false }: { id: s
     </defs>
   </svg>;
 }
-
-
-export const movingLens = {
-  onPointerOver(event: React.PointerEvent<HTMLElement>) {
-    const link = (event.target as Element).closest('a');
-    if (!link || event.pointerType === 'touch') return;
-    const style = event.currentTarget.style;
-    style.setProperty('--lens-left', link.offsetLeft + 'px');
-    style.setProperty('--lens-top', link.offsetTop + 'px');
-    style.setProperty('--lens-width', link.offsetWidth + 'px');
-    style.setProperty('--lens-height', link.offsetHeight + 'px');
-  },
-};

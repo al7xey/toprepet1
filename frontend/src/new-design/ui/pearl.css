@@ -141,7 +141,6 @@
     box-shadow:var(--depth);backdrop-filter:blur(10px);
     transition:scale .28s var(--spring),backdrop-filter .3s ease,box-shadow .3s ease;
   }
-  .tr.tr .tcg .tc.s.tutor-card--sketch:hover {transform:none;backdrop-filter:blur(22px);box-shadow:var(--depth),0 0 0 3px #ffffff80,0 10px 24px #45465017}
   .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-photo {width:var(--portrait);height:var(--portrait);border-radius:50%;background:var(--fill)}
   .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-photo img {object-position:center 20%;transform:none;scale:none;transition:none}
   .tr.tr .tcg .tc.tutor-card--sketch .tutor-card-heading {align-self:end}
@@ -207,7 +206,6 @@
 }
 @media(min-width:961px) and (hover:hover) and (prefers-reduced-motion:no-preference) {
   .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) :is(.btn:not(.btn-icon,:has(.i)),.chipf:not(:has(.i)),.trh-ready-chip:not(:has(.i)),.sky-prompts button):not(:disabled,[aria-disabled=true]):hover {scale:1.015!important}
-  .tr.tr .tcg .tc.s.tutor-card--sketch:hover {scale:1.012}
   .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) :is(.btn,.chipf):not(:disabled):active {scale:.99!important}
 
 }

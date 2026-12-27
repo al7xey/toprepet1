@@ -338,7 +338,7 @@
 @media (max-width:960px) {
   .tr {
     --public-rail:var(--surface);
-    --public-control:var(--glass-panel-face);
+    --public-control:var(--glass-action-face);
     --public-menu:var(--surface);
     --public-selection:var(--lg-selection);
     --public-frost:none;
@@ -392,7 +392,7 @@
   @media (max-width:960px) {
     .tr {
       --public-rail:var(--glass-panel-face);
-      --public-control:var(--glass-panel-face);
+      --public-control:var(--glass-action-face);
       /* Diffuse underlying lettering without painting a solid sheet over the page. */
       --public-menu:linear-gradient(145deg,rgb(245 248 252 / 69%),rgb(228 237 250 / 56%));
       --public-selection:var(--selection-glass);
@@ -464,9 +464,9 @@
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   .tr {
-    --selection-rail:linear-gradient(118deg,rgb(255 255 255 / 24%),rgb(250 251 252 / 16%));
-    --segment-glass:linear-gradient(145deg,rgb(255 255 255 / 52%),rgb(250 251 252 / 41%));
-    --selection-glass:linear-gradient(145deg,rgb(255 255 255 / 84%),rgb(255 255 255 / 74%) 58%,rgb(250 251 252 / 62%));
+    --selection-rail:var(--glass-track);
+    --segment-glass:var(--glass-segment);
+    --selection-glass:var(--glass-action-face);
     --selection-rail-frost:blur(12px) saturate(138%);
     --selection-frost:blur(1px) brightness(1.05) saturate(135%);
   }
@@ -588,7 +588,7 @@
    enough to remove the ghost of the search and CTA from behind menu labels. */
 @media (max-width:960px) and (prefers-contrast:no-preference) and (forced-colors:none) {
  .tr.tr.tr .trh-public-nav {--public-menu:linear-gradient(145deg,rgb(245 249 253 / 78%),rgb(232 237 250 / 73%));--public-menu-frost:blur(42px) saturate(115%);}
- .tr.tr.tr .trh-public-nav .trh-menu-list .trh-menu-lens {background:linear-gradient(135deg,rgb(255 255 255 / 63%),rgb(255 255 255 / 27%));border-color:rgb(255 255 255 / 70%);box-shadow:inset 0 1px 0 rgb(255 255 255 / 82%);}
+ .tr.tr.tr .trh-public-nav .trh-menu-list .trh-menu-lens {background:linear-gradient(135deg,#ffffffc9,#ffffff94);border-color:transparent;box-shadow:none;}
 }
 @media (min-width:961px) and (prefers-contrast:no-preference) and (forced-colors:none) {
  .tr.tr.tr .trh-public-nav > .hdr.surf:not(.m) {box-shadow:inset 0 1px 0 rgb(255 255 255 / 75%),0 4px 12px rgb(45 53 73 / 6%) !important;}
@@ -640,7 +640,7 @@
  }
  .tr.tr.tr.tr .trh-public-nav .trh-menu-frame .trh-menu{
   border-color:var(--public-nav-rim);
-  box-shadow:inset 0 1px 0 rgb(255 255 255 / 56%),0 8px 26px rgb(34 44 58 / 6%)!important;
+  box-shadow:none!important;
  }
 }
 @media(max-width:960px) and (prefers-reduced-transparency:reduce){

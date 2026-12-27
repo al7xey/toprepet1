@@ -12,6 +12,11 @@
   --glass-panel-edge: rgb(47 50 58 / 8%);
   --glass-action-edge: rgb(47 50 58 / 10%);
   --glass-input-edge: rgb(47 50 58 / 15%);
+  --glass-highlight: inset 0 1px 1px rgb(255 255 255 / 88%), inset 1px 0 1px #fff6;
+  --glass-rest: var(--glass-highlight), 0 5px 18px rgb(38 54 95 / 5%);
+  --glass-lens: var(--glass-highlight), inset 0 -2px 4px #6172970b, 0 3px 10px #24345718;
+  --glass-track: linear-gradient(120deg,#ffffff50,#f8fbff2f);
+  --glass-segment: linear-gradient(145deg,#ffffffaa,#f7faff70);
   --lg-canvas: var(--surface);
   --lg-active-ink: var(--ink);
   --lg-rim: var(--glass-panel-edge);
@@ -31,10 +36,10 @@
   .tr {
     /* Let the page wash show through nested controls; sheets need a denser
        veil than static cards because moving content sits behind them. */
-    --glass-panel-face: linear-gradient(132deg, rgb(255 255 255 / 63%), rgb(250 251 252 / 35%));
+    --glass-panel-face: linear-gradient(132deg, rgb(255 255 255 / 44%), rgb(245 249 255 / 18%));
     --glass-sheet-face: linear-gradient(148deg, rgb(255 255 255 / 79%), rgb(249 250 252 / 65%));
-    --glass-action-face: linear-gradient(145deg, rgb(255 255 255 / 71%), rgb(246 247 249 / 43%));
-    --glass-input-face: linear-gradient(130deg, rgb(255 255 255 / 76%), rgb(252 252 253 / 54%));
+    --glass-action-face: linear-gradient(145deg, rgb(255 255 255 / 64%), rgb(245 250 255 / 30%));
+    --glass-input-face: linear-gradient(130deg, rgb(255 255 255 / 74%), rgb(252 253 255 / 51%));
   }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {

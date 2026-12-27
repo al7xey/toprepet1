@@ -1,4 +1,4 @@
-import { DesktopLens, movingLens } from '../../ui/desktop-lens';
+import { DesktopLens } from '../../ui/desktop-lens';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { rememberEntry } from '../../lib/contact-entry';
 import { Link, useHref, useNavigate } from 'react-router-dom';
@@ -52,9 +52,9 @@ export default function HomePage() {
       </section>
       <section className="sky-hero home-actions" aria-label="Быстрые действия">
         <DesktopLens id="actions-optics" target=".sky-paths" />
-        <nav {...movingLens} className="sky-paths" aria-label="Помощь с учёбой">
+        <nav className="sky-paths" aria-label="Помощь с учёбой">
           {canRequest && <Link to="/me/requests/new" state={context}><Icon name="list" /><span>Создать заявку<small>Укажите цель и бюджет</small></span><Icon name="right" /></Link>}
-          {canRequest && <Link to="/assistant" state={context}><Icon name="chat-round" /><span>Спросить ИИ<small>Разберите задачу по шагам</small></span><Icon name="right" /></Link>}
+          {canRequest && <Link to="/assistant" state={context}><Icon name="chat-round" /><span>Спросить ИИ<small>Разберите задачу</small></span><Icon name="right" /></Link>}
           {user?.role === 'tutor' && <>
             <Link to="/requests"><Icon name="list" /><span>Заявки учеников<small>Выберите предмет и бюджет</small></span><Icon name="right" /></Link>
             <Link to="/tutor/profile"><Icon name="user" /><span>Моя анкета<small>Предметы, цена и расписание</small></span><Icon name="right" /></Link>
@@ -67,7 +67,6 @@ export default function HomePage() {
         <div className="sec-h">
           <div className="sky-show-heading">
             <h2 className="h2 trh-h2" id="sky-tutors">Репетиторы</h2>
-            <p>Сравните предметы, цены и отзывы.</p>
           </div>
           <CatalogArrow onClick={() => enter('search')} />
         </div>

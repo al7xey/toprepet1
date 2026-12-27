@@ -50,10 +50,39 @@
  .tr.tr.tr .wash .sky-hero .sky-paths a > .i:first-child { width:32px; height:32px; padding:5px; flex:0 0 32px; }
 }
 @media(max-width:760px) {
- .tr.tr.tr .wash .home-actions .sky-paths { background:none; box-shadow:none!important; padding:0; }
- .tr.tr.tr .wash .home-actions .sky-paths > a { border:0; padding-inline:20px; }
+ .tr.tr.tr .wash .home-actions .sky-paths {
+   border-radius:calc(var(--glass-radius) + 8px); padding:6px; gap:0;
+   background:var(--panel); box-shadow:var(--glass-rest)!important;
+ }
+ .tr.tr.tr .wash .home-actions .sky-paths > a {
+   border:0; padding-inline:14px; background:transparent;
+   backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none;
+ }
+ .tr.tr.tr .wash .home-actions .sky-paths > a:active {
+   background:var(--glass-action-face); box-shadow:var(--glass-lens);
+ }
 }
 
 @media (min-width:961px) {
   .tr.tr.tr .wash .trh-main .tcg.trh-teachers { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+/* Match the equal flex columns even when the viewport changes under a still pointer. */
+@media (min-width:761px) and (hover:hover) and (forced-colors:none) and (prefers-contrast:no-preference) and (prefers-reduced-transparency:no-preference) {
+ .tr.tr.tr .wash .home-actions .sky-paths {
+   position:relative;isolation:isolate;align-items:stretch;--columns:3;
+ }
+ .tr.tr.tr .wash .home-actions .sky-paths:has(> a:only-child) {--columns:1}
+ .tr.tr.tr .wash .home-actions .sky-paths:has(> a:nth-child(2):last-child) {--columns:2}
+ .tr.tr.tr .wash .home-actions .sky-paths::before {
+   content:"";position:absolute;inset:8px auto 8px 8px;pointer-events:none;z-index:-1;
+   width:calc((100% - 16px) / var(--columns));height:auto;
+   background:var(--glass-action-face);box-shadow:var(--glass-lens);
+   opacity:0;transform:translateX(0);
+ }
+ .tr.tr.tr .wash .home-actions .sky-paths:has(> a:hover)::before {opacity:1}
+ .tr.tr.tr .wash .home-actions .sky-paths:has(> a:nth-child(2):hover)::before {transform:translateX(100%)}
+ .tr.tr.tr .wash .home-actions .sky-paths:has(> a:nth-child(3):hover)::before {transform:translateX(200%)}
+ @media (prefers-reduced-motion:no-preference) {
+   .tr.tr.tr .wash .home-actions .sky-paths::before {transition:transform .25s ease-out,opacity .15s}
+ }
 }

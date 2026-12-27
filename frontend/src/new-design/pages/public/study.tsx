@@ -160,7 +160,7 @@ function TopicList() {
   const { search } = useLocation();
   return (
     <div className="p-study-overview">
-      <PageHeader title="Тестирование" lead="Выберите тему, прочитайте разбор и проверьте себя." actions={<Button to="/assistant" state={{ studySearch: search }} size="s" variant="line">Спросить ИИ</Button>} />
+      <PageHeader title="Тестирование" actions={<Button to="/assistant" state={{ studySearch: search }} size="s" variant="line">Спросить ИИ</Button>} />
       <div className="trh-sec p-study-library">
         <QueryView
           query={query}

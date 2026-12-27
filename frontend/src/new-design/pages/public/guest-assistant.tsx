@@ -317,7 +317,6 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
         <header className="p-guest-chat-head">
           <div className="p-guest-chat-heading">
             <h2 className="trk-cardtitle" ref={titleRef} tabIndex={-1}>{active ? active.title : 'Разберите задание'}</h2>
-            {!active && <p>Решение по шагам.</p>}
           </div>
           <div className="p-guest-toolbar" aria-label="Управление чатами">
             <Button buttonRef={historyToggleRef} variant="line" size="s" className="p-guest-history-toggle" aria-expanded={historyOpen} aria-controls={historyId} onClick={() => { setHistoryOpen(true); requestAnimationFrame(() => historyTitleRef.current?.focus({ preventScroll: true })); }}>
@@ -383,7 +382,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
           </div>
           {showCounter && <div id={counterId} className="cap">{tooLong && <strong role="alert">Сократите вопрос. </strong>}{length} / {GUEST_MAX_LENGTH}</div>}
         </form>
-        <div className="p-guest-photo-path"><Button to={loginHref} variant="line" size="s" aria-label="Войти, чтобы прикрепить фото">Фото после входа →</Button></div>
+        <div className="p-guest-photo-path"><Button to={loginHref} variant="line" size="s" aria-label="Войти, чтобы прикрепить фото">Фото после входа</Button></div>
         <DifficultTopics guest draft={value=>{insertDraft(draftKey,value);formRef.current?.querySelector('textarea')?.focus();}}/>
       </div>
       <Modal open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Конфиденциальность чата">
