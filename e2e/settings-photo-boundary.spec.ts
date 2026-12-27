@@ -17,6 +17,8 @@ test('Фото в демо сохраняется отдельно, несохр
   await pick.setInputFiles({name:'demo-tile.png',mimeType:'image/png',buffer:Buffer.from(tile,'base64')});
   await expect(page.getByText('Фото обновлено',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Назад',exact:true}).press('Enter');
+  const discard=page.getByRole('dialog',{name:'Выйти без сохранения?'});await expect(discard).toBeVisible();
+  await discard.getByRole('button',{name:'Выйти',exact:true}).click();
   await page.getByRole('button',{name:'Личные данные',exact:true}).click();
   await expect(name).toHaveValue(old);
   await expect(page.locator('.trk-settings-who img')).toHaveAttribute('src',/^data:image\//);
