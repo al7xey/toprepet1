@@ -78,10 +78,12 @@ test('В чате точное число непрочитанных досту�
   await login(page,'student');
   await page.evaluate(()=>{
     const key='toprepet-mock-v5',state=JSON.parse(localStorage.getItem(key)!);
-    let first=true;
-    for(const c of state.conversations.filter((c:{studentId:string})=>c.studentId===state.sessionUserId)){
-      c.unread=first?137:0;first=false;
-    }
+    const own = new Set(state.conversations.filter((c:{studentId:string})=>c.studentId===state.sessionUserId).map((c:{id:string})=>c.id));
+    const incoming = state.messages.filter((m:{conversationId:string;authorId:string|null})=>own.has(m.conversationId)&&m.authorId&&m.authorId!==state.sessionUserId);
+    if(!incoming.length)throw Error('Local demo incoming fixture missing');
+    for(const message of incoming)message.read=true;
+    const template=incoming[0];
+    for(let i=0;i<137;i++)state.messages.push({...template,id:'dock-unread-fixture-'+i,read:false});
     localStorage.setItem(key,JSON.stringify(state));
   });
   await page.goto('/me/account');
