@@ -9,7 +9,7 @@ const local = /^http:\/\/127\.0\.0\.1:\d+$/;
 test('Pro сохраняет намерение зарегистрироваться преподавателем', async ({ page, baseURL }, info) => {
   test.skip(!!process.env.E2E_API_URL || !local.test(baseURL ?? ''), 'Локальное демо без создания аккаунта');
   await page.goto('/pricing');
-  await page.getByRole('link', { name: 'Условия Pro', exact: true }).click();
+  await page.getByRole('link', { name: 'Оформить Pro', exact: true }).click();
   await expect(page).toHaveURL(/\/login\?next=.*product%3Dpro/);
   await page.getByRole('link', { name: 'Зарегистрироваться', exact: true }).click();
   const roles = page.getByRole('group', { name: 'Роль аккаунта' });
@@ -31,9 +31,9 @@ test('ученик не отправляется на экран несовме�
     await pro.scrollIntoViewIfNeeded();
     await page.screenshot({ path: process.env.UX_CAPTURE_PRICING + '/pricing-opposite-role-' + info.project.name + '.png' });
   }
-  await expect(pro.getByRole('link', { name: 'Условия Pro', exact: true })).toHaveCount(0);
+  await expect(pro.getByRole('link', { name: 'Оформить Pro', exact: true })).toHaveCount(0);
   await expect(pro.getByText(/Доступен в режиме преподавателя/)).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Условия Plus', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Оформить Plus', exact: true })).toBeVisible();
 });
 
 test('недействительная ссылка подтверждения сохраняет явный путь за новым кодом', async ({ page, baseURL }, info) => {

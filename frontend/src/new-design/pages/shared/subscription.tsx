@@ -7,9 +7,9 @@ import { AppLayout } from '../../layout/layouts';
 import { Button, Card, FormError, Icon, PageHeader } from '../../ui';
 import { PreviewCheckout } from './preview-checkout';
 import {PlanHeadline} from './plan-headline';
+import {readSubscriptionTerms, type Product} from '../../lib/subscription-terms';
 import './subscription-access.css';
 
-type Product = 'plus'|'pro';
 type Mode = 'account'|'checkout';
 const name = {plus:'Plus',pro:'Pro'};
 
@@ -22,7 +22,6 @@ const readPage = (value:string|null) => {
   const page=Number(value);
   return Number.isInteger(page)&&page>=1&&page<=100000?page:1;
 };
-type Details = {price:number;sales:boolean; permitted:boolean; revision:number; paid:string|null; trial:string|null};
 
 function PlanIdentity({product,price}:{product:Product;price:number}) {
   return <div className="p-plan-identity"><PlanHeadline product={product} role={product==='plus'?'student':'tutor'} price={price}><span className="p-plan-audience">{product==='plus'?'Ученику':'Репетитору'}</span></PlanHeadline></div>;
@@ -35,15 +34,6 @@ function Benefits({product}:{product:Product}) {
     <section aria-label="Включенные бесплатные возможности"><h3>Включено также</h3>{list(free,'Возможности Free')}</section>
   </div>;
 }
-async function terms(product:Product):Promise<Details|null> {
-  if(product==='pro'){
-    const {pro,published}=await api.getPlacement();
-    return pro?{price:pro.price,sales:pro.salesOpen!==false,permitted:published,revision:pro.revision,paid:pro.paidUntil,trial:pro.trialUntil}:null;
-  }
-  const plan=await api.practice?.();
-  return plan?{price:previewPrice.plus,sales:plan.salesOpen!==false,permitted:true,revision:plan.revision,paid:plan.paidEnd,trial:plan.trialEnd}:null;
-}
-
 function History({product,contextQuery,page,setPage}:{product:Product;contextQuery:string;page:number;setPage:(page:number)=>void}){
   const history=useQuery('history-'+product+page,()=>api.previewHistory!(product,page));
   return <section id="order-history" className="p-access-history" aria-label="История заказов"><h2 className="trk-cardtitle">История заказов</h2>
@@ -70,7 +60,7 @@ function History({product,contextQuery,page,setPage}:{product:Product;contextQue
 
 function Panel({product, mode, id,contextQuery,historyPage,setHistoryPage}:{product:Product;mode:Mode;id?:string;contextQuery:string;historyPage:number;setHistoryPage:(page:number)=>void}){
   const nav=useNavigate();
-  const state=useQuery('subscriptions-'+product,()=>terms(product));
+  const state=useQuery('subscriptions-'+product,()=>readSubscriptionTerms(product));
   const trial=useMutation(async()=>{
     if(!state.data)return;
     if(product==='pro') await api.changePro!('trial',state.data.revision,state.data.price); else await api.practice!({action:'trial',revision:state.data.revision});
@@ -117,10 +107,10 @@ function Panel({product, mode, id,contextQuery,historyPage,setHistoryPage}:{prod
     </>}
     {mode==='account'&&<>
       <p className="sm muted">Тестовый доступ без списаний, карты и автопродления. За уроки платят преподавателю напрямую.</p>
-      <details className="p-access-details" open><summary><span>Что входит в {name[product]}</span><Icon name="down" size={18}/></summary><Benefits product={product}/></details>
       {data.permitted&&data.sales&&!paid&&!data.trial&&<Button disabled={trial.pending||state.loading} onClick={()=>void trial.run()}>Попробовать 30 дней</Button>}
       {trial.error&&<><FormError error={trial.error}/><Button variant="line" onClick={()=>{trial.reset();state.reload();}}>Проверить статус</Button></>}
-      {data.sales&&data.permitted?<Button variant={paid||trialActive||!data.trial?'line':'primary'} to={'/checkout?product='+product+contextQuery}>Оформить доступ</Button>:!data.sales&&<p>Новые покупки приостановлены.</p>}
+      {data.sales&&data.permitted&&api.previewOrder?<Button variant={paid||trialActive?'line':'primary'} to={'/checkout?product='+product+contextQuery}>{paid||trialActive?'Продлить ':'Оформить '}{name[product]}</Button>:!data.sales&&<p>Новые покупки приостановлены.</p>}
+      <details className="p-access-details" open><summary><span>Что входит в {name[product]}</span><Icon name="down" size={18}/></summary><Benefits product={product}/></details>
     </>}
     {mode==='checkout'&&api.previewOrder&&<PreviewCheckout primaryAction key={id??product} product={product} price={data.price} orderId={id} onOpened={ref=>void nav(orderPath(ref,product,contextQuery),{replace:true})} salesOpen={data.sales} eligibleForNewOrder={data.permitted} hasAccess={!!(paid||trialActive)} onConfirmed={state.reload}/>}
   </Card>{mode==='account'&&api.previewHistory&&<Card><History product={product} contextQuery={contextQuery} page={historyPage} setPage={setHistoryPage}/></Card>}
@@ -148,8 +138,8 @@ function PrivatePage({mode}:{mode:Mode}){
   const requestQuery=requestParams.toString();
   const fromPricing=(location.state as {pricingOrigin?:string}|null)?.pricingOrigin===role||params.get('from')==='pricing';
   const contextQuery=returnToRequests?'&from=requests'+(requestQuery?'&'+requestQuery:''):fromPricing?'&from=pricing':'';
-  return <AppLayout role={role} narrow><PageHeader title={mode==='checkout'?'Оформление доступа':'Доступ и чеки'} back={mode==='checkout'
-    ? {to:accountPath(product,contextQuery,id?historyPage:1),label:'Доступ и чеки'}
+  return <AppLayout role={role} narrow><PageHeader title={mode==='checkout'?'Оформление доступа':'Подписка'} back={mode==='checkout'
+    ? {to:accountPath(product,contextQuery,id?historyPage:1),label:'К подписке'}
     : fromPricing ? {to:'/pricing/#pricing-'+role,label:'К сравнению тарифов'} : fromNotifications ? {to:notifications,label:'К уведомлениям'} : returnToRequests ? {to:'/tutor/requests'+(requestQuery?'?'+requestQuery:''),label:'К заявкам'} : {to:role==='tutor'?'/tutor/account':'/me/account',label:'Назад в профиль'}}/>
     {requested!==product?<Card><p>{requested==='pro'?'Pro доступен в режиме преподавателя.':requested==='plus'?'Plus доступен в режиме ученика.':'Такого тарифа нет.'}</p>
       <Button variant="line" to={'/account/subscription?product='+product}>Мой тариф {name[product]}</Button>

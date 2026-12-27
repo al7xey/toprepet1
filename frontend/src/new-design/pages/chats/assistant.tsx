@@ -707,7 +707,7 @@ ${thread.lastText}`).includes(word));
           {send.errorCode === 'daily_answers' && <nav className="study-actions" aria-label="Пока ответы ИИ недоступны">
             <Button to="/learn" variant="line" size="s">К тестам</Button>
             <Button to="/me/chats" variant="line" size="s">К перепискам</Button>
-            <Button to="/pricing/#pricing-student" variant="line" size="s">Условия Plus</Button>
+            <Button to="/account/subscription?product=plus" variant="line" size="s">Оформить Plus</Button>
           </nav>}
           {other && <Button type="button" variant="line" disabled={open.pending || remove.pending} onClick={() => {
             setDraft({ text: other, other: text });
