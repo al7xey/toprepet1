@@ -43,6 +43,7 @@ test('учебный компактный чат остается частью �
   const mini=page.getByRole('region',{name:'Компактный чат'}),expand=mini.getByRole('link',{name:'Развернуть чат'}),field=mini.getByRole('textbox');
   await expect(expand).toHaveText('Развернуть');
   await field.fill('Найди репетитора по математике');await expect(mini.getByRole('button',{name:'Найти по математике'})).toHaveCount(0);
+  await expect(mini.getByText('Разбор задач недоступен. Можно найти репетитора.',{exact:true})).toBeVisible();
   await expand.click();await expect(page.getByRole('textbox',{name:'Сообщение ИИ-помощнику'})).toHaveValue('Найди репетитора по математике');
   await expectNoHorizontalScroll(page);
 });

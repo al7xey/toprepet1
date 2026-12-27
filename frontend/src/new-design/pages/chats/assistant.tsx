@@ -659,11 +659,11 @@ ${thread.lastText}`).includes(word));
             </div>
           )}
           {open.pending && messages.length === 0 && <p className="muted tg-note">Открываем разговор…</p>}
-          {compact && !open.pending && !open.error && messages.length <= 1 && !text.trim() && <div className="as-compact-welcome">
+          {compact && !open.pending && !open.error && messages.length <= 1 && <div className="as-compact-welcome">
             {matchedExample
               ? <span className="as-example-note">Разбор задач недоступен. Можно найти репетитора.</span>
               : <p>С чего начнем?</p>}
-            <button type="button" className="as-example" onClick={() => { insertText(example); composer.current?.querySelector('textarea')?.focus(); }}>{matchedExample ? 'Найти по математике' : example}</button>
+            {!text.trim() && <button type="button" className="as-example" onClick={() => { insertText(example); composer.current?.querySelector('textarea')?.focus(); }}>{matchedExample ? 'Найти по математике' : example}</button>}
           </div>}
           {!compact && allowUnstarted && !threadId && !open.pending && !open.error && <div className="tg-fragment as-item in"><div className="tg-msg in"><div className="tg-message-body"><span className="tg-text">{matchedExample ? 'Помогу подобрать репетитора по предмету. Разбор заданий сейчас недоступен.' : 'С чего начнем? Задайте вопрос по заданию или найдите репетитора.'}</span></div></div></div>}
           {(!compact || messages.length > 1) && messages.map((m) => <Bubble key={m.id} zone={zone} message={matchedExample && messages.length === 1 && m.role === 'assistant' ? {...m,text:'Помогу подобрать репетитора по предмету. Разбор заданий сейчас недоступен.'} : m} />)}
