@@ -40,6 +40,8 @@ export default function HomePage() {
   const navigate = useNavigate();
   const catalogHref = useHref('/teachers/');
   const { user } = useSession();
+  const popularLens = useLiquidLens<HTMLElement>('a');
+  const subjectsLens = useLiquidLens<HTMLDivElement>('a');
   const pathsLens = useLiquidLens<HTMLElement>('a', { refraction: true });
   useEffect(() => rememberEntry(), []);
   const canRequest = !user || user.role === 'student';
@@ -67,7 +69,8 @@ export default function HomePage() {
           <button type="button" className="sky-search-clear" aria-label="Очистить поиск" hidden={!input} onClick={() => {setInput('');searchInput.current?.focus({preventScroll:true});}}><Icon name="x" size={18}/></button>
           <Button type="submit" disabled={!ready} size="s" aria-label="Найти репетитора">Найти</Button>
         </form></search>
-        <nav className="sky-quick-subjects" aria-label="Популярные предметы">
+        <nav {...popularLens.hostProps} className="sky-quick-subjects lg-glide-host" aria-label="Популярные предметы">
+          {popularLens.lens}
           {POPULAR_SUBJECTS.map((subject) => (
             <Link key={subject} to={`/teachers?subject=${encodeURIComponent(subject)}`} onClick={() => enter('search')}>{subject}</Link>
           ))}
@@ -112,7 +115,7 @@ export default function HomePage() {
         </div>
       </Section>
 
-      <Section title="Четыре способа начать обучение" className="home-ecosystem">
+      <Section title="С чего начать" className="home-ecosystem">
         <div className="home-bento">
           <article className="home-bento-card home-bento-ai">
             <div className="home-bento-copy">
@@ -130,7 +133,8 @@ export default function HomePage() {
             <span className="home-bento-tag"><Icon name="book" size={15} />Тестирование</span>
             <h3>Проверьте знания бесплатно</h3>
             <p>Короткие тематические тесты по школьным предметам с мгновенным разбором ошибок и рекомендациями.</p>
-            <div className="home-bento-pills">
+            <div {...subjectsLens.hostProps} className="home-bento-pills lg-glide-host">
+              {subjectsLens.lens}
               {STUDY_QUICK_LINKS.map((subject) => (
                 <Link key={subject} to={`/learn?subject=${encodeURIComponent(subject)}`} onClick={() => enter('learn')}>{subject}</Link>
               ))}

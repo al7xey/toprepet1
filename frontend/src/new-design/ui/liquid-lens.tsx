@@ -14,6 +14,7 @@ export function useLiquidLens<T extends HTMLElement = HTMLElement>(
   const hostRef = useRef<T>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
   const visible = useRef(false);
+  const current = useRef<HTMLElement | null>(null);
   const snapFrames = useRef<[number, number]>([0, 0]);
   const opticsId = `lg-lens-${useId().replace(/[^a-z0-9_-]/gi, '')}`;
   const activeSelector = options?.activeSelector;
@@ -21,9 +22,12 @@ export function useLiquidLens<T extends HTMLElement = HTMLElement>(
   const moveTo = useCallback((item: HTMLElement | null) => {
     const host = hostRef.current;
     if (!host) return;
-    cancelAnimationFrame(snapFrames.current[0]);
-    cancelAnimationFrame(snapFrames.current[1]);
     if (!item || !host.contains(item)) {
+      cancelAnimationFrame(snapFrames.current[0]);
+      cancelAnimationFrame(snapFrames.current[1]);
+      host.removeAttribute('data-lens-snap');
+      host.removeAttribute('data-lens-axis');
+      current.current = null;
       host.removeAttribute('data-lens-visible');
       visible.current = false;
       return;
@@ -39,6 +43,13 @@ export function useLiquidLens<T extends HTMLElement = HTMLElement>(
     const h = itemRect.height / scaleY;
     const entering = !visible.current;
     if (entering) host.setAttribute('data-lens-snap', '');
+    else if (current.current !== item && !host.hasAttribute('data-lens-snap')) {
+      const dx = x - parseFloat(host.style.getPropertyValue('--lx'));
+      const dy = y - parseFloat(host.style.getPropertyValue('--ly'));
+      host.dataset.lensAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      host.toggleAttribute('data-lens-step');
+    }
+    current.current = item;
     host.style.setProperty('--lx', `${x}px`);
     host.style.setProperty('--ly', `${y}px`);
     host.style.setProperty('--lw', `${w}px`);
@@ -63,24 +74,32 @@ export function useLiquidLens<T extends HTMLElement = HTMLElement>(
     syncActive();
     const host = hostRef.current;
     const frames = snapFrames.current;
-    if (!host || !activeSelector || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(syncActive);
-    ro.observe(host);
+    if (!host) return;
+    const refresh = () => {
+      if (current.current && host.contains(current.current)) moveTo(current.current);
+      else syncActive();
+    };
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refresh);
+    ro?.observe(host);
     return () => {
-      ro.disconnect();
+      ro?.disconnect();
+      visible.current = false;
+      current.current = null;
       cancelAnimationFrame(frames[0]);
       cancelAnimationFrame(frames[1]);
     };
-  }, [activeSelector, options?.activeKey, syncActive]);
+  }, [moveTo, options?.activeKey, syncActive]);
 
   const onPointerOver = (event: PointerEvent<T>) => {
     if (event.pointerType === 'touch') return;
     const item = (event.target as Element).closest<HTMLElement>(selector);
-    if (item && hostRef.current?.contains(item)) moveTo(item);
+    if (item && item !== current.current && hostRef.current?.contains(item)) moveTo(item);
   };
 
   const onPointerLeave = () => {
-    syncActive();
+    const focused = hostRef.current?.querySelector<HTMLElement>(selector + ":focus-visible");
+    if (focused) moveTo(focused);
+    else syncActive();
   };
 
   const onFocus = (event: FocusEvent<T>) => {
@@ -107,7 +126,7 @@ export function useLiquidLens<T extends HTMLElement = HTMLElement>(
     },
     lens: (
       <>
-        {options?.refraction && <DesktopLens id={opticsId} elementRef={pillRef} />}
+        {options?.refraction && <DesktopLens id={opticsId} elementRef={pillRef} compact="adaptive" />}
         <span ref={pillRef} className="lg-glide-lens" aria-hidden="true" />
       </>
     ),

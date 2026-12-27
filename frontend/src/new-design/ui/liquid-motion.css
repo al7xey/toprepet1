@@ -116,16 +116,17 @@
   block-size: var(--lh, 0px);
   border-radius: var(--lens-radius, var(--r-pill));
   opacity: 0;
-  transform: translate3d(var(--lx, 0px), var(--ly, 0px), 0) scale(.96);
+  translate: var(--lx, 0px) var(--ly, 0px);
+  transform: scale(.96);
   background: var(--lg-droplet-bg);
   box-shadow: var(--lg-droplet-shadow);
   -webkit-backdrop-filter: var(--lg-droplet-blur);
   backdrop-filter: var(--lg-droplet-blur) var(--refraction, brightness(1.02));
-  will-change: transform, width, height, opacity;
+  background-image: radial-gradient(ellipse at 18% 0%, rgb(255 255 255 / 54%), transparent 58%), var(--lg-droplet-bg);
 }
 .tr .lg-glide-host[data-lens-visible] > .lg-glide-lens {
   opacity: 1;
-  transform: translate3d(var(--lx, 0px), var(--ly, 0px), 0) scale(1);
+  transform: scale(1);
 }
 .tr .lg-glide-host > :not(.lg-glide-lens):not(svg) {
   position: relative;
@@ -134,7 +135,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .tr .lg-glide-lens {
     transition:
-      transform 360ms cubic-bezier(.22, 1.12, .32, 1),
+      translate 360ms cubic-bezier(.22, 1.06, .32, 1),
+      transform 160ms ease,
       width 300ms cubic-bezier(.22, 1.05, .32, 1),
       height 280ms cubic-bezier(.22, 1.05, .32, 1),
       opacity 170ms ease;
@@ -145,4 +147,64 @@
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .tr .lg-glide-lens { display: none !important; }
+}
+
+/* Only the optical layer stretches. Alternate names restart the pulse on rapid moves. */
+@keyframes lens-travel-a { 34% { scale: var(--travel-scale); } }
+@keyframes lens-travel-b { 34% { scale: var(--travel-scale); } }
+@media (prefers-reduced-motion: no-preference) {
+  .tr [data-lens-axis="x"] > .lg-glide-lens { --travel-scale: 1.035 .97; }
+  .tr [data-lens-axis="y"] > .lg-glide-lens { --travel-scale: .994 1.12; }
+  .tr [data-lens-axis] > .lg-glide-lens { animation: lens-travel-a 340ms ease-out; }
+  .tr [data-lens-axis][data-lens-step] > .lg-glide-lens { animation-name: lens-travel-b; }
+}
+.tr .faq.lg-glide-host { --lens-radius: var(--r-card); }
+.tr .trh-main .faq.lg-glide-host summary { padding-inline: var(--s4); }
+.tr .trh-main .faq.lg-glide-host details p { padding-inline: var(--s4); padding-block-start: var(--s3); }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    .tr .faq details::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      transition: block-size 260ms ease, content-visibility 260ms allow-discrete;
+    }
+    .tr .faq details[open]::details-content { block-size: auto; }
+  }
+}
+
+/* A grazing highlight moves across the graphite face without scaling the label. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) and (prefers-reduced-transparency: no-preference) and (forced-colors: none) and (prefers-contrast: no-preference) {
+  .tr .btn-primary:not(.trk-loading, :disabled, [aria-disabled=true]) {
+    position: relative;
+  }
+  .tr .btn-primary:not(.trk-loading, :disabled, [aria-disabled=true])::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 14%) 50%, transparent 62%) 100% 0 / 300% 100% no-repeat;
+  }
+  .tr .btn-primary:not(.trk-loading, :disabled, [aria-disabled=true]):hover::before {
+    transition: background-position 540ms ease-out;
+    background-position: 0 0;
+  }
+}
+
+/* The non-modal mobile menu uses show(), so it has no native ::backdrop. */
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  .tr .trh-public-nav:has(.trh-menu-frame[open])::after {
+    content: "";
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background: rgb(41 55 96 / 9%);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tr .trh-public-nav:has(.trh-menu-frame[open])::after { animation: motion-scrim-in 190ms ease-out both; }
+  }
 }

@@ -1,3 +1,4 @@
+import { useLiquidLens } from './liquid-lens';
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { Query } from '../api/hooks';
@@ -302,8 +303,10 @@ export function Steps({ items, size = 'md', revealOnScroll = true, layout = 'lis
 }
 
 export function Faq({ items }: { items: [string, ReactNode][] }) {
+  const questions = useLiquidLens<HTMLDivElement>('summary');
   return (
-    <div className="faq">
+    <div {...questions.hostProps} className="faq lg-glide-host">
+      {questions.lens}
       {items.map(([q, a]) => (
         <details key={q}><summary>{q}<Icon name="plus" /></summary><p>{a}</p></details>
       ))}

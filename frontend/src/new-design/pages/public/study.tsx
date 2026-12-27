@@ -49,17 +49,19 @@ function rememberTopic(event: MouseEvent<HTMLDivElement>) {
   }
 }
 
-type StudyNavigation = { studyIndexSubject?: string; studyIndexSearch?: string; studyFocusTopic?: string };
-function studyIndexPath(subject: string, search: string) {
+type StudyNavigation = { studyIndexSubject?: string | string[]; studyIndexSearch?: string; studyFocusTopic?: string };
+function studyIndexPath(subject: string | string[], search: string) {
   const params = new URLSearchParams();
-  if (subject) params.set('subject', subject);
+  for (const item of Array.isArray(subject) ? subject : [subject]) {
+    if (item) params.append('subject', item);
+  }
   if (search) params.set('q', search);
   return '/learn' + (params.size ? '?' + params : '');
 }
 function useStudyReturn(subject: string, path: string) {
   const { state } = useLocation();
   const prior = state as StudyNavigation | null;
-  const fromIndex = typeof prior?.studyIndexSubject === 'string';
+  const fromIndex = typeof prior?.studyIndexSubject === 'string' || Array.isArray(prior?.studyIndexSubject);
   return {
     to: studyIndexPath(fromIndex ? prior.studyIndexSubject! : subject, fromIndex ? prior.studyIndexSearch ?? '' : ''),
     label: 'Все темы',
@@ -67,8 +69,8 @@ function useStudyReturn(subject: string, path: string) {
   };
 }
 
-function SubjectTopicCard({ subject, items, selection, query }: { subject: string; items: TopicSummary[]; selection: string; query: string }) {
-  const listLens = useLiquidLens<HTMLDivElement>('a');
+function SubjectTopicCard({ subject, items, selection, query }: { subject: string; items: TopicSummary[]; selection: string[]; query: string }) {
+  const listLens = useLiquidLens<HTMLDivElement>('a', { refraction: true });
   return (
     <section className="trh-sec p-study-subject" aria-label={subject}>
       <h2 className="trk-cardtitle">{subject}</h2>
@@ -125,6 +127,7 @@ function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[
     : searchStudy(topics, selection, query);
   const groups = [...new Set(shown.map(t => t.subject))];
   const [modalOpen, setModalOpen] = useState(false);
+  const filtersLens = useLiquidLens<HTMLDivElement>('button');
   const [draftSubjects, setDraftSubjects] = useState<string[]>([]);
   const dialogRef = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -198,7 +201,8 @@ function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[
         <div className="p-study-search trh-catalog-search">
           <SearchField className="catalog-search-main" label="Поиск по темам" placeholder="Поиск по темам, например: проценты, Python, Present Simple" value={query} onChange={(v) => filter('q', v)} />
         </div>
-        <div className="trh-chips p-study-chips" role="toolbar" aria-label="Фильтры по предметам">
+        <div {...filtersLens.hostProps} className="trh-chips p-study-chips lg-glide-host" role="toolbar" aria-label="Фильтры по предметам">
+          {filtersLens.lens}
           <button type="button" className={`chipf${selectedList.length > 0 ? ' on' : ''}`} aria-haspopup="dialog" aria-expanded={modalOpen}
             onClick={() => { setDraftSubjects(selectedList); setModalOpen(true); }}>
             <Icon name="filter" size={16} />
@@ -237,7 +241,7 @@ function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[
           key={subject}
           subject={subject}
           items={shown.filter((t) => t.subject === subject)}
-          selection={selection}
+          selection={selectedList}
           query={query}
         />
       ))}

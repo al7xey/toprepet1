@@ -30,7 +30,7 @@ test('гость находит тест, возвращается к поиск
 test('сброс текста поиска сохраняет предмет и путь назад из темы', async ({ page }) => {
   await page.goto('/learn/?' + new URLSearchParams({subject:'Физика', q:'несуществующее слово'}));
   await page.getByRole('button', { name:'Сбросить поиск' }).click();
-  const subject = page.getByLabel('Предмет', { exact:true });
+  const subject = page.getByRole('toolbar', { name: 'Фильтры по предметам' }).getByRole('button', { pressed: true });
   await expect(subject).toHaveText('Физика');
   await expect(page).toHaveURL(url => !url.searchParams.has('q') && url.searchParams.get('subject') === 'Физика');
   const topics = page.getByRole('region', {name:'Физика', exact:true});
@@ -72,7 +72,7 @@ test('Тема с главной сохраняется при возврате 
   await page.getByRole('navigation',{name:'Помощь с учёбой'}).getByRole('link',{name:/^Тестирование/}).click();
   const search=page.getByRole('searchbox',{name:'Поиск по темам'});
   await expect(search).toHaveValue('Линейные уравнения');
-  const subject=page.getByLabel('Предмет',{exact:true});
+  const subject=page.getByRole('toolbar', { name: 'Фильтры по предметам' }).getByRole('button', { pressed: true });
   await chooseStudySubject(page, 'Математика');
   await page.reload();
   await expect(subject).toHaveText('Математика');
@@ -89,4 +89,17 @@ test('Тема с главной сохраняется при возврате 
   await page.reload();
   await expect(search).toHaveValue('');
   await expect(page.getByRole('link',{name:'Проценты от числа',exact:true})).toBeVisible();
+});
+
+test('возврат из теста сохраняет все выбранные предметы', async ({page}) => {
+  await page.goto('/learn');
+  const bar = page.getByRole('toolbar', {name:'Фильтры по предметам'});
+  for (const name of ['Математика', 'Физика']) {
+    await bar.getByRole('button', {name, exact:true}).click();
+  }
+  const pressed = bar.getByRole('button', {pressed:true});
+  await expect(pressed).toHaveText(['Математика', 'Физика']);
+  await page.getByRole('region', {name:'Физика', exact:true}).getByRole('link').first().click();
+  await page.getByRole('link', {name:'Все темы'}).click();
+  await expect(pressed).toHaveText(['Математика', 'Физика']);
 });

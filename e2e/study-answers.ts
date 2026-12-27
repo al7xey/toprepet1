@@ -53,7 +53,10 @@ export async function fillQuiz(page: Page, quiz: Quiz, answers = correctChoices(
   await expectUngradedQuiz(page);
 }
 export async function chooseStudySubject(page: Page, label: string) {
-  const trigger = page.getByLabel('Предмет', { exact: true });
-  await trigger.click();
-  await page.locator('.p-study-subject-filter .trh-drop-menu').getByRole('button', { name: label, exact: true }).click();
+  const bar = page.getByRole('toolbar', { name: 'Фильтры по предметам' });
+  const button = bar.getByRole('button', { name: label, exact: true });
+  const all = bar.getByRole('button', { name: 'Все предметы', exact: true });
+  if (await all.getAttribute('aria-pressed') !== 'true') await all.click();
+  if (label !== 'Все предметы') await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
 }
