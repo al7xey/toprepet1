@@ -45,7 +45,10 @@
 .tr .p-plan-audience {color:var(--ink);font-size:1rem;font-weight:650;}
 .tr .p-access-offer .trk-cardtitle {font-size:clamp(1.05rem,2vw,1.3rem);line-height:1.35;}
 .tr .p-access-details {border-color:rgb(255 255 255 / 78%);}
-.tr .p-access-details>summary {display:list-item;padding-block:var(--s3);color:var(--ink);}
+.tr .p-access-details>summary {display:flex;align-items:center;justify-content:space-between;gap:var(--s2);padding-block:var(--s3);color:var(--ink);list-style:none;}
+.tr .p-access-details>summary::-webkit-details-marker {display:none;}
+.tr .p-access-details[open]>summary>.i {transform:rotate(180deg);}
+.tr .p-access-offer>p {max-inline-size:68ch;}
 .tr .p-access-offer-actions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:var(--s2);}
 .tr .p-access-offer-actions .btn {inline-size:100%;min-inline-size:0;white-space:nowrap;}
 .tr .p-access-offer .plan-price,.tr .p-plan-live .plan-price {font-size:clamp(1.6rem,3vw,2.1rem);}

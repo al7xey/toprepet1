@@ -94,7 +94,7 @@ function Panel({product, mode, id,contextQuery,historyPage,setHistoryPage}:{prod
     <PlanIdentity product={product} price={previewPrice[product]}/>
     <h2 className="trk-cardtitle">Платный доступ пока не запущен</h2>
     <p>Подключить {name[product]} здесь пока нельзя. Бесплатные возможности остаются доступны. Карта не нужна, списаний нет.</p>
-    <details className="p-access-details"><summary>Что входит в {name[product]}</summary>
+    <details className="p-access-details"><summary><span>Что входит в {name[product]}</span><Icon name="down" size={18}/></summary>
       <Benefits product={product}/>
     </details>
     <div className="p-access-offer-actions"><Button to={product==='plus'?'/teachers':'/tutor/requests'}>{product==='plus'?'Найти репетитора':'Посмотреть заявки'}</Button>
@@ -114,7 +114,7 @@ function Panel({product, mode, id,contextQuery,historyPage,setHistoryPage}:{prod
     </>}
     {mode==='account'&&<>
       <p className="sm muted">Тестовый доступ без списаний, карты и автопродления. За уроки платят преподавателю напрямую.</p>
-      <details className="p-access-details"><summary>Что входит в {name[product]}</summary><Benefits product={product}/></details>
+      <details className="p-access-details"><summary><span>Что входит в {name[product]}</span><Icon name="down" size={18}/></summary><Benefits product={product}/></details>
       {data.permitted&&data.sales&&!paid&&!data.trial&&<Button disabled={trial.pending||state.loading} onClick={()=>void trial.run()}>Попробовать 30 дней</Button>}
       {trial.error&&<><FormError error={trial.error}/><Button variant="line" onClick={()=>{trial.reset();state.reload();}}>Проверить статус</Button></>}
       {data.sales&&data.permitted?<Button variant={paid||trialActive||!data.trial?'line':'primary'} to={'/checkout?product='+product+contextQuery}>Оформить доступ</Button>:!data.sales&&<p>Новые покупки приостановлены.</p>}

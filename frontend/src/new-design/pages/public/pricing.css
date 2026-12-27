@@ -26,7 +26,7 @@
 .tr.tr .plan-page .account-pricing-card .plan-feature-list li {display:grid;grid-template-columns:1.45rem minmax(0,1fr);align-items:start;gap:.6rem;list-style:none;}
 .tr .plan-page .account-pricing-card .plan-feature-list li:last-child {margin-block-end:0;}
 .tr .plan-page .account-pricing-card .btn {inline-size:100%;max-inline-size:100%;white-space:nowrap;margin-block-start:auto;}
-.tr .plan-page .account-pricing-card .btn:not(.primary) {background:rgb(255 255 255 / 45%);}
+.tr .plan-page .account-pricing-card .btn.btn-line {background:rgb(255 255 255 / 45%);}
 .tr .plan-page .account-pricing-paid .muted {color:var(--ink);font-size:1rem;}
 @media(max-width:760px){
   .tr.tr.tr .wash .account-pricing-grid {grid-template-columns:minmax(0,1fr);min-inline-size:0;max-inline-size:100%;overflow:visible;}
@@ -42,10 +42,15 @@
 }
 
 @media (min-width:1000px){
-  .tr .plan-page {grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;column-gap:2rem;}
-  .tr .plan-page-intro {align-self:center;}
-  .tr .plan-page .account-pricing-note {gap:.4rem;padding:1rem 1.25rem;}
-  .tr .account-pricing-note>div {flex-basis:100%;padding:0;border:0;}
-  .tr .account-pricing-jumps,.tr .account-pricing-groups {grid-column:1 / -1;}
-  .tr .account-pricing-note p {font-size:.95rem;}
+  .tr .plan-page {grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"intro jumps" "note note" "groups groups";align-items:center;gap:.85rem 1.25rem;margin-block-start:-.65rem;}
+  .tr .plan-page-intro {grid-area:intro;gap:.18rem;}
+  .tr .plan-page-intro p {font-size:1rem;}
+  .tr .account-pricing-jumps {grid-area:jumps;grid-column:auto;margin:0;justify-content:flex-end;}
+  .tr .plan-page .account-pricing-note {grid-area:note;gap:.45rem 1rem;padding:.65rem 1rem;border-radius:var(--r-card-compact,22px);}
+  .tr .plan-no-fee {font-size:1.04rem;}
+  .tr .account-pricing-note>div {flex:1 1 34ch;display:flex;align-items:baseline;flex-wrap:wrap;column-gap:.7rem;row-gap:.2rem;padding-inline-start:.85rem;border-inline-start:1px solid var(--glass-panel-edge);}
+  .tr .account-pricing-note p {font-size:.95rem;line-height:1.4;}
+  .tr .account-pricing-note p+p {margin-block-start:0;}
+  .tr .account-pricing-groups {grid-area:groups;grid-column:auto;}
+  .tr .plan-group-head {min-block-size:2rem;}
 }

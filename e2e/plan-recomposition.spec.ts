@@ -26,6 +26,14 @@ test('Стоимость и векторные иллюстрации тариф
     await expect(link).toBeVisible();
   }
   await expectNoHorizontalScroll(page);
+  if((page.viewportSize()?.width??0)>=1200){
+    const first=await cards.first().boundingBox();expect(first!.y).toBeLessThanOrEqual(350);
+    const firstButtons=await cards.locator('.btn').all();
+    const a=await firstButtons[0].boundingBox(),b=await firstButtons[1].boundingBox();
+    expect(Math.abs(a!.y-b!.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(a!.width-b!.width)).toBeLessThanOrEqual(2);
+    expect(a!.y+a!.height).toBeLessThan(page.viewportSize()!.height);
+  }
   await expect(page.locator('.account-pricing-note')).toContainText('0% комиссии за уроки');
   await expect(page.locator('.account-pricing-note')).toContainText('без карты и автопродления');
 });
@@ -62,6 +70,9 @@ test('Отдельное предложение Plus содержит ту же 
   const surface=page.locator('.p-access-offer');
   await expect(surface.locator('.plan-price')).toHaveText('199 ₽ за 30 дней');
   await expect(surface.locator('.plan-emblem svg')).toBeVisible();
+  const disclosure=surface.locator('summary');await expect(disclosure.locator('.i')).toBeVisible();
+  await disclosure.click();await expect(surface.getByRole('list',{name:'Возможности Plus'})).toBeVisible();
+  await disclosure.click();await expect(surface.getByRole('list',{name:'Возможности Plus'})).not.toBeVisible();
   await expect(surface.getByRole('button',{name:/купить|оформить/i})).toHaveCount(0);
   await expect(surface.getByRole('link',{name:'Найти репетитора'})).toBeVisible();
   await expectNoHorizontalScroll(page);
