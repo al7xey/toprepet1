@@ -331,4 +331,10 @@
 .tr.tr.tr .trk-auth-card .trk-input-box:has(.trk-input[aria-invalid=true]:focus-visible){--field-rim-width:2px;--field-rim-ink:var(--error-ink);}
 .tr.tr .trk-auth-card .p-auth-reset-result .p-auth-email{background:none;box-shadow:none;border:0;padding:4px 0;overflow-wrap:anywhere;}
 
-@media(max-width:389px){.tr.tr .trk-auth-card .p-auth-reset-actions{gap:8px;}.tr.tr .trk-auth-card .p-auth-reset-actions>.btn{min-inline-size:0;white-space:nowrap;}}
+@media(max-width:389px){
+ .tr.tr.tr .trk-auth-card .p-auth-reset-result{gap:6px;padding-block:0;}
+ .tr.tr.tr .trk-auth-card .p-auth-reset-result p{font-size:14px;line-height:1.45;}
+ .tr.tr.tr .trk-auth-card .p-auth-reset-result .p-auth-email{line-height:1.35;}
+ .tr.tr.tr .trk-auth-card .p-auth-reset-actions{gap:6px;}
+ .tr.tr.tr .trk-auth-card .p-auth-reset-actions>.btn{min-inline-size:0;white-space:nowrap;}
+}
