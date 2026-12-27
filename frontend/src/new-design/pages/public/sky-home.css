@@ -104,12 +104,8 @@
 /* The phone keeps the desktop's search → actions hierarchy, without its wide rail. */
 @media (max-width: 760px) {
   .tr.tr.tr .wash.trh-page:has(> .trh-main > .sky-hero) {
-    /* Match the desktop sky palette, with its white opening at the shorter phone search. */
-    background:
-      radial-gradient(ellipse 42% 215px at 50% 235px, #ffffffeb, transparent 90%),
-      radial-gradient(ellipse 74% 475px at -19% 104px, #bbdcffcc, transparent 92%),
-      radial-gradient(ellipse 68% 445px at 114% 96px, #d1c5f599, transparent 94%),
-      linear-gradient(90deg, #d9ebff, #f8fbff 48%, #e9e3fa) !important;
+    /* The current desktop and mobile canvas is white; the glass stays on controls. */
+    background: #fff !important;
   }
   .tr .sky-hero .sky-topics { display: none; }
   .tr .sky-hero .sky-paths {
