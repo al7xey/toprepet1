@@ -63,6 +63,22 @@ for(const [kind,path] of [['ordinary','/me/chats/c-1'],['assistant','/me/chats/a
     expect(disk[0]).toBe('rgb(36, 36, 40)');
     expect(parseFloat(disk[1])).toBeCloseTo(34,1);
     expect(parseFloat(disk[2])).toBeCloseTo(34,1);
+    const insets=await box.evaluate(el=>{
+      const frame=el.getBoundingClientRect(),button=el.querySelector<HTMLElement>('.tg-send')!;
+      const r=button.getBoundingClientRect(),px=parseFloat(getComputedStyle(button,'::before').width)*r.width/button.offsetWidth;
+      const py=parseFloat(getComputedStyle(button,'::before').height)*r.height/button.offsetHeight;
+      const result={top:r.top-frame.top+(r.height-py)/2,bottom:frame.bottom-r.bottom+(r.height-py)/2,edge:frame.right-r.right+(r.width-px)/2};
+      const plus=el.querySelector('.tg-attach .i');if(!plus)return {result,plus:null};
+      const p=plus.getBoundingClientRect();return {result,plus:{top:p.top-frame.top,bottom:frame.bottom-p.bottom,edge:p.left-frame.left}};
+    });
+    const values=Object.values(insets.result);expect(Math.max(...values)-Math.min(...values)).toBeLessThanOrEqual(1.25);
+    if(insets.plus){const values=Object.values(insets.plus);expect(Math.max(...values)-Math.min(...values)).toBeLessThanOrEqual(1.25);}
+    if(process.env.CHAT_INSET_PROOF) {
+      await mkdir(process.env.CHAT_INSET_PROOF,{recursive:true});
+      await box.screenshot({path:process.env.CHAT_INSET_PROOF+'/'+kind+'-'+page.viewportSize()?.width+'.png'});
+      console.log('composer-insets',kind,page.viewportSize()?.width,JSON.stringify(insets));
+    }
+
     await send.click({trial:true});
     await page.keyboard.press('Tab');
     await page.keyboard.press('Shift+Tab');
