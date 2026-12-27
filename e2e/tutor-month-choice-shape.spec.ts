@@ -49,7 +49,7 @@ test('месячные даты сохраняют семь столбцов, о
   await expect(day).toHaveAttribute('aria-pressed', 'true');
   await expect(day).toHaveCSS('outline-style', 'none');
   await expect.poll(() => day.evaluate(el => (getComputedStyle(el).boxShadow.match(/inset/g) ?? []).length)).toBe(1);
-  await expect.poll(() => day.evaluate(el => getComputedStyle(el).boxShadow)).toMatch(/0px 0px 0px 2px inset$/);
+  await expect.poll(() => day.evaluate(el => getComputedStyle(el).boxShadow)).toBe('rgb(48, 49, 57) 0px 0px 0px 2px inset');
 
   await page.keyboard.press('Tab');
   await page.keyboard.press('Shift+Tab');

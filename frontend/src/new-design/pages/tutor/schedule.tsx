@@ -251,6 +251,7 @@ const scheduleError = (error: unknown) => error instanceof ApiError ? error.mess
 
 function DatesPanel({ week, exceptions, upcoming, timeZone, onChanged, onPendingDate }: { week: WeekSchedule; exceptions: ScheduleException[]; upcoming: Lesson[]; timeZone: string; onChanged: (date: string, items: ScheduleException[]) => void; onPendingDate:(date:string,pending:boolean)=>void }) {
   const now=useNow();
+  const todayKey=scheduleStamp(new Date(now), timeZone).date;
   const toast=useToast();
   const [date, setDate] = useState<string | null>(null);
   // Data belongs to the date, not to the visible editor. Switching dates,
@@ -271,10 +272,13 @@ function DatesPanel({ week, exceptions, upcoming, timeZone, onChanged, onPending
     return regular.has(weekdayOf(key)) ? 'regular' : undefined;
   };
   const hasDraft=(key: string) => !!(edits[key]?.draft || edits[key]?.busy || edits[key]?.checking);
-  const hasDrafts=Object.keys(edits).some(hasDraft);
+  const hasDrafts=Object.keys(edits).some(key=>key>=todayKey&&hasDraft(key));
   const readAfterUncertain=(key: string, error: unknown) => update(key,{checking:true,error:scheduleAccessDenied(error)
     ? 'Рабочие часы недоступны. Проверьте сохранение позже.' : 'Не удалось подтвердить сохранение этой даты.'});
   const saveDate = async (key: string, draft: DayDraft, checkOnly = false) => {
+    // Re-check at click time; a new write for a date that just passed
+    // must not be sent. A read-only recovery of an uncertain save is allowed.
+    if (!checkOnly && key < scheduleStamp(new Date(),timeZone).date) return;
     if (busyDates.current.has(key) || (!checkOnly && (!changedDay(draft,byDate.get(key)) || (customKind(draft.kind) && checkIntervals(draft.windows).issue)))) return;
     const sent=exceptionFor(key,draft);
     busyDates.current.add(key); update(key,{busy:true,error:undefined}); onPendingDate(key,true);
@@ -307,11 +311,11 @@ function DatesPanel({ week, exceptions, upcoming, timeZone, onChanged, onPending
   return (
     <div className="trk-account ms-dates-layout">
       <Card className="ms-month-card">
-        <MonthCalendar todayKey={scheduleStamp(new Date(now), timeZone).date} value={date} onChange={setDate} markOf={markOf} draftOf={hasDraft} hasDrafts={hasDrafts} />
+        <MonthCalendar todayKey={todayKey} value={date && date>=todayKey ? date : null} onChange={setDate} markOf={markOf} draftOf={hasDraft} hasDrafts={hasDrafts} />
       </Card>
       <Card className="ms-day-panel">
         {date && draft ? <DayPanel key={date} date={date} week={week} exception={byDate.get(date)} upcoming={upcoming} timeZone={timeZone}
-          draft={draft} busy={Boolean(edit?.busy)} checking={Boolean(edit?.checking)} error={edit?.error}
+          draft={draft} expired={date<todayKey} busy={Boolean(edit?.busy)} checking={Boolean(edit?.checking)} error={edit?.error}
           onDraftChange={value=>updateDraft(date,value)} onSave={()=>void saveDate(date,draft,Boolean(edit?.checking))}
           onReset={()=>{ if (!busyDates.current.has(date) && !edit?.checking) update(date,{draft:undefined,error:undefined}); }} />
           : <div className="trk-form"><CardTitle>Выберите дату</CardTitle><p className="cap">Можно добавить часы или сделать день выходным.</p></div>}
@@ -320,9 +324,9 @@ function DatesPanel({ week, exceptions, upcoming, timeZone, onChanged, onPending
   );
 }
 
-function DayPanel({ date, week, exception, upcoming, timeZone, draft, busy, checking, error, onDraftChange, onSave, onReset }: {
+function DayPanel({ date, week, exception, upcoming, timeZone, draft, expired, busy, checking, error, onDraftChange, onSave, onReset }: {
   date:string; week:WeekSchedule; exception?:ScheduleException; upcoming:Lesson[]; timeZone:string;
-  draft:DayDraft; busy:boolean; checking:boolean; error?:string; onDraftChange:(draft:DayDraft)=>void; onSave:()=>void; onReset:()=>void;
+  draft:DayDraft; expired:boolean; busy:boolean; checking:boolean; error?:string; onDraftChange:(draft:DayDraft)=>void; onSave:()=>void; onReset:()=>void;
 }) {
   const {kind,windows}=draft;
   const setKind=(next:DayKind)=>onDraftChange({...draft,kind:next});
@@ -347,7 +351,8 @@ function DayPanel({ date, week, exception, upcoming, timeZone, draft, busy, chec
     <div className="trk-form">
       <CardTitle>{title.charAt(0).toUpperCase() + title.slice(1)}</CardTitle>
       <p className="cap">По расписанию: {usualText}.</p>
-      <fieldset className="trk-form trk-fieldset" disabled={busy || checking}>
+      {expired && <Note tone="plain">Дата уже прошла. {changed&&!checking&&!busy?'Изменения не сохранены. ':''}Выберите другую дату.</Note>}
+      <fieldset className="trk-form trk-fieldset" disabled={expired || busy || checking}>
         <OptionChips options={DAY_KINDS} value={kind} onChange={setKind} />
         {customHours && (
           <div ref={group} className="trk-form trk-day-windows">
@@ -372,7 +377,7 @@ function DayPanel({ date, week, exception, upcoming, timeZone, draft, busy, chec
       {!issue && <ScheduleConflicts lessons={changed ? newlyOutside : conflicts} timeZone={timeZone} saved={!changed} />}
       {checking ? <Note tone="bad">{error ?? 'Не удалось подтвердить сохранение этой даты.'}</Note> : <FormError error={error} />}
       <div className="ms-day-actions">
-        <Button size="lg" block onClick={onSave} disabled={!checking && (!changed || Boolean(issue))} loading={busy}>{checking?'Проверить сохранение':'Сохранить'}</Button>
+        <Button size="lg" block onClick={onSave} disabled={!checking && (expired || !changed || Boolean(issue))} loading={busy}>{checking?'Проверить сохранение':'Сохранить'}</Button>
         {changed && !checking && <Button size="lg" block variant="fill" onClick={onReset} disabled={busy}>Сбросить изменения</Button>}
       </div>
     </div>

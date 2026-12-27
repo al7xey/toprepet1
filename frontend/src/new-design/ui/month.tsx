@@ -15,7 +15,12 @@ export function MonthCalendar({ todayKey, value, onChange, markOf, draftOf, hasD
   // The caller supplies the date in the schedule's own timezone. Use UTC
   // internally only as a stable representation of calendar dates, not instants.
   const [todayYear, todayMonth] = todayKey.split('-').map(Number);
-  const [month, setMonth] = useState(() => calendarDate(todayYear, todayMonth - 1, 1));
+  const earliestMonth = calendarDate(todayYear, todayMonth - 1, 1);
+  const [viewMonth, setMonth] = useState(() => earliestMonth);
+  // A page left open across midnight/month-end must not retain an entirely
+  // disabled month. Derive the visible month without wiping future navigation.
+  const month = viewMonth < earliestMonth ? earliestMonth : viewMonth;
+  const selectedValue = value && value >= todayKey ? value : null;
   const [focusedDate, setFocusedDate] = useState<string | null>(null);
   const showKeyboardFocus = useRovingTabFocus();
   const titleId = useId();
@@ -31,8 +36,8 @@ export function MonthCalendar({ todayKey, value, onChange, markOf, draftOf, hasD
   const keys = cells.map((date) => date?.toISOString().slice(0, 10) ?? null);
   const isAvailable = (key: string | null) => key !== null && key >= todayKey;
   const firstAvailable = keys.findIndex(isAvailable);
-  const tabDate = [focusedDate, value].find((key) => isAvailable(key) && keys.includes(key)) ?? keys[firstAvailable];
-  const lens = useChoiceLens(value ?? title, true);
+  const tabDate = [focusedDate, selectedValue].find((key) => isAvailable(key) && keys.includes(key)) ?? keys[firstAvailable];
+  const lens = useChoiceLens(selectedValue ?? title, true);
   const canGoBack = month.toISOString().slice(0, 7) > todayKey.slice(0, 7);
   const shift = (delta: number) => {
     onChange(null);
@@ -82,8 +87,8 @@ export function MonthCalendar({ todayKey, value, onChange, markOf, draftOf, hasD
           const label = `${date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })}${mark === 'off' ? ', выходной' : mark === 'extra' ? ', часы изменены' : mark === 'regular' ? ', есть время по расписанию' : past ? ', прошёл' : ', нет времени'}${draft ? ', черновик' : ''}`;
           return (
             <button key={key} data-choice={key} data-draft={draft ? 'true' : undefined} type="button" disabled={past} tabIndex={key === tabDate ? 0 : -1}
-              aria-label={label} aria-current={key === todayKey ? 'date' : undefined} aria-pressed={value === key}
-              className={['trk-month-day', value === key && 'on', key === todayKey && 'today', mark && `m-${mark}`].filter(Boolean).join(' ')}
+              aria-label={label} aria-current={key === todayKey ? 'date' : undefined} aria-pressed={selectedValue === key && !past}
+              className={['trk-month-day', selectedValue === key && !past && 'on', key === todayKey && 'today', mark && `m-${mark}`].filter(Boolean).join(' ')}
               onFocus={() => setFocusedDate(key)} onKeyDown={(event) => moveFocus(event, i)}
               onClick={() => { setFocusedDate(key); onChange(key); }}>
               <span>{date.getUTCDate()}</span>
