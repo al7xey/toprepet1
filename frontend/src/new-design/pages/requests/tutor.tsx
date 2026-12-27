@@ -360,7 +360,7 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, accessUntil
         {durationUnavailable ? <Note tone="plain" action={<Button variant="line" to="/tutor/profile/edit">Изменить анкету</Button>}>В вашей анкете нет уроков по {requiredDuration} мин. Измените длительность в анкете, чтобы откликнуться.</Note> : <>
         <div className="p-tutor-response-price">
           {offeredDurations.length === 1 ? <p className="p-response-duration">Длительность урока: <b>{offeredDurations[0]} мин</b></p> : <fieldset className="trk-actions p-response-durations"><legend className="label">Длительность урока</legend>{offeredDurations.map(value => <Button key={value} size="s" aria-pressed={value === durationMin}
-            variant={value === durationMin ? undefined : 'line'} onClick={() => {
+            variant="line" onClick={() => {
               if (value === durationMin) return;
               setPrice(price>0?Math.round(price*value/durationMin):0);
               setRemovedByDuration(slots.length>0);
