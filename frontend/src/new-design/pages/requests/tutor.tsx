@@ -11,7 +11,7 @@ import { bookingWhenLabel, rub } from '../../lib/format';
 import { RESPONSE_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 import { usePolling } from '../../lib/usePolling';
 import {useNow} from '../../lib/useNow';
-import { Button, ConfirmDialog, EmptyState, FormError, LoadingList, Modal, Note, PageHeader, Icon, QueryView, SearchField, SlotPicker, Status, SuccessOverlay, Tabs, TextArea, TextField } from '../../ui';
+import { Button, ConfirmDialog, EmptyState, FormError, LoadingList, Modal, Note, PageHeader, QueryView, SearchField, SlotPicker, Status, SuccessOverlay, Tabs, TextArea, TextField } from '../../ui';
 import { budgetText, offerDuration, RequestCard } from './parts';
 
 import { RemovableChoice } from '../../ui/removable-choice';
@@ -357,21 +357,23 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, accessUntil
     }}>
       <fieldset ref={fields} className="p-tutor-response-fields" aria-label="Данные отклика" disabled={locked}>
         <div className="p-tutor-response-context">
-          <div className="p-tutor-response-subject">
-            <span className="p-tutor-response-token" aria-hidden="true"><Icon name="book" size={18} /></span>
-            <div><b>{request.subject}</b><span>{request.level}</span></div>
+          <div className="p-tutor-response-summary">
+            <div className="p-tutor-response-subject">
+              <b>{request.subject}</b>
+              <span>{[request.goal, request.level].filter(Boolean).join(' · ')}</span>
+            </div>
+            {budget && <span className="p-tutor-response-budget">Бюджет ученика за урок: <b>{budget}</b></span>}
           </div>
-          <span className="p-tutor-response-budget">{budget ? `Бюджет ученика за урок: ${budget}` : 'Бюджет обсудите с учеником'}</span>
           {task && <div className="p-tutor-response-task">
-            {longTask ? <Button variant="line" size="s" aria-expanded={taskExpanded} aria-controls={taskId} onClick={() => setTaskExpanded((open) => !open)}>
+            {longTask && <Button variant="line" size="s" aria-expanded={taskExpanded} aria-controls={taskId} onClick={() => setTaskExpanded((open) => !open)}>
               {taskExpanded ? 'Свернуть задачу' : 'Задача ученика'}
-            </Button> : <b className="label">Задача ученика</b>}
+            </Button>}
             <p id={taskId} hidden={longTask && !taskExpanded}>{task}</p>
           </div>}
         </div>
         {durationUnavailable ? <Note tone="plain" action={<Button variant="line" to="/tutor/profile/edit">Изменить анкету</Button>}>В вашей анкете нет уроков по {requiredDuration} мин. Измените длительность в анкете, чтобы откликнуться.</Note> : <>
         <div className="p-tutor-response-price">
-          {offeredDurations.length === 1 ? <p className="p-response-duration">Длительность урока: <b>{offeredDurations[0]} мин</b></p> : <fieldset className="trk-actions p-response-durations"><legend className="label">Длительность урока</legend>{offeredDurations.map(value => <Button key={value} size="s" aria-pressed={value === durationMin}
+          {offeredDurations.length > 1 && <fieldset className="trk-actions p-response-durations"><legend className="label">Длительность урока</legend>{offeredDurations.map(value => <Button key={value} size="s" aria-pressed={value === durationMin}
             variant="line" onClick={() => {
               if (value === durationMin) return;
               setPrice(price>0?Math.round(price*value/durationMin):0);
@@ -381,20 +383,20 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, accessUntil
               setSlots([]);
               setError({});
             }}>{value} мин</Button>)}</fieldset>}
-          <TextField label="Ваша цена за урок, ₽" type="number" inputMode="numeric" min={300} step={50} value={price || ''} onChange={(e) => { setPrice(Number(e.target.value)); setError((c) => ({ ...c, price: undefined })); send.reset(); }} error={error.price} />
-          <p className="muted sm">{api.mode==='mock' ? 'Учебный отклик останется в этом браузере. Настоящему ученику ничего не отправится.' : 'Ученик платит вам напрямую.'}</p>
+          <TextField label="Ваша цена за урок, ₽" labelAction={offeredDurations.length === 1 ? <span className="p-response-duration">{offeredDurations[0]} мин</span> : undefined} type="number" inputMode="numeric" min={300} step={50} value={price || ''} onChange={(e) => { setPrice(Number(e.target.value)); setError((c) => ({ ...c, price: undefined })); send.reset(); }} error={error.price} />
+          <p className="p-tutor-response-payment muted sm">{api.mode==='mock' ? 'Учебный отклик: только в этом браузере.' : 'Ученик платит вам напрямую.'}</p>
         </div>
         <div className="p-tutor-response-message">
-          <TextArea label="Сообщение ученику" rows={3} value={message} onChange={(e) => { setMessage(e.target.value); setError((c) => ({ ...c, message: undefined })); send.reset(); }} error={error.message} hint="Как будете заниматься. Без телефонов и ссылок." />
-          <span className={`p-tutor-response-count sm ${count > RESPONSE_MESSAGE_LIMIT ? 'over' : 'muted'}`}>{count} из {RESPONSE_MESSAGE_LIMIT} символов</span>
+          <TextArea label="Сообщение ученику" rows={2} placeholder="Расскажите, как поможете" labelAction={(count>0 || error.message) ? <span className={`p-tutor-response-count sm ${count > RESPONSE_MESSAGE_LIMIT ? 'over' : 'muted'}`}>{count} из {RESPONSE_MESSAGE_LIMIT} символов</span> : undefined} value={message} onChange={(e) => { setMessage(e.target.value); setError((c) => ({ ...c, message: undefined })); send.reset(); }} error={error.message} hint="Без телефонов и ссылок." />
         </div>
         <div className="p-tutor-response-calendar">
           {removedByDuration&&<p className="muted sm">Длительность изменилась. Выберите время заново, если хотите предложить его ученику.</p>}
           {unavailableSelection&&<Note tone="plain" action={<Button variant="line" size="s" onClick={()=>{setSlots([]);setPicked(null);}}>Убрать время</Button>}>Часть выбранного времени уже прошла или не подтверждена. Уберите время или загрузите расписание заново.</Note>}
           <div className="p-tutor-response-label">
-            <b className="label" ref={timeLabel} tabIndex={-1}>Время, на которое можно записаться <span className="muted sm">(необязательно)</span></b>
-            <span className="p-tutor-response-count sm muted">{slots.length} из 6</span>
+            <b className="label" ref={timeLabel} tabIndex={-1}>Свободное время <span className="muted sm">(необязательно)</span></b>
+            {slots.length>0 && <span className="p-tutor-response-count sm muted">{slots.length} из 6</span>}
           </div>
+          {!!request.schedule.length && <span className="p-tutor-response-preference muted sm">Удобно ученику: {request.schedule.join(', ')}</span>}
           {mySlots.error ? <Note tone="bad" action={<Button variant="line" size="s" onClick={reloadAvailability}>Повторить загрузку времени</Button>}>Не удалось загрузить ваше расписание. Можно отправить отклик без времени.</Note>
             : emptyAvailability ? <Note tone="plain" icon="cal">Свободных окон на ближайшие дни нет. Можно отправить отклик без времени.</Note>
               : <SlotPicker slots={mySlots.data ?? []} value={picked} values={slots} onChange={(start) => { setRemovedByDuration(false); if (slots.length < 6 || slots.includes(start)) setPicked(start); setSlots((list) => (list.includes(start) ? list.filter((x) => x !== start) : list.length >= 6 ? list : [...list, start])); }} days={14} loading={pendingAvailability} />}
