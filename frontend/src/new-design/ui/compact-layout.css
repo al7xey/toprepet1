@@ -1,7 +1,7 @@
 /* A single material for controls across the public and account shells. */
 .tr {
-  --compact-glass: linear-gradient(135deg, rgb(255 255 255 / 54%), rgb(245 249 255 / 26%));
-  --compact-edge: inset 0 1px 1px #fff, inset 0 0 0 1px #fff8, 0 4px 16px #3038540e;
+  --compact-glass:var(--glass-panel-face);
+  --compact-edge:inset 0 1px 1px rgb(255 255 255 / 80%), inset 0 0 0 1px var(--glass-panel-edge), 0 4px 16px rgb(32 40 56 / 5%);
   --compact-line: rgb(51 61 85 / 24%);
 }
 @media (prefers-contrast: no-preference) and (forced-colors: none) {
@@ -33,7 +33,7 @@
   @media (max-width: 960px) {
     .tr.tr.tr .wash :is(.trk-tabbar, .tg-head, .as-head, .tr-chat-entry),
     .tr.tr.tr dialog.trh-fpage[open] {
-      background: linear-gradient(125deg, #f8fbffb8, #e6ecff99) !important;
+      background:var(--glass-sheet-face) !important;
       box-shadow: var(--compact-edge), 0 8px 26px #30385412;
       backdrop-filter: blur(22px) saturate(135%);
       -webkit-backdrop-filter: blur(22px) saturate(135%);
