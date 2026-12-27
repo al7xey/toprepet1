@@ -338,7 +338,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
                 setMistakesOnly(false);
                 update(emptyAttempt, true);
               }}>{confirmRetake && !recorded ? 'Начать заново' : 'Пройти ещё раз'}</Button>
-              {confirmRetake && !recorded && <div className="p-study-retake-confirm" role="status"><p>Результат еще не сохранен. Новая попытка заменит эти ответы.</p><Button variant="line" size="s" onClick={() => setConfirmRetake(false)}>Остаться</Button></div>}
+              {confirmRetake && !recorded && <div className="p-study-retake-confirm"><output>Результат еще не сохранен. Новая попытка заменит эти ответы.</output><Button variant="line" size="s" onClick={() => setConfirmRetake(false)}>Остаться</Button></div>}
               {personal && recorded && <Link to="/me/account#study-results">Результаты в профиле</Link>}
               {personal && writeResult.error && <span role="alert">Результат не сохранён. {writeResult.error}</span>}
               {personal && !recorded && !writeResult.pending && (

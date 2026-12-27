@@ -55,7 +55,7 @@ export function QuizShare({item,studentId,close}:{item:StudyHistoryItem;studentI
       {recipient&&<p>Получатель: {recipient.name}</p>}
       <Checkbox checked={score} onChange={setScore}>Оценка</Checkbox>
       {item.wrongPositions!==null&&<Checkbox checked={errors} onChange={setErrors}>Номера вопросов с ошибками</Checkbox>}
-      {!score&&!errors&&<p role="status" className="muted sm">Выберите, чем поделиться: оценкой или номерами вопросов.</p>}
+      {!score&&!errors&&<output className="muted sm">Выберите, чем поделиться: оценкой или номерами вопросов.</output>}
       <Button block disabled={!recipient||(!score&&!errors)} onClick={()=>setConfirm(true)}>Проверить сообщение</Button>
     </>}
   </Modal>;

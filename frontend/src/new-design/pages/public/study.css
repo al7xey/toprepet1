@@ -486,4 +486,4 @@
 .tr .study-group-count {margin-inline-start:.35em;}
 .tr .study-review-count {margin-inline:.5em;}
 .tr #study-quiz {scroll-margin-block-start:5.5rem;}
-.tr .p-study-retake-confirm p {margin-block:0 .5rem;}
+.tr .p-study-retake-confirm output {display:block;margin-block:0 .5rem;}
