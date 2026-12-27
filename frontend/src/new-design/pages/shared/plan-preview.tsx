@@ -20,9 +20,9 @@ export function HomePlanPreview(){
   const entry=roles[role];
   return <section className="home-plan-peek" aria-labelledby="home-plan-title">
     <div className="home-plan-head"><h2 id="home-plan-title">Тарифы</h2>
-      {!user ? <div className="home-plan-pick" role="group" aria-label="Для кого тариф">
+      {!user ? <fieldset className="home-plan-pick" aria-label="Для кого тариф">
         {(Object.keys(roles) as Audience[]).map(key=><button type="button" key={key} aria-pressed={key===role} onClick={()=>setPicked(key)}>{roles[key].audience}</button>)}
-      </div> : <span className="home-plan-audience">{entry.audience}</span>}
+      </fieldset> : <span className="home-plan-audience">{entry.audience}</span>}
     </div>
     <div className="home-plan-grid">
       <div className="plan-surface plan-surface--free"><span className="plan-chip">Free</span>
