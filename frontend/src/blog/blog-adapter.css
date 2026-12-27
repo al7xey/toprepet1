@@ -121,8 +121,8 @@
   --line:rgb(47 50 58 / 16%);
   --field-edge:rgb(47 50 58 / 21%);
   --cms-edge:var(--glass-panel-edge,rgb(47 50 58 / 13%));
-  /* The editor owns its canvas outside .tr; only surfaces keep optical glass. */
-  background:#fff;
+  /* The independent CMS retains the original TopRepet wash and glass surfaces. */
+  background:linear-gradient(125deg,#d6e8fa 0%,#f7fafc 48%,#ede8fa 100%);
   display:flow-root;
   min-height:calc(100dvh / var(--interface-scale,1));
 }
