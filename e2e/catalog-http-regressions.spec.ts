@@ -50,7 +50,7 @@ const lesson: Lesson = {
   payment: 'none',
 };
 
-async function fakeBackend(page: Page, booking = false) {
+async function fakeBackend(page: Page, booking = false, accountTimezone = student.timezone) {
   const calls: string[] = [];
   let secondPageAttempts = 0;
   await page.route(
@@ -70,7 +70,7 @@ async function fakeBackend(page: Page, booking = false) {
         return route.fulfill({ status: 204, headers });
       calls.push(url.pathname + url.search);
       if (booking) {
-        if (url.pathname === '/auth/me') return respond(student);
+        if (url.pathname === '/auth/me') return respond({ ...student, timezone: accountTimezone });
         if (url.pathname === '/bookings') return respond(lesson, 201);
         if (url.pathname === '/lessons/' + lesson.id) return respond(lesson);
         if (
@@ -221,52 +221,74 @@ test.describe('catalog regressions against the HTTP contract', () => {
       'Explicit browser time zones cover this scenario',
     );
     for (const timezoneId of ['Europe/Moscow', 'Asia/Vladivostok']) {
-      const context = await browser.newContext({ baseURL, timezoneId });
-      const page = await context.newPage();
-      try {
-        await page.clock.setFixedTime(new Date('2027-01-18T00:00:00Z'));
-        await fakeBackend(page, true);
-        await page.goto('/teachers/t-http-1');
-        const toggle = page.getByRole('button', { name: 'Расписание', exact: true });
-        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-        await toggle.click();
-        const calendar = page.getByRole('region', { name: 'Расписание занятий' });
-        await calendar.getByRole('tab', { name: /20/ }).click();
-        await calendar.getByRole('button', { name: '00:00' }).click();
-        await page
-          .getByRole('link', { name: 'Записаться на урок', exact: true })
-          .click();
-        await expect(
-          page.getByRole('heading', { name: 'Запись на урок' }),
-        ).toBeVisible();
-        const expected = 'Ср 20 янв, 00:00';
-        const summary = page
-          .locator('.trk-summary .rowline')
-          .filter({ hasText: 'Когда (МСК)' });
-        await expect(summary).toContainText(expected);
-        await page.locator('label.trk-check > i').click();
-        const submitted = page.waitForRequest(
-          (req) =>
-            req.method() === 'POST' &&
-            new URL(req.url()).pathname === '/bookings',
-        );
-        await page
-          .getByRole('button', { name: 'Записаться', exact: true })
-          .click();
-        const input = (await submitted).postDataJSON();
-        expect(input.start).toBe(secondSlot);
-        await expect(
-          page.getByRole('heading', { name: 'Ждём подтверждения', level: 1 }),
-        ).toBeVisible();
-        const resultTime = page.locator('.p-book-outcome-when time');
-        await expect(resultTime).toHaveText(expected);
-        await expect(resultTime).toHaveAttribute('datetime', secondSlot);
-        await page.getByRole('link', { name: 'Открыть запись' }).click();
-        await expect(
-          page.getByText(expected + ' МСК', { exact: false }).first(),
-        ).toBeVisible();
-      } finally {
-        await context.close();
+      for (const accountTimezone of ['Europe/Moscow', 'Asia/Vladivostok']) {
+        const context = await browser.newContext({ baseURL, timezoneId });
+        const page = await context.newPage();
+        try {
+          await page.clock.setFixedTime(new Date('2027-01-18T00:00:00Z'));
+          await fakeBackend(page, true, accountTimezone);
+          await page.goto('/teachers/t-http-1');
+          const toggle = page.getByRole('button', { name: 'Расписание', exact: true });
+          await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+          await toggle.click();
+          const calendar = page.getByRole('region', { name: 'Расписание занятий' });
+          await calendar.getByRole('tab', { name: /20/ }).click();
+          await calendar.getByRole('button', { name: '00:00' }).click();
+          await page
+            .getByRole('link', { name: 'Записаться на урок', exact: true })
+            .click();
+          await expect(
+            page.getByRole('heading', { name: 'Запись на урок' }),
+          ).toBeVisible();
+          const expected = 'Ср 20 янв, 00:00';
+          const summary = page
+            .locator('.trk-summary .rowline')
+            .filter({ hasText: 'Когда (МСК)' });
+          await expect(summary).toContainText(expected);
+          await page.locator('label.trk-check > i').click();
+          const submitted = page.waitForRequest(
+            (req) =>
+              req.method() === 'POST' &&
+              new URL(req.url()).pathname === '/bookings',
+          );
+          await page
+            .getByRole('button', { name: 'Записаться', exact: true })
+            .click();
+          const input = (await submitted).postDataJSON();
+          expect(input.start).toBe(secondSlot);
+          await expect(
+            page.getByRole('heading', { name: 'Ждём подтверждения', level: 1 }),
+          ).toBeVisible();
+          const result = page.locator('.p-book-outcome-when');
+          const resultTime = result.locator(':scope > time');
+          await expect(resultTime).toHaveText(expected);
+          await expect(resultTime).toHaveAttribute('datetime', secondSlot);
+          await expect(result).toContainText('МСК');
+
+          // Browser timezone never controls the supplementary account clock.
+          // On 20 January, Vladivostok is seven hours ahead of Moscow.
+          const assertLocalTime = async (container: ReturnType<Page['locator']>) => {
+            const local = container.locator('.student-local-time');
+            if (accountTimezone === 'Europe/Moscow') {
+              await expect(local).toHaveCount(0);
+              await expect(container.locator('time')).toHaveCount(1);
+            } else {
+              await expect(local).toContainText('В вашем часовом поясе:');
+              await expect(local.locator('time')).toHaveText(/20 янв\.? 2027 г\.?[,]? 07:00/);
+              await expect(local.locator('time')).toHaveAttribute('datetime', secondSlot);
+              await expect(container.locator('time')).toHaveCount(2);
+            }
+          };
+          await assertLocalTime(result);
+          await page.getByRole('link', { name: 'Открыть запись' }).click();
+          const header = page.locator('.trk-lesson-heading');
+          const lessonTime = header.locator('[data-lesson-start]');
+          await expect(lessonTime).toHaveText(expected + ' МСК');
+          await expect(lessonTime).toHaveAttribute('datetime', secondSlot);
+          await assertLocalTime(header);
+        } finally {
+          await context.close();
+        }
       }
     }
   });
