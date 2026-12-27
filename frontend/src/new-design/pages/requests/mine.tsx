@@ -8,7 +8,10 @@ import { usePolling } from '../../lib/usePolling';
 import { Button, Card, EmptyState, FormError, IconButton, LoadingList, PageHeader, QueryView, SelectField, Tabs, useToast } from '../../ui';
 import { RequestCard } from './parts';
 
+import type {StudyRequest} from '../../api/types';
+
 type Scope = 'active' | 'closed';
+const isCurrent = (status: StudyRequest['status']) => status === 'open' || status === 'paused';
 
 /** Мои заявки: активные и закрытые. */
 export default function MyRequestsPage() {
@@ -20,7 +23,7 @@ export default function MyRequestsPage() {
   // Only multi-request accounts need this control. It belongs in the
   // request workspace, not mixed into personal training or subscription sales.
   const listData = [401,403,404].includes(requests.status ?? 0) ? undefined : requests.data;
-  const multiple = (listData ?? []).filter(r => r.status === 'open' || r.status === 'paused').length > 1;
+  const multiple = (listData ?? []).filter(r => isCurrent(r.status)).length > 1;
   const preference = useQuery(user && api.practice && multiple ? 'request-choice-' + user.id : null, () => api.practice!());
   const plan = [401,403,404].includes(preference.status ?? 0) ? undefined : preference.data;
   const change = useMutation((id: string, revision: number) => api.practice!({ action: 'prefer', request: id, revision }));
@@ -56,7 +59,7 @@ export default function MyRequestsPage() {
   };
   const retryChoice = () => { change.reset(); preference.reload(); requests.reload(); };
   // Only the loaded, empty active list supplies its own way to create a request.
-  const showEmptyAction = scope === 'active' && !requests.error && listData?.some(r => r.status === 'open') === false;
+  const showEmptyAction = scope === 'active' && !requests.error && listData?.some(r => isCurrent(r.status)) === false;
   return (
     <AppLayout role="student">
       <PageHeader title="Мои заявки" actions={!showEmptyAction && <span className="trh-mb-only"><IconButton icon="plus" label="Новая заявка" to="/me/requests/new" className="trk-addbtn" /></span>} />
@@ -81,22 +84,22 @@ export default function MyRequestsPage() {
         </Card>
       )}
       <div className="trk-tabs-row">
-        <Tabs<Scope> items={[{ value: 'active', label: 'Активные' }, { value: 'closed', label: 'Закрытые' }]} value={scope} onChange={(value) => setParams(value === 'closed' ? { status: value } : {}, { replace: true })} />
+        <Tabs<Scope> items={[{ value: 'active', label: 'Текущие' }, { value: 'closed', label: 'Закрытые' }]} value={scope} onChange={(value) => setParams(value === 'closed' ? { status: value } : {}, { replace: true })} />
         {!showEmptyAction && <Button to="/me/requests/new" className="trh-dk-only">Новая заявка</Button>}
       </div>
       <QueryView
         query={{...requests,data:listData}}
         loading={<LoadingList rows={2} height={200} />}
         empty={(all) => {
-          const list = all.filter((r) => (scope === 'active') === (r.status === 'open'));
+          const list = all.filter((r) => (scope === 'active') === isCurrent(r.status));
           return list.length ? null : (scope === 'active'
-            ? <EmptyState icon="list" title="Активных заявок нет" text="Опишите задачу, чтобы репетиторы могли предложить цену и время." actions={<Button to="/me/requests/new" size="lg">Создать заявку</Button>} />
+            ? <EmptyState icon="list" title="Текущих заявок нет" text="Опишите задачу, чтобы репетиторы могли предложить цену и время." actions={<Button to="/me/requests/new" size="lg">Создать заявку</Button>} />
             : <EmptyState icon="list" title="Закрытых заявок нет" text="Здесь появятся заявки, по которым вы записались, и закрытые." />);
         }}
       >
         {(all) => (
           <div className="trk-list">
-            {all.filter((r) => (scope === 'active') === (r.status === 'open')).map((r) => (
+            {all.filter((r) => (scope === 'active') === isCurrent(r.status)).map((r) => (
               <RequestCard key={r.id} request={r} own actions={<Button size="s" to={`/me/requests/${r.id}`}>{r.responsesCount > 0 ? 'Отклики' : 'Открыть заявку'}</Button>} />
             ))}
           </div>

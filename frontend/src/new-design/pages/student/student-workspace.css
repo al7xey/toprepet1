@@ -61,3 +61,18 @@
 .tr .p-move-context p > b {font-variant-numeric:tabular-nums}
 
 .tr .student-local-time {display:block;font-size:var(--fs-small);font-weight:500;line-height:1.45;color:var(--muted)}
+
+/* Each pupil card opens a lesson: a quiet chevron makes the affordance explicit. */
+.tr.tr.tr .student-lesson-list > .trk-lesson {position:relative;padding-inline-end:calc(var(--s4) + 18px)}
+.tr .student-lesson-list > .trk-lesson::after {content:"";position:absolute;inset-inline-end:var(--s4);inset-block-start:50%;inline-size:8px;block-size:8px;border-block-start:1.75px solid currentColor;border-inline-end:1.75px solid currentColor;transform:translateY(-50%) rotate(45deg);opacity:.66;pointer-events:none}
+.tr.tr.tr .p-student-lesson-summary .trk-rows .rowline:not(.block) {grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+.tr.tr.tr .p-student-lesson-change .student-cancel-entry {color:var(--bad);background:var(--glass-action-face);border:1px solid var(--glass-panel-edge);box-shadow:none}
+.tr.tr.tr .student-roster .mr-facts {grid-template-columns:minmax(0,1fr) minmax(60px,.3fr)}
+.tr.tr.tr .student-roster .mr-member-card .mr-facts dt {white-space:normal}
+@media(min-width:761px){
+ .tr.tr.tr .p-student-lesson-summary .p-student-lesson-contact .trk-actions {justify-content:start}
+ .tr.tr.tr .p-student-lesson-summary .p-student-lesson-contact .trk-actions > .btn {flex:0 1 auto;padding-inline:var(--s4)}
+}
+@media(forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce){
+ .tr.tr.tr .p-student-lesson-change .student-cancel-entry {color:CanvasText;background:Canvas;border:1px solid CanvasText}
+}

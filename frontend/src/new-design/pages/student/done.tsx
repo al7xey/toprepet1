@@ -6,7 +6,7 @@ import type { Lesson } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { bookingWhenLabel, minutes, lessonFee } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
-import { Button, Card, MissingRecord, PageHeader, QueryView, lessonHref, lessonOutcomeTitle, studentLessonListPath } from '../../ui';
+import { Avatar, Button, Card, MissingRecord, PageHeader, QueryView, lessonHref, lessonOutcomeTitle, studentLessonListPath } from '../../ui';
 import './booking-glass.css';
 
 /** Результат отвечает на три вопроса: что случилось, когда урок, куда идти дальше. */
@@ -36,7 +36,7 @@ function BookingResult({ lesson }: { lesson: Lesson }) {
     <div className="p-book-outcome">
       <PageHeader title={lessonOutcomeTitle(lesson.status)} />
       <Card className="p-book-outcome-card">
-        <h2>{lesson.tutorName}</h2>
+        <h2 className="p-book-receipt-name"><Avatar name={lesson.tutorName} photo={lesson.tutorPhoto} size={48} />{lesson.tutorName}</h2>
         <p className="p-book-outcome-when">
           <time dateTime={lesson.start}>{bookingWhenLabel(lesson.start)}</time> <span>МСК</span> <LessonLocalTime start={lesson.start} />
         </p>

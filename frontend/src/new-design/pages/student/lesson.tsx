@@ -156,7 +156,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
       {active && (
         <div className="trk-actions p-student-lesson-change">
           {canMove && !lesson.moveProposal && <Button variant="line" size="lg" disabled={answer.pending} onClick={() => setMoveOpen(true)}>Перенести</Button>}
-          <Button variant="danger" size="lg" disabled={answer.pending} onClick={() => setCancelOpen(true)}>Отменить урок</Button>
+          <Button variant="line" className="student-cancel-entry" size="lg" disabled={answer.pending} onClick={() => setCancelOpen(true)}>Отменить урок</Button>
         </div>
       )}
       {canMove && lesson.moveProposal?.by === 'student' && <Note tone="plain" icon="clock">Вы предложили перенести урок на {bookingWhenLabel(lesson.moveProposal.start)} МСК. Ждём ответ репетитора.</Note>}

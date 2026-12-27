@@ -118,3 +118,13 @@
   .tr.tr.tr .trk-profile-layout--student .trk-profile-contact .muted {grid-column:1/-1;grid-row:3;overflow-wrap:anywhere;margin-top:4px}
   .tr.tr.tr .trk-profile-layout--student .trk-profile-pencil {grid-column:3;grid-row:1/3;inline-size:24px;block-size:24px}
 }
+
+/* Plain navigation is not a promo card. Align it with neighboring rows on both layouts. */
+.tr.tr.tr .trk-profile-layout--student .student-access-row {display:contents}
+.tr.tr.tr .trk-profile-layout--student .student-access-row > .trk-navrow {min-height:var(--target-min,44px)}
+@media (max-width:480px) {
+  .tr.tr.tr .trk-profile-layout--student .trk-profile-edit-identity {grid-template-columns:48px minmax(0,1fr) 24px;row-gap:2px}
+  .tr.tr.tr .trk-profile-layout--student .trk-profile-edit-identity>.avatar {grid-row:1/4;align-self:start;inline-size:48px!important;block-size:48px!important}
+  .tr.tr.tr .trk-profile-layout--student .trk-profile-contact .muted {grid-column:2;grid-row:3;overflow-wrap:anywhere;margin-top:3px}
+  .tr.tr.tr .trk-profile-layout--student .trk-profile-pencil {grid-row:1/4}
+}

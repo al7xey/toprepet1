@@ -18,8 +18,8 @@ const STUDENT_SECTIONS: AccountSection[] = [
   { label: 'Мои репетиторы', to: '/me/tutors', icon: 'school' },
   { label: 'Доступ и чеки', to: '/account/subscription', icon: 'wallet', description: `Plus · ${previewPrice.plus} ₽ за 30 дней` },
   { label: 'Мои заявки', to: '/me/requests', icon: 'list' },
-  { label: 'Моя подготовка', to: '/me/practice', icon: 'book' },
-  { label: 'Тестирование', to: '/learn', icon: 'book' },
+  { label: 'Моя подготовка', to: '/me/practice', icon: 'target' },
+  { label: 'Тестирование', to: '/learn', icon: 'doc' },
   { label: 'История обучения', to: '/me/history', icon: 'chart' },
   { label: 'Уведомления', to: '/me/notifications', icon: 'bell' },
 ];
@@ -153,9 +153,9 @@ export function AccountView({ role }: { role: 'student' | 'tutor' }) {
         <nav className="trk-profile-sections" aria-label="Разделы кабинета">
           {sections.map((section) => section.to === '/account/subscription'
             ? role === 'tutor' ? <TutorAccessRow key={section.to} owner={user?.id} />
-              : <div key={section.to} className="student-access-row plan-surface plan-surface--plus">
+              : <div key={section.to} className="student-access-row">
                   <NavigationRow icon="wallet" to="/account/subscription?product=plus"
-                    description={access && access.owner===user?.id ? access.text : api.practice ? 'Проверяем доступ Plus…' : `Plus · ${previewPrice.plus} ₽ за 30 дней · План и практика`}>
+                    description={access && access.owner===user?.id ? access.text : api.practice ? 'Проверяем доступ Plus…' : `Plus · ${previewPrice.plus} ₽ за 30 дней`}>
                     Доступ и чеки
                   </NavigationRow>
                 </div>

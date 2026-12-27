@@ -89,11 +89,11 @@ export default function MyTutorsPage() {
         }
       >
         {(items) => (
-          <div className="mr-list mr-roster">
+          <div className="mr-list mr-roster student-roster">
             {items.map((t) => (
               <Card key={t.tutorId} as="article" className="mr-member-card">
-                <MemberIdentity name={t.name} photo={t.photo} detail={t.subjects?.join(' · ') ?? t.subject} />
-                <MemberFacts entries={[['Последний урок', t.lastLesson ? archivedLessonWhenLabel(t.lastLesson) : 'Не было'], ['Проведено уроков', t.lessonsCount]]} />
+                <MemberIdentity name={t.name} photo={t.photo} detail={t.subjects?.filter(Boolean).join(' · ') || t.subject || 'Предмет не указан'} />
+                <MemberFacts entries={[['Последний урок', t.lastLesson ? archivedLessonWhenLabel(t.lastLesson) : 'Не было'], ['Уроков', t.lessonsCount]]} />
                 {uncertain || t.profileVisible !== true ? (
                   <>
                     <div className="mr-unavailable"><Status tone="neutral">{uncertain ? 'Доступность анкеты не проверена' : 'Анкета сейчас недоступна'}</Status></div>
