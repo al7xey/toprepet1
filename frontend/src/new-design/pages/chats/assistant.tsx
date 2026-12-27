@@ -86,6 +86,8 @@ function AssistantConversation({ owner, zone, compact = false, latest, onChangeH
   // deep links and imported study/guest questions keep their own context.
   const [resume] = useState(() => (compact || state?.resumeAssistant === true) && !homeQuery(state) && owner ? readAssistantResume(owner) : undefined);
   const [initialThread] = useState(() => state?.resumeAssistant === true && typeof state?.assistantThreadId === 'string' ? state.assistantThreadId : resume?.threadId || latest);
+  // Expanding a never-sent compact chat must not create an empty server thread.
+  const allowUnstarted = compact || (state?.resumeAssistant === true && !initialThread && !homeQuery(state));
   const initialDraft = resume?.drafts.get(initialThread ?? '') ?? (!initialThread ? resume?.drafts.get('') : undefined);
   const initialPhoto = (initialThread ?? '') === resume?.threadId ? resume : undefined;
   // Only the study index is a valid return target for the study entry.
@@ -268,7 +270,7 @@ ${thread.lastText}`).includes(word));
   // Remember unsent data in this authenticated tab only; server messages
   // themselves remain authoritative and are always fetched again.
   useLayoutEffect(() => {
-    if (!owner || (!threadId && (!compact || initialThread))) return;
+    if (!owner || (!threadId && (!allowUnstarted || initialThread))) return;
     // The active draft is represented by state, never a stale copy in the
     // inactive-thread map (clearing it must not resurrect it on thread changes).
     const key = threadId ?? '';
@@ -277,16 +279,16 @@ ${thread.lastText}`).includes(word));
     const saved = new Map(drafts.current);
     if (text || other) saved.set(key, { text, other }); else saved.delete(key);
     storeAssistantResume(owner, { threadId: key, drafts: saved, photo: selectedFile, photoKey: selectedFile ? photoRequestKey.current : null });
-  }, [owner, threadId, text, other, selectedFile, compact, initialThread]);
+  }, [owner, threadId, text, other, selectedFile, allowUnstarted, initialThread]);
   const loaded = useRef(false);
   useEffect(() => {
     if (loaded.current) return;
     loaded.current = true;
-    if (compact && !initialThread) return; // Opening a tab must never create a conversation.
+    if (allowUnstarted && !initialThread) return; // Opening a tab must never create a conversation.
     const action = homeQuery(state) ? 'new' : undefined;
     lastOpenAction.current = { action, id: initialThread };
     void load(action, initialThread).then((detail) => { if (detail) display(detail); });
-  }, [load, state, initialThread, compact]);
+  }, [load, state, initialThread, allowUnstarted]);
   useEffect(() => {
     if (!threadId || !jobId || pollError) return;
     let active = true;
@@ -378,7 +380,7 @@ ${thread.lastText}`).includes(word));
   }, [text, status.data?.photo, historyOpen, wideHistory]);
   const ensureThread = async () => {
     if (threadId) return threadId;
-    if (!compact || open.error) return null;
+    if (!allowUnstarted || open.error) return null;
     lastOpenAction.current = { action: 'new' };
     const detail = await load('new');
     if (!detail) return null;
@@ -412,7 +414,7 @@ ${thread.lastText}`).includes(word));
   };
   const pick = (file?: File) => {
     if (fileInput.current) fileInput.current.value = '';
-    if (!file || !status.data?.photo || (!threadId && !compact) || open.pending || remove.pending || photoBusy || send.pending) return;
+    if (!file || !status.data?.photo || (!threadId && !allowUnstarted) || open.pending || remove.pending || photoBusy || send.pending) return;
     if (!(file.type ? ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) : /\.(?:jpe?g|png|webp)$/i.test(file.name))) {
       setFileError('Формат файла не поддерживается. Выберите JPG, PNG или WebP.'); return;
     }
@@ -426,7 +428,7 @@ ${thread.lastText}`).includes(word));
     setSelectedFile(file);
   };
   const sendPhoto = async (file: File, caption: string) => {
-    if ((!threadId && !compact) || !photoRequestKey.current || open.pending || remove.pending || photoBusy || send.pending || [...caption].length > 500) return false;
+    if ((!threadId && !allowUnstarted) || !photoRequestKey.current || open.pending || remove.pending || photoBusy || send.pending || [...caption].length > 500) return false;
     const id = await ensureThread();
     if (!id) return false;
     const result = await photo.run(id, file, caption, photoRequestKey.current);
@@ -650,6 +652,7 @@ ${thread.lastText}`).includes(word));
               : <p>С чего начнем?</p>}
             <button type="button" className="as-example" onClick={() => { insertText(example); composer.current?.querySelector('textarea')?.focus(); }}>{matchedExample ? 'Найти по математике' : example}</button>
           </div>}
+          {!compact && allowUnstarted && !threadId && !open.pending && !open.error && <div className="tg-fragment as-item in"><div className="tg-msg in"><div className="tg-message-body"><span className="tg-text">{matchedExample ? 'Помогу подобрать репетитора по предмету. Разбор заданий сейчас недоступен.' : 'С чего начнем? Задайте вопрос по заданию или найдите репетитора.'}</span></div></div></div>}
           {(!compact || messages.length > 1) && messages.map((m) => <Bubble key={m.id} zone={zone} message={matchedExample && messages.length === 1 && m.role === 'assistant' ? {...m,text:'Помогу подобрать репетитора по предмету. Разбор заданий сейчас недоступен.'} : m} />)}
           {!compact && !matchedExample && messages.length > 1 && messages.at(-1)?.role === 'assistant' && !text && !locked &&
             <StudyActions draft={value => {
@@ -659,7 +662,7 @@ ${thread.lastText}`).includes(word));
           {threadId && api.chooseStudyHelp && !locked && messages.filter(m=>m.completedExplanation).length>=2 &&
             <HumanStudyHelp key={threadId} status={help[threadId]??'idle'} catalog={[...messages].reverse().find(m=>m.subjectCatalogUrl)?.subjectCatalogUrl}
               change={async action=>{const id=threadId;const next=await api.chooseStudyHelp!(id,action);setHelp(old=>({...old,[id]:next.status}));}}/>}
-          {!compact && threadId && messages.length === 1 && !text && !locked && (
+          {!compact && (threadId ? messages.length === 1 : allowUnstarted && !open.error) && !text && !locked && (
             <fieldset className="sky-prompts" aria-label="Начать вопрос">
               {[
                 { label: 'Разобрать задачу', prompt: 'Объясни по шагам, как ' },
@@ -699,11 +702,11 @@ ${thread.lastText}`).includes(word));
           }}>Другой черновик</Button>}
           <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''} tr-chat-entry${!status.data?.photo ? ' tr-chat-entry--text' : ''}`}>
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="trk-sr" tabIndex={-1} aria-hidden="true" disabled={!status.data?.photo} onChange={(e) => pick(e.target.files?.[0])} />
-            {status.data?.photo && <IconButton className="tg-attach" icon="plus" label="Прикрепить фото задания" disabled={(!threadId && !compact) || !!open.error || locked} onClick={() => fileInput.current?.click()} />}
+            {status.data?.photo && <IconButton className="tg-attach" icon="plus" label="Прикрепить фото задания" disabled={(!threadId && !allowUnstarted) || !!open.error || locked} onClick={() => fileInput.current?.click()} />}
             <textarea rows={1} readOnly={open.pending || remove.pending} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               aria-invalid={tooLong || undefined} aria-describedby={showCounter ? 'assistant-counter' : undefined}
               aria-label="Сообщение ИИ-помощнику" placeholder="Задайте вопрос" className="tg-input" onPointerDown={(e) => { e.currentTarget.dataset.pointerEntry = "true"; }} onBlur={(e) => { delete e.currentTarget.dataset.pointerEntry; }} />
-            <IconButton type="submit" className="tg-send" icon="send-up" label="Отправить" disabled={!length || tooLong || locked || !!open.error || (!threadId && !compact)} />
+            <IconButton type="submit" className="tg-send" icon="send-up" label="Отправить" disabled={!length || tooLong || locked || !!open.error || (!threadId && !allowUnstarted)} />
           </div>
           {showCounter && <div id="assistant-counter" className="as-counter">
             {tooLong && <strong role="alert">Сократите вопрос.</strong>} {length} / {MESSAGE_LIMIT}

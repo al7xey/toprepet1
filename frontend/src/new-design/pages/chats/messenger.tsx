@@ -3,7 +3,7 @@ import {Appointment} from './appointment';
 import { ChatReview } from './review';
 import { documentScale } from '@/shared/ui/document-scale';
 import { usePolling } from '../../lib/usePolling';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, NavLink, useLocation, useParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -403,12 +403,12 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
   const [viewPhotoId, setViewPhotoId] = useState<string | null>(null);
   const viewedPhoto = viewPhotoId ? list.find(message => message.id === viewPhotoId && message.imageUrl) : undefined;
   const [photoError, setPhotoError] = useState('');
-  const [photoPreview, setPhotoPreview] = useState<{file:File;url:string}|null>(null);
-  useEffect(() => {
-    if (!attachedFile) { setPhotoPreview(null); return; }
+  // The URL belongs to this mounted preview, not to the stored File draft.
+  const previewRef = useCallback((img: HTMLImageElement | null) => {
+    if (!img || !attachedFile) return;
     const url = URL.createObjectURL(attachedFile);
-    setPhotoPreview({file:attachedFile,url});
-    return () => URL.revokeObjectURL(url);
+    img.src = url;
+    return () => { URL.revokeObjectURL(url); };
   }, [attachedFile]);
   const preservingScroll = useRef(false);
   const followLatest = useRef(true);
@@ -689,7 +689,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
             </div>
           )}
           {attachedFile && <div className="tg-photo-preview">
-            {photoPreview?.file===attachedFile && <img src={photoPreview.url} alt="Фото перед отправкой" onError={() => {setPhotoError('Не удалось открыть выбранное фото. Выберите другое.');setPhoto(null);}} />}
+            <img ref={previewRef} alt="Фото перед отправкой" onError={() => {setPhotoError('Не удалось открыть выбранное фото. Выберите другое.');setPhoto(null);}} />
             <span>{attachedFile.name}</span>
             <IconButton icon="x" label="Убрать фото" onClick={() => { setPhoto(null); setPhotoError(''); input.current?.focus({ preventScroll: true }); }} />
           </div>}
