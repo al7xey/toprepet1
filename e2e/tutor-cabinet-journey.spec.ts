@@ -18,13 +18,13 @@ for(const width of [320,390,1440])test('Профиль репетитора: д�
     expect(lines).toBe(1);
   }
   await shot('account');
-  const access=main.getByRole('link',{name:'Доступ и чеки',exact:true});
+  const access=main.getByRole('link',{name:'Подписка',exact:true});
   await access.scrollIntoViewIfNeeded();
   await shot('access');
-  await expect(access).toHaveAccessibleDescription(/Pro/);
+  await expect(access).not.toHaveAttribute('aria-describedby',/.+/);
   await expect(access).toHaveAttribute('href','/account/subscription?product=pro');
   await access.click();
-  await expect(page.getByRole('heading',{name:'Доступ и чеки',level:1})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Подписка',level:1})).toBeVisible();
   await page.getByRole('link',{name:'Назад в профиль'}).click();
   await feed.click();
   await expect(main.getByRole('heading',{level:1})).toBeVisible();
@@ -54,15 +54,18 @@ test('Профиль читает статус Pro без заказа; добр
   const orders:string[]=[];
   page.on('request',req=>{if(req.method()==='POST'&&req.url().includes('/preview-orders/'))orders.push(req.url());});
   await page.goto('/tutor/account');
-  const access=page.getByRole('main').getByRole('link',{name:'Доступ и чеки',exact:true});
-  await expect(access).toHaveAccessibleDescription(/499 ₽ за 30 дней.*Отклики/);
+  const access=page.getByRole('main').getByRole('link',{name:'Подписка',exact:true});
+  await expect(access).not.toHaveAttribute('aria-describedby',/.+/);
   if(process.env.TUTOR_CABINET_PROOF) await page.screenshot({path:process.env.TUTOR_CABINET_PROOF+'/free-to-pro.png',fullPage:true});
   await access.click();
   const trial=page.getByRole('button',{name:'Попробовать 30 дней'});
   await trial.click();
   await expect(page.getByText(/^Пробный доступ до/)).toBeVisible();
   await page.getByRole('link',{name:'Назад в профиль'}).click();
-  await expect(access).toHaveAccessibleDescription(/Пробный Pro до .*МСК/);
+  await expect(access).not.toHaveAttribute('aria-describedby',/.+/);
+  await access.click();
+  await expect(page.getByText(/^Пробный доступ до/)).toBeVisible();
+  await page.getByRole('link',{name:'Назад в профиль'}).click();
   if(process.env.TUTOR_CABINET_PROOF) await page.screenshot({path:process.env.TUTOR_CABINET_PROOF+'/active-trial.png',fullPage:true});
   expect(orders).toEqual([]);
 });
