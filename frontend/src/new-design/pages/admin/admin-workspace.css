@@ -73,7 +73,7 @@
   .tr.tr.tr main:has(> .admin-workspace-heading) > .trk-empty { color:CanvasText; }
 }
 
-/* Keep empty queues, cards and metric groups perceptible on the white canvas. */
+/* Keep queue controls perceptible on the original pale wash. */
 @media not (prefers-contrast: more) {
  .tr.tr main:has(> .admin-workspace-heading) {
    --admin-rim:inset 0 1px 0 rgb(255 255 255 / 75%);
@@ -85,7 +85,7 @@
  }
  .tr.tr:has(.admin-workspace-heading) .trk-report-search .trk-input-box,
  .tr.tr main:has(> .admin-workspace-heading) .ap-filters :is(.trk-search,.trk-profile-filter select) {
-   background:var(--glass-input-face,linear-gradient(130deg,rgb(255 255 255 / 82%),rgb(244 244 246 / 60%)));
+   background:linear-gradient(130deg,rgb(255 255 255 / 82%),rgb(255 255 255 / 60%));
    border:1px solid var(--glass-input-edge,rgb(47 50 58 / 18%));
    box-shadow:inset 0 1px 0 rgb(255 255 255 / 72%);
  }
@@ -105,3 +105,12 @@
 .tr.tr .admin-queue-summary .btn {min-block-size:44px;white-space:nowrap;}
 .tr.tr.tr .admin-queue-hidden {display:none!important;}
 @media (max-width:760px){.tr.tr .admin-queue-tools {grid-template-columns:minmax(0,1fr);}}
+
+/* The mobile refresh belongs beside the title, not a row of its own. The
+   optional permission-gated support link still takes a separate full row. */
+@media (max-width:760px) {
+ .tr.tr.tr.tr .admin-metrics-heading .trk-pagehead-row:has(.trk-admin-tools) {grid-template-columns:minmax(0,1fr) auto auto;gap:var(--s2);align-items:center;}
+ .tr.tr.tr.tr .admin-metrics-heading .trk-pagehead-row:has(.trk-admin-tools) .trk-admin-tools {grid-column:3;grid-row:1;}
+ .tr.tr.tr.tr .admin-metrics-heading .trk-pagehead-row:has(.trk-admin-tools) .trk-pagehead-actions > .trk-iconbtn {grid-column:2;grid-row:1;justify-self:end;}
+ .tr.tr.tr.tr .admin-metrics-heading .trk-pagehead-row:has(.trk-admin-tools) .trk-pagehead-actions > .btn:not(.btn-icon) {grid-column:1/-1;grid-row:2;justify-self:stretch;}
+}

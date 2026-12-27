@@ -282,6 +282,15 @@
   -webkit-backdrop-filter: blur(22px) saturate(115%);
   backdrop-filter: blur(22px) saturate(115%);
 }
+/* A modal is over a dimmed, blurred page: the translucent veil there reads
+   gray, not like the surrounding glass. Make the actual form sheet white;
+   independent filter/nav materials and the inner glass controls stay intact. */
+.tr.tr.tr dialog.trk-modal[open] {
+  background: #fff !important;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .tr.tr.tr dialog.trk-modal[open] { background: Canvas !important; }
+}
 .tr.tr.tr dialog.trh-fpage :is(.trh-fpage-head, .trh-fpage-body, .trh-fpage-foot) {
   background: transparent !important;
 }

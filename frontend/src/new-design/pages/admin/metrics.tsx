@@ -28,7 +28,7 @@ export default function MetricsPage() {
   };
   return (
     <AppLayout role="admin">
-      <PageHeader className="admin-workspace-heading" title="Метрики" titleRef={title} actions={<>{support.data&&!support.error&&<Button to="/admin/subscriptions" variant="line">Поддержка подписок</Button>}<IconButton label="Обновить метрики" icon="repeat" disabled={metrics.loading} onClick={retry}/></>} />
+      <PageHeader className="admin-workspace-heading admin-metrics-heading" title="Метрики" titleRef={title} actions={<>{support.data&&!support.error&&<Button to="/admin/subscriptions" variant="line">Поддержка подписок</Button>}<IconButton label="Обновить метрики" icon="repeat" disabled={metrics.loading} onClick={retry}/></>} />
       {updatedAt && <output className="admin-queue-summary">{metrics.loading?'Обновляем метрики…':<>Последнее чтение: <time dateTime={updatedAt}>{moscowDateTime.format(new Date(updatedAt))}</time> МСК</>}</output>}
       {support.error && ![401, 403, 404].includes(support.status ?? 0) && (
         <Note tone="bad" action={<Button variant="line" size="s" onClick={support.reload}>Повторить</Button>}>

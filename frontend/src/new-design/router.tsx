@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
+import { lazy, useEffect, useLayoutEffect } from 'react';
 import { Route, Routes, useHref, useLocation } from 'react-router-dom';
 import { FavoritesProvider } from './lib/favorites';
 import './ui/favorites.css';
@@ -14,7 +14,7 @@ import { studentRoutes } from './routes/student';
 import { tutorRoutes } from './routes/tutor';
 import { tutorProfileRoutes } from './routes/tutorprofile';
 import { ToastProvider } from './ui';
-import { RouteLoading } from './ui/route-status';
+import { PersistentRouteShell } from './layout/persistent-route-shell';
 import './tr.css';
 import './home.css';
 import './ui/kit.css';
@@ -76,7 +76,6 @@ function SkipToMain() {
 }
 
 export function NewApp() {
-  const { pathname } = useLocation();
   return (
     <SessionProvider>
       <div className="tr">
@@ -89,8 +88,8 @@ export function NewApp() {
           <SkipToMain />
           <FavoritesProvider><ChatDraftsProvider>
             <ReviewDraftsProvider>
-              <Suspense key={pathname} fallback={<RouteLoading />}>
-                <ScrollToTop />
+              <ScrollToTop />
+              <PersistentRouteShell>
                 <Routes>
                   {publicRoutes}
                   {authRoutes}
@@ -101,7 +100,7 @@ export function NewApp() {
                   {adminRoutes}
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
-              </Suspense>
+              </PersistentRouteShell>
             </ReviewDraftsProvider>
           </ChatDraftsProvider></FavoritesProvider>
         </ToastProvider>

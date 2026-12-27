@@ -84,7 +84,16 @@ export function Modal({ open, onClose, title, children, footer, formActions, wid
     const onStart = (e: TouchEvent) => {
       if (closeTimer !== undefined) return;
       startY = e.touches[0].clientY; startAt = Date.now(); delta = 0; dragging = false;
-      canDrag = e.touches.length === 1 && !(e.target instanceof Element && e.target.closest('input,textarea,select,button,a,[contenteditable]'));
+      // Long forms scroll their inner .trk-modal-body while the dialog itself
+      // stays at scrollTop=0. A downward gesture already underway in scrolled
+      // content belongs to that scroll, even if it reaches the top midway.
+      const target = e.target instanceof Element ? e.target : null;
+      const body = el.querySelector<HTMLElement>('.trk-modal-body');
+      let scrolled = el.scrollTop > 1 || (body?.scrollTop ?? 0) > 1;
+      for (let node = target; node && node !== el; node = node.parentElement) {
+        if (node.scrollTop > 1) { scrolled = true; break; }
+      }
+      canDrag = e.touches.length === 1 && !scrolled && !target?.closest('input,textarea,select,button,a,[contenteditable]');
     };
     const onMove = (e: TouchEvent) => {
       if (reduceMotion.matches || !canDrag || e.touches.length !== 1 || window.getSelection()?.isCollapsed === false) return;

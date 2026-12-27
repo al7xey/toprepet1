@@ -60,3 +60,8 @@
 .tr .p-plan-live {display:grid;gap:var(--s3);}
 .tr .p-plan-live :is(p,h2) {margin:0;}
 .tr .p-checkout-terms {font-size:.94rem;line-height:1.5;}
+
+/* Offer describes the entire tier: paid scope and all inherited free features. */
+.tr .p-access-feature-groups{display:grid;gap:12px;min-inline-size:0;}
+.tr .p-access-feature-groups>section{display:grid;gap:10px;padding-block-start:12px;border-block-start:1px solid var(--line);}
+.tr .p-access-feature-groups h3{margin:0;font-size:1rem;font-weight:650;}

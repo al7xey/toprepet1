@@ -24,7 +24,7 @@
 .tr .plan-page :is(.plan-group-head h2,.account-price-line) {scroll-margin-block-start:calc(var(--tr-public-header-top,.5rem) + var(--tr-public-header-height,4rem) + .9rem);}
 .tr .plan-page :is(.plan-group-head h2,.account-price-line):focus:not(:focus-visible) {outline:0;}
 .tr.tr .plan-page [data-plan-pointer-focus]:focus {outline:0;}
-/* Independent glass cards, with small tier accents and consistent price hierarchy. */
+/* Independent glass cards, with distinct neutral tier materials and consistent price hierarchy. */
 .tr.tr.tr .wash .account-pricing-grid {
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3);min-inline-size:0;max-inline-size:100%;overflow:visible;
   background:none;border:0;box-shadow:none;
@@ -35,7 +35,7 @@
   border-radius:var(--r-card);color:var(--ink);height:100%;min-inline-size:0;
 }
 .tr.tr.tr.tr .wash .account-pricing-grid .card.account-pricing-paid {
-  border-color:var(--plan-edge);box-shadow:inset 0 1px 0 rgb(255 255 255 / 70%),0 2px 9px rgb(24 24 28 / 5%);
+  border-color:var(--plan-edge);box-shadow:var(--plan-lip);
 }
 .tr.tr .plan-page .plan-headline-copy {gap:.6rem;}
 .tr.tr .plan-page .plan-price {font-size:clamp(1.55rem,2.3vw,2.1rem);}

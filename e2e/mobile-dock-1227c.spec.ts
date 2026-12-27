@@ -12,6 +12,8 @@ test('Пять и четыре равные иконки без видимых �
     const dock=page.locator('.trk-tabbar');await expect(dock).toBeVisible();
     const links=dock.getByRole('link');await expect(links).toHaveCount(role==='student'?5:4);
     await expect(dock.locator('.fav-dock-caption')).toHaveCount(0);
+    await expect(dock).toHaveClass(/telegram-dock/);
+    await expect(dock).toHaveCSS('column-gap','4px');
     await expect(dock.locator('.tabpill')).toHaveCSS('background-image',/linear-gradient.*rgba/);
     await expect(dock).toHaveCSS('background-image',/linear-gradient.*rgba/);
     await expect(dock).not.toHaveCSS('backdrop-filter','none');
@@ -24,8 +26,9 @@ test('Пять и четыре равные иконки без видимых �
     }
     const geometry=await dock.evaluate(el=>{
       const rect=el.getBoundingClientRect(),pill=el.querySelector('.tabpill')!.getBoundingClientRect(),cells=[...el.querySelectorAll('a.tab')].map(a=>a.getBoundingClientRect());
-      return {widths:cells.map(r=>r.width),heights:cells.map(r=>r.height),bottom:innerHeight-rect.bottom,top:pill.top-rect.top,base:rect.bottom-pill.bottom}
+      return {rail:rect.width,widths:cells.map(r=>r.width),heights:cells.map(r=>r.height),bottom:innerHeight-rect.bottom,top:pill.top-rect.top,base:rect.bottom-pill.bottom}
     });
+    expect(geometry.rail).toBeLessThanOrEqual(344.1);
     expect(Math.max(...geometry.widths)-Math.min(...geometry.widths)).toBeLessThan(1);
     expect(Math.min(...geometry.heights)).toBeGreaterThanOrEqual(44);
     expect(geometry.bottom).toBeLessThanOrEqual(10);
@@ -96,9 +99,48 @@ test('В чате точное число непрочитанных досту�
   await expect(chat).toBeVisible();
   const badge=chat.locator('.dock-count');
   await expect(badge).toHaveText('99+');
-  await expect(badge).toHaveCSS('background-color','rgb(32, 32, 32)');
+  await expect(badge).toHaveCSS('background-color','rgb(48, 49, 57)');
   await expect(badge).toHaveCSS('color','rgb(255, 255, 255)');
+  await expect(badge).toHaveCSS('display','grid');
+  await expect(badge).toHaveCSS('align-items','center');
+  await expect(badge).toHaveCSS('justify-items','center');
   const [cell,chip]=await Promise.all([chat.boundingBox(),badge.boundingBox()]);
   expect(chip!.x+chip!.width).toBeLessThanOrEqual(cell!.x+cell!.width);
+  await expectNoHorizontalScroll(page);
+});
+
+test('Профиль показывает только реальные непрочитанные уведомления, нулевой счетчик скрыт',async({page})=>{
+  test.skip((page.viewportSize()?.width??1440)>760,'Phone only');
+  await login(page,'student');
+  await page.evaluate(()=>{
+    const key='toprepet-mock-v5',state=JSON.parse(localStorage.getItem(key)!);
+    let first=true;
+    for(const n of state.notifications.filter((n:{userId:string})=>n.userId===state.sessionUserId)){
+      n.read=!first;first=false;
+    }
+    localStorage.setItem(key,JSON.stringify(state));
+  });
+  await page.goto('/me/account');
+  const profile=page.locator('.trk-tabbar').getByRole('link',{name:'Профиль',exact:true});
+  await expect(profile.locator('.dock-count')).toHaveText('1');
+  await expect(profile).toHaveAccessibleDescription('Непрочитанных уведомлений: 1');
+  await expect(profile.locator('.dock-count')).toHaveCSS('background-color','rgb(48, 49, 57)');
+  await page.getByRole('main').getByRole('link',{name:'Уведомления',exact:true}).click();
+  await expect(page.getByRole('main').getByRole('heading',{name:'Уведомления'})).toBeVisible();
+  await page.getByRole('button',{name:'Прочитать все',exact:true}).click();
+  await expect(profile.locator('.dock-count')).toHaveCount(0);
+  await profile.click();
+  await expect(page.getByRole('main').getByRole('heading',{name:'Профиль'})).toBeVisible();
+  await expect(profile.locator('.dock-count')).toHaveCount(0);
+  await page.evaluate(()=>{
+    const key='toprepet-mock-v5',state=JSON.parse(localStorage.getItem(key)!);
+    for(const n of state.notifications.filter((n:{userId:string})=>n.userId===state.sessionUserId)) n.read=true;
+    const own=new Set(state.conversations.filter((c:{studentId:string})=>c.studentId===state.sessionUserId).map((c:{id:string})=>c.id));
+    for(const m of state.messages)if(own.has(m.conversationId)&&m.authorId!==state.sessionUserId)m.read=true;
+    localStorage.setItem(key,JSON.stringify(state));
+  });
+  await page.reload();
+  await expect(profile).toBeVisible();
+  await expect(page.locator('.trk-tabbar .dock-count')).toHaveCount(0);
   await expectNoHorizontalScroll(page);
 });

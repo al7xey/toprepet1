@@ -1,6 +1,6 @@
 import {useEffect, useState, type MouseEvent} from 'react';
 import {useHref} from 'react-router-dom';
-import { plusBenefits, previewPrice } from '../../lib/product-terms';
+import { allFree, plusBenefits, previewPrice, proBenefits, studentFreeBenefits, tutorFreeBenefits } from '../../lib/product-terms';
 import { PublicLayout } from '../../layout/layouts';
 import { api } from '../../api';
 import { useSession } from '../../api/session';
@@ -13,18 +13,13 @@ const groups = [
   {
     role: 'student',
     audience: 'Ученику',
-    free: [
-      'Поиск репетитора, переписка и запись на урок',
-      'Обычные тесты и разборы',
-      '10 текстовых ответов ИИ в день',
-      'Одна активная заявка на поиск репетитора',
-    ],
+    free: studentFreeBenefits,
     paid: {
       name: 'Plus',
       price: previewPrice.plus,
       benefits: [
         ...plusBenefits,
-        'Все из Free',
+        allFree,
       ],
       action: 'Условия Plus',
       to: '/account/subscription?product=plus',
@@ -33,22 +28,11 @@ const groups = [
   {
     role: 'tutor',
     audience: 'Репетитору',
-    free: [
-      'Публикация одобренной анкеты в каталоге',
-      'Входящие обращения, переписка и запись на урок',
-      'Бесплатные материалы и базовая статистика диалогов за 30 дней',
-      'Просмотр заявок учеников без отправки новых откликов',
-    ],
+    free: tutorFreeBenefits,
     paid: {
       name: 'Pro',
       price: previewPrice.pro,
-      benefits: [
-        'Только с Pro: отклики на заявки учеников со своей ценой и сообщением',
-        'Приоритет в каталоге',
-        'Помощник для подготовки уроков, заданий и тестов (пока локальные шаблоны)',
-        'Подробная статистика: показы, просмотры, обращения и конверсия анкеты',
-        'Все из Free',
-      ],
+      benefits: [...proBenefits,allFree],
       action: 'Условия Pro',
       to: '/account/subscription?product=pro',
     },
@@ -100,7 +84,7 @@ export default function PricingPage() {
               ? <Button to="/teachers" variant="line">Найти репетитора</Button>
               : <Button to={user?.role === 'tutor' ? '/tutor/profile' : '/for-repetitor'} variant="line">{user?.role === 'tutor' ? 'Моя анкета' : 'Как стать репетитором'}</Button>}</div>
           </Card>
-          <Card as="article" className={'account-pricing-card account-pricing-paid plan-surface plan-row-inline plan-surface--'+product}>
+          <Card as="article" className={'account-pricing-card account-pricing-paid plan-surface plan-row-inline plan-surface--paid-dark plan-surface--'+product}>
             <h3 data-public-anchor tabIndex={-1} id={'plan-'+product} className="account-price-line"><PlanHeadline product={group.role==='student'?'plus':'pro'} role={group.role} price={plan.price}/></h3>
             <ul className="plan-feature-list">{plan.benefits.map(benefit => <li key={benefit}><span className="plan-feature-check"><Icon name="check" size={15}/></span><span>{benefit}</span></li>)}</ul>
             <div className="plan-row-actions">{!user || group.role === user.role

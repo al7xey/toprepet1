@@ -31,6 +31,7 @@ export default function HelpPage() {
   const words = normalize(query.trim()).split(/\s+/).filter(Boolean).map(word=>word.length>4?word.replace(/[аеёиоуыэюя]$/,''):word);
   const visible = items.filter(([question, answer]) => words.every(word => normalize(question + ' ' + answer).includes(word)));
   const faqRef=useRef<HTMLDivElement>(null);
+  const contactRef=useRef<HTMLElement>(null);
   useEffect(()=>{
     // Search also matches answers. Reveal the sole result once so it is readable.
     if(words.length&&visible.length===1){const answer=faqRef.current?.querySelector('details');if(answer)answer.open=true;}
@@ -47,14 +48,13 @@ export default function HelpPage() {
       {!user && <Tabs value={tutor ? 'tutor' : 'student'} onChange={setAudience} items={[{value:'student',label:'Ученику'},{value:'tutor',label:'Репетитору'}]} />}
       <div className="p-help-index">
         <SearchField label="Поиск по вопросам" placeholder="Например, оплата" value={query} onChange={setQuery}/>
-        <button type="button" className="p-help-jump" onClick={()=>document.getElementById("help-contact")?.scrollIntoView({block:"start",behavior:"instant"})}><Icon name="chat" />Связаться с поддержкой<Icon name="right" /></button>
+        <button type="button" className="p-help-jump" onClick={()=>{const contact=contactRef.current;if(!contact)return;contact.focus({preventScroll:true});contact.scrollIntoView({block:"start",behavior:"instant"});}}><Icon name="chat" />Связаться с поддержкой<Icon name="right" /></button>
       </div>
       <Section title="Вопросы и ответы" className="p-help-faq" reveal={false}>
         {query.trim()&&<div className="p-reading-results"><output>Найдено ответов: {visible.length} из {items.length}</output>{visible.length>0&&<Button variant="line" size="s" onClick={()=>setQuery('')}>Все вопросы</Button>}</div>}
         {visible.length ? <div ref={faqRef}><Faq items={visible} /></div> : <EmptyState icon="search" title="Ответ не найден" text="Попробуйте другие слова или напишите в поддержку." actions={<Button variant="line" onClick={()=>setQuery('')}>Все вопросы</Button>}/>}
       </Section>
-      <div id="help-contact">
-      <Section title="Связаться с поддержкой" className="p-help-contact" reveal={false}>
+      <Section id="help-contact" ref={contactRef} tabIndex={-1} title="Связаться с поддержкой" className="p-help-contact" reveal={false}>
         <div className="p-help-ways">
           <div>
             <h3 className="h3"><Icon name="cal" />Вопрос по занятию</h3>
@@ -68,7 +68,6 @@ export default function HelpPage() {
           </div>
         </div>
       </Section>
-      </div>
     </PublicLayout>
   );
 }

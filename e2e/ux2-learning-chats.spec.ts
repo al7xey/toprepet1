@@ -66,9 +66,17 @@ test('диалоги: свободный список, точный счетчи
   await expect(inbox.locator('.tg-unread').first()).toContainText('Непрочитанных: 1');
   await expect(inbox.locator('.tg-unread').last().locator('[aria-hidden=true]')).toHaveText('99+');
   for(const badge of await inbox.locator('.tg-unread').all()){
-    await expect(badge).toHaveCSS('background-color','rgb(36, 36, 40)');await expect(badge).toHaveCSS('color','rgb(255, 255, 255)');
+    await expect(badge).toHaveCSS('background-color','rgb(48, 49, 57)');await expect(badge).toHaveCSS('color','rgb(255, 255, 255)');
     await expect(badge).toHaveCSS('border-radius','50%');
-    const box=await badge.boundingBox();expect(Math.abs(box!.height-box!.width)).toBeLessThan(1.25);
+    const value=badge.locator('[aria-hidden=true]');
+    const box=await badge.boundingBox(); const text=await value.boundingBox();
+    const expected=(await value.innerText())==='99+'?24:18;
+    const size=await badge.evaluate(el=>{const style=getComputedStyle(el);return [parseFloat(style.width),parseFloat(style.height)]});
+    expect(Math.abs(size[0]-expected)).toBeLessThan(.05);expect(Math.abs(size[1]-expected)).toBeLessThan(.05);
+    expect(Math.abs(box!.height-box!.width)).toBeLessThan(.5);
+    expect(Math.abs((box!.x+box!.width/2)-(text!.x+text!.width/2))).toBeLessThanOrEqual(.5);
+    expect(Math.abs((box!.y+box!.height/2)-(text!.y+text!.height/2))).toBeLessThanOrEqual(.5);
+    await expect(badge).toHaveCSS('backdrop-filter','none');
   }
   await expect(inbox).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
   const name=await links.first().locator('.tg-person-name').innerText();

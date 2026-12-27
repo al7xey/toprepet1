@@ -10,3 +10,8 @@
 .tr.tr.tr .p-help-faq .faq details[open] {background:rgb(255 255 255 / 27%);}
 .tr.tr.tr .p-help-faq details[open] > summary > .i {transform:rotate(45deg);}
 @media(min-width:961px){.tr.tr .p-help-index {grid-template-columns:minmax(0,1fr) max-content;align-items:center;}}
+
+/* Programmatic section focus establishes the next Tab destination. Keep the
+   reading area free of a heavy outline on the whole section. */
+.tr.tr.tr #help-contact:focus {outline:none;}
+.tr.tr.tr #help-contact:focus-visible > .sec-h > h2 {text-decoration:underline;text-decoration-color:var(--focus-ring);text-underline-offset:.2em;}
