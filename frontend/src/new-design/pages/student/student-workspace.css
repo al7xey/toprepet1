@@ -59,3 +59,5 @@
 .tr .p-move-context p {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:0}
 .tr .p-move-context p > span {color:var(--muted)}
 .tr .p-move-context p > b {font-variant-numeric:tabular-nums}
+
+.tr .student-local-time {display:block;font-size:var(--fs-small);font-weight:500;line-height:1.45;color:var(--muted)}

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { LessonStatus, StudyRequest } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
@@ -57,7 +57,19 @@ function Detail({ request, requestVerified, responses, onChange, onRefresh, titl
   const refreshedFailure = requestVerified && !responses.loading && !responses.error ? failedResponse : null;
   const restore = useRef(false);
   const closeError = useRef<HTMLDivElement>(null);
-  const renew = useMutation(() => api.renewRequest(request.id));
+  const renew = useMutation(async () => {
+    try { return await api.renewRequest(request.id); }
+    catch (error) {
+      // A failure after the write is not a reason to extend again. Confirm the
+      // new deadline of this exact request, not just another open entry.
+      const uncertain = !(error instanceof ApiError) || error.status===408 || error.status>=500 || error.code==='not_expired';
+      if (!uncertain) throw error;
+      const current = await api.getRequest(request.id).catch(() => null);
+      if (current?.id!==request.id || current.status!=='open' ||
+          !(Date.parse(current.expiresAt)>Math.max(Date.now(),Date.parse(request.expiresAt)))) throw error;
+      return current;
+    }
+  });
   const close = useMutation(async () => {
     try {
       return await api.closeRequest(request.id);

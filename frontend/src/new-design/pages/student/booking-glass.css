@@ -88,3 +88,5 @@
   .tr .p-book-outcome-actions { inline-size: 100%; }
   .tr.tr .p-book-outcome-actions > .btn-primary { flex: 1 1 100%; }
 }
+
+.tr .p-book-outcome .student-local-time {display:block;font-size:var(--fs-small);font-weight:500;color:var(--muted);margin-top:4px}
