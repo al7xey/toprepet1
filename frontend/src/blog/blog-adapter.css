@@ -11,8 +11,8 @@
 .blog-root .blog-admin-header > div { min-height:62px; display:flex; align-items:center; gap:18px; }
 .blog-root .blog-admin-header > div > a { display:inline-flex; align-items:center; min-height:var(--target-min); margin-right:auto; font-size:1.03rem; font-weight:800; }
 .blog-root .blog-admin-header nav { display:flex; align-items:center; gap:4px; }
-.blog-root .blog-admin-header nav a,.blog-root .blog-admin-header nav button { display:inline-flex; align-items:center; flex:none; min-height:var(--target-min); padding:9px 11px; border:0; border-radius:11px; background:none; font-size:.84rem; font-weight:750; }
-.blog-root .blog-admin-header nav a:hover,.blog-root .blog-admin-header nav button:hover { color:var(--ink); background:var(--surface); }
+.blog-root .blog-admin-header nav a,.blog-root .blog-admin-header .blog-admin-exit { display:inline-flex; align-items:center; flex:none; min-height:var(--target-min); padding:9px 11px; border:0; border-radius:11px; background:none; font-size:.84rem; font-weight:750; }
+.blog-root .blog-admin-header nav a:hover,.blog-root .blog-admin-header .blog-admin-exit:hover { color:var(--ink); background:var(--surface); }
 .blog-root .blog-admin-main { max-width:1184px; min-height:70vh; padding-block:30px 90px; }
 .blog-root .blog-admin-main h1,.blog-root .blog-login h1 { margin:var(--s2) 0 var(--s5); font-size:var(--page-size); font-weight:700; letter-spacing:-.035em; line-height:1.2; overflow-wrap:anywhere; }
 .blog-root :is(.blog-admin-title,.blog-admin-list,.blog-stats,.blog-admin-form,.blog-login) { min-width:0; overflow-wrap:anywhere; }
@@ -116,12 +116,13 @@
 
 /* A separate editor workspace, using the same material as the public site. */
 .blog-root.blog-admin {
-  --cms-glass:linear-gradient(132deg,rgb(255 255 255 / 62%),rgb(250 251 252 / 34%));
-  --cms-field:linear-gradient(130deg,rgb(255 255 255 / 65%),rgb(252 252 253 / 30%));
+  --cms-glass:var(--glass-panel-face,linear-gradient(132deg,rgb(255 255 255 / 70%),rgb(240 240 243 / 44%)));
+  --cms-field:var(--glass-input-face,linear-gradient(130deg,rgb(255 255 255 / 82%),rgb(244 244 246 / 60%)));
   --line:rgb(47 50 58 / 16%);
   --field-edge:rgb(47 50 58 / 21%);
-  --cms-edge:rgb(47 50 58 / 14%);
-  background:linear-gradient(125deg,#d6e8fa 0%,#f7fafc 48%,#ede8fa 100%);
+  --cms-edge:var(--glass-panel-edge,rgb(47 50 58 / 13%));
+  /* The editor owns its canvas outside .tr; only surfaces keep optical glass. */
+  background:#fff;
   display:flow-root;
   min-height:calc(100dvh / var(--interface-scale,1));
 }
@@ -134,10 +135,12 @@
   margin:12px auto 0;
   width:min(1184px,calc(100% - 32px));
   top:12px;
+  -webkit-backdrop-filter:blur(20px);
   backdrop-filter:blur(20px);
 }
 .blog-root.blog-admin .blog-admin-header > div {width:calc(100% - 32px);min-height:60px;}
-.blog-root.blog-admin .blog-admin-header nav :is(a,button) {border-radius:999px;font-size:14px;}
+.blog-root.blog-admin .blog-admin-header :is(nav a,.blog-admin-exit) {border-radius:999px;font-size:14px;}
+.blog-root.blog-admin .blog-admin-exit {flex:none;white-space:nowrap;min-block-size:44px;background:var(--glass-action-face,linear-gradient(145deg,rgb(255 255 255 / 76%),rgb(245 245 247 / 48%)));border:1px solid var(--glass-action-edge,rgb(47 50 58 / 16%));padding-inline:14px;}
 .blog-root.blog-admin .blog-admin-header nav a[aria-current="page"] {background:var(--cms-field);box-shadow:inset 0 0 0 1px var(--cms-edge);}
 .blog-root.blog-admin .blog-admin-form h2 {font-size:20px;}
 .blog-root.blog-admin .blog-admin-title {border:0;padding-bottom:12px;}
@@ -181,7 +184,8 @@
 }
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
   .blog-root.blog-admin {--cms-glass:var(--surface);--cms-field:var(--surface);background:var(--surface);}
-  .blog-root.blog-admin .blog-admin-header,.blog-root.blog-admin .simple-editor-toolbar {backdrop-filter:none;}
+  .blog-root.blog-admin .blog-admin-header,.blog-root.blog-admin .simple-editor-toolbar {backdrop-filter:none;-webkit-backdrop-filter:none;}
+  .blog-root.blog-admin .blog-admin-exit {background:Canvas;color:CanvasText;border-color:CanvasText;}
 }
 .blog-root.blog-admin .simple-editor-toolbar button {
   border:1px solid var(--cms-edge);border-radius:16px;background:var(--cms-field);
@@ -243,10 +247,15 @@
 .blog-root.blog-admin .blog-rubric-tools summary > .i {flex:none;}
 .blog-root.blog-admin .blog-rubric-tools[open] summary > .i {transform:rotate(180deg);}
 @media (max-width:700px) {
- .blog-root.blog-admin .blog-admin-header nav {overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;justify-content:flex-start;overscroll-behavior-inline:contain;gap:2px;}
+ /* Logout is a persistent top-row action; only destination links may scroll.
+    Single DOM button, so keyboard order and confirmation logic stay intact. */
+ .blog-root.blog-admin .blog-admin-header > div {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand exit" "nav nav";gap:2px 6px;align-items:center;}
+ .blog-root.blog-admin .blog-admin-header > div > a {grid-area:brand;margin:0;font-size:1rem;overflow-wrap:anywhere;}
+ .blog-root.blog-admin .blog-admin-header .blog-admin-exit {grid-area:exit;justify-self:end;}
+ .blog-root.blog-admin .blog-admin-header nav {grid-area:nav;min-width:0;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;justify-content:space-between;overscroll-behavior-inline:contain;gap:2px;}
  .blog-root.blog-admin .blog-admin-header nav::-webkit-scrollbar {display:none;}
- .blog-root.blog-admin .blog-admin-header nav :is(a,button) {flex:none;white-space:nowrap;min-block-size:44px;padding-inline:10px;}
- .blog-root.blog-admin .blog-admin-header nav a[aria-current="page"] {background:linear-gradient(140deg,rgb(255 255 255 / 68%),rgb(255 255 255 / 32%));box-shadow:inset 0 0 0 1px var(--cms-edge);font-weight:750;}
+ .blog-root.blog-admin .blog-admin-header nav a {flex:none;white-space:nowrap;min-block-size:44px;padding-inline:8px;}
+ .blog-root.blog-admin .blog-admin-header nav a[aria-current="page"] {background:var(--cms-field);box-shadow:inset 0 0 0 1px var(--glass-action-edge,rgb(47 50 58 / 16%));font-weight:750;}
 }
 @media (prefers-contrast:more),(forced-colors:active),(prefers-reduced-transparency:reduce) {
  .blog-root.blog-admin .blog-list-status {background:Canvas;color:CanvasText;border:1px solid CanvasText;}
@@ -261,7 +270,7 @@
 .blog-root.blog-admin .blog-list-category {overflow-wrap:anywhere;}
 .blog-root.blog-admin .blog-editor-dirty {display:block;margin:0 0 12px;color:var(--ink);font-size:.875rem;font-weight:650;}
 .blog-root.blog-admin .blog-slug-preview {font-size:.8125rem;font-weight:500;overflow-wrap:anywhere;color:var(--ink);}
-.blog-root.blog-admin .blog-unsaved-dialog {margin:auto;inline-size:min(calc(100% - 32px),480px);max-block-size:calc(100dvh - 32px);overflow:auto;border:1px solid rgb(255 255 255 / 90%);border-radius:var(--r-card,28px);padding:24px;color:var(--ink);background:linear-gradient(145deg,rgb(255 255 255 / 86%),rgb(247 247 253 / 76%));backdrop-filter:blur(20px) saturate(115%);box-shadow:0 12px 32px rgb(34 35 48 / 12%);}
+.blog-root.blog-admin .blog-unsaved-dialog {margin:auto;inline-size:min(calc(100% - 32px),480px);max-block-size:calc(100dvh - 32px);overflow:auto;border:1px solid rgb(255 255 255 / 90%);border-radius:var(--r-card,28px);padding:24px;color:var(--ink);background:var(--glass-sheet-face,linear-gradient(145deg,rgb(255 255 255 / 93%),rgb(246 246 249 / 86%)));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 12px 32px rgb(34 35 48 / 12%);}
 .blog-root.blog-admin .blog-unsaved-dialog::backdrop {background:rgb(40 43 58 / 20%);backdrop-filter:blur(4px);}
 .blog-root.blog-admin .blog-unsaved-dialog h2 {margin:0;font-size:1.32rem;line-height:1.35;}
 .blog-root.blog-admin .blog-unsaved-dialog p {font-size:1rem;line-height:1.5;margin:12px 0 18px;}

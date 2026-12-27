@@ -39,20 +39,18 @@
 .tr.tr .p-tutor-response .trk-chosen-chip { cursor:default; padding-inline-end:0; gap:0; min-height:var(--target-min,44px); max-width:100%; text-align:start; background:var(--water,var(--fill)); box-shadow:var(--rim) }
 .tr .p-tutor-response .trk-chosen-chip .i { flex:none }
 .tr .p-tutor-response .p-tutor-response-error:focus-visible { outline:2px solid var(--focus-ring); outline-offset:3px; border-radius:var(--r-control) }
-.tr.tr .p-tutor-response .p-tutor-response-submit { min-width:0; flex:1 1 140px }
-.tr.tr .p-tutor-response .p-tutor-response-submit:has(.p-tutor-response-error) { display:grid; gap:var(--s2); flex-basis:100% }
-.tr.tr .p-tutor-response .p-tutor-response-submit > .btn { width:100% }
+.tr.tr.tr .p-tutor-response .trk-form-actions {
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:var(--s2);
+  padding-block-start:var(--s2);
+}
+.tr.tr.tr .p-tutor-response .p-tutor-response-submit {display:grid;gap:var(--s2);min-width:0;inline-size:100%;}
+.tr.tr.tr .p-tutor-response .p-tutor-response-submit > .btn {inline-size:100%;min-block-size:44px;}
 @container tutor-response (min-width:500px) {
   .tr .p-tutor-response .p-tutor-response-fields { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .tr .p-tutor-response :is(.p-tutor-response-message,.p-tutor-response-calendar) { grid-column:1/-1 }
 }
 .tr .p-tutor-response .trk-chosen { list-style:none; margin:0; padding:0 }
 .tr .p-tutor-response .trk-chosen > li { min-width:0; max-width:100% }
-
-@media (max-width:400px) {
-  .tr.tr .p-tutor-response .trk-form-actions > .p-tutor-response-submit { flex: 0 0 auto; inline-size: 100%; }
-}
-
 
 /* In the wide tutor feed the author and response action belong together.
    Keep the narrower feed and sent-offer details in their existing stack. */
@@ -75,20 +73,9 @@
   .tr .p-tutor-response .p-tutor-response-context { background:Canvas; border-color:CanvasText; }
 }
 
-/* The actions share one row rather than consuming a second mobile viewport
-   strip. Longer delivery errors retain the full width and wrap normally. */
 @media (max-width:760px) {
-  .tr.tr.tr .p-tutor-response .trk-form-actions {
-    display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:var(--s2);
-  }
-  .tr.tr.tr .p-tutor-response .trk-form-actions > :is(.p-tutor-response-submit,.btn) {
-    min-width:0; width:100%;
-  }
-  .tr.tr.tr .p-tutor-response .trk-form-actions:has(.p-tutor-response-error,output,.trk-note) {
-    grid-template-columns:minmax(0,1fr);
-  }
   .tr .p-tutor-response .p-tutor-response-context {
-    border-radius:var(--r-card-compact); padding:var(--s2) var(--s3);
+    border-radius:var(--r-card-compact);padding:var(--s2) var(--s3);
   }
 }
 
@@ -122,8 +109,6 @@
 
 /* The reason for a disabled action is adjacent to the action, not below the viewport. */
 .tr .p-tutor-response-blocked {margin:0;color:var(--ink-2,var(--muted));line-height:1.35;font-size:.875rem;grid-column:1/-1}
-.tr.tr.tr .p-tutor-response .trk-form-actions:has(.p-tutor-response-blocked):not(:has(.p-tutor-response-error)) {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:8px}
-.tr.tr.tr .p-tutor-response .p-tutor-response-submit:has(.p-tutor-response-blocked):not(:has(.p-tutor-response-error)){display:contents}
 .tr.tr.tr .p-tutor-response .p-response-durations {display:flex;flex-wrap:wrap;gap:8px}
 .tr.tr.tr .p-tutor-response .p-response-durations > .btn {flex:1 1 4.5rem;min-inline-size:0;max-inline-size:none;inline-size:auto;min-block-size:44px;white-space:nowrap;padding-inline:8px}
 .tr.tr.tr .p-tutor-response .p-response-durations > .btn[aria-pressed=false] {background:var(--glass-action-face,var(--panel));color:var(--ink);box-shadow:inset 0 0 0 1px var(--glass-action-edge,var(--line))}

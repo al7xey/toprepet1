@@ -49,8 +49,8 @@ function AdminNav({onExit}:{onExit:()=>void}) {
       <NavLink to="/blog/admin/articles">Статьи</NavLink>
       <NavLink to="/blog/admin/categories">Рубрики</NavLink>
       <Link to="/blog/">Блог</Link>
-      <button type="button" onClick={onExit}>Выйти</button>
     </nav>
+    <button className="blog-admin-exit" type="button" onClick={onExit}>Выйти</button>
   </div></header>;
 }
 function Login() { const navigate = useNavigate(); const [email,setEmail] = useState(''); const [password,setPassword] = useState(''); const [error,setError] = useState(''); const [busy,setBusy] = useState(false); const ready = useCredentialFormReady(); async function submit(event: SyntheticEvent) { event.preventDefault(); if (!ready) return; setBusy(true); setError(''); const { error: signError } = await blogDb.auth.signInWithPassword({ email, password }); if (signError) { setError('Не удалось войти. Проверьте логин и пароль.'); setBusy(false); return } const { data, error: adminError } = await blogDb.rpc('is_blog_admin'); if (adminError || !data) { await blogDb.auth.signOut(); setError('Для этого аккаунта нет доступа к админке.'); setBusy(false); return } void navigate('/blog/admin/') } return <div className="blog-root blog-admin ym-hide-content ym-disable-keys"><main className="blog-login"><Link to="/blog/"><Icon name="back" size={18} /> Блог</Link><h1>Вход в админку</h1><form method="post" onSubmit={submit}><label>Электронная почта<input type="email" name="email" required readOnly={!ready} autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} /></label><label>Пароль<input type="password" name="password" required readOnly={!ready} autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} /></label>{error && <p role="alert" className="blog-error">{error}</p>}<button className="blog-button" type="submit" disabled={!ready || busy}>Войти</button></form></main></div> }

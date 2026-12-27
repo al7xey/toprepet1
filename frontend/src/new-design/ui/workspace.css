@@ -102,7 +102,7 @@
   .tr.tr .tg-row-text span {font-size:14px}
   .tr.tr .tg-thread {padding:24px;scroll-padding-top:20px}
   .tr.tr .tg-msg.in {background:#ffffffdf;box-shadow:var(--depth);border-radius:22px 22px 22px 8px}
-  .tr.tr .tg-msg.out {background:linear-gradient(125deg,#eef1fbeb,#f8fbffe3);box-shadow:var(--depth);border-radius:22px 22px 8px 22px;color:var(--ink)}
+  .tr.tr .tg-msg.out {background:linear-gradient(125deg,rgb(239 241 243 / 85%),rgb(250 250 251 / 72%));box-shadow:var(--depth);border-radius:22px 22px 8px 22px;color:var(--ink)}
   .tr.tr .tg-msg {padding:12px 16px;font-size:16px}
   .tr.tr .tg-msg :is(.tg-text,.tg-message-body) {filter:none}
   .tr.tr .tg-day span,.tr.tr .tg-sys {padding:6px 12px;border-radius:20px;background:#ffffff8c}
@@ -224,7 +224,7 @@
 .tr.tr .trh-fpage .opt:is(.on,[aria-pressed=true]) {outline:none!important;box-shadow:var(--rim)!important;background:transparent!important;font-weight:710!important}
 .tr.tr .trh-fpage .trk-iconbtn {background:transparent;box-shadow:var(--rim)}
 @media(max-width:960px) {
-  .tr.tr .wash.trh-page {background:radial-gradient(ellipse at 108% 6%,#eef1fb66,transparent 60%),#fff}
+  .tr.tr .wash.trh-page {background:#fff}
   .tr.tr .trk-input-box {min-height:56px;height:56px;padding:8px 18px;align-items:center}
   .tr.tr .trk-input-box:has(textarea) {height:auto;min-height:120px}
   .tr.tr .trk-input-box .trk-input {min-height:0;height:100%;padding:0}
@@ -258,7 +258,7 @@
 
 /* White page and transparent controls: owner review, desktop first. */
 .tr.tr:not(.trk-modal-root),.tr.tr .wash,.tr.tr .wash.trh-page {background:#fff!important}
-.tr.tr::before {background:#fff!important}
+.tr.tr::before {content:none}
 .tr.tr .trh-fpage .trh-filter-prices label {background:transparent}
 .tr.tr.tr .wash .trk-tabs.trk-seg button.on {font-weight:710!important}
 .tr.tr .trh-public-nav>.hdr>.sky-links a[aria-current] {font-weight:650;text-shadow:none}
@@ -371,25 +371,19 @@
 .tr.tr.tr :is(dialog.trh-fpage[open] .trh-fpage-opts,.trk-option-chips) .opt:is(.on,[aria-pressed=true]):focus-visible {
   outline-width:3px!important;outline-offset:-3px;
 }
-/* Graphite and cool glass palette, latest owner direction. */
-.tr.tr {--glass-sheet:linear-gradient(125deg,#f9fbfff6,#eeeffaed);--brand-graphite:#303139;--action-graphite:#303139;--accent:#303139;--accent-press:#24252c;--focus-ring:#66718f;--selection-edge:rgb(47 50 58 / 30%);--choice-selected-ring:inset 0 0 0 1px var(--selection-edge);--choice-pressed-glass:linear-gradient(145deg,rgb(255 255 255 / 90%),rgb(255 255 255 / 58%));--lg-selection:#dce5fa;--tint:linear-gradient(175deg,#484952,#24252c);--panel:linear-gradient(125deg,#ffffff80,#ffffff40);--water:linear-gradient(125deg,#ffffff70,#ffffff28);--field:linear-gradient(125deg,#ffffff90,#ffffff50)}
-.tr.tr:not(.trk-modal-root) {background:linear-gradient(125deg,#b8d9ff,#e7eafb 48%,#cabcf6)!important;background-attachment:fixed!important}
-.tr.tr .wash,.tr.tr .wash.trh-page {background:transparent!important}
-.tr.tr::before {background:radial-gradient(ellipse at 10% 10%,#a6d3ff,transparent 65%),radial-gradient(ellipse at 95% 0%,#b49aef99,transparent 65%),linear-gradient(130deg,#edf4ff,#f7f7ff)!important}
+/* Liquid Glass on the white canvas. */
+.tr.tr {--glass-sheet:var(--glass-sheet-face);--brand-graphite:#303139;--action-graphite:#303139;--accent:#303139;--accent-press:#24252c;--focus-ring:#66718f;--selection-edge:rgb(47 50 58 / 30%);--choice-selected-ring:inset 0 0 0 1px var(--selection-edge);--choice-pressed-glass:linear-gradient(145deg,rgb(255 255 255 / 90%),rgb(255 255 255 / 58%));--lg-selection:#eeeff1;--tint:linear-gradient(175deg,#484952,#24252c);--panel:var(--glass-panel-face);--water:var(--glass-action-face);--field:var(--glass-input-face)}
+.tr.tr:not(.trk-modal-root) {background:#fff!important}
+.tr.tr .wash,.tr.tr .wash.trh-page {background:#fff!important}
+.tr.tr::before {content:none}
 .tr.tr.tr :is(.wash,.trk-modal,.trh-fpage) .btn-primary:is(:not(:disabled,[aria-disabled=true]),.trk-loading) {background:linear-gradient(175deg,#484952,#24252c)!important;box-shadow:inset 0 1px 1px #ffffff40,0 4px 10px #24252c25!important}
 .tr.tr .logo .logo-mark {background-color:#303139!important}
 .tr.tr.tr .tcg .tc.tutor-card--sketch,.tr.tr.tr .trh-main :is(.card.trk-card,.panel,.trk-empty) {background:var(--panel);backdrop-filter:blur(18px)}
 .tr.tr ::selection {background:#dce5fa;color:#24252c}
 
-/* Predominantly white optical surfaces. */
-.tr.tr:not(.trk-modal-root) {background:linear-gradient(135deg,#d9ebff,#f8fbff 45%,#e9e3fa)!important}
-.tr.tr::before {background:
-  radial-gradient(ellipse 52% 58% at 0% 8%,#bbdcffcc,transparent 85%),
-  radial-gradient(ellipse 50% 50% at 95% 5%,#d1c5f599,transparent 90%),
-  radial-gradient(ellipse 45% 45% at 38% 38%,#ffffffed,transparent 90%),
-  radial-gradient(ellipse 48% 48% at 100% 65%,#ffffffed,transparent 90%),
-  radial-gradient(ellipse 58% 50% at 10% 100%,#cfe7ff99,transparent 90%),
-  linear-gradient(135deg,#e6f1ff,#f9fbff 50%,#eeeafa)!important}
+/* White canvas; optical effects belong only to components. */
+.tr.tr:not(.trk-modal-root) {background:#fff!important}
+.tr.tr::before {content:none}
 .tr.tr.tr .tcg .tc.tutor-card--sketch:hover {border-color:transparent!important;box-shadow:var(--depth)!important}
 .tr.tr.tr .tcg .tc.tutor-card--sketch:focus-visible {outline:2px solid var(--focus-ring)!important;outline-offset:3px}
 @media(min-width:961px) {

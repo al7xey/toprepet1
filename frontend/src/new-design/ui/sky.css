@@ -1,6 +1,6 @@
-/* Sky — one canvas, with stronger opacity on reading surfaces. */
+/* White canvas, with separate optical reading and control surfaces. */
 .tr.tr {
-  --rubber-pillow: #eef1fb;
+  --rubber-pillow:#f0f1f3;
   --action-graphite: #303139;
   --brand-graphite: #303139;
   --accent: #303139;
@@ -12,18 +12,18 @@
   --line: #dedee1;
   --fill: #eef1fb;
   --fill-strong: #eef1fb;
-  --lg-selection: #eef1fb;
+  --lg-selection:#eeeff1;
   --icon-ink: currentColor;
   --sky-shadow: inset 0 1px 1px white, 0 8px 32px #45465010, 0 1px 4px #4546500a;
   --sky-glass: linear-gradient(130deg,#ffffffda,#ffffff96);
   --sky-image:none;
-  background: #f8fbff;
+  background: #fff;
 }
 .tr.tr .wash.trh-page {
-  background: linear-gradient(#f8fbffc9, #f8fbff 740px),var(--sky-image) center top / 100% 740px no-repeat, #f8fbff;
+  background:#fff;
 }
 .tr.tr .trh-page:has(.sky-hero) {
-  background: linear-gradient(#ffffff45, #ffffff15 300px, #f8fbff 740px),var(--sky-image) center top / 100% 740px no-repeat, #f8fbff;
+  background:#fff;
 }
 .tr.tr .trh-public-nav > .hdr.surf:not(.m),
 .tr.tr .trk-app .trk-sidebar,
@@ -116,7 +116,7 @@
 .tr.tr .trh-hero .trk-calc {width:100%}
 .tr.tr .trh-main :focus-visible:not(input,textarea) {outline:3px solid #303139;outline-offset:3px}
 
-.tr.tr .tg-thread.as-thread {background:linear-gradient(#f8fbff,#fff)}
+.tr.tr .tg-thread.as-thread {background:#fff}
 .tr .sky-prompts {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .tr .sky-prompts button {
   min-height:44px;

@@ -4,7 +4,7 @@ import { StudyActions } from '../../ui/study-actions';
 import { homeQuery } from '../../lib/home-query';
 import { readAssistantResume, storeAssistantResume } from '../../lib/assistant-resume';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { subjects } from '../../../entities/lesson';
 import { api } from '../../api';
 import { ApiError } from '../../api/contract';
@@ -81,11 +81,13 @@ export function AssistantPanel(props: PanelMode = {}) {
 }
 
 function AssistantConversation({ owner, zone, compact = false, latest, onChangeHistory }: { owner: string;zone?:string } & PanelMode) {
-  const { state } = useLocation();
+  const location = useLocation();
+  const { state } = location;
+  const navigate = useNavigate();
   // Only a deliberate opening from the overview resumes a stored draft;
   // deep links and imported study/guest questions keep their own context.
   const [resume] = useState(() => (compact || state?.resumeAssistant === true) && !homeQuery(state) && owner ? readAssistantResume(owner) : undefined);
-  const [initialThread] = useState(() => state?.resumeAssistant === true && typeof state?.assistantThreadId === 'string' ? state.assistantThreadId : resume?.threadId || latest);
+  const [initialThread] = useState(() => state?.resumeAssistant === true && typeof state?.assistantThreadId === 'string' && (!state.assistantOwner || state.assistantOwner === owner) ? state.assistantThreadId : resume?.threadId || latest);
   // Expanding a never-sent compact chat must not create an empty server thread.
   const allowUnstarted = compact || (state?.resumeAssistant === true && !initialThread && !homeQuery(state));
   const initialDraft = resume?.drafts.get(initialThread ?? '') ?? (!initialThread ? resume?.drafts.get('') : undefined);
@@ -267,6 +269,17 @@ ${thread.lastText}`).includes(word));
     setJobId(detail.pendingPhotoId ?? null);
     setPollError(false);
   };
+  // Once a real conversation is opened, identify it in this browser history
+  // entry. The in-memory draft map cannot survive a reload; its absence must
+  // not turn a previously opened conversation back into a new empty one.
+  // Persist only the account-scoped thread ID, never message or photo data.
+  useLayoutEffect(() => {
+    if (compact || !threadId || !owner) return;
+    if (state?.resumeAssistant === true && state.assistantThreadId === threadId && state.assistantOwner === owner && !homeQuery(state)) return;
+    void navigate({pathname:location.pathname,search:location.search,hash:location.hash}, {
+      replace:true,preventScrollReset:true,state:{...state,resumeAssistant:true,assistantThreadId:threadId,assistantOwner:owner,homeQuery:undefined},
+    });
+  }, [compact,threadId,owner,state,navigate,location.pathname,location.search,location.hash]);
   // Remember unsent data in this authenticated tab only; server messages
   // themselves remain authoritative and are always fetched again.
   useLayoutEffect(() => {

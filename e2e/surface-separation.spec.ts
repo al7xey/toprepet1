@@ -15,12 +15,14 @@ test('стеклянная шторка: нет кольца после тапа
   await expect(close).toHaveCSS('border-top-style', 'none');
   const sheetSkin = await sheet.evaluate(n => ({
     fill: getComputedStyle(n).backgroundImage,
+    color: getComputedStyle(n).backgroundColor,
     filter: getComputedStyle(n).filter,
     transparencyOff: matchMedia('(prefers-contrast:more), (forced-colors:active), (prefers-reduced-transparency:reduce)').matches,
     supported: CSS.supports('backdrop-filter','blur(1px)') || CSS.supports('-webkit-backdrop-filter','blur(1px)'),
   }));
   if (!sheetSkin.transparencyOff && sheetSkin.supported) {
-    expect(sheetSkin.fill).toContain('gradient');
+    expect(sheetSkin.fill).toBe('none');
+    expect(sheetSkin.color).toBe('rgb(255, 255, 255)');
     expect(sheetSkin.filter, 'размывается фон, не текст диалога').toBe('none');
     await expect(canvas).toHaveCSS('filter', /blur\(/);
     await expect(sheet.locator('.trh-fpage-foot')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');

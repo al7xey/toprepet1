@@ -262,7 +262,7 @@ function MoveModal({ lesson, upcoming, onClose, onDone }: { lesson: Lesson; upco
     if (updated) onDone(updated);
   };
   return (
-    <Modal open dismissible={!move.pending} onClose={onClose} width={640} title="Перенести урок" className="lesson-move-dialog" formActions={{ primary: <Button onClick={submit} disabled={!canSubmit} loading={move.pending}>Предложить это время</Button>, secondary: <Button variant="fill" onClick={onClose} disabled={move.pending}>Закрыть</Button> }}>
+    <Modal open dismissible={!move.pending} onClose={onClose} width={640} title="Перенести урок" className="lesson-move-dialog" formActions={{ primary: <Button onClick={submit} disabled={!canSubmit} loading={move.pending}>Предложить это время</Button> }}>
       <div className="p-move-context">
         <p><span>Сейчас</span> <b>{lessonWhenLabel(lesson.start)}</b></p>
         <p aria-live="polite"><span>Новое время</span> <b>{start ? lessonWhenLabel(start) : 'Не выбрано'}</b></p>

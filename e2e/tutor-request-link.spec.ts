@@ -18,7 +18,7 @@ test('выбранная заявка из ленты открывает пра�
   await expect(response.getByText('6 класс', { exact: true })).toBeVisible();
   await expect(response.getByText('Взрослый, A2', { exact: true })).toHaveCount(0);
   if (capture) await page.screenshot({ path: capture + '-target.png' });
-  await response.getByRole('button', { name: 'Отмена', exact: true }).press('Enter');
+  await response.getByRole('button', { name: 'Закрыть', exact: true }).press('Enter');
   await expect(response).toHaveCount(0);
   await expect(page).toHaveURL(/\/tutor\/requests\/?$/);
   await expect(page.getByRole('article').filter({ hasText: phrase }).getByRole('button', { name: 'Откликнуться' })).toBeFocused();

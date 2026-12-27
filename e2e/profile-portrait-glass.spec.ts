@@ -1,7 +1,7 @@
 import {expect, test} from '@playwright/test';
 
 for (const [width,height] of [[320,568],[390,844],[430,932],[768,1024],[1440,900]]) {
-  test(`Анкета из каталога, портрет и цельное стекло до подвала — ${width}×${height}`, async ({page})=>{
+  test(`Анкета из каталога, портрет и белый лист и стеклянные действия до подвала — ${width}×${height}`, async ({page})=>{
     await page.setViewportSize({width,height});
     await page.goto('/teachers/');
     const card=page.locator('.tc.tutor-card--sketch').filter({hasText:'Дмитрий Волков'}).first();
@@ -25,10 +25,11 @@ for (const [width,height] of [[320,568],[390,844],[430,932],[768,1024],[1440,900
       await expect(page.locator('.trh-pf-scheduling')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
       const material=await main.evaluate(el=>{
         const c=getComputedStyle(el,'::before');
-        return {image:c.backgroundImage,filter:c.backdropFilter,radius:c.borderBottomLeftRadius,start:parseFloat(c.top),pointer:c.pointerEvents};
+        return {image:c.backgroundImage,background:c.backgroundColor,radius:c.borderTopLeftRadius,bottomRadius:c.borderBottomLeftRadius,start:parseFloat(c.top),pointer:c.pointerEvents};
       });
-      expect(material.image).toMatch(/linear-gradient.*rgba/);
-      expect(material.filter).toContain('blur');
+      expect(material.image).toBe('none');
+      expect(material.background).toBe('rgb(255, 255, 255)');
+      expect(material.bottomRadius).toBe('0px');
       expect(material.radius).toBe('32px');
       expect(material.pointer).toBe('none');
       expect(Math.abs(material.start-((await sheet.boundingBox())!.y-(await main.boundingBox())!.y))).toBeLessThan(2);
@@ -37,10 +38,11 @@ for (const [width,height] of [[320,568],[390,844],[430,932],[768,1024],[1440,900
         const b=(await button.boundingBox())!;
         expect(b.width).toBeGreaterThanOrEqual(44);
         expect(b.width).toBeCloseTo(b.height);
-        await expect(button).toHaveCSS('background-image',/linear-gradient.*rgba/);
-        const alpha=await button.evaluate(el=>[...getComputedStyle(el).backgroundImage.matchAll(/rgba\([^)]*,\s*([0-9.]+)\)/g)].map(m=>Number(m[1])));
-        expect(Math.max(...alpha)).toBeLessThan(.8);
-        expect(Math.min(...alpha)).toBeGreaterThan(.6);
+        const alpha=await button.evaluate(el=>{const style=getComputedStyle(el);return [...(style.backgroundImage+' '+style.backgroundColor).matchAll(/rgba\([^)]*,\s*([0-9.]+)\)/g)].map(m=>Number(m[1])).filter(a=>a>0)});
+        expect(alpha.length).toBeGreaterThan(0);
+        expect(Math.max(...alpha)).toBeLessThan(.85);
+        expect(Math.min(...alpha)).toBeGreaterThan(.3);
+        await expect(button).toHaveCSS('backdrop-filter',/blur/);
         await expect(button).toHaveCSS('box-shadow','none');
       }
       await page.evaluate(()=>scrollBy({top:42,behavior:"instant"}));
@@ -63,6 +65,7 @@ for (const [width,height] of [[320,568],[390,844],[430,932],[768,1024],[1440,900
     }else{
       await expect(page.locator('.trh-pf-portrait-stage')).toHaveCSS('display','contents');
       expect(await main.evaluate(el=>getComputedStyle(el,'::before').content)).toBe('none');
+      await expect(main).toHaveCSS('background-color','rgb(255, 255, 255)');
     }
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
     await contact.click();
