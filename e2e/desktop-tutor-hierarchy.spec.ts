@@ -28,7 +28,7 @@ for (const width of [1024, 1440]) {
     await expect(page.getByRole('heading', { name: 'Документы', exact: true })).toBeVisible();
   });
 
-  test(`Tutor request author and response share one visual row ${width}px`, async ({ page }, info) => {
+  test(`Tutor request author and response align with card layout ${width}px`, async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'Wide mouse layout');
     await page.setViewportSize({ width, height: 900 });
     await login(page, 'tutor');
@@ -38,13 +38,25 @@ for (const width of [1024, 1440]) {
     const action = card.getByRole('button', { name: 'Откликнуться', exact: true });
     await expect(action).toBeEnabled();
     const [personBox, actionBox] = await Promise.all([author.boundingBox(), action.boundingBox()]);
-    expect(actionBox!.x).toBeGreaterThanOrEqual(personBox!.x + personBox!.width-1);
-    expect(Math.abs(personBox!.y + personBox!.height / 2 - actionBox!.y - actionBox!.height / 2)).toBeLessThan(2);
+    if(width<1200){
+      expect(actionBox!.x).toBeGreaterThanOrEqual(personBox!.x + personBox!.width-1);
+      expect(Math.abs(personBox!.y + personBox!.height / 2 - actionBox!.y - actionBox!.height / 2)).toBeLessThan(2);
+    }else{
+      // The wide request feed uses two cards per row; the author and
+      // full-width response are stacked inside the narrower card column.
+      const feed=page.locator('.p-tutor-request-feed');
+      expect(await feed.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
+      const actions=await card.locator('.trk-actions').boundingBox();
+      expect(actionBox!.y).toBeGreaterThanOrEqual(personBox!.y + personBox!.height - 1);
+      expect(Math.abs(actionBox!.x-actions!.x)).toBeLessThan(2);
+      expect(Math.abs(actionBox!.width-actions!.width)).toBeLessThan(2);
+    }
+    expect(actionBox!.height).toBeGreaterThanOrEqual(44);
     await expectNoHorizontalScroll(page);
     await action.click();
     const dialog = page.getByRole('dialog', { name: 'Отклик на заявку' });
     await expect(dialog.getByText('6 класс', { exact: true })).toBeVisible();
-    await dialog.getByRole('button', { name: 'Отмена', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(action).toBeFocused();
   });

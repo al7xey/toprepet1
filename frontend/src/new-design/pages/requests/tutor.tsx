@@ -11,7 +11,7 @@ import { bookingWhenLabel, rub } from '../../lib/format';
 import { RESPONSE_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 import { usePolling } from '../../lib/usePolling';
 import {useNow} from '../../lib/useNow';
-import { Button, EmptyState, FormError, LoadingList, Modal, Note, PageHeader, Icon, QueryView, SearchField, SlotPicker, Status, SuccessOverlay, Tabs, TextArea, TextField } from '../../ui';
+import { Button, ConfirmDialog, EmptyState, FormError, LoadingList, Modal, Note, PageHeader, Icon, QueryView, SearchField, SlotPicker, Status, SuccessOverlay, Tabs, TextArea, TextField } from '../../ui';
 import { budgetText, offerDuration, RequestCard } from './parts';
 
 import { RemovableChoice } from '../../ui/removable-choice';
@@ -128,7 +128,7 @@ export default function TutorRequestsPage() {
   };
 
   useEffect(() => {
-    if (id || restore.current === null) return;
+    if (id || responding || restore.current === null) return;
     if (restore.current && (feed.loading || mine.loading || profile.loading || placement.loading)) return;
     const frame = requestAnimationFrame(() => {
       const row = Array.from(rows.current?.children ?? []).find((item) => item.getAttribute('data-request-row') === restore.current);
@@ -139,7 +139,7 @@ export default function TutorRequestsPage() {
       element?.scrollIntoView({ block: 'center', behavior: 'instant' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [id, feed.loading, mine.loading, profile.loading, placement.loading]);
+  }, [id, responding, feed.loading, mine.loading, profile.loading, placement.loading]);
 
   const leaveLinkedRequest = (restoreId?: string) => {
     if (!id) return;
@@ -152,6 +152,9 @@ export default function TutorRequestsPage() {
   };
   const dismiss = (uncertain = false) => {
     responseOpen.current = false;
+    // A separate draft-confirmation dialog can release its focus lock after
+    // this modal unmounts. Return focus to the actual request once both close.
+    if (!id) restore.current = selected?.id ?? '';
     setResponding(null);
     leaveLinkedRequest(selected?.id ?? '');
     if (uncertain) reconcileDecision();
@@ -252,8 +255,11 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, accessUntil
   const requiredDuration = request.strictBudget ? request.budgetDurationMin : undefined;
   const offeredDurations = requiredDuration ? durations.filter(value => value === requiredDuration) : durations;
   const durationUnavailable = offeredDurations.length === 0;
-  const [durationMin, setDuration] = useState(request.budgetDurationMin && durations.includes(request.budgetDurationMin) ? request.budgetDurationMin : durations.includes(60) ? 60 : durations[0]);
-  const [price, setPrice] = useState(Math.round((defaultPrice || 1500) * durationMin / 60));
+  const initialDuration = request.budgetDurationMin && durations.includes(request.budgetDurationMin) ? request.budgetDurationMin : durations.includes(60) ? 60 : durations[0];
+  const initialPrice = Math.round((defaultPrice || 1500) * initialDuration / 60);
+  const [durationMin, setDuration] = useState(initialDuration);
+  const [price, setPrice] = useState(initialPrice);
+  const [confirmClose,setConfirmClose] = useState(false);
   const [message, setMessage] = useState('');
   const [slots, setSlots] = useState<string[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
@@ -316,6 +322,12 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, accessUntil
     submitButton.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [send.error, delivery]);
   const count = textLength(message);
+  const dirty = Boolean(message.trim() || slots.length || price !== initialPrice || durationMin !== initialDuration);
+  const requestClose = () => {
+    if (send.pending || check.pending) return;
+    if (dirty || delivery==='unknown') setConfirmClose(true);
+    else onClose(false);
+  };
   const submit = async () => {
     if (locked || expired || accessExpired || (accessUntil!==undefined&&(!accessUntil||Date.parse(accessUntil)<=Date.now())) || Date.parse(request.expiresAt)<=Date.now() || unavailableSelection || slots.some(s=>Date.parse(s)<=Date.now()) || durationUnavailable || (requiredDuration && durationMin !== requiredDuration)) return;
     const found: { price?: string; message?: string } = {};
@@ -330,7 +342,8 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, accessUntil
     settle(await send.run({ price, message: message.trim(), slots }));
   };
   return (
-    <Modal open className="p-tutor-response" dismissible={!send.pending && !check.pending} onClose={()=>onClose(delivery==='unknown')} width={640} title="Отклик на заявку" formActions={{
+    <>
+    <Modal open className="p-tutor-response" dismissible={!send.pending && !check.pending} onClose={requestClose} width={640} title="Отклик на заявку" formActions={{
       primary: <div ref={submitButton} className="p-tutor-response-submit">
         {expired?<p className="p-tutor-response-blocked" aria-live="polite">Срок отклика истек. Сообщение не отправится.</p>:accessExpired?<p className="p-tutor-response-blocked" aria-live="polite">Период Pro закончился. Скопируйте сообщение перед закрытием, чтобы проверить доступ и продолжить.</p>:unavailableSelection?<p className="p-tutor-response-blocked">Проверьте выбранное время.</p>:null}
         {(send.error || delivery === 'not-sent-retry' || delivery === 'unknown') && <div className="p-tutor-response-error" ref={errorRegion} tabIndex={-1}>
@@ -341,7 +354,6 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, accessUntil
           <Button onClick={submit} disabled={durationUnavailable||expired||accessExpired||unavailableSelection} loading={send.pending}>{send.error || delivery === 'not-sent-retry' ? 'Повторить отправку' : 'Отправить'}</Button>
         </>}
       </div>,
-      secondary: <Button variant="fill" disabled={send.pending || check.pending} onClick={()=>onClose(delivery==='unknown')}>Отмена</Button>,
     }}>
       <fieldset ref={fields} className="p-tutor-response-fields" aria-label="Данные отклика" disabled={locked}>
         <div className="p-tutor-response-context">
@@ -391,5 +403,9 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, accessUntil
         </>}
       </fieldset>
     </Modal>
+    <ConfirmDialog open={confirmClose} onClose={()=>setConfirmClose(false)} title="Закрыть отклик?"
+      text={delivery==='unknown' ? 'Отправка еще не подтверждена. При закрытии обновим ваши отклики; введенные данные не сохранятся.' : 'Введенные данные не сохранятся. Можно продолжить заполнение отклика.'}
+      confirmLabel="Закрыть без сохранения" onConfirm={()=>{setConfirmClose(false);onClose(delivery==='unknown');}} />
+    </>
   );
 }

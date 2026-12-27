@@ -191,7 +191,7 @@
 }
 
 @media (min-width: 960px) {
-  .tr.tr.tr .sky-hero #hero-title { font-size: clamp(42px, 4.4vw, 66px); line-height: 1.06; }
+  .tr.tr.tr .sky-hero #hero-title { font-size: clamp(38px, 3.3vw, 48px); line-height: 1.13; }
 }
 .tr .sky-show-heading { display: grid; min-inline-size: 0; gap: var(--s1); }
 .tr .sky-show-heading > p { margin: 0; color: var(--muted); line-height: 1.5; }
@@ -247,3 +247,9 @@
 .tr .sky-search-clear .i{--icon-ink:currentColor;}
 .tr.tr.tr .wash .sky-hero .sky-search:has(input:focus-visible){outline:2px solid var(--focus-ring);outline-offset:-2px;box-shadow:none!important;border-color:transparent;}
 @media(max-width:360px){.tr.tr.tr .sky-hero .sky-search:has(.sky-search-clear:not([hidden])){gap:2px;padding-inline-start:8px;}.tr.tr.tr .sky-hero .sky-search:has(.sky-search-clear:not([hidden])) .btn{padding-inline:10px;}}
+
+/* The heading establishes the page, without overpowering search and actions
+ * on a compact touch viewport. Keep the existing desktop/phone canvas. */
+@media (max-width:760px){
+ .tr.tr.tr .wash .sky-hero #hero-title{font-size:clamp(27px,7.3vw,32px);line-height:1.13;}
+}

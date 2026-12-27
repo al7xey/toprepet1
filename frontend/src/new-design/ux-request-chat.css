@@ -7,7 +7,7 @@
   max-block-size: calc(var(--dynamic-viewport-height, 100dvh) - 24px);
   overflow: hidden;
   gap: var(--s2);
-  background: linear-gradient(130deg, rgb(244 250 255 / .87), rgb(244 241 255 / .83));
+  background: var(--glass-sheet-face,rgb(255 255 255 / 92%));
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }

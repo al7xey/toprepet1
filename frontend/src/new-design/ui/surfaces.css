@@ -9,9 +9,9 @@
   --glass-sheet-face: #f1f2f4;
   --glass-action-face: #fafafa;
   --glass-input-face: #fafafa;
-  --glass-panel-edge: rgb(47 50 58 / 9%);
-  --glass-action-edge: rgb(47 50 58 / 12%);
-  --glass-input-edge: rgb(47 50 58 / 16%);
+  --glass-panel-edge: rgb(47 50 58 / 13%);
+  --glass-action-edge: rgb(47 50 58 / 15%);
+  --glass-input-edge: rgb(47 50 58 / 18%);
   --lg-canvas: var(--surface);
   --lg-active-ink: var(--ink);
   --lg-rim: var(--glass-panel-edge);

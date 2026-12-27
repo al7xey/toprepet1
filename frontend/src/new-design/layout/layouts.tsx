@@ -232,7 +232,7 @@ function TabBar({ tabs }: { tabs: NavItem[] }) {
       {tabs.map((t, i) => (
         <Link key={t.to} to={t.entry ?? t.to} draggable={false} aria-current={i === target ? 'page' : undefined} aria-label={t.label+(t.badge?', непрочитанных: '+t.badge:'')} title={t.label} className={cx('tab', i === shown && 'cur')}>
           {t.icon === 'user' && user ? <Avatar name={user.name} photo={user.photo} size={28} /> : <Icon name={t.icon} />}
-          {!!t.badge && <span className="dot" aria-hidden="true" />}
+          {!!t.badge && <span className="dot dock-count" aria-hidden="true">{t.badge > 99 ? '99+' : t.badge}</span>}
           <span className="trk-sr">{t.label}{t.badge ? `, непрочитанных: ${t.badge}` : ''}</span>
         </Link>
       ))}

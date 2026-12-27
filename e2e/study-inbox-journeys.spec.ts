@@ -22,13 +22,19 @@ test('пустой пересекающийся фильтр можно очис
   await page.getByRole('button',{name:'К результату'}).click();await expect(page.getByRole('heading',{name:'Результат теста'})).toBeFocused();
   await expectNoHorizontalScroll(page);
 });
-test('фильтр непрочитанных работает независимо от поиска и сохраняется в ссылке назад',async({page})=>{
+test('непрочитанные отмечены одним кругом, прочитанные остаются в списке, поиск сохраняется',async({page})=>{
   await login(page,'student');await page.goto('/me/chats');
-  const filter=page.getByRole('button',{name:/Непрочитанные/});await filter.click();
-  await expect(filter).toHaveAttribute('aria-pressed','true');
-  const rows=page.locator('nav.tg-rows a');await expect(rows).toHaveCount(1);await rows.first().click();
+  const rows=page.locator('nav.tg-rows a');await expect(rows).toHaveCount(2);
+  await expect(page.getByRole('button',{name:/Непрочитанные/})).toHaveCount(0);
+  await expect(rows.first().locator('.tg-unread [aria-hidden=true]')).toHaveText('1');
+  await expect(rows.first().locator('.tg-unread')).toHaveCSS('background-color','rgb(36, 36, 40)');
+  await expect(rows.first().locator('.tg-unread')).toHaveCSS('color','rgb(255, 255, 255)');
+  await expect(rows.last().locator('.tg-unread')).toHaveCount(0);
+  const search=page.getByRole('searchbox',{name:'Поиск диалогов по имени или последнему сообщению'});
+  const name=await rows.first().locator('.tg-person-name').innerText();await search.fill(name);
+  await expect(rows).toHaveCount(1);await rows.first().click();
   await page.locator('.tg-compose textarea').waitFor();
-  if(await page.locator('.tg-back').isVisible()){await page.locator('.tg-back').click();await expect(filter).toHaveAttribute('aria-pressed','true');}
+  if(await page.locator('.tg-back').isVisible()){await page.locator('.tg-back').click();await expect(search).toHaveValue(name);await expect(rows).toHaveCount(1);}
   await expectNoHorizontalScroll(page);
 });
 test('публичный вход разделяет обзор, явный учебный диалог и конструктор репетитора',async({page})=>{

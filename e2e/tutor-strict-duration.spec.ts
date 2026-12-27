@@ -31,7 +31,7 @@ for(const compatible of [true,false]){
     await expect(submit).toBeDisabled();
     await expect(price).toHaveCount(0);
     expect(await getResponses()).toHaveLength(0);
-    await dialog.getByRole('button',{name:'Отмена',exact:true}).click();
+    await dialog.getByRole('button',{name:'Закрыть',exact:true}).click();
     await expect(dialog).toHaveCount(0);
     return;
   }

@@ -3,7 +3,7 @@ import {expectNoHorizontalScroll,login} from './helpers';
 
 if(process.env.E2E_NEW_BROWSER==='webkit')test.use({browserName:'webkit'});
 
-test('Стоимость и нейтральная карточка сравнения согласованы с текстом и действиями',async({page})=>{
+test('Стоимость и отдельные стеклянные карточки сравнения согласованы с текстом и действиями',async({page})=>{
   await page.goto('/pricing/');
   const roles=page.getByRole('navigation',{name:'Тарифы по роли'});
   const activeRole=roles.getByRole('link',{name:'Ученику',exact:true}), inactiveRole=roles.getByRole('link',{name:'Репетитору',exact:true});
@@ -35,14 +35,14 @@ test('Стоимость и нейтральная карточка сравне
     const first=await cards.first().boundingBox();expect(first!.y).toBeLessThanOrEqual(330);
     const firstButtons=await cards.locator('.btn').all();
     const a=await firstButtons[0].boundingBox(),b=await firstButtons[1].boundingBox();
-    expect(b!.y).toBeGreaterThan(a!.y);
-    expect(Math.abs(a!.x-b!.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(a!.y-b!.y)).toBeLessThanOrEqual(2);
+    expect(b!.x).toBeGreaterThan(a!.x+a!.width);
     expect(Math.abs(a!.width-b!.width)).toBeLessThanOrEqual(2);
     const group=(await page.locator('.account-pricing-groups').boundingBox())!, rail=(await page.locator('.plan-page').boundingBox())!;expect(Math.abs(group.width-rail.width)).toBeLessThanOrEqual(2);
     expect(b!.y+b!.height).toBeLessThan(page.viewportSize()!.height);
     const [fr,pr]=await Promise.all([cards.nth(0).boundingBox(),cards.nth(1).boundingBox()]);
-    expect(Math.abs(fr!.x-pr!.x)).toBeLessThanOrEqual(2);
-    expect(pr!.y-fr!.y-fr!.height).toBeLessThanOrEqual(2);
+    expect(Math.abs(fr!.y-pr!.y)).toBeLessThanOrEqual(2);
+    expect(pr!.x-fr!.x-fr!.width).toBeGreaterThan(0);
   }
   await expect(page.locator('.account-pricing-note')).toContainText('0% комиссии за уроки');
   await expect(page.locator('.account-pricing-note')).toContainText('без карты и автосписаний');
@@ -58,7 +58,10 @@ test('Главная: сравнение без оформления и един
   await expect(block.locator('.plan-surface')).toHaveCount(2);
   await expect(block.locator('.plan-feature-list')).toHaveCount(2);
   await expect(block.locator('.plan-emblem')).toHaveCount(0);
-  for(const row of await block.locator('.plan-row-inline').all()) expect(await row.evaluate(el=>getComputedStyle(el).boxShadow)).toBe('none');
+  for (const row of await block.locator('.plan-row-inline').all()) {
+    expect(await row.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('gradient');
+    expect(await row.evaluate(el=>getComputedStyle(el).backdropFilter)).toContain('blur');
+  }
   const student=block.getByRole('tab',{name:'Ученику'}),tutor=block.getByRole('tab',{name:'Репетитору'});
   await student.scrollIntoViewIfNeeded();
   if(await page.evaluate(()=>matchMedia('(pointer:fine)').matches)){

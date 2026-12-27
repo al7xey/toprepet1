@@ -88,7 +88,8 @@ test('отклик репетитора: выбранные день и врем
   await expect(chosenDate).not.toHaveAttribute('data-roving-focus');
   await captureState('pointer-after-keyboard');
   const pointerReturn = await paint(chosenDate);
-  await modal.getByRole('button', { name: 'Отмена', exact: true }).press('Enter');
+  await modal.getByRole('button', { name: 'Закрыть', exact: true }).press('Enter');
+  await page.getByRole('dialog',{name:'Закрыть отклик?'}).getByRole('button',{name:'Закрыть без сохранения',exact:true}).click();
   await expect(modal).toBeHidden();
   await expectNoHorizontalScroll(page);
 
