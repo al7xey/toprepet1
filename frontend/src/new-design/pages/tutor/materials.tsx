@@ -10,6 +10,7 @@ import type { TutorMaterial, TutorMaterialCreation } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { TUTOR_MATERIAL_COUNT_LIMIT } from '../../lib/request-limits';
 import { Button, Card, ConfirmDialog, FormError, Note, PageHeader, QueryView, SearchField, TextArea, TextField, useToast } from '../../ui';
+import {useTutorViewState} from './tutor-view-state';
 import { useStudentsBack } from './student-tools-navigation';
 
 type MaterialDraft = Pick<TutorMaterial,'title'|'subject'|'body'>;
@@ -27,7 +28,7 @@ export default function TutorMaterialsPage() {
   const checking = !!removing && checks.has(removing.id);
   const denied = list.status === 401 || list.status === 403 || list.status === 404;
   const canWrite = list.data !== undefined && !list.loading && !list.error;
-  const [materialQuery,setMaterialQuery] = useState('');
+  const [materialQuery,setMaterialQuery] = useTutorViewState('materials-query');
   const [form, setForm] = useState<MaterialDraft>({ title: '', subject: '', body: '' });
   const revision = useRef(0);
   const [pendingCreate, setPendingCreate] = useState<PendingCreation | null>(null);
@@ -68,8 +69,8 @@ export default function TutorMaterialsPage() {
     return next;
   });
   const finishRemove = (material: TutorMaterial, actual?: TutorMaterial[]) => {
-    focusIndex.current = list.data?.findIndex((item) => item.id === material.id) ?? -1;
-    setMaterialQuery('');
+    const visibleTitles=Array.from(records.current?.querySelectorAll<HTMLElement>('[data-material-title]')??[]);
+    focusIndex.current=visibleTitles.findIndex(title=>title.dataset.materialTitle===material.id);
     list.setData((items) => actual ?? (items ?? []).filter((item) => item.id !== material.id));
     if (!actual) list.reload();
     setCheck(material.id, false);
@@ -113,7 +114,7 @@ export default function TutorMaterialsPage() {
     const titles = records.current?.querySelectorAll<HTMLElement>('[data-material-title]');
     const index = focusIndex.current;
     focusIndex.current = null;
-    const target = titles?.[index] ?? titles?.[index - 1] ?? heading.current;
+    const target = titles?.[index] ?? titles?.[index - 1] ?? records.current?.querySelector<HTMLInputElement>('input[type=search]') ?? heading.current;
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [removing]);
@@ -200,7 +201,7 @@ export default function TutorMaterialsPage() {
             {!matches.length && <Note tone="plain" action={<Button variant="line" size="s" onClick={()=>setMaterialQuery('')}>Все материалы</Button>}>Материалы не найдены.</Note>}
             {matches.map((m) => (
               <Card key={m.id} pad="sm" className="lh-record wr-material-entry">
-                <h2 className="trk-cardtitle wr-record-name" data-material-title tabIndex={-1}>{m.publishedTopicUrl && /^\/learn\/[\w-]{1,50}\/[\w-]{1,50}\/?$/.test(m.publishedTopicUrl)
+                <h2 className="trk-cardtitle wr-record-name" data-material-title={m.id} tabIndex={-1}>{m.publishedTopicUrl && /^\/learn\/[\w-]{1,50}\/[\w-]{1,50}\/?$/.test(m.publishedTopicUrl)
                   ? <Link className="wr-published-topic" to={m.publishedTopicUrl}>{m.title}</Link> : m.title}</h2>{m.subject && <small className="muted">{m.subject}</small>}
                 {m.body.length > 360 || m.body.split('\n').length > 5
                   ? <details className="p-tutor-long-material"><DisclosureSummary>Текст материала</DisclosureSummary><p>{m.body}</p></details>

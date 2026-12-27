@@ -1,4 +1,5 @@
 import '../../ui/plan-material.css';
+import {useTutorViewState} from '../tutor/tutor-view-state';
 import {SavedSearchPanel} from './saved-searches';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -21,8 +22,10 @@ type Scope = 'feed' | 'mine';
 /** Заявки учеников и мои отклики для репетитора. */
 export default function TutorRequestsPage() {
   const [params, setParams] = useSearchParams();
-  const [requestQuery,setRequestQuery]=useState('');
-  const [unansweredOnly,setUnansweredOnly]=useState(false);
+  const [requestQuery,setRequestQuery]=useTutorViewState('request-query');
+  const [unanswered,setUnanswered]=useTutorViewState('request-unanswered');
+  const unansweredOnly=unanswered==='yes';
+  const setUnansweredOnly=(value:boolean)=>setUnanswered(value?'yes':'');
   const scope: Scope = params.get('view') === 'mine' ? 'mine' : 'feed';
   const { id } = useParams();
   const navigate = useNavigate();
@@ -80,6 +83,8 @@ export default function TutorRequestsPage() {
     if (Date.now() - lastRefreshAt.current < 1000) return;
     // An error should remain visible until deliberate Retry, but the other
     // independently readable list can still follow current server state.
+    if(!placement.loading && !placement.error) placement.reload();
+    if(!profile.loading && !profile.error) profile.reload();
     if (!feed.error && !mine.error) reloadBoth();
     else if (!feed.error) reloadFeed();
     else if (!mine.error) reloadMine();

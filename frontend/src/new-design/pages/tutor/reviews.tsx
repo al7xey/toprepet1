@@ -1,4 +1,5 @@
 import "./tutor-workspace.css";
+import {useTutorViewState} from "./tutor-view-state";
 import { ReviewByline } from '../shared/workspace-records';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../api';
@@ -11,7 +12,9 @@ import { Button, Card, EmptyState, FormError, Note, PageHeader, QueryView, TextA
 
 /** Отзывы о репетиторе: можно ответить один раз. Видны только опубликованные. */
 export default function TutorReviewsPage() {
-  const [unanswered,setUnanswered] = useState(false);
+  const [view,setView]=useTutorViewState('reviews-unanswered');
+  const unanswered=view==='yes';
+  const setUnanswered=(v:boolean)=>setView(v?'yes':'');
   const reviews = useQuery('my-reviews', () => api.listMyReviews());
   return (
     <AppLayout role="tutor" narrow>
