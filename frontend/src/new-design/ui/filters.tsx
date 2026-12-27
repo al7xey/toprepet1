@@ -300,6 +300,18 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
     if (inSubjectList) setSubjectDraft(null);
     else setPanel(null);
   };
+  // The explicit cross resets only the active filter scope. Escape, the
+  // backdrop, a swipe and the nested back arrow discard the draft instead.
+  const resetAndClose = () => {
+    if (inSubjectList || panel === 'subject') onApply({...value, subjects: []});
+    else if (panel === 'price') onApply({...value, priceMin: null, priceMax: null});
+    else if (panel === 'sort') onSort('recommended');
+    else onApply({subjects: [], priceMin: null, priceMax: null, hasIntro: false, readyNow: false,
+      durationMin: undefined, lessonFormat: undefined, lessonBudgetMax: undefined});
+    setSubjectDraft(null);
+    setPanel(null);
+  };
+  const backdropDown = useRef(false);
   const swipe = useRef<{ pointerId: number; top: number } | null>(null);
   const endSwipe = () => {
     swipe.current = null;
@@ -350,7 +362,10 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
     };
   }, [panel]);
   const page = panel && (
-    <dialog ref={dialog} className="trh-fpage" data-panel={panel} aria-modal="true" aria-label={title} onCancel={(event) => { event.preventDefault(); dismissPanel(); }} onKeyDown={(event) => {
+    <dialog ref={dialog} className="trh-fpage" data-panel={panel} aria-modal="true" aria-label={title} onPointerDown={(event) => {
+        const r = event.currentTarget.getBoundingClientRect();
+        backdropDown.current = event.target === event.currentTarget && (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom);
+      }} onClick={(event) => {if (backdropDown.current && event.target === event.currentTarget) {backdropDown.current=false;dismissPanel();}}} onCancel={(event) => { event.preventDefault(); dismissPanel(); }} onKeyDown={(event) => {
       pointerReturn.current = false;
       event.currentTarget.removeAttribute('data-pointer-open');
       if (event.key !== 'Tab') return;
@@ -382,14 +397,13 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         onLostPointerCapture={(event) => { if (event.target === event.currentTarget) endSwipe(); }}
       >
         {inSubjectList && <IconButton icon="back" label="Назад к фильтрам" className="trh-fpage-back" onClick={dismissPanel} />}
-        <h2>{title}</h2>
-        {inSubjectList && <output className="trh-subject-count" aria-label="Выбрано предметов">{selectedSubjects.length > 0 ? selectedSubjects.length : 0}</output>}
-        {!inSubjectList && <IconButton icon="x" label="Закрыть фильтры" className="trh-fpage-cancel" onClick={dismissPanel} />}
+        <h2>{title}{inSubjectList && <output className="trh-subject-count" aria-label="Выбрано предметов">{selectedSubjects.length}</output>}</h2>
+        <button type="button" className="trk-iconbtn trk-round trh-fpage-cancel" aria-label="Закрыть фильтры" aria-description="Сбросить текущий фильтр и закрыть" title="Сбросить и закрыть" onClick={resetAndClose}><Icon name="x" /></button>
       </div>
       <div className="trh-fpage-body" ref={panelBody}>
         {panel === 'sort' && <Tabs items={SORT_TABS} value={draftSort} onChange={setDraftSort} vertical wide />}
         {!inSubjectList && (panel === 'all' || panel === 'price') && <div className="trh-fpage-group">
-          <div className="trh-fpage-group-title trh-price-heading"><b>Цена за 60 минут</b><Button variant="line" size="s" aria-label="Очистить цену" disabled={draft.priceMin === null && draft.priceMax === null} onClick={() => setDraft(current => ({...current,priceMin:null,priceMax:null}))}>Сбросить</Button></div>
+          <b>Цена за 60 минут</b>
           <PriceRange min={draft.priceMin} max={draft.priceMax} bounds={bounds} errorId={priceError ? priceErrorId : undefined} errorMessage={priceError}
             onChange={(priceMin, priceMax) => setDraft((current) => ({ ...current, priceMin, priceMax }))} />
           {outsideInventory && <output className="trh-price-status">Пока нет анкет с такой ценой. Можно проверить каталог с этим условием.</output>}
@@ -460,12 +474,8 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         </div>}
       </div>
       <div className="trh-fpage-foot">
-        {inSubjectList && <button type="button" className="trh-filter-reset" disabled={!selectedSubjects.length} onClick={() => setSubjectDraft([])}>Снять выбор</button>}
-        {panel === 'all' && !inSubjectList && (
-          <button type="button" className="trh-filter-reset" disabled={!draft.durationMin && !draft.lessonFormat && draft.lessonBudgetMax == null && !draft.subjects.length && draft.priceMin === null && draft.priceMax === null && !draft.readyNow && !draft.hasIntro} onClick={() => setDraft({ ...draft, durationMin:undefined,lessonFormat:undefined,lessonBudgetMax:undefined,subjects: [], priceMin: null, priceMax: null, readyNow: false, hasIntro: false })}>Сбросить</button>
-        )}
-        <Button buttonRef={sortApplyButton} size="lg" disabled={inSubjectList ? !changed : panel !== 'sort' && changed && Boolean(priceError)}
-          onClick={applyPanel}>{panel === 'all' || inSubjectList || changed ? 'Применить' : 'Закрыть'}</Button>
+        <Button buttonRef={sortApplyButton} size="lg" disabled={!inSubjectList && panel !== 'sort' && changed && Boolean(priceError)}
+          onClick={applyPanel}>Применить</Button>
       </div>
     </dialog>
   );

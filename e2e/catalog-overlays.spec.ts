@@ -11,7 +11,7 @@ test('фильтры: клавиатура остаётся в окне, Escape 
   await expect(dialog).toBeVisible();
   await expect(page.locator('dialog:modal')).toHaveCount(1);
   await expect(dialog.getByRole('button', { name: 'Сбросить', exact: true })).toHaveCount(0);
-  await expect(dialog.getByRole('button', { name: 'Закрыть', exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Применить', exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Английский язык', exact: true }).click();
   const originalViewport = page.viewportSize();
   for (const width of [320, 390]) {
@@ -61,7 +61,7 @@ test('фильтры сохраняют черновик только по кн�
   await trigger.click();
   await english.click();
   await dialog.getByLabel('До, ₽').fill('');
-  await dialog.getByRole('button', { name: 'Закрыть фильтры', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await expect(page).toHaveURL(/subject=.*priceMax=2000/);
@@ -313,7 +313,7 @@ test('границы цены учитывают весь каталог при 
   await upper.press('ArrowLeft');
   await expect(price.getByLabel('До, ₽')).toHaveValue('7699');
   await upper.press('End');
-  await price.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await price.getByRole('button', { name: 'Применить', exact: true }).click();
   await expect(page).not.toHaveURL(/priceMax=/);
   await expect(page.getByRole('searchbox')).toHaveValue('Екатерина');
 });
@@ -356,7 +356,7 @@ test('популярные предметы выбираются чипами, �
   await expect(page).toHaveURL(/priceMax=1000/);
   await trigger.click();
   await expect(dialog.getByRole('button', { name: 'Литература', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(dialog.getByRole('button', { name: 'Закрыть', exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Применить', exact: true })).toBeVisible();
 });
 
 test('«Отмена» закрывает черновик, нижняя кнопка закреплена на белом фоне', async ({ page }) => {
@@ -374,7 +374,7 @@ test('«Отмена» закрывает черновик, нижняя кно�
 
   await filter.click();
   await expect(english).toHaveAttribute('aria-pressed', 'false');
-  await expect(panel.getByRole('button', { name: 'Закрыть', exact: true })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Применить', exact: true })).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Сбросить', exact: true })).toHaveCount(0);
   const preset = panel.getByRole('button', { name: 'До 1 000 ₽', exact: true });
   const radius = await preset.evaluate((node) => getComputedStyle(node).borderRadius);
