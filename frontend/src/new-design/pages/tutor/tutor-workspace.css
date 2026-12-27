@@ -41,3 +41,8 @@
 .tr .p-tutor-doc-recovery {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border-top:1px solid var(--line);padding-block-start:12px}
 .tr .p-tutor-doc-recovery p {margin:0;flex:1 1 12rem}
 .tr .p-tutor-doc-recovery .btn {min-height:44px;white-space:nowrap}
+
+@media(min-width:1200px){
+.tr .p-tutor-finance-workspace:has(.p-tutor-plan-preview) > :is(.p-tutor-placement,.p-tutor-plan-preview) {display:flex;flex-direction:column;align-items:flex-start}
+.tr .p-tutor-finance-workspace:has(.p-tutor-plan-preview) > :is(.p-tutor-placement,.p-tutor-plan-preview) > .btn:last-child {margin-block-start:auto}
+}

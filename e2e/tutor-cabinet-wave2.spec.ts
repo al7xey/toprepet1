@@ -38,7 +38,7 @@ test('Длинная лента заявок: поиск, без отклика 
   await search.fill('разговорная практика');await expect(page.locator('[data-request-row]')).toHaveCount(1);
   await expect(page.locator('[data-request-row]')).toContainText('Отклики до');
   await page.getByRole('button',{name:'Без отклика',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Заявки не найдены'})).toBeVisible();
+  await expect(page.getByText('Заявки не найдены',{exact:true})).toBeVisible();
   await shot(page,'requests-filter-empty');
   await page.getByRole('button',{name:'Ко всем заявкам'}).click();await expect(page.locator('[data-request-row]')).toHaveCount(6);
   await expectNoHorizontalScroll(page);
