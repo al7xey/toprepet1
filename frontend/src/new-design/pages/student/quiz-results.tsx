@@ -40,7 +40,8 @@ export function QuizResults({ studentId, timezone }: { studentId: string; timezo
                 </li>
               ))}
             </ul>
-            {rows.length > limit && <Button variant="line" size="s" onClick={() => setLimit((n) => n + PAGE_SIZE)}>Показать ещё</Button>}
+            {rows.length > limit && <Button variant="line" size="s" aria-label="Показать ещё" onClick={() => setLimit((n) => n + PAGE_SIZE)}>Показать еще · {Math.min(rows.length-limit,PAGE_SIZE)}</Button>}
+            {limit > PAGE_SIZE && <Button variant="line" size="s" onClick={() => {setLimit(PAGE_SIZE); title.current?.focus({preventScroll:true});title.current?.scrollIntoView({block:'center'});}}>Свернуть список</Button>}
           </> : <div className="trk-profile-quiz-empty"><p className="muted">Вы ещё не проходили тесты.</p><Button to="/learn" variant="line" size="s">Выбрать тест</Button></div>}
         </QueryView>
         {api.studyAttempts&&<AttemptLedger key={studentId} studentId={studentId} timezone={timezone}/>}
@@ -60,6 +61,7 @@ function AttemptLedger({studentId,timezone}:{studentId:string;timezone?:string})
         <time className="muted sm" dateTime={r.checkedAt}>{studyStamp(r.checkedAt,timezone,true)}</time>
         <p>Результат: {r.score} из {r.total}</p>
         <p>{r.wrongPositions===null?'Старая оценка: отдельные ответы неизвестны.':r.wrongPositions.length?'Ошибки в вопросах: '+r.wrongPositions.map(i=>i+1).join(', '):'Без ошибок.'}</p><Button variant="line" size="s" onClick={()=>setShare(r)}>Поделиться результатом</Button></li>)}</ol>
+      {(page>1||q.data.hasNext)&&<p className="muted sm">Страница {page}</p>}
       {page>1&&<Button variant="line" onClick={()=>setPage(page-1)}>Предыдущая страница</Button>}
       {q.data.hasNext&&<Button variant="line" onClick={()=>setPage(page+1)}>Следующая страница</Button>}
     </>}

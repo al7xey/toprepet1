@@ -87,7 +87,7 @@ export function PhotoReview({ file, status, caption, onCaption, onClose, onSend,
         return <label className="as-crop-side" key={edge}>{label} <input type="range" min={0} max={90 - frame[opposite]} value={frame[side]} disabled={!ready || busy}
           onChange={(e) => setFrame((value) => ({ ...value, [side]: Number(e.target.value) }))} /> <output>{frame[side]}%</output></label>;
       })}
-      <Button type="button" variant="line" disabled={busy} onClick={() => setFrame(FRAME)}>Сбросить обрезку</Button>
+      <Button type="button" variant="line" disabled={busy || !cropSummary} onClick={() => {setFrame(FRAME);setProblem('');}}>Сбросить обрезку</Button>
     </details>
     <TextArea rows={2} label="Подпись к фото" hint={`${captionLength} / ${MAX_CAPTION}`} error={captionLength > MAX_CAPTION ? 'Сократите подпись перед отправкой.' : undefined}
       value={caption} disabled={busy} onChange={(e) => onCaption(e.target.value)} />
