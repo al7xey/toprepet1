@@ -19,7 +19,21 @@ test('гостевая заявка: одна форма, сгруппирова
   const first = (await cards.nth(1).boundingBox())!;
   const second = (await cards.nth(2).boundingBox())!;
   if ((await wizard.boundingBox())!.width >= 720) expect(first.y).toBeCloseTo(second.y);
-  else expect(second.y).toBeGreaterThan(first.y + first.height);
+  else {
+    // The compact form is one glass surface, intentionally joined at its
+    // section boundaries (no gap). A visible divider must still distinguish
+    // adjacent fields, and their actual layout boxes may not overlap.
+    expect(second.y + 0.5).toBeGreaterThanOrEqual(first.y + first.height);
+    const divider = await cards.nth(2).evaluate(el => {
+      const css = getComputedStyle(el);
+      return {style: css.borderTopStyle, width: parseFloat(css.borderTopWidth), color: css.borderTopColor};
+    });
+    expect(divider.style).toBe('solid');
+    expect(divider.width).toBeGreaterThanOrEqual(1);
+    expect(divider.color).not.toMatch(/transparent|rgba\([^)]*,\s*0(?:\.0+)?\)$/);
+    await expect(cards.nth(2)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(wizard.locator('.p-request-step')).toHaveCSS('background-image', /linear-gradient/);
+  }
   const hint = wizard.getByText('Правый край — без лимита. Точный предел — в поле.', { exact: true });
   await expect(hint).toBeVisible();
   const upper = page.getByRole('spinbutton', { name: 'До, ₽', exact: true });
