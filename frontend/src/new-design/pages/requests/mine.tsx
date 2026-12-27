@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef,useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSession } from '../../api/session';
 import { api } from '../../api';
@@ -7,22 +7,28 @@ import { AppLayout } from '../../layout/layouts';
 import { usePolling } from '../../lib/usePolling';
 import { Button, Card, EmptyState, FormError, IconButton, LoadingList, PageHeader, QueryView, SelectField, Tabs, useToast } from '../../ui';
 import { RequestCard } from './parts';
+import {StudentWindow} from '../student/list-window';
 
 import type {StudyRequest} from '../../api/types';
+import {fitsRequest,requestArchivePath,requestResult,requestResults,isCurrentRequest as isCurrent} from '../../lib/student-list-filters';
 
 type Scope = 'active' | 'closed';
-const isCurrent = (status: StudyRequest['status']) => status === 'open' || status === 'paused';
+
 
 /** Мои заявки: активные и закрытые. */
 export default function MyRequestsPage() {
   const [params, setParams] = useSearchParams();
   const scope = params.get('status') === 'closed' ? 'closed' : 'active';
+  const result=scope==='closed'?requestResult(params.get('result')):'all';
   const requests = useQuery('my-requests', () => api.listMyRequests());
   const { user } = useSession();
   const toast = useToast();
   // Only multi-request accounts need this control. It belongs in the
   // request workspace, not mixed into personal training or subscription sales.
-  const listData = [401,403,404].includes(requests.status ?? 0) ? undefined : requests.data;
+  const [unconfirmed,setUnconfirmed]=useState<StudyRequest[]|undefined>();
+  if(requests.error&&requests.data&&unconfirmed!==requests.data)setUnconfirmed(requests.data);
+  if(!requests.loading&&!requests.error&&unconfirmed!==undefined)setUnconfirmed(undefined);
+  const listData=requests.error||(unconfirmed!==undefined&&unconfirmed===requests.data)?undefined:requests.data;
   const multiple = (listData ?? []).filter(r => isCurrent(r.status)).length > 1;
   const preference = useQuery(user && api.practice && multiple ? 'request-choice-' + user.id : null, () => api.practice!());
   const plan = [401,403,404].includes(preference.status ?? 0) ? undefined : preference.data;
@@ -87,22 +93,25 @@ export default function MyRequestsPage() {
         <Tabs<Scope> items={[{ value: 'active', label: 'Текущие' }, { value: 'closed', label: 'Закрытые' }]} value={scope} onChange={(value) => setParams(value === 'closed' ? { status: value } : {}, { replace: true })} />
         {!showEmptyAction && <Button to="/me/requests/new" className="trh-dk-only">Новая заявка</Button>}
       </div>
+      {scope==='closed'&&(result!=='all'||requestResults.filter(option=>option.value!=='all'&&listData?.some(r=>fitsRequest(option.value,r.status))).length>1)&&
+        <SelectField label="Показать заявки" value={result} options={requestResults.filter(option=>option.value==='all'||option.value===result||listData?.some(r=>fitsRequest(option.value,r.status)))}
+          onChange={event=>{const next=requestResult(event.target.value);setParams(next==='all'?{status:'closed'}:{status:'closed',result:next},{replace:true})}}/>}
       <QueryView
         query={{...requests,data:listData}}
         loading={<LoadingList rows={2} height={200} />}
         empty={(all) => {
-          const list = all.filter((r) => (scope === 'active') === isCurrent(r.status));
+          const list = all.filter((r) => scope==='active'?isCurrent(r.status):fitsRequest(result,r.status));
           return list.length ? null : (scope === 'active'
             ? <EmptyState icon="list" title="Текущих заявок нет" text="Опишите задачу, чтобы репетиторы могли предложить цену и время." actions={<Button to="/me/requests/new" size="lg">Создать заявку</Button>} />
-            : <EmptyState icon="list" title="Закрытых заявок нет" text="Здесь появятся заявки, по которым вы записались, и закрытые." />);
+            : <EmptyState icon="list" title={result==='all'?'Закрытых заявок нет':'Нет заявок с этим статусом'} text={result==='all'?'Здесь появятся заявки, по которым вы записались, и закрытые.':'Все остальные заявки доступны в общем списке.'} actions={result!=='all'?<Button variant="line" onClick={()=>setParams({status:'closed'},{replace:true})}>Все закрытые</Button>:undefined} />);
         }}
       >
         {(all) => (
-          <div className="trk-list">
-            {all.filter((r) => (scope === 'active') === isCurrent(r.status)).map((r) => (
-              <RequestCard key={r.id} request={r} own actions={<Button size="s" to={`/me/requests/${r.id}`}>{r.responsesCount > 0 ? 'Отклики' : 'Открыть заявку'}</Button>} />
+          <StudentWindow scope={'requests-'+scope+'-'+result} items={all.filter(r=>scope==='active'?isCurrent(r.status):fitsRequest(result,r.status))} selector=".trk-request">{visible=><div className="trk-list">
+            {visible.map((r) => (
+              <RequestCard key={r.id} request={r} own actions={<Button size="s" to={`/me/requests/${r.id}`} state={{from:scope==='active'?'/me/requests':requestArchivePath(result)}}>{r.responsesCount > 0 ? 'Отклики' : 'Открыть заявку'}</Button>} />
             ))}
-          </div>
+          </div>}</StudentWindow>
         )}
       </QueryView>
     </AppLayout>

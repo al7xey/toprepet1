@@ -10,7 +10,7 @@ const empty: State = { error: null, loading:false, busy: new Set(), announcement
 
 /** A new store per account; pending results cannot replace another student's data.
  * The application and its draft forms do not remount on an identity change. */
-class Shortlist {
+export class Shortlist {
   private state = empty;
   private generation = 0;
   private refreshAfterWrite = false;
@@ -52,7 +52,13 @@ class Shortlist {
         const actual = await api.listFavorites().catch(()=>null);
         const item = actual?.find(value=>value.id===tutor.id);
         if(actual && !!item===saved) {apply(item); return;}
-        this.refreshAfterWrite=true;
+        if(actual){
+          this.invalidate();
+          if(this.state.list){
+            const others=this.state.list.filter(t=>t.id!==tutor.id);
+            this.patch({list:item?[item,...others]:others});
+          }
+        } else this.refreshAfterWrite=true;
       }
       if (reason instanceof ApiError && [401,403,404].includes(reason.status)) this.refreshAfterWrite=true;
       throw reason;

@@ -1,0 +1,4 @@
+.tr .student-window {display:grid;min-inline-size:0;gap:var(--s4)}
+.tr .student-window-items {min-inline-size:0}
+.tr .student-window-controls {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:var(--s2) var(--s3)}
+.tr .student-window-controls .btn {min-inline-size:0;max-inline-size:100%}

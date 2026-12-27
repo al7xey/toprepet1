@@ -259,7 +259,8 @@ export function SettingsView({ role }: { role: 'student' | 'tutor' }) {
               <input id="account-login-email" type="text" readOnly value={user?.email ?? ''} aria-describedby="account-email-note" />
               <span className="sm muted" id="account-email-note">Изменить нельзя</span>
             </div>
-            <SelectField id="account-timezone" aria-describedby="account-timezone-hint" label="Часовой пояс" value={timezone} onChange={(e) => { setTimezone(e.target.value); touchData(); }} options={zoneOptions} hint="Время уроков указано по Москве (МСК)." />
+            <SelectField id="account-timezone" aria-describedby="account-timezone-hint" label="Часовой пояс" value={timezone} onChange={(e) => { setTimezone(e.target.value); touchData(); }} options={zoneOptions} hint={role==='student'?'Выбирайте окошки по Москве (МСК); в деталях урока также покажем ваше местное время.':'Время уроков указано по Москве (МСК).'} />
+            {role==='student'&&!ZONES.some(zone=>zone.value===timezone)&&<p className="sm muted student-timezone-selected">Выбрано: {zoneOptions.find(zone=>zone.value===timezone)?.label??timezone}</p>}
             <FormError error={dataUnknown ? 'Не удалось проверить сохранение.' : save.error ?? dataNotice} />
             <Button type="submit" size="lg" block loading={save.pending}>{dataUnknown ? 'Проверить сохранение' : 'Сохранить'}</Button>
           </form>
@@ -321,7 +322,19 @@ function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () 
   }, [submittedReceipt]);
   const receipt = submittedReceipt || receiptQuery.data?.requestId;
   const download = useMutation((value: string) => api.exportBasicAccount(value));
-  const deletion = useMutation((value: string) => api.requestAccountDeletion(value));
+  const [deletionUnknown,setDeletionUnknown]=useState(false);
+  const deletionCheck=useMutation(async()=>api.getAccountDeletionRequest());
+  const deletion = useMutation(async(value:string)=>{
+    try{return await api.requestAccountDeletion(value)}
+    catch(reason){
+      if(!uncertainWrite(reason))throw reason;
+      // The server can have registered the request before the response was lost.
+      // Read the owner's receipt; don't send a duplicate request automatically.
+      try {const actual=await api.getAccountDeletionRequest();if(actual)return actual;}
+      catch {setDeletionUnknown(true);setConfirm(false);throw reason;}
+      throw reason;
+    }
+  });
   const canSend = !!password && !passwordTooLong(password) && !download.pending && !deletion.pending;
   const exportData = async () => {
     const data = await download.run(password);
@@ -337,7 +350,7 @@ function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () 
   };
   const submitDeletion = async () => {
     const result = await deletion.run(password);
-    if (result) { setSubmittedReceipt(result.requestId); setConfirm(false); setPassword(''); }
+    if (result) { setSubmittedReceipt(result.requestId); setDeletionUnknown(false); setConfirm(false); setPassword(''); }
   };
   return (
     <AppLayout role={role} narrow>
@@ -380,7 +393,9 @@ function DataControls({ role, onBack }: { role: 'student' | 'tutor'; onBack: () 
                 receiptQuery.reload();
               }}>Проверить ещё раз</Button>
             </div>}
-            <Button variant="line" disabled={!canSend || receiptQuery.loading || !!receiptQuery.error} onClick={() => { deletion.reset(); setConfirm(true); }}>Запросить удаление аккаунта</Button>
+            {deletionUnknown?<div className="trk-form"><output>Не удалось подтвердить, зарегистрирован ли запрос.</output><Button variant="line" loading={deletionCheck.pending} onClick={async()=>{
+              const actual=await deletionCheck.run();if(actual!==undefined){receiptQuery.setData(actual);if(actual){setSubmittedReceipt(actual.requestId);setPassword('')}setDeletionUnknown(false);deletion.reset();}
+            }}>Проверить запрос</Button><FormError error={deletionCheck.error}/></div>:<Button variant="line" disabled={!canSend || receiptQuery.loading || !!receiptQuery.error} onClick={() => { deletion.reset(); setConfirm(true); }}>Запросить удаление аккаунта</Button>}
           </>}
         </div>
       </Card>
