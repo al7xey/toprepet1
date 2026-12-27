@@ -76,10 +76,16 @@ export async function verifyFreeListing(page: Page) {
     lastOrder: null,
   });
   await page.goto('/tutor/finance');
-  await expect(page.getByText('Видна ученикам', { exact: true })).toBeVisible();
-  await expect(
-    page.getByText(/Сейчас размещение бесплатно для всех/),
-  ).toBeVisible();
+  const free = page.locator('.p-tutor-placement');
+  await expect(free.getByRole('heading', { name: 'Анкета в каталоге', exact: true })).toBeVisible();
+  await expect(free.getByText('Free', { exact: true })).toBeVisible();
+  await expect(free.getByText('Видна ученикам', { exact: true })).toBeVisible();
+  await expect(free.getByText('Бесплатное размещение · без карты и продления.', { exact: true })).toBeVisible();
+  const lessons = page.locator('.p-tutor-payment');
+  await expect(lessons.getByRole('heading', { name: 'Оплата занятий', exact: true })).toBeVisible();
+  await expect(lessons.getByText(/Ученик платит вам напрямую.*не принимает оплату за уроки и не берёт комиссию/)).toBeVisible();
+  // No mandatory payment/renewal action is allowed for this placement;
+  // the existing contact audit remains strict for both links and buttons.
   await auditContactScreen(page);
 }
 
