@@ -1,14 +1,19 @@
 import {test, expect} from '@playwright/test';
 import {login,expectNoHorizontalScroll} from './helpers';
 
-test('Тарифы: единое нейтральное стекло и прямой переход к цене',async({page})=>{
+test('Тарифы: отдельные белые матовые карточки и прямой переход к цене',async({page})=>{
   await page.goto('/pricing/');
   const student=page.getByRole('region',{name:'Ученику',exact:true});
   const free=student.getByRole('article').first(),plus=student.getByRole('article').last();
   await expect(free).toBeVisible();
   const surface=student.getByRole('region',{name:'Сравнение планов'});
-  expect(await surface.evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('gradient');
-  expect(await plus.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(await free.evaluate(el=>getComputedStyle(el).backgroundColor));
+  expect(await surface.evaluate(el=>getComputedStyle(el).backgroundImage)).toBe('none');
+  for(const plan of [free,plus]) {
+    const material=await plan.evaluate(el=>({bg:getComputedStyle(el).backgroundColor,image:getComputedStyle(el).backgroundImage,blur:getComputedStyle(el).backdropFilter}));
+    expect(material).toEqual({bg:'rgb(255, 255, 255)',image:'none',blur:'none'});
+  }
+  expect(await plus.locator('.plan-chip').evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(await free.locator('.plan-chip').evaluate(el=>getComputedStyle(el).backgroundColor));
+  expect(await plus.evaluate(el=>getComputedStyle(el).borderColor)).not.toBe(await free.evaluate(el=>getComputedStyle(el).borderColor));
   expect(await free.evaluate(el=>getComputedStyle(el).boxShadow)).toBe('none');
   await expect(plus.getByRole('heading',{name:/Plus.*199 ₽.*30 дней/})).toBeVisible();
   if(await page.evaluate(()=>matchMedia('(max-width:760px)').matches)) {
