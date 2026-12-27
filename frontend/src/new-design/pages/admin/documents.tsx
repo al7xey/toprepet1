@@ -1,6 +1,6 @@
 import '../shared/workspace-records.css';
 import { useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
@@ -11,6 +11,13 @@ import { QueueAccessLost, queueAccessLost } from './queue-access';
 export default function DocumentsPage() {
   const [params, setParams] = useSearchParams();
   const cursor = params.get('cursor') ?? '';
+  const { state } = useLocation();
+  const previous = Array.isArray(state?.documentPages) ? (state.documentPages as unknown[]).filter((entry): entry is string => typeof entry === 'string') : [];
+  function turnPage(next: string, trail: string[]) {
+    setParams(next ? { cursor: next } : {}, {state:{documentPages: trail}});
+    title.current?.focus({preventScroll:true});
+    title.current?.scrollIntoView({block:'center',behavior:'instant'});
+  }
   const queue = useQuery('admin-documents-' + cursor, () =>
     api.adminDocuments(cursor),
   );
@@ -26,15 +33,16 @@ export default function DocumentsPage() {
   return (
     <AppLayout role="admin">
       <PageHeader className="admin-workspace-heading" title="Проверка документов" titleRef={title} actions={<>
+        {previous.length > 1 && <Button variant="line" onClick={()=>turnPage(previous[previous.length-1],previous.slice(0,-1))}>Предыдущая страница</Button>}
         {cursor && (
-          <Button variant="line" onClick={() => setParams({})}>
+          <Button variant="line" onClick={() => turnPage('',[])}>
             К началу очереди
           </Button>
         )}
-        <Button variant="line" aria-disabled={queue.loading} aria-busy={queue.loading}
+        {!queue.error && <Button variant="line" aria-disabled={queue.loading} aria-busy={queue.loading}
           onClick={() => { if (!queue.loading) queue.reload(); }}>
           {queue.loading ? 'Обновляем очередь…' : 'Обновить очередь'}
-        </Button>
+        </Button>}
       </>} />
       <QueryView
         query={{ ...queue, reload: retry }}
@@ -71,7 +79,7 @@ export default function DocumentsPage() {
               </Card>
             ))}
             {page.nextCursor && <div className="trk-actions">
-                <Button onClick={() => setParams({ cursor: page.nextCursor! })}>
+                <Button onClick={() => turnPage(page.nextCursor!, [...previous,cursor])}>
                   Следующие документы
                 </Button>
             </div>}
