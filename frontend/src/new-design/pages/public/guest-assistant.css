@@ -324,3 +324,11 @@
 }
 .tr.tr.tr .guest-assistant .p-guest-examples { gap:var(--s1); }
 .tr.tr.tr .guest-assistant .p-guest-examples > .btn { max-inline-size:100%; min-height:44px; white-space:nowrap; }
+
+.tr.tr.tr.tr .guest-assistant .p-guest-photo-path .btn {
+  min-block-size:44px; inline-size:fit-content!important; height:auto;
+  padding:0 12px!important; font-size:.875rem; font-weight:650;
+  border:0!important; background:transparent!important; box-shadow:none!important;
+}
+.tr.tr.tr.tr .guest-assistant .p-guest-photo-path {margin-block-start:-4px; justify-content:flex-start;}
+.tr.tr.tr.tr .guest-assistant .p-guest-photo-path .btn:focus-visible {outline:2px solid var(--focus-ring); outline-offset:2px;}

@@ -540,3 +540,22 @@
  .tr .study-question-map button {background:ButtonFace;color:ButtonText;border-color:ButtonText;}
  .tr .study-question-map button[aria-current=step] {background:Highlight;color:HighlightText;}
 }
+
+/* The global chip sizing uses physical height declarations; override it only
+   here so the subject field has precisely the same block size as the search. */
+.tr.tr.tr.tr.tr .wash .p-study-filters .trh-drop > summary.chipf {
+  box-sizing:border-box;
+  block-size:56px!important;
+  height:56px!important;
+  min-block-size:56px!important;
+  min-height:56px!important;
+  padding-block:0!important;
+  background:var(--glass-input-face,var(--glass-panel-face))!important;
+  border:1px solid var(--glass-action-edge,var(--glass-panel-edge))!important;
+  box-shadow:none!important;
+}
+.tr.tr.tr .study-question-jump .trk-disclosure-summary { font-size:.875rem; padding-inline:0; }
+.tr.tr.tr .p-study-topic #study-quiz { scroll-margin-block-start:7.5rem; }
+@media (forced-colors:active),(prefers-contrast:more),(prefers-reduced-transparency:reduce) {
+ .tr.tr.tr.tr.tr .wash .p-study-filters .trh-drop > summary.chipf {background:Canvas!important; color:CanvasText; border:1px solid CanvasText!important;}
+}

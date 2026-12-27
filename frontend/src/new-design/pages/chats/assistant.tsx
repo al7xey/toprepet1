@@ -654,7 +654,7 @@ ${thread.lastText}`).includes(search);
               : <p>С чего начнем?</p>}
             <button type="button" className="as-example" onClick={() => { insertText(example); composer.current?.querySelector('textarea')?.focus(); }}>{matchedExample ? 'Найти по математике' : example}</button>
           </div>}
-          {(!compact || messages.length > 1) && messages.map((m) => <Bubble key={m.id} message={m} />)}
+          {(!compact || messages.length > 1) && messages.map((m) => <Bubble key={m.id} message={matchedExample && messages.length === 1 && m.role === 'assistant' ? {...m,text:'Помогу подобрать репетитора по предмету. Разбор заданий сейчас недоступен.'} : m} />)}
           {!compact && !matchedExample && messages.length > 1 && messages.at(-1)?.role === 'assistant' && !text && !locked &&
             <StudyActions draft={value => {
               setText(value);

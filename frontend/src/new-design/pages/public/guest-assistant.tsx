@@ -365,7 +365,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
           </div>
           {showCounter && <div id={counterId} className="cap">{tooLong && <strong role="alert">Сократите вопрос. </strong>}{length} / {GUEST_MAX_LENGTH}</div>}
         </form>
-        <div className="p-guest-photo-path"><Button to={loginHref} variant="line" size="s" aria-label="Войти, чтобы прикрепить фото">Фото: вход в аккаунт</Button></div>
+        <div className="p-guest-photo-path"><Button to={loginHref} variant="line" size="s" aria-label="Войти, чтобы прикрепить фото">Фото после входа →</Button></div>
         <DifficultTopics guest draft={value=>{insertDraft(draftKey,value);formRef.current?.querySelector('textarea')?.focus();}}/>
       </div>
       <Modal open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Конфиденциальность чата">
