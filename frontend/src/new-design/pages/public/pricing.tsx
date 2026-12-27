@@ -82,7 +82,7 @@ export default function PricingPage() {
 
     <nav className="account-pricing-jumps" aria-label="Тарифы по роли">
       {orderedGroups.map(group=><a key={group.role} href={pricingHref+'#pricing-'+group.role}
-        aria-current={fragment==='#pricing-'+group.role || fragment==='#plan-'+group.paid.name.toLowerCase()?'location':undefined}
+        aria-current={(!fragment&&group.role===orderedGroups[0].role) || fragment==='#pricing-'+group.role || fragment==='#plan-'+group.paid.name.toLowerCase()?'location':undefined}
         onClick={event=>jump(event,'pricing-'+group.role)}>{group.audience}</a>)}
     </nav>
     <div className="account-pricing-note"><span className="plan-no-fee"><strong>0% комиссии за уроки</strong></span><div><p>30 пробных дней по желанию, без карты и автосписаний.</p> <p>Покупок пока нет.</p></div><details className="plan-payment-detail"><summary>Оплата напрямую <Icon name="down" size={14}/></summary><p>Оплата напрямую репетитору. Уроки не входят в подписку.</p></details></div>

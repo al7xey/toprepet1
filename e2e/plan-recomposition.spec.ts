@@ -5,6 +5,11 @@ if(process.env.E2E_NEW_BROWSER==='webkit')test.use({browserName:'webkit'});
 
 test('Стоимость и нейтральная карточка сравнения согласованы с текстом и действиями',async({page})=>{
   await page.goto('/pricing/');
+  const roles=page.getByRole('navigation',{name:'Тарифы по роли'});
+  const activeRole=roles.getByRole('link',{name:'Ученику',exact:true}), inactiveRole=roles.getByRole('link',{name:'Репетитору',exact:true});
+  await expect(activeRole).toHaveAttribute('aria-current','location');
+  expect(await activeRole.evaluate(el=>getComputedStyle(el).boxShadow)).not.toBe('none');
+  expect(await inactiveRole.evaluate(el=>getComputedStyle(el).boxShadow)).toBe('none');
   const cards=page.locator('.account-pricing-card');
   await expect(cards).toHaveCount(4);
   for(const [i,product] of [[0,'free'],[1,'plus'],[2,'free'],[3,'pro']] as const){

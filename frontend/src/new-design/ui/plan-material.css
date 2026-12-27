@@ -1,11 +1,11 @@
 /* A plan is an ordinary glass surface. Names, prices and the graphite action
    identify the tier; no role or product is encoded by a saturated tint. */
 .tr :is(.plan-surface--free,.plan-surface--plus,.plan-surface--pro) {
-  --plan-face:linear-gradient(140deg,rgb(255 255 255 / 54%),rgb(255 255 255 / 29%));
+  --plan-face:linear-gradient(140deg,rgb(255 255 255 / 45%),rgb(255 255 255 / 23%));
   --plan-edge:rgb(69 72 83 / 12%);--plan-lip:inset 0 1px 0 rgb(255 255 255 / 74%);
 }
 .tr :is(.plan-surface--plus,.plan-surface--pro) {
-  --plan-face:linear-gradient(140deg,rgb(255 255 255 / 63%),rgb(255 255 255 / 34%));
+  --plan-face:linear-gradient(140deg,rgb(255 255 255 / 52%),rgb(255 255 255 / 28%));
 }
 .tr.tr.tr .wash :is(.plan-surface[class]:not(.plan-row-inline),.trh-main .card.plan-surface[class]:not(.plan-row-inline)) {
   background:var(--plan-face,var(--glass-panel-face));border:1px solid var(--plan-edge,var(--glass-panel-edge));
