@@ -147,18 +147,9 @@ export function Messenger({ role }: { role: Side }) {
 
 function Dialog({ id, role, base, listState, initial, onRead }: { id: string; role: Side; base: string; listState?: { chatList: { owner: string; query: string } }; initial?: Conversation; onRead: () => void }) {
   const origin: unknown = useLocation().state?.from;
-  // The return label and destination must describe the same validated route.
-  const lessonPrefix = role === 'student' ? '/me/lessons/' : '/tutor/lessons/';
-  const fromLesson = typeof origin === 'string'
-    && origin.startsWith(lessonPrefix)
-    && /^[^/?#]+\/?$/.test(origin.slice(lessonPrefix.length));
-  const fromRequest = role === 'student' && typeof origin === 'string' && /^\/me\/requests\/[^/?#]+\/?$/.test(origin);
-  const fromRoster = role === 'student' ? origin === '/me/tutors' : origin === '/tutor/students';
-  const returnToOrigin = typeof origin === 'string' && (fromLesson || fromRequest || fromRoster);
-  const backPath = returnToOrigin ? origin : base;
-  const backLabel = fromLesson ? 'К уроку' : fromRequest ? 'К заявке'
-    : fromRoster ? role === 'student' ? 'К моим репетиторам' : 'К ученикам' : 'Назад к списку';
-  const backState = returnToOrigin ? undefined : listState;
+  const backLabel = typeof origin === 'string' && /^\/(?:me|tutor)\/lessons\/[^/]+\/?$/.test(origin) ? 'К уроку'
+    : role === 'student' && typeof origin === 'string' && /^\/me\/requests\/[^/?#]+\/?$/.test(origin) ? 'К заявке'
+    : origin === '/me/tutors' ? 'К моим репетиторам' : origin === '/tutor/students' ? 'К ученикам' : 'Назад к списку';
   const conversation = useQuery<Conversation | { unavailable: string }>(`chat-${id}`, async () => {
     try { return await api.getConversation(id); }
     catch (err) {
@@ -211,7 +202,7 @@ function Dialog({ id, role, base, listState, initial, onRead }: { id: string; ro
   const list = [...new Map([...older, ...(messages.data ?? [])].map((m) => [m.id, m])).values()].sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
   if (!c) return (
     <>
-      <header className="tg-head"><BackLink to={backPath} state={backState} className="tg-back">{backLabel}</BackLink><b>Сообщения</b></header>
+      <header className="tg-head"><BackLink to={base} state={listState} className="tg-back">{backLabel}</BackLink><b>Сообщения</b></header>
       <div className="tg-placeholder tg-idle" role={stateError ? 'alert' : undefined} aria-busy={!stateError}>
         <span className="tg-state-icon" aria-hidden="true"><Icon name={stateError ? 'alert' : 'chat'} /></span>
         <b>{stateError ? 'Диалог недоступен' : 'Открываем диалог…'}</b>
@@ -230,7 +221,7 @@ function Dialog({ id, role, base, listState, initial, onRead }: { id: string; ro
   return (
     <>
       <header className="tg-head tg-head-reports">
-        <BackLink to={backPath} state={backState} className="tg-back">{backLabel}</BackLink>
+        <BackLink to={base} state={listState} className="tg-back">{backLabel}</BackLink>
         {profile ? (
           <Link className="tg-peer tg-peer-avatar tg-identity" to={profile} state={profileState} aria-label={`Анкета: ${c.peerName}`}>
             <Avatar name={c.peerName} photo={c.peerPhoto} size={36} />
