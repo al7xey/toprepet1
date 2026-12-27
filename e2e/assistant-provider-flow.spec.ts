@@ -59,7 +59,7 @@ async function login(page:Page,slot:string){
 
 test('Гость: ошибка настоящего Django → повтор → локальная история без повторной отправки', async ({ page }) => {
   await enter(page);
-  const question = 'Повтор: сколько будет семь плюс два?';
+  const question = 'Повтор: сколько будет семь плюс два? ' + randomUUID();
   const ask = page.getByRole('textbox', { name: 'Сообщение помощнику' });
   await ask.fill(question);
   const response = () => page.waitForResponse(r => r.url() === api + '/assistant/guest/messages' && r.request().method() === 'POST');
@@ -97,7 +97,7 @@ test('Ученик: восстановление после сбоя, серве
   await login(page, 'actor-0');
   const box = page.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' });
   const button = page.getByRole('button', { name: 'Отправить', exact: true });
-  const question = 'Повтор: объясни сложение дробей.';
+  const question = 'Повтор: объясни сложение дробей. ' + randomUUID();
   const send = async () => {
     await box.fill(question);
     const [r] = await Promise.all([page.waitForResponse(r => r.url().startsWith(api + '/assistant/threads/') &&
@@ -111,11 +111,15 @@ test('Ученик: восстановление после сбоя, серве
   await expect(page.locator('.as-thread')).toContainText('не получается связаться с нейросетью');
   await capture(page, 'student-after-outage');
   const second = await send();
+  expect(second.url).toBe(first.url);
   expect(second.data.messages[1].source).toBe('gigachat');
   const answer = 'Ответ стенда: ' + question;
   await expect(page.locator('.as-thread')).toContainText(answer);
   await page.reload();
   await expect(page.locator('.as-thread')).toContainText(answer);
+  await expect(page.locator('.as-thread')).toContainText(question);
+  const threadsAfterReload = await (await page.request.get(api + '/assistant/threads')).json();
+  expect(threadsAfterReload).toHaveLength(1);
   await capture(page, 'student-after-retry');
   await page.getByRole('button', { name: 'История разговоров с ИИ-помощником' }).click();
   await expect(page.getByRole('heading', { name: 'История ИИ-помощника' })).toBeVisible();
@@ -128,7 +132,9 @@ test('Ученик: восстановление после сбоя, серве
   await expect(page.locator('.as-thread')).toContainText(answer);
   await context.clearCookies();
   await login(page, 'actor-1');
-  await expect(page.locator('.as-thread')).toContainText('Привет!');
+  await expect(page.locator('.as-thread')).toContainText('С чего начнем?');
+  const fresh = await (await page.request.get(api + '/assistant/threads')).json();
+  expect(fresh).toEqual([]);
   await expect(page.locator('.as-thread')).not.toContainText(question);
   expect((await page.request.get(second.url)).status()).toBe(404);
 });
@@ -158,7 +164,9 @@ test('Тема отдельно от переписки, отказ от реп�
   await expect(page.getByRole('link',{name:'Составить заявку'})).toBeVisible();
   await page.getByRole('button',{name:'Продолжить без преподавателя'}).click();
   await expect(page.getByRole('link',{name:'Найти преподавателя'})).toHaveCount(0);
-  await page.reload();await expect(box).toBeVisible();await send('Покажи ещё пример.');
+  const originalThreadUrl=lastUrl;
+  await page.reload();await expect(box).toBeEditable();await expect(page.locator('.as-thread')).toContainText('Как проверить сумму корней?');
+  await send('Покажи ещё пример.');expect(lastUrl).toBe(originalThreadUrl);
   await expect(page.getByRole('button',{name:'Не понял',exact:true})).toHaveCount(0);
   const thread=await (await page.request.get(lastUrl.replace(/\/messages$/,''))).json();
   expect(thread.thread.humanHelp).toBe('declined');

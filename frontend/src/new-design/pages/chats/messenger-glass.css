@@ -454,17 +454,21 @@
   .tr.tr.tr.tr .trk-app .tg.tg-inbox.open .tg-list .tg-unread {grid-column:3;grid-row:2}
 }
 
-.tr .tg-inbox-filters {display:flex;gap:8px;align-items:center;padding:0 12px 8px;min-width:0;}
-.tr.tr.tr .tg-inbox-filters .btn {inline-size:auto;white-space:nowrap;min-block-size:44px;}
-.tr .tg-inbox-filters .btn[aria-pressed=true] {background:var(--glass-panel-face);color:var(--ink);font-weight:750;}
-
-/* Keep the list free of containers. Distinguish unread content using weight
-   rather than a dark filled badge, and preserve the search result context. */
-.tr .tg-inbox-filters { flex-wrap:wrap; gap:4px 10px; }
-.tr .tg-filter-count { white-space:nowrap; font-size:.875rem; color:var(--muted); font-variant-numeric:tabular-nums; }
-.tr.tr.tr .tg-inbox .tg-person-row.is-unread .tg-person-name { font-weight:800; }
-.tr.tr.tr .tg-inbox .tg-person-row.is-unread .tg-last-message { color:var(--ink); font-weight:650; }
-.tr.tr.tr .tg-inbox .tg-person-row .tg-unread { background:var(--glass-panel-face); color:var(--ink); border:1px solid rgb(255 255 255 / 78%); box-shadow:none; }
+/* One unread indicator per conversation. No separate unread-filter pill. */
+.tr .tg-filter-count { display:block; padding:0 12px 8px; white-space:nowrap; font-size:.875rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+.tr.tr.tr.tr .tg-inbox .tg-person-row .tg-unread {
+  display:inline-grid; place-items:center; box-sizing:border-box;
+  inline-size:24px; block-size:24px; min-inline-size:24px; min-block-size:24px;
+  padding:0; border:0; border-radius:50%;
+  background:#242428!important; color:#fff!important; box-shadow:none!important;
+  font-size:12px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums;
+}
+.tr.tr.tr.tr .tg-inbox .tg-person-row .tg-unread[data-overflow=true] {
+  inline-size:30px; block-size:30px; min-inline-size:30px; min-block-size:30px;
+}
+@media (forced-colors:active),(prefers-contrast:more) {
+  .tr.tr.tr.tr .tg-inbox .tg-person-row .tg-unread {background:CanvasText!important;color:Canvas!important;}
+}
 
 /* The header identifies the peer, not the timestamp of the last message
    (times already live in the inbox and next to each actual message). */

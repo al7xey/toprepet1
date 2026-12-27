@@ -218,9 +218,10 @@
   .tr.tr .guest-assistant .guest-conversation { max-block-size:min(42svh, 15rem); }
 }
 
-/* Keep the guest helper neutral, without changing the existing main page. */
+/* Keep the white page canvas consistent with the rest of the site;
+   the glass material belongs to the chat and its controls, not the page. */
 .tr.tr .wash.trh-page:has(.guest-assistant) {
-  background:radial-gradient(ellipse at 14% 0%, #e8edf9, transparent 62%), #f7f8fb;
+  background:#fff;
 }
 @media (forced-colors:active) {
   .tr.tr .wash.trh-page:has(.guest-assistant) { background:Canvas; }
