@@ -43,8 +43,8 @@ test('Избранное сохраняет запрос при открытии
 test('Навигация профиля нейтральная, в архиве виден год, урок открывается из строки',async({page})=>{
   await login(page,'student');
   await page.goto('/me/account');
-  await expect(page.getByRole('main').getByRole('link',{name:'Доступ и чеки',exact:true})).not.toHaveClass(/plan-surface/);
-  await expect(page.getByRole('link',{name:'Доступ и чеки'})).toHaveAttribute('href','/account/subscription?product=plus');
+  await expect(page.getByRole('main').getByRole('link',{name:'Подписка',exact:true})).not.toHaveClass(/plan-surface/);
+  await expect(page.getByRole('link',{name:'Подписка'})).toHaveAttribute('href','/account/subscription?product=plus');
   await page.evaluate(()=>{
     const key='toprepet-mock-v5',s=JSON.parse(localStorage.getItem(key)!);
     s.lessons.find((l:{id:string})=>l.id==='l-4').start='2024-12-10T10:00:00Z';

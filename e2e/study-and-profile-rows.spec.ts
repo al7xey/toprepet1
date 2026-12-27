@@ -32,13 +32,13 @@ test('subject list uses flat readable rows and keeps filters, practice and resul
   await expect(page.getByRole('searchbox', { name: 'Поиск по темам' })).toHaveValue('Проценты от числа');
 });
 
-test('student profile uses one surface, retains every destination, and no duplicate assistant shortcut', async ({ page }) => {
+test('student profile uses grouped flat surfaces, retains every destination, and no duplicate assistant shortcut', async ({ page }) => {
   await login(page, 'student');
   const profile = '/me/account';
   await page.goto(profile);
   const sections = page.getByRole('main').getByRole('navigation', { name: 'Разделы кабинета', exact: true });
   const links = [
-    ['Тестирование','/learn'], ['Мои занятия','/me/lessons'], ['Доступ и чеки','/account/subscription'],
+    ['Тестирование','/learn'], ['Мои занятия','/me/lessons'], ['Подписка','/account/subscription'],
     ['История обучения','/me/history'], ['Моя подготовка','/me/practice'], ['Мои заявки','/me/requests'], ['Мои репетиторы','/me/tutors'],
     ['Уведомления','/me/notifications'],
   ] as const;
@@ -46,12 +46,12 @@ test('student profile uses one surface, retains every destination, and no duplic
   if ((page.viewportSize()?.width ?? 0) > 760) {
     const geometry = await sections.evaluate(node => {
       const children = Array.from(node.querySelectorAll('a'));
-      return { shadows: children.map(c=>getComputedStyle(c).boxShadow), transparent: children.every(c=>getComputedStyle(c).backgroundColor==='rgba(0, 0, 0, 0)'), lastWidth: children.at(-1)!.getBoundingClientRect().width, firstWidth: children[0].getBoundingClientRect().width };
+      return { shadows: children.map(c=>getComputedStyle(c).boxShadow), transparent: children.every(c=>getComputedStyle(c).backgroundColor==='rgba(0, 0, 0, 0)'), groups: node.querySelectorAll('.account-group').length, minHeight: Math.min(...children.map(c=>c.getBoundingClientRect().height)) };
     });
     expect(geometry.shadows.every(s => s === 'none')).toBe(true);
     expect(geometry.transparent).toBe(true);
-    // Eight routes fill four pairs; only an unpaired final route should span both columns.
-    expect(Math.abs(geometry.lastWidth - geometry.firstWidth)).toBeLessThan(2);
+    expect(geometry.groups).toBe(3);
+    expect(geometry.minHeight).toBeGreaterThanOrEqual(44);
     await expect(page.getByRole('navigation', { name: 'Быстрые действия' }).getByRole('link', { name: 'Создать заявку' })).toBeVisible();
     await expect(page.getByRole('complementary', { name:'Кабинет' }).getByRole('link', { name:'ИИ-помощник' })).toBeVisible();
   } else {
