@@ -72,7 +72,7 @@ export default function PricingPage() {
     target?.focus({preventScroll:true}); target?.scrollIntoView({block:'start'});
   };
   return <PublicLayout tight><div className="plan-page"><div className="plan-page-intro"><PageHeader title="Сравнение тарифов" /><p>Выберите возможности для учебы или преподавания.</p></div>
-    <div className="account-pricing-note"><span className="plan-no-fee"><Icon name="shield" size={22}/><strong>0% комиссии за уроки</strong></span><div><p>Оплата напрямую репетитору.</p><p>Пробные 30 дней по желанию, без карты и автопродления. Покупок за деньги пока нет.</p></div></div>
+    <div className="account-pricing-note"><span className="plan-no-fee"><Icon name="shield" size={22}/><strong>0% комиссии за уроки</strong></span><div><p>Оплата напрямую репетитору.</p><p>30 пробных дней по желанию, без карты и автосписаний. Покупок пока нет.</p></div></div>
     <nav className="account-pricing-jumps" aria-label="Тарифы по роли">
       {groups.map(group=><a key={group.role} href={pricingHref+'#pricing-'+group.role}
         aria-current={fragment==='#pricing-'+group.role || fragment==='#plan-'+group.paid.name.toLowerCase()?'location':undefined}

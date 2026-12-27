@@ -27,15 +27,16 @@ test('Стоимость и векторные иллюстрации тариф
   }
   await expectNoHorizontalScroll(page);
   if((page.viewportSize()?.width??0)>=1200){
-    const first=await cards.first().boundingBox();expect(first!.y).toBeLessThanOrEqual(350);
+    const first=await cards.first().boundingBox();expect(first!.y).toBeLessThanOrEqual(330);
     const firstButtons=await cards.locator('.btn').all();
     const a=await firstButtons[0].boundingBox(),b=await firstButtons[1].boundingBox();
     expect(Math.abs(a!.y-b!.y)).toBeLessThanOrEqual(1);
     expect(Math.abs(a!.width-b!.width)).toBeLessThanOrEqual(2);
+    const group=(await page.locator('.account-pricing-groups').boundingBox())!, rail=(await page.locator('.plan-page').boundingBox())!;expect(Math.abs(group.width-rail.width)).toBeLessThanOrEqual(2);
     expect(a!.y+a!.height).toBeLessThan(page.viewportSize()!.height);
   }
   await expect(page.locator('.account-pricing-note')).toContainText('0% комиссии за уроки');
-  await expect(page.locator('.account-pricing-note')).toContainText('без карты и автопродления');
+  await expect(page.locator('.account-pricing-note')).toContainText('без карты и автосписаний');
 });
 
 test('Главная: сравнение без оформления и единая геометрия тарифов',async({page})=>{
