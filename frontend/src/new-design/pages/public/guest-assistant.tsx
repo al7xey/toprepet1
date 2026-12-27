@@ -6,7 +6,7 @@ import '../chats/chat-entry.css';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../api';
 import { textLength } from '../../lib/request-limits';
-import { BrandMark, Button, ConfirmDialog, Icon, IconButton, Modal, Note } from '../../ui';
+import { BrandMark, Button, ConfirmDialog, Icon, IconButton, Modal, Note, SearchField } from '../../ui';
 import {
   EMPTY_GUEST_HISTORY,
   GUEST_MAX_LENGTH,
@@ -40,6 +40,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
   const localAvailableRef = useRef(true);
   const cachedIds = useRef<Set<string>>(new Set());
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [historySearch, setHistorySearch] = useState('');
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({ new: initialText });
   const [request, setRequest] = useState<RequestState | null>(null);
@@ -123,9 +124,12 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
   }
 
   const active = history.threads.find(thread => thread.id === history.activeId);
+  const normalize = (value:string) => value.normalize('NFKC').toLocaleLowerCase('ru').replaceAll('ё','е').trim();
+  const historyWords = normalize(historySearch).split(/\s+/).filter(Boolean);
+  const visibleThreads = history.threads.filter(thread => historyWords.every(word=>normalize(thread.title+' '+thread.turns.at(-1)?.question).includes(word)));
   const draftKey = active?.id ?? 'new';
   const draft = drafts[draftKey] ?? '';
-  const length = textLength(draft);
+  const length = textLength(draft.trim());
   const tooLong = length > GUEST_MAX_LENGTH;
   const showCounter = length >= GUEST_MAX_LENGTH - 100;
   const counterId = useId();
@@ -237,7 +241,11 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
       activeId: previousTurns.length ? active.id : null,
       threads: previous.threads.flatMap(t => t.id !== active.id ? [t] : previousTurns.length ? [{ ...t, turns: previousTurns }] : []),
     }));
-    setDraft(previousTurns.length ? active.id : 'new', unanswered.question);
+    setDrafts(previous => {
+      const target = previousTurns.length ? active.id : 'new';
+      const preserved = [previous[active.id], ...(target === 'new' ? [previous.new] : [])].filter(value => value?.trim());
+      return { ...previous, [target]: [unanswered.question, ...new Set(preserved)].join('\n') };
+    });
     setFailure(null);
     requestAnimationFrame(() => formRef.current?.querySelector('textarea')?.focus());
   }
@@ -279,12 +287,14 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
           <h2 className="trk-cardtitle" ref={historyTitleRef} tabIndex={-1}>История чатов</h2>
           <IconButton icon="plus" label="Новый чат" onClick={() => showThread(null)} disabled={!loaded} />
         </header>
+        {history.threads.length > 0 && <SearchField label="Поиск в истории" placeholder="Поиск в истории" value={historySearch} onChange={setHistorySearch} />}
         {history.threads.length === 0 && <p className="p-guest-small">Здесь появятся ваши чаты.</p>}
+        {historyWords.length > 0 && !visibleThreads.length && <div className="p-guest-no-history"><p>Чаты не найдены.</p><Button variant="line" size="s" onClick={()=>setHistorySearch('')}>Сбросить поиск</Button></div>}
         <ul className="p-guest-history-list">
-          {history.threads.map(thread => (
+          {visibleThreads.map(thread => (
             <li key={thread.id}>
               <button type="button" className="p-guest-history-link" aria-current={active?.id === thread.id ? 'true' : undefined} onClick={() => showThread(thread.id)}>
-                <span>{thread.title}</span>
+                <span>{thread.title}<small>{new Date(thread.updatedAt).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})}</small></span>
               </button>
               <button type="button" className="trk-iconbtn trk-round p-guest-remove" aria-label={`Удалить чат: ${thread.title}`} onClick={() => { setDeleteError(null); setDeleting(thread); }}>
                 <Icon name="trash" />

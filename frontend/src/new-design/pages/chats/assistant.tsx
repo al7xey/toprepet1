@@ -177,8 +177,8 @@ function AssistantConversation({ owner, compact = false, latest, onChangeHistory
   };
   const nextHistoryCursor = olderHistory ? olderHistory.nextCursor : history.data?.nextCursor;
   const search = historyQueryKey(historySearch);
-  const matches = (thread: AssistantThread) => !search || historyQueryKey(`${historyTitle(thread)}
-${thread.lastText}`).includes(search);
+  const matches = (thread: AssistantThread) => !search || search.split(/\s+/).every(word => historyQueryKey(`${historyTitle(thread)}
+${thread.lastText}`).includes(word));
   const visibleHistory = historyItems.filter(matches);
   const closeHistory = (focus = true) => {
     historyGeneration.current++;
@@ -418,9 +418,10 @@ ${thread.lastText}`).includes(search);
   const pick = (file?: File) => {
     if (fileInput.current) fileInput.current.value = '';
     if (!file || !status.data?.photo || (!threadId && !compact) || open.pending || remove.pending || photoBusy || send.pending) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    if (!(file.type ? ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) : /\.(?:jpe?g|png|webp)$/i.test(file.name))) {
       setFileError('Формат файла не поддерживается. Выберите JPG, PNG или WebP.'); return;
     }
+    if (!file.size) {setFileError('Файл пуст. Выберите другое фото.');return;}
     if (file.size > 8 * 1024 * 1024) {
       setFileError('Фото больше 8 МБ. Уменьшите его размер или выберите другое.'); return;
     }

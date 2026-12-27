@@ -4,8 +4,8 @@ import { useSession } from '../../api/session';
 
 type Reply = { author: string; text: string };
 type Content = { text: string; reply: Reply | null; requestId: string | null };
-type Draft = Content & { pending: boolean; error: string | null; others: Content[] };
-const empty: Draft = { text: '', reply: null, requestId: null, pending: false, error: null, others: [] };
+type Draft = Content & { pending: boolean; error: string | null; others: Content[]; photo: File | null };
+const empty: Draft = { text: '', reply: null, requestId: null, pending: false, error: null, others: [], photo: null };
 
 function createDrafts() {
   const drafts = new Map<string, Draft>();
@@ -13,7 +13,7 @@ function createDrafts() {
   const read = (id: string) => drafts.get(id) ?? empty;
   const change = (id: string, patch: Partial<Draft>) => {
     const next = { ...read(id), ...patch };
-    if (next.text || next.reply || next.pending || next.error || next.others.length) drafts.set(id, next);
+    if (next.text || next.reply || next.photo || next.pending || next.error || next.others.length) drafts.set(id, next);
     else drafts.delete(id);
     listeners.forEach((notify) => notify());
   };
@@ -86,5 +86,6 @@ export function useChatDraft(id: string) {
     },
     setText: (text: string) => drafts.change(id, { text, error: null, requestId: null }),
     setReply: (reply: Reply | null) => drafts.change(id, { reply, requestId: null }),
+    setPhoto: (photo: File | null) => drafts.change(id, { photo }),
   };
 }

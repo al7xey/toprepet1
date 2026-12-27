@@ -56,6 +56,14 @@ function MessagePreview({ text }: { text: string }) {
   const { quote, body } = splitReply(text);
   return <>{body || (quote ? 'Ответ на сообщение' : 'Диалог пока пуст')}</>;
 }
+function InboxPreview({ id, text }: { id: string; text: string }) {
+  const draft = useChatDraft(id);
+  if (!draft.pending && (draft.text.trim() || draft.photo || draft.reply || draft.others.length)) {
+    const preview = draft.text.trim() || (draft.photo ? 'Фото' : draft.reply ? 'Ответ' : 'Другой черновик');
+    return <><b className="tg-draft-label">Черновик:</b> {preview}</>;
+  }
+  return <MessagePreview text={text} />;
+}
 const dayKey = (iso: string) => new Date(iso).toDateString();
 function dayLabel(iso: string) {
   const d = new Date(iso);
@@ -131,7 +139,7 @@ export function Messenger({ role }: { role: Side }) {
                 <span className={`tg-row-link tg-person-row${c.unread ? ' is-unread' : ''}`}>
                   <b className="tg-person-name" title={c.peerName}>{c.peerName}</b>
                   <span className="tg-row-text">
-                    <span className="tg-last-message"><MessagePreview text={c.lastMessage || ''} /></span>
+                    <span className="tg-last-message"><InboxPreview id={c.id} text={c.lastMessage || ''} /></span>
                   </span>
                   <span className="tg-row-meta">
                     {c.updatedAt && <time className="tg-row-time" dateTime={c.updatedAt}>{rowTime(c.updatedAt)}</time>}
@@ -258,7 +266,7 @@ function Dialog({ id, role, base, listState, initial, onRead }: { id: string; ro
 
 function Thread({ conversation, list, loading, failed, onSent, onRemoved, older, loadingOlder, loadOlder, markRead }: { conversation: Conversation; list: Message[]; loading: boolean; failed: boolean; older: boolean; loadingOlder: boolean; loadOlder: () => Promise<unknown>; markRead: (id: string) => Promise<boolean | undefined>; onSent: (m: Message) => void; onRemoved: (id: string) => void }) {
   const { user } = useSession();
-  const { text, setText, reply, setReply, pending, error, send, others, switchDraft } = useChatDraft(conversation.id);
+  const { text, setText, reply, setReply, pending, error, send, others, switchDraft, photo: attachedFile, setPhoto } = useChatDraft(conversation.id);
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const toast = useToast();
@@ -388,7 +396,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
     }
   }, [manualCopy]);
   const doCopy = async (m: Message) => {
-    const body = splitReply(m.text ?? '').body;
+    const body = m.card ? [m.card.title,...m.card.rows.map(([key,value])=>key+': '+value)].join('\n') : splitReply(m.text ?? '').body;
     setMenu(null);
     try {
       await navigator.clipboard.writeText(body);
@@ -410,8 +418,13 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
   const [viewPhotoId, setViewPhotoId] = useState<string | null>(null);
   const viewedPhoto = viewPhotoId ? list.find(message => message.id === viewPhotoId && message.imageUrl) : undefined;
   const [photoError, setPhotoError] = useState('');
-  const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
-  useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
+  const [photoUrl, setPhotoUrl] = useState('');
+  useEffect(() => {
+    if (!attachedFile) { setPhotoUrl(''); return; }
+    const url = URL.createObjectURL(attachedFile);
+    setPhotoUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [attachedFile]);
   const preservingScroll = useRef(false);
   const followLatest = useRef(true);
   const [awayFromLatest, setAwayFromLatest] = useState(false);
@@ -468,10 +481,11 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
   const previousPage = async () => {
     const node = scroller.current;
     if (!node) return;
-    const top = node.scrollTop; const height = node.scrollHeight;
+    const height = node.scrollHeight;
     preservingScroll.current = true;
     await loadOlder();
-    requestAnimationFrame(() => { node.scrollTop = top + node.scrollHeight - height; preservingScroll.current = false; });
+    const top = node.scrollTop;
+    requestAnimationFrame(() => { if (node.isConnected) node.scrollTop = top + node.scrollHeight - height; preservingScroll.current = false; });
   };
   useLayoutEffect(() => {
     if (preservingScroll.current || !followLatest.current) return;
@@ -537,7 +551,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
   const excess = textLength(value) - CHAT_MESSAGE_LIMIT;
   const tooLong = excess > 0;
   const submit = async () => {
-    const file = photo?.file;
+    const file = attachedFile;
     if ((!text.trim() && !file) || pending || tooLong) return;
     // Upload receipts can be lost. Do not retain an attachment that might already have arrived.
     if (file) setPhoto(null);
@@ -556,8 +570,8 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
       // The server accepts these still-image formats. Keep a previously selected
       // image and its caption intact when a replacement is unsupported.
       const supported = file.type ? ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) : /\.(?:jpe?g|png|webp)$/i.test(file.name);
-      setPhotoError(supported ? '' : 'Выберите фото в формате JPG, PNG или WebP.');
-      if (supported) setPhoto({ file, url: URL.createObjectURL(file) });
+      setPhotoError(!supported ? 'Выберите фото в формате JPG, PNG или WebP.' : !file.size ? 'Файл пуст. Выберите другое фото.' : '');
+      if (supported && file.size) setPhoto(file.type ? file : new File([file], file.name, {type:/\.png$/i.test(file.name)?'image/png':/\.webp$/i.test(file.name)?'image/webp':'image/jpeg'}));
     }
     if (fileInput.current) fileInput.current.value = '';
   };
@@ -566,10 +580,11 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) { e.preventDefault(); void submit(); }
   };
 
+  const canAct = (m: Message) => !conversation.blocked || Boolean(splitReply(m.text ?? '').body || m.card) || m.authorId === user?.id;
   const menuActions = menu && (
     <>
       {!conversation.blocked && <button type="button" role="menuitem" onClick={() => doReply(menu.m)}>Ответить</button>}
-      {menu.m.text && <button type="button" role="menuitem" onClick={() => doCopy(menu.m)}>Копировать</button>}
+      {(splitReply(menu.m.text ?? '').body || menu.m.card) && <button type="button" role="menuitem" onClick={() => doCopy(menu.m)}>Копировать</button>}
       {menu.m.authorId === user?.id && <button type="button" role="menuitem" className="danger" onClick={() => { setRemoving(menu.m); setMenu(null); }}>Удалить</button>}
     </>
   );
@@ -603,7 +618,7 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
                 : (
                   <div data-incoming-id={mine || !m.authorId ? undefined : m.id}
                     data-incoming-cursor={mine || !m.authorId ? undefined : `${m.at}/${m.id}`}
-                    className={`tg-msg ${mine ? 'out' : 'in'}${joined ? ' joined' : ''}${menu?.m.id === m.id || pressedMessage === m.id ? ' selected' : ''}${m.imageUrl ? ' has-photo' : ''}${m.text || m.card ? ' has-caption' : ''}${vanishing.includes(m.id) ? ' dust' : ''}`} {...holdProps(m)}>
+                    className={`tg-msg ${mine ? 'out' : 'in'}${joined ? ' joined' : ''}${menu?.m.id === m.id || pressedMessage === m.id ? ' selected' : ''}${m.imageUrl ? ' has-photo' : ''}${m.text || m.card ? ' has-caption' : ''}${vanishing.includes(m.id) ? ' dust' : ''}`} {...(canAct(m) ? holdProps(m) : {})}>
                     {m.imageUrl && <button type="button" className="tg-open-photo" aria-label="Увеличить фото" onClick={() => setViewPhotoId(m.id)}><img className="tg-photo" src={m.imageUrl} crossOrigin="use-credentials" alt="Фото в сообщении" loading="lazy" onLoad={() => { if (followLatest.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight; }} /></button>}
                     <div className="tg-message-body">
                       <span className="trk-sr">{authorName(m)}: </span>
@@ -615,12 +630,12 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
                       ) : m.text && (() => { const { quote, body } = splitReply(m.text); return <span className="tg-text">{quote && <QuoteBlock text={quote} />}{body}</span>; })()}
                       <small>{timeLabel(m.at)}{mine && <span className="tg-receipt" title={m.read ? 'Прочитано' : 'Отправлено'}><Icon name={m.read ? 'ticks' : 'tick'} /><span className="trk-sr">{m.read ? 'Прочитано' : 'Отправлено'}</span></span>}</small>
                     </div>
-                    <button type="button" className="tg-msg-more" aria-label="Действия с сообщением" aria-haspopup="true" aria-expanded={menu?.m.id === m.id} onKeyDown={(event) => {
+                    {canAct(m) && <button type="button" className="tg-msg-more" aria-label="Действия с сообщением" aria-haspopup="true" aria-expanded={menu?.m.id === m.id} onKeyDown={(event) => {
                       if (event.key === 'Delete' && mine) {
                         event.preventDefault();
                         setRemoving(m);
                       }
-                    }} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu(m, r.left, r.bottom + 4, e.currentTarget); }}><Icon name="more" /></button>
+                    }} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu(m, r.left, r.bottom + 4, e.currentTarget); }}><Icon name="more" /></button>}
                   </div>
                 )}
             </div>
@@ -688,18 +703,18 @@ function Thread({ conversation, list, loading, failed, onSent, onRemoved, older,
               <IconButton icon="x" label="Отменить ответ" onClick={() => { setReply(null); input.current?.focus({ preventScroll: true }); }} />
             </div>
           )}
-          {photo && <div className="tg-photo-preview">
-            <img src={photo.url} alt="Фото перед отправкой" />
-            <span>{photo.file.name}</span>
+          {attachedFile && <div className="tg-photo-preview">
+            {photoUrl && <img src={photoUrl} alt="Фото перед отправкой" onError={() => {setPhotoError('Не удалось открыть выбранное фото. Выберите другое.');setPhoto(null);}} />}
+            <span>{attachedFile.name}</span>
             <IconButton icon="x" label="Убрать фото" onClick={() => { setPhoto(null); setPhotoError(''); input.current?.focus({ preventScroll: true }); }} />
           </div>}
-          <div className={`tg-compose-row tr-chat-entry${(text.trim() || photo) ? ' has-draft' : ''}`}>
+          <div className={`tg-compose-row tr-chat-entry${(text.trim() || attachedFile) ? ' has-draft' : ''}`}>
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" className="trk-sr" tabIndex={-1} aria-hidden="true" onChange={(e) => void pickPhoto(e.target.files?.[0])} />
             <IconButton className="tg-attach" icon="plus" label="Прикрепить фото" disabled={pending || tooLong} onClick={() => fileInput.current?.click()} />
             <textarea ref={input} rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               aria-label="Сообщение" aria-invalid={tooLong || undefined} aria-describedby={tooLong ? validationId : undefined} placeholder="Сообщение" className="tg-input" onPointerDown={(e) => { e.currentTarget.dataset.pointerEntry = "true"; }}
               onBlur={(e) => { delete e.currentTarget.dataset.pointerEntry; }} />
-            <IconButton type="submit" className="tg-send" icon={photo && !text.trim() ? "check" : "send-up"} label={photo && !text.trim() ? "Отправить фото" : "Отправить"} disabled={(!text.trim() && !photo) || pending || tooLong} />
+            <IconButton type="submit" className="tg-send" icon={attachedFile && !text.trim() ? "check" : "send-up"} label={attachedFile && !text.trim() ? "Отправить фото" : "Отправить"} disabled={(!text.trim() && !attachedFile) || pending || tooLong} />
           </div>
         </form>
       )}
