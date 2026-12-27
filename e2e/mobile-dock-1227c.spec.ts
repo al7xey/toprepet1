@@ -5,6 +5,7 @@ test.skip(Boolean(process.env.E2E_API_URL),'Local demo navigation only');
 
 test('Пять и четыре равные иконки без видимых подписей, названия доступны',async({page})=>{
   test.skip((page.viewportSize()?.width??1440)>760,'Phone only');
+  await page.emulateMedia({reducedMotion:'no-preference'});
   for(const role of ['student','tutor'] as const){
     if(role==='tutor')await page.evaluate(()=>{const key='toprepet-mock-v5',s=JSON.parse(localStorage.getItem(key)!);s.sessionUserId=null;localStorage.setItem(key,JSON.stringify(s));});
     await login(page,role);await page.goto(role==='student'?'/me/account':'/tutor/account');
@@ -14,6 +15,8 @@ test('Пять и четыре равные иконки без видимых �
     await expect(dock.locator('.tabpill')).toHaveCSS('background-image',/linear-gradient.*rgba/);
     await expect(dock).toHaveCSS('background-image',/linear-gradient.*rgba/);
     await expect(dock).not.toHaveCSS('backdrop-filter','none');
+    await expect(dock.locator('#compact-dock-optics')).toHaveCount(1);
+    await expect.poll(()=>dock.locator('.tabpill').evaluate(el=>getComputedStyle(el).getPropertyValue('--refraction').trim())).toContain('compact-dock-optics');
     for(const link of await links.all()){await expect(link).toHaveAttribute('aria-label',/\S/);await expect(link).toHaveAttribute('title',/\S/);}
     if(role==='student')await expect(links.nth(2)).toHaveAttribute('href','/me/assistant');
     const geometry=await dock.evaluate(el=>{
@@ -31,6 +34,7 @@ test('Пять и четыре равные иконки без видимых �
 test('Линза действительно следует за касанием и открывает один раздел после отпускания',async({page,browserName})=>{
   test.skip((page.viewportSize()?.width??1440)>760,'Phone only');
 
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await login(page,'student');await page.goto('/me/chats');
   const dock=page.locator('.trk-tabbar'),links=dock.getByRole('link');
   const from=await links.nth(3).boundingBox(),to=await links.nth(0).boundingBox();
