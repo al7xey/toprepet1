@@ -9,6 +9,7 @@ import { rub } from '../../lib/format';
 import '../shared/workspace-records.css';
 import './profile-queue.css';
 import { QueueAccessLost, queueAccessLost } from './queue-access';
+import {queueSearch} from './queue-search';
 import { Avatar, Button, EmptyState, FormError, Icon, IconButton, Modal, PageHeader, QueryView, Rows, SearchField, SelectField, Status, Tabs, Tags, TextArea, useToast } from '../../ui';
 
 type Scope = 'all' | 'review' | 'published' | 'hidden';
@@ -59,7 +60,7 @@ export default function AdminProfilesPage() {
     { value: 'hidden', label: 'Скрытые' },
   ];
   const q = query.trim().toLowerCase();
-  const shown = items.filter((i) => fits(scope, i) && (!q || i.profile.name.toLowerCase().includes(q) || i.email.toLowerCase().includes(q) || i.profile.subjects.join(' ').toLowerCase().includes(q)));
+  const shown = items.filter((i) => fits(scope, i) && queueSearch(query,i.profile.name,i.email,i.profile.subjects.join(' ')));
   const firstResult = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const resetLabel = useRef<HTMLSpanElement>(null);

@@ -135,7 +135,7 @@ function DocumentReview({ document: doc, onModerated, loadCurrent, onRecovered, 
       {doc.status === 'checking' && rejecting && <div className="trk-form">
         <SelectField id={reasonId} label="Причина отклонения" disabled={action.pending} value={reason} onChange={(e) => { setReason(e.target.value as DocumentRejectionReason | ''); action.reset(); }}
           options={[{ value: '', label: 'Выберите причину' }, ...Object.entries(rejectionReason).map(([value, entry]) => ({ value, label: entry.label }))]} />
-        <TextArea label={reason === 'other' ? 'Что нужно исправить' : 'Комментарий (необязательно)'} disabled={action.pending} value={comment} onChange={(e) => { setComment(e.target.value); action.reset(); }} maxLength={500} />
+        <TextArea label={reason === 'other' ? 'Что нужно исправить' : 'Комментарий (необязательно)'} hint={reason==='other'?'Обязательное пояснение, до 500 символов.':undefined} disabled={action.pending} value={comment} onChange={(e) => { setComment(e.target.value); action.reset(); }} maxLength={500} />
         <div className="trk-actions">
           <Button size="s" variant="line" className="trk-step-back" disabled={action.pending} onClick={() => { action.reset(); setReason(''); setComment(''); focusNext.current = 'reject'; setRejecting(false); }}>Назад</Button>
           <Button size="s" disabled={!reason || (reason === 'other' && !comment.trim())} loading={action.pending} onClick={() => void decide(false)}>Отклонить и сообщить</Button>

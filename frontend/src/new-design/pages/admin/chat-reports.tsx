@@ -15,8 +15,9 @@ export default function ChatReportsPage() {
   const [params, updateParams] = useSearchParams();
   const { state } = useLocation();
   // Фильтры и страницы жалоб не меняют вкладку споров, из которой пришёл администратор.
-  const setParams = (next: Record<string, string>, reportListCursor?: string) =>
-    updateParams(next, { state: { ...state, reportListCursor } });
+  const trail=Array.isArray(state?.reportPages)?state.reportPages.filter((entry:unknown):entry is string=>typeof entry==='string'):[];
+  const setParams = (next: Record<string, string>, reportListCursor?: string, reportPages:string[]=trail) =>
+    updateParams(next, { state: { ...state, reportListCursor, reportPages } });
   const id = params.get('id')?.trim() || '';
   const tab = params.get('status') === 'resolved' ? 'resolved' : 'open';
   // Маршрутизатор может ещё рисовать старую вкладку в момент быстрого Enter.
@@ -67,11 +68,11 @@ export default function ChatReportsPage() {
     restoreSearchFocus.current = true;
     setParams(listCursor ? { status: tab, cursor: listCursor } : { status: tab });
   };
-  const pageTo = (cursor?: string) => {
+  const pageTo = (cursor?: string, pages:string[]=[]) => {
     // Навигационная кнопка исчезнет при загрузке новой страницы.
     title.current?.focus({ preventScroll: true });
     title.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    setParams(cursor ? { status: tab, cursor } : { status: tab });
+    setParams(cursor ? { status: tab, cursor } : { status: tab },undefined,pages);
   };
 
   if (queueAccessLost(reports.status)) return <AppLayout role="admin">
@@ -89,18 +90,20 @@ export default function ChatReportsPage() {
           <div className="trk-actions"><Button type="submit">Найти</Button>{id && <Button variant="line" onClick={resetSearch}>{listCursor ? 'Вернуться к результатам' : 'Сбросить поиск'}</Button>}</div>
         </form>
       </div>
-      {!id && <Tabs items={[{ value: 'open', label: 'Открытые' }, { value: 'resolved', label: 'Рассмотренные' }]} value={tab} onChange={(status) => { selectedTab.current = status; setParams({ status }); }} />}
+      {!id && <Tabs items={[{ value: 'open', label: 'Открытые' }, { value: 'resolved', label: 'Рассмотренные' }]} value={tab} onChange={(status) => { selectedTab.current = status; setParams({ status },undefined,[]); }} />}
     </div>
     <QueryView query={reports}>
       {({ items, nextCursor }) => {
         const pages = !id && (cursor || nextCursor) ? <div className="trk-actions">
+          {trail.length>1&&<Button variant="line" onClick={()=>pageTo(trail[trail.length-1],trail.slice(0,-1))}>Предыдущая страница</Button>}
           {cursor && <Button variant="line" onClick={() => pageTo()}>В начало</Button>}
-          {nextCursor && <Button onClick={() => pageTo(nextCursor)}>Следующие жалобы</Button>}
+          {nextCursor && <Button onClick={() => pageTo(nextCursor,[...trail,cursor??''])}>Следующие жалобы</Button>}
         </div> : null;
         if (!items.length) return <EmptyState icon="flag"
           title={id ? 'Жалоба с таким номером не найдена' : pages ? 'На этой странице жалоб нет' : 'Жалоб в этом списке пока нет'}
           actions={pages} />;
         return <div className="trk-list" ref={list}>
+          {!id&&<output className="admin-queue-summary">{cursor?trail.length?`Страница ${trail.length+1}`:'Текущая страница':'Страница 1'} · Жалоб на странице: {items.length}</output>}
           {items.map((item, index) => <ChatReportCard key={item.id} item={item} onChange={(changed) => {
             changedIndex.current = index;
             reports.setData((prev) => ({
