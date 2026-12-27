@@ -25,3 +25,8 @@ it('preserves multiple supported subjects and removes duplicates from the URL', 
   expect(filter.subjects).toEqual(subjects);
   expect(writeCatalogFilter(params, filter).getAll('subject')).toEqual(subjects);
 });
+
+it('opens a shared reversed range as a usable interval', () => {
+  const result = readCatalogFilter(new URLSearchParams('priceMin=2000&priceMax=900'), []);
+  expect([result.priceMin, result.priceMax]).toEqual([900,2000]);
+});

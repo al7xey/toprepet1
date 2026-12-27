@@ -14,6 +14,7 @@ function profileOrigin(value: unknown): TutorProfileOrigin {
   const source = (value as TutorProfileOrigin | null) ?? {};
   const back = catalogPath(source.back);
   if (back) return { back, catalogAnchor: catalogAnchor(source.catalogAnchor), afterContact: true };
+  if (source.back === '/#sky-tutors' || source.back === '/for-repetitor/#tutor-examples') return {back:source.back,afterContact:true};
   if (source.back === '/ready')
     return { back: '/ready', readyCatalogBack: catalogPath(source.readyCatalogBack), afterContact: true };
   return { afterContact: true };

@@ -50,6 +50,7 @@ export default function ProfilePage() {
   const notifications = notificationOrigin(location.state);
   const profileBack = notifications ? { label: 'К уведомлениям', to: notifications } : backToMyTutors ? { label: 'К моим репетиторам', onClick: backToMyTutors } :
     back === '/me/favorites' ? { label: 'К избранному', to: back } :
+    back === '/#sky-tutors' || back === '/for-repetitor/#tutor-examples' ? {label:'К подборке',to:back} :
     back === '/ready' ? { label: 'К готовым помочь сейчас', to: '/ready', state: { catalogBack: origin.readyCatalogBack } } :
     back && /^\/teachers\/?(?:\?|$)/u.test(back) ? { label: back.includes('?') ? 'К результатам поиска' : 'К репетиторам', to: back, state: origin.catalogAnchor ? { catalogAnchor: origin.catalogAnchor } : undefined } :
     back === '/tutor/profile' ? { label: 'К моей анкете', to: back } :
@@ -150,7 +151,7 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
   const bookingState: TutorBookingState | undefined = returnPath ? { profileOrigin: { back: returnPath, catalogAnchor, readyCatalogBack } } : undefined;
   const returnState = returnPath === '/ready' ? { catalogBack: readyCatalogBack } : catalogAnchor ? { catalogAnchor } : undefined;
   const notifications = notificationOrigin(location.state);
-  const backLabel = notifications ? 'К уведомлениям' : returnPath === '/me/favorites' ? 'К избранному' : returnPath === '/ready' ? 'К готовым помочь сейчас' : returnPath === '/tutor/profile' ? 'К моей анкете'
+  const backLabel = returnPath === '/#sky-tutors' || returnPath === '/for-repetitor/#tutor-examples' ? 'К подборке' : notifications ? 'К уведомлениям' : returnPath === '/me/favorites' ? 'К избранному' : returnPath === '/ready' ? 'К готовым помочь сейчас' : returnPath === '/tutor/profile' ? 'К моей анкете'
     : returnPath && /^\/(me|tutor)\/chats/.test(returnPath) ? 'К сообщениям' : 'Все преподаватели';
   const close = () => {
     if (backToMyTutors) return backToMyTutors();
@@ -248,7 +249,7 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
         ? <SelectField label="Предмет" value={subject} onChange={(event) => setSubject(event.target.value)} options={tutor.subjects} />
         : <div className="g4 trh-pf-fixed-subject"><span className="sm muted">Предмет</span><b>{subject}</b></div>}
       <div className="trh-pf-lesson-rate"><b className="tn trk-price-xl">{lessonFee(lessonPrice)}</b> <span>за {minutes(lessonMinutes)}</span></div>
-      {selectedStart && <output className="sr-only trh-pf-chosen">Выбрано: {lessonWhenLabel(selectedStart)}</output>}
+      {selectedStart && <output className="trh-pf-chosen"><Icon name="clock" size={16} />Выбрано: {lessonWhenLabel(selectedStart)}</output>}
       {isTutorAccount ? <Note tone="plain">Записываться могут ученики. Войдите в аккаунт ученика.</Note> : (
         <div className="trh-pf-actions" ref={bookingActions}>
           <Button variant="line" to={bookHref} state={bookingState} size="lg" block disabled={!subject} onClick={() => trackGoal('book_start', { kind: 'regular' })}>Записаться на урок</Button>
@@ -268,7 +269,7 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
       <div className="trh-pf-backwrap">
         {returnPath === '/me/tutors'
           ? <IconButton icon="back" label="К моим репетиторам" onClick={close} className="trk-back" />
-          : <BackLink to={returnPath ?? '/teachers'} state={returnState}>{backLabel}</BackLink>}
+          : <BackLink to={notifications ?? returnPath ?? '/teachers'} state={returnState}>{backLabel}</BackLink>}
         <IconButton icon="share" label="Поделиться" onClick={share} className="trh-pf-share-top" />
       </div>
       <div className="trh-pf profile-contact-first" onFocusCapture={event => revealProfileFocus(event.target)}>
@@ -318,6 +319,7 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
               {tutor.canContact !== false && !isTutorAccount && <Button className="trk-contact-action" onClick={write} size="lg" block>Написать</Button>}
               {hasShortIntro && <Button variant="line" block to={introHref} state={bookingState} onClick={() => trackGoal('book_start', { kind: 'intro' })}>Бесплатное знакомство</Button>}
               {checkShortIntro && introSlots.error && <ErrorState text="Не удалось загрузить время для знакомства." onRetry={introSlots.reload}/>}
+              {tutor.canContact !== false && slots.loading && !slots.data && <output className="sm muted">Проверяем свободное время…</output>}
               {slots.error && <ErrorState text={slots.error} onRetry={slots.reload} />}
               {hasSlots && <Button variant="line" block aria-expanded={expanded} aria-controls="schedule"
                 onClick={() => { revealSchedule.current = !expanded; setExpanded(!expanded); }}>{expanded ? 'Скрыть расписание' : 'Расписание'}</Button>}
@@ -368,6 +370,7 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
                 <div>
                   {tutor.introMinutes > 0 && <div className="rowline"><span><b>Знакомство</b><br /><span className="muted">{minutes(tutor.introMinutes)}, один раз</span></span><b className="u-ok">бесплатно</b></div>}
                   <div className="rowline"><span><b>Занятие</b><br /><span className="muted">{minutes(lessonMinutes)}</span></span><b className="tn">{lessonFee(lessonPrice)}</b></div>
+                  <p className="sm muted">Оплата напрямую репетитору, без комиссии за урок.</p>
                   {lessonMinutes !== 60 && tutor.studentPrice > 0 && <p className="sm muted">Для сравнения в каталоге: {rub(tutor.studentPrice)} за 60 минут.</p>}
                 </div>
               </Section>

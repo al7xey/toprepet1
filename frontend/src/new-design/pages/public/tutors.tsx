@@ -12,8 +12,6 @@ export default function TutorsLandingPage() {
   const { user } = useSession();
   const entryHref = user?.role === 'tutor' ? '/tutor/profile' : user ? homeFor(user.role) : '/signup?role=tutor';
   const entryLabel = user?.role === 'tutor' ? 'Моя анкета' : user?.role === 'student' && user.canSwitchRole && api.switchRole ? 'Сменить режим в профиле' : user ? 'Перейти в кабинет' : 'Создать анкету';
-  const sampleHref = user?.role === 'tutor' ? '/tutor/materials' : entryHref;
-  const sampleLabel = user?.role === 'tutor' ? 'Добавить материал' : entryLabel;
   const canReadRequests = user?.role === 'tutor';
   const first = staticTutors().slice(0, 3);
   const tutors = useQuery('tutors-landing', () => api.listTutors({ limit: 3 }).then((p) => p.items), first.length ? first : undefined);
@@ -41,11 +39,11 @@ export default function TutorsLandingPage() {
         <div className="trh-sec u-start">
           <h2 className="trh-panel-h u-mw620">Расскажите, как вы преподаёте</h2>
           <p className="muted u-mw560">Добавьте пример задачи и объясните, как вы её разбираете. Так ученику проще выбрать преподавателя.</p>
-          <Button to={sampleHref} size="lg">{sampleLabel}</Button>
+          {user?.role === 'tutor' && <Button to="/tutor/materials" size="lg" variant="line">Добавить материал</Button>}
         </div>
       </Panel>
 
-      <Section className="p-tutors-showcase" reveal title="Анкеты в каталоге" action={<CatalogArrow />}><TutorShowcase query={tutors} /></Section>
+      <Section id="tutor-examples" className="p-tutors-showcase" reveal title="Анкеты в каталоге" action={<CatalogArrow />}><TutorShowcase query={tutors} /></Section>
 
       <Section title="Вопросы и ответы" className="p-help-faq"><Faq items={TUTOR_FAQ} /></Section>
     </PublicLayout>

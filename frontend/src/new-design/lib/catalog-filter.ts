@@ -7,13 +7,16 @@ export function readCatalogFilter(params: URLSearchParams, subjects: readonly st
   const selected = subjects.filter((subject) => requested.includes(subject));
   const raw=price(params.get('durationMin')),durationMin=raw!=null&&raw>=15&&raw<=240?raw:undefined;
   const format=params.get('lessonFormat');
+  const low = price(params.get('priceMin')), high = price(params.get('priceMax'));
+  // Old shared searches may contain reversed bounds.
+  const [priceMin, priceMax] = low != null && high != null && low > high ? [high, low] : [low, high];
   return {
     durationMin,lessonFormat:format==='online'||format==='in_person'?format:undefined,
     lessonBudgetMax:durationMin?price(params.get('lessonBudgetMax')):undefined,
     query: params.get('query')?.trim().slice(0, 200) || undefined,
     ...(selected.length > 1 ? { subjects: selected } : { subject: selected[0] }),
     sort: sort === 'price_asc' || sort === 'price_desc' ? sort : 'recommended',
-    priceMin: price(params.get('priceMin')), priceMax: price(params.get('priceMax')),
+    priceMin, priceMax,
     readyNow: params.get('ready') === '1' || undefined,
     hasIntro: params.get('intro') === '1' || undefined,
   };

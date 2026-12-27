@@ -167,6 +167,7 @@
 }
 
 .tr .trh-pf-chosen {
+  display:inline-flex; align-items:center; gap:var(--s2); flex-wrap:wrap;
   font-size: 15px;
   font-weight: 700;
   color: var(--ink);

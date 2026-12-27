@@ -16,6 +16,16 @@ export function authPath(
   return destination ? path + '?next=' + encodeURIComponent(destination) : path;
 }
 
+/** Describe the journey without displaying its IDs, email or query string. */
+export function authIntent(next?: string | null) {
+  const path = new URL(safeNext(next, '/'), 'https://toprepet.invalid').pathname.replace(/\/$/u, '');
+  if (/^\/book\/[a-z0-9_-]+$/iu.test(path)) return 'После входа вы вернетесь к записи на урок.';
+  if (path === '/me/requests/new') return 'После входа вы вернетесь к своей заявке.';
+  if (path === '/account/subscription') return 'После входа вы увидите условия подписки. Оплата не пройдет автоматически.';
+  if (path === '/me/favorites') return 'После входа откроется ваше избранное.';
+  return undefined;
+}
+
 /** Restore only the matching booking breadcrumb; neither the reset endpoint nor
  * the email needs the destination or navigation state. */
 export function recoveryLinks(next: string | null, state: unknown) {

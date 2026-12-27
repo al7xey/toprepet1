@@ -1,9 +1,9 @@
 import { useCredentialFormReady } from '../../../shared/lib/use-credential-form';
 import { SIGNUP_TERMS_VERSION } from '../../lib/signup-terms';
-import { newPasswordError } from '../../lib/password';
+import { newPasswordError, newPasswordHint } from '../../lib/password';
 import { useId, useRef, useState, type SyntheticEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useMutation } from '../../api/hooks';
 import type { Role } from '../../api/types';
@@ -13,7 +13,8 @@ import '../../ux-public-paths.css';
 import { AuthLayout } from '../../layout/layouts';
 import { Button, Tabs, Checkbox, PageHeader, PasswordField, TextField } from '../../ui';
 import { AuthCard, AuthSubmissionError, emailValid, focusFirstAuthError } from './shared';
-import { afterSignup, authPath, needsEmailVerification } from './navigation';
+import { resumeBookingState } from '../../lib/catalog-return';
+import { afterSignup, authPath, needsEmailVerification, recoveryLinks } from './navigation';
 
 type SignupRole = Exclude<Role, 'admin'>;
 
@@ -21,10 +22,13 @@ type SignupRole = Exclude<Role, 'admin'>;
 export default function SignupPage() {
   const [params] = useSearchParams();
   const next = params.get('next');
+  const { state } = useLocation();
+  const recovery = recoveryLinks(next, state);
   const { user, setUser } = useSession();
   const [role, setRole] = useState<SignupRole>(() => {
     const requestedRole = params.get('role');
     if (requestedRole === 'student' || requestedRole === 'tutor') return requestedRole;
+    if (state?.signupRole === 'tutor') return 'tutor';
     // The public Pro card leads through login to signup. Preserve that intent
     // as the initial selection, not as a grant of rights or a locked role.
     const destination = new URL(safeNext(next, '/'), 'https://toprepet.invalid');
@@ -67,8 +71,8 @@ export default function SignupPage() {
   });
 
   if (user) return needsEmailVerification(user)
-    ? <Navigate to={authPath('/verify-email', next)} state={sentAt ? { sentAt, userId: user.id } : undefined} replace />
-    : <Navigate to={afterSignup(user, next)} replace />;
+    ? <Navigate to={authPath('/verify-email', next)} state={{ ...(user.role === 'student' ? recovery.state : undefined), ...(sentAt ? { sentAt, userId: user.id } : {}) }} replace />
+    : <Navigate to={afterSignup(user, next)} state={user.role === 'student' ? resumeBookingState(state, afterSignup(user, next)) : undefined} replace />;
 
   const submit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -111,7 +115,7 @@ export default function SignupPage() {
           <div className="p-auth-signup-fields">
             <TextField readOnly={!ready || signup.pending} label="Имя" name="name" autoComplete="given-name" value={name} onChange={field('name', setName)} error={errors.name} />
             <TextField readOnly={!ready || signup.pending} label="Почта" type="email" name="email" autoComplete="email" inputMode="email" placeholder="name@mail.ru" value={email} onChange={field('email', setEmail)} error={errors.email} />
-            <PasswordField readOnly={!ready || signup.pending} noStrength label="Пароль" name="password" autoComplete="new-password" placeholder="Введите пароль" value={password} onChange={field('password', setPassword)} error={errors.password} />
+            <PasswordField readOnly={!ready || signup.pending} noStrength label="Пароль" hint={newPasswordHint} name="password" autoComplete="new-password" placeholder="Введите пароль" value={password} onChange={field('password', setPassword)} error={errors.password} />
             <PasswordField readOnly={!ready || signup.pending} label="Повторите пароль" name="repeat" noStrength autoComplete="new-password" placeholder="Ещё раз" value={repeat} onChange={field('repeat', setRepeat)} error={errors.repeat} />
           </div>
           <div className="p-auth-agreement">
@@ -128,7 +132,7 @@ export default function SignupPage() {
           <AuthSubmissionError error={signup.error} submittedFrom={submittedFrom} />
           <Button className="trk-contact-action" type="submit" size="lg" block disabled={!ready} loading={signup.pending}>Создать аккаунт</Button>
         </form>
-        <p className="muted trk-auth-foot">Уже есть аккаунт? <Link className="p-auth-inline-link" to={authPath('/login', next)}>Войти</Link></p>
+        <p className="muted trk-auth-foot">Уже есть аккаунт? <Link className="p-auth-inline-link" to={authPath('/login', next)} state={{ ...recovery.state, signupRole: role }}>Войти</Link></p>
       </AuthCard>
     </AuthLayout>
   );
