@@ -24,3 +24,7 @@
   .tr.tr .p-legal-text { gap: var(--s5); }
   .tr.tr .trk-legal .trk-legal-toc { padding: var(--s3); }
 }
+
+.tr .legal-index-group + .legal-index-group {border-block-start:1px solid var(--line);}
+.tr .trk-legal-list .legal-section-match {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 12px 8px 20px;font-size:.9375rem;color:var(--ink);border:0;}
+.tr .legal-section-match svg {flex:none;}

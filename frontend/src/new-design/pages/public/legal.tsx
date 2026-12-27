@@ -1,16 +1,18 @@
 import './public-reading.css';
 import './legal-reading.css';
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Link, useHref, useLocation, useParams } from 'react-router-dom';
 import { PublicLayout } from '../../layout/layouts';
-import { Icon, PageHeader } from '../../ui';
+import { Button, EmptyState, Icon, PageHeader, SearchField } from '../../ui';
 import { LEGAL_DOCUMENTS } from './legal-docs';
 import { NotFoundBody } from './notfound';
 
 /** Документы: список и страница документа с оглавлением. Адреса прежние: /legal/ и /legal/:document/. */
 export default function LegalPage() {
   const { document: slug } = useParams();
-  const { hash } = useLocation();
+  const { hash, state } = useLocation();
+  const [query, setQuery] = useState<string>(() => typeof state?.legalTopic === 'string' ? state.legalTopic : '');
+  const term = query.trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
   const doc = slug ? LEGAL_DOCUMENTS.find((d) => d.slug === slug) : undefined;
   const docHref = useHref(`/legal/${slug ?? ''}/`);
   function reveal(id: string, focus: boolean) {
@@ -35,20 +37,31 @@ export default function LegalPage() {
   }, [doc, hash]);
   if (slug && !doc) return <PublicLayout tight><NotFoundBody title="Документ не найден" recovery={{ to: '/legal/', label: 'Все документы' }} /></PublicLayout>;
   if (!doc) {
+    // Match published document/section labels only. Private search text stays out of URLs.
+    const normalize = (value:string) => value.toLocaleLowerCase('ru').replace(/ё/g, 'е');
+    const choices = LEGAL_DOCUMENTS.flatMap(d => {
+      const match = normalize(d.title + ' ' + d.description).includes(term);
+      const sections = term ? d.sections.filter(part => normalize(part.title).includes(term)) : [];
+      return match || sections.length ? [{d, sections}] : [];
+    });
     return (
       <PublicLayout tight>
         <PageHeader title="Документы" />
-        <nav className="trk-legal-list" aria-label="Документы">
-          {LEGAL_DOCUMENTS.map((d) => (
-            <Link key={d.slug} to={`/legal/${d.slug}/`}><strong>{d.title}</strong><span>{d.description}</span><Icon name="right" /></Link>
+        <SearchField label="Поиск по документам и разделам" placeholder="Например, возврат" value={query} onChange={setQuery}/>
+        {choices.length ? <nav className="trk-legal-list" aria-label="Документы">
+          {choices.map(({d,sections}) => (
+            <div className="legal-index-group" key={d.slug}>
+              <Link to={`/legal/${d.slug}/`} state={{legalTopic:query}}><strong>{d.title}</strong><span>{d.description}</span><Icon name="right" /></Link>
+              {sections.map(part=><Link className="legal-section-match" key={part.id} to={`/legal/${d.slug}/#${part.id}`} state={{legalTopic:query}}>{part.title}<Icon name="right"/></Link>)}
+            </div>
           ))}
-        </nav>
+        </nav> : <EmptyState icon="search" title="Раздел не найден" text="Попробуйте короткое слово: оплата, возврат, данные." actions={<Button variant="line" onClick={()=>setQuery('')}>Все документы</Button>}/>}
       </PublicLayout>
     );
   }
   return (
     <PublicLayout tight>
-      <PageHeader title={doc.title} lead={doc.description} back={{ to: '/legal/', label: 'Все документы' }} />
+      <PageHeader title={doc.title} lead={doc.description} back={{ to: '/legal/', label: 'Все документы', state:{legalTopic:state?.legalTopic} }} />
       <div className="trk-legal">
         <nav className="trk-legal-toc" aria-label="Содержание документа">
           <strong>В этом документе</strong>

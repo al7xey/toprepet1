@@ -644,3 +644,54 @@ for (const width of [390,1440]) test.describe('CMS редакция ' + width, (
     await expectNoHorizontalScroll(page);
   });
 });
+for (const width of [390,1440]) test.describe('Редакторский маршрут ' + width, () => {
+  test.use({viewport:{width,height:844},hasTouch:width<500,isMobile:width<500});
+  test('обзор, возврат к отбору и рубрика без потери текста', async ({page}) => {
+    const cms = await installCms(page); cms.state.allowed = true;
+    cms.articles.push({id:'local-draft',title:'Пропорции',slug:'ratio',status:'draft',updated_at:now,category_id:'algebra',excerpt:'Краткая памятка',content_json:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:body}]}]},cover_image_url:'/images/sky.webp',cover_image_alt:'Схема'},
+      {id:'other',title:'Дроби',slug:'fractions',status:'published',updated_at:now});
+    cms.categories.push({id:'algebra',name:'Алгебра',slug:'algebra',parent_id:'math',sort_order:1});
+    async function shot(key:string) {
+      await page.evaluate(()=>document.fonts.ready); await expectNoHorizontalScroll(page);
+      if(process.env.CMS_PROOF) await page.screenshot({path:process.env.CMS_PROOF+'/'+width+'-'+key+'.png'});
+    }
+    await page.goto('/blog/admin/login/'); await signIn(page);
+    await expect(page.getByRole('heading',{name:'Последние статьи'})).toBeVisible(); await shot('dashboard');
+    await page.getByRole('link',{name:/Черновики.*1/}).click();
+    await expect(page.getByLabel('Статус статьи')).toHaveValue('draft');
+    await page.getByLabel('Найти статью').fill('роп');
+    await expect(page.getByText('Найдено: 1 из 2')).toBeVisible(); await shot('list');
+    await page.getByRole('link',{name:/Пропорции/}).click();
+    await expect(page.getByLabel('Адрес статьи')).toHaveValue('ratio');
+    await expect(page.getByRole('option',{name:'Математика / Алгебра'})).toHaveCount(1);
+    await expect(page.locator('.blog-editor-status')).toHaveText('Черновик'); await shot('editor');
+    await page.getByRole('link',{name:'Все статьи',exact:true}).click();
+    await expect(page.getByLabel('Статус статьи')).toHaveValue('draft');
+    await expect(page.getByLabel('Найти статью')).toHaveValue('роп'); await shot('list-return');
+    await page.getByRole('link',{name:/Пропорции/}).click();
+    await page.getByLabel('Заголовок',{exact:true}).fill('Пропорции: черновой текст');
+    await page.getByText('Управление рубриками',{exact:true}).click();
+    await expect(page.getByRole('link',{name:'Создать рубрику'})).toHaveAttribute('target','_blank');
+    cms.categories.push({id:'geometry',name:'Геометрия',slug:'geometry',parent_id:'math',sort_order:2});
+    await page.getByRole('button',{name:'Обновить рубрики'}).click();
+    await expect(page.getByRole('option',{name:'Математика / Геометрия'})).toHaveCount(1);
+    await expect(page.getByLabel('Заголовок',{exact:true})).toHaveValue('Пропорции: черновой текст');
+    await expect(page.getByRole('combobox',{name:'Рубрика',exact:true})).toHaveValue('algebra');
+    await page.getByRole('button',{name:'Предпросмотр'}).click();
+    await expect(page.locator('.blog-article h1')).toBeFocused();
+    await page.getByRole('button',{name:'Редактировать',exact:true}).click();
+    await expect(page.getByRole('button',{name:'Предпросмотр'})).toBeFocused();
+    await page.getByRole('button',{name:'Убрать обложку'}).click();
+    await expect(page.getByAltText('Схема')).toHaveCount(0);
+    await page.getByRole('link',{name:'Рубрики',exact:true}).click();
+    await page.getByRole('searchbox',{name:'Найти рубрику'}).fill('алгеб');
+    await expect(page.locator('.blog-admin-list')).not.toContainText('Геометрия');
+    await page.getByRole('searchbox',{name:'Найти рубрику'}).fill('нет совпадений');
+    await page.getByRole('button',{name:'Сбросить поиск'}).click();
+    await page.getByRole('textbox',{name:'Название',exact:true}).fill('Новая рубрика'); await shot('categories');
+    await page.getByRole('button',{name:'Создать рубрику'}).click();
+    await expect(page.getByText('Создана рубрика: Новая рубрика')).toBeVisible();
+    expect(cms.calls.filter(x=>x.startsWith('PATCH ')||x==='POST /rest/v1/articles'||x.includes('/storage/'))).toHaveLength(0);
+    expect(cms.blocked).toEqual([]);
+  });
+});
