@@ -26,3 +26,12 @@ test('Посещение условий из тарифов сохраняет �
   await back.click();await expect(page).toHaveURL(/#pricing-student$/);
   await expect(page.getByRole('region',{name:'Ученику',exact:true}).getByRole('article').first()).toBeInViewport();
 });
+
+test('Ссылка на старый заказ без сервера не маскируется витриной по сегодняшней цене',async({page})=>{
+  test.skip(!!process.env.E2E_API_URL,'Проверяем статическую демонстрационную версию');
+  await login(page,'student');
+  await page.goto('/checkout/unavailable-order?product=plus');
+  await expect(page.getByRole('heading',{name:'Не удалось открыть этот заказ'})).toBeVisible();
+  await expect(page.getByRole('main')).not.toContainText('199 ₽');
+  await expect(page.getByRole('main').getByRole('link',{name:'Доступ и история заказов'})).toHaveAttribute('href','/account/subscription?product=plus');
+});

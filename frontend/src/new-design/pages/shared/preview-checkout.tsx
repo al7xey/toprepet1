@@ -75,11 +75,14 @@ function PeriodNoticePreference({product}:{product:'pro'|'plus'}) {
     setPendingChoice(allowed);
     void save.run(allowed).finally(()=>setPendingChoice(null));
   };
-  if(option.error) return <Button variant="line" onClick={option.reload}>Загрузить настройку напоминания</Button>;
+  if(option.error) return <div className="account-reminder-choice"><p role="alert">Не удалось узнать, включено ли напоминание.</p>
+    <Button variant="line" onClick={option.reload}>Загрузить настройку напоминания</Button></div>;
+  if(option.loading && !option.data) return <output>Проверяем настройку напоминания…</output>;
+  if(!option.data) return null;
   return <div className="account-reminder-choice">
-    <Checkbox checked={pendingChoice??option.data?.emailAllowed??false} disabled={!option.data||save.pending}
+    <Checkbox checked={pendingChoice??option.data?.emailAllowed??false} disabled={option.loading||save.pending||!!save.error}
       onChange={choose}>Макет письма за три дня до окончания</Checkbox>
     <p className="sm muted">Только на тестовом стенде, без отправки на почту.</p>
-    {save.error&&<FormError error={save.error}/>}
+    {save.error&&<><FormError error={save.error}/><Button variant="line" onClick={()=>{save.reset();option.reload();}}>Проверить настройку</Button></>}
   </div>;
 }

@@ -85,6 +85,11 @@ function Panel({product, mode, id,contextQuery,historyPage,setHistoryPage}:{prod
   }
   if(state.loading&&!state.data)return <Card><output>Загружаем условия…</output></Card>;
   const data=state.data;
+  if((!data||state.status===404)&&id&&mode==='checkout')return <Card>
+    <h2 className="trk-cardtitle">Не удалось открыть этот заказ</h2>
+    <p>На этой версии сервиса история заказов недоступна. Статус оплаты по ссылке подтвердить нельзя.</p>
+    <Button variant="line" to={accountPath(product,contextQuery,historyPage)}>Доступ и история заказов</Button>
+  </Card>;
   if(!data || state.status===404)return <Card className={'p-access-offer plan-surface plan-surface--'+product}>
     <PlanIdentity product={product} price={previewPrice[product]}/>
     <h2 className="trk-cardtitle">Платный доступ пока не запущен</h2>
