@@ -6,7 +6,8 @@ import '../chats/chat-entry.css';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../api';
 import { textLength } from '../../lib/request-limits';
-import { BrandMark, Button, ConfirmDialog, Icon, IconButton, Modal, Note } from '../../ui';
+import {chatDate,chatFullTime} from '../../lib/chat-date';
+import { BrandMark, Button, ConfirmDialog, Icon, IconButton, Modal, Note, SearchField } from '../../ui';
 import {
   EMPTY_GUEST_HISTORY,
   GUEST_MAX_LENGTH,
@@ -40,8 +41,10 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
   const localAvailableRef = useRef(true);
   const cachedIds = useRef<Set<string>>(new Set());
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [historySearch, setHistorySearch] = useState('');
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({ new: initialText });
+  const [recoveredDrafts, setRecoveredDrafts] = useState<Record<string,string[]>>({});
   const [request, setRequest] = useState<RequestState | null>(null);
   const inFlight = useRef<RequestState | null>(null);
   const [cooldown, setCooldown] = useState<GuestCooldown | null>(null);
@@ -123,9 +126,12 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
   }
 
   const active = history.threads.find(thread => thread.id === history.activeId);
+  const normalize = (value:string) => value.normalize('NFKC').toLocaleLowerCase('ru').replaceAll('ё','е').trim();
+  const historyWords = normalize(historySearch).split(/\s+/).filter(Boolean);
+  const visibleThreads = history.threads.filter(thread => historyWords.every(word=>normalize(thread.title+' '+thread.turns.at(-1)?.question).includes(word)));
   const draftKey = active?.id ?? 'new';
   const draft = drafts[draftKey] ?? '';
-  const length = textLength(draft);
+  const length = textLength(draft.trim());
   const tooLong = length > GUEST_MAX_LENGTH;
   const showCounter = length >= GUEST_MAX_LENGTH - 100;
   const counterId = useId();
@@ -227,6 +233,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
       threads: [{ id, title: active?.title ?? guestTitle(question), turns: [...(previous.threads.find(t => t.id === id)?.turns ?? []), turn], updatedAt: Date.now() }, ...previous.threads.filter(t => t.id !== id)],
     }));
     setDraft(draftKey, '');
+    if(draftKey!==id) setRecoveredDrafts(previous=>{const next={...previous,[id]:previous[draftKey]??[]};delete next[draftKey];return next;});
     void getAnswer(id, turn, prior);
   }
 
@@ -237,7 +244,14 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
       activeId: previousTurns.length ? active.id : null,
       threads: previous.threads.flatMap(t => t.id !== active.id ? [t] : previousTurns.length ? [{ ...t, turns: previousTurns }] : []),
     }));
-    setDraft(previousTurns.length ? active.id : 'new', unanswered.question);
+    const target = previousTurns.length ? active.id : 'new';
+    setRecoveredDrafts(previous=>{
+      const keep = [drafts[active.id], ...previous[active.id]??[], ...(target==='new'?[drafts.new,...previous.new??[]]:[])].filter(value=>value?.trim());
+      const next = {...previous,[target]:[...new Set(keep)].filter(value=>value!==unanswered.question)};
+      if(target!==active.id)delete next[active.id];
+      return next;
+    });
+    setDraft(target, unanswered.question);
     setFailure(null);
     requestAnimationFrame(() => formRef.current?.querySelector('textarea')?.focus());
   }
@@ -258,6 +272,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
       delete next[id];
       return next;
     });
+    setRecoveredDrafts(previous=>{const next={...previous};delete next[id];return next;});
     setDeleting(null);
     requestAnimationFrame(() => (historyOpen ? historyTitleRef.current : newRef.current ?? titleRef.current)?.focus());
   }
@@ -279,12 +294,14 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
           <h2 className="trk-cardtitle" ref={historyTitleRef} tabIndex={-1}>История чатов</h2>
           <IconButton icon="plus" label="Новый чат" onClick={() => showThread(null)} disabled={!loaded} />
         </header>
+        {history.threads.length > 0 && <SearchField label="Поиск в истории" placeholder="Поиск в истории" value={historySearch} onChange={setHistorySearch} />}
         {history.threads.length === 0 && <p className="p-guest-small">Здесь появятся ваши чаты.</p>}
+        {historyWords.length > 0 && !visibleThreads.length && <div className="p-guest-no-history"><p>Чаты не найдены.</p><Button variant="line" size="s" onClick={()=>setHistorySearch('')}>Сбросить поиск</Button></div>}
         <ul className="p-guest-history-list">
-          {history.threads.map(thread => (
+          {visibleThreads.map(thread => (
             <li key={thread.id}>
               <button type="button" className="p-guest-history-link" aria-current={active?.id === thread.id ? 'true' : undefined} onClick={() => showThread(thread.id)}>
-                <span>{thread.title}</span>
+                <span>{thread.title}<small title={chatFullTime(thread.updatedAt)}>{chatDate(thread.updatedAt)}</small></span>
               </button>
               <button type="button" className="trk-iconbtn trk-round p-guest-remove" aria-label={`Удалить чат: ${thread.title}`} onClick={() => { setDeleteError(null); setDeleting(thread); }}>
                 <Icon name="trash" />
@@ -349,6 +366,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
           <Button variant="line" size="s" disabled={!loaded || Boolean(request) || Boolean(cooldown)} onClick={() => {insertDraft(draftKey,example);formRef.current?.querySelector('textarea')?.focus();}}>{example}</Button>
           {api.mode !== 'mock' && <p className="p-guest-small">Вопрос и последние сообщения передаются ИИ. Не вводите личные данные.</p>}
         </div>}
+        {(recoveredDrafts[draftKey]?.length??0)>0 && <div className="p-guest-draft-switch"><Button variant="line" size="s" disabled={Boolean(request)} onClick={()=>{const [next,...rest] = recoveredDrafts[draftKey];setDraft(draftKey,next);setRecoveredDrafts(previous=>({...previous,[draftKey]:draft.trim()?[...rest,draft]:rest}));formRef.current?.querySelector('textarea')?.focus();}}>Другой черновик</Button></div>}
         <form className="guest-compose" ref={formRef} onSubmit={submit} aria-controls={logId}>
           <div className={`tg-compose-row tr-chat-entry tr-chat-entry--text${draft.trim() ? ' has-draft' : ''}`}>
             <textarea className="tg-input" aria-label="Сообщение помощнику" value={draft}
@@ -370,6 +388,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
       </div>
       <Modal open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Конфиденциальность чата">
         <p>{localAvailable ? 'Гостевая история хранится в этом браузере и не переносится в аккаунт.' : 'История доступна только до закрытия страницы.'}</p>
+        <p>История хранит до 20 последних чатов и до 24 последних вопросов с ответами в каждом. Черновики живут только в открытой вкладке.</p>
         <p>{api.mode === 'mock' ? 'Сообщения не отправляются внешнему сервису.' : 'Вопрос и последние сообщения передаются ИИ.'} Не указывайте личные данные.</p>
       </Modal>
       <ConfirmDialog open={Boolean(deleting)} onClose={() => setDeleting(null)} onConfirm={deleteThread}

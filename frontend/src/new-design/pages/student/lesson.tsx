@@ -9,12 +9,15 @@ import type { Lesson } from '../../api/types';
 import { LessonDispute } from '../shared/lesson-dispute';
 import { AppLayout } from '../../layout/layouts';
 import { studentLessonOverlap } from '../../lib/lesson-overlap';
+import {usePolling} from '../../lib/usePolling';
 import { useNow } from '../../lib/useNow';
 import { minutes, lessonFee, bookingWhenLabel, archivedLessonWhenLabel, lessonWhenLabel } from '../../lib/format';
 import { StudentRecordCard } from '../shared/lesson-record';
 import { StudentReviewProgress } from './review-progress';
 import { Button, Card, Checkbox, ErrorState, FormError, LessonStatus, Modal, Note, OptionChips, PageHeader, Person, Rows, SlotPicker, TextArea, lessonTitle, studentLessonListPath, useToast } from '../../ui';
 
+import {fitsLesson,lessonResult,lessonArchivePath} from '../../lib/student-list-filters';
+import {textLength} from '../../lib/request-limits';
 import { lessonProblemWindow } from '../../lib/lesson-problem-window';
 const REASONS = ['Изменились планы', 'Заболел(а)', 'Нашёл(ла) другого репетитора', 'Другое'];
 
@@ -31,10 +34,22 @@ export default function LessonPage() {
   const { id = '' } = useParams();
   const lesson = useQuery(`lesson-${id}`, () => api.getLesson(id));
   const history = historyBack(useLocation().state);
+  const [failedSnapshot,setFailedSnapshot]=useState<Lesson|undefined>();
+  if(lesson.error&&lesson.data&&failedSnapshot!==lesson.data)setFailedSnapshot(lesson.data);
+  if(!lesson.loading&&!lesson.error&&failedSnapshot!==undefined)setFailedSnapshot(undefined);
+  const verified=lesson.error||(failedSnapshot!==undefined&&failedSnapshot===lesson.data)?undefined:lesson.data;
+  const busy=useRef(lesson.loading);
+  useEffect(()=>{busy.current=lesson.loading},[lesson.loading]);
+  const reload=()=>{if(busy.current||lesson.loading)return;busy.current=true;lesson.reload()};
+  usePolling(()=>{
+    if(!verified||lesson.error||busy.current||document.querySelector('[role=dialog]')||
+      document.activeElement?.closest('.p-student-lesson-change,.note,.trk-lesson-summary,.student-record'))return;
+    reload();
+  },60_000);
   return (
     <AppLayout role="student" narrow>
-      <LessonQueryView query={lesson} role="student" pendingHeader={<PageHeader className="trk-lesson-heading" center title="Урок" back={history ?? { to: '/me/lessons', label: 'Уроки' }} />}>
-        {(l) => <LessonView lesson={l} onChange={lesson.setData} />}
+      <LessonQueryView query={{...lesson,data:verified,reload}} role="student" pendingHeader={<PageHeader className="trk-lesson-heading" center title="Урок" back={history ?? { to: '/me/lessons', label: 'Уроки' }} />}>
+        {(l) => <LessonView lesson={l} onChange={lesson.setData} refreshing={lesson.loading} />}
       </LessonQueryView>
     </AppLayout>
   );
@@ -87,7 +102,7 @@ function LessonTutorActions({ tutorId, planMeeting, format }: { tutorId: string;
   );
 }
 
-function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson) => void }) {
+function LessonView({ lesson, onChange,refreshing }: { lesson: Lesson; onChange: (l: Lesson) => void; refreshing:boolean }) {
   const toast = useToast();
   const { state } = useLocation();
   const fromNotifications = state?.from === '/me/notifications';
@@ -98,8 +113,10 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
   const startMs = new Date(lesson.start).getTime();
   const active = lesson.status === 'pending' || lesson.status === 'confirmed';
   // Прямая ссылка не содержит from. Возвращаемся в тот же раздел, что и /me/lessons по статусу и времени окончания.
-  const listPath = state?.from === '/me/lessons?scope=past&result=completed' && lesson.status === 'completed'
-    ? state.from : studentLessonListPath(lesson, now);
+  const canonicalPath=studentLessonListPath(lesson,now);
+  const from=typeof state?.from==='string'&&/^\/me\/lessons\?scope=past(?:&result=(completed|cancelled|missed|disputed))?$/.test(state.from)?state.from:null;
+  const filter=lessonResult(from?new URLSearchParams(from.split('?')[1]).get('result'):null);
+  const listPath=from&&canonicalPath==='/me/lessons?scope=past'&&fitsLesson(filter,lesson.status)?lessonArchivePath(filter):canonicalPath;
   const canMove = active && now < startMs;
   const problemOpen = lessonProblemWindow(lesson, now) === 'available';
   const proposal = canMove && lesson.moveProposal && lesson.moveProposal.by !== 'student' ? lesson.moveProposal : null;
@@ -115,6 +132,11 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
     } catch (error) {
       if (error instanceof ApiError && error.code === 'slot_taken') onChange({ ...lesson, moveProposal: null });
       if (error instanceof ApiError && error.code === 'student_overlap' && proposal) setServerOverlapStart(proposal.start);
+      if(proposal&&(!(error instanceof ApiError)||error.status===408||error.status>=500)){
+        const current=await api.getLesson(lesson.id).catch(()=>null);
+        const expected=accept?proposal.start:lesson.start;
+        if(current?.id===lesson.id&&['confirmed','pending'].includes(current.status)&&!current.moveProposal&&Date.parse(current.start)===Date.parse(expected))return current;
+      }
       throw error;
     }
   });
@@ -146,7 +168,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
       {lesson.status === 'cancelled' && <Note tone="plain" icon="x">Урок отменён{lesson.cancelReason ? `: ${lesson.cancelReason}` : ''}.</Note>}
       {lesson.kind === 'regular' && lesson.price > 0 && ['cancelled', 'declined', 'expired'].includes(lesson.status) && <p className="cap">Если вы уже договорились об оплате, обсудите отмену с репетитором напрямую.</p>}
       {proposal && (
-        <Note tone="info" icon="repeat" action={<span className="trk-actions"><Button size="s" onClick={() => reply(true)} loading={answer.pending} disabled={hasOverlap && !allowOverlap}>Принять</Button><Button size="s" variant="fill" disabled={answer.pending} onClick={() => reply(false)}>Отклонить</Button></span>}>
+        <Note tone="info" icon="repeat" action={<span className="trk-actions"><Button size="s" onClick={() => reply(true)} loading={answer.pending} disabled={refreshing || (hasOverlap && !allowOverlap)}>Принять</Button><Button size="s" variant="fill" disabled={answer.pending||refreshing} onClick={() => reply(false)}>Отклонить</Button></span>}>
           Репетитор предлагает перенести урок на <b>{bookingWhenLabel(proposal.start)} МСК</b>.
           {hasOverlap && <OverlapWarning checked={allowOverlap} onChange={(checked) => setAcceptedOverlapStart(checked ? proposal.start : null)} />}
         </Note>
@@ -155,8 +177,8 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
 
       {active && (
         <div className="trk-actions p-student-lesson-change">
-          {canMove && !lesson.moveProposal && <Button variant="line" size="lg" disabled={answer.pending} onClick={() => setMoveOpen(true)}>Перенести</Button>}
-          <Button variant="line" className="student-cancel-entry" size="lg" disabled={answer.pending} onClick={() => setCancelOpen(true)}>Отменить урок</Button>
+          {canMove && !lesson.moveProposal && <Button variant="line" size="lg" disabled={answer.pending||refreshing} onClick={() => setMoveOpen(true)}>Перенести</Button>}
+          <Button variant="line" className="student-cancel-entry" size="lg" disabled={answer.pending||refreshing} onClick={() => setCancelOpen(true)}>Отменить урок</Button>
         </div>
       )}
       {canMove && lesson.moveProposal?.by === 'student' && <Note tone="plain" icon="clock">Вы предложили перенести урок на {bookingWhenLabel(lesson.moveProposal.start)} МСК. Ждём ответ репетитора.</Note>}
@@ -168,7 +190,7 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
 
       {(lesson.status === 'completed' || lesson.status === 'confirmed') && lesson.kind === 'regular' && <StudentRecordCard lesson={lesson} />}
 
-      {cancelOpen && <CancelModal key={lesson.id} lesson={lesson} onClose={() => setCancelOpen(false)} onDone={(l) => { onChange(l); setCancelOpen(false); toast('Урок отменён'); }} />}
+      {cancelOpen && active && <CancelModal key={lesson.id} lesson={lesson} onClose={() => setCancelOpen(false)} onDone={(l) => { onChange(l); setCancelOpen(false); toast('Урок отменён'); }} />}
       {moveOpen && canMove && <MoveModal key={lesson.id} lesson={lesson} upcoming={upcoming.data ?? []} onClose={() => setMoveOpen(false)} onDone={(l) => { onChange(l); setMoveOpen(false); toast('Предложение отправлено репетитору'); }} />}
     </>
   );
@@ -177,30 +199,31 @@ function LessonView({ lesson, onChange }: { lesson: Lesson; onChange: (l: Lesson
 function CancelModal({ lesson, onClose, onDone }: { lesson: Lesson; onClose: () => void; onDone: (l: Lesson) => void }) {
   const [reason, setReason] = useState<string | null>(null);
   const [other, setOther] = useState('');
+  const tooLong=reason==='Другое'&&textLength(other.trim())>1000;
   const cancel = useMutation(async (text: string) => {
     try { return await api.cancelLesson(lesson.id, text); }
     catch (error) {
       // A lost response must not make an already cancelled lesson appear active.
-      if (error instanceof ApiError && error.status < 500 && error.status !== 409) throw error;
+      if (error instanceof ApiError && error.status < 500 && error.status !== 408 && error.status !== 409) throw error;
       const current = await api.getLesson(lesson.id).catch(() => null);
       if (current?.id !== lesson.id || current.status !== 'cancelled') throw error;
       return current;
     }
   });
   const submit = async () => {
-    if (!reason || cancel.pending) return;
+    if (!reason || tooLong || cancel.pending) return;
     const text = reason === 'Другое' ? other.trim() || 'Другое' : reason ?? '';
     const updated = await cancel.run(text);
     if (updated) onDone(updated);
   };
   return (
-    <Modal open dismissible={!cancel.pending} onClose={onClose} title="Отменить урок?" className="lesson-cancel-dialog" formActions={{ primary: <Button variant="danger" onClick={submit} disabled={!reason} loading={cancel.pending}>Отменить урок</Button>, secondary: <Button variant="fill" onClick={onClose} disabled={cancel.pending}>Не отменять</Button> }}>
+    <Modal open dismissible={!cancel.pending} onClose={onClose} title="Отменить урок?" className="lesson-cancel-dialog" formActions={{ primary: <Button variant="danger" onClick={submit} disabled={!reason||tooLong} loading={cancel.pending}>Отменить урок</Button>, secondary: <Button variant="fill" onClick={onClose} disabled={cancel.pending}>Не отменять</Button> }}>
       <p className="cap">{lesson.tutorName} · {lessonWhenLabel(lesson.start)}</p>
       {lesson.kind === 'regular' && lesson.price > 0 && <Note tone="info">Если вы уже договорились об оплате, обсудите отмену с репетитором напрямую.</Note>}
       {!reason && <p className="muted sm">Для отмены выберите причину.</p>}
       <fieldset disabled={cancel.pending} className="trk-fieldset">
         <OptionChips options={REASONS} value={reason} onChange={(value) => { setReason(value); cancel.reset(); }} label="Причина" />
-        {reason === 'Другое' && <TextArea label="Что случилось" value={other} onChange={(e) => { setOther(e.target.value); cancel.reset(); }} rows={3} />}
+        {reason === 'Другое' && <TextArea label="Что случилось" hint={`${textLength(other.trim())} из 1000 символов`} error={tooLong?'Сократите причину до 1000 символов':undefined} value={other} onChange={(e) => { setOther(e.target.value); cancel.reset(); }} rows={3} />}
       </fieldset>
       <FormError error={cancel.error} />
     </Modal>
@@ -226,7 +249,7 @@ function MoveModal({ lesson, upcoming, onClose, onDone }: { lesson: Lesson; upco
         setStart(null);
         slots.reload();
       }
-      if (!(error instanceof ApiError) || error.status >= 500) {
+      if (!(error instanceof ApiError) || error.status === 408 || error.status >= 500) {
         const current = await api.getLesson(lesson.id).catch(() => null);
         if (current?.moveProposal?.by === 'student' && Date.parse(current.moveProposal.start) === Date.parse(value)) return current;
       }

@@ -1,4 +1,5 @@
 import '../../ui/plan-material.css';
+import {useTutorViewState} from '../tutor/tutor-view-state';
 import {SavedSearchPanel} from './saved-searches';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -9,6 +10,7 @@ import { AppLayout } from '../../layout/layouts';
 import { bookingWhenLabel, rub } from '../../lib/format';
 import { RESPONSE_MESSAGE_LIMIT, textLength } from '../../lib/request-limits';
 import { usePolling } from '../../lib/usePolling';
+import {useNow} from '../../lib/useNow';
 import { Button, EmptyState, FormError, LoadingList, Modal, Note, PageHeader, Icon, QueryView, SearchField, SlotPicker, Status, SuccessOverlay, Tabs, TextArea, TextField } from '../../ui';
 import { budgetText, offerDuration, RequestCard } from './parts';
 
@@ -20,9 +22,12 @@ type Scope = 'feed' | 'mine';
 
 /** Заявки учеников и мои отклики для репетитора. */
 export default function TutorRequestsPage() {
+  const now=useNow();
   const [params, setParams] = useSearchParams();
-  const [requestQuery,setRequestQuery]=useState('');
-  const [unansweredOnly,setUnansweredOnly]=useState(false);
+  const [requestQuery,setRequestQuery]=useTutorViewState('request-query');
+  const [unanswered,setUnanswered]=useTutorViewState('request-unanswered');
+  const unansweredOnly=unanswered==='yes';
+  const setUnansweredOnly=(value:boolean)=>setUnanswered(value?'yes':'');
   const scope: Scope = params.get('view') === 'mine' ? 'mine' : 'feed';
   const { id } = useParams();
   const navigate = useNavigate();
@@ -80,6 +85,8 @@ export default function TutorRequestsPage() {
     if (Date.now() - lastRefreshAt.current < 1000) return;
     // An error should remain visible until deliberate Retry, but the other
     // independently readable list can still follow current server state.
+    if(!placement.loading && !placement.error) placement.reload();
+    if(!profile.loading && !profile.error) profile.reload();
     if (!feed.error && !mine.error) reloadBoth();
     else if (!feed.error) reloadFeed();
     else if (!mine.error) reloadMine();
@@ -92,12 +99,15 @@ export default function TutorRequestsPage() {
   const profileConfirmed = !profile.loading && !profile.error && profile.data !== undefined;
   const published = profileConfirmed && profile.data?.status === 'published';
   const pro = placement.data?.pro;
+  const accessUntil=pro?.tier==='paid'?pro.paidUntil:pro?.tier==='trial'?pro.trialUntil:undefined;
+  const accessExpired=pro?.tier!==undefined&&pro.tier!=='free'&&(!accessUntil||!Number.isFinite(Date.parse(accessUntil))||Date.parse(accessUntil)<=now);
   const accepting = pro ? pro.visibility !== 'closed' : placement.data?.visible;
   const canRespond = published && !refreshRequired && feedData !== undefined && !feed.loading && !feed.error && !placement.loading && !placement.error && !!accepting && pro?.tier !== 'free' && mineData !== undefined && !mine.loading && !mine.error;
   const target = id && !feed.loading && !feed.error ? feed.data?.find((r) => r.id === id) : undefined;
-  const unavailable = Boolean(id && feed.data && !feed.loading && !feed.error && !target);
+  const available=(r:StudyRequest)=>r.status==='open'&&Date.parse(r.expiresAt)>now;
+  const unavailable = Boolean(id && feed.data && !feed.loading && !feed.error && (!target || !available(target)));
   const targetAnswered = Boolean(target && (target.respondedByMe || answered.has(target.id)));
-  const selected = responding ?? (target && canRespond && !targetAnswered ? target : null);
+  const selected = responding ?? (target && available(target) && canRespond && !targetAnswered ? target : null);
   const linkedCard = useRef<string|null>(null);
   useEffect(()=>{
     if(!id){ linkedCard.current=null; return; }
@@ -137,7 +147,7 @@ export default function TutorRequestsPage() {
     void navigate('/tutor/requests', { replace: true, state: restoreId === undefined ? undefined : { restoreRequest: restoreId } });
   };
   const beginResponse = (request: StudyRequest) => {
-    if (!canRespond || feedRead.current || mineRead.current || awaitingDecision.current || responseOpen.current) return;
+    if (!canRespond || accessExpired || request.status!=='open' || Date.parse(request.expiresAt)<=Date.now() || feedRead.current || mineRead.current || awaitingDecision.current || responseOpen.current) return;
     responseOpen.current = true; setResponding(request);
   };
   const dismiss = (uncertain = false) => {
@@ -151,6 +161,7 @@ export default function TutorRequestsPage() {
     <AppLayout role="tutor">
       <PageHeader title="Заявки" titleRef={heading} />
       <Tabs<Scope> items={[{ value: 'feed', label: 'Новые заявки' }, { value: 'mine', label: 'Мои отклики', count: mineData?.length }]} value={currentScope} onChange={setScope} />
+      {currentScope === 'feed' && (profile.loading&&profile.data || placement.loading&&placement.data) && !retryingProfile && <output className="muted sm">Проверяем доступ к откликам…</output>}
       {currentScope === 'feed' && (profile.error || (retryingProfile && profile.loading)) && <Note tone={profile.error ? 'bad' : 'info'}
         action={<Button size="s" variant="line" loading={profile.loading} onClick={() => { setRetryingProfile(true); profile.reload(); }}>Повторить</Button>}>
         {profile.loading ? 'Проверяем анкету…' : 'Не удалось проверить анкету. Отклики недоступны.'}
@@ -161,6 +172,7 @@ export default function TutorRequestsPage() {
         <div><h2 className="trk-cardtitle">Отклики с Pro</h2><p>Просмотр заявок бесплатный. С Pro можно предложить ученику свою цену.</p></div>
         {pro.salesOpen===false ? <p>Новые подключения приостановлены.</p> : <Button size="s" variant="line" to={'/account/subscription?product=pro&from=requests'+(params.get('digest')==='latest'?'&digest=latest':'')}>Перейти к Pro</Button>}
       </aside>}
+      {currentScope==='feed'&&published&&accessExpired&&!placement.loading&&!placement.error&&<Note tone="plain" action={<Button variant="line" size="s" onClick={placement.reload}>Проверить доступ</Button>}>Период Pro закончился. Проверьте текущий доступ, прежде чем отправлять отклик.</Note>}
       {currentScope === 'feed' && published && placement.error && <Note tone="info" icon="info" action={<Button size="s" onClick={placement.reload}>Повторить</Button>}>Не удалось проверить видимость анкеты.</Note>}
       {published && mine.error && currentScope === 'feed' && <Note tone="info" action={<Button size="s" onClick={reloadMine}>Повторить</Button>}>Не удалось проверить ваши отклики.</Note>}
       {unavailable && <Note tone="info" action={<Button size="s" onClick={() => leaveLinkedRequest('')}>К новым заявкам</Button>}>Эта заявка больше не доступна для отклика.</Note>}
@@ -185,7 +197,7 @@ export default function TutorRequestsPage() {
                   <div key={r.id} data-request-row={r.id} tabIndex={id===r.id ? -1 : undefined}>
                     <RequestCard request={r} forTutor showStatus={false} actions={r.respondedByMe || answered.has(r.id)
                       ? <Status tone="ok" icon="check">Вы откликнулись</Status>
-                      : <Button size="s" onClick={() => beginResponse(r)} disabled={!canRespond}>Откликнуться</Button>} />
+                      : <Button size="s" onClick={() => beginResponse(r)} disabled={!canRespond||accessExpired||!available(r)}>{available(r)?'Откликнуться':'Срок истек'}</Button>} />
                   </div>
                 ))}
               </div>
@@ -204,7 +216,7 @@ export default function TutorRequestsPage() {
           )}
         </QueryView>
       )}
-      {selected && profile.data && <RespondModal key={selected.id} request={selected} tutorSlug={profile.data.slug} durations={profile.data.durations?.length ? profile.data.durations : [60]} defaultPrice={profile.data.price} onClose={dismiss} onDone={existing => { responseOpen.current=true; setResponding(null); leaveLinkedRequest(); setSent(existing ? 'existing' : 'new'); }} />}
+      {selected && profile.data && <RespondModal key={selected.id} request={selected} tutorSlug={profile.data.slug} durations={profile.data.durations?.length ? profile.data.durations : [60]} defaultPrice={profile.data.price} accessUntil={accessUntil} onClose={dismiss} onDone={existing => { responseOpen.current=true; setResponding(null); leaveLinkedRequest(); setSent(existing ? 'existing' : 'new'); }} />}
       {sent && <SuccessOverlay title={sent==='existing'?'Отклик уже отправлен':'Отклик отправлен'} text={sent==='new'?'Ученик увидит его в заявке':'Предложение доступно в ваших откликах'} delay={1300} onDone={() => { responseOpen.current=false; setSent(null); reconcileDecision(); }} />}
     </AppLayout>
   );
@@ -215,19 +227,23 @@ const OFFER_STATES = {
 } satisfies Record<RequestResponse['status'], string>;
 
 function SentOffer({ response }: { response: RequestResponse }) {
+  const now=useNow();
   return <div className="p-sent-offer">
     <strong>{OFFER_STATES[response.status]}</strong>
     <span>{rub(response.price)} {offerDuration(response.price, response.durationMin)}</span>
     <details>
       <summary>Ваше предложение</summary>
       <div><p>{response.message}</p>
-        {response.slots.length > 0 && <ul aria-label="Предложенное время (МСК)">{response.slots.map((slot) => <li key={slot}>{bookingWhenLabel(slot)} МСК</li>)}</ul>}
+        {response.slots.length > 0 && <ul aria-label="Предложенное время (МСК)">{response.slots.map((slot) => <li key={slot}>{bookingWhenLabel(slot)} МСК{Date.parse(slot)<=now?' · время прошло':''}</li>)}</ul>}
       </div>
     </details>
   </div>;
 }
 
-function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, onDone }: { request: StudyRequest; tutorSlug: string; durations: number[]; defaultPrice: number; onClose: (uncertain?:boolean) => void; onDone: (existing:boolean) => void }) {
+function RespondModal({ request, tutorSlug, durations, defaultPrice, accessUntil, onClose, onDone }: { request: StudyRequest; tutorSlug: string; durations: number[]; defaultPrice: number; accessUntil?:string|null; onClose: (uncertain?:boolean) => void; onDone: (existing:boolean) => void }) {
+  const now=useNow();
+  const expired=!Number.isFinite(Date.parse(request.expiresAt))||Date.parse(request.expiresAt)<=now;
+  const accessExpired=accessUntil!==undefined&&(!accessUntil||!Number.isFinite(Date.parse(accessUntil))||Date.parse(accessUntil)<=now);
   const budget = budgetText(request);
   const task = request.description.trim();
   const longTask = task.length > 180 || task.split('\n').length > 3;
@@ -241,6 +257,7 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
   const [message, setMessage] = useState('');
   const [slots, setSlots] = useState<string[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
+  const [removedByDuration,setRemovedByDuration]=useState(false);
   const [error, setError] = useState<{ price?: string; message?: string }>({});
   const timeLabel = useRef<HTMLElement>(null);
   const fields = useRef<HTMLFieldSetElement>(null);
@@ -276,6 +293,7 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
     return checked === 'not-sent' ? 'not-sent-retry' : checked;
   });
   const locked = send.pending || check.pending || delivery === 'unknown';
+  const unavailableSelection=slots.some(s=>!Number.isFinite(Date.parse(s))||Date.parse(s)<=now) || Boolean(slots.length&&mySlots.error);
   const settle = (result:Delivery|undefined) => {
     if(!result)return;
     if(result==='sent'||result==='existing') { onDone(result==='existing'); return; }
@@ -299,7 +317,7 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
   }, [send.error, delivery]);
   const count = textLength(message);
   const submit = async () => {
-    if (locked || durationUnavailable || (requiredDuration && durationMin !== requiredDuration)) return;
+    if (locked || expired || accessExpired || (accessUntil!==undefined&&(!accessUntil||Date.parse(accessUntil)<=Date.now())) || Date.parse(request.expiresAt)<=Date.now() || unavailableSelection || slots.some(s=>Date.parse(s)<=Date.now()) || durationUnavailable || (requiredDuration && durationMin !== requiredDuration)) return;
     const found: { price?: string; message?: string } = {};
     if (!Number.isInteger(price) || price < 300) found.price = 'Цена от 300 ₽ за урок';
     if (!message.trim()) found.message = 'Напишите ученику сообщение';
@@ -314,12 +332,13 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
   return (
     <Modal open className="p-tutor-response" dismissible={!send.pending && !check.pending} onClose={()=>onClose(delivery==='unknown')} width={640} title="Отклик на заявку" formActions={{
       primary: <div ref={submitButton} className="p-tutor-response-submit">
+        {expired?<p className="p-tutor-response-blocked" aria-live="polite">Срок отклика истек. Сообщение не отправится.</p>:accessExpired?<p className="p-tutor-response-blocked" aria-live="polite">Период Pro закончился. Скопируйте сообщение перед закрытием, чтобы проверить доступ и продолжить.</p>:unavailableSelection?<p className="p-tutor-response-blocked">Проверьте выбранное время.</p>:null}
         {(send.error || delivery === 'not-sent-retry' || delivery === 'unknown') && <div className="p-tutor-response-error" ref={errorRegion} tabIndex={-1}>
           <FormError error={send.error || (delivery === 'not-sent-retry' ? 'Не удалось завершить отправку отклика. Отклик не найден, можно повторить отправку.' : delivery === 'unknown' ? 'Не удалось подтвердить отправку. Сначала проверьте отклик.' : undefined)} />
         </div>}
         {delivery === 'unknown' ? <Button loading={check.pending} onClick={async()=>settle(await check.run())}>Проверить отправку</Button> : <>
           {delivery === 'not-sent' && <output className="muted sm">Отклик не найден. Можно отправить снова.</output>}
-          <Button onClick={submit} disabled={durationUnavailable} loading={send.pending}>{send.error || delivery === 'not-sent-retry' ? 'Повторить отправку' : 'Отправить'}</Button>
+          <Button onClick={submit} disabled={durationUnavailable||expired||accessExpired||unavailableSelection} loading={send.pending}>{send.error || delivery === 'not-sent-retry' ? 'Повторить отправку' : 'Отправить'}</Button>
         </>}
       </div>,
       secondary: <Button variant="fill" disabled={send.pending || check.pending} onClick={()=>onClose(delivery==='unknown')}>Отмена</Button>,
@@ -341,9 +360,10 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
         {durationUnavailable ? <Note tone="plain" action={<Button variant="line" to="/tutor/profile/edit">Изменить анкету</Button>}>В вашей анкете нет уроков по {requiredDuration} мин. Измените длительность в анкете, чтобы откликнуться.</Note> : <>
         <div className="p-tutor-response-price">
           {offeredDurations.length === 1 ? <p className="p-response-duration">Длительность урока: <b>{offeredDurations[0]} мин</b></p> : <fieldset className="trk-actions p-response-durations"><legend className="label">Длительность урока</legend>{offeredDurations.map(value => <Button key={value} size="s" aria-pressed={value === durationMin}
-            variant={value === durationMin ? undefined : 'line'} onClick={() => {
+            variant="line" onClick={() => {
               if (value === durationMin) return;
-              setPrice(Math.round((defaultPrice || 1500) * value / 60));
+              setPrice(price>0?Math.round(price*value/durationMin):0);
+              setRemovedByDuration(slots.length>0);
               setDuration(value);
               setPicked(null);
               setSlots([]);
@@ -357,13 +377,15 @@ function RespondModal({ request, tutorSlug, durations, defaultPrice, onClose, on
           <span className={`p-tutor-response-count sm ${count > RESPONSE_MESSAGE_LIMIT ? 'over' : 'muted'}`}>{count} из {RESPONSE_MESSAGE_LIMIT} символов</span>
         </div>
         <div className="p-tutor-response-calendar">
+          {removedByDuration&&<p className="muted sm">Длительность изменилась. Выберите время заново, если хотите предложить его ученику.</p>}
+          {unavailableSelection&&<Note tone="plain" action={<Button variant="line" size="s" onClick={()=>{setSlots([]);setPicked(null);}}>Убрать время</Button>}>Часть выбранного времени уже прошла или не подтверждена. Уберите время или загрузите расписание заново.</Note>}
           <div className="p-tutor-response-label">
             <b className="label" ref={timeLabel} tabIndex={-1}>Время, на которое можно записаться <span className="muted sm">(необязательно)</span></b>
             <span className="p-tutor-response-count sm muted">{slots.length} из 6</span>
           </div>
           {mySlots.error ? <Note tone="bad" action={<Button variant="line" size="s" onClick={reloadAvailability}>Повторить загрузку времени</Button>}>Не удалось загрузить ваше расписание. Можно отправить отклик без времени.</Note>
             : emptyAvailability ? <Note tone="plain" icon="cal">Свободных окон на ближайшие дни нет. Можно отправить отклик без времени.</Note>
-              : <SlotPicker slots={mySlots.data ?? []} value={picked} values={slots} onChange={(start) => { if (slots.length < 6 || slots.includes(start)) setPicked(start); setSlots((list) => (list.includes(start) ? list.filter((x) => x !== start) : list.length >= 6 ? list : [...list, start])); }} days={14} loading={pendingAvailability} />}
+              : <SlotPicker slots={mySlots.data ?? []} value={picked} values={slots} onChange={(start) => { setRemovedByDuration(false); if (slots.length < 6 || slots.includes(start)) setPicked(start); setSlots((list) => (list.includes(start) ? list.filter((x) => x !== start) : list.length >= 6 ? list : [...list, start])); }} days={14} loading={pendingAvailability} />}
           {slots.length > 0 && <ul className="trk-chosen" aria-label="Выбранное время">{slots.map((s) => <li key={s}><RemovableChoice className="trk-chosen-chip" label={bookingWhenLabel(s)} removeLabel={`Убрать ${bookingWhenLabel(s)}`} onRemove={() => setSlots(current => current.filter(x => x !== s))} /></li>)}</ul>}
         </div>
         </>}

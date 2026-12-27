@@ -227,3 +227,7 @@
   .tr.tr .trk-blog-cta, .tr.tr .p-tutors-steps > .tl > li,
   .tr.tr .trh-notfound > .tr-route-card { background: Canvas; border-color: CanvasText; }
 }
+
+.tr.tr .p-reading-results {display:flex;align-items:center;justify-content:space-between;gap:var(--s2);flex-wrap:wrap;color:var(--ink);font-size:.875rem;line-height:1.45;min-inline-size:0;}
+.tr.tr .p-reading-results .btn {min-block-size:44px;white-space:nowrap;}
+.tr.tr .p-help-faq>div:has(>.faq) {min-inline-size:0;}

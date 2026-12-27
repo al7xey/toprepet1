@@ -1,8 +1,10 @@
 import './student-workspace.css';
+import {StudentWindow} from './list-window';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
+import {useSession} from '../../api/session';
 import type { TutorSummary } from '../../api/types';
 import { usePolling } from '../../lib/usePolling';
 import { AppLayout } from '../../layout/layouts';
@@ -13,6 +15,7 @@ import {
   PageHeader,
   QueryView,
   Status,
+  SearchField,
 } from '../../ui';
 import { MemberFacts, MemberIdentity } from '../shared/member-records';
 import { archivedLessonWhenLabel } from '../../lib/format';
@@ -31,6 +34,12 @@ export default function MyTutorsPage() {
   const { state, key } = useLocation();
   const returnId = (state as { myTutorId?: string } | null)?.myTutorId;
   const actions = useRef<HTMLDivElement>(null);
+  const {user}=useSession();
+  const searchKey='toprepet-my-tutors-search:'+user?.id;
+  const [savedQuery,saveQuery]=useState(()=>{let value='';try{value=sessionStorage.getItem(searchKey)??''}catch{/* optional */}return {owner:searchKey,value}});
+  const query=savedQuery.owner===searchKey?savedQuery.value:'';
+  const setQuery=(value:string)=>{saveQuery({owner:searchKey,value});try{if(value)sessionStorage.setItem(searchKey,value);else sessionStorage.removeItem(searchKey)}catch{/* optional */}};
+  const term=query.trim().toLocaleLowerCase('ru-RU');
   const tutors = useQuery('my-tutors', () => api.listMyTutors());
   const reading = useRef(tutors.loading);
   const lastRefreshAt = useRef(-Infinity);
@@ -88,9 +97,12 @@ export default function MyTutorsPage() {
           )
         }
       >
-        {(items) => (
-          <div className="mr-list mr-roster student-roster">
-            {items.map((t) => (
+        {(items) => {
+          const filtered=items.filter(t=>!term||[t.name,t.subject,...t.subjects??[]].some(value=>value?.toLocaleLowerCase('ru-RU').includes(term)));
+          return <>
+          {(items.length>5||query)&&<SearchField label="Поиск моих репетиторов" placeholder="Имя или предмет" value={query} onChange={setQuery}/>}
+          {!filtered.length?<EmptyState icon="search" title="Репетиторы не найдены" text="Попробуйте другое имя или предмет." actions={<Button variant="line" onClick={()=>setQuery('')}>Сбросить поиск</Button>}/>:<StudentWindow items={filtered} scope="tutors" selector=".mr-member-card">{visible=><div className="mr-list mr-roster student-roster">
+            {visible.map((t) => (
               <Card key={t.tutorId} as="article" className="mr-member-card">
                 <MemberIdentity name={t.name} photo={t.photo} detail={t.subjects?.filter(Boolean).join(' · ') || t.subject || 'Предмет не указан'} />
                 <MemberFacts entries={[['Последний урок', t.lastLesson ? archivedLessonWhenLabel(t.lastLesson) : 'Не было'], ['Уроков', t.lessonsCount]]} />
@@ -117,8 +129,9 @@ export default function MyTutorsPage() {
                 )}
               </Card>
             ))}
-          </div>
-        )}
+          </div>}</StudentWindow>}
+          </>;
+        }}
       </QueryView>
     </AppLayout>
   );

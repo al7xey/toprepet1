@@ -252,3 +252,21 @@
  .blog-root.blog-admin .blog-list-status {background:Canvas;color:CanvasText;border:1px solid CanvasText;}
  .blog-root.blog-admin .blog-admin-header nav a[aria-current="page"] {background:Canvas;color:CanvasText;box-shadow:inset 0 0 0 1px CanvasText;}
 }
+.blog-root.blog-admin .blog-category-filter {display:grid;gap:8px;margin-block:12px;min-inline-size:0;}
+.blog-root.blog-admin .blog-category-filter label {display:grid;gap:4px;max-inline-size:min(100%,520px);}
+.blog-root.blog-admin .blog-category-filter select {min-height:44px;width:100%;min-width:0;padding:8px 14px;border:1px solid var(--cms-edge);border-radius:var(--r-action,24px);background:var(--cms-field);color:var(--ink);font:inherit;}
+.blog-root.blog-admin .blog-category-filter>div {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.blog-root.blog-admin :is(.blog-category-filter button,.blog-show-more,.blog-unsaved-dialog button:not(.blog-button)) {display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;color:var(--ink);background:var(--cms-field);border:1px solid var(--cms-edge);border-radius:999px;font:inherit;white-space:nowrap;cursor:pointer;}
+.blog-root.blog-admin .blog-show-more {display:flex;margin:14px auto 0;}
+.blog-root.blog-admin .blog-list-category {overflow-wrap:anywhere;}
+.blog-root.blog-admin .blog-editor-dirty {display:block;margin:0 0 12px;color:var(--ink);font-size:.875rem;font-weight:650;}
+.blog-root.blog-admin .blog-slug-preview {font-size:.8125rem;font-weight:500;overflow-wrap:anywhere;color:var(--ink);}
+.blog-root.blog-admin .blog-unsaved-dialog {margin:auto;inline-size:min(calc(100% - 32px),480px);max-block-size:calc(100dvh - 32px);overflow:auto;border:1px solid rgb(255 255 255 / 90%);border-radius:var(--r-card,28px);padding:24px;color:var(--ink);background:linear-gradient(145deg,rgb(255 255 255 / 86%),rgb(247 247 253 / 76%));backdrop-filter:blur(20px) saturate(115%);box-shadow:0 12px 32px rgb(34 35 48 / 12%);}
+.blog-root.blog-admin .blog-unsaved-dialog::backdrop {background:rgb(40 43 58 / 20%);backdrop-filter:blur(4px);}
+.blog-root.blog-admin .blog-unsaved-dialog h2 {margin:0;font-size:1.32rem;line-height:1.35;}
+.blog-root.blog-admin .blog-unsaved-dialog p {font-size:1rem;line-height:1.5;margin:12px 0 18px;}
+.blog-root.blog-admin .blog-unsaved-dialog>div {display:grid;gap:8px;}
+.blog-root.blog-admin .blog-unsaved-dialog button {inline-size:100%;white-space:nowrap;}
+@media (max-width:380px){.blog-root.blog-admin .blog-unsaved-dialog {padding:16px;}.blog-root.blog-admin .blog-unsaved-dialog button {font-size:.875rem;padding-inline:8px;}}
+
+@media (prefers-contrast:more),(forced-colors:active),(prefers-reduced-transparency:reduce){.blog-root.blog-admin .blog-unsaved-dialog{background:Canvas;color:CanvasText;border-color:CanvasText;backdrop-filter:none;}}

@@ -95,3 +95,13 @@
 .tr.tr .admin-metric-grid .wr-metrics dd {font-size:clamp(1.45rem,2.4vw,1.875rem);font-weight:700;}
 .tr.tr .admin-metric-grid .wr-metrics dt {font-size:.875rem;line-height:1.35;}
 .tr.tr .admin-metric-grid .wr-metrics > div {gap:4px;}
+/* Filters are a single utility rail, separate from moderation cards. */
+.tr.tr .admin-queue-tools {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:var(--s2);align-items:end;min-inline-size:0;}
+.tr.tr .admin-queue-tools--search {grid-template-columns:minmax(0,1fr);}
+.tr.tr .admin-queue-tools .field-row {margin:0;min-inline-size:0;}
+.tr.tr .admin-queue-tools :is(.trk-search,.trk-input-box) {min-inline-size:0;width:100%;}
+.tr.tr .admin-queue-summary {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--s1) var(--s3);font-size:.875rem;line-height:1.45;color:var(--ink);min-inline-size:0;}
+.tr.tr .admin-queue-summary > output {flex:1 1 auto;}
+.tr.tr .admin-queue-summary .btn {min-block-size:44px;white-space:nowrap;}
+.tr.tr.tr .admin-queue-hidden {display:none!important;}
+@media (max-width:760px){.tr.tr .admin-queue-tools {grid-template-columns:minmax(0,1fr);}}

@@ -2,7 +2,7 @@ import { ownerDocumentStatus } from '../../lib/document-status';
 import { isLinkOnlyPlacement } from '../../lib/placement-visibility';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { achievementIcon } from '../../ui/icon';
-import { api, studentPriceOf } from '../../api';
+import { api, ApiError, studentPriceOf } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
 import type { TutorStatus } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
@@ -45,7 +45,16 @@ export default function TutorProfilePage() {
     const next = placement.error ? placementCheck.current?.querySelector('button') : placementLabel.current;
     next?.focus({ preventScroll: true });
   }, [placement.loading, placement.error]);
-  const visibility = useMutation((paused: boolean) => api.setTutorPaused(paused));
+  const visibility = useMutation(async (paused: boolean) => {
+    try{return await api.setTutorPaused(paused);}
+    catch(error){
+      if(!(error instanceof ApiError)||error.status===0||error.status===408||error.status>=500||error.status===409){
+        setConfirmPause(false);profile.reload();placement.reload();
+        throw new ApiError('Не удалось подтвердить изменение. Проверьте текущую видимость анкеты.',0);
+      }
+      throw error;
+    }
+  });
   const setPaused = async (paused: boolean) => {
     const changed = await visibility.run(paused);
     if (!changed) return;
@@ -57,7 +66,8 @@ export default function TutorProfilePage() {
   const documents = useQuery('my-documents', () => api.listDocuments());
   return (
     <AppLayout role="tutor">
-      <QueryView query={profile}>
+      <PageHeader title="Моя анкета" />
+      <QueryView query={{...profile,data:profile.error?undefined:profile.data}}>
         {(p) => {
           const isPublished = p.status === 'published';
           const canCheckVisibility = isPublished && !p.ownerPaused;
@@ -69,7 +79,6 @@ export default function TutorProfilePage() {
               : linkOnly ? 'Доступна по ссылке'
               : placement.data.visible ? 'Видна ученикам' : 'Не видна ученикам';
           return <>
-            <PageHeader title="Моя анкета" />
             <div className="p-owner-workspace">
             <Card className="p-owner-visibility" as="section">
               <h2 className="trk-cardtitle">Показ анкеты</h2>
@@ -86,7 +95,7 @@ export default function TutorProfilePage() {
                 {canOpenPublic && <Button to={`/teachers/${p.slug}/`} state={{ back: "/tutor/profile" }} aria-label="Открыть как ученик" variant="line">Как ученик</Button>}
                 <Button to="/tutor/profile/stats" aria-label="Результаты размещения" variant="line">Статистика</Button>
                 <Button to="/tutor/finance" variant="line">Размещение</Button>
-                <Button variant="line" loading={visibility.pending}
+                <Button variant="line" loading={visibility.pending} disabled={profile.loading || placement.loading || !!placement.error}
                   aria-label={p.ownerPaused ? 'Возобновить показ' : 'Скрыть анкету'}
                   onClick={() => { visibility.reset(); if (p.ownerPaused) void setPaused(false); else setConfirmPause(true); }}>
                   {p.ownerPaused ? 'Возобновить' : 'Скрыть анкету'}
@@ -134,7 +143,7 @@ export default function TutorProfilePage() {
               confirmLabel="Скрыть анкету" pending={visibility.pending} error={visibility.error} />
             <Section title="Документы" className="p-owner-documents">
               <Button to="/tutor/documents" variant="line" state={{ from: "/tutor/profile" }}>{documents.data?.length === 0 ? 'Добавить документ' : 'Все документы'}</Button>
-              <QueryView query={documents} loading={<span className="muted">Загружаем…</span>} empty={(items) => (items.length ? null : <p className="muted">Документов пока нет. Добавьте диплом или сертификат в разделе документов.</p>)}>
+              <QueryView query={{...documents,data:documents.error?undefined:documents.data}} loading={<span className="muted">Загружаем…</span>} empty={(items) => (items.length ? null : <p className="muted">Документов пока нет. Добавьте диплом или сертификат в разделе документов.</p>)}>
                 {(items) => <ul className="p-owner-doclist">
                   {items.map((d) => <li key={d.id}><span>{d.title}</span><Status tone={ownerDocumentStatus(d).tone}>{ownerDocumentStatus(d).text}</Status></li>)}
                 </ul>}

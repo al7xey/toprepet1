@@ -6,8 +6,9 @@ import { useMutation, useQuery } from '../../api/hooks';
 import type { Dispute, Lesson } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { ago, rub, lessonWhenLabel } from '../../lib/format';
-import { Button, Card, ConfirmDialog, EmptyState, FormError, PageHeader, QueryView, Rows, Status, Tabs, useToast, type Tone } from '../../ui';
+import { Button, Card, ConfirmDialog, EmptyState, FormError, PageHeader, QueryView, Rows, SearchField, Status, Tabs, useToast, type Tone } from '../../ui';
 import { QueueAccessLost, queueAccessLost } from './queue-access';
+import {queueSearch} from './queue-search';
 
 type Item = Dispute & { lesson: Lesson };
 const OPEN = (d: Dispute) => d.status === 'open' || d.status === 'tutor_replied';
@@ -56,6 +57,11 @@ export default function AdminDisputesPage() {
     setWorking(new Set(lock.current));
   };
   const count = list.data?.filter(OPEN).length ?? 0;
+  const [query,setQuery]=useState('');
+  const scope=(d:Dispute)=>tab==='open'?OPEN(d):!OPEN(d);
+  const matches=(d:Item)=>queueSearch(query,d.lesson?.studentName,d.lesson?.tutorName,d.lesson?.subject,d.reason);
+  const rank=(d:Item)=>d.status==='tutor_replied'?0:1;
+  const order=(a:Item,b:Item)=>tab==='open'?rank(a)-rank(b)||a.createdAt.localeCompare(b.createdAt):b.createdAt.localeCompare(a.createdAt);
   const focusTab = () => tabs.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus();
   const retry = () => {
     focusTab();
@@ -74,7 +80,7 @@ export default function AdminDisputesPage() {
     if (!restore.current) return;
     // После решения исходной кнопки больше нет в открытой очереди.
     restore.current = false;
-    focusTab();
+    if(document.activeElement===document.body)focusTab();
   }, [list.data]);
   if (accessLost || queueAccessLost(list.status)) return <AppLayout role="admin">
     <PageHeader className="admin-workspace-heading" title="Споры" />
@@ -91,11 +97,15 @@ export default function AdminDisputesPage() {
         <Tabs items={[{ value: 'open', label: 'Открытые', count }, { value: 'resolved', label: 'Решённые' }]}
           value={tab} onChange={(value) => setParams(value === 'resolved' ? { status: value } : {})} />
       </div>
+      {list.data && list.data.length>0&&<div className="admin-queue-tools admin-queue-tools--search">
+        <SearchField label="Поиск споров" placeholder="Участник, предмет или причина" value={query} onChange={setQuery}/>
+        <div className="admin-queue-summary"><output>Найдено: {list.data.filter(d=>scope(d)&&matches(d)).length} из {list.data.filter(scope).length}</output>{tab==='open'&&<span>Сначала споры с ответом</span>}{query.trim()&&<Button size="s" variant="line" onClick={()=>setQuery('')}>Сбросить поиск</Button>}</div>
+      </div>}
       <QueryView query={{ ...list, reload: retry }} empty={() => null}>
         {(items) => {
-          const shown = items.filter((d) => (tab === 'open' ? OPEN(d) : !OPEN(d)));
+          const shown = items.filter(scope).filter(matches).sort(order);
           return shown.length === 0
-            ? <EmptyState icon="flag" title={tab === 'open' ? 'Открытых споров нет' : 'Решённых споров пока нет'} />
+            ? <EmptyState icon={query.trim()?'search':'flag'} title={query.trim()?'Споры не найдены':tab === 'open' ? 'Открытых споров нет' : 'Решённых споров пока нет'} actions={query.trim()?<Button variant="line" onClick={()=>setQuery('')}>Все споры</Button>:undefined} />
             : <div className="trk-list">{shown.map((d) => <DisputeCard key={d.id} item={d} onChange={decided}
               checkOnly={uncertain.has(d.id)} working={working.has(d.id)} onCheckOnly={(value) => setCheckOnly(d.id, value)}
               onBegin={() => begin(d.id)} onEnd={() => end(d.id)} onUnavailable={() => removed(d.id)} onDenied={() => setAccessLost(true)} />)}</div>;

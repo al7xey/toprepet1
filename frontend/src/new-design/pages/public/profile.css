@@ -510,3 +510,9 @@
  .tr.tr.tr .profile-contact-first .trh-pf-details > .rule{margin-block:var(--s3);}
  .tr.tr.tr .profile-contact-first .trh-pf-main > .trh-pf-scheduling{box-shadow:inset 0 1px 0 rgb(255 255 255 / 70%) !important;}
 }
+
+/* Long identity is more important than a fixed-width review control. */
+.tr.tr .trh-pf .trk-profile-name-row[data-long-name]{flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;gap:8px;}
+.tr.tr .trh-pf .trk-profile-name-row[data-long-name] h1{flex-basis:100%;}
+.tr.tr .trh-pf .trk-profile-name-row[data-long-name]>.fav-heart{margin-inline-start:0;}
+.tr.tr .trh-pf .trk-profile-name-row[data-long-name] .trh-pf-review-jump{flex-direction:row;gap:8px;padding-inline:12px;}

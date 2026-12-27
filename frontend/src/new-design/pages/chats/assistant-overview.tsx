@@ -3,6 +3,7 @@ import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import { AppLayout } from '../../layout/layouts';
+import {chatDate,chatFullTime} from '../../lib/chat-date';
 import { Button, Note, PageHeader, Skeleton } from '../../ui';
 import { AssistantPanel } from './assistant';
 import './assistant-overview.css';
@@ -28,7 +29,7 @@ export default function AssistantOverview() {
           <ul>{recent.map(thread => <li key={thread.id}>
             <Link to={conversation} state={{ resumeAssistant: true, assistantThreadId: thread.id }}>
               <span>{thread.title}</span>
-              <time dateTime={thread.updatedAt}>{new Date(thread.updatedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</time>
+              <time dateTime={thread.updatedAt} title={chatFullTime(thread.updatedAt,user?.timezone)}>{chatDate(thread.updatedAt,user?.timezone)}</time>
             </Link>
           </li>)}</ul>
         </section>

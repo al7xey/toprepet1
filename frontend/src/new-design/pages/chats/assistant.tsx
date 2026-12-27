@@ -11,7 +11,7 @@ import { ApiError } from '../../api/contract';
 import { useMutation, useQuery } from '../../api/hooks';
 import { useSession } from '../../api/session';
 import type { AssistantMessage, AssistantSource, AssistantThread, AssistantThreadDetail } from '../../api/types';
-import { timeLabel } from '../../lib/format';
+import { chatClock,chatDate,chatFullTime } from '../../lib/chat-date';
 import { BackLink, BrandMark, Button, FormError, Icon, IconButton, Modal, SearchField, SelectField, Skeleton, TutorCard } from '../../ui';
 import { PhotoReview } from './assistant-photo';
 
@@ -26,17 +26,12 @@ const SOURCE_LABEL: Record<AssistantSource, string> = {
   template: 'Шаблон без нейросети',
 };
 const SUBJECT_OPTIONS = [{ value: '', label: 'Выберите предмет' }, ...subjects.filter((s) => s !== 'Другой предмет')];
-const historyDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
-const historyFullDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
 const historyQueryKey = (text: string) => text.normalize('NFKC').toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
 const historyTitle = (thread: AssistantThread) => !thread.title.trim() || thread.title === 'Новый подбор' ? 'Разговор без вопроса' : thread.title;
-function HistoryDate({ value }: { value: string }) {
-  const time = new Date(value);
-  if (Number.isNaN(time.getTime())) return null;
-  const date = time.getFullYear() === new Date().getFullYear() ? historyDate : historyFullDate;
-  return <time dateTime={value} title={historyFullDate.format(time)}>{date.format(time)}</time>;
+function HistoryDate({ value, zone }: { value:string;zone?:string }) {
+  if(!Number.isFinite(new Date(value).getTime()))return null;
+  return <time dateTime={value} title={chatFullTime(value,zone)}>{chatDate(value,zone)}</time>;
 }
-
 
 /** Подпись под черновиком плана занятия: показываем, составил ли его ИИ или это шаблон. */
 export function SourceNote({ source }: { source: AssistantSource | null }) {
@@ -48,7 +43,7 @@ export function AiAvatar({ size = 40 }: { size?: number }) {
   return <BrandMark size={size} className="as-avatar" />;
 }
 
-function Bubble({ message }: { message: AssistantMessage }) {
+function Bubble({ message, zone }: { message: AssistantMessage;zone?:string }) {
   const mine = message.role === 'user';
   return (
     <div className={`tg-fragment as-item ${mine ? 'out' : 'in'}`}>
@@ -56,7 +51,7 @@ function Bubble({ message }: { message: AssistantMessage }) {
         <div className="tg-message-body">
           <span className="trk-sr">{mine ? 'Вы: ' : 'ИИ-помощник: '}</span>
           <span className="tg-text">{mine ? message.text : message.text.replace(/^Привет! Я Ai-репет\./, 'Привет! Я ИИ-помощник.')}</span>
-          <small>{timeLabel(message.at)}</small>
+          <small><time dateTime={message.at} title={chatFullTime(message.at,zone)}>{chatClock(message.at,zone)}</time></small>
         </div>
       </div>
 
@@ -82,15 +77,17 @@ function Bubble({ message }: { message: AssistantMessage }) {
 type PanelMode = { compact?: boolean; latest?: string; onChangeHistory?: () => void };
 export function AssistantPanel(props: PanelMode = {}) {
   const { user } = useSession();
-  return <AssistantConversation key={user?.id ?? 'assistant-unavailable'} owner={user?.id ?? ''} {...props} />;
+  return <AssistantConversation key={user?.id ?? 'assistant-unavailable'} owner={user?.id ?? ''} zone={user?.timezone} {...props} />;
 }
 
-function AssistantConversation({ owner, compact = false, latest, onChangeHistory }: { owner: string } & PanelMode) {
+function AssistantConversation({ owner, zone, compact = false, latest, onChangeHistory }: { owner: string;zone?:string } & PanelMode) {
   const { state } = useLocation();
   // Only a deliberate opening from the overview resumes a stored draft;
   // deep links and imported study/guest questions keep their own context.
   const [resume] = useState(() => (compact || state?.resumeAssistant === true) && !homeQuery(state) && owner ? readAssistantResume(owner) : undefined);
   const [initialThread] = useState(() => state?.resumeAssistant === true && typeof state?.assistantThreadId === 'string' ? state.assistantThreadId : resume?.threadId || latest);
+  // Expanding a never-sent compact chat must not create an empty server thread.
+  const allowUnstarted = compact || (state?.resumeAssistant === true && !initialThread && !homeQuery(state));
   const initialDraft = resume?.drafts.get(initialThread ?? '') ?? (!initialThread ? resume?.drafts.get('') : undefined);
   const initialPhoto = (initialThread ?? '') === resume?.threadId ? resume : undefined;
   // Only the study index is a valid return target for the study entry.
@@ -177,8 +174,8 @@ function AssistantConversation({ owner, compact = false, latest, onChangeHistory
   };
   const nextHistoryCursor = olderHistory ? olderHistory.nextCursor : history.data?.nextCursor;
   const search = historyQueryKey(historySearch);
-  const matches = (thread: AssistantThread) => !search || historyQueryKey(`${historyTitle(thread)}
-${thread.lastText}`).includes(search);
+  const matches = (thread: AssistantThread) => !search || search.split(/\s+/).every(word => historyQueryKey(`${historyTitle(thread)}
+${thread.lastText}`).includes(word));
   const visibleHistory = historyItems.filter(matches);
   const closeHistory = (focus = true) => {
     historyGeneration.current++;
@@ -273,7 +270,7 @@ ${thread.lastText}`).includes(search);
   // Remember unsent data in this authenticated tab only; server messages
   // themselves remain authoritative and are always fetched again.
   useLayoutEffect(() => {
-    if (!owner || (!threadId && (!compact || initialThread))) return;
+    if (!owner || (!threadId && (!allowUnstarted || initialThread))) return;
     // The active draft is represented by state, never a stale copy in the
     // inactive-thread map (clearing it must not resurrect it on thread changes).
     const key = threadId ?? '';
@@ -282,16 +279,16 @@ ${thread.lastText}`).includes(search);
     const saved = new Map(drafts.current);
     if (text || other) saved.set(key, { text, other }); else saved.delete(key);
     storeAssistantResume(owner, { threadId: key, drafts: saved, photo: selectedFile, photoKey: selectedFile ? photoRequestKey.current : null });
-  }, [owner, threadId, text, other, selectedFile, compact, initialThread]);
+  }, [owner, threadId, text, other, selectedFile, allowUnstarted, initialThread]);
   const loaded = useRef(false);
   useEffect(() => {
     if (loaded.current) return;
     loaded.current = true;
-    if (compact && !initialThread) return; // Opening a tab must never create a conversation.
+    if (allowUnstarted && !initialThread) return; // Opening a tab must never create a conversation.
     const action = homeQuery(state) ? 'new' : undefined;
     lastOpenAction.current = { action, id: initialThread };
     void load(action, initialThread).then((detail) => { if (detail) display(detail); });
-  }, [load, state, initialThread, compact]);
+  }, [load, state, initialThread, allowUnstarted]);
   useEffect(() => {
     if (!threadId || !jobId || pollError) return;
     let active = true;
@@ -383,7 +380,7 @@ ${thread.lastText}`).includes(search);
   }, [text, status.data?.photo, historyOpen, wideHistory]);
   const ensureThread = async () => {
     if (threadId) return threadId;
-    if (!compact || open.error) return null;
+    if (!allowUnstarted || open.error) return null;
     lastOpenAction.current = { action: 'new' };
     const detail = await load('new');
     if (!detail) return null;
@@ -417,10 +414,11 @@ ${thread.lastText}`).includes(search);
   };
   const pick = (file?: File) => {
     if (fileInput.current) fileInput.current.value = '';
-    if (!file || !status.data?.photo || (!threadId && !compact) || open.pending || remove.pending || photoBusy || send.pending) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    if (!file || !status.data?.photo || (!threadId && !allowUnstarted) || open.pending || remove.pending || photoBusy || send.pending) return;
+    if (!(file.type ? ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) : /\.(?:jpe?g|png|webp)$/i.test(file.name))) {
       setFileError('Формат файла не поддерживается. Выберите JPG, PNG или WebP.'); return;
     }
+    if (!file.size) {setFileError('Файл пуст. Выберите другое фото.');return;}
     if (file.size > 8 * 1024 * 1024) {
       setFileError('Фото больше 8 МБ. Уменьшите его размер или выберите другое.'); return;
     }
@@ -430,7 +428,7 @@ ${thread.lastText}`).includes(search);
     setSelectedFile(file);
   };
   const sendPhoto = async (file: File, caption: string) => {
-    if ((!threadId && !compact) || !photoRequestKey.current || open.pending || remove.pending || photoBusy || send.pending || [...caption].length > 500) return false;
+    if ((!threadId && !allowUnstarted) || !photoRequestKey.current || open.pending || remove.pending || photoBusy || send.pending || [...caption].length > 500) return false;
     const id = await ensureThread();
     if (!id) return false;
     const result = await photo.run(id, file, caption, photoRequestKey.current);
@@ -576,7 +574,7 @@ ${thread.lastText}`).includes(search);
           return <li key={thread.id} data-thread-id={thread.id} aria-current={active ? 'true' : undefined}>
             <button type="button" className="as-history-select" aria-label={title} aria-busy={openingSelection === thread.id || undefined} disabled={locked}
               onClick={() => { if (!active || open.error) void chooseThread(undefined, thread.id); else if (!wideHistory) dismissHistory(); }}>
-              <span className="as-history-row-top"><b title={title}>{title}</b><HistoryDate value={thread.updatedAt} /></span>
+              <span className="as-history-row-top"><b title={title}>{title}</b><HistoryDate value={thread.updatedAt} zone={zone} /></span>
               <span className="as-history-row-bottom">
                 {preview && preview !== title && <span className="as-history-preview">{preview}</span>}
                 {openingSelection === thread.id && <span className="as-history-current">Открываем…</span>}
@@ -654,7 +652,8 @@ ${thread.lastText}`).includes(search);
               : <p>С чего начнем?</p>}
             <button type="button" className="as-example" onClick={() => { insertText(example); composer.current?.querySelector('textarea')?.focus(); }}>{matchedExample ? 'Найти по математике' : example}</button>
           </div>}
-          {(!compact || messages.length > 1) && messages.map((m) => <Bubble key={m.id} message={matchedExample && messages.length === 1 && m.role === 'assistant' ? {...m,text:'Помогу подобрать репетитора по предмету. Разбор заданий сейчас недоступен.'} : m} />)}
+          {!compact && allowUnstarted && !threadId && !open.pending && !open.error && <div className="tg-fragment as-item in"><div className="tg-msg in"><div className="tg-message-body"><span className="tg-text">{matchedExample ? 'Помогу подобрать репетитора по предмету. Разбор заданий сейчас недоступен.' : 'С чего начнем? Задайте вопрос по заданию или найдите репетитора.'}</span></div></div></div>}
+          {(!compact || messages.length > 1) && messages.map((m) => <Bubble key={m.id} zone={zone} message={matchedExample && messages.length === 1 && m.role === 'assistant' ? {...m,text:'Помогу подобрать репетитора по предмету. Разбор заданий сейчас недоступен.'} : m} />)}
           {!compact && !matchedExample && messages.length > 1 && messages.at(-1)?.role === 'assistant' && !text && !locked &&
             <StudyActions draft={value => {
               setText(value);
@@ -663,7 +662,7 @@ ${thread.lastText}`).includes(search);
           {threadId && api.chooseStudyHelp && !locked && messages.filter(m=>m.completedExplanation).length>=2 &&
             <HumanStudyHelp key={threadId} status={help[threadId]??'idle'} catalog={[...messages].reverse().find(m=>m.subjectCatalogUrl)?.subjectCatalogUrl}
               change={async action=>{const id=threadId;const next=await api.chooseStudyHelp!(id,action);setHelp(old=>({...old,[id]:next.status}));}}/>}
-          {!compact && threadId && messages.length === 1 && !text && !locked && (
+          {!compact && (threadId ? messages.length === 1 : allowUnstarted && !open.error) && !text && !locked && (
             <fieldset className="sky-prompts" aria-label="Начать вопрос">
               {[
                 { label: 'Разобрать задачу', prompt: 'Объясни по шагам, как ' },
@@ -703,11 +702,11 @@ ${thread.lastText}`).includes(search);
           }}>Другой черновик</Button>}
           <div className={`tg-compose-row${text.trim() ? ' has-draft' : ''} tr-chat-entry${!status.data?.photo ? ' tr-chat-entry--text' : ''}`}>
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="trk-sr" tabIndex={-1} aria-hidden="true" disabled={!status.data?.photo} onChange={(e) => pick(e.target.files?.[0])} />
-            {status.data?.photo && <IconButton className="tg-attach" icon="plus" label="Прикрепить фото задания" disabled={(!threadId && !compact) || !!open.error || locked} onClick={() => fileInput.current?.click()} />}
+            {status.data?.photo && <IconButton className="tg-attach" icon="plus" label="Прикрепить фото задания" disabled={(!threadId && !allowUnstarted) || !!open.error || locked} onClick={() => fileInput.current?.click()} />}
             <textarea rows={1} readOnly={open.pending || remove.pending} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
               aria-invalid={tooLong || undefined} aria-describedby={showCounter ? 'assistant-counter' : undefined}
               aria-label="Сообщение ИИ-помощнику" placeholder="Задайте вопрос" className="tg-input" onPointerDown={(e) => { e.currentTarget.dataset.pointerEntry = "true"; }} onBlur={(e) => { delete e.currentTarget.dataset.pointerEntry; }} />
-            <IconButton type="submit" className="tg-send" icon="send-up" label="Отправить" disabled={!length || tooLong || locked || !!open.error || (!threadId && !compact)} />
+            <IconButton type="submit" className="tg-send" icon="send-up" label="Отправить" disabled={!length || tooLong || locked || !!open.error || (!threadId && !allowUnstarted)} />
           </div>
           {showCounter && <div id="assistant-counter" className="as-counter">
             {tooLong && <strong role="alert">Сократите вопрос.</strong>} {length} / {MESSAGE_LIMIT}

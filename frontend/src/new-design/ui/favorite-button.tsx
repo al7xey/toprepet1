@@ -12,7 +12,7 @@ export function FavoriteButton({ tutor }: { tutor: Tutor }) {
   const saved = !!favorites.list?.some(t => t.id === tutor.id);
   const label = favorites.error ? 'Повторить загрузку избранного' : (saved ? 'Убрать из избранного' : 'Добавить в избранное');
   return <button type="button" className="fav-heart" aria-label={label + ': ' + tutor.name} title={label}
-    aria-pressed={saved} disabled={(!favorites.list && !favorites.error) || favorites.busy.has(tutor.id)}
+    aria-pressed={favorites.list && !favorites.error ? saved : undefined} disabled={(!favorites.list && !favorites.error) || favorites.busy.has(tutor.id)} aria-busy={favorites.busy.has(tutor.id) || undefined}
     onClick={async () => {
       if (favorites.error) { favorites.reload(); return; }
       try {

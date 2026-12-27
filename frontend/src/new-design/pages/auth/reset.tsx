@@ -121,7 +121,7 @@ function RequestPage({ links }: { links: RecoveryLinks }) {
     if (!ready || reset.pending) return;
     const address = email.trim();
     if (!emailValid(address)) {
-      const message = 'Введите почту, например name@mail.ru';
+      const message = 'Введите корректную почту';
       flushSync(() => setError(message));
       focusFirstAuthError(e.currentTarget, { email: message });
       return;

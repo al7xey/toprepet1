@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect,useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
@@ -7,6 +7,9 @@ import { AppLayout } from '../../layout/layouts';
 import { Button, EmptyState, FormError, LoadingList, MissingRecord, Modal, Note, PageHeader, QueryView, Section, useToast } from '../../ui';
 import { RequestCard, ResponseCard, budgetText } from './parts';
 
+import {requestBackPath} from '../../lib/student-list-filters';
+import {StudentWindow} from '../student/list-window';
+import {usePolling} from '../../lib/usePolling';
 import './detail.css';
 
 const bookingNotices: Record<LessonStatus, string> = {
@@ -25,9 +28,20 @@ export default function RequestDetailPage() {
   const title = useRef<HTMLHeadingElement>(null);
   const back = typeof state?.from === 'string' && /^\/me\/notifications\/?$/.test(state.from)
     ? { to: '/me/notifications', label: 'Уведомления' }
-    : { to: request.data && request.data.status !== 'open' ? '/me/requests?status=closed' : '/me/requests', label: 'Мои заявки' };
+    : { to: requestBackPath(request.data?.status,state?.from), label: 'Мои заявки' };
+  const [failedSnapshot,setFailedSnapshot]=useState<StudyRequest|undefined>();
+  if(request.error&&request.data&&failedSnapshot!==request.data)setFailedSnapshot(request.data);
+  if(!request.loading&&!request.error&&failedSnapshot!==undefined)setFailedSnapshot(undefined);
+  const verified=request.error||(failedSnapshot!==undefined&&failedSnapshot===request.data)?undefined:request.data;
+  const busy=useRef(request.loading||responses.loading);
+  useEffect(()=>{busy.current=request.loading||responses.loading},[request.loading,responses.loading]);
   const unavailable = request.status === 401 || request.status === 403 || request.status === 404;
   const refresh = () => { request.reload(); responses.reload(); };
+  usePolling(()=>{
+    if(!verified||request.error||responses.error||busy.current||document.querySelector('[role=dialog]')||
+      document.activeElement?.closest('.p-request-detail,.note'))return;
+    busy.current=true;refresh();
+  },60_000);
   const reload = () => {
     title.current?.focus({ preventScroll: true });
     refresh();
@@ -39,7 +53,7 @@ export default function RequestDetailPage() {
       ) : (
         <>
           <PageHeader title="Заявка" titleRef={title} back={back} lead={!request.loading && !request.error && request.data ? <span className="p-request-header-facts"><span>{request.data.subject}</span>{budgetText(request.data) && <span>Бюджет: {budgetText(request.data)}</span>}</span> : undefined} />
-          <QueryView query={{ ...request, reload }} empty={() => null}>
+          <QueryView query={{ ...request, data:verified, reload }} empty={() => null}>
             {(r) => <Detail key={r.id} request={r} requestVerified={!request.loading && !request.error} responses={responses} onChange={request.setData} onRefresh={refresh} title={title} />}
           </QueryView>
         </>
@@ -111,7 +125,7 @@ function Detail({ request, requestVerified, responses, onChange, onRefresh, titl
       {request.linkedLesson && <Note tone={['confirmed','completed'].includes(request.linkedLesson.status) ? 'ok' : 'plain'} action={<Button size="s" to={`/me/lessons/${request.linkedLesson.id}`}>Открыть запись</Button>}>{bookingNotices[request.linkedLesson.status]}</Note>}
       {!request.linkedLesson && request.status === 'booked' && <Note tone="ok" action={<Button size="s" to="/me/lessons">Мои уроки</Button>}>Вы записались по этой заявке.</Note>}
       {request.status === 'paused' && <Note tone="plain" action={<Button size="s" to="/me/requests">Выбрать заявку</Button>}>Заявка приостановлена. Отклики сохранены.</Note>}
-      {request.status === 'expired' && <Note tone="plain" icon="clock" action={<Button size="s" loading={renew.pending} onClick={async () => {
+      {request.status === 'expired' && <Note tone="plain" icon="clock" action={<Button size="s" loading={renew.pending} disabled={!requestVerified} onClick={async () => {
         const renewed = await renew.run();
         if (renewed) { onChange(renewed); toast('Заявка продлена на 7 дней'); }
       }}>Продлить на 7 дней</Button>}>Срок заявки истёк.</Note>}
@@ -135,19 +149,19 @@ function Detail({ request, requestVerified, responses, onChange, onRefresh, titl
             }}
           >
             {(list) => (
-              <div className="trk-list">
-                {list.map((r) => (
+              <StudentWindow scope={'replies-'+request.id} items={list} selector=".p-response-card">{visible=><div className="trk-list">
+                {visible.map((r) => (
                   <ResponseCard key={r.id} response={r} requestStatus={request.status} canBook={request.linkedLesson?.status !== 'pending'}
                     onResponseChange={value=>responses.setData(prev=>(prev??[]).map(item=>item.id===value.id?value:item))}
                     onRequestChange={onChange} refreshFailed={refreshedFailure === r.id}
                     clearFailure={() => setFailedResponse(null)} onRefresh={() => { setFailedResponse(r.id); onRefresh(); }} />
                 ))}
-              </div>
+              </div>}</StudentWindow>
             )}
           </QueryView>}
         </Section>
         <Section title="Ваша заявка" className="p-request-context">
-          <RequestCard own request={request} actions={open ? <Button size="s" variant="line" onClick={() => setConfirm(true)}>Снять с публикации</Button> : undefined} />
+          <RequestCard own request={request} actions={open ? <Button size="s" variant="line" disabled={!requestVerified} onClick={() => setConfirm(true)}>Снять с публикации</Button> : undefined} />
         </Section>
       </div>
       <Modal open={confirm} dismissible={!close.pending} className="p-request-close-sheet"

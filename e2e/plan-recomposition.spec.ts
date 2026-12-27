@@ -3,22 +3,27 @@ import {expectNoHorizontalScroll,login} from './helpers';
 
 if(process.env.E2E_NEW_BROWSER==='webkit')test.use({browserName:'webkit'});
 
-test('Стоимость и векторные иллюстрации тарифов не спорят с текстом и действиями',async({page})=>{
+test('Стоимость и нейтральная карточка сравнения согласованы с текстом и действиями',async({page})=>{
   await page.goto('/pricing/');
+  const roles=page.getByRole('navigation',{name:'Тарифы по роли'});
+  const activeRole=roles.getByRole('link',{name:'Ученику',exact:true}), inactiveRole=roles.getByRole('link',{name:'Репетитору',exact:true});
+  await expect(activeRole).toHaveAttribute('aria-current','location');
+  expect(await activeRole.evaluate(el=>getComputedStyle(el).boxShadow)).not.toBe('none');
+  expect(await inactiveRole.evaluate(el=>getComputedStyle(el).boxShadow)).toBe('none');
   const cards=page.locator('.account-pricing-card');
   await expect(cards).toHaveCount(4);
   for(const [i,product] of [[0,'free'],[1,'plus'],[2,'free'],[3,'pro']] as const){
-    const card=cards.nth(i), price=card.locator('.plan-price'), emblem=card.locator('.plan-emblem svg'), link=card.getByRole('link');
-    await expect(emblem).toBeVisible();
+    const card=cards.nth(i), price=card.locator('.plan-price'), link=card.getByRole('link');
+    await expect(card.locator('.plan-emblem')).toHaveCount(0);
+    await expect(card.locator('.plan-chip')).toHaveText(product==='free'?'Free':product==='plus'?'Plus':'Pro');
     await expect(card).toHaveClass(new RegExp('plan-surface--'+product));
     const geometry=await card.evaluate(el=>{
-      const p=el.querySelector<HTMLElement>('.plan-price')!,em=el.querySelector<HTMLElement>('.plan-emblem')!,link=el.querySelector<HTMLElement>('.btn')!;
+      const p=el.querySelector<HTMLElement>('.plan-price')!,link=el.querySelector<HTMLElement>('.btn')!;
       const priceSize=parseFloat(getComputedStyle(p).fontSize),period=p.querySelector('small');
       return {overflow:el.scrollWidth-el.clientWidth,priceSize,periodSize:period?parseFloat(getComputedStyle(period).fontSize):0,
-        art:em.getBoundingClientRect().width,button: link.getBoundingClientRect().height,nowrap:getComputedStyle(link).whiteSpace};
+        button: link.getBoundingClientRect().height,nowrap:getComputedStyle(link).whiteSpace};
     });
     expect(geometry.overflow).toBeLessThanOrEqual(1);
-    expect(geometry.art).toBeGreaterThanOrEqual(44);
     expect(geometry.priceSize).toBeGreaterThan(geometry.periodSize+7);
     expect(geometry.button).toBeGreaterThanOrEqual(44);
     expect(geometry.nowrap).toBe('nowrap');
@@ -30,13 +35,21 @@ test('Стоимость и векторные иллюстрации тариф
     const first=await cards.first().boundingBox();expect(first!.y).toBeLessThanOrEqual(330);
     const firstButtons=await cards.locator('.btn').all();
     const a=await firstButtons[0].boundingBox(),b=await firstButtons[1].boundingBox();
-    expect(Math.abs(a!.y-b!.y)).toBeLessThanOrEqual(1);
+    expect(b!.y).toBeGreaterThan(a!.y);
+    expect(Math.abs(a!.x-b!.x)).toBeLessThanOrEqual(2);
     expect(Math.abs(a!.width-b!.width)).toBeLessThanOrEqual(2);
     const group=(await page.locator('.account-pricing-groups').boundingBox())!, rail=(await page.locator('.plan-page').boundingBox())!;expect(Math.abs(group.width-rail.width)).toBeLessThanOrEqual(2);
-    expect(a!.y+a!.height).toBeLessThan(page.viewportSize()!.height);
+    expect(b!.y+b!.height).toBeLessThan(page.viewportSize()!.height);
+    const [fr,pr]=await Promise.all([cards.nth(0).boundingBox(),cards.nth(1).boundingBox()]);
+    expect(Math.abs(fr!.x-pr!.x)).toBeLessThanOrEqual(2);
+    expect(pr!.y-fr!.y-fr!.height).toBeLessThanOrEqual(2);
   }
   await expect(page.locator('.account-pricing-note')).toContainText('0% комиссии за уроки');
   await expect(page.locator('.account-pricing-note')).toContainText('без карты и автосписаний');
+  const detail=page.locator('.plan-payment-detail summary');
+  await detail.click();await expect(page.locator('.plan-payment-detail p')).toBeVisible();
+  await expect(page.locator('.plan-payment-detail p')).toContainText('Оплата напрямую репетитору');
+  await detail.click();await expect(page.locator('.plan-payment-detail p')).not.toBeVisible();
 });
 
 test('Главная: сравнение без оформления и единая геометрия тарифов',async({page})=>{
@@ -44,7 +57,8 @@ test('Главная: сравнение без оформления и един
   const block=page.getByRole('region',{name:'Тарифы',exact:true});
   await expect(block.locator('.plan-surface')).toHaveCount(2);
   await expect(block.locator('.plan-feature-list')).toHaveCount(2);
-  await expect(block.locator('.plan-emblem svg')).toHaveCount(2);
+  await expect(block.locator('.plan-emblem')).toHaveCount(0);
+  for(const row of await block.locator('.plan-row-inline').all()) expect(await row.evaluate(el=>getComputedStyle(el).boxShadow)).toBe('none');
   const student=block.getByRole('tab',{name:'Ученику'}),tutor=block.getByRole('tab',{name:'Репетитору'});
   await student.scrollIntoViewIfNeeded();
   if(await page.evaluate(()=>matchMedia('(pointer:fine)').matches)){
@@ -64,13 +78,13 @@ test('Главная: сравнение без оформления и един
   await expect(heading).toBeInViewport();await expect.poll(belowHeader).toBeGreaterThanOrEqual(0);
 });
 
-test('Отдельное предложение Plus содержит ту же цену и иконку без действия покупки',async({page})=>{
+test('Отдельное предложение Plus содержит ту же цену без лишней иллюстрации и действия покупки',async({page})=>{
   test.skip(!!process.env.E2E_API_URL,'Публичная сборка без платежного сервера');
   await login(page,'student');
   await page.goto('/account/subscription?product=plus');
   const surface=page.locator('.p-access-offer');
   await expect(surface.locator('.plan-price')).toHaveText('199 ₽ за 30 дней');
-  await expect(surface.locator('.plan-emblem svg')).toBeVisible();
+  await expect(surface.locator('.plan-emblem')).toHaveCount(0);
   const disclosure=surface.locator('summary');await expect(disclosure.locator('.i')).toBeVisible();
   await disclosure.click();await expect(surface.getByRole('list',{name:'Возможности Plus'})).toBeVisible();
   await disclosure.click();await expect(surface.getByRole('list',{name:'Возможности Plus'})).not.toBeVisible();
@@ -91,4 +105,23 @@ test('Якорь сравнения сохраняет фокус без чер�
   await tutor.focus();await tutor.press('Enter');
   await expect(heading).toBeFocused();await expect(heading).not.toHaveAttribute('data-plan-pointer-focus','');
   await expect(heading).toBeInViewport();
+});
+
+test('В кабинете показывается предложение именно своей роли, бесплатные разделы доступны',async({page})=>{
+  test.skip(!!process.env.E2E_API_URL,'Локальная демоверсия без внешнего API');
+  for(const [role,product,price,freeAction] of [['student','plus','199 ₽','Найти репетитора'],['tutor','pro','499 ₽','Посмотреть заявки']] as const){
+    await login(page,role);
+    await page.goto('/');
+    const block=page.getByRole('region',{name:'Тарифы',exact:true});
+    await expect(block).toContainText(price);await expect(block.getByRole('tab')).toHaveCount(0);
+    await page.goto('/pricing/');
+    await expect(page.locator('.account-pricing-group').first()).toContainText(role==='tutor'?'Репетитору':'Ученику');
+    await page.goto('/account/subscription?product='+product);
+    const offer=page.locator('.p-access-offer');
+    await expect(offer.locator('.plan-price')).toContainText(price);
+    await expect(offer.getByRole('button',{name:/купить|оформить/i})).toHaveCount(0);
+    await expect(offer.getByRole('link',{name:freeAction})).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await page.evaluate(()=>localStorage.removeItem('toprepet-mock-v5'));
+  }
 });

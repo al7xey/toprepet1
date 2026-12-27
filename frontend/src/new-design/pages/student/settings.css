@@ -41,3 +41,5 @@
   }
   .tr.tr .trk-account-photo-row .trk-settings-who > :first-child {width:48px!important;height:48px!important}
 }
+
+.tr .student-timezone-selected {overflow-wrap:anywhere;line-height:1.45;margin:0}

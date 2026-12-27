@@ -240,3 +240,10 @@
  .tr.tr.tr .wash .sky-hero .sky-paths {box-shadow:inset 0 1px 0 rgb(255 255 255 / 62%) !important;}
  .tr.tr.tr .wash .sky-hero .sky-paths a > .i:first-child {box-shadow:none !important;background:rgb(255 255 255 / 32%);}
 }
+
+.tr .sky-search input::-webkit-search-cancel-button{display:none;}
+.tr .sky-search-clear{display:grid;place-items:center;flex:none;inline-size:44px;block-size:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink);cursor:pointer;}
+.tr .sky-search-clear[hidden]{display:none;}
+.tr .sky-search-clear .i{--icon-ink:currentColor;}
+.tr.tr.tr .wash .sky-hero .sky-search:has(input:focus-visible){outline:2px solid var(--focus-ring);outline-offset:-2px;box-shadow:none!important;border-color:transparent;}
+@media(max-width:360px){.tr.tr.tr .sky-hero .sky-search:has(.sky-search-clear:not([hidden])){gap:2px;padding-inline-start:8px;}.tr.tr.tr .sky-hero .sky-search:has(.sky-search-clear:not([hidden])) .btn{padding-inline:10px;}}

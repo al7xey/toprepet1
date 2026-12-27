@@ -262,7 +262,10 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
   const answered = Object.keys(answers).length;
   const last = step === total - 1;
   const complete = firstSkipped === -1;
-  const moveTo = (i: number) => update({ answers, checked: false, step: i }, true);
+  const moveTo = (i: number) => {
+    if(i===step){prompt.current?.focus({preventScroll:true});prompt.current?.closest('.p-study-question')?.scrollIntoView({block:'start',behavior:'instant'});return;}
+    update({ answers, checked: false, step: i }, true);
+  };
   const submitQuiz = () => {
     if (!complete || checked) return;
     if (!owner) void api.recordJourneyValue?.('guest_quiz_result');
@@ -344,6 +347,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
                 update(emptyAttempt, true);
               }}>{confirmRetake && !recorded ? 'Начать заново' : 'Пройти ещё раз'}</Button>
               {confirmRetake && !recorded && <div className="p-study-retake-confirm"><output>Результат еще не сохранен. Новая попытка заменит эти ответы.</output><Button variant="line" size="s" onClick={() => setConfirmRetake(false)}>Остаться</Button></div>}
+              {personal && writeResult.pending && <output className="p-study-saving" aria-live="polite">Сохраняем результат…</output>}
               {personal && recorded && <Link to="/me/account#study-results">Результаты в профиле</Link>}
               {personal && writeResult.error && <span role="alert">Результат не сохранён. {writeResult.error}</span>}
               {personal && !recorded && !writeResult.pending && (
@@ -351,7 +355,7 @@ function PracticeAttempt({ topic, owner, personal }: { topic: StudyTopic; owner:
               )}
             </Card>
             <details className="p-study-review">
-              <summary><span>Разбор ответов</span> <small className="study-review-count">{mistakeCount ? 'Ошибок: ' + mistakeCount : 'Без ошибок'}</small></summary>
+              <DisclosureSummary><span>Разбор ответов</span> <small className="study-review-count">{mistakeCount ? 'Ошибок: ' + mistakeCount : 'Без ошибок'}</small></DisclosureSummary>
               {mistakeCount > 0 && mistakeCount < total && <label className="p-study-review-filter">
                 <input type="checkbox" checked={mistakesOnly} onChange={event => setMistakesOnly(event.target.checked)} />
                 Только ошибки ({mistakeCount})

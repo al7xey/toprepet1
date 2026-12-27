@@ -1,7 +1,7 @@
 import './public-reading.css';
 import './legal-reading.css';
 import { useLayoutEffect, useState } from 'react';
-import { Link, useHref, useLocation, useParams } from 'react-router-dom';
+import { Link, useHref, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { PublicLayout } from '../../layout/layouts';
 import { Button, EmptyState, Icon, PageHeader, SearchField } from '../../ui';
 import { LEGAL_DOCUMENTS } from './legal-docs';
@@ -10,9 +10,12 @@ import { NotFoundBody } from './notfound';
 /** Документы: список и страница документа с оглавлением. Адреса прежние: /legal/ и /legal/:document/. */
 export default function LegalPage() {
   const { document: slug } = useParams();
-  const { hash, state } = useLocation();
+  const { hash, state, pathname } = useLocation();
+  const navigate=useNavigate();
   const [query, setQuery] = useState<string>(() => typeof state?.legalTopic === 'string' ? state.legalTopic : '');
-  const term = query.trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
+  const normalize=(value:string)=>value.toLocaleLowerCase('ru').replace(/ё/g,'е');
+  const terms=normalize(query.trim()).split(/\s+/).filter(Boolean);
+  const includesAll=(text:string)=>terms.every(word=>normalize(text).includes(word));
   const doc = slug ? LEGAL_DOCUMENTS.find((d) => d.slug === slug) : undefined;
   const docHref = useHref(`/legal/${slug ?? ''}/`);
   function reveal(id: string, focus: boolean) {
@@ -38,16 +41,16 @@ export default function LegalPage() {
   if (slug && !doc) return <PublicLayout tight><NotFoundBody title="Документ не найден" recovery={{ to: '/legal/', label: 'Все документы' }} /></PublicLayout>;
   if (!doc) {
     // Match published document/section labels only. Private search text stays out of URLs.
-    const normalize = (value:string) => value.toLocaleLowerCase('ru').replace(/ё/g, 'е');
     const choices = LEGAL_DOCUMENTS.flatMap(d => {
-      const match = normalize(d.title + ' ' + d.description).includes(term);
-      const sections = term ? d.sections.filter(part => normalize(part.title).includes(term)) : [];
+      const match = includesAll(d.title + ' ' + d.description);
+      const sections = terms.length ? d.sections.filter(part => includesAll(part.title)||includesAll(d.title+' '+part.title)) : [];
       return match || sections.length ? [{d, sections}] : [];
     });
     return (
       <PublicLayout tight>
         <PageHeader title="Документы" lead="Правила сервиса, оплата и защита данных." />
         <SearchField label="Поиск по документам и разделам" placeholder="Например, возврат" value={query} onChange={setQuery}/>
+        {terms.length>0&&<div className="p-reading-results"><output>Документов: {choices.length} · Разделов: {choices.reduce((count,entry)=>count+entry.sections.length,0)}</output>{choices.length>0&&<Button size="s" variant="line" onClick={()=>setQuery('')}>Сбросить поиск</Button>}</div>}
         {choices.length ? <nav className="trk-legal-list" aria-label="Документы">
           {choices.map(({d,sections}) => (
             <div className="legal-index-group" key={d.slug}>
@@ -80,7 +83,10 @@ export default function LegalPage() {
           {doc.sections.map((s) => <section key={s.id} id={s.id} data-public-anchor=""><h2 className="h3" tabIndex={-1}>{s.title}</h2>{s.content}</section>)}
           <button type="button" className="p-legal-return" onClick={()=>{
             const toc = document.getElementById('legal-contents');
-            if(toc){ toc.scrollIntoView({block:'start',behavior:'instant'}); toc.querySelector('a')?.focus({preventScroll:true}); }
+            if(toc){
+              if(hash)void navigate({pathname,hash:''},{replace:true,state,preventScrollReset:true});
+              requestAnimationFrame(()=>{toc.scrollIntoView({block:'start',behavior:'instant'});toc.querySelector('a')?.focus({preventScroll:true});});
+            }
           }}><Icon name="arrow-up"/>К содержанию</button>
         </article>
       </div>

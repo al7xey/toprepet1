@@ -5,9 +5,7 @@ test('Условия поиска по уроку видны в фильтрах
  await page.goto('/teachers/?durationMin=60&lessonBudgetMax=1800');
  await page.getByRole('button',{name:'Фильтры',exact:true}).click();
  const d=page.getByRole('dialog',{name:'Фильтры',exact:true});
- const reset=d.getByRole('button',{name:'Сбросить'}), apply=d.getByRole('button',{name:'Применить'});
- const a=(await reset.boundingBox())!,b=(await apply.boundingBox())!;
- expect(Math.abs(a.y-b.y)).toBeLessThan(3);expect(b.x).toBeGreaterThan(a.x+a.width);
+ await expect(d.locator('.trh-fpage-foot button')).toHaveCount(1);const apply=d.getByRole('button',{name:'Применить'});
  await d.getByRole('button',{name:'Убрать бюджет урока'}).click();await apply.click();
  expect(new URL(page.url()).searchParams.get('durationMin')).toBe('60');expect(new URL(page.url()).searchParams.has('lessonBudgetMax')).toBe(false);
  await page.getByRole('button',{name:'Фильтры',exact:true}).click();await d.getByRole('button',{name:'Убрать длительность урока'}).click();await apply.click();

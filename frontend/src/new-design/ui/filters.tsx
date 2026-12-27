@@ -110,7 +110,7 @@ export function PriceRange({ min, max, onChange, limit = PRICE_HI, ceiling = 1_0
         {inputs.map(({ key, prefix, value, fallback, placeholder }) => (
           <label key={key}>
             {!(openUpperEnd && key === 'max' && value === null) && <span>{prefix}{compact ? '' : ', ₽'}</span>}
-            <input type="number" inputMode="numeric" aria-label={`${prefix}, ₽`} aria-invalid={errorId ? true : undefined} aria-describedby={errorId} min={floor} max={bounds?.max ?? ceiling}
+            <input type="number" inputMode="numeric" aria-label={`${prefix}, ₽`} aria-invalid={errorId ? true : undefined} aria-describedby={errorId} min={compact ? 0 : floor} max={ceiling}
               value={value ?? (editing !== key && !(openUpperEnd && key === 'max') ? fallback : undefined) ?? ''}
               placeholder={openUpperEnd && key === 'max' ? placeholder : fallback !== undefined ? String(fallback) : placeholder}
               onFocus={() => setEditing(key)} onBlur={() => setEditing(null)}
@@ -126,12 +126,12 @@ export function PriceRange({ min, max, onChange, limit = PRICE_HI, ceiling = 1_0
         ))}
       </div>
       {errorMessage && <p id={errorId} className="trk-error" aria-live="polite">{errorMessage}</p>}
-      {(bounds || !compact) && <div className="trh-range-track" style={{ '--a': `${span ? (lower - floor) / span * 100 : 0}%`, '--b': `${span ? (upper - floor) / span * 100 : 100}%` } as CSSProperties}>
-        <input type="range" aria-label={`${label} от`} min={floor} max={top} step={compact ? 1 : PRICE_STEP} value={lower} disabled={!span} onChange={(event) => {
+      {(bounds || !compact) && <div className="trh-range-track" data-invalid={compact && Boolean(errorMessage) || undefined} style={{ '--a': `${span ? (Math.min(lower, upper) - floor) / span * 100 : 0}%`, '--b': `${span ? (Math.max(lower, upper) - floor) / span * 100 : 100}%` } as CSSProperties}>
+        <input type="range" aria-label={`${label} от`} min={floor} max={top} step={compact ? 1 : PRICE_STEP} value={lower} disabled={!span || (compact && Boolean(errorMessage))} onChange={(event) => {
           const price = Math.min(Number(event.target.value), upper);
           onChange(price === floor ? null : price, max);
         }} />
-        <input type="range" aria-label={`${label} до`} aria-valuetext={openUpperEnd && max == null ? 'Без лимита' : undefined} min={floor} max={top} step={compact ? 1 : PRICE_STEP} value={upper} disabled={!span} onChange={(event) => {
+        <input type="range" aria-label={`${label} до`} aria-valuetext={openUpperEnd && max == null ? 'Без лимита' : undefined} min={floor} max={top} step={compact ? 1 : PRICE_STEP} value={upper} disabled={!span || (compact && Boolean(errorMessage))} onChange={(event) => {
           const price = Number(event.target.value);
           if (price >= lower) onChange(min, price === top ? null : price);
         }} />
@@ -200,6 +200,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   onApply: (value: CatalogFilters) => void;
 }) {
   const priceErrorId = useId();
+  const resetDescriptionId = useId();
   const [panel, setPanel] = useState<Panel | null>(null);
   const [draft, setDraft] = useState(value);
   const [draftSort, setDraftSort] = useState(sort);
@@ -213,14 +214,15 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
   const title = inSubjectList ? 'Предмет' : panel === 'sort' ? 'Сортировка' : section?.label ?? 'Фильтры';
   const sortLabel = SORTS.find(({ value }) => value === sort)?.label;
   const priceChanged = draft.priceMin !== value.priceMin || draft.priceMax !== value.priceMax;
-  const minimum = bounds?.min ?? 0;
-  const maximum = bounds?.max ?? 1_000_000;
+  const minimum = 0;
+  const maximum = 1_000_000;
   const priceError = !priceChanged ? undefined
     : ![draft.priceMin, draft.priceMax].every((price) => price === null || validPriceRange(price, null, maximum) && price >= minimum)
       ? `Укажите целые суммы от ${minimum.toLocaleString('ru-RU')} до ${maximum.toLocaleString('ru-RU')} ₽.`
       : !validPriceRange(draft.priceMin, draft.priceMax, maximum)
         ? 'Цена «От» не должна превышать цену «До».'
         : undefined;
+  const outsideInventory = !priceError && bounds && ((draft.priceMax != null && draft.priceMax < bounds.min) || (draft.priceMin != null && draft.priceMin > bounds.max));
   const filtersChanged = draft.durationMin!==value.durationMin || draft.lessonFormat!==value.lessonFormat || draft.lessonBudgetMax!==value.lessonBudgetMax || draft.readyNow !== value.readyNow || priceChanged || draft.hasIntro !== value.hasIntro || !sameSubjects(draft.subjects, value.subjects);
   const changed = inSubjectList ? !sameSubjects(subjectDraft, draft.subjects) : panel === 'sort' ? draftSort !== sort : filtersChanged;
   const orderedSubjects = [...new Set([...EXAM_SUBJECTS, ...options])].filter((subject) => options.includes(subject));
@@ -299,6 +301,18 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
     if (inSubjectList) setSubjectDraft(null);
     else setPanel(null);
   };
+  // The explicit cross resets only the active filter scope. Escape, the
+  // backdrop, a swipe and the nested back arrow discard the draft instead.
+  const resetAndClose = () => {
+    if (inSubjectList || panel === 'subject') onApply({...value, subjects: []});
+    else if (panel === 'price') onApply({...value, priceMin: null, priceMax: null});
+    else if (panel === 'sort') onSort('recommended');
+    else onApply({subjects: [], priceMin: null, priceMax: null, hasIntro: false, readyNow: false,
+      durationMin: undefined, lessonFormat: undefined, lessonBudgetMax: undefined});
+    setSubjectDraft(null);
+    setPanel(null);
+  };
+  const backdropDown = useRef(false);
   const swipe = useRef<{ pointerId: number; top: number } | null>(null);
   const endSwipe = () => {
     swipe.current = null;
@@ -348,6 +362,32 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
       }
     };
   }, [panel]);
+  // Backdrop is not an extra action inside the dialog. Native listeners
+  // distinguish its pointer click from an explicit reset or a nested back.
+  useEffect(() => {
+    const element = dialog.current;
+    if (!panel || !element) return;
+    backdropDown.current = false;
+    const onDown=(event:PointerEvent)=>{
+      const r=element.getBoundingClientRect();
+      backdropDown.current=event.target===element && (event.clientX<r.left || event.clientX>r.right || event.clientY<r.top || event.clientY>r.bottom);
+    };
+    const onClick=(event:globalThis.MouseEvent)=>{
+      if (!backdropDown.current || event.target!==element) return;
+      backdropDown.current=false;
+      if(inSubjectList)setSubjectDraft(null);
+      else setPanel(null);
+    };
+    const onCancel=()=>{backdropDown.current=false;};
+    element.addEventListener('pointerdown',onDown);
+    element.addEventListener('click',onClick);
+    element.addEventListener('pointercancel',onCancel);
+    return ()=>{
+      element.removeEventListener('pointerdown',onDown);
+      element.removeEventListener('click',onClick);
+      element.removeEventListener('pointercancel',onCancel);
+    };
+  },[panel,inSubjectList]);
   const page = panel && (
     <dialog ref={dialog} className="trh-fpage" data-panel={panel} aria-modal="true" aria-label={title} onCancel={(event) => { event.preventDefault(); dismissPanel(); }} onKeyDown={(event) => {
       pointerReturn.current = false;
@@ -381,8 +421,9 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         onLostPointerCapture={(event) => { if (event.target === event.currentTarget) endSwipe(); }}
       >
         {inSubjectList && <IconButton icon="back" label="Назад к фильтрам" className="trh-fpage-back" onClick={dismissPanel} />}
-        <h2>{title}</h2>
-        {!inSubjectList && <IconButton icon="x" label="Закрыть фильтры" className="trh-fpage-cancel" onClick={dismissPanel} />}
+        <h2>{title}{inSubjectList && <output className="trh-subject-count" aria-label="Выбрано предметов">{selectedSubjects.length}</output>}</h2>
+        <button type="button" className="trk-iconbtn trk-round trh-fpage-cancel" aria-label="Закрыть фильтры" aria-describedby={resetDescriptionId} title="Сбросить и закрыть" onClick={resetAndClose}><Icon name="x" /></button>
+        <span className="trk-sr" id={resetDescriptionId}>Сбросить текущий фильтр и закрыть</span>
       </div>
       <div className="trh-fpage-body" ref={panelBody}>
         {panel === 'sort' && <Tabs items={SORT_TABS} value={draftSort} onChange={setDraftSort} vertical wide />}
@@ -390,6 +431,7 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
           <b>Цена за 60 минут</b>
           <PriceRange min={draft.priceMin} max={draft.priceMax} bounds={bounds} errorId={priceError ? priceErrorId : undefined} errorMessage={priceError}
             onChange={(priceMin, priceMax) => setDraft((current) => ({ ...current, priceMin, priceMax }))} />
+          {outsideInventory && <output className="trh-price-status">Пока нет анкет с такой ценой. Можно проверить каталог с этим условием.</output>}
           {prices.loading && <output className="trh-price-status">Загружаем цены…</output>}
           {prices.error && <div className="trh-price-status trh-price-error"><span>Не удалось загрузить диапазон.</span><Button variant="line" size="s" onClick={prices.reload}>Повторить</Button></div>}
           <div className="trh-fpage-opts">
@@ -457,11 +499,8 @@ export function FilterMenu({ value, options, sort, onSort, onApply }: {
         </div>}
       </div>
       <div className="trh-fpage-foot">
-        {panel === 'all' && !inSubjectList && (
-          <button type="button" className="trh-filter-reset" disabled={!draft.durationMin && !draft.lessonFormat && draft.lessonBudgetMax == null && !draft.subjects.length && draft.priceMin === null && draft.priceMax === null && !draft.readyNow && !draft.hasIntro} onClick={() => setDraft({ ...draft, durationMin:undefined,lessonFormat:undefined,lessonBudgetMax:undefined,subjects: [], priceMin: null, priceMax: null, readyNow: false, hasIntro: false })}>Сбросить</button>
-        )}
-        <Button buttonRef={sortApplyButton} size="lg" disabled={inSubjectList ? !changed : panel !== 'sort' && changed && Boolean(priceError)}
-          onClick={applyPanel}>{panel === 'all' || inSubjectList || changed ? 'Применить' : 'Закрыть'}</Button>
+        <Button buttonRef={sortApplyButton} size="lg" disabled={!inSubjectList && panel !== 'sort' && changed && Boolean(priceError)}
+          onClick={applyPanel}>Применить</Button>
       </div>
     </dialog>
   );

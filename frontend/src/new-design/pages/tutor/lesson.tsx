@@ -15,7 +15,7 @@ import { TutorRecordCard } from '../shared/lesson-record';
 
 function lessonBack(from: unknown, fallback: string) {
   if(from==='/tutor/lessons?scope=past&result=completed') return {to:from,label:'Уроки'};
-  if (from === '/tutor/schedule') return {to: '/tutor/schedule', label: 'К расписанию'};
+  if (from === '/tutor/schedule' || from === '/tutor/schedule?booked=1') return {to: from, label: 'К расписанию'};
   if (from === '/tutor/notifications') return {to: '/tutor/notifications', label: 'К уведомлениям'};
   return {to: fallback, label: 'Уроки'};
 }

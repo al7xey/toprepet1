@@ -2,6 +2,7 @@ import { Activity, useId, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../api';
 import { useMutation, useQuery } from '../../api/hooks';
+import {useNow} from '../../lib/useNow';
 import type { Lesson, ScheduleException, WeekSchedule } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { DEFAULT_SCHEDULE_TIME_ZONE, effectiveHours, hoursOn, lessonFits, scheduleStamp, weekdayOf } from '../../lib/schedule-window';
@@ -24,6 +25,8 @@ export default function SchedulePage() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const fromLesson = location.state?.fromLesson;
+  const bookedOnly = params.get('booked')==='1';
+  const setBookedOnly=(enabled:boolean)=>{const query=new URLSearchParams(params);if(enabled)query.set('booked','1');else query.delete('booked');setParams(query,{replace:true,preventScrollReset:true,state:location.state});};
   const view = params.get('view');
   const mode: Mode = view === 'week' || view === 'dates' ? view : 'bookings';
   function setMode(next: Mode) {
@@ -49,7 +52,7 @@ export default function SchedulePage() {
     <AppLayout role="tutor">
       <PageHeader title="Расписание" back={typeof fromLesson === 'string' && /^[a-zA-Z0-9_-]+$/.test(fromLesson) ? {to:'/tutor/lessons/'+encodeURIComponent(fromLesson),label:'К уроку'} : undefined} lead={<span className="sm trk-tz"><Icon name="globe" />{timeZone === DEFAULT_SCHEDULE_TIME_ZONE ? 'Время по МСК' : timeZone}</span>} />
       <Tabs<Mode> items={[{ value: 'bookings', label: 'Записи' }, { value: 'week', label: 'Неделя' }, { value: 'dates', label: 'Даты' }]} value={mode} onChange={setMode} />
-      {mode === 'bookings' && <BookingsPanel week={week} exceptions={exceptions} lessons={lessons} timeZone={timeZone} weekUnconfirmed={editor.save.pending || editor.verify.pending || !!editor.checkAttempt} unconfirmedDates={unconfirmedDates} />}
+      {mode === 'bookings' && <BookingsPanel week={week} exceptions={exceptions} lessons={lessons} timeZone={timeZone} bookedOnly={bookedOnly} setBookedOnly={setBookedOnly} weekUnconfirmed={editor.save.pending || editor.verify.pending || !!editor.checkAttempt} unconfirmedDates={unconfirmedDates} />}
       {/* Working-hours editors need all three sources. The independent list of
           bookings remains usable if one schedule request fails. Keep editor
           state alive while switching back to this read-only list. */}
@@ -82,15 +85,15 @@ export default function SchedulePage() {
 
 
 /** Записи на две недели вперёд таблицей: по строке на день, в строке — кто записан и во сколько. Сегодня выделен. */
-function BookingsPanel({ week, exceptions, lessons, timeZone, weekUnconfirmed, unconfirmedDates }: { week: ReturnType<typeof useQuery<WeekSchedule>>; exceptions: ReturnType<typeof useQuery<ScheduleException[]>>; lessons: ReturnType<typeof useQuery<Lesson[]>>; timeZone: string; weekUnconfirmed:boolean; unconfirmedDates:string[] }) {
+function BookingsPanel({ week, exceptions, lessons, timeZone, weekUnconfirmed, unconfirmedDates, bookedOnly, setBookedOnly }: { week: ReturnType<typeof useQuery<WeekSchedule>>; exceptions: ReturnType<typeof useQuery<ScheduleException[]>>; lessons: ReturnType<typeof useQuery<Lesson[]>>; timeZone: string; weekUnconfirmed:boolean; unconfirmedDates:string[]; bookedOnly:boolean; setBookedOnly:(enabled:boolean)=>void }) {
   const hoursKnown = Boolean(!weekUnconfirmed && week.data && exceptions.data && !week.loading && !exceptions.loading && !week.error && !exceptions.error);
   const failedHours = [week, exceptions].filter(query => query.error);
   const retryable = failedHours.filter(query => query.status !== 401 && query.status !== 403);
   const retryHours = () => retryable.forEach(query => query.reload());
-  const today = Date.parse(`${scheduleStamp(new Date(), timeZone).date}T12:00:00Z`);
+  const now=useNow();
+  const today = Date.parse(`${scheduleStamp(new Date(now), timeZone).date}T12:00:00Z`);
   const days = Array.from({ length: 14 }, (_, i) => new Date(today + i * 86_400_000));
   const active = (lessons.data ?? []).filter((l) => ['pending', 'confirmed'].includes(l.status));
-  const [bookedOnly,setBookedOnly] = useState(false);
   const scheduledDays = new Set(active.map(l=>scheduleStamp(new Date(l.start),timeZone).date));
   const hasBookings = days.some(d=>scheduledDays.has(d.toISOString().slice(0,10)));
   const dateUnconfirmed=days.some(day=>unconfirmedDates.includes(day.toISOString().slice(0,10)));
@@ -118,7 +121,7 @@ function BookingsPanel({ week, exceptions, lessons, timeZone, weekUnconfirmed, u
                   <div className="trk-tt-day"><b>{label}</b>{i < 2 && <span>{d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</span>}</div>
                   <div className="trk-tt-items">
                     {items.map((l) => (
-                      <Link key={l.id} className={`trk-tt-item ${l.status}`} to={`/tutor/lessons/${encodeURIComponent(l.id)}`} state={{from:"/tutor/schedule"}}>
+                      <Link key={l.id} className={`trk-tt-item ${l.status}`} to={`/tutor/lessons/${encodeURIComponent(l.id)}`} state={{from:bookedOnly?"/tutor/schedule?booked=1":"/tutor/schedule"}}>
                         <b>{scheduleStamp(new Date(l.start), timeZone).time} · {l.studentName}</b>
                         <span>{l.kind === 'intro' ? 'Знакомство' : l.subject}{l.status === 'pending' ? ' · ждёт ответа' : ''}</span>
                       </Link>
@@ -247,6 +250,7 @@ const scheduleAccessDenied = (error: unknown) => error instanceof ApiError && [4
 const scheduleError = (error: unknown) => error instanceof ApiError ? error.message : 'Не удалось сохранить рабочие часы.';
 
 function DatesPanel({ week, exceptions, upcoming, timeZone, onChanged, onPendingDate }: { week: WeekSchedule; exceptions: ScheduleException[]; upcoming: Lesson[]; timeZone: string; onChanged: (date: string, items: ScheduleException[]) => void; onPendingDate:(date:string,pending:boolean)=>void }) {
+  const now=useNow();
   const toast=useToast();
   const [date, setDate] = useState<string | null>(null);
   // Data belongs to the date, not to the visible editor. Switching dates,
@@ -303,7 +307,7 @@ function DatesPanel({ week, exceptions, upcoming, timeZone, onChanged, onPending
   return (
     <div className="trk-account ms-dates-layout">
       <Card className="ms-month-card">
-        <MonthCalendar todayKey={scheduleStamp(new Date(), timeZone).date} value={date} onChange={setDate} markOf={markOf} draftOf={hasDraft} hasDrafts={hasDrafts} />
+        <MonthCalendar todayKey={scheduleStamp(new Date(now), timeZone).date} value={date} onChange={setDate} markOf={markOf} draftOf={hasDraft} hasDrafts={hasDrafts} />
       </Card>
       <Card className="ms-day-panel">
         {date && draft ? <DayPanel key={date} date={date} week={week} exception={byDate.get(date)} upcoming={upcoming} timeZone={timeZone}

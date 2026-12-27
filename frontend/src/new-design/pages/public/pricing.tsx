@@ -57,6 +57,7 @@ const groups = [
 
 export default function PricingPage() {
   const { user } = useSession();
+  const orderedGroups = user?.role==='tutor' ? [groups[1],groups[0]] : groups;
   const pricingHref = useHref('/pricing/');
   const [fragment,setFragment]=useState('');
   useEffect(()=>{
@@ -77,36 +78,37 @@ export default function PricingPage() {
       target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
     }
   };
-  return <PublicLayout tight><div className="plan-page"><div className="plan-page-intro"><PageHeader title="Сравнение тарифов" /><p>Выберите возможности для учебы или преподавания.</p></div>
-    <div className="account-pricing-note"><span className="plan-no-fee"><Icon name="shield" size={22}/><strong>0% комиссии за уроки</strong></span><div><p>Оплата напрямую репетитору.</p><p>30 пробных дней по желанию, без карты и автосписаний. Покупок пока нет.</p></div></div>
+  return <PublicLayout tight><div className="plan-page"><div className="plan-page-intro"><PageHeader title="Сравнение тарифов" /><p>Начните бесплатно или выберите дополнительные возможности.</p></div>
+
     <nav className="account-pricing-jumps" aria-label="Тарифы по роли">
-      {groups.map(group=><a key={group.role} href={pricingHref+'#pricing-'+group.role}
-        aria-current={fragment==='#pricing-'+group.role || fragment==='#plan-'+group.paid.name.toLowerCase()?'location':undefined}
-        onClick={event=>jump(event,'pricing-'+group.role)}><Icon name={group.role==='student'?'school':'book'} size={18}/>{group.audience}</a>)}
+      {orderedGroups.map(group=><a key={group.role} href={pricingHref+'#pricing-'+group.role}
+        aria-current={(!fragment&&group.role===orderedGroups[0].role) || fragment==='#pricing-'+group.role || fragment==='#plan-'+group.paid.name.toLowerCase()?'location':undefined}
+        onClick={event=>jump(event,'pricing-'+group.role)}>{group.audience}</a>)}
     </nav>
-    <div className="account-pricing-groups">{groups.map(group => {
+    <div className="account-pricing-note"><span className="plan-no-fee"><strong>0% комиссии за уроки</strong></span><div><p>30 пробных дней по желанию, без карты и автосписаний.</p> <p>Покупок пока нет.</p></div><details className="plan-payment-detail"><summary>Оплата напрямую <Icon name="down" size={14}/></summary><p>Оплата напрямую репетитору. Уроки не входят в подписку.</p></details></div>
+    <div className="account-pricing-groups">{orderedGroups.map(group => {
       const plan = group.paid, product=plan.name.toLowerCase();
       return <section key={group.role} aria-labelledby={'pricing-' + group.role} className="account-pricing-group">
-        <div className="plan-group-head"><h2 data-public-anchor tabIndex={-1} id={'pricing-' + group.role} className="trk-cardtitle"><Icon name={group.role==='student'?'school':'book'} size={22}/>{group.audience}</h2>
+        <div className="plan-group-head"><h2 data-public-anchor tabIndex={-1} id={'pricing-' + group.role} className="trk-cardtitle">{group.audience}</h2>
           <a className="plan-quick-link" aria-label={'К '+plan.name+' за '+plan.price+' ₽'} href={pricingHref+'#plan-'+product} onClick={event=>jump(event,'plan-'+product)}>{plan.name} · {plan.price} ₽ <Icon name="down" size={14}/></a>
         </div>
         <section className="account-pricing-grid" aria-label="Сравнение планов">
-          <Card as="article" className="account-pricing-card plan-surface plan-surface--free">
+          <Card as="article" className="account-pricing-card plan-surface plan-row-inline plan-surface--free">
             <h3 className="account-price-line"><PlanHeadline product="free" role={group.role}/></h3>
             <ul className="plan-feature-list">{group.free.map(benefit => <li key={benefit}><span className="plan-feature-check"><Icon name="check" size={15}/></span><span>{benefit}</span></li>)}</ul>
-            {group.role === 'student'
+            <div className="plan-row-actions">{group.role === 'student'
               ? <Button to="/teachers" variant="line">Найти репетитора</Button>
-              : <Button to={user?.role === 'tutor' ? '/tutor/profile' : '/for-repetitor'} variant="line">{user?.role === 'tutor' ? 'Моя анкета' : 'Как стать репетитором'}</Button>}
+              : <Button to={user?.role === 'tutor' ? '/tutor/profile' : '/for-repetitor'} variant="line">{user?.role === 'tutor' ? 'Моя анкета' : 'Как стать репетитором'}</Button>}</div>
           </Card>
-          <Card as="article" className={'account-pricing-card account-pricing-paid plan-surface plan-surface--'+product}>
+          <Card as="article" className={'account-pricing-card account-pricing-paid plan-surface plan-row-inline plan-surface--'+product}>
             <h3 data-public-anchor tabIndex={-1} id={'plan-'+product} className="account-price-line"><PlanHeadline product={group.role==='student'?'plus':'pro'} role={group.role} price={plan.price}/></h3>
             <ul className="plan-feature-list">{plan.benefits.map(benefit => <li key={benefit}><span className="plan-feature-check"><Icon name="check" size={15}/></span><span>{benefit}</span></li>)}</ul>
-            {!user || group.role === user.role
+            <div className="plan-row-actions">{!user || group.role === user.role
               ? <Button to={plan.to} state={{pricingOrigin:group.role}}>{plan.action}</Button>
               : <>
                 <p className="muted sm">Доступен в режиме {group.role === 'tutor' ? 'преподавателя' : 'ученика'}.</p>
                 {user.canSwitchRole && api.switchRole && <Button to={user.role === 'tutor' ? '/tutor/account' : '/me/account'} variant="line">Сменить режим в профиле</Button>}
-              </>}
+              </>}</div>
           </Card>
         </section>
       </section>;

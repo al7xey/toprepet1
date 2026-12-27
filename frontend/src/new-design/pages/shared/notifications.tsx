@@ -7,7 +7,8 @@ import type { Notification } from '../../api/types';
 import { AppLayout } from '../../layout/layouts';
 import { ago } from '../../lib/format';
 import { usePolling } from '../../lib/usePolling';
-import { Button, Card, EmptyState, FormError, Icon, IconButton, PageHeader, QueryView, UnreadDot, useToast } from '../../ui';
+import {StudentWindow} from '../student/list-window';
+import { Button, Card, EmptyState, FormError, Icon, IconButton, PageHeader, QueryView, Tabs, UnreadDot, useToast } from '../../ui';
 
 import './member-records.css';
 
@@ -20,6 +21,16 @@ export default function NotificationsPage() {
   const role = user?.role === 'tutor' ? 'tutor' : 'student';
   const list = useQuery(user ? `notes-page-${user.id}` : null, () => api.listNotifications());
   const { pathname } = useLocation();
+  const filterKey='toprepet-notice-filter:'+user?.id;
+  const [filter,setFilter]=useState<{key:string;value:'all'|'unread'}>(()=>{
+    try{return {key:filterKey,value:sessionStorage.getItem(filterKey)==='unread'?'unread':'all'}}catch{return {key:filterKey,value:'all'}}
+  });
+  const selected=role==='student'&&filter.key===filterKey?filter.value:'all';
+  const chooseFilter=(value:'all'|'unread')=>{setFilter({key:filterKey,value});try{sessionStorage.setItem(filterKey,value)}catch{/* optional */}}
+  const [deniedSnapshot,setDeniedSnapshot]=useState<Notification[]|undefined>();
+  if([401,403,404].includes(list.status??0)&&list.data&&deniedSnapshot!==list.data)setDeniedSnapshot(list.data);
+  if(!list.loading&&!list.error&&deniedSnapshot!==undefined)setDeniedSnapshot(undefined);
+  const visibleData=[401,403,404].includes(list.status??0)||(deniedSnapshot!==undefined&&deniedSnapshot===list.data)?undefined:list.data;
   const title = useRef<HTMLHeadingElement>(null);
   const retry = () => {
     title.current?.focus();
@@ -49,7 +60,8 @@ export default function NotificationsPage() {
     refreshBusy.current = true;
     list.reload();
   }, 60_000);
-  const unread = list.data?.some((n) => !n.read) ?? false;
+  const unreadCount=visibleData?.filter(n=>!n.read&&!acknowledged?.ids.has(n.id)).length??0;
+  const unread=unreadCount>0;
   const markAll = async () => {
     if (localReadBusy || refreshBusy.current) return;
     // The trigger is disabled during the request and may disappear on success.
@@ -79,21 +91,26 @@ export default function NotificationsPage() {
   };
   return (
     <AppLayout role={role} notificationList={list}>
-      <PageHeader title="Уведомления" titleRef={title} lead={role === 'student' && !list.loading && !list.error && unread ? 'Непрочитанных: ' + (list.data?.filter(n=>!n.read).length ?? 0) : undefined} actions={unread ? <IconButton icon="checks" label="Прочитать все" disabled={localReadBusy} onClick={() => void markAll()} /> : undefined} />
+      <PageHeader title="Уведомления" titleRef={title} lead={role === 'student' && !list.error && unread ? 'Непрочитанных: ' + unreadCount : undefined} actions={(unread||acknowledged!==null) ? <IconButton icon="checks" label="Прочитать все" disabled={localReadBusy} onClick={() => void markAll()} /> : undefined} />
       <FormError error={readAll.error} />
       {failedRecheck && <Card><div className="trk-form">
         <div role="alert"><h2 className="trk-cardtitle">Отметка сохранена.</h2><p>Не удалось обновить список.</p></div>
         <Button onClick={retry}>Повторить</Button>
       </div></Card>}
-      <QueryView query={{ ...list, error: failedRecheck ? null : list.error, reload: retry }} empty={(items) => items.length === 0 ? <EmptyState icon="bell" title="Пока тихо" text="Здесь появятся ответы на заявки, подтверждения уроков и сообщения." /> : null}>
-        {(items) => (
-          <ul className="mr-list mr-notice-list">
-            {[...items].sort((a, b) => b.at.localeCompare(a.at)).map((n) => {
+      {role==='student'&&!!visibleData?.length&&(selected==='unread'||visibleData.some(n=>n.read)||visibleData.length>6)&&
+        <Tabs<'all'|'unread'> items={[{value:'all',label:'Все'},{value:'unread',label:'Непрочитанные'}]} value={selected} onChange={chooseFilter}/>}
+      <QueryView query={{ ...list, data:visibleData,error: failedRecheck ? null : list.error, reload: retry }} empty={(items) => items.length === 0 ? <EmptyState icon="bell" title="Пока тихо" text="Здесь появятся ответы на заявки, подтверждения уроков и сообщения." /> : null}>
+        {(items) => {
+          const sorted=[...items].sort((a,b)=>b.at.localeCompare(a.at));
+          const filtered=selected==='unread'?sorted.filter(n=>!n.read&&!acknowledged?.ids.has(n.id)):sorted;
+          const render=(rows:Notification[])=><ul className="mr-list mr-notice-list">
+            {rows.map((n) => {
+              const knownRead=n.read||acknowledged?.ids.has(n.id);
               const body = (
                 <>
                   <span className="trk-note-ic"><Icon name={ICON[n.kind]} /></span>
                   <div className="mr-note-copy">
-                    <h2 className="mr-title mr-note-title">{n.title}{!n.read && <UnreadDot label="Непрочитанное" />}</h2>
+                    <h2 className="mr-title mr-note-title">{n.title}{!knownRead && <UnreadDot label="Непрочитанное" />}</h2>
                     <p>{n.text}</p><time dateTime={n.at}>{ago(n.at)}</time>
                   </div>
                 </>
@@ -114,8 +131,9 @@ export default function NotificationsPage() {
                 </li>
               );
             })}
-          </ul>
-        )}
+          </ul>;
+          return !filtered.length?<EmptyState icon="bell" title="Все прочитано" text="Прочитанные уведомления хранятся в общем списке." actions={<Button variant="line" onClick={()=>chooseFilter('all')}>Показать все</Button>}/>:role==='student'?<StudentWindow scope={'notes-'+selected} items={filtered} selector=".mr-notice-list > li">{render}</StudentWindow>:render(filtered);
+        }}
       </QueryView>
     </AppLayout>
   );

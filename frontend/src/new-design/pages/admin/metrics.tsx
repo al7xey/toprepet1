@@ -4,7 +4,7 @@ import type { AdminMetrics } from '../../api/types';
 import { api } from '../../api';
 import { useQuery } from '../../api/hooks';
 import { AppLayout } from '../../layout/layouts';
-import { Button, Note, PageHeader, QueryView, Section } from '../../ui';
+import { Button, IconButton, Note, PageHeader, QueryView, Section } from '../../ui';
 
 import { MetricStrip } from '../shared/workspace-records';
 
@@ -18,8 +18,9 @@ function LessonPeriod({ period }: { period: AdminMetrics['lessonWindow'] }) {
 /** Простые метрики из базы: сколько чего есть. Деньги и оценки знаний сюда не попадают. */
 export default function MetricsPage() {
   const support=useQuery(api.previewSupportAccess?'support-permission':null,()=>api.previewSupportAccess!());
-  const metrics = useQuery('admin-metrics', () => api.adminMetrics());
+  const metrics = useQuery('admin-metrics', async () => ({snapshot:await api.adminMetrics(), updatedAt:new Date().toISOString()}));
   const title = useRef<HTMLHeadingElement>(null);
+  const updatedAt=metrics.data?.updatedAt;
   const retry = () => {
     // The error and its button are removed while loading. Keep keyboard focus in this section.
     title.current?.focus();
@@ -27,14 +28,15 @@ export default function MetricsPage() {
   };
   return (
     <AppLayout role="admin">
-      <PageHeader className="admin-workspace-heading" title="Метрики" titleRef={title} actions={support.data&&!support.error&&<Button to="/admin/subscriptions" variant="line">Поддержка подписок</Button>} />
+      <PageHeader className="admin-workspace-heading" title="Метрики" titleRef={title} actions={<>{support.data&&!support.error&&<Button to="/admin/subscriptions" variant="line">Поддержка подписок</Button>}<IconButton label="Обновить метрики" icon="repeat" disabled={metrics.loading} onClick={retry}/></>} />
+      {updatedAt && <output className="admin-queue-summary">{metrics.loading?'Обновляем метрики…':<>Последнее чтение: <time dateTime={updatedAt}>{moscowDateTime.format(new Date(updatedAt))}</time> МСК</>}</output>}
       {support.error && ![401, 403, 404].includes(support.status ?? 0) && (
         <Note tone="bad" action={<Button variant="line" size="s" onClick={support.reload}>Повторить</Button>}>
           Не удалось проверить доступ к поддержке подписок.
         </Note>
       )}
       <QueryView query={{ ...metrics, reload: retry }}>
-        {(m) => (
+        {({snapshot:m}) => (
           <div className="admin-metric-grid">
             <Section title="Люди" reveal={false}><MetricStrip entries={[[m.users.students, 'учеников'], [m.users.tutors, 'репетиторов'], [m.tutors.published, 'анкет опубликовано'], [m.tutors.readyNow, 'готовы помочь сейчас']]} /></Section>
             <Section title="Занятия" lead={<LessonPeriod period={m.lessonWindow} />} reveal={false}><MetricStrip entries={[[m.lessons.completed, 'завершено'], [m.lessons.confirmed, 'подтверждено'], [m.lessons.pending, 'ждут ответа'], [m.lessons.cancelled, 'отменено']]} /></Section>
