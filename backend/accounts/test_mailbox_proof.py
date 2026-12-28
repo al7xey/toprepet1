@@ -2,12 +2,13 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from io import StringIO
-from threading import Barrier
+from threading import Barrier, Event
+from unittest.mock import patch
 
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.db import connection, connections
+from django.db import connection, connections, transaction
 from django.utils import timezone
 
 from accounts.mail import send_verification
@@ -158,6 +159,40 @@ def test_two_concurrent_submissions_record_one_proof():
     user.refresh_from_db()
     assert user.has_mailbox_proof()
     assert user.tokens.get().attempts == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_password_change_wins_over_pending_reset_on_another_connection():
+    if connection.vendor != 'postgresql':
+        pytest.skip('Требуется блокировка строк PostgreSQL')
+    user = new_user()
+    token = EmailToken.issue(user, EmailToken.RESET, 2)
+    owner = Api()
+    owner.login_as(user.email, PASSWORD)
+    started = Event()
+    consume = EmailToken.consume
+
+    def observe_consume(*args):
+        started.set()
+        return consume(*args)
+
+    def try_reset():
+        try:
+            return Api().call('post', '/auth/password-reset/confirm', {'token': token, 'password': 'Attempted-recovery-42!'}).status_code
+        finally:
+            connections.close_all()
+
+    with patch.object(EmailToken, 'consume', side_effect=observe_consume), ThreadPoolExecutor(max_workers=1) as pool:
+        # Keep the user's lock until the normal password-change API finishes.
+        # The concurrently submitted reset must not win when that lock releases.
+        with transaction.atomic():
+            User.objects.select_for_update(no_key=True).get(pk=user.pk)
+            result = pool.submit(try_reset)
+            assert started.wait(timeout=5)
+            owner.post_ok('/me/password', {'current': PASSWORD, 'password': 'Changed-by-owner-42!'})
+        assert result.result(timeout=10) == 400
+    user.refresh_from_db()
+    assert user.check_password('Changed-by-owner-42!')
 
 
 def test_opt_in_editor_report_never_prints_addresses_or_account_ids():

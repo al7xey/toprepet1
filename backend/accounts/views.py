@@ -5,6 +5,7 @@ from django.contrib.auth import authenticate, login, logout, update_session_auth
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 from rest_framework import permissions
 from rest_framework.response import Response
 from core.throttling import DatabaseRateThrottle
@@ -100,6 +101,9 @@ class MePasswordView(APIView):
         _validate_new_password(new, user)
         user.set_password(new)
         user.save(update_fields=['password'])
+        # Issue and consume also serialize via the User lock before changing a
+        # token. A previously delivered recovery link must not undo this change.
+        EmailToken.objects.filter(user=user, kind=EmailToken.RESET, used_at__isnull=True).update(used_at=timezone.now())
         update_session_auth_hash(request._request, user)
         record(user, 'account.password_change', user.pk)
         return Response({'ok': True})

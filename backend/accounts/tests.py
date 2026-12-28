@@ -94,6 +94,29 @@ def test_password_reset_same_answer_and_works_once(api):
     assert api.call('post', '/auth/login', {'email': 'olga.test@mail.ru', 'password': 'newpassword1'}).status_code == 200
 
 
+def test_password_change_invalidates_earlier_reset_but_not_verification(api):
+    assert signup(api).status_code == 201
+    verification_code = mail.outbox[0].body.split('Код подтверждения: ')[1].split()[0]
+    email = 'olga.test@mail.ru'
+    recovery = Api()
+    assert recovery.call('post', '/auth/password-reset', {'email': email}).status_code == 204
+    old_token = mail.outbox[-1].body.split('token=')[1].split()[0]
+    other_session = Api()
+    other_session.login_as(email, 'Strong-local-test-42!')
+    assert api.post_ok('/me/password', {'current': 'Strong-local-test-42!', 'password': 'newpassword1'}) == {'ok': True}
+    assert api.get_ok('/auth/me')['email'] == email
+    assert other_session.call('get', '/auth/me').status_code == 401
+    rejected = recovery.call('post', '/auth/password-reset/confirm', {'token': old_token, 'password': 'another12345'})
+    assert rejected.status_code == 400
+    assert rejected.json()['code'] == 'token'
+    assert api.post_ok('/auth/verify', {'token': verification_code})['emailVerified'] is True
+    assert recovery.call('post', '/auth/password-reset', {'email': email}).status_code == 204
+    fresh_token = mail.outbox[-1].body.split('token=')[1].split()[0]
+    assert recovery.call('post', '/auth/password-reset/confirm', {'token': fresh_token, 'password': 'another12345'}).status_code == 204
+    assert api.call('get', '/auth/me').status_code == 401
+    assert recovery.call('post', '/auth/login', {'email': email, 'password': 'another12345'}).status_code == 200
+
+
 def test_onboarding_and_update_me(api):
     signup(api)
     assert api.post_ok('/auth/me' if False else '/me/onboarding', {'forWhom': 'child', 'subjects': ['Математика'], 'goal': 'ОГЭ'})['onboarded'] is True
