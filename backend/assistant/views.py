@@ -17,7 +17,7 @@ from core.utils import iso
 from learning.practice import has_plus
 from core.views import APIView
 from requests_board.models import StudyRequest
-from requests_board.access import check_capacity
+from requests_board.access import check_capacity, check_duplicate
 from requests_board.views import REQUEST_TERM, request_json
 from tutors.placement import visible_tutors
 from tutors.serializers import tutor_json
@@ -324,10 +324,8 @@ class ThreadRequestView(APIView):
         require_contact_free(*draft['subjects'], draft['goal'], draft['level'], draft['description'], *draft['schedule'])
         if len(draft['subjects']) != 1:
             raise ApiError('Уточните один предмет для заявки')
-        if StudyRequest.objects.filter(student=user, status='open', expires_at__gt=timezone.now(),
-                                       subject__iexact=draft['subjects'][0], description__iexact=draft['description'],
-                                       level=draft['level'][:120], goal=draft['goal'][:200]).exists():
-            raise ApiError('Такая заявка уже опубликована', 409, 'duplicate')
+        check_duplicate(user, subject=draft['subjects'][0], description=draft['description'],
+                        level=draft['level'][:120], goal=draft['goal'][:200], now=timezone.now())
         check_capacity(user)
         r = StudyRequest.objects.create(student=user, subject=', '.join(draft['subjects'])[:120], subjects=draft['subjects'], goal=draft['goal'][:200], level=draft['level'][:120],
                                         budget_max=draft['budgetMax'], schedule=draft['schedule'][:7], description=draft['description'], expires_at=timezone.now() + REQUEST_TERM)

@@ -20,6 +20,11 @@ test('Подбор передаёт редактируемый черновик,
       return Boolean(form && log && form.top >= log.bottom + 6);
     })).toBe(true);
   }
+  const demoRequests = () => page.evaluate(() => {
+    const { requests, sessionUserId } = JSON.parse(localStorage.getItem('toprepet-mock-v5')!);
+    return (requests as Array<{ studentId: string; description: string }>).filter(r => r.studentId === sessionUserId);
+  });
+  const before = !process.env.E2E_API_URL ? (await demoRequests()).length : null;
   let published = 0;
   page.on('request', (request) => { if (request.method() === 'POST' && request.url().endsWith('/requests')) published++; });
   await next.click();
@@ -27,13 +32,18 @@ test('Подбор передаёт редактируемый черновик,
   await expect(page.getByRole('button', { name: 'Химия', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.goBack();
   expect(published).toBe(0);
+  if (before !== null) expect(await demoRequests()).toHaveLength(before);
   await next.click();
-  await page.getByRole('button', { name: 'Дальше', exact: true }).click();
   const description = page.getByRole('textbox', { name: 'Описание задачи' });
   await expect(description).toHaveValue(/Подготовка к ОГЭ/);
-  await description.fill('Нужно разобрать задачи на химических реакциях.');
+  const edited = 'Нужно разобрать задачи на химических реакциях.';
+  await description.fill(edited);
   const publish = page.getByRole('button', { name: 'Опубликовать', exact: true });
   await publish.click();
   await expect(page.getByText('Заявка опубликована', { exact: true })).toBeVisible();
-  if (process.env.E2E_API_URL) expect(published).toBe(1);
+  if (before !== null) {
+    const requests = await demoRequests();
+    expect(requests).toHaveLength(before + 1);
+    expect(requests.filter(r => r.description === edited)).toHaveLength(1);
+  } else expect(published).toBe(1);
 });

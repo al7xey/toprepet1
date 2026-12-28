@@ -19,7 +19,7 @@ from django.conf import settings
 from payments.pro import tier
 
 from .models import RequestResponse, StudyRequest
-from .access import available_ids, check_capacity
+from .access import available_ids, check_capacity, check_duplicate
 from .privacy import anonymous_preview, require_contact_free
 
 REQUEST_TERM = timedelta(days=7)
@@ -162,9 +162,7 @@ class RequestsView(APIView):
         require_contact_free(*subjects, custom, description, goal, level, *schedule)
         from accounts.models import User
         User.objects.select_for_update(no_key=True).get(pk=user.pk)
-        if StudyRequest.objects.filter(student=user, status='open', expires_at__gt=timezone.now(),
-                                       subject__iexact=subject, description__iexact=description, level=level, goal=goal).exists():
-            raise ApiError('Такая заявка уже опубликована', 409, 'duplicate')
+        check_duplicate(user, subject=subject, description=description, level=level, goal=goal, now=timezone.now())
         check_capacity(user)
         r = StudyRequest.objects.create(student=user, subject=subject[:120], subjects=subjects, custom_subject=custom, goal=goal, level=level, budget_min=budget_min, budget_max=budget, strict_budget=strict, budget_duration_min=budget_duration,
                                         schedule=schedule, description=description, expires_at=timezone.now() + REQUEST_TERM)
@@ -205,10 +203,7 @@ class RenewRequestView(APIView):
         if effective_status(r) != 'expired':
             raise ApiError('Продлить можно только истёкшую заявку', 409, 'not_expired')
         now = timezone.now()
-        if StudyRequest.objects.filter(student=user, status='open', expires_at__gt=now,
-                                       subject__iexact=r.subject, description__iexact=r.description,
-                                       level=r.level, goal=r.goal).exists():
-            raise ApiError('Такая заявка уже опубликована', 409, 'duplicate')
+        check_duplicate(user, subject=r.subject, description=r.description, level=r.level, goal=r.goal, now=now)
         check_capacity(user)
         r.expires_at = now + REQUEST_TERM
         r.save(update_fields=['expires_at'])

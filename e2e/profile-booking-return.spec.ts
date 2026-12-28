@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {login,expectNoHorizontalScroll} from './helpers';
+import {login,expectNoHorizontalScroll,expectProfileScheduleOpen} from './helpers';
 
 if(process.env.E2E_NEW_BROWSER==='webkit')test.use({browserName:'webkit'});
 for(const viewport of [{width:320,height:568},{width:390,height:844},{width:768,height:1024},{width:1024,height:768},{width:1440,height:900}]){
@@ -16,8 +16,7 @@ for(const viewport of [{width:320,height:568},{width:390,height:844},{width:768,
     localStorage.setItem(key,JSON.stringify(state));
   });
   await page.goto('/teachers/anna-sokolova/?durationMin=45');
-  const open=page.getByRole('button',{name:'Расписание',exact:true});
-  await open.click();
+  await expectProfileScheduleOpen(page);
   const schedule=page.getByRole('region',{name:'Расписание занятий'});
   const selected=schedule.getByRole('tabpanel').getByRole('button').first();
   await selected.click();
@@ -51,7 +50,7 @@ test('исчезнувшее свободное время после возвр
   await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));
   await login(page,'student');
   await page.goto('/teachers/anna-sokolova/');
-  await page.getByRole('button',{name:'Расписание',exact:true}).click();
+  await expectProfileScheduleOpen(page);
   const first=page.getByRole('tabpanel').getByRole('button').first();
   await first.click();
   const link=page.getByRole('link',{name:'Записаться на урок',exact:true});

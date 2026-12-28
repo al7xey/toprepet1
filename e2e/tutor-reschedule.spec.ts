@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalScroll, login, logout, openProfileSchedule } from './helpers';
+import { expectNoHorizontalScroll, login, logout, expectProfileScheduleOpen } from './helpers';
 
 test('репетитор: запись, чат, перенос до и после согласия, адресная отмена', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));
   await login(page, 'student');
   await page.goto('/teachers/ekaterina-morozova/');
-  await openProfileSchedule(page);
+  await expectProfileScheduleOpen(page);
   await page.locator('.trh-pf-calendar .slot:enabled').first().click();
   await page.getByRole('link', { name: 'Записаться на урок', exact: true }).click();
   await page.getByText('Согласен(на) с правилами').click();

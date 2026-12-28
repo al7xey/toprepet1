@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
-import { auditContactScreen } from './fresh-contact';
+import { auditContactScreen, exerciseScheduleDisclosure } from './fresh-contact';
 
 type Entry = 'learn' | 'search';
 
@@ -35,9 +35,7 @@ export async function bookFromChat(
     .getByRole('link', { name: 'Анкета: ' + name, exact: true })
     .click();
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
-  const toggle = page.getByRole('button',{name:'Расписание',exact:true});
-  await expect(toggle).toHaveAttribute('aria-expanded','false');
-  await toggle.click();
+  await exerciseScheduleDisclosure(page);
   const calendar = page.getByRole('region',{name:'Расписание занятий'});
   const days = calendar.getByRole('tab');
   const slots = calendar.locator('button.slot:enabled');

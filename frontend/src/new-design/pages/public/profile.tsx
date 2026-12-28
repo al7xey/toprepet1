@@ -122,12 +122,15 @@ function Profile({ tutor, profileLoading, backToMyTutors }: { tutor: Tutor; prof
   useLayoutEffect(() => {
     if (!expanded || !revealSchedule.current) return;
     const panel = schedulePanel.current;
-    const slot = panel?.querySelector<HTMLElement>('button.slot:not(:disabled)');
+    const slot = panel?.querySelector<HTMLElement>('button.slot[aria-pressed="true"]:not(:disabled)')
+      ?? panel?.querySelector<HTMLElement>('button.slot:not(:disabled)');
     if (!panel || !slot) return;
     panel.focus({ preventScroll: true });
     revealSchedule.current = false;
     const rect = slot.getBoundingClientRect();
-    if (!phone || (rect.top >= 0 && rect.bottom <= window.innerHeight)) return;
+    // Landscape phones use the tablet layout, but their short viewport still
+    // needs to reveal an actionable slot after an explicit disclosure/return.
+    if ((!phone && !matchMedia('(max-height: 540px)').matches) || (rect.top >= 0 && rect.bottom <= window.innerHeight)) return;
     const target = panel.getBoundingClientRect().height <= window.innerHeight * 0.7 ? panel : slot;
     target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
   }, [expanded, phone, slots.loading]);

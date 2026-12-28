@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openProfileSchedule, ACCOUNTS, expectNoHorizontalScroll } from './helpers';
+import { expectProfileScheduleOpen, ACCOUNTS, expectNoHorizontalScroll } from './helpers';
 
 const booking = '/book/ekaterina-morozova';
 
@@ -9,7 +9,7 @@ test('Обычный заголовок входа из анкеты не мен
   const schedule = main.getByRole('region', { name: 'Расписание занятий', exact: true });
   const slot = schedule.locator('button.slot:enabled').first();
   await expect(main.getByRole('heading', { name: 'Екатерина Морозова', exact: true })).toBeVisible({ timeout: 15_000 });
-  await openProfileSchedule(page);
+  await expectProfileScheduleOpen(page);
   await expect(slot).toBeVisible({ timeout: 15_000 });
   const day = await schedule.getByRole('tab', { selected: true }).getAttribute('aria-label');
   const time = (await slot.innerText()).trim();

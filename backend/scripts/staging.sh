@@ -199,16 +199,21 @@ for field in ("open", "closed"):
 print(f"Monitor: {key}")
 ' "$1"
     }
+    edge=("${clean[@]}" "$PY" scripts/check-release-edge.py --local --frontend "$web" --api "$api")
+    "${edge[@]}"
     check_event healthy
     "${clean[@]}" pg_ctl -D "$state/pg" -w -m fast stop
     started=0
     [[ $(curl -s --noproxy '*' --max-time 5 -o /dev/null -w '%{http_code}' "$api/health") == 200 ]]
     [[ $(curl -s --noproxy '*' --max-time 5 -o /dev/null -w '%{http_code}' "$api/ready") == 503 ]]
+    # The public frontend and liveness still work; a release must nevertheless be refused.
+    if "${edge[@]}"; then echo 'Release probe accepted a stopped DB' >&2; exit 1; fi
     check_event open
     check_event unchanged
     "${clean[@]}" pg_ctl -D "$state/pg" -l "$state/postgres.log" -w -o "-h 127.0.0.1 -k '' -p 55431" start
     started=1
     curl -fsS --noproxy '*' --max-time 5 "$api/ready"
+    "${edge[@]}"
     check_event closed
     echo ' PASS: database outage and recovery, same HTTP process'
     check_processes

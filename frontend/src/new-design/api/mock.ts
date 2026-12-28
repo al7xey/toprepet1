@@ -350,7 +350,7 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* приватный режим */ }
 }
 
-const delay = <T>(value: T, ms = 220): Promise<T> => new Promise((resolve) => setTimeout(() => resolve(structuredClone(value)), ms));
+const demoLatency = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
 const nextId = (prefix: string) => { const s = load(); s.seq += 1; return `${prefix}-${s.seq}`; };
 const fail = (message: string, status = 400, code?: string): never => { throw new ApiError(message, status, code); };
 const adminUserId = () => load().users.find((u) => u.role === 'admin')?.id;
@@ -528,7 +528,12 @@ function slotsFor(tutor: Tutor, fromMs: number, days: number, durationMin = 60) 
 }
 
 
-export function createMockApi(): Api {
+export function createMockApi(wait: (ms: number) => Promise<void> = demoLatency): Api {
+  // Keep the browser's simulated transport delay independent of the product contract.
+  const delay = async <T>(value: T, ms = 220): Promise<T> => {
+    await wait(ms);
+    return structuredClone(value);
+  };
   const assistantHistory = () => {
     const { id, role } = me();
     if (role !== 'student') fail('Раздел для учеников', 403);

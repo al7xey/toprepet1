@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openProfileSchedule, login } from './helpers';
+import { expectProfileScheduleOpen, login } from './helpers';
 
 test('урок и знакомство сохраняют выбранный предмет и используют отдельные слоты', async ({ page }) => {
   await login(page, 'student');
@@ -22,7 +22,7 @@ test('урок и знакомство сохраняют выбранный п�
   } else {
     await expect(page.locator('.trh-pf-photo')).toHaveCSS('position', 'relative');
   }
-  await openProfileSchedule(page);
+  await expectProfileScheduleOpen(page);
   const booking = page.locator('.trh-pf-booking');
   // Один неизменяемый предмет виден в шапке и не дублируется под слотами.
   await expect(page.locator('.trh-pf-subjects')).toHaveText('Английский язык');
@@ -50,7 +50,7 @@ test('урок и знакомство сохраняют выбранный п�
   await expect(selected).toHaveText(time);
 
   await page.getByRole('link', { name: 'К анкете' }).click();
-  if(await page.getByRole('button',{name:'Расписание',exact:true}).isVisible())await openProfileSchedule(page);
+  await expectProfileScheduleOpen(page);
   await booking.getByRole('link', { name: /Бесплатное знакомство/ }).click();
   const introHeading = page.getByRole('heading', { name: 'Запись на знакомство' });
   await expect(introHeading).toBeVisible();

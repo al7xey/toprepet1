@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
-import { chooseStudySubject, fillQuiz, percentages, quizSubmit, scoreText } from './study-answers';
+import { chooseStudySubject, studySubject, fillQuiz, percentages, quizSubmit, scoreText } from './study-answers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 test.skip(Boolean(process.env.E2E_API_URL), 'Uses local demo history.');
@@ -28,7 +28,7 @@ test('subject list uses flat readable rows and keeps filters, practice and resul
   await expect(page.getByText(scoreText(percentages.quiz.length, percentages.quiz))).toBeVisible();
   await page.goBack();
   await expect(topic).toBeVisible();
-  await expect(page.getByLabel('Предмет', { exact: true })).toHaveText('Математика');
+  await expect(studySubject(page, 'Математика')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('searchbox', { name: 'Поиск по темам' })).toHaveValue('Проценты от числа');
 });
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openProfileSchedule, expectNoHorizontalScroll, login } from './helpers';
+import { expectProfileScheduleOpen, expectNoHorizontalScroll, login } from './helpers';
 
 const tutor = 'ekaterina-morozova';
 const start = '2026-12-22T14:00:00.000Z';
@@ -31,7 +31,7 @@ test('Из анкеты выбранный слот сразу виден в к�
   const profile = page.getByRole('region', { name: 'Расписание занятий', exact: true });
   const firstSlot = profile.getByRole('button', { name: '17:00', exact: true });
   const mobile = Boolean(viewport && viewport.width < 600);
-  await openProfileSchedule(page);
+  await expectProfileScheduleOpen(page);
   if (mobile) await firstSlot.tap();
   else await firstSlot.click();
   const next = page.getByRole('link', { name: 'Записаться на урок', exact: true });

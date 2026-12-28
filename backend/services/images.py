@@ -11,6 +11,7 @@ from core.errors import ApiError
 
 MAX_PHOTO_BYTES = 10_000_000
 MAX_PHOTO_PIXELS = 20_000_000
+PHOTO_FORMATS = ('JPEG', 'PNG', 'WEBP')
 
 
 def normalize_photo(file):
@@ -21,9 +22,9 @@ def normalize_photo(file):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter('error', Image.DecompressionBombWarning)
-            with Image.open(file) as source:
-                fmt = (source.format or '').lower()
-                if fmt not in ('jpeg', 'png', 'webp') or source.width * source.height > MAX_PHOTO_PIXELS:
+            with Image.open(file, formats=PHOTO_FORMATS) as source:
+                fmt = source.format.lower()
+                if source.width * source.height > MAX_PHOTO_PIXELS:
                     raise ApiError('Нужна картинка JPG, PNG или WebP до 20 мегапикселей.')
                 source.load()
                 image = ImageOps.exif_transpose(source)

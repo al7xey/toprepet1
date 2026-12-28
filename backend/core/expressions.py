@@ -1,8 +1,16 @@
-from django.db.models import BooleanField, Func
+from django.db.models import BooleanField, Func, Value
 from django.db.models.functions import Lower
 
 
 class UnicodeLower(Lower):
+    def as_postgresql(self, compiler, connection, **extra_context):
+        # lower() in a POSIX database handles only ASCII. Fold Russian letters
+        # explicitly while keeping the database's normal lower() for other text.
+        upper = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'
+        folded = Func(self.source_expressions[0], Value(upper), Value(upper.lower()),
+                      function='TRANSLATE', output_field=self.output_field)
+        return compiler.compile(Lower(folded))
+
     def as_sqlite(self, compiler, connection, **extra_context):
         return super().as_sql(compiler, connection, function='unicode_lower', **extra_context)
 

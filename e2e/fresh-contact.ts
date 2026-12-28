@@ -116,3 +116,19 @@ export async function reopen(
   }
   await expectNoHorizontalScroll(page);
 }
+
+/** Availability is initially visible. Check both disclosure states and leave it open. */
+export async function exerciseScheduleDisclosure(page: Page) {
+  const calendar = page.getByRole('region', { name: 'Расписание занятий', exact: true });
+  const hide = page.getByRole('button', { name: 'Скрыть расписание', exact: true });
+  const show = page.getByRole('button', { name: 'Расписание', exact: true });
+  await expect(hide).toHaveAttribute('aria-expanded', 'true');
+  await expect(calendar).toBeVisible();
+  const touch = await page.evaluate(() => matchMedia('(pointer:coarse)').matches);
+  if (touch) await hide.tap(); else await hide.click();
+  await expect(show).toHaveAttribute('aria-expanded', 'false');
+  await expect(calendar).toBeHidden();
+  if (touch) await show.tap(); else await show.click();
+  await expect(hide).toHaveAttribute('aria-expanded', 'true');
+  await expect(calendar).toBeVisible();
+}

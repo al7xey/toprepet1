@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll } from './helpers';
-import { chooseStudySubject, builtInTopic, expectQuizStep, expectUngradedQuiz, percentages, quizBack, quizGroup, quizNext, quizRepeat, quizReview, quizScore, quizSubmit, scoreText, wrongChoice } from './study-answers';
+import { chooseStudySubject, studySubject, builtInTopic, expectQuizStep, expectUngradedQuiz, percentages, quizBack, quizGroup, quizNext, quizRepeat, quizReview, quizScore, quizSubmit, scoreText, wrongChoice } from './study-answers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
@@ -73,7 +73,7 @@ for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1024, 768],
     await expectNoHorizontalScroll(page);
 
     await page.getByRole('link', { name: 'Все темы', exact: true }).click();
-    await expect(page.getByLabel('Предмет', { exact: true })).toHaveText('Математика');
+    await expect(studySubject(page, 'Математика')).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('link', { name: 'Линейные уравнения' }).click();
     await expectQuizStep(page, builtInTopic('math', 'equation').quiz, 0);
     await expectUngradedQuiz(page);

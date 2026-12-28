@@ -43,7 +43,8 @@ export async function inspectHomeEntry(page: Page) {
   const form = hero.getByRole('search').locator('form');
   const input = form.getByRole('searchbox', { name: 'Предмет или имя репетитора', exact: true });
   const submit = form.getByRole('button', { name: 'Найти репетитора', exact: true });
-  const shortcuts = hero.getByRole('navigation', { name: 'Помощь с учёбой', exact: true });
+  const actions = page.getByRole('region', { name: 'Быстрые действия', exact: true });
+  const shortcuts = actions.getByRole('navigation', { name: 'Помощь с учёбой', exact: true });
   const lesson = shortcuts.getByRole('link', { name: /^Тестирование/ });
   const assistant = shortcuts.getByRole('link', { name: /^Спросить ИИ/ });
   const request = shortcuts.getByRole('link', { name: /^Создать заявку/ });

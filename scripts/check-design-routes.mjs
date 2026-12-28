@@ -36,7 +36,8 @@ try {
     const row={role,template,example,limitation};
     try {
       await page.goto(new URL(example,base).href,{waitUntil:'domcontentloaded',timeout:readyTimeout});
-      const cms = template.startsWith('/blog/admin');
+      const cmsFallback = template === '/blog/admin/*';
+      const cms = template.startsWith('/blog/admin') && !cmsFallback;
       const thread = /^\/(me|tutor)\/chats\/(new|:id|assistant)$/.test(template);
       const selector = cms ? '.blog-root' : thread ? '.tg-main' : 'main:not(.trk-session-state)';
       const expected = cms ? '/blog/admin/login' : aliases[template] ?? new URL(example, base).pathname;
@@ -44,6 +45,16 @@ try {
       // CMS renders a shell before its guard redirects. Wait for the settled URL,
       // not for whichever intermediate screen happens to have text first.
       await page.waitForURL(template === '/me/chats/new' ? isThread : url => normalized(url.pathname) === normalized(expected), { timeout: readyTimeout });
+      // An unknown CMS path has its own 404; only registered private screens redirect.
+      if (cmsFallback) {
+        const main = page.getByRole('main');
+        await main.getByRole('heading', { name: 'Страница не найдена', exact: true }).waitFor({ timeout: readyTimeout });
+        const home = main.getByRole('link', { name: 'На главную', exact: true });
+        await home.waitFor({ timeout: readyTimeout });
+        const href = await home.getAttribute('href');
+        if (!href || new URL(href, base).href !== new URL('/', base).href)
+          throw new Error('В CMS 404 ссылка не возвращает на главную');
+      }
       if (thread) await page.getByRole('textbox', { name: template.endsWith('/assistant') ? 'Сообщение ИИ-помощнику' : 'Сообщение' }).waitFor({ state: 'visible', timeout: readyTimeout });
       await page.waitForFunction(({ selector }) => {
         const pane = [...document.querySelectorAll(selector)].find(el => el.innerText.trim() && el.getClientRects().length);
