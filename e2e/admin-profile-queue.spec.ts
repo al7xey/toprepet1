@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
 import { expectPointerHit, expectQueueFocusRing } from './pointer-geometry';
+import type { AdminProfile } from '../frontend/src/new-design/api/types';
 
 const api = process.env.E2E_API_URL;
 const loopback = /^http:\/\/127\.0\.0\.1:\d+$/;
@@ -160,9 +161,42 @@ test('После просмотра и решения фокус остаётс�
 
 test('Опубликованная проверенная анкета содержит одно действие скрытия и отдельное закрытие', async ({ page }) => {
   await selectStatus(page, 'published');
-  await page.locator('.trk-admin-row').first().press('Enter');
   const dialog = page.getByRole('dialog');
   const hide = dialog.getByRole('button', { name: 'Скрыть', exact: true });
+  const approve = dialog.getByRole('button', { name: 'Одобрить', exact: true });
+  const decisions: string[] = [];
+  page.on('request', request => {
+    if (request.method() === 'POST' && /^\/admin\/profiles\/[^/]+\/?$/.test(new URL(request.url()).pathname)) decisions.push(request.url());
+  });
+  let row = page.locator('.trk-admin-row').first();
+  if (api) {
+    // seed_demo publishes profiles without recording a moderator's decision.
+    // The real queue has both legitimate actions until the moderator approves.
+    // Each CI viewport uses another still-unreviewed profile in its disposable DB.
+    const response = await page.request.get(api + '/admin/profiles');
+    expect(response.status()).toBe(200);
+    const queue: AdminProfile[] = await response.json();
+    const unchecked = queue.find(item => item.profile.status === 'published' &&
+      item.profile.moderationPending && !item.profile.editingVersionState);
+    expect(unchecked, 'A seeded published profile still needs moderation').toBeDefined();
+    row = page.getByRole('button', { name: 'Открыть анкету: ' + unchecked!.profile.name });
+    await expect(row).toContainText('Видна, ждёт проверки');
+    await row.press('Enter');
+    await expect(hide).toBeVisible();
+    await expect(approve).toBeVisible();
+    await expect(dialog.locator('.trk-modal-foot button')).toHaveCount(2);
+    const saved = page.waitForResponse(item =>
+      item.url() === api + '/admin/profiles/' + unchecked!.tutorId && item.request().method() === 'POST');
+    await approve.press('Enter');
+    const result = await saved;
+    expect(result.status()).toBe(200);
+    expect(await result.json()).toMatchObject({ status: 'published', moderationPending: false });
+    await expect(dialog).toHaveCount(0);
+    await expect(row).not.toContainText('ждёт проверки');
+    expect(decisions).toEqual([api + '/admin/profiles/' + unchecked!.tutorId]);
+  }
+  await row.press('Enter');
+  await expect(approve).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Оставить в каталоге' })).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: 'Закрыть', exact: true })).toBeInViewport({ ratio: 1 });
   await expect(dialog.locator('.trk-modal-foot button')).toHaveCount(1);
@@ -170,6 +204,11 @@ test('Опубликованная проверенная анкета соде�
   expect(button!.width).toBeLessThan(sheet!.width / 2);
   expect(button!.height).toBeGreaterThanOrEqual(44);
   await expect(hide).toBeInViewport({ ratio: 1 });
+  const writesBeforeClose = [...decisions];
+  await dialog.getByRole('button', { name: 'Закрыть', exact: true }).press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await reachable(row);
+  expect(decisions).toEqual(writesBeforeClose);
 });
 
 test('Пустая очередь проверки не маскируется списком опубликованных анкет', async ({ page }) => {
