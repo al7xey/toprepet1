@@ -44,6 +44,9 @@ export async function verifyReleaseBundle({ expectedOrigin = releaseOrigin(), ap
     if (file.endsWith('.js')) {
       bytes.js += data.length;
       assert(!data.includes('toprepet-mock-v5'), `Demo storage implementation in ${file}`);
+      for (const fixture of ['olga@mail.ru', 'ekaterina@toprepet.ru', 'admin@toprepet.ru']) {
+        assert(!data.includes(fixture), `Demo account fixture in ${file}`);
+      }
       if (['"', "'", '`'].some(q => data.includes(q + expectedOrigin + q))) clientUsesOrigin = true;
     }
     if (file.endsWith('.css')) bytes.css += data.length;

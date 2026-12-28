@@ -58,7 +58,9 @@ export default function LoginPage() {
     submittedFrom.current = document.activeElement;
     finish(await login.run(email.trim(), password));
   };
-  const showDemo = api.mode === 'mock' || import.meta.env.DEV;
+  // Use the build-time HTTP origin, not api.mode alone: the production
+  // bundle must not ship the mock-only shortcuts or their account literals.
+  const showDemo = !import.meta.env.VITE_API_URL && api.mode === 'mock';
   const enterDemo = async (account: string) => {
     if (!showDemo || !ready || login.pending) return;
     setErrors({});

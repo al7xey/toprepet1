@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalScroll } from './helpers';
+import { expectNoHorizontalScroll, expectProfileScheduleOpen } from './helpers';
 
 test('Каталог → анкета: цена, запись на выбранное время и свободный переход в чат', async ({ page, viewport, baseURL }, info) => {
   test.skip(Boolean(process.env.E2E_API_URL) || !/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL ?? ''), 'Только локальная демоверсия');
@@ -15,7 +15,7 @@ test('Каталог → анкета: цена, запись на выбран�
   await card.click();
   const main = page.getByRole('main');
   const write = main.getByRole('button', { name: 'Написать', exact: true });
-  const jump = main.getByRole('button', { name: 'Расписание', exact: true });
+  const jump = main.getByRole('button', { name: 'Скрыть расписание', exact: true });
   const rate = main.locator('.profile-fee');
   const calendar = main.getByRole('region', { name: 'Расписание занятий', exact: true });
   const section = main.getByRole('heading', { name: 'Образование и достижения', exact: true });
@@ -63,7 +63,12 @@ test('Каталог → анкета: цена, запись на выбран�
     }
   }
 
+  await expectProfileScheduleOpen(page);
   if (mobile) await jump.tap(); else await jump.press('Enter');
+  const reopen = main.getByRole('button', { name: 'Расписание', exact: true });
+  await expect(reopen).toHaveAttribute('aria-expanded', 'false');
+  await expect(calendar).toBeHidden();
+  if (mobile) await reopen.tap(); else await reopen.press('Enter');
   await expect(main.getByRole('button',{name:'Скрыть расписание'})).toHaveAttribute('aria-expanded','true');
   await expect(calendar).toBeVisible();
   await expect(actualPrice).toHaveText((await rate.locator('b').innerText()).trim());

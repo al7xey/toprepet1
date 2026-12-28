@@ -14,7 +14,7 @@ for (const role of ['admin', 'tutor', 'student', 'guest'] as const) {
         main.getByRole('textbox', { name: 'Сообщение ИИ-помощнику' }),
       ).toBeVisible();
     } else if (role === 'guest') {
-      await expect(main.getByRole('heading', { name: 'Разберите задание' })).toBeVisible();
+      await expect(main.getByRole('heading', { name: 'Чем помочь с учёбой?' })).toBeVisible();
       await main.getByRole('button', { name: 'Как найти процент от числа?' }).click();
       await expect(page.locator('.guest-message.assistant')).toHaveCount(0);
       await expect(page.locator('.guest-compose textarea')).toHaveValue('Как найти процент от числа?');
@@ -35,10 +35,10 @@ for (const role of ['admin', 'tutor', 'student', 'guest'] as const) {
       const label = await link.innerText();
       const href = await link.getAttribute('href');
       await page.keyboard.press('Enter');
-      const target = role === 'admin' ? '/admin/disputes' : '/tutor/account';
+      const target = role === 'admin' ? '/admin/disputes' : '/tutor/pro-materials';
       await expect(page).toHaveURL(new RegExp(target + '$'));
       expect({ label, href }).toEqual({
-        label: role === 'admin' ? 'К спорам' : 'В профиль',
+        label: role === 'admin' ? 'К спорам' : 'К материалам Pro',
         href: target,
       });
     }

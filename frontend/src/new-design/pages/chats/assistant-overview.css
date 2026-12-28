@@ -10,7 +10,7 @@
 .tr .p-assistant-overview .trk-pagehead { margin:0; }
 .tr .p-assistant-overview .lead { max-width:43ch; line-height:1.55; }
 .tr.tr.tr .as-compact-window {
-  height:clamp(310px,52dvh,520px); min-width:0; overflow:hidden;
+  height:clamp(310px,calc(var(--dynamic-viewport-height, 100dvh) * .52),520px); min-width:0; overflow:hidden;
   border:1px solid var(--glass-panel-edge); border-radius:var(--r-card-lg,32px);
   background:var(--glass-panel-face); box-shadow:none;
 }
@@ -49,7 +49,6 @@
   }
   .tr .p-assistant-overview > .trk-pagehead {grid-column:1/-1;}
   .tr .p-assistant-overview .lead {max-width:none}
-  .tr.tr.tr .as-compact-window {height:clamp(325px,calc(var(--dynamic-viewport-height,100dvh) - 190px),760px)}
   .tr .p-assistant-recent {grid-area:2/1; padding:18px; border-radius:var(--glass-radius);
     background:var(--glass-panel-face);box-shadow:var(--glass-rest)}
   .tr .p-assistant-recent .trk-cardtitle {font-size:1.04rem;line-height:1.3}

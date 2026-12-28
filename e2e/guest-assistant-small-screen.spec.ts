@@ -14,7 +14,10 @@ test('гостевой помощник: узкий экран не обреза
     ctx.font=c.fontSize+' '+c.fontFamily;
     return ctx.measureText(f.placeholder).width <= f.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight);
   })).toBe(true);
-  expect(await example.evaluate(el=>{
+  // The prompt card now has a title plus a deliberate second text row.
+  // Its short title should fit as a single line; the description can wrap.
+  await expect(example.getByText('Как найти процент от числа?', {exact:true})).toBeVisible();
+  expect(await example.getByText('Проценты от числа', {exact:true}).evaluate(el=>{
     const range=document.createRange(); range.selectNodeContents(el);
     return new Set([...range.getClientRects()].filter(r=>r.width>0 && r.height>0).map(r=>Math.round(r.top))).size;
   })).toBe(1);

@@ -176,6 +176,26 @@ test('первое сообщение отправляется из мини-ч�
   expect(after.threads).toBe(before.threads+1);
 });
 
+test('длинный вопрос прокручивается в мини-чате, поле и навигация остаются на месте', async ({page}) => {
+  await login(page,'student');
+  await page.goto(overview);
+  const mini=page.getByRole('region',{name:'Компактный чат'});
+  const field=mini.getByRole('textbox',{name:'Сообщение ИИ-помощнику'});
+  const question='Как найти процент? ' + 'Объясни каждый шаг на другом примере. '.repeat(27);
+  await field.fill(question);
+  await mini.getByRole('button',{name:'Отправить',exact:true}).click();
+  const thread=mini.locator('.as-thread');
+  await expect(thread.locator('.tg-text')).toHaveCount(3);
+  await expect(thread).toContainText(question.trim());
+  await expect.poll(()=>thread.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeGreaterThan(0);
+  const control=await field.boundingBox();
+  await thread.evaluate(el=>{el.scrollTop=0;});
+  await expect(field).toBeInViewport({ratio:1});
+  expect(Math.abs((await field.boundingBox())!.y-control!.y)).toBeLessThan(2);
+  const mobile=(page.viewportSize()?.width??1440)<=760;
+  await expect(mobile?page.locator('nav.trk-tabbar'):page.getByRole('navigation',{name:'Разделы кабинета'})).toBeVisible();
+});
+
 test('320 px: поле и отправка над клавиатурой, после ввода снова доступен док', async({page},info)=>{
   test.skip(info.project.name!=='phone-compact','Имитация iOS visualViewport на 320 px');
   await login(page,'student');

@@ -11,15 +11,14 @@ test.describe('ученик', () => {
     await expect(page.getByText('Оплата напрямую репетитору.', { exact: false })).toBeVisible();
 
     await page.getByText('Согласен(на) с правилами').click();
-    // на загруженной машине клик может прийти до того, как форма дорисовалась: повторяем, пока запись не уйдёт
-    await expect(async () => {
-      await page.getByRole('button', { name: 'Записаться', exact: true }).click();
-      await expect(page).toHaveURL(/\/done/, { timeout: 3000 });
-    }).toPass({ timeout: 20_000 });
+    // Submit once: waiting for confirmation must never repeat the write.
+    await page.getByRole('button', { name: 'Записаться', exact: true }).click();
+    await expect(page).toHaveURL(/\/done/, { timeout: 20_000 });
     await expect(page.getByRole('heading', { level: 1, name: 'Запись подтверждена' })).toBeVisible();
-    const steps = page.locator('.trk-tracked-steps');
-    await expect(steps.locator('li.current')).toHaveCount(0);
-    await expect(steps.locator('li.todo > i')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Екатерина Морозова' })).toBeVisible();
+    await expect(page.getByText('Оплата напрямую репетитору.', { exact: false })).toBeVisible();
+    const receiptTime = await page.getByRole('main').locator('time[datetime]').first().getAttribute('datetime');
+    expect(receiptTime).toBeTruthy();
     const record = (await page.getByRole('link', { name: 'Открыть запись' }).getAttribute('href'))!;
     await page.getByRole('link', { name: 'Открыть чат' }).click();
     await expect(page).toHaveURL(/\/me\/chats\/c-[^/]+$/);
@@ -35,6 +34,7 @@ test.describe('ученик', () => {
     await logout(page);
     await login(page, 'student');
     await page.goto(record);
+    await expect(page.locator('time[data-lesson-start]')).toHaveAttribute('datetime', receiptTime!);
     await page.getByRole('button', { name: 'Отменить урок' }).click();
     await page.getByRole('button', { name: 'Изменились планы' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Отменить урок' }).click();
