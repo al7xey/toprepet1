@@ -87,9 +87,11 @@ export function IconButton({ icon, label, to, onClick, surf, badge, className, t
 }
 
 /** Круглая стрелка «назад»: одна на всех страницах. Подпись остаётся для скринридеров. */
-export function BackLink({ to, children, className, state }: { to: string; children: ReactNode; className?: string; state?: unknown }) {
+export function BackLink({ to, children, className, state, useOrigin = true }: { to: string; children: ReactNode; className?: string; state?: unknown; useOrigin?: boolean }) {
   // если на страницу пришли по ссылке с другой страницы кабинета (например, из уведомления в профиле), «назад» возвращает туда
-  const from = (useLocation().state as { from?: string } | null)?.from;
+  const origin = (useLocation().state as { from?: string } | null)?.from;
+  // A record-aware caller may have already resolved an obsolete origin against its current server status.
+  const from = useOrigin ? origin : undefined;
   return <IconButton icon="back" to={from ?? to} state={from ? undefined : state} label={typeof children === 'string' ? children : 'Назад'} className={cx('trk-back', className)} />;
 }
 
@@ -99,7 +101,7 @@ export const ShellHeaderActions = createContext<ReactNode>(null);
 export const ShellMenuEntry = createContext<'none' | 'desktop' | 'all'>('none');
 
 /** Заголовок страницы: 28 px на компьютере, 24 px на телефоне. Одна h1 на странице. */
-export function PageHeader({ title, titleRef, lead, back, close, actions, center, className }: { title: ReactNode; titleRef?: Ref<HTMLHeadingElement>; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string; state?: unknown }; close?: { to: string; label: string }; actions?: ReactNode; center?: boolean; className?: string }) {
+export function PageHeader({ title, titleRef, lead, back, close, actions, center, className }: { title: ReactNode; titleRef?: Ref<HTMLHeadingElement>; lead?: ReactNode; back?: { to?: string; onClick?: () => void; label: string; state?: unknown; useOrigin?: boolean }; close?: { to: string; label: string }; actions?: ReactNode; center?: boolean; className?: string }) {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
   const profileBack = from && /^\/(me|tutor)\/account\/?(?:\?|$)/.test(from) && from.split('?')[0].replace(/\/$/, '') !== location.pathname.replace(/\/$/, '')
@@ -113,7 +115,7 @@ export function PageHeader({ title, titleRef, lead, back, close, actions, center
     <header className={cx('trk-pagehead', className, center && 'center', (close || destination) && 'has-back', profileBack && 'from-profile', destination && hideBack === 'desktop' && 'back-phone')}>
       <div className="trk-pagehead-row">
         {close && <IconButton icon="x" to={close.to} label={close.label} className="trk-back" />}
-        {destination && (destination.to ? <BackLink to={destination.to} state={destination.state}>{destination.label}</BackLink> : <IconButton icon="back" label={destination.label} onClick={destination.onClick} className="trk-back" />)}
+        {destination && (destination.to ? <BackLink to={destination.to} state={destination.state} useOrigin={destination.useOrigin}>{destination.label}</BackLink> : <IconButton icon="back" label={destination.label} onClick={destination.onClick} className="trk-back" />)}
         <div className="trk-pagehead-text">
           <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="trh-h1">{title}</h1>
           {lead && <p className="lead">{lead}</p>}

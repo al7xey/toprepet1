@@ -119,6 +119,7 @@ test('Снятие заявки: не теряем отклик, подтвер�
   const back = page
     .locator('.trk-pagehead')
     .getByRole('link', { name: 'Мои заявки', exact: true });
+  await expect(back).toHaveAttribute('href', '/me/requests?status=closed');
   await back.press('Enter');
   const archive = page.getByRole('tab', { name: 'Закрытые' });
   await expect(archive).toHaveAttribute('aria-selected', 'true');
@@ -145,6 +146,20 @@ test('Снятие заявки: не теряем отклик, подтвер�
   );
   await expect(archived).toBeVisible();
   await expectNoHorizontalScroll(reopened);
+  // A compatible archive subfilter survives opening a closed record, and a
+  // direct detail link also knows to return to the archive without history state.
+  const filtered = await page.context().newPage();
+  await filtered.goto('/me/requests?status=closed&result=closed');
+  await filtered.locator('a[href="/me/requests/' + id + '"]').click();
+  await expect(filtered.locator('.trk-pagehead').getByRole('link',{name:'Мои заявки',exact:true}))
+    .toHaveAttribute('href','/me/requests?status=closed&result=closed');
+  await filtered.close();
+  const deepLink = await page.context().newPage();
+  await deepLink.goto('/me/requests/' + id);
+  await expect(deepLink.getByText('Закрыта',{exact:true})).toBeVisible();
+  await expect(deepLink.locator('.trk-pagehead').getByRole('link',{name:'Мои заявки',exact:true}))
+    .toHaveAttribute('href','/me/requests?status=closed');
+  await deepLink.close();
   if (api) expect(attempts).toBe(2);
 });
 

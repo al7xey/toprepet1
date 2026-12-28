@@ -52,7 +52,7 @@ export default function RequestDetailPage() {
         <MissingRecord title="Заявка недоступна" to={back.to} action={back.label === 'Уведомления' ? 'К уведомлениям' : 'К моим заявкам'} />
       ) : (
         <>
-          <PageHeader title="Заявка" titleRef={title} back={back} lead={!request.loading && !request.error && request.data ? <span className="p-request-header-facts"><span>{request.data.subject}</span>{budgetText(request.data) && <span>Бюджет: {budgetText(request.data)}</span>}</span> : undefined} />
+          <PageHeader title="Заявка" titleRef={title} back={{...back,useOrigin:false}} lead={!request.loading && !request.error && request.data ? <span className="p-request-header-facts"><span>{request.data.subject}</span>{budgetText(request.data) && <span>Бюджет: {budgetText(request.data)}</span>}</span> : undefined} />
           <QueryView query={{ ...request, data:verified, reload }} empty={() => null}>
             {(r) => <Detail key={r.id} request={r} requestVerified={!request.loading && !request.error} responses={responses} onChange={request.setData} onRefresh={refresh} title={title} />}
           </QueryView>

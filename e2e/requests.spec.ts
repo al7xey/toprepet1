@@ -143,7 +143,15 @@ test('заявка ученика → отклик репетитора → пр
   if (!api) await page.clock.setFixedTime(new Date('2026-12-12T09:29:00+03:00'));
   await loginStudent();
   await page.goto('/');
-  await page.getByRole('main').getByRole('link', { name: /^Создать заявку/ }).click();
+  const main = page.getByRole('main');
+  const quickAction = main.getByRole('region', { name: 'Быстрые действия' })
+    .getByRole('link', { name: /^Создать заявку/ });
+  const detailedAction = main.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Репетиторы откликнутся сами' }) })
+    .getByRole('link', { name: 'Создать заявку', exact: true });
+  await expect(quickAction).toHaveAttribute('href', '/me/requests/new');
+  await expect(detailedAction).toHaveAttribute('href', '/me/requests/new');
+  await quickAction.click();
+  await expect(page).toHaveURL(/\/me\/requests\/new$/);
   await page.getByRole('button', { name: 'Английский язык', exact: true }).click();
   await page.getByRole('button', { name: '5–9 класс', exact: true }).click();
   await page.getByRole('button', { name: 'Подготовка к ОГЭ или ЕГЭ' }).click();
