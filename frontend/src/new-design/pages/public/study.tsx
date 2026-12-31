@@ -203,7 +203,7 @@ function Topics({ topics, incomplete, loading, reload }: { topics: TopicSummary[
     <>
       <div className="p-study-filters trh-tools">
         <div className="p-study-search trh-catalog-search">
-          <SearchField className="catalog-search-main" label="Поиск по темам" placeholder="Поиск по темам, например: проценты, Python, Present Simple" value={query} onChange={(v) => filter('q', v)} />
+          <SearchField className="catalog-search-main" label="Поиск по темам" placeholder="Например, проценты" value={query} onChange={(v) => filter('q', v)} />
         </div>
         <div className="study-rail">
           <button type="button" className="trk-iconbtn trk-round" aria-label="Предыдущие предметы" onClick={() => scrollSubjects(-1)}><Icon name="left" /></button>

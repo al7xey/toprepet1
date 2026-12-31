@@ -369,7 +369,7 @@ export function useRovingTabFocus() {
 }
 
 /** Сегментный переключатель: одна форма для всех пар состояний. Выбранный сегмент — переезжающая подложка. */
-export function Tabs<T extends string>({ items, value, onChange, wide, vertical, reserveLabelWidth }: { items: { value: T; label: string; count?: number; icon?: string }[]; value: T; onChange: (v: T) => void; wide?: boolean; vertical?: boolean; reserveLabelWidth?: boolean }) {
+export function Tabs<T extends string>({ items, value, onChange, wide, vertical, reserveLabelWidth = !wide }: { items: { value: T; label: string; count?: number; icon?: string }[]; value: T; onChange: (v: T) => void; wide?: boolean; vertical?: boolean; reserveLabelWidth?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const markKeyboardFocus = useRovingTabFocus();
   const [pointerFocus, setPointerFocus] = useState(false);

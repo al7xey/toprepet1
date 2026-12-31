@@ -50,3 +50,19 @@ test('боковая линза не летит вверх при выходе �
   await expect(pill).toBeVisible();
   expect(Math.abs((await pill.boundingBox())!.y - (await active.boundingBox())!.y)).toBeLessThan(2);
 });
+
+test('расписание, заявки и уведомления сохраняют ширину вкладок', async ({page}) => {
+  await login(page, 'tutor');
+  for (const route of ['schedule', 'requests', 'notifications']) {
+    await page.goto('/tutor/' + route);
+    const tabs = page.getByRole('tablist').first().getByRole('tab');
+    await expect(tabs.nth(1)).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const positions = () => tabs.evaluateAll(items => items.map(item => [(item as HTMLElement).offsetLeft, (item as HTMLElement).offsetWidth]));
+    const before = await positions();
+    await tabs.nth(1).click();
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+    expect(await positions(), route).toEqual(before);
+    await expectNoHorizontalScroll(page);
+  }
+});

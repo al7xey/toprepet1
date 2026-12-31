@@ -63,7 +63,7 @@ export default function HomePage() {
           void navigate(query ? '/teachers?' + new URLSearchParams({ query }) : '/teachers');
         }}>
           <Icon name="search" />
-          <input ref={searchInput} type="search" name="query" disabled={!ready} value={input} onChange={event => setInput(event.target.value)} maxLength={200} aria-label="Предмет или имя репетитора" placeholder="Предмет, тема или имя репетитора" />
+          <input ref={searchInput} type="search" name="query" disabled={!ready} value={input} onChange={event => setInput(event.target.value)} maxLength={200} aria-label="Предмет или имя репетитора" placeholder="Предмет, тема или имя" />
           <button type="button" className="sky-search-clear" aria-label="Очистить поиск" hidden={!input} onClick={() => {setInput('');searchInput.current?.focus({preventScroll:true});}}><Icon name="x" size={18}/></button>
           <Button type="submit" disabled={!ready} size="s" aria-label="Найти репетитора">Найти</Button>
         </form></search>
