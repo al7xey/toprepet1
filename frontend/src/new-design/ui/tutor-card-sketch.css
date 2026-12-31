@@ -137,7 +137,7 @@
   letter-spacing: -.01em;
   color: var(--muted);
   white-space: normal;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   word-break: normal;
 }
 
@@ -185,7 +185,7 @@
   font-weight: 500;
   color: var(--muted);
 }
-.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-experience {
+.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch :is(.tutor-card-experience, .tutor-card-format) {
   display: inline-flex;
   align-items: center;
   font-size: 13.5px;
@@ -274,23 +274,6 @@
   min-width: 0;
 }
 .tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-card-description {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  overflow: hidden;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  color: var(--ink);
-  font-size: 14.5px;
-  font-weight: 620;
-  line-height: 1.38;
-  overflow-wrap: break-word;
-}
-.tr.tr.tr.tr .wash .tcg .tc.tutor-card--sketch .tutor-preview {
   display: block;
   margin: 0 !important;
   padding: 0 !important;
@@ -300,7 +283,8 @@
   font-size: 14px;
   font-weight: 450;
   line-height: 1.46;
-  overflow-wrap: break-word;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* Compact single-line footer: badges on the left, inline price on the right without vertical stretching. */

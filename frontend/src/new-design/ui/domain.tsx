@@ -108,7 +108,7 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
       </span>
 
       <span className="tutor-card-body">
-        {(tutor.intro?.trim() || description) && <span className="tutor-preview">{tutor.intro?.trim() || description}</span>}
+        {description && <span className="tutor-card-description">{description}</span>}
       </span>
 
       <span className="tutor-card-footer">
@@ -116,12 +116,12 @@ export function TutorCard({ tutor, priority, compact = false, onOpen, profileLin
           {tutor.experience.trim() ? (
             <span className="tutor-card-experience">Опыт {tutor.experience.trim().toLocaleLowerCase('ru-RU')}</span>
           ) : (
-            <span className="tutor-card-experience">{formatLabel}</span>
+            <span className="tutor-card-format">{formatLabel}</span>
           )}
         </span>
         <span className="trh-price">
           <b>{lessonFee(Math.round(tutor.studentPrice * lessonLength / 60))}</b>
-          <small>за {minutes(lessonLength)}</small>
+          <small>{lessonLength === 60 ? '/ час' : 'за ' + minutes(lessonLength)}</small>
           {lessonLength !== LESSON_MINUTES && tutor.studentPrice > 0 && <small className="tutor-card-hourly">· {rub(tutor.studentPrice)}/ч</small>}
         </span>
       </span>

@@ -295,17 +295,18 @@
     padding-inline:var(--s3)!important;
   }
 }
+/* Count the control border inside the shared search inset. */
 .tr.tr.tr .wash .sky-search {
   min-height:var(--tr-public-header-height);
-  padding-block:var(--tr-public-inset);
-  padding-inline-end:var(--tr-public-inset);
+  padding-block:calc(var(--tr-public-inset) - 1px);
+  padding-inline-end:calc(var(--tr-public-inset) - 1px);
 }
 @media(min-width:761px) {
   .tr.tr.tr .wash .trh-catalog-search .search.catalog-search-main {
     height:auto;
     min-height:var(--tr-public-header-height);
-    padding-block:var(--tr-public-inset);
-    padding-inline-end:var(--tr-public-inset);
+    padding-block:calc(var(--tr-public-inset) - 1px);
+    padding-inline-end:calc(var(--tr-public-inset) - 1px);
   }
 }
 

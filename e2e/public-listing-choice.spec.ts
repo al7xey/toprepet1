@@ -113,12 +113,20 @@ test('Нет времени на обычный урок: остаются ча�
   page,
 }, info) => {
   await page.goto('/teachers/' + id + '/');
-  const empty = page.getByText(
-    'На ближайшие 14 дней нет свободного времени для урока такой длительности.',
-  );
-  await empty.waitFor();
-  await expect(empty).toBeVisible();
-  const ask = page.getByRole('button', { name: 'Спросить о другом времени' });
+  const contact = page.getByRole('complementary', {name:'Связь с преподавателем'});
+  const empty = contact.getByRole('status');
+  await expect(empty).toHaveText('Нет свободного времени на ближайшие 14 дней. Напишите преподавателю, чтобы договориться.');
+  await expect(contact.getByRole('link', {name:'Бесплатное знакомство'})).toHaveCount(0);
+  // Only a genuinely available short interval should offer an introduction.
+  await page.evaluate(id => {
+    const key = 'toprepet-mock-v5';
+    const state = JSON.parse(localStorage.getItem(key)!);
+    for (const day of state.weeks[id].days) day.intervals = [{from:'18:00', to:'18:30'}];
+    localStorage.setItem(key,JSON.stringify(state));
+  }, id);
+  await page.reload();
+  await expect(empty).toContainText(/На урок длительностью 60.минут нет времени/);
+  const ask = contact.getByRole('button', {name:'Написать',exact:true});
   await ask.scrollIntoViewIfNeeded();
   await expect(
     page.getByRole('link', { name: 'Записаться на урок' }),
@@ -128,11 +136,17 @@ test('Нет времени на обычный урок: остаются ча�
   ).toHaveCount(1);
   await snap(page, info, 'schedule');
   await ask.click();
-  await expect(page).toHaveURL(
-    (url) =>
-      url.pathname === '/login' &&
-      url.searchParams.get('next') === '/me/chats/new?tutor=' + id,
-  );
+  const destination = '/me/chats/new?tutor=' + id;
+  await expect(page).toHaveURL(url => url.pathname + url.search === destination);
+  const draft = 'Когда удобно встретиться?';
+  await page.getByRole('textbox', {name:'Ваше сообщение'}).fill(draft);
+  await page.getByRole('button', {name:'Войти и продолжить'}).click();
+  await expect(page).toHaveURL(url => {
+    const next = new URL(url.searchParams.get('next') ?? '/', url.origin);
+    return url.pathname === '/login' && next.origin === url.origin &&
+      next.pathname === '/me/chats/new' && next.searchParams.get('tutor') === id &&
+      Boolean(next.searchParams.get('draft')) && !decodeURIComponent(next.search).includes(draft);
+  });
 });
 
 test('Выбранный предмет сохраняется при отправке ссылки, полная биография доступна по требованию', async ({
