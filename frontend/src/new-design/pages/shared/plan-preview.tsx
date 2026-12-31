@@ -1,8 +1,7 @@
 import {useState} from 'react';
-import {Link} from 'react-router-dom';
 import {useSession} from '../../api/session';
 import {previewPrice,planPreviewBenefits} from '../../lib/product-terms';
-import {Icon,Tabs} from '../../ui';
+import {Button,Icon,Tabs} from '../../ui';
 import {PlanHeadline} from './plan-headline';
 import './plan-preview.css';
 
@@ -32,6 +31,6 @@ export function HomePlanPreview(){
         <ul className="plan-feature-list">{entry.paid.map(benefit=><li key={benefit}><span className="plan-feature-check"><Icon name="check" size={14}/></span><span>{benefit}</span></li>)}</ul>
       </div>
     </div>
-    <div className="home-plan-foot"><span>Без комиссии за уроки</span><Link className="home-plan-link" to={'/pricing/#pricing-'+role}>Сравнить тарифы <Icon name="right" size={16}/></Link></div>
+    <div className="home-plan-foot"><span>Без комиссии за уроки</span><Button size="s" to={'/pricing/#pricing-'+role}>Сравнить тарифы</Button></div>
   </section>;
 }

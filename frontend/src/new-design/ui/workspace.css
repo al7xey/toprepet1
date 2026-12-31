@@ -386,12 +386,11 @@
 .tr.tr::before {background:
   radial-gradient(ellipse 56% 52% at 2% 6%,rgb(154 205 255 / 78%),transparent 78%),
   radial-gradient(ellipse 52% 48% at 96% 4%,rgb(184 166 246 / 68%),transparent 82%),
-  radial-gradient(ellipse 46% 42% at 44% 38%,rgb(255 255 255 / 88%),transparent 86%),
+  radial-gradient(ellipse 62% 64% at 36% 48%,rgb(191 218 255 / 46%),transparent 86%),
   radial-gradient(ellipse 52% 48% at 94% 62%,rgb(176 196 255 / 44%),transparent 84%),
   radial-gradient(ellipse 58% 52% at 8% 96%,rgb(168 214 255 / 62%),transparent 84%),
   radial-gradient(ellipse 48% 46% at 88% 98%,rgb(198 178 248 / 56%),transparent 84%),
-  linear-gradient(135deg,#e4f1ff,#f8fbff 48%,#eee9fc)!important}
-.tr.tr.tr .tcg .tc.tutor-card--sketch:hover {border-color:transparent!important;box-shadow:var(--depth)!important}
+  linear-gradient(135deg,#e4f1ff,#eaf0ff 48%,#eee9fc)!important}
 .tr.tr.tr .tcg .tc.tutor-card--sketch:focus-visible {outline:2px solid var(--focus-ring)!important;outline-offset:3px}
 @media(min-width:961px) {
 .tr.tr .trk-app .trk-sidebar-link:is(.cur,:hover,:active) {background:transparent!important;box-shadow:none!important}

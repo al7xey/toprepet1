@@ -140,7 +140,7 @@
   .tr.tr.tr .tg-pair .tg-main.keyboard-open .tg-latest {display:none}
 }
 .tr.tr.tr.tr .trk-app .tg .tg-list .tg-rows {
-  --lens-radius: 22px;
+  --lens-radius: var(--r-pill);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -150,7 +150,7 @@
 }
 .tr.tr.tr.tr .trk-app .tg .tg-list .tg-rows .tg-row {
   padding: 12px 14px !important;
-  border-radius: 22px !important;
+  border-radius: var(--r-pill) !important;
   box-shadow: none !important;
   background: transparent !important;
 }
@@ -219,7 +219,7 @@
   background:transparent;
   box-shadow:none;
   border:0;
-  border-radius:var(--r-card-compact);
+  border-radius:var(--r-pill);
 }
 /* Keep the timestamp in its own column and allow a narrow inbox to
    display the whole peer name rather than indistinguishable ellipses. */
@@ -260,15 +260,7 @@
   }
 }
 @media(min-width:1160px) {
-  /* Do not move or redesign the transcript; only its own pane carries the
-     material previously shared by both desktop columns. */
-  .tr.tr.tr.tr .trk-app .tg.tg-inbox.open > .tg-main {
-    background:var(--glass-panel-face);
-    border-radius:var(--r-card);
-  }
-  .tr.tr.tr.tr .trk-app .tg.tg-inbox.open > .tg-list {
-    border-inline-end:1px solid rgb(47 50 58 / 10%)!important;
-  }
+  .tr.tr.tr.tr .trk-app .tg.tg-inbox.open > .tg-main {border-radius:var(--glass-radius)}
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
   .tr.tr.tr.tr .trk-app .tg.tg-inbox,
@@ -306,7 +298,7 @@
     color:#fff;
     box-shadow:none!important;
     border:1px solid rgb(40 43 50 / 38%);
-    border-radius:24px 24px 8px 24px;
+    border-radius:var(--r-card);
   }
   .tr.tr.tr.tr .wash .tg-pair .tg-thread .tg-msg.out:not(.has-photo):not(:has(.tg-card)) .tg-text {color:#fff}
   .tr.tr.tr.tr .wash .tg-pair .tg-thread .tg-msg.out:not(.has-photo):not(:has(.tg-card)) :is(small,small .i) {color:#f0f1f3;--icon-ink:#f0f1f3}
@@ -318,7 +310,7 @@
   .tr.tr.tr.tr .wash .tg-pair .tg-thread .tg-msg.in {
     background:var(--glass-panel-face)!important;
     border:1px solid var(--glass-panel-edge);
-    border-radius:24px 24px 24px 8px;
+    border-radius:var(--r-card);
     box-shadow:none!important;
   }
 }
@@ -445,27 +437,6 @@
   .tr.tr.tr .tg-pair .tg-head .tg-identity .tg-head-text b { line-height:1.2; }
 }
 
-@media(min-width:1160px) {
-  /* The inbox next to the conversation is narrower than the standalone list.
-     Names span that column; put the time beside the preview and unread count. */
-  .tr.tr.tr.tr .trk-app .tg.tg-inbox.open .tg-list .tg-row {
-    grid-template-columns:44px minmax(0,1fr);
-    gap:10px;
-  }
-  .tr.tr.tr.tr .trk-app .tg.tg-inbox.open .tg-list .tg-row-avatar .avatar {
-    inline-size:44px!important;block-size:44px!important;
-  }
-  .tr.tr.tr.tr .trk-app .tg.tg-inbox.open .tg-list .tg-person-row {
-    grid-template-columns:minmax(0,1fr) auto auto;
-    column-gap:6px;
-  }
-  .tr.tr.tr.tr .trk-app .tg.tg-inbox.open .tg-list .tg-person-name {
-    grid-column:1/-1; font-size:15px;
-  }
-  .tr.tr.tr.tr .trk-app .tg.tg-inbox.open .tg-list .tg-row-time {grid-column:2;grid-row:2;align-self:center}
-  .tr.tr.tr.tr .trk-app .tg.tg-inbox.open .tg-list .tg-unread {grid-column:3;grid-row:2}
-}
-
 /* One unread indicator per conversation. No separate unread-filter pill. */
 .tr .tg-filter-count { display:block; padding:0 12px 8px; white-space:nowrap; font-size:.875rem; color:var(--muted); font-variant-numeric:tabular-nums; }
 /* The header identifies the peer, not the timestamp of the last message
@@ -487,3 +458,29 @@
 }
 .tr .tg-draft-label {color:var(--ink);font-weight:750;}
 .tr.tr .tg-photo-preview > span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* One task per route at every viewport. */
+.tr.tr.tr.tr .trk-app .tg.tg-inbox {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.tr.tr.tr.tr .trk-app .tg.tg-inbox > :is(.tg-main, .tg-list) {
+  grid-column: 1;
+  width: 100%;
+  min-width: 0;
+}
+.tr.tr.tr.tr .trk-app .tg.tg-inbox.open .tg-head .tg-back.trk-round {display:grid;}
+
+/* The menu trigger sits outside the bubble, on the page background. */
+.tr.tr.tr .tg-inbox .tg-thread .tg-msg .tg-msg-more {
+  color:var(--ink);
+  --icon-ink:var(--ink);
+  border-radius:50%;
+  pointer-events:auto;
+}
+.tr.tr.tr .tg-inbox .tg-thread .tg-msg-more:is(:hover, :focus-visible) {
+  background:var(--lg-droplet-bg);
+  box-shadow:var(--lg-droplet-shadow);
+}
+@media (hover:none) {
+ .tr.tr.tr .tg-inbox .tg-thread .tg-msg .tg-msg-more {opacity:1;}
+}

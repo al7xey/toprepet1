@@ -37,10 +37,9 @@
 .tr.tr.tr .wash .home-actions .sky-paths { margin-block-start:0; }
 .tr.tr.tr .wash .trh-main:has(> .home-actions) { row-gap:28px; }
 @media(min-width:761px) {
- .tr.tr.tr .wash .sky-hero .sky-paths { display:flex; padding:8px; gap:0; background:var(--water); box-shadow:var(--rim)!important; backdrop-filter:blur(12px) saturate(135%) var(--refraction,brightness(1)); }
- .tr.tr.tr .wash .sky-hero .sky-paths > a { flex:1 1 0; max-width:none; min-width:0; padding:12px 16px; border:0; background:transparent; box-shadow:none; backdrop-filter:none; gap:10px; }
+ .tr.tr.tr .wash .sky-hero .sky-paths { display:flex; }
+ .tr.tr.tr .wash .sky-hero .sky-paths > a { flex:1 1 0; max-width:none; min-width:0; padding:12px 16px; gap:10px; }
  .tr.tr.tr .wash .sky-hero .sky-paths > a > .i:last-child { display:none; }
- .tr.tr.tr .wash .sky-hero .sky-paths::before { display:block; }
 }
 @media(min-width:761px) and (max-width:1100px) {
  .tr.tr.tr .wash .sky-hero h1 { font-size:clamp(32px,4.5vw,46px); line-height:1.12; }
@@ -50,17 +49,7 @@
  .tr.tr.tr .wash .sky-hero .sky-paths a > .i:first-child { width:32px; height:32px; padding:5px; flex:0 0 32px; }
 }
 @media(max-width:760px) {
- .tr.tr.tr .wash .home-actions .sky-paths {
-   border-radius:calc(var(--glass-radius) + 8px); padding:6px; gap:0;
-   background:var(--panel); box-shadow:var(--glass-rest)!important;
- }
- .tr.tr.tr .wash .home-actions .sky-paths > a {
-   border:0; padding-inline:14px; background:transparent;
-   backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none;
- }
- .tr.tr.tr .wash .home-actions .sky-paths > a:active {
-   background:var(--glass-action-face); box-shadow:var(--glass-lens);
- }
+ .tr.tr.tr .wash .home-actions .sky-paths > a { padding-inline:14px; }
 }
 
 /* Tutor card grid is managed responsively in tutor-card-sketch.css. */
@@ -111,9 +100,25 @@
   }
 }
 
-/* Action rail uses the unified JS-measured Liquid Glass gliding lens (no jump from item 1). */
-.tr.tr.tr .wash .home-actions .sky-paths.has-paths-lens::before { display: none !important; }
-.tr.tr.tr .wash .home-actions .sky-paths.has-paths-lens { --lens-radius: 999px; }
-@media (max-width: 760px) {
-  .tr.tr.tr .wash .home-actions .sky-paths.has-paths-lens > .lg-glide-lens { display: none; }
+/* These actions are independent links, without a shared sliding selection. */
+.tr.tr.tr.tr .wash .home-actions .sky-paths {
+  background: transparent;
+  box-shadow: none!important;
+  border: 0;
+  padding: 0;
+  gap: var(--s2);
+  backdrop-filter: none;
+}
+.tr.tr.tr.tr .wash .home-actions .sky-paths > a {
+  border-radius: var(--r-pill);
+  background: var(--glass-panel-face);
+  box-shadow: var(--rim);
+}
+@media (prefers-contrast:more), (forced-colors:active), (prefers-reduced-transparency:reduce) {
+  .tr.tr.tr.tr .wash .home-actions .sky-paths > a { background: Canvas; border:1px solid CanvasText; box-shadow:none; }
+}
+.tr.tr.tr .wash .home-actions .sky-paths::before { display:none!important; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .tr.tr.tr .wash .home-actions .sky-paths > a { transition:scale 210ms var(--lg-spring); }
+  .tr.tr.tr .wash .home-actions .sky-paths > a:hover { scale:1.02; }
 }

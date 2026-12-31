@@ -37,7 +37,7 @@
 /* Notifications: the whole linked sheet is a target, but informational sheets do not pretend to be links. */
 .tr.tr .mr-notice-list { list-style:none; margin:0; padding:0; }
 .tr.tr .mr-notice-list > li { min-width:0; }
-.tr.tr.tr .trh-main .mr-notice { display:grid; min-width:0; gap:0; padding:0; border-radius:var(--r-card); }
+.tr.tr.tr .trh-main .mr-notice { display:grid; min-width:0; gap:0; padding:0; border-radius:var(--glass-radius); }
 .tr.tr .mr-note-row { display:grid; grid-template-columns:44px minmax(0,1fr); gap:var(--s3); align-items:start; min-width:0; padding:var(--s4); border-radius:inherit; color:var(--ink); text-decoration:none; }
 .tr.tr .mr-note-row .trk-note-ic { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:var(--water,#f3f4f7); box-shadow:var(--rim); color:var(--ink); }
 .tr.tr .mr-note-copy { display:grid; gap:var(--s1); min-width:0; overflow-wrap:anywhere; }
@@ -49,8 +49,8 @@
 .tr.tr .mr-note-extras .btn { max-inline-size:100%; min-height:44px; white-space:normal; overflow-wrap:anywhere; }
 .tr.tr a.mr-note-row:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-3px; }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  .tr.tr a.mr-note-row { transition:transform 220ms var(--mo-out); }
-  .tr.tr a.mr-note-row:hover { transform:scale(1.007); }
+  .tr.tr a.mr-note-row { transition:background-color 170ms ease; }
+  .tr.tr a.mr-note-row:hover { background:var(--lg-droplet-bg); box-shadow:var(--lg-droplet-shadow); }
 }
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
   .tr.tr .mr-note-row .trk-note-ic { color:CanvasText; background:Canvas; box-shadow:none; border:1px solid currentColor; }

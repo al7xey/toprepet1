@@ -413,36 +413,17 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Smooth Liquid Glass hover lift & glow everywhere — lift .fav-card-wrap as one unit so the heart zooms WITH the card! */
-@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  .tr.tr.tr.tr .wash .tcg .fav-card-wrap {
-    transition: transform 280ms cubic-bezier(.22, 1.1, .32, 1);
-    will-change: transform;
+/* Scale a single unit including the favourite control, with constant elevation. */
+.tr.tr.tr .wash .tcg:is(.trh-grid, .trh-teachers) { grid-auto-rows: 1fr; }
+@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine) {
+  .tr.tr.tr.tr .wash .tcg > :is(.fav-card-wrap, .tc.s.tutor-card--sketch) {
+    transition: scale 240ms var(--lg-spring) !important;
   }
-  .tr.tr.tr.tr .wash .tcg .fav-card-wrap:is(:hover, :focus-within) {
-    transform: none;
+  .tr.tr.tr.tr .wash .tcg > :is(.fav-card-wrap, .tc.s.tutor-card--sketch):hover {
+    scale: 1.024;
+    z-index: 1;
   }
-  .tr.tr.tr.tr .wash .tcg .tc.s.tutor-card--sketch {
-    transition:
-      transform 280ms cubic-bezier(.22, 1.1, .32, 1),
-      box-shadow 260ms ease,
-      backdrop-filter 280ms ease,
-      background-color 220ms ease !important;
-  }
-  .tr.tr.tr.tr .wash .tcg .fav-card-wrap:is(:hover, :focus-within) > .tc.s.tutor-card--sketch {
-    transform: none !important;
-    box-shadow:
-      inset 0 1.5px 1px rgb(255 255 255 / 98%),
-      0 0 0 3px rgb(225 234 255 / 48%), 0 12px 32px rgb(40 58 108 / 11%),
-      0 2px 8px rgb(40 58 108 / 6%) !important;
-  }
-  .tr.tr.tr.tr .wash .tcg > .tc.s.tutor-card--sketch:is(:hover, :focus-visible) {
-    transform: none !important;
-    box-shadow:
-      inset 0 1.5px 1px rgb(255 255 255 / 98%),
-      0 0 0 3px rgb(225 234 255 / 48%), 0 12px 32px rgb(40 58 108 / 11%),
-      0 2px 8px rgb(40 58 108 / 6%) !important;
-  }
+  .tr.tr.tr.tr .wash .tcg .tc.s.tutor-card--sketch:hover { transform:none!important; }
 }
 
 .tr.tr.tr.tr .wash .tcg .tc.s.tutor-card--sketch:focus-visible {

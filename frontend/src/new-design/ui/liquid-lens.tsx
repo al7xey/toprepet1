@@ -97,7 +97,19 @@ export function useLiquidLens<T extends HTMLElement = HTMLElement>(
 
   const onFocus = (event: FocusEvent<T>) => {
     const target = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>(selector) : null;
-    if (target && target.matches(':focus-visible') && hostRef.current?.contains(target)) {
+    const host = hostRef.current;
+    if (target && target.matches(':focus-visible') && host?.contains(target)) {
+      // Browsers may leave a partially visible tab clipped. Scroll only the
+      // horizontal rail, before measuring the lens, including under CSS zoom.
+      if (host.scrollWidth > host.clientWidth && getComputedStyle(host).overflowX === 'auto') {
+        const rail = host.getBoundingClientRect();
+        const item = target.getBoundingClientRect();
+        const scale = rail.width / host.offsetWidth || 1;
+        const inset = 8 * scale;
+        if (item.left < rail.left + inset || item.right > rail.right - inset) {
+          host.scrollBy({ left: (item.left + item.right - rail.left - rail.right) / (2 * scale), behavior: 'instant' });
+        }
+      }
       moveTo(target);
     }
   };

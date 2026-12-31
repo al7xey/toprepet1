@@ -10,7 +10,7 @@
   gap:0;
   min-inline-size:0;
   padding:1px;
-  border:1px solid var(--glass-control-edge, var(--glass-panel-edge));
+  border:1px solid var(--field-edge);
   border-radius:calc(var(--chat-target) / 2 + 3px);
   /* The generic compact header material has an important mobile rule;
      preserve the composer-specific neutral glass instead. */

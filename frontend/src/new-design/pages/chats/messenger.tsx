@@ -58,7 +58,7 @@ function InboxPreview({ id, text }: { id: string; text: string }) {
   }
   return <MessagePreview text={text} />;
 }
-/** Сообщения как в мессенджере: слева список диалогов, справа переписка. На телефоне — два экрана с кнопкой «назад». */
+/** Список и переписка открываются отдельно. Поиск сохраняется при возврате. */
 export function Messenger({ role }: { role: Side }) {
   const { id } = useParams();
   const base = role === 'tutor' ? '/tutor/chats' : '/me/chats';
@@ -89,13 +89,12 @@ export function Messenger({ role }: { role: Side }) {
   const list = all.filter(c => !q || q.split(/\s+/).every(word => normalize(c.peerName + ' ' + (c.lastMessage ?? '')).includes(word)));
   const rowsLens = useLiquidLens<HTMLElement>('a.tg-row', {
     refraction: "adaptive",
-    activeSelector: 'a.tg-row.on',
     activeKey: `${id ?? ''}|${list.length}`,
   });
   return (
     <AppLayout role={role} chat={id ? 'thread' : 'list'} conversationList={chats}>
       <div className={`tg tg-inbox${id ? ' open' : ''}${id ? ' tg-pair' : ''}`}>
-        <aside className="tg-list" aria-label="Диалоги">
+        {!id ? <aside className="tg-list" aria-label="Диалоги">
           <div className="tg-list-head">
             <PageHeader title="Сообщения" />
             <div className="tg-tools" ref={searchTools}>
@@ -124,7 +123,7 @@ export function Messenger({ role }: { role: Side }) {
           <nav {...rowsLens.hostProps} className="tg-rows lg-glide-host" aria-label="Список переписок">
             {rowsLens.lens}
             {list.map((c) => (
-              <NavLink key={c.id} className={`tg-row${c.id === id ? ' on' : ''}`} to={`${base}/${c.id}`} state={listState}>
+              <NavLink key={c.id} className="tg-row" to={`${base}/${c.id}`} state={listState}>
                 <span className="tg-row-avatar" aria-hidden="true">
                   <Avatar name={c.peerName} photo={c.peerPhoto} size={52} />
                 </span>
@@ -141,12 +140,9 @@ export function Messenger({ role }: { role: Side }) {
               </NavLink>
             ))}
           </nav>
-        </aside>
-        <section className="tg-main">
-          {id ? <Dialog key={id} id={id} role={role} base={base} listState={listState} initial={all.find((c) => c.id === id)} onRead={reloadChats} /> : (
-            <div className="tg-placeholder tg-idle"><span className="tg-state-icon" aria-hidden="true"><Icon name="chat" /></span><b>Выберите диалог слева</b><span>Здесь появится переписка.</span></div>
-          )}
-        </section>
+        </aside> : <section className="tg-main">
+          <Dialog key={id} id={id} role={role} base={base} listState={listState} initial={all.find((c) => c.id === id)} onRead={reloadChats} />
+        </section>}
       </div>
     </AppLayout>
   );
