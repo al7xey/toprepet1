@@ -430,7 +430,9 @@
 @media (min-width: 960px) {
   .tr.tr.tr .trh-pf.profile-contact-first .trh-pf-main {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(284px, 33%);
+    /* Leave 300px for calendar controls after the panel gutters and rim.
+       Cap the minimum in a narrow cabinet so the profile column still fits. */
+    grid-template-columns: minmax(0, 1fr) minmax(min(348px, 50%), 33%);
     align-items: start;
     gap: 28px;
     width: 100%;
@@ -499,7 +501,7 @@
    back/share row shouldn't look like two dark rings on bare background. */
 @media(prefers-contrast:no-preference) and (forced-colors:none){
  .tr.tr.tr .wash .trh-pf-backwrap :is(.trk-back,.trh-pf-share-top){background:var(--glass-panel-face)!important;border:1px solid var(--glass-panel-edge);box-shadow:none!important;}
- .tr.tr.tr .wash .trh-pf-photo :is(.trh-pf-back,.trh-pf-share){background:rgb(255 255 255 / 39%)!important;border:1px solid rgb(255 255 255 / 64%);backdrop-filter:blur(18px);box-shadow:none!important;}
+ .tr.tr.tr .wash .trh-pf-photo :is(.trh-pf-back,.trh-pf-share){background:rgb(255 255 255 / 48%)!important;border:1px solid rgb(255 255 255 / 64%);backdrop-filter:blur(18px);box-shadow:none!important;}
  .tr.tr.tr .wash .trh-pf .trh-pf-intro-tag{background:rgb(255 255 255 / 38%);border:1px solid var(--glass-panel-edge);}
  .tr.tr.tr .wash .trh-pf .trh-pf-ach-icon{border-radius:50%;border:1px solid var(--glass-panel-edge);background:rgb(255 255 255 / 30%);box-shadow:none!important;}
  .tr.tr.tr .wash .trh-pf .trh-pf-ach-icon .i{width:20px;height:20px;}

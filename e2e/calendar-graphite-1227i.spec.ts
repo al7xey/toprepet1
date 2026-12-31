@@ -1,5 +1,5 @@
 import {expect,test,type Locator,type Page} from '@playwright/test';
-import {expectNoHorizontalScroll,login,openProfileSchedule} from './helpers';
+import {expectNoHorizontalScroll,login,expectProfileScheduleOpen} from './helpers';
 
 if(process.env.E2E_NEW_BROWSER==='webkit')test.use({browserName:'webkit'});
 const graphite='rgb(48, 49, 57) 0px 0px 0px 2px inset';
@@ -34,14 +34,14 @@ async function choose(page:Page,root:Locator,options:{multiple?:boolean}={}){
 test('Каталог: гость выбирает дату и время на анкете, только выбранные имеют графитовый край',async({page},info)=>{
  test.skip(Boolean(process.env.E2E_API_URL),'Изолированное локальное демо');
  await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));
- await page.goto('/teachers/ekaterina-morozova/');await openProfileSchedule(page);
+ await page.goto('/teachers/ekaterina-morozova/');await expectProfileScheduleOpen(page);
  const root=page.getByRole('region',{name:'Расписание занятий',exact:true});await choose(page,root);
  if(capture)await page.screenshot({path:capture+'-profile-'+info.project.name+'.png',animations:'disabled'});
 });
 test('Запись: выбранное время сохраняется из анкеты и выбор имеет тот же контур',async({page},info)=>{
  test.skip(Boolean(process.env.E2E_API_URL),'Изолированное локальное демо');
  await page.clock.setFixedTime(new Date('2029-01-15T10:00:00Z'));await login(page,'student');
- await page.goto('/teachers/ekaterina-morozova/');await openProfileSchedule(page);
+ await page.goto('/teachers/ekaterina-morozova/');await expectProfileScheduleOpen(page);
  const profile=page.getByRole('region',{name:'Расписание занятий',exact:true});
  const slot=profile.getByRole('tabpanel').getByRole('button').first();await hit(page,slot);
  await page.getByRole('link',{name:'Записаться на урок',exact:true}).click();

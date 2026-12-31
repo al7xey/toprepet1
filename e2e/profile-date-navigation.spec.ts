@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectProfileScheduleOpen } from './helpers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
@@ -9,6 +10,9 @@ test('узкий календарь: поздние даты открывают�
   await page.goto('/teachers/');
   await page.locator('a.tutor-card').filter({ hasText: 'Анна Соколова' }).tap();
   const schedule = page.getByRole('region', { name: 'Расписание занятий' });
+  await expectProfileScheduleOpen(page);
+  await page.getByRole('button', { name: 'Скрыть расписание', exact: true }).tap();
+  await expect(schedule).toBeHidden();
   await page.getByRole('button', { name: 'Расписание', exact: true }).tap();
   const tablist = schedule.getByRole('tablist', { name: 'День' });
   const dates = tablist.getByRole('tab');

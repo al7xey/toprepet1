@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
 
-test.use({ timezoneId: 'Asia/Vladivostok' });
+test.use({ timezoneId: 'UTC' });
 
 for (const role of ['student', 'tutor'] as const) {
   test(`Часовой пояс аккаунта сохраняется, время уроков остаётся по Москве: ${role}`, async ({
@@ -25,13 +25,24 @@ for (const role of ['student', 'tutor'] as const) {
     await expect(zone).toHaveValue('Asia/Vladivostok');
     await expectNoHorizontalScroll(page);
     await zone.scrollIntoViewIfNeeded();
-    const hint = 'Время уроков указано по Москве (МСК).';
-    await expect(page.getByText(hint, { exact: true })).toBeVisible();
+    const hint = role === 'student' ? /Москв.*МСК.*местное время/ : /по Москве.*МСК/;
+    await expect(page.getByText(hint)).toBeVisible();
     await expect(zone).toHaveAccessibleDescription(hint);
     await page.goto(prefix + '/lessons');
-    await expect(page.locator('main .lesson-when b').first()).toHaveText(
-      /МСК$/,
-    );
+    const lesson = page.getByRole('main').getByRole('article').filter({ has: page.locator('time[datetime]') }).first();
+    const listed = lesson.locator('time[datetime]').first();
+    await expect(listed).toBeVisible();
+    const instant = new Date((await listed.getAttribute('datetime'))!);
+    const clock = (timeZone: string) => new Intl.DateTimeFormat('ru-RU', {
+      timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).format(instant);
+    await expect(listed).toContainText(clock('Europe/Moscow') + ' МСК');
+    if (role === 'student') {
+      await lesson.getByRole('link', { name: /МСК/ }).click();
+      const local = page.getByText('В вашем часовом поясе:', { exact: false }).locator('time');
+      await expect(local).toHaveAttribute('datetime', instant.toISOString());
+      await expect(local).toContainText(clock('Asia/Vladivostok'));
+    }
     await expectNoHorizontalScroll(page);
   });
 }

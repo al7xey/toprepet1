@@ -9,6 +9,8 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.core.validators import URLValidator
 from django.db import DatabaseError, connection
+from django.db.migrations.exceptions import InconsistentMigrationHistory
+from django.db.migrations.executor import MigrationExecutor
 from django.db.models import Q
 
 from assistant import llm, photos
@@ -128,6 +130,18 @@ class Command(BaseCommand):
 
     @staticmethod
     def check_publication(problems):
+        # A partial restore may satisfy all publication queries while missing a future
+        # operation's table. Treat incomplete or inconsistent history as a release error,
+        # without applying any migration or exposing schema/connection details.
+        executor = MigrationExecutor(connection)
+        try:
+            executor.loader.check_consistent_history(connection)
+        except InconsistentMigrationHistory:
+            problems.append('Нарушена история миграций Django. Сверьте восстановленную схему и историю миграций.')
+            return
+        if executor.migration_plan(executor.loader.graph.leaf_nodes()):
+            problems.append('Есть неприменённые миграции Django. Проверьте план миграций целевой сборки.')
+            return
         _check_booking_schema(problems)
         if photos.has_cleanup_hold():
             problems.append(

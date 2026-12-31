@@ -140,6 +140,8 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
   const tooLong = length > GUEST_MAX_LENGTH;
   const showCounter = length >= GUEST_MAX_LENGTH - 100;
   const counterId = useId();
+  const disclosureId = useId();
+  const discloseExternalAI = api.mode !== 'mock' && !active;
   const unanswered = active?.turns.at(-1)?.answer === null ? active.turns.at(-1) : undefined;
   const pendingHere = request?.threadId === active?.id && Boolean(request);
 
@@ -305,8 +307,8 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
         <ul className="p-guest-history-list">
           {visibleThreads.map(thread => (
             <li key={thread.id}>
-              <button type="button" className="p-guest-history-link" aria-current={active?.id === thread.id ? 'true' : undefined} onClick={() => showThread(thread.id)}>
-                <span>{thread.title}<small title={chatFullTime(thread.updatedAt)}>{chatDate(thread.updatedAt)}</small></span>
+              <button type="button" className="p-guest-history-link" aria-label={thread.title} aria-describedby={historyId + thread.id} aria-current={active?.id === thread.id ? 'true' : undefined} onClick={() => showThread(thread.id)}>
+                <span>{thread.title}<small id={historyId + thread.id} title={chatFullTime(thread.updatedAt)}>{chatDate(thread.updatedAt)}</small></span>
               </button>
               <button type="button" className="trk-iconbtn trk-round p-guest-remove" aria-label={`Удалить чат: ${thread.title}`} onClick={() => { setDeleteError(null); setDeleting(thread); }}>
                 <Icon name="trash" />
@@ -385,6 +387,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
           catalog={[...active.turns].reverse().find(t=>t.answer?.subjectCatalogUrl)?.answer?.subjectCatalogUrl}
           change={action=>{const id=active.id;update(h=>({...h,threads:h.threads.map(t=>t.id===id?{...t,humanHelp:action==='decline'?'declined':'offered'}:t)}));}}/>}
         {(recoveredDrafts[draftKey]?.length??0)>0 && <div className="p-guest-draft-switch"><Button variant="line" size="s" disabled={Boolean(request)} onClick={()=>{const [next,...rest] = recoveredDrafts[draftKey];setDraft(draftKey,next);setRecoveredDrafts(previous=>({...previous,[draftKey]:draft.trim()?[...rest,draft]:rest}));formRef.current?.querySelector('textarea')?.focus();}}>Другой черновик</Button></div>}
+        {discloseExternalAI && <p id={disclosureId} className="p-guest-small">Вопрос и последние сообщения передаются ИИ. Не вводите личные данные.</p>}
         <form className="guest-compose" ref={formRef} onSubmit={submit} aria-controls={logId}>
           <div className={`tg-compose-row tr-chat-entry tr-chat-entry--text${draft.trim() ? ' has-draft' : ''}`}>
             <textarea className="tg-input" aria-label="Сообщение помощнику" value={draft}
@@ -395,7 +398,7 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
                   send(draft);
                 }
               }}
-              placeholder="Задайте вопрос по любой школьной теме или задаче…" rows={1} onPointerDown={(e) => { e.currentTarget.dataset.pointerEntry = "true"; }} onBlur={(e) => { delete e.currentTarget.dataset.pointerEntry; }} aria-invalid={tooLong || undefined} aria-describedby={showCounter ? counterId : undefined} />
+              placeholder="Ваш вопрос" rows={1} onPointerDown={(e) => { e.currentTarget.dataset.pointerEntry = "true"; }} onBlur={(e) => { delete e.currentTarget.dataset.pointerEntry; }} aria-invalid={tooLong || undefined} aria-describedby={[discloseExternalAI && disclosureId, showCounter && counterId].filter(Boolean).join(' ') || undefined} />
             <IconButton type="submit" className="tg-send" icon="send-up" label="Отправить сообщение"
               disabled={!loaded || !length || tooLong || Boolean(request) || Boolean(unanswered) || Boolean(cooldown)} />
           </div>
@@ -420,7 +423,6 @@ export function GuestAssistant({ initialText = '' }: { initialText?: string }) {
             <Icon name="image-plus" size={16} />
             <span>Прикрепить фото после входа</span>
           </Button>
-          {api.mode !== 'mock' && <p className="p-guest-small">Не вводите личные данные — сообщения обрабатывает ИИ.</p>}
         </div>
         <DifficultTopics guest draft={value=>{insertDraft(draftKey,value);formRef.current?.querySelector('textarea')?.focus();}}/>
       </div>

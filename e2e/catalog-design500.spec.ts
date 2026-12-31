@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openProfileSchedule } from './helpers';
+import { expectProfileScheduleOpen } from './helpers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 
@@ -31,7 +31,7 @@ test('без доступа к буферу доступна чистая ссы
 
 test('свободное время: до подтверждения можно снять выбор сменой даты', async ({ page }) => {
   await page.goto('/teachers/ekaterina-morozova/');
-  await openProfileSchedule(page);
+  await expectProfileScheduleOpen(page);
   const calendar = page.getByRole('region', { name: 'Расписание занятий' });
   const hour = calendar.locator('.slot').first();
   await hour.click();

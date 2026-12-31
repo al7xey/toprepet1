@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { exerciseScheduleDisclosure } from './fresh-contact';
 import type { Lesson, Tutor, User } from '../frontend/src/new-design/api/types';
 
 const apiOrigin = process.env.E2E_API_URL;
@@ -178,15 +179,14 @@ test.describe('catalog regressions against the HTTP contract', () => {
     for (const timezoneId of ['Europe/Moscow', 'Asia/Vladivostok']) {
       const context = await browser.newContext({ baseURL, timezoneId });
       const page = await context.newPage();
+      await page.clock.setFixedTime(new Date('2027-01-18T00:00:00Z'));
       await fakeBackend(page);
       const response = await page.goto('/teachers/t-http-1');
       expect(response?.status()).toBe(200);
       await expect(
         page.getByRole('heading', { name: tutors[0].name }),
       ).toBeVisible();
-      const toggle = page.getByRole('button', { name: 'Расписание', exact: true });
-      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-      await toggle.click();
+      await exerciseScheduleDisclosure(page);
       const calendar = page.getByRole('region', { name: 'Расписание занятий' });
       await expect(calendar.getByRole('tab', { name: /19/ })).toBeVisible();
       await expect(
@@ -228,9 +228,7 @@ test.describe('catalog regressions against the HTTP contract', () => {
           await page.clock.setFixedTime(new Date('2027-01-18T00:00:00Z'));
           await fakeBackend(page, true, accountTimezone);
           await page.goto('/teachers/t-http-1');
-          const toggle = page.getByRole('button', { name: 'Расписание', exact: true });
-          await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-          await toggle.click();
+          await exerciseScheduleDisclosure(page);
           const calendar = page.getByRole('region', { name: 'Расписание занятий' });
           await calendar.getByRole('tab', { name: /20/ }).click();
           await calendar.getByRole('button', { name: '00:00' }).click();

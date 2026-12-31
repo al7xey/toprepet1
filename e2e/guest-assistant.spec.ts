@@ -24,9 +24,7 @@ test('Гостевые чаты восстанавливаются, перекл
   await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('ИИ-помощник');
   await expect(page.getByText('Вопрос и последние сообщения передаются ИИ', { exact: false })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Конфиденциальность' })).toBeHidden();
-  for (const name of ['История', 'Новый чат']) {
-    await expect(page.getByRole('button', { name, exact:true }).locator('.i, svg')).toHaveCount(0);
-  }
+  await expect(page.getByRole('button', { name:'История', exact:true })).toHaveAttribute('aria-expanded','false');
   await expect(page.getByRole('button', {name:'Новый чат'})).toHaveCount(0);
   const historyPanel = await openHistory(page);
   const privacy = historyPanel.getByRole('button', { name: 'Конфиденциальность' });
@@ -43,7 +41,7 @@ test('Гостевые чаты восстанавливаются, перекл
   await page.getByRole('button',{name:'Отправить сообщение',exact:true}).click();
   await expect(page.locator('.guest-message.assistant p').last()).not.toBeEmpty();
   await page.getByRole('button', { name: 'Новый чат' }).click();
-  await expect(page.getByRole('heading', { name: 'Разберите задание' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Чем помочь с учёбой?' })).toBeFocused();
   await expect(page.getByRole('log')).toBeHidden();
   await ask(page, 'Объясни чётные числа');
   await expect(page.locator('.guest-message.assistant p').last()).not.toBeEmpty();
@@ -53,7 +51,7 @@ test('Гостевые чаты восстанавливаются, перекл
   const panel = await openHistory(page);
   await expect(panel.getByRole('button', { name: 'Объясни чётные числа', exact: true })).toHaveAttribute('aria-current', 'true');
   const saved = panel.getByRole('button', { name: 'Как найти процент от числа?', exact: true });
-  await expect(saved.locator('.i, svg')).toHaveCount(0);
+  await expect(saved).toHaveAccessibleDescription(/.+/);
   await saved.click();
   await expect(page.getByRole('log')).toContainText('Как найти процент от числа?');
   await expect(page.getByRole('log')).not.toContainText('Объясни чётные числа');
@@ -96,7 +94,7 @@ test('без доступного локального хранилища чат
   await historyPanel.getByRole('button', { name: 'К чату' }).click();
   await expect(page.locator('.guest-message.assistant p')).not.toBeEmpty();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Разберите задание' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Чем помочь с учёбой?' })).toBeVisible();
   await expect(page.getByRole('log')).toBeHidden();
 });
 
@@ -134,6 +132,7 @@ test('HTTP отправляет только текст с 6 последним�
   await page.getByRole('textbox', { name: 'Сообщение помощнику' }).waitFor();
   const disclosure = page.getByText('Вопрос и последние сообщения передаются ИИ. Не вводите личные данные.', { exact: true });
   await expect(disclosure).toBeVisible();
+  await expect(page.getByRole('textbox',{name:'Сообщение помощнику'})).toHaveAccessibleDescription(/последние сообщения передаются ИИ/);
   expect(sent).toHaveLength(0);
   await ask(page, 'Задача 1');
   await expect(disclosure).toBeHidden();
@@ -189,16 +188,17 @@ test('Поле и отправка выровнены, история не сж�
   await expect(box).toHaveValue('Объясни по шагам\n2');
   await box.press('Enter');
   await expect(page.locator('.guest-message.assistant p')).not.toBeEmpty();
-  await expect(page.getByRole('button', { name: 'История', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'История (1)', exact: true })).toBeVisible();
   const outgoing = page.locator('.guest-message.user').last();
-  await expect(outgoing).toHaveText('Объясни по шагам\n2');
+  await expect(outgoing.locator('p')).toHaveText('Объясни по шагам\n2');
+  await expect(outgoing).toContainText('Вы:');
   await expect(outgoing).toHaveCSS('justify-self', 'end');
   await expect(outgoing).toHaveCSS('background-image', /linear-gradient/);
-  await expect(outgoing).toHaveCSS('color', 'rgb(36, 36, 40)');
+  await expect(outgoing).toHaveCSS('color', 'rgb(255, 255, 255)');
   const incoming=page.locator('.guest-message.assistant').last();
   await expect(incoming).toHaveCSS('justify-self', 'start');
-  const incomingFace=await incoming.evaluate(el=>getComputedStyle(el).backgroundColor);
-  await expect(outgoing).not.toHaveCSS('background-color', incomingFace);
+  const incomingFace=await incoming.evaluate(el=>getComputedStyle(el).backgroundImage);
+  await expect(outgoing).not.toHaveCSS('background-image', incomingFace);
   await expect(page.locator('.guest-message.assistant img')).toHaveAttribute('src', /toprepet-mark\.svg$/);
   await expect(page.locator('.guest-assistant')).not.toContainText('Помощник · демо');
 });

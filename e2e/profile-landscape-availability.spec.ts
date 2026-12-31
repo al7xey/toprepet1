@@ -10,6 +10,9 @@ test('короткое горизонтальное окно: «Расписан
   await page.goto('/teachers/');
   await page.locator('a.tutor-card').filter({ hasText: 'Анна Соколова' }).tap();
   const schedule = page.getByRole('region', { name: 'Расписание занятий' });
+  await expect(schedule).toBeVisible();
+  await page.getByRole('button', { name: 'Скрыть расписание', exact: true }).tap();
+  await expect(schedule).toHaveCount(0);
   await page.getByRole('button', { name: 'Расписание', exact: true }).tap();
   const firstSlot = schedule.getByRole('tabpanel').getByRole('button').first();
   await expect(firstSlot).toBeVisible();

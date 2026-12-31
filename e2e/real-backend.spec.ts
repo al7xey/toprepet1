@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { login, account } from './real-browser-accounts';
+import { expectProfileScheduleOpen } from './helpers';
 
 // These scenarios share a seeded database and change the same tutor profile.
 test.describe.configure({ mode: 'serial' });
@@ -71,8 +72,7 @@ test('Django: вход → мгновенная запись и сообщени
   await expect(page).toHaveURL(/\/me\/account$/);
 
   await page.goto('/teachers/ekaterina-morozova/');
-  await page.getByRole('button',{name:'Расписание',exact:true}).click();
-  await expect(page.getByRole('region',{name:'Расписание занятий'})).toBeVisible();
+  await expectProfileScheduleOpen(page);
   await page.getByRole('region',{name:'Расписание занятий'}).locator('.slot:not([disabled])').first().click();
   await page.getByRole('link', { name: /Записаться/ }).first().click();
   await expect(page).toHaveURL(/\/book\/ekaterina-morozova/);

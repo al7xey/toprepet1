@@ -54,6 +54,39 @@ def test_create_request_validation_and_renewal(world):
     assert world['tutor'].call('post', '/requests', NEW).status_code == 403
 
 
+@pytest.mark.parametrize('entry', ['manual', 'renew', 'assistant'])
+def test_cyrillic_duplicate_request_uses_same_rule_at_each_entry(world, entry):
+    from assistant.models import AssistantThread
+
+    client = world['olga']
+    # Keep goal and level unchanged: only subject and description ignore case.
+    draft = {'subject': 'Физика', 'description': 'Разобрать задачу', 'goal': 'Разобрать задачу', 'level': '11 класс'}
+    approved = client.post_ok('/requests', {**draft, 'subject': 'ФИЗИКА', 'description': 'РАЗОБРАТЬ ЗАДАЧУ'}, 201)
+    active = StudyRequest.objects.get(pk=approved['id'])
+    if entry == 'manual':
+        path, payload = '/requests', draft
+    elif entry == 'renew':
+        expired = StudyRequest.objects.create(student=active.student, **draft, expires_at=timezone.now() - timedelta(days=1))
+        path, payload = f'/requests/{expired.pk}/renew', {}
+    else:
+        thread = AssistantThread.objects.create(user=active.student, state={'subjects': ['Физика'], 'goal': draft['goal'], 'level': draft['level']})
+        path, payload = f'/assistant/threads/{thread.pk}/request', {'confirm': True}
+    count = StudyRequest.objects.filter(student=active.student, expires_at__gt=timezone.now()).count()
+    response = client.call('post', path, payload)
+    assert (response.status_code, response.json().get('code')) == (409, 'duplicate')
+    assert StudyRequest.objects.filter(student=active.student, expires_at__gt=timezone.now()).count() == count
+
+
+def test_distinct_and_closed_requests_are_not_duplicates(world):
+    client = world['olga']
+    first = client.post_ok('/requests', NEW, 201)
+    # A different subject or a different task on the same subject is not a duplicate.
+    client.post_ok('/requests', {**NEW, 'subject': 'Информатика'}, 201)
+    client.post_ok('/requests', {**NEW, 'description': 'Разобрать механику'}, 201)
+    client.post_ok(f"/requests/{first['id']}/close", {})
+    client.post_ok('/requests', {**NEW, 'description': NEW['description'].upper()}, 201)
+
+
 def test_tutor_responds_once_and_student_sees_price_with_fee(world):
     tutor, olga = world['tutor'], world['olga']
     body = {'price': 1600, 'message': 'Готова заниматься по вечерам, начнём с диагностики уровня.', 'slots': [(timezone.now() + timedelta(days=2)).isoformat()]}

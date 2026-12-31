@@ -37,7 +37,7 @@ const TUTOR_GROUPS: AccountGroup[] = [
     { label: 'Моя анкета', to: '/tutor/profile', icon: 'user' },
     { label: 'Найти учеников', to: '/tutor/requests', icon: 'search' },
     { label: 'Ученики', to: '/tutor/students', icon: 'person-plus' },
-    { label: 'Расписание', to: '/tutor/schedule', icon: 'cal' },
+    { label: 'Настроить расписание', to: '/tutor/schedule?view=week', icon: 'cal' },
     { label: 'Материалы', to: '/tutor/materials', icon: 'doc' },
   ] },
   { title: 'Анкета и обучение', sections: [

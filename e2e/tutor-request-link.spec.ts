@@ -15,8 +15,10 @@ test('выбранная заявка из ленты открывает пра�
   await button.press('Enter');
   const response = page.getByRole('dialog', { name: 'Отклик на заявку' });
   await expect(response).toBeVisible();
-  await expect(response.getByText('6 класс', { exact: true })).toBeVisible();
-  await expect(response.getByText('Взрослый, A2', { exact: true })).toHaveCount(0);
+  const details = response.getByRole('group', { name: 'Данные отклика' });
+  await expect(details.getByText(phrase, { exact: true })).toBeVisible();
+  await expect(details).toContainText('6 класс');
+  await expect(details).not.toContainText('Взрослый, A2');
   if (capture) await page.screenshot({ path: capture + '-target.png' });
   await response.getByRole('button', { name: 'Закрыть', exact: true }).press('Enter');
   await expect(response).toHaveCount(0);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ACCOUNTS, login, logout, openProfileSchedule } from './helpers';
+import { ACCOUNTS, login, logout, expectProfileScheduleOpen } from './helpers';
 
 test.describe('catalog and study entry continuity', () => {
   test.skip(
@@ -160,7 +160,7 @@ test.describe('catalog and study entry continuity', () => {
     const card = page.locator('a.tc[href*="ekaterina-morozova"]');
     await expect(card).toContainText(/1\s800\s₽ за 1,5 часа · 1\s200\s₽\/ч/u);
     await card.click();
-    await openProfileSchedule(page);
+    await expectProfileScheduleOpen(page);
     await expect(
       page.locator('.trh-pf-booking').getByLabel('Предмет'),
     ).toHaveValue('Физика');
@@ -231,7 +231,7 @@ test.describe('catalog and study entry continuity', () => {
     page,
   }) => {
     await page.goto('/teachers/ekaterina-morozova');
-    await openProfileSchedule(page);
+    await expectProfileScheduleOpen(page);
     const calendar = page.locator('.trh-pf-calendar');
     const tabs = calendar.getByRole('tab');
     await expect(tabs.nth(1)).toBeVisible();

@@ -7,6 +7,7 @@ import {
 } from '@playwright/test';
 import { SIGNUP_TERMS_VERSION } from '../frontend/src/new-design/lib/signup-terms';
 import { expectNoHorizontalScroll, login } from './helpers';
+import { exerciseScheduleDisclosure } from './fresh-contact';
 
 const api = process.env.E2E_API_URL;
 const loopback = /^http:\/\/127\.0\.0\.1:\d+$/;
@@ -102,9 +103,7 @@ test('TRD-190: стенд: свободное время сразу подтве
     '/teachers/ekaterina-morozova/',
     '/tutors/ekaterina-morozova/slots',
   );
-  const schedule = page.getByRole('button', { name: 'Расписание', exact: true });
-  await expect(schedule).toHaveAttribute('aria-expanded', 'false');
-  await schedule.click();
+  await exerciseScheduleDisclosure(page);
   const calendar = page.getByRole('region', { name: 'Расписание занятий' });
   const days = calendar.getByRole('tab');
   const slots = calendar.locator('button.slot:enabled');

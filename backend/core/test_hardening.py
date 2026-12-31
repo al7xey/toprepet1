@@ -3,6 +3,8 @@ import pytest
 from django.core.management import call_command
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
+from django.db.models.functions import Collate
+from core.expressions import UnicodeLower
 from django.test.utils import CaptureQueriesContext
 from PIL import Image
 from conftest import Api
@@ -44,6 +46,23 @@ def test_catalog_cyrillic_and_zero_price_filter(demo):
     assert client.get_ok('/tutors', {'priceMax': 0})['total'] == 0
 
 
+def test_catalog_finds_mixed_alphabet_names_without_diacritics(api, demo):
+    tutor_id = 'ekaterina-morozova'
+    Tutor.objects.filter(pk=tutor_id).update(name='АЛЁНА Young')
+    result = api.get_ok('/tutors', {'query': 'алена YOUNG'})
+    assert [item['id'] for item in result['items']] == [tutor_id]
+
+
+def test_catalog_case_normalization_under_posix_collation(demo):
+    if connection.vendor != 'postgresql':
+        pytest.skip('PostgreSQL collation regression')
+    tutor = Tutor.objects.filter(pk='ekaterina-morozova')
+    tutor.update(name='АЛЁНА Young')
+    # Reproduce the release problem even when CI's database uses a UTF-8 locale.
+    name, = tutor.values_list(UnicodeLower(Collate('name', 'C')), flat=True)
+    assert name == 'алёна young'
+
+
 @pytest.mark.parametrize('end', ['24:01', '24:59', '25:00'])
 def test_invalid_midnight_is_rejected(demo, end):
     client = Api()
@@ -63,6 +82,33 @@ def test_photos_are_resized_and_metadata_removed(demo, settings, tmp_path):
     assert client.post('/me/photo', {'file': SimpleUploadedFile('photo.jpg', buffer.getvalue(), 'image/jpeg')}, format='multipart').status_code == 200
     with Image.open(next(tmp_path.rglob('*.jpg'))) as image:
         assert image.width == 1600 and not image.getexif()
+
+
+@pytest.mark.parametrize(('image_format', 'ext'), [
+    ('JPEG', 'jpg'), ('PNG', 'png'), ('WEBP', 'webp'), ('BMP', None), ('TIFF', None),
+])
+def test_profile_photo_only_opens_supported_formats(api, demo, settings, tmp_path, image_format, ext):
+    from unittest.mock import patch
+
+    settings.MEDIA_ROOT = tmp_path
+    api.login_as('olga@mail.ru')
+    original = api.get_ok('/auth/me')['photo']
+    buffer = io.BytesIO()
+    Image.new('RGB', (12, 8), 'green').save(buffer, image_format)
+    # The bytes, not a filename or Content-Type, determine the permitted decoder.
+    upload = SimpleUploadedFile('avatar.png', buffer.getvalue(), 'image/png')
+    with patch('services.images.Image.open', wraps=Image.open) as open_image:
+        result = api.post('/me/photo', {'file': upload}, format='multipart')
+    if ext:
+        assert result.status_code == 200 and result.json()['photo'].endswith('.' + ext)
+        with Image.open(next(tmp_path.rglob('*.' + ext))) as saved:
+            assert (saved.format, saved.size) == (image_format, (12, 8))
+    else:
+        assert result.status_code == 400
+        assert api.get_ok('/auth/me')['photo'] == original
+        assert not any(path.is_file() for path in tmp_path.rglob('*'))
+    # Rejecting unsupported files *after* sniffing them would activate extra decoders.
+    assert set(open_image.call_args.kwargs.get('formats', ())) == {'JPEG', 'PNG', 'WEBP'}
 
 
 def test_booking_retry_header_is_allowed_in_cors(demo):

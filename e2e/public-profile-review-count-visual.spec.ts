@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {expectProfileScheduleOpen} from './helpers';
 
 const loopback = /^http:\/\/127\.0\.0\.1:\d+$/;
 for (const width of [1440, 768, 390]) test('Число отзывов рядом с рейтингом публичной анкеты · '+width, async ({page, baseURL, browserName}) => {
@@ -8,7 +9,7 @@ for (const width of [1440, 768, 390]) test('Число отзывов рядом
   await page.goto('/teachers/ekaterina-morozova');
   const name = page.getByRole('heading', {name:'Екатерина Морозова', exact:true});
   await expect(name).toBeVisible();
-  await expect(page.getByRole('button', {name:'Расписание',exact:true})).toBeVisible();
+  await expectProfileScheduleOpen(page);
   const rating = page.getByRole('button', {name:'Отзывы: 5,0 из 5, 1 отзыв'});
   await expect(rating.getByText('5,0 из 5',{exact:true})).toBeVisible();
   await expect(rating.getByText('1 отзыв',{exact:true})).toBeVisible();
@@ -37,7 +38,7 @@ for (const width of [1440, 768, 390]) test('Число отзывов рядом
   await expect(review.getByText('1 отзыв',{exact:true})).toBeVisible();
   await page.goto('/teachers/anna-sokolova');
   await expect(page.getByRole('heading',{name:'Анна Соколова',exact:true})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Расписание',exact:true})).toBeVisible();
+  await expectProfileScheduleOpen(page);
   await expect(page.getByRole('button',{name:/^Отзывы:/})).toHaveCount(0);
   await expect(page.getByText('Пока нет отзывов',{exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(0);

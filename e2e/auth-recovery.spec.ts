@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import {openProfileSchedule} from './helpers';
+import {expectProfileScheduleOpen} from './helpers';
 import { expectNoHorizontalScroll } from './helpers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
@@ -93,7 +93,7 @@ test('после возврата со сброса вход сохраняет 
   const card = page.locator('a.tc[data-tutor-id="mikhail-orlov"]');
   await expect(page.getByRole('region', { name: 'Преподаватели', exact: true })).toHaveAttribute('aria-busy', 'false');
   await card.press('Enter');
-  await openProfileSchedule(page);
+  await expectProfileScheduleOpen(page);
   await page.getByRole('link', { name: 'Записаться на урок', exact: true }).click();
   await expect(page).toHaveURL(/\/login\?next=/);
   const bookingNext = new URL(page.url()).searchParams.get('next');

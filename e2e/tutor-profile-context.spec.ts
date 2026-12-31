@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalScroll, login } from './helpers';
+import { expectNoHorizontalScroll, expectProfileScheduleOpen, login } from './helpers';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit') test.use({ browserName: 'webkit' });
 test.skip(Boolean(process.env.E2E_API_URL), 'Использует демо-анкеты');
@@ -20,7 +20,7 @@ for (const viewport of [
       await expect(page.getByRole('region', { name: 'Преподаватели', exact: true })).toHaveAttribute('aria-busy', 'false');
       await card.press('Enter');
       await expect(page.getByRole('heading', { name: 'Михаил Орлов', level: 1 })).toBeVisible();
-      await page.getByRole('button',{name:'Расписание',exact:true}).click();
+      await expectProfileScheduleOpen(page);
       const booking = page.locator('.trh-pf-booking');
       await booking.getByRole('link', { name: 'Записаться на урок', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Запись на урок' })).toBeVisible();
@@ -46,8 +46,9 @@ for (const viewport of [
     test('рейтинг ведёт клавиатурой к опубликованным отзывам, без перекрытия шапкой', async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'Размер окна задаёт сценарий');
       await page.goto('/teachers/ekaterina-morozova/');
-      const rating = page.getByRole('button', { name: /Отзывы: 5,0 из 5/ });
-      await expect(rating).toHaveText('5,0 из 5');
+      const rating = page.getByRole('button', { name: 'Отзывы: 5,0 из 5, 1 отзыв', exact: true });
+      await expect(rating.getByText('5,0 из 5', { exact: true })).toBeVisible();
+      await expect(rating.getByText('1 отзыв', { exact: true })).toBeVisible();
       await expect(rating.locator('svg')).toHaveCount(0);
       await expect(rating).toBeInViewport();
       const target = page.getByRole('region', { name: 'Отзывы', exact: true });
@@ -132,7 +133,7 @@ test('вход при записи сохраняет обратный путь 
   const catalogueUrl = page.url();
   const card = page.locator('a.tc[data-tutor-id="mikhail-orlov"]');
   await card.press('Enter');
-  await page.getByRole('button',{name:'Расписание',exact:true}).click();
+  await expectProfileScheduleOpen(page);
   await page.locator('.trh-pf-booking').getByRole('link', { name: 'Записаться на урок', exact: true }).click();
   await expect(page).toHaveURL(/\/login\?next=/);
   await page.locator('input[type=email]').fill('olga@mail.ru');
@@ -157,7 +158,20 @@ test('действия на фото имеют читаемую подложк�
   const back = portrait.getByRole('button', { name: 'Назад', exact: true });
   for (const action of [share, back]) {
     await expect(action).toBeVisible();
-    await expect(action).toHaveCSS('background-color', 'rgba(247, 249, 253, 0.92)');
+    // A black photo is the worst background for the dark icon. Check the
+    // rendered material's contrast, not the opacity of a superseded design.
+    const contrast = await action.evaluate(button => {
+      const css = getComputedStyle(button);
+      const rgba = (color: string) => (color.match(/[\d.]+/g) ?? []).map(Number);
+      const luminance = (rgb: number[]) => rgb.slice(0, 3).reduce((sum, channel, i) => {
+        const c = channel / 255;
+        return sum + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      }, 0);
+      const bg = rgba(css.backgroundColor), alpha = bg[3] ?? 1;
+      const under = luminance(bg.slice(0, 3).map(channel => channel * alpha));
+      return (under + 0.05) / (luminance(rgba(css.color)) + 0.05);
+    });
+    expect(contrast, 'Иконка различима даже на черном участке портрета').toBeGreaterThanOrEqual(3);
     await expect(action).toHaveCSS('color', 'rgb(36, 37, 44)');
   }
   await page.keyboard.press('Tab');

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalScroll, login, logout, openProfileSchedule } from './helpers';
+import { expectNoHorizontalScroll, login, logout, expectProfileScheduleOpen } from './helpers';
 
 const api = process.env.E2E_API_URL;
 const loopback = /^http:\/\/127\.0\.0\.1:\d+$/;
@@ -229,7 +229,7 @@ test('особые часы: ученик и репетитор видят од�
     else await student.route('**/*', route => [baseURL, api].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort());
     await login(student, 'student');
     await student.goto('/teachers/ekaterina-morozova/');
-    await openProfileSchedule(student);
+    await expectProfileScheduleOpen(student);
     const calendar = student.locator('.trh-pf-calendar');
     await calendar.getByRole('tab').filter({ has: student.locator('b').filter({ hasText: new RegExp('^' + date + '$') }) }).click({timeout: 5000});
     const times = calendar.locator('button.slot');

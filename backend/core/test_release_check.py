@@ -80,7 +80,7 @@ def test_accepts_real_db_and_content_without_payment_or_writes(covered_catalog, 
     assert 'Не выводить' not in buf.getvalue()
     assert 'synthetic-key' not in buf.getvalue()
     assert queries.captured_queries
-    assert all(query['sql'].lstrip().upper().startswith('SELECT ') for query in queries.captured_queries)
+    assert all(query['sql'].split(None, 1)[0].upper() == 'SELECT' for query in queries.captured_queries)
 
 
 def test_release_honors_photo_cleanup_hold_without_revealing_file_ids(covered_catalog):
@@ -99,7 +99,7 @@ def test_release_honors_photo_cleanup_hold_without_revealing_file_ids(covered_ca
         assert not output.getvalue()
         assert 'private-' not in str(error.value)
         assert queries.captured_queries
-        assert all(query['sql'].lstrip().upper().startswith('SELECT ') for query in queries.captured_queries)
+        assert all(query['sql'].split(None, 1)[0].upper() == 'SELECT' for query in queries.captured_queries)
 
     expect_blocked()  # The exact threshold is enough on its own.
     second = RemotePhoto.objects.create(file_id='private-second-id', delete_after=now, failures=threshold + 1)
@@ -366,3 +366,46 @@ def test_optional_email_without_smtp_does_not_require_a_reset_origin(settings, m
     monkeypatch.setattr(check_release.Command, 'check_publication', lambda self, problems: checked.append(True))
     call_command('check_release', stdout=StringIO())
     assert checked == [True]
+
+
+def test_release_blocks_partially_unapplied_schema_before_catalog_access(covered_catalog):
+    from django.db.migrations.recorder import MigrationRecorder
+
+    # Synthetic restore: every catalog table works but one independent leaf migration is missing.
+    # This fixture table is unused by study coverage; the previous gate falsely accepted it.
+    app, name = 'payments', '0009_preview_support_audit'
+    recorder = MigrationRecorder(connection)
+    assert (app, name) in recorder.applied_migrations()
+    recorder.record_unapplied(app, name)
+
+    output = StringIO()
+    with CaptureQueriesContext(connection) as queries:
+        with pytest.raises(CommandError, match='неприменённые миграции') as error:
+            call_command('check_release', stdout=output)
+    assert not output.getvalue()
+    assert name not in str(error.value)
+    assert all(query['sql'].split(None, 1)[0].upper() == 'SELECT' for query in queries.captured_queries)
+    assert not any('tutors_tutor' in query['sql'].lower() for query in queries.captured_queries)
+    assert (app, name) not in recorder.applied_migrations()
+
+    # Simulate the operator restoring the migration history, not the gate changing it.
+    recorder.record_applied(app, name)
+    output = StringIO()
+    call_command('check_release', stdout=output)
+    assert 'прошли проверку' in output.getvalue()
+
+
+def test_release_blocks_inconsistent_migration_history(covered_catalog):
+    from django.db.migrations.recorder import MigrationRecorder
+
+    recorder = MigrationRecorder(connection)
+    app, name = 'payments', '0008_local_period_notices'
+    assert (app, name) in recorder.applied_migrations()
+    recorder.record_unapplied(app, name)  # Its applied descendant remains recorded.
+    with CaptureQueriesContext(connection) as queries:
+        with pytest.raises(CommandError, match='Нарушена история миграций Django') as error:
+            call_command('check_release')
+    assert name not in str(error.value)
+    assert all(query['sql'].split(None, 1)[0].upper() == 'SELECT' for query in queries.captured_queries)
+    assert not any('tutors_tutor' in query['sql'].lower() for query in queries.captured_queries)
+    assert (app, name) not in recorder.applied_migrations()

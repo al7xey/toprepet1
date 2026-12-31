@@ -73,6 +73,9 @@ for (const [width, height] of [
       )
       .toBeLessThan(3);
     await page.keyboard.press('Tab');
+    // The tutor's independent favorite action follows the profile link in tab order.
+    await expect(page.getByRole('button', { name: 'Добавить в избранное: Михаил Орлов', exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
     const next = cards.nth(3);
     await expect(next).toBeFocused();
     await next.press('Enter');

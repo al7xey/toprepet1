@@ -1,3 +1,4 @@
+import { chooseStudySubject, studySubject } from './study-answers';
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll } from './helpers';
 
@@ -14,7 +15,7 @@ test('Назад из разбора возвращает к прочитанн�
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
   await page.goBack();
-  await expect(page.getByLabel('Предмет', { exact: true })).toHaveText('Все предметы');
+  await expect(studySubject(page, 'Все предметы')).toHaveAttribute('aria-pressed', 'true');
   await expect(topic).toHaveText(title);
   await expect(topic).toBeFocused();
   await expect(topic).toBeInViewport({ ratio: 0.99 });
@@ -33,7 +34,7 @@ test('Назад из разбора возвращает к прочитанн�
 test('«Все темы» из прямой ссылки ведёт к предмету, без старого фокуса', async ({ page }) => {
   await page.goto('/learn/math/percent/');
   await page.getByRole('link', { name: 'Все темы', exact: true }).click();
-  await expect(page.getByLabel('Предмет', { exact: true })).toHaveText('Математика');
+  await expect(studySubject(page, 'Математика')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('link', { name: 'Линейные уравнения' })).toBeVisible();
   await expect(page.locator('.p-study-index a:focus')).toHaveCount(0);
   await expectNoHorizontalScroll(page);
@@ -47,11 +48,30 @@ test('Экранная стрелка возвращает в общий спи�
   await topic.press('Enter');
   await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Все темы', exact: true }).press('Enter');
-  await expect(page.getByLabel('Предмет', { exact: true })).toHaveText('Все предметы');
+  await expect(studySubject(page, 'Все предметы')).toHaveAttribute('aria-pressed', 'true');
   await expect(topic).toHaveText(title);
   await expect(topic).toBeFocused();
   await expect(topic).toBeInViewport({ ratio: 0.99 });
   await page.keyboard.press('Tab');
   await expect(links.nth(2)).toBeFocused();
   await expectNoHorizontalScroll(page);
+});
+
+test('Предметы: только «Применить» меняет выдачу; отмена сохраняет прежний выбор', async ({ page }) => {
+  await page.goto('/learn/');
+  await chooseStudySubject(page, 'Математика');
+  const before = page.url();
+  const toolbar = page.getByRole('toolbar', { name: 'Фильтры по предметам' });
+  await toolbar.getByRole('button', { name: 'Предмет', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Предметы', exact: true });
+  const extra = dialog.getByRole('button', { name: 'Физика', exact: true });
+  await extra.click();
+  await expect(extra).toHaveAttribute('aria-pressed', 'true');
+  await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(before);
+  await expect(studySubject(page, 'Математика')).toHaveAttribute('aria-pressed', 'true');
+  await expect(studySubject(page, 'Физика')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('region', { name: 'Математика', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Физика', exact: true })).toHaveCount(0);
 });

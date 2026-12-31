@@ -52,11 +52,19 @@ export async function fillQuiz(page: Page, quiz: Quiz, answers = correctChoices(
   await expectQuizStep(page, quiz, Math.min(answers.length, quiz.length - 1));
   await expectUngradedQuiz(page);
 }
+const subjectToolbar = (page: Page) => page.getByRole('toolbar', { name: 'Фильтры по предметам' });
+export const studySubject = (page: Page, name: string) =>
+  subjectToolbar(page).getByRole('button', { name, exact: true });
+
 export async function chooseStudySubject(page: Page, label: string) {
-  const bar = page.getByRole('toolbar', { name: 'Фильтры по предметам' });
-  const button = bar.getByRole('button', { name: label, exact: true });
-  const all = bar.getByRole('button', { name: 'Все предметы', exact: true });
-  if (await all.getAttribute('aria-pressed') !== 'true') await all.click();
-  if (label !== 'Все предметы') await button.click();
-  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  const toolbar = subjectToolbar(page);
+  await toolbar.getByRole('button', { name: 'Предмет', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Предметы', exact: true });
+  const choice = dialog.getByRole('button', { name: label, exact: true });
+  await expect(choice).toHaveAttribute('aria-pressed', 'false');
+  await choice.click();
+  await expect(choice).toHaveAttribute('aria-pressed', 'true');
+  await dialog.getByRole('button', { name: 'Применить', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(studySubject(page, label)).toHaveAttribute('aria-pressed', 'true');
 }

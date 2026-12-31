@@ -51,7 +51,7 @@ export async function designRouteCoverage() {
     if (/:(\w+)|\*/.test(example)) throw new Error(`У шаблона ${template} нет безопасного демо-адреса`);
     return {
       group, template, example, role: demoRole(group, template),
-      limitation: group === 'blog-cms' && template !== '/blog/admin/login'
+      limitation: group === 'blog-cms' && !['/blog/admin/login', '/blog/admin/*'].includes(template)
         ? 'До формы доступа; нет CMS-аккаунта'
         : template === '/checkout/:id'
           ? 'Только отсутствие заказа; не создает покупку'

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalScroll, login } from './helpers';
+import type { Review } from '../frontend/src/new-design/api/types';
 
 if (process.env.E2E_NEW_BROWSER === 'webkit')
   test.use({ browserName: 'webkit' });
@@ -24,6 +25,18 @@ test('TR-040: устаревшая вкладка не решает за нов�
   const original = 'Мне понравилось, я разобрался с темой на занятии.';
   const improved = 'Я научился находить вершину параболы и строить график.';
   await login(page, 'student');
+  const publicReviews = async (): Promise<Review[]> => {
+    const response = await page.request.get(api + '/tutors/ekaterina-morozova/reviews');
+    expect(response.status()).toBe(200);
+    return response.json();
+  };
+  // The actual staging database includes published examples belonging to other
+  // students. Moderating this lesson must neither expose its pending review nor
+  // change or remove those existing published reviews.
+  const publishedBefore = await publicReviews();
+  expect(publishedBefore.length).toBeGreaterThan(0);
+  expect(publishedBefore.every(review => review.status === 'published')).toBe(true);
+  expect(publishedBefore).not.toContainEqual(expect.objectContaining({ lessonId: 'l-4' }));
   await page.goto('/me/lessons/l-4/review');
   await page.getByRole('radio', { name: /4 из 5/ }).check();
   await page.getByLabel('Ваш отзыв').fill(original);
@@ -111,9 +124,13 @@ test('TR-040: устаревшая вкладка не решает за нов�
     expect(writesByStudent).toEqual(['POST', 'POST', 'PATCH']);
     await expect(page.getByRole('alert')).toHaveCount(0);
     await stale.bringToFront();
+    const staleDecision = stale.waitForResponse(response =>
+      response.url().startsWith(api + '/admin/reviews/') && response.request().method() === 'POST',
+    );
     await old
       .getByRole('button', { name: 'Вернуть на доработку' })
       .press('Enter');
+    expect((await staleDecision).status()).toBe(409);
     const updated = stale.locator('.trk-card').filter({ hasText: improved });
     await expect(updated).toBeVisible();
     await expect(old).toHaveCount(0);
@@ -121,11 +138,7 @@ test('TR-040: устаревшая вкладка не решает за нов�
     await expect(updated.locator('[data-review-author]')).toBeFocused();
     await expect(updated.locator('[data-review-author]')).toBeInViewport();
     await expectNoHorizontalScroll(stale);
-    expect(
-      await (
-        await page.request.get(api + '/tutors/ekaterina-morozova/reviews')
-      ).json(),
-    ).toEqual([]);
+    expect(await publicReviews()).toEqual(publishedBefore);
     let writes = 0;
     await stale.route(api + '/admin/reviews/*', async (route) => {
       if (route.request().method() !== 'POST') return route.continue();
@@ -151,13 +164,12 @@ test('TR-040: устаревшая вкладка не решает за нов�
     await stale.reload();
     await expect(stale.getByText('Очередь пуста')).toBeVisible();
     expect(writes).toBe(1);
-    expect(
-      await (
-        await page.request.get(api + '/tutors/ekaterina-morozova/reviews')
-      ).json(),
-    ).toEqual([
-      expect.objectContaining({ text: improved, rating: 4, revision: 2 }),
+    const publishedAfter = await publicReviews();
+    const target = publishedAfter.filter(review => review.lessonId === 'l-4');
+    expect(target).toEqual([
+      expect.objectContaining({ text: improved, rating: 4, revision: 2, status: 'published' }),
     ]);
+    expect(publishedAfter.filter(review => review.lessonId !== 'l-4')).toEqual(publishedBefore);
   } finally {
     await context.close();
   }
